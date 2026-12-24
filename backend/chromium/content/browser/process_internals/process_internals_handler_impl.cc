@@ -145,22 +145,6 @@ using IsolatedOriginSource = ChildProcessSecurityPolicy::IsolatedOriginSource;
   return outermost_frame_info;
 }
 
-// Adds `host` to `out_frames` if it is a prerendered main frame.
-RenderFrameHost::FrameIterationAction CollectPrerenders(
-    WebContentsImpl* web_contents,
-    RenderFrameHostImpl* host,
-    std::vector<::mojom::FrameInfoPtr>& out_frames) {
-  if (!host->GetParentOrOuterDocument()) {
-    if (host->GetLifecycleState() ==
-        RenderFrameHost::LifecycleState::kPrerendering) {
-      out_frames.push_back(RenderFrameHostToFrameInfo(
-          web_contents, host, ::mojom::FrameInfo::Type::kPrerender));
-    }
-    return RenderFrameHost::FrameIterationAction::kSkipChildren;
-  }
-  return RenderFrameHost::FrameIterationAction::kContinue;
-}
-
 std::string IsolatedOriginSourceToString(IsolatedOriginSource source) {
   switch (source) {
     case IsolatedOriginSource::BUILT_IN:
@@ -333,13 +317,6 @@ void ProcessInternalsHandlerImpl::GetAllWebContentsInfo(
           web_contents, (*entry).render_frame_host(),
           ::mojom::FrameInfo::Type::kBackForwardCache));
     }
-
-    // Retrieve prerendering root frames.
-    web_contents->ForEachRenderFrameHostImpl(
-        [web_contents, &prerender_root_frames = info->prerender_root_frames](
-            RenderFrameHostImpl* rfh) {
-          CollectPrerenders(web_contents, rfh, prerender_root_frames);
-        });
 
     infos.push_back(std::move(info));
   }

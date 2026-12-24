@@ -65,7 +65,6 @@
 #include "net/cookies/cookie_util.h"
 #include "net/cookies/site_for_cookies.h"
 #include "net/cookies/static_cookie_policy.h"
-#include "net/device_bound_sessions/session.h"
 #include "net/dns/public/secure_dns_policy.h"
 #include "net/filter/filter_source_stream.h"
 #include "net/http/http_connection_info.h"
@@ -175,18 +174,6 @@ bool ShouldNotifyAboutCookie(net::CookieInclusionStatus status) {
                                        EXCLUDE_PORT_MISMATCH) ||
          status.HasExclusionReason(net::CookieInclusionStatus::ExclusionReason::
                                        EXCLUDE_SCHEME_MISMATCH);
-}
-
-scoped_refptr<RefCountedDeviceBoundSessionAccessObserverRemote>
-InitializeDeviceBoundSessionAccessObserverSharedRemote(
-    ObserverWrapper<mojom::DeviceBoundSessionAccessObserver> observer,
-    URLLoaderContext& context) {
-  auto remote = observer.TakeRemote();
-  if (remote) {
-    return base::MakeRefCounted<
-        RefCountedDeviceBoundSessionAccessObserverRemote>(std::move(remote));
-  }
-  return context.GetDeviceBoundSessionAccessObserverSharedRemote();
 }
 
 net::HttpRequestHeaders AttachCookies(const net::HttpRequestHeaders& headers,
@@ -346,8 +333,6 @@ URLLoader::URLLoader(
     ObserverWrapper<mojom::URLLoaderNetworkServiceObserver>
         url_loader_network_observer,
     ObserverWrapper<mojom::DevToolsObserver> devtools_observer,
-    ObserverWrapper<mojom::DeviceBoundSessionAccessObserver>
-        device_bound_session_observer,
     mojo::PendingRemote<mojom::AcceptCHFrameObserver> accept_ch_frame_observer,
     std::unique_ptr<DevtoolsDurableMessageWriter> maybe_durable_message_writer,
     mojo::ScopedDataPipeProducerHandle response_body_stream)
@@ -402,10 +387,6 @@ URLLoader::URLLoader(
       trust_token_observer_(std::move(trust_token_observer)),
       url_loader_network_observer_(std::move(url_loader_network_observer)),
       devtools_observer_(std::move(devtools_observer)),
-      device_bound_session_observer_shared_remote_(
-          InitializeDeviceBoundSessionAccessObserverSharedRemote(
-              std::move(device_bound_session_observer),
-              context)),
       has_fetch_streaming_upload_body_(
           url_loader_util::HasFetchStreamingUploadBody(request)),
       accept_ch_frame_interceptor_(AcceptCHFrameInterceptor::MaybeCreate(
@@ -579,19 +560,6 @@ void URLLoader::SetUpUrlRequestCallbacks(
     url_request_->SetSharedDictionaryGetter(
         shared_dictionary_manager->MaybeCreateSharedDictionaryGetter(
             url_request_->load_flags(), request_destination_));
-  }
-
-  // Device bound session access can happen asynchronously as a result
-  // of this URLRequest. So pass a refcounted shared Remote that will outlive
-  // `this`.
-  if (device_bound_session_observer_shared_remote_) {
-    url_request_->SetDeviceBoundSessionAccessCallback(base::BindRepeating(
-        [](scoped_refptr<RefCountedDeviceBoundSessionAccessObserverRemote>
-               shared_remote,
-           const net::device_bound_sessions::SessionAccess& access) {
-          shared_remote.get()->data->OnDeviceBoundSessionAccessed(access);
-        },
-        device_bound_session_observer_shared_remote_));
   }
 }
 
@@ -2221,22 +2189,9 @@ void URLLoader::DispatchOnRawRequest(
     }
   }
 
-  std::vector<mojom::DeviceBoundSessionWithUsagePtr>
-      device_bound_session_usages;
-  device_bound_session_usages.reserve(
-      url_request_->device_bound_session_usage().size());
-  for (const auto& [session_key, usage] :
-       url_request_->device_bound_session_usage()) {
-    auto entry = mojom::DeviceBoundSessionWithUsage::New();
-    entry->session_key = session_key;
-    entry->usage = static_cast<network::mojom::DeviceBoundSessionUsage>(usage);
-    device_bound_session_usages.push_back(std::move(entry));
-  }
-
   devtools_observer_->OnRawRequest(
       devtools_request_id().value(), url_request_->maybe_sent_cookies(),
       std::move(headers), load_timing_info.request_start,
-      std::move(device_bound_session_usages),
       local_network_access_interceptor_.CloneClientSecurityState(),
       std::move(other_partition_info),
       std::move(applied_network_conditions_id));

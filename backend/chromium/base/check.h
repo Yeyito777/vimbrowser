@@ -245,9 +245,9 @@ class BASE_EXPORT NotReachedNoreturnError : public CheckError {
 #error "Debug builds are not expected to be optimized as official builds."
 #endif  // defined(OFFICIAL_BUILD) && !defined(NDEBUG)
 
-#if defined(OFFICIAL_BUILD) && !DCHECK_IS_ON()
+#if !DCHECK_IS_ON()
 
-// Official non-DCHECK builds do not preserve CHECK() logging (including
+// Non-DCHECK builds, ours like official ones, do not preserve CHECK() logging (including
 // evaluation of logging arguments). This generates more compact code which is
 // good for both speed and binary size.
 #define CHECK_WILL_STREAM() false

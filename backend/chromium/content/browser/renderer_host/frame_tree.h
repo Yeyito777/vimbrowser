@@ -210,10 +210,6 @@ class CONTENT_EXPORT FrameTree {
     virtual bool OnRenderFrameProxyVisibilityChanged(
         RenderFrameProxyHost* render_frame_proxy_host,
         blink::mojom::FrameVisibility visibility) = 0;
-
-    // Returns the PrerenderHostId hosting this FrameTree. Returns an invalid ID
-    // when this FrameTree is not being prerendered.
-    virtual PrerenderHostId GetPrerenderHostId() = 0;
   };
 
   // Type of FrameTree instance.
@@ -221,10 +217,6 @@ class CONTENT_EXPORT FrameTree {
     // This FrameTree is the primary frame tree for the WebContents, whose main
     // document URL is shown in the Omnibox.
     kPrimary,
-
-    // This FrameTree is used to prerender a page in the background which is
-    // invisible to the user.
-    kPrerender,
 
     // This FrameTree is used to host the contents of a <fencedframe> element.
     //
@@ -284,7 +276,8 @@ class CONTENT_EXPORT FrameTree {
   const FrameTreeNode* root() const { return &root_; }
 
   bool is_primary() const { return type_ == Type::kPrimary; }
-  bool is_prerendering() const { return type_ == Type::kPrerender; }
+  // Pages are never prerendered in this browser.
+  static constexpr bool is_prerendering() { return false; }
   bool is_fenced_frame() const { return type_ == Type::kFencedFrame; }
   bool is_guest() const { return type_ == Type::kGuest; }
 
@@ -579,7 +572,7 @@ class CONTENT_EXPORT FrameTree {
   bool IsHidden() const { return delegate_->IsHidden(); }
 
   // A lease belongs to the tab's primary frame tree, across renderer swaps.
-  // Popups, guests and prerenders have independent trees.
+  // Popups and guests have independent trees.
   bool has_vimbrowser_activity() const { return has_vimbrowser_activity_; }
   void set_has_vimbrowser_activity(bool active) {
     DCHECK(is_primary());
@@ -589,7 +582,6 @@ class CONTENT_EXPORT FrameTree {
   // LoadingTree returns the following for different frame trees to direct
   // loading related events. Please see FrameTree::Delegate::LoadingTree for
   // more comments.
-  // - For prerender frame tree -> returns the frame tree itself.
   // - For fenced frame and primary frame tree -> returns
   // the delegate's primary frame tree.
   FrameTree* LoadingTree();

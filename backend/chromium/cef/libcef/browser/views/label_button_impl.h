@@ -9,7 +9,6 @@
 #include "base/logging.h"
 #include "cef/include/views/cef_button.h"
 #include "cef/include/views/cef_label_button.h"
-#include "cef/include/views/cef_menu_button.h"
 #include "cef/libcef/browser/image_impl.h"
 #include "cef/libcef/browser/views/button_impl.h"
 #include "ui/views/controls/button/label_button.h"
@@ -38,9 +37,6 @@ CEF_LABEL_BUTTON_IMPL_T class CefLabelButtonImpl : public CEF_BUTTON_IMPL_D {
   void SetHorizontalAlignment(cef_horizontal_alignment_t alignment) override;
   void SetMinimumSize(const CefSize& size) override;
   void SetMaximumSize(const CefSize& size) override;
-
-  // CefLabelButton methods:
-  CefRefPtr<CefMenuButton> AsMenuButton() override { return nullptr; }
 
   // CefButton methods:
   CefRefPtr<CefLabelButton> AsLabelButton() override { return this; }

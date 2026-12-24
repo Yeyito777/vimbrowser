@@ -5,7 +5,6 @@
 module performance_manager.mojom;
 
 import "mojo/public/mojom/base/process_id.mojom";
-import "mojo/public/mojom/base/shared_memory.mojom";
 import "components/performance_manager/public/mojom/v8_contexts.mojom";
 import "components/performance_manager/public/mojom/web_memory.mojom";
 import "third_party/blink/public/mojom/tokens/tokens.mojom";
@@ -80,28 +79,4 @@ interface ProcessCoordinationUnit {
   // by OnRemoteIframeAttached.
   OnRemoteIframeDetached(blink.mojom.LocalFrameToken parent_frame_token,
                          blink.mojom.RemoteFrameToken remote_frame_token);
-};
-
-// Interface used by ChildThreadImpl to send or request state associated with
-// resource management of any child process. Implemented in the embedder by
-// ProcessNodeImpl.
-interface ChildProcessCoordinationUnit {
-  // Called immediately after the interface is connected, to send and receive
-  // initial state:
-  //
-  // The browser sends back handles to shared memory regions that communicate
-  // state values between the browser and the child. If any returned region
-  // handle is invalid, the child will use default state instead of reading from
-  // that memory region.
-  //
-  // `global_region` should contain a list of `std::atomic` enums representing
-  // global scenarios that the renderer should use when making performance
-  // decisions.
-  //
-  // `process_region` should contain a list of `std::atomic` enums representing
-  // scenarios local to the renderer process that it should use when making
-  // performance decisions.
-  InitializeChildProcessCoordination() =>
-      (mojo_base.mojom.ReadOnlySharedMemoryRegion? global_region,
-       mojo_base.mojom.ReadOnlySharedMemoryRegion? process_region);
 };

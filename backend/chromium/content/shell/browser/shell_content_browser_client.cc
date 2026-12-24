@@ -487,33 +487,6 @@ bool ShellContentBrowserClient::ShouldUrlUseApplicationIsolationLevel(
       url::Origin::Create(url.ReplaceComponents(replacements)));
 }
 
-bool ShellContentBrowserClient::IsSharedStorageAllowed(
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* rfh,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin,
-    std::string* out_debug_message,
-    bool* out_block_is_site_setting_specific) {
-  return true;
-}
-
-bool ShellContentBrowserClient::IsSharedStorageSelectURLAllowed(
-    content::BrowserContext* browser_context,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin,
-    std::string* out_debug_message,
-    bool* out_block_is_site_setting_specific) {
-  return true;
-}
-
-bool ShellContentBrowserClient::IsFencedStorageReadAllowed(
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* rfh,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin) {
-  return true;
-}
-
 GeneratedCodeCacheSettings
 ShellContentBrowserClient::GetGeneratedCodeCacheSettings(
     content::BrowserContext* context) {
@@ -573,13 +546,6 @@ void ShellContentBrowserClient::ExposeInterfacesToRenderer(
   PerformanceManagerRegistry::GetInstance()
       ->GetBinders()
       .ExposeInterfacesToRendererProcess(registry, render_process_host);
-}
-
-void ShellContentBrowserClient::ExposeInterfacesToChild(
-    mojo::BinderMapWithContext<content::BrowserChildProcessHost*>* map) {
-  PerformanceManagerRegistry::GetInstance()
-      ->GetBinders()
-      .ExposeInterfacesToBrowserChildProcess(map);
 }
 
 void ShellContentBrowserClient::RegisterBrowserInterfaceBindersForFrame(
@@ -804,8 +770,6 @@ void ShellContentBrowserClient::ConfigureNetworkContextParamsForShell(
   if (!exempt_header.empty()) {
     context_params->cors_exempt_header_list.push_back(exempt_header);
   }
-  context_params->device_bound_sessions_enabled =
-      base::FeatureList::IsEnabled(net::features::kDeviceBoundSessions);
 }
 
 void ShellContentBrowserClient::GetHyphenationDictionary(

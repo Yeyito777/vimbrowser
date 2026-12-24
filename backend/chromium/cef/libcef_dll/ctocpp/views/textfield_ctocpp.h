@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=081ea3cc0041199e90d2b344dfa9fc449c292115$
+// $hash=aa6e4908c680bac5cec02d80e59bf84bf73036a0$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_TEXTFIELD_CTOCPP_H_
@@ -63,16 +63,13 @@ class CefTextfieldCToCpp
   void SetPlaceholderText(const CefString& text) override;
   CefString GetPlaceholderText() override;
   void SetPlaceholderTextColor(cef_color_t color) override;
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   void SetHoverBackgroundColor(cef_color_t color) override;
-#endif
   void SetAccessibleName(const CefString& name) override;
 
   // CefView methods.
   CefRefPtr<CefBrowserView> AsBrowserView() override;
   CefRefPtr<CefButton> AsButton() override;
   CefRefPtr<CefPanel> AsPanel() override;
-  CefRefPtr<CefScrollView> AsScrollView() override;
   CefRefPtr<CefTextfield> AsTextfield() override;
   CefString GetTypeString() override;
   CefString ToString(bool include_children) override;

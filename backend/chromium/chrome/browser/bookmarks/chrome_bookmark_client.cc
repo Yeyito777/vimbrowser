@@ -29,24 +29,16 @@
 #include "components/prefs/pref_service.h"
 #include "components/signin/public/base/persistent_repeating_timer.h"
 #include "components/sync/base/features.h"
-#include "components/undo/bookmark_undo_service.h"
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_bookmark_observer.h"
 #endif
 
-#if !BUILDFLAG(IS_ANDROID)
-#include "chrome/browser/bookmarks/bookmark_merged_surface_service.h"
-#include "chrome/browser/bookmarks/bookmark_merged_surface_service_factory.h"
-#endif  // !BUILDFLAG(IS_ANDROID)
-
 ChromeBookmarkClient::ChromeBookmarkClient(
     Profile* profile,
-    bookmarks::ManagedBookmarkService* managed_bookmark_service,
-    BookmarkUndoService* bookmark_undo_service)
+    bookmarks::ManagedBookmarkService* managed_bookmark_service)
     : profile_(profile),
-      managed_bookmark_service_(managed_bookmark_service),
-      bookmark_undo_service_(bookmark_undo_service) {
+      managed_bookmark_service_(managed_bookmark_service) {
   CHECK(profile_);
   base::UmaHistogramBoolean(
       "Bookmarks.BookmarkBar.Shown",
@@ -76,23 +68,6 @@ void ChromeBookmarkClient::Init(bookmarks::BookmarkModel* model) {
       offline_page_observer_.get());
   model_observation_->Observe(model);
 #endif
-
-#if !BUILDFLAG(IS_ANDROID)
-  // Ensure `BookmarkMergedSurfaceService` is created all the time when
-  // `BookmarkModel` is created and before the `BookmarkModel` completes loading
-  // to catch if `ids_reassigned`. Posting a task is required as
-  // `BookmarkMergedSurfaceServiceFactory` will invoke the factory for the
-  // `BookmarkModel`.
-  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE,
-      base::BindOnce(
-          [](base::WeakPtr<Profile> profile) {
-            if (profile) {
-              BookmarkMergedSurfaceServiceFactory::GetForProfile(profile.get());
-            }
-          },
-          profile_->GetWeakPtr()));
-#endif  // !BUILDFLAG(IS_ANDROID)
 }
 
 base::CancelableTaskTracker::TaskId
@@ -183,8 +158,7 @@ void ChromeBookmarkClient::OnBookmarkNodeRemovedUndoable(
     const bookmarks::BookmarkNode* parent,
     size_t index,
     std::unique_ptr<bookmarks::BookmarkNode> node) {
-  bookmark_undo_service_->AddUndoEntryForRemovedNode(parent, index,
-                                                     std::move(node));
+  // vimbrowser: no bookmark undo. The removed node is freed here.
 }
 
 void ChromeBookmarkClient::SchedulePersistentTimerForDailyMetrics(

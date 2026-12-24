@@ -23,7 +23,6 @@ class Graph;
 class PageLoadTrackerDecoratorHelper;
 class PageMirroredStateHelper;
 class PerformanceManagerLifetime;
-class ScopedGlobalScenarioMemory;
 }  // namespace performance_manager
 
 // Handles the initialization of the performance manager and a few dependent
@@ -70,9 +69,6 @@ class ChromeBrowserMainExtraPartsPerformanceManager
   // Needed to maintain the PageNode::IsLoading() property.
   std::unique_ptr<performance_manager::PageLoadTrackerDecoratorHelper>
       page_load_tracker_decorator_helper_;
-
-  std::unique_ptr<performance_manager::ScopedGlobalScenarioMemory>
-      global_performance_scenario_memory_;
 
   // Tracks changes to the MemoryLimitMbEnabled enterprise policy, and
   // starts/stops the EnterpriseMemoryLimitEvaluator accordingly.

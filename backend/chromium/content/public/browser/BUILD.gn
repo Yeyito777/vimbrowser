@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/ui.gni")
-import("//components/surface_embed/buildflags/buildflags.gni")
 import("//content/common/features.gni")
 import("//content/public/common/features.gni")
 import("//device/vr/buildflags/buildflags.gni")
@@ -126,9 +125,6 @@ source_set("browser_sources") {
     "devtools_manager_delegate.h",
     "devtools_network_transaction_factory.h",
     "devtools_socket_factory.h",
-    "digital_identity_interstitial_type.h",
-    "digital_identity_provider.cc",
-    "digital_identity_provider.h",
     "disallow_activation_reason.h",
     "document_picture_in_picture_window_controller.h",
     "document_ref.cc",
@@ -284,19 +280,12 @@ source_set("browser_sources") {
     "prefetch_service_delegate.cc",
     "prefetch_service_delegate.h",
     "preload_pipeline_info.h",
-    "preload_serving_metrics_capsule.cc",
-    "preload_serving_metrics_capsule.h",
     "preloading.h",
     "preloading_data.h",
     "preloading_trigger_type.h",
-    "prerender_handle.h",
-    "prerender_host_id.h",
-    "prerender_web_contents_delegate.cc",
-    "prerender_web_contents_delegate.h",
     "presentation_receiver_flags.h",
     "preview_cancel_reason.cc",
     "preview_cancel_reason.h",
-    "privacy_sandbox_invoking_api.h",
     "private_aggregation_data_model.cc",
     "private_aggregation_data_model.h",
     "process_allocation_context.cc",
@@ -386,7 +375,6 @@ source_set("browser_sources") {
     "storage_partition_config.cc",
     "storage_partition_config.h",
     "storage_usage_info.h",
-    "surface_embed_connector.h",
     "swap_metrics_driver.h",
     "touch_selection_controller_client_manager.h",
     "tracing_controller.h",
@@ -443,7 +431,6 @@ source_set("browser_sources") {
     "web_ui_url_loader_factory.h",
     "webid/autofill_source.h",
     "webid/constants.h",
-    "webid/email_verifier.h",
     "webid/federated_embedder_login_request.h",
     "webid/federated_identity_api_permission_context_delegate.cc",
     "webid/federated_identity_api_permission_context_delegate.h",
@@ -478,7 +465,6 @@ source_set("browser_sources") {
     "//components/file_access",
     "//components/services/storage/privileged/mojom",
     "//components/services/storage/public/mojom",
-    "//components/surface_embed/buildflags",
     "//content/public/common:buildflags",
     "//content/public/common:common_sources",
     "//device/vr/buildflags",
@@ -539,10 +525,6 @@ source_set("browser_sources") {
     # include headers from each other.
     "//content/browser",
   ]
-
-  if (enable_surface_embed) {
-    sources += [ "surface_embed_connector.h" ]
-  }
 
   if (is_posix || is_fuchsia) {
     sources += [ "posix_file_descriptor_info.h" ]

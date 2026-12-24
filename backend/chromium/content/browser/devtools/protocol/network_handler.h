@@ -39,10 +39,6 @@
 #include "services/network/public/mojom/reporting_service.mojom.h"
 #endif  // BUILDFLAG(ENABLE_REPORTING)
 
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-
 namespace net {
 class HttpRequestHeaders;
 class SSLInfo;
@@ -80,9 +76,6 @@ class NetworkHandler : public DevToolsDomainHandler,
 #if BUILDFLAG(ENABLE_REPORTING)
                        public network::mojom::ReportingApiObserver,
 #endif  // BUILDFLAG(ENABLE_REPORTING)
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-                       public network::mojom::DeviceBoundSessionEventObserver,
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
                        public Network::Backend {
  public:
   NetworkHandler(const std::string& host_id,
@@ -152,14 +145,6 @@ class NetworkHandler : public DevToolsDomainHandler,
 #endif  // BUILDFLAG(ENABLE_REPORTING)
 
   Response EnableReportingApi(bool enable) override;
-
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-  void AddDeviceBoundSessionDisplays(
-      const std::vector<::net::device_bound_sessions::SessionDisplay>&
-          session_displays) override;
-  void OnDeviceBoundSessionEventReceived(
-      const ::net::device_bound_sessions::SessionEvent& event) override;
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
 
   Response EnableDeviceBoundSessions(bool enable) override;
 
@@ -291,10 +276,6 @@ class NetworkHandler : public DevToolsDomainHandler,
 
   void NavigationRequestWillBeSent(const NavigationRequest& nav_request,
                                    base::TimeTicks timestamp);
-  void FencedFrameReportRequestSent(const std::string& request_id,
-                                    const network::ResourceRequest& request,
-                                    const std::string& event_data,
-                                    base::TimeTicks timestamp);
   void RequestSent(const std::string& request_id,
                    const std::string& loader_id,
                    const net::HttpRequestHeaders& request_headers,
@@ -345,8 +326,6 @@ class NetworkHandler : public DevToolsDomainHandler,
       const net::CookieAccessResultList& request_cookie_list,
       const std::vector<network::mojom::HttpRawHeaderPairPtr>& request_headers,
       const base::TimeTicks timestamp,
-      const std::vector<network::mojom::DeviceBoundSessionWithUsagePtr>&
-          device_bound_session_usages,
       const network::mojom::ClientSecurityStatePtr& security_state,
       const network::mojom::OtherPartitionInfoPtr& other_partition_info,
       std::optional<base::UnguessableToken> applied_network_conditions_id);
@@ -460,10 +439,6 @@ class NetworkHandler : public DevToolsDomainHandler,
 #if BUILDFLAG(ENABLE_REPORTING)
   mojo::Receiver<network::mojom::ReportingApiObserver> reporting_receiver_;
 #endif  // BUILDFLAG(ENABLE_REPORTING)
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-  mojo::Receiver<network::mojom::DeviceBoundSessionEventObserver>
-      device_bound_session_receiver_;
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
   std::vector<std::pair<std::string, std::string>> extra_headers_;
   std::unique_ptr<DevToolsURLLoaderInterceptor> url_loader_interceptor_;
   bool bypass_service_worker_;

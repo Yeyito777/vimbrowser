@@ -40,8 +40,6 @@
 #include "content/browser/devtools/shared_worker_devtools_agent_host.h"
 #include "content/browser/devtools/web_contents_devtools_agent_host.h"
 #include "content/browser/devtools/worker_devtools_manager.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
@@ -66,6 +64,7 @@
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom.h"
+#include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom.h"
 
 namespace content {
 namespace devtools_instrumentation {
@@ -695,22 +694,6 @@ void BackForwardCacheNotUsed(
                    nav_request, result, tree_result);
 }
 
-void WillSwapFrameTreeNode(FrameTreeNode& old_node, FrameTreeNode& new_node) {
-  auto* host = static_cast<RenderFrameDevToolsAgentHost*>(
-      RenderFrameDevToolsAgentHost::GetFor(&old_node));
-  if (!host || host->HasSessionsWithoutTabTargetSupport()) {
-    return;
-  }
-  // The new node may have a previous host associated, disconnect it first.
-  scoped_refptr<RenderFrameDevToolsAgentHost> previous_host =
-      static_cast<RenderFrameDevToolsAgentHost*>(
-          RenderFrameDevToolsAgentHost::GetFor(&new_node));
-  // Disconnect old host entirely, so it detaches from renderer and does not
-  // cause problem if renderer comes back from the BFCache.
-  previous_host->DisconnectWebContents();
-  host->SetFrameTreeNode(&new_node);
-}
-
 void OnFrameTreeNodeDestroyed(FrameTreeNode& frame_tree_node) {
   // If the child frame is an OOPIF, we emit Page.frameDetached event which
   // otherwise might be lost because the OOPIF target is being destroyed.
@@ -824,37 +807,6 @@ void OnPrefetchBodyDataReceived(FrameTreeNode* frame_tree_node,
                    request_id, body, is_base64_encoded);
 }
 
-bool IsPrerenderAllowed(FrameTree& frame_tree) {
-  FrameTreeNode* ftn = frame_tree.root();
-
-  auto* render_frame_agent_host = static_cast<RenderFrameDevToolsAgentHost*>(
-      RenderFrameDevToolsAgentHost::GetFor(ftn));
-  if (render_frame_agent_host &&
-      render_frame_agent_host->HasSessionsWithoutTabTargetSupport()) {
-    return false;
-  }
-
-  bool is_allowed = true;
-  DispatchToAgents(ftn, &protocol::PageHandler::IsPrerenderingAllowed,
-                   is_allowed);
-  return is_allowed;
-}
-
-void WillInitiatePrerender(FrameTree& frame_tree) {
-  DCHECK(frame_tree.is_prerendering());
-  auto* wc = WebContentsImpl::FromFrameTreeNode(frame_tree.root());
-  if (auto* host = WebContentsDevToolsAgentHost::GetFor(wc)) {
-    host->WillInitiatePrerender(frame_tree.root());
-  }
-}
-
-void DidActivatePrerender(const NavigationRequest& nav_request,
-                          const std::optional<base::UnguessableToken>&
-                              initiator_devtools_navigation_token) {
-  FrameTreeNode* ftn = nav_request.frame_tree_node();
-  UpdateChildFrameTrees(ftn, /* update_target_info= */ true);
-}
-
 void DidUpdatePrerenderStatus(
     FrameTreeNodeId initiator_frame_tree_node_id,
     const base::UnguessableToken& initiator_devtools_navigation_token,
@@ -862,12 +814,8 @@ void DidUpdatePrerenderStatus(
     const GURL& prerender_url,
     std::optional<blink::mojom::SpeculationTargetHint> target_hint,
     const base::UnguessableToken& preload_pipeline_id,
-    PreloadingTriggeringOutcome status,
-    std::optional<PrerenderFinalStatus> prerender_status,
-    std::optional<std::string> disallowed_mojo_interface,
-    const std::vector<PrerenderMismatchedHeaders>* mismatched_headers) {
+    PreloadingEligibility eligibility) {
   auto* ftn = FrameTreeNode::GloballyFindByID(initiator_frame_tree_node_id);
-  // ftn will be null if this is browser-initiated, which has no initiator.
   if (!ftn) {
     return;
   }
@@ -882,13 +830,11 @@ void DidUpdatePrerenderStatus(
   // We update DevToolsPreloadStorage, even if there are no active DevTools
   // sessions, to persist the latest status update.
   devtools_preload_storage->UpdatePrerenderStatus(
-      action, prerender_url, target_hint, preload_pipeline_id, status,
-      prerender_status, disallowed_mojo_interface, mismatched_headers);
+      action, prerender_url, target_hint, preload_pipeline_id, eligibility);
 
   DispatchToAgents(ftn, &protocol::PreloadHandler::DidUpdatePrerenderStatus,
                    initiator_devtools_navigation_token, action, prerender_url,
-                   target_hint, preload_pipeline_id, status, prerender_status,
-                   disallowed_mojo_interface, mismatched_headers);
+                   target_hint, preload_pipeline_id, eligibility);
 }
 
 namespace {
@@ -1198,17 +1144,6 @@ void CreateAndAddNavigationThrottles(NavigationThrottleRegistry& registry) {
         frame_tree_node->render_manager()->GetOuterDelegateNode();
     if (outer_delegate_node && frame_tree_node->IsFencedFrameRoot()) {
       parent = outer_delegate_node->parent()->frame_tree_node();
-    } else if (frame_tree_node->GetFrameType() ==
-                   FrameType::kPrerenderMainFrame &&
-               !frame_tree_node->current_frame_host()
-                    ->has_committed_any_navigation()) {
-      if (auto* agent_host = WebContentsDevToolsAgentHost::GetFor(
-              WebContentsImpl::FromFrameTreeNode(frame_tree_node))) {
-        // For prerender, perform auto-attach to tab target at the point of
-        // initial navigation.
-        agent_host->auto_attacher()->CreateAndAddNavigationThrottles(registry);
-        return;
-      }
     }
   }
 
@@ -1313,26 +1248,6 @@ DevtoolsOverriddenOutputParams ApplyEmulationOverrides(
 }
 
 namespace {
-// This is a helper function used in ApplyNetworkRequestOverrides and
-// ApplyUserAgentMetadataOverrides to help correctly set network request header
-// overrides. It behaves the same as RenderFrameDevToolsAgentHost::GetFor for
-// all FrameTreeNodes except those that are prerendering. For prerendering
-// FrameTreeNodes, it returns the DevToolsAgentHost of the primary main frame,
-// even if it has a DTAH of its own. The network header overrides are applied
-// too early, before the correct values sent by the client are propagated to the
-// prerender's DTAH's handlers. As a result, we use the values that were
-// previously set for the primary main frame.
-DevToolsAgentHostImpl* GetDevToolsAgentHostForNetworkOverrides(
-    FrameTreeNode* frame_tree_node) {
-  if (frame_tree_node->frame_tree().is_prerendering()) {
-    return RenderFrameDevToolsAgentHost::GetFor(
-        WebContentsImpl::FromFrameTreeNode(frame_tree_node)
-            ->GetPrimaryMainFrame()
-            ->frame_tree_node());
-  }
-  return RenderFrameDevToolsAgentHost::GetFor(frame_tree_node);
-}
-
 void ApplyNetworkRequestOverrides(
     DevToolsAgentHostImpl* agent_host,
     net::HttpRequestHeaders* headers,
@@ -1381,7 +1296,7 @@ void ApplyNetworkRequestOverrides(
   *devtools_accept_language_overridden = false;
   bool disable_cache = false;
   DevToolsAgentHostImpl* agent_host =
-      GetDevToolsAgentHostForNetworkOverrides(frame_tree_node);
+      RenderFrameDevToolsAgentHost::GetFor(frame_tree_node);
   if (!agent_host) {
     return;
   }
@@ -1406,7 +1321,7 @@ bool ApplyUserAgentMetadataOverrides(
     FrameTreeNode* frame_tree_node,
     std::optional<blink::UserAgentMetadata>* override_out) {
   DevToolsAgentHostImpl* agent_host =
-      GetDevToolsAgentHostForNetworkOverrides(frame_tree_node);
+      RenderFrameDevToolsAgentHost::GetFor(frame_tree_node);
   if (!agent_host) {
     return false;
   }
@@ -1427,7 +1342,7 @@ bool ApplyNetworkCookieControlsOverrides(
     return false;
   }
   DevToolsAgentHostImpl* agent_host =
-      GetDevToolsAgentHostForNetworkOverrides(ftn);
+      RenderFrameDevToolsAgentHost::GetFor(ftn);
 
   return ApplyNetworkCookieControlsOverrides(agent_host, overrides);
 }
@@ -2589,40 +2504,6 @@ void DidReceiveFedCmNetworkResponse(
   DispatchToAgents(
       frame_tree_node_id, &protocol::NetworkHandler::LoadingComplete,
       devtools_request_id, protocol::Network::ResourceTypeEnum::FedCM, status);
-}
-
-void OnFencedFrameReportRequestSent(
-    FrameTreeNodeId initiator_frame_tree_node_id,
-    const std::string& devtools_request_id,
-    network::ResourceRequest& request,
-    const std::string& event_data) {
-  DispatchToAgents(initiator_frame_tree_node_id,
-                   &protocol::NetworkHandler::FencedFrameReportRequestSent,
-                   /*request_id=*/devtools_request_id, request, event_data,
-                   base::TimeTicks::Now());
-}
-
-void OnFencedFrameReportResponseReceived(
-    FrameTreeNodeId initiator_frame_tree_node_id,
-    const std::string& devtools_request_id,
-    const GURL& final_url,
-    scoped_refptr<net::HttpResponseHeaders> headers) {
-  network::mojom::URLResponseHeadDevToolsInfoPtr response_info =
-      network::mojom::URLResponseHeadDevToolsInfo::New();
-  response_info->headers = headers;
-
-  DispatchToAgents(initiator_frame_tree_node_id,
-                   &protocol::NetworkHandler::ResponseReceived,
-                   /*request_id=*/devtools_request_id,
-                   /*loader_id=*/devtools_request_id, final_url,
-                   protocol::Network::ResourceTypeEnum::Other, *response_info,
-                   /*frame_id=*/std::nullopt);
-
-  DispatchToAgents(initiator_frame_tree_node_id,
-                   &protocol::NetworkHandler::LoadingComplete,
-                   /*request_id=*/devtools_request_id,
-                   protocol::Network::Initiator::TypeEnum::Other,
-                   network::URLLoaderCompletionStatus(net::OK));
 }
 
 void DidChangeFrameLoadingState(FrameTreeNode& ftn) {

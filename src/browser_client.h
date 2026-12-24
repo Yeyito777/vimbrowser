@@ -85,10 +85,8 @@ public:
       bool is_reload,
       CefRefPtr<CefJSDialogCallback> callback) override;
   bool OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) override;
-#if CEF_API_ADDED(13700)
   bool GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser,
                                CefRect &rect) override;
-#endif
   void OnLoadError(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame,
                    ErrorCode error_code, const CefString &error_text,
                    const CefString &failed_url) override;

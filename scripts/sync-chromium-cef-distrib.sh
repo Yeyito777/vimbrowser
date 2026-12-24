@@ -41,6 +41,15 @@ if [[ ! -d "${out_dir}" ]]; then
   exit 1
 fi
 
+# This script refreshes binaries, not the headers and wrapper the shell compiles.
+api_header="${out_dir}/gen/cef/include/cef_api_versions.h"
+if [[ -f "${api_header}" ]] &&
+    ! cmp -s "${api_header}" "${dist_dir}/include/cef_api_versions.h"; then
+  echo "error: libcef's API differs from the headers in ${dist_dir}" >&2
+  echo "       Run 'make source-distrib' ('make mac-source-distrib' on macOS)." >&2
+  exit 1
+fi
+
 # A restored build or checkout can be older than the shell's object files.
 # Refresh the dependency timestamp only when its contents actually change.
 sync_cef_source() {

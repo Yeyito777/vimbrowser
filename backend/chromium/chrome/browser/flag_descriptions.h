@@ -575,13 +575,6 @@ inline constexpr char kEnableBenchmarkingChoiceDefaultFeatureStates[] =
 inline constexpr char kEnableBenchmarkingChoiceMatchFieldTrialTestingConfig[] =
     "Match Field Trial Testing Config";
 
-inline constexpr char kUseUnexportableKeyServiceInBrowserProcessName[] =
-    "Enable UnexportableKeyService mojo service in the browser process.";
-inline constexpr char kUseUnexportableKeyServiceInBrowserProcessDescription[] =
-    "When enabled, the browser process will create an Unexportable Key "
-    "Service which can be used by other, less privileged processes. This "
-    "enables DBSC in platforms where access to TPM-like features is "
-    "privileged.";
 
 inline constexpr char kEnableCrossDevicePrefTrackerName[] =
     "Enable Cross-Device Pref Tracker";
@@ -611,11 +604,6 @@ inline constexpr char kPrerender2Description[] =
     "If enabled, browser features and the speculation rules API can trigger "
     "prerendering. If disabled, all prerendering APIs still exist, but a "
     "prerender will never successfully take place.";
-
-inline constexpr char kPrerender2ReuseHostName[] = "Prerender Reuse Host";
-inline constexpr char kPrerender2ReuseHostDescription[] =
-    "If enabled, the browser will reuse the prerender host and the underlying"
-    "process for future prerendered pages when possible.";
 
 inline constexpr char kPrerenderUntilScriptName[] = "Prerender Until Script";
 inline constexpr char kPrerenderUntilScriptDescription[] =
@@ -1646,13 +1634,6 @@ inline constexpr char kNewMacNotificationAPIName[] =
 inline constexpr char kNewMacNotificationAPIDescription[] =
     "Enables the usage of Apple's new notification API";
 
-inline constexpr char kEnableFencedFramesDeveloperModeName[] =
-    "Enable the `FencedFrameConfig` constructor.";
-inline constexpr char kEnableFencedFramesDeveloperModeDescription[] =
-    "The `FencedFrameConfig` constructor allows you to test the <fencedframe> "
-    "element without running an ad auction, as you can manually supply a URL "
-    "to navigate the fenced frame to.";
-
 inline constexpr char kEnableGamepadMultitouchName[] = "Gamepad Multitouch";
 inline constexpr char kEnableGamepadMultitouchDescription[] =
     "Enables the ability to receive input from multitouch surface "
@@ -2007,15 +1988,6 @@ inline constexpr char kFedCmAutofillName[] = "FedCmAutofill";
 inline constexpr char kFedCmAutofillDescription[] =
     "Allows RPs to enhance autofill with FedCM.";
 
-inline constexpr char kFedCmDelegationName[] = "FedCM with delegation support";
-inline constexpr char kFedCmDelegationDescription[] =
-    "Enables IdPs to delegate presentation to the browser.";
-
-inline constexpr char kEmailVerificationProtocolName[] =
-    "Email Verification Protocol";
-inline constexpr char kEmailVerificationProtocolDescription[] =
-    "Enables the Email Verification Protocol in Autofill.";
-
 inline constexpr char kFedCmErrorAttributeName[] = "FedCmErrorAttribute";
 inline constexpr char kFedCmErrorAttributeDescription[] =
     "Enables the spec-compliant 'error' attribute in IdentityCredentialError "
@@ -2236,11 +2208,6 @@ inline constexpr char kHttpsFirstBalancedModeName[] =
     "Allow enabling Balanced Mode for HTTPS-First Mode.";
 inline constexpr char kHttpsFirstBalancedModeDescription[] =
     "Enable tri-state HTTPS-First Mode setting in chrome://settings/security.";
-
-inline constexpr char kHttpsFirstDialogUiName[] =
-    "Dialog UI for HTTPS-First Modes";
-inline constexpr char kHttpsFirstDialogUiDescription[] =
-    "Use a dialog-based UI for HFM";
 
 inline constexpr char kHttpsFirstModeIncognitoName[] =
     "HTTPS-First Mode in Incognito";
@@ -5974,11 +5941,6 @@ inline constexpr char kRetryGetVideoCaptureDeviceInfosDescription[] =
     "after a crash. The capture service is restarted without loading external "
     "DAL plugins which could have caused the crash.";
 
-inline constexpr char kUnexportableKeyDeletionName[] =
-    "Enable Unexportable Key Deletion";
-inline constexpr char kUnexportableKeyDeletionDescription[] =
-    "Enables the garbage collection and deletion of obsolete cryptographic "
-    "keys used for Device Bound Session Credentials.";
 
 inline constexpr char kUseAdHocSigningForWebAppShimsName[] =
     "Use Ad-hoc Signing for Web App Shims";
@@ -7738,41 +7700,6 @@ inline constexpr char
         "credentials binding and Chrome refresh tokens binding (not secure). "
         "This is intended to be used for manual testing only.";
 
-inline constexpr char kEnableStandardBoundSessionCredentialsName[] =
-    "Device Bound Session Credentials (Standard)";
-inline constexpr char kEnableStandardBoundSessionCredentialsDescription[] =
-    "Enables the official version of Device Bound Session Credentials. For "
-    "more information see https://github.com/WICG/dbsc.";
-inline constexpr char kEnableStandardBoundSessionPersistenceName[] =
-    "Device Bound Session Credentials (Standard) Persistence";
-inline constexpr char kEnableStandardBoundSessionPersistenceDescription[] =
-    "Enables session persistence for the official version of "
-    "Device Bound Session Credentials.";
-inline constexpr char
-    kEnableStandardBoundSessionCredentialsFederatedSessionsName[] =
-        "Device Bound Session Credentials (Standard) - Federated Registrations";
-inline constexpr char
-    kEnableStandardBoundSessionCredentialsFederatedSessionsDescription[] =
-        "Enables federated session registration for the official version of "
-        "Device Bound Session Credentials.";
-inline constexpr char kEnableStandardBoundSessionDevToolsDebuggingName[] =
-    "Device Bound Session Credentials (Standard) DevTools Debugging";
-inline constexpr char
-    kEnableStandardBoundSessionDevToolsDebuggingDescription[] =
-        "Enables DevTools debugging for the official version of "
-        "Device Bound Session Credentials.";
-inline constexpr char kEnableStandardBoundSessionsGoogleName[] =
-    "Device Bound Session Credentials (Standard) on Google";
-inline constexpr char kEnableStandardBoundSessionsGoogleDescription[] =
-    "Enables Device Bound Session Credentials (Standard) to register sessions "
-    "on Google sites";
-inline constexpr char kEnableStandardBoundSessionsGoogleExperimentIdName[] =
-    "Experiment ID for Device Bound Session Credentials (Standard) on Google";
-inline constexpr char
-    kEnableStandardBoundSessionsGoogleExperimentIdDescription[] =
-        "Sets the experiment ID sent when Device Bound Session Credentials "
-        "(Standard) registers sessions "
-        "on Google sites";
 
 inline constexpr char kEnablePolicyPromotionBannerName[] =
     "Enable Policy Promotion Banner";
@@ -7820,11 +7747,6 @@ inline constexpr char kHandleMdmErrorsForDasherAccountsName[] =
     "Mdm error handling for dasher accounts";
 inline constexpr char kHandleMdmErrorsForDasherAccountsDescription[] =
     "Enables the mdm error handling feature for dasher accounts";
-
-inline constexpr char kEnableOktaSSOName[] =
-    "Enable Okta SSO for enterprise browsers.";
-inline constexpr char kEnableOktaSSODescription[] =
-    "Enables native support for Okta SSO on managed MacOS devices.";
 
 // ============================================================================
 // Don't just add flags to the end, put them in the alphabetical order.

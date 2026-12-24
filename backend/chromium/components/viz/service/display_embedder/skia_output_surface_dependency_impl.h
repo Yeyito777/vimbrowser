@@ -47,7 +47,9 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl
   gpu::SurfaceHandle GetSurfaceHandle() override;
   scoped_refptr<gl::GLSurface> CreateGLSurface(
       gl::GLSurfaceFormat format) override;
+#if BUILDFLAG(IS_APPLE)
   scoped_refptr<gl::Presenter> CreatePresenter() override;
+#endif
 #if BUILDFLAG(IS_ANDROID)
   base::ScopedClosureRunner CachePresenter(gl::Presenter* presenter) override;
   base::ScopedClosureRunner CacheGLSurface(gl::GLSurface* surface) override;
@@ -58,7 +60,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependencyImpl
   void DidLoseContext(gpu::error::ContextLostReason reason,
                       const GURL& active_url) override;
 
-  bool NeedsSupportForExternalStencil() override;
   bool IsUsingCompositorGpuThread() override;
 
  private:

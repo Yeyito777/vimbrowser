@@ -7,8 +7,6 @@
 #include "cef/libcef/browser/views/basic_label_button_impl.h"
 #include "cef/libcef/browser/views/basic_panel_impl.h"
 #include "cef/libcef/browser/views/browser_view_impl.h"
-#include "cef/libcef/browser/views/menu_button_impl.h"
-#include "cef/libcef/browser/views/scroll_view_impl.h"
 #include "cef/libcef/browser/views/textfield_impl.h"
 #include "cef/libcef/browser/views/view_util.h"
 #include "cef/libcef/browser/views/window_impl.h"
@@ -22,12 +20,7 @@ CefViewAdapter* CefViewAdapter::GetFor(CefRefPtr<CefView> view) {
     CefRefPtr<CefButton> button = view->AsButton();
     if (button->AsLabelButton()) {
       CefRefPtr<CefLabelButton> label_button = button->AsLabelButton();
-      if (label_button->AsMenuButton()) {
-        adapter =
-            static_cast<CefMenuButtonImpl*>(label_button->AsMenuButton().get());
-      } else {
-        adapter = static_cast<CefBasicLabelButtonImpl*>(label_button.get());
-      }
+      adapter = static_cast<CefBasicLabelButtonImpl*>(label_button.get());
     }
   } else if (view->AsPanel()) {
     CefRefPtr<CefPanel> panel = view->AsPanel();
@@ -36,8 +29,6 @@ CefViewAdapter* CefViewAdapter::GetFor(CefRefPtr<CefView> view) {
     } else {
       adapter = static_cast<CefBasicPanelImpl*>(panel.get());
     }
-  } else if (view->AsScrollView()) {
-    adapter = static_cast<CefScrollViewImpl*>(view->AsScrollView().get());
   } else if (view->AsTextfield()) {
     adapter = static_cast<CefTextfieldImpl*>(view->AsTextfield().get());
   }

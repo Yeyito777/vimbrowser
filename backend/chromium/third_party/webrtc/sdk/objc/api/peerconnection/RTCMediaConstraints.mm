@@ -14,9 +14,6 @@
 
 #include <memory>
 
-NSString *const kRTCMediaConstraintsAudioNetworkAdaptorConfig =
-    @(webrtc::MediaConstraints::kAudioNetworkAdaptorConfig);
-
 NSString *const kRTCMediaConstraintsIceRestart =
     @(webrtc::MediaConstraints::kIceRestart);
 NSString *const kRTCMediaConstraintsOfferToReceiveAudio =
@@ -80,18 +77,8 @@ NSString *const kRTCMediaConstraintsValueFalse =
     NSAssert([value isKindOfClass:[NSString class]],
              @"%@ is not an NSString.",
              value);
-    if ([kRTCMediaConstraintsAudioNetworkAdaptorConfig isEqualToString:key]) {
-      // This value is base64 encoded.
-      NSData *charData = [[NSData alloc] initWithBase64EncodedString:value
-                                                             options:0];
-      std::string configValue = std::string(
-          reinterpret_cast<const char *>(charData.bytes), charData.length);
-      nativeConstraints.push_back(
-          webrtc::MediaConstraints::Constraint(key.stdString, configValue));
-    } else {
-      nativeConstraints.push_back(
-          webrtc::MediaConstraints::Constraint(key.stdString, value.stdString));
-    }
+    nativeConstraints.push_back(
+        webrtc::MediaConstraints::Constraint(key.stdString, value.stdString));
   }
   return nativeConstraints;
 }

@@ -56,12 +56,6 @@ struct RTC_EXPORT AudioOptions {
   std::optional<bool> audio_jitter_buffer_fast_accelerate;
   // Audio receiver jitter buffer (NetEq) minimum target delay in milliseconds.
   std::optional<int> audio_jitter_buffer_min_delay_ms;
-  // Enable audio network adaptor.
-  // TODO(webrtc:11717): Remove this API in favor of adaptivePtime in
-  // RtpEncodingParameters.
-  std::optional<bool> audio_network_adaptor;
-  // Config string for audio network adaptor.
-  std::optional<std::string> audio_network_adaptor_config;
   // Pre-initialize the ADM for recording when starting to send. Default to
   // true.
   // TODO(webrtc:13566): Remove this option. See issue for details.

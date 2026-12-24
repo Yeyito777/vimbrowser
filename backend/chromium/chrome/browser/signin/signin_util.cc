@@ -322,9 +322,4 @@ std::string SignedInStateToString(SignedInState state) {
   }
 }
 
-std::vector<net::SchemefulSite> GetDeviceBoundSessionRestrictedSites() {
-  return {net::SchemefulSite(GURL("https://google.com")),
-          net::SchemefulSite(GURL("https://youtube.com"))};
-}
-
 }  // namespace signin_util

@@ -20,7 +20,7 @@
 #include "base/auto_reset.h"
 #include "base/cancelable_callback.h"
 #include "base/containers/flat_map.h"
-#include "base/functional/callback_forward.h"
+#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/memory/weak_ptr.h"
@@ -29,8 +29,6 @@
 #include "base/time/time.h"
 #include "base/types/optional_ref.h"
 #include "cc/base/completion_event.h"
-#include "cc/benchmarks/micro_benchmark.h"
-#include "cc/benchmarks/micro_benchmark_controller.h"
 #include "cc/cc_export.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/browser_controls_state.h"
@@ -43,8 +41,6 @@
 #include "cc/layers/layer_collections.h"
 #include "cc/layers/layer_list_iterator.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
-#include "cc/metrics/events_metrics_manager.h"
-#include "cc/metrics/frame_sequence_tracker.h"
 #include "cc/paint/node_id.h"
 #include "cc/resources/ui_resource_request.h"
 #include "cc/trees/browser_controls_params.h"
@@ -231,16 +227,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // when a main frame is requested.
   SwapPromiseManager* GetSwapPromiseManager();
 
-  std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-  GetScopedEventMetricsMonitor(
-      EventsMetricsManager::ScopedMonitor::DoneCallback done_callback);
-  void ClearEventsMetrics();
-
-  size_t saved_events_metrics_count_for_testing() const {
-    DCHECK(IsMainThread());
-    return events_metrics_manager_.saved_events_metrics_count_for_testing();
-  }
-
   std::unique_ptr<BeginMainFrameMetrics> TakeBeginMainFrameMetrics() {
     return std::move(pending_commit_state()->begin_main_frame_metrics);
   }
@@ -418,14 +404,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   // Debugging and benchmarks ---------------------------------
   void SetDebugState(const LayerTreeDebugState& debug_state);
   const LayerTreeDebugState& GetDebugState() const;
-
-  // Returns the id of the benchmark on success, 0 otherwise.
-  int ScheduleMicroBenchmark(const std::string& benchmark_name,
-                             base::DictValue settings,
-                             MicroBenchmark::DoneCallback callback);
-
-  // Returns true if the message was successfully delivered and handled.
-  bool SendMessageToMicroBenchmark(int id, base::DictValue message);
 
   // When the main thread informs the compositor thread that it is ready to
   // commit, generally it would remain blocked until the main thread state is
@@ -986,7 +964,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   void OnCommitForSwapPromises();
 
-  MicroBenchmarkController micro_benchmark_controller_;
 
   // The pointer that input uses to communicate with the layer tree host impl.
   // Must be dereferenced only from the input-handling thread. This is the same
@@ -1132,8 +1109,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
   } scroll_animation_;
 
   mutable std::unique_ptr<CompletionEvent> commit_completion_event_;
-
-  EventsMetricsManager events_metrics_manager_;
 
   // A map from ViewTransition tokens to whether a new LocalSurfaceId is
   // needed for this ViewTransitionRequest.

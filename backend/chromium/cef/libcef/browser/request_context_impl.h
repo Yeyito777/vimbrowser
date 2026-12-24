@@ -12,14 +12,6 @@
 #include "cef/libcef/browser/net_service/cookie_manager_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 
-namespace pref_helper {
-class Registrar;
-}
-
-namespace setting_helper {
-class Registrar;
-}
-
 class CefBrowserContext;
 
 // Implementation of the CefRequestContext interface. All methods are thread-
@@ -71,63 +63,12 @@ class CefRequestContextImpl : public CefRequestContext {
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       BrowserContextCallback callback);
 
-  // CefPreferenceManager methods.
-  bool HasPreference(const CefString& name) override;
-  CefRefPtr<CefValue> GetPreference(const CefString& name) override;
-  CefRefPtr<CefDictionaryValue> GetAllPreferences(
-      bool include_defaults) override;
-  bool CanSetPreference(const CefString& name) override;
-  bool SetPreference(const CefString& name,
-                     CefRefPtr<CefValue> value,
-                     CefString& error) override;
-  CefRefPtr<CefRegistration> AddPreferenceObserver(
-      const CefString& name,
-      CefRefPtr<CefPreferenceObserver> observer) override;
-
   // CefRequestContext methods.
   bool IsSame(CefRefPtr<CefRequestContext> other) override;
-  bool IsSharingWith(CefRefPtr<CefRequestContext> other) override;
   bool IsGlobal() override;
   CefRefPtr<CefRequestContextHandler> GetHandler() override;
-  CefString GetCachePath() override;
   CefRefPtr<CefCookieManager> GetCookieManager(
       CefRefPtr<CefCompletionCallback> callback) override;
-  bool RegisterSchemeHandlerFactory(
-      const CefString& scheme_name,
-      const CefString& domain_name,
-      CefRefPtr<CefSchemeHandlerFactory> factory) override;
-  bool ClearSchemeHandlerFactories() override;
-  void ClearCertificateExceptions(
-      CefRefPtr<CefCompletionCallback> callback) override;
-  void ClearHttpCache(CefRefPtr<CefCompletionCallback> callback) override;
-  void ClearHttpAuthCredentials(
-      CefRefPtr<CefCompletionCallback> callback) override;
-  void CloseAllConnections(CefRefPtr<CefCompletionCallback> callback) override;
-  void ResolveHost(const CefString& origin,
-                   CefRefPtr<CefResolveCallback> callback) override;
-  CefRefPtr<CefValue> GetWebsiteSetting(
-      const CefString& requesting_url,
-      const CefString& top_level_url,
-      cef_content_setting_types_t content_type) override;
-  void SetWebsiteSetting(const CefString& requesting_url,
-                         const CefString& top_level_url,
-                         cef_content_setting_types_t content_type,
-                         CefRefPtr<CefValue> value) override;
-  cef_content_setting_values_t GetContentSetting(
-      const CefString& requesting_url,
-      const CefString& top_level_url,
-      cef_content_setting_types_t content_type) override;
-  void SetContentSetting(const CefString& requesting_url,
-                         const CefString& top_level_url,
-                         cef_content_setting_types_t content_type,
-                         cef_content_setting_values_t value) override;
-  CefRefPtr<CefRegistration> AddSettingObserver(
-      CefRefPtr<CefSettingObserver> observer) override;
-  void SetChromeColorScheme(cef_color_variant_t variant,
-                            cef_color_t user_color) override;
-  cef_color_variant_t GetChromeColorSchemeMode() override;
-  cef_color_t GetChromeColorSchemeColor() override;
-  cef_color_variant_t GetChromeColorSchemeVariant() override;
 
   const CefRequestContextSettings& settings() const { return config_.settings; }
 
@@ -138,10 +79,8 @@ class CefRequestContextImpl : public CefRequestContext {
     // True if wrapping the global context.
     bool is_global = false;
 
-    // |settings| or |other| will be set when creating a new CefRequestContext
-    // via the API.
+    // Set when creating a new CefRequestContext via the API.
     CefRequestContextSettings settings;
-    CefRefPtr<CefRequestContextImpl> other;
 
     // Optionally use this handler.
     CefRefPtr<CefRequestContextHandler> handler;
@@ -160,37 +99,6 @@ class CefRequestContextImpl : public CefRequestContext {
   void Initialize();
   void BrowserContextInitialized();
 
-  void ClearCertificateExceptionsInternal(
-      CefRefPtr<CefCompletionCallback> callback,
-      CefBrowserContext::Getter browser_context_getter);
-  void ClearHttpCacheInternal(CefRefPtr<CefCompletionCallback> callback,
-                              CefBrowserContext::Getter browser_context_getter);
-  void ClearHttpAuthCredentialsInternal(
-      CefRefPtr<CefCompletionCallback> callback,
-      CefBrowserContext::Getter browser_context_getter);
-  void CloseAllConnectionsInternal(
-      CefRefPtr<CefCompletionCallback> callback,
-      CefBrowserContext::Getter browser_context_getter);
-  void ResolveHostInternal(const CefString& origin,
-                           CefRefPtr<CefResolveCallback> callback,
-                           CefBrowserContext::Getter browser_context_getter);
-  void SetWebsiteSettingInternal(
-      const CefString& requesting_url,
-      const CefString& top_level_url,
-      cef_content_setting_types_t content_type,
-      CefRefPtr<CefValue> value,
-      CefBrowserContext::Getter browser_context_getter);
-  void SetContentSettingInternal(
-      const CefString& requesting_url,
-      const CefString& top_level_url,
-      cef_content_setting_types_t content_type,
-      cef_content_setting_values_t value,
-      CefBrowserContext::Getter browser_context_getter);
-  void SetChromeColorSchemeInternal(
-      cef_color_variant_t variant,
-      cef_color_t user_color,
-      CefBrowserContext::Getter browser_context_getter);
-
   void InitializeCookieManagerInternal(
       CefRefPtr<CefCookieManagerImpl> cookie_manager,
       CefRefPtr<CefCompletionCallback> callback);
@@ -201,9 +109,6 @@ class CefRequestContextImpl : public CefRequestContext {
   raw_ptr<CefBrowserContext> browser_context_ = nullptr;
 
   Config config_;
-
-  std::unique_ptr<pref_helper::Registrar> pref_registrar_;
-  std::unique_ptr<setting_helper::Registrar> setting_registrar_;
 
   IMPLEMENT_REFCOUNTING_DELETE_ON_UIT(CefRequestContextImpl);
 };

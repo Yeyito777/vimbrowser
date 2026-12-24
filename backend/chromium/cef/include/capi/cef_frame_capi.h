@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=48991c7d4a144dd683bbd39c0f19eaa264198d07$
+// $hash=58b447393f6282d50ed063eb0ae27c8c5d7e8ffd$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_FRAME_CAPI_H_
@@ -42,7 +42,6 @@
 
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_request_capi.h"
-#include "include/capi/cef_stream_capi.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -192,8 +191,7 @@ typedef struct _cef_frame_t {
   /// be handled differently (see documentation on that function). A request
   /// created with this function may only originate from the browser process,
   /// and will behave as follows:
-  ///   - It may be intercepted by the client via CefResourceRequestHandler or
-  ///     CefSchemeHandlerFactory.
+  ///   - It may be intercepted by the client via CefResourceRequestHandler.
   ///   - POST data may only contain a single element of type PDE_TYPE_FILE or
   ///     PDE_TYPE_BYTES.
   ///

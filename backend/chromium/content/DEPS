@@ -9,7 +9,6 @@ include_rules = [
   "+content/grit",
   "+content/public/common",
   "+content/public/test",
-  "+content/services/auction_worklet/public",
   "+content/test",
   "+blink/public/resources/grit",
   "+cc",
@@ -25,7 +24,6 @@ include_rules = [
   # settings, packaging details, installation or crash reporting.
 
   "+components/app_launch_prefetch",
-  "+components/attribution_reporting",
   "+components/browsing_topics/common",
   "+components/content_settings/core/common",
   "+components/history/core/browser/features.h",
@@ -35,9 +33,6 @@ include_rules = [
   # components/performance_manager sits between chrome/ and content/, except for
   # the mojo interfaces it exposes to content/ and third_party/blink/.
   "+components/performance_manager/public/mojom",
-  # components/performance_manager/scenario_api is a subcomponent that can
-  # query performance_manager scenarios from content/ and third_party/blink/.
-  "+components/performance_manager/scenario_api",
   "+components/services/filesystem",
   "+components/services/font/public",
   "+components/services/font_data/public",

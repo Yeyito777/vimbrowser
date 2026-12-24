@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=440b5d537d0a5f7263f7dd5dd62a2782839a1ab3$
+// $hash=9c1badd8ca28e2b114329b26b5dc1fbf8bcffd90$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_WINDOW_CAPI_H_
@@ -42,7 +42,6 @@
 
 #include "include/capi/cef_image_capi.h"
 #include "include/capi/cef_menu_model_capi.h"
-#include "include/capi/views/cef_display_capi.h"
 #include "include/capi/views/cef_overlay_controller_capi.h"
 #include "include/capi/views/cef_panel_capi.h"
 #include "include/capi/views/cef_window_delegate_capi.h"
@@ -75,19 +74,6 @@ typedef struct _cef_window_t {
   void (CEF_CALLBACK *show)(struct _cef_window_t* self);
 
   ///
-  /// Show the Window as a browser modal dialog relative to |browser_view|. A
-  /// parent Window must be returned via
-  /// cef_window_delegate_t::get_parent_window() and |browser_view| must belong
-  /// to that parent Window. While this Window is visible, |browser_view| will
-  /// be disabled while other controls in the parent Window remain enabled.
-  /// Navigating or destroying the |browser_view| will close this Window
-  /// automatically. Alternately, use show() and return true (1) from
-  /// cef_window_delegate_t::is_window_modal_dialog() for a window modal dialog
-  /// where all controls in the parent Window are disabled.
-  ///
-  void (CEF_CALLBACK *show_as_browser_modal_dialog)(struct _cef_window_t* self, struct _cef_browser_view_t* browser_view);
-
-  ///
   /// Hide the Window.
   ///
   void (CEF_CALLBACK *hide)(struct _cef_window_t* self);
@@ -103,51 +89,14 @@ typedef struct _cef_window_t {
   void (CEF_CALLBACK *close)(struct _cef_window_t* self);
 
   ///
-  /// Returns true (1) if the Window has been closed.
-  ///
-  int (CEF_CALLBACK *is_closed)(struct _cef_window_t* self);
-
-  ///
   /// Activate the Window, assuming it already exists and is visible.
   ///
   void (CEF_CALLBACK *activate)(struct _cef_window_t* self);
 
   ///
-  /// Deactivate the Window, making the next Window in the Z order the active
-  /// Window.
-  ///
-  void (CEF_CALLBACK *deactivate)(struct _cef_window_t* self);
-
-  ///
   /// Returns whether the Window is the currently active Window.
   ///
   int (CEF_CALLBACK *is_active)(struct _cef_window_t* self);
-
-  ///
-  /// Bring this Window to the top of other Windows in the Windowing system.
-  ///
-  void (CEF_CALLBACK *bring_to_top)(struct _cef_window_t* self);
-
-  ///
-  /// Set the Window to be on top of other Windows in the Windowing system.
-  ///
-  void (CEF_CALLBACK *set_always_on_top)(struct _cef_window_t* self, int on_top);
-
-  ///
-  /// Returns whether the Window has been set to be on top of other Windows in
-  /// the Windowing system.
-  ///
-  int (CEF_CALLBACK *is_always_on_top)(struct _cef_window_t* self);
-
-  ///
-  /// Maximize the Window.
-  ///
-  void (CEF_CALLBACK *maximize)(struct _cef_window_t* self);
-
-  ///
-  /// Minimize the Window.
-  ///
-  void (CEF_CALLBACK *minimize)(struct _cef_window_t* self);
 
   ///
   /// Restore the Window.
@@ -162,29 +111,6 @@ typedef struct _cef_window_t {
   void (CEF_CALLBACK *set_fullscreen)(struct _cef_window_t* self, int fullscreen);
 
   ///
-  /// Returns true (1) if the Window is maximized.
-  ///
-  int (CEF_CALLBACK *is_maximized)(struct _cef_window_t* self);
-
-  ///
-  /// Returns true (1) if the Window is minimized.
-  ///
-  int (CEF_CALLBACK *is_minimized)(struct _cef_window_t* self);
-
-  ///
-  /// Returns true (1) if the Window is fullscreen.
-  ///
-  int (CEF_CALLBACK *is_fullscreen)(struct _cef_window_t* self);
-
-  ///
-  /// Returns the View that currently has focus in this Window, or nullptr if no
-  /// View currently has focus. A Window may have a focused View even if it is
-  /// not currently active. Any focus changes while a Window is not active may
-  /// be applied after that Window next becomes active.
-  ///
-  struct _cef_view_t* (CEF_CALLBACK *get_focused_view)(struct _cef_window_t* self);
-
-  ///
   /// Set the Window title.
   ///
   void (CEF_CALLBACK *set_title)(struct _cef_window_t* self, const cef_string_t* title);
@@ -194,30 +120,6 @@ typedef struct _cef_window_t {
   ///
   // The resulting string must be freed by calling cef_string_userfree_free().
   cef_string_userfree_t (CEF_CALLBACK *get_title)(struct _cef_window_t* self);
-
-  ///
-  /// Set the Window icon. This should be a 16x16 icon suitable for use in the
-  /// Windows's title bar.
-  ///
-  void (CEF_CALLBACK *set_window_icon)(struct _cef_window_t* self, struct _cef_image_t* image);
-
-  ///
-  /// Get the Window icon.
-  ///
-  struct _cef_image_t* (CEF_CALLBACK *get_window_icon)(struct _cef_window_t* self);
-
-  ///
-  /// Set the Window App icon. This should be a larger icon for use in the host
-  /// environment app switching UI. On Windows, this is the ICON_BIG used in
-  /// Alt-Tab list and Windows taskbar. The Window icon will be used by default
-  /// if no Window App icon is specified.
-  ///
-  void (CEF_CALLBACK *set_window_app_icon)(struct _cef_window_t* self, struct _cef_image_t* image);
-
-  ///
-  /// Get the Window App icon.
-  ///
-  struct _cef_image_t* (CEF_CALLBACK *get_window_app_icon)(struct _cef_window_t* self);
 
   ///
   /// Add a View that will be overlayed on the Window contents with absolute
@@ -252,36 +154,10 @@ typedef struct _cef_window_t {
   struct _cef_overlay_controller_t* (CEF_CALLBACK *add_overlay_view)(struct _cef_window_t* self, struct _cef_view_t* view, cef_docking_mode_t docking_mode, int can_activate);
 
   ///
-  /// Show a menu with contents |menu_model|. |screen_point| specifies the menu
-  /// position in screen coordinates. |anchor_position| specifies how the menu
-  /// will be anchored relative to |screen_point|.
-  ///
-  void (CEF_CALLBACK *show_menu)(struct _cef_window_t* self, struct _cef_menu_model_t* menu_model, const cef_point_t* screen_point, cef_menu_anchor_position_t anchor_position);
-
-  ///
-  /// Cancel the menu that is currently showing, if any.
-  ///
-  void (CEF_CALLBACK *cancel_menu)(struct _cef_window_t* self);
-
-  ///
-  /// Returns the Display that most closely intersects the bounds of this
-  /// Window. May return NULL if this Window is not currently displayed.
-  ///
-  struct _cef_display_t* (CEF_CALLBACK *get_display)(struct _cef_window_t* self);
-
-  ///
   /// Returns the bounds (size and position) of this Window's client area.
   /// Position is in screen coordinates.
   ///
   cef_rect_t (CEF_CALLBACK *get_client_area_bounds_in_screen)(struct _cef_window_t* self);
-
-  ///
-  /// Set the regions where mouse events will be intercepted by this Window to
-  /// support drag operations. Call this function with an NULL vector to clear
-  /// the draggable regions. The draggable region bounds should be in window
-  /// coordinates.
-  ///
-  void (CEF_CALLBACK *set_draggable_regions)(struct _cef_window_t* self, size_t regionsCount, cef_draggable_region_t const* regions);
 
   ///
   /// Retrieve the platform window handle for this Window.
@@ -303,16 +179,6 @@ typedef struct _cef_window_t {
   /// cef_browser_view_t::SetPreferAccelerators configuration.
   ///
   void (CEF_CALLBACK *set_accelerator)(struct _cef_window_t* self, int command_id, int key_code, int shift_pressed, int ctrl_pressed, int alt_pressed, int high_priority);
-
-  ///
-  /// Remove the keyboard accelerator for the specified |command_id|.
-  ///
-  void (CEF_CALLBACK *remove_accelerator)(struct _cef_window_t* self, int command_id);
-
-  ///
-  /// Remove all keyboard accelerators.
-  ///
-  void (CEF_CALLBACK *remove_all_accelerators)(struct _cef_window_t* self);
 
   ///
   /// Override a standard theme color or add a custom color associated with
@@ -348,12 +214,6 @@ typedef struct _cef_window_t {
   /// or cef_view_delegate_t::OnThemeChanged.
   ///
   void (CEF_CALLBACK *theme_changed)(struct _cef_window_t* self);
-
-  ///
-  /// Returns the runtime style for this Window (ALLOY or CHROME). See
-  /// cef_runtime_style_t documentation for details.
-  ///
-  cef_runtime_style_t (CEF_CALLBACK *get_runtime_style)(struct _cef_window_t* self);
 } cef_window_t;
 
 

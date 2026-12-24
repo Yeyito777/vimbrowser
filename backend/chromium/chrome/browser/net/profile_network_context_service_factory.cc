@@ -31,7 +31,6 @@
 #endif
 
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#include "chrome/browser/signin/bound_session_credentials/unexportable_key_service_factory.h"
 #endif
 
 ProfileNetworkContextService*
@@ -79,7 +78,6 @@ ProfileNetworkContextServiceFactory::ProfileNetworkContextServiceFactory()
   DependsOn(SCTReportingServiceFactory::GetInstance());
 
 #if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  DependsOn(UnexportableKeyServiceFactory::GetInstance());
 #endif
 }
 

@@ -281,7 +281,6 @@
 #include "cef/include/views/cef_browser_view.h"
 #include "cef/include/views/cef_button.h"
 #include "cef/include/views/cef_panel.h"
-#include "cef/include/views/cef_scroll_view.h"
 #include "cef/include/views/cef_textfield.h"
 #include "cef/include/views/cef_view.h"
 #include "cef/libcef/browser/thread_util.h"
@@ -353,7 +352,6 @@ CEF_VIEW_IMPL_T class CefViewImpl : public CefViewAdapter, public CefViewClass {
   CefRefPtr<CefBrowserView> AsBrowserView() override { return nullptr; }
   CefRefPtr<CefButton> AsButton() override { return nullptr; }
   CefRefPtr<CefPanel> AsPanel() override { return nullptr; }
-  CefRefPtr<CefScrollView> AsScrollView() override { return nullptr; }
   CefRefPtr<CefTextfield> AsTextfield() override { return nullptr; }
   CefString GetTypeString() override;
   CefString ToString(bool include_children) override;

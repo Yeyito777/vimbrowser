@@ -114,14 +114,3 @@ struct SyntheticPointerAction {
   GestureSourceType gesture_source_type;
   array<array<SyntheticPointerActionParams>> params;
 };
-
-// Host interface representing the ability to inject input
-// from a less priviledged application. Available when
-// --enable-gpu-benchmarking command line flag is provided.
-interface InputInjector {
-  QueueSyntheticSmoothDrag(SyntheticSmoothDrag drag) => ();
-  QueueSyntheticSmoothScroll(SyntheticSmoothScroll scroll) => ();
-  QueueSyntheticPinch(SyntheticPinch pinch) => ();
-  QueueSyntheticTap(SyntheticTap tap) => ();
-  QueueSyntheticPointerAction(SyntheticPointerAction pointer_action) => ();
-};

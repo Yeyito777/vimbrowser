@@ -339,8 +339,7 @@ void ProxyImpl::NotifyReadyToCommitOnImpl(
     const ThreadUnsafeCommitState* unsafe_state,
     base::TimeTicks main_thread_start_time,
     bool scroll_and_viewport_changes_synced,
-    CommitTimestamps* commit_timestamps,
-    bool commit_timeout) {
+    CommitTimestamps* commit_timestamps) {
   TRACE_EVENT("cc,benchmark", "ProxyImpl::ReadyToCommit",
               [&](perfetto::EventContext ctx) {
                 EmitMainFramePipelineStep(
@@ -379,8 +378,7 @@ void ProxyImpl::NotifyReadyToCommitOnImpl(
   scheduler_->NotifyBeginMainFrameStarted(main_thread_start_time);
 
   auto& begin_main_frame_metrics = commit_state->begin_main_frame_metrics;
-  host_impl_->ReadyToCommit(scroll_and_viewport_changes_synced,
-                            begin_main_frame_metrics.get(), commit_timeout);
+  host_impl_->ReadyToCommit(scroll_and_viewport_changes_synced);
 
   int source_frame_number = commit_state->source_frame_number;
   data_for_commit_ = std::make_unique<DataForCommit>(
@@ -651,11 +649,6 @@ void ProxyImpl::DidNotProduceFrame(const viz::BeginFrameAck& ack,
                                    FrameSkippedReason reason) {
   DCHECK(IsImplThread());
   host_impl_->DidNotProduceFrame(ack, reason);
-}
-
-void ProxyImpl::WillNotReceiveBeginFrame() {
-  DCHECK(IsImplThread());
-  host_impl_->DidNotNeedBeginFrame();
 }
 
 void ProxyImpl::ScheduledActionSendBeginMainFrame(

@@ -2570,13 +2570,6 @@
     "expiry_milestone": 160
   },
   {
-    "name": "email-verification-protocol",
-    "owners": [
-      "goto@chromium.org"
-    ],
-    "expiry_milestone": 150
-  },
-  {
     "name": "enable-ac-prefetch",
     "owners": [ "arthurmilchior@google.com", "chrome-signin-mobile-team@google.com" ],
     "expiry_milestone": 150
@@ -3364,11 +3357,6 @@
     "name": "enable-feed-ablation",
     "owners": [ "adamta@chromium.org", "ginnyhuang@chromium.org", "bling-pandamonium@google.com" ],
     // Long expiry to allow us to disable Discover remotely.
-    "expiry_milestone": 150
-  },
-  {
-    "name": "enable-fenced-frames-developer-mode",
-    "owners": [ "dom@chromium.org", "shivanisha@chromium.org", "chrome-fenced-frames@google.com" ],
     "expiry_milestone": 150
   },
   {
@@ -4654,11 +4642,6 @@
     "expiry_milestone": 155
   },
   {
-    "name": "fedcm-delegation",
-    "owners": [ "goto@chromium.org", "web-identity-eng@google.com"],
-    "expiry_milestone": 155
-  },
-  {
     "name": "fedcm-error-attribute",
     "owners": [ "sureshpotti@microsoft.com", "npm@chromium.org", "web-identity-eng@google.com" ],
      "expiry_milestone": 150
@@ -5677,15 +5660,6 @@
     "expiry_milestone": 133
   },
   {
-    "name": "https-first-dialog-ui",
-    "owners": [
-      "jdeblasio@chromium.org",
-      "cthomp@chromium.org",
-      "chrome-secure-web-and-net@chromium.org"
-    ],
-    "expiry_milestone": 150
-  },
-  {
     "name": "https-first-mode-for-typically-secure-users",
     "owners": [
       "meacer@chromium.org",
@@ -6518,13 +6492,6 @@
   {
     "name": "mac-catap-loopback-audio-for-screen-share",
     "owners": [ "kron@chromium.org", "olka@chromium.org", "eladalon@chromium.org"],
-    "expiry_milestone": 150
-  },
-  {
-    "name": "mac-enable-okta-sso",
-    "owners": [
-      "ssolarewicz@chromium.com", "cec-growth-eng@google.com"
-    ],
     "expiry_milestone": 150
   },
   {
@@ -7900,14 +7867,6 @@
     // This flag is used for QA & debugging on ChromeOS, which has no way to
     // customize switches. See https://crbug.com/1494471.
     "expiry_milestone": -1
-  },
-  {
-    "name": "prerender2-reuse-host",
-    "owners": [
-      "gjc@google.com",
-      "//content/browser/preloading/prerender/OWNERS"
-    ],
-    "expiry_milestone": 143
   },
   {
     "name": "price-insights",

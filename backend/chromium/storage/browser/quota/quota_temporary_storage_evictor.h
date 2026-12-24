@@ -7,7 +7,6 @@
 
 #include <stdint.h>
 
-#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -65,7 +64,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaTemporaryStorageEvictor {
 
   ~QuotaTemporaryStorageEvictor();
 
-  void GetStatistics(std::map<std::string, int64_t>* statistics);
   void ReportPerRoundHistogram();
   void ReportPerHourHistogram();
   void Start();

@@ -37,7 +37,6 @@
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/layout_view_transition_root.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/page_animator.h"
 #include "third_party/blink/renderer/core/paint/clip_path_clipper.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_paint_order_iterator.h"
@@ -1284,9 +1283,6 @@ bool ViewTransitionStyleTracker::Start() {
   // We need a style invalidation to generate new content pseudo-elements for
   // new elements in the DOM.
   InvalidateStyleAndCompositing();
-
-  if (auto* page = document_->GetPage())
-    page->Animator().SetHasViewTransition(true);
   return true;
 }
 

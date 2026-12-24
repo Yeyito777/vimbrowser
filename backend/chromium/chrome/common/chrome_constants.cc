@@ -66,7 +66,6 @@ const base::FilePath::CharType kFrameworkName[] =
     FPL(PRODUCT_FULLNAME_STRING " Framework.framework");
 const base::FilePath::CharType kFrameworkExecutableName[] =
     FPL(PRODUCT_FULLNAME_STRING " Framework");
-const char kMacHelperSuffixAlerts[] = " (Alerts)";
 #endif  // BUILDFLAG(IS_MAC)
 
 
@@ -84,8 +83,6 @@ const base::FilePath::CharType kCRLSetFilename[] =
     FPL("Certificate Revocation Lists");
 const base::FilePath::CharType kCustomDictionaryFileName[] =
     FPL("Custom Dictionary.txt");
-const base::FilePath::CharType kDeviceBoundSessionsFilename[] =
-    FPL("Device Bound Sessions");
 const base::FilePath::CharType kExtensionActivityLogFilename[] =
     FPL("Extension Activity");
 const base::FilePath::CharType kExtensionsCookieFilename[] =

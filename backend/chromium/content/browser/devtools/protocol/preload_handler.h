@@ -14,7 +14,6 @@
 #include "content/browser/devtools/protocol/devtools_domain_handler.h"
 #include "content/browser/devtools/protocol/preload.h"
 #include "content/browser/preloading/prefetch/prefetch_status.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-forward.h"
 #include "url/gurl.h"
 
@@ -22,7 +21,6 @@ namespace content {
 
 class DevToolsAgentHostImpl;
 class RenderFrameHostImpl;
-struct PrerenderMismatchedHeaders;
 
 namespace protocol {
 
@@ -50,10 +48,7 @@ class PreloadHandler : public DevToolsDomainHandler, public Preload::Backend {
       const GURL& prerender_url,
       std::optional<blink::mojom::SpeculationTargetHint> target_hint,
       const base::UnguessableToken& preload_pipeline_id,
-      PreloadingTriggeringOutcome status,
-      std::optional<PrerenderFinalStatus> prerender_status,
-      std::optional<std::string> disallowed_mojo_interface,
-      const std::vector<PrerenderMismatchedHeaders>* mismatched_headers);
+      PreloadingEligibility eligibility);
 
  private:
   Response Enable() override;

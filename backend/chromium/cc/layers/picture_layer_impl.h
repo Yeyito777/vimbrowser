@@ -34,7 +34,6 @@
 namespace cc {
 
 class AppendQuadsData;
-class MicroBenchmarkImpl;
 class Tile;
 
 class CC_EXPORT PictureLayerImpl
@@ -110,8 +109,6 @@ class CC_EXPORT PictureLayerImpl
                              gfx::SizeF* resource_uv_size) const override;
 
   size_t GPUMemoryUsageInBytes() const override;
-
-  void RunMicroBenchmark(MicroBenchmarkImpl* benchmark) override;
 
   bool CanHaveTilings() const;
 

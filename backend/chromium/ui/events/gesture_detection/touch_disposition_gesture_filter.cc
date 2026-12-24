@@ -6,7 +6,6 @@
 
 #include <stddef.h>
 
-#include <optional>
 #include <utility>
 
 #include "base/auto_reset.h"
@@ -151,11 +150,6 @@ bool IsTouchStartEvent(GestureEventDataPacket::GestureSource gesture_source) {
          gesture_source == GestureEventDataPacket::TOUCH_START;
 }
 
-bool DoAddInputTimestampsToGesture(const GestureEventData& gesture_data) {
-  return gesture_data.type() == EventType::kGestureScrollUpdate ||
-         gesture_data.type() == EventType::kGestureScrollBegin;
-}
-
 base::TimeTicks* GetReferenceTimestampOverride() {
   static base::TimeTicks s_reference_timestamp_override;
   return &s_reference_timestamp_override;
@@ -234,8 +228,7 @@ TouchDispositionGestureFilter::OnGesturePacket(
 void TouchDispositionGestureFilter::OnTouchEventAck(
     uint32_t unique_touch_event_id,
     bool event_consumed,
-    bool is_source_touch_event_set_blocking,
-    const std::optional<EventLatencyMetadata>& event_latency_metadata) {
+    bool is_source_touch_event_set_blocking) {
   // Spurious asynchronous acks should not trigger a crash.
   if (IsEmpty() || (Head().empty() && sequences_.size() == 1)) {
     TRACE_EVENT_INSTANT("input", "OnTouchEventAck spurious async ack");
@@ -252,17 +245,16 @@ void TouchDispositionGestureFilter::OnTouchEventAck(
       Tail().back().gesture_source() != GestureEventDataPacket::TOUCH_TIMEOUT) {
     Tail().back().Ack(event_consumed, is_source_touch_event_set_blocking);
     if (sequences_.size() == 1 && Tail().size() == 1)
-      SendAckedEvents(event_latency_metadata);
+      SendAckedEvents();
   } else {
     DCHECK(!Head().empty());
     DCHECK_EQ(Head().front().unique_touch_event_id(), unique_touch_event_id);
     Head().front().Ack(event_consumed, is_source_touch_event_set_blocking);
-    SendAckedEvents(event_latency_metadata);
+    SendAckedEvents();
   }
 }
 
-void TouchDispositionGestureFilter::SendAckedEvents(
-    const std::optional<EventLatencyMetadata>& event_latency_metadata) {
+void TouchDispositionGestureFilter::SendAckedEvents() {
   // Dispatch all packets corresponding to ack'ed touches, as well as
   // any pending timeout-based packets.
   bool touch_packet_for_current_ack_handled = false;
@@ -297,17 +289,6 @@ void TouchDispositionGestureFilter::SendAckedEvents(
     touch_packet_for_current_ack_handled = true;
     GestureEventDataPacket packet = sequence.front();
     sequence.pop();
-
-    if (source == GestureEventDataPacket::TOUCH_MOVE &&
-        event_latency_metadata.has_value()) {
-      EventLatencyMetadata gesture_event_latency_metadata;
-      gesture_event_latency_metadata
-          .scrolls_blocking_touch_dispatched_to_renderer =
-          event_latency_metadata->dispatched_to_renderer;
-      packet.AddEventLatencyMetadataToGestures(
-          std::move(gesture_event_latency_metadata),
-          base::BindRepeating(DoAddInputTimestampsToGesture));
-    }
 
     FilterAndSendPacket(packet);
   }

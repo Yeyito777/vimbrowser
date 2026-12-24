@@ -420,18 +420,9 @@ PreloadingEligibility WebContentsDelegate::IsPrerender2Supported(
   return PreloadingEligibility::kPreloadingUnsupportedByWebContents;
 }
 
-int WebContentsDelegate::AllowedPrerenderingCount(WebContents& web_contents) {
-  return 2;
-}
-
 NavigationController::UserAgentOverrideOption
 WebContentsDelegate::ShouldOverrideUserAgentForPreloading(const GURL& url) {
   return NavigationController::UA_OVERRIDE_INHERIT;
-}
-
-bool WebContentsDelegate::ShouldAllowPartialParamMismatchOfPrerender2(
-    NavigationHandle& navigation_handle) {
-  return false;
 }
 
 bool WebContentsDelegate::ShouldShowStaleContentOnEviction(

@@ -55,7 +55,6 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/pref_service_factory.h"
-#include "components/unexportable_keys/mojom/unexportable_key_service_proxied.h"
 #include "components/url_matcher/url_matcher.h"
 #include "components/url_matcher/url_util.h"
 #include "components/url_pattern/simple_url_pattern_matcher.h"
@@ -77,7 +76,6 @@
 #include "net/cookies/cookie_constants.h"
 #include "net/cookies/cookie_monster.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "net/device_bound_sessions/session_service.h"
 #include "net/disk_cache/disk_cache.h"
 #include "net/dns/host_cache.h"
 #include "net/dns/mapped_host_resolver.h"
@@ -111,7 +109,6 @@
 #include "services/network/cookie_manager.h"
 #include "services/network/cors/cors_url_loader_factory.h"
 #include "services/network/data_remover_util.h"
-#include "services/network/device_bound_session_manager.h"
 #include "services/network/disk_cache/mojo_backend_file_operations_factory.h"
 #include "services/network/enterprise/encryption/encrypted_backend_file_operations_factory.h"
 #include "services/network/enterprise/encryption/os_crypt_cache_encryption_delegate.h"
@@ -128,13 +125,11 @@
 #include "services/network/oblivious_http_request_handler.h"
 #include "services/network/proxy_config_service_mojo.h"
 #include "services/network/proxy_lookup_request.h"
-#include "services/network/proxy_resolving_socket_factory_mojo.h"
 #include "services/network/public/cpp/cert_verifier/mojo_cert_verifier.h"
 #include "services/network/public/cpp/content_security_policy/content_security_policy.h"
 #include "services/network/public/cpp/network_switches.h"
 #include "services/network/public/cpp/parsed_headers.h"
 #include "services/network/public/cpp/resource_request.h"
-#include "services/network/public/cpp/simple_host_resolver.h"
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
 #include "services/network/public/mojom/connection_change_observer_client.mojom-forward.h"
 #include "services/network/public/mojom/cookie_encryption_provider.mojom.h"
@@ -709,10 +704,6 @@ NetworkContext::NetworkContext(
         base::MakeRefCounted<MojoBackendFileOperationsFactory>(
             std::move(params_->http_cache_file_operations_factory));
   }
-
-  device_bound_session_manager_ = DeviceBoundSessionManager::Create(
-      url_request_context_->device_bound_session_service(),
-      cookie_manager_.get());
 }
 
 NetworkContext::NetworkContext(
@@ -1682,40 +1673,6 @@ void NetworkContext::OnNewSCTAuditingReportSent() {
 }
 #endif  // BUILDFLAG(IS_CT_SUPPORTED)
 
-void NetworkContext::CreateUDPSocket(
-    mojo::PendingReceiver<mojom::UDPSocket> receiver,
-    mojo::PendingRemote<mojom::UDPSocketListener> listener) {
-  socket_factory_->CreateUDPSocket(std::move(receiver), std::move(listener));
-}
-
-void NetworkContext::CreateRestrictedUDPSocket(
-    const net::IPEndPoint& addr,
-    mojom::RestrictedUDPSocketMode mode,
-    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-    mojom::RestrictedUDPSocketParamsPtr params,
-    mojo::PendingReceiver<mojom::RestrictedUDPSocket> receiver,
-    mojo::PendingRemote<mojom::UDPSocketListener> listener,
-    bool allow_multicast,
-    CreateRestrictedUDPSocketCallback callback) {
-  // SimpleHostResolver is transitively owned by |this|.
-  socket_factory_->CreateRestrictedUDPSocket(
-      addr, mode, traffic_annotation, std::move(params), std::move(receiver),
-      std::move(listener), SimpleHostResolver::Create(this), allow_multicast,
-      std::move(callback));
-}
-
-void NetworkContext::CreateTCPServerSocket(
-    const net::IPEndPoint& local_addr,
-    mojom::TCPServerSocketOptionsPtr options,
-    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-    mojo::PendingReceiver<mojom::TCPServerSocket> receiver,
-    CreateTCPServerSocketCallback callback) {
-  socket_factory_->CreateTCPServerSocket(
-      local_addr, std::move(options),
-      static_cast<net::NetworkTrafficAnnotationTag>(traffic_annotation),
-      std::move(receiver), std::move(callback));
-}
-
 void NetworkContext::CreateTCPConnectedSocket(
     const std::optional<net::IPEndPoint>& local_addr,
     const net::AddressList& remote_addr_list,
@@ -1728,24 +1685,6 @@ void NetworkContext::CreateTCPConnectedSocket(
       local_addr, remote_addr_list, std::move(tcp_connected_socket_options),
       static_cast<net::NetworkTrafficAnnotationTag>(traffic_annotation),
       std::move(receiver), std::move(observer), std::move(callback));
-}
-
-void NetworkContext::CreateTCPBoundSocket(
-    const net::IPEndPoint& local_addr,
-    const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-    mojo::PendingReceiver<mojom::TCPBoundSocket> receiver,
-    CreateTCPBoundSocketCallback callback) {
-  socket_factory_->CreateTCPBoundSocket(
-      local_addr,
-      static_cast<net::NetworkTrafficAnnotationTag>(traffic_annotation),
-      std::move(receiver), std::move(callback));
-}
-
-void NetworkContext::CreateProxyResolvingSocketFactory(
-    mojo::PendingReceiver<mojom::ProxyResolvingSocketFactory> receiver) {
-  proxy_resolving_socket_factories_.Add(
-      std::make_unique<ProxyResolvingSocketFactoryMojo>(url_request_context()),
-      std::move(receiver));
 }
 
 void NetworkContext::LookUpProxyForURL(
@@ -2837,34 +2776,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
   }
 
 
-  if (params_->device_bound_sessions_enabled) {
-    builder.set_has_device_bound_session_service(true);
-    builder.set_device_bound_sessions_restricted_sites(
-        params_->device_bound_sessions_restricted_sites);
-
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-    if (params_->bound_sessions_unexportable_key_service.is_valid()) {
-      builder.set_unexportable_key_service(
-          std::make_unique<unexportable_keys::UnexportableKeyServiceProxied>(
-              std::move(params_->bound_sessions_unexportable_key_service)));
-    }
-#endif
-
-    if (base::FeatureList::IsEnabled(
-            net::features::kPersistDeviceBoundSessions)) {
-      base::FilePath device_bound_sessions_file_path;
-      if (GetFullDataFilePath(params_->file_paths,
-                              &network::mojom::NetworkContextFilePaths::
-                                  device_bound_sessions_database_name,
-                              device_bound_sessions_file_path)) {
-        // Network-bound NetworkContexts should not persist state on disk.
-        CHECK(!is_network_bound);
-        builder.set_device_bound_sessions_file_path(
-            device_bound_sessions_file_path);
-      }
-    }
-  }
-
 
   if (on_url_request_context_builder_configured) {
     std::move(on_url_request_context_builder_configured).Run(&builder);
@@ -3298,15 +3209,6 @@ void NetworkContext::ExemptUrlFromNetworkRevocationForNonce(
 void NetworkContext::GetBoundNetworkForTesting(
     GetBoundNetworkForTestingCallback callback) {
   std::move(callback).Run(url_request_context()->bound_network());
-}
-
-void NetworkContext::GetDeviceBoundSessionManager(
-    mojo::PendingReceiver<network::mojom::DeviceBoundSessionManager>
-        device_bound_session_manager) {
-  if (device_bound_session_manager_) {
-    device_bound_session_manager_->AddReceiver(
-        std::move(device_bound_session_manager));
-  }
 }
 
 void NetworkContext::AddQuicHints(

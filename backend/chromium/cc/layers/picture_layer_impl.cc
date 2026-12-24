@@ -22,7 +22,6 @@
 #include "base/trace_event/traced_value.h"
 #include "build/build_config.h"
 #include "cc/base/math_util.h"
-#include "cc/benchmarks/micro_benchmark_impl.h"
 #include "cc/debug/debug_colors.h"
 #include "cc/layers/append_quads_context.h"
 #include "cc/layers/append_quads_data.h"
@@ -1761,10 +1760,6 @@ void PictureLayerImpl::AsValueInto(
 
 size_t PictureLayerImpl::GPUMemoryUsageInBytes() const {
   return tilings_->GPUMemoryUsageInBytes();
-}
-
-void PictureLayerImpl::RunMicroBenchmark(MicroBenchmarkImpl* benchmark) {
-  benchmark->RunOnLayer(this);
 }
 
 bool PictureLayerImpl::IsOnActiveOrPendingTree() const {

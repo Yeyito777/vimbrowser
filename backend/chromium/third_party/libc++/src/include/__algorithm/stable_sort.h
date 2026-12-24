@@ -11,10 +11,12 @@
 
 #include <__algorithm/comp.h>
 #include <__algorithm/comp_ref_type.h>
+#include <__algorithm/indirect_sort.h>
 #include <__algorithm/inplace_merge.h>
 #include <__algorithm/iterator_operations.h>
 #include <__algorithm/radix_sort.h>
 #include <__algorithm/sort.h>
+#include <__algorithm/unwrap_iter.h>
 #include <__config>
 #include <__cstddef/ptrdiff_t.h>
 #include <__debug_utils/strict_weak_ordering_check.h>
@@ -291,6 +293,14 @@ _LIBCPP_HIDE_FROM_ABI _LIBCPP_CONSTEXPR_SINCE_CXX26 void
 __stable_sort_impl(_RandomAccessIterator __first, _RandomAccessIterator __last, _Compare& __comp) {
   using value_type      = typename iterator_traits<_RandomAccessIterator>::value_type;
   using difference_type = typename iterator_traits<_RandomAccessIterator>::difference_type;
+
+  if constexpr (__use_indirect_sort<value_type>) {
+    if (!__libcpp_is_constant_evaluated()) {
+      std::__indirect_sort<_AlgPolicy>(std::__unwrap_iter(__first), std::__unwrap_iter(__last), __comp);
+      std::__check_strict_weak_ordering_sorted(__first, __last, __comp);
+      return;
+    }
+  }
 
   difference_type __len = __last - __first;
   __unique_temporary_buffer<value_type> __unique_buf;

@@ -10,7 +10,6 @@
 
 #include "api/make_ref_counted.h"
 #include "api/scoped_refptr.h"
-#include "modules/video_capture/linux/video_capture_v4l2.h"
 #include "modules/video_capture/video_capture.h"
 #include "modules/video_capture/video_capture_impl.h"
 #include "modules/video_capture/video_capture_options.h"
@@ -24,17 +23,6 @@ namespace webrtc {
 namespace videocapturemodule {
 scoped_refptr<VideoCaptureModule> VideoCaptureImpl::Create(
     Clock* clock,
-    const char* deviceUniqueId) {
-  auto implementation = make_ref_counted<VideoCaptureModuleV4L2>(clock);
-
-  if (implementation->Init(deviceUniqueId) != 0)
-    return nullptr;
-
-  return implementation;
-}
-
-scoped_refptr<VideoCaptureModule> VideoCaptureImpl::Create(
-    Clock* clock,
     VideoCaptureOptions* options,
     const char* deviceUniqueId) {
 #if defined(WEBRTC_USE_PIPEWIRE)
@@ -46,12 +34,6 @@ scoped_refptr<VideoCaptureModule> VideoCaptureImpl::Create(
       return implementation;
   }
 #endif
-  if (options->allow_v4l2()) {
-    auto implementation = make_ref_counted<VideoCaptureModuleV4L2>(clock);
-
-    if (implementation->Init(deviceUniqueId) == 0)
-      return implementation;
-  }
   return nullptr;
 }
 }  // namespace videocapturemodule

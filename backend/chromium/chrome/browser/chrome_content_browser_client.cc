@@ -61,7 +61,6 @@
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
 #include "chrome/browser/btm/btm_browser_signin_detector.h"
 #include "chrome/browser/btm/stateful_bounce_counter.h"
-#include "chrome/browser/child_process_host_flags.h"
 #include "chrome/browser/chrome_browser_main.h"
 #include "chrome/browser/vimbrowser_host.h"
 #include "chrome/browser/chrome_content_browser_client_binder_policies.h"
@@ -111,7 +110,6 @@
 #include "chrome/browser/preloading/prefetch/no_state_prefetch/no_state_prefetch_manager_factory.h"
 #include "chrome/browser/preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h"
 #include "chrome/browser/preloading/preloading_prefs.h"
-#include "chrome/browser/preloading/prerender/prerender_web_contents_delegate.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_io_data.h"
@@ -255,7 +253,6 @@
 #include "content/public/browser/child_process_data.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/client_certificate_delegate.h"
-#include "content/public/browser/digital_identity_provider.h"
 #include "content/public/browser/internal_webui_config.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/navigation_handle.h"
@@ -345,9 +342,7 @@
 
 #if BUILDFLAG(IS_MAC)
 #include "chrome/browser/browser_process_platform_part_mac.h"
-#include "chrome/browser/enterprise/platform_auth/platform_auth_proxying_url_loader_factory.h"
 #include "chrome/common/chrome_version.h"
-#include "components/enterprise/platform_auth/platform_auth_features.h"
 #include "components/soda/constants.h"
 #include "sandbox/mac/sandbox_serializer.h"
 #include "sandbox/policy/mac/params.h"
@@ -2237,33 +2232,6 @@ bool ChromeContentBrowserClient::IsInterestGroupAPIAllowed(
   return allowed;
 }
 
-bool ChromeContentBrowserClient::IsPrivacySandboxReportingDestinationAttested(
-    content::BrowserContext* browser_context,
-    const url::Origin& destination_origin,
-    content::PrivacySandboxInvokingAPI invoking_api) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  auto* privacy_sandbox_settings =
-      PrivacySandboxSettingsFactory::GetForProfile(profile);
-  DCHECK(privacy_sandbox_settings);
-
-  privacy_sandbox::PrivacySandboxAttestationsGatedAPI gated_api;
-  switch (invoking_api) {
-    case content::PrivacySandboxInvokingAPI::kProtectedAudience:
-      gated_api = privacy_sandbox::PrivacySandboxAttestationsGatedAPI::
-          kProtectedAudience;
-      break;
-    case content::PrivacySandboxInvokingAPI::kSharedStorage:
-      gated_api =
-          privacy_sandbox::PrivacySandboxAttestationsGatedAPI::kSharedStorage;
-      break;
-    default:
-      NOTREACHED();
-  }
-
-  return privacy_sandbox_settings->IsEventReportingDestinationAttested(
-      destination_origin, gated_api);
-}
-
 void ChromeContentBrowserClient::OnAuctionComplete(
     content::RenderFrameHost* render_frame_host,
     std::optional<content::InterestGroupManager::InterestGroupDataKey>
@@ -2378,62 +2346,6 @@ bool ChromeContentBrowserClient::IsAttributionReportingAllowedForContext(
 
   return privacy_sandbox_settings->IsAttributionReportingAllowed(
       context_origin, reporting_origin, rfh);
-}
-
-bool ChromeContentBrowserClient::IsSharedStorageAllowed(
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* rfh,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin,
-    std::string* out_debug_message,
-    bool* out_block_is_site_setting_specific) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  auto* privacy_sandbox_settings =
-      PrivacySandboxSettingsFactory::GetForProfile(profile);
-  DCHECK(privacy_sandbox_settings);
-  bool allowed = privacy_sandbox_settings->IsSharedStorageAllowed(
-      top_frame_origin, accessing_origin, out_debug_message, rfh,
-      out_block_is_site_setting_specific);
-  if (rfh) {
-    content_settings::PageSpecificContentSettings::BrowsingDataAccessed(
-        rfh, blink::StorageKey::CreateFirstParty(accessing_origin),
-        BrowsingDataModel::StorageType::kSharedStorage, !allowed);
-  }
-  return allowed;
-}
-
-bool ChromeContentBrowserClient::IsSharedStorageSelectURLAllowed(
-    content::BrowserContext* browser_context,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin,
-    std::string* out_debug_message,
-    bool* out_block_is_site_setting_specific) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  auto* privacy_sandbox_settings =
-      PrivacySandboxSettingsFactory::GetForProfile(profile);
-  DCHECK(privacy_sandbox_settings);
-  return privacy_sandbox_settings->IsSharedStorageSelectURLAllowed(
-      top_frame_origin, accessing_origin, out_debug_message,
-      out_block_is_site_setting_specific);
-}
-
-bool ChromeContentBrowserClient::IsFencedStorageReadAllowed(
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* rfh,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin) {
-  Profile* profile = Profile::FromBrowserContext(browser_context);
-  auto* privacy_sandbox_settings =
-      PrivacySandboxSettingsFactory::GetForProfile(profile);
-  DCHECK(privacy_sandbox_settings);
-  bool allowed = privacy_sandbox_settings->IsFencedStorageReadAllowed(
-      top_frame_origin, accessing_origin, rfh);
-  if (rfh) {
-    content_settings::PageSpecificContentSettings::BrowsingDataAccessed(
-        rfh, blink::StorageKey::CreateFirstParty(accessing_origin),
-        BrowsingDataModel::StorageType::kSharedStorage, !allowed);
-  }
-  return allowed;
 }
 
 bool ChromeContentBrowserClient::IsPrivateAggregationAllowed(
@@ -3379,14 +3291,6 @@ void ChromeContentBrowserClient::CreateThrottlesForNavigation(
   CreateAndAddChromeThrottlesForNavigation(registry);
 }
 
-std::vector<std::unique_ptr<content::CommitDeferringCondition>>
-ChromeContentBrowserClient::CreateCommitDeferringConditionsForNavigation(
-    content::NavigationHandle* navigation_handle,
-    content::CommitDeferringCondition::NavigationType navigation_type) {
-  // vimbrowser: the only condition was password protection.
-  return std::vector<std::unique_ptr<content::CommitDeferringCondition>>();
-}
-
 std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
 ChromeContentBrowserClient::
     CreateProcessSelectionDeferringConditionsForNavigation(
@@ -3774,15 +3678,6 @@ void ChromeContentBrowserClient::WillCreateURLLoaderFactory(
         captive_portal::CaptivePortalTabHelper::FromWebContents(web_contents) &&
         captive_portal::CaptivePortalTabHelper::FromWebContents(web_contents)
             ->is_captive_portal_window();
-  }
-#endif
-
-#if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(enterprise_auth::kOktaSSO)) {
-    // WARNING: This factory blocks certain requests from going out via the
-    // final network bound factory.
-    enterprise_auth::ProxyingURLLoaderFactory::MaybeProxyRequest(
-        request_initiator, type, browser_context, factory_builder);
   }
 #endif
 
@@ -4723,11 +4618,6 @@ ChromeContentBrowserClient::CreatePrefetchServiceDelegate(
   return std::make_unique<ChromePrefetchServiceDelegate>(browser_context);
 }
 
-std::unique_ptr<content::PrerenderWebContentsDelegate>
-ChromeContentBrowserClient::CreatePrerenderWebContentsDelegate() {
-  return std::make_unique<PrerenderWebContentsDelegateImpl>();
-}
-
 void ChromeContentBrowserClient::OnWebContentsCreated(
     content::WebContents* web_contents) {
   // NOTE: Please don't add additional code to this method - attaching universal
@@ -4793,45 +4683,11 @@ bool ChromeContentBrowserClient::WillProvidePublicFirstPartySets() {
              switches::kDisableComponentUpdate);
 }
 
-bool ChromeContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
-    content::BrowserContext* browser_context,
-    const GURL& destination_url,
-    const url::Origin& top_frame_origin) {
-  // With what is available here, we can create a cookie_partition_key for the
-  // given top_frame_origin and we can assume the ancestor chain bit is
-  // cross_site since the `IsFullCookieAccessAllowed` call below uses a null
-  // `SiteForCookies`, which means that we will always be in a cross site
-  // context.
-  net::SchemefulSite top_frame_site(top_frame_origin);
-  std::optional<net::CookiePartitionKey> cookie_partition_key =
-      net::CookiePartitionKey::FromStorageKeyComponents(
-          top_frame_site,
-          net::CookiePartitionKey::BoolToAncestorChainBit(/*cross_site=*/true),
-          /*nonce=*/std::nullopt);
-
-  scoped_refptr<content_settings::CookieSettings> cookie_settings =
-      CookieSettingsFactory::GetForProfile(
-          Profile::FromBrowserContext(browser_context));
-  return cookie_settings->IsFullCookieAccessAllowed(
-      destination_url, net::SiteForCookies(), top_frame_origin,
-      net::CookieSettingOverrides(), cookie_partition_key);
-}
-
 bool ChromeContentBrowserClient::
     IsTransientActivationRequiredForShowFileOrDirectoryPicker(
         content::WebContents* web_contents) {
   return IsFileOrDirectoryPickerWithoutGestureAllowed(web_contents);
 }
-
-#if BUILDFLAG(IS_MAC)
-std::string ChromeContentBrowserClient::GetChildProcessSuffix(int child_flags) {
-  if (child_flags ==
-      std::to_underlying(ChildProcessHostFlags::kChildProcessHelperAlerts)) {
-    return chrome::kMacHelperSuffixAlerts;
-  }
-  NOTREACHED() << "Unsupported child process flags!";
-}
-#endif  // BUILDFLAG(IS_MAC)
 
 bool ChromeContentBrowserClient::ShouldUseFirstPartyStorageKey(
     const url::Origin& origin) {

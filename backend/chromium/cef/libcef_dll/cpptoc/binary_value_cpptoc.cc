@@ -9,33 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fdec8cc3959a42999d3d6a43e76b0e84eed114a6$
+// $hash=1d36bfb5f4eeee729fbc63391ffefb73f7a799b8$
 //
 
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
 #include "libcef_dll/shutdown_checker.h"
-
-// GLOBAL FUNCTIONS - Body may be edited by hand.
-
-CEF_EXPORT cef_binary_value_t* cef_binary_value_create(const void* data, size_t data_size) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: data; type: simple_byaddr
-  DCHECK(data);
-  if (!data) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefBinaryValue::Create(
-      data,
-      data_size);
-
-  // Return type: refptr_same
-  return CefBinaryValueCppToC_Wrap(_retval);
-}
 
 namespace {
 

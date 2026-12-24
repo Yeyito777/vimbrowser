@@ -14,7 +14,6 @@
 #include "base/environment.h"
 #include "base/files/file_path.h"
 #include "base/path_service.h"
-#include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/chrome_paths_internal.h"
@@ -22,34 +21,6 @@
 #include "content/public/common/content_switches.h"
 
 namespace {
-
-// Checks if the system launched the alerts helper app via a notification
-// action. If that's the case we want to gracefully exit the process as we can't
-// handle the click this way. Instead we rely on the browser process to re-spawn
-// the helper if it got killed unexpectedly.
-bool IsAlertsHelperLaunchedViaNotificationAction() {
-  // We allow the main Chrome app to be launched via a notification action. We
-  // detect and log that to UMA by checking the passed in NSNotification in
-  // -applicationDidFinishLaunching: (//chrome/browser/app_controller_mac.mm).
-  if (!base::apple::IsBackgroundOnlyProcess()) {
-    return false;
-  }
-
-  // If we have a process type then we were not launched by the system.
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kProcessType)) {
-    return false;
-  }
-
-  base::FilePath path;
-  if (!base::PathService::Get(base::FILE_EXE, &path)) {
-    return false;
-  }
-
-  // Check if our executable name matches the helper app for notifications.
-  std::string helper_name = path.BaseName().value();
-  return base::EndsWith(helper_name, chrome::kMacHelperSuffixAlerts);
-}
 
 // Safe Exam Browser has been observed launching helper processes directly,
 // without any command line arguments. The absence of required command line
@@ -125,12 +96,6 @@ void SetUpBundleOverrides() {
 }
 
 bool IsHelperAppLaunchedBySystemOrThirdPartyApplication() {
-  // Gracefully exit if the system tried to launch the macOS notification helper
-  // app when a user clicked on a notification.
-  if (IsAlertsHelperLaunchedViaNotificationAction()) {
-    return true;
-  }
-
   // Gracefully exit if Safe Exam Browser tried to launch a helper app directly.
   if (IsHelperAppLaunchedBySafeExamBrowser()) {
     return true;

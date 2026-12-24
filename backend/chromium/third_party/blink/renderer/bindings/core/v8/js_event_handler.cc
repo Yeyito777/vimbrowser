@@ -26,6 +26,16 @@ JSEventHandler* JSEventHandler::CreateOrNull(v8::Local<v8::Value> value,
       V8EventHandlerNonNull::Create(value.As<v8::Object>()), type);
 }
 
+// static
+v8::Local<v8::Value> JSEventHandler::AsV8Value(v8::Isolate* isolate,
+                                               EventTarget* event_target,
+                                               EventListener* listener) {
+  if (JSEventHandler* event_handler = DynamicTo<JSEventHandler>(listener)) {
+    return event_handler->GetListenerObject(*event_target);
+  }
+  return v8::Null(isolate);
+}
+
 v8::Local<v8::Value> JSEventHandler::GetEffectiveFunction(EventTarget& target) {
   v8::Local<v8::Value> v8_listener = GetListenerObject(target);
   if (!v8_listener.IsEmpty() && v8_listener->IsFunction())

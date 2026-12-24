@@ -82,21 +82,6 @@ class WebContentsUserDataAdapter : public base::SupportsUserData::Data {
 
 }  // namespace
 
-// static
-CefRefPtr<CefBrowser> CefBrowserHost::GetBrowserByIdentifier(int browser_id) {
-  // Verify that the context is in a valid state.
-  if (!CONTEXT_STATE_VALID()) {
-    DCHECK(false) << "context not valid";
-    return nullptr;
-  }
-
-  if (browser_id <= 0) {
-    return nullptr;
-  }
-
-  return CefBrowserHostBase::GetBrowserForBrowserId(browser_id).get();
-}
-
 void CefBrowserCreateParams::SetWindowInfo(
     const CefWindowInfo& new_window_info) {
   window_info = std::make_unique<CefWindowInfo>(new_window_info);
@@ -960,7 +945,6 @@ void CefBrowserHostBase::StopFinding(bool clearSelection) {
     return;
   }
 
-  last_search_result_ = find_in_page::FindNotificationDetails();
   find_in_page::FindTabHelper::FromWebContents(web_contents)
       ->StopFinding(clearSelection ? find_in_page::SelectionAction::kClear
                                    : find_in_page::SelectionAction::kKeep);

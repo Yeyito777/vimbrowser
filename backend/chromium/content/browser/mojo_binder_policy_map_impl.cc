@@ -57,10 +57,6 @@ void RegisterNonAssociatedPolicies(MojoBinderPolicyMap& map,
   // For Prerendering, kCancel is usually used for those interfaces that cannot
   // be granted because they can cause undesirable side-effects (e.g., playing
   // audio, showing notification) and are non-deferrable.
-  // Please update `PrerenderCancelledInterface` and
-  // `GetCancelledInterfaceType()` in
-  // content/browser/preloading/prerender/prerender_metrics.h once you add a new
-  // kCancel interface.
 
   map.SetNonAssociatedPolicy<device::mojom::GamepadHapticsManager>(
       MojoBinderNonAssociatedPolicy::kCancel);

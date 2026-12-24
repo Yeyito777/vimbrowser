@@ -1,3 +1,55 @@
+// Attribute getters that share one implementation in generated_code_helper.cc,
+// js_event_handler.cc and v8_set_return_value.cc.
+function checkSharedGetters(expect) {
+  const getter = (prototype, name) => Object.getOwnPropertyDescriptor(prototype, name).get;
+  const section = document.createElement("tbody");
+  expect(section.vAlign === "", "reflected string, missing");
+  section.setAttribute("valign", "Top");
+  expect(section.vAlign === "Top", "reflected string");
+  section.setAttribute("valign", "");
+  expect(section.vAlign === "", "reflected string, empty");
+  const font = document.createElement("font");
+  font.color = null;
+  expect(font.color === "" && font.getAttribute("color") === "", "reflected string set to null");
+  expect(section.ariaLabel === null, "reflected nullable string, missing");
+  section.ariaLabel = "";
+  expect(section.ariaLabel === "", "reflected nullable string, empty");
+  section.ariaLabel = "name";
+  expect(section.ariaLabel === "name" && section.getAttribute("aria-label") === "name",
+         "reflected nullable string");
+  const input = document.createElement("input");
+  expect(input.required === false, "reflected boolean, missing");
+  input.setAttribute("required", "");
+  expect(input.required === true, "reflected boolean");
+  for (const receiver of [document.createElement("div"), document, {}, null]) {
+    let error;
+    try {
+      getter(HTMLTableSectionElement.prototype, "vAlign").call(receiver);
+    } catch (e) {
+      error = e;
+    }
+    expect(error instanceof TypeError, "reflected getter on another object");
+  }
+  const handler = () => {};
+  expect(input.onclick === null, "event handler, missing");
+  input.onclick = handler;
+  expect(input.onclick === handler, "event handler");
+  input.onclick = null;
+  expect(input.onclick === null, "event handler, removed");
+  // A new wrapper belongs to the realm of the object it was read from.
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const inner = frame.contentWindow;
+  frame.contentDocument.body.innerHTML = "<p></p>";
+  const paragraph = getter(Node.prototype, "firstChild").call(frame.contentDocument.body);
+  expect(paragraph instanceof inner.HTMLParagraphElement && !(paragraph instanceof HTMLElement),
+         "realm of a new wrapper");
+  expect(paragraph === frame.contentDocument.querySelector("p"), "one wrapper per object");
+  expect(getter(HTMLElement.prototype, "style").call(paragraph) instanceof inner.CSSStyleDeclaration,
+         "realm of a new wrapper, second getter");
+  frame.remove();
+}
+
 // Served from loopback so secure-context checks cannot hide leaked APIs.
 async function check({dawn, requireGL, decodeHistory}) {
   const errors = [], gl = [];
@@ -28,6 +80,7 @@ async function check({dawn, requireGL, decodeHistory}) {
     expect(!CSS.supports("selector(:xr-overlay)"), "XR overlay selector");
     expect(CSS.supports("selector(:fullscreen)") && "requestFullscreen" in Element.prototype,
            "ordinary fullscreen");
+    checkSharedGetters(expect);
     expect("documentPictureInPicture" in self, "document PiP");
     const video = document.createElement("video");
     expect(!("remote" in video || "disableRemotePlayback" in video), "remote video controls");

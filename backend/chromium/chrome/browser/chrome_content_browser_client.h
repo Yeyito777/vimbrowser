@@ -30,7 +30,6 @@
 #include "components/safe_browsing/buildflags.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/content_browser_client.h"
-#include "content/public/browser/digital_identity_provider.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/alternative_error_page_override_info.mojom-forward.h"
@@ -334,10 +333,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
                                  InterestGroupApiOperation operation,
                                  const url::Origin& top_frame_origin,
                                  const url::Origin& api_origin) override;
-  bool IsPrivacySandboxReportingDestinationAttested(
-      content::BrowserContext* browser_context,
-      const url::Origin& destination_origin,
-      content::PrivacySandboxInvokingAPI invoking_api) override;
   void OnAuctionComplete(
       content::RenderFrameHost* render_frame_host,
       std::optional<content::InterestGroupManager::InterestGroupDataKey>
@@ -359,23 +354,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
       const url::Origin& context_origin,
       const url::Origin& reporting_origin) override;
   // TODO(crbug.com/369436599): Remove the default arguments in virtual methods.
-  bool IsSharedStorageAllowed(
-      content::BrowserContext* browser_context,
-      content::RenderFrameHost* rfh,
-      const url::Origin& top_frame_origin,
-      const url::Origin& accessing_origin,
-      std::string* out_debug_message = nullptr,
-      bool* out_block_is_site_setting_specific = nullptr) override;
-  bool IsSharedStorageSelectURLAllowed(
-      content::BrowserContext* browser_context,
-      const url::Origin& top_frame_origin,
-      const url::Origin& accessing_origin,
-      std::string* out_debug_message = nullptr,
-      bool* out_block_is_site_setting_specific = nullptr) override;
-  bool IsFencedStorageReadAllowed(content::BrowserContext* browser_context,
-                                  content::RenderFrameHost* rfh,
-                                  const url::Origin& top_frame_origin,
-                                  const url::Origin& accessing_origin) override;
   bool IsPrivateAggregationAllowed(
       content::BrowserContext* browser_context,
       const url::Origin& top_frame_origin,
@@ -548,10 +526,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   // Router is not built); content's defaults report no displays.
   void CreateThrottlesForNavigation(
       content::NavigationThrottleRegistry& registry) override;
-  std::vector<std::unique_ptr<content::CommitDeferringCondition>>
-  CreateCommitDeferringConditionsForNavigation(
-      content::NavigationHandle* navigation_handle,
-      content::CommitDeferringCondition::NavigationType type) override;
   std::vector<std::unique_ptr<content::ProcessSelectionDeferringCondition>>
   CreateProcessSelectionDeferringConditionsForNavigation(
       content::NavigationHandle& navigation_handle) override;
@@ -806,9 +780,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   CreatePrefetchServiceDelegate(
       content::BrowserContext* browser_context) override;
 
-  std::unique_ptr<content::PrerenderWebContentsDelegate>
-  CreatePrerenderWebContentsDelegate() override;
-
   void OnWebContentsCreated(content::WebContents* web_contents) override;
 
   bool IsFindInPageDisabledForOrigin(const url::Origin& origin) override;
@@ -819,11 +790,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
 
   bool ShouldDisableOriginAgentClusterDefault(
       content::BrowserContext* browser_context) override;
-
-  bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
-      content::BrowserContext* browser_context,
-      const GURL& destination_url,
-      const url::Origin& top_frame_origin) override;
 
   bool IsTransientActivationRequiredForShowFileOrDirectoryPicker(
       content::WebContents* web_contents) override;
@@ -1041,10 +1007,6 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
   uint64_t num_keepalive_requests_ = 0;
   std::unique_ptr<base::OneShotTimer> keepalive_timer_;
   base::TimeTicks keepalive_deadline_;
-
-#if BUILDFLAG(IS_MAC)
-  std::string GetChildProcessSuffix(int child_flags) override;
-#endif  // BUILDFLAG(IS_MAC)
 
   // NetworkContext used by WebContents targeting a network. Currently, due to
   // the intended use-case (captive portal login over CCT), we support only a

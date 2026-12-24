@@ -119,10 +119,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
     // True if the OutputSurface can resize to match the size of the root
     // surface. E.g. Wayland protocol allows this.
     bool resize_based_on_root_surface = false;
-    // Some configuration supports allocating frame buffers on demand.
-    // When enabled, `number_of_buffers` should be interpreted as the maximum
-    // number of buffers to allocate.
-    bool supports_dynamic_frame_buffer_allocation = false;
     // True when SkiaRenderer allocates and maintains a buffer queue of images
     // for the root render pass.
     bool renderer_allocates_images = false;

@@ -97,7 +97,6 @@ void BindDeviceServiceReceiver(
   params->io_task_runner = GetIOThreadTaskRunner({});
   params->url_loader_factory =
       base::MakeRefCounted<DeviceServiceURLLoaderFactory>();
-  params->network_connection_tracker = content::GetNetworkConnectionTracker();
   params->geolocation_api_key =
       GetContentClient()->browser()->GetGeolocationApiKey();
   params->custom_location_provider_callback =

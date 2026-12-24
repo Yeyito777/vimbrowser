@@ -232,111 +232,69 @@ config("libjpeg_config") {
   defines = [ "MANGLE_JPEG_NAMES" ]
 }
 
-# Based on
-# https://github.com/libjpeg-turbo/libjpeg-turbo/blob/20ade4de/CMakeLists.txt#L605
-#
-# Starting in 3.x, libjpeg-turbo supports runtime-selectable precision.
-# This requires compiling some source sets multiple times, with different
-# BITS_IN_JSAMPLE defines (16, 12, and the default 8), to generate precision-
-# specific symbols (e.g. jpeg16_read_scanlines vs jpeg12_read_scanlines vs
-# jpeg_read_scanlines).
-
-libjpeg16_sources = [
-  "src/jcapistd.c",
-  "src/jccolor.c",
-  "src/jcdiffct.c",
-  "src/jclossls.c",
-  "src/jcmainct.c",
-  "src/jcprepct.c",
-  "src/jcsample.c",
-  "src/jdapistd.c",
-  "src/jdcolor.c",
-  "src/jddiffct.c",
-  "src/jdlossls.c",
-  "src/jdmainct.c",
-  "src/jdpostct.c",
-  "src/jdsample.c",
-  "src/jutils.c",
-]
-
-libjpeg12_sources = libjpeg16_sources + [
-                      "src/jccoefct.c",
-                      "src/jcdctmgr.c",
-                      "src/jdcoefct.c",
-                      "src/jddctmgr.c",
-                      "src/jdmerge.c",
-                      "src/jfdctfst.c",
-                      "src/jfdctint.c",
-                      "src/jidctflt.c",
-                      "src/jidctfst.c",
-                      "src/jidctint.c",
-                      "src/jidctred.c",
-                      "src/jquant1.c",
-                      "src/jquant2.c",
-                    ]
-
-libjpeg_sources = libjpeg12_sources + [
-                    "src/jcapimin.c",
-                    "src/jchuff.c",
-                    "src/jcicc.c",
-                    "src/jcinit.c",
-                    "src/jclhuff.c",
-                    "src/jcmarker.c",
-                    "src/jcmaster.c",
-                    "src/jcomapi.c",
-                    "src/jcparam.c",
-                    "src/jcphuff.c",
-                    "src/jctrans.c",
-                    "src/jdapimin.c",
-                    "src/jdatadst.c",
-                    "src/jdatasrc.c",
-                    "src/jdhuff.c",
-                    "src/jdicc.c",
-                    "src/jdinput.c",
-                    "src/jdlhuff.c",
-                    "src/jdmarker.c",
-                    "src/jdmaster.c",
-                    "src/jdphuff.c",
-                    "src/jdtrans.c",
-                    "src/jerror.c",
-                    "src/jfdctflt.c",
-                    "src/jmemmgr.c",
-                    "src/jmemnobs.c",
-                    "src/jpeg_nbits.c",
-                  ]
-
-static_library("libjpeg16") {
-  sources = libjpeg16_sources
-
-  defines = [
-    "NO_GETENV",
-    "NO_PUTENV",
-    "BITS_IN_JSAMPLE=16",
-  ]
-
-  configs += [ ":libjpeg_config" ]
-
-  public_configs = [ ":libjpeg_config" ]
-  public_deps = [ ":libjpeg_headers" ]
-}
-
-static_library("libjpeg12") {
-  sources = libjpeg12_sources
-
-  defines = [
-    "NO_GETENV",
-    "NO_PUTENV",
-    "BITS_IN_JSAMPLE=12",
-  ]
-
-  configs += [ ":libjpeg_config" ]
-
-  public_configs = [ ":libjpeg_config" ]
-  public_deps = [ ":libjpeg_headers" ]
-}
-
+# libjpeg-turbo 3 selects the sample precision at run time and has most sources
+# compiled again with BITS_IN_JSAMPLE=12 and 16 for the jpeg12_*() and
+# jpeg16_*() functions. Nothing here calls those, so only the 8-bit code is
+# built. vimbrowser_jpeg_precision.c refuses deeper files.
 static_library("libjpeg") {
-  sources = libjpeg_sources
+  sources = [
+    "src/jcapimin.c",
+    "src/jcapistd.c",
+    "src/jccoefct.c",
+    "src/jccolor.c",
+    "src/jcdctmgr.c",
+    "src/jcdiffct.c",
+    "src/jchuff.c",
+    "src/jcicc.c",
+    "src/jcinit.c",
+    "src/jclhuff.c",
+    "src/jclossls.c",
+    "src/jcmainct.c",
+    "src/jcmarker.c",
+    "src/jcmaster.c",
+    "src/jcomapi.c",
+    "src/jcparam.c",
+    "src/jcphuff.c",
+    "src/jcprepct.c",
+    "src/jcsample.c",
+    "src/jctrans.c",
+    "src/jdapimin.c",
+    "src/jdapistd.c",
+    "src/jdatadst.c",
+    "src/jdatasrc.c",
+    "src/jdcoefct.c",
+    "src/jdcolor.c",
+    "src/jddctmgr.c",
+    "src/jddiffct.c",
+    "src/jdhuff.c",
+    "src/jdicc.c",
+    "src/jdinput.c",
+    "src/jdlhuff.c",
+    "src/jdlossls.c",
+    "src/jdmainct.c",
+    "src/jdmarker.c",
+    "src/jdmaster.c",
+    "src/jdmerge.c",
+    "src/jdphuff.c",
+    "src/jdpostct.c",
+    "src/jdsample.c",
+    "src/jdtrans.c",
+    "src/jerror.c",
+    "src/jfdctflt.c",
+    "src/jfdctfst.c",
+    "src/jfdctint.c",
+    "src/jidctflt.c",
+    "src/jidctfst.c",
+    "src/jidctint.c",
+    "src/jidctred.c",
+    "src/jmemmgr.c",
+    "src/jmemnobs.c",
+    "src/jpeg_nbits.c",
+    "src/jquant1.c",
+    "src/jquant2.c",
+    "src/jutils.c",
+    "vimbrowser_jpeg_precision.c",
+  ]
 
   defines = [
     "NO_GETENV",
@@ -351,99 +309,11 @@ static_library("libjpeg") {
   public_configs = [ ":libjpeg_config" ]
   public_deps = [ ":libjpeg_headers" ]
 
-  deps = [
-    ":libjpeg12",
-    ":libjpeg16",
-    ":simd",
-  ]
+  deps = [ ":simd" ]
 
   if (current_cpu == "x86" || current_cpu == "x64") {
     # Avoid the 64K jpeg_nbits table.
     # Note: USE_CLZ_INTRINSIC is enabled by default for Arm (jpeg_nbits.h)
     defines += [ "USE_CLZ_INTRINSIC" ]
-  }
-}
-
-# PPM also require multiple precision-dependent versions.
-
-turbojpeg_ppm_sources = [
-  "src/rdppm.c",
-  "src/wrppm.c",
-]
-
-static_library("turbojpeg_ppm16") {
-  sources = turbojpeg_ppm_sources
-  defines = [
-    "BMP_SUPPORTED",
-    "PPM_SUPPORTED",
-    "BITS_IN_JSAMPLE=16",
-  ]
-
-  configs += [ ":libjpeg_config" ]
-
-  public_configs = [ ":libjpeg_config" ]
-  public_deps = [ ":libjpeg" ]
-}
-
-static_library("turbojpeg_ppm12") {
-  sources = turbojpeg_ppm_sources
-  defines = [
-    "BMP_SUPPORTED",
-    "PPM_SUPPORTED",
-    "BITS_IN_JSAMPLE=12",
-  ]
-
-  configs += [ ":libjpeg_config" ]
-
-  public_configs = [ ":libjpeg_config" ]
-  public_deps = [ ":libjpeg" ]
-}
-
-static_library("turbojpeg") {
-  sources = turbojpeg_ppm_sources + [
-              "src/jdatadst-tj.c",
-              "src/jdatasrc-tj.c",
-              "src/rdbmp.c",
-              "src/transupp.c",
-              "src/turbojpeg.c",
-              "src/wrbmp.c",
-            ]
-
-  defines = [
-    "BMP_SUPPORTED",
-    "PPM_SUPPORTED",
-  ]
-
-  configs += [
-    ":libjpeg_config",
-    ":libjpeg_simd_config",
-  ]
-
-  public_configs = [ ":libjpeg_config" ]
-  public_deps = [ ":libjpeg" ]
-  deps = [
-    ":turbojpeg_ppm12",
-    ":turbojpeg_ppm16",
-  ]
-
-  cflags_c = [
-    # [3.1.0] turbojpeg.c:706:5: error: 'break' will never be executed
-    "-Wno-unreachable-code-break",
-  ]
-}
-
-if (build_with_chromium) {
-  import("//testing/test.gni")
-
-  static_library("rdcolmap12") {
-    sources = [ "src/rdcolmap.c" ]
-    deps = [ ":turbojpeg" ]
-
-    defines = [
-      "GTEST",
-      "BMP_SUPPORTED",
-      "PPM_SUPPORTED",
-      "BITS_IN_JSAMPLE=12",
-    ]
   }
 }

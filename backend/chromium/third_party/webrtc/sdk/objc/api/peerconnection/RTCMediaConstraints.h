@@ -14,12 +14,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/** Constraint keys for media sources. */
-/** The value for this key should be a base64 encoded string containing
- *  the data from the serialized configuration proto.
- */
-RTC_EXTERN NSString *const kRTCMediaConstraintsAudioNetworkAdaptorConfig;
-
 /** Constraint keys for generating offers and answers. */
 RTC_EXTERN NSString *const kRTCMediaConstraintsIceRestart;
 RTC_EXTERN NSString *const kRTCMediaConstraintsOfferToReceiveAudio;

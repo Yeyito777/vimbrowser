@@ -783,13 +783,11 @@ RenderFrameHost* FindRequestManager::Traverse(RenderFrameHost* from_rfh,
   DCHECK(from_rfh);
   // If |from_rfh| is being detached, it might already be removed from
   // its parent's list of children, meaning we can't traverse it correctly.
-  // We also don't traverse when |from_rfh| is in back-forward cache or is being
-  // prerendered, as we don't allow any updates in these states.
+  // We also don't traverse when |from_rfh| is in back-forward cache, as we don't
+  // allow any updates in that state.
   auto* from_rfh_impl = static_cast<RenderFrameHostImpl*>(from_rfh);
   if (from_rfh_impl->IsPendingDeletion() ||
-      from_rfh_impl->IsInBackForwardCache() ||
-      from_rfh_impl->lifecycle_state() ==
-          RenderFrameHostImpl::LifecycleStateImpl::kPrerendering) {
+      from_rfh_impl->IsInBackForwardCache()) {
     return nullptr;
   }
 

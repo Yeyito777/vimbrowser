@@ -140,8 +140,6 @@ class AudioCodingModule {
   //   statistics
   //
 
-  virtual ANAStats GetANAStats() const = 0;
-
   virtual int GetTargetBitrate() const = 0;
 };
 

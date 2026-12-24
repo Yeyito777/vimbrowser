@@ -790,11 +790,6 @@ GaiaCookieManagerService::
     CreateBoundSessionOAuthMultiLoginDelegateForPartition() {
   return signin_client_->CreateBoundSessionOAuthMultiloginDelegate();
 }
-
-network::mojom::DeviceBoundSessionManager*
-GaiaCookieManagerService::GetDeviceBoundSessionManagerForPartition() {
-  return signin_client_->GetDeviceBoundSessionManager();
-}
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 void GaiaCookieManagerService::InitializeListedAccountsIds() {

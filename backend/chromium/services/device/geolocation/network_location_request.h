@@ -15,7 +15,6 @@
 #include "base/values.h"
 #include "services/device/geolocation/wifi_data_provider.h"
 #include "services/device/public/cpp/geolocation/network_location_request_source.h"
-#include "services/device/public/mojom/geolocation_internals.mojom.h"
 #include "services/device/public/mojom/geoposition.mojom.h"
 
 namespace net {
@@ -48,8 +47,7 @@ enum class NetworkLocationRequestResult {
 // the request status, and the raw response from the network.
 struct LocationResponseResult {
   LocationResponseResult(mojom::GeopositionResultPtr position,
-                         NetworkLocationRequestResult result_code,
-                         mojom::NetworkLocationResponsePtr raw_response);
+                         NetworkLocationRequestResult result_code);
 
   LocationResponseResult(LocationResponseResult&& other);
   LocationResponseResult& operator=(LocationResponseResult&& other);
@@ -58,7 +56,6 @@ struct LocationResponseResult {
 
   mojom::GeopositionResultPtr position;
   NetworkLocationRequestResult result_code;
-  mojom::NetworkLocationResponsePtr raw_response;
 };
 
 // Takes wifi data and sends it to a server to get a position fix.
@@ -66,10 +63,9 @@ struct LocationResponseResult {
 class NetworkLocationRequest {
  public:
   // Called when a new geo position is available. The first argument includes
-  // the collection of information (position / request result code / raw
-  // response) from a network request. The second argument provides the wifi
-  // access point data that can be used to create a position cache to prevent
-  // unnecessary network requests.
+  // the position and request result code from a network request. The second
+  // argument provides the wifi access point data that can be used to create a
+  // position cache to prevent unnecessary network requests.
   using LocationResponseCallback =
       base::RepeatingCallback<void(LocationResponseResult /* result */,
                                    const WifiData& /* wifi_data */)>;
@@ -97,8 +93,6 @@ class NetworkLocationRequest {
 
   bool is_request_pending() const { return bool(url_loader_); }
 
-  std::vector<mojom::AccessPointDataPtr> GetRequestDataForDiagnostics() const;
-
  private:
   void OnRequestComplete(std::optional<std::string> data);
 
@@ -110,7 +104,6 @@ class NetworkLocationRequest {
   // Keep a copy of the data sent in the request, so we can refer back to it
   // when the response arrives.
   WifiData wifi_data_;
-  base::DictValue request_data_;
   base::Time wifi_timestamp_;
 };
 

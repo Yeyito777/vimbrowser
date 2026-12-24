@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0187a4c0b54f26502d1315cf9ce9dfd276598b3d$
+// $hash=066bf8ceeba36c62dc0cbca823268466525cfd8c$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -309,7 +309,6 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnMediaAccessChange(CefRe
       has_audio_access);
 }
 
-#if CEF_API_ADDED(13700)
 NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) {
   shutdown_checker::AssertNotShutdown();
 
@@ -334,9 +333,7 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::OnContentsBoundsChange(Ce
   // Return type: bool
   return _retval?true:false;
 }
-#endif  // CEF_API_ADDED(13700)
 
-#if CEF_API_ADDED(13700)
 NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) {
   shutdown_checker::AssertNotShutdown();
 
@@ -361,9 +358,7 @@ NO_SANITIZE("cfi-icall") bool CefDisplayHandlerCToCpp::GetRootWindowScreenRect(C
   // Return type: bool
   return _retval?true:false;
 }
-#endif  // CEF_API_ADDED(13700)
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) {
   shutdown_checker::AssertNotShutdown();
 
@@ -385,7 +380,6 @@ NO_SANITIZE("cfi-icall") void CefDisplayHandlerCToCpp::OnAudioStateChanged(CefRe
       CefBrowserCppToC_Wrap(browser),
       audible);
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 // CONSTRUCTOR - Do not edit by hand.
 

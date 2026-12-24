@@ -9,7 +9,6 @@
 
 #include "base/check_op.h"
 #include "ui/events/event_constants.h"
-#include "ui/events/event_latency_metadata.h"
 #include "ui/events/events_base_export.h"
 #include "ui/events/types/event_type.h"
 #include "ui/events/types/scroll_types.h"
@@ -216,13 +215,6 @@ struct EVENTS_BASE_EXPORT GestureEventDetails {
     data_.pinch_update.angle = angle;
   }
 
-  const EventLatencyMetadata& GetEventLatencyMetadata() const {
-    return input_timestamps_;
-  }
-  EventLatencyMetadata& GetModifiableEventLatencyMetadata() {
-    return input_timestamps_;
-  }
-
   // Supports comparison over internal structures for testing.
   bool operator==(const GestureEventDetails& other) const;
 
@@ -295,8 +287,6 @@ struct EVENTS_BASE_EXPORT GestureEventDetails {
   // Bounding box is an axis-aligned rectangle that contains all the
   // enclosing rectangles of the touch-points in the gesture.
   gfx::RectF bounding_box_;
-
-  EventLatencyMetadata input_timestamps_;
 };
 
 }  // namespace ui

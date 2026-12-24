@@ -64,8 +64,6 @@ class MediaConstraints {
   static const char kNoiseSuppression[];  // googNoiseSuppression
   static const char kHighpassFilter[];    // googHighpassFilter
   static const char kAudioMirroring[];    // googAudioMirroring
-  static const char
-      kAudioNetworkAdaptorConfig[];  // googAudioNetworkAdaptorConfig
   static const char kInitAudioRecordingOnSend[];  // InitAudioRecordingOnSend;
 
   // Constraint keys for CreateOffer / CreateAnswer

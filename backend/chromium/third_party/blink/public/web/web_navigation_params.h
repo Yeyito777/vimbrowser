@@ -523,11 +523,6 @@ struct BLINK_EXPORT WebNavigationParams {
   // console messages when Early Hints preloaded resources are not used.
   std::vector<WebURL> early_hints_preloaded_resources;
 
-  // If this is a navigation to fenced frame from an interest group auction,
-  // contains URNs mapped to the ad components returned by the winning bid.
-  // Null, otherwise.
-  std::optional<std::vector<WebURL>> ad_auction_components;
-
   // Whether the current context would be allowed to create an opaque-ads
   //  frame (based on the browser-side calculations). See
   // NavigatorAuction::canLoadAdAuctionFencedFrame for usage and

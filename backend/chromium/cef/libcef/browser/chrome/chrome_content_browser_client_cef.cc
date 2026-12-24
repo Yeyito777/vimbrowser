@@ -5,7 +5,6 @@
 
 #include "cef/libcef/browser/chrome/chrome_content_browser_client_cef.h"
 
-#include <tuple>
 
 #include "base/command_line.h"
 #include "base/path_service.h"
@@ -24,7 +23,6 @@
 #include "cef/libcef/browser/x509_certificate_impl.h"
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/cef_switches.h"
-#include "cef/libcef/common/command_line_impl.h"
 #include "content/public/browser/browser_main_parts.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/profiles/profile.h"
@@ -223,18 +221,6 @@ void ChromeContentBrowserClientCef::AppendExtraCommandLineSwitches(
     }
   }
 #endif
-
-  CefRefPtr<CefApp> app = CefAppManager::Get()->GetApplication();
-  if (app.get()) {
-    CefRefPtr<CefBrowserProcessHandler> handler =
-        app->GetBrowserProcessHandler();
-    if (handler.get()) {
-      CefRefPtr<CefCommandLineImpl> commandLinePtr(
-          new CefCommandLineImpl(command_line, false, false));
-      handler->OnBeforeChildProcessLaunch(commandLinePtr.get());
-      std::ignore = commandLinePtr->Detach(nullptr);
-    }
-  }
 }
 
 void ChromeContentBrowserClientCef::AllowCertificateError(

@@ -9,7 +9,6 @@
 
 #include "base/functional/callback_forward.h"
 #include "base/time/time.h"
-#include "cc/metrics/frame_sequence_tracker_collection.h"
 #include "cc/scheduler/scheduler.h"
 #include "cc/trees/presentation_time_callback_buffer.h"
 #include "components/viz/common/resources/returned_resource.h"

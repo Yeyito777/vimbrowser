@@ -71,7 +71,6 @@
 #include "cc/base/switches.h"
 #include "components/embedder_support/switches.h"
 #include "components/input/features.h"
-#include "components/input/utils.h"
 #include "components/services/storage/privileged/mojom/indexed_db_control.mojom.h"
 #include "components/services/storage/public/cpp/buckets/bucket_id.h"
 #include "components/services/storage/public/cpp/buckets/bucket_info.h"
@@ -537,7 +536,7 @@ bool IsBelowReuseResourceThresholds(RenderProcessHost* host,
   if (process_reuse_policy ==
       ProcessReusePolicy::kReusePendingOrCommittedSiteWithMainFrameThreshold) {
     // If a threshold is specified, don't reuse `host` if it already hosts more
-    // main frames (including BFCached and prerendered) than the threshold.
+    // main frames (including BFCached) than the threshold.
     size_t main_frame_threshold = base::checked_cast<size_t>(
         features::kProcessPerSiteMainFrameThreshold.Get());
     if (main_frame_count >= main_frame_threshold) {
@@ -726,13 +725,6 @@ class SiteProcessCountTracker : public base::SupportsUserData::Data,
       if (!IsBelowReuseResourceThresholds(host, site_instance,
                                           process_reuse_policy)) {
         continue;
-      }
-
-      if (process_reuse_policy ==
-          ProcessReusePolicy::kReusePrerenderingProcessForMainFrame) {
-        if (!host->IsOnlyHostingPrerenderedFramesOrEmpty()) {
-          continue;
-        }
       }
 
       if (host->VisibleClientCount())
@@ -1872,29 +1864,6 @@ void RenderProcessHostImpl::EnableSendQueue() {
     InitializeChannelProxy();
 }
 
-void RenderProcessHostImpl::MaybeNotifyVizOfRendererBlockStateChanged(
-    bool blocked) {
-  if (!input::InputUtils::IsTransferInputToVizSupported()) {
-    return;
-  }
-
-  // Viz needs to know about block status when it could be handling input with
-  // InputVizard.
-  std::unique_ptr<RenderWidgetHostIterator> widgets(
-      RenderWidgetHost::GetRenderWidgetHosts());
-
-  std::vector<viz::FrameSinkId> in_process_render_input_routers;
-  while (RenderWidgetHost* widget = widgets->GetNextHost()) {
-    // Count only RenderWidgetHosts/RenderInputRouters in this process.
-    if (widget->GetProcess() == this) {
-      in_process_render_input_routers.emplace_back(widget->GetFrameSinkId());
-    }
-  }
-
-  GetHostFrameSinkManager()->NotifyRendererBlockStateChanged(
-      blocked, in_process_render_input_routers);
-}
-
 void RenderProcessHostImpl::InitializeChannelProxy() {
   scoped_refptr<base::SingleThreadTaskRunner> io_task_runner =
       GetIOThreadTaskRunner({});
@@ -2640,10 +2609,6 @@ void RenderProcessHostImpl::RegisterRenderFrameHost(
   }
 
   render_frame_host_id_set_.insert(render_frame_host_id);
-  RenderFrameHostImpl* rfh = RenderFrameHostImpl::FromID(render_frame_host_id);
-  rfh->SetPrerenderStateChangedCallback(base::BindRepeating(
-      &RenderProcessHostImpl::OnRenderFrameHostPrerenderStateChanged,
-      instance_weak_factory_.GetWeakPtr()));
 }
 
 void RenderProcessHostImpl::UnregisterRenderFrameHost(
@@ -2651,21 +2616,9 @@ void RenderProcessHostImpl::UnregisterRenderFrameHost(
     bool is_outermost_main_frame) {
   DCHECK(render_frame_host_id_set_.contains(render_frame_host_id));
   render_frame_host_id_set_.erase(render_frame_host_id);
-  prerendering_frame_host_id_set_.erase(render_frame_host_id);
   if (is_outermost_main_frame) {
     CHECK_NE(outermost_main_frame_count_, 0u);
     --outermost_main_frame_count_;
-  }
-}
-
-void RenderProcessHostImpl::OnRenderFrameHostPrerenderStateChanged(
-    const GlobalRenderFrameHostId& render_frame_host_id,
-    bool is_prerendering) {
-  CHECK(render_frame_host_id_set_.contains(render_frame_host_id));
-  if (is_prerendering) {
-    prerendering_frame_host_id_set_.insert(render_frame_host_id);
-  } else {
-    prerendering_frame_host_id_set_.erase(render_frame_host_id);
   }
 }
 
@@ -3374,7 +3327,6 @@ void RenderProcessHostImpl::PropagateBrowserCommandLineToRenderer(
       switches::kTestType,
       switches::kTouchEventFeatureDetection,
       switches::kUseCmdDecoder,
-      switches::kUseFakeCodecForPeerConnection,
       switches::kUseFakeUIForMediaStream,
       embedder_support::kUseMobileUserAgent,
       switches::kVideoCaptureUseGpuMemoryBuffer,
@@ -3783,7 +3735,6 @@ void RenderProcessHostImpl::SetBlocked(bool blocked) {
 
   is_blocked_ = blocked;
 
-  MaybeNotifyVizOfRendererBlockStateChanged(blocked);
   blocked_state_changed_callback_list_.Notify(blocked);
 }
 
@@ -4672,9 +4623,6 @@ RenderProcessHost* RenderProcessHostImpl::GetProcessHostForSiteInstance(
         kReusePendingOrCommittedSiteWithMainFrameThreshold: {
       CHECK(base::FeatureList::IsEnabled(
           features::kProcessPerSiteUpToMainFrameThreshold));
-      [[fallthrough]];
-    }
-    case ProcessReusePolicy::kReusePrerenderingProcessForMainFrame: {
       render_process_host = FindReusableProcessHostForSiteInstance(
           site_instance, process_reuse_policy);
       if (render_process_host) {
@@ -5588,11 +5536,6 @@ void RenderProcessHostImpl::GetBoundInterfacesForTesting(
   io_thread_host_impl_->AsyncCall(&IOThreadHostImpl::GetInterfacesForTesting)
       .WithArgs(std::ref(out));
   io_thread_host_impl_->FlushPostedTasksForTesting();  // IN-TEST
-}
-
-bool RenderProcessHostImpl::IsOnlyHostingPrerenderedFramesOrEmpty() {
-  return prerendering_frame_host_id_set_.size() ==
-         render_frame_host_id_set_.size();
 }
 
 }  // namespace content

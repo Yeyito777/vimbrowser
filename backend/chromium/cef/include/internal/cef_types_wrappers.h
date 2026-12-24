@@ -297,32 +297,6 @@ inline bool operator!=(const CefInsets& a, const CefInsets& b) {
 }
 
 ///
-/// Class representing a draggable region.
-///
-class CefDraggableRegion : public cef_draggable_region_t {
- public:
-  CefDraggableRegion() : cef_draggable_region_t{} {}
-  CefDraggableRegion(const cef_draggable_region_t& r)
-      : cef_draggable_region_t(r) {}
-  CefDraggableRegion(const cef_rect_t& bounds, bool draggable)
-      : cef_draggable_region_t{bounds, draggable} {}
-
-  void Set(const CefRect& bounds_val, bool draggable_val) {
-    bounds = bounds_val, draggable = draggable_val;
-  }
-};
-
-inline bool operator==(const CefDraggableRegion& a,
-                       const CefDraggableRegion& b) {
-  return a.bounds == b.bounds && a.draggable == b.draggable;
-}
-
-inline bool operator!=(const CefDraggableRegion& a,
-                       const CefDraggableRegion& b) {
-  return !(a == b);
-}
-
-///
 /// Class representing a a keyboard event.
 ///
 using CefKeyEvent = CefStructBaseSimple<cef_key_event_t>;
@@ -375,8 +349,6 @@ struct CefSettingsTraits {
                    &target->framework_dir_path, copy);
     cef_string_set(src->main_bundle_path.str, src->main_bundle_path.length,
                    &target->main_bundle_path, copy);
-    target->multi_threaded_message_loop = src->multi_threaded_message_loop;
-    target->external_message_pump = src->external_message_pump;
     target->command_line_args_disabled = src->command_line_args_disabled;
 
     cef_string_set(src->cache_path.str, src->cache_path.length,
@@ -423,11 +395,9 @@ struct CefSettingsTraits {
     target->disable_signal_handlers = src->disable_signal_handlers;
 #endif
 
-#if CEF_API_ADDED(14600)
     if (CEF_MEMBER_EXISTS(src, use_views_default_popup)) {
       target->use_views_default_popup = src->use_views_default_popup;
     }
-#endif
   }
 };
 
@@ -526,18 +496,13 @@ struct CefBrowserSettingsTraits {
     target->text_area_resize = src->text_area_resize;
     target->tab_to_links = src->tab_to_links;
     target->local_storage = src->local_storage;
-#if !CEF_API_ADDED(13800)
-    target->databases = src->databases;
-#endif
     target->webgl = src->webgl;
 
     target->background_color = src->background_color;
 
     target->chrome_status_bubble = src->chrome_status_bubble;
     target->chrome_zoom_bubble = src->chrome_zoom_bubble;
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
     target->ax_viewport_collapse = src->ax_viewport_collapse;
-#endif
   }
 };
 

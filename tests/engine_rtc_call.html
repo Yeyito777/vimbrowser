@@ -1,0 +1,637 @@
+<!doctype html><meta charset=utf-8><title>Call fixture</title>
+<body><video id=camera autoplay playsinline></video><video id=screen autoplay playsinline></video>
+<script>
+// One side of a call, like a Discord or Meet page. engine_rtc_test.py opens it
+// twice, on two sites, and drives both sides through the functions below.
+// The pages only talk through the test server's /send and /messages.
+const me = location.hash.slice(1), peer = me === "alice" ? "bob" : "alice";
+const session = crypto.randomUUID();
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+function expect(value, what) { if (!value) throw Error(what); return value; }
+async function waitFor(probe, what, ms = 20000) {
+  const deadline = performance.now() + ms;
+  for (let last; ;) {
+    const value = await probe(v => { last = v; });
+    if (value) return value;
+    if (performance.now() > deadline)
+      throw Error(`${me} timed out: ${what} ${last === undefined ? "" : JSON.stringify(last)}`);
+    await sleep(100);
+  }
+}
+
+const problems = [];
+function problem(what) { if (problems.length < 10) problems.push(`${me}: ${what}`); }
+onerror = (_, file, line, column, error) => problem(`${error?.stack || _} line ${line}`);
+onunhandledrejection = ({reason}) => problem(`rejection ${reason?.stack || reason}`);
+
+// End-to-end encryption of every frame, in the layout SFrame users have: a
+// header stays readable for the packetizer, then ciphertext, IV and key ID.
+function workerBody() {
+  const counts = {encrypted: 0, decrypted: 0, failed: 0, slow: 0};
+  const keys = new Map();
+  let sending = 1;
+  function key(id) {
+    if (!keys.has(id))
+      keys.set(id, crypto.subtle.importKey("raw", new Uint8Array(16).fill(id), "AES-GCM",
+                                           false, ["encrypt", "decrypt"]));
+    return keys.get(id);
+  }
+  // Readable bytes: Opus TOC, VP8 or VP9 key frame, delta frame. H.264 needs its
+  // start codes, so it only gets an authenticated trailer.
+  const CLEAR = [0, 1, 10, 3, Infinity], TAG = 16, IV = 12, TRAILER = TAG + IV + 1;
+  async function encrypt(frame) {
+    const data = new Uint8Array(frame.data);
+    const video = frame instanceof RTCEncodedVideoFrame;
+    const mode = !video ? 1 : /h264/i.test(frame.getMetadata().mimeType) ? 4 :
+                 frame.type === "key" ? 2 : 3;
+    const clear = Math.min(CLEAR[mode], data.length), id = sending;
+    const iv = crypto.getRandomValues(new Uint8Array(IV));
+    const secret = new Uint8Array(await crypto.subtle.encrypt(
+        {name: "AES-GCM", iv}, await key(id), data.subarray(clear)));
+    const out = new Uint8Array(clear + secret.length + IV + 1);
+    out.set(data.subarray(0, clear));
+    out.set(secret, clear);
+    out.set(iv, clear + secret.length);
+    out[out.length - 1] = id << 4 | mode;
+    frame.data = out.buffer;
+    ++counts.encrypted;
+  }
+  async function decrypt(frame) {
+    const data = new Uint8Array(frame.data), end = data.length - 1;
+    const clear = Math.min(CLEAR[data[end] & 15], data.length - TRAILER);
+    const plain = new Uint8Array(await crypto.subtle.decrypt(
+        {name: "AES-GCM", iv: data.subarray(end - IV, end)}, await key(data[end] >> 4),
+        data.subarray(clear, end - IV)));
+    const out = new Uint8Array(clear + plain.length);
+    out.set(data.subarray(0, clear));
+    out.set(plain, clear);
+    frame.data = out.buffer;
+    ++counts.decrypted;
+  }
+  function pipe(work, readable, writable) {
+    readable.pipeThrough(new TransformStream({
+      async transform(frame, controller) {
+        let start = 0;
+        try { start = performance.now(); } catch {}
+        try {
+          await work(frame);
+          controller.enqueue(frame);
+        } catch (error) {
+          ++counts.failed;
+          counts.error = String(error);
+        } finally {
+          if (performance.now() - start > 200) ++counts.slow;
+        }
+      }
+    })).pipeTo(writable).catch(() => {});  // Closing the connection ends it.
+  }
+  const work = {encrypt, decrypt};
+  onrtctransform = ({transformer: t}) => pipe(work[t.options.op], t.readable, t.writable);
+  onmessage = ({data, ports}) => {
+    if (data.op) pipe(work[data.op], data.readable, data.writable);
+    if (data.key) sending = data.key;
+    ports[0]?.postMessage(counts);
+  };
+}
+const worker = new Worker(URL.createObjectURL(
+    new Blob([`(${workerBody})()`], {type: "text/javascript"})));
+worker.onerror = event => problem(`worker ${event.message}`);
+function askWorker(message = {}) {
+  const {port1, port2} = new MessageChannel();
+  return new Promise(resolve => {
+    port1.onmessage = ({data}) => resolve(data);
+    worker.postMessage(message, [port2]);
+  });
+}
+// The two ways a page can attach a transform.
+function scriptTransform(end, op) {
+  if (!end.transform) end.transform = new RTCRtpScriptTransform(worker, {op});
+}
+function encodedStreams(end, op) {
+  const {readable, writable} = end.createEncodedStreams();
+  worker.postMessage({op, readable, writable}, [readable, writable]);
+}
+
+async function send(message) {
+  const reply = await fetch("/send", {method: "POST", body: JSON.stringify(
+      {from: me, to: peer, message: {session, remote: call?.remote, ...message}})});
+  return reply.json();
+}
+
+let call = null, media = null, calls = 0, offers = 0;
+
+async function join() {
+  media = await navigator.mediaDevices.getUserMedia(
+      {audio: true, video: {width: 1280, height: 720}});
+  let {next} = await send({hello: true});
+  (async () => {
+    for (;;) {
+      const reply = await (await fetch(`/messages?to=${me}&next=${next}`)).json();
+      for (const message of reply.messages) {
+        try { await receive(message); }
+        catch (error) { problem(`message ${error?.stack || error}`); }
+      }
+      next = reply.next;
+    }
+  })();
+  poll();
+  return true;
+}
+
+async function receive(message) {
+  if (message.hello) {
+    if (message.session === call?.remote) return;
+    // The other side is new, or has reloaded.
+    hangUp();
+    startCall(message.session);
+    if (!message.back) send({hello: true, back: true});
+    connect(call);
+    return;
+  }
+  if (!call || message.session !== call.remote || message.remote !== session) return;
+  await (message.simulcast ? receiveSimulcast(call, message) : receiveMain(call, message));
+}
+
+function startCall(remote) {
+  ++calls;
+  call = {remote, tracks: new Map(), senders: {}, pongs: new Map(), pending: [],
+          making: false, ignoring: false, closed: false};
+}
+
+function hangUp() {
+  if (!call) return;
+  call.closed = true;
+  call.pc?.close();
+  call.simulcast?.close();
+  call.screen?.getTracks().forEach(track => track.stop());
+  call.meter?.close();
+  clearInterval(call.painter);
+  call = null;
+}
+
+function connect(current) {
+  const pc = current.pc = new RTCPeerConnection({bundlePolicy: "max-bundle"});
+  pc.onicecandidate = ({candidate}) => { if (!current.closed) send({candidate}); };
+  const failed = error => { if (!current.closed) problem(error?.stack || String(error)); };
+  pc.onnegotiationneeded = () => negotiate(current).catch(failed);
+  pc.ontrack = ({track, receiver, transceiver, streams: [stream]}) => {
+    scriptTransform(receiver, "decrypt");
+    current.tracks.set(transceiver.mid, track);
+    const screen = track.kind === "video" && stream.getAudioTracks().length === 0;
+    document.querySelector(screen ? "#screen" : "#camera").srcObject = stream;
+    if (screen) current.screenMid = transceiver.mid;
+    if (track.kind === "audio") meter(current, stream);
+  };
+  const chat = current.chat = pc.createDataChannel("chat", {negotiated: true, id: 0});
+  chat.binaryType = "arraybuffer";
+  chat.onmessage = ({data}) => {
+    if (typeof data !== "string") chat.send(`size ${data.byteLength}`);
+    else if (data.startsWith("ping ")) chat.send(data.replace("ping", "pong"));
+    else current.pongs.set(data, performance.now());
+  };
+  for (const track of media.getTracks()) {
+    current.senders[track.kind] = pc.addTrack(track, media);
+  }
+  // Frames bypass a transform which isn't set in the task that made the sender
+  // or receiver. addTrack makes both.
+  for (const {sender, receiver} of pc.getTransceivers()) {
+    scriptTransform(sender, "encrypt");
+    scriptTransform(receiver, "decrypt");
+  }
+  if (me === "alice") offerSimulcast(current).catch(failed);
+}
+
+// Shows who is speaking.
+async function meter(current, stream) {
+  if (current.meter) return;
+  const context = current.meter = new AudioContext();
+  current.analyser = new AnalyserNode(context);
+  new MediaStreamAudioSourceNode(context, {mediaStream: stream}).connect(current.analyser);
+}
+
+// Perfect negotiation. Both sides offer at once at the start of every call.
+async function negotiate(current) {
+  try {
+    current.making = true;
+    ++offers;
+    await current.pc.setLocalDescription();
+    await send({description: current.pc.localDescription});
+  } finally { current.making = false; }
+}
+async function receiveMain(current, {description, candidate}) {
+  const {pc} = current;
+  if (description) {
+    const collision = description.type === "offer" &&
+        (current.making || pc.signalingState !== "stable");
+    current.ignoring = me === "alice" && collision;
+    if (current.ignoring) return;
+    await pc.setRemoteDescription(description);
+    if (description.type === "offer") {
+      await pc.setLocalDescription();
+      await send({description: pc.localDescription});
+    }
+  } else {
+    try { await pc.addIceCandidate(candidate); }
+    catch (error) { if (!current.ignoring) throw error; }
+  }
+}
+
+// WebRTC receives simulcast only from servers. As in web-platform-tests, the
+// receiver is told that each layer is a media section of its own: the header
+// extension with the layer's RID is negotiated as the section's MID.
+const RIDS = ["q", "h", "f"];
+const MID = "urn:ietf:params:rtp-hdrext:sdes:mid";
+const RID = "urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id";
+const REPAIRED = "urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id";
+const DROPPED = /^a=(mid|msid|rid|simulcast|ssrc|ssrc-group):/;
+const lines = text => text.split("\r\n").filter(Boolean);
+const text = list => list.join("\r\n") + "\r\n";
+const sections = sdp => sdp.split(/(?=^m=)/m).map(lines);
+function forReceiver(sdp) {
+  const [head, video] = sections(sdp);
+  const rtx = video.map(l => l.match(/^a=rtpmap:(\d+) rtx\//)?.[1]).filter(Boolean);
+  const body = video.filter(l => !DROPPED.test(l) && !l.includes(REPAIRED) &&
+      !(l.startsWith("a=extmap:") && l.endsWith(MID)) &&
+      !rtx.includes(l.match(/^a=(?:rtpmap|fmtp|rtcp-fb):(\d+) /)?.[1]))
+      .map(l => l.replace(RID, MID));
+  body[0] = body[0].split(" ").filter((part, i) => i < 3 || !rtx.includes(part)).join(" ");
+  return text(head.map(l => l.startsWith("a=group:BUNDLE") ? `a=group:BUNDLE ${RIDS.join(" ")}` : l)) +
+      RIDS.map(rid => text([...body, `a=mid:${rid}`, `a=msid:${rid} ${rid}`])).join("");
+}
+function forSender(answer, offer) {
+  const [head, video] = sections(answer), [, offered] = sections(offer);
+  const mid = offered.find(l => l.startsWith("a=mid:"));
+  const vp8 = video.map(l => l.match(/^a=rtpmap:(\d+) VP8\//)?.[1]).find(Boolean);
+  return text(head.map(l => l.startsWith("a=group:BUNDLE") ? `a=group:BUNDLE ${mid.slice(6)}` : l)) +
+      text([...video.filter(l => !DROPPED.test(l)).map(l => l.replace(MID, RID)),
+            offered.find(l => l.startsWith("a=extmap:") && l.endsWith(MID)), mid,
+            `a=fmtp:${vp8} x-google-start-bitrate=3000`,
+            ...RIDS.map(rid => `a=rid:${rid} recv`), `a=simulcast:recv ${RIDS.join(";")}`]);
+}
+function simulcastPeer(current) {
+  const pc = current.simulcast = new RTCPeerConnection({encodedInsertableStreams: true});
+  pc.onicecandidate = ({candidate}) => {
+    if (candidate && !current.closed)
+      send({simulcast: true, candidate: {candidate: candidate.candidate, sdpMLineIndex: 0,
+                                        usernameFragment: candidate.usernameFragment}});
+  };
+  return pc;
+}
+async function offerSimulcast(current) {
+  const pc = simulcastPeer(current);
+  const {sender} = pc.addTransceiver(media.getVideoTracks()[0], {
+    direction: "sendonly", streams: [media],
+    sendEncodings: RIDS.map((rid, i) => ({rid, scaleResolutionDownBy: 4 >> i}))});
+  current.layers = sender;
+  encodedStreams(sender, "encrypt");
+  await pc.setLocalDescription();
+  current.offer = pc.localDescription.sdp;
+  await send({simulcast: true, offer: forReceiver(current.offer)});
+}
+async function receiveSimulcast(current, {offer, answer, candidate}) {
+  if (offer) {
+    const pc = simulcastPeer(current);
+    pc.ontrack = ({receiver}) => encodedStreams(receiver, "decrypt");
+    await pc.setRemoteDescription({type: "offer", sdp: offer});
+    await pc.setLocalDescription();
+    await send({simulcast: true, answer: pc.localDescription.sdp});
+  } else if (answer) {
+    await current.simulcast.setRemoteDescription(
+        {type: "answer", sdp: forSender(answer, current.offer)});
+  } else {
+    current.pending.push(candidate);
+  }
+  if (current.simulcast?.remoteDescription)
+    for (const waiting of current.pending.splice(0))
+      await current.simulcast.addIceCandidate(waiting);
+}
+
+// Call pages read all statistics several times a second, and time everything.
+// This gets hot enough for the optimizing compilers within a few seconds.
+const GROWS = ["packetsSent", "packetsReceived", "bytesSent", "bytesReceived",
+               "messagesSent", "messagesReceived", "totalSamplesReceived"];
+const polled = {reports: 0, clocks: 0, levels: 0};
+function clock() { return performance.now(); }
+function examine(report, before) {
+  let last = 0;
+  for (const name in report) {
+    try {
+      const now = clock(), value = report[name];
+      ++polled.clocks;
+      if (now < last) throw Error("the clock went back");
+      last = now;
+      if (typeof value === "number" && !Number.isFinite(value)) throw Error("not finite");
+    } catch (error) {
+      problem(`${report.type}.${name}: ${error.message}`);
+    }
+  }
+  // Changing codec starts new video streams, which count from zero.
+  if (before && (report.kind === "audio" || report.type === "data-channel"))
+    for (const name of GROWS)
+      if (report[name] < before[name])
+        problem(`${report.id}.${name} went from ${before[name]} to ${report[name]}`);
+}
+async function poll() {
+  let seen = new Map(), of = null;
+  for (;; await sleep(100)) {
+    const current = call;
+    if (!current?.pc) continue;
+    if (of !== current) seen = new Map();
+    of = current;
+    try {
+      for (const pc of [current.pc, current.simulcast]) {
+        if (!pc) continue;
+        for (const report of (await pc.getStats()).values()) {
+          examine(report, seen.get(pc)?.get(report.id));
+          ++polled.reports;
+          if (!seen.has(pc)) seen.set(pc, new Map());
+          seen.get(pc).set(report.id, report);
+        }
+        for (const receiver of pc.getReceivers())
+          for (const source of receiver.getSynchronizationSources())
+            if (source.audioLevel > 0) ++polled.levels;
+      }
+    } catch (error) {
+      if (!current.closed) problem(`poll ${error?.stack || error}`);
+    }
+  }
+}
+
+// Functions for the test. Each resolves once the described state is reached.
+
+async function inbound(mid, pc = call.pc) {
+  const stats = await pc.getStats();
+  for (const report of stats.values())
+    if (report.type === "inbound-rtp" && report.mid === mid)
+      return {...report, mimeType: stats.get(report.codecId)?.mimeType};
+}
+const midOf = kind => call.pc.getTransceivers().find(
+    t => t.sender === call.senders[kind]).mid;
+// Media arrives, is decrypted and is decoded in several readings in a row.
+async function growing(what, read, wanted = 4) {
+  let run = 0, before = -1;
+  return waitFor(async note => {
+    const value = await read(note);
+    run = value > before && before >= 0 ? run + 1 : 0;
+    before = value ?? -1;
+    await sleep(100);
+    return run >= wanted;
+  }, what);
+}
+async function flowing(mimeType) {
+  await waitFor(note => (note(call?.pc?.connectionState),
+                         call?.pc?.connectionState === "connected"), "connection");
+  await growing("video", async note => {
+    const report = await inbound(midOf("video"));
+    note({decoded: report?.framesDecoded, mimeType: report?.mimeType, wanted: mimeType,
+          width: report?.frameWidth, keys: report?.keyFramesDecoded, pli: report?.pliCount,
+          worker: await askWorker()});
+    if (mimeType && report?.mimeType !== mimeType) return -1;
+    return report?.frameWidth > 0 ? report.framesDecoded : -1;
+  });
+  await growing("audio", async () => {
+    const report = await inbound(midOf("audio"));
+    return report ? report.packetsReceived - report.packetsDiscarded : -1;
+  });
+  return (await inbound(midOf("video"))).mimeType;
+}
+
+async function sound(wanted) {
+  const samples = new Float32Array(call.analyser.fftSize);
+  const read = async () => (await inbound(midOf("audio"))).totalAudioEnergy;
+  return waitFor(async note => {
+    const before = await read();
+    let peak = 0;
+    for (let i = 0; i < 12; ++i) {
+      await sleep(100);
+      call.analyser.getFloatTimeDomainData(samples);
+      for (const v of samples) peak = Math.max(peak, Math.abs(v));
+    }
+    const energy = await read() - before;
+    note({energy, peak});
+    return wanted ? energy > 1e-6 && peak > 1e-3 : energy < 1e-7 && peak < 1e-3;
+  }, wanted ? "sound" : "silence");
+}
+
+// Average colour of received frames, until it is the wanted one.
+const COLOURS = {
+  black: (r, g, b) => Math.max(r, g, b) < 24,
+  red: (r, g, b) => r > 150 && g < 90 && b < 90,
+  camera: (r, g, b) => Math.max(r, g, b) > 40 && !(r > 150 && g < 90 && b < 90)};
+async function picture(wanted, mid = midOf("video")) {
+  const track = call.tracks.get(mid).clone();
+  const reader = new MediaStreamTrackProcessor({track}).readable.getReader();
+  const context = new OffscreenCanvas(32, 18).getContext("2d", {willReadFrequently: true});
+  let mean = null, timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(
+      Error(`${me} timed out: ${wanted} picture ${mean}`)), 20000); });
+  try {
+    for (;;) {
+      const {value, done} = await Promise.race([reader.read(), late]);
+      expect(!done, "received track ended");
+      context.drawImage(value, 0, 0, 32, 18);
+      value.close();
+      const {data} = context.getImageData(0, 0, 32, 18);
+      mean = [0, 1, 2].map(c => {
+        let sum = 0;
+        for (let i = c; i < data.length; i += 4) sum += data[i];
+        return Math.round(sum * 4 / data.length);
+      });
+      if (COLOURS[wanted](...mean)) return mean;
+    }
+  } finally {
+    clearTimeout(timer);
+    track.stop();
+    reader.cancel().catch(() => {});
+  }
+}
+
+async function chat(count = 40, size = 200000) {
+  const {chat, pongs} = call;
+  await waitFor(() => chat.readyState === "open", "chat");
+  const from = pongs.size;
+  for (let i = 0; i < count; ++i) chat.send(`ping ${from + i}`);
+  chat.send(new Uint8Array(size));
+  await waitFor(() => pongs.has(`size ${size}`) && pongs.has(`pong ${from + count - 1}`),
+                "chat replies");
+  pongs.delete(`size ${size}`);
+  return true;
+}
+
+function mute(kind, muted) {
+  media.getTracks().find(track => track.kind === kind).enabled = !muted;
+}
+async function replaceCamera(source) {
+  clearInterval(call.painter);
+  let track = null;
+  if (source === "red") {
+    const canvas = Object.assign(document.createElement("canvas"), {width: 640, height: 360});
+    const context = canvas.getContext("2d");
+    let n = 0;
+    call.painter = setInterval(() => {
+      context.fillStyle = `rgb(${230 + n++ % 20} 0 0)`;
+      context.fillRect(0, 0, 640, 360);
+    }, 50);
+    [track] = canvas.captureStream().getTracks();
+  } else if (source === "camera") {
+    [track] = media.getVideoTracks();
+  }
+  await call.senders.video.replaceTrack(track);
+  return offers;
+}
+async function videoStopped() {
+  let last = -1, since = performance.now();
+  return waitFor(async () => {
+    const {framesDecoded} = await inbound(midOf("video"));
+    if (framesDecoded !== last) since = performance.now();
+    last = framesDecoded;
+    return performance.now() - since > 1200;
+  }, "video to stop");
+}
+
+async function useCodec(mimeType, scalabilityMode) {
+  const {pc, senders} = call;
+  const {codecs} = RTCRtpReceiver.getCapabilities("video");
+  const wanted = codecs.filter(c => c.mimeType === mimeType);
+  expect(wanted.length, `no ${mimeType}`);
+  const transceiver = pc.getTransceivers().find(t => t.sender === senders.video);
+  transceiver.setCodecPreferences(
+      [...wanted, ...codecs.filter(c => /\/(rtx|red|ulpfec)$/.test(c.mimeType))]);
+  await negotiate(call);
+  if (scalabilityMode) {
+    await waitFor(() => pc.signalingState === "stable", "answer");
+    const parameters = senders.video.getParameters();
+    parameters.encodings[0].scalabilityMode = scalabilityMode;
+    await senders.video.setParameters(parameters);
+    await waitFor(async note => {
+      for (const report of (await pc.getStats()).values())
+        if (report.type === "outbound-rtp" && report.kind === "video") {
+          note([report.scalabilityMode, report.framesEncoded]);
+          if (report.scalabilityMode === scalabilityMode && report.framesEncoded > 5) return true;
+        }
+    }, scalabilityMode);
+  }
+  return true;
+}
+function videoCodecs() {
+  return [...new Set(RTCRtpSender.getCapabilities("video").codecs.map(c => c.mimeType))];
+}
+
+async function share() {  // Needs a user gesture.
+  const stream = await navigator.mediaDevices.getDisplayMedia({video: true});
+  const [track] = stream.getVideoTracks();
+  track.contentHint = "detail";
+  call.screen = stream;
+  call.senders.screen = call.pc.addTrack(track, stream);
+  scriptTransform(call.senders.screen, "encrypt");
+  // Nothing comes back, but this is what a page with transforms does.
+  scriptTransform(call.pc.getTransceivers().at(-1).receiver, "decrypt");
+  return track.getSettings().displaySurface;
+}
+function unshare() {
+  call.screen.getTracks().forEach(track => track.stop());
+  call.pc.removeTrack(call.senders.screen);
+}
+async function screenShown(shown) {
+  if (!shown) return waitFor(() => call.tracks.get(call.screenMid).muted, "screen to end");
+  await waitFor(() => call.screenMid && !call.tracks.get(call.screenMid).muted, "a screen");
+  await growing("screen", async note => {
+    const report = await inbound(call.screenMid);
+    note(report?.framesDecoded);
+    return report?.frameWidth > 0 ? report.framesDecoded : -1;
+  });
+  return picture("camera", call.screenMid);
+}
+
+async function layers() {
+  const widths = {};
+  await waitFor(() => call?.simulcast?.connectionState === "connected", "simulcast connection");
+  for (const rid of RIDS)
+    await growing("simulcast layer " + rid, async note => {
+      const report = await inbound(rid, call.simulcast);
+      note([report?.packetsReceived, report?.framesDecoded, report?.frameWidth]);
+      widths[rid] = report?.frameWidth;
+      return report?.frameWidth > 0 ? report.framesDecoded : -1;
+    });
+  expect(widths.q < widths.h && widths.h < widths.f, `layer widths ${JSON.stringify(widths)}`);
+  return widths;
+}
+async function setLayer(rid, active) {
+  const parameters = call.layers.getParameters();
+  parameters.encodings.find(e => e.rid === rid).active = active;
+  await call.layers.setParameters(parameters);
+  return true;
+}
+async function layerStopped(rid) {
+  let last = -1, since = performance.now();
+  await waitFor(async () => {
+    const {framesDecoded} = await inbound(rid, call.simulcast);
+    if (framesDecoded !== last) since = performance.now();
+    last = framesDecoded;
+    return performance.now() - since > 1200;
+  }, `layer ${rid} to stop`);
+  return growing("lower layer", async () =>
+      (await inbound("q", call.simulcast)).framesDecoded);
+}
+
+const ufrag = description => description.sdp.match(/^a=ice-ufrag:(.*)$/m)[1];
+const ufrags = async () => [ufrag(call.pc.localDescription), ufrag(call.pc.remoteDescription)];
+async function restartIce() {
+  const before = await ufrags();
+  call.pc.restartIce();
+  return waitFor(async () => {
+    const now = await ufrags();
+    return call.pc.signalingState === "stable" && now.every((v, i) => v !== before[i]) &&
+           ["connected", "completed"].includes(call.pc.iceConnectionState);
+  }, "ICE restart");
+}
+
+// Audio packets a second, over about a second.
+async function packetRate() {
+  const read = async () => {
+    for (const report of (await call.pc.getStats()).values())
+      if (report.type === "outbound-rtp" && report.kind === "audio") return report;
+  };
+  const before = await read();
+  await sleep(1000);
+  const after = await read();
+  return 1000 * (after.packetsSent - before.packetsSent) / (after.timestamp - before.timestamp);
+}
+// With little bandwidth, adaptive packet time sends fewer, longer packets.
+async function adaptPacketTime() {
+  const {audio} = call.senders, rates = [await packetRate()];
+  const parameters = audio.getParameters();
+  Object.assign(parameters.encodings[0], {adaptivePtime: true, maxBitrate: 12000});
+  await audio.setParameters(parameters);
+  expect(audio.getParameters().encodings[0].adaptivePtime, "adaptivePtime");
+  await waitFor(async note => {
+    rates[1] = await packetRate();
+    note(rates);
+    return rates[0] > 40 && rates[1] > 5 && rates[1] < 30;
+  }, "longer packets");
+  return rates.map(Math.round);
+}
+
+async function dtmf(tones) {
+  const {dtmf} = call.senders.audio;
+  await waitFor(() => dtmf.canInsertDTMF, "DTMF");
+  let sent = "";
+  await new Promise(resolve => {
+    dtmf.ontonechange = ({tone}) => { sent += tone; if (!tone) resolve(); };
+    dtmf.insertDTMF(tones, 70, 50);
+  });
+  expect(sent === tones, `tones ${sent}`);
+  return true;
+}
+
+async function leave() {
+  const counts = await askWorker();
+  hangUp();
+  media.getTracks().forEach(track => track.stop());
+  return {counts, polled, problems, calls};
+}
+async function peerLeft() {
+  return waitFor(() => call.chat.readyState === "closed" ||
+      ["disconnected", "failed", "closed"].includes(call.pc.connectionState), "the end of the call");
+}
+</script>

@@ -100,7 +100,6 @@ import("//build/config/ozone.gni")
 import("//build/config/pch.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build/config/ui.gni")
-import("//cef/libcef/features/features.gni")
 import("//chrome/common/features.gni")
 import("//components/crash/core/app/vimbrowser.gni")
 import("//content/public/app/mac_helpers.gni")
@@ -300,16 +299,11 @@ gypi_paths2 = exec_script("//cef/tools/gypi_to_gn.py",
                           [ "cef_paths2.gypi" ])
 
 includes_common = gypi_paths2.includes_common + gypi_paths2.includes_common_capi
-includes_mac = gypi_paths2.includes_mac + gypi_paths2.includes_mac_capi
-includes_linux = gypi_paths2.includes_linux + gypi_paths2.includes_linux_capi
-includes_win = gypi_paths2.includes_win + gypi_paths2.includes_win_capi
-
-# CAPI-only includes for pure C implementations.
-includes_common_capi =
-    gypi_paths2.includes_common_capi + gypi_paths2.includes_capi
-includes_mac_capi = gypi_paths2.includes_mac_capi
-includes_linux_capi = gypi_paths2.includes_linux_capi
-includes_win_capi = gypi_paths2.includes_win_capi
+if (is_mac) {
+  includes_mac = gypi_paths2.includes_mac + gypi_paths2.includes_mac_capi
+} else {
+  includes_linux = gypi_paths2.includes_linux + gypi_paths2.includes_linux_capi
+}
 
 #
 # Targets that will be built when depending on "//cef".
@@ -376,8 +370,6 @@ source_set("libcef_static") {
               "libcef/browser/browser_info.h",
               "libcef/browser/browser_info_manager.cc",
               "libcef/browser/browser_info_manager.h",
-              "libcef/browser/browser_message_loop.cc",
-              "libcef/browser/browser_message_loop.h",
               "libcef/browser/browser_platform_delegate.cc",
               "libcef/browser/browser_platform_delegate.h",
               "libcef/browser/browser_platform_delegate_popup.cc",
@@ -392,8 +384,6 @@ source_set("libcef_static") {
               "libcef/browser/chrome/chrome_web_contents_view_delegate_cef.h",
               "libcef/browser/alloy/alloy_contents.cc",
               "libcef/browser/alloy/alloy_contents.h",
-              "libcef/browser/component_updater_impl.cc",
-              "libcef/browser/component_updater_impl.h",
               "libcef/browser/context.cc",
               "libcef/browser/context.h",
               "libcef/browser/context_menu_params_impl.cc",
@@ -408,8 +398,6 @@ source_set("libcef_static") {
               "libcef/browser/devtools/devtools_protocol_manager.h",
               "libcef/browser/devtools/devtools_window_runner.cc",
               "libcef/browser/devtools/devtools_window_runner.h",
-              "libcef/browser/download_item_impl.cc",
-              "libcef/browser/download_item_impl.h",
               "libcef/browser/download_manager_delegate.cc",
               "libcef/browser/download_manager_delegate.h",
               "libcef/browser/download_manager_delegate_impl.cc",
@@ -421,14 +409,10 @@ source_set("libcef_static") {
               "libcef/browser/frame_host_impl.cc",
               "libcef/browser/frame_host_impl.h",
               "libcef/browser/frame_service_base.h",
-              "libcef/browser/global_preference_manager_impl.cc",
-              "libcef/browser/global_preference_manager_impl.h",
               "libcef/browser/hang_monitor.cc",
               "libcef/browser/hang_monitor.h",
               "libcef/browser/image_impl.cc",
               "libcef/browser/image_impl.h",
-              "libcef/browser/iothread_state.cc",
-              "libcef/browser/iothread_state.h",
               "libcef/browser/javascript_dialog_manager.cc",
               "libcef/browser/javascript_dialog_manager.h",
               "libcef/browser/javascript_dialog_runner.h",
@@ -452,7 +436,6 @@ source_set("libcef_static") {
               "libcef/browser/native/smooth_scroll.h",
               "libcef/browser/navigation_entry_impl.cc",
               "libcef/browser/navigation_entry_impl.h",
-              "libcef/browser/net/crlset_file_util_impl.cc",
               "libcef/browser/net/throttle_handler.cc",
               "libcef/browser/net/throttle_handler.h",
               "libcef/browser/net_service/browser_urlrequest_impl.cc",
@@ -475,41 +458,20 @@ source_set("libcef_static") {
               "libcef/browser/net_service/stream_reader_url_loader.h",
               "libcef/browser/net_service/url_loader_factory_getter.cc",
               "libcef/browser/net_service/url_loader_factory_getter.h",
-              "libcef/browser/path_util_impl.cc",
               "libcef/browser/permission_prompt.cc",
               "libcef/browser/permission_prompt.h",
               "libcef/browser/prefs/browser_prefs.cc",
               "libcef/browser/prefs/browser_prefs.h",
-              "libcef/browser/prefs/pref_helper.cc",
-              "libcef/browser/prefs/pref_helper.h",
               "libcef/browser/prefs/pref_names.h",
-              "libcef/browser/prefs/pref_registrar.cc",
-              "libcef/browser/prefs/pref_registrar.h",
               "libcef/browser/prefs/renderer_prefs.cc",
               "libcef/browser/prefs/renderer_prefs.h",
-              "libcef/browser/print_settings_impl.cc",
-              "libcef/browser/process_util_impl.cc",
               "libcef/browser/request_context_impl.cc",
               "libcef/browser/request_context_impl.h",
-              "libcef/browser/scheme_impl.cc",
-              "libcef/browser/server_impl.cc",
-              "libcef/browser/server_impl.h",
-              "libcef/browser/setting_helper.cc",
-              "libcef/browser/setting_helper.h",
-              "libcef/browser/simple_menu_model_impl.cc",
-              "libcef/browser/simple_menu_model_impl.h",
               "libcef/browser/ssl_info_impl.cc",
               "libcef/browser/ssl_info_impl.h",
               "libcef/browser/ssl_status_impl.cc",
               "libcef/browser/ssl_status_impl.h",
-              "libcef/browser/stream_impl.cc",
-              "libcef/browser/stream_impl.h",
               "libcef/browser/thread_util.h",
-              "libcef/browser/trace_impl.cc",
-              "libcef/browser/trace_subscriber.cc",
-              "libcef/browser/trace_subscriber.h",
-              "libcef/browser/ui_thread.cc",
-              "libcef/browser/ui_thread.h",
               "libcef/browser/views/basic_label_button_impl.cc",
               "libcef/browser/views/basic_label_button_impl.h",
               "libcef/browser/views/basic_label_button_view.cc",
@@ -526,8 +488,6 @@ source_set("libcef_static") {
               "libcef/browser/views/browser_view_view.h",
               "libcef/browser/views/button_impl.h",
               "libcef/browser/views/button_view.h",
-              "libcef/browser/views/display_impl.cc",
-              "libcef/browser/views/display_impl.h",
               "libcef/browser/views/fill_layout_impl.cc",
               "libcef/browser/views/fill_layout_impl.h",
               "libcef/browser/views/label_button_impl.h",
@@ -537,19 +497,11 @@ source_set("libcef_static") {
               "libcef/browser/views/layout_impl.h",
               "libcef/browser/views/layout_util.cc",
               "libcef/browser/views/layout_util.h",
-              "libcef/browser/views/menu_button_impl.cc",
-              "libcef/browser/views/menu_button_impl.h",
-              "libcef/browser/views/menu_button_view.cc",
-              "libcef/browser/views/menu_button_view.h",
               "libcef/browser/views/menu_runner_views.cc",
               "libcef/browser/views/menu_runner_views.h",
               "libcef/browser/views/overlay_view_host.cc",
               "libcef/browser/views/overlay_view_host.h",
               "libcef/browser/views/panel_impl.h",
-              "libcef/browser/views/scroll_view_impl.cc",
-              "libcef/browser/views/scroll_view_impl.h",
-              "libcef/browser/views/scroll_view_view.cc",
-              "libcef/browser/views/scroll_view_view.h",
               "libcef/browser/views/textfield_impl.cc",
               "libcef/browser/views/textfield_impl.h",
               "libcef/browser/views/textfield_view.cc",
@@ -572,10 +524,6 @@ source_set("libcef_static") {
               "libcef/browser/x509_cert_principal_impl.h",
               "libcef/browser/x509_certificate_impl.cc",
               "libcef/browser/x509_certificate_impl.h",
-              "libcef/browser/xml_reader_impl.cc",
-              "libcef/browser/xml_reader_impl.h",
-              "libcef/browser/zip_reader_impl.cc",
-              "libcef/browser/zip_reader_impl.h",
               "libcef/common/app_manager.cc",
               "libcef/common/app_manager.h",
               "libcef/common/base_impl.cc",
@@ -589,12 +537,8 @@ source_set("libcef_static") {
               "libcef/common/command_line_impl.h",
               "libcef/common/crash_reporting.cc",
               "libcef/common/crash_reporting.h",
-              "libcef/common/drag_data_impl.cc",
-              "libcef/common/drag_data_impl.h",
-              "libcef/common/file_util_impl.cc",
               "libcef/common/frame_util.cc",
               "libcef/common/frame_util.h",
-              "libcef/common/i18n_util_impl.cc",
               "libcef/common/json_impl.cc",
               "libcef/common/net/http_header_utils.cc",
               "libcef/common/net/http_header_utils.h",
@@ -607,16 +551,10 @@ source_set("libcef_static") {
               "libcef/common/parser_impl.cc",
               "libcef/common/request_impl.cc",
               "libcef/common/request_impl.h",
-              "libcef/common/resource_bundle_delegate.cc",
-              "libcef/common/resource_bundle_delegate.h",
-              "libcef/common/resource_bundle_impl.cc",
-              "libcef/common/resource_bundle_impl.h",
               "libcef/common/resource_util.cc",
               "libcef/common/resource_util.h",
               "libcef/common/response_impl.cc",
               "libcef/common/response_impl.h",
-              "libcef/common/scheme_registrar_impl.cc",
-              "libcef/common/scheme_registrar_impl.h",
               "libcef/common/string_list_impl.cc",
               "libcef/common/string_map_impl.cc",
               "libcef/common/string_multimap_impl.cc",
@@ -626,20 +564,11 @@ source_set("libcef_static") {
               "libcef/common/task_runner_impl.h",
               "libcef/common/task_runner_manager.cc",
               "libcef/common/task_runner_manager.h",
-              "libcef/common/task_util.h",
-              "libcef/common/thread_impl.cc",
-              "libcef/common/thread_impl.h",
-              "libcef/common/time_impl.cc",
-              "libcef/common/time_util.h",
-              "libcef/common/tracker.cc",
-              "libcef/common/tracker.h",
               "libcef/common/urlrequest_impl.cc",
               "libcef/common/value_base.cc",
               "libcef/common/value_base.h",
               "libcef/common/values_impl.cc",
               "libcef/common/values_impl.h",
-              "libcef/common/waitable_event_impl.cc",
-              "libcef/common/waitable_event_impl.h",
               "libcef/renderer/chrome/chrome_content_renderer_client_cef.cc",
               "libcef/renderer/chrome/chrome_content_renderer_client_cef.h",
               "libcef/renderer/frame_endpoint.cc",
@@ -985,10 +914,6 @@ config("libcef_dll_wrapper_config") {
   if (is_mac) {
     cflags_objcc = [ "-std=c++20" ]
   }
-
-  if (cef_api_version != "") {
-    defines = [ "CEF_API_VERSION=$cef_api_version" ]
-  }
 }
 
 # libcef_dll_wrapper target.
@@ -1059,128 +984,6 @@ grit("cef_resources") {
   ]
 }
 
-# Helper for generating pack header files.
-template("make_pack_header") {
-  assert(defined(invoker.header))
-  assert(defined(invoker.inc))
-  assert(defined(invoker.inputs))
-
-  action("make_pack_header_${target_name}") {
-    script = "tools/make_pack_header.py"
-
-    inputs = invoker.inputs
-    outputs = [
-      invoker.header,
-      invoker.inc,
-    ]
-
-    args = rebase_path(outputs + inputs, root_build_dir)
-
-    if (defined(invoker.deps)) {
-      deps = invoker.deps
-    }
-  }
-}
-
-# Generate cef_pack_resources.h.
-make_pack_header("resources") {
-  header = "$root_gen_dir/cef/include/cef_pack_resources.h"
-  inc = "$root_gen_dir/cef/libcef_dll/cef_pack_resources.inc"
-  inputs = [
-    "$root_gen_dir/base/tracing/protos/grit/tracing_proto_resources.h",
-    "$root_gen_dir/cef/grit/cef_resources.h",
-    "$root_gen_dir/chrome/grit/browser_resources.h",
-    "$root_gen_dir/chrome/grit/pdf_resources.h",
-    "$root_gen_dir/chrome/grit/renderer_resources.h",
-    "$root_gen_dir/components/grit/components_resources.h",
-    "$root_gen_dir/components/grit/dev_ui_components_resources.h",
-    "$root_gen_dir/content/browser/devtools/grit/devtools_resources.h",
-    "$root_gen_dir/content/browser/tracing/grit/tracing_resources.h",
-    "$root_gen_dir/content/browser/webrtc/resources/grit/webrtc_internals_resources.h",
-    "$root_gen_dir/content/grit/content_resources.h",
-    "$root_gen_dir/content/grit/gpu_resources.h",
-    "$root_gen_dir/content/grit/histograms_resources.h",
-    "$root_gen_dir/content/grit/process_resources.h",
-    "$root_gen_dir/content/grit/service_worker_resources.h",
-    "$root_gen_dir/mojo/public/js/grit/mojo_bindings_resources.h",
-    "$root_gen_dir/net/grit/net_resources.h",
-    "$root_gen_dir/third_party/blink/public/resources/grit/blink_image_resources.h",
-    "$root_gen_dir/third_party/blink/public/resources/grit/blink_resources.h",
-    "$root_gen_dir/ui/resources/grit/ui_resources.h",
-    "$root_gen_dir/ui/views/resources/grit/views_resources.h",
-    "$root_gen_dir/ui/webui/resources/grit/webui_resources.h",
-  ]
-
-  deps = [
-    ":cef_resources",
-    "//base/tracing/protos:chrome_track_event_resources",
-    "//chrome/browser:resources",
-    "//chrome/browser/resources/pdf:resources",
-    "//chrome/renderer:resources",
-    "//components/resources:components_resources",
-    "//components/resources:dev_ui_components_resources",
-    "//content:content_resources",
-    "//content/browser/devtools:devtools_resources",
-    "//content/browser/resources",
-    "//content/browser/tracing:resources",
-    "//content/browser/webrtc/resources",
-    "//mojo/public/js:resources",
-    "//net:net_resources",
-    "//third_party/blink/public:image_resources",
-    "//third_party/blink/public:resources",
-    "//ui/resources:ui_resources_grd",
-    "//ui/views/resources:resources_grd",
-    "//ui/webui/resources:resources_grit",
-  ]
-}
-
-# Generate cef_pack_strings.h.
-make_pack_header("strings") {
-  header = "$root_gen_dir/cef/include/cef_pack_strings.h"
-  inc = "$root_gen_dir/cef/libcef_dll/cef_pack_strings.inc"
-  inputs = [
-    "$root_gen_dir/cef/grit/cef_strings.h",
-    "$root_gen_dir/chrome/grit/branded_strings.h",
-    "$root_gen_dir/chrome/grit/generated_resources.h",
-    "$root_gen_dir/chrome/grit/locale_settings.h",
-    "$root_gen_dir/chrome/grit/platform_locale_settings.h",
-    "$root_gen_dir/components/strings/grit/components_branded_strings.h",
-    "$root_gen_dir/components/strings/grit/components_strings.h",
-    "$root_gen_dir/services/strings/grit/services_strings.h",
-    "$root_gen_dir/third_party/blink/public/strings/grit/blink_strings.h",
-    "$root_gen_dir/third_party/blink/public/strings/grit/permission_element_generated_strings.h",
-    "$root_gen_dir/third_party/blink/public/strings/grit/permission_element_strings.h",
-    "$root_gen_dir/ui/strings/grit/app_locale_settings.h",
-    "$root_gen_dir/ui/strings/grit/auto_image_annotation_strings.h",
-    "$root_gen_dir/ui/strings/grit/ui_strings.h",
-  ]
-
-  deps = [
-    ":cef_strings",
-    "//chrome/app:branded_strings",
-    "//chrome/app:generated_resources",
-    "//chrome/app/resources:locale_settings",
-    "//chrome/app/resources:platform_locale_settings",
-    "//components/strings:components_branded_strings",
-    "//components/strings:components_locale_settings",
-    "//components/strings:components_strings",
-    "//services/strings",
-    "//third_party/blink/public/strings",
-    "//third_party/blink/public/strings:permission_element_generated_strings",
-    "//third_party/blink/public/strings:permission_element_strings",
-    "//ui/strings:app_locale_settings",
-    "//ui/strings:auto_image_annotation_strings",
-    "//ui/strings:ui_strings",
-  ]
-}
-
-# Generate cef_command_ids.h.
-make_pack_header("command_ids") {
-  header = "$root_gen_dir/cef/include/cef_command_ids.h"
-  inc = "$root_gen_dir/cef/libcef_dll/cef_command_ids.inc"
-  inputs = [ "//chrome/app/chrome_command_ids.h" ]
-}
-
 # Generate cef_api_versions.h.
 action("make_api_versions_header") {
   script = "tools/make_api_versions_header.py"
@@ -1237,15 +1040,12 @@ action("make_colorids_header") {
   args = rebase_path(outputs + inputs, root_build_dir)
 }
 
-# Generate pack files and associated CEF header files.
+# Generate CEF header files.
 group("cef_make_headers") {
   public_deps = [
     ":make_api_versions_header",
     ":make_colorids_header",
     ":make_config_header",
-    ":make_pack_header_command_ids",
-    ":make_pack_header_resources",
-    ":make_pack_header_strings",
     ":make_version_header",
   ]
 }
@@ -1257,12 +1057,7 @@ group("cef_make_headers") {
 libcef_sources_common =
     includes_common + gypi_paths.autogen_cpp_includes +
     gypi_paths2.includes_capi + gypi_paths.autogen_capi_includes +
-    gypi_paths2.libcef_sources_common + gypi_paths.autogen_library_side +
-    [
-      "$root_gen_dir/cef/libcef_dll/cef_pack_resources.inc",
-      "$root_gen_dir/cef/libcef_dll/cef_pack_strings.inc",
-      "$root_gen_dir/cef/libcef_dll/cef_command_ids.inc",
-    ]
+    gypi_paths2.libcef_sources_common + gypi_paths.autogen_library_side
 
 libcef_deps_common = [
   ":cef_make_headers",
@@ -1512,20 +1307,7 @@ if (is_mac) {
       }
     }
 
-    # From //chrome/BUILD.gn:
-    # Helper app to display alert notifications. This is necessary as an app can
-    # only display either banner or alert style notifications and the main app
-    # will display banners.
-    alert_helper_params = [
-      "alerts",
-      ".alerts",
-      " (Alerts)",
-    ]
-
-    # Merge all helper apps needed by //content and //chrome.
-    chrome_mac_helpers = content_mac_helpers + [ alert_helper_params ]
-
-    foreach(helper_params, chrome_mac_helpers) {
+    foreach(helper_params, content_mac_helpers) {
       _helper_target = helper_params[0]
       _helper_bundle_id = helper_params[1]
       _helper_suffix = helper_params[2]
@@ -1555,7 +1337,7 @@ if (is_mac) {
 
       public_deps = [ ":cef_framework" ]
 
-      foreach(helper_params, chrome_mac_helpers) {
+      foreach(helper_params, content_mac_helpers) {
         sources += [ "$root_out_dir/${app_helper_name}${helper_params[2]}.app" ]
         public_deps += [ ":${app_name}_helper_app_${helper_params[0]}" ]
       }

@@ -41,7 +41,6 @@
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/privacy_sandbox/privacy_sandbox_settings_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/signin/signin_util.h"
 #include "chrome/browser/ssl/sct_reporting_service.h"
 #include "chrome/browser/ssl/sct_reporting_service_factory.h"
 #include "chrome/browser/webid/federated_identity_permission_context.h"
@@ -123,13 +122,6 @@
 #include "components/server_certificate_database/server_certificate_database_service.h"  // nogncheck
 #endif
 
-
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-#include "chrome/browser/signin/bound_session_credentials/unexportable_key_provider_config.h"  // nogncheck
-#include "chrome/browser/signin/bound_session_credentials/unexportable_key_service_factory.h"  // nogncheck
-#include "components/unexportable_keys/mojom/unexportable_key_service.mojom.h"  // nogncheck
-#include "components/unexportable_keys/mojom/unexportable_key_service_proxy_impl.h"  // nogncheck
-#endif
 
 
 namespace {
@@ -1151,8 +1143,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
         base::FilePath(chrome::kTransportSecurityPersisterFilename);
     network_context_params->file_paths->sct_auditing_pending_reports_file_name =
         base::FilePath(chrome::kSCTAuditingPendingReportsFileName);
-    network_context_params->file_paths->device_bound_sessions_database_name =
-        base::FilePath(chrome::kDeviceBoundSessionsFilename);
   }
   const base::ListValue& hsts_policy_bypass_list =
       profile_->GetPrefs()->GetList(prefs::kHSTSPolicyBypassList);
@@ -1239,36 +1229,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
   network_context_params->acam_preflight_spec_conformant =
       profile_->GetPrefs()->GetBoolean(
           prefs::kAccessControlAllowMethodsInCORSPreflightSpecConformant);
-
-  network_context_params->device_bound_sessions_enabled =
-      base::FeatureList::IsEnabled(net::features::kDeviceBoundSessions);
-  // Restrict sessions on google.com and youtube.com so that we can run
-  // an experiment to understand their session's impact on Chrome's
-  // special cookie handling for these sites.
-  network_context_params->device_bound_sessions_restricted_sites =
-      signin_util::GetDeviceBoundSessionRestrictedSites();
-
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-  if (base::FeatureList::IsEnabled(net::features::kDeviceBoundSessions) &&
-      base::FeatureList::IsEnabled(
-          network::features::kUseUnexportableKeyServiceInBrowserProcess)) {
-    mojo::PendingRemote<unexportable_keys::mojom::UnexportableKeyService>
-        uks_remote;
-    mojo::PendingReceiver<unexportable_keys::mojom::UnexportableKeyService>
-        receiver = uks_remote.InitWithNewPipeAndPassReceiver();
-    unexportable_keys::UnexportableKeyServiceProxyImpl* uks =
-        UnexportableKeyServiceFactory::
-            RecreateMojoProxyForStoragePartitionPathAndPurposeWithReceiver(
-                profile_, relative_partition_path,
-                unexportable_keys::KeyPurpose::kDeviceBoundSessionCredentials,
-                std::move(receiver));
-    if (uks) {
-      network_context_params->bound_sessions_unexportable_key_service =
-          std::move(uks_remote);
-    }
-  }
-#endif
-
 }
 
 base::FilePath ProfileNetworkContextService::GetPartitionPath(

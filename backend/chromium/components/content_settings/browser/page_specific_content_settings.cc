@@ -49,7 +49,6 @@
 #include "content/public/browser/web_contents_user_data.h"
 #include "content/public/common/content_constants.h"
 #include "net/base/schemeful_site.h"
-#include "net/device_bound_sessions/session_access.h"
 #include "services/network/public/mojom/shared_dictionary_access_observer.mojom.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
@@ -108,8 +107,6 @@ class InflightNavigationContentSettings
       service_worker_accesses;
   std::vector<network::mojom::SharedDictionaryAccessDetailsPtr>
       shared_dictionary_accesses;
-  std::vector<net::device_bound_sessions::SessionAccess>
-      device_bound_session_accesses;
 
  private:
   explicit InflightNavigationContentSettings(
@@ -194,12 +191,6 @@ class WebContentsHandler
   void OnSharedDictionaryAccessed(
       content::RenderFrameHost* rfh,
       const network::mojom::SharedDictionaryAccessDetails& details) override;
-  void OnDeviceBoundSessionAccessed(
-      content::NavigationHandle* navigation,
-      const net::device_bound_sessions::SessionAccess& details) override;
-  void OnDeviceBoundSessionAccessed(
-      content::RenderFrameHost* rfh,
-      const net::device_bound_sessions::SessionAccess& details) override;
   void WebContentsDestroyed() override;
 
   std::unique_ptr<Delegate> delegate_;
@@ -287,10 +278,6 @@ void WebContentsHandler::TransferNavigationContentSettingsToCommittedDocument(
   for (const auto& shared_dictionary_access :
        navigation_settings.shared_dictionary_accesses) {
     OnSharedDictionaryAccessed(rfh, *shared_dictionary_access);
-  }
-  for (const auto& device_bound_session_access :
-       navigation_settings.device_bound_session_accesses) {
-    OnDeviceBoundSessionAccessed(rfh, device_bound_session_access);
   }
 }
 
@@ -403,34 +390,6 @@ void WebContentsHandler::OnSharedDictionaryAccessed(
   PageSpecificContentSettings::BrowsingDataAccessed(
       rfh, details.isolation_key,
       BrowsingDataModel::StorageType::kSharedDictionary, details.is_blocked);
-}
-
-void WebContentsHandler::OnDeviceBoundSessionAccessed(
-    content::NavigationHandle* navigation,
-    const net::device_bound_sessions::SessionAccess& details) {
-  if (WillNavigationCreateNewPageSpecificContentSettingsOnCommit(navigation)) {
-    auto* inflight_navigation_settings =
-        content::NavigationHandleUserData<InflightNavigationContentSettings>::
-            GetOrCreateForNavigationHandle(*navigation);
-    inflight_navigation_settings->device_bound_session_accesses.emplace_back(
-        details);
-    return;
-  }
-  // All accesses during main frame navigations should enter the block above and
-  // not reach here. We also don't expect any accesses to be made during page
-  // activations or same-document navigations.
-  DCHECK(navigation->GetParentFrame());
-  OnDeviceBoundSessionAccessed(navigation->GetParentFrame()->GetMainFrame(),
-                               details);
-}
-
-void WebContentsHandler::OnDeviceBoundSessionAccessed(
-    content::RenderFrameHost* rfh,
-    const net::device_bound_sessions::SessionAccess& details) {
-  PageSpecificContentSettings::BrowsingDataAccessed(
-      rfh, details.session_key,
-      BrowsingDataModel::StorageType::kDeviceBoundSession,
-      /*blocked=*/false);
 }
 
 void WebContentsHandler::ReadyToCommitNavigation(

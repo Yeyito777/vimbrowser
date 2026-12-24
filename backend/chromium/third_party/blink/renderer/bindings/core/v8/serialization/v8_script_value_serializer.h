@@ -38,7 +38,6 @@ class CORE_EXPORT V8ScriptValueSerializer
 
  public:
   using Options = SerializedScriptValue::SerializeOptions;
-  using PassKey = base::PassKey<V8ScriptValueSerializer>;
 
   // |object_index| is for use in exceptiun messages.
   static bool ExtractTransferable(v8::Isolate*,

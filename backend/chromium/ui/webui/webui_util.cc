@@ -16,7 +16,6 @@
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/base/webui/web_ui_util.h"
-#include "ui/webui/resources/grit/webui_resources.h"
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 #include "base/enterprise_util.h"
@@ -74,10 +73,6 @@ void SetJSModuleDefaults(content::WebUIDataSource* source) {
 
   source->UseStringsJs();
   source->EnableReplaceI18nInJS();
-  source->AddResourcePath("test_loader.js", IDR_WEBUI_JS_TEST_LOADER_JS);
-  source->AddResourcePath("test_loader_util.js",
-                          IDR_WEBUI_JS_TEST_LOADER_UTIL_JS);
-  source->AddResourcePath("test_loader.html", IDR_WEBUI_TEST_LOADER_HTML);
 }
 
 void SetupWebUIDataSource(content::WebUIDataSource* source,

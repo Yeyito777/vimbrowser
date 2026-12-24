@@ -102,7 +102,6 @@ struct AXLocationAndScrollUpdates;
 
 namespace content {
 class FrameTreeNode;
-class PrerenderHostRegistry;
 class RenderWidgetHostImpl;
 class SessionStorageNamespace;
 class SiteInstanceGroup;
@@ -647,9 +646,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   virtual void OnSharedDictionaryAccessed(
       RenderFrameHostImpl* render_frame_host,
       const network::mojom::SharedDictionaryAccessDetails& details) {}
-  virtual void OnDeviceBoundSessionAccessed(
-      RenderFrameHostImpl* render_frame_host,
-      const net::device_bound_sessions::SessionAccess& access) {}
 
   virtual void NotifyStorageAccessed(
       RenderFrameHostImpl* render_frame_host,
@@ -689,10 +685,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   virtual std::vector<RenderFrameHostImpl*>
   GetActiveTopLevelDocumentsInBrowsingContextGroup(
       RenderFrameHostImpl* render_frame_host);
-
-  // Returns the PrerenderHostRegistry to start/cancel prerendering. This
-  // doesn't return nullptr except for some tests.
-  virtual PrerenderHostRegistry* GetPrerenderHostRegistry();
 
   // The load progress for the main frame was changed.
   virtual void DidChangeLoadProgressForMainFrame(RenderFrameHostImpl* source) {}

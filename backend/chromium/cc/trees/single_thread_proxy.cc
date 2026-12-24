@@ -1012,12 +1012,6 @@ void SingleThreadProxy::BeginMainFrame(
   if (!layer_tree_host_->IsVisible()) {
     TRACE_EVENT_INSTANT0("cc", "EarlyOut_NotVisible", TRACE_EVENT_SCOPE_THREAD);
 
-    // Since the commit is deferred due to the page becoming invisible, the
-    // metrics are not meaningful anymore (as the page might become visible in
-    // any arbitrary time in the future and cause an arbitrarily large latency).
-    // Discard event metrics.
-    layer_tree_host_->ClearEventsMetrics();
-
     BeginMainFrameAbortedOnImplThread(CommitEarlyOutReason::kAbortedNotVisible);
     return;
   }
@@ -1089,9 +1083,7 @@ void SingleThreadProxy::DoPainting() {
   layer_tree_host_->WillBeginImplCommit();
   std::unique_ptr<BeginMainFrameMetrics> begin_main_frame_metrics =
       layer_tree_host_->TakeBeginMainFrameMetrics();
-  host_impl_->ReadyToCommit(/*scroll_and_viewport_changes_synced=*/true,
-                            begin_main_frame_metrics.get(),
-                            /*commit_timeout=*/false);
+  host_impl_->ReadyToCommit(/*scroll_and_viewport_changes_synced=*/true);
 
   // TODO(enne): SingleThreadProxy does not support cancelling commits yet,
   // search for CommitEarlyOutReason::FINISHED_NO_UPDATES inside
@@ -1202,11 +1194,6 @@ void SingleThreadProxy::DidNotProduceFrame(const viz::BeginFrameAck& ack,
                                            FrameSkippedReason reason) {
   DebugScopedSetImplThread impl(task_runner_provider_);
   host_impl_->DidNotProduceFrame(ack, reason);
-}
-
-void SingleThreadProxy::WillNotReceiveBeginFrame() {
-  DebugScopedSetImplThread impl(task_runner_provider_);
-  host_impl_->DidNotNeedBeginFrame();
 }
 
 void SingleThreadProxy::DidReceiveCompositorFrameAck() {

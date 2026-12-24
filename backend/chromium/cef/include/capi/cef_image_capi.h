@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=5ffe5ec1cfe4ee1a3b73456632493a2825aa050f$
+// $hash=75b29cbe0cffa609c18b45f5a9f1c41a384ef305$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_IMAGE_CAPI_H_
@@ -159,13 +159,6 @@ typedef struct _cef_image_t {
   ///
   struct _cef_binary_value_t* (CEF_CALLBACK *get_as_jpeg)(struct _cef_image_t* self, float scale_factor, int quality, int* pixel_width, int* pixel_height);
 } cef_image_t;
-
-
-///
-/// Create a new cef_image_t. It will initially be NULL. Use the Add*()
-/// functions to add representations at different scale factors.
-///
-CEF_EXPORT cef_image_t* cef_image_create(void);
 
 
 #ifdef __cplusplus

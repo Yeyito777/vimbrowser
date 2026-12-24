@@ -5,13 +5,10 @@
 #include "components/web_package/input_reader.h"
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
-#include "base/numerics/checked_math.h"
-#include "base/strings/string_util.h"
-#include "base/strings/string_view_util.h"
 #include "components/cbor/constants.h"
-#include "components/cbor/values.h"
 
 namespace web_package {
 
@@ -29,22 +26,6 @@ constexpr std::array kAcceptedCBORTypes = {
     CBORType::kSimpleValue,
     // clang-format on
 };
-
-std::optional<int64_t> DecodeValueToNegative(uint64_t value) {
-  auto negative_value = -base::CheckedNumeric<int64_t>(value) - 1;
-  if (!negative_value.IsValid()) {
-    return std::nullopt;
-  }
-  return static_cast<int64_t>(negative_value.ValueOrDie());
-}
-
-std::optional<int64_t> DecodeValueToUnsigned(uint64_t value) {
-  auto unsigned_value = base::CheckedNumeric<int64_t>(value);
-  if (!unsigned_value.IsValid()) {
-    return std::nullopt;
-  }
-  return static_cast<int64_t>(unsigned_value.ValueOrDie());
-}
 
 }  // namespace
 
@@ -64,76 +45,12 @@ std::optional<base::span<const uint8_t>> InputReader::ReadBytes(size_t n) {
   return buf_.Read(n);
 }
 
-std::optional<std::string_view> InputReader::ReadString(size_t n) {
-  auto bytes = buf_.Read(n);
-  if (!bytes) {
-    return std::nullopt;
-  }
-  if (!base::IsStringUTF8(base::as_string_view(*bytes))) {
-    return std::nullopt;
-  }
-  return base::as_string_view(*bytes);
-}
-
 std::optional<uint64_t> InputReader::ReadCBORHeader(CBORType expected_type) {
   auto pair = ReadTypeAndArgument();
   if (!pair || pair->first != expected_type) {
     return std::nullopt;
   }
   return pair->second;
-}
-
-std::optional<CBORHeader> InputReader::ReadCBORHeader() {
-  auto pair = ReadTypeAndArgument();
-  if (!pair) {
-    return std::nullopt;
-  }
-
-  const auto& [type, additional_info] = *pair;
-  switch (type) {
-    case CBORType::kSimpleValue: {
-      using SimpleValue = cbor::Value::SimpleValue;
-      if (additional_info == std::to_underlying(SimpleValue::TRUE_VALUE)) {
-        return {{true}};
-      } else if (additional_info ==
-                 std::to_underlying(SimpleValue::FALSE_VALUE)) {
-        return {{false}};
-      } else {
-        return std::nullopt;
-      }
-    }
-    case CBORType::kUnsignedInt:
-    case CBORType::kNegativeInt: {
-      std::optional<int64_t> value =
-          type == CBORType::kUnsignedInt
-              ? DecodeValueToUnsigned(additional_info)
-              : DecodeValueToNegative(additional_info);
-      if (!value) {
-        return std::nullopt;
-      }
-      return {{*value}};
-    }
-    case CBORType::kByteString:
-    case CBORType::kTextString: {
-      using StringInfo = CBORHeader::StringInfo;
-      using StringType = CBORHeader::StringInfo::StringType;
-
-      return {{StringInfo{.type = type == CBORType::kByteString
-                                      ? StringType::kByteString
-                                      : StringType::kTextString,
-                          .byte_length = additional_info}}};
-    }
-    case CBORType::kArray:
-    case CBORType::kMap: {
-      using ContainerInfo = CBORHeader::ContainerInfo;
-      using ContainerType = CBORHeader::ContainerInfo::ContainerType;
-
-      return {{ContainerInfo{.type = type == CBORType::kArray
-                                         ? ContainerType::kArray
-                                         : ContainerType::kMap,
-                             .size = additional_info}}};
-    }
-  }
 }
 
 // https://datatracker.ietf.org/doc/html/rfc8949.html#section-3

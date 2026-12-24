@@ -93,8 +93,6 @@ source_set("common") {
     "font_list_fontconfig.cc",
     "in_process_child_thread_params.cc",
     "in_process_child_thread_params.h",
-    "input/actions_parser.cc",
-    "input/actions_parser.h",
     "input/synthetic_gesture.cc",
     "input/synthetic_gesture.h",
     "input/synthetic_gesture_controller.cc",
@@ -366,10 +364,7 @@ component("main_frame_counter") {
 
 # See comment at the top of //content/BUILD.gn for how this works.
 group("for_content_tests") {
-  visibility = [
-    "//content/services/auction_worklet:tests",
-    "//content/test/*",
-  ]
+  visibility = [ "//content/test/*" ]
   if (!is_component_build) {
     public_deps = [ ":common" ]
   }
@@ -501,7 +496,6 @@ mojom("mojo_bindings") {
 
   public_deps = [
     "//cc/mojom",
-    "//components/attribution_reporting:mojom",
     "//content/public/common:interfaces",
     "//ipc:mojom",
     "//ipc:mojom_constants",
@@ -525,7 +519,6 @@ mojom("mojo_bindings") {
     "//ui/base/mojom",
     "//ui/display/mojom",
     "//ui/events/mojom",
-    "//ui/events/mojom:event_latency_metadata_mojom",
     "//ui/gfx/geometry/mojom",
     "//ui/gfx/image/mojom",
     "//ui/gfx/mojom",

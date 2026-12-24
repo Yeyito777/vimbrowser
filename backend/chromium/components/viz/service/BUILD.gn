@@ -132,28 +132,17 @@ viz_component("service") {
     "display/software_renderer.h",
     "display/surface_aggregator.cc",
     "display/surface_aggregator.h",
-    "display_embedder/buffer_queue.cc",
-    "display_embedder/buffer_queue.h",
     "display_embedder/compositor_gpu_thread.cc",
     "display_embedder/compositor_gpu_thread.h",
     "display_embedder/image_context_impl.cc",
     "display_embedder/image_context_impl.h",
-    "display_embedder/output_presenter.h",
-    "display_embedder/output_presenter_gl.cc",
-    "display_embedder/output_presenter_gl.h",
     "display_embedder/output_surface_provider.h",
     "display_embedder/output_surface_provider_impl.cc",
     "display_embedder/output_surface_provider_impl.h",
     "display_embedder/skia_output_device.cc",
     "display_embedder/skia_output_device.h",
-    "display_embedder/skia_output_device_buffer_queue.cc",
-    "display_embedder/skia_output_device_buffer_queue.h",
-    "display_embedder/skia_output_device_gl.cc",
-    "display_embedder/skia_output_device_gl.h",
     "display_embedder/skia_output_device_offscreen.cc",
     "display_embedder/skia_output_device_offscreen.h",
-    "display_embedder/skia_output_device_webview.cc",
-    "display_embedder/skia_output_device_webview.h",
     "display_embedder/skia_output_surface_dependency.h",
     "display_embedder/skia_output_surface_dependency_impl.cc",
     "display_embedder/skia_output_surface_dependency_impl.h",
@@ -222,19 +211,6 @@ viz_component("service") {
     "hit_test/hit_test_aggregator_delegate.h",
     "hit_test/hit_test_manager.cc",
     "hit_test/hit_test_manager.h",
-    "input/input_manager.cc",
-    "input/input_manager.h",
-    "input/input_on_viz_state_processing_result.h",
-    "input/peak_gpu_memory_tracker_impl.cc",
-    "input/peak_gpu_memory_tracker_impl.h",
-    "input/render_input_router_delegate_impl.cc",
-    "input/render_input_router_delegate_impl.h",
-    "input/render_input_router_iterator_impl.cc",
-    "input/render_input_router_iterator_impl.h",
-    "input/render_input_router_support_base.cc",
-    "input/render_input_router_support_base.h",
-    "input/render_input_router_support_child_frame.cc",
-    "input/render_input_router_support_child_frame.h",
     "surfaces/frame_index_constants.h",
     "surfaces/latest_local_surface_id_lookup_delegate.h",
     "surfaces/pending_copy_output_request.cc",
@@ -275,8 +251,6 @@ viz_component("service") {
     "//cc/base",
     "//cc/paint",
     "//components/crash/core/common:crash_key",
-    "//components/input",
-    "//components/input:mojom",
     "//components/startup_metric_utils",
 
     # Note that dependency on //gpu/ipc/client is for MappableBuffer. This
@@ -335,6 +309,13 @@ viz_component("service") {
       "display/ca_layer_overlay.h",
       "display/overlay_processor_mac.cc",
       "display/overlay_processor_mac.h",
+      "display_embedder/buffer_queue.cc",
+      "display_embedder/buffer_queue.h",
+      "display_embedder/output_presenter.h",
+      "display_embedder/output_presenter_gl.cc",
+      "display_embedder/output_presenter_gl.h",
+      "display_embedder/skia_output_device_buffer_queue.cc",
+      "display_embedder/skia_output_device_buffer_queue.h",
       "display_embedder/software_output_device_mac.cc",
       "display_embedder/software_output_device_mac.h",
     ]
@@ -349,6 +330,11 @@ viz_component("service") {
         "frame_sinks/external_begin_frame_source_mojo_mac.h",
       ]
     }
+  } else {
+    sources += [
+      "display_embedder/skia_output_device_gl.cc",
+      "display_embedder/skia_output_device_gl.h",
+    ]
   }
 
   sources += [

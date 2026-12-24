@@ -19,7 +19,6 @@
 #include "content/browser/devtools/devtools_throttle_handle.h"
 #include "content/browser/devtools/protocol/emulation_handler.h"
 #include "content/browser/preloading/prefetch/prefetch_status.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/certificate_request_result_type.h"
 #include "content/public/browser/frame_tree_node_id.h"
@@ -91,7 +90,6 @@ class SignedExchangeEnvelope;
 class StoragePartition;
 class WebContents;
 struct DropData;
-struct PrerenderMismatchedHeaders;
 struct SignedExchangeError;
 
 namespace protocol::Audits {
@@ -253,7 +251,6 @@ void BackForwardCacheNotUsed(
     const BackForwardCacheCanStoreDocumentResult* result,
     const BackForwardCacheCanStoreTreeResult* tree_result);
 
-void WillSwapFrameTreeNode(FrameTreeNode& old_node, FrameTreeNode& new_node);
 void OnFrameTreeNodeDestroyed(FrameTreeNode& frame_tree_node);
 
 void DidUpdatePolicyContainerHost(FrameTreeNode* ftn);
@@ -295,11 +292,7 @@ void OnPrefetchBodyDataReceived(FrameTreeNode* frame_tree_node,
                                 bool is_base64_encoded);
 
 // Prerender
-bool IsPrerenderAllowed(FrameTree& frame_tree);
-void WillInitiatePrerender(FrameTree& frame_tree);
-void DidActivatePrerender(const NavigationRequest& nav_request,
-                          const std::optional<base::UnguessableToken>&
-                              initiator_devtools_navigation_token);
+// Reports that a prerender attempt was refused because of `eligibility`.
 void DidUpdatePrerenderStatus(
     FrameTreeNodeId initiator_frame_tree_node_id,
     const base::UnguessableToken& initiator_devtools_navigation_token,
@@ -307,10 +300,7 @@ void DidUpdatePrerenderStatus(
     const GURL& prerender_url,
     std::optional<blink::mojom::SpeculationTargetHint> target_hint,
     const base::UnguessableToken& preload_pipeline_id,
-    PreloadingTriggeringOutcome status,
-    std::optional<PrerenderFinalStatus> prerender_status,
-    std::optional<std::string> disallowed_mojo_interface,
-    const std::vector<PrerenderMismatchedHeaders>* mismatched_headers);
+    PreloadingEligibility eligibility);
 
 void OnSignedExchangeReceived(
     FrameTreeNode* frame_tree_node,
@@ -495,19 +485,6 @@ void DidReceiveFedCmNetworkResponse(
     const network::mojom::URLResponseHead* response_head,
     const std::string& response_body,
     const network::URLLoaderCompletionStatus& status);
-
-// Handles dev tools integration for fenced frame reporting beacons. Used in
-// `FencedFrameReporter`.
-void OnFencedFrameReportRequestSent(
-    FrameTreeNodeId initiator_frame_tree_node_id,
-    const std::string& devtools_request_id,
-    network::ResourceRequest& request,
-    const std::string& event_data);
-void OnFencedFrameReportResponseReceived(
-    FrameTreeNodeId initiator_frame_tree_node_id,
-    const std::string& devtools_request_id,
-    const GURL& final_url,
-    scoped_refptr<net::HttpResponseHeaders> headers);
 
 void DidChangeFrameLoadingState(FrameTreeNode& ftn);
 void DidStartNavigating(FrameTreeNode& ftn,

@@ -9,40 +9,14 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7a9b298a1fb1224d4feafe744f063323e80b3d69$
+// $hash=e45825fb6d2c41631df93ec877542a35c3d6dbc0$
 //
 
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
-#include "libcef_dll/cpptoc/preference_registrar_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_process_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/client_ctocpp.h"
-#include "libcef_dll/ctocpp/request_context_handler_ctocpp.h"
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnRegisterCustomPreferences(cef_preferences_type_t type, CefRawPtr<CefPreferenceRegistrar> registrar) {
-  auto* _struct = GetStruct();
-  if (!_struct->on_register_custom_preferences) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: registrar; type: rawptr_diff
-  DCHECK(registrar);
-  if (!registrar) {
-    return;
-  }
-
-  // Translate param: registrar; type: rawptr_diff
-  auto [registrarPtr, registrarStruct] = CefPreferenceRegistrarCppToC_WrapRaw(registrar);
-
-  // Execute
-  _struct->on_register_custom_preferences(_struct,
-      type,
-      registrarStruct);
-}
 
 NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnContextInitialized() {
   auto* _struct = GetStruct();
@@ -54,25 +28,6 @@ NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnContextInitializ
 
   // Execute
   _struct->on_context_initialized(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) {
-  auto* _struct = GetStruct();
-  if (!_struct->on_before_child_process_launch) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: command_line; type: refptr_diff
-  DCHECK(command_line.get());
-  if (!command_line.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_before_child_process_launch(_struct,
-      CefCommandLineCppToC_Wrap(command_line));
 }
 
 NO_SANITIZE("cfi-icall") bool CefBrowserProcessHandlerCToCpp::OnAlreadyRunningAppRelaunch(CefRefPtr<CefCommandLine> command_line, const CefString& current_directory) {
@@ -97,49 +52,6 @@ NO_SANITIZE("cfi-icall") bool CefBrowserProcessHandlerCToCpp::OnAlreadyRunningAp
 
   // Return type: bool
   return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserProcessHandlerCToCpp::OnScheduleMessagePumpWork(int64_t delay_ms) {
-  auto* _struct = GetStruct();
-  if (!_struct->on_schedule_message_pump_work) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->on_schedule_message_pump_work(_struct,
-      delay_ms);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefClient> CefBrowserProcessHandlerCToCpp::GetDefaultClient() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_default_client) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_default_client(_struct);
-
-  // Return type: refptr_same
-  return CefClientCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestContextHandler> CefBrowserProcessHandlerCToCpp::GetDefaultRequestContextHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_default_request_context_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_default_request_context_handler(_struct);
-
-  // Return type: refptr_same
-  return CefRequestContextHandlerCToCpp_Wrap(_retval);
 }
 
 // CONSTRUCTOR - Do not edit by hand.

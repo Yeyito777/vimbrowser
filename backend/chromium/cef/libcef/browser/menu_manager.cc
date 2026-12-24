@@ -99,7 +99,7 @@ CefMenuManager::CefMenuManager(CefBrowserHostBase* browser,
 
       weak_ptr_factory_(this) {
   DCHECK(web_contents());
-  model_ = new CefMenuModelImpl(this, nullptr, false);
+  model_ = new CefMenuModelImpl(this, false);
 }
 
 CefMenuManager::~CefMenuManager() {

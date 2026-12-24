@@ -58,13 +58,11 @@
 #include "third_party/blink/renderer/core/frame/savable_resources.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
-#include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/html/html_element.h"
 #include "third_party/blink/renderer/core/html/html_embed_element.h"
 #include "third_party/blink/renderer/core/html/html_link_element.h"
 #include "third_party/blink/renderer/core/html/html_meta_element.h"
 #include "third_party/blink/renderer/core/html/html_object_element.h"
-#include "third_party/blink/renderer/core/html/media/html_video_element.h"
 #include "third_party/blink/renderer/core/input/event_handler.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/inspector/main_thread_debugger.h"
@@ -496,9 +494,6 @@ LocalFrameMojoHandler::LocalFrameMojoHandler(blink::LocalFrame& frame)
   registry->AddAssociatedInterface(
       BindRepeating(&LocalFrameMojoHandler::BindToLocalFrameReceiver,
                     WrapWeakPersistent(this)));
-  registry->AddAssociatedInterface(
-      BindRepeating(&LocalFrameMojoHandler::BindFullscreenVideoElementReceiver,
-                    WrapWeakPersistent(this)));
 }
 
 void LocalFrameMojoHandler::Trace(Visitor* visitor) const {
@@ -513,7 +508,6 @@ void LocalFrameMojoHandler::Trace(Visitor* visitor) const {
   visitor->Trace(non_associated_local_frame_host_remote_);
   visitor->Trace(local_frame_receiver_);
   visitor->Trace(main_frame_receiver_);
-  visitor->Trace(fullscreen_video_receiver_);
   visitor->Trace(device_posture_receiver_);
 }
 
@@ -623,18 +617,6 @@ void LocalFrameMojoHandler::BindToMainFrameReceiver(
   main_frame_receiver_.Bind(std::move(receiver),
                             frame_->GetTaskRunner(TaskType::kInternalDefault));
   main_frame_receiver_.SetFilter(
-      std::make_unique<ActiveURLMessageFilter>(frame_));
-}
-
-void LocalFrameMojoHandler::BindFullscreenVideoElementReceiver(
-    mojo::PendingAssociatedReceiver<mojom::blink::FullscreenVideoElementHandler>
-        receiver) {
-  if (frame_->IsDetached())
-    return;
-
-  fullscreen_video_receiver_.Bind(
-      std::move(receiver), frame_->GetTaskRunner(TaskType::kInternalDefault));
-  fullscreen_video_receiver_.SetFilter(
       std::make_unique<ActiveURLMessageFilter>(frame_));
 }
 
@@ -1861,23 +1843,6 @@ void LocalFrameMojoHandler::GetScrollPosition(
     GetScrollPositionCallback callback) {
   std::move(callback).Run(gfx::ToFlooredPoint(
       frame_->LocalFrameRoot().View()->LayoutViewport()->ScrollPosition()));
-}
-
-void LocalFrameMojoHandler::RequestFullscreenVideoElement() {
-  // Find the first video element of the frame.
-  for (auto* child = frame_->GetDocument()->documentElement(); child;
-       child = Traversal<HTMLElement>::Next(*child)) {
-    if (IsA<HTMLVideoElement>(child)) {
-      // This is always initiated from browser side (which should require the
-      // user interacting with ui) which suffices for a user gesture even though
-      // there will have been no input to the frame at this point.
-      frame_->NotifyUserActivation(
-          mojom::blink::UserActivationNotificationType::kInteraction);
-
-      Fullscreen::RequestFullscreen(*child);
-      return;
-    }
-  }
 }
 
 void LocalFrameMojoHandler::UpdatePrerenderURL(

@@ -42,7 +42,6 @@ class GraphFeatures {
       // (3) Add the feature to the implementation of ConfigureGraph().
       bool frame_visibility_decorator : 1;
       bool page_load_tracker_decorator : 1;
-      bool performance_scenarios : 1;
       bool priority_tracking : 1;
       bool v8_context_tracker : 1;
       bool tracing_observers : 1;
@@ -55,11 +54,6 @@ class GraphFeatures {
 
   constexpr GraphFeatures& EnableFrameVisibilityDecorator() {
     flags_.frame_visibility_decorator = true;
-    return *this;
-  }
-
-  constexpr GraphFeatures& EnablePerformanceScenarios() {
-    flags_.performance_scenarios = true;
     return *this;
   }
 
@@ -96,7 +90,6 @@ class GraphFeatures {
   GraphFeatures& EnableDefault() {
     EnableFrameVisibilityDecorator();
     EnablePageLoadTrackerDecorator();
-    EnablePerformanceScenarios();
     EnablePriorityTracking();
     EnableV8ContextTracker();
     EnableTracingObservers();

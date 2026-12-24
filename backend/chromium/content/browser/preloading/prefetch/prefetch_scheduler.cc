@@ -13,7 +13,6 @@
 #include "content/browser/preloading/prefetch/prefetch_features.h"
 #include "content/browser/preloading/prefetch/prefetch_request.h"
 #include "content/browser/preloading/prefetch/prefetch_service.h"
-#include "content/browser/preloading/prerender/prerender_features.h"
 #include "content/public/browser/prefetch_priority.h"
 #include "content/public/common/content_features.h"
 
@@ -41,18 +40,6 @@ size_t GetActiveSetSizeLimitForBurst() {
     return features::kPrefetchSchedulerTestingActiveSetSizeLimitForBurst.Get();
   }
 
-  // Before prefetch/prerender integration (i.e.
-  // `Prerender2FallbackPrefetchSpecRules` is disabled), prerender ran without
-  // prefetch So, it was not blocked by prefetch queue. Allow
-  // prefetch-ahead-of-prerender to run independently of the ordinal prefetch
-  // queue so that prerendering is not blocked by queued prefetch requests.
-  //
-  // Note that prerenders are run sequentially. So, +1 is enough.
-  if (features::kPrerender2FallbackPrefetchSchedulerPolicy.Get() ==
-      features::Prerender2FallbackPrefetchSchedulerPolicy::kBurst) {
-    return GetActiveSetSizeLimitForBase() + 1;
-  }
-
   if (base::FeatureList::IsEnabled(
           features::kWebViewPrefetchHighestPrefetchPriority)) {
     return features::kWebViewPrefetchHighestPrefetchPriorityBurstLimit.Get();
@@ -72,19 +59,6 @@ PrefetchSchedulerPriority CalculatePriorityImpl(
         return PrefetchSchedulerPriority::kBase;
       case PrefetchPriority::kHighest:
         return PrefetchSchedulerPriority::kBurstForPrefetchPriority;
-    }
-  }
-
-  // Burst/prioritize if ahead of prerender.
-  // TODO(crbug.com/426404355): Migrate to use `PrefetchPriority`.
-  if (prefetch_container.IsLikelyAheadOfPrerender()) {
-    switch (features::kPrerender2FallbackPrefetchSchedulerPolicy.Get()) {
-      case features::Prerender2FallbackPrefetchSchedulerPolicy::kNotUse:
-        break;
-      case features::Prerender2FallbackPrefetchSchedulerPolicy::kPrioritize:
-        return PrefetchSchedulerPriority::kHighAheadOfPrerender;
-      case features::Prerender2FallbackPrefetchSchedulerPolicy::kBurst:
-        return PrefetchSchedulerPriority::kBurstAheadOfPrerender;
     }
   }
 
@@ -174,36 +148,6 @@ bool PrefetchQueue::Remove(
   return false;
 }
 
-bool PrefetchQueue::MaybeUpdatePriority(PrefetchContainer& prefetch_container,
-                                        PrefetchSchedulerPriority priority) {
-  for (auto it = queue_.cbegin(); it != queue_.cend(); ++it) {
-    if (it->prefetch_container.get() == &prefetch_container) {
-      if (it->priority != priority) {
-        queue_.erase(it);
-        Push(prefetch_container.GetWeakPtr(), priority);
-        return true;
-      } else {
-        return false;
-      }
-    }
-  }
-
-  return false;
-}
-
-std::optional<int> PrefetchQueue::GetIndexForMetrics(
-    const PrefetchContainer& prefetch_container) const {
-  for (int i = 0; const auto& it : queue_) {
-    if (it.prefetch_container.get() == &prefetch_container) {
-      return i;
-    }
-
-    ++i;
-  }
-
-  return std::nullopt;
-}
-
 PrefetchScheduler::PrefetchScheduler(PrefetchService* prefetch_service)
     : prefetch_service_(prefetch_service) {}
 
@@ -291,25 +235,6 @@ void PrefetchScheduler::RemoveAndProgressAsync(
   // `ProcessOne()`. Don't call `ProcessAsync()` to prevent infinite loop in
   // that case.
   if (!in_eviction_) {
-    ProgressAsync();
-  }
-}
-
-void PrefetchScheduler::NotifyAttributeMightChangedAndProgressAsync(
-    PrefetchContainer& prefetch_container,
-    bool should_progress) {
-  TRACE_EVENT("loading",
-              "PrefetchScheduler::NotifyAttributeMightChangedAndProgressAsync",
-              prefetch_container.request().preload_pipeline_info().GetFlow(),
-              perfetto::Flow::FromPointer(this));
-
-  if (!should_progress) {
-    return;
-  }
-
-  const bool is_changed = queue_.MaybeUpdatePriority(
-      prefetch_container, CalculatePriority(prefetch_container));
-  if (is_changed) {
     ProgressAsync();
   }
 }

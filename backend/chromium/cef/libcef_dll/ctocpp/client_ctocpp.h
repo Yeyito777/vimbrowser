@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=17b4e03169eacac4a2927e48d393012181e5d647$
+// $hash=ed851ad5fa52ac69e6a11a8547e78dfcda1a1351$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_CLIENT_CTOCPP_H_
@@ -33,20 +33,15 @@ class CefClientCToCpp
   virtual ~CefClientCToCpp();
 
   // CefClient methods.
-  CefRefPtr<CefCommandHandler> GetCommandHandler() override;
   CefRefPtr<CefContextMenuHandler> GetContextMenuHandler() override;
   CefRefPtr<CefDialogHandler> GetDialogHandler() override;
   CefRefPtr<CefDisplayHandler> GetDisplayHandler() override;
-  CefRefPtr<CefDownloadHandler> GetDownloadHandler() override;
-  CefRefPtr<CefDragHandler> GetDragHandler() override;
-  CefRefPtr<CefFindHandler> GetFindHandler() override;
   CefRefPtr<CefFocusHandler> GetFocusHandler() override;
   CefRefPtr<CefPermissionHandler> GetPermissionHandler() override;
   CefRefPtr<CefJSDialogHandler> GetJSDialogHandler() override;
   CefRefPtr<CefKeyboardHandler> GetKeyboardHandler() override;
   CefRefPtr<CefLifeSpanHandler> GetLifeSpanHandler() override;
   CefRefPtr<CefLoadHandler> GetLoadHandler() override;
-  CefRefPtr<CefPrintHandler> GetPrintHandler() override;
   CefRefPtr<CefRequestHandler> GetRequestHandler() override;
 };
 

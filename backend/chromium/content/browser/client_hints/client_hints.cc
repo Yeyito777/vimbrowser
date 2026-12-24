@@ -21,7 +21,6 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
-#include "content/browser/preloading/prerender/prerender_host.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigator.h"
@@ -565,24 +564,8 @@ struct ClientHintsExtendedData {
 
     const base::TimeTicks start_time = base::TimeTicks::Now();
     delegate->GetAllowedClientHintsFromSource(main_frame_origin, &hints);
-    const base::TimeTicks pref_read_time = base::TimeTicks::Now();
-
-    // If this is a prerender tree, also capture prerender local setting. The
-    // setting was given by navigation requests on the prerendering page, and
-    // has not been used as a global setting.
-    if (frame_tree_node) {
-      if (auto* host = PrerenderHost::GetFromFrameTreeNodeIfPrerendering(
-              *frame_tree_node)) {
-        host->GetAllowedClientHintsOnPage(main_frame_origin, &hints);
-      }
-    }
-
     // Record the time spent getting the client hints.
     const base::TimeTicks end_time = base::TimeTicks::Now();
-    base::UmaHistogramMicrosecondsTimes("ClientHints.FetchLatency_PrefRead",
-                                        pref_read_time - start_time);
-    base::UmaHistogramMicrosecondsTimes(
-        "ClientHints.FetchLatency_PrerenderHost", end_time - pref_read_time);
     base::UmaHistogramMicrosecondsTimes("ClientHints.FetchLatency_Total",
                                         end_time - start_time);
   }
@@ -1030,17 +1013,6 @@ void PersistAcceptCH(const url::Origin& origin,
                      ClientHintsControllerDelegate* delegate,
                      const std::vector<WebClientHintsType>& hints) {
   DCHECK(delegate);
-
-  // For prerendering headers, it should not persist the client header until
-  // activation, considering user has not visited the page and allowed it to
-  // change content setting yet. The client hints should apply to navigations
-  // in the prerendering page, and propagate to the global setting upon user
-  // navigation.
-  if (auto* host =
-          PrerenderHost::GetFromFrameTreeNodeIfPrerendering(frame_tree_node)) {
-    host->OnAcceptClientHintChanged(origin, hints);
-    return;
-  }
 
   delegate->PersistClientHints(
       origin, frame_tree_node.GetParentOrOuterDocument(), hints);

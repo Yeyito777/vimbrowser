@@ -66,14 +66,6 @@ typedef void* cef_event_handle_t;
 typedef unsigned long cef_window_handle_t;
 
 ///
-/// Return the singleton X11 display shared with Chromium. The display is not
-/// thread-safe and must only be accessed on the browser process UI thread.
-///
-#if defined(CEF_X11)
-CEF_EXPORT XDisplay* cef_get_xdisplay(void);
-#endif
-
-///
 /// Structure representing CefExecuteProcess arguments.
 ///
 typedef struct _cef_main_args_t {

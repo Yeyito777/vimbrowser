@@ -362,17 +362,6 @@ InputHandlerScrollResult InputHandler::ScrollUpdate(
   delta_consumed_for_scroll_gesture_ |=
       scroll_state.delta_consumed_for_scroll_sequence();
 
-  // Mark the input as having caused a scroll for the purposes of metrics even
-  // if the scroll only affected browser controls.
-  bool did_scroll_anything =
-      std::abs(scroll_state.delta_x() - resolvedScrollDelta.x()) >
-          kScrollEpsilon ||
-      std::abs(scroll_state.delta_y() - resolvedScrollDelta.y()) >
-          kScrollEpsilon;
-  if (did_scroll_anything) {
-    compositor_delegate_->DidScrollForMetrics();
-  }
-
   bool did_scroll_content_x = scroll_state.caused_scroll_x();
   bool did_scroll_content_y = scroll_state.caused_scroll_y();
   bool did_scroll_content = did_scroll_content_x || did_scroll_content_y;
@@ -455,10 +444,6 @@ InputHandlerScrollResult InputHandler::ScrollUpdate(
   scroll_result.current_visual_offset = GetVisualScrollOffset(scroll_node);
   float scale_factor = ActiveTree().page_scale_factor_for_scroll();
   scroll_result.current_visual_offset.Scale(scale_factor);
-
-  if (GetScrollTree().ShouldRealizeScrollsOnMain(scroll_node)) {
-    scroll_result.needs_main_thread_repaint = true;
-  }
 
   return scroll_result;
 }
@@ -940,13 +925,6 @@ InputHandler::EventListenerTypeForTouchStartOrMoveAt(
 std::unique_ptr<LatencyInfoSwapPromiseMonitor>
 InputHandler::CreateLatencyInfoSwapPromiseMonitor(ui::LatencyInfo* latency) {
   return compositor_delegate_->CreateLatencyInfoSwapPromiseMonitor(latency);
-}
-
-std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-InputHandler::GetScopedEventMetricsMonitor(
-    EventsMetricsManager::ScopedMonitor::DoneCallback done_callback) {
-  return compositor_delegate_->GetScopedEventMetricsMonitor(
-      std::move(done_callback));
 }
 
 ScrollElasticityHelper* InputHandler::CreateScrollElasticityHelper() {

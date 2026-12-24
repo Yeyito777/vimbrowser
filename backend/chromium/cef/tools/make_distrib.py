@@ -968,10 +968,7 @@ if mode == 'standard' or mode == 'minimal':
   generated_includes = [
       'cef_api_versions.h',
       'cef_color_ids.h',
-      'cef_command_ids.h',
       'cef_config.h',
-      'cef_pack_resources.h',
-      'cef_pack_strings.h',
       'cef_version.h',
   ]
   for include in generated_includes:
@@ -1248,14 +1245,6 @@ elif platform == 'windows':
     copy_files_list(build_dir, dst_dir, resources)
 
   if mode == 'standard' or mode == 'minimal':
-    # transfer include files
-    transfer_gypi_files(cef_dir, cef_paths2['includes_win'], \
-                        'include/', include_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['includes_win_capi'], \
-                        'include/', include_dir, options.quiet)
-    transfer_gypi_files(cef_dir, cef_paths2['includes_wrapper_win'], \
-                        'include/', include_dir, options.quiet)
-
     # transfer libcef_dll_wrapper files
     transfer_gypi_files(cef_dir, cef_paths2['libcef_dll_wrapper_sources_win'], \
                         'libcef_dll/', libcef_dll_dir, options.quiet)

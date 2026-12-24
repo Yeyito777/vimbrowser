@@ -324,59 +324,6 @@ BASE_FEATURE(kUseNetworkPathMonitorForNetworkChangeNotifier,
 );
 #endif  // BUILDFLAG(IS_APPLE)
 
-BASE_FEATURE(kDeviceBoundSessions, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE(kPersistDeviceBoundSessions, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(bool,
-                   kDeviceBoundSessionsRequireOriginTrialTokens,
-                   &kDeviceBoundSessions,
-                   "RequireOriginTrialTokens",
-                   false);
-BASE_FEATURE_PARAM(bool,
-                   kDeviceBoundSessionsRefreshQuota,
-                   &kDeviceBoundSessions,
-                   "RefreshQuota",
-                   true);
-BASE_FEATURE_PARAM(bool,
-                   kDeviceBoundSessionsCheckSubdomainRegistration,
-                   &kDeviceBoundSessions,
-                   "CheckSubdomainRegistration",
-                   true);
-BASE_FEATURE_PARAM(int,
-                   kDeviceBoundSessionsSchemaVersion,
-                   &kDeviceBoundSessions,
-                   "SchemaVersion",
-                   3);
-
-BASE_FEATURE(kDeviceBoundSessionsFederatedRegistration,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(bool,
-                   kDeviceBoundSessionsFederatedRegistrationCheckWellKnown,
-                   &kDeviceBoundSessionsFederatedRegistration,
-                   "CheckWellKnown",
-                   true);
-
-BASE_FEATURE(kDeviceBoundSessionProactiveRefresh,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(base::TimeDelta,
-                   kDeviceBoundSessionProactiveRefreshThreshold,
-                   &kDeviceBoundSessionProactiveRefresh,
-                   "Threshold",
-                   base::Seconds(120));
-
-BASE_FEATURE(kDeviceBoundSessionSigningQuotaAndCaching,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kDeviceBoundSessionsForRestrictedSites,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kDeviceBoundSessionsForRestrictedSitesExperimentId,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(std::string,
-                   kDeviceBoundSessionsForRestrictedSitesExperimentIdParam,
-                   &kDeviceBoundSessionsForRestrictedSitesExperimentId,
-                   "Value",
-                   "");
-
 BASE_FEATURE(kSpdySessionForProxyAdditionalChecks,
              base::FEATURE_ENABLED_BY_DEFAULT);
 

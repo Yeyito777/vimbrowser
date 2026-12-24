@@ -17,7 +17,6 @@ namespace {
 // profile.
 const char* const kPersistentPrefNames[] = {
     // Bookmark preferences are common between incognito and regular mode.
-    bookmarks::prefs::kBookmarkEditorExpandedNodes,
     bookmarks::prefs::kEditBookmarksEnabled,
     bookmarks::prefs::kManagedBookmarks,
     bookmarks::prefs::kManagedBookmarksFolderName,

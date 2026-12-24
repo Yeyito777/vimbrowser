@@ -416,21 +416,11 @@ void PopulateResourceRequest(const ResourceRequestHead& src,
 
   dest->storage_access_api_status = src.GetStorageAccessApiStatus();
 
-  dest->attribution_reporting_support = src.GetAttributionReportingSupport();
-
-  dest->attribution_reporting_eligibility =
-      src.GetAttributionReportingEligibility();
-
-  dest->attribution_reporting_src_token = src.GetAttributionSrcToken();
-
   dest->keepalive_token = src.GetKeepaliveToken();
 
   dest->shared_dictionary_writer_enabled = src.SharedDictionaryWriterEnabled();
 
   dest->is_ad_tagged = src.IsAdResource();
-
-  dest->allows_device_bound_session_registration =
-      src.AllowsDeviceBoundSessionRegistration();
 }
 
 }  // namespace blink

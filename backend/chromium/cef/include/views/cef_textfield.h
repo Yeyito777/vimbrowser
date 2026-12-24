@@ -264,7 +264,7 @@ class CefTextfield : public CefView {
   /// does not modify the text color. Call SetBackgroundColor() to configure the
   /// non-hovered background.
   ///
-  /*--cef(added=experimental)--*/
+  /*--cef()--*/
   virtual void SetHoverBackgroundColor(cef_color_t color) = 0;
 
   ///

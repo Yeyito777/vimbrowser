@@ -9,21 +9,17 @@
 #include <variant>
 
 #include "base/check_op.h"
-#include "base/command_line.h"
 #include "base/memory/raw_ptr.h"
-#include "base/memory/read_only_shared_memory_region.h"
 #include "base/trace_event/named_trigger.h"
 #include "components/performance_manager/graph/frame_node_impl.h"
 #include "components/performance_manager/graph/graph_impl.h"
 #include "components/performance_manager/graph/page_node_impl.h"
 #include "components/performance_manager/graph/worker_node_impl.h"
 #include "components/performance_manager/public/execution_context/execution_context_registry.h"
-#include "components/performance_manager/scenarios/browser_performance_scenarios.h"
 #include "components/performance_manager/v8_memory/v8_context_tracker.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/tracing_support.h"
-#include "content/public/common/content_switches.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 
 namespace performance_manager {
@@ -106,15 +102,6 @@ void ProcessNodeImpl::BindRenderProcessCoordinationUnit(
   // which case we will receive a new receiver from the newly spawned process.
   render_process_receiver_.reset();
   render_process_receiver_.Bind(std::move(receiver));
-}
-
-void ProcessNodeImpl::BindChildProcessCoordinationUnit(
-    mojo::PendingReceiver<mojom::ChildProcessCoordinationUnit> receiver) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // A RenderProcessHost can be reused if the backing process suddenly dies, in
-  // which case we will receive a new receiver from the newly spawned process.
-  child_process_receiver_.reset();
-  child_process_receiver_.Bind(std::move(receiver));
 }
 
 void ProcessNodeImpl::SetMainThreadTaskLoadIsLow(
@@ -213,24 +200,6 @@ void ProcessNodeImpl::OnRemoteIframeDetached(
   }
 }
 
-void ProcessNodeImpl::InitializeChildProcessCoordination(
-    InitializeChildProcessCoordinationCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kSingleProcess)) {
-    // The "child process" is actually running in the same process space. The
-    // global shared memory region is already mapped in, and the per-process
-    // shared memory region can't be used because regions for different
-    // "processes" would overwrite each other.
-    std::move(callback).Run(base::ReadOnlySharedMemoryRegion(),
-                            base::ReadOnlySharedMemoryRegion());
-    return;
-  }
-  std::move(callback).Run(GetGlobalSharedScenarioRegion(),
-                          GetSharedScenarioRegionForProcessNode(this));
-}
-
 content::ProcessType ProcessNodeImpl::GetProcessType() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return process_type_;
@@ -319,7 +288,6 @@ void ProcessNodeImpl::SetProcessExitStatus(int32_t exit_status) {
 
   // No more message should be received from this process.
   render_process_receiver_.reset();
-  child_process_receiver_.reset();
 }
 
 void ProcessNodeImpl::SetProcessMetricsName(const std::string& metrics_name) {

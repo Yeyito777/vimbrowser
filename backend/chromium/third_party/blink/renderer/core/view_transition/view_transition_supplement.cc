@@ -18,7 +18,6 @@
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/page_animator.h"
 #include "third_party/blink/renderer/core/paint/paint_layer.h"
 #include "third_party/blink/renderer/core/style/computed_style.h"
 #include "third_party/blink/renderer/core/view_transition/dom_view_transition.h"
@@ -286,13 +285,6 @@ void ViewTransitionSupplement::OnTransitionFinished(
   } else {
     Element* scope = transition->Scope();
     element_transitions_.erase(scope);
-  }
-
-  // Notify the animator if the set of active view transitions is empty.
-  if (!document_transition_ && element_transitions_.empty()) {
-    if (auto* page = document_->GetPage()) {
-      page->Animator().SetHasViewTransition(false);
-    }
   }
 }
 

@@ -415,6 +415,32 @@ v8::Local<v8::Array> EnumerateIndexedProperties(v8::Isolate* isolate,
   return v8::Array::New(isolate, elements.data(), elements.size());
 }
 
+void PerformAttributeGetReflectTypeBoolean(
+    const v8::FunctionCallbackInfo<v8::Value>& info,
+    const QualifiedName& content_attribute) {
+  Element* blink_receiver =
+      V8Element::ToWrappableUnsafe(info.GetIsolate(), info.This());
+  V8SetReturnValue(info, blink_receiver->FastHasAttribute(content_attribute));
+}
+
+void PerformAttributeGetReflectTypeString(
+    const v8::FunctionCallbackInfo<v8::Value>& info,
+    const QualifiedName& content_attribute) {
+  v8::Isolate* isolate = info.GetIsolate();
+  Element* blink_receiver = V8Element::ToWrappableUnsafe(isolate, info.This());
+  V8SetReturnValue(info, blink_receiver->FastGetAttribute(content_attribute),
+                   isolate, V8ReturnValue::kNonNullable);
+}
+
+void PerformAttributeGetReflectTypeStringOrNull(
+    const v8::FunctionCallbackInfo<v8::Value>& info,
+    const QualifiedName& content_attribute) {
+  v8::Isolate* isolate = info.GetIsolate();
+  Element* blink_receiver = V8Element::ToWrappableUnsafe(isolate, info.This());
+  V8SetReturnValue(info, blink_receiver->FastGetAttribute(content_attribute),
+                   isolate, V8ReturnValue::kNullable);
+}
+
 template <typename IDLType,
           typename ArgType,
           void (Element::*MemFunc)(const QualifiedName&, ArgType)>

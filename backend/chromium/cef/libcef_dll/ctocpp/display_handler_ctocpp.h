@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=33c6a3df7c736ebcc5434d3e0f6384bbe544268a$
+// $hash=fb5a4492bdd4aaf8f9e748cc00de8b030a6ecc01$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DISPLAY_HANDLER_CTOCPP_H_
@@ -45,15 +45,9 @@ class CefDisplayHandlerCToCpp
   void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) override;
   bool OnCursorChange(CefRefPtr<CefBrowser> browser, CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo& custom_cursor_info) override;
   void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) override;
-#if CEF_API_ADDED(13700)
   bool OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) override;
-#endif
-#if CEF_API_ADDED(13700)
   bool GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
-#endif
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
-#endif
 };
 
 constexpr auto CefDisplayHandlerCToCpp_Wrap = CefDisplayHandlerCToCpp::Wrap;

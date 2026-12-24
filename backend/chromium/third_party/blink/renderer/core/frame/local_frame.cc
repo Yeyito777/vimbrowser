@@ -138,7 +138,6 @@
 #include "third_party/blink/renderer/core/fileapi/public_url_manager.h"
 #include "third_party/blink/renderer/core/fragment_directive/text_fragment_handler.h"
 #include "third_party/blink/renderer/core/frame/ad_tracker.h"
-#include "third_party/blink/renderer/core/frame/attribution_src_loader.h"
 #include "third_party/blink/renderer/core/frame/csp/content_security_policy.h"
 #include "third_party/blink/renderer/core/frame/event_handler_registry.h"
 #include "third_party/blink/renderer/core/frame/frame_console.h"
@@ -525,7 +524,6 @@ LocalFrame::~LocalFrame() {
 void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(ad_tracker_);
   visitor->Trace(script_observer_);
-  visitor->Trace(attribution_src_loader_);
   visitor->Trace(probe_sink_);
   visitor->Trace(performance_monitor_);
   visitor->Trace(idleness_detector_);
@@ -542,7 +540,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(system_clipboard_);
   visitor->Trace(virtual_keyboard_overlay_changed_observers_);
   visitor->Trace(widget_creation_observers_);
-  visitor->Trace(pause_handle_receivers_);
   visitor->Trace(frame_color_overlay_);
   visitor->Trace(mojo_handler_);
   visitor->Trace(text_fragment_handler_);
@@ -2022,7 +2019,6 @@ LocalFrame::LocalFrame(
     script_observer_ = LocalFrameRoot().script_observer_;
   }
   idleness_detector_ = MakeGarbageCollected<IdlenessDetector>(this, clock);
-  attribution_src_loader_ = MakeGarbageCollected<AttributionSrcLoader>(this);
   inspector_task_runner_->InitIsolate(isolate);
 
   if (IsOutermostMainFrame()) {
@@ -2745,20 +2741,6 @@ void LocalFrame::UpdateAdHighlight() {
   } else {
     SetFrameColorOverlay(SK_ColorTRANSPARENT);
   }
-}
-
-void LocalFrame::PauseSubresourceLoading(
-    mojo::PendingReceiver<mojom::blink::PauseSubresourceLoadingHandle>
-        receiver) {
-  auto handle = GetFrameScheduler()->GetPauseSubresourceLoadingHandle();
-  if (!handle)
-    return;
-  pause_handle_receivers_.Add(std::move(handle), std::move(receiver),
-                              GetTaskRunner(blink::TaskType::kInternalDefault));
-}
-
-void LocalFrame::ResumeSubresourceLoading() {
-  pause_handle_receivers_.Clear();
 }
 
 void LocalFrame::UpdateBackForwardCacheDisablingFeatures(

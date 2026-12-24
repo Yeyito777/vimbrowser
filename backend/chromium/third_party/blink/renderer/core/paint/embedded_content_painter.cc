@@ -55,14 +55,9 @@ void EmbeddedContentPainter::PaintReplaced(const PaintInfo& paint_info,
   if (!embedded_content_view)
     return;
 
-  // Apply the translation to offset the content within the object's border-box
-  // only if we're not using a transform node for this. If the frame size is
-  // frozen then |ReplacedContentTransform| is used instead.
-  gfx::Point paint_location;
-  if (!layout_embedded_content_.FrozenFrameSize().has_value()) {
-    paint_location = ToRoundedPoint(
-        paint_offset + layout_embedded_content_.ReplacedContentRect().offset);
-  }
+  // Apply the translation to offset the content within the object's border-box.
+  const gfx::Point paint_location = ToRoundedPoint(
+      paint_offset + layout_embedded_content_.ReplacedContentRect().offset);
 
   gfx::Vector2d view_paint_offset =
       paint_location - embedded_content_view->FrameRect().origin();

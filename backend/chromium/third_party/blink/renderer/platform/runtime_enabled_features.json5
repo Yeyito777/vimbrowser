@@ -585,11 +585,11 @@
       status: "stable",
     },
     {
-      // vimbrowser: Privacy Sandbox web APIs are removed.
+      // vimbrowser: Attribution Reporting is removed. The permissions policy
+      // of the same name depends on this, so that it stays unrecognized.
       name: "AttributionReporting",
       status: "test",
       base_feature: "none",
-      public: true,
     },
     {
       // The transition to "running" after construction happens asynchronously.
@@ -916,17 +916,6 @@
       name: "CaptureController",
       switchable: true,
       status: {"Android": "", "default": "stable"},
-    },
-    {
-      // TODO(crbug.com/1444712): Before enabling that flag by default,
-      // make sure MouseCursorOverlayController does not transmit mouse
-      // events to a CaptureController that don't have any
-      // capturedmousechange listener attached to it.
-      // See https://github.com/screen-share/mouse-events/issues/14
-      name: "CapturedMouseEvents",
-      switchable: true,
-      "depends_on": ["CaptureController"],
-      status: {"Android": "", "default": "test"},
     },
     {
       name: "CapturedSurfaceControl",
@@ -1929,22 +1918,6 @@
       status: "test",
     },
     {
-      name: "DeviceBoundSessionCredentials",
-      origin_trial_feature_name: "DeviceBoundSessionCredentials",
-      origin_trial_os: ["win", "linux", "mac"],
-      status: "experimental",
-      // Killswitch is net::features::kDeviceBoundSessions
-      base_feature: "none",
-    },
-    {
-      name: "DeviceBoundSessionCredentials2",
-      origin_trial_feature_name: "DeviceBoundSessionCredentials2",
-      origin_trial_os: ["win", "linux", "mac"],
-      status: "experimental",
-      // Killswitch is net::features::kDeviceBoundSessions
-      base_feature: "none",
-    },
-    {
       name: "DeviceOrientationRequestPermission",
       status: "experimental",
     },
@@ -2440,20 +2413,6 @@
       // Enabling this runtime enabled feature alone has no effect.
       public: true,
       status: "test",
-    },
-    {
-      name: "FencedFramesAPIChanges",
-      // Various new IDL attributes on the <fencedframe> element (such as
-      // `config`, `sandbox`, and `allow`).
-      base_feature_status: "enabled",
-      copied_from_base_feature_if: "enabled_or_overridden",
-      status: "stable",
-    },
-    {
-      name: "FencedFramesDefaultMode",
-      base_feature_status: "disabled",
-      copied_from_base_feature_if: "enabled_or_overridden",
-      public: true,
     },
     {
       // Allows fenced frames to access unpartioned data via Shared Storage in
@@ -4510,12 +4469,6 @@
     {
       name: "RTCDataChannelPriority",
       status: "experimental",
-    },
-    {
-      name: "RTCDiagnosticLogging",
-      status: "test",
-      base_feature_status: "enabled",
-      copied_from_base_feature_if: "overridden",
     },
     {
       name: "RTCEncodedFrameAudioLevel",

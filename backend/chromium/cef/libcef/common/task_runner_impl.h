@@ -9,31 +9,16 @@
 #include "base/task/single_thread_task_runner.h"
 #include "cef/include/cef_task.h"
 
-class CefTaskRunnerImpl : public CefTaskRunner {
+// Finds the task runners of CEF's named threads.
+class CefTaskRunnerImpl {
  public:
-  explicit CefTaskRunnerImpl(
-      scoped_refptr<base::SingleThreadTaskRunner> task_runner);
-
-  CefTaskRunnerImpl(const CefTaskRunnerImpl&) = delete;
-  CefTaskRunnerImpl& operator=(const CefTaskRunnerImpl&) = delete;
+  CefTaskRunnerImpl() = delete;
 
   // Returns the task runner associated with |threadId|.
   static scoped_refptr<base::SingleThreadTaskRunner> GetTaskRunner(
       CefThreadId threadId);
   // Returns the current task runner.
   static scoped_refptr<base::SingleThreadTaskRunner> GetCurrentTaskRunner();
-
-  // CefTaskRunner methods:
-  bool IsSame(CefRefPtr<CefTaskRunner> that) override;
-  bool BelongsToCurrentThread() override;
-  bool BelongsToThread(CefThreadId threadId) override;
-  bool PostTask(CefRefPtr<CefTask> task) override;
-  bool PostDelayedTask(CefRefPtr<CefTask> task, int64_t delay_ms) override;
-
- private:
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
-
-  IMPLEMENT_REFCOUNTING(CefTaskRunnerImpl);
 };
 
 #endif  // CEF_LIBCEF_COMMON_TASK_RUNNER_IMPL_H_

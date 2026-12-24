@@ -13,7 +13,9 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
+#include "base/memory/weak_ptr.h"
 #include "base/strings/string_util.h"
+#include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "cef/libcef/browser/browser_context.h"
 #include "cef/libcef/browser/browser_event_util.h"
@@ -26,7 +28,6 @@
 #include "cef/libcef/browser/native/cursor_util.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/drag_data_impl.h"
 #include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/net/url_util.h"
 #include "cef/libcef/common/request_impl.h"
@@ -53,6 +54,7 @@
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
+#include "content/public/common/javascript_dialog_type.h"
 #include "content/public/common/result_codes.h"
 #include "content/public/common/url_constants.h"
 #include "net/base/net_errors.h"
@@ -66,6 +68,29 @@
 using content::KeyboardEventProcessingResult;
 
 namespace {
+
+// The user's answer to "send the form again?".
+void OnRepostFormAnswered(base::WeakPtr<content::WebContents> contents,
+                          bool accepted,
+                          const std::u16string&) {
+  if (!contents) {
+    return;
+  }
+  if (!accepted) {
+    contents->GetController().CancelPendingReload();
+    return;
+  }
+  // The dialog is still closing, and it closes again when a navigation starts.
+  // Does nothing if another page was committed in the meantime.
+  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE, base::BindOnce(
+                     [](base::WeakPtr<content::WebContents> contents) {
+                       if (contents) {
+                         contents->GetController().ContinuePendingReload();
+                       }
+                     },
+                     contents));
+}
 
 void TranslatePopupFeatures(const blink::mojom::WindowFeatures& webKitFeatures,
                             CefPopupFeatures& features) {
@@ -456,20 +481,6 @@ bool CefBrowserHostBase::TakeFocus(content::WebContents* source, bool reverse) {
   return false;
 }
 
-void CefBrowserHostBase::CanDownload(const GURL& url,
-                                     const std::string& request_method,
-                                     base::OnceCallback<void(bool)> callback) {
-  bool allow = true;
-
-  if (auto c = client_) {
-    if (auto handler = c->GetDownloadHandler()) {
-      allow = handler->CanDownload(this, url.spec(), request_method);
-    }
-  }
-
-  std::move(callback).Run(allow);
-}
-
 KeyboardEventProcessingResult CefBrowserHostBase::PreHandleKeyboardEvent(
     content::WebContents* source,
     const input::NativeWebKeyboardEvent& event) {
@@ -524,25 +535,6 @@ bool CefBrowserHostBase::HandleKeyboardEvent(
   return platform_delegate_ && platform_delegate_->HandleKeyboardEvent(event);
 }
 
-bool CefBrowserHostBase::CanDragEnter(content::WebContents* source,
-                                      const content::DropData& data,
-                                      blink::DragOperationsMask mask) {
-  CefRefPtr<CefDragHandler> handler;
-  if (client_) {
-    handler = client_->GetDragHandler();
-  }
-  if (handler) {
-    CefRefPtr<CefDragDataImpl> drag_data(new CefDragDataImpl(data));
-    drag_data->SetReadOnly(true);
-    if (handler->OnDragEnter(
-            this, drag_data.get(),
-            static_cast<CefDragHandler::DragOperationsMask>(mask))) {
-      return false;
-    }
-  }
-  return true;
-}
-
 void CefBrowserHostBase::RendererUnresponsive(
     content::WebContents* source,
     content::RenderWidgetHost* render_widget_host,
@@ -560,6 +552,24 @@ void CefBrowserHostBase::RendererResponsive(
 content::JavaScriptDialogManager*
 CefBrowserHostBase::GetJavaScriptDialogManager(content::WebContents* source) {
   return GetJavaScriptDialogManager();
+}
+
+void CefBrowserHostBase::ShowRepostFormWarningDialog(
+    content::WebContents* source) {
+  // Reloading the result of a form waits for this answer. Without a dialog the
+  // reload would silently never happen.
+  bool suppressed = false;
+  GetJavaScriptDialogManager()->RunJavaScriptDialog(
+      source, source->GetPrimaryMainFrame(),
+      content::JAVASCRIPT_DIALOG_TYPE_CONFIRM,
+      u"This page came from a form you sent. Reloading it sends the form "
+      u"again, which can repeat a purchase or a post. Send it again?",
+      std::u16string(),
+      base::BindOnce(&OnRepostFormAnswered, source->GetWeakPtr()),
+      &suppressed);
+  if (suppressed) {
+    source->GetController().CancelPendingReload();
+  }
 }
 
 void CefBrowserHostBase::RunFileChooser(
@@ -601,23 +611,9 @@ void CefBrowserHostBase::FindReply(content::WebContents* web_contents,
                                    const gfx::Rect& selection_rect,
                                    int active_match_ordinal,
                                    bool final_update) {
-  auto* find_in_page =
-      find_in_page::FindTabHelper::FromWebContents(web_contents);
-  find_in_page->HandleFindReply(request_id, number_of_matches, selection_rect,
-                                active_match_ordinal, final_update);
-  if (find_in_page->find_result() == last_search_result_) {
-    return;
-  }
-  last_search_result_ = find_in_page->find_result();
-
-  if (auto handler = client_ ? client_->GetFindHandler() : nullptr) {
-    const auto& details = last_search_result_;
-    const gfx::Rect& rect = details.selection_rect();
-    handler->OnFindResult(
-        this, details.request_id(), details.number_of_matches(),
-        CefRect(rect.x(), rect.y(), rect.width(), rect.height()),
-        details.active_match_ordinal(), details.final_update());
-  }
+  find_in_page::FindTabHelper::FromWebContents(web_contents)
+      ->HandleFindReply(request_id, number_of_matches, selection_rect,
+                        active_match_ordinal, final_update);
 }
 
 void CefBrowserHostBase::UpdatePreferredSize(content::WebContents* source,

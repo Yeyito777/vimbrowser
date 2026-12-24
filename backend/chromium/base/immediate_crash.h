@@ -8,10 +8,6 @@
 #include "base/fuzzing_buildflags.h"
 #include "build/build_config.h"
 
-#if !(defined(OFFICIAL_BUILD) || BUILDFLAG(IS_WIN))
-#include <stdlib.h>
-#endif
-
 #if BUILDFLAG(USE_FUZZING_ENGINE) && BUILDFLAG(IS_LINUX)
 // The fuzzing coverage display wants to record coverage even
 // for failure cases. It's Linux-only. So on Linux, dump coverage
@@ -172,18 +168,12 @@ namespace base {
   }
 #endif  // BUILDFLAG(USE_FUZZING_ENGINE) && BUILDFLAG(IS_LINUX)
 
-#if defined(OFFICIAL_BUILD) || BUILDFLAG(IS_WIN)
-  // We can't use abort() on Windows because it results in the
-  // abort/retry/ignore dialog which disrupts automated tests.
-  // TODO(crbug.com/40948553): investigate if such dialogs can
-  // be suppressed
+  // As in official builds, also in ours: a trap in place keeps the address of
+  // the failed check, which abort() would hide behind a shared call.
   TRAP_SEQUENCE_();
 #if defined(__clang__) || defined(COMPILER_GCC)
   __builtin_unreachable();
 #endif  // defined(__clang__) || defined(COMPILER_GCC)
-#else   // defined(OFFICIAL_BUILD) || BUILDFLAG(IS_WIN)
-  abort();
-#endif  // defined(OFFICIAL_BUILD)
 }
 
 }  // namespace base

@@ -4,7 +4,6 @@
 
 #include "cef/libcef/common/crash_reporting.h"
 
-#include <string_view>
 
 #include "base/base_switches.h"
 #include "base/command_line.h"
@@ -12,7 +11,6 @@
 #include "base/logging.h"
 #include "base/stl_util.h"
 #include "base/strings/string_util.h"
-#include "cef/include/cef_crash_util.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/common/crash_keys.h"
 #include "components/crash/core/common/crash_key.h"
@@ -134,23 +132,6 @@ bool IsBoringCEFSwitch(const std::string& flag) {
 
 }  // namespace
 
-bool Enabled() {
-  return g_crash_reporting_enabled;
-}
-
-bool SetCrashKeyValue(const std::string_view& key,
-                      const std::string_view& value) {
-  if (!g_crash_reporting_enabled) {
-    return false;
-  }
-
-#if BUILDFLAG(VIMBROWSER_CRASHPAD)
-  return g_crash_reporter_client.Pointer()->SetCrashKeyValue(key, value);
-#else
-  return false;
-#endif
-}
-
 // Be aware that logging is not initialized at the time this method is called.
 void BasicStartupComplete(base::CommandLine* command_line) {
 #if BUILDFLAG(VIMBROWSER_CRASHPAD)
@@ -192,13 +173,3 @@ void ZygoteForked(base::CommandLine* command_line,
 
 }  // namespace crash_reporting
 
-bool CefCrashReportingEnabled() {
-  return crash_reporting::Enabled();
-}
-
-void CefSetCrashKeyValue(const CefString& key, const CefString& value) {
-  if (!crash_reporting::SetCrashKeyValue(key.ToString(), value.ToString())) {
-    LOG(WARNING) << "Failed to set crash key: " << key.ToString()
-                 << " with value: " << value.ToString();
-  }
-}

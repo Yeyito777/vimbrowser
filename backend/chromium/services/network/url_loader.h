@@ -51,7 +51,6 @@
 #include "services/network/public/mojom/client_security_state.mojom.h"
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/cross_origin_embedder_policy.mojom-forward.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
 #include "services/network/public/mojom/devtools_observer.mojom.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "services/network/public/mojom/ip_address_space.mojom-shared.h"
@@ -152,9 +151,8 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   // URLLoaderFactory).
   //
   // Pointers from the `url_loader_context` will be used if
-  // `dev_tools_observer`, `cookie_access_observer`,
-  // `url_loader_network_observer`, or `device_bound_session_observer`
-  // are not provided.
+  // `dev_tools_observer`, `cookie_access_observer`, or
+  // `url_loader_network_observer` are not provided.
   URLLoader(
       URLLoaderContext& context,
       DeleteCallback delete_callback,
@@ -176,8 +174,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
       ObserverWrapper<mojom::URLLoaderNetworkServiceObserver>
           url_loader_network_observer,
       ObserverWrapper<mojom::DevToolsObserver> devtools_observer,
-      ObserverWrapper<mojom::DeviceBoundSessionAccessObserver>
-          device_bound_session_observer,
       mojo::PendingRemote<mojom::AcceptCHFrameObserver>
           accept_ch_frame_observer,
       std::unique_ptr<DevtoolsDurableMessageWriter>
@@ -636,8 +632,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   ObserverWrapper<mojom::URLLoaderNetworkServiceObserver>
       url_loader_network_observer_;
   ObserverWrapper<mojom::DevToolsObserver> devtools_observer_;
-  const scoped_refptr<RefCountedDeviceBoundSessionAccessObserverRemote>
-      device_bound_session_observer_shared_remote_;
 
   // Indicates |url_request_| is fetch upload request and that has streaming
   // body.

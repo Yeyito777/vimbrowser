@@ -6,10 +6,7 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
-
-#if CHECK_WILL_STREAM()
 #include "base/logging.h"
-#endif  // CHECK_WILL_STREAM()
 
 #ifndef BASE_CHECK_DEREF_H_
 #define BASE_CHECK_DEREF_H_

@@ -6,10 +6,9 @@
 #define CEF_LIBCEF_BROWSER_DOWNLOAD_MANAGER_DELEGATE_IMPL_H_
 #pragma once
 
-#include <set>
+#include <map>
 
 #include "base/memory/raw_ptr.h"
-#include "base/memory/weak_ptr.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/download_manager_delegate.h"
 #include "components/download/public/common/download_item.h"
@@ -24,8 +23,7 @@ class CefDownloadManagerDelegateImpl
       public cef::DownloadManagerDelegate,
       public CefBrowserHostBase::Observer {
  public:
-  CefDownloadManagerDelegateImpl(content::DownloadManager* manager,
-                                 bool alloy_bootstrap);
+  explicit CefDownloadManagerDelegateImpl(content::DownloadManager* manager);
 
   CefDownloadManagerDelegateImpl(const CefDownloadManagerDelegateImpl&) =
       delete;
@@ -36,7 +34,6 @@ class CefDownloadManagerDelegateImpl
 
  private:
   // DownloadItem::Observer methods.
-  void OnDownloadUpdated(download::DownloadItem* item) override;
   void OnDownloadDestroyed(download::DownloadItem* item) override;
 
   // DownloadManager::Observer methods.
@@ -54,13 +51,10 @@ class CefDownloadManagerDelegateImpl
 
   CefRefPtr<CefBrowserHostBase> GetOrAssociateBrowser(
       download::DownloadItem* item);
-  CefRefPtr<CefBrowserHostBase> GetBrowser(download::DownloadItem* item);
 
   void ResetManager();
 
   raw_ptr<content::DownloadManager> manager_;
-  base::WeakPtrFactory<content::DownloadManager> manager_ptr_factory_;
-  const bool alloy_bootstrap_;
 
   // Map of DownloadItem to originating CefBrowserHostBase. Maintaining this
   // map is necessary because DownloadItem::GetWebContents() may return NULL if

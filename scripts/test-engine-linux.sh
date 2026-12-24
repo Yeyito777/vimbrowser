@@ -115,9 +115,35 @@ else
 fi
 shell_test loader --restart-network
 shell_test network --wrap
+shell_test speculation
 shell_test storage_locks --require-bfcache
-for name in fast_call session frame_rate popup popup_race audio lifecycle pending workload \
-    style_sharing text_breaking media media_prompt rtc gl paint v8 resources permission dialog_keys download; do
+shell_tests=(
+  fast_call
+  session
+  frame_rate
+  popup
+  popup_race
+  audio
+  lifecycle
+  pending
+  workload
+  style_sharing
+  text_breaking
+  media
+  media_prompt
+  rtc
+  gl
+  paint
+  v8
+  resources
+  permission
+  https_first
+  dialog_keys
+  download
+  pdf_load
+  form_reload
+)
+for name in "${shell_tests[@]}"; do
   shell_test "$name"
 done
 if [[ -n ${VIMBROWSER_EXPOSURE_REFERENCE:-} ]]; then
@@ -151,6 +177,8 @@ if (( backend )); then
   run python3 tests/engine_link_test.py
   run python3 tests/locale_packs_test.py
   run python3 scripts/check-blink-bindings.py
+  run python3 scripts/check-mojo-endpoints.py --self-test
+  run python3 scripts/check-mojo-endpoints.py --known scripts/mojo-endpoints-known.txt
   run python3 scripts/test-pdf-loader.py
   run python3 scripts/test-pdf-paint-aggregator.py
   run python3 scripts/test-update-pipeline.py
@@ -173,6 +201,7 @@ if (( backend )); then
     run autoninja -C "$out" -j "${JOBS:-8}" vimbrowser_checks
     run "$out/vimbrowser_crl_storage_check"
     run "$out/vimbrowser_stack_check"
+    run "$out/vimbrowser_hid_check"
     run "$out/vimbrowser_mojo_check"
     run "$out/vimbrowser_prefs_check"
   )

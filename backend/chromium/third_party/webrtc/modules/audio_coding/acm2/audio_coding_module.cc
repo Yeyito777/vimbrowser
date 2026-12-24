@@ -77,7 +77,6 @@ class AudioCodingModuleImpl final : public AudioCodingModule {
   //   Statistics
   //
 
-  ANAStats GetANAStats() const override;
 
   int GetTargetBitrate() const override;
 
@@ -188,7 +187,6 @@ class AudioCodingModuleImpl final : public AudioCodingModule {
   int number_of_consecutive_empty_packets_;
 
   mutable Mutex stats_mutex_;
-  ANAStats ana_stats_ RTC_GUARDED_BY(stats_mutex_);
   int target_bitrate_ RTC_GUARDED_BY(stats_mutex_) = -1;
 };
 
@@ -311,7 +309,6 @@ int32_t AudioCodingModuleImpl::Encode(
   previous_pltype_ = encoded_info.payload_type;
   {
     MutexLock lock(&stats_mutex_);
-    ana_stats_ = encoder_stack_->GetANAStats();
     target_bitrate_ = encoder_stack_->GetTargetBitrate();
   }
   return static_cast<int32_t>(encode_buffer_.size());
@@ -563,11 +560,6 @@ bool AudioCodingModuleImpl::HaveValidEncoder(
     return false;
   }
   return true;
-}
-
-ANAStats AudioCodingModuleImpl::GetANAStats() const {
-  MutexLock lock(&stats_mutex_);
-  return ana_stats_;
 }
 
 int AudioCodingModuleImpl::GetTargetBitrate() const {

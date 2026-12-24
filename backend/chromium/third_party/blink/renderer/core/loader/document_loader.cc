@@ -435,7 +435,6 @@ struct SameSizeAsDocumentLoader
   mojo::PendingRemote<mojom::blink::CodeCacheHost>
       pending_code_cache_host_for_background;
   HashMap<KURL, EarlyHintsPreloadEntry> early_hints_preloaded_resources;
-  std::optional<Vector<KURL>> ad_auction_components;
   std::unique_ptr<ExtraData> extra_data;
   AtomicString reduced_accept_language;
   network::mojom::NavigationDeliveryType navigation_delivery_type;
@@ -679,13 +678,6 @@ DocumentLoader::DocumentLoader(
 
   CHECK_EQ(IsBackForwardOrRestore(params_->frame_load_type), !!history_item_);
 
-  if (params_->ad_auction_components) {
-    ad_auction_components_.emplace();
-    for (const WebURL& url : *params_->ad_auction_components) {
-      ad_auction_components_->emplace_back(KURL(url));
-    }
-  }
-
   if (service_worker_network_provider_) {
     service_worker_initial_controller_mode_ =
         service_worker_network_provider_->GetControllerServiceWorkerMode();
@@ -771,12 +763,6 @@ DocumentLoader::CreateWebNavigationParamsToCloneDocument() {
       CopyForceEnabledOriginTrials(force_enabled_origin_trials_);
   for (const auto& pair : early_hints_preloaded_resources_)
     params->early_hints_preloaded_resources.push_back(pair.key);
-  if (ad_auction_components_) {
-    params->ad_auction_components.emplace();
-    for (const KURL& url : *ad_auction_components_) {
-      params->ad_auction_components->emplace_back(KURL(url));
-    }
-  }
   params->reduced_accept_language = reduced_accept_language_;
   params->navigation_delivery_type = navigation_delivery_type_;
   params->load_with_storage_access = storage_access_api_status_;
@@ -2259,10 +2245,6 @@ void DocumentLoader::DidCommitNavigation() {
       GetFrame()->GetDocument()->ShouldMarkFontPerformance())
     FontPerformance::Reset();
 
-  // When a new navigation commits in the frame, subresource loading should be
-  // resumed.
-  frame_->ResumeSubresourceLoading();
-
   Document* document = frame_->GetDocument();
   InteractiveDetector* interactive_detector =
       InteractiveDetector::From(*document);
@@ -3519,29 +3501,6 @@ void DocumentLoader::RecordUseCountersForCommit() {
     CountUse(WebFeature::kWindowOpenedAsPopupOnMobile);
   }
 #endif
-
-  if (response_.HttpHeaderField(http_names::kSecSessionRegistration) ||
-      response_.HttpHeaderField(http_names::kSecureSessionRegistration)) {
-    CountUse(WebFeature::kDeviceBoundSessionRegistered);
-  }
-
-  switch (response_.DeviceBoundSessionUsage()) {
-    case network::mojom::DeviceBoundSessionUsage::kDeferred:
-      CountUse(WebFeature::kDeviceBoundSessionRequestDeferral);
-      [[fallthrough]];
-    case network::mojom::DeviceBoundSessionUsage::kInScopeRefreshNotYetNeeded:
-    case network::mojom::DeviceBoundSessionUsage::kInScopeRefreshNotAllowed:
-    case network::mojom::DeviceBoundSessionUsage::
-        kInScopeProactiveRefreshNotPossible:
-    case network::mojom::DeviceBoundSessionUsage::
-        kInScopeProactiveRefreshAttempted:
-      CountUse(WebFeature::kDeviceBoundSessionRequestInScope);
-      break;
-    case network::mojom::DeviceBoundSessionUsage::kNoSiteMatchNotInScope:
-    case network::mojom::DeviceBoundSessionUsage::kSiteMatchNotInScope:
-    case network::mojom::DeviceBoundSessionUsage::kUnknown:
-      break;
-  }
 }
 
 void DocumentLoader::RecordConsoleMessagesForCommit() {

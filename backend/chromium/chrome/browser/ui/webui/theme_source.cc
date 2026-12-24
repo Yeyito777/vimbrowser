@@ -25,8 +25,6 @@
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/color/chrome_color_provider_utils.h"
 #include "chrome/browser/ui/webui/current_channel_logo.h"
-#include "chrome/browser/ui/webui/ntp/ntp_resource_cache.h"
-#include "chrome/browser/ui/webui/ntp/ntp_resource_cache_factory.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/grit/theme_resources.h"
@@ -54,12 +52,6 @@ namespace {
 GURL GetThemeUrl(const std::string& path) {
   return GURL(std::string(content::kChromeUIScheme) + "://" +
               std::string(chrome::kChromeUIThemeHost) + "/" + path);
-}
-
-bool IsNewTabCssPath(const std::string& path) {
-  static const char kNewTabThemeCssPath[] = "css/new_tab_theme.css";
-  static const char kIncognitoTabThemeCssPath[] = "css/incognito_tab_theme.css";
-  return path == kNewTabThemeCssPath || path == kIncognitoTabThemeCssPath;
 }
 
 }  // namespace
@@ -93,15 +85,6 @@ void ThemeSource::StartDataRequest(
   int frame = -1;
   std::string parsed_path;
   webui::ParsePathAndImageSpec(GetThemeUrl(path), &parsed_path, &scale, &frame);
-
-  if (IsNewTabCssPath(parsed_path)) {
-    DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-    NTPResourceCache::WindowType type =
-        NTPResourceCache::GetWindowType(profile_);
-    NTPResourceCache* cache = NTPResourceCacheFactory::GetForProfile(profile_);
-    std::move(callback).Run(cache->GetNewTabCSS(type, wc_getter));
-    return;
-  }
 
   // kColorsCssPath should stay consistent with COLORS_CSS_SELECTOR in
   // colors_css_updater.js.

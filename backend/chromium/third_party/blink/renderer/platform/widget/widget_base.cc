@@ -400,34 +400,9 @@ void WidgetBase::ForceRedraw(
 
 void WidgetBase::GetWidgetInputHandler(
     mojo::PendingReceiver<mojom::blink::WidgetInputHandler> request,
-    mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> host,
-    bool from_viz) {
-  // Viz-initiated request.
-  if (from_viz) {
-    widget_input_handler_manager_->SetVizHost(std::move(host));
-
-    // Hold back binding Viz side receiver until we have processed Browser side
-    // `GetWidgetInputHandler` request.
-    if (!widget_input_handler_manager_->GetWidgetInputHandlerHost()) {
-      pending_viz_widget_input_handler_.emplace(std::move(request));
-      return;
-    }
-    // Proceed with immediate binding since the browser-side
-    // WidgetInputHandlerHost has been bounded.
-    widget_input_handler_manager_->AddInterface(std::move(request));
-  } else {
-    // Browser initiated request.
-    widget_input_handler_manager_->SetHost(std::move(host));
-    widget_input_handler_manager_->AddInterface(std::move(request));
-
-    // If there's a pending Viz-side receiver, bind it now that the browser-side
-    // host is available.
-    if (pending_viz_widget_input_handler_.has_value()) {
-      widget_input_handler_manager_->AddInterface(
-          std::move(*pending_viz_widget_input_handler_));
-      pending_viz_widget_input_handler_.reset();
-    }
-  }
+    mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> host) {
+  widget_input_handler_manager_->SetHost(std::move(host));
+  widget_input_handler_manager_->AddInterface(std::move(request));
 }
 
 void WidgetBase::ShowContextMenu(ui::mojom::blink::MenuSourceType source_type,
@@ -793,13 +768,10 @@ void WidgetBase::FinishRequestNewLayerTreeFrameSink(
     return;
   }
 
-  viz_input_receiver_.reset();
-
   if (Platform::Current()->IsGpuCompositingDisabled()) {
     widget_host_->CreateFrameSink(
         std::move(params.compositor_frame_sink_receiver),
-        std::move(params.compositor_frame_sink_client),
-        viz_input_receiver_.BindNewPipeAndPassRemote(task_runner_));
+        std::move(params.compositor_frame_sink_client));
     widget_host_->RegisterRenderFrameMetadataObserver(
         std::move(params.render_frame_metadata_observer_client_receiver),
         std::move(params.render_frame_metadata_observer_remote));
@@ -846,8 +818,7 @@ void WidgetBase::FinishRequestNewLayerTreeFrameSink(
 
   widget_host_->CreateFrameSink(
       std::move(params.compositor_frame_sink_receiver),
-      std::move(params.compositor_frame_sink_client),
-      viz_input_receiver_.BindNewPipeAndPassRemote(task_runner_));
+      std::move(params.compositor_frame_sink_client));
   widget_host_->RegisterRenderFrameMetadataObserver(
       std::move(params.render_frame_metadata_observer_client_receiver),
       std::move(params.render_frame_metadata_observer_remote));
@@ -916,11 +887,6 @@ void WidgetBase::WillBeginMainFrame() {
   client_->SetSuppressFrameRequestsWorkaroundFor704763Only(true);
   client_->WillBeginMainFrame();
   UpdateSelectionBounds();
-}
-
-void WidgetBase::RunPaintBenchmark(int repeat_count,
-                                   cc::PaintBenchmarkResult& result) {
-  client_->RunPaintBenchmark(repeat_count, result);
 }
 
 void WidgetBase::ScheduleAnimationForWebTests() {
@@ -1468,7 +1434,7 @@ void WidgetBase::QueueSyntheticEvent(
   WebInputEventAttribution attribution;
   widget_input_handler_manager_->input_event_queue()->HandleEvent(
       std::move(event), MainThreadEventQueue::DispatchType::kNonBlocking,
-      mojom::blink::InputEventResultState::kNotConsumed, attribution, nullptr,
+      mojom::blink::InputEventResultState::kNotConsumed, attribution,
       HandledEventCallback(), !uses_input_handler);
 }
 
@@ -1705,8 +1671,6 @@ LCDTextPreference WidgetBase::ComputeLCDTextPreference() const {
   }
   // Prefer compositing if the device scale is high enough that losing subpixel
   // antialiasing won't have a noticeable effect on text quality.
-  // Note: We should keep kHighDPIDeviceScaleFactorThreshold in
-  // cc/metrics/lcd_text_metrics_reporter.cc the same as the value below.
   if (screen_infos_.current().device_scale_factor >= 1.5f) {
     return LCDTextPreference::kIgnored;
   }

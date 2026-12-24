@@ -33,8 +33,6 @@
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/traced_value.h"
 #include "cc/base/features.h"
-#include "components/performance_manager/scenario_api/performance_scenario_observer.h"
-#include "components/performance_manager/scenario_api/performance_scenarios.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
@@ -180,8 +178,6 @@ perfetto::StaticString RenderingPrioritizationStateToString(
 
 // Treat "input handling" specially in V8.
 BASE_FEATURE(kInputHandlingModeFromUseCase, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE(kInputHandlingModeFromPerformanceScenario,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 // Attempt to treat inputs as one longer window, instead of many shorter ones.
 BASE_FEATURE(kUseCaseLongerInputWindow, base::FEATURE_DISABLED_BY_DEFAULT);
 BASE_FEATURE_PARAM(base::TimeDelta,
@@ -192,8 +188,6 @@ BASE_FEATURE_PARAM(base::TimeDelta,
 
 // Treat "loading" specially in V8.
 BASE_FEATURE(kLoadingModeFromRAILMode, base::FEATURE_ENABLED_BY_DEFAULT);
-BASE_FEATURE(kLoadingModeFromPerformanceScenario,
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 }  // namespace
 
@@ -310,15 +304,6 @@ MainThreadSchedulerImpl::MainThreadSchedulerImpl(
     trace_event::AddTraceSessionObserver(this);
   }
 
-  if (base::FeatureList::IsEnabled(kInputHandlingModeFromPerformanceScenario) ||
-      base::FeatureList::IsEnabled(kLoadingModeFromPerformanceScenario)) {
-    if (auto performance_scenario_observer_list =
-            performance_scenarios::PerformanceScenarioObserverList::GetForScope(
-                performance_scenarios::ScenarioScope::kCurrentProcess)) {
-      performance_scenario_observer_list->AddObserver(this);
-    }
-  }
-
   internal::ProcessState::Get()->is_process_backgrounded =
       main_thread_only().renderer_backgrounded;
 
@@ -345,14 +330,6 @@ MainThreadSchedulerImpl::~MainThreadSchedulerImpl() {
   CHECK(main_thread_only().detached_task_queues.empty());
   CHECK(!virtual_time_control_task_queue_);
 
-  if (base::FeatureList::IsEnabled(kInputHandlingModeFromPerformanceScenario) ||
-      base::FeatureList::IsEnabled(kLoadingModeFromPerformanceScenario)) {
-    if (auto performance_scenario_observer_list =
-            performance_scenarios::PerformanceScenarioObserverList::GetForScope(
-                performance_scenarios::ScenarioScope::kCurrentProcess)) {
-      performance_scenario_observer_list->RemoveObserver(this);
-    }
-  }
   trace_event::RemoveTraceSessionObserver(this);
 }
 
@@ -385,29 +362,6 @@ WebThreadScheduler& WebThreadScheduler::MainThreadScheduler() {
   // `WebThreadScheduler` is needed.
   CHECK(scheduler);
   return *scheduler;
-}
-
-void MainThreadSchedulerImpl::OnInputScenarioChanged(
-    performance_scenarios::ScenarioScope scope,
-    performance_scenarios::InputScenario old_scenario,
-    performance_scenarios::InputScenario new_scenario) {
-  DCHECK(
-      base::FeatureList::IsEnabled(kInputHandlingModeFromPerformanceScenario));
-  if (isolate()) {
-    isolate()->SetIsInputHandling(
-        ComputeIsInputHandlingFromPerformanceScenario(new_scenario));
-  }
-}
-
-void MainThreadSchedulerImpl::OnLoadingScenarioChanged(
-    performance_scenarios::ScenarioScope scope,
-    performance_scenarios::LoadingScenario old_scenario,
-    performance_scenarios::LoadingScenario new_scenario) {
-  DCHECK(base::FeatureList::IsEnabled(kLoadingModeFromPerformanceScenario));
-  if (isolate()) {
-    isolate()->SetIsLoading(
-        ComputeIsLoadingFromPerformanceScenario(new_scenario));
-  }
 }
 
 MainThreadSchedulerImpl::MainThreadOnly::MainThreadOnly(
@@ -1539,8 +1493,6 @@ void MainThreadSchedulerImpl::UpdatePolicyLocked(UpdateType update_type) {
   if (new_policy.rail_mode != main_thread_only().current_policy.rail_mode) {
     if (isolate()) {
       if (base::FeatureList::IsEnabled(kLoadingModeFromRAILMode)) {
-        DCHECK(
-            !base::FeatureList::IsEnabled(kLoadingModeFromPerformanceScenario));
         isolate()->SetIsLoading(new_policy.rail_mode == RAILMode::kLoad);
       }
     }
@@ -1578,28 +1530,8 @@ void MainThreadSchedulerImpl::DecreaseDefaultThreadTypeUsageCount() {
   MaybeUpdateThreadTypeLease();
 }
 
-bool MainThreadSchedulerImpl::ComputeIsInputHandlingFromPerformanceScenario(
-    performance_scenarios::InputScenario input_scenario) const {
-  DCHECK(!base::FeatureList::IsEnabled(kInputHandlingModeFromUseCase));
-  using performance_scenarios::InputScenario;
-  using performance_scenarios::ScenarioScope;
-
-  switch (input_scenario) {
-    case InputScenario::kTyping:
-    case InputScenario::kTap:
-    case InputScenario::kScroll:
-      return true;
-    case InputScenario::kNoInput:
-      return false;
-  }
-
-  NOTREACHED();
-}
-
 bool MainThreadSchedulerImpl::ComputeIsInputHandlingFromUseCase(
     UseCase use_case) const {
-  DCHECK(
-      !base::FeatureList::IsEnabled(kInputHandlingModeFromPerformanceScenario));
   switch (use_case) {
     case UseCase::kDiscreteInputResponse:
     case UseCase::kTouchstart:
@@ -1610,23 +1542,6 @@ bool MainThreadSchedulerImpl::ComputeIsInputHandlingFromUseCase(
       return true;
     default:
       return false;
-  }
-  NOTREACHED();
-}
-
-bool MainThreadSchedulerImpl::ComputeIsLoadingFromPerformanceScenario(
-    performance_scenarios::LoadingScenario loading_scenario) const {
-  DCHECK(!base::FeatureList::IsEnabled(kLoadingModeFromRAILMode));
-  using performance_scenarios::LoadingScenario;
-  using performance_scenarios::ScenarioScope;
-
-  switch (loading_scenario) {
-    case LoadingScenario::kNoPageLoading:
-      return false;
-    case LoadingScenario::kBackgroundPageLoading:
-    case LoadingScenario::kFocusedPageLoading:
-    case LoadingScenario::kVisiblePageLoading:
-      return true;
   }
   NOTREACHED();
 }
@@ -2408,11 +2323,6 @@ void MainThreadSchedulerImpl::OnTaskStarted(
   main_thread_only().task_priority_for_tracing =
       queue ? std::optional<TaskPriority>(queue->GetQueuePriority())
             : std::nullopt;
-
-  // Check if the performance scenario has changed. NotifyAllScopes only posts
-  // tasks to notify observers if there's been a change.
-  performance_scenarios::PerformanceScenarioObserverList::NotifyAllScopes(
-      FROM_HERE);
 }
 
 void MainThreadSchedulerImpl::OnTaskCompleted(

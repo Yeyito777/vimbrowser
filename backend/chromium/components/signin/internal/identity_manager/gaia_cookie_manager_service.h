@@ -326,8 +326,6 @@ class GaiaCookieManagerService
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
   std::unique_ptr<signin::BoundSessionOAuthMultiLoginDelegate>
   CreateBoundSessionOAuthMultiLoginDelegateForPartition() override;
-  network::mojom::DeviceBoundSessionManager*
-  GetDeviceBoundSessionManagerForPartition() override;
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
   // Helper method to initialize listed accounts ids.

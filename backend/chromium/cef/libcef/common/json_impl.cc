@@ -34,12 +34,6 @@ int GetJSONWriterOptions(cef_json_writer_options_t options) {
 
 }  // namespace
 
-CefRefPtr<CefValue> CefParseJSON(const CefString& json_string,
-                                 cef_json_parser_options_t options) {
-  const std::string& json = json_string.ToString();
-  return CefParseJSON(json.data(), json.size(), options);
-}
-
 CefRefPtr<CefValue> CefParseJSON(const void* json,
                                  size_t json_size,
                                  cef_json_parser_options_t options) {
@@ -52,23 +46,6 @@ CefRefPtr<CefValue> CefParseJSON(const void* json,
   if (parse_result) {
     return new CefValueImpl(std::move(parse_result.value()));
   }
-  return nullptr;
-}
-
-CefRefPtr<CefValue> CefParseJSONAndReturnError(
-    const CefString& json_string,
-    cef_json_parser_options_t options,
-    CefString& error_msg_out) {
-  const std::string& json = json_string.ToString();
-
-  std::string error_msg;
-  auto result = base::JSONReader::ReadAndReturnValueWithError(
-      json, GetJSONReaderOptions(options));
-  if (result.has_value()) {
-    return new CefValueImpl(std::move(*result));
-  }
-
-  error_msg_out = result.error().message;
   return nullptr;
 }
 

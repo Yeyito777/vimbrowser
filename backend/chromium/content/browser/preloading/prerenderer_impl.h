@@ -5,24 +5,26 @@
 #ifndef CONTENT_BROWSER_PRELOADING_PRERENDERER_IMPL_H_
 #define CONTENT_BROWSER_PRELOADING_PRERENDERER_IMPL_H_
 
-#include <array>
-#include <tuple>
+#include <set>
+#include <utility>
+#include <vector>
 
-#include "base/scoped_observation.h"
+#include "base/memory/raw_ref.h"
 #include "content/browser/preloading/preloading_confidence.h"
-#include "content/browser/preloading/prerender/prerender_host_registry.h"
-#include "content/browser/preloading/prerenderer.h"
+#include "content/common/content_export.h"
+#include "content/public/browser/preloading.h"
 #include "content/public/browser/web_contents_observer.h"
+#include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom.h"
+#include "url/gurl.h"
 
 namespace content {
 
-class PrerenderHostRegistry;
-class Page;
+class RenderFrameHost;
 
-// Handles speculation-rules based prerenders.
-class CONTENT_EXPORT PrerendererImpl : public Prerenderer,
-                                       WebContentsObserver,
-                                       PrerenderHostRegistry::Observer {
+// Answers the prerender candidates of a document's speculation rules. This
+// browser doesn't prerender: every attempt is refused, and the refusal is
+// reported to DevTools once per URL and target.
+class CONTENT_EXPORT PrerendererImpl : public WebContentsObserver {
  public:
   explicit PrerendererImpl(RenderFrameHost& render_frame_host);
   ~PrerendererImpl() override;
@@ -30,80 +32,23 @@ class CONTENT_EXPORT PrerendererImpl : public Prerenderer,
   // WebContentsObserver implementation:
   void PrimaryPageChanged(Page& page) override;
 
+  // Handles the prerender candidates among `candidates`, in order.
   void ProcessCandidatesForPrerender(
-      const std::vector<blink::mojom::SpeculationCandidatePtr>& candidates,
-      bool enable_cross_origin_prerender_iframes = false) override;
+      const std::vector<blink::mojom::SpeculationCandidatePtr>& candidates);
 
+  // Returns true if `candidate` counts as handled, in which case the caller
+  // doesn't try a less eager action (prefetch or preconnect) for it.
   bool MaybePrerender(const blink::mojom::SpeculationCandidatePtr& candidate,
-                      const PreloadingPredictor& enacting_predictor,
-                      PreloadingConfidence confidence) override;
-  void OnLCPPredicted() override;
-
-  bool ShouldWaitForPrerenderResult(const GURL& url) override;
-
-  // Sets a callback from PreloadingDecider to notify the cancellation of
-  // prerender to it.
-  void SetPrerenderCancellationCallback(
-      PrerenderCancellationCallback callback) override;
-
-  // PrerenderHostRegistry::Observer implementations:
-  void OnCancel(PrerenderHostId host_id,
-                const PrerenderCancellationReason& reason) override;
-  void OnRegistryDestroyed() override;
-
-  void CancelStartedPrerendersForTesting();
+                      const PreloadingPredictor& enacting_predictor);
 
  private:
-  struct PrerenderInfo;
+  // The URL, and whether the rule's target hint is "_blank".
+  using AttemptKey = std::pair<GURL, bool>;
 
-  void CancelStartedPrerenders();
+  std::set<AttemptKey> attempted_;
 
-  // Used only for metric that counts received prerenders per
-  // primary page changed.
-  void RecordReceivedPrerendersCountToMetrics();
-  void ResetReceivedPrerendersCountForMetrics();
-  void IncrementReceivedPrerendersCountForMetrics(
-      PreloadingTriggerType trigger_type,
-      blink::mojom::SpeculationEagerness eagerness);
-
-  // Kept sorted by URL.
-  std::vector<PrerenderInfo> started_prerenders_;
-
-  // Used only for metric that counts received prerenders per
-  // primary page changed.
-  base::flat_map<PreloadingTriggerType,
-                 std::array<int,
-                            static_cast<size_t>(
-                                blink::mojom::SpeculationEagerness::kMaxValue) +
-                                1>>
-      received_prerenders_by_eagerness_;
-
-  // Used to notify cancellation from PrerendererImpl to PreloadingDecider.
-  // This is invoked in OnCancel, which is called when receiving a cancellation
-  // notification from PrerenderHostRegistry.
-  PrerenderCancellationCallback prerender_cancellation_callback_ =
-      base::DoNothing();
-
-  base::ScopedObservation<PrerenderHostRegistry,
-                          PrerenderHostRegistry::Observer>
-      observation_{this};
-
-  base::WeakPtr<PrerenderHostRegistry> registry_;
-
-  // content::PreloadingDecider, which inherits content::DocumentUserData, owns
-  // `this`, so `this` can access `render_frame_host_` safely.
+  // PreloadingDecider, a DocumentUserData, owns `this`.
   const raw_ref<RenderFrameHost> render_frame_host_;
-
-  // Below two fields are used to defer starting prerenders until LCP timing
-  // and are only used under LCPTimingPredictorPrerender2.
-  bool blocked_ = false;
-  using BlockedCandidateInfo =
-      std::tuple<blink::mojom::SpeculationCandidatePtr /*candidate*/,
-                 PreloadingPredictor /*enacting_predictor*/,
-                 PreloadingConfidence /*confidence*/>;
-  std::vector<BlockedCandidateInfo> blocked_candidates_;
-
-  bool enable_cross_origin_prerender_iframes_ = false;
 };
 
 }  // namespace content

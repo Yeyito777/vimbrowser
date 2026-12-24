@@ -11,7 +11,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/device/public/cpp/geolocation/buildflags.h"
 #include "services/device/public/mojom/device_service.mojom.h"
-#include "services/network/test/test_network_connection_tracker.h"
 #include "services/network/test/test_url_loader_factory.h"
 #include "testing/gtest/include/gtest/gtest.h"
 
@@ -66,8 +65,6 @@ class DeviceServiceTestBase : public testing::Test {
   network::TestURLLoaderFactory test_url_loader_factory_;
 
  private:
-  std::unique_ptr<network::TestNetworkConnectionTracker>
-      network_connection_tracker_;
   std::unique_ptr<DeviceService> service_;
   mojo::Remote<mojom::DeviceService> service_remote_;
 };

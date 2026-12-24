@@ -65,11 +65,8 @@
 #include "services/network/public/mojom/network_context_client.mojom.h"
 #include "services/network/public/mojom/network_service.mojom-forward.h"
 #include "services/network/public/mojom/proxy_lookup_client.mojom.h"
-#include "services/network/public/mojom/proxy_resolving_socket.mojom.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom.h"
-#include "services/network/public/mojom/restricted_udp_socket.mojom.h"
 #include "services/network/public/mojom/tcp_socket.mojom.h"
-#include "services/network/public/mojom/udp_socket.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
 #include "services/network/public/mojom/websocket.mojom.h"
 #include "services/network/resource_scheduler/resource_scheduler.h"
@@ -136,7 +133,6 @@ class SessionCleanupCookieStore;
 class SharedDictionaryManager;
 class WebSocketFactory;
 class WebTransport;
-class DeviceBoundSessionManager;
 
 struct ResourceRequest;
 
@@ -326,25 +322,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void CanSendSCTAuditingReport(base::OnceCallback<void(bool)> callback);
   void OnNewSCTAuditingReportSent();
 #endif  // BUILDFLAG(IS_CT_SUPPORTED)
-  void CreateUDPSocket(
-      mojo::PendingReceiver<mojom::UDPSocket> receiver,
-      mojo::PendingRemote<mojom::UDPSocketListener> listener) override;
-  void CreateRestrictedUDPSocket(
-      const net::IPEndPoint& addr,
-      mojom::RestrictedUDPSocketMode mode,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-      mojom::RestrictedUDPSocketParamsPtr params,
-      mojo::PendingReceiver<mojom::RestrictedUDPSocket> receiver,
-      mojo::PendingRemote<mojom::UDPSocketListener> listener,
-      bool allow_multicast,
-      mojom::NetworkContext::CreateRestrictedUDPSocketCallback callback)
-      override;
-  void CreateTCPServerSocket(
-      const net::IPEndPoint& local_addr,
-      mojom::TCPServerSocketOptionsPtr options,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-      mojo::PendingReceiver<mojom::TCPServerSocket> receiver,
-      CreateTCPServerSocketCallback callback) override;
   void CreateTCPConnectedSocket(
       const std::optional<net::IPEndPoint>& local_addr,
       const net::AddressList& remote_addr_list,
@@ -353,14 +330,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       mojo::PendingReceiver<mojom::TCPConnectedSocket> receiver,
       mojo::PendingRemote<mojom::SocketObserver> observer,
       CreateTCPConnectedSocketCallback callback) override;
-  void CreateTCPBoundSocket(
-      const net::IPEndPoint& local_addr,
-      const net::MutableNetworkTrafficAnnotationTag& traffic_annotation,
-      mojo::PendingReceiver<mojom::TCPBoundSocket> receiver,
-      CreateTCPBoundSocketCallback callback) override;
-  void CreateProxyResolvingSocketFactory(
-      mojo::PendingReceiver<mojom::ProxyResolvingSocketFactory> receiver)
-      override;
   void LookUpProxyForURL(
       const GURL& url,
       const net::NetworkAnonymizationKey& network_anonymization_key,
@@ -555,10 +524,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void AddQuicHints(
       const std::vector<url::SchemeHostPort>& origins,
       const net::NetworkAnonymizationKey& network_anonymization_key) override;
-
-  void GetDeviceBoundSessionManager(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionManager>
-          device_bound_session_manager) override;
 
   void SetTLS13EarlyDataEnabled(bool enabled);
 
@@ -868,9 +833,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 
   std::unique_ptr<SocketFactory> socket_factory_;
 
-  mojo::UniqueReceiverSet<mojom::ProxyResolvingSocketFactory>
-      proxy_resolving_socket_factories_;
-
   // See the comment for |trust_token_store()|.
   std::unique_ptr<PendingTrustTokenStore> trust_token_store_;
 
@@ -1039,9 +1001,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   // and membership is checked with `IsNetworkForNonceAndUrlAllowed`.
   std::map<base::UnguessableToken, std::set<GURL>>
       network_revocation_exemptions_;
-
-  // Manager for device bound sessions.
-  std::unique_ptr<DeviceBoundSessionManager> device_bound_session_manager_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

@@ -9,7 +9,6 @@
 #include <stdint.h>
 #include <functional>
 
-#include "base/functional/callback.h"
 #include "base/time/time.h"
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
 #include "ui/events/gesture_detection/gesture_detection_export.h"
@@ -68,10 +67,6 @@ class GESTURE_DETECTION_EXPORT GestureEventDataPacket {
   void Ack(bool event_consumed, bool is_source_touch_event_set_blocking);
   AckState ack_state() { return ack_state_; }
   uint32_t unique_touch_event_id() const { return unique_touch_event_id_; }
-
-  void AddEventLatencyMetadataToGestures(
-      const EventLatencyMetadata& event_latency_metadata,
-      const base::RepeatingCallback<bool(const ui::GestureEventData&)>& filter);
 
  private:
   GestureEventDataPacket(base::TimeTicks timestamp,

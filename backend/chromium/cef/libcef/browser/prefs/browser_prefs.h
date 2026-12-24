@@ -13,9 +13,6 @@ class Profile;
 
 namespace browser_prefs {
 
-// Register preferences specific to CEF.
-// Called from chrome/browser/prefs/browser_prefs.cc
-void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
 void RegisterProfilePrefs(PrefRegistrySimple* registry);
 
 // Returns the value for populating the accept-language HTTP request header.

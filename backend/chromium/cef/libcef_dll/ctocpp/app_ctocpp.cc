@@ -9,14 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=dab3db4f94c637b83bb3777bd6f50c8c278a67c7$
+// $hash=f8878aac77d82906912398cb6b5d60dfa40a4a45$
 //
 
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
-#include "libcef_dll/cpptoc/scheme_registrar_cpptoc.h"
 #include "libcef_dll/ctocpp/app_ctocpp.h"
 #include "libcef_dll/ctocpp/browser_process_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/resource_bundle_handler_ctocpp.h"
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
@@ -40,43 +38,6 @@ NO_SANITIZE("cfi-icall") void CefAppCToCpp::OnBeforeCommandLineProcessing(const 
   _struct->on_before_command_line_processing(_struct,
       process_type.GetStruct(),
       CefCommandLineCppToC_Wrap(command_line));
-}
-
-NO_SANITIZE("cfi-icall") void CefAppCToCpp::OnRegisterCustomSchemes(CefRawPtr<CefSchemeRegistrar> registrar) {
-  auto* _struct = GetStruct();
-  if (!_struct->on_register_custom_schemes) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: registrar; type: rawptr_diff
-  DCHECK(registrar);
-  if (!registrar) {
-    return;
-  }
-
-  // Translate param: registrar; type: rawptr_diff
-  auto [registrarPtr, registrarStruct] = CefSchemeRegistrarCppToC_WrapRaw(registrar);
-
-  // Execute
-  _struct->on_register_custom_schemes(_struct,
-      registrarStruct);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceBundleHandler> CefAppCToCpp::GetResourceBundleHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_resource_bundle_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_resource_bundle_handler(_struct);
-
-  // Return type: refptr_same
-  return CefResourceBundleHandlerCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowserProcessHandler> CefAppCToCpp::GetBrowserProcessHandler() {

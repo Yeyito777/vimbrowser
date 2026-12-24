@@ -42,10 +42,6 @@
 #include "h264qpel_template.c"
 #undef BIT_DEPTH
 
-#define BIT_DEPTH 14
-#include "h264qpel_template.c"
-#undef BIT_DEPTH
-
 
 av_cold void ff_h264qpel_init(H264QpelContext *c, int bit_depth)
 {
@@ -89,10 +85,10 @@ av_cold void ff_h264qpel_init(H264QpelContext *c, int bit_depth)
         SET_QPEL(10);
         break;
     case 12:
-        SET_QPEL(12);
-        break;
+    // Chromium maps no 14-bit pixel format, so decoders refuse to allocate those
+    // frames. Stream probing discards what it decodes; samples are 16 bits too.
     case 14:
-        SET_QPEL(14);
+        SET_QPEL(12);
         break;
     }
 

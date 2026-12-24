@@ -51,10 +51,6 @@
 #include "h264dsp_template.c"
 #undef BIT_DEPTH
 
-#define BIT_DEPTH 14
-#include "h264dsp_template.c"
-#undef BIT_DEPTH
-
 #define BIT_DEPTH 8
 #include "h264addpx_template.c"
 #undef BIT_DEPTH
@@ -140,10 +136,10 @@ av_cold void ff_h264dsp_init(H264DSPContext *c, const int bit_depth,
         H264_DSP(10);
         break;
     case 12:
-        H264_DSP(12);
-        break;
+    // Chromium maps no 14-bit pixel format, so decoders refuse to allocate those
+    // frames. Stream probing discards what it decodes; samples are 16 bits too.
     case 14:
-        H264_DSP(14);
+        H264_DSP(12);
         break;
     default:
         av_assert0(bit_depth<=8);

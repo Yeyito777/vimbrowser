@@ -14,7 +14,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
 #include "cc/input/browser_controls_state.h"
-#include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
 #include "content/browser/renderer_host/stored_page.h"
 #include "content/common/content_export.h"
 #include "content/common/navigation_client.mojom.h"
@@ -55,10 +54,6 @@ class RenderFrameHostImpl;
 // Please refer to content/public/browser/page.h for more details.
 class CONTENT_EXPORT PageImpl : public Page {
  public:
-  enum class ActivationType {
-    kPrerendering,
-    kPreview,
-  };
   PageImpl(RenderFrameHostImpl& rfh, PageDelegate& delegate);
 
   ~PageImpl() override;
@@ -154,10 +149,6 @@ class CONTENT_EXPORT PageImpl : public Page {
     return text_autosizer_page_info_;
   }
 
-  FencedFrameURLMapping& fenced_frame_urls_map() {
-    return fenced_frame_urls_map_;
-  }
-
   void set_last_main_document_source_id(ukm::SourceId id) {
     last_main_document_source_id_ = id;
   }
@@ -165,28 +156,17 @@ class CONTENT_EXPORT PageImpl : public Page {
     return last_main_document_source_id_;
   }
 
-  // Sets the start time of the prerender activation navigation for this page.
-  // TODO(falken): Plumb NavigationRequest to
-  // RenderFrameHostManager::CommitPending and remove this.
+  // Sets the time at which this page left preview mode.
   void SetActivationStartTime(base::TimeTicks activation_start);
 
-  void NotifyCrossOriginSubframePrerenderIsAllowed();
-
-  // Called during the activation navigation. Sends an IPC to the RenderViews in
-  // the renderers, instructing them to transition their documents from
+  // Called when this page leaves preview mode. Sends an IPC to the RenderViews
+  // in the renderers, instructing them to transition their documents from
   // prerendered to activated. Tells the corresponding RenderFrameHostImpls that
   // the renderer will be activating their documents.
-  void Activate(
-      ActivationType type,
+  void ActivatePreview(
       StoredPage::RenderViewHostImplSafeRefSet& render_view_hosts_to_activate,
       std::optional<blink::ViewTransitionState> view_transition_state,
       base::OnceCallback<void(base::TimeTicks)> completion_callback);
-
-  // Prerender2:
-  // Dispatches load events that were deferred to be dispatched after
-  // activation. Please note that this should only be called on prerender
-  // activation.
-  void MaybeDispatchLoadEventsOnPrerenderActivation();
 
   // Hide or show the browser controls for the given Page, based on allowed
   // states, desired state and whether the transition should be animated or
@@ -255,7 +235,7 @@ class CONTENT_EXPORT PageImpl : public Page {
   mojom::DidCommitProvisionalLoadParamsPtr TakeLastCommitParams();
 
  private:
-  void DidActivateAllRenderViewsForPrerenderingOrPreview(
+  void DidActivateAllRenderViewsForPreview(
       base::OnceCallback<void(base::TimeTicks)> completion_callback);
 
   // This method is needed to ensure that PageImpl can both implement a Page's
@@ -288,16 +268,15 @@ class CONTENT_EXPORT PageImpl : public Page {
   // This is non-nullopt when the page gets an update of the manifest URL. It
   // can be the empty URL when the manifest url is removed and a non-empty
   // URL when it has a valid URL for the manifest. If this is non-nullopt,
-  // WebContentsObserver::DidUpdateWebManifestURL() will be called
-  // (either immediately on document load, or on activation in the case
-  // of a prerendered page).
+  // WebContentsObserver::DidUpdateWebManifestURL() will be called on document
+  // load.
   //
   // nullopt indicates that the page did not get an update of the
   // manifest URL, and DidUpdateWebManifestURL() will not be called.
   std::optional<GURL> manifest_url_;
 
   // Candidate favicon URLs. Each page may have a collection and will be
-  // displayed when active (i.e., upon activation for prerendering).
+  // displayed when active.
   std::vector<blink::mojom::FaviconURLPtr> favicon_urls_;
 
   // Whether the first visually non-empty paint has occurred.
@@ -328,10 +307,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // we can do something for special contents.
   std::string contents_mime_type_;
 
-  // Fenced frames:
-  // Any fenced frames created within this page will access this map.
-  FencedFrameURLMapping fenced_frame_urls_map_;
-
   // This class is owned by the main RenderFrameHostImpl and it's safe to keep a
   // reference to it.
   const raw_ref<RenderFrameHostImpl> main_document_;
@@ -357,8 +332,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   // RenderFrameHostManager::CommitPending and remove this.
   std::optional<base::TimeTicks> activation_start_time_;
 
-  // True if cross origin iframe prerender is allowed.
-  bool is_cross_origin_subframe_prerender_allowed_ = false;
 
   // The resizing mode requested by Blink for the virtual keyboard.
   ui::mojom::VirtualKeyboardMode virtual_keyboard_mode_ =

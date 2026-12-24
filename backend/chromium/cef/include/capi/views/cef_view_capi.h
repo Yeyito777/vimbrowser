@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=d5dbb98b134e0fcec0917ea0941a279a76b77d33$
+// $hash=0e00559e61cd3f386d16e07be01302bf26a7f008$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_VIEW_CAPI_H_
@@ -49,7 +49,6 @@ extern "C" {
 struct _cef_browser_view_t;
 struct _cef_button_t;
 struct _cef_panel_t;
-struct _cef_scroll_view_t;
 struct _cef_textfield_t;
 struct _cef_window_t;
 
@@ -81,11 +80,6 @@ typedef struct _cef_view_t {
   /// Returns this View as a Panel or NULL if this is not a Panel.
   ///
   struct _cef_panel_t* (CEF_CALLBACK *as_panel)(struct _cef_view_t* self);
-
-  ///
-  /// Returns this View as a ScrollView or NULL if this is not a ScrollView.
-  ///
-  struct _cef_scroll_view_t* (CEF_CALLBACK *as_scroll_view)(struct _cef_view_t* self);
 
   ///
   /// Returns this View as a Textfield or NULL if this is not a Textfield.
@@ -363,8 +357,6 @@ typedef struct _cef_view_t {
   /// Convert |point| from this View's coordinate system to DIP screen
   /// coordinates. This View must belong to a Window when calling this function.
   /// Returns true (1) if the conversion is successful or false (0) otherwise.
-  /// Use cef_display_t::convert_point_to_pixels() after calling this function
-  /// if further conversion to display-specific pixel coordinates is desired.
   ///
   int (CEF_CALLBACK *convert_point_to_screen)(struct _cef_view_t* self, cef_point_t* point);
 
@@ -372,9 +364,6 @@ typedef struct _cef_view_t {
   /// Convert |point| to this View's coordinate system from DIP screen
   /// coordinates. This View must belong to a Window when calling this function.
   /// Returns true (1) if the conversion is successful or false (0) otherwise.
-  /// Use cef_display_t::convert_point_from_pixels() before calling this
-  /// function if conversion from display-specific pixel coordinates is
-  /// necessary.
   ///
   int (CEF_CALLBACK *convert_point_from_screen)(struct _cef_view_t* self, cef_point_t* point);
 

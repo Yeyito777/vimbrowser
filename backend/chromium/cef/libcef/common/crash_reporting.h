@@ -3,7 +3,6 @@
 // governed by a BSD-style license that can be found in the LICENSE file.
 
 #include <string>
-#include <string_view>
 
 #include "build/build_config.h"
 
@@ -12,13 +11,6 @@ class CommandLine;
 }
 
 namespace crash_reporting {
-
-// Returns true if crash reporting is enabled.
-bool Enabled();
-
-// Set or clear a crash key value.
-bool SetCrashKeyValue(const std::string_view& key,
-                      const std::string_view& value);
 
 // Functions are called from similarly named methods in AlloyMainDelegate.
 

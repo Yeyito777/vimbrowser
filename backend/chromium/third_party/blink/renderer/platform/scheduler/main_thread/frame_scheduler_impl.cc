@@ -102,20 +102,6 @@ void UpdatePriority(MainThreadTaskQueue* task_queue) {
 
 }  // namespace
 
-FrameSchedulerImpl::PauseSubresourceLoadingHandleImpl::
-    PauseSubresourceLoadingHandleImpl(
-        base::WeakPtr<FrameSchedulerImpl> frame_scheduler)
-    : frame_scheduler_(std::move(frame_scheduler)) {
-  DCHECK(frame_scheduler_);
-  frame_scheduler_->AddPauseSubresourceLoadingHandle();
-}
-
-FrameSchedulerImpl::PauseSubresourceLoadingHandleImpl::
-    ~PauseSubresourceLoadingHandleImpl() {
-  if (frame_scheduler_)
-    frame_scheduler_->RemovePauseSubresourceLoadingHandle();
-}
-
 FrameSchedulerImpl::FrameSchedulerImpl(PageSchedulerImpl* parent_page_scheduler,
                                        FrameScheduler::Delegate* delegate,
                                        const LocalFrameToken& frame_token,
@@ -189,13 +175,6 @@ FrameSchedulerImpl::FrameSchedulerImpl(
                                             *tracing_track_),
           &tracing_controller_,
           FrameOriginTypeToString),
-      subresource_loading_paused_(false,
-                                  perfetto::NamedTrack::FromPointer(
-                                      "FrameScheduler.SubResourceLoadingPaused",
-                                      this,
-                                      *tracing_track_),
-                                  &tracing_controller_,
-                                  PausedStateToString),
       url_track_(perfetto::NamedTrack::FromPointer("FrameScheduler.URL",
                                                    this,
                                                    *tracing_track_)),
@@ -215,7 +194,6 @@ FrameSchedulerImpl::FrameSchedulerImpl(
               *tracing_track_),
           &tracing_controller_,
           YesNoStateToString),
-      subresource_loading_pause_count_(0u),
       back_forward_cache_disabling_feature_tracker_(&tracing_controller_,
                                                     *tracing_track_,
                                                     main_thread_scheduler_),
@@ -990,8 +968,6 @@ SchedulingLifecycleState FrameSchedulerImpl::CalculateLifecycleState(
     DCHECK(!parent_page_scheduler_->IsPageVisible());
     return SchedulingLifecycleState::kStopped;
   }
-  if (subresource_loading_paused_ && type == ObserverType::kLoader)
-    return SchedulingLifecycleState::kStopped;
   if (type == ObserverType::kLoader &&
       parent_page_scheduler_->OptedOutFromAggressiveThrottling()) {
     return SchedulingLifecycleState::kNotThrottled;
@@ -1185,34 +1161,6 @@ TaskPriority FrameSchedulerImpl::ComputePriority(
   }
 
   return TaskPriority::kNormalPriority;
-}
-
-std::unique_ptr<blink::mojom::blink::PauseSubresourceLoadingHandle>
-FrameSchedulerImpl::GetPauseSubresourceLoadingHandle() {
-  return std::make_unique<PauseSubresourceLoadingHandleImpl>(
-      weak_factory_.GetWeakPtr());
-}
-
-void FrameSchedulerImpl::AddPauseSubresourceLoadingHandle() {
-  ++subresource_loading_pause_count_;
-  if (subresource_loading_pause_count_ != 1) {
-    DCHECK(subresource_loading_paused_);
-    return;
-  }
-
-  DCHECK(!subresource_loading_paused_);
-  subresource_loading_paused_ = true;
-  UpdatePolicy();
-}
-
-void FrameSchedulerImpl::RemovePauseSubresourceLoadingHandle() {
-  DCHECK_LT(0u, subresource_loading_pause_count_);
-  --subresource_loading_pause_count_;
-  DCHECK(subresource_loading_paused_);
-  if (subresource_loading_pause_count_ == 0) {
-    subresource_loading_paused_ = false;
-    UpdatePolicy();
-  }
 }
 
 void FrameSchedulerImpl::OnTaskQueueCreated(

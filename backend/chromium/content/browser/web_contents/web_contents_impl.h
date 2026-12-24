@@ -36,7 +36,6 @@
 #include "content/browser/media/audio_stream_monitor.h"
 #include "content/browser/media/forwarding_audio_stream_factory.h"
 #include "content/browser/preloading/prefetch/prefetch_handle_impl.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_controller_delegate.h"
@@ -381,7 +380,6 @@ class CONTENT_EXPORT WebContentsImpl
   RenderFrameHostImpl* GetPrimaryMainFrame() override;
   PageImpl& GetPrimaryPage() override;
   RenderFrameHostImpl* GetFocusedFrame() override;
-  bool IsPrerenderedFrame(FrameTreeNodeId frame_tree_node_id) override;
   RenderFrameHostImpl* UnsafeFindFrameByFrameTreeNodeId(
       FrameTreeNodeId frame_tree_node_id) override;
   void ForEachRenderFrameHostWithAction(
@@ -795,9 +793,6 @@ class CONTENT_EXPORT WebContentsImpl
   void OnSharedDictionaryAccessed(
       RenderFrameHostImpl*,
       const network::mojom::SharedDictionaryAccessDetails& details) override;
-  void OnDeviceBoundSessionAccessed(
-      RenderFrameHostImpl* render_frame_host,
-      const net::device_bound_sessions::SessionAccess& access) override;
   void NotifyStorageAccessed(RenderFrameHostImpl*,
                              blink::mojom::StorageTypeAccessed storage_type,
                              bool blocked) override;
@@ -888,7 +883,6 @@ class CONTENT_EXPORT WebContentsImpl
   std::vector<RenderFrameHostImpl*>
   GetActiveTopLevelDocumentsInBrowsingContextGroup(
       RenderFrameHostImpl* render_frame_host) override;
-  PrerenderHostRegistry* GetPrerenderHostRegistry() override;
   void DidChangeLoadProgressForMainFrame(
       RenderFrameHostImpl* render_frame_host) override;
   void DidFailLoadWithError(RenderFrameHostImpl* render_frame_host,
@@ -966,26 +960,6 @@ class CONTENT_EXPORT WebContentsImpl
       base::WeakPtr<PreloadingAttempt> attempt,
       PreloadingHoldbackStatus holdback_status_override,
       std::optional<base::TimeDelta> ttl) override;
-  std::unique_ptr<PrerenderHandle> StartPrerendering(
-      const GURL& prerendering_url,
-      PreloadingTriggerType trigger_type,
-      const std::string& embedder_histogram_suffix,
-      net::HttpRequestHeaders additional_headers,
-      std::optional<net::HttpNoVarySearchData> no_vary_search_hint,
-      ui::PageTransition page_transition,
-      bool should_warm_up_compositor,
-      bool should_prepare_paint_tree,
-      PreloadingHoldbackStatus holdback_status_override,
-      scoped_refptr<PreloadPipelineInfo> preload_pipeline_info,
-      PreloadingAttempt* preloading_attempt,
-      base::RepeatingCallback<bool(const GURL&,
-                                   const std::optional<UrlMatchType>&)>,
-      base::RepeatingCallback<void(NavigationHandle&)>,
-      bool allow_reuse) override;
-  void CancelAllPrerendering() override;
-  bool IsAllowedToStartPrerendering() override;
-  void BackNavigationLikely(PreloadingPredictor predictor,
-                            WindowOpenDisposition disposition) override;
   void SetOwnerLocationForDebug(
       std::optional<base::Location> owner_location) override;
   blink::ColorProviderColorMaps GetColorProviderColorMaps() const override;
@@ -1030,8 +1004,7 @@ class CONTENT_EXPORT WebContentsImpl
       NavigationThrottleRegistry& registry) override;
   std::vector<std::unique_ptr<CommitDeferringCondition>>
   CreateDeferringConditionsForNavigationCommit(
-      NavigationHandle& navigation_handle,
-      CommitDeferringCondition::NavigationType type) override;
+      NavigationHandle& navigation_handle) override;
   std::unique_ptr<NavigationUIData> GetNavigationUIData(
       NavigationHandle* navigation_handle) override;
   void OnServiceWorkerAccessed(NavigationHandle* navigation,
@@ -1041,9 +1014,6 @@ class CONTENT_EXPORT WebContentsImpl
                          const CookieAccessDetails& details) override;
   void OnTrustTokensAccessed(NavigationHandle*,
                              const TrustTokenAccessDetails& details) override;
-  void OnDeviceBoundSessionAccessed(
-      NavigationHandle* navigation_handle,
-      const net::device_bound_sessions::SessionAccess& access) override;
   void OnSharedDictionaryAccessed(
       NavigationHandle*,
       const network::mojom::SharedDictionaryAccessDetails& details) override;
@@ -1100,7 +1070,6 @@ class CONTENT_EXPORT WebContentsImpl
                          bool should_show_handle,
                          bool should_show_context_menu) override;
   void MoveCaret(const gfx::Point& extent) override;
-  base::UnguessableToken GetCompositorFrameSinkGroupingId() const override;
   void AdjustSelectionByCharacterOffset(int start_adjust,
                                         int end_adjust,
                                         bool show_selection_menu) override;
@@ -1142,7 +1111,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool OnRenderFrameProxyVisibilityChanged(
       RenderFrameProxyHost* render_frame_proxy_host,
       blink::mojom::FrameVisibility visibility) override;
-  PrerenderHostId GetPrerenderHostId() override;
   void SendScreenRects() override;
   void SendActiveState(bool active) override;
   TextInputManager* GetTextInputManager() override;
@@ -1504,11 +1472,6 @@ class CONTENT_EXPORT WebContentsImpl
     minimum_delay_between_loading_updates_ms_ = duration;
   }
 
-  // If the given frame is prerendered, cancels the associated prerender.
-  // Returns true if a prerender was canceled.
-  bool CancelPrerendering(FrameTreeNode* frame_tree_node,
-                          PrerenderFinalStatus final_status);
-
   void set_suppress_ime_events_for_testing(bool suppress) {
     suppress_ime_events_for_testing_ = suppress;
   }
@@ -1622,10 +1585,6 @@ class CONTENT_EXPORT WebContentsImpl
   FRIEND_TEST_ALL_PREFIXES(DevToolsProtocolTest, PageDisableWithOpenedDialog);
   FRIEND_TEST_ALL_PREFIXES(DevToolsProtocolTest,
                            PageDisableWithNoDialogManager);
-  FRIEND_TEST_ALL_PREFIXES(
-      PrerenderWithRenderDocumentBrowserTest,
-      ModalDialogShouldNotBeDismissedAfterPrerenderSubframeNavigation);
-  FRIEND_TEST_ALL_PREFIXES(PrerenderBrowserTest, ForEachRenderFrameHostImpl);
   FRIEND_TEST_ALL_PREFIXES(PluginContentOriginAllowlistTest,
                            ClearAllowlistOnNavigate);
   FRIEND_TEST_ALL_PREFIXES(PluginContentOriginAllowlistTest,
@@ -2042,13 +2001,12 @@ class CONTENT_EXPORT WebContentsImpl
   // Bit mask to indicate what types of RenderViewHosts to be returned in
   // ForEachRenderViewHost.
   enum ForEachRenderViewHostTypes {
-    kPrerenderViews = 1 << 0,
-    kBackForwardCacheViews = 1 << 1,
-    kActiveViews = 1 << 2,
-    kAllViews = kActiveViews | kBackForwardCacheViews | kPrerenderViews,
+    kBackForwardCacheViews = 1 << 0,
+    kActiveViews = 1 << 1,
+    kAllViews = kActiveViews | kBackForwardCacheViews,
   };
 
-  // For each RenderViewHost (including bfcache, prerendering) call the
+  // For each RenderViewHost (including bfcache) call the
   // callback, this will be filtered by `view_mask`.
   void ForEachRenderViewHost(
       ForEachRenderViewHostTypes view_mask,
@@ -2584,13 +2542,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Stores the touchpad overscroll history navigation state for Accessibility.
   bool enable_touchpad_overscroll_history_navigation_ = false;
 
-  std::unique_ptr<PrerenderHostRegistry> prerender_host_registry_;
-
-  // Used to ignore multiple back navigation hints in rapid succession. For
-  // example, we may get multiple hints due to imprecise mouse movement while
-  // the user is trying to move the mouse to the back button.
-  base::TimeTicks last_back_navigation_hint_time_ = base::TimeTicks::Min();
-
   viz::FrameSinkId xr_render_target_;
 
   // Allows the app in the current WebContents to opt-in to exposing
@@ -2627,11 +2578,6 @@ class CONTENT_EXPORT WebContentsImpl
   base::WeakPtr<FileChooserImpl> active_file_chooser_;
 
   std::optional<base::Location> ownership_location_;
-
-  // This id is used by Viz to create RenderWidgetHostInputEventRouter per
-  // WebContents(concept in browser) to allow grouping CompositorFrameSinks for
-  // input event routing with InputVizard.
-  const base::UnguessableToken compositor_frame_sink_grouping_id_;
 
   // Indicates if the instance is hosted in a preview window.
   // This will be set in Init() and will be reset in WillActivatePreviewPage().

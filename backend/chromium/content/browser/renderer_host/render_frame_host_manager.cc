@@ -437,25 +437,19 @@ void RecordMainFrameProcessReuseBlockReason(
 }
 
 // If `site_instance` is for a main frame, try to reuse an existing process
-// when an experimental process-per-site-up-to-main-frame-threshold or
-// ProcessReusePrerender feature is enabled. The
-// process-per-site-up-to-main-frame-threshold feature reuses any same-site
-// process subject to a threshold for the maximum number of main frames that the
-// process can host. The ProcessReusePrerender feature reuses any same-site
-// process that is hosting only prerendered frames.
+// when the process-per-site-up-to-main-frame-threshold feature is enabled. It
+// reuses any same-site process subject to a threshold for the maximum number of
+// main frames that the process can host.
 void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
                                           FrameTreeNode* frame_tree_node,
                                           bool is_new_site_instance) {
   if (!base::FeatureList::IsEnabled(
-          features::kReusePrerenderingProcessForMainFrames)) {
-    if (!base::FeatureList::IsEnabled(
-            features::kProcessPerSiteUpToMainFrameThreshold) ||
-        !GetContentClient()
-             ->browser()
-             ->ShouldAllowProcessPerSiteForMultipleMainFrames(
-                 site_instance->GetBrowserContext())) {
-      return;
-    }
+          features::kProcessPerSiteUpToMainFrameThreshold) ||
+      !GetContentClient()
+           ->browser()
+           ->ShouldAllowProcessPerSiteForMultipleMainFrames(
+               site_instance->GetBrowserContext())) {
+    return;
   }
   if (!frame_tree_node->IsOutermostMainFrame()) {
     return;
@@ -512,9 +506,7 @@ void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
   // This is most reliable for initial navigations in new SiteInstances where
   // original_url() accurately reflects the intended target. Return if the
   // embedder does not prefer reuse here.
-  if (base::FeatureList::IsEnabled(
-          features::kProcessPerSiteUpToMainFrameThreshold) &&
-      GetContentClient()
+  if (GetContentClient()
           ->browser()
           ->ShouldReuseAnyExistingProcessForNewMainFrameSiteInstance(
               site_instance->GetBrowserContext(),
@@ -523,12 +515,6 @@ void UpdateProcessReusePolicyForMainFrame(SiteInstanceImpl* site_instance,
         MainFrameProcessReuseBlockReason::kNotBlocked);
     site_instance->set_process_reuse_policy(
         ProcessReusePolicy::kReusePendingOrCommittedSiteWithMainFrameThreshold);
-  } else if (base::FeatureList::IsEnabled(
-                 features::kReusePrerenderingProcessForMainFrames)) {
-    RecordMainFrameProcessReuseBlockReason(
-        MainFrameProcessReuseBlockReason::kNotBlocked);
-    site_instance->set_process_reuse_policy(
-        ProcessReusePolicy::kReusePrerenderingProcessForMainFrame);
   } else {
     RecordMainFrameProcessReuseBlockReason(
         MainFrameProcessReuseBlockReason::kEmbedderDisallowedReuseForUrl);
@@ -654,13 +640,10 @@ void RecordWastedAndReplacementRFHDiff(
   }
 }
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
 enum class ProcessReuseOnCOOPType {
   kDifferentSiteInstance = 0,
   kSameSiteNavigationInSingleWebContents = 1,
-  kPrerender = 2,
-  kNone = 3,
+  kNone = 2,
   kMaxValue = kNone,
 };
 
@@ -668,7 +651,7 @@ constexpr std::array<const char*,
                      static_cast<size_t>(ProcessReuseOnCOOPType::kMaxValue) + 1>
     kProcessReuseOnCOOPTypeStrings = {"DifferentSiteInstance",
                                       "SameSiteNavigationInSingleWebContents",
-                                      "Prerender", "None"};
+                                      "None"};
 
 void RecordProcessReuseOnCoopResult(ProcessReuseOnCOOPType type, bool success) {
   base::UmaHistogramBoolean(
@@ -1049,24 +1032,17 @@ void RenderFrameHostManager::CommitPendingIfNecessary(
     if (!frame_tree_node_->frame_tree().IsHidden())
       render_frame_host_->GetView()->Show();
 
-    bool is_prerendering = render_frame_host_->lifecycle_state() ==
-                           LifecycleStateImpl::kPrerendering;
     auto* rwhi = static_cast<RenderWidgetHostImpl*>(
         render_frame_host_->GetView()->GetRenderWidgetHost());
 
     // TODO(crbug.com/40264716): For same RenderFrameHost, it isn't clear
     // whether we should start the paint-holding timeout; but to be safe, we
     // start it here. The TODO here is to remove this call when we can.
-    //
-    // Note that this is only OK to do for non-prerender. For prerendering path,
-    // setting this timeout is incorrect because it causes a clear of graphical
-    // output on prerender activation.
-    rwhi->InitializePaintHolding(!is_prerendering);
+    rwhi->InitializePaintHolding(true);
 
     // Force the timer to expire immediately if we don't allow main frame
     // paint-holding.
-    if (!is_prerendering && frame_tree_node_->IsMainFrame() &&
-        !allow_paint_holding) {
+    if (frame_tree_node_->IsMainFrame() && !allow_paint_holding) {
       // We post task here, since this evicts a surface but the embedding of a
       // new surface would be done in the same stack as this call. The
       // ordering of whether the new surface has or has not yet been embedded
@@ -1134,12 +1110,6 @@ void RenderFrameHostManager::DidChangeOpener(
           source_site_instance_group) {
     UpdateOpener(speculative_render_frame_host_.get());
   }
-}
-
-std::unique_ptr<StoredPage> RenderFrameHostManager::TakePrerenderedPage() {
-  DCHECK(frame_tree_node_->IsMainFrame());
-  auto main_render_frame_host = SetRenderFrameHost(nullptr);
-  return CollectPage(std::move(main_render_frame_host));
 }
 
 void RenderFrameHostManager::PrepareForCollectingPage(
@@ -1481,31 +1451,6 @@ bool RenderFrameHostManager::DeleteFromPendingList(
   return true;
 }
 
-// Prerender navigations match a prerender after calling
-// GetFrameHostForNavigation, which means we might create a speculative RFH and
-// then try to replace it with the prerendered RFH during activation. We can not
-// just reset this RFH in RestorePage as the RFH would be in an invalid state
-// for destruction. We need to properly clean up first. Hence this method.
-// TODO(crbug.com/40174053): We should refactor prerender matching flow
-// to ensure that we do not create speculative RFHs for prerender activation.
-void RenderFrameHostManager::ActivatePrerender(
-    std::unique_ptr<StoredPage> stored_page) {
-  if (speculative_render_frame_host_) {
-    DiscardUnusedFrame(UnsetSpeculativeRenderFrameHost(
-        NavigationDiscardReason::kInternalCancellation));
-  }
-
-  // Reset the swap result of BrowsingInstance as prerender activation always
-  // swaps BrowsingInstance.
-  BackForwardCacheMetrics* back_forward_cache_metrics =
-      render_frame_host_->GetBackForwardCacheMetrics();
-  if (back_forward_cache_metrics)
-    back_forward_cache_metrics->SetBrowsingInstanceSwapResult(std::nullopt,
-                                                              nullptr);
-
-  RestorePage(std::move(stored_page));
-}
-
 void RenderFrameHostManager::RestorePage(
     std::unique_ptr<StoredPage> stored_page) {
   TRACE_EVENT("navigation", "RenderFrameHostManager::RestorePage",
@@ -1522,8 +1467,7 @@ void RenderFrameHostManager::RestorePage(
   // CommitPending.
 
   // There should be no speculative RFH at this point. With BackForwardCache, it
-  // should have never been created, and with prerender activation, it should
-  // have been cleared out earlier. If a speculative RenderFrameHost used for
+  // should have never been created. If a speculative RenderFrameHost used for
   // another NavigationRequest existed, then it must be a pending commit RFH,
   // which would delay the activation navigation from getting here (see also
   // ConcurrentNavigationsCommitDeferringCondition) until the pending commit
@@ -1687,18 +1631,6 @@ void RenderFrameHostManager::PerformEarlyRenderFrameHostSwapIfNeeded(
     return;
   }
 
-  // Check if this is for a prerendered FrameTree. Note that we cannot check
-  // the RFH's LifecycleState here instead, because it will be kSpeculative
-  // even for prerendering RFHs at this point.
-  //
-  // For prerendering FrameTrees, skip the early swap to explicitly avoid a
-  // LifecycleState transition from kSpeculative directly to kPrerender, and
-  // force it to go through the regular path instead (i.e. through
-  // kPendingCommit).
-  if (frame_tree_node_->frame_tree().is_prerendering()) {
-    return;
-  }
-
   // Currently, the early swap might be invoked in two places:
   // - (Legacy timing) At the very beginning of navigation, as part of picking
   //   the target RenderFrameHost via GetFrameHostForNavigation().
@@ -1846,14 +1778,9 @@ RenderFrameHostManager::GetFrameHostForNavigation(
   if (request->IsSameDocument())
     base::debug::DumpWithoutCrashing();
 
-  // Navigations for inactive frames should be disallowed, except for the
-  // following two cases:
-  // 1) Prerendering. Even though prerendering is
-  // considered an inactive state (i.e., not allowed to show any UI changes) it
-  // is still allowed to navigate, fetch, load and run documents in the
-  // background.
-  // 2) Subframes in BFCached pages that have not (or will never) sent network
-  // requests. Find more details in https://crbug.com/1511153.
+  // Navigations for inactive frames should be disallowed, except for subframes
+  // in BFCached pages that have not (or will never) sent network requests. Find
+  // more details in https://crbug.com/1511153.
   if (current_frame_host()->lifecycle_state() ==
       LifecycleStateImpl::kInBackForwardCache) {
     CHECK(request->GetParentFrameOrOuterDocument());
@@ -1862,10 +1789,8 @@ RenderFrameHostManager::GetFrameHostForNavigation(
            request->state() <=
                NavigationRequest::NavigationState::WILL_START_REQUEST));
   }
-  if (!(current_frame_host()->lifecycle_state() ==
-            LifecycleStateImpl::kPrerendering ||
-        (current_frame_host()->lifecycle_state() ==
-         LifecycleStateImpl::kInBackForwardCache))) {
+  if (current_frame_host()->lifecycle_state() !=
+      LifecycleStateImpl::kInBackForwardCache) {
     // Inactive frames should never be navigated. If this happens, log a
     // DumpWithoutCrashing to understand the root cause. See
     // https://crbug.com/926820 and https://crbug.com/927705.
@@ -3329,7 +3254,7 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
 
   // 3) When we're swapping BrowsingInstances due to a COOP mismatch, and we
   // have an existing process that's suitable for the new SiteInstance. This
-  // has three cases:
+  // has two cases:
   //
   //   - If there's a candidate SiteInstance that differs from the target
   //     SiteInstance, try to reuse the candidate SiteInstance's
@@ -3350,19 +3275,6 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
   //     a COOP popup, which should use a fresh process to get a clean slate
   //     similarly to noopener popups.
   //
-  //   - If the navigation is prerender initial navigation, we can also try to
-  //     reuse the current SiteInstance's process. This is due to the fact that,
-  //     at the time of the creation of PrerenderHost to start prerender initial
-  //     navigation, a new FrameTree is initialized with new BrowsingInstance /
-  //     SiteInstance, and a new unused process will be assigned to it
-  //     accordingly.
-  //     TODO(crbug.com/41492112): Note that it is a short term-fix. Ideally we
-  //     could try to stay in the unassigned SiteInstance / BrowsingInstance in
-  //     this scenario, rather than swapping to a new BrowsingInstance and
-  //     reusing the process. Additionally, it could cover other navigations
-  //     similar to prerender, which are started from unassigned SiteInstance
-  //     and unlocked processes.
-  //
   // TODO(alexmos): Study if this kind of reuse might be useful in other cases
   // beyond COOP.
   ProcessReuseOnCOOPType coop_process_reuse_type =
@@ -3376,11 +3288,6 @@ RenderFrameHostManager::GetSiteInstanceForNavigation(
                current_instance->GetRelatedActiveContentsCount() == 1) {
       coop_process_reuse_type =
           ProcessReuseOnCOOPType::kSameSiteNavigationInSingleWebContents;
-      process_to_reuse = current_instance->GetProcess();
-    } else if (base::FeatureList::IsEnabled(
-                   features::kProcessReuseOnPrerenderCOOPSwap) &&
-               frame_tree_node_->frame_tree().is_prerendering()) {
-      coop_process_reuse_type = ProcessReuseOnCOOPType::kPrerender;
       process_to_reuse = current_instance->GetProcess();
     }
   }
@@ -4338,13 +4245,8 @@ RenderFrameHostManager::CreateRenderFrameHost(
   if (create_frame_case == CreateFrameCase::kCreateSpeculative) {
     lifecycle_state = LifecycleStateImpl::kSpeculative;
   } else {
-    // For the creation of initial documents:
-    // - We create RenderFrameHost in kPrerendering state in case of
-    // prerendering frame tree.
-    // - We create RenderFrameHost in kActive state in all other cases.
-    lifecycle_state = frame_tree.is_prerendering()
-                          ? LifecycleStateImpl::kPrerendering
-                          : LifecycleStateImpl::kActive;
+    // Initial documents are created in the kActive state.
+    lifecycle_state = LifecycleStateImpl::kActive;
   }
 
   return RenderFrameHostFactory::Create(
@@ -5140,9 +5042,7 @@ void RenderFrameHostManager::CommitPending(
       } else {
         // We're restoring a BFCached RenderFrameHost. Make sure that it won't
         // record compositor-related metrics, since it's intended to be recorded
-        // only for navigations with a new RenderFrameHost. Note that this can't
-        // be a prerendered RFH because we don't create recorders for
-        // prerendered pages.
+        // only for navigations with a new RenderFrameHost.
         CHECK_EQ(pending_rfh->lifecycle_state(),
                  LifecycleStateImpl::kInBackForwardCache);
         rwh->DisableCompositorMetricRecording();
@@ -5196,7 +5096,6 @@ void RenderFrameHostManager::CommitPending(
   RenderFrameHostImpl::LifecycleStateImpl prev_state =
       pending_rfh->lifecycle_state();
   DCHECK(!pending_stored_page ||
-         prev_state == RenderFrameHostImpl::LifecycleStateImpl::kPrerendering ||
          prev_state ==
              RenderFrameHostImpl::LifecycleStateImpl::kInBackForwardCache);
 
@@ -5210,20 +5109,14 @@ void RenderFrameHostManager::CommitPending(
   // initialized for `pending_rfh` until later, after UnloadOldFrame(). See
   // https://crbug.com/346386726.
   //
-  // Prerendering pages cannot create modal dialogs, so unloading a prerendering
-  // RFH should not cause existing dialogs to close. (Subtle: `pending_rfh` is
-  // still in pending-commit state at this point, and its lifecycle would only
-  // be updated to kPrerendering as part of SetRenderFrameHost() further below,
-  // so the check for prerendering is done via the frame tree instead.) To
-  // prevent the cancellation from being used as a channel from fenced frames to
-  // the primary main frame, also don't cancel modal dialogs for fenced frame
+  // To prevent the cancellation from being used as a channel from fenced frames
+  // to the primary main frame, don't cancel modal dialogs for fenced frame
   // navigations.
   //
   // TODO(crbug.com/40791259): Update CancelModalDialogsForRenderManager to take
   // a RFH/RPH and only clear relevant dialogs instead of all dialogs in the
   // WebContents.
-  if (!frame_tree_node_->frame_tree().is_prerendering() &&
-      !pending_rfh->IsNestedWithinFencedFrame()) {
+  if (!pending_rfh->IsNestedWithinFencedFrame()) {
     delegate_->CancelModalDialogsForRenderManager();
   }
 
@@ -5232,8 +5125,8 @@ void RenderFrameHostManager::CommitPending(
   std::unique_ptr<RenderFrameHostImpl> old_render_frame_host;
   old_render_frame_host = SetRenderFrameHost(std::move(pending_rfh));
 
-  // If a document is being restored from the BackForwardCache or is being
-  // activated from Prerendering, restore all cached state now.
+  // If a document is being restored from the BackForwardCache, restore all
+  // cached state now.
   if (pending_stored_page) {
     pending_stored_page->PrepareToRestore();
 
@@ -5264,28 +5157,19 @@ void RenderFrameHostManager::CommitPending(
 
     StoredPage::RenderViewHostImplSafeRefSet render_view_hosts_to_restore =
         pending_stored_page->TakeRenderViewHosts();
-    if (prev_state ==
-        RenderFrameHostImpl::LifecycleStateImpl::kInBackForwardCache) {
-      for (const auto& rvh : render_view_hosts_to_restore) {
-        CHECK_NE(&*rvh, old_render_frame_host->GetRenderViewHost());
-        blink::mojom::PageRestoreParamsPtr page_restore_params =
-            pending_stored_page->page_restore_params().Clone();
-        // We only send view_transition_state to the main RenderViewHost.
-        if (&*rvh == current_frame_host()->GetRenderViewHost()) {
-          page_restore_params->view_transition_state =
-              pending_stored_page->TakeViewTransitionState();
-          if (page_restore_params->view_transition_state.has_value()) {
-            PrepareViewTransitionForBFCacheActivation(current_frame_host());
-          }
+    for (const auto& rvh : render_view_hosts_to_restore) {
+      CHECK_NE(&*rvh, old_render_frame_host->GetRenderViewHost());
+      blink::mojom::PageRestoreParamsPtr page_restore_params =
+          pending_stored_page->page_restore_params().Clone();
+      // We only send view_transition_state to the main RenderViewHost.
+      if (&*rvh == current_frame_host()->GetRenderViewHost()) {
+        page_restore_params->view_transition_state =
+            pending_stored_page->TakeViewTransitionState();
+        if (page_restore_params->view_transition_state.has_value()) {
+          PrepareViewTransitionForBFCacheActivation(current_frame_host());
         }
-        rvh->LeaveBackForwardCache(std::move(page_restore_params));
       }
-    } else {
-      DCHECK_EQ(prev_state,
-                RenderFrameHostImpl::LifecycleStateImpl::kPrerendering);
-      current_frame_host()->GetPage().Activate(
-          PageImpl::ActivationType::kPrerendering, render_view_hosts_to_restore,
-          pending_stored_page->TakeViewTransitionState(), base::DoNothing());
+      rvh->LeaveBackForwardCache(std::move(page_restore_params));
     }
   }
 
@@ -5602,10 +5486,8 @@ std::unique_ptr<RenderFrameHostImpl> RenderFrameHostManager::SetRenderFrameHost(
 
   // Update the owner of the new RenderFrameHost to point to the current frame.
   // Note that this is a no-op for pending commit RenderFrameHosts (which start
-  // with owner pointing to the FrameTreeNode owning them) and prerendering
-  // activations (where RenderFrameHost's owner has been updated in
-  // PrerenderHost::Activate), but is necessary for RFHs restored from
-  // back/forward cache.
+  // with owner pointing to the FrameTreeNode owning them), but is necessary for
+  // RFHs restored from back/forward cache.
   if (render_frame_host_) {
     render_frame_host_->SetRenderFrameHostOwner(frame_tree_node_);
   }
@@ -5613,9 +5495,8 @@ std::unique_ptr<RenderFrameHostImpl> RenderFrameHostManager::SetRenderFrameHost(
   // Swapping the current RenderFrameHost in a FrameTreeNode comes along with an
   // update to its LifecycleStateImpl.
 
-  // The lifecycle state of the old RenderFrameHost is either:
-  // - kActive: starts unloading or enters the BackForwardCache.
-  // - kPrerendering: starts unloading.
+  // The old RenderFrameHost is kActive: it starts unloading or enters the
+  // BackForwardCache.
 
   // The lifecycle state of the new RenderFrameHost is either:
   // - kSpeculative: for early-commit navigations (see
@@ -5623,33 +5504,10 @@ std::unique_ptr<RenderFrameHostImpl> RenderFrameHostManager::SetRenderFrameHost(
   //   embedding one WebContents inside another).
   // - kPendingCommit: for regular cross-RenderFrameHost navigations.
   // - kBackForwardCache: for BackForwardCache restore navigation.
-  // - kPrerendering: for a prerender activation navigation.
-  // It should become kActive in the primary frame tree and kPrerendering for
-  // navigations inside the prerendered frame tree.
-
-  // Note that Prerender2 introduces the concept of a prerendered frame tree.
-  // It also allows navigations within the prerendered tree to enable loading
-  // and running pages while in the background. Here, the old RenderFrameHost's
-  // state isn't kActive, but kPrerendering. The new RenderFrameHost doesn't
-  // become kActive, but kPrerendering because documents in kPrerendering state
-  // are considered current in the prerendered frame tree and invisible to the
-  // user, unlike kActive state.
-  if (render_frame_host_) {
-    if (frame_tree.is_prerendering()) {
-      // Prerendering pages do not currently support early commit, so
-      // speculative RFHs for prerendering pages will always go through
-      // kPendingCommit first.
-      DCHECK_NE(render_frame_host_->lifecycle_state(),
-                LifecycleStateImpl::kSpeculative);
-      if (render_frame_host_->lifecycle_state() ==
-          LifecycleStateImpl::kPendingCommit) {
-        render_frame_host_->SetLifecycleState(
-            LifecycleStateImpl::kPrerendering);
-      }
-    } else {
-      if (render_frame_host_->lifecycle_state() != LifecycleStateImpl::kActive)
-        render_frame_host_->SetLifecycleState(LifecycleStateImpl::kActive);
-    }
+  // It should become kActive.
+  if (render_frame_host_ &&
+      render_frame_host_->lifecycle_state() != LifecycleStateImpl::kActive) {
+    render_frame_host_->SetLifecycleState(LifecycleStateImpl::kActive);
   }
 
   // Note that we don't know yet what the next state will be, so it is

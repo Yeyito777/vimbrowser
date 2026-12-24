@@ -218,6 +218,31 @@ vimbrowser_stage_ipc_decoder(vimbrowser)
         self.command(*backend)
         self.assertEqual(self.command(binary), "2")
 
+    def test_changed_api_needs_a_new_package(self):
+        out = self.engine / "out/Test"
+        dist = self.engine / "cef/binary_distrib/cef_binary_test_linux64_minimal"
+        built = out / "gen/cef/include/cef_api_versions.h"
+        packaged = dist / "include/cef_api_versions.h"
+        for header in (built, packaged):
+            header.parent.mkdir(parents=True)
+            header.write_text("hash 1\n")
+        resources = dist / "Resources/resources.pak"
+        sync = self.scripts / "sync-chromium-cef-distrib.sh"
+        (out / "resources.pak").write_text("1")
+        self.command(sync, CEF_DIST_DIR=str(dist))
+        self.assertEqual(resources.read_text(), "1")
+        # The package still has the previous headers and wrapper: leave it alone.
+        built.write_text("hash 2\n")
+        (out / "resources.pak").write_text("2")
+        proc = subprocess.run([sync], cwd=self.root, env=dict(self.env, CEF_DIST_DIR=str(dist)),
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("make source-distrib", proc.stderr)
+        self.assertEqual(resources.read_text(), "1")
+        packaged.write_text("hash 2\n")
+        self.command(sync, CEF_DIST_DIR=str(dist))
+        self.assertEqual(resources.read_text(), "2")
+
 
 if __name__ == "__main__":
     unittest.main()

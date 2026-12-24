@@ -50,10 +50,8 @@
 #include "components/input/input_constants.h"
 #include "components/input/input_router_config_helper.h"
 #include "components/input/native_web_keyboard_event.h"
-#include "components/input/render_input_router.mojom.h"
 #include "components/input/render_widget_host_input_event_router.h"
 #include "components/input/timeout_monitor.h"
-#include "components/input/utils.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/copy_output_result.h"
 #include "components/viz/host/host_frame_sink_manager.h"
@@ -465,7 +463,6 @@ RenderWidgetHostImpl::RenderWidgetHostImpl(
   if (!hidden) {
     latest_shown_time_ = base::TimeTicks::Now();
     first_shown_time_ = latest_shown_time_;
-    NotifyVizOfPageVisibilityUpdates();
   }
 }
 
@@ -771,8 +768,7 @@ void RenderWidgetHostImpl::RendererWidgetCreated(bool for_frame_widget) {
 
   GetRenderInputRouter()->BindRenderInputRouterInterfaces(
       std::move(browser_remote));
-  GetRenderInputRouter()->RendererWidgetCreated(for_frame_widget,
-                                                /*is_in_viz=*/false);
+  GetRenderInputRouter()->RendererWidgetCreated(for_frame_widget);
 
   // TODO(crbug.com/40162510): The `view_` can be null. :( Speculative
   // RenderViews along with the main frame and its widget before the
@@ -876,8 +872,6 @@ void RenderWidgetHostImpl::WasHidden() {
   // Tell the RenderProcessHost we were hidden.
   GetProcess()->UpdateClientPriority(this);
 
-  NotifyVizOfPageVisibilityUpdates();
-
   for (auto& observer : observers_) {
     observer.RenderWidgetHostVisibilityChanged(this, false);
   }
@@ -936,8 +930,6 @@ void RenderWidgetHostImpl::WasShown(
   view_->reset_is_evicted();
 
   GetProcess()->UpdateClientPriority(this);
-
-  NotifyVizOfPageVisibilityUpdates();
 
   for (auto& observer : observers_) {
     observer.RenderWidgetHostVisibilityChanged(this, true);
@@ -1488,22 +1480,9 @@ void RenderWidgetHostImpl::RenderProcessBlockedStateChanged(bool blocked) {
   GetRenderInputRouter()->RenderProcessBlockedStateChanged(blocked);
 }
 
-void RenderWidgetHostImpl::NotifyVizOfPageVisibilityUpdates() {
-  if (auto* delegate_remote =
-          mojo_rir_delegate_impl_.GetRenderInputRouterDelegateRemote()) {
-    delegate_remote->NotifyVisibilityChanged(frame_sink_id_, is_hidden_);
-  }
-}
-
 void RenderWidgetHostImpl::RestartRenderInputRouterInputEventAckTimeout() {
   if (is_hidden_) {
     return;
-  }
-  // Notifies RenderInputRouters on both browser and VizCompositor to restart
-  // their input event ack timers.
-  if (auto* remote =
-          mojo_rir_delegate_impl_.GetRenderInputRouterDelegateRemote()) {
-    remote->RestartInputEventAckTimeoutIfNecessary(GetFrameSinkId());
   }
   GetRenderInputRouter()->RestartInputEventAckTimeoutIfNecessary();
 }
@@ -1586,8 +1565,7 @@ void RenderWidgetHostImpl::ForwardMouseEventWithLatencyInfo(
 
   input::MouseEventWithLatencyInfo mouse_with_latency(mouse_event, latency);
   GetRenderInputRouter()->DispatchInputEventWithLatencyInfo(
-      mouse_with_latency.event, &mouse_with_latency.latency,
-      &mouse_with_latency.event.GetModifiableEventLatencyMetadata());
+      mouse_with_latency.event, &mouse_with_latency.latency);
   {
     input::ScopedDispatchToRendererCallback dispatch_callback(
         GetRenderInputRouter()->GetDispatchToRendererCallback());
@@ -1626,8 +1604,7 @@ void RenderWidgetHostImpl::ForwardWheelEventWithLatencyInfo(
   input::MouseWheelEventWithLatencyInfo wheel_with_latency(wheel_event,
                                                            latency);
   GetRenderInputRouter()->DispatchInputEventWithLatencyInfo(
-      wheel_with_latency.event, &wheel_with_latency.latency,
-      &wheel_with_latency.event.GetModifiableEventLatencyMetadata());
+      wheel_with_latency.event, &wheel_with_latency.latency);
 
   {
     input::ScopedDispatchToRendererCallback dispatch_callback(
@@ -1778,8 +1755,7 @@ void RenderWidgetHostImpl::ForwardKeyboardEventWithCommands(
   key_event_with_latency.event.is_browser_shortcut =
       key_event_with_latency.event.is_browser_shortcut || is_shortcut;
   GetRenderInputRouter()->DispatchInputEventWithLatencyInfo(
-      key_event_with_latency.event, &key_event_with_latency.latency,
-      &key_event_with_latency.event.GetModifiableEventLatencyMetadata());
+      key_event_with_latency.event, &key_event_with_latency.latency);
   // TODO(foolip): |InputRouter::SendKeyboardEvent()| may filter events, in
   // which the commands will be treated as belonging to the next key event.
   // WidgetInputHandler::SetEditCommandsForNextKeyEvent should only be sent if
@@ -2662,16 +2638,8 @@ std::optional<bool> RenderWidgetHostImpl::IsDelegatedInkHovering() {
 void RenderWidgetHostImpl::NotifyObserversOfInputEvent(
     const WebInputEvent& event,
     bool dispatched_to_renderer) {
-  NotifyObserversOfInputEventWithSource(
-      event, input::InputEventSource::kBrowser, dispatched_to_renderer);
-}
-
-void RenderWidgetHostImpl::NotifyObserversOfInputEventWithSource(
-    const WebInputEvent& event,
-    input::InputEventSource source,
-    bool dispatched_to_renderer) {
   for (auto& observer : input_event_observers_) {
-    observer.OnInputEvent(*this, event, source);
+    observer.OnInputEvent(*this, event, input::InputEventSource::kBrowser);
   }
   if (dispatched_to_renderer) {
     delegate_->DidReceiveInputEvent(this, event);
@@ -3591,39 +3559,20 @@ void RenderWidgetHostImpl::CreateFrameSink(
     mojo::PendingReceiver<viz::mojom::CompositorFrameSink>
         compositor_frame_sink_receiver,
     mojo::PendingRemote<viz::mojom::CompositorFrameSinkClient>
-        compositor_frame_sink_client,
-    mojo::PendingRemote<blink::mojom::RenderInputRouterClient>
-        viz_rir_client_remote) {
+        compositor_frame_sink_client) {
   // Connects the viz process end of CompositorFrameSink message pipes. The
   // renderer compositor may request a new CompositorFrameSink on context
   // loss, which will destroy the existing CompositorFrameSink.
   create_frame_sink_callback_ = base::BindOnce(
       [](mojo::PendingReceiver<viz::mojom::CompositorFrameSink> receiver,
          mojo::PendingRemote<viz::mojom::CompositorFrameSinkClient> client,
-         mojo::PendingRemote<blink::mojom::RenderInputRouterClient>
-             viz_rir_client_remote,
-         bool force_enable_zoom, base::UnguessableToken grouping_id,
          const viz::FrameSinkId& frame_sink_id) {
-        input::mojom::RenderInputRouterConfigPtr config;
-        if (input::InputUtils::IsTransferInputToVizSupported()) {
-          config = input::mojom::RenderInputRouterConfig::New();
-          config->rir_client = std::move(viz_rir_client_remote);
-          config->grouping_id = grouping_id;
-          config->force_enable_zoom = force_enable_zoom;
-        }
         GetHostFrameSinkManager()->CreateCompositorFrameSink(
-            frame_sink_id, std::move(receiver), std::move(client),
-            std::move(config));
+            frame_sink_id, std::move(receiver), std::move(client));
       },
       std::move(compositor_frame_sink_receiver),
-      std::move(compositor_frame_sink_client), std::move(viz_rir_client_remote),
-      GetRenderInputRouter()->GetForceEnableZoom());
+      std::move(compositor_frame_sink_client));
 
-  if (input::InputUtils::IsTransferInputToVizSupported()) {
-    // Handles setting up GPU mojo endpoint connections for
-    // RenderInputRouterDelegate[Client] interfaces.
-    mojo_rir_delegate_impl_.SetupRenderInputRouterDelegateConnection();
-  }
   MaybeDispatchBufferedFrameSinkRequest();
 }
 
@@ -3640,9 +3589,7 @@ void RenderWidgetHostImpl::MaybeDispatchBufferedFrameSinkRequest() {
     compositor_metric_recorder_->DidRequestFrameSink();
   }
 
-  std::move(create_frame_sink_callback_)
-      .Run(delegate_->GetCompositorFrameSinkGroupingId(),
-           view_->GetFrameSinkId());
+  std::move(create_frame_sink_callback_).Run(view_->GetFrameSinkId());
 }
 
 void RenderWidgetHostImpl::RegisterRenderFrameMetadataObserver(
@@ -3730,10 +3677,6 @@ void RenderWidgetHostImpl::SetupInputRouter() {
 }
 
 void RenderWidgetHostImpl::SetForceEnableZoom(bool enabled) {
-  if (auto* remote =
-          mojo_rir_delegate_impl_.GetRenderInputRouterDelegateRemote()) {
-    remote->ForceEnableZoomStateChanged(enabled, frame_sink_id_);
-  }
   GetRenderInputRouter()->SetForceEnableZoom(enabled);
 }
 

@@ -156,6 +156,3 @@ layers or anything below to avoid dependency loops.
 
 - .../public/mojom defines interfaces to communicate with child processes.
   - visible from `//content` and `//third_party/blink/renderer`
-- .../scenario_api is an API to query current performance characteristics
-  from many layers.
-  - visible from all layers except `//base`.

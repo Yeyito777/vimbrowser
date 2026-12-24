@@ -5,7 +5,6 @@
 
 #include "cef/libcef/common/chrome/chrome_content_client_cef.h"
 
-#include "cef/libcef/common/app_manager.h"
 #include "chrome/common/media/cdm_registration.h"
 
 #if BUILDFLAG(ENABLE_CDM_HOST_VERIFICATION)
@@ -29,7 +28,3 @@ void ChromeContentClientCef::AddContentDecryptionModules(
 #endif
 }
 
-void ChromeContentClientCef::AddAdditionalSchemes(Schemes* schemes) {
-  ChromeContentClient::AddAdditionalSchemes(schemes);
-  CefAppManager::Get()->AddAdditionalSchemes(schemes);
-}

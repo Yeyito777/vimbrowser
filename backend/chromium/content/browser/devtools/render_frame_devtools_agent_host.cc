@@ -295,8 +295,7 @@ RenderFrameDevToolsAgentHost::RenderFrameDevToolsAgentHost(
   render_frame_alive_ = frame_host_ && frame_host_->IsRenderFrameLive();
   CHECK(!render_frame_alive_ ||
         frame_host->GetProcess()->IsInitializedAndNotDead());
-  if (frame_tree_node->GetFrameType() != FrameType::kPrimaryMainFrame &&
-      frame_tree_node->GetFrameType() != FrameType::kPrerenderMainFrame) {
+  if (frame_tree_node->GetFrameType() != FrameType::kPrimaryMainFrame) {
     render_frame_crashed_ = !render_frame_alive_;
   } else {
     WebContents* web_contents = WebContents::FromRenderFrameHost(frame_host);
@@ -923,7 +922,6 @@ protocol::TargetAutoAttacher* RenderFrameDevToolsAgentHost::auto_attacher() {
 namespace {
 
 constexpr char kSubtypeDisconnected[] = "disconnected";
-constexpr char kSubtypePrerender[] = "prerender";
 constexpr char kSubtypeFenced[] = "fenced";
 
 }  // namespace
@@ -939,8 +937,6 @@ std::string RenderFrameDevToolsAgentHost::GetSubtype() {
     // other than primary.
     case FrameType::kSubframe:
       return "";
-    case FrameType::kPrerenderMainFrame:
-      return kSubtypePrerender;
     case FrameType::kFencedFrameRoot:
       return kSubtypeFenced;
   }
@@ -1089,15 +1085,6 @@ RenderFrameDevToolsAgentHost::content_security_policy(const std::string& id) {
     }
     return csp_headers;
   }
-}
-
-bool RenderFrameDevToolsAgentHost::HasSessionsWithoutTabTargetSupport() const {
-  const std::vector<raw_ptr<DevToolsSession, VectorExperimental>>& sessions =
-      DevToolsAgentHostImpl::sessions();
-
-  return std::any_of(sessions.begin(), sessions.end(), [](DevToolsSession* s) {
-    return s->session_mode() == DevToolsSession::Mode::kDoesNotSupportTabTarget;
-  });
 }
 
 }  // namespace content

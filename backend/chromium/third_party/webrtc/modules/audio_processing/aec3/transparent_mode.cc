@@ -14,10 +14,7 @@
 #include <memory>
 
 #include "api/audio/echo_canceller3_config.h"
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
-#include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
@@ -25,15 +22,6 @@ namespace {
 
 constexpr size_t kBlocksSinceConvergencedFilterInit = 10000;
 constexpr size_t kBlocksSinceConsistentEstimateInit = 10000;
-constexpr float kInitialTransparentStateProbability = 0.2f;
-
-bool DeactivateTransparentMode(const FieldTrialsView& field_trials) {
-  return field_trials.IsEnabled("WebRTC-Aec3TransparentModeKillSwitch");
-}
-
-bool ActivateTransparentModeHmm(const FieldTrialsView& field_trials) {
-  return field_trials.IsEnabled("WebRTC-Aec3TransparentModeHmm");
-}
 
 }  // namespace
 
@@ -41,97 +29,7 @@ bool ActivateTransparentModeHmm(const FieldTrialsView& field_trials) {
 // headsets are used.
 class TransparentModeImpl : public TransparentMode {
  public:
-  bool Active() const override { return transparency_activated_; }
-
-  void Reset() override {
-    // Determines if transparent mode is used.
-    transparency_activated_ = false;
-
-    // The estimated probability of being transparent mode.
-    prob_transparent_state_ = kInitialTransparentStateProbability;
-  }
-
-  void Update(int /* filter_delay_blocks */,
-              bool /* any_filter_consistent */,
-              bool /* any_filter_converged */,
-              bool any_coarse_filter_converged,
-              bool /* all_filters_diverged */,
-              bool active_render,
-              bool /* saturated_capture */) override {
-    // The classifier is implemented as a Hidden Markov Model (HMM) with two
-    // hidden states: "normal" and "transparent". The estimated probabilities of
-    // the two states are updated by observing filter convergence during active
-    // render. The filters are less likely to be reported as converged when
-    // there is no echo present in the microphone signal.
-
-    // The constants have been obtained by observing active_render and
-    // any_coarse_filter_converged under varying call scenarios. They
-    // have further been hand tuned to prefer normal state during uncertain
-    // regions (to avoid echo leaks).
-
-    // The model is only updated during active render.
-    if (!active_render)
-      return;
-
-    // Probability of switching from one state to the other.
-    constexpr float kSwitch = 0.000001f;
-
-    // Probability of observing converged filters in states "normal" and
-    // "transparent" during active render.
-    constexpr float kConvergedNormal = 0.01f;
-    constexpr float kConvergedTransparent = 0.001f;
-
-    // Probability of transitioning to transparent state from normal state and
-    // transparent state respectively.
-    constexpr float kA[2] = {kSwitch, 1.f - kSwitch};
-
-    // Probability of the two observations (converged filter or not converged
-    // filter) in normal state and transparent state respectively.
-    constexpr float kB[2][2] = {
-        {1.f - kConvergedNormal, kConvergedNormal},
-        {1.f - kConvergedTransparent, kConvergedTransparent}};
-
-    // Probability of the two states before the update.
-    const float prob_transparent = prob_transparent_state_;
-    const float prob_normal = 1.f - prob_transparent;
-
-    // Probability of transitioning to transparent state.
-    const float prob_transition_transparent =
-        prob_normal * kA[0] + prob_transparent * kA[1];
-    const float prob_transition_normal = 1.f - prob_transition_transparent;
-
-    // Observed output.
-    const int out = static_cast<int>(any_coarse_filter_converged);
-
-    // Joint probabilites of the observed output and respective states.
-    const float prob_joint_normal = prob_transition_normal * kB[0][out];
-    const float prob_joint_transparent =
-        prob_transition_transparent * kB[1][out];
-
-    // Conditional probability of transparent state and the observed output.
-    RTC_DCHECK_GT(prob_joint_normal + prob_joint_transparent, 0.f);
-    prob_transparent_state_ =
-        prob_joint_transparent / (prob_joint_normal + prob_joint_transparent);
-
-    // Transparent mode is only activated when its state probability is high.
-    // Dead zone between activation/deactivation thresholds to avoid switching
-    // back and forth.
-    if (prob_transparent_state_ > 0.95f) {
-      transparency_activated_ = true;
-    } else if (prob_transparent_state_ < 0.5f) {
-      transparency_activated_ = false;
-    }
-  }
-
- private:
-  bool transparency_activated_ = false;
-  float prob_transparent_state_ = kInitialTransparentStateProbability;
-};
-
-// Legacy classifier for toggling transparent mode.
-class LegacyTransparentModeImpl : public TransparentMode {
- public:
-  explicit LegacyTransparentModeImpl(const EchoCanceller3Config& config)
+  explicit TransparentModeImpl(const EchoCanceller3Config& config)
       : linear_and_stable_echo_path_(
             config.echo_removal_control.linear_and_stable_echo_path),
         active_blocks_since_sane_filter_(kBlocksSinceConsistentEstimateInit),
@@ -234,19 +132,13 @@ class LegacyTransparentModeImpl : public TransparentMode {
 };
 
 std::unique_ptr<TransparentMode> TransparentMode::Create(
-    const Environment& env,
     const EchoCanceller3Config& config) {
-  if (config.ep_strength.bounded_erl ||
-      DeactivateTransparentMode(env.field_trials())) {
+  if (config.ep_strength.bounded_erl) {
     RTC_LOG(LS_INFO) << "AEC3 Transparent Mode: Disabled";
     return nullptr;
   }
-  if (ActivateTransparentModeHmm(env.field_trials())) {
-    RTC_LOG(LS_INFO) << "AEC3 Transparent Mode: HMM";
-    return std::make_unique<TransparentModeImpl>();
-  }
-  RTC_LOG(LS_INFO) << "AEC3 Transparent Mode: Legacy";
-  return std::make_unique<LegacyTransparentModeImpl>(config);
+  RTC_LOG(LS_INFO) << "AEC3 Transparent Mode: Enabled";
+  return std::make_unique<TransparentModeImpl>(config);
 }
 
 }  // namespace webrtc

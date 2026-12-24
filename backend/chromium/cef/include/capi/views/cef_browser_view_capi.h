@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=1509b3045439cd65687f246ca8eabd434c67a5de$
+// $hash=d2294ef01a253eaa78162e313877380483c4d0fd$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_CAPI_H_
@@ -84,9 +84,8 @@ typedef struct _cef_browser_view_t {
   /// (with |high_priority|=false (0)) or internally for standard accelerators
   /// supported by Chrome style. If |prefer_accelerators| is true (1) then the
   /// matching accelerator will be triggered immediately (calling
-  /// cef_window_delegate_t::OnAccelerator or
-  /// cef_command_handler_t::OnChromeCommand respectively) and the event will
-  /// not be forwarded to the web content or cef_keyboard_handler_t first. If
+  /// cef_window_delegate_t::OnAccelerator) and the event will not be forwarded
+  /// to the web content or cef_keyboard_handler_t first. If
   /// |prefer_accelerators| is false (0) then the matching accelerator will only
   /// be triggered if the event is not handled by web content (`keydown` event
   /// handler that calls `event.preventDefault()`) or by cef_keyboard_handler_t.

@@ -7,9 +7,6 @@
 #include <algorithm>
 
 #include "base/memory/ptr_util.h"
-#include "base/metrics/field_trial_params.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -28,14 +25,6 @@
 
 namespace content {
 namespace {
-
-// Tells whether in-browser mixed content checker should cancel prerendering
-// pages when they are loading a mixed content fetch keepalive request.
-bool ShouldFetchKeepAliveCancelPrerenderingOnMixedContent() {
-  return GetFieldTrialParamByFeatureAsBool(
-      blink::features::kKeepAliveInBrowserMigration,
-      "cancel_prerendering_on_mixed_content", /*default_value=*/true);
-}
 
 bool IsSecureScheme(const std::string& scheme) {
   return std::ranges::contains(url::GetSecureSchemes(), scheme);
@@ -209,7 +198,7 @@ bool MixedContentChecker::ShouldBlockNavigation(
   bool should_report_to_renderer = false;
   bool should_block = ShouldBlockInternal(
       mixed_content_frame, node, request->GetURL(), for_redirect,
-      /*cancel_prerendering=*/true, request->mixed_content_context_type(),
+      request->mixed_content_context_type(),
       &navigation_mixed_content_features_, &should_report_to_renderer);
 
   if (should_report_to_renderer) {
@@ -228,7 +217,6 @@ bool MixedContentChecker::ShouldBlockInternal(
     FrameTreeNode* node,
     const GURL& url,
     bool for_redirect,
-    bool cancel_prerendering,
     blink::mojom::MixedContentContextType mixed_content_context_type,
     std::set<blink::mojom::WebFeature>* mixed_content_features,
     bool* should_report_to_renderer) {
@@ -265,15 +253,6 @@ bool MixedContentChecker::ShouldBlockInternal(
   // right way to draw this distinction.
   if (!ShouldTreatURLSchemeAsCorsEnabled(url)) {
     return false;
-  }
-
-  // Cancel the prerendering page to prevent the problems that can be the
-  // logging UMA, UKM and calling `DidChangeVisibleSecurityState()` through this
-  // throttle.
-  if (cancel_prerendering &&
-      mixed_content_frame->CancelPrerendering(
-          PrerenderCancellationReason(PrerenderFinalStatus::kMixedContent))) {
-    return true;
   }
 
   bool allowed = false;
@@ -446,10 +425,7 @@ bool MixedContentChecker::ShouldBlockFetchKeepAlive(
 
   return ShouldBlockInternal(
       mixed_content_frame, initiator_frame->frame_tree_node(), url,
-      for_redirect,
-      /*cancel_prerendering=*/
-      ShouldFetchKeepAliveCancelPrerenderingOnMixedContent(),
-      kMixedContentContextType);
+      for_redirect, kMixedContentContextType);
 }
 
 // static

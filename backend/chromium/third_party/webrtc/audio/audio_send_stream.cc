@@ -481,8 +481,6 @@ webrtc::AudioSendStream::Stats AudioSendStream::GetStats(
     stats.total_input_duration = audio_level_.TotalDuration();
   }
 
-  stats.ana_statistics = channel_send_->GetANAStatistics();
-
   AudioProcessing* ap = audio_state_->audio_processing();
   if (ap) {
     stats.apm_statistics = ap->GetStatistics(has_remote_tracks);
@@ -608,9 +606,8 @@ bool AudioSendStream::SetupSendCodec(const Config& new_config) {
   }
 
   // Enable ANA if configured (currently only used by Opus).
-  if (new_config.audio_network_adaptor_config) {
-    if (encoder->EnableAudioNetworkAdaptor(
-            *new_config.audio_network_adaptor_config)) {
+  if (new_config.audio_network_adaptor) {
+    if (encoder->EnableAudioNetworkAdaptor()) {
       RTC_LOG(LS_INFO) << "Audio network adaptor enabled on SSRC "
                        << new_config.rtp.ssrc;
     } else {
@@ -667,8 +664,7 @@ bool AudioSendStream::ReconfigureSendCodec(const Config& new_config) {
   }
 
   if (new_config.send_codec_spec == old_config.send_codec_spec &&
-      new_config.audio_network_adaptor_config ==
-          old_config.audio_network_adaptor_config) {
+      new_config.audio_network_adaptor == old_config.audio_network_adaptor) {
     return true;
   }
 
@@ -703,15 +699,13 @@ bool AudioSendStream::ReconfigureSendCodec(const Config& new_config) {
 }
 
 void AudioSendStream::ReconfigureANA(const Config& new_config) {
-  if (new_config.audio_network_adaptor_config ==
-      config_.audio_network_adaptor_config) {
+  if (new_config.audio_network_adaptor == config_.audio_network_adaptor) {
     return;
   }
-  if (new_config.audio_network_adaptor_config) {
+  if (new_config.audio_network_adaptor) {
     channel_send_->CallEncoder([&](AudioEncoder* encoder) {
       RTC_DCHECK_RUN_ON(&worker_thread_checker_);
-      if (encoder->EnableAudioNetworkAdaptor(
-              *new_config.audio_network_adaptor_config)) {
+      if (encoder->EnableAudioNetworkAdaptor()) {
         RTC_LOG(LS_INFO) << "Audio network adaptor enabled on SSRC "
                          << new_config.rtp.ssrc;
         if (overhead_per_packet_ > 0) {
@@ -779,8 +773,7 @@ void AudioSendStream::ReconfigureBitrateObserver(
       config_.max_bitrate_bps == new_config.max_bitrate_bps &&
       config_.bitrate_priority == new_config.bitrate_priority &&
       TransportSeqNumId(config_) == TransportSeqNumId(new_config) &&
-      config_.audio_network_adaptor_config ==
-          new_config.audio_network_adaptor_config) {
+      config_.audio_network_adaptor == new_config.audio_network_adaptor) {
     return;
   }
 

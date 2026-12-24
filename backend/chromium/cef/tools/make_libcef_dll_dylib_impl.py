@@ -10,17 +10,12 @@ import os
 # Other headers that export C API functions.
 OTHER_HEADERS = [
     'cef_api_hash.h',
-    'cef_id_mappers.h',
-    'cef_version_info.h',
-    'internal/cef_dump_without_crashing_internal.h',
     'internal/cef_logging_internal.h',
     'internal/cef_string_list.h',
     'internal/cef_string_map.h',
     'internal/cef_string_multimap.h',
     'internal/cef_string_types.h',
-    'internal/cef_thread_internal.h',
     'internal/cef_time.h',
-    'internal/cef_trace_event_internal.h',
     'internal/vimbrowser_private_api.h',
 ]
 

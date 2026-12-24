@@ -4,19 +4,10 @@
 
 source_set("bookmarks") {
   public = [
-    "bookmark_expanded_state_tracker.h",
-    "bookmark_expanded_state_tracker_factory.h",
     "bookmark_html_writer.h",
-    "bookmark_merged_surface_ordering_storage.h",
-    "bookmark_merged_surface_service.h",
-    "bookmark_merged_surface_service_factory.h",
-    "bookmark_merged_surface_service_observer.h",
     "bookmark_model_factory.h",
-    "bookmark_parent_folder.h",
-    "bookmark_parent_folder_children.h",
     "chrome_bookmark_client.h",
     "managed_bookmark_service_factory.h",
-    "permanent_folder_ordering_tracker.h",
     "url_and_id.h",
   ]
 
@@ -33,18 +24,10 @@ source_set("bookmarks") {
 
 source_set("impl") {
   sources = [
-    "bookmark_expanded_state_tracker.cc",
-    "bookmark_expanded_state_tracker_factory.cc",
     "bookmark_html_writer.cc",
-    "bookmark_merged_surface_ordering_storage.cc",
-    "bookmark_merged_surface_service.cc",
-    "bookmark_merged_surface_service_factory.cc",
     "bookmark_model_factory.cc",
-    "bookmark_parent_folder.cc",
-    "bookmark_parent_folder_children.cc",
     "chrome_bookmark_client.cc",
     "managed_bookmark_service_factory.cc",
-    "permanent_folder_ordering_tracker.cc",
   ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
@@ -65,7 +48,6 @@ source_set("impl") {
     "//components/signin/public/base",
     "//components/sync/base",
     "//components/sync_bookmarks",
-    "//components/undo",
     "//content/public/browser",
     "//ui/gfx",
   ]

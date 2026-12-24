@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 import("//build/config/pch.gni")
+import("//third_party/blink/renderer/bindings/binding_groups.gni")
 import("//third_party/blink/renderer/bindings/module_bindings.gni")
 import("//third_party/blink/renderer/modules/modules.gni")
 
@@ -10,7 +11,8 @@ visibility = [ "//third_party/blink/renderer/*" ]
 
 blink_modules_sources("v8") {
   if (vimbrowser_use_engine_pch) {
-    precompiled_source = "//third_party/blink/renderer/bindings/core/v8/precompile_bindings.h"
+    precompiled_source =
+        "//third_party/blink/renderer/bindings/core/v8/precompile_bindings.h"
     configs += [ "//build/config:vimbrowser_prefix" ]
   }
 
@@ -30,11 +32,25 @@ blink_modules_sources("v8") {
       generated_sync_iterator_sources_in_modules +
       generated_typedef_sources_in_modules + generated_union_sources_in_modules
 
+  _dir = "$root_gen_dir/third_party/blink/renderer/bindings/modules/v8"
+  foreach(_group, modules_binding_groups) {
+    sources += [ "$_dir/v8_group_${_group[0]}.cc" ]
+    foreach(_name, _group) {
+      sources -= [ "$_dir/v8_$_name.cc" ]
+    }
+  }
+
   deps = [
+    ":binding_groups",
     ":generated",
     "//third_party/blink/renderer/platform",
     "//v8",
   ]
+}
+
+binding_group_sources("binding_groups") {
+  component = "modules"
+  groups = modules_binding_groups
 }
 
 group("generated") {

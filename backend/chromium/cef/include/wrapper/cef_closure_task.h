@@ -91,8 +91,7 @@
 ///
 
 ///
-/// Create a CefTask that wraps a base::[Once|Repeating]Closure. Can be used in
-/// combination with CefTaskRunner.
+/// Create a CefTask that wraps a base::[Once|Repeating]Closure.
 ///
 CefRefPtr<CefTask> CefCreateClosureTask(base::OnceClosure closure);
 CefRefPtr<CefTask> CefCreateClosureTask(const base::RepeatingClosure& closure);

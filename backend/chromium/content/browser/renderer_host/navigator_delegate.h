@@ -43,7 +43,6 @@ struct UserAgentOverride;
 
 namespace network::mojom {
 class SharedDictionaryAccessDetails;
-class DeviceBoundSession;
 }  // namespace network::mojom
 
 namespace content {
@@ -154,8 +153,7 @@ class NavigatorDelegate {
   // Returns commit deferring conditions to add to this navigation.
   virtual std::vector<std::unique_ptr<CommitDeferringCondition>>
   CreateDeferringConditionsForNavigationCommit(
-      NavigationHandle& navigation_handle,
-      CommitDeferringCondition::NavigationType type) = 0;
+      NavigationHandle& navigation_handle) = 0;
 
   // Called at the start of the navigation to get opaque data the embedder
   // wants to see passed to the corresponding URLRequest on the IO thread.
@@ -186,12 +184,6 @@ class NavigatorDelegate {
   virtual void OnSharedDictionaryAccessed(
       NavigationHandle* navigation,
       const network::mojom::SharedDictionaryAccessDetails& details) = 0;
-
-  // Called when a network request issued by this navigation accesses a
-  // device bound session.
-  virtual void OnDeviceBoundSessionAccessed(
-      NavigationHandle* navigation,
-      const net::device_bound_sessions::SessionAccess& access) = 0;
 
   // Does a global walk of the session history and all committed/pending-commit
   // origins, and registers origins that match |origin| to their respective

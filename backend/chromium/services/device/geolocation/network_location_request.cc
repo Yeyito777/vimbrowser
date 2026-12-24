@@ -6,8 +6,6 @@
 
 #include <stdint.h>
 
-#include <algorithm>
-#include <iterator>
 #include <limits>
 #include <optional>
 #include <set>
@@ -123,63 +121,12 @@ void AddWifiData(const WifiData& wifi_data,
                  int age_milliseconds,
                  base::DictValue& request);
 
-std::vector<mojom::AccessPointDataPtr> RequestToMojom(
-    const base::DictValue& request_dict,
-    const base::Time& wifi_timestamp) {
-  const auto* access_points_list = request_dict.FindList(kWifiAccessPointsKey);
-  if (!access_points_list) {
-    return {};
-  }
-  std::vector<mojom::AccessPointDataPtr> request;
-  std::ranges::transform(
-      *access_points_list, std::back_inserter(request),
-      [&wifi_timestamp](const base::Value& ap_value) {
-        const auto& ap_dict = ap_value.GetDict();
-        // kMacAddressKey is required, all other keys are optional.
-        const auto* mac_address = ap_dict.FindString(kMacAddressKey);
-        CHECK(mac_address);
-        auto result = mojom::AccessPointData::New();
-        result->mac_address = *mac_address;
-        if (auto age = ap_dict.FindInt(kAgeKey)) {
-          result->timestamp = wifi_timestamp - base::Milliseconds(*age);
-        }
-        if (auto signal_strength = ap_dict.FindInt(kSignalStrengthKey)) {
-          result->radio_signal_strength = *signal_strength;
-        }
-        if (auto channel = ap_dict.FindInt(kChannelKey)) {
-          result->channel = *channel;
-        }
-        if (auto snr = ap_dict.FindInt(kSignalToNoiseRatioKey)) {
-          result->signal_to_noise = *snr;
-        }
-        return result;
-      });
-  return request;
-}
-
-mojom::NetworkLocationResponsePtr ResponseToMojom(
-    const base::DictValue& response_dict) {
-  const auto* location_dict = response_dict.FindDict(kLocationString);
-  if (location_dict) {
-    auto latitude = location_dict->FindDouble(kLatitudeString);
-    auto longitude = location_dict->FindDouble(kLongitudeString);
-    if (latitude && longitude) {
-      return mojom::NetworkLocationResponse::New(
-          *latitude, *longitude, response_dict.FindDouble(kAccuracyString));
-    }
-  }
-  return nullptr;
-}
-
 }  // namespace
 
 LocationResponseResult::LocationResponseResult(
     mojom::GeopositionResultPtr position,
-    NetworkLocationRequestResult result_code,
-    mojom::NetworkLocationResponsePtr raw_response)
-    : position(std::move(position)),
-      result_code(result_code),
-      raw_response(std::move(raw_response)) {}
+    NetworkLocationRequestResult result_code)
+    : position(std::move(position)), result_code(result_code) {}
 
 LocationResponseResult::LocationResponseResult(LocationResponseResult&& other) =
     default;
@@ -250,8 +197,8 @@ void NetworkLocationRequest::MakeRequest(
                                                  traffic_annotation);
   url_loader_->SetAllowHttpErrorResults(true);
 
-  request_data_ = FormUploadData(wifi_data, wifi_timestamp);
-  std::string upload_data = base::WriteJson(request_data_).value_or("");
+  std::string upload_data =
+      base::WriteJson(FormUploadData(wifi_data, wifi_timestamp)).value_or("");
   url_loader_->AttachStringForUpload(upload_data, "application/json");
 
   url_loader_->DownloadToString(
@@ -272,8 +219,7 @@ void NetworkLocationRequest::OnRequestComplete(
                          << response_code;
 
   LocationResponseResult result{mojom::GeopositionResultPtr(),
-                                NetworkLocationRequestResult::kSuccess,
-                                mojom::NetworkLocationResponsePtr()};
+                                NetworkLocationRequestResult::kSuccess};
   // HttpPost can fail for a number of reasons. Most likely this is because
   // we're offline, or there was no response.
   const int net_error = url_loader_->NetError();
@@ -329,11 +275,6 @@ void NetworkLocationRequest::OnRequestComplete(
   DVLOG(1) << "NetworkLocationRequest::OnRequestComplete() : run callback.";
   RecordUmaLocationRequestResult(result.result_code);
   location_response_callback_.Run(std::move(result), wifi_data_);
-}
-
-std::vector<mojom::AccessPointDataPtr>
-NetworkLocationRequest::GetRequestDataForDiagnostics() const {
-  return RequestToMojom(request_data_, wifi_timestamp_);
 }
 
 // Local functions.
@@ -449,13 +390,12 @@ LocationResponseResult CreateResultFromResponse(
   // this position fix.
   mojom::GeopositionPtr position =
       CreateGeoposition(response_body, wifi_timestamp);
-  auto response = ResponseToMojom(response_body);
   if (!position) {
     // We failed to parse the response.
     return LocationResponseResult(
         CreateGeopositionErrorResult(server_url, "Response was malformed",
                                      /*error_technical=*/""),
-        NetworkLocationRequestResult::kResponseMalformed, std::move(response));
+        NetworkLocationRequestResult::kResponseMalformed);
   }
 
   // The response was successfully parsed, but it may not be a valid
@@ -465,12 +405,12 @@ LocationResponseResult CreateResultFromResponse(
         CreateGeopositionErrorResult(server_url,
                                      "Did not provide a good position fix",
                                      /*error_technical=*/""),
-        NetworkLocationRequestResult::kInvalidPosition, std::move(response));
+        NetworkLocationRequestResult::kInvalidPosition);
   }
 
   return LocationResponseResult(
       mojom::GeopositionResult::NewPosition(std::move(position)),
-      NetworkLocationRequestResult::kSuccess, std::move(response));
+      NetworkLocationRequestResult::kSuccess);
 }
 
 mojom::GeopositionPtr CreateGeoposition(const base::DictValue& response_body,

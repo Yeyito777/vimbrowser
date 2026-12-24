@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d299f9be783ae9f2bb08092224229bb07f6e2d70$
+// $hash=00795e5924ba7ca43b16ee4b9f6f1db76ad10800$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -20,7 +20,6 @@
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/panel_ctocpp.h"
-#include "libcef_dll/ctocpp/views/scroll_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/textfield_ctocpp.h"
 #include "libcef_dll/ctocpp/views/view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/window_ctocpp.h"
@@ -185,23 +184,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPanel> CefBrowserViewCToCpp::AsPanel() {
 
   // Return type: refptr_same
   return CefPanelCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefScrollView> CefBrowserViewCToCpp::AsScrollView() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->as_scroll_view) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->as_scroll_view(_struct);
-
-  // Return type: refptr_same
-  return CefScrollViewCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefTextfield> CefBrowserViewCToCpp::AsTextfield() {

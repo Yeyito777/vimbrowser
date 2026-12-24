@@ -6,8 +6,6 @@
 #define CONTENT_BROWSER_DEVTOOLS_DEVTOOLS_PRELOAD_STORAGE_H_
 
 #include "content/browser/preloading/prefetch/prefetch_status.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
-#include "content/browser/preloading/prerender/prerender_metrics.h"
 #include "content/public/browser/document_user_data.h"
 #include "content/public/browser/preloading.h"
 #include "third_party/blink/public/mojom/speculation_rules/speculation_rules.mojom-forward.h"
@@ -33,10 +31,7 @@ class DevToolsPreloadStorage : public DocumentUserData<DevToolsPreloadStorage> {
       const GURL& prerender_url,
       std::optional<blink::mojom::SpeculationTargetHint>,
       const base::UnguessableToken& preload_pipeline_id,
-      PreloadingTriggeringOutcome outcome,
-      std::optional<PrerenderFinalStatus> status,
-      const std::optional<std::string>& disallowed_mojo_interface,
-      const std::vector<PrerenderMismatchedHeaders>* mismatched_headers);
+      PreloadingEligibility eligibility);
 
   void SpeculationCandidatesUpdated(
       const std::vector<blink::mojom::SpeculationCandidatePtr>& candidates);
@@ -54,15 +49,8 @@ class DevToolsPreloadStorage : public DocumentUserData<DevToolsPreloadStorage> {
   using PrerenderKey =
       std::pair<GURL, std::optional<blink::mojom::SpeculationTargetHint>>;
   struct PrerenderData {
-    PrerenderData();
-    PrerenderData(const PrerenderData& other);
-    ~PrerenderData();
-
     base::UnguessableToken preload_pipeline_id;
-    PreloadingTriggeringOutcome outcome;
-    std::optional<PrerenderFinalStatus> status;
-    std::optional<std::string> disallowed_mojo_interface;
-    std::vector<PrerenderMismatchedHeaders> mismatched_headers;
+    PreloadingEligibility eligibility;
   };
   using PrerenderDataMap = std::map<PrerenderKey, PrerenderData>;
   const PrerenderDataMap& prerender_data_map() { return prerender_data_map_; }

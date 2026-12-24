@@ -1001,6 +1001,8 @@ bool EnableInProcessStackDumping() {
   sigemptyset(&action.sa_mask);
 
   success &= (sigaction(SIGILL, &action, nullptr) == 0);
+  // base::ImmediateCrash(), which a failed CHECK runs, raises SIGTRAP.
+  success &= (sigaction(SIGTRAP, &action, nullptr) == 0);
   success &= (sigaction(SIGABRT, &action, nullptr) == 0);
   success &= (sigaction(SIGFPE, &action, nullptr) == 0);
   success &= (sigaction(SIGBUS, &action, nullptr) == 0);

@@ -172,7 +172,6 @@ bool DisplayScheduler::DrawAndSwap() {
   DrawAndSwapParams params;
   params.begin_frame_args = current_begin_frame_args_;
   params.expected_display_time = current_frame_display_time();
-  params.max_pending_swaps = MaxPendingSwaps();
   bool success = client_ && client_->DrawAndSwap(params);
   if (!success)
     return false;

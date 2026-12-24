@@ -193,9 +193,6 @@ void ChromeContentRendererClient::RenderThreadStarted() {
       base::BindRepeating(&CreateV8Unwinder,
                           base::Unretained(v8::Isolate::GetCurrent())));
 
-  browser_interface_broker_ =
-      blink::Platform::Current()->GetBrowserInterfaceBroker();
-
   chrome_observer_ = std::make_unique<ChromeRenderThreadObserver>();
   web_cache_impl_ = std::make_unique<web_cache::WebCacheImpl>();
 
@@ -594,8 +591,7 @@ SpellCheck* ChromeContentRendererClient::GetSpellCheck() {
 
 std::unique_ptr<blink::WebSocketHandshakeThrottleProvider>
 ChromeContentRendererClient::CreateWebSocketHandshakeThrottleProvider() {
-  return std::make_unique<WebSocketHandshakeThrottleProviderImpl>(
-      browser_interface_broker_.get());
+  return std::make_unique<WebSocketHandshakeThrottleProviderImpl>();
 }
 
 bool ChromeContentRendererClient::ShouldUseCodeCacheWithHashing(
@@ -641,8 +637,7 @@ GURL ChromeContentRendererClient::OverrideFlashEmbedWithHTML(const GURL& url) {
 std::unique_ptr<blink::URLLoaderThrottleProvider>
 ChromeContentRendererClient::CreateURLLoaderThrottleProvider(
     blink::URLLoaderThrottleProviderType provider_type) {
-  return URLLoaderThrottleProviderImpl::Create(provider_type, this,
-                                               browser_interface_broker_.get());
+  return URLLoaderThrottleProviderImpl::Create(provider_type, this);
 }
 
 bool ChromeContentRendererClient::IsSafeRedirectTarget(

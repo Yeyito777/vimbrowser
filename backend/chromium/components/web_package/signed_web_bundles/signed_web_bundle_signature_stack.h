@@ -10,7 +10,6 @@
 #include "base/check.h"
 #include "base/containers/span.h"
 #include "base/notreached.h"
-#include "components/web_package/mojom/web_bundle_parser.mojom-forward.h"
 #include "components/web_package/signed_web_bundles/signed_web_bundle_id.h"
 #include "components/web_package/signed_web_bundles/signed_web_bundle_signature_stack_entry.h"
 #include "components/web_package/signed_web_bundles/types.h"
@@ -26,8 +25,6 @@ class SignedWebBundleSignatureStack {
  public:
   static base::expected<SignedWebBundleSignatureStack, std::string> Create(
       base::span<const SignedWebBundleSignatureStackEntry> entries);
-  static base::expected<SignedWebBundleSignatureStack, std::string> Create(
-      std::vector<mojom::BundleIntegrityBlockSignatureStackEntryPtr>&& entries);
 
   SignedWebBundleSignatureStack(const SignedWebBundleSignatureStack& other);
   SignedWebBundleSignatureStack& operator=(

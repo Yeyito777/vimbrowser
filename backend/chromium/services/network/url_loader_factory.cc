@@ -94,14 +94,7 @@ URLLoaderFactory::URLLoaderFactory(
       cors_url_loader_factory_(cors_url_loader_factory),
       cookie_observer_(std::move(params_->cookie_observer)),
       trust_token_observer_(std::move(params_->trust_token_observer)),
-      devtools_observer_(std::move(params_->devtools_observer)),
-      device_bound_session_observer_(
-          params_->device_bound_session_observer
-              ? base::MakeRefCounted<
-                    RefCountedDeviceBoundSessionAccessObserverRemote>(
-                    mojo::Remote<mojom::DeviceBoundSessionAccessObserver>(
-                        std::move(params_->device_bound_session_observer)))
-              : nullptr) {
+      devtools_observer_(std::move(params_->devtools_observer)) {
   DCHECK(context);
   DCHECK(params_->process_id);
   DCHECK(!params_->factory_override);
@@ -355,13 +348,6 @@ void URLLoaderFactory::CreateLoaderAndStartWithSyncClient(
   auto devtools_observer = CreateObserverWrapper<mojom::DevToolsObserver>(
       resource_request.trusted_params,
       &ResourceRequest::TrustedParams::devtools_observer, devtools_observer_);
-  auto device_bound_session_observer =
-      CreateObserverWrapper<mojom::DeviceBoundSessionAccessObserver>(
-          resource_request.trusted_params,
-          &ResourceRequest::TrustedParams::device_bound_session_observer,
-          device_bound_session_observer_
-              ? device_bound_session_observer_->data.get()
-              : nullptr);
 
   mojo::PendingRemote<mojom::AcceptCHFrameObserver> accept_ch_frame_observer;
   if (resource_request.trusted_params &&
@@ -402,7 +388,7 @@ void URLLoaderFactory::CreateLoaderAndStartWithSyncClient(
       context_->GetSharedDictionaryManager(),
       std::move(shared_dictionary_checker), std::move(cookie_observer),
       std::move(trust_token_observer), std::move(url_loader_network_observer),
-      std::move(devtools_observer), std::move(device_bound_session_observer),
+      std::move(devtools_observer),
       std::move(accept_ch_frame_observer),
       std::move(maybe_durable_message_writer),
       std::move(provided_response_body_stream));
@@ -420,11 +406,6 @@ mojom::DevToolsObserver* URLLoaderFactory::GetDevToolsObserver() const {
     return devtools_observer_.get();
   }
   return nullptr;
-}
-
-scoped_refptr<RefCountedDeviceBoundSessionAccessObserverRemote>
-URLLoaderFactory::GetDeviceBoundSessionAccessObserverSharedRemote() const {
-  return device_bound_session_observer_;
 }
 
 mojom::URLLoaderNetworkServiceObserver*

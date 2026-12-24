@@ -9,12 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e11e9ec3d6639cbba6a84bf6ca7ee1b0ad943f65$
+// $hash=5c01aa868542e6e9a4b85cf380ae2e2c017af77b$
 //
 
 #include "libcef_dll/cpptoc/views/browser_view_delegate_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_delegate_cpptoc.h"
-#include "libcef_dll/cpptoc/views/menu_button_delegate_cpptoc.h"
 #include "libcef_dll/cpptoc/views/panel_delegate_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_delegate_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_delegate_cpptoc.h"
@@ -313,9 +312,6 @@ template<> CefRefPtr<CefViewDelegate> CefCppToCRefCounted<CefViewDelegateCppToC,
   }
   if (type == WT_BUTTON_DELEGATE) {
     return CefButtonDelegateCppToC_Unwrap(reinterpret_cast<cef_button_delegate_t*>(s));
-  }
-  if (type == WT_MENU_BUTTON_DELEGATE) {
-    return CefMenuButtonDelegateCppToC_Unwrap(reinterpret_cast<cef_menu_button_delegate_t*>(s));
   }
   if (type == WT_PANEL_DELEGATE) {
     return CefPanelDelegateCppToC_Unwrap(reinterpret_cast<cef_panel_delegate_t*>(s));

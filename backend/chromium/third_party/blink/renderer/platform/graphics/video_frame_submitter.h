@@ -13,9 +13,8 @@
 #include "base/memory/weak_ptr.h"
 #include "base/threading/thread_checker.h"
 #include "base/timer/timer.h"
-#include "cc/metrics/frame_sequence_tracker_collection.h"
-#include "cc/metrics/frame_sorter.h"
 #include "cc/metrics/video_playback_roughness_reporter.h"
+#include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/gpu/raster_context_provider.h"
 #include "components/viz/common/surfaces/child_local_surface_id_allocator.h"
 #include "gpu/ipc/client/gpu_channel_observer.h"
@@ -95,8 +94,6 @@ class PLATFORM_EXPORT VideoFrameSubmitter
   struct PendingFrameInfo {
     std::optional<base::TimeTicks> capture_begin_time;
     std::optional<uint32_t> rtp_timestamp;
-    viz::BeginFrameArgs begin_frame_args;
-    bool was_decoded_with_end_time = false;
     bool is_manual_source = false;
   };
 
@@ -236,21 +233,11 @@ class PLATFORM_EXPORT VideoFrameSubmitter
 
   std::optional<media::VideoFrame::ID> last_frame_id_;
 
-  // We use cc::FrameSorter directly, rather than via
-  // cc::CompositorFrameReportingController because video frames do not progress
-  // through all of the pipeline stages that traditional CompositorFrames do.
-  // Instead they are a specialized variant of compositor-only frames, submitted
-  // via a batch. So track the mapping of FrameToken to viz::BeginFrameArgs in
-  // `pending_frames_`, and denote their completion directly to `frame_sorter_`.
-  //
-  // Contains metadata of all submitted video frames, including those that
-  // `pending_frames_` does not store (manual source video frames)
+  // The submitted frames that wait for their presentation feedback, by frame
+  // token.
   base::flat_map<uint32_t, PendingFrameInfo> pending_frames_;
-  cc::FrameSequenceTrackerCollection frame_trackers_;
-  cc::FrameSorter frame_sorter_;
 
   // The BeginFrameArgs passed to the most recent call of OnBeginFrame().
-  // Required for FrameSequenceTrackerCollection::NotifySubmitFrame
   viz::BeginFrameArgs last_begin_frame_args_;
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;

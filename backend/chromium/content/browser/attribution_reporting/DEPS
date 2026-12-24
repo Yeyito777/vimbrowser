@@ -1,5 +1,4 @@
 include_rules = [
-  "+components/aggregation_service",
   "+components/cbor",
   "+components/url_matcher",
 ]

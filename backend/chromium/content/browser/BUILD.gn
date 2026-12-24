@@ -10,7 +10,6 @@ import("//build/config/linux/pangocairo/pangocairo.gni")
 import("//build/config/ozone.gni")
 import("//build/config/pch.gni")
 import("//build/config/ui.gni")
-import("//components/surface_embed/buildflags/buildflags.gni")
 import("//components/viz/common/debugger/viz_debugger.gni")
 import("//content/browser/devtools/features.gni")
 import("//content/common/features.gni")
@@ -94,8 +93,6 @@ source_set("browser") {
     "//cc/animation",
     "//cc/mojo_embedder",
     "//cc/paint",
-    "//components/attribution_reporting:data_host_mojom",
-    "//components/attribution_reporting:mojom",
     "//components/back_forward_cache:enum",
     "//components/browsing_data/core:cookie_or_cache_deletion_choice",
     "//components/browsing_topics/common",
@@ -116,7 +113,6 @@ source_set("browser") {
     "//components/offline_pages/buildflags",
     "//components/offline_pages/core/request_header",
     "//components/payments/mojom",
-    "//components/performance_manager/scenario_api",
     "//components/persistent_cache",
     "//components/power_monitor",
     "//components/schema_org/common:mojom",
@@ -128,7 +124,6 @@ source_set("browser") {
     "//components/services/storage/public/cpp",
     "//components/services/storage/public/mojom",
     "//components/sqlite_proto",
-    "//components/surface_embed/buildflags",
     "//components/system_media_controls",
     "//components/tracing:tracing_config",
     "//components/url_formatter",
@@ -152,7 +147,6 @@ source_set("browser") {
     "//content/browser/process_internals:mojo_bindings",
     "//content/browser/resources",
     "//content/browser/resources/media:resources",
-    "//content/browser/tracing/traces_internals:mojo_bindings",
     "//content/browser/webrtc/resources",
     "//content/common",
     "//content/common:buildflags",
@@ -163,8 +157,6 @@ source_set("browser") {
     "//content/public/common:common_sources",
     "//content/public/common:content_descriptor_keys",
     "//content/public/common/zygote:buildflags",
-    "//content/services/auction_worklet/public/cpp",
-    "//content/services/auction_worklet/public/mojom",
     "//crypto",
     "//device/base",
     "//device/bluetooth/public/cpp",
@@ -383,7 +375,6 @@ source_set("browser") {
     "after_startup_task_utils.h",
     "agent_cluster_key.cc",
     "agent_cluster_key.h",
-    "attribution_reporting/attribution_beacon_id.h",
     "audio/audio_service.cc",
     "background_sync/background_sync_context_impl.cc",
     "background_sync/background_sync_context_impl.h",
@@ -541,9 +532,6 @@ source_set("browser") {
     "code_cache/simple_lru_cache.h",
     "compositor/surface_utils.cc",
     "compositor/surface_utils.h",
-    "contacts/contacts_manager_impl.cc",
-    "contacts/contacts_manager_impl.h",
-    "contacts/contacts_provider.h",
     "cookie_store/cookie_change_subscription.cc",
     "cookie_store/cookie_change_subscription.h",
     "cookie_store/cookie_store_host.cc",
@@ -737,18 +725,12 @@ source_set("browser") {
     "download/save_types.h",
     "eye_dropper_chooser_impl.cc",
     "eye_dropper_chooser_impl.h",
-    "fenced_frame/automatic_beacon_info.cc",
-    "fenced_frame/automatic_beacon_info.h",
     "fenced_frame/fenced_document_data.cc",
     "fenced_frame/fenced_document_data.h",
     "fenced_frame/fenced_frame.cc",
     "fenced_frame/fenced_frame.h",
     "fenced_frame/fenced_frame_config.cc",
     "fenced_frame/fenced_frame_config.h",
-    "fenced_frame/fenced_frame_reporter.cc",
-    "fenced_frame/fenced_frame_reporter.h",
-    "fenced_frame/fenced_frame_url_mapping.cc",
-    "fenced_frame/fenced_frame_url_mapping.h",
     "fenced_frame/fenced_frame_viewport_observer.cc",
     "fenced_frame/fenced_frame_viewport_observer.h",
     "file_system/browser_file_system_helper.cc",
@@ -1207,10 +1189,6 @@ source_set("browser") {
     "preloading/prefetcher.h",
     "preloading/preload_pipeline_info_impl.cc",
     "preloading/preload_pipeline_info_impl.h",
-    "preloading/preload_serving_metrics.cc",
-    "preloading/preload_serving_metrics.h",
-    "preloading/preload_serving_metrics_holder.cc",
-    "preloading/preload_serving_metrics_holder.h",
     "preloading/preloading.cc",
     "preloading/preloading.h",
     "preloading/preloading_attempt_impl.cc",
@@ -1226,41 +1204,6 @@ source_set("browser") {
     "preloading/preloading_prediction.h",
     "preloading/preloading_trigger_type_impl.cc",
     "preloading/preloading_trigger_type_impl.h",
-    "preloading/prerender/devtools_prerender_attempt.cc",
-    "preloading/prerender/devtools_prerender_attempt.h",
-    "preloading/prerender/prerender_attributes.cc",
-    "preloading/prerender/prerender_attributes.h",
-    "preloading/prerender/prerender_commit_deferring_condition.cc",
-    "preloading/prerender/prerender_commit_deferring_condition.h",
-    "preloading/prerender/prerender_features.cc",
-    "preloading/prerender/prerender_features.h",
-    "preloading/prerender/prerender_final_status.cc",
-    "preloading/prerender/prerender_final_status.h",
-    "preloading/prerender/prerender_handle_impl.cc",
-    "preloading/prerender/prerender_handle_impl.h",
-    "preloading/prerender/prerender_host.cc",
-    "preloading/prerender/prerender_host.h",
-    "preloading/prerender/prerender_host_registry.cc",
-    "preloading/prerender/prerender_host_registry.h",
-    "preloading/prerender/prerender_metrics.cc",
-    "preloading/prerender/prerender_metrics.h",
-    "preloading/prerender/prerender_navigation_throttle.cc",
-    "preloading/prerender/prerender_navigation_throttle.h",
-    "preloading/prerender/prerender_navigation_utils.cc",
-    "preloading/prerender/prerender_navigation_utils.h",
-    "preloading/prerender/prerender_new_tab_handle.cc",
-    "preloading/prerender/prerender_new_tab_handle.h",
-    "preloading/prerender/prerender_no_vary_search_commit_deferring_condition.cc",
-    "preloading/prerender/prerender_no_vary_search_commit_deferring_condition.h",
-    "preloading/prerender/prerender_no_vary_search_hint_commit_deferring_condition.cc",
-    "preloading/prerender/prerender_no_vary_search_hint_commit_deferring_condition.h",
-    "preloading/prerender/prerender_subframe_navigation_throttle.cc",
-    "preloading/prerender/prerender_subframe_navigation_throttle.h",
-    "preloading/prerender/prerender_url_loader_throttle.cc",
-    "preloading/prerender/prerender_url_loader_throttle.h",
-    "preloading/prerender/reserved_prerender_host_info.cc",
-    "preloading/prerender/reserved_prerender_host_info.h",
-    "preloading/prerenderer.h",
     "preloading/prerenderer_impl.cc",
     "preloading/prerenderer_impl.h",
     "preloading/proxy_lookup_client_impl.cc",
@@ -1283,8 +1226,6 @@ source_set("browser") {
     "process_reuse_policy.h",
     "quota/quota_context.cc",
     "quota/quota_context.h",
-    "quota/quota_internals_ui.cc",
-    "quota/quota_internals_ui.h",
     "quota/quota_manager_host.cc",
     "quota/quota_manager_host.h",
     "reduce_accept_language/reduce_accept_language_throttle.cc",
@@ -1360,8 +1301,6 @@ source_set("browser") {
     "renderer_host/indexed_db_client_state_checker_factory.h",
     "renderer_host/input/fling_scheduler.cc",
     "renderer_host/input/fling_scheduler.h",
-    "renderer_host/input/input_injector_impl.cc",
-    "renderer_host/input/input_injector_impl.h",
     "renderer_host/input/motion_event_web.cc",
     "renderer_host/input/motion_event_web.h",
     "renderer_host/input/mouse_wheel_phase_handler.cc",
@@ -1431,8 +1370,6 @@ source_set("browser") {
     "renderer_host/media/render_frame_audio_input_stream_factory.h",
     "renderer_host/media/render_frame_audio_output_stream_factory.cc",
     "renderer_host/media/render_frame_audio_output_stream_factory.h",
-    "renderer_host/media/rtc_logging_dispatcher.cc",
-    "renderer_host/media/rtc_logging_dispatcher.h",
     "renderer_host/media/service_launched_video_capture_device.cc",
     "renderer_host/media/service_launched_video_capture_device.h",
     "renderer_host/media/service_video_capture_device_launcher.cc",
@@ -1455,8 +1392,6 @@ source_set("browser") {
     "renderer_host/mixed_content_checker.h",
     "renderer_host/mixed_content_navigation_throttle.cc",
     "renderer_host/mixed_content_navigation_throttle.h",
-    "renderer_host/mojo_render_input_router_delegate_impl.cc",
-    "renderer_host/mojo_render_input_router_delegate_impl.h",
     "renderer_host/navigation_api_commit_deferring_condition.cc",
     "renderer_host/navigation_api_commit_deferring_condition.h",
     "renderer_host/navigation_controller_delegate.h",
@@ -1790,8 +1725,6 @@ source_set("browser") {
     "tracing/trace_report_database.cc",
     "tracing/trace_report_database.h",
     "tracing/trace_upload_list.h",
-    "tracing/traces_internals/traces_internals_handler.cc",
-    "tracing/traces_internals/traces_internals_handler.h",
     "tracing/tracing_controller_impl.cc",
     "tracing/tracing_controller_impl.h",
     "tracing/tracing_controller_impl_data_endpoint.cc",
@@ -1878,20 +1811,6 @@ source_set("browser") {
     "webid/autofill_source.cc",
     "webid/config_fetcher.cc",
     "webid/config_fetcher.h",
-    "webid/delegation/dns_request.cc",
-    "webid/delegation/dns_request.h",
-    "webid/delegation/email_verification_request.cc",
-    "webid/delegation/email_verification_request.h",
-    "webid/delegation/email_verifier_impl.cc",
-    "webid/delegation/email_verifier_impl.h",
-    "webid/delegation/email_verifier_network_request_manager.cc",
-    "webid/delegation/email_verifier_network_request_manager.h",
-    "webid/delegation/federated_sd_jwt_handler.cc",
-    "webid/delegation/federated_sd_jwt_handler.h",
-    "webid/delegation/jwt_signer.cc",
-    "webid/delegation/jwt_signer.h",
-    "webid/delegation/sd_jwt.cc",
-    "webid/delegation/sd_jwt.h",
     "webid/disconnect_request.cc",
     "webid/disconnect_request.h",
     "webid/document_metadata.h",
@@ -2452,14 +2371,6 @@ source_set("browser") {
     ]
   }
 
-  if (!is_ios && !is_fuchsia) {
-    sources += [
-      # Trace report internal UI is not adapted for mobile use.
-      "tracing/traces_internals/traces_internals_ui.cc",
-      "tracing/traces_internals/traces_internals_ui.h",
-    ]
-  }
-
   if (use_aura) {
     deps += [
       "//ui/aura",
@@ -2585,13 +2496,6 @@ source_set("browser") {
   }
 
   # TODO(crbug.com/371609830): Remove dep on experiment end.
-
-  if (enable_surface_embed) {
-    sources += [
-      "surface_embed/dummy_surface_provider.h",
-      "surface_embed/surface_embed_connector_impl.h",
-    ]
-  }
 }
 
 # See comment at the top of //content/BUILD.gn for how this works.

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=aa97f9a3671ae683b25ba7b6e0d2f52399c861e7$
+// $hash=1ca1735990fea6c136e8cd0dc083f6564580ed8a$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
@@ -96,9 +96,8 @@ typedef struct _cef_life_span_handler_t {
   /// ignored when the parent browser is wrapped in a cef_browser_view_t.
   ///
   /// Views-hosted source browsers will create Views-hosted DevTools popups
-  /// unless |use_default_window| is set to to true (1). DevTools popups can be
-  /// blocked by returning true (1) from cef_command_handler_t::OnChromeCommand
-  /// for IDC_DEV_TOOLS. Only used with Chrome style.
+  /// unless |use_default_window| is set to to true (1). Only used with Chrome
+  /// style.
   ///
   void (CEF_CALLBACK *on_before_dev_tools_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* use_default_window);
 

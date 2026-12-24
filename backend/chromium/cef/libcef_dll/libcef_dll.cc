@@ -9,42 +9,23 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ae20b88d9349e3a632711ffbcef364dbd04ab333$
+// $hash=0e4a18f5156ca3ea3dbfe689bcb226fb0912b8e7$
 //
 
 #include "include/capi/cef_app_capi.h"
-#include "include/capi/cef_crash_util_capi.h"
-#include "include/capi/cef_file_util_capi.h"
-#include "include/capi/cef_i18n_util_capi.h"
 #include "include/capi/cef_parser_capi.h"
-#include "include/capi/cef_path_util_capi.h"
-#include "include/capi/cef_process_util_capi.h"
-#include "include/capi/cef_scheme_capi.h"
 #include "include/capi/cef_ssl_info_capi.h"
 #include "include/capi/cef_task_capi.h"
-#include "include/capi/cef_trace_capi.h"
 #include "include/cef_app.h"
-#include "include/cef_crash_util.h"
-#include "include/cef_file_util.h"
-#include "include/cef_i18n_util.h"
 #include "include/cef_parser.h"
-#include "include/cef_path_util.h"
-#include "include/cef_process_util.h"
-#include "include/cef_scheme.h"
 #include "include/cef_ssl_info.h"
 #include "include/cef_task.h"
-#include "include/cef_trace.h"
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
-#include "libcef_dll/cpptoc/command_line_cpptoc.h"
 #include "libcef_dll/cpptoc/value_cpptoc.h"
 #include "libcef_dll/ctocpp/app_ctocpp.h"
-#include "libcef_dll/ctocpp/completion_callback_ctocpp.h"
-#include "libcef_dll/ctocpp/end_tracing_callback_ctocpp.h"
-#include "libcef_dll/ctocpp/scheme_handler_factory_ctocpp.h"
 #include "libcef_dll/ctocpp/task_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 #include "libcef_dll/template_util.h"
-#include "libcef_dll/transfer_util.h"
 
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
@@ -132,13 +113,6 @@ CEF_EXPORT void cef_shutdown() {
 #endif
 }
 
-CEF_EXPORT void cef_do_message_loop_work() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  CefDoMessageLoopWork();
-}
-
 CEF_EXPORT void cef_run_message_loop() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -151,244 +125,6 @@ CEF_EXPORT void cef_quit_message_loop() {
 
   // Execute
   CefQuitMessageLoop();
-}
-
-#if CEF_API_ADDED(14100)
-CEF_EXPORT void cef_set_nestable_tasks_allowed(int allowed) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  CefSetNestableTasksAllowed(
-      allowed?true:false);
-}
-#endif  // CEF_API_ADDED(14100)
-
-CEF_EXPORT int cef_crash_reporting_enabled() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  bool _retval = CefCrashReportingEnabled();
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT void cef_set_crash_key_value(const cef_string_t* key, const cef_string_t* value) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: key; type: string_byref_const
-  DCHECK(key);
-  if (!key) {
-    return;
-  }
-  // Unverified params: value
-
-  // Execute
-  CefSetCrashKeyValue(
-      CefString(key),
-      CefString(value));
-}
-
-CEF_EXPORT int cef_create_directory(const cef_string_t* full_path) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: full_path; type: string_byref_const
-  DCHECK(full_path);
-  if (!full_path) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefCreateDirectory(
-      CefString(full_path));
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_get_temp_directory(cef_string_t* temp_dir) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: temp_dir; type: string_byref
-  DCHECK(temp_dir);
-  if (!temp_dir) {
-    return 0;
-  }
-
-  // Translate param: temp_dir; type: string_byref
-  CefString temp_dirStr(temp_dir);
-
-  // Execute
-  bool _retval = CefGetTempDirectory(
-      temp_dirStr);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_create_new_temp_directory(const cef_string_t* prefix, cef_string_t* new_temp_path) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: new_temp_path; type: string_byref
-  DCHECK(new_temp_path);
-  if (!new_temp_path) {
-    return 0;
-  }
-  // Unverified params: prefix
-
-  // Translate param: new_temp_path; type: string_byref
-  CefString new_temp_pathStr(new_temp_path);
-
-  // Execute
-  bool _retval = CefCreateNewTempDirectory(
-      CefString(prefix),
-      new_temp_pathStr);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_create_temp_directory_in_directory(const cef_string_t* base_dir, const cef_string_t* prefix, cef_string_t* new_dir) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: base_dir; type: string_byref_const
-  DCHECK(base_dir);
-  if (!base_dir) {
-    return 0;
-  }
-  // Verify param: new_dir; type: string_byref
-  DCHECK(new_dir);
-  if (!new_dir) {
-    return 0;
-  }
-  // Unverified params: prefix
-
-  // Translate param: new_dir; type: string_byref
-  CefString new_dirStr(new_dir);
-
-  // Execute
-  bool _retval = CefCreateTempDirectoryInDirectory(
-      CefString(base_dir),
-      CefString(prefix),
-      new_dirStr);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_directory_exists(const cef_string_t* path) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: path; type: string_byref_const
-  DCHECK(path);
-  if (!path) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDirectoryExists(
-      CefString(path));
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_delete_file(const cef_string_t* path, int recursive) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: path; type: string_byref_const
-  DCHECK(path);
-  if (!path) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefDeleteFile(
-      CefString(path),
-      recursive?true:false);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_zip_directory(const cef_string_t* src_dir, const cef_string_t* dest_file, int include_hidden_files) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: src_dir; type: string_byref_const
-  DCHECK(src_dir);
-  if (!src_dir) {
-    return 0;
-  }
-  // Verify param: dest_file; type: string_byref_const
-  DCHECK(dest_file);
-  if (!dest_file) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefZipDirectory(
-      CefString(src_dir),
-      CefString(dest_file),
-      include_hidden_files?true:false);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT void cef_load_crlsets_file(const cef_string_t* path) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: path; type: string_byref_const
-  DCHECK(path);
-  if (!path) {
-    return;
-  }
-
-  // Execute
-  CefLoadCRLSetsFile(
-      CefString(path));
-}
-
-CEF_EXPORT int cef_is_rtl() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  bool _retval = CefIsRTL();
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_resolve_url(const cef_string_t* base_url, const cef_string_t* relative_url, cef_string_t* resolved_url) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: base_url; type: string_byref_const
-  DCHECK(base_url);
-  if (!base_url) {
-    return 0;
-  }
-  // Verify param: relative_url; type: string_byref_const
-  DCHECK(relative_url);
-  if (!relative_url) {
-    return 0;
-  }
-  // Verify param: resolved_url; type: string_byref
-  DCHECK(resolved_url);
-  if (!resolved_url) {
-    return 0;
-  }
-
-  // Translate param: resolved_url; type: string_byref
-  CefString resolved_urlStr(resolved_url);
-
-  // Execute
-  bool _retval = CefResolveURL(
-      CefString(base_url),
-      CefString(relative_url),
-      resolved_urlStr);
-
-  // Return type: bool
-  return _retval;
 }
 
 CEF_EXPORT int cef_parse_url(const cef_string_t* url, struct _cef_urlparts_t* parts) {
@@ -429,58 +165,6 @@ CEF_EXPORT int cef_parse_url(const cef_string_t* url, struct _cef_urlparts_t* pa
   return _retval;
 }
 
-CEF_EXPORT int cef_create_url(const struct _cef_urlparts_t* parts, cef_string_t* url) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: parts; type: struct_byref_const
-  DCHECK(parts);
-  if (!parts) {
-    return 0;
-  }
-  if (!template_util::has_valid_size(parts)) {
-    DCHECK(false) << "invalid parts->[base.]size";
-    return 0;
-  }
-  // Verify param: url; type: string_byref
-  DCHECK(url);
-  if (!url) {
-    return 0;
-  }
-
-  // Translate param: parts; type: struct_byref_const
-  CefURLParts partsObj;
-  if (parts) {
-    partsObj.Set(*parts, false);
-  }
-  // Translate param: url; type: string_byref
-  CefString urlStr(url);
-
-  // Execute
-  bool _retval = CefCreateURL(
-      partsObj,
-      urlStr);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT cef_string_userfree_t cef_format_url_for_security_display(const cef_string_t* origin_url) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: origin_url; type: string_byref_const
-  DCHECK(origin_url);
-  if (!origin_url) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefFormatUrlForSecurityDisplay(
-      CefString(origin_url));
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
 CEF_EXPORT cef_string_userfree_t cef_get_mime_type(const cef_string_t* extension) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -496,34 +180,6 @@ CEF_EXPORT cef_string_userfree_t cef_get_mime_type(const cef_string_t* extension
 
   // Return type: string
   return _retval.DetachToUserFree();
-}
-
-CEF_EXPORT void cef_get_extensions_for_mime_type(const cef_string_t* mime_type, cef_string_list_t extensions) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: mime_type; type: string_byref_const
-  DCHECK(mime_type);
-  if (!mime_type) {
-    return;
-  }
-  // Verify param: extensions; type: string_vec_byref
-  DCHECK(extensions);
-  if (!extensions) {
-    return;
-  }
-
-  // Translate param: extensions; type: string_vec_byref
-  std::vector<CefString> extensionsList;
-  transfer_string_list_contents(extensions, extensionsList);
-
-  // Execute
-  CefGetExtensionsForMimeType(
-      CefString(mime_type),
-      extensionsList);
-
-  // Restore param: extensions; type: string_vec_byref
-  cef_string_list_clear(extensions);
-  transfer_string_list_contents(extensionsList, extensions);
 }
 
 CEF_EXPORT cef_string_userfree_t cef_base64_encode(const void* data, size_t data_size) {
@@ -561,61 +217,6 @@ CEF_EXPORT struct _cef_binary_value_t* cef_base64_decode(const cef_string_t* dat
   return CefBinaryValueCppToC_Wrap(_retval);
 }
 
-CEF_EXPORT cef_string_userfree_t cef_uriencode(const cef_string_t* text, int use_plus) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: text; type: string_byref_const
-  DCHECK(text);
-  if (!text) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefURIEncode(
-      CefString(text),
-      use_plus?true:false);
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-CEF_EXPORT cef_string_userfree_t cef_uridecode(const cef_string_t* text, int convert_to_utf8, cef_uri_unescape_rule_t unescape_rule) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: text; type: string_byref_const
-  DCHECK(text);
-  if (!text) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefURIDecode(
-      CefString(text),
-      convert_to_utf8?true:false,
-      unescape_rule);
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-CEF_EXPORT struct _cef_value_t* cef_parse_json(const cef_string_t* json_string, cef_json_parser_options_t options) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: json_string; type: string_byref_const
-  DCHECK(json_string);
-  if (!json_string) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefValue> _retval = CefParseJSON(
-      CefString(json_string),
-      options);
-
-  // Return type: refptr_same
-  return CefValueCppToC_Wrap(_retval);
-}
-
 CEF_EXPORT struct _cef_value_t* cef_parse_json_buffer(const void* json, size_t json_size, cef_json_parser_options_t options) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -630,33 +231,6 @@ CEF_EXPORT struct _cef_value_t* cef_parse_json_buffer(const void* json, size_t j
       json,
       json_size,
       options);
-
-  // Return type: refptr_same
-  return CefValueCppToC_Wrap(_retval);
-}
-
-CEF_EXPORT struct _cef_value_t* cef_parse_jsonand_return_error(const cef_string_t* json_string, cef_json_parser_options_t options, cef_string_t* error_msg_out) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: json_string; type: string_byref_const
-  DCHECK(json_string);
-  if (!json_string) {
-    return NULL;
-  }
-  // Verify param: error_msg_out; type: string_byref
-  DCHECK(error_msg_out);
-  if (!error_msg_out) {
-    return NULL;
-  }
-
-  // Translate param: error_msg_out; type: string_byref
-  CefString error_msg_outStr(error_msg_out);
-
-  // Execute
-  CefRefPtr<CefValue> _retval = CefParseJSONAndReturnError(
-      CefString(json_string),
-      options,
-      error_msg_outStr);
 
   // Return type: refptr_same
   return CefValueCppToC_Wrap(_retval);
@@ -680,91 +254,12 @@ CEF_EXPORT cef_string_userfree_t cef_write_json(struct _cef_value_t* node, cef_j
   return _retval.DetachToUserFree();
 }
 
-CEF_EXPORT int cef_get_path(cef_path_key_t key, cef_string_t* path) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: path; type: string_byref
-  DCHECK(path);
-  if (!path) {
-    return 0;
-  }
-
-  // Translate param: path; type: string_byref
-  CefString pathStr(path);
-
-  // Execute
-  bool _retval = CefGetPath(
-      key,
-      pathStr);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_launch_process(struct _cef_command_line_t* command_line) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: command_line; type: refptr_same
-  DCHECK(command_line);
-  if (!command_line) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefLaunchProcess(
-      CefCommandLineCppToC_Unwrap(command_line));
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_register_scheme_handler_factory(const cef_string_t* scheme_name, const cef_string_t* domain_name, struct _cef_scheme_handler_factory_t* factory) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: scheme_name; type: string_byref_const
-  DCHECK(scheme_name);
-  if (!scheme_name) {
-    return 0;
-  }
-  // Unverified params: domain_name, factory
-
-  // Execute
-  bool _retval = CefRegisterSchemeHandlerFactory(
-      CefString(scheme_name),
-      CefString(domain_name),
-      CefSchemeHandlerFactoryCToCpp_Wrap(factory));
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_clear_scheme_handler_factories() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  bool _retval = CefClearSchemeHandlerFactories();
-
-  // Return type: bool
-  return _retval;
-}
-
 CEF_EXPORT int cef_is_cert_status_error(cef_cert_status_t status) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
   // Execute
   bool _retval = CefIsCertStatusError(
       status);
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_currently_on(cef_thread_id_t threadId) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  bool _retval = CefCurrentlyOn(
-      threadId);
 
   // Return type: bool
   return _retval;
@@ -804,44 +299,6 @@ CEF_EXPORT int cef_post_delayed_task(cef_thread_id_t threadId, struct _cef_task_
       delay_ms);
 
   // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_begin_tracing(const cef_string_t* categories, struct _cef_completion_callback_t* callback) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: categories, callback
-
-  // Execute
-  bool _retval = CefBeginTracing(
-      CefString(categories),
-      CefCompletionCallbackCToCpp_Wrap(callback));
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int cef_end_tracing(const cef_string_t* tracing_file, struct _cef_end_tracing_callback_t* callback) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: tracing_file, callback
-
-  // Execute
-  bool _retval = CefEndTracing(
-      CefString(tracing_file),
-      CefEndTracingCallbackCToCpp_Wrap(callback));
-
-  // Return type: bool
-  return _retval;
-}
-
-CEF_EXPORT int64_t cef_now_from_system_trace_time() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int64_t _retval = CefNowFromSystemTraceTime();
-
-  // Return type: simple
   return _retval;
 }
 

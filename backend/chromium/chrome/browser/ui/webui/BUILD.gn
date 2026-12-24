@@ -68,10 +68,6 @@ source_set("configs") {
   if (enable_session_service) {
     deps += []
   }
-
-  if (is_mac) {
-    deps += [ "//chrome/browser/ui/webui/unexportable_keys_internals" ]
-  }
 }
 
 source_set("webui") {

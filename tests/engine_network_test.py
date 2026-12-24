@@ -16,6 +16,7 @@ import time
 from urllib.parse import urlsplit
 
 from engine_harness import launch, until
+from engine_popup_race_test import Pages
 
 
 # Every peer answers a URL on the message port it came with.
@@ -364,6 +365,21 @@ def verify_paths(b, server, root):
             f.src = '/frame-hop'; document.body.append(f); } 1""")
         until(lambda: "framed" in server.headers, "redirected frame")
         assert "strict=set" not in server.headers["framed"].get("cookie", "")
+        # A urn:uuid has no page behind it. It must fail and leave the frame
+        # able to load something else.
+        assert resolve(b, tab, """new Promise(done => {
+            const f = document.createElement('iframe');
+            f.src = 'urn:uuid:5e2a1f0c-3b7d-4c1e-9a64-0d8f7b2c6e15';
+            document.body.append(f);
+            setTimeout(() => {
+                f.onload = () => {
+                    let href = '';
+                    try { href = f.contentWindow.location.href; } catch {}
+                    if (href.endsWith('/page?after-urn')) done(f.contentDocument.title);
+                };
+                f.src = '/page?after-urn';
+            }, 300);
+        })""") == {"value": "Loopback"}, phase
         return result
 
     tab = open_page("open-background-tab", root + "/page")
@@ -487,6 +503,32 @@ def verify_lifecycle(b, tab, server, root):
     assert not hit("/restarted") and not hit("/after-redirect")
 
 
+def verify_devtools(b, url):
+    """DevTools gets a request's raw headers and cookies from the network
+    service, and the Application panel asks the browser for a site's name."""
+    with Pages(b) as pages:
+        page = pages.attach(url)
+        site = pages.call("Network.fetchSchemefulSite", page,
+                          origin="https://a.b.example.co.uk:444")
+        assert site == {"schemefulSite": "https://example.co.uk"}, site
+        # Shared Storage is gone, but its commands must still be answered.
+        wanted = pages.send("Storage.getSharedStorageEntries", page,
+                            ownerOrigin=url)
+        while (reply := json.loads(pages.sock.recv())).get("id") != wanted:
+            pass
+        assert reply["error"]["message"] == "Shared storage is disabled", reply
+        pages.call("Network.enable", page)
+        pages.send("Runtime.evaluate", page, expression="""
+            document.cookie = 'raw=1'; fetch('/echo/devtools'); 1""")
+        while True:  # The socket has a timeout.
+            event = json.loads(pages.sock.recv())
+            sent = event.get("params", {})
+            if (event.get("method") == "Network.requestWillBeSentExtraInfo" and
+                    "raw=1" in sent["headers"].get("Cookie", "")):
+                break
+        assert "raw" in [c["cookie"]["name"] for c in sent["associatedCookies"]], sent
+
+
 def run(binary, wrap):
     with fixture() as server:
         root = f"http://127.0.0.1:{server.server_port}"
@@ -582,6 +624,7 @@ def run(binary, wrap):
                     raise AssertionError("evicted record still present")
             net("capture", "off")
             verify_lifecycle(b, tab, server, root)
+            verify_devtools(b, url)
         with launch(binary, url=url, switches=(*flags, "--disable-vimbrowser-content-blocking",
                                                "--enable-vimbrowser-network-capture")) as b:
             tab = b.json("tabs")["active_tabid"]
@@ -602,7 +645,7 @@ def run(binary, wrap):
             assert "error" in get(tracker + "/unsafe") and not hit("/unsafe")
             assert "error" in get("/redirect") and hit("/redirect")
             assert not hit("/after-redirect")
-    print("PASS network blocking, redirect, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, uploads, beacons, tab close, network restart, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
+    print("PASS network blocking, redirect, DevTools requests, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, uploads, beacons, tab close, network restart, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
           + (", ring rollover" if wrap else ""))
 
 

@@ -77,11 +77,6 @@ void FencedFrame::Navigate(
     const GURL& url,
     base::TimeTicks navigation_start_time,
     const std::optional<std::u16string>& embedder_shared_storage_context) {
-  // We don't need guard against a bad message in the case of prerendering since
-  // we wouldn't even establish the mojo connection in that case.
-  DCHECK_NE(RenderFrameHost::LifecycleState::kPrerendering,
-            owner_render_frame_host_->GetLifecycleState());
-
   if (!blink::IsValidUrnUuidURL(url) && !blink::IsValidFencedFrameURL(url)) {
     bad_message::ReceivedBadMessage(owner_render_frame_host_->GetProcess(),
                                     bad_message::FF_NAVIGATION_INVALID_URL);
@@ -187,8 +182,7 @@ void FencedFrame::Navigate(
       /*is_unfenced_top_navigation=*/false,
       /*force_new_browsing_instance=*/true, /*is_container_initiated=*/false,
       /*has_rel_opener=*/false,
-      /*storage_access_api_status=*/net::StorageAccessApiStatus::kNone,
-      embedder_shared_storage_context);
+      /*storage_access_api_status=*/net::StorageAccessApiStatus::kNone);
 }
 
 bool FencedFrame::IsHidden() {
@@ -207,8 +201,6 @@ RenderFrameHostImpl* FencedFrame::GetProspectiveOuterDocument() {
 }
 
 FrameTree* FencedFrame::LoadingTree() {
-  CHECK_NE(RenderFrameHostImpl::LifecycleStateImpl::kPrerendering,
-           owner_render_frame_host_->lifecycle_state());
   return web_contents_->LoadingTree();
 }
 
@@ -225,10 +217,6 @@ bool FencedFrame::OnRenderFrameProxyVisibilityChanged(
     RenderFrameProxyHost* render_frame_proxy_host,
     blink::mojom::FrameVisibility visibility) {
   return false;
-}
-
-PrerenderHostId FencedFrame::GetPrerenderHostId() {
-  return PrerenderHostId();
 }
 
 FrameTree* FencedFrame::GetDocumentPictureInPictureOpenerFrameTree() {

@@ -1091,16 +1091,11 @@ class LayerTreeHostPresentationDuringAnimation
     EXPECT_GT(request_token_, 0u);
     EXPECT_GT(received_token_, request_token_);
     EXPECT_GE(received_token_, 5u);
-    EXPECT_TRUE(base::StatisticsRecorder::FindHistogram(
-        "CompositorLatency2.TotalLatency"));
     LayerTreeHostAnimationTest::AfterTest();
   }
 
  private:
   void OnPresentation(const viz::FrameTimingDetails& details) { EndTest(); }
-
-  // Disable sub-sampling to deterministically record histograms under test.
-  base::MetricsSubSampler::ScopedAlwaysSampleForTesting no_subsampling_;
 
   FakeContentLayerClient client_;
   scoped_refptr<FakePictureLayer> scroll_layer_;

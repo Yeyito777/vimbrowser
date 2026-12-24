@@ -10,7 +10,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/network/public/cpp/orb/orb_api.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom-forward.h"
 
 namespace net {
 class URLRequestContext;
@@ -26,13 +25,11 @@ class OriginAccessList;
 
 namespace mojom {
 class CrossOriginEmbedderPolicyReporter;
+class DocumentIsolationPolicyReporter;
 class NetworkContextClient;
 class TrustedURLLoaderHeaderClient;
 class URLLoaderFactoryParams;
 }  // namespace mojom
-
-using RefCountedDeviceBoundSessionAccessObserverRemote = base::RefCountedData<
-    mojo::Remote<network::mojom::DeviceBoundSessionAccessObserver>>;
 
 // An interface implemented in production code by network::URLLoaderFactory (or
 // by URLLoaderContextForTests in unit tests).
@@ -51,8 +48,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoaderContext {
       const = 0;
   virtual orb::PerFactoryState& GetMutableOrbState() = 0;
   virtual bool DataUseUpdatesEnabled() = 0;
-  virtual scoped_refptr<RefCountedDeviceBoundSessionAccessObserverRemote>
-  GetDeviceBoundSessionAccessObserverSharedRemote() const = 0;
 
  protected:
   // `protected` destructor = can only destruct via concrete implementations

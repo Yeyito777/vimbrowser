@@ -54,13 +54,6 @@ CEF_EXPORT cef_string_map_t cef_string_map_alloc(void);
 CEF_EXPORT size_t cef_string_map_size(cef_string_map_t map);
 
 ///
-/// Return the value assigned to the specified key.
-///
-CEF_EXPORT int cef_string_map_find(cef_string_map_t map,
-                                   const cef_string_t* key,
-                                   cef_string_t* value);
-
-///
 /// Return the key at the specified zero-based string map index.
 ///
 CEF_EXPORT int cef_string_map_key(cef_string_map_t map,
@@ -83,9 +76,9 @@ CEF_EXPORT int cef_string_map_append(cef_string_map_t map,
                                      const cef_string_t* value);
 
 ///
-/// Clear the string map.
+/// Clear the string map. Only libcef itself uses this one, it is not exported.
 ///
-CEF_EXPORT void cef_string_map_clear(cef_string_map_t map);
+void cef_string_map_clear(cef_string_map_t map);
 
 ///
 /// Free the string map.

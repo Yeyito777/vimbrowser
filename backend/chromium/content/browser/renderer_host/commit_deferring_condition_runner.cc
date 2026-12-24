@@ -8,9 +8,6 @@
 #include "base/no_destructor.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/trace_id_helper.h"
-#include "content/browser/preloading/prerender/prerender_commit_deferring_condition.h"
-#include "content/browser/preloading/prerender/prerender_no_vary_search_commit_deferring_condition.h"
-#include "content/browser/preloading/prerender/prerender_no_vary_search_hint_commit_deferring_condition.h"
 #include "content/browser/renderer_host/back_forward_cache_commit_deferring_condition.h"
 #include "content/browser/renderer_host/concurrent_navigations_commit_deferring_condition.h"
 #include "content/browser/renderer_host/navigation_api_commit_deferring_condition.h"
@@ -40,25 +37,16 @@ std::map<int, GeneratorOrderPair>& GetConditionGenerators() {
 // static
 std::unique_ptr<CommitDeferringConditionRunner>
 CommitDeferringConditionRunner::Create(
-    NavigationRequest& navigation_request,
-    CommitDeferringCondition::NavigationType navigation_type,
-    std::optional<FrameTreeNodeId> candidate_prerender_frame_tree_node_id) {
+    NavigationRequest& navigation_request) {
   // Initial WebUI navigations shouldn't run CommitDeferringConditions.
   CHECK(!navigation_request.IsInitialWebUISyncNavigation());
-  auto runner = base::WrapUnique(new CommitDeferringConditionRunner(
-      navigation_request, navigation_type,
-      candidate_prerender_frame_tree_node_id));
-  return runner;
+  return base::WrapUnique(
+      new CommitDeferringConditionRunner(navigation_request));
 }
 
 CommitDeferringConditionRunner::CommitDeferringConditionRunner(
-    Delegate& delegate,
-    CommitDeferringCondition::NavigationType navigation_type,
-    std::optional<FrameTreeNodeId> candidate_prerender_frame_tree_node_id)
-    : delegate_(delegate),
-      navigation_type_(navigation_type),
-      candidate_prerender_frame_tree_node_id_(
-          candidate_prerender_frame_tree_node_id) {}
+    Delegate& delegate)
+    : delegate_(delegate) {}
 
 CommitDeferringConditionRunner::~CommitDeferringConditionRunner() {
   if (is_deferred_) {
@@ -109,54 +97,18 @@ void CommitDeferringConditionRunner::RegisterDeferringConditions(
   CHECK(!navigation_request.IsInitialWebUINavigation() ||
         !base::FeatureList::IsEnabled(
             features::kInitialWebUISyncNavStartToCommit));
-  switch (navigation_type_) {
-    case CommitDeferringCondition::NavigationType::kPrerenderedPageActivation:
-      // For prerendered page activation, conditions should run before start
-      // navigation.
-      DCHECK_LT(navigation_request.state(),
-                NavigationRequest::WILL_START_NAVIGATION);
-      break;
-    case CommitDeferringCondition::NavigationType::kOther:
-      // For other navigations, conditions should run before navigation commit,
-      // which can be either a normal commit or an error page commit.
-      DCHECK(navigation_request.state() ==
-                 NavigationRequest::WILL_PROCESS_RESPONSE ||
-             navigation_request.state() ==
-                 NavigationRequest::WILL_FAIL_REQUEST ||
-             navigation_request.state() == NavigationRequest::CANCELING);
-      break;
-  }
+  DCHECK(
+      navigation_request.state() == NavigationRequest::WILL_PROCESS_RESPONSE ||
+      navigation_request.state() == NavigationRequest::WILL_FAIL_REQUEST ||
+      navigation_request.state() == NavigationRequest::CANCELING);
 
-  // Let WebContents add deferring conditions.
   std::vector<std::unique_ptr<CommitDeferringCondition>> delegate_conditions =
       navigation_request.GetDelegate()
-          ->CreateDeferringConditionsForNavigationCommit(navigation_request,
-                                                         navigation_type_);
+          ->CreateDeferringConditionsForNavigationCommit(navigation_request);
   for (auto& condition : delegate_conditions) {
     DCHECK(condition);
     AddCondition(std::move(condition));
   }
-
-  // PrerenderNoVarySearchHintCommitDeferringCondition should run before
-  // PrerenderCommitDeferringCondition as it needs to defer until headers
-  // are received. Headers are a required prerequisite for the correctness of
-  // PrerenderCommitDeferringCondition and
-  // PrerenderNoVarySearchCommitDeferringCondition in the presence of
-  // No-Vary-Search hint/header.
-  AddCondition(PrerenderNoVarySearchHintCommitDeferringCondition::MaybeCreate(
-      navigation_request, navigation_type_,
-      candidate_prerender_frame_tree_node_id_));
-
-  AddCondition(PrerenderCommitDeferringCondition::MaybeCreate(
-      navigation_request, navigation_type_,
-      candidate_prerender_frame_tree_node_id_));
-
-  // PrerenderNoVarySearchCommitDeferringCondition should run after we've
-  // made the decision to activate the prerender as it changes the
-  // prerender renderer's URL.
-  AddCondition(PrerenderNoVarySearchCommitDeferringCondition::MaybeCreate(
-      navigation_request, navigation_type_,
-      candidate_prerender_frame_tree_node_id_));
 
   AddCondition(
       NavigationAPICommitDeferringCondition::MaybeCreate(navigation_request));
@@ -166,7 +118,7 @@ void CommitDeferringConditionRunner::RegisterDeferringConditions(
 
   if (ShouldAvoidRedundantNavigationCancellations()) {
     AddCondition(ConcurrentNavigationsCommitDeferringCondition::MaybeCreate(
-        navigation_request, navigation_type_));
+        navigation_request));
   }
 
   // The BFCache deferring condition should run after all other conditions
@@ -177,9 +129,8 @@ void CommitDeferringConditionRunner::RegisterDeferringConditions(
   // Run condition generators for testing.
   for (auto& iter : GetConditionGenerators()) {
     GeneratorOrderPair& generator_order_pair = iter.second;
-    AddCondition(
-        generator_order_pair.first.Run(navigation_request, navigation_type_),
-        generator_order_pair.second);
+    AddCondition(generator_order_pair.first.Run(navigation_request),
+                 generator_order_pair.second);
   }
 }
 
@@ -236,8 +187,7 @@ void CommitDeferringConditionRunner::ProcessConditions() {
 
   // All checks are completed, proceed with the commit in the
   // NavigationRequest.
-  delegate_->OnCommitDeferringConditionChecksComplete(
-      navigation_type_, candidate_prerender_frame_tree_node_id_);
+  delegate_->OnCommitDeferringConditionChecksComplete();
 }
 
 void CommitDeferringConditionRunner::AddCondition(

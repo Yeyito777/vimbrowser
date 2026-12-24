@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=226f76850f7fd8590e025481e75fd4d6f4f8ac01$
+// $hash=4990068a0f99c6593003ee86565d126258e172f9$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_RESPONSE_CAPI_H_
@@ -152,12 +152,6 @@ typedef struct _cef_response_t {
   ///
   void (CEF_CALLBACK *set_url)(struct _cef_response_t* self, const cef_string_t* url);
 } cef_response_t;
-
-
-///
-/// Create a new cef_response_t object.
-///
-CEF_EXPORT cef_response_t* cef_response_create(void);
 
 
 #ifdef __cplusplus

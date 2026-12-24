@@ -1184,10 +1184,6 @@ void FetchLoaderBase::PerformHTTPFetch(ExceptionState& exception_state) {
 
   request.SetBrowsingTopics(fetch_request_data_->BrowsingTopics());
   request.SetAdAuctionHeaders(fetch_request_data_->AdAuctionHeaders());
-  request.SetAttributionReportingEligibility(
-      fetch_request_data_->AttributionReportingEligibility());
-  request.SetAttributionReportingSupport(
-      fetch_request_data_->AttributionSupport());
 
   request.SetOriginalDestination(fetch_request_data_->OriginalDestination());
 

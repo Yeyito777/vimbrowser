@@ -179,11 +179,6 @@ network::mojom::CookieManager* ChromeSigninClient::GetCookieManager() {
       ->GetCookieManagerForBrowserProcess();
 }
 
-network::mojom::DeviceBoundSessionManager*
-ChromeSigninClient::GetDeviceBoundSessionManager() const {
-  return profile_->GetDefaultStoragePartition()->GetDeviceBoundSessionManager();
-}
-
 network::mojom::NetworkContext* ChromeSigninClient::GetNetworkContext() {
   return profile_->GetDefaultStoragePartition()->GetNetworkContext();
 }

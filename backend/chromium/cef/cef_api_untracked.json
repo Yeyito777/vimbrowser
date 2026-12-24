@@ -1,18 +1,8 @@
 {
   "hashes": {
-    "999998": {
-      "comment": "Next version last updated August 10, 2026.",
-      "linux": "5a9dc356eed5086c7ed16e8cf82cee8eec4fa0a6",
-      "mac": "6db1539774e49fbea5f7c9990736a6620165ca7e",
-      "sandbox_compat": "2c7f1000da15f67f",
-      "windows": "6455138802eab23393c8874e50de7100278e0dd6"
-    },
     "999999": {
-      "comment": "Experimental version last updated December 19, 2026.",
-      "linux": "2ace75f16471380eb46922b9146b4c1e49925ea6",
-      "mac": "7c104fb320921904c7e12c08701c80f6d7e531f8",
-      "sandbox_compat": "2c7f1000da15f67f",
-      "windows": "df730c59f628e41ed8b0ce3b400d4e7a8a746603"
+      "linux": "e7afc142c2712b8d16fc7ff7b3b23cce2eb2e30c",
+      "mac": "462e7a9be037821b2641a936202b133e8ce8533c"
     }
   }
 }

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=fa90d9ebb75a1fc023b395c83b3caa4de846f76e$
+// $hash=0a6784d56a62c73acd8b2d4f1fa7cd49f400e729$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_TEXTFIELD_CAPI_H_
@@ -235,19 +235,17 @@ typedef struct _cef_textfield_t {
   void (CEF_CALLBACK *set_placeholder_text_color)(struct _cef_textfield_t* self, cef_color_t color);
 
   ///
-  /// Set the accessible name that will be exposed to assistive technology (AT).
-  ///
-  void (CEF_CALLBACK *set_accessible_name)(struct _cef_textfield_t* self, const cef_string_t* name);
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-  ///
   /// Sets an instant background color to display while the mouse is hovering
   /// over this Textfield. This replaces the default animated hover effect and
   /// does not modify the text color. Call set_background_color() to configure
   /// the non-hovered background.
   ///
   void (CEF_CALLBACK *set_hover_background_color)(struct _cef_textfield_t* self, cef_color_t color);
-#endif
+
+  ///
+  /// Set the accessible name that will be exposed to assistive technology (AT).
+  ///
+  void (CEF_CALLBACK *set_accessible_name)(struct _cef_textfield_t* self, const cef_string_t* name);
 } cef_textfield_t;
 
 

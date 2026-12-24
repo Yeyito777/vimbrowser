@@ -95,7 +95,6 @@
 #include "components/search/ntp_features.h"
 #include "components/search_engines/search_engines_switches.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
-#include "components/security_interstitials/core/features.h"
 #include "components/security_state/core/security_state.h"
 #include "components/send_tab_to_self/features.h"
 #include "components/sensitive_content/features.h"
@@ -200,17 +199,11 @@
         // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
 
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#include "components/enterprise/platform_auth/platform_auth_features.h"
-#endif
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "components/enterprise/browser/reporting/reporting_features.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-// vimbrowser: the macOS-only "unexportable-key-deletion" entry needs this
-// even with bound session credentials off.
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 #include "components/unexportable_keys/features.h"  // nogncheck
 #endif
 
@@ -1891,29 +1884,6 @@ const FeatureEntry::Choice kAccountStoragePrefsThemesAndSearchEnginesChoices[] =
 
 
 
-const FeatureEntry::FeatureParam
-    kStandardBoundSessionCredentialsForDevelopers[] = {
-        {"RequireOriginTrialTokens", "false"},
-        {"RefreshQuota", "false"},
-        {"CheckSubdomainRegistration", "false"},
-        {"OriginTrialFeedback", "true"},
-        {"SchemaVersion", "2"}};
-
-const FeatureEntry::FeatureVariation
-    kStandardBoundSessionCredentialsVariations[] = {
-        {"- For developers", kStandardBoundSessionCredentialsForDevelopers,
-         nullptr}};
-
-const FeatureEntry::FeatureParam
-    kStandardBoundSessionCredentialsFederatedSessionsForDevelopers[] = {
-        {"CheckWellKnown", "false"}};
-
-const FeatureEntry::FeatureVariation
-    kStandardBoundSessionCredentialsFederatedSessionsVariations[] = {
-        {"- For developers",
-         kStandardBoundSessionCredentialsFederatedSessionsForDevelopers,
-         nullptr}};
-
 // Variations of the glic panel reset for the top Chrome button.
 const FeatureEntry::FeatureParam kGlicPanelResetTopChromeButtonOnOpen_1s[] = {
     {"glic-panel-reset-delay-ms", "1000"}};
@@ -2231,14 +2201,6 @@ const FeatureEntry::FeatureVariation kDisableU18FeedbackDesktopVariations[] = {
 };
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
-
-const FeatureEntry::FeatureParam
-    kDeviceBoundSessionsForRestrictedSitesExperimentIdFromFlags[] = {
-        {"Value", "set_from_flags"}};
-const FeatureEntry::FeatureVariation
-    kDeviceBoundSessionsForRestrictedSitesExperimentIdVariations[] = {
-        {"- set_from_flags",
-         kDeviceBoundSessionsForRestrictedSitesExperimentIdFromFlags, nullptr}};
 
 const FeatureEntry::FeatureParam
     kPermissionsGestureGatedPromptsMuteNotifications[] = {
@@ -3529,11 +3491,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"enable-fenced-frames-developer-mode",
-     flag_descriptions::kEnableFencedFramesDeveloperModeName,
-     flag_descriptions::kEnableFencedFramesDeveloperModeDescription, kOsAll,
-     FEATURE_VALUE_TYPE(blink::features::kFencedFramesDefaultMode)},
-
     {"enable-unsafe-webgpu", flag_descriptions::kUnsafeWebGPUName,
      flag_descriptions::kUnsafeWebGPUDescription, kOsAll,
      SINGLE_VALUE_TYPE(switches::kEnableUnsafeWebGPU)},
@@ -3693,15 +3650,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kFedCmAutofillDescription, kOsAll,
      FEATURE_VALUE_TYPE(features::kFedCmAutofill)},
 
-    {"fedcm-delegation", flag_descriptions::kFedCmDelegationName,
-     flag_descriptions::kFedCmDelegationDescription, kOsAll,
-     FEATURE_VALUE_TYPE(features::kFedCmDelegation)},
-
-    {"email-verification-protocol",
-     flag_descriptions::kEmailVerificationProtocolName,
-     flag_descriptions::kEmailVerificationProtocolDescription, kOsAll,
-     FEATURE_VALUE_TYPE(features::kEmailVerificationProtocol)},
-
     {"fedcm-error-attribute", flag_descriptions::kFedCmErrorAttributeName,
      flag_descriptions::kFedCmErrorAttributeDescription, kOsAll,
      FEATURE_VALUE_TYPE(features::kFedCmErrorAttribute)},
@@ -3795,10 +3743,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kPrerender2Description, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kPrerender2)},
 
-    {"prerender2-reuse-host", flag_descriptions::kPrerender2ReuseHostName,
-     flag_descriptions::kPrerender2ReuseHostDescription, kOsAll,
-     FEATURE_VALUE_TYPE(features::kPrerender2ReuseHost)},
-
     {"prerender-until-script", flag_descriptions::kPrerenderUntilScriptName,
      flag_descriptions::kPrerenderUntilScriptDescription, kOsAll,
      FEATURE_VALUE_TYPE(blink::features::kPrerenderUntilScript)},
@@ -3832,10 +3776,6 @@ const FeatureEntry kFeatureEntries[] = {
      flag_descriptions::kHttpsFirstBalancedModeDescription,
      kOsDesktop | kOsAndroid,
      FEATURE_VALUE_TYPE(features::kHttpsFirstBalancedMode)},
-
-    {"https-first-dialog-ui", flag_descriptions::kHttpsFirstDialogUiName,
-     flag_descriptions::kHttpsFirstDialogUiDescription, kOsDesktop,
-     FEATURE_VALUE_TYPE(security_interstitials::features::kHttpsFirstDialogUi)},
 
     {"https-first-mode-v2-for-engaged-sites",
      flag_descriptions::kHttpsFirstModeV2ForEngagedSitesName,
@@ -4254,47 +4194,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"enable-standard-device-bound-session-credentials",
-     flag_descriptions::kEnableStandardBoundSessionCredentialsName,
-     flag_descriptions::kEnableStandardBoundSessionCredentialsDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(net::features::kDeviceBoundSessions,
-                                    kStandardBoundSessionCredentialsVariations,
-                                    "standard-device-bound-sessions")},
-    {"enable-standard-device-bound-session-persistence",
-     flag_descriptions::kEnableStandardBoundSessionPersistenceName,
-     flag_descriptions::kEnableStandardBoundSessionPersistenceDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(net::features::kPersistDeviceBoundSessions)},
-    {"enable-standard-device-bound-session-credentials-federated-sessions",
-     flag_descriptions::
-         kEnableStandardBoundSessionCredentialsFederatedSessionsName,
-     flag_descriptions::
-         kEnableStandardBoundSessionCredentialsFederatedSessionsDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         net::features::kDeviceBoundSessionsFederatedRegistration,
-         kStandardBoundSessionCredentialsFederatedSessionsVariations,
-         "standard-device-bound-sessions-federated-sessions")},
-    {"enable-standard-device-bound-session-devtools-debugging",
-     flag_descriptions::kEnableStandardBoundSessionDevToolsDebuggingName,
-     flag_descriptions::kEnableStandardBoundSessionDevToolsDebuggingDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(features::kDeviceBoundSessionsDevTools)},
-    {"enable-standard-device-bound-session-google",
-     flag_descriptions::kEnableStandardBoundSessionsGoogleName,
-     flag_descriptions::kEnableStandardBoundSessionsGoogleDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(net::features::kDeviceBoundSessionsForRestrictedSites)},
-    {"enable-standard-device-bound-session-google-experiment-id",
-     flag_descriptions::kEnableStandardBoundSessionsGoogleExperimentIdName,
-     flag_descriptions::
-         kEnableStandardBoundSessionsGoogleExperimentIdDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_WITH_PARAMS_VALUE_TYPE(
-         net::features::kDeviceBoundSessionsForRestrictedSitesExperimentId,
-         kDeviceBoundSessionsForRestrictedSitesExperimentIdVariations,
-         "DeviceBoundSessionsForRestrictedSitesExperimentIdVariations")},
 
     {"responsive-iframes", flag_descriptions::kResponsiveIframesName,
      flag_descriptions::kResponsiveIframesDescription, kOsAll,
@@ -5183,15 +5082,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(
          enterprise_signals::features::kProfileSignalsReportingEnabled)},
 
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-    {"use-unexportable-key-service-in-browser-process",
-     flag_descriptions::kUseUnexportableKeyServiceInBrowserProcessName,
-     flag_descriptions::kUseUnexportableKeyServiceInBrowserProcessDescription,
-     kOsMac | kOsWin | kOsLinux,
-     FEATURE_VALUE_TYPE(
-         network::features::kUseUnexportableKeyServiceInBrowserProcess)},
-#endif
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
     {"profile-picker-text-variations",
@@ -5236,12 +5126,6 @@ const FeatureEntry kFeatureEntries[] = {
      FEATURE_VALUE_TYPE(features::kReadAnythingOmniboxChip)},
 #endif
 
-#if BUILDFLAG(IS_MAC)
-    {"unexportable-key-deletion",
-     flag_descriptions::kUnexportableKeyDeletionName,
-     flag_descriptions::kUnexportableKeyDeletionDescription, kOsMac,
-     FEATURE_VALUE_TYPE(unexportable_keys::kUnexportableKeyDeletion)},
-#endif
 
 
 
@@ -5294,11 +5178,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-#if BUILDFLAG(IS_MAC)
-    {"mac-enable-okta-sso", flag_descriptions::kEnableOktaSSOName,
-     flag_descriptions::kEnableOktaSSODescription, kOsMac,
-     FEATURE_VALUE_TYPE(enterprise_auth::kOktaSSO)},
-#endif
 
 
 

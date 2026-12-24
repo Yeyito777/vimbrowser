@@ -163,11 +163,6 @@ void GeolocationProviderImpl::BindGeolocationControlReceiver(
   }
 }
 
-void GeolocationProviderImpl::BindGeolocationInternalsReceiver(
-    mojo::PendingReceiver<mojom::GeolocationInternals> receiver) {
-  internals_receivers_.Add(this, std::move(receiver));
-}
-
 void GeolocationProviderImpl::UserDidOptIntoLocationServices() {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
   bool was_permission_granted = user_did_opt_into_location_services_;
@@ -184,9 +179,6 @@ GeolocationProviderImpl::GeolocationProviderImpl()
       &GeolocationProviderImpl::OnClientsChanged, base::Unretained(this)));
   low_accuracy_callbacks_.set_removal_callback(base::BindRepeating(
       &GeolocationProviderImpl::OnClientsChanged, base::Unretained(this)));
-  internals_observers_.set_disconnect_handler(base::BindRepeating(
-      &GeolocationProviderImpl::OnInternalsObserverDisconnected,
-      base::Unretained(this)));
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
   if (features::IsOsLevelGeolocationPermissionSupportEnabled() &&
@@ -269,78 +261,19 @@ void GeolocationProviderImpl::OnClientsChanged() {
   }
 }
 
-void GeolocationProviderImpl::OnInternalsUpdated() {
-  CHECK(OnGeolocationThread());
-  if (!diagnostics_enabled_) {
-    return;
-  }
-  main_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GeolocationProviderImpl::NotifyInternalsUpdated,
-                     base::Unretained(this),
-                     EnableAndGetDiagnosticsOnGeolocationThread()));
-}
-
-void GeolocationProviderImpl::OnNetworkLocationRequested(
-    std::vector<mojom::AccessPointDataPtr> request) {
-  CHECK(OnGeolocationThread());
-  if (!diagnostics_enabled_) {
-    return;
-  }
-  main_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GeolocationProviderImpl::NotifyNetworkLocationRequested,
-                     base::Unretained(this), std::move(request)));
-}
-
-void GeolocationProviderImpl::OnNetworkLocationReceived(
-    mojom::NetworkLocationResponsePtr response) {
-  CHECK(OnGeolocationThread());
-  if (!diagnostics_enabled_) {
-    return;
-  }
-  main_task_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GeolocationProviderImpl::NotifyNetworkLocationReceived,
-                     base::Unretained(this), std::move(response)));
-}
-
-void GeolocationProviderImpl::OnInternalsObserverDisconnected(
-    mojo::RemoteSetElementId element_id) {
-  CHECK(main_task_runner_->BelongsToCurrentThread());
-  if (IsRunning() && internals_observers_.empty()) {
-    // Disable diagnostics when the last observer has disconnected.
-    // Using `base::Unretained` is safe here because `task_runner()` is
-    // bound to this `GeolocationProviderImpl`.
-    task_runner()->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &GeolocationProviderImpl::DisableDiagnosticsOnGeolocationThread,
-            base::Unretained(this)));
-  }
-}
-
 void GeolocationProviderImpl::StopProviders() {
   DCHECK(OnGeolocationThread());
   DCHECK(location_provider_manager_);
   GEOLOCATION_LOG(DEBUG) << "Stop provider.";
   location_provider_manager_->StopProvider();
-  OnInternalsUpdated();
 }
 
-void GeolocationProviderImpl::StartProviders(bool enable_high_accuracy,
-                                             bool enable_diagnostics) {
+void GeolocationProviderImpl::StartProviders(bool enable_high_accuracy) {
   DCHECK(OnGeolocationThread());
   DCHECK(location_provider_manager_);
   GEOLOCATION_LOG(DEBUG) << "Start provider: high_accuracy="
                          << enable_high_accuracy;
   location_provider_manager_->StartProvider(enable_high_accuracy);
-  if (enable_diagnostics) {
-    // Enable diagnostics in the case where internals observers are added before
-    // the provider is started.
-    diagnostics_enabled_ = true;
-  }
-  OnInternalsUpdated();
 }
 
 void GeolocationProviderImpl::InformProvidersPermissionGranted() {
@@ -400,31 +333,6 @@ void GeolocationProviderImpl::NotifyClients(
   }
 }
 
-void GeolocationProviderImpl::NotifyInternalsUpdated(
-    mojom::GeolocationDiagnosticsPtr diagnostics) {
-  CHECK(main_task_runner_->BelongsToCurrentThread());
-  CHECK(diagnostics);
-  for (auto& observer : internals_observers_) {
-    observer->OnDiagnosticsChanged(diagnostics.Clone());
-  }
-}
-
-void GeolocationProviderImpl::NotifyNetworkLocationRequested(
-    std::vector<mojom::AccessPointDataPtr> request) {
-  CHECK(main_task_runner_->BelongsToCurrentThread());
-  for (auto& observer : internals_observers_) {
-    observer->OnNetworkLocationRequested(mojo::Clone(request));
-  }
-}
-
-void GeolocationProviderImpl::NotifyNetworkLocationReceived(
-    mojom::NetworkLocationResponsePtr response) {
-  CHECK(main_task_runner_->BelongsToCurrentThread());
-  for (auto& observer : internals_observers_) {
-    observer->OnNetworkLocationReceived(response.Clone());
-  }
-}
-
 void GeolocationProviderImpl::Init() {
   DCHECK(OnGeolocationThread());
 
@@ -449,69 +357,13 @@ void GeolocationProviderImpl::Init() {
       g_geolocation_system_permission_manager, std::move(url_loader_factory),
       GetApiKey(),
       std::make_unique<PositionCacheImpl>(
-          base::DefaultTickClock::GetInstance()),
-      base::BindRepeating(&GeolocationProviderImpl::OnInternalsUpdated,
-                          base::Unretained(this)),
-      base::BindRepeating(&GeolocationProviderImpl::OnNetworkLocationRequested,
-                          base::Unretained(this)),
-      base::BindRepeating(&GeolocationProviderImpl::OnNetworkLocationReceived,
-                          base::Unretained(this)));
+          base::DefaultTickClock::GetInstance()));
   location_provider_manager_->SetUpdateCallback(callback);
 }
 
 void GeolocationProviderImpl::CleanUp() {
   DCHECK(OnGeolocationThread());
   location_provider_manager_.reset();
-}
-
-void GeolocationProviderImpl::AddInternalsObserver(
-    mojo::PendingRemote<mojom::GeolocationInternalsObserver> observer,
-    AddInternalsObserverCallback callback) {
-  CHECK(main_task_runner_->BelongsToCurrentThread());
-
-  internals_observers_.Add(std::move(observer));
-  if (!location_provider_manager_) {
-    std::move(callback).Run(nullptr);
-    return;
-  }
-
-  // Using `base::Unretained` is safe here because |task_runner()| is
-  // bound to `GeolocationProviderImpl`.
-  task_runner()->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(
-          &GeolocationProviderImpl::EnableAndGetDiagnosticsOnGeolocationThread,
-          base::Unretained(this)),
-      std::move(callback));
-}
-
-void GeolocationProviderImpl::SimulateInternalsUpdatedForTesting() {
-  CHECK(main_task_runner_->BelongsToCurrentThread());
-  CHECK(IsRunning());
-  // Using `base::Unretained` is safe here because `task_runner()` is
-  // bound to `GeolocationProviderImpl`.
-  task_runner()->PostTask(
-      FROM_HERE, base::BindOnce(&GeolocationProviderImpl::OnInternalsUpdated,
-                                base::Unretained(this)));
-}
-
-mojom::GeolocationDiagnosticsPtr
-GeolocationProviderImpl::EnableAndGetDiagnosticsOnGeolocationThread() {
-  CHECK(OnGeolocationThread());
-  // Enable diagnostics in the case where an internals observer is added after
-  // the provider is started.
-  diagnostics_enabled_ = true;
-
-  mojom::GeolocationDiagnosticsPtr result =
-      mojom::GeolocationDiagnostics::New();
-  location_provider_manager_->FillDiagnostics(*result);
-  return result;
-}
-
-void GeolocationProviderImpl::DisableDiagnosticsOnGeolocationThread() {
-  CHECK(OnGeolocationThread());
-  // Disable diagnostics when the last internals observer has disconnected.
-  diagnostics_enabled_ = false;
 }
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
@@ -565,8 +417,7 @@ void GeolocationProviderImpl::DoStartProvidersOnGeolocationThread() {
   CHECK(main_task_runner_->BelongsToCurrentThread());
   task_runner()->PostTask(
       FROM_HERE, base::BindOnce(&GeolocationProviderImpl::StartProviders,
-                                base::Unretained(this), is_running_precise_,
-                                !internals_observers_.empty()));
+                                base::Unretained(this), is_running_precise_));
 }
 
 }  // namespace device

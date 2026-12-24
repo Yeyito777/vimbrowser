@@ -33,7 +33,7 @@ V8_BASE_EXPORT V8_NOINLINE void V8_Dcheck(const char* file, int line,
   V8_Fatal((loc).FileName(), static_cast<int>((loc).Line()), __VA_ARGS__)
 
 // The following can be used instead of FATAL() to prevent calling
-// IMMEDIATE_CRASH in official mode. Please only use if needed for testing.
+// IMMEDIATE_CRASH in release mode. Please only use if needed for testing.
 // See v8:13945
 #define GRACEFUL_FATAL(...) FATAL(__VA_ARGS__)
 
@@ -42,13 +42,8 @@ V8_BASE_EXPORT V8_NOINLINE void V8_Dcheck(const char* file, int line,
     void V8_Fatal(const char* format, ...);
 #define GRACEFUL_FATAL(...) V8_Fatal(__VA_ARGS__)
 
-#if !defined(OFFICIAL_BUILD)
-// In non-official release, include full error message, but drop file & line
-// numbers. It saves binary size to drop the |file| & |line| as opposed to just
-// passing in "", 0 for them.
-#define FATAL(...) V8_Fatal(__VA_ARGS__)
-#define FATAL_WITH_LOC(loc, ...) FATAL(__VA_ARGS__)
-#else
+// Release builds behave as in official Chrome: a message without arguments is
+// dropped and the process traps in place.
 // FATAL(msg) -> IMMEDIATE_CRASH()
 // FATAL(msg, ...) -> V8_Fatal(msg, ...)
 #define FATAL_HELPER(_7, _6, _5, _4, _3, _2, _1, _0, ...) _0
@@ -58,7 +53,6 @@ V8_BASE_EXPORT V8_NOINLINE void V8_Dcheck(const char* file, int line,
                V8_Fatal, FATAL_DISCARD_ARG)                                   \
   (__VA_ARGS__)
 #define FATAL_WITH_LOC(loc, ...) FATAL(__VA_ARGS__)
-#endif  // !defined(OFFICIAL_BUILD)
 #endif  // DEBUG
 
 namespace v8::base {
@@ -118,9 +112,9 @@ enum class OOMType {
 // invalid use of (debug-only) runtime functions exposed to JS.
 [[noreturn]] V8_BASE_EXPORT void FatalNoSecurityImpact(const char* format, ...);
 
-// In official builds, assume all check failures can be debugged given just the
+// In release builds, assume all check failures can be debugged given just the
 // stack trace.
-#if !defined(DEBUG) && defined(OFFICIAL_BUILD)
+#ifndef DEBUG
 #define CHECK_FAILED_HANDLER(message) FATAL("ignored")
 #else
 #define CHECK_FAILED_HANDLER(message) FATAL("Check failed: %s.", message)

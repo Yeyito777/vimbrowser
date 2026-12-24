@@ -53,6 +53,7 @@ libcxx_headers = [
   "//third_party/libc++/src/include/__algorithm/in_out_out_result.h",
   "//third_party/libc++/src/include/__algorithm/in_out_result.h",
   "//third_party/libc++/src/include/__algorithm/includes.h",
+  "//third_party/libc++/src/include/__algorithm/indirect_sort.h",
   "//third_party/libc++/src/include/__algorithm/inplace_merge.h",
   "//third_party/libc++/src/include/__algorithm/is_heap.h",
   "//third_party/libc++/src/include/__algorithm/is_heap_until.h",

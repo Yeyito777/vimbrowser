@@ -77,7 +77,6 @@
 #include "content/browser/network_context_client_base_impl.h"
 #include "content/browser/network_service_instance_impl.h"
 #include "content/browser/notifications/platform_notification_context_impl.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/quota/quota_context.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/navigation_request.h"
@@ -133,7 +132,6 @@
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
 #include "services/network/public/mojom/cookie_access_observer.mojom.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/shared_dictionary_access_observer.mojom.h"
 #include "services/network/public/mojom/trust_tokens.mojom.h"
@@ -661,32 +659,6 @@ void CallCancelRequest(
   client_cert_responder->CancelRequest();
 }
 
-// Cancels prerendering if `navigation_or_document` is in a prerendered frame
-// tree, using `final_status` as the cancellation reason. Returns true if
-// cancelled.
-bool CancelIfPrerendering(NavigationOrDocumentHandle* navigation_or_document,
-                          PrerenderFinalStatus final_status) {
-  FrameTreeNode* frame_tree_node = nullptr;
-  // `navigation_or_document` can be null for `kSharedOrServiceWorkerContext`.
-  if (!navigation_or_document) {
-    return false;
-  }
-  auto* navigation_request = navigation_or_document->GetNavigationRequest();
-  if (navigation_request) {
-    frame_tree_node = navigation_request->frame_tree_node();
-  }
-  auto* render_frame_host = navigation_or_document->GetDocument();
-  if (render_frame_host) {
-    frame_tree_node = FrameTreeNode::From(render_frame_host);
-  }
-  if (!frame_tree_node) {
-    return false;
-  }
-
-  auto* web_contents = WebContentsImpl::FromFrameTreeNode(frame_tree_node);
-  return web_contents->CancelPrerendering(frame_tree_node, final_status);
-}
-
 class SSLErrorDelegate : public SSLErrorHandler::Delegate {
  public:
   explicit SSLErrorDelegate(network::mojom::URLLoaderNetworkServiceObserver::
@@ -873,7 +845,6 @@ class StoragePartitionImpl::DataDeletionHelper {
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
       CdmStorageManager* cdm_storage_manager,
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-      network::mojom::DeviceBoundSessionManager* device_bound_session_manager,
       KeepAliveURLLoaderService* keep_alive_url_loader_service,
       bool perform_storage_cleanup,
       const base::Time begin,
@@ -898,8 +869,8 @@ class StoragePartitionImpl::DataDeletionHelper {
     kPrivateAggregation = 12,
     kInterestGroups = 13,
     kCdmStorage = 14,
-    kDeviceBoundSessions = 15,
-    kMaxValue = kDeviceBoundSessions,
+    // kDeviceBoundSessions = 15,  // Removed.
+    kMaxValue = kCdmStorage,
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/history/enums.xml:StoragePartitionRemoverTasks)
 
@@ -1050,40 +1021,6 @@ class StoragePartitionImpl::ServiceWorkerSharedDictionaryAccessObserver
 
   // `storage_partition_` owns this object via UniqueReceiverSet
   // (service_worker_shared_dictionary_observers_).
-  raw_ptr<StoragePartitionImpl> storage_partition_;
-};
-
-class StoragePartitionImpl::ServiceWorkerDeviceBoundSessionAccessObserver
-    : public network::mojom::DeviceBoundSessionAccessObserver {
- public:
-  explicit ServiceWorkerDeviceBoundSessionAccessObserver(
-      StoragePartitionImpl* storage_partition)
-      : storage_partition_(storage_partition) {}
-
- private:
-  void Clone(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-          observer) override {
-    storage_partition_->service_worker_device_bound_session_observers_.Add(
-        std::make_unique<ServiceWorkerDeviceBoundSessionAccessObserver>(
-            storage_partition_),
-        std::move(observer));
-  }
-
-  void OnDeviceBoundSessionAccessed(
-      const net::device_bound_sessions::SessionAccess& access) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::UI);
-    for (GlobalRenderFrameHostId frame_id : GetRoutingIdsForOrigin(
-             storage_partition_,
-             url::Origin::Create(access.session_key.site.GetURL()))) {
-      if (RenderFrameHostImpl* rfh = RenderFrameHostImpl::FromID(frame_id)) {
-        rfh->OnDeviceBoundSessionAccessed(access);
-      }
-    }
-  }
-
-  // `storage_partition_` owns this object via UniqueReceiverSet
-  // (service_worker_device_bound_session_observers_).
   raw_ptr<StoragePartitionImpl> storage_partition_;
 };
 
@@ -1713,24 +1650,6 @@ CdmStorageDataModel* StoragePartitionImpl::GetCdmStorageDataModel() {
 }
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
-network::mojom::DeviceBoundSessionManager*
-StoragePartitionImpl::GetDeviceBoundSessionManager() {
-  DCHECK(initialized_);
-#if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-  if (!device_bound_session_manager_ ||
-      !device_bound_session_manager_.is_connected()) {
-    // Reset `device_bound_session_manager_` before binding it again.
-    device_bound_session_manager_.reset();
-    GetNetworkContext()->GetDeviceBoundSessionManager(
-        device_bound_session_manager_.BindNewPipeAndPassReceiver());
-  }
-
-  return device_bound_session_manager_.get();
-#else
-  return nullptr;
-#endif  // BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)
-}
-
 InterestGroupManager* StoragePartitionImpl::GetInterestGroupManager() {
   // vimbrowser: Protected Audience is removed.
   return nullptr;
@@ -1761,11 +1680,6 @@ void StoragePartitionImpl::SetProtoDatabaseProvider(
 leveldb_proto::ProtoDatabaseProvider*
 StoragePartitionImpl::GetProtoDatabaseProviderForTesting() {
   return proto_database_provider_.get();
-}
-
-storage::SharedStorageManager* StoragePartitionImpl::GetSharedStorageManager() {
-  // vimbrowser: Shared Storage is removed.
-  return nullptr;
 }
 
 PrivateAggregationDataModel*
@@ -1898,14 +1812,6 @@ void StoragePartitionImpl::OnAuthRequired(
         }
       }
     }
-  }
-
-  // If the request is for a prerendering page, prerendering should be cancelled
-  // because the embedder may show UI for auth requests, and it's unsuitable for
-  // a hidden page.
-  if (CancelIfPrerendering(context.navigation_or_document(),
-                           PrerenderFinalStatus::kLoginAuthRequested)) {
-    return;
   }
 
   // If the request was initiated by a service worker, we should not treat it as
@@ -2080,7 +1986,6 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
       // local network requests:
       //  - Primary main frame: default-allow.
       //  - Guest view main frame: default-allow.
-      //  - Prerender: default-block.
       //  - Fenced frame: default-block. (See crbug.com/409303581.)
       auto* request = context.navigation_or_document()->GetNavigationRequest();
       switch (request->GetNavigatingFrameType()) {
@@ -2090,7 +1995,6 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
               network::mojom::LocalNetworkAccessResult::kGranted);
           return;
         case FrameType::kFencedFrameRoot:
-        case FrameType::kPrerenderMainFrame:
           std::move(callback).Run(
               network::mojom::LocalNetworkAccessResult::kDenied);
           return;
@@ -2299,15 +2203,6 @@ void StoragePartitionImpl::OnCertificateRequested(
     }
   }
 
-  // If the request is for a prerendering page, prerendering should be cancelled
-  // because the embedder may show a dialog and ask users to select client
-  // certificates, and it's unsuitable for a hidden page.
-  if (CancelIfPrerendering(context.navigation_or_document(),
-                           PrerenderFinalStatus::kClientCertRequested)) {
-    CallCancelRequest(std::move(cert_responder));
-    return;
-  }
-
   base::WeakPtr<WebContents> web_contents_weak;
   int process_id = network::mojom::kInvalidProcessId;
   if (context.type() == ContextType::kSharedOrServiceWorkerContext) {
@@ -2345,15 +2240,6 @@ void StoragePartitionImpl::OnSSLCertificateError(
     OnSSLCertificateErrorCallback response) {
   URLLoaderNetworkContext context =
       url_loader_network_observers_.current_context();
-
-  // Cancel this request and the prerendering if the request is for a
-  // prerendering page, because prerendering pages are invisible and browser
-  // cannot show errors on invisible pages.
-  if (CancelIfPrerendering(context.navigation_or_document(),
-                           PrerenderFinalStatus::kSslCertificateError)) {
-    std::move(response).Run(net_error);
-    return;
-  }
 
   SSLErrorDelegate* delegate =
       new SSLErrorDelegate(std::move(response));  // deletes self
@@ -2663,8 +2549,7 @@ void StoragePartitionImpl::ClearDataImpl(
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
       cdm_storage_manager_.get(),
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-      GetDeviceBoundSessionManager(), GetKeepAliveURLLoaderService(),
-      perform_storage_cleanup, begin, end);
+      GetKeepAliveURLLoaderService(), perform_storage_cleanup, begin, end);
 }
 
 void StoragePartitionImpl::DeletionHelperDone(base::OnceClosure callback) {
@@ -2762,7 +2647,6 @@ void StoragePartitionImpl::DataDeletionHelper::ClearData(
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
     CdmStorageManager* cdm_storage_manager,
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-    network::mojom::DeviceBoundSessionManager* device_bound_session_manager,
     KeepAliveURLLoaderService* keep_alive_url_loader_service,
     bool perform_storage_cleanup,
     const base::Time begin,
@@ -2908,16 +2792,6 @@ void StoragePartitionImpl::DataDeletionHelper::ClearData(
     }
   }
 
-
-  if (remove_mask_ & REMOVE_DATA_MASK_DEVICE_BOUND_SESSIONS &&
-      device_bound_session_manager) {
-    device_bound_session_manager->DeleteAllSessions(
-        net::device_bound_sessions::DeletionReason::kStoragePartitionCleared,
-        begin, end,
-        filter_builder ? filter_builder->BuildNetworkServiceFilter() : nullptr,
-        mojo::WrapCallbackWithDefaultInvokeIfNotRun(CreateTaskCompletionClosure(
-            TracingDataType::kDeviceBoundSessions)));
-  }
 
   if (remove_mask_ & REMOVE_KEEPALIVE_LOADS_ATTEMPTING_RETRY &&
       keep_alive_url_loader_service) {
@@ -3232,15 +3106,6 @@ void StoragePartitionImpl::OverrideSharedWorkerServiceForTesting(
   shared_worker_service_ = std::move(shared_worker_service);
 }
 
-void StoragePartitionImpl::OverrideDeviceBoundSessionManagerForTesting(
-    std::unique_ptr<network::mojom::DeviceBoundSessionManager>
-        device_bound_session_manager) {
-  DCHECK(initialized_);
-  mojo::MakeSelfOwnedReceiver(
-      std::move(device_bound_session_manager),
-      device_bound_session_manager_.BindNewPipeAndPassReceiver());
-}
-
 void StoragePartitionImpl::GetQuotaSettings(
     storage::OptionalQuotaSettingsCallback callback) {
   if (g_test_quota_settings) {
@@ -3416,15 +3281,6 @@ StoragePartitionImpl::CreateSharedDictionaryAccessObserverForServiceWorker() {
   mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver> remote;
   service_worker_shared_dictionary_observers_.Add(
       std::make_unique<ServiceWorkerSharedDictionaryAccessObserver>(this),
-      remote.InitWithNewPipeAndPassReceiver());
-  return remote;
-}
-
-mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-StoragePartitionImpl::CreateDeviceBoundSessionObserverForServiceWorker() {
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver> remote;
-  service_worker_device_bound_session_observers_.Add(
-      std::make_unique<ServiceWorkerDeviceBoundSessionAccessObserver>(this),
       remote.InitWithNewPipeAndPassReceiver());
   return remote;
 }

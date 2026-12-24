@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=6d9dc94412ab9a5432a4ea128f5667957d5f3b70$
+// $hash=66509250d45a26cb490b8a71109a7f423fdd2945$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_DELEGATE_CAPI_H_
@@ -112,10 +112,22 @@ typedef struct _cef_browser_view_delegate_t {
   int (CEF_CALLBACK *use_frameless_window_for_picture_in_picture)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
 
   ///
+  /// Return true (1) to allow the use of JavaScript moveTo/By() and
+  /// resizeTo/By() (without user activation) with Document picture-in-picture
+  /// popups.
+  ///
+  int (CEF_CALLBACK *allow_move_for_picture_in_picture)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
+
+  ///
+  /// Return true (1) to allow opening Document picture-in-picture without user
+  /// activation. Default is false (0) (user activation required).
+  ///
+  int (CEF_CALLBACK *allow_picture_in_picture_without_user_activation)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
+
+  ///
   /// Called when |browser_view| receives a gesture command. Return true (1) to
   /// handle (or disable) a |gesture_command| or false (0) to propagate the
-  /// gesture to the browser for default handling. With Chrome style these
-  /// commands can also be handled via cef_command_handler_t::OnChromeCommand.
+  /// gesture to the browser for default handling.
   ///
   int (CEF_CALLBACK *on_gesture_command)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view, cef_gesture_command_t gesture_command);
 
@@ -124,23 +136,6 @@ typedef struct _cef_browser_view_delegate_t {
   /// cef_runtime_style_t documentation for details.
   ///
   cef_runtime_style_t (CEF_CALLBACK *get_browser_runtime_style)(struct _cef_browser_view_delegate_t* self);
-
-#if CEF_API_ADDED(13601)
-  ///
-  /// Return true (1) to allow the use of JavaScript moveTo/By() and
-  /// resizeTo/By() (without user activation) with Document picture-in-picture
-  /// popups.
-  ///
-  int (CEF_CALLBACK *allow_move_for_picture_in_picture)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
-#endif
-
-#if CEF_API_ADDED(14400)
-  ///
-  /// Return true (1) to allow opening Document picture-in-picture without user
-  /// activation. Default is false (0) (user activation required).
-  ///
-  int (CEF_CALLBACK *allow_picture_in_picture_without_user_activation)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
-#endif
 } cef_browser_view_delegate_t;
 
 

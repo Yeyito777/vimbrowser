@@ -8,6 +8,7 @@
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/menu_model_impl.h"
 #include "cef/libcef/browser/views/browser_view_impl.h"
+#include "cef/libcef/browser/views/window_impl.h"
 #include "content/public/browser/context_menu_params.h"
 
 CefMenuRunnerViews::CefMenuRunnerViews(CefBrowserViewImpl* browser_view)
@@ -25,14 +26,15 @@ bool CefMenuRunnerViews::RunContextMenu(
   CefPoint screen_point(params.x, params.y);
   browser_view_->ConvertPointToScreen(screen_point);
 
-  window->ShowMenu(model, screen_point, CEF_MENU_ANCHOR_TOPRIGHT);
+  static_cast<CefWindowImpl*>(window.get())
+      ->ShowMenu(model, gfx::Point(screen_point.x, screen_point.y));
   return true;
 }
 
 void CefMenuRunnerViews::CancelContextMenu() {
   CefRefPtr<CefWindow> window = browser_view_->GetWindow();
   if (window) {
-    window->CancelMenu();
+    static_cast<CefWindowImpl*>(window.get())->CancelMenu();
   }
 }
 

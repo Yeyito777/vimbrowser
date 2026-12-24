@@ -18,8 +18,6 @@ void FatalImpl(const char* message, SourceLocation loc) {
 #if DEBUG
   V8_Fatal(loc.FileName(), static_cast<int>(loc.Line()), "Check failed: %s.",
            message);
-#elif !defined(OFFICIAL_BUILD)
-  V8_Fatal("Check failed: %s.", message);
 #else
   V8_Fatal("ignored");
 #endif

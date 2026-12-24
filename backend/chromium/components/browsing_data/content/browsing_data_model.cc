@@ -17,12 +17,10 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/weak_ptr.h"
-#include "components/attribution_reporting/features.h"
 #include "components/browsing_data/content/browsing_data_quota_helper.h"
 #include "components/browsing_data/content/shared_worker_info.h"
 #include "components/browsing_data/core/browsing_data_utils.h"
 #include "components/services/storage/public/mojom/storage_usage_info.mojom.h"
-#include "components/services/storage/shared_storage/shared_storage_manager.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/dom_storage_context.h"
@@ -39,7 +37,6 @@
 #include "services/network/network_context.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/trust_tokens.mojom.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
@@ -115,7 +112,6 @@ GetDataOwner::GetOwningOriginOrHost<blink::StorageKey>(
   // coexist.
   switch (storage_type_) {
     case BrowsingDataModel::StorageType::kQuotaStorage:
-    case BrowsingDataModel::StorageType::kSharedStorage:
     case BrowsingDataModel::StorageType::kLocalStorage:
     case BrowsingDataModel::StorageType::kCdmStorage:
       return GetOwnerBasedOnScheme(data_key.origin());
@@ -191,13 +187,6 @@ GetDataOwner::GetOwningOriginOrHost<webid::FederatedIdentityDataModel::DataKey>(
   return GetOwnerBasedOnScheme(data_key.relying_party_embedder());
 }
 
-template <>
-BrowsingDataModel::DataOwner
-GetDataOwner::GetOwningOriginOrHost<net::device_bound_sessions::SessionKey>(
-    const net::device_bound_sessions::SessionKey& data_key) const {
-  return GetOwnerBasedOnScheme(url::Origin::Create(data_key.site.GetURL()));
-}
-
 // Helper which allows the lifetime management of a deletion action to occur
 // separately from the BrowsingDataModel itself.
 struct StorageRemoverHelper {
@@ -260,18 +249,6 @@ void StorageRemoverHelper::Visitor::operator()<url::Origin>(
 template <>
 void StorageRemoverHelper::Visitor::operator()<blink::StorageKey>(
     const blink::StorageKey& storage_key) {
-  if (types.Has(BrowsingDataModel::StorageType::kSharedStorage)) {
-    helper->storage_partition_->GetSharedStorageManager()->Clear(
-        storage_key.origin(),
-        base::BindOnce(
-            [](base::OnceClosure complete_callback,
-               storage::SharedStorageDatabase::OperationResult result) {
-              std::move(complete_callback).Run();
-            },
-            helper->GetCompleteCallback()),
-        storage::SharedStorageDatabase::DataClearSource::kUI);
-  }
-
   if (types.Has(BrowsingDataModel::StorageType::kQuotaStorage)) {
     helper->quota_helper_->DeleteStorageKeyData(storage_key,
                                                 helper->GetCompleteCallback());
@@ -387,15 +364,6 @@ void StorageRemoverHelper::Visitor::operator()<
   // ChromeBrowsingDataModelDelegate.
 }
 
-template <>
-void StorageRemoverHelper::Visitor::operator()<
-    net::device_bound_sessions::SessionKey>(
-    const net::device_bound_sessions::SessionKey& data_key) {
-  CHECK(types.Has(BrowsingDataModel::StorageType::kDeviceBoundSession));
-  helper->storage_partition_->GetDeviceBoundSessionManager()->DeleteSession(
-      net::device_bound_sessions::DeletionReason::kClearBrowsingData, data_key);
-}
-
 void StorageRemoverHelper::RemoveDataKeyEntries(
     const BrowsingDataModel::DataKeyEntries& data_key_entries,
     base::OnceClosure completed) {
@@ -459,19 +427,6 @@ void OnTrustTokenIssuanceInfoLoaded(
   std::move(loaded_callback).Run();
 }
 
-void OnSharedStorageLoaded(
-    BrowsingDataModel* model,
-    base::OnceClosure loaded_callback,
-    std::vector<::storage::mojom::StorageUsageInfoPtr> storage_usage_info) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  for (const auto& info : storage_usage_info) {
-    model->AddBrowsingData(info->storage_key,
-                           BrowsingDataModel::StorageType::kSharedStorage,
-                           info->total_size_bytes);
-  }
-  std::move(loaded_callback).Run();
-}
-
 void OnInterestGroupsLoaded(
     BrowsingDataModel* model,
     base::OnceClosure loaded_callback,
@@ -481,31 +436,6 @@ void OnInterestGroupsLoaded(
     model->AddBrowsingData(data_key,
                            BrowsingDataModel::StorageType::kInterestGroup,
                            kModerateAmountOfDataInBytes);
-  }
-  std::move(loaded_callback).Run();
-}
-
-void OnAttributionReportingLoaded(
-    BrowsingDataModel* model,
-    base::OnceClosure loaded_callback,
-    std::set<content::AttributionDataModel::DataKey> attribution_reporting) {
-  for (const auto& data_key : attribution_reporting) {
-    model->AddBrowsingData(
-        data_key, BrowsingDataModel::StorageType::kAttributionReporting,
-        kSmallAmountOfDataInBytes);
-  }
-  std::move(loaded_callback).Run();
-}
-
-void OnPrivateAggregationLoaded(
-    BrowsingDataModel* model,
-    base::OnceClosure loaded_callback,
-    std::set<content::PrivateAggregationDataModel::DataKey>
-        private_aggregation) {
-  for (const auto& data_key : private_aggregation) {
-    model->AddBrowsingData(data_key,
-                           BrowsingDataModel::StorageType::kPrivateAggregation,
-                           kSmallAmountOfDataInBytes);
   }
   std::move(loaded_callback).Run();
 }
@@ -582,18 +512,6 @@ void OnCdmStorageLoaded(BrowsingDataModel* model,
 }
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
-void OnDeviceBoundSessionsLoaded(
-    BrowsingDataModel* model,
-    base::OnceClosure loaded_callback,
-    const std::vector<net::device_bound_sessions::SessionKey>& sessions) {
-  for (const auto& session_key : sessions) {
-    model->AddBrowsingData(session_key,
-                           BrowsingDataModel::StorageType::kDeviceBoundSession,
-                           kSmallAmountOfDataInBytes);
-  }
-  std::move(loaded_callback).Run();
-}
-
 // If `data_key` represents a non-1P partition, returns the site on which it
 // is partitioned, std::nullopt otherwise.
 std::optional<net::SchemefulSite> GetThirdPartyPartitioningSite(
@@ -637,8 +555,7 @@ std::optional<net::SchemefulSite> GetThirdPartyPartitioningSite(
               top_level_site =
                   net::SchemefulSite(data_key.relying_party_embedder());
             }
-          },
-          [&](const net::device_bound_sessions::SessionKey& session_key) {}},
+          }},
       data_key);
 
   return top_level_site;
@@ -704,9 +621,6 @@ const url::Origin BrowsingDataModel::GetOriginForDataKey(
           },
           [](const webid::FederatedIdentityDataModel::DataKey& data_key) {
             return data_key.relying_party_embedder();
-          },
-          [](const net::device_bound_sessions::SessionKey& session_key) {
-            return url::Origin::Create(session_key.site.GetURL());
           }},
       data_key);
 }
@@ -958,14 +872,12 @@ bool BrowsingDataModel::IsStorageTypeCookieLike(
     case BrowsingDataModel::StorageType::kPrivateAggregation:
     case BrowsingDataModel::StorageType::kSharedDictionary:
       return false;
-    case BrowsingDataModel::StorageType::kSharedStorage:
     case BrowsingDataModel::StorageType::kLocalStorage:
     case BrowsingDataModel::StorageType::kQuotaStorage:
     case BrowsingDataModel::StorageType::kSessionStorage:
     case BrowsingDataModel::StorageType::kSharedWorker:
     case BrowsingDataModel::StorageType::kCookie:
     case BrowsingDataModel::StorageType::kCdmStorage:
-    case BrowsingDataModel::StorageType::kDeviceBoundSession:
       return true;
     case BrowsingDataModel::StorageType::kExtendedDelegateRange:
       NOTREACHED();
@@ -992,16 +904,10 @@ bool BrowsingDataModel::IsBlockedByThirdPartyCookieBlocking(
 
 void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-  bool is_shared_storage_enabled =
-      base::FeatureList::IsEnabled(network::features::kSharedStorageAPI);
   bool is_shared_dictionary_enabled = base::FeatureList::IsEnabled(
       network::features::kCompressionDictionaryTransport);
   bool is_interest_group_enabled =
       base::FeatureList::IsEnabled(network::features::kInterestGroupStorage);
-  bool is_attribution_reporting_enabled = base::FeatureList::IsEnabled(
-      attribution_reporting::features::kConversionMeasurement);
-  bool is_private_aggregation_enabled =
-      base::FeatureList::IsEnabled(blink::features::kPrivateAggregationApi);
 
   base::RepeatingClosure completion =
       base::BindRepeating([](const base::OnceClosure&) {},
@@ -1026,12 +932,6 @@ void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
   storage_partition_->GetCookieManagerForBrowserProcess()->GetAllCookies(
       base::BindOnce(&OnCookiesLoaded, this, completion));
 
-  // Shared storage origins
-  if (is_shared_storage_enabled) {
-    storage_partition_->GetSharedStorageManager()->FetchOrigins(
-        base::BindOnce(&OnSharedStorageLoaded, this, completion));
-  }
-
   // Shared Dictionaries
   if (is_shared_dictionary_enabled) {
     storage_partition_->GetNetworkContext()->GetSharedDictionaryUsageInfo(
@@ -1048,31 +948,11 @@ void BrowsingDataModel::PopulateFromDisk(base::OnceClosure finished_callback) {
     }
   }
 
-  // Attribution Reporting
-  if (is_attribution_reporting_enabled) {
-    storage_partition_->GetAttributionDataModel()->GetAllDataKeys(
-        base::BindOnce(&OnAttributionReportingLoaded, this, completion));
-  }
-
-  // Private Aggregation
-  if (is_private_aggregation_enabled) {
-    storage_partition_->GetPrivateAggregationDataModel()->GetAllDataKeys(
-        base::BindOnce(&OnPrivateAggregationLoaded, this, completion));
-  }
-
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   storage_partition_->GetCdmStorageDataModel()->GetUsagePerAllStorageKeys(
       base::BindOnce(&OnCdmStorageLoaded, this, completion), base::Time::Min(),
       base::Time::Max());
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
-  // Device Bound Sessions
-  if (network::mojom::DeviceBoundSessionManager* device_bound_session_manager =
-          storage_partition_->GetDeviceBoundSessionManager();
-      device_bound_session_manager) {
-    device_bound_session_manager->GetAllSessions(
-        base::BindOnce(&OnDeviceBoundSessionsLoaded, this, completion));
-  }
 
   // Data loaded from non-components storage types via the delegate.
   if (delegate_) {

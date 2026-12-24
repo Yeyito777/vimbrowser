@@ -332,10 +332,7 @@ void OpenerHeuristicTabHelper::PopupObserver::RecordInteractionAndCreateGrant(
 void OpenerHeuristicTabHelper::OnCookiesAccessed(
     RenderFrameHost* render_frame_host,
     const CookieAccessDetails& details) {
-  if (!render_frame_host->IsInLifecycleState(
-          RenderFrameHost::LifecycleState::kPrerendering)) {
-    OnCookiesAccessed(render_frame_host->GetPageUkmSourceId(), details);
-  }
+  OnCookiesAccessed(render_frame_host->GetPageUkmSourceId(), details);
 }
 
 void OpenerHeuristicTabHelper::OnCookiesAccessed(

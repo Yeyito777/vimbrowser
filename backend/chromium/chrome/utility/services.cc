@@ -20,7 +20,6 @@
 #include "ui/accessibility/accessibility_features.h"
 
 #if BUILDFLAG(IS_MAC)
-#include "chrome/services/mac_notifications/mac_notification_provider_impl.h"
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 #include "services/proxy_resolver_mac/mac_system_proxy_resolver_impl.h"
 #endif  // BUILDFLAG(IS_MAC)
@@ -51,13 +50,6 @@ auto RunUnzipper(mojo::PendingReceiver<unzip::mojom::Unzipper> receiver) {
 }
 
 #if BUILDFLAG(IS_MAC)
-auto RunMacNotificationService(
-    mojo::PendingReceiver<mac_notifications::mojom::MacNotificationProvider>
-        receiver) {
-  return std::make_unique<mac_notifications::MacNotificationProviderImpl>(
-      std::move(receiver));
-}
-
 auto RunMacSystemProxyResolver(
     mojo::PendingReceiver<proxy_resolver::mojom::SystemProxyResolver>
         receiver) {
@@ -114,10 +106,6 @@ void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
 
 void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunUnzipper);
-
-#if BUILDFLAG(IS_MAC)
-  services.Add(RunMacNotificationService);
-#endif  // BUILDFLAG(IS_MAC)
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
     (BUILDFLAG(ENABLE_PRINTING) && BUILDFLAG(IS_WIN))

@@ -87,12 +87,10 @@ constexpr char kProviderUrlListKey[] = "provider_urls";
 
 // fedcm.json configuration keys.
 constexpr char kIdAssertionEndpoint[] = "id_assertion_endpoint";
-constexpr char kVcIssuanceEndpoint[] = "vc_issuance_endpoint";
 constexpr char kClientMetadataEndpointKey[] = "client_metadata_endpoint";
 constexpr char kMetricsEndpoint[] = "metrics_endpoint";
 constexpr char kDisconnectEndpoint[] = "disconnect_endpoint";
 constexpr char kTypesKey[] = "types";
-constexpr char kFormatsKey[] = "formats";
 constexpr char kAccountLabelKey[] = "account_label";
 
 // Keys in the specific mode dictionary.
@@ -124,7 +122,6 @@ constexpr char kBrandingIconSize[] = "size";
 
 // The id assertion endpoint contains a token result.
 constexpr char kTokenKey[] = "token";
-constexpr char kIssuanceTokenKey[] = "issuance_token";
 // The id assertion endpoint can contain a "continue_on" URL to indicate that
 // the serve wants to direct the user to continue on a pop-up
 // window before it provides a token result.
@@ -511,7 +508,6 @@ void OnConfigParsed(const GURL& provider,
   endpoints.metrics = ExtractEndpoint(provider, response, kMetricsEndpoint);
   endpoints.disconnect =
       ExtractEndpoint(provider, response, kDisconnectEndpoint);
-  endpoints.issuance = ExtractEndpoint(provider, response, kVcIssuanceEndpoint);
 
   const base::DictValue* idp_metadata_value =
       response.FindDict(kIdpBrandingKey);
@@ -524,17 +520,6 @@ void OnConfigParsed(const GURL& provider,
   }
   idp_metadata.idp_login_url =
       ExtractEndpoint(provider, response, kLoginUrlKey);
-
-  if (webid::IsDelegationEnabled()) {
-    const base::ListValue* formats = response.FindList(kFormatsKey);
-    if (formats) {
-      for (const auto& format : *formats) {
-        if (format.is_string()) {
-          idp_metadata.formats.push_back(format.GetString());
-        }
-      }
-    }
-  }
 
   if (webid::IsIdPRegistrationEnabled()) {
     const base::ListValue* types = response.FindList(kTypesKey);
@@ -801,9 +786,6 @@ void OnTokenRequestParsed(
     token_value = nullptr;
   }
 
-  const std::string* issuance_token =
-      can_use_response ? response->FindString(kIssuanceTokenKey) : nullptr;
-
   // continue_on_callback is only set if authz is enabled.
   const std::string* continue_on = can_use_response && continue_on_callback
                                        ? response->FindString(kContinueOnKey)
@@ -851,16 +833,6 @@ void OnTokenRequestParsed(
     return;
   }
   DCHECK(response);
-
-  if (issuance_token && webid::IsDelegationEnabled()) {
-    token_result.token = base::Value(*issuance_token);
-    std::move(record_error_metrics_callback)
-        .Run(token_response_type, /*error_dialog_type=*/std::nullopt,
-             /*error_url_type=*/std::nullopt);
-    std::move(callback).Run({ParseStatus::kSuccess, fetch_status.response_code},
-                            std::move(token_result));
-    return;
-  }
 
   if (token_value) {
     token_result.token = token_value->Clone();
@@ -1176,25 +1148,13 @@ void IdpNetworkRequestManager::SendTokenRequest(
     const GURL& token_url,
     const std::string& account,
     const std::string& url_encoded_post_data,
-    bool idp_blindness,
     TokenRequestCallback callback,
     ContinueOnCallback continue_on,
     RedirectToCallback redirect_to,
     RecordErrorMetricsCallback record_error_metrics_callback) {
   std::unique_ptr<network::ResourceRequest> resource_request =
       CreateCredentialedResourceRequest(
-          token_url, idp_blindness
-                         ? CredentialedResourceRequestType::kNoOrigin
-                         : CredentialedResourceRequestType::kOriginWithCORS);
-
-  if (idp_blindness) {
-    // IdP blindness can only be used when the feature is enabled.
-    DCHECK(webid::IsDelegationEnabled());
-    // We have to set this to a Origin: null because the underlying loader
-    // will  not let us send a request without Origin header if the request
-    // method is POST.
-    resource_request->request_initiator = url::Origin();
-  }
+          token_url, CredentialedResourceRequestType::kOriginWithCORS);
 
   DownloadJsonAndParse(
       std::move(resource_request), url_encoded_post_data,

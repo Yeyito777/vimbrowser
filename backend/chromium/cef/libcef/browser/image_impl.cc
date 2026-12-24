@@ -6,6 +6,7 @@
 
 #include <algorithm>
 
+#include "cef/libcef/common/values_impl.h"
 #include "skia/ext/skia_utils_base.h"
 #include "ui/gfx/codec/jpeg_codec.h"
 #include "ui/gfx/codec/png_codec.h"
@@ -67,11 +68,6 @@ std::optional<std::vector<uint8_t>> JPEGMethod(int quality,
 }
 
 }  // namespace
-
-// static
-CefRefPtr<CefImage> CefImage::CreateImage() {
-  return new CefImageImpl();
-}
 
 CefImageImpl::CefImageImpl(const gfx::ImageSkia& image_skia)
     : image_(image_skia) {}
@@ -218,7 +214,7 @@ CefRefPtr<CefBinaryValue> CefImageImpl::GetAsBitmap(float scale_factor,
 
   if (bitmap->colorType() == desired_ct && bitmap->alphaType() == desired_at) {
     // No conversion necessary.
-    return CefBinaryValue::Create(bitmap->getPixels(),
+    return CefBinaryValueImpl::Create(bitmap->getPixels(),
                                   bitmap->computeByteSize());
   } else {
     SkBitmap desired_bitmap;
@@ -226,7 +222,7 @@ CefRefPtr<CefBinaryValue> CefImageImpl::GetAsBitmap(float scale_factor,
       return nullptr;
     }
     DCHECK(desired_bitmap.readyToDraw());
-    return CefBinaryValue::Create(desired_bitmap.getPixels(),
+    return CefBinaryValueImpl::Create(desired_bitmap.getPixels(),
                                   desired_bitmap.computeByteSize());
   }
 }
@@ -250,7 +246,7 @@ CefRefPtr<CefBinaryValue> CefImageImpl::GetAsPNG(float scale_factor,
   pixel_width = bitmap->width();
   pixel_height = bitmap->height();
 
-  return CefBinaryValue::Create(&compressed.front(), compressed.size());
+  return CefBinaryValueImpl::Create(&compressed.front(), compressed.size());
 }
 
 CefRefPtr<CefBinaryValue> CefImageImpl::GetAsJPEG(float scale_factor,
@@ -272,7 +268,7 @@ CefRefPtr<CefBinaryValue> CefImageImpl::GetAsJPEG(float scale_factor,
   pixel_width = bitmap->width();
   pixel_height = bitmap->height();
 
-  return CefBinaryValue::Create(&compressed.front(), compressed.size());
+  return CefBinaryValueImpl::Create(&compressed.front(), compressed.size());
 }
 
 void CefImageImpl::AddBitmaps(int32_t scale_1x_size,
@@ -295,22 +291,6 @@ void CefImageImpl::AddBitmaps(int32_t scale_1x_size,
         static_cast<float>(size) / static_cast<float>(scale_1x_size);
     AddBitmap(scale_factor, bitmap);
   }
-}
-
-gfx::ImageSkia CefImageImpl::GetForced1xScaleRepresentation(
-    float scale_factor) const {
-  base::AutoLock lock_scope(lock_);
-  if (scale_factor == 1.0f) {
-    // We can use the existing image without modification.
-    return image_.AsImageSkia();
-  }
-
-  const SkBitmap* bitmap = GetBitmap(scale_factor);
-  gfx::ImageSkia image_skia;
-  if (bitmap) {
-    image_skia.AddRepresentation(gfx::ImageSkiaRep(*bitmap, 1.0f));
-  }
-  return image_skia;
 }
 
 gfx::ImageSkia CefImageImpl::AsImageSkia() const {

@@ -55,14 +55,9 @@ constexpr char kCheckFailureMessageSeparator[] =
     ;
 
 LogSeverity GetDumpSeverity() {
-#if defined(OFFICIAL_BUILD)
+  // vimbrowser: Upstream makes these fatal in non-official builds, which it
+  // only tests with. We ship one, so do what official builds do.
   return DCHECK_IS_ON() ? LOGGING_DCHECK : LOGGING_ERROR;
-#else
-  // Crash outside official builds (outside user-facing builds) to detect
-  // invariant violations early in release-build testing like fuzzing, etc.
-  // These should eventually be migrated to fatal CHECKs.
-  return LOGGING_FATAL;
-#endif
 }
 
 LogSeverity GetNotFatalUntilSeverity(base::NotFatalUntil fatal_milestone) {

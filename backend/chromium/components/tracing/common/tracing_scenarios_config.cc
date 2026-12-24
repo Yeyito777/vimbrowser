@@ -96,7 +96,6 @@ constexpr const char* kBrowserCategoriesList[] = {
     "passwords",
     "performance_manager.cpu_metrics",
     "performance_manager.graph",
-    "performance_scenarios",
     "renderer_host",
     "renderer",
     "safe_browsing",

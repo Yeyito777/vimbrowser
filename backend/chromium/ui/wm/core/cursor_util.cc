@@ -9,22 +9,28 @@
 #include <cfloat>
 #include <memory>
 #include <optional>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
-#include "base/containers/flat_map.h"
-#include "base/no_destructor.h"
+#include "base/containers/span.h"
 #include "base/notreached.h"
-#include "cc/paint/skottie_wrapper.h"
 #include "skia/ext/image_operations.h"
 #include "third_party/skia/include/core/SkBitmap.h"
+#include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkColor.h"
+#include "third_party/skia/include/core/SkImageFilter.h"
+#include "third_party/skia/include/core/SkMatrix.h"
+#include "third_party/skia/include/core/SkPaint.h"
+#include "third_party/skia/include/core/SkPath.h"
+#include "third_party/skia/include/core/SkPathBuilder.h"
+#include "third_party/skia/include/core/SkRect.h"
+#include "third_party/skia/include/effects/SkImageFilters.h"
 #include "ui/base/cursor/cursor.h"
 #include "ui/base/cursor/mojom/cursor_type.mojom-shared.h"
-#include "ui/base/resource/resource_bundle.h"
-#include "ui/base/resource/resource_scale_factor.h"
 #include "ui/display/display_transform.h"
-#include "ui/gfx/canvas.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/skia_conversions.h"
@@ -32,24 +38,13 @@
 #include "ui/gfx/image/image_skia.h"
 #include "ui/gfx/image/image_skia_rep.h"
 #include "ui/gfx/skbitmap_operations.h"
-#include "ui/lottie/animation.h"
-#include "ui/resources/grit/ui_lottie_resources.h"
-#include "ui/resources/grit/ui_resources.h"
+#include "ui/wm/core/cursor_art.h"
 
 namespace wm {
 
 namespace {
 
 using ::ui::mojom::CursorType;
-
-using AnimationCache =
-    base::flat_map<CursorType, std::unique_ptr<lottie::Animation>>;
-
-// Get a cache for lottie animations.
-AnimationCache& GetAnimationCache() {
-  static base::NoDestructor<AnimationCache> cache;
-  return *cache;
-}
 
 // Converts the SkBitmap to use a different alpha type. Returns true if bitmap
 // was modified, otherwise returns false.
@@ -131,146 +126,187 @@ void RotateCursorBitmapAndHotpoint(display::Display::Rotation rotation,
   }
 }
 
-// Create a bitmap from a lottie `animation` at the normalized time instance `t`
-// with given `rotation_transform`, `scale` and `scaled_size`.
-SkBitmap CreateBitmapFromLottieAnimation(
-    lottie::Animation* animation,
-    float t,
-    const gfx::Size& scaled_size,
-    float scale,
-    const gfx::Transform& rotation_transform) {
-  // Non-animated cursor.
-  SkBitmap bitmap;
-  bitmap.allocN32Pixels(scaled_size.width(), scaled_size.height());
-  bitmap.eraseColor(SK_ColorTRANSPARENT);
+SkPath MakeCursorPath(const CursorShape& shape) {
+  SkPathBuilder path;
+  auto points = base::span(kCursorPoints).subspan(shape.first_point);
+  auto next = [&points] {
+    const SkPoint point = {points[0] / kCursorPointDenominator,
+                           points[1] / kCursorPointDenominator};
+    points = points.subspan<2>();
+    return point;
+  };
+  for (const char verb : std::string_view(kCursorVerbs)
+                             .substr(shape.first_verb, shape.verb_count)) {
+    switch (verb) {
+      case 'M':
+        path.moveTo(next());
+        break;
+      case 'L':
+        path.lineTo(next());
+        break;
+      case 'C': {
+        const SkPoint control1 = next();
+        const SkPoint control2 = next();
+        path.cubicTo(control1, control2, next());
+        break;
+      }
+      case 'Z':
+        path.close();
+        break;
+      case 'O': {
+        const SkPoint top_left = next();
+        const SkPoint bottom_right = next();
+        path.addOval(SkRect::MakeLTRB(top_left.x(), top_left.y(),
+                                      bottom_right.x(), bottom_right.y()));
+        break;
+      }
+      default:
+        NOTREACHED();
+    }
+  }
+  return path.detach();
+}
 
-  cc::SkiaPaintCanvas paint_canvas(bitmap);
-  gfx::Canvas canvas(&paint_canvas, scale);
-  canvas.Transform(rotation_transform);
-  animation->PaintFrame(&canvas, t, scaled_size);
-  bitmap.setImmutable();
+// Draws `art` into the square from (0, 0) to (kCursorArtSize, kCursorArtSize).
+void DrawCursorArt(const CursorArt& art,
+                   SkColor cursor_color,
+                   SkCanvas* canvas) {
+  struct Draw {
+    SkPath path;
+    SkPaint paint;
+    SkMatrix matrix;
+  };
+  std::vector<Draw> draws;
+  SkRect bounds = SkRect::MakeEmpty();
+  for (const CursorShape& shape :
+       base::span(kCursorShapes).subspan(art.first_shape, art.shape_count)) {
+    Draw draw;
+    draw.path = MakeCursorPath(shape);
+    draw.matrix = SkMatrix::Translate(shape.x, shape.y) *
+                  SkMatrix::Scale(shape.scale_x, shape.scale_y);
+    draw.paint.setAntiAlias(true);
+    draw.paint.setColor(shape.takes_cursor_color &&
+                                cursor_color != ui::kDefaultCursorColor
+                            ? cursor_color
+                            : shape.color);
+    if (shape.stroke_width > 0) {
+      draw.paint.setStyle(SkPaint::kStroke_Style);
+      draw.paint.setStrokeWidth(shape.stroke_width);
+      if (shape.round_cap) {
+        draw.paint.setStrokeCap(SkPaint::kRound_Cap);
+      }
+    }
+    SkRect shape_bounds = draw.path.computeTightBounds();
+    shape_bounds = draw.paint.computeFastBounds(shape_bounds, &shape_bounds);
+    bounds.join(draw.matrix.mapRect(shape_bounds));
+    draws.push_back(std::move(draw));
+  }
 
-  return bitmap;
+  SkAutoCanvasRestore restore(canvas, /*doSave=*/true);
+  if (art.has_shadow) {
+    // The shapes cast a soft shadow one unit down. The result casts another
+    // one in place, which darkens the outline.
+    //
+    // The layer bounds are not only an optimization. They affect how Skia
+    // antialiases curves near the edge of a layer.
+    constexpr SkColor kShadowColor = SkColorSetARGB(51, 0, 0, 0);
+    constexpr float kShadowSigma = 0.3f;
+    constexpr SkVector kShadowOffset = {0.156434f, 0.987688f};
+    SkPaint offset_shadow;
+    offset_shadow.setImageFilter(SkImageFilters::DropShadow(
+        kShadowOffset.x(), kShadowOffset.y(), kShadowSigma, kShadowSigma,
+        kShadowColor, /*input=*/nullptr));
+    SkPaint centered_shadow;
+    centered_shadow.setImageFilter(SkImageFilters::DropShadow(
+        0, 0, kShadowSigma, kShadowSigma, kShadowColor, /*input=*/nullptr));
+    canvas->saveLayer(offset_shadow.getImageFilter()->computeFastBounds(bounds),
+                      &centered_shadow);
+    canvas->saveLayer(bounds, &offset_shadow);
+  }
+  for (const Draw& draw : draws) {
+    SkAutoCanvasRestore restore_matrix(canvas, /*doSave=*/true);
+    canvas->concat(draw.matrix);
+    canvas->drawPath(draw.path, draw.paint);
+  }
 }
 
 struct CursorResourceData {
   CursorType type;
-  int id;
+  CursorArt art;
   // The hotspot (in DIP) of the cursor.
   gfx::Point hotspot;
-  bool is_animated = false;
 };
 
 // Cursor resource data indexed by CursorType. Make sure to respect the order
 // defined at ui/base/cursor/mojom/cursor_type.mojom.
-constexpr auto kCursorResourceData = std::to_array<
-    std::optional<CursorResourceData>>({
-    {{CursorType::kPointer, IDR_AURA_CURSOR_PTR_LOTTIE, {6, 4}}},
-    {{CursorType::kCross, IDR_AURA_CURSOR_CROSSHAIR_LOTTIE, {12, 12}}},
-    {{CursorType::kHand, IDR_AURA_CURSOR_HAND_LOTTIE, {9, 3}}},
-    {{CursorType::kIBeam, IDR_AURA_CURSOR_IBEAM_LOTTIE, {12, 12}}},
-    {{CursorType::kWait,
-      IDR_AURA_CURSOR_THROBBER_LOTTIE,
-      {12, 12},
-      /*is_animated=*/true}},
-    {{CursorType::kHelp, IDR_AURA_CURSOR_HELP_LOTTIE, {4, 4}}},
-    {{CursorType::kEastResize,
-      IDR_AURA_CURSOR_HORIZONTAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kNorthResize,
-      IDR_AURA_CURSOR_VERTICAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kNorthEastResize,
-      IDR_AURA_CURSOR_TOP_RIGHT_CORNER_LOTTIE,
-      {12, 13}}},
-    {{CursorType::kNorthWestResize,
-      IDR_AURA_CURSOR_TOP_LEFT_CORNER_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kSouthResize,
-      IDR_AURA_CURSOR_VERTICAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kSouthEastResize,
-      IDR_AURA_CURSOR_TOP_LEFT_CORNER_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kSouthWestResize,
-      IDR_AURA_CURSOR_TOP_RIGHT_CORNER_LOTTIE,
-      {12, 13}}},
-    {{CursorType::kWestResize,
-      IDR_AURA_CURSOR_HORIZONTAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kNorthSouthResize,
-      IDR_AURA_CURSOR_VERTICAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kEastWestResize,
-      IDR_AURA_CURSOR_HORIZONTAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kNorthEastSouthWestResize,
-      IDR_AURA_CURSOR_TOP_RIGHT_CORNER_LOTTIE,
-      {12, 13}}},
-    {{CursorType::kNorthWestSouthEastResize,
-      IDR_AURA_CURSOR_TOP_LEFT_CORNER_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kColumnResize,
-      IDR_AURA_CURSOR_HORIZONTAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    {{CursorType::kRowResize,
-      IDR_AURA_CURSOR_VERTICAL_DOUBLE_ARROW_LOTTIE,
-      {12, 12}}},
-    /*CursorType::kMiddlePanning*/ {},
-    /*CursorType::kEastPanning*/ {},
-    /*CursorType::kNorthPanning*/ {},
-    /*CursorType::kNorthEastPanning*/ {},
-    /*CursorType::kNorthWestPanning*/ {},
-    /*CursorType::kSouthPanning*/ {},
-    /*CursorType::kSouthEastPanning*/ {},
-    /*CursorType::kSouthWestPanning*/ {},
-    /*CursorType::kWestPanning*/ {},
-    {{CursorType::kMove, IDR_AURA_CURSOR_MOVE_LOTTIE, {12, 12}}},
-    {{CursorType::kVerticalText, IDR_AURA_CURSOR_XTERM_HORIZ_LOTTIE, {12, 12}}},
-    {{CursorType::kCell, IDR_AURA_CURSOR_CELL_LOTTIE, {12, 12}}},
-    {{CursorType::kContextMenu, IDR_AURA_CURSOR_CONTEXT_MENU_LOTTIE, {3, 4}}},
-    {{CursorType::kAlias, IDR_AURA_CURSOR_ALIAS_LOTTIE, {6, 4}}},
-    {{CursorType::kProgress,
-      IDR_AURA_CURSOR_THROBBER_LOTTIE,
-      {12, 12},
-      /*is_animated=*/true}},
-    {{CursorType::kNoDrop, IDR_AURA_CURSOR_NO_DROP_LOTTIE, {8, 7}}},
-    {{CursorType::kCopy, IDR_AURA_CURSOR_COPY_LOTTIE, {8, 7}}},
-    /*CursorType::kNone*/ {},
-    {{CursorType::kNotAllowed, IDR_AURA_CURSOR_NO_DROP_LOTTIE, {8, 7}}},
-    {{CursorType::kZoomIn, IDR_AURA_CURSOR_ZOOM_IN_LOTTIE, {10, 10}}},
-    {{CursorType::kZoomOut, IDR_AURA_CURSOR_ZOOM_OUT_LOTTIE, {10, 10}}},
-    {{CursorType::kGrab, IDR_AURA_CURSOR_GRAB_LOTTIE, {8, 4}}},
-    {{CursorType::kGrabbing, IDR_AURA_CURSOR_GRABBING_LOTTIE, {8, 5}}},
-    /*CursorType::kMiddlePanningVertical*/ {},
-    /*CursorType::kMiddlePanningHorizontal*/ {},
-    /*CursorType::kCustom*/ {},
-    /*CursorType::kDndNone*/ {},
-    /*CursorType::kDndMove*/ {},
-    /*CursorType::kDndCopy*/ {},
-    /*CursorType::kDndLink*/ {},
-    {{CursorType::kEastWestNoResize,
-      IDR_AURA_CURSOR_HORIZONTAL_DOUBLE_ARROW_BLOCK_LOTTIE,
-      {12, 14}}},
-    {{CursorType::kNorthSouthNoResize,
-      IDR_AURA_CURSOR_VERTICAL_DOUBLE_ARROW_BLOCK_LOTTIE,
-      {10, 13}}},
-    {{CursorType::kNorthEastSouthWestNoResize,
-      IDR_AURA_CURSOR_TOP_RIGHT_CORNER_BLOCK_LOTTIE,
-      {14, 14}}},
-    {{CursorType::kNorthWestSouthEastNoResize,
-      IDR_AURA_CURSOR_TOP_LEFT_CORNER_BLOCK_LOTTIE,
-      {10, 14}}},
-});
+constexpr auto kCursorResourceData =
+    std::to_array<std::optional<CursorResourceData>>({
+        {{CursorType::kPointer, kLeftPtrArt, {6, 4}}},
+        {{CursorType::kCross, kCrosshairArt, {12, 12}}},
+        {{CursorType::kHand, kHand2Art, {9, 3}}},
+        {{CursorType::kIBeam, kXtermArt, {12, 12}}},
+        {{CursorType::kWait, kThrobberArt, {12, 12}}},
+        {{CursorType::kHelp, kHelpArt, {4, 4}}},
+        {{CursorType::kEastResize, kSbHorizontalDoubleArrowArt, {12, 12}}},
+        {{CursorType::kNorthResize, kSbVerticalDoubleArrowArt, {12, 12}}},
+        {{CursorType::kNorthEastResize, kTopRightCornerArt, {12, 13}}},
+        {{CursorType::kNorthWestResize, kTopLeftCornerArt, {12, 12}}},
+        {{CursorType::kSouthResize, kSbVerticalDoubleArrowArt, {12, 12}}},
+        {{CursorType::kSouthEastResize, kTopLeftCornerArt, {12, 12}}},
+        {{CursorType::kSouthWestResize, kTopRightCornerArt, {12, 13}}},
+        {{CursorType::kWestResize, kSbHorizontalDoubleArrowArt, {12, 12}}},
+        {{CursorType::kNorthSouthResize, kSbVerticalDoubleArrowArt, {12, 12}}},
+        {{CursorType::kEastWestResize, kSbHorizontalDoubleArrowArt, {12, 12}}},
+        {{CursorType::kNorthEastSouthWestResize, kTopRightCornerArt, {12, 13}}},
+        {{CursorType::kNorthWestSouthEastResize, kTopLeftCornerArt, {12, 12}}},
+        {{CursorType::kColumnResize, kSbHorizontalDoubleArrowArt, {12, 12}}},
+        {{CursorType::kRowResize, kSbVerticalDoubleArrowArt, {12, 12}}},
+        /*CursorType::kMiddlePanning*/ {},
+        /*CursorType::kEastPanning*/ {},
+        /*CursorType::kNorthPanning*/ {},
+        /*CursorType::kNorthEastPanning*/ {},
+        /*CursorType::kNorthWestPanning*/ {},
+        /*CursorType::kSouthPanning*/ {},
+        /*CursorType::kSouthEastPanning*/ {},
+        /*CursorType::kSouthWestPanning*/ {},
+        /*CursorType::kWestPanning*/ {},
+        {{CursorType::kMove, kMoveArt, {12, 12}}},
+        {{CursorType::kVerticalText, kXtermHorizArt, {12, 12}}},
+        {{CursorType::kCell, kCellArt, {12, 12}}},
+        {{CursorType::kContextMenu, kContextMenuArt, {3, 4}}},
+        {{CursorType::kAlias, kAliasArt, {6, 4}}},
+        {{CursorType::kProgress, kThrobberArt, {12, 12}}},
+        {{CursorType::kNoDrop, kNodropArt, {8, 7}}},
+        {{CursorType::kCopy, kCopyArt, {8, 7}}},
+        /*CursorType::kNone*/ {},
+        {{CursorType::kNotAllowed, kNodropArt, {8, 7}}},
+        {{CursorType::kZoomIn, kZoomInArt, {10, 10}}},
+        {{CursorType::kZoomOut, kZoomOutArt, {10, 10}}},
+        {{CursorType::kGrab, kFleurArt, {8, 4}}},
+        {{CursorType::kGrabbing, kHand3Art, {8, 5}}},
+        /*CursorType::kMiddlePanningVertical*/ {},
+        /*CursorType::kMiddlePanningHorizontal*/ {},
+        /*CursorType::kCustom*/ {},
+        /*CursorType::kDndNone*/ {},
+        /*CursorType::kDndMove*/ {},
+        /*CursorType::kDndCopy*/ {},
+        /*CursorType::kDndLink*/ {},
+        {{CursorType::kEastWestNoResize,
+          kSbHorizontalDoubleArrowBlockArt,
+          {12, 14}}},
+        {{CursorType::kNorthSouthNoResize,
+          kSbVerticalDoubleArrowBlockArt,
+          {10, 13}}},
+        {{CursorType::kNorthEastSouthWestNoResize,
+          kTopRightCornerBlockArt,
+          {14, 14}}},
+        {{CursorType::kNorthWestSouthEastNoResize,
+          kTopLeftCornerBlockArt,
+          {10, 14}}},
+    });
 
 static_assert(std::size(kCursorResourceData) ==
               static_cast<int>(CursorType::kMaxValue) + 1);
-
-// The name of cursor fill shape in lottie.
-constexpr char kCursorFillColorName[] = "cursor.fill.color";
-
-// Target frame rate for animated cursor.
-constexpr int kAnimatedCursorFramePerSecond = 60;
 
 }  // namespace
 
@@ -282,67 +318,42 @@ std::optional<ui::CursorData> GetCursorData(
     SkColor color) {
   DCHECK_NE(type, CursorType::kCustom);
 
-  int resource_id;
-  gfx::Point hotspot;
-  bool is_animated;
-  if (!GetCursorDataFor(type, &resource_id, &hotspot, &is_animated)) {
+  // Not every type has a drawing.
+  // TODO(crbug.com/40175364): kNull is treated as kPointer.
+  const std::optional<CursorResourceData>& resource =
+      kCursorResourceData[static_cast<int>(
+          type == CursorType::kNull ? CursorType::kPointer : type)];
+  if (type == CursorType::kNone || !resource) {
     return std::nullopt;
   }
-  DCHECK_NE(type, CursorType::kNone);
 
-  cc::SkottieColorMap colormap = {};
-  if (color != ui::kDefaultCursorColor) {
-    // If cursor color is not the default, color map needs to be applied
-    // when creating lottie animation for dynamic coloration.
-    colormap.emplace(cc::SkottieMapColor(kCursorFillColorName, color));
-  }
-
-  AnimationCache& cursor_animations = GetAnimationCache();
-  if (!cursor_animations.contains(type)) {
-    // Read lottie content and create a lottie animation.
-    std::optional<std::vector<uint8_t>> lottie_bytes =
-        ui::ResourceBundle::GetSharedInstance().GetLottieData(resource_id);
-    if (!lottie_bytes) {
-      return std::nullopt;
-    }
-    scoped_refptr<cc::SkottieWrapper> skottie =
-        cc::SkottieWrapper::UnsafeCreateSerializable(std::move(*lottie_bytes));
-    cursor_animations[type] =
-        std::make_unique<lottie::Animation>(skottie, colormap);
-  }
-  lottie::Animation* animation = cursor_animations[type].get();
-
-  const gfx::Size cursor_size_in_dp = animation->GetOriginalSize();
+  const gfx::Size cursor_size_in_dp(kCursorArtSize, kCursorArtSize);
   if (target_cursor_size_in_px) {
     // If `target_cursor_size_in_px` presents, use it to calculate scale.
-    // Use `image_rep.GetHeight()` as cursor dp size. An animated bitmap
-    // is composed of horizontally tiled frames so its width could not
-    // be used as cursor size.
     scale = static_cast<float>(target_cursor_size_in_px.value()) /
             static_cast<float>(cursor_size_in_dp.height());
   }
   const gfx::Size scaled_size = ScaleToRoundedSize(cursor_size_in_dp, scale);
 
-  hotspot = gfx::ScaleToFlooredPoint(hotspot, scale);
+  gfx::Point hotspot = gfx::ScaleToFlooredPoint(resource->hotspot, scale);
   RotateCursorHotpoint(rotation, scaled_size.width(), scaled_size.height(),
                        &hotspot);
 
   const gfx::Transform rotation_transform = display::CreateRotationTransform(
       rotation, gfx::SizeF(scaled_size.width(), scaled_size.height()));
 
-  std::vector<SkBitmap> bitmaps;
+  SkBitmap bitmap;
+  bitmap.allocN32Pixels(scaled_size.width(), scaled_size.height());
+  bitmap.eraseColor(SK_ColorTRANSPARENT);
+  SkCanvas canvas(bitmap);
+  canvas.concat(gfx::TransformToFlattenedSkMatrix(rotation_transform));
+  canvas.scale(static_cast<float>(scaled_size.width()) / kCursorArtSize,
+               static_cast<float>(scaled_size.height()) / kCursorArtSize);
+  canvas.clipRect(SkRect::MakeWH(kCursorArtSize, kCursorArtSize));
+  DrawCursorArt(resource->art, color, &canvas);
+  bitmap.setImmutable();
 
-  const int frames = is_animated
-                         ? kAnimatedCursorFramePerSecond *
-                               animation->GetAnimationDuration().InSecondsF()
-                         : 1;
-  for (int i = 0; i < frames; i++) {
-    float t = static_cast<float>(i) / frames;
-    bitmaps.push_back(CreateBitmapFromLottieAnimation(
-        animation, t, scaled_size, scale, rotation_transform));
-  }
-
-  return ui::CursorData(std::move(bitmaps), std::move(hotspot), scale);
+  return ui::CursorData({std::move(bitmap)}, hotspot, scale);
 }
 
 void ScaleAndRotateCursorBitmapAndHotpoint(float scale,
@@ -391,33 +402,6 @@ void ScaleAndRotateCursorBitmapAndHotpoint(float scale,
   }
 }
 
-bool GetCursorDataFor(CursorType type,
-                      int* resource_id,
-                      gfx::Point* point,
-                      bool* is_animated) {
-  DCHECK_NE(type, CursorType::kCustom);
-
-  // TODO(https://crbug.com/1270302: temporary check until GetCursorDataFor is
-  // replaced by GetCursorData, which is only used internally by CursorLoader.
-  if (type == CursorType::kNone) {
-    return false;
-  }
-
-  // TODO(htts://crbug.com/1190818): currently, kNull is treated as kPointer.
-  CursorType t = type == CursorType::kNull ? CursorType::kPointer : type;
-  const std::optional<CursorResourceData>& resource =
-      kCursorResourceData[static_cast<int>(t)];
-  if (!resource) {
-    return false;
-  }
-
-  DCHECK_EQ(resource->type, t);
-  *resource_id = resource->id;
-  *point = resource->hotspot;
-  *is_animated = resource->is_animated;
-  return true;
-}
-
 SkBitmap GetColorAdjustedBitmap(const SkBitmap& bitmap, SkColor cursor_color) {
   // Recolor the black and greyscale parts of the image based on
   // `cursor_color`. Do not recolor pure white or tinted portions of the image,
@@ -461,10 +445,6 @@ SkBitmap GetColorAdjustedBitmap(const SkBitmap& bitmap, SkColor cursor_color) {
     }
   }
   return recolored;
-}
-
-void ClearCursorAnimationCache() {
-  GetAnimationCache().clear();
 }
 
 }  // namespace wm

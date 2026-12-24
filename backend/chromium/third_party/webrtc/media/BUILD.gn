@@ -553,7 +553,6 @@ rtc_library("rtc_internal_video_codecs") {
     "../rtc_base:checks",
     "../rtc_base:logging",
     "../rtc_base/system:rtc_export",
-    "../test:fake_video_codecs",
     "//third_party/abseil-cpp/absl/container:inlined_vector",
     "//third_party/abseil-cpp/absl/strings",
   ]
@@ -569,8 +568,6 @@ rtc_library("rtc_internal_video_codecs") {
     deps += [ "../modules/video_coding/codecs/av1:dav1d_decoder" ]
   }
   sources = [
-    "engine/fake_video_codec_factory.cc",
-    "engine/fake_video_codec_factory.h",
     "engine/internal_decoder_factory.cc",
     "engine/internal_decoder_factory.h",
     "engine/internal_encoder_factory.cc",
@@ -698,10 +695,7 @@ rtc_library("rtc_audio_video") {
   }
 
   if (rtc_enable_protobuf) {
-    deps += [
-      "../modules/audio_coding:ana_config_proto",
-      "../modules/audio_processing/aec_dump:aec_dump_impl",
-    ]
+    deps += [ "../modules/audio_processing/aec_dump:aec_dump_impl" ]
   } else {
     deps += [ "../modules/audio_processing/aec_dump:null_aec_dump_factory" ]
   }

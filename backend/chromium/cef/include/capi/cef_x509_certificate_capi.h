@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=9a1f399523262e8b0e5381f84ea8f76ec05999be$
+// $hash=9e875b9b93cbb2b8bef5fec454f09a7783665f5b$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_X509_CERTIFICATE_CAPI_H_
@@ -133,14 +133,14 @@ typedef struct _cef_x509_certificate_t {
   struct _cef_binary_value_t* (CEF_CALLBACK *get_serial_number)(struct _cef_x509_certificate_t* self);
 
   ///
-  /// Returns the date before which the X.509 certificate is invalid.
-  /// CefBaseTime.GetTimeT() will return 0 if no date was specified.
+  /// Returns the date before which the X.509 certificate is invalid. The value
+  /// is 0 if no date was specified.
   ///
   cef_basetime_t (CEF_CALLBACK *get_valid_start)(struct _cef_x509_certificate_t* self);
 
   ///
-  /// Returns the date after which the X.509 certificate is invalid.
-  /// CefBaseTime.GetTimeT() will return 0 if no date was specified.
+  /// Returns the date after which the X.509 certificate is invalid. The value
+  /// is 0 if no date was specified.
   ///
   cef_basetime_t (CEF_CALLBACK *get_valid_expiry)(struct _cef_x509_certificate_t* self);
 

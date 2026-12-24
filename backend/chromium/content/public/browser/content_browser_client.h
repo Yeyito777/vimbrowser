@@ -36,9 +36,6 @@
 #include "content/public/browser/certificate_request_result_type.h"
 #include "content/public/browser/child_process_security_policy.h"
 #include "content/public/browser/clipboard_types.h"
-#include "content/public/browser/commit_deferring_condition.h"
-#include "content/public/browser/digital_identity_interstitial_type.h"
-#include "content/public/browser/digital_identity_provider.h"
 #include "content/public/browser/file_system_access_permission_context.h"
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/generated_code_cache_settings.h"
@@ -47,7 +44,6 @@
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/mojo_binder_policy_map.h"
-#include "content/public/browser/privacy_sandbox_invoking_api.h"
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/storage_partition_config.h"
@@ -238,7 +234,6 @@ class NavigationThrottle;
 class NavigationThrottleRegistry;
 class NavigationUIData;
 class PrefetchServiceDelegate;
-class PrerenderWebContentsDelegate;
 class ProcessSelectionUserData;
 class RenderFrameHost;
 class RenderProcessHost;
@@ -429,9 +424,7 @@ class CONTENT_EXPORT ContentBrowserClient {
   // The method is currently only used for experiments that use
   // ProcessPerSiteUpToMainFrameThreshold.
   // Note that other policies have precedence over this and can force or prevent
-  // process reuse irrespective of what this returns. In particular, the feature
-  // ReusePrerenderingProcessForMainFrames may choose to reuse a prerender
-  // process under the same site event if the method returns false.
+  // process reuse irrespective of what this returns.
   virtual bool ShouldReuseAnyExistingProcessForNewMainFrameSiteInstance(
       BrowserContext* browser_context,
       const GURL& site_instance_original_url);
@@ -1036,14 +1029,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       const url::Origin& top_frame_origin,
       const url::Origin& api_origin);
 
-  // Returns whether |destination_origin| can receive beacons sent through
-  // window.fence.reportEvent() or automatic beacons. The reporting destination
-  // is required to be attested for its invoking API.
-  virtual bool IsPrivacySandboxReportingDestinationAttested(
-      content::BrowserContext* browser_context,
-      const url::Origin& destination_origin,
-      content::PrivacySandboxInvokingAPI invoking_api);
-
   // Called when a Fledge auction is complete (without being aborted). If there
   // is a winner, `winner_data_key` should be non-null. `is_server_auction`
   // should be true if any component of the auction was a B&A server auction.
@@ -1161,49 +1146,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::RenderFrameHost* rfh,
       const url::Origin& context_origin,
       const url::Origin& reporting_origin);
-
-  // Allows the embedder to control if Shared Storage API operations can happen
-  // in a given context.
-  //
-  // If non-null, the embedder can use `out_debug_message` to relay further
-  // details about how the returned boolean result was obtained.
-  //
-  // Note that `rfh` can be nullptr.
-  //
-  // If non-null, the embedder can use `out_block_is_site_setting_specific` to
-  // relay whether or not a failure to be allowed is due to a site-specific
-  // reason.
-  virtual bool IsSharedStorageAllowed(content::BrowserContext* browser_context,
-                                      content::RenderFrameHost* rfh,
-                                      const url::Origin& top_frame_origin,
-                                      const url::Origin& accessing_origin,
-                                      std::string* out_debug_message,
-                                      bool* out_block_is_site_setting_specific);
-
-  // Allows the embedder to control if Shared Storage API `selectURL()` can
-  // happen in a given context.
-  //
-  // If non-null, the embedder can use `out_debug_message` to relay further
-  // details about how the returned boolean result was obtained.
-  //
-  // If non-null, the embedder can use `out_block_is_site_setting_specific` to
-  // relay whether or not a failure to be allowed is due to a site-specific
-  // reason.
-  virtual bool IsSharedStorageSelectURLAllowed(
-      content::BrowserContext* browser_context,
-
-      const url::Origin& top_frame_origin,
-      const url::Origin& accessing_origin,
-      std::string* out_debug_message,
-      bool* out_block_is_site_setting_specific);
-
-  // Allows the embedder to control if fenced storage read can happen in a given
-  // context.
-  virtual bool IsFencedStorageReadAllowed(
-      content::BrowserContext* browser_context,
-      content::RenderFrameHost* rfh,
-      const url::Origin& top_frame_origin,
-      const url::Origin& accessing_origin);
 
   // Allows the embedder to control if Private Aggregation API operations can
   // happen in a given context.
@@ -1653,23 +1595,10 @@ class CONTENT_EXPORT ContentBrowserClient {
   // guaranteed that the throttles will be executed in the order they were
   // provided. NavigationThrottles are run only for document loading
   // navigations; they are specifically not run for page activating navigations
-  // such as prerender activation and back-forward cache restores or for
+  // such as back-forward cache restores or for
   // navigations that don't use a URLLoader like same-document navigations.
   virtual void CreateThrottlesForNavigation(
       NavigationThrottleRegistry& registry);
-
-  // Allows the embedder to register one or more CommitDeferringConditions for
-  // the navigation indicated by |navigation_handle|. A
-  // CommitDeferringCondition is used to delay committing a navigation until an
-  // embedder-defined condition is met. Similar to NavigationThrottles,
-  // CommitDeferringConditions are not used in navigations that don't use a
-  // URLLoader, like same-document navigations. Unlike NavigationThrottles,
-  // CommitDeferringConditions are also run on page activating navigations such
-  // as prerender activation and back-forward cache restores.
-  virtual std::vector<std::unique_ptr<CommitDeferringCondition>>
-  CreateCommitDeferringConditionsForNavigation(
-      NavigationHandle* navigation_handle,
-      content::CommitDeferringCondition::NavigationType type);
 
   // Allows the embedder to register one or more
   // `ProcessSelectionDeferringCondition` for the navigation indicated by
@@ -2400,23 +2329,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsBuiltinComponent(BrowserContext* browser_context,
                                   const url::Origin& origin);
 
-  // Tries to start RTC diagnostic logging (best effort).
-  virtual void StartRtcDiagnosticLogging(
-      RenderFrameHost& frame_host,
-      bool should_upload_on_stop,
-      base::flat_map<std::string, std::string> metadata,
-      base::OnceCallback<void(const std::string&)> callback);
-
-  // Finishes RTC diagnostic logging if a session is ongoing.
-  // The results of logging are stored to disk and potentially uploaded.
-  virtual void FinishRtcDiagnosticLogging(RenderFrameHost& frame_host,
-                                          base::OnceClosure callback);
-
-  // Cancels RTC diagnostic logging if a session is ongoing. If a session is
-  // cancelled, the results of logging are not stored in a file or uploaded.
-  virtual void CancelRtcDiagnosticLogging(RenderFrameHost& frame_host,
-                                          base::OnceClosure callback);
-
   // Returns whether given |url| has to be blocked. It's used only for renderer
   // debug URLs, as other requests are handled via NavigationThrottlers and
   // blocklist policies are applied there.
@@ -2688,10 +2600,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual std::unique_ptr<IdentityRequestDialogController>
   CreateIdentityRequestDialogController(WebContents* web_contents);
 
-  // Creates a digital credential provider to fetch from native apps.
-  virtual std::unique_ptr<DigitalIdentityProvider>
-  CreateDigitalIdentityProvider();
-
   // Returns true if JS dialogs from an iframe with different origin from the
   // main frame should be disallowed.
   virtual bool SuppressDifferentOriginSubframeJSDialogs(
@@ -2706,11 +2614,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // to make prefetches.
   virtual std::unique_ptr<PrefetchServiceDelegate>
   CreatePrefetchServiceDelegate(BrowserContext* browser_context);
-
-  // Allows the embedder to provide a PrerenderWebContentsDelegate that will be
-  // used to start prerendering in a new WebContents (i.e. new tab).
-  virtual std::unique_ptr<PrerenderWebContentsDelegate>
-  CreatePrerenderWebContentsDelegate();
 
   // Returns true if find-in-page should be disabled for a given `origin`.
   virtual bool IsFindInPageDisabledForOrigin(const url::Origin& origin);
@@ -2758,13 +2661,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       int32_t error_code);
 
-  // Called when a `SharedStorageWorkletHost` is created for `rfh`.
-  virtual void OnSharedStorageWorkletHostCreated(RenderFrameHost* rfh) {}
-
-  // Called when `sharedStorage.selectURL()` is called for some frame on a page
-  // whose main frame is `main_rfh`.
-  virtual void OnSharedStorageSelectURLCalled(RenderFrameHost* main_rfh) {}
-
   // Whether the outermost origin should be sent to the renderer. This is
   // needed if the outermost origin is an extension, but for normal pages
   // we do not want to expose this.
@@ -2794,24 +2690,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // Checks if Isolated Web Apps are enabled, e.g. by feature flag
   // or in any other way.
   virtual bool AreIsolatedWebAppsEnabled(BrowserContext* browser_context);
-
-  // Checks whether credentials should be included in fenced frame automatic
-  // beacon requests, based on user cookie settings. Any cookies sent in an
-  // automatic beacon response header will be honored and stored.
-  //
-  // `destination_url` is the URL that the automatic beacon is being sent to,
-  // and the URL whose origin's cookies will be accessed.
-  //
-  // `top_frame_origin` is the main frame of the page that ran the auction that
-  // resulted in the creation of the FencedFrameReporter that called this
-  // function.
-  //
-  // TODO(crbug.com/40286778): After 3PCD, this will be dead code and should be
-  // removed.
-  virtual bool AreDeprecatedAutomaticBeaconCredentialsAllowed(
-      content::BrowserContext* browser_context,
-      const GURL& destination_url,
-      const url::Origin& top_frame_origin);
 
   // Checks if file or directory pickers from the file system access web API
   // require a user gesture (transient activation). They usually do, but this
@@ -3033,10 +2911,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual std::optional<std::vector<std::u16string>>
   GetClipboardTypesIfPolicyApplied(
       const ui::ClipboardSequenceNumberToken& seqno);
-
-  // Returns true if PrefetchPrerenderIntegration should be allowed, this
-  // allows a prerender fall back to prefetch if available.
-  virtual bool UsePrefetchPrerenderIntegration();
 
   // Gives the content embedder a chance to disallow a credential request,
   // for example if there's an active actor task in the tab associated with

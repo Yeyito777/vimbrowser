@@ -147,20 +147,9 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // details.
   virtual bool IsInOutermostMainFrame() const = 0;
 
-  // Prerender2:
-  // Whether the navigation is taking place in the main frame of the
-  // prerendered frame tree. Prerender will create separate frame trees to load
-  // a page in the background, which later then be activated by a separate
-  // prerender page activation navigation in the primary main frame. This
-  // returns false for prerender page activation navigations, which should be
-  // checked by IsPrerenderedPageActivation(). The return value remains
-  // constant over the navigation lifetime.
-  virtual bool IsInPrerenderedMainFrame() const = 0;
-
-  // Prerender2:
-  // Returns true if this navigation will activate a prerendered page. It is
-  // only meaningful to call this after BeginNavigation().
-  virtual bool IsPrerenderedPageActivation() const = 0;
+  // Pages are never prerendered in this browser, so these are always false.
+  bool IsInPrerenderedMainFrame() const { return false; }
+  bool IsPrerenderedPageActivation() const { return false; }
 
   // FencedFrame:
   // Returns true if the navigation is taking place in a frame in a fenced frame
@@ -718,12 +707,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   using ResponseBodyCallback =
       base::OnceCallback<void(const std::string& initial_body_chunk)>;
   virtual void GetResponseBody(ResponseBodyCallback callback) = 0;
-
-  // Prerender2:
-  // Used for metrics.
-  virtual PreloadingTriggerType GetPrerenderTriggerType() = 0;
-  virtual std::string GetPrerenderEmbedderHistogramSuffix() = 0;
-  virtual bool IsPrerenderHostReused() = 0;
 
   // Returns a SafeRef to this handle.
   virtual base::SafeRef<NavigationHandle> GetSafeRef() = 0;

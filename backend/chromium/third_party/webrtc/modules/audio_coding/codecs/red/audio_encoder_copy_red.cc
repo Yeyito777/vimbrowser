@@ -20,7 +20,6 @@
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
 #include "api/array_view.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/call/bitrate_allocation.h"
@@ -232,8 +231,8 @@ void AudioEncoderCopyRed::SetMaxPlaybackRate(int frequency_hz) {
   speech_encoder_->SetMaxPlaybackRate(frequency_hz);
 }
 
-bool AudioEncoderCopyRed::EnableAudioNetworkAdaptor(absl::string_view config) {
-  return speech_encoder_->EnableAudioNetworkAdaptor(config);
+bool AudioEncoderCopyRed::EnableAudioNetworkAdaptor() {
+  return speech_encoder_->EnableAudioNetworkAdaptor();
 }
 
 void AudioEncoderCopyRed::DisableAudioNetworkAdaptor() {
@@ -276,10 +275,6 @@ void AudioEncoderCopyRed::SetReceiverFrameLengthRange(int min_frame_length_ms,
                                                       int max_frame_length_ms) {
   return speech_encoder_->SetReceiverFrameLengthRange(min_frame_length_ms,
                                                       max_frame_length_ms);
-}
-
-ANAStats AudioEncoderCopyRed::GetANAStats() const {
-  return speech_encoder_->GetANAStats();
 }
 
 ArrayView<std::unique_ptr<AudioEncoder>>

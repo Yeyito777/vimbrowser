@@ -15,10 +15,11 @@
 #include "base/strings/string_util.h"
 #include "base/time/time.h"
 #include "base/unguessable_token.h"
+#include "content/browser/preloading/prefetch/prefetch_key.h"
+#include "content/browser/preloading/prefetch/prefetch_servable_state.h"
 #include "content/browser/preloading/prefetch/prefetch_status.h"
 #include "content/browser/preloading/prefetch/prefetch_streaming_url_loader_common_types.h"
 #include "content/browser/preloading/preload_pipeline_info_impl.h"
-#include "content/browser/preloading/preload_serving_metrics.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/preloading.h"
 #include "mojo/public/cpp/bindings/remote.h"
@@ -49,7 +50,6 @@ namespace content {
 
 class AssertPrefetchContainerObserver;
 class PrefetchIsolatedNetworkContext;
-class PrefetchKey;
 class PrefetchMatchResolverAction;
 class PrefetchRequest;
 class PrefetchResponseReader;
@@ -60,7 +60,25 @@ class PrefetchSingleRedirectHop;
 class PrefetchStreamingURLLoader;
 enum class PrefetchPotentialCandidateServingResult;
 enum class PrefetchProbeResult;
-enum class PrefetchServableState;
+
+// Timing information for the per-`PrefetchContainer` histograms.
+//
+// Constraint: That earlier one is null implies that later one is null.
+// E.g. `time_prefetch_start` is null implies
+// `time_header_determined_successfully` is null.
+struct PrefetchContainerMetrics final {
+  std::optional<base::TimeTicks> time_added_to_prefetch_service;
+  std::optional<base::TimeTicks> time_initial_eligibility_got;
+  std::optional<base::TimeTicks> time_prefetch_started;
+  std::optional<base::TimeTicks> time_url_request_started;
+  std::optional<base::TimeTicks> time_domain_lookup_started;
+  std::optional<base::TimeTicks> time_header_determined_successfully;
+  std::optional<base::TimeTicks> time_prefetch_completed_successfully;
+
+  std::optional<base::TimeDelta> create_stream_delay;
+  std::optional<base::TimeDelta> connected_callback_delay;
+  std::optional<base::TimeDelta> initialize_stream_delay;
+};
 
 // Holds the relevant size information of the prefetched response. The struct is
 // installed onto `PrefetchContainer`, and gets passed into
@@ -573,42 +591,7 @@ class CONTENT_EXPORT PrefetchContainer {
       const GURL& navigated_url,
       bool is_served,
       PrefetchPotentialCandidateServingResult serving_result,
-      bool is_nav_prerender,
       std::optional<base::TimeDelta> blocked_duration);
-
-  // TODO(crbug.com/372186548): Revisit the semantics of
-  // `IsLikelyAheadOfPrerender()`.
-  //
-  // Returns true iff this prefetch was triggered for ahead of prerender or was
-  // migrated with such ones.
-  //
-  // Currently, we (`PrerendererImpl`) start a prefetch ahead of prerender just
-  // before starting a prerender and make them race 1. to reduce fetch request
-  // even if prerender failed and fell back to normal navigation, 2. to buy time
-  // for renderer process initialization of prerender.
-  //
-  // This flag is to indicate it's likely there is a such concurrent-ish
-  // prerender request that wants to claim this prefetch even if it is not
-  // started to avoid duplicated network requests, and thus if this is true, we
-  // go through `kBlockUntilHeadUntilEligibilityGot` code path.
-  //
-  // - This flag is set if `max_preloading_type` is `PreloadingType::kPrerender`
-  //   on `PrefetchContainer::ctor`.
-  // - This flag is updated with prefetch migration `MigrateNewlyAdded()`: If we
-  //   replace existing `PrefetchContainer` with such prerender-initiated
-  //   `PrefetchContainer` with the same `PrefetchKey`, then we also
-  //   transitively set the flag for the existing `PrefetchContainer` as well,
-  //   because we'll still anticipate the prerendering request to hit the
-  //   existing `PrefetchContainer` as it has the same key.
-  bool IsLikelyAheadOfPrerender() const {
-    return is_likely_ahead_of_prerender_;
-  }
-
-  // Merge a new `prefetch_request` into this `PrefetchContainer`.
-  //
-  // See also `PrefetchService::AddPrefetchContainerInternal()`.
-  void MergeNewPrefetchRequest(
-      std::unique_ptr<const PrefetchRequest> prefetch_request);
 
   // Handles loader related events. Currently used for DevTools and metrics.
   void NotifyPrefetchRequestWillBeSent(
@@ -635,12 +618,6 @@ class CONTENT_EXPORT PrefetchContainer {
   TriggeringOutcomeFromStatusForServingHandle(
       base::PassKey<PrefetchServingHandle>,
       PrefetchStatus prefetch_status);
-
-  const PrefetchContainerMetrics& GetPrefetchContainerMetrics() const {
-    return prefetch_container_metrics_;
-  }
-
-  bool HasPreloadPipelineInfoForMetrics(const PreloadPipelineInfo& other) const;
 
  protected:
   // Updates metrics based on the result of the prefetch request.
@@ -715,16 +692,15 @@ class CONTENT_EXPORT PrefetchContainer {
   // UMA.
   void RecordPrefetchMatchMissedToPrefetchStartedHistogram();
   // Records `Prefetch.PrefetchMatchingBlockedNavigationWithPrefetch.*` UMAs.
-  void RecordPrefetchMatchingBlockedNavigationHistogram(bool blocked_until_head,
-                                                        bool is_nav_prerender);
+  void RecordPrefetchMatchingBlockedNavigationHistogram(
+      bool blocked_until_head);
   // Records `Prefetch.PrefetchContainer.ServedCount`.
   void RecordPrefetchContainerServedCountHistogram();
 
   // Records `Prefetch.BlockUntilHeadDuration.*` UMAs.
   void RecordBlockUntilHeadDurationHistogram(
       const std::optional<base::TimeDelta>& blocked_duration,
-      bool served,
-      bool is_nav_prerender);
+      bool served);
   // Records
   // `Prefetch.PrefetchPotentialCandidateServingResult.PerMatchingCandidate.*`
   // UMAs.
@@ -817,32 +793,6 @@ class CONTENT_EXPORT PrefetchContainer {
   // Container id used by test utilities.
   const std::string container_id_for_testing_;
 
-  // Information of preload pipeline that this prefetch belongs/is related to.
-  //
-  // If a prerender triggers a prefetch ahead of prerender, it needs to get to
-  // know information of the prefetch, e.g eligibility, to judge to abort
-  // prerender when prefetch failed. Unfortunately we can't pass the information
-  // at the prefetch matching process, as prefetch may fail before it and other
-  // `NavigationLoaderInterceptor` e.g. one of service worker can intercept.
-  //
-  // So, we pass such information via pipeline infos.
-  //
-  // - `redirect_chain_[0].eligibility_`
-  // - `prefetch_status_`
-  //
-  // The values must be synchronized both when these fields are updated and when
-  // a new pipeline info added to `inherited_preload_pipeline_infos_`.
-  //
-  // A new pipeline info added when another prefetch is migrated into it. See
-  // `MigrateNewlyAdded()`.
-  //
-  // Note that we distinguish the primary one
-  // (`request().preload_pipeline_info()`) and inherited ones
-  // (`inherited_preload_pipeline_infos_`) because we send CDP events with id of
-  // the primary one.
-  std::vector<scoped_refptr<PreloadPipelineInfoImpl>>
-      inherited_preload_pipeline_infos_;
-
   // The time at which |PrefetchService| started blocking until the head of
   // |this| was received.
   std::optional<base::TimeTicks> blocked_until_head_start_time_;
@@ -865,8 +815,6 @@ class CONTENT_EXPORT PrefetchContainer {
 
   base::ObserverList<Observer> observers_{
       base::ObserverListPolicy::EXISTING_ONLY};
-
-  bool is_likely_ahead_of_prerender_ = false;
 
   // The time that the latest earlier prefetch unmatch happened that this
   // prefetch could've been served to.

@@ -84,7 +84,6 @@ class ChannelSendInterface {
       RtpTransportControllerSendInterface* transport) = 0;
   virtual void ResetSenderCongestionControlObjects() = 0;
   virtual std::vector<ReportBlockData> GetRemoteRTCPReportBlocks() const = 0;
-  virtual ANAStats GetANAStatistics() const = 0;
   virtual void RegisterCngPayloadType(int payload_type,
                                       int payload_frequency) = 0;
   virtual void SetSendTelephoneEventPayloadType(int payload_type,

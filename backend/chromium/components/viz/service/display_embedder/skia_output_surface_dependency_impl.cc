@@ -98,6 +98,7 @@ gpu::SurfaceHandle SkiaOutputSurfaceDependencyImpl::GetSurfaceHandle() {
   return surface_handle_;
 }
 
+#if BUILDFLAG(IS_APPLE)
 scoped_refptr<gl::Presenter>
 SkiaOutputSurfaceDependencyImpl::CreatePresenter() {
   DCHECK(!IsOffscreen());
@@ -105,6 +106,7 @@ SkiaOutputSurfaceDependencyImpl::CreatePresenter() {
       GetSharedContextState(), GetGpuDriverBugWorkarounds(),
       GetGpuFeatureInfo(), surface_handle_);
 }
+#endif
 
 scoped_refptr<gl::GLSurface> SkiaOutputSurfaceDependencyImpl::CreateGLSurface(
     gl::GLSurfaceFormat format) {
@@ -175,10 +177,6 @@ void SkiaOutputSurfaceDependencyImpl::DidLoseContext(
     gpu::error::ContextLostReason reason,
     const GURL& active_url) {
   gpu_service_impl_->DidLoseContext(reason, active_url);
-}
-
-bool SkiaOutputSurfaceDependencyImpl::NeedsSupportForExternalStencil() {
-  return false;
 }
 
 bool SkiaOutputSurfaceDependencyImpl::IsUsingCompositorGpuThread() {

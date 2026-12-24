@@ -238,14 +238,6 @@ const base::FeatureParam<base::TimeDelta>
         &kDelayRfhDestructionsOnUnloadAndDetach, "task_delay",
         base::TimeDelta()};
 
-// When a device bound session
-// (https://github.com/w3c/webappsec-dbsc/blob/main/README.md) is
-// terminated, evict pages with cache-control:no-store from the
-// BFCache. Note that if `kCacheControlNoStoreEnterBackForwardCache` is
-// disabled, no such pages will be in the cache.
-BASE_FEATURE(kDeviceBoundSessionTerminationEvictBackForwardCache,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Whether DevTools Live Edit (Debugger.setScriptSource usage in CDP) is
 // enabled.
 BASE_FEATURE(kDevToolsLiveEdit, base::FEATURE_DISABLED_BY_DEFAULT);
@@ -374,12 +366,6 @@ BASE_FEATURE(kFedCmEmbedderCheck, base::FEATURE_ENABLED_BY_DEFAULT);
 // Enables RPs to enhance autofill with federated accounts fetched by the FedCM
 // API.
 BASE_FEATURE(kFedCmAutofill, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables usage of the FedCM Delegation API.
-BASE_FEATURE(kFedCmDelegation, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables the FedCM email verification protocol.
-BASE_FEATURE(kEmailVerificationProtocol, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables the spec-compliant 'error' attribute in IdentityCredentialError while
 // deprecating the legacy 'code' attribute.
@@ -630,28 +616,12 @@ BASE_FEATURE(kOriginIsolationHeader, base::FEATURE_ENABLED_BY_DEFAULT);
 // History navigation in response to horizontal overscroll (aka gesture-nav).
 BASE_FEATURE(kOverscrollHistoryNavigation, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Use code paths for prefetch/prerender integration.
-// See also `kPrerender2FallbackPrefetchSpecRules`.
-BASE_FEATURE(kPrefetchPrerenderIntegration, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // If explicitly disabled, prefetch proxy is not used.
 BASE_FEATURE(kPrefetchProxy, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Killswitch for UA override issue fix (crbug.com/441612842) in preloading.
 BASE_FEATURE(kPreloadingRespectUserAgentOverride,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// If enabled, the feature allows the prerender host to be reused for the
-// future same-site page prerender if marked as reusable.
-BASE_FEATURE(kPrerender2ReuseHost, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// If enabled, the feature parameter allows all the prerender hosts for
-// DSE search results to be reused.
-BASE_FEATURE_PARAM(bool,
-                   kPrerender2ReuseSearchResultHost,
-                   &features::kPrerender2ReuseHost,
-                   "reuse_search_host",
-                   false);
 
 // Enables exposure of ads APIs in the renderer: Attribution Reporting,
 // FLEDGE, Topics, along with a number of other features actively in development

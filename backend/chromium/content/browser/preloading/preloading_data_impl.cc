@@ -418,13 +418,6 @@ void PreloadingDataImpl::SetIsAccurateTriggeringAndPrediction(
   }
 }
 
-void PreloadingDataImpl::SetHasSpeculationRulesPrerender() {
-  has_speculation_rules_prerender_ = true;
-}
-bool PreloadingDataImpl::HasSpeculationRulesPrerender() {
-  return has_speculation_rules_prerender_;
-}
-
 void PreloadingDataImpl::RecordMetricsForPreloadingAttempts(
     ukm::SourceId navigated_page_source_id) {
   for (auto& attempt : preloading_attempts_) {

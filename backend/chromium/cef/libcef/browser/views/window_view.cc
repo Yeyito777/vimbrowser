@@ -17,14 +17,13 @@
 #endif
 #endif
 
-#include "cef/libcef/browser/image_impl.h"
 #include "cef/libcef/browser/views/widget.h"
 #include "cef/libcef/browser/views/window_impl.h"
 #include "ui/base/hit_test.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/ui_base_types.mojom-shared.h"
+#include "ui/display/display.h"
 #include "ui/display/screen.h"
-#include "ui/gfx/image/image_skia.h"
 #include "ui/views/widget/widget.h"
 #include "ui/views/window/native_frame_view.h"
 
@@ -72,7 +71,7 @@ class ClientViewEx : public views::ClientView {
 BEGIN_METADATA(ClientViewEx)
 END_METADATA
 
-// Extend NativeFrameView with draggable region handling.
+// NativeFrameView that knows the Mac titlebar height and tracks the theme.
 class NativeFrameViewEx : public views::NativeFrameView {
   METADATA_HEADER(NativeFrameViewEx, views::NativeFrameView)
 
@@ -112,12 +111,6 @@ class NativeFrameViewEx : public views::NativeFrameView {
   int NonClientHitTest(const gfx::Point& point) override {
     if (widget_->IsFullscreen()) {
       return HTCLIENT;
-    }
-
-    // Test for mouse clicks that fall within the draggable region.
-    SkRegion* draggable_region = view_->draggable_region();
-    if (draggable_region && draggable_region->contains(point.x(), point.y())) {
-      return HTCAPTION;
     }
 
     return views::NativeFrameView::NonClientHitTest(point);
@@ -190,12 +183,6 @@ class CaptionlessFrameView : public views::FrameView {
         kResizeAreaCornerSize, kResizeAreaCornerSize, can_ever_resize);
     if (frame_component != HTNOWHERE) {
       return frame_component;
-    }
-
-    // Test for mouse clicks that fall within the draggable region.
-    SkRegion* draggable_region = view_->draggable_region();
-    if (draggable_region && draggable_region->contains(point.x(), point.y())) {
-      return HTCAPTION;
     }
 
     int client_component = widget_->client_view()->NonClientHitTest(point);
@@ -359,28 +346,6 @@ class CefWindowWidgetDelegate : public views::WidgetDelegate {
 
   std::u16string GetWindowTitle() const override {
     return window_view_->title_;
-  }
-
-  ui::ImageModel GetWindowIcon() override {
-    if (!window_view_->window_icon_) {
-      return views::WidgetDelegate::GetWindowIcon();
-    }
-    auto image_skia =
-        static_cast<CefImageImpl*>(window_view_->window_icon_.get())
-            ->GetForced1xScaleRepresentation(
-                window_view_->GetDisplay().device_scale_factor());
-    return ui::ImageModel::FromImageSkia(image_skia);
-  }
-
-  ui::ImageModel GetWindowAppIcon() override {
-    if (!window_view_->window_app_icon_) {
-      return views::WidgetDelegate::GetWindowAppIcon();
-    }
-    auto image_skia =
-        static_cast<CefImageImpl*>(window_view_->window_app_icon_.get())
-            ->GetForced1xScaleRepresentation(
-                window_view_->GetDisplay().device_scale_factor());
-    return ui::ImageModel::FromImageSkia(image_skia);
   }
 
   void WindowClosing() override {
@@ -742,9 +707,7 @@ bool CefWindowView::ShouldDescendIntoChildForEventHandling(
     }
   }
 
-  // The window should claim mouse events that fall within the draggable region.
-  return !draggable_region_.get() ||
-         !draggable_region_->contains(location.x(), location.y());
+  return true;
 }
 
 void CefWindowView::ViewHierarchyChanged(
@@ -795,41 +758,11 @@ void CefWindowView::OnWidgetBoundsChanged(views::Widget* widget,
   }
 }
 
-display::Display CefWindowView::GetDisplay() const {
-  const views::Widget* widget = GetWidget();
-  if (widget) {
-    return display::Screen::Get()->GetDisplayMatching(
-        widget->GetWindowBoundsInScreen());
-  }
-  return display::Display();
-}
-
 void CefWindowView::SetTitle(const std::u16string& title) {
   title_ = title;
   views::Widget* widget = GetWidget();
   if (widget) {
     widget->UpdateWindowTitle();
-  }
-}
-
-void CefWindowView::SetWindowIcon(CefRefPtr<CefImage> window_icon) {
-  if (std::max(window_icon->GetWidth(), window_icon->GetHeight()) != 16U) {
-    DLOG(ERROR) << "Window icons must be 16 DIP in size.";
-    return;
-  }
-
-  window_icon_ = window_icon;
-  views::Widget* widget = GetWidget();
-  if (widget) {
-    widget->UpdateWindowIcon();
-  }
-}
-
-void CefWindowView::SetWindowAppIcon(CefRefPtr<CefImage> window_app_icon) {
-  window_app_icon_ = window_app_icon;
-  views::Widget* widget = GetWidget();
-  if (widget) {
-    widget->UpdateWindowIcon();
   }
 }
 
@@ -883,28 +816,6 @@ void CefWindowView::MoveOverlaysIfNecessary() {
   }
   for (auto& overlay_host : overlay_hosts_) {
     overlay_host->MoveIfNecessary();
-  }
-}
-
-void CefWindowView::SetDraggableRegions(
-    const std::vector<CefDraggableRegion>& regions) {
-  if (regions.empty() && !draggable_region_) {
-    // Still empty.
-    return;
-  }
-
-  if (regions.empty()) {
-    draggable_region_.reset();
-    return;
-  }
-
-  draggable_region_ = std::make_unique<SkRegion>();
-  for (const CefDraggableRegion& region : regions) {
-    draggable_region_->op(
-        {region.bounds.x, region.bounds.y,
-         region.bounds.x + region.bounds.width,
-         region.bounds.y + region.bounds.height},
-        region.draggable ? SkRegion::kUnion_Op : SkRegion::kDifference_Op);
   }
 }
 

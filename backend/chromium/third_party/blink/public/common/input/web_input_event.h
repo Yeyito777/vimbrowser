@@ -40,7 +40,6 @@
 #include "base/time/time.h"
 #include "third_party/blink/public/common/common_export.h"
 #include "third_party/blink/public/mojom/input/input_event.mojom-shared.h"
-#include "ui/events/event_latency_metadata.h"
 #include "ui/events/types/event_type.h"
 #include "ui/gfx/geometry/point_f.h"
 #include "ui/gfx/geometry/vector2d_f.h"
@@ -356,13 +355,6 @@ class BLINK_COMMON_EXPORT WebInputEvent {
     queued_time_stamp_ = time_stamp;
   }
 
-  const ui::EventLatencyMetadata& GetEventLatencyMetadata() const {
-    return event_latency_metadata_;
-  }
-  ui::EventLatencyMetadata& GetModifiableEventLatencyMetadata() {
-    return event_latency_metadata_;
-  }
-
   void SetTargetFrameMovedRecently() {
     modifiers_ |= kTargetFrameMovedRecently;
   }
@@ -444,8 +436,6 @@ class BLINK_COMMON_EXPORT WebInputEvent {
            (type_range_min_ <= type_ && type_ <= type_range_max_))
         << WebInputEvent::GetName(type_);
   }
-
-  ui::EventLatencyMetadata event_latency_metadata_;
 
   bool prevent_counting_as_interaction_ = false;
 };

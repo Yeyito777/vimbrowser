@@ -23,7 +23,7 @@ def run(*args):
 def check_helpers(app, scratch):
     frameworks = app / "Contents/Frameworks"
     names = {"vimbrowser Helper" + (f" ({role})" if role else "")
-             for role in ("", "Alerts", "GPU", "Plugin", "Renderer")}
+             for role in ("", "GPU", "Plugin", "Renderer")}
     found = {p.stem for p in frameworks.glob("vimbrowser Helper*.app")}
     if found != names:
         raise RuntimeError(f"Missing or unexpected helpers: {found ^ names}")
@@ -99,7 +99,9 @@ def main():
         run(python, "scripts/test-engine-pdf.py", build, "--viewer-only")
         run(python, "tests/engine_text_breaking_test.py", binary)
         run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
+        run(python, "tests/engine_https_first_test.py", binary)
         run(python, "tests/engine_network_test.py", binary, "--wrap")
+        run(python, "tests/engine_speculation_test.py", binary)
         run(python, "tests/engine_session_test.py", binary)
         if args.upgrade_from:
             run(python, "tests/engine_session_test.py", binary, "--upgrade-from", previous)

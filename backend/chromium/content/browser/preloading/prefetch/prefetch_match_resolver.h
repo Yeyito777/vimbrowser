@@ -13,8 +13,6 @@
 #include "content/browser/preloading/prefetch/prefetch_params.h"
 #include "content/browser/preloading/prefetch/prefetch_servable_state.h"
 #include "content/browser/preloading/prefetch/prefetch_serving_handle.h"
-#include "content/browser/preloading/preload_serving_metrics.h"
-#include "content/browser/preloading/prerender/prerender_host.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/global_routing_id.h"
@@ -36,8 +34,6 @@ class PrefetchService;
 //
 // - To record trace events for `CollectPotentialMatchPrefetchContainers()`
 //   to indicate the availability result.
-// - To debug the behavior of prefetch matching for a specific
-//   `PrefetchContainer`, e.g., a prefetch ahead of prerender.
 //
 // LINT.IfChange(PrefetchPotentialCandidateCollectResult)
 enum class PrefetchPotentialCandidateCollectResult {
@@ -45,13 +41,8 @@ enum class PrefetchPotentialCandidateCollectResult {
   kUninitialized = 0,
   // The candidate is available to wait for or serve.
   kAvailable = 1,
-  // The target `PrefetchContainer` is not registered in `PrefetchService`.
-  kUnavailablePrefetchIsNotInPrefetchService = 2,
   // `PrefetchServableState` is `kNotServable`.
   kUnavailableNotServable = 3,
-  // The navigation is not prerender and the prefetch is not yet got
-  // eligibility.
-  kUnavailableNavigationIsNotPrerenderAndPrefetchEligibilityNotGotYet = 4,
   // The prefetch is a decoy.
   kUnavailablePrefetchIsDecoy = 5,
   // `PrefetchStatus` is `kPrefetchNotUsedCookiesChanged`.
@@ -86,13 +77,6 @@ enum class PrefetchPotentialCandidateServingResult {
   // The candidate is not served because the corresponding prefetch container is
   // going to be destroyed during waiting the non-redirect header.
   kNotServedPrefetchWillBeDestroyed = 3,
-
-  // The candidate is not served because it turned out to be ineligible.
-  // This can be recorded only when
-  // `features::UsePrefetchPrerenderIntegration()` is
-  // true, where the prefetch matching starts before the initial eligibility is
-  // determined.
-  kNotServedIneligiblePrefetch = 4,
 
   // Deprecated
   //
@@ -201,16 +185,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
           serving_page_metrics_container,
       Callback callback,
       perfetto::Flow flow);
-  static void FindPrefetchForTesting(
-      PrefetchService& prefetch_service,
-      PrefetchKey navigated_key,
-      PrefetchServiceWorkerState expected_service_worker_state,
-      bool is_nav_prerender,
-      base::WeakPtr<PrefetchServingPageMetricsContainer>
-          serving_page_metrics_container,
-      Callback callback);
-
-  void AttachPrefetchMatchPrerenderDebugMetrics();
 
  private:
   struct CandidateData final {
@@ -221,29 +195,10 @@ class CONTENT_EXPORT PrefetchMatchResolver final
     std::unique_ptr<base::OneShotTimer> timeout_timer;
   };
 
-  static void FindPrefetchInternal1(
-      base::WeakPtr<NavigationRequest> navigation_request,
-      PrefetchService& prefetch_service,
-      PrefetchKey navigated_key,
-      PrefetchServiceWorkerState expected_service_worker_state,
-      bool is_nav_prerender,
-      base::WeakPtr<PrerenderHost> prerender_host,
-      PrerenderHostId prerender_host_id,
-      scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info,
-      base::WeakPtr<PrefetchServingPageMetricsContainer>
-          serving_page_metrics_container,
-      Callback callback,
-      perfetto::Flow flow);
-
   explicit PrefetchMatchResolver(
-      base::WeakPtr<NavigationRequest> navigation_request,
       base::WeakPtr<PrefetchService> prefetch_service,
       PrefetchKey navigated_key,
       PrefetchServiceWorkerState expected_service_worker_state,
-      bool is_nav_prerender,
-      base::WeakPtr<PrerenderHost> prerender_host,
-      PrerenderHostId prerender_host_id,
-      scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info,
       Callback callback,
       perfetto::Flow flow);
 
@@ -262,9 +217,9 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   // - This implementation has timeout: `CandidateData::timeout_timer`.
   // - This implementation collects candidate prefetches first. So, it doesn't
   //   handle prefetches started after this method started.
-  void FindPrefetchInternal2(PrefetchService& prefetch_service,
-                             base::WeakPtr<PrefetchServingPageMetricsContainer>
-                                 serving_page_metrics_container);
+  void FindPrefetchInternal(PrefetchService& prefetch_service,
+                            base::WeakPtr<PrefetchServingPageMetricsContainer>
+                                serving_page_metrics_container);
   // Each candidate `PrefetchContainer` proceeds to
   //
   //    `RegisterCandidate()` (required)
@@ -312,10 +267,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   // A would be enough.
   std::unique_ptr<PrefetchMatchResolver> self_;
 
-  // `NavigationRequest` associated to `this`.
-  //
-  // It is used only for metrics purpose.
-  base::WeakPtr<NavigationRequest> navigation_request_for_metrics_;
   base::WeakPtr<PrefetchService> prefetch_service_;
 
   // The key representing a navigation to try match.
@@ -324,23 +275,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
   // Callback that is called at the match end.
   Callback callback_;
   perfetto::Flow flow_;
-  // Is the `NavigationHandle` for initial navigation of prerender or not.
-  const bool is_nav_prerender_;
-  // And its `PrerenderHost`.
-  //
-  // When `this` is for a prerender initial navigation, then
-  // `prerender_host_for_metrics_` is the `PrerenderHost` of the prerender
-  // initial navigation. Otherwise, `nullptr`. Also this is nullptr if
-  // `PreloadServingMetricsCapsule::IsFeatureEnabled()` is false.
-  base::WeakPtr<PrerenderHost> prerender_host_for_metrics_;
-
-  // Attributes of prerender if the navigation is prerender.
-  //
-  // Non-null iff the navigation is prerender.
-  const PrerenderHostId prerender_host_id_;
-  const scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info_;
-
-  std::unique_ptr<PrefetchMatchMetrics> prefetch_match_metrics_;
 
   // Potentially matching candidates.
   //
@@ -351,14 +285,6 @@ class CONTENT_EXPORT PrefetchMatchResolver final
 
   std::optional<base::TimeTicks> wait_started_at_ = std::nullopt;
 
-  // Optional. It is set if the navigation is prerender initial navigation and
-  // the initial candidates contain a prefetch ahead of prerender that shares
-  // `PreloadPipelineInfo`.
-  base::WeakPtr<PrefetchContainer> prefetch_ahead_of_prerender_for_metrics_ =
-      nullptr;
-  PrefetchPotentialCandidateCollectResult
-      collect_result_ahead_of_prerender_for_metrics_ =
-          PrefetchPotentialCandidateCollectResult::kUninitialized;
 };
 
 // Abstracts required operations for `PrefetchContainer` that is used to collect
@@ -439,30 +365,14 @@ template <class T>
 bool IsCandidateAvailable(
     const T& candidate,
     PrefetchServableState servable_state,
-    bool is_nav_prerender,
     PrefetchPotentialCandidateCollectResult* collect_result) {
   switch (servable_state) {
     case PrefetchServableState::kNotServable:
       *collect_result =
           PrefetchPotentialCandidateCollectResult::kUnavailableNotServable;
       return false;
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
     case PrefetchServableState::kShouldBlockUntilHeadReceived:
     case PrefetchServableState::kServable:
-      break;
-  }
-
-  switch (servable_state) {
-    case PrefetchServableState::kShouldBlockUntilEligibilityGot:
-      if (!is_nav_prerender) {
-        *collect_result = PrefetchPotentialCandidateCollectResult::
-            kUnavailableNavigationIsNotPrerenderAndPrefetchEligibilityNotGotYet;
-        return false;
-      }
-      break;
-    case PrefetchServableState::kServable:
-    case PrefetchServableState::kNotServable:
-    case PrefetchServableState::kShouldBlockUntilHeadReceived:
       break;
   }
 
@@ -492,21 +402,14 @@ bool IsCandidateAvailable(
 //
 // This is defined with the template for testing the first phase of
 // `PrefetchMatchResolver::FindPrefetch()` with mock `PrefetchContainer`.
-//
-// If `key_ahead_of_prerender` and `collect_result_ahead_of_prerender` are
-// given, fill the `PrefetchPotentialCandidateCollectResult` to the latter.
 template <class T>
   requires MatchCandidate<T>
 std::pair<std::vector<T*>, base::flat_map<PrefetchKey, PrefetchServableState>>
 CollectMatchCandidatesGeneric(
     const std::map<PrefetchKey, std::unique_ptr<T>>& prefetches,
     const PrefetchKey& navigated_key,
-    bool is_nav_prerender,
     base::WeakPtr<PrefetchServingPageMetricsContainer>
-        serving_page_metrics_container,
-    const PrefetchKey* key_ahead_of_prerender,
-    PrefetchPotentialCandidateCollectResult*
-        collect_result_ahead_of_prerender) {
+        serving_page_metrics_container) {
   std::vector<T*> candidates =
       CollectPotentialMatchPrefetchContainers(prefetches, navigated_key);
 
@@ -514,22 +417,6 @@ CollectMatchCandidatesGeneric(
     candidate->SetServingPageMetrics(serving_page_metrics_container);
     candidate->UpdateServingPageMetrics();
   }
-
-  // Debug: Fill `kUnavailablePrefetchIsNotInPrefetchService` if prefetch ahead
-  // of prerender is not in `candidates`.
-  [&]() {
-    if (key_ahead_of_prerender) {
-      for (T* candidate : candidates) {
-        if (candidate->key() == *key_ahead_of_prerender) {
-          return;
-        }
-      }
-
-      *collect_result_ahead_of_prerender =
-          PrefetchPotentialCandidateCollectResult::
-              kUnavailablePrefetchIsNotInPrefetchService;
-    }
-  }();
 
   std::vector<T*> candidates_available;
   // See the comment of `PrefetchService::CollectMatchCandidates()`.
@@ -541,7 +428,7 @@ CollectMatchCandidatesGeneric(
     PrefetchServableState servable_state =
         candidate->GetMatchResolverAction().ToServableState();
     const bool is_available = IsCandidateAvailable(
-        *candidate, servable_state, is_nav_prerender, &collect_result);
+        *candidate, servable_state, &collect_result);
     DVLOG(1) << "Serving " << *candidate
              << ": collect_result=" << collect_result;
     if (is_available) {
@@ -553,12 +440,6 @@ CollectMatchCandidatesGeneric(
                 "PrefetchMatchResolver::CollectMatchCandidatesGeneric", "url",
                 candidate->GetURL(), "collect_result", collect_result,
                 candidate->request().preload_pipeline_info().GetFlow());
-
-    // Debug: Fill `PrefetchPotentialCandidateCollectResult` if the navigation
-    // is prerender.
-    if (key_ahead_of_prerender && candidate->key() == *key_ahead_of_prerender) {
-      *collect_result_ahead_of_prerender = collect_result;
-    }
   }
 
   return std::make_pair(std::move(candidates_available),

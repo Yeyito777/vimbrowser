@@ -124,10 +124,6 @@ class CONTENT_EXPORT RenderFrameDevToolsAgentHost
   std::optional<std::vector<network::mojom::ContentSecurityPolicyHeader>>
   content_security_policy(const std::string& id) override;
 
-  // This is used to enable compatibility shims, including disabling some
-  // features that are incompatible with older clients.
-  bool HasSessionsWithoutTabTargetSupport() const;
-
   void SetFrameTreeNode(FrameTreeNode* frame_tree_node);
 
   RenderFrameHostImpl* GetFrameHostForTesting() { return frame_host_; }

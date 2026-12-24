@@ -139,8 +139,7 @@ std::unique_ptr<LayerTreeHost> LayerTreeHost::CreateSingleThreaded(
 }
 
 LayerTreeHost::LayerTreeHost(InitParams params, CompositorMode mode)
-    : micro_benchmark_controller_(this),
-      image_worker_task_runner_(std::move(params.image_worker_task_runner)),
+    : image_worker_task_runner_(std::move(params.image_worker_task_runner)),
       compositor_mode_(mode),
       ui_resource_manager_(std::make_unique<UIResourceManager>()),
       client_(params.client),
@@ -327,19 +326,6 @@ SwapPromiseManager* LayerTreeHost::GetSwapPromiseManager() {
   return &swap_promise_manager_;
 }
 
-std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-LayerTreeHost::GetScopedEventMetricsMonitor(
-    EventsMetricsManager::ScopedMonitor::DoneCallback done_callback) {
-  DCHECK(IsMainThread());
-  return events_metrics_manager_.GetScopedMonitor(std::move(done_callback));
-}
-
-void LayerTreeHost::ClearEventsMetrics() {
-  // Take events metrics and drop them.
-  DCHECK(IsMainThread());
-  events_metrics_manager_.TakeSavedEventsMetrics();
-}
-
 const LayerTreeSettings& LayerTreeHost::GetSettings() const {
   DCHECK(IsMainThread());
   return settings_;
@@ -432,16 +418,12 @@ std::unique_ptr<CommitState> LayerTreeHost::ActivateCommitState() {
   DCHECK(pending_commit_state());
 
   // Pull state not stored directly on LayerTreeHost
-  pending_commit_state()->event_metrics =
-      events_metrics_manager_.TakeSavedEventsMetrics();
   pending_commit_state()->swap_promises =
       GetSwapPromiseManager()->TakeSwapPromises();
   pending_commit_state()->ui_resource_request_queue =
       ui_resource_manager_->TakeUIResourcesRequests();
   pending_commit_state()->ui_resource_sizes =
       ui_resource_manager_->GetUIResourceSizes();
-  pending_commit_state()->benchmarks =
-      micro_benchmark_controller_.CreateImplBenchmarks();
 
   // Snapshot PropertyTrees change tracking state prior to resetting it.
   property_trees()->GetChangeState(
@@ -739,7 +721,6 @@ void LayerTreeHost::SetNeedsAnimate(bool urgent) {
   DCHECK(IsMainThread());
   proxy_->SetNeedsAnimate(urgent);
   swap_promise_manager_.NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHost::SetNeedsAnimateIfNotInsideMainFrame() {
@@ -753,14 +734,12 @@ void LayerTreeHost::SetNeedsUpdateLayers() {
   DCHECK(IsMainThread());
   proxy_->SetNeedsUpdateLayers();
   swap_promise_manager_.NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHost::SetNeedsCommit() {
   DCHECK(IsMainThread());
   proxy_->SetNeedsCommit();
   swap_promise_manager_.NotifyLatencyInfoSwapPromiseMonitors();
-  events_metrics_manager_.SaveActiveEventMetrics();
 }
 
 void LayerTreeHost::OnCommitRequested() {
@@ -836,12 +815,6 @@ void LayerTreeHost::SetVisible(bool visible) {
   if (visible_ == visible)
     return;
   visible_ = visible;
-  // If the page becomes invisible, corresponding metrics will be discarded
-  // because they are invalid. The metrics will be measured when the page
-  // becomes visible again.
-  if (!visible_) {
-    ClearEventsMetrics();
-  }
   proxy_->SetVisible(visible);
 }
 
@@ -882,7 +855,6 @@ bool LayerTreeHost::UpdateLayers() {
   client_->WillUpdateLayers();
   bool result = DoUpdateLayers();
   client_->DidUpdateLayers();
-  micro_benchmark_controller_.DidUpdateLayers();
 
   base::TimeDelta elapsed_delta = timer.Elapsed();
   if (pending_commit_state()->begin_main_frame_metrics) {
@@ -1221,21 +1193,6 @@ void LayerTreeHost::AnimateLayers(base::TimeTicks monotonic_time) {
     // A commit is required to push animation changes to the compositor.
     SetNeedsCommit();
   }
-}
-
-int LayerTreeHost::ScheduleMicroBenchmark(
-    const std::string& benchmark_name,
-    base::DictValue settings,
-    MicroBenchmark::DoneCallback callback) {
-  DCHECK(IsMainThread());
-  return micro_benchmark_controller_.ScheduleRun(
-      benchmark_name, std::move(settings), std::move(callback));
-}
-
-bool LayerTreeHost::SendMessageToMicroBenchmark(int id,
-                                                base::DictValue message) {
-  DCHECK(IsMainThread());
-  return micro_benchmark_controller_.SendMessage(id, std::move(message));
 }
 
 void LayerTreeHost::SetPaintWorkletLayerPainter(

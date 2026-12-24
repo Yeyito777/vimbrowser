@@ -151,8 +151,6 @@ function frameToTreeItem(frame: FrameInfo, parentProcessId: number = -1):
   let itemLabel = `${prefix}[${frame.processId}:${frame.routingId}]:`;
   if (frame.type === FrameInfo_Type.kBackForwardCache) {
     itemLabel += ` bfcached`;
-  } else if (frame.type === FrameInfo_Type.kPrerender) {
-    itemLabel += ` prerender`;
   }
 
   itemLabel += ` SI:${frame.siteInstance.id}`;
@@ -243,14 +241,6 @@ function webContentsToTreeItem(webContents: WebContentsInfo):
     cachedCount++;
   }
 
-  // Add data for all root nodes in prerendered pages.
-  let prerenderCount = 0;
-  for (const cachedRoot of webContents.prerenderRootFrames) {
-    const cachedResult = frameToTreeItem(cachedRoot);
-    item.add(cachedResult.item);
-    prerenderCount++;
-  }
-
   // Builds a string according to English pluralization rules:
   // buildCountString(0, 'frame') => "0 frames"
   // buildCountString(1, 'frame') => "1 frame"
@@ -263,12 +253,9 @@ function webContentsToTreeItem(webContents: WebContentsInfo):
   if (cachedCount > 0) {
     itemLabel += ', ' + buildCountString(cachedCount, 'bfcached root');
   }
-  if (prerenderCount > 0) {
-    itemLabel += ', ' + buildCountString(prerenderCount, 'prerender root');
-  }
   item.label = itemLabel;
 
-  totalFrameCount += activeCount + cachedCount + prerenderCount;
+  totalFrameCount += activeCount + cachedCount;
 
   return item;
 }

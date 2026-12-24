@@ -37,7 +37,6 @@
 #include "content/browser/preloading/prefetch/prefetch_url_loader_factory_utils.h"
 #include "content/browser/preloading/preloading_attempt_impl.h"
 #include "content/browser/preloading/preloading_trigger_type_impl.h"
-#include "content/browser/preloading/prerender/prerender_features.h"
 #include "content/browser/preloading/proxy_lookup_client_impl.h"
 #include "content/browser/preloading/speculation_rules/speculation_rules_tags.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
@@ -213,26 +212,6 @@ void RecordPrefetchProxyPrefetchMainframeBodyLength(int64_t body_length) {
                            body_length);
 }
 
-bool CalculateIsLikelyAheadOfPrerender(
-    const PreloadPipelineInfoImpl& preload_pipeline_info) {
-  if (!features::UsePrefetchPrerenderIntegration()) {
-    return false;
-  }
-
-  switch (preload_pipeline_info.planned_max_preloading_type()) {
-    case PreloadingType::kPrefetch:
-      return false;
-    case PreloadingType::kPrerender:
-    case PreloadingType::kPrerenderUntilScript:
-      return true;
-    case PreloadingType::kUnspecified:
-    case PreloadingType::kPreconnect:
-    case PreloadingType::kNoStatePrefetch:
-    case PreloadingType::kLinkPreview:
-      NOTREACHED();
-  }
-}
-
 PrefetchContainer::PrefetchResponseCompletedCallbackForTesting&
 GetPrefetchResponseCompletedCallbackForTesting() {
   static base::NoDestructor<
@@ -268,9 +247,6 @@ PrefetchContainer::PrefetchContainer(
   TRACE_EVENT_END("loading", request().preload_pipeline_info().GetTrack());
   TRACE_EVENT_BEGIN("loading", "PrefetchContainer::LoadState::kNotStarted",
                     request().preload_pipeline_info().GetTrack());
-
-  is_likely_ahead_of_prerender_ =
-      CalculateIsLikelyAheadOfPrerender(request().preload_pipeline_info());
 
   AddRedirectHop(GetURL());
 
@@ -515,10 +491,6 @@ void PrefetchContainer::SetTriggeringOutcomeAndFailureReasonFromStatus(
 void PrefetchContainer::SetPrefetchStatusWithoutUpdatingTriggeringOutcome(
     PrefetchStatus prefetch_status) {
   prefetch_status_ = prefetch_status;
-  request().preload_pipeline_info().SetPrefetchStatus(prefetch_status);
-  for (auto& preload_pipeline_info : inherited_preload_pipeline_infos_) {
-    preload_pipeline_info->SetPrefetchStatus(prefetch_status);
-  }
 
   // Currently DevTools only supports when the prefetch is initiated by
   // renderer.
@@ -697,11 +669,6 @@ void PrefetchContainer::OnEligibilityCheckComplete(
 
   if (IsDecoy()) {
     eligibility = PreloadingEligibility::kEligible;
-  }
-
-  request().preload_pipeline_info().SetPrefetchEligibility(eligibility);
-  for (auto& preload_pipeline_info : inherited_preload_pipeline_infos_) {
-    preload_pipeline_info->SetPrefetchEligibility(eligibility);
   }
 
   bool is_eligible = eligibility == PreloadingEligibility::kEligible;
@@ -1216,25 +1183,10 @@ PrefetchMatchResolverAction PrefetchContainer::GetMatchResolverAction() const {
 
   switch (load_state_) {
     case LoadState::kNotStarted:
-      if (features::UsePrefetchPrerenderIntegration()) {
-        return PrefetchMatchResolverAction(
-            PrefetchMatchResolverAction::ActionKind::kWait, load_state_,
-            std::nullopt);
-      } else {
-        return PrefetchMatchResolverAction(
-            PrefetchMatchResolverAction::ActionKind::kDrop, load_state_,
-            std::nullopt);
-      }
     case LoadState::kEligible:
-      if (features::UsePrefetchPrerenderIntegration()) {
-        return PrefetchMatchResolverAction(
-            PrefetchMatchResolverAction::ActionKind::kWait, load_state_,
-            std::nullopt);
-      } else {
-        return PrefetchMatchResolverAction(
-            PrefetchMatchResolverAction::ActionKind::kDrop, load_state_,
-            std::nullopt);
-      }
+      return PrefetchMatchResolverAction(
+          PrefetchMatchResolverAction::ActionKind::kDrop, load_state_,
+          std::nullopt);
     case LoadState::kStarted:
       return PrefetchMatchResolverAction(
           PrefetchMatchResolverAction::ActionKind::kWait, load_state_,
@@ -1666,10 +1618,7 @@ bool PrefetchContainer::ShouldApplyUserAgentOverride(
   // Use the primary main frame of initiator's WebContents to guess if we should
   // apply UA overrides in this prefetch request. Note that this decision is
   // independent with that of policy checking on ClientHints headers. This is an
-  // estimation, i.e., can lead to wrong choices in some cases (e.g., where the
-  // prefetched result is used in prerender for another WebContents).
-  // TODO(crbug.com/444065296): Update this comment after the header comparison
-  // between prefetch and prerender is implemented.
+  // estimation, i.e., can lead to wrong choices in some cases.
   auto* render_frame_host = referring_web_contents->GetPrimaryMainFrame();
   CHECK(render_frame_host);
   auto& nav_controller = static_cast<NavigationControllerImpl&>(
@@ -1892,7 +1841,6 @@ void PrefetchContainer::OnUnregisterCandidate(
     const GURL& navigated_url,
     bool is_served,
     PrefetchPotentialCandidateServingResult serving_result,
-    bool is_nav_prerender,
     std::optional<base::TimeDelta> blocked_duration) {
   // Note that this method can be called with `is_in_dtor_` true.
   //
@@ -1906,11 +1854,9 @@ void PrefetchContainer::OnUnregisterCandidate(
                              redirect_chain_.size());
   }
 
-  RecordPrefetchMatchingBlockedNavigationHistogram(blocked_duration.has_value(),
-                                                   is_nav_prerender);
+  RecordPrefetchMatchingBlockedNavigationHistogram(blocked_duration.has_value());
 
-  RecordBlockUntilHeadDurationHistogram(blocked_duration, is_served,
-                                        is_nav_prerender);
+  RecordBlockUntilHeadDurationHistogram(blocked_duration, is_served);
 
   RecordPrefetchPotentialCandidateServingResultHistogram(serving_result);
 
@@ -1936,54 +1882,6 @@ void PrefetchContainer::OnUnregisterCandidate(
     static_cast<PreloadingAttemptImpl*>(request().attempt())
         ->SetIsAccurateTriggering(navigated_url);
   }
-}
-
-void PrefetchContainer::MergeNewPrefetchRequest(
-    std::unique_ptr<const PrefetchRequest> prefetch_request) {
-  // Propagate eligibility (and status) to `prefetch_request`.
-  //
-  // Assume we don't. (*) case is problematic.
-  //
-  // - If eligibility is not got, eligibility and status will be propagated by
-  //   the following `OnEligibilityCheckComplete()` and
-  //   `SetPrefetchStatusWithoutUpdatingTriggeringOutcome()`.
-  // - If eligibility is got and ineligible, this `PrefetchContainer` is
-  //   `kNotServed` and `MergeNewPrefetchRequest()` is not called.
-  // - If eligibility is got and `kEligible`:
-  //   - If status is not got, status will be propagated by the following
-  //     `SetPrefetchStatusWithoutUpdatingTriggeringOutcome()`.
-  //     - If status is eventually `kPrefetchSuccessful` or
-  //       `kPrefetchResponseUsed`, `kPrefetchResponseUsed` will be propagated
-  //       at the prefetch matching end.
-  //     - If status is eventually failure, status is propagated, but
-  //       eligibility is `kUnspecified`. (*)
-  //   - If status is got and `kPrefetchSuccessful` or `kPrefetchResponseUsed`,
-  //     `kPrefetchResponseUsed` will be propagated at the prefetch matching
-  //     end.
-  //   - If status is got and failure, this `PrefetchContainer` is `kNotServed`
-  //     and `MergeNewPrefetchRequest()` is not called.
-  //
-  // In (*), `PrerenderHost` have to cancel prerender with eligibility
-  // `kUnspecified` and status failure. It's relatively complicated condition.
-  // See a test
-  // `PrerendererImplBrowserTestPrefetchAhead.PrefetchMigratedPrefetchFailurePrerenderFailure`.
-  //
-  // To make things simple, we propagate both eligibility and status.
-  scoped_refptr<PreloadPipelineInfoImpl> added_preload_pipeline_info =
-      base::WrapRefCounted(&prefetch_request->preload_pipeline_info());
-
-  added_preload_pipeline_info->SetPrefetchEligibility(
-      request().preload_pipeline_info().prefetch_eligibility());
-  if (auto prefetch_status =
-          request().preload_pipeline_info().prefetch_status()) {
-    added_preload_pipeline_info->SetPrefetchStatus(*prefetch_status);
-  }
-
-  inherited_preload_pipeline_infos_.push_back(
-      std::move(added_preload_pipeline_info));
-
-  is_likely_ahead_of_prerender_ |= CalculateIsLikelyAheadOfPrerender(
-      prefetch_request->preload_pipeline_info());
 }
 
 void PrefetchContainer::NotifyPrefetchRequestWillBeSent(
@@ -2090,20 +1988,6 @@ std::string PrefetchContainer::GetMetricsSuffix() const {
                                                  embedder_histogram_suffix);
 }
 
-bool PrefetchContainer::HasPreloadPipelineInfoForMetrics(
-    const PreloadPipelineInfo& other) const {
-  if (&request().preload_pipeline_info() == &other) {
-    return true;
-  }
-
-  for (const auto& preload_pipeline_info : inherited_preload_pipeline_infos_) {
-    if (preload_pipeline_info.get() == &other) {
-      return true;
-    }
-  }
-
-  return false;
-}
 
 void PrefetchContainer::MaybeRecordPrefetchStatusToUMA(
     PrefetchStatus prefetch_status) {
@@ -2287,8 +2171,7 @@ void PrefetchContainer::RecordPrefetchMatchMissedToPrefetchStartedHistogram() {
 }
 
 void PrefetchContainer::RecordPrefetchMatchingBlockedNavigationHistogram(
-    bool blocked_until_head,
-    bool is_nav_prerender) {
+    bool blocked_until_head) {
   base::UmaHistogramBoolean(
       base::StrCat(
           {"Prefetch.PrefetchMatchingBlockedNavigation.PerMatchingCandidate.",
@@ -2297,22 +2180,20 @@ void PrefetchContainer::RecordPrefetchMatchingBlockedNavigationHistogram(
   base::UmaHistogramBoolean(
       base::StrCat(
           {"Prefetch.PrefetchMatchingBlockedNavigation.PerMatchingCandidate.",
-           is_nav_prerender ? "Prerender." : "NonPrerender.",
-           GetMetricsSuffix()}),
+           "NonPrerender.", GetMetricsSuffix()}),
       blocked_until_head);
 }
 
 void PrefetchContainer::RecordBlockUntilHeadDurationHistogram(
     const std::optional<base::TimeDelta>& blocked_duration,
-    bool served,
-    bool is_nav_prerender) {
+    bool served) {
   base::UmaHistogramTimes(
       base::StrCat({"Prefetch.BlockUntilHeadDuration.PerMatchingCandidate.",
                     served ? "Served." : "NotServed.", GetMetricsSuffix()}),
       blocked_duration.value_or(base::Seconds(0)));
   base::UmaHistogramTimes(
       base::StrCat({"Prefetch.BlockUntilHeadDuration.PerMatchingCandidate.",
-                    is_nav_prerender ? "Prerender." : "NonPrerender.",
+                    "NonPrerender.",
                     served ? "Served." : "NotServed.", GetMetricsSuffix()}),
       blocked_duration.value_or(base::Seconds(0)));
 }

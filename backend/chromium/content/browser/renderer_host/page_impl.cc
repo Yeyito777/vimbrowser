@@ -10,8 +10,6 @@
 #include "cc/base/features.h"
 #include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "content/browser/manifest/manifest_manager_host.h"
-#include "content/browser/preloading/prerender/prerender_features.h"
-#include "content/browser/preloading/prerender/prerender_host.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/renderer_host/page_delegate.h"
 #include "content/browser/renderer_host/render_frame_host_delegate.h"
@@ -192,23 +190,18 @@ void PageImpl::SetActivationStartTime(base::TimeTicks activation_start) {
   activation_start_time_ = activation_start;
 }
 
-void PageImpl::NotifyCrossOriginSubframePrerenderIsAllowed() {
-  is_cross_origin_subframe_prerender_allowed_ = true;
-}
-
-void PageImpl::Activate(
-    ActivationType type,
+void PageImpl::ActivatePreview(
     StoredPage::RenderViewHostImplSafeRefSet& render_view_hosts,
     std::optional<blink::ViewTransitionState> view_transition_state,
     base::OnceCallback<void(base::TimeTicks)> completion_callback) {
-  TRACE_EVENT1("navigation", "PageImpl::Activate", "activation_type", type);
+  TRACE_EVENT0("navigation", "PageImpl::ActivatePreview");
 
   // SetActivationStartTime() should be called first as the value is used in
   // the callback below.
   CHECK(activation_start_time_.has_value());
 
   base::OnceClosure did_activate_render_views = base::BindOnce(
-      &PageImpl::DidActivateAllRenderViewsForPrerenderingOrPreview,
+      &PageImpl::DidActivateAllRenderViewsForPreview,
       weak_factory_.GetWeakPtr(), std::move(completion_callback));
 
   base::RepeatingClosure barrier = base::BarrierClosure(
@@ -229,92 +222,28 @@ void PageImpl::Activate(
       view_transition_state_consumed = true;
     }
 
-    const bool should_send_activation_start = [&]() {
-      // For prerendering activation, send activation_start only to the
-      // RenderViewHost for the main frame to avoid sending the info
-      // cross-origin. Only this RenderViewHost needs the info, as we expect
-      // the other RenderViewHosts are made for cross-origin iframes which
-      // have not yet loaded their document. To the renderer, it just looks
-      // like an ongoing navigation is happening in the frame and has not yet
-      // committed.
-      if (is_main_document) {
-        return true;
-      }
+    // Send activation_start to all RenderViewHosts as preview loads
+    // cross-origin subframes under the capability control, and activation_start
+    // time is meaningful there.
+    params->activation_start = *activation_start_time_;
 
-      // Even cross-origin, we allow if the main document has the special
-      // header. See PrerenderHost::AllowCrossOriginSubframeNavigation() for
-      // detail.
-      if (type == ActivationType::kPrerendering &&
-          is_cross_origin_subframe_prerender_allowed_) {
-        return true;
-      }
-
-      // For preview activation, send activation_start to all RenderViewHosts
-      // as preview loads cross-origin subframes under the capability control,
-      // and activation_start time is meaningful there.
-      if (type == ActivationType::kPreview) {
-        return true;
-      }
-      return false;
-    }();
-    if (should_send_activation_start) {
-      params->activation_start = *activation_start_time_;
-    }
-
-    // For preview activation, there is no way to activate the previewed page
-    // other than with a user action, or testing only methods.
-    params->was_user_activated =
-        (main_document_->frame_tree_node()
-             ->has_received_user_gesture_before_nav() ||
-         type == ActivationType::kPreview)
-            ? blink::mojom::WasActivatedOption::kYes
-            : blink::mojom::WasActivatedOption::kNo;
+    // There is no way to activate the previewed page other than with a user
+    // action, or testing only methods.
+    params->was_user_activated = blink::mojom::WasActivatedOption::kYes;
     rvh->ActivatePrerenderedPage(std::move(params), barrier);
   }
 
   // Prepare each RenderFrameHostImpl in this Page for activation.
   main_document_->ForEachRenderFrameHostImplIncludingSpeculative(
       [](RenderFrameHostImpl* rfh) {
-        rfh->RendererWillActivateForPrerenderingOrPreview();
+        rfh->RendererWillActivateForPreview();
       });
 }
 
-void PageImpl::MaybeDispatchLoadEventsOnPrerenderActivation() {
-  DCHECK(IsPrimary());
-
-  // Dispatch LoadProgressChanged notification on activation with the
-  // prerender last load progress value if the value is not equal to
-  // blink::kFinalLoadProgress, whose notification is dispatched during call
-  // to DidStopLoading.
-  if (load_progress() != blink::kFinalLoadProgress) {
-    main_document_->DidChangeLoadProgress(load_progress());
-  }
-
-  // Dispatch PrimaryMainDocumentElementAvailable before dispatching following
-  // load complete events.
-  if (is_main_document_element_available()) {
-    main_document_->MainDocumentElementAvailable(uses_temporary_zoom_level());
-  }
-
-  main_document_->ForEachRenderFrameHostImpl(
-      &RenderFrameHostImpl::MaybeDispatchDOMContentLoadedOnPrerenderActivation);
-
-  if (is_on_load_completed_in_main_document()) {
-    main_document_->DocumentOnLoadCompleted();
-  }
-
-  if (first_contentful_paint_in_main_document_duration_) {
-    main_document_->NotifyFirstContentfulPaint();
-  }
-
-  main_document_->ForEachRenderFrameHostImpl(
-      &RenderFrameHostImpl::MaybeDispatchDidFinishLoadOnPrerenderActivation);
-}
-
-void PageImpl::DidActivateAllRenderViewsForPrerenderingOrPreview(
+void PageImpl::DidActivateAllRenderViewsForPreview(
     base::OnceCallback<void(base::TimeTicks)> completion_callback) {
   TRACE_EVENT0("navigation",
-               "PageImpl::DidActivateAllRenderViewsForPrerendering");
+               "PageImpl::DidActivateAllRenderViewsForPreview");
 
   // Tell each RenderFrameHostImpl in this Page that activation finished.
   main_document_->ForEachRenderFrameHostImplIncludingSpeculative(
@@ -322,7 +251,7 @@ void PageImpl::DidActivateAllRenderViewsForPrerenderingOrPreview(
         if (&rfh->GetPage() != this) {
           return;
         }
-        rfh->RendererDidActivateForPrerendering();
+        rfh->RendererDidActivateForPreview();
       });
   CHECK(activation_start_time_.has_value());
   std::move(completion_callback).Run(*activation_start_time_);

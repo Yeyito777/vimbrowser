@@ -159,10 +159,6 @@ SignedInState GetSignedInState(const signin::IdentityManager* identity_manager);
 // Returns a string representation of `SignedInState`.
 std::string SignedInStateToString(SignedInState state);
 
-// Returns the list of sites that register Device Bound Sessions that
-// are of interest to signin code.
-std::vector<net::SchemefulSite> GetDeviceBoundSessionRestrictedSites();
-
 }  // namespace signin_util
 
 #endif  // CHROME_BROWSER_SIGNIN_SIGNIN_UTIL_H_

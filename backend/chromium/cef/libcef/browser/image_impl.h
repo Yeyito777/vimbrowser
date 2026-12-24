@@ -74,13 +74,6 @@ class CefImageImpl : public CefImage {
   // 1x factor size.
   void AddBitmaps(int32_t scale_1x_size, const std::vector<SkBitmap>& bitmaps);
 
-  // Return a representation of this Image that contains only the bitmap nearest
-  // |scale_factor| as the 1x scale representation. Conceptually this is an
-  // incorrect representation but is necessary to work around bugs in the views
-  // architecture.
-  // TODO(cef): Remove once https://crbug.com/597732 is resolved.
-  gfx::ImageSkia GetForced1xScaleRepresentation(float scale_factor) const;
-
   // Returns the skia representation of this Image.
   gfx::ImageSkia AsImageSkia() const;
 

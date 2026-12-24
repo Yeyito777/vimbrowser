@@ -9,13 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=506727966711901f6e1e5892abf466ea677ed8c3$
+// $hash=ffec2a6326920e210ce11efc4719c928eba22fb2$
 //
 
 #include "libcef_dll/ctocpp/vimbrowser_element_activation_callback_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
@@ -54,4 +52,3 @@ template<> cef_vimbrowser_element_activation_callback_t* CefCToCppRefCounted<Cef
 template<> CefWrapperType CefCToCppRefCounted<CefVimbrowserElementActivationCallbackCToCpp, CefVimbrowserElementActivationCallback, cef_vimbrowser_element_activation_callback_t>::kWrapperType = WT_VIMBROWSER_ELEMENT_ACTIVATION_CALLBACK;
 
 
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)

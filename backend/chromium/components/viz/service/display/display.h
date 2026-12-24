@@ -195,8 +195,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   void SetFrameIntervalOnOutputSurface(gfx::SurfaceControlFrameRate frame_rate);
 #endif
 
-  void PreserveChildSurfaceControls();
-
 #if BUILDFLAG(IS_ANDROID)
   base::ScopedClosureRunner GetCacheBackBufferCb();
 #endif

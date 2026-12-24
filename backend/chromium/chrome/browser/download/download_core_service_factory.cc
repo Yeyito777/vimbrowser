@@ -7,7 +7,6 @@
 #include "chrome/browser/download/download_core_service_impl.h"
 #include "chrome/browser/history/history_service_factory.h"
 #include "chrome/browser/notifications/notification_display_service_factory.h"
-#include "chrome/browser/offline_items_collection/offline_content_aggregator_factory.h"
 #include "chrome/browser/profiles/profile.h"
 
 
@@ -38,7 +37,6 @@ DownloadCoreServiceFactory::DownloadCoreServiceFactory()
               .Build()) {
   DependsOn(HistoryServiceFactory::GetInstance());
   DependsOn(NotificationDisplayServiceFactory::GetInstance());
-  DependsOn(OfflineContentAggregatorFactory::GetInstance());
 }
 
 DownloadCoreServiceFactory::~DownloadCoreServiceFactory() = default;

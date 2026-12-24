@@ -172,9 +172,7 @@ class CONTENT_EXPORT Navigator {
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =
-          net::StorageAccessApiStatus::kNone,
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+          net::StorageAccessApiStatus::kNone);
 
   // Called after BeforeUnloadCompleted callback is invoked from the renderer.
   // If `frame_tree_node` has a NavigationRequest waiting for the renderer

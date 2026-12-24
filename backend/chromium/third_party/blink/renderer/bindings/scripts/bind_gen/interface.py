@@ -1799,6 +1799,56 @@ def make_attribute_get_callback_def(cg_context, function_name):
         make_report_coop_access(cg_context),
         make_report_deprecate_as(cg_context),
         EmptyNode(),
+    ])
+
+    # Binary size reduction hack
+    # When the following conditions are met, the implementation is shared.
+    # 1. The attribute is annotated with [Reflect] and not annotated with other
+    #   extended attributes that affect the value.
+    # 2. The interface is implementing Element.
+    # 3. The value is looked up by the name of the content attribute only.
+    #   This is not the case of "class", "id" and "name".
+    def optimize_element_reflect():
+        ext_attrs = cg_context.attribute.extended_attributes
+        if "Reflect" not in ext_attrs:
+            return None
+        if any(key not in ("Affects", "CEReactions", "CrossOriginIsolated",
+                           "DeprecateAs", "Exposed", "InjectionMitigated",
+                           "IsolatedContext", "Measure", "MeasureAs",
+                           "Reflect", "RuntimeCallStatsCounter",
+                           "RuntimeEnabled", "SecureContext", "Unscopable")
+               for key in ext_attrs.keys()):
+            return None
+        if not (cg_context.interface
+                and cg_context.interface.does_implement("Element")):
+            return None
+        if cg_context.attribute.code_generator_info.defined_in_partial:
+            # Implemented by another class than the element's.
+            return None
+        idl_type = cg_context.attribute.idl_type.unwrap(typedef=True)
+        if idl_type.is_boolean:
+            func_name = "PerformAttributeGetReflectTypeBoolean"
+        elif idl_type.type_name in ("String", "StringLegacyNullToEmptyString"):
+            func_name = "PerformAttributeGetReflectTypeString"
+        elif idl_type.type_name == "StringOrNull":
+            func_name = "PerformAttributeGetReflectTypeStringOrNull"
+        else:
+            return None
+        content_attribute = _make_reflect_content_attribute_key(
+            body, cg_context)
+        if not content_attribute:
+            return None
+        return TextNode(
+            _format("bindings::{func_name}(${info}, {content_attribute});",
+                    func_name=func_name,
+                    content_attribute=content_attribute))
+
+    node = optimize_element_reflect()
+    if node:
+        body.append(node)
+        return func_def
+
+    body.extend([
         make_return_value_cache_return_early(cg_context),
         EmptyNode(),
         make_check_security_of_return_value(cg_context),
@@ -4171,6 +4221,19 @@ TP_INSTALL_CONTEXT_DEPENDENT_PROPS = name_style.member_var(
     "install_context_dependent_props_func")
 
 
+def callback_namespace_name(class_like):
+    return name_style.namespace("v8", class_like.identifier)
+
+
+def make_using_callback_namespace(cg_context):
+    """
+    Returns the directive that lets a function name the V8 callbacks, which are
+    defined in the class_like's own namespace.
+    """
+    return TextNode("using namespace {};".format(
+        callback_namespace_name(cg_context.class_like)))
+
+
 def bind_installer_local_vars(code_node, cg_context):
     assert isinstance(code_node, SymbolScopeNode)
     assert isinstance(cg_context, CodeGenContext)
@@ -5260,6 +5323,9 @@ def make_install_interface_template(cg_context, function_name, class_name,
     })
     bind_installer_local_vars(body, cg_context)
 
+    if not cg_context.callback_interface:
+        body.append(make_using_callback_namespace(cg_context))
+
     if cg_context.interface:
         body.extend([
             T("bindings::SetupIDLInterfaceTemplate("
@@ -5616,6 +5682,8 @@ def make_install_properties(cg_context, function_name, class_name,
             body.add_template_var(arg_name, arg_name)
     bind_installer_local_vars(body, cg_context)
 
+    if not cg_context.callback_interface:
+        body.append(make_using_callback_namespace(cg_context))
     body.extend([
         TextNode("using bindings::IDLMemberInstaller;"),
         EmptyNode(),
@@ -6535,7 +6603,11 @@ def _make_v8_context_snapshot_get_reference_table_function(
                               return_type="base::span<const intptr_t>")
     func_def.set_base_template_vars(cg_context.template_bindings())
     body = func_def.body
-    body.extend([table_node, TextNode("return kReferenceTable;")])
+    body.extend([
+        make_using_callback_namespace(cg_context),
+        table_node,
+        TextNode("return kReferenceTable;"),
+    ])
 
     return func_decl, func_def
 
@@ -7144,8 +7216,6 @@ def generate_class_like(class_like,
             EmptyNode(),
         ])
 
-    debugging_namespace_name = name_style.namespace("v8",
-                                                    class_like.identifier)
     impl_source_blink_ns.body.extend([
         CxxNamespaceNode(
             name="",
@@ -7156,11 +7226,13 @@ def generate_class_like(class_like,
                 #   blink::(anonymous namespace)::v8_class_like::XxxCallback
                 #
                 # Note that XxxCallback doesn't include the class_like name.
-                CxxNamespaceNode(name=debugging_namespace_name,
+                #
+                # Functions outside of it that name the callbacks open it with
+                # `make_using_callback_namespace`.  A using directive at this
+                # level would mix up same-named callbacks of the interfaces
+                # that are compiled together (see binding_groups.gni).
+                CxxNamespaceNode(name=callback_namespace_name(class_like),
                                  body=callback_defs),
-                EmptyNode(),
-                TextNode(
-                    "using namespace {};".format(debugging_namespace_name)),
             ]),
         EmptyNode(),
         installer_function_defs,

@@ -186,23 +186,17 @@ void RenderInputRouter::BindRenderInputRouterInterfaces(
   client_remote_.Bind(std::move(remote), task_runner_);
 }
 
-void RenderInputRouter::RendererWidgetCreated(bool for_frame_widget,
-                                              bool is_in_viz) {
+void RenderInputRouter::RendererWidgetCreated(bool for_frame_widget) {
   TRACE_EVENT("input", "RenderInputRouter::RendererWidgetCreated");
 
   client_remote_->GetWidgetInputHandler(
       widget_input_handler_.BindNewPipeAndPassReceiver(task_runner_),
-      input_router_->BindNewHost(task_runner_), is_in_viz);
+      input_router_->BindNewHost(task_runner_));
 
   if (for_frame_widget) {
-    // `for_frame_widget` is always true for RenderInputRouters created on Viz,
-    // but Viz side RIR do no need to establish FrameWidgetInputHandler
-    // connection.
-    if (!is_in_viz) {
-      widget_input_handler_->GetFrameWidgetInputHandler(
-          frame_widget_input_handler_.BindNewEndpointAndPassReceiver(
-              task_runner_));
-    }
+    widget_input_handler_->GetFrameWidgetInputHandler(
+        frame_widget_input_handler_.BindNewEndpointAndPassReceiver(
+            task_runner_));
     client_remote_->BindInputTargetClient(
         input_target_client_.BindNewPipeAndPassReceiver(task_runner_));
   }
@@ -558,9 +552,8 @@ void RenderInputRouter::ForwardGestureEventWithLatencyInfo(
     return;
   }
 
-  DispatchInputEventWithLatencyInfo(
-      gesture_with_latency.event, &gesture_with_latency.latency,
-      &gesture_with_latency.event.GetModifiableEventLatencyMetadata());
+  DispatchInputEventWithLatencyInfo(gesture_with_latency.event,
+                                    &gesture_with_latency.latency);
   {
     ScopedDispatchToRendererCallback dispatch_callback(
         GetDispatchToRendererCallback());
@@ -641,9 +634,8 @@ void RenderInputRouter::OnGestureEventAck(
 
 void RenderInputRouter::DispatchInputEventWithLatencyInfo(
     const WebInputEvent& event,
-    ui::LatencyInfo* latency,
-    ui::EventLatencyMetadata* event_latency_metadata) {
-  latency_tracker_->OnInputEvent(event, latency, event_latency_metadata);
+    ui::LatencyInfo* latency) {
+  latency_tracker_->OnInputEvent(event, latency);
 }
 
 void RenderInputRouter::ForwardTouchEventWithLatencyInfo(
@@ -672,9 +664,8 @@ void RenderInputRouter::ForwardTouchEventWithLatencyInfo(
                     InputEventTypeToProto(touch_with_latency.event.GetType()));
               });
 
-  DispatchInputEventWithLatencyInfo(
-      touch_with_latency.event, &touch_with_latency.latency,
-      &touch_with_latency.event.GetModifiableEventLatencyMetadata());
+  DispatchInputEventWithLatencyInfo(touch_with_latency.event,
+                                    &touch_with_latency.latency);
 
   {
     ScopedDispatchToRendererCallback dispatch_callback(

@@ -767,9 +767,6 @@ void RenderFrameProxyHost::OpenURL(blink::mojom::OpenURLParamsPtr params) {
   // - If the document is in back-forward cache, it's not allowed to navigate as
   // it should remain frozen. Ignore the request and evict the document from
   // back-forward cache.
-  // - If the document is prerendering, we don't expect to get here because
-  // prerendering pages are expected to defer cross-origin iframes, so there
-  // should not be any OOPIFs. Just cancel prerendering if we get here.
   if (current_rfh->IsInactiveAndDisallowActivation(
           DisallowActivationReasonId::kOpenURL)) {
     return;

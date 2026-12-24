@@ -65,8 +65,6 @@ class CONTENT_EXPORT MixedContentChecker {
   //
   // Based off of `blink::MixedContentChecker::ShouldBlockFetch()`.
   //
-  // Sets `cancel_prerendering` to cancel prerendering page.
-  //
   // Provides `mixed_content_features` to obtain the Blink features from this
   // method when finding mixed content.
   //
@@ -80,7 +78,6 @@ class CONTENT_EXPORT MixedContentChecker {
       FrameTreeNode* node,
       const GURL& url,
       bool for_redirect,
-      bool cancel_prerendering,
       blink::mojom::MixedContentContextType mixed_content_context_type,
       std::set<blink::mojom::WebFeature>* mixed_content_features = nullptr,
       bool* should_report_to_renderer = nullptr);

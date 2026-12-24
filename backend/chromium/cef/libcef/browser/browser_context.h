@@ -18,7 +18,6 @@
 #include "base/synchronization/lock.h"
 #include "base/task/sequenced_task_runner_helpers.h"
 #include "cef/include/cef_request_context_handler.h"
-#include "cef/libcef/browser/iothread_state.h"
 #include "chrome/browser/profiles/profile_observer.h"
 #include "chrome/common/plugin.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
@@ -140,12 +139,6 @@ class CefBrowserContext final : public ProfileObserver {
     return sole_context_handler_;
   }
 
-  // Called from CefRequestContextImpl methods of the same name.
-  void RegisterSchemeHandlerFactory(const CefString& scheme_name,
-                                    const CefString& domain_name,
-                                    CefRefPtr<CefSchemeHandlerFactory> factory);
-  void ClearSchemeHandlerFactories();
-
   network::mojom::NetworkContext* GetNetworkContext();
 
   using CookieableSchemes = std::optional<std::vector<std::string>>;
@@ -159,9 +152,6 @@ class CefBrowserContext final : public ProfileObserver {
   // change during this object's lifespan.
   const CefRequestContextSettings& settings() const { return settings_; }
   base::FilePath cache_path() const { return cache_path_; }
-  scoped_refptr<CefIOThreadState> iothread_state() const {
-    return iothread_state_;
-  }
 
   // Used to hold a WeakPtr reference to this this object. The Getter returns
   // nullptr if this object has already been destroyed.
@@ -196,7 +186,6 @@ class CefBrowserContext final : public ProfileObserver {
 
   const CefRequestContextSettings settings_;
   const base::FilePath cache_path_;
-  scoped_refptr<CefIOThreadState> iothread_state_;
   CookieableSchemes cookieable_schemes_;
 
   Getter getter_;

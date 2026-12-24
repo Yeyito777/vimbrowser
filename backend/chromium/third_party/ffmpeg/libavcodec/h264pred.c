@@ -49,10 +49,6 @@
 #include "h264pred_template.c"
 #undef BIT_DEPTH
 
-#define BIT_DEPTH 14
-#include "h264pred_template.c"
-#undef BIT_DEPTH
-
 static void pred4x4_127_dc_c(uint8_t *src, const uint8_t *topright,
                              ptrdiff_t _stride)
 {
@@ -545,10 +541,10 @@ av_cold void ff_h264_pred_init(H264PredContext *h, int codec_id,
             H264_PRED(10)
             break;
         case 12:
-            H264_PRED(12)
-            break;
+        // Chromium maps no 14-bit pixel format, so decoders refuse to allocate those
+        // frames. Stream probing discards what it decodes; samples are 16 bits too.
         case 14:
-            H264_PRED(14)
+            H264_PRED(12)
             break;
         default:
             av_assert0(bit_depth<=8);

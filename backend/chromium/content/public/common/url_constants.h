@@ -43,13 +43,10 @@ inline constexpr char kChromeUINetworkErrorsListingHost[] = "network-errors";
 inline constexpr char kChromeUIPrivateAggregationInternalsHost[] =
     "private-aggregation-internals";
 inline constexpr char kChromeUIProcessInternalsHost[] = "process-internals";
-inline constexpr char kChromeUIQuotaInternalsHost[] = "quota-internals";
 inline constexpr char kChromeUIResourcesHost[] = "resources";
 inline constexpr char kChromeUIServiceWorkerInternalsHost[] =
     "serviceworker-internals";
 inline constexpr char kChromeUIThemeHost[] = "theme";
-inline constexpr char kChromeUITracesHost[] = "traces";
-inline constexpr char kLegacyChromeUITracesInternalsHost[] = "traces-internals";
 inline constexpr char kChromeUITracingHost[] = "tracing";
 inline constexpr char kChromeUIUntrustedResourcesURL[] =
     "chrome-untrusted://resources/";

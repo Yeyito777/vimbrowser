@@ -437,10 +437,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   HashMap<KURL, EarlyHintsPreloadEntry> GetEarlyHintsPreloadedResources();
 
-  const std::optional<Vector<KURL>>& AdAuctionComponents() const {
-    return ad_auction_components_;
-  }
-
   const std::optional<FencedFrame::RedactedFencedFrameProperties>&
   FencedFrameProperties() const {
     return fenced_frame_properties_;
@@ -832,11 +828,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
       pending_code_cache_host_for_background_;
 
   HashMap<KURL, EarlyHintsPreloadEntry> early_hints_preloaded_resources_;
-
-  // If this is a navigation to fenced frame from an interest group auction,
-  // contains URNs to the ad components returned by the winning bid. Null,
-  // otherwise.
-  std::optional<Vector<KURL>> ad_auction_components_;
 
   std::unique_ptr<ExtraData> extra_data_;
 

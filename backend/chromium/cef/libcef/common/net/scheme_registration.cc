@@ -40,10 +40,6 @@ bool IsInternalHandledScheme(std::string_view scheme) {
   return false;
 }
 
-bool IsStandardScheme(std::string_view scheme) {
-  return url::IsStandard(scheme);
-}
-
 // Should return the same value as SecurityOrigin::isLocal and
 // SchemeRegistry::shouldTreatURLSchemeAsCorsEnabled.
 bool IsCorsEnabledScheme(std::string_view scheme) {

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=144b0d882e24430d1c682ab78766e044853d5d06$
+// $hash=10856812c9e89b401bc2d013610fb56d714c77bc$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -17,7 +17,6 @@
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
-#include "libcef_dll/cpptoc/views/scroll_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/window_cpptoc.h"
@@ -201,23 +200,6 @@ struct _cef_panel_t* CEF_CALLBACK browser_view_as_panel(struct _cef_view_t* self
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
-}
-
-struct _cef_scroll_view_t* CEF_CALLBACK browser_view_as_scroll_view(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefScrollView> _retval = CefBrowserViewCppToC::Get(reinterpret_cast<cef_browser_view_t*>(self))->AsScrollView();
-
-  // Return type: refptr_same
-  return CefScrollViewCppToC_Wrap(_retval);
 }
 
 struct _cef_textfield_t* CEF_CALLBACK browser_view_as_textfield(struct _cef_view_t* self) {
@@ -1157,7 +1139,6 @@ CefBrowserViewCppToC::CefBrowserViewCppToC() {
   GetStruct()->base.as_browser_view = browser_view_as_browser_view;
   GetStruct()->base.as_button = browser_view_as_button;
   GetStruct()->base.as_panel = browser_view_as_panel;
-  GetStruct()->base.as_scroll_view = browser_view_as_scroll_view;
   GetStruct()->base.as_textfield = browser_view_as_textfield;
   GetStruct()->base.get_type_string = browser_view_get_type_string;
   GetStruct()->base.to_string = browser_view_to_string;

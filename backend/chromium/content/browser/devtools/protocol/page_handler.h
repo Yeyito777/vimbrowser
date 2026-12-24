@@ -22,7 +22,6 @@
 #include "content/browser/devtools/protocol/devtools_domain_handler.h"
 #include "content/browser/devtools/protocol/devtools_download_manager_delegate.h"
 #include "content/browser/devtools/protocol/page.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/renderer_host/back_forward_cache_impl.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "content/public/browser/download_manager.h"
@@ -118,7 +117,6 @@ class PageHandler : public DevToolsDomainHandler,
       const BackForwardCacheCanStoreDocumentResult* result,
       const BackForwardCacheCanStoreTreeResult* tree_result);
 
-  void IsPrerenderingAllowed(bool& is_allowed);
   void ReadyToCommitNavigation(NavigationRequest* navigation_request);
 
   Response Enable(
@@ -279,7 +277,6 @@ class PageHandler : public DevToolsDomainHandler,
   base::flat_set<raw_ptr<download::DownloadItem, CtnExperimental>>
       pending_downloads_;
 
-  bool is_prerendering_allowed_ = true;
   base::RepeatingCallback<void(std::string)> prepare_for_reload_callback_;
   bool have_pending_reload_ = false;
   std::string pending_script_to_evaluate_on_load_;

@@ -184,11 +184,6 @@ class VIZ_SERVICE_EXPORT DirectRenderer {
   // Reshapes the output surface.
   virtual void Reshape(const OutputSurface::ReshapeParams& reshape_params);
 
-  // Set the number of frame buffers to use when
-  // `supports_dynamic_frame_buffer_allocation` is true. `n` must satisfy
-  // 0 < n <= capabilities_.number_of_buffers.
-  virtual void EnsureMinNumberOfBuffers(int n) {}
-
   // Return the bounding rect of previously drawn delegated ink trail.
   gfx::Rect GetDelegatedInkTrailDamageRect();
 

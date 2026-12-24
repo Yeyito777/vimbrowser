@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6b03e85f4803a988119c6a5186cfe50a38b65636$
+// $hash=980cc55301cc9cf8164038b4f7e5ed2c76470724$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -183,7 +183,6 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::UseFramelessWindowFo
   return _retval?true:false;
 }
 
-#if CEF_API_ADDED(13601)
 NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::AllowMoveForPictureInPicture(CefRefPtr<CefBrowserView> browser_view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -207,9 +206,7 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::AllowMoveForPictureI
   // Return type: bool
   return _retval?true:false;
 }
-#endif  // CEF_API_ADDED(13601)
 
-#if CEF_API_ADDED(14400)
 NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::AllowPictureInPictureWithoutUserActivation(CefRefPtr<CefBrowserView> browser_view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -233,7 +230,6 @@ NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::AllowPictureInPictur
   // Return type: bool
   return _retval?true:false;
 }
-#endif  // CEF_API_ADDED(14400)
 
 NO_SANITIZE("cfi-icall") bool CefBrowserViewDelegateCToCpp::OnGestureCommand(CefRefPtr<CefBrowserView> browser_view, cef_gesture_command_t gesture_command) {
   shutdown_checker::AssertNotShutdown();

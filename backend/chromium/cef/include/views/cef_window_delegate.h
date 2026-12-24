@@ -148,8 +148,7 @@ class CefWindowDelegate : public CefPanelDelegate {
 
   ///
   /// Return true if |window| should be created without a frame or title bar.
-  /// The window will be resizable if CanResize() returns true. Use
-  /// CefWindow::SetDraggableRegions() to specify draggable regions.
+  /// The window will be resizable if CanResize() returns true.
   ///
   /*--cef()--*/
   virtual bool IsFrameless(CefRefPtr<CefWindow> window) { return false; }

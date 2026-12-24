@@ -12,7 +12,6 @@
 #include "cef/include/cef_app.h"
 #include "cef/libcef/common/app_manager.h"
 #include "cef/libcef/common/chrome/chrome_content_client_cef.h"
-#include "cef/libcef/common/resource_bundle_delegate.h"
 #include "cef/libcef/common/task_runner_manager.h"
 #include "chrome/app/chrome_main_delegate.h"
 
@@ -52,9 +51,6 @@ class ChromeMainDelegateCef : public ChromeMainDelegate,
   content::ContentClient* CreateContentClient() override;
   content::ContentBrowserClient* CreateContentBrowserClient() override;
   content::ContentRendererClient* CreateContentRendererClient() override;
-  ui::ResourceBundle::Delegate* GetResourceBundleDelegate() override {
-    return &resource_bundle_delegate_;
-  }
 
   // CefAppManager overrides.
   CefRefPtr<CefApp> GetApplication() override { return application_; }
@@ -82,8 +78,6 @@ class ChromeMainDelegateCef : public ChromeMainDelegate,
 
   // We use this instead of ChromeMainDelegate::chrome_content_client_.
   ChromeContentClientCef chrome_content_client_cef_;
-
-  CefResourceBundleDelegate resource_bundle_delegate_;
 };
 
 #endif  // CEF_LIBCEF_COMMON_CHROME_CHROME_MAIN_DELEGATE_CEF_

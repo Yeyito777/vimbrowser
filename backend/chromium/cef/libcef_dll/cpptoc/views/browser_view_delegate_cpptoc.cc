@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4020ad4c527ddf0fb9ff7c4d77e4f6e8a1b6c21a$
+// $hash=02a176f15e4b322fce3e769281163a827d438fb3$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -194,7 +194,6 @@ int CEF_CALLBACK browser_view_delegate_use_frameless_window_for_picture_in_pictu
   return _retval;
 }
 
-#if CEF_API_ADDED(13601)
 int CEF_CALLBACK browser_view_delegate_allow_move_for_picture_in_picture(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -217,9 +216,7 @@ int CEF_CALLBACK browser_view_delegate_allow_move_for_picture_in_picture(struct 
   // Return type: bool
   return _retval;
 }
-#endif  // CEF_API_ADDED(13601)
 
-#if CEF_API_ADDED(14400)
 int CEF_CALLBACK browser_view_delegate_allow_picture_in_picture_without_user_activation(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -242,7 +239,6 @@ int CEF_CALLBACK browser_view_delegate_allow_picture_in_picture_without_user_act
   // Return type: bool
   return _retval;
 }
-#endif  // CEF_API_ADDED(14400)
 
 int CEF_CALLBACK browser_view_delegate_on_gesture_command(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view, cef_gesture_command_t gesture_command) {
   shutdown_checker::AssertNotShutdown();
@@ -553,14 +549,10 @@ CefBrowserViewDelegateCppToC::CefBrowserViewDelegateCppToC() {
   GetStruct()->on_popup_browser_view_created = browser_view_delegate_on_popup_browser_view_created;
   GetStruct()->get_chrome_toolbar_type = browser_view_delegate_get_chrome_toolbar_type;
   GetStruct()->use_frameless_window_for_picture_in_picture = browser_view_delegate_use_frameless_window_for_picture_in_picture;
+  GetStruct()->allow_move_for_picture_in_picture = browser_view_delegate_allow_move_for_picture_in_picture;
+  GetStruct()->allow_picture_in_picture_without_user_activation = browser_view_delegate_allow_picture_in_picture_without_user_activation;
   GetStruct()->on_gesture_command = browser_view_delegate_on_gesture_command;
   GetStruct()->get_browser_runtime_style = browser_view_delegate_get_browser_runtime_style;
-#if CEF_API_ADDED(13601)
-  GetStruct()->allow_move_for_picture_in_picture = browser_view_delegate_allow_move_for_picture_in_picture;
-#endif
-#if CEF_API_ADDED(14400)
-  GetStruct()->allow_picture_in_picture_without_user_activation = browser_view_delegate_allow_picture_in_picture_without_user_activation;
-#endif
   GetStruct()->base.get_preferred_size = browser_view_delegate_get_preferred_size;
   GetStruct()->base.get_minimum_size = browser_view_delegate_get_minimum_size;
   GetStruct()->base.get_maximum_size = browser_view_delegate_get_maximum_size;

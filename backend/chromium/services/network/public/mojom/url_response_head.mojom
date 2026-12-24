@@ -9,7 +9,6 @@ import "mojo/public/mojom/base/unguessable_token.mojom";
 import "services/network/public/mojom/alternate_protocol_usage.mojom";
 import "services/network/public/mojom/attribution.mojom";
 import "services/network/public/mojom/cors.mojom";
-import "services/network/public/mojom/device_bound_sessions.mojom";
 import "services/network/public/mojom/encoded_body_length.mojom";
 import "services/network/public/mojom/fetch_api.mojom";
 import "services/network/public/mojom/http_request_headers.mojom";
@@ -305,10 +304,6 @@ struct URLResponseHead {
   // This is only non-empty if `client_side_content_decoding_enabled` was set to
   // true on the request.
   array<SourceType> client_side_content_decoding_types;
-
-  // Whether the request is in the scope of a device bound session.
-  DeviceBoundSessionUsage device_bound_session_usage =
-      DeviceBoundSessionUsage.kUnknown;
 
   // True if the synthetic response is used. This indicates the response headers
   // are returned with the locally storead headers. See crbug.com/352578800.

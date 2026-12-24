@@ -11,7 +11,6 @@
 #include "third_party/blink/public/common/tokens/tokens.h"
 
 namespace content {
-class BrowserChildProcessHost;
 class RenderFrameHost;
 class RenderProcessHost;
 class WebContents;
@@ -82,14 +81,6 @@ class PerformanceManager {
   // the main thread.
   static base::WeakPtr<ProcessNode> GetProcessNodeForRenderProcessHostId(
       RenderProcessHostId id);
-
-  // Returns a WeakPtr to the ProcessNode associated with a given
-  // BrowserChildProcessHost, or a null WeakPtr if there's no ProcessNode for
-  // this BCPH. (There is a brief window after the BCPH is created before the
-  // ProcessNode is added.) The returned WeakPtr should only be dereferenced on
-  // the main thread.
-  static base::WeakPtr<ProcessNode> GetProcessNodeForBrowserChildProcessHost(
-      content::BrowserChildProcessHost* bcph);
 
   // Returns a WeakPtr to the ProcessNode associated with a given
   // BrowserChildProcessHostId (which must be valid), or a null WeakPtr if

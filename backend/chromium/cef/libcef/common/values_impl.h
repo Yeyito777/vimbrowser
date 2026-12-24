@@ -131,6 +131,9 @@ class CefValueImpl : public CefValue {
 // CefBinaryValue implementation
 class CefBinaryValueImpl : public CefValueBase<CefBinaryValue, base::Value> {
  public:
+  // Copies |data_size| bytes. Returns nullptr if there are none.
+  static CefRefPtr<CefBinaryValue> Create(const void* data, size_t data_size);
+
   // Get or create a reference value.
   static CefRefPtr<CefBinaryValue> GetOrCreateRef(
       base::Value* value,

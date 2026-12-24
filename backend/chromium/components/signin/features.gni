@@ -6,7 +6,8 @@ import("//build/config/chrome_build.gni")
 
 declare_args() {
   # Compile time flag for Bound Session Credentials.
-  enable_bound_session_credentials = is_linux || is_mac || is_win
+  # vimbrowser: always off. It needs net/device_bound_sessions, which is gone.
+  enable_bound_session_credentials = false
 }
 
 # Dice is supported on the platform (but not necessarily enabled).

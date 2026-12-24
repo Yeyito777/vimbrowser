@@ -378,37 +378,3 @@ bool CefCrashReporterClient::EnableBrowserCrashForwarding() {
     return false;                                                           \
   }
 
-// The first argument must be kept synchronized with the logic in
-// CefCrashReporterClient::ReadCrashConfigFile and
-// crash_report_utils::FilterParameters.
-IDKEY_FUNCTION(S, 64)
-IDKEY_FUNCTION(M, 256)
-IDKEY_FUNCTION(L, 1024)
-
-bool CefCrashReporterClient::SetCrashKeyValue(const std::string_view& key,
-                                              const std::string_view& value) {
-  if (key.empty() || crash_keys_.empty()) {
-    return false;
-  }
-
-  KeyMap::const_iterator it = crash_keys_.find(NormalizeCrashKey(key));
-  if (it == crash_keys_.end()) {
-    return false;
-  }
-
-  const KeySize size = it->second.first;
-  const size_t index = it->second.second;
-
-  base::AutoLock lock_scope(crash_key_lock_);
-
-  switch (size) {
-    case SMALL_SIZE:
-      return SetSAnnotation(index, value);
-    case MEDIUM_SIZE:
-      return SetMAnnotation(index, value);
-    case LARGE_SIZE:
-      return SetLAnnotation(index, value);
-  }
-
-  return false;
-}

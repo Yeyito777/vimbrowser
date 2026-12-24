@@ -809,14 +809,6 @@ void BackForwardCacheImpl::UpdateCanStoreToIncludeCacheControlNoStore(
   // Note that kCacheControlNoStoreHTTPOnlyCookieModified,
   // kCacheControlNoStoreCookieModified and kCacheControlNoStore are mutually
   // exclusive.
-  if (render_frame_host->IsDeviceBoundSessionTerminated() &&
-      base::FeatureList::IsEnabled(
-          features::kDeviceBoundSessionTerminationEvictBackForwardCache)) {
-    result.No(BackForwardCacheMetrics::NotRestoredReason::
-                  kCacheControlNoStoreDeviceBoundSessionTerminated);
-    return;
-  }
-
   const RenderFrameHostImpl::CookieChangeListener::CookieChangeInfo&
       cookie_change_info = render_frame_host->GetCookieChangeInfo();
   const std::string kCookieCHangeInfoMetricName =

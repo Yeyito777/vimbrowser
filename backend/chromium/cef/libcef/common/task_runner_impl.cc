@@ -4,12 +4,8 @@
 
 #include "cef/libcef/common/task_runner_impl.h"
 
-#include "base/functional/bind.h"
-#include "base/location.h"
 #include "base/logging.h"
 #include "base/task/single_thread_task_runner.h"
-#include "base/task/thread_pool.h"
-#include "base/time/time.h"
 #include "cef/libcef/common/task_runner_manager.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -19,35 +15,7 @@ using content::BrowserThread;
 
 // CefTaskRunner
 
-// static
-CefRefPtr<CefTaskRunner> CefTaskRunner::GetForCurrentThread() {
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      CefTaskRunnerImpl::GetCurrentTaskRunner();
-  if (task_runner.get()) {
-    return new CefTaskRunnerImpl(task_runner);
-  }
-  return nullptr;
-}
-
-// static
-CefRefPtr<CefTaskRunner> CefTaskRunner::GetForThread(CefThreadId threadId) {
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      CefTaskRunnerImpl::GetTaskRunner(threadId);
-  if (task_runner.get()) {
-    return new CefTaskRunnerImpl(task_runner);
-  }
-
-  LOG(WARNING) << "Invalid thread id " << threadId;
-  return nullptr;
-}
-
 // CefTaskRunnerImpl
-
-CefTaskRunnerImpl::CefTaskRunnerImpl(
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner)
-    : task_runner_(task_runner) {
-  DCHECK(task_runner_.get());
-}
 
 // static
 scoped_refptr<base::SingleThreadTaskRunner> CefTaskRunnerImpl::GetTaskRunner(
@@ -117,29 +85,3 @@ CefTaskRunnerImpl::GetCurrentTaskRunner() {
   return manager->GetWebWorkerTaskRunner();
 }
 
-bool CefTaskRunnerImpl::IsSame(CefRefPtr<CefTaskRunner> that) {
-  CefTaskRunnerImpl* impl = static_cast<CefTaskRunnerImpl*>(that.get());
-  return (impl && task_runner_ == impl->task_runner_);
-}
-
-bool CefTaskRunnerImpl::BelongsToCurrentThread() {
-  return task_runner_->RunsTasksInCurrentSequence();
-}
-
-bool CefTaskRunnerImpl::BelongsToThread(CefThreadId threadId) {
-  scoped_refptr<base::SingleThreadTaskRunner> task_runner =
-      GetTaskRunner(threadId);
-  return (task_runner_ == task_runner);
-}
-
-bool CefTaskRunnerImpl::PostTask(CefRefPtr<CefTask> task) {
-  return task_runner_->PostTask(FROM_HERE,
-                                base::BindOnce(&CefTask::Execute, task.get()));
-}
-
-bool CefTaskRunnerImpl::PostDelayedTask(CefRefPtr<CefTask> task,
-                                        int64_t delay_ms) {
-  return task_runner_->PostDelayedTask(
-      FROM_HERE, base::BindOnce(&CefTask::Execute, task.get()),
-      base::Milliseconds(delay_ms));
-}

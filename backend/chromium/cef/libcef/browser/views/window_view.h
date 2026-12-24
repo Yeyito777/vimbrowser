@@ -16,8 +16,6 @@
 #include "cef/libcef/browser/views/overlay_view_host.h"
 #include "cef/libcef/browser/views/view_view.h"
 #include "cef/libcef/browser/views/widget_destruction_observer.h"
-#include "third_party/skia/include/core/SkRegion.h"
-#include "ui/display/display.h"
 #include "ui/views/widget/widget_delegate.h"
 #include "ui/views/widget/widget_observer.h"
 
@@ -64,24 +62,9 @@ class CefWindowView : public CefViewView<views::View, CefWindowDelegate>,
   void OnWidgetBoundsChanged(views::Widget* widget,
                              const gfx::Rect& new_bounds) override;
 
-  // Returns the Display containing this Window.
-  display::Display GetDisplay() const;
-
   // Set/get the window title.
   void SetTitle(const std::u16string& title);
   std::u16string title() const { return title_; }
-
-  // Set/get the window icon. This should be a 16x16 icon suitable for use in
-  // the Windows's title bar.
-  void SetWindowIcon(CefRefPtr<CefImage> window_icon);
-  CefRefPtr<CefImage> window_icon() const { return window_icon_; }
-
-  // Set/get the window app icon. This should be a larger icon for use in the
-  // host environment app switching UI. On Windows, this is the ICON_BIG used in
-  // Alt-Tab list and Windows taskbar. The Window icon will be used by default
-  // if no Window App icon is specified.
-  void SetWindowAppIcon(CefRefPtr<CefImage> window_app_icon);
-  CefRefPtr<CefImage> window_app_icon() const { return window_app_icon_; }
 
   CefRefPtr<CefOverlayController> AddOverlayView(
       CefRefPtr<CefView> view,
@@ -90,10 +73,6 @@ class CefWindowView : public CefViewView<views::View, CefWindowDelegate>,
 
   // Called from CefOverlayViewHost::Cleanup().
   void RemoveOverlayView(CefOverlayViewHost* host, views::View* host_view);
-
-  // Set/get the draggable regions.
-  void SetDraggableRegions(const std::vector<CefDraggableRegion>& regions);
-  SkRegion* draggable_region() const { return draggable_region_.get(); }
 
   // Returns the FrameView for this Window. May be nullptr.
   views::FrameView* GetFrameView() const;
@@ -131,10 +110,6 @@ class CefWindowView : public CefViewView<views::View, CefWindowDelegate>,
   bool is_frameless_ = false;
 
   std::u16string title_;
-  CefRefPtr<CefImage> window_icon_;
-  CefRefPtr<CefImage> window_app_icon_;
-
-  std::unique_ptr<SkRegion> draggable_region_;
 
   // Tracks the Widget that hosts us, if we're a modal dialog.
   std::unique_ptr<WidgetDestructionObserver> host_widget_destruction_observer_;

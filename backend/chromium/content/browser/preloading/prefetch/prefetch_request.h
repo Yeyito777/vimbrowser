@@ -280,13 +280,6 @@ class CONTENT_EXPORT PrefetchRequest final {
   // available.
   const std::optional<PrefetchPriority> priority_;
 
-  // The primary `PreloadPipelineInfo`, i.e. that of the first initiator.
-  // Subsequent requests' `PreloadPipelineInfo`s are tracked by
-  // `PrefetchContainer::inherited_preload_pipeline_infos_`.
-  // The pointer is immutable (i.e. pointing to the same
-  // `PreloadPipelineInfoImpl` throughout the lifetime) while the pointed
-  // PreloadPipelineInfoImpl is mutable as we'll update/notify the
-  // PreloadPipelineInfoImpl.
   const scoped_refptr<PreloadPipelineInfoImpl> preload_pipeline_info_;
 
   // `PreloadingAttempt` is used to track the lifecycle of the preloading event,

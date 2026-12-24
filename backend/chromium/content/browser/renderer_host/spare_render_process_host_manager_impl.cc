@@ -15,7 +15,6 @@
 #include "base/no_destructor.h"
 #include "base/strings/strcat.h"
 #include "base/system/sys_info.h"
-#include "components/performance_manager/scenario_api/performance_scenarios.h"
 #include "content/browser/renderer_host/render_process_host_impl.h"
 #include "content/browser/site_instance_impl.h"
 #include "content/common/features.h"
@@ -27,9 +26,6 @@
 
 namespace content {
 
-using performance_scenarios::LoadingScenario;
-using performance_scenarios::PerformanceScenarioObserverList;
-using performance_scenarios::ScenarioScope;
 using SpareProcessMaybeTakeAction =
     content::RenderProcessHostImpl::SpareProcessMaybeTakeAction;
 
@@ -43,13 +39,6 @@ BASE_FEATURE(kKillSpareRenderOnMemoryPressure,
 // determines when a spare RPH can be created or killed. By default,
 // MEMORY_PRESSURE_LEVEL_MODERATE is used.
 BASE_FEATURE(kSpareRPHUseCriticalMemoryPressure,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// If enabled, only the extra RPHs (controlled by the MultipleSpareRPHs
-// experiment) are killed on memory pressure. Does nothing if
-// kKillSpareRenderOnMemoryPressure is disabled.
-BASE_FEATURE(kSpareRPHKeepOneAliveOnMemoryPressure,
-             "kSpareRPHKeepOneAliveOnMemoryPressure",
              base::FEATURE_DISABLED_BY_DEFAULT);
 
 #if BUILDFLAG(IS_ANDROID)
@@ -223,16 +212,6 @@ std::string GetNoSpareRendererAllocationForCOOPUMAName(
                        GetNoSpareRendererReasonName(reason)});
 }
 
-// Returns the number of spare hosts that should be created. Ensures the field
-// trial is not activated on excluded machines.
-size_t GetSpareRPHCount() {
-  // Exclude machines with less than 4gigs of ram.
-  if (base::SysInfo::AmountOfPhysicalMemory() < base::GiB(4)) {
-    return 1u;
-  }
-  return features::kMultipleSpareRPHsCount.Get();
-}
-
 void LogAllocationContext(const std::string& source_uma_name,
                           const std::string& stage_uma_name,
                           const std::string& for_coop_uma_name,
@@ -345,21 +324,6 @@ SpareRenderProcessHostManagerImpl::SpareRenderProcessHostManagerImpl()
 #endif
 {
   metrics_heartbeat_timer_.Reset();
-
-  // Need to register first before checking the state to make sure we don't miss
-  // a notification.
-  if (auto performance_scenario_observer_list =
-          PerformanceScenarioObserverList::GetForScope(
-              ScenarioScope::kGlobal)) {
-    // Note: SpareRenderProcessHostManagerImpl is a global singleton using
-    // base::NoDestructor, so no need to call RemoveObserver() later.
-    performance_scenario_observer_list->AddObserver(this);
-
-    is_browser_idle_ =
-        performance_scenarios::GetLoadingScenario(ScenarioScope::kGlobal)
-            ->load(std::memory_order_relaxed) ==
-        LoadingScenario::kNoPageLoading;
-  }
 #if BUILDFLAG(IS_ANDROID)
   OnApplicationStateChange(
       base::android::ApplicationStatusListener::GetState());
@@ -533,10 +497,7 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::WarmupSpare(
   process_startup_timer_ = std::make_unique<base::ElapsedTimer>();
 
   // Start the timer to track how long it takes for a spare renderer to be used.
-  // Note: This timer only makes sense when there is a single spare.
-  if (GetSpareRPHCount() == 1u) {
-    spare_renderer_maybe_take_timer_ = std::make_unique<base::ElapsedTimer>();
-  }
+  spare_renderer_maybe_take_timer_ = std::make_unique<base::ElapsedTimer>();
   RenderProcessHost* new_spare_rph =
       RenderProcessHostImpl::CreateSpareRenderProcessHost(
           browser_context, nullptr /* site_instance */);
@@ -844,37 +805,10 @@ void SpareRenderProcessHostManagerImpl::CleanupSpares(
   }
 }
 
-void SpareRenderProcessHostManagerImpl::CleanupExtraSpares(
-    std::optional<SpareRendererDispatchResult> dispatch_result) {
-  if (spare_rphs_.size() <= 1u) {
-    // There is either zero or one spare. Nothing to do.
-    return;
-  }
-
-  // Pop the front element, as we want to preserve it.
-  RenderProcessHost* first_spare = spare_rphs_.front();
-
-  // Swap the front and back to efficient removal.
-  std::swap(spare_rphs_.front(), spare_rphs_.back());
-  spare_rphs_.pop_back();
-
-  // Cleanup all remaining spares in the vector.
-  CleanupSpares(dispatch_result);
-
-  // Re-add the spare to the vector.
-  spare_rphs_.push_back(first_spare);
-}
-
 void SpareRenderProcessHostManagerImpl::SetDeferTimerTaskRunnerForTesting(
     scoped_refptr<base::SequencedTaskRunner> task_runner) {
   deferred_warmup_timer_.SetTaskRunner(task_runner);
   deferred_destroy_timer_.SetTaskRunner(task_runner);
-}
-
-void SpareRenderProcessHostManagerImpl::SetIsBrowserIdleForTesting(
-    bool is_browser_idle) {
-  DCHECK(!PerformanceScenarioObserverList::GetForScope(ScenarioScope::kGlobal));
-  SetIsBrowserIdle(is_browser_idle);
 }
 
 void SpareRenderProcessHostManagerImpl::ReleaseSpare(
@@ -893,9 +827,6 @@ void SpareRenderProcessHostManagerImpl::ReleaseSpare(
   if (spare_rphs_.empty()) {
     no_spare_renderer_reason_ = MapToNoSpareRendererReason(dispatch_result);
   }
-
-  // Since that a spare was just released, check if we need to start another.
-  MaybeCreateExtraSpare();
 }
 
 void SpareRenderProcessHostManagerImpl::RenderProcessReady(
@@ -911,10 +842,6 @@ void SpareRenderProcessHostManagerImpl::RenderProcessReady(
   for (auto& observer : observer_list_) {
     observer.OnSpareRenderProcessHostReady(host);
   }
-
-  // Now that a spare was just fully initialized, check if we need to start
-  // another.
-  MaybeCreateExtraSpare();
 }
 
 void SpareRenderProcessHostManagerImpl::RenderProcessExited(
@@ -937,30 +864,9 @@ void SpareRenderProcessHostManagerImpl::RenderProcessHostDestroyed(
   ReleaseSpare(host, SpareRendererDispatchResult::kProcessHostDestroyed);
 }
 
-void SpareRenderProcessHostManagerImpl::OnLoadingScenarioChanged(
-    ScenarioScope scope,
-    LoadingScenario old_scenario,
-    LoadingScenario new_scenario) {
-  SetIsBrowserIdle(new_scenario == LoadingScenario::kNoPageLoading);
-}
-
-void SpareRenderProcessHostManagerImpl::SetIsBrowserIdle(bool is_browser_idle) {
-  if (is_browser_idle_ == is_browser_idle) {
-    return;
-  }
-
-  is_browser_idle_ = is_browser_idle;
-
-  // Now that the browser is idle, check if we need to start another spare.
-  MaybeCreateExtraSpare();
-}
-
 void SpareRenderProcessHostManagerImpl::OnMemoryPressure(
     base::MemoryPressureLevel memory_pressure_level) {
   if (memory_pressure_level == base::MEMORY_PRESSURE_LEVEL_NONE) {
-    // Now that the system is no longer under memory pressure, check if we need
-    // to start another spare.
-    MaybeCreateExtraSpare();
     return;
   }
 
@@ -972,75 +878,8 @@ void SpareRenderProcessHostManagerImpl::OnMemoryPressure(
     return;
   }
 
-  if (base::FeatureList::IsEnabled(kSpareRPHKeepOneAliveOnMemoryPressure)) {
-    CleanupExtraSpares(SpareRendererDispatchResult::kMemoryPressure);
-  } else {
-    CleanupSpares(SpareRendererDispatchResult::kMemoryPressure);
-    CHECK(no_spare_renderer_reason_ == NoSpareRendererReason::kMemoryPressure);
-  }
-}
-
-bool SpareRenderProcessHostManagerImpl::ShouldCreateExtraSpare() const {
-  // Check target spare count. This function has the side-effect of
-  // activating the field trial.
-  if (spare_rphs_.size() >= GetSpareRPHCount()) {
-    return false;
-  }
-
-  // Avoid doing work on shutdown.
-  if (BrowserMainRunner::ExitedMainMessageLoop()) {
-    return false;
-  }
-
-  // Only create extra spares when the browser is idle.
-  if (!is_browser_idle_) {
-    return false;
-  }
-
-  // The first spare is created using either WarmupSpare() or
-  // PrepareForFutureRequests().
-  if (spare_rphs_.empty()) {
-    return false;
-  }
-
-  // Avoid doing work on shutdown again.
-  if (spare_rphs_.back()->GetBrowserContext()->ShutdownStarted()) {
-    return false;
-  }
-
-  // Don't create spares beyond the renderer count limit.
-  if (RenderProcessHost::IsProcessLimitReached()) {
-    return false;
-  }
-
-  // Don't create spares when under memory pressure.
-  if (GetMemoryLimit() < base::kNoMemoryPressureThreshold) {
-    return false;
-  }
-
-  // A spare is already being initialized right now.
-  if (!spare_rphs_.back()->IsReady()) {
-    return false;
-  }
-
-  return true;
-}
-
-void SpareRenderProcessHostManagerImpl::MaybeCreateExtraSpare() {
-  if (!ShouldCreateExtraSpare()) {
-    return;
-  }
-
-  // Use the same browser context of an existing spare.
-  BrowserContext* browser_context = spare_rphs_.at(0)->GetBrowserContext();
-
-  process_startup_timer_ = std::make_unique<base::ElapsedTimer>();
-  RenderProcessHost* new_spare_rph =
-      RenderProcessHostImpl::CreateSpareRenderProcessHost(
-          browser_context, nullptr /* site_instance */);
-  new_spare_rph->AddObserver(this);
-  new_spare_rph->Init();
-  spare_rphs_.push_back(new_spare_rph);
+  CleanupSpares(SpareRendererDispatchResult::kMemoryPressure);
+  CHECK(no_spare_renderer_reason_ == NoSpareRendererReason::kMemoryPressure);
 }
 
 void SpareRenderProcessHostManagerImpl::OnMetricsHeartbeatTimerFired() {

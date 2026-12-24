@@ -7,8 +7,7 @@
 #include <string>
 #include <utility>
 
-#include "base/types/expected_macros.h"
-#include "components/web_package/mojom/web_bundle_parser.mojom.h"
+#include "base/check_op.h"
 #include "components/web_package/signed_web_bundles/signed_web_bundle_id.h"
 #include "components/web_package/signed_web_bundles/signed_web_bundle_signature_stack.h"
 #include "components/web_package/signed_web_bundles/signed_web_bundle_signature_stack_entry.h"
@@ -16,30 +15,6 @@
 namespace web_package {
 
 SignedWebBundleIntegrityBlock::~SignedWebBundleIntegrityBlock() = default;
-
-base::expected<SignedWebBundleIntegrityBlock, std::string>
-SignedWebBundleIntegrityBlock::Create(
-    mojom::BundleIntegrityBlockPtr integrity_block) {
-  if (integrity_block->size == 0) {
-    return base::unexpected("Cannot create integrity block with a size of 0.");
-  }
-
-  ASSIGN_OR_RETURN(auto signature_stack,
-                   SignedWebBundleSignatureStack::Create(
-                       std::move(integrity_block->signature_stack)),
-                   [](std::string error) {
-                     return "Cannot create an integrity block: " +
-                            std::move(error);
-                   });
-
-  ASSIGN_OR_RETURN(
-      auto web_bundle_id,
-      SignedWebBundleId::Create(integrity_block->attributes.web_bundle_id()));
-
-  return SignedWebBundleIntegrityBlock(
-      integrity_block->size, std::move(signature_stack),
-      std::move(web_bundle_id), std::move(integrity_block->attributes.cbor()));
-}
 
 SignedWebBundleIntegrityBlock::SignedWebBundleIntegrityBlock(
     const uint64_t size_in_bytes,

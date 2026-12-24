@@ -66,16 +66,12 @@ interface WidgetHost {
 
   // Create a CompositorFrameSink that is associated with this widget.
   // The renderer compositor will use the returned sink to submit
-  // CompositorFrames for this widget. Sends remote to browser to connect
-  // Viz <-> Renderer RenderInputRouterClient mojo interface when InputVizard is
-  // enabled.
+  // CompositorFrames for this widget.
   CreateFrameSink(
       pending_receiver<viz.mojom.CompositorFrameSink>
           compositor_frame_sink_receiver,
       pending_remote<viz.mojom.CompositorFrameSinkClient>
-          compositor_frame_sink_client,
-      pending_remote<blink.mojom.RenderInputRouterClient>
-          render_input_router_client);
+          compositor_frame_sink_client);
 
   // Register compositor RenderFrameMetadataObserver and client.
   // This call will be made in conjunction with calling CreateFrameSink.
@@ -133,16 +129,14 @@ interface Widget {
 };
 
 // Implemented in Blink, this interface defines input-specific methods that will
-// be invoked from the BrowserMain thread. In future, VizCompositor thread will
-// also setup this interface.
+// be invoked from the BrowserMain thread.
 interface RenderInputRouterClient {
   // Setup the input channel for this widget. If the widget is a frame, then it
   // can also obtain a FrameWidgetInputHandler from the WidgetInputHandler
   // interface.
   GetWidgetInputHandler(
       pending_receiver<blink.mojom.WidgetInputHandler> request,
-      pending_remote<blink.mojom.WidgetInputHandlerHost> host,
-      bool from_viz);
+      pending_remote<blink.mojom.WidgetInputHandlerHost> host);
 
   // Sent to inform the renderer to invoke a context menu.
   // The parameter specifies the location in the render widget's coordinates.

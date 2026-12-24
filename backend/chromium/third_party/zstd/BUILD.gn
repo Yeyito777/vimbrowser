@@ -144,6 +144,18 @@ source_set("compress") {
   configs += [ ":zstd_hide_symbols" ]
   configs += [ ":zstd_internal_config" ]
   configs += [ ":zstd_suppress_warnings_compress" ]
+
+  # Every caller compresses at level 1 or below, which always uses the "fast"
+  # strategy. Without the others, zstd falls back to "fast" at higher levels.
+  defines = [
+    "ZSTD_EXCLUDE_DFAST_BLOCK_COMPRESSOR",
+    "ZSTD_EXCLUDE_GREEDY_BLOCK_COMPRESSOR",
+    "ZSTD_EXCLUDE_LAZY_BLOCK_COMPRESSOR",
+    "ZSTD_EXCLUDE_LAZY2_BLOCK_COMPRESSOR",
+    "ZSTD_EXCLUDE_BTLAZY2_BLOCK_COMPRESSOR",
+    "ZSTD_EXCLUDE_BTOPT_BLOCK_COMPRESSOR",
+    "ZSTD_EXCLUDE_BTULTRA_BLOCK_COMPRESSOR",
+  ]
   public_deps = [
     ":common",
     ":headers",

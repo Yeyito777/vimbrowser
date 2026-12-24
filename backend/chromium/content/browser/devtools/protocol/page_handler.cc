@@ -37,7 +37,6 @@
 #include "content/browser/devtools/protocol/handler_helpers.h"
 #include "content/browser/devtools/protocol/page.h"
 #include "content/browser/manifest/manifest_manager_host.h"
-#include "content/browser/preloading/prerender/prerender_final_status.h"
 #include "content/browser/renderer_host/back_forward_cache_can_store_document_result.h"
 #include "content/browser/renderer_host/back_forward_cache_disable.h"
 #include "content/browser/renderer_host/back_forward_cache_metrics.h"
@@ -721,7 +720,6 @@ Response PageHandler::Disable() {
   }
   pending_downloads_.clear();
   navigate_callbacks_.clear();
-  SetPrerenderingAllowed(true);
 
   return Response::FallThrough();
 }
@@ -2449,10 +2447,6 @@ Response PageHandler::AddCompilationCache(const std::string& url,
   return Response::ServerError("Permission denied");
 }
 
-void PageHandler::IsPrerenderingAllowed(bool& is_allowed) {
-  is_allowed &= is_prerendering_allowed_;
-}
-
 void PageHandler::ReadyToCommitNavigation(
     NavigationRequest* navigation_request) {
   if (navigation_request->GetReloadType() == ReloadType::NONE) {
@@ -2468,13 +2462,11 @@ void PageHandler::ReadyToCommitNavigation(
 }
 
 Response PageHandler::SetPrerenderingAllowed(bool is_allowed) {
+  // Prerendering never runs, so there is nothing to allow or stop.
   Response response = AssureTopLevelActiveFrame();
   if (response.IsError()) {
     return response;
   }
-
-  is_prerendering_allowed_ = is_allowed;
-
   return Response::Success();
 }
 

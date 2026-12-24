@@ -6,14 +6,12 @@
 #include "cef/libcef/renderer/chrome/chrome_content_renderer_client_cef.h"
 
 #include "cef/libcef/common/app_manager.h"
-#include "cef/libcef/common/net/scheme_info.h"
 #include "cef/libcef/renderer/blink_glue.h"
 #include "cef/libcef/renderer/frame_endpoint.h"
 #include "components/pdf/renderer/internal_plugin_renderer_helpers.h"
 #include "content/public/renderer/render_frame.h"
 #include "content/public/renderer/render_thread.h"
 #include "third_party/blink/public/platform/web_string.h"
-#include "third_party/blink/public/web/web_security_policy.h"
 #include "third_party/blink/public/web/web_view.h"
 
 ChromeContentRendererClientCef::ChromeContentRendererClientCef() = default;
@@ -29,20 +27,6 @@ void ChromeContentRendererClientCef::RenderThreadStarted() {
   ChromeContentRendererClient::RenderThreadStarted();
 
   render_task_runner_ = base::SingleThreadTaskRunner::GetCurrentDefault();
-}
-
-void ChromeContentRendererClientCef::RenderThreadConnected() {
-  ChromeContentRendererClient::RenderThreadConnected();
-
-  for (const auto& info : *CefAppManager::Get()->GetCustomSchemes()) {
-    auto scheme = blink::WebString::FromUTF8(info.scheme_name);
-    if (info.is_display_isolated) {
-      blink::WebSecurityPolicy::RegisterURLSchemeAsDisplayIsolated(scheme);
-    }
-    if (info.is_fetch_enabled) {
-      blink_glue::RegisterURLSchemeAsSupportingFetchAPI(scheme);
-    }
-  }
 }
 
 void ChromeContentRendererClientCef::RenderFrameCreated(

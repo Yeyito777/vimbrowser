@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=acbeb1628838eab30ef29e0b1a72c021f654de9b$
+// $hash=c311df9039338106d7bd8fa76be19ef231f07723$
 //
 
 #include "include/cef_api_hash.h"
@@ -18,20 +18,6 @@
 
 
 // STATIC METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandLine> CefCommandLine::CreateCommandLine() {
-  const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
-  CHECK(api_hash && !strcmp(api_hash, CEF_API_HASH_PLATFORM)) <<
-      "API hashes for libcef and libcef_dll_wrapper do not match.";
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = cef_command_line_create();
-
-  // Return type: refptr_same
-  return CefCommandLineCToCpp_Wrap(_retval);
-}
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandLine> CefCommandLine::GetGlobalCommandLine() {
   const char* api_hash = cef_api_hash(CEF_API_VERSION, 0);
@@ -358,7 +344,6 @@ NO_SANITIZE("cfi-icall") void CefCommandLineCToCpp::AppendSwitchWithValue(const 
       value.GetStruct());
 }
 
-#if CEF_API_ADDED(14100)
 NO_SANITIZE("cfi-icall") void CefCommandLineCToCpp::RemoveSwitch(const CefString& name) {
   auto* _struct = GetStruct();
   if (!_struct->remove_switch) {
@@ -377,7 +362,6 @@ NO_SANITIZE("cfi-icall") void CefCommandLineCToCpp::RemoveSwitch(const CefString
   _struct->remove_switch(_struct,
       name.GetStruct());
 }
-#endif  // CEF_API_ADDED(14100)
 
 NO_SANITIZE("cfi-icall") bool CefCommandLineCToCpp::HasArguments() {
   auto* _struct = GetStruct();

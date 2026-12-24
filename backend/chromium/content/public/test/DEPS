@@ -20,7 +20,6 @@ include_rules = [
   "+components/network_session_configurator/common/network_switches.h",
   "+components/services/storage/privileged",
   "+components/services/storage/public",
-  "+components/services/storage/shared_storage",
   "+components/soda",
   "+components/startup_metric_utils/browser",
   "+components/startup_metric_utils/common",
@@ -72,12 +71,6 @@ specific_include_rules = {
   ],
   "browser_test_utils.cc": [
     "+ash/webui/grit/ash_webui_common_resources.h"
-  ],
-  "fenced_frame_reporter_observer.cc": [
-    "+content/browser/fenced_frame/fenced_frame_reporter.h"
-  ],
-  "fenced_frame_reporter_observer.h": [
-    "+content/browser/fenced_frame/fenced_frame_reporter.h"
   ],
   "mock_captured_surface_controller.h": [
     "+content/browser/media/captured_surface_controller.h"

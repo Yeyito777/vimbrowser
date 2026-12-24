@@ -38,7 +38,6 @@
 #include "net/filter/source_stream_type.h"
 #include "net/storage_access_api/status.h"
 #include "services/network/public/cpp/fetch_retry_options.h"
-#include "services/network/public/mojom/attribution.mojom-blink.h"
 #include "services/network/public/mojom/chunked_data_pipe_getter.mojom-blink-forward.h"
 #include "services/network/public/mojom/cors.mojom-blink-forward.h"
 #include "services/network/public/mojom/fetch_api.mojom-blink.h"
@@ -594,34 +593,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
     return storage_access_api_status_;
   }
 
-  network::mojom::AttributionSupport GetAttributionReportingSupport() const {
-    return attribution_reporting_support_;
-  }
-
-  void SetAttributionReportingSupport(
-      network::mojom::AttributionSupport attribution_support) {
-    attribution_reporting_support_ = attribution_support;
-  }
-
-  network::mojom::AttributionReportingEligibility
-  GetAttributionReportingEligibility() const {
-    return attribution_reporting_eligibility_;
-  }
-
-  void SetAttributionReportingEligibility(
-      network::mojom::AttributionReportingEligibility eligibility) {
-    attribution_reporting_eligibility_ = eligibility;
-  }
-
-  const std::optional<base::UnguessableToken>& GetAttributionSrcToken() const {
-    return attribution_reporting_src_token_;
-  }
-
-  void SetAttributionReportingSrcToken(
-      std::optional<base::UnguessableToken> src_token) {
-    attribution_reporting_src_token_ = src_token;
-  }
-
   bool SharedDictionaryWriterEnabled() const {
     return shared_dictionary_writer_enabled_;
   }
@@ -670,16 +641,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
 #if DCHECK_IS_ON()
     is_set_url_allowed_ = value;
 #endif
-  }
-
-  bool AllowsDeviceBoundSessionRegistration() const {
-    return allows_device_bound_session_registration_;
-  }
-
-  void SetAllowsDeviceBoundSessionRegistration(
-      bool allows_device_bound_session_registration) {
-    allows_device_bound_session_registration_ =
-        allows_device_bound_session_registration;
   }
 
  private:
@@ -808,15 +769,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
   net::StorageAccessApiStatus storage_access_api_status_ =
       net::StorageAccessApiStatus::kNone;
 
-  network::mojom::AttributionSupport attribution_reporting_support_ =
-      network::mojom::AttributionSupport::kUnset;
-
-  network::mojom::AttributionReportingEligibility
-      attribution_reporting_eligibility_ =
-          network::mojom::AttributionReportingEligibility::kUnset;
-
-  std::optional<base::UnguessableToken> attribution_reporting_src_token_;
-
   // The request is for a known transparent placeholder image, which enables us
   // to bypass as much processing as possible.
   // TODO(crbug.com/41496436): Make all the optimizations referencing the flag
@@ -835,11 +787,6 @@ class PLATFORM_EXPORT ResourceRequestHead {
 #if DCHECK_IS_ON()
   bool is_set_url_allowed_ = true;
 #endif
-
-  // Whether this request is allowed to register new device bound
-  // sessions or accept challenges on device bound sessions (e.g. due to
-  // an Origin Trial)
-  bool allows_device_bound_session_registration_ = false;
 };
 
 class PLATFORM_EXPORT ResourceRequestBody {

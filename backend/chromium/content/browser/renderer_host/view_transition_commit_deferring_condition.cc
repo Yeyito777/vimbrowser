@@ -26,11 +26,6 @@ ViewTransitionCommitDeferringCondition::MaybeCreate(
   }
 
   switch (navigation_request.frame_tree_node()->frame_tree().type()) {
-    case FrameTree::Type::kPrerender:
-      // Pre-rendered frame trees don't render any frames until activation. It's
-      // not feasible to run transitions in a frame which has no lifecycle
-      // updates.
-      return nullptr;
     case FrameTree::Type::kPrimary:
       break;
     case FrameTree::Type::kFencedFrame:
@@ -77,9 +72,7 @@ ViewTransitionCommitDeferringCondition::MaybeCreate(
 
   const url::Origin& current_request_origin = old_rfh->GetLastCommittedOrigin();
   const url::Origin& new_request_origin =
-      navigation_request.is_running_potential_prerender_activation_checks()
-          ? navigation_request.GetTentativeOriginAtRequestTime()
-          : *navigation_request.GetOriginToCommit();
+      *navigation_request.GetOriginToCommit();
   if (current_request_origin != new_request_origin) {
     return nullptr;
   }

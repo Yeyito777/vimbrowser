@@ -61,12 +61,6 @@ class CefCommandLine : public virtual CefBaseRefCounted {
   typedef std::map<CefString, CefString> SwitchMap;
 
   ///
-  /// Create a new CefCommandLine instance.
-  ///
-  /*--cef(api_hash_check)--*/
-  static CefRefPtr<CefCommandLine> CreateCommandLine();
-
-  ///
   /// Returns the singleton global CefCommandLine object. The returned object
   /// will be read-only.
   ///
@@ -182,14 +176,12 @@ class CefCommandLine : public virtual CefBaseRefCounted {
   virtual void AppendSwitchWithValue(const CefString& name,
                                      const CefString& value) = 0;
 
-#if CEF_API_ADDED(14100)
   ///
   /// Remove a switch from the command line. If no such switch is present, this
   /// has no effect.
   ///
-  /*--cef(added=14100)--*/
+  /*--cef()--*/
   virtual void RemoveSwitch(const CefString& name) = 0;
-#endif
 
   ///
   /// True if there are remaining command line arguments.

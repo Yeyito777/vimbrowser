@@ -9,34 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5c882804b477bd1c471d4d3b997df8756a84b88c$
+// $hash=110ff9e5f0d5a2e19d2e5a4cd2657bf4fda2e29b$
 //
 
-#include "libcef_dll/cpptoc/menu_model_delegate_cpptoc.h"
 #include "libcef_dll/ctocpp/menu_model_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
-
-
-// STATIC METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefMenuModel> CefMenuModel::CreateMenuModel(CefRefPtr<CefMenuModelDelegate> delegate) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: delegate; type: refptr_diff
-  DCHECK(delegate.get());
-  if (!delegate.get()) {
-    return nullptr;
-  }
-
-  // Execute
-  auto* _retval = cef_menu_model_create(
-      CefMenuModelDelegateCppToC_Wrap(delegate));
-
-  // Return type: refptr_same
-  return CefMenuModelCToCpp_Wrap(_retval);
-}
 
 
 // VIRTUAL METHODS - Body may be edited by hand.

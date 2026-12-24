@@ -9,23 +9,13 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3490585787dac4c6c3f8d9d645e28f080a599a4e$
+// $hash=a6dde82068794bbb30038515d7f2b05018c33f33$
 //
 
 #include "libcef_dll/cpptoc/command_line_cpptoc.h"
 #include "libcef_dll/transfer_util.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
-
-CEF_EXPORT cef_command_line_t* cef_command_line_create() {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  CefRefPtr<CefCommandLine> _retval = CefCommandLine::CreateCommandLine();
-
-  // Return type: refptr_same
-  return CefCommandLineCppToC_Wrap(_retval);
-}
 
 CEF_EXPORT cef_command_line_t* cef_command_line_get_global() {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -334,7 +324,6 @@ void CEF_CALLBACK command_line_append_switch_with_value(struct _cef_command_line
       CefString(value));
 }
 
-#if CEF_API_ADDED(14100)
 void CEF_CALLBACK command_line_remove_switch(struct _cef_command_line_t* self, const cef_string_t* name) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -352,7 +341,6 @@ void CEF_CALLBACK command_line_remove_switch(struct _cef_command_line_t* self, c
   CefCommandLineCppToC::Get(self)->RemoveSwitch(
       CefString(name));
 }
-#endif  // CEF_API_ADDED(14100)
 
 int CEF_CALLBACK command_line_has_arguments(struct _cef_command_line_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -452,13 +440,11 @@ CefCommandLineCppToC::CefCommandLineCppToC() {
   GetStruct()->get_switches = command_line_get_switches;
   GetStruct()->append_switch = command_line_append_switch;
   GetStruct()->append_switch_with_value = command_line_append_switch_with_value;
+  GetStruct()->remove_switch = command_line_remove_switch;
   GetStruct()->has_arguments = command_line_has_arguments;
   GetStruct()->get_arguments = command_line_get_arguments;
   GetStruct()->append_argument = command_line_append_argument;
   GetStruct()->prepend_wrapper = command_line_prepend_wrapper;
-#if CEF_API_ADDED(14100)
-  GetStruct()->remove_switch = command_line_remove_switch;
-#endif
 }
 
 // DESTRUCTOR - Do not edit by hand.

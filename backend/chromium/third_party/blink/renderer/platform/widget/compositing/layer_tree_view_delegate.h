@@ -98,9 +98,6 @@ class LayerTreeViewDelegate {
   // perform actual painting work.
   virtual void WillBeginMainFrame() = 0;
 
-  virtual void RunPaintBenchmark(int repeat_count,
-                                 cc::PaintBenchmarkResult& result) = 0;
-
   // Used in web tests without threaded compositing, to indicate that a new
   // commit needs to be scheduled. Has no effect in any other mode.
   virtual void ScheduleAnimationForWebTests() = 0;

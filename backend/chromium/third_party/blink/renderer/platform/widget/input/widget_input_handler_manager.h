@@ -26,10 +26,6 @@
 #include "third_party/blink/renderer/platform/widget/input/widget_input_handler_impl.h"
 #include "third_party/blink/renderer/platform/wtf/thread_safe_ref_counted.h"
 
-namespace cc {
-class EventMetrics;
-}
-
 namespace gfx {
 struct PresentationFeedback;
 }  // namespace gfx
@@ -93,15 +89,12 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
       delete;
 
   void SetHost(mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> host);
-  void SetVizHost(
-      mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> viz_host);
 
   void AddInterface(
       mojo::PendingReceiver<mojom::blink::WidgetInputHandler> receiver);
 
   // MainThreadEventQueueClient overrides.
   bool HandleInputEvent(const WebCoalescedInputEvent& event,
-                        std::unique_ptr<cc::EventMetrics> metrics,
                         HandledEventCallback handled_callback) override;
   void InputEventsDispatched(bool raf_aligned) override;
   void SetNeedsMainFrame(bool urgent) override;
@@ -130,7 +123,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   void ProcessTouchAction(cc::TouchAction touch_action);
 
   mojom::blink::WidgetInputHandlerHost* GetWidgetInputHandlerHost();
-  mojom::blink::WidgetInputHandlerHost* GetVizWidgetInputHandlerHost();
 
   void InvokeInputProcessedCallback();
   void InputWasProcessed(const gfx::PresentationFeedback& feedback);
@@ -220,31 +212,28 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   // thread if needed.
   void DispatchDirectlyToWidget(
       std::unique_ptr<WebCoalescedInputEvent> event,
-      std::unique_ptr<cc::EventMetrics> metrics,
       mojom::blink::WidgetInputHandler::DispatchEventCallback callback);
 
   // Used to return a result from FindScrollTargetOnMainThread. Will be called
   // on the input handling thread.
   void FindScrollTargetReply(
       std::unique_ptr<WebCoalescedInputEvent> event,
-      std::unique_ptr<cc::EventMetrics> metrics,
       mojom::blink::WidgetInputHandler::DispatchEventCallback browser_callback,
       cc::ElementId hit_test_result);
 
   // This method is the callback used by the compositor input handler to
   // communicate back whether the event was successfully handled on the
   // compositor thread or whether it needs to forwarded to the main thread.
-  // This method is responsible for passing the `event` and its accompanying
-  // `metrics` on to the main thread or replying to the browser that the event
-  // was handled. This is always called on the input handling thread (i.e. if a
-  // compositor thread exists, it'll be called from it).
+  // This method is responsible for passing the `event` on to the main thread or
+  // replying to the browser that the event was handled. This is always called
+  // on the input handling thread (i.e. if a compositor thread exists, it'll be
+  // called from it).
   void DidHandleInputEventSentToCompositor(
       mojom::blink::WidgetInputHandler::DispatchEventCallback callback,
       InputHandlerProxy::EventDisposition event_disposition,
       std::unique_ptr<WebCoalescedInputEvent> event,
       std::unique_ptr<InputHandlerProxy::DidOverscrollParams> overscroll_params,
-      const WebInputEventAttribution& attribution,
-      std::unique_ptr<cc::EventMetrics> metrics);
+      const WebInputEventAttribution& attribution);
 
   // Similar to the above; this is used by the main thread input handler to
   // communicate back the result of handling the event. Note: this may be
@@ -303,8 +292,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   void FlushCompositorQueueForTesting();
   void FlushMainThreadQueueForTesting(base::OnceClosure done);
 
-  void OnVizHostDisconnected() { viz_host_.reset(); }
-
   // Only valid to be called on the main thread.
   base::WeakPtr<WidgetBase> widget_;
   base::WeakPtr<mojom::blink::FrameWidgetInputHandler>
@@ -322,7 +309,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   // The WidgetInputHandlerHost is bound on the compositor task runner
   // but class can be called on the compositor and main thread.
   mojo::SharedRemote<mojom::blink::WidgetInputHandlerHost> host_;
-  mojo::SharedRemote<mojom::blink::WidgetInputHandlerHost> viz_host_;
 
   // Any thread can access these variables.
   scoped_refptr<base::SingleThreadTaskRunner> main_thread_task_runner_;
@@ -395,12 +381,6 @@ class PLATFORM_EXPORT WidgetInputHandlerManager final
   // commit. Over time, tests should be fixed so they provide additional
   // coverage for input suppression: crbug.com/987626
   bool allow_pre_commit_input_ = false;
-
-  // Specifies weather the renderer has received a scroll-update event after the
-  // last scroll-begin or not, It is used to determine whether a scroll-update
-  // is the first one in a scroll sequence or not. This variable is only used on
-  // the input handling thread (i.e. on the compositor thread if it exists).
-  bool has_seen_first_gesture_scroll_update_after_begin_ = false;
 
   // Timer for count dropped events.
   std::unique_ptr<base::OneShotTimer> dropped_event_counts_timer_;

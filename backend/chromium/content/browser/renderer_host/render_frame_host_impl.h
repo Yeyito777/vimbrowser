@@ -79,7 +79,6 @@
 #include "content/common/dom_automation_controller.mojom.h"
 #include "content/common/features.h"
 #include "content/common/frame.mojom.h"
-#include "content/common/input/input_injector.mojom-forward.h"
 #include "content/common/navigation_client.mojom.h"
 #include "content/public/browser/back_forward_cache.h"
 #include "content/public/browser/browser_thread.h"
@@ -257,7 +256,6 @@ class NavigationRequest;
 class PeerConnectionTrackerHost;
 class PendingNavigation;
 class PrefetchedSignedExchangeCache;
-class PrerenderCancellationReason;
 class RenderAccessibilityHost;
 class RenderFrameHostDelegate;
 class RenderFrameHostImpl;
@@ -299,7 +297,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       public ui::AXActionHandlerBase,
       public network::mojom::TrustTokenAccessObserver,
       public network::mojom::SharedDictionaryAccessObserver,
-      public network::mojom::DeviceBoundSessionAccessObserver,
       public LockManager<storage::BucketId>::Observer,
       public BucketContext,
       public base::MemoryPressureListener {
@@ -313,11 +310,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Data used with IsClipboardPasteAllowedByPolicy() method.
   using ClipboardPasteData = content::ClipboardPasteData;
-
-  // Called with the RenderFrameHostId and whether the RenderFrameHost is
-  // in prerender state.
-  using PrerenderStateChangedCallback =
-      base::RepeatingCallback<void(const GlobalRenderFrameHostId&, bool)>;
 
   static RenderFrameHostImpl* From(RenderFrameHost* render_frame_host) {
     // It is assumed that all RenderFrameHosts are RenderFrameHostImpls.
@@ -1249,15 +1241,13 @@ class CONTENT_EXPORT RenderFrameHostImpl
     //
     // Note that cross-document same-RenderFrameHost navigations are not covered
     // by this state, despite going through ReadyToCommitNavigation (the
-    // RenderFrameHost will be considered current and be in either kActive or
-    // kPrerendering state). The work to eliminate cross-document
+    // RenderFrameHost will be considered current and be in kActive state). The
+    // work to eliminate cross-document
     // same-RenderFrameHost navigations is tracked in crbug.com/936696.
     //
     // Transitions from this state happen to one of:
     // - kActive -- when a cross-RenderFrameHost navigation commits inside
     // the primary frame tree.
-    // - kPrerendering -- when a cross-RenderFrameHost navigation commits
-    // inside prerendered frame tree.
     // - kReadyToBeDeleted -- when the navigation gets aborted. The work to
     // eliminate this is tracked in crbug.com/999255.
     //
@@ -1266,48 +1256,10 @@ class CONTENT_EXPORT RenderFrameHostImpl
     // commits in the renderer.
     kPendingCommit,
 
-    // Prerender2:
-    // This state corresponds to when a RenderFrameHost is the current one in
-    // its RenderFrameHostManager and FrameTreeNode for a prerendered frame
-    // tree. Documents in this state are invisible to the user and aren't
-    // allowed to show any UI changes, but the page is allowed to load and run
-    // in the background. Documents in kPrerendering state can be evicted
-    // (cancelling prerendering) at any time.
-    //
-    // A prerendered page is created by an initial navigation in a prerendered
-    // frame tree. For the prerendered page to be shown to the user, another
-    // navigation in the primary frame tree activates the prerendered page.
-    //
-    // Transitions from this state happen to one of:
-    // - kActive -- when the prerendered page is activated.
-    // - kRunningUnloadHandlers -- when a navigation commits in a prerendered
-    // frame tree, unloading the previous one.
-    // - kReadyToBeDeleted -- when prerendering is cancelled and the prerendered
-    // page is deleted.
-    //
-    // Document can be created in kPrerendering state (while initializing root
-    // and child in a prerendered frame tree).
-    //
-    // Transition to kPrerendering can happen from kPendingCommit (when
-    // cross-RenderFrameHost navigation commits inside a prerendered frame
-    // tree).
-    //
-    // Please note that Prerender2 is an experimental feature behind the flag.
-    //
-    // Note that at the moment, this state is *not* used for RenderFrameHosts in
-    // nested FrameTrees inside prerendered pages. See crbug.com/1232528,
-    // crbug.com/1244274 for more discussion on whether or not we should support
-    // nested FrameTrees inside prerendered pages.
-    kPrerendering,
-
     // This state corresponds to when a RenderFrameHost is the current one in
     // its RenderFrameHostManager/FrameTreeNode inside a primary FrameTree or
     // its descendant FrameTrees. In this state, RenderFrameHost is visible to
-    // the user. TODO(crbug.com/1232528, crbug.com/1244274): At the moment,
-    // prerendered pages implicitly support nested frame trees, whose
-    // RenderFrameHost's are always kActive even though they are not shown to
-    // the user. We need to formally determine if prerenders should support
-    // nested FrameTrees.
+    // the user.
     //
     // Transition to kActive state may happen from one of:
     // - kSpeculative -- when a speculative RenderFrameHost commits to make it
@@ -1316,7 +1268,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     // - kPendingCommit -- when a cross-RenderFrameHost navigation commits. The
     // work to eliminate these early commits is tracked in crbug.com/936696
     // - kInBackForwardCache -- when restoring from BackForwardCache.
-    // - kPrerendering -- when a prerendered page activates.
     //
     // RenderFrameHost can also be created in this state for an empty document
     // in a FrameTreeNode (e.g initializing root and child in an empty
@@ -1332,9 +1283,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     // BackForwardCache. This happens when the user navigates away from a
     // document, so that the RenderFrameHost can be re-used after a history
     // navigation. Transition to this state happens only from kActive state.
-    // BackForwardCache is disabled in prerendering frame trees because a
-    // prerendered page is invisible, and the user can't perform any
-    // back/forward navigations.
     kInBackForwardCache,
 
     // This state corresponds to when RenderFrameHost has started running unload
@@ -1348,15 +1296,15 @@ class CONTENT_EXPORT RenderFrameHostImpl
     // frame or FrameHostMsg_Detach for its subframes, after which the
     // RenderFrameHost transitions to kReadyToBeDeleted state.
     //
-    // Transition to this state happens only from kActive and kPrerendering
-    // states. Note that eviction from BackForwardCache does not wait for unload
+    // Transition to this state happens only from kActive state. Note that
+    // eviction from BackForwardCache does not wait for unload
     // handlers, and kInBackForwardCache moves to kReadyToBeDeleted.
     kRunningUnloadHandlers,
 
     // This state corresponds to when RenderFrameHost has completed running the
     // unload handlers. Once all the descendant frames in other processes are
     // gone, this RenderFrameHost will delete itself. Transition to this state
-    // may happen from one of kPrerendering, kActive, kInBackForwardCache or
+    // may happen from one of kActive, kInBackForwardCache or
     // kRunningUnloadHandlers states.
     kReadyToBeDeleted,
   };
@@ -1543,36 +1491,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
         cookie_change_listener_receiver_{this};
 
     CookieChangeInfo cookie_change_info_;
-  };
-
-  class DeviceBoundSessionObserver
-      : public network::mojom::DeviceBoundSessionAccessObserver {
-   public:
-    DeviceBoundSessionObserver(StoragePartition* storage_partition, GURL& url);
-    ~DeviceBoundSessionObserver() override;
-    DeviceBoundSessionObserver(const DeviceBoundSessionObserver&) = delete;
-    DeviceBoundSessionObserver& operator=(const DeviceBoundSessionObserver&) =
-        delete;
-
-    bool IsTerminated() const { return is_terminated_; }
-    void SetTerminatedCallback(base::OnceClosure callback) {
-      terminated_callback_ = std::move(callback);
-    }
-
-   private:
-    // network::mojom::DeviceBoundSessionAccessObserver
-    void OnDeviceBoundSessionAccessed(
-        const net::device_bound_sessions::SessionAccess& access) override;
-    void Clone(
-        mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-            observer) override;
-
-    mojo::Receiver<network::mojom::DeviceBoundSessionAccessObserver> receiver_{
-        this};
-
-    bool is_terminated_ = false;
-
-    base::OnceClosure terminated_callback_;
   };
 
   // Indicates that a navigation is ready to commit and can be
@@ -2059,9 +1977,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindBlobUrlStoreReceiver(
       mojo::PendingReceiver<blink::mojom::BlobURLStore> receiver);
 
-  void BindInputInjectorReceiver(
-      mojo::PendingReceiver<mojom::InputInjector> receiver);
-
   void BindWebOTPServiceReceiver(
       mojo::PendingReceiver<blink::mojom::WebOTPService> receiver);
 
@@ -2126,25 +2041,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void CreateOriginTrialStateHost(
       mojo::PendingReceiver<blink::mojom::OriginTrialStateHost> receiver);
 
-  FrameTreeNode* GetPrerenderOuterMostMainFrame();
-  // Prerender2:
-  // Tells PrerenderHostRegistry to cancel the prerendering of the page this
-  // frame is in when a loading error happens. When Prerender2ReuseHost is
-  // enabled, ABORT will be passed from the previous page when committing the
-  // navigation of the new page.
-  // Returns true if a prerender was canceled.
-  // Does nothing and returns false if `this` is not prerendered or the page
-  // is not yet committed for loading.
-  bool CancelPrerenderingForLoadingError(int32_t loading_error_code);
-  // Tells PrerenderHostRegistry to cancel the prerendering of the page this
-  // frame is in, which destroys this frame.
-  // Returns true if a prerender was canceled. Does nothing and returns false if
-  // `this` is not prerendered.
-  bool CancelPrerendering(const PrerenderCancellationReason& reason);
-  // Called by MojoBinderPolicyApplier when it receives a kCancel interface
-  // while prerendering.
-  void CancelPrerenderingByMojoBinderPolicy(const std::string& interface_name);
-
   // LinkPreview:
   // Called by MojoBinderPolicyApplier when it receives a kCancel interface in
   // preview mode.
@@ -2152,13 +2048,12 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Called when the Activate IPC is sent to the renderer. Puts the
   // MojoPolicyBinderApplier in "loose" mode via PrepareToGrantAll() until
-  // DidActivateForPrerending() is called.
-  void RendererWillActivateForPrerenderingOrPreview();
+  // RendererDidActivateForPreview() is called.
+  void RendererWillActivateForPreview();
 
-  // Prerender2:
   // Called when the Activate IPC is acknowledged by the renderer. Relinquishes
   // the MojoPolicyBinderApplier.
-  void RendererDidActivateForPrerendering();
+  void RendererDidActivateForPreview();
 
   // https://mikewest.github.io/corpp/#initialize-embedder-policy-for-global
   const network::CrossOriginEmbedderPolicy& cross_origin_embedder_policy()
@@ -2222,7 +2117,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   }
 
   // This function mimics DidCommitProvisionalLoad for page activation
-  // (back-forward cache restore or prerender activation).
+  // (back-forward cache restore).
   void DidCommitPageActivation(NavigationRequest* committing_navigation_request,
                                mojom::DidCommitProvisionalLoadParamsPtr params);
 
@@ -2658,9 +2553,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   mojo::PendingRemote<network::mojom::SharedDictionaryAccessObserver>
   CreateSharedDictionaryAccessObserver();
 
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-  CreateDeviceBoundSessionObserver();
-
   // Emits cookie warnings/metrics and calls OnCookiesAccessed() on the
   // RenderFrameHostDelegate, for all cookies in `details_vector`. Every
   // `CookieAccessDetails` passed to `OnCookiesAccessed()` will have its source
@@ -2676,10 +2568,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // network::mojom::SharedDictionaryAccessObserver:
   void OnSharedDictionaryAccessed(
       network::mojom::SharedDictionaryAccessDetailsPtr details) override;
-
-  // network::mojom::DeviceBoundSessionAccessObserver
-  void OnDeviceBoundSessionAccessed(
-      const net::device_bound_sessions::SessionAccess& access) override;
 
   void GetSavableResourceLinksFromRenderer();
 
@@ -2713,15 +2601,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // for the entire program duration.
   std::unique_ptr<mojo::MessageFilter> CreateMessageFilterForAssociatedReceiver(
       const char* interface_name);
-
-  // TODO(crbug.com/40169570): FrameTree and FrameTreeNode are not const
-  // as with prerenderer activation the page needs to move between
-  // FrameTreeNodes and FrameTrees. Note that FrameTreeNode can only change for
-  // root nodes. As it's hard to make sure that all places handle this
-  // transition correctly, MPArch will remove references from this class to
-  // FrameTree/FrameTreeNode.
-  void SetFrameTreeNode(FrameTreeNode& frame_tree_node);
-  void SetFrameTree(FrameTree& frame_tree);
 
   // RenderFrameHostImpl should not directly reference its FrameTreeNode as
   // associated FrameTreeNode can change during RenderFrameHostImpl's lifetime
@@ -2787,12 +2666,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // origin when recovering from a renderer crash).
   std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
   CreateSubresourceLoaderFactoriesForInitialEmptyDocument();
-
-  // Prerender2:
-  // Dispatches DidFinishLoad and DOMContentLoaded if it occurred pre-activation
-  // and was deferred to be dispatched after activation.
-  void MaybeDispatchDOMContentLoadedOnPrerenderActivation();
-  void MaybeDispatchDidFinishLoadOnPrerenderActivation();
 
   // Versions of `GetParentOrOuterDocumentOrEmbedder` and
   // `GetOutermostMainFrameOrEmbedder` which exclude embedders which own, but
@@ -2967,22 +2840,17 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool HasStickyUserActivationForHistoryIntervention() const;
 
   // Parameter for `ClosePage()` that indicates whether the request comes from
-  // the browser, the renderer or intended prerender cancellation. This is used
-  // to determine whether navigation should prevent the page from closing, since
-  // navigations should not prevent the page from closing if the browser or
-  // prerender cancellation is trying to close the page.
-  enum class ClosePageSource { kRenderer, kBrowser, kPrerenderDiscard };
+  // the browser or the renderer. This is used to determine whether navigation
+  // should prevent the page from closing, since navigations should not prevent
+  // the page from closing if the browser is trying to close the page.
+  enum class ClosePageSource { kRenderer, kBrowser };
 
   // Tells the renderer process to run the page's unload handler.
   // A completion callback is invoked by the renderer when the handler
   // execution completes. The `source` parameter indicates whether this request
   // comes from the browser or the renderer. If the request comes from the
   // renderer, then it may be ignored if a different document commits first.
-  // The `completion_callback` parameter is fired on completion of page close
-  // only when source is kPrerenderDiscard. Otherwise, it's ignored.
-  void ClosePage(
-      ClosePageSource source,
-      base::RepeatingClosure completion_callback = base::DoNothing());
+  void ClosePage(ClosePageSource source);
 
   // When true, indicates that the unload handlers have already executed (e.g.,
   // after receiving a ClosePage ACK) or that they should be ignored. This is
@@ -2993,10 +2861,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Retrieves the information about the cookie changes that are observed on the
   // last committed document.
   CookieChangeListener::CookieChangeInfo GetCookieChangeInfo();
-
-  // Retrieves the whether a device bound session on the last committed
-  // document has been terminated.
-  bool IsDeviceBoundSessionTerminated();
 
   // Records metrics on sudden termination handlers found in this frame and
   // subframes.
@@ -3046,13 +2910,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // don't want eviction to happen.
   void RecordBackForwardCacheDisablingReason(
       BackForwardCacheDisablingFeature feature);
-
-  // Send an automatic beacon of type `event_type` if one was registered
-  // with the NavigationRequest's initiator frame using the
-  // `window.fence.setReportEventDataForAutomaticBeacons` API.
-  void MaybeSendFencedFrameAutomaticReportingBeacon(
-      NavigationRequest& navigation_request,
-      blink::mojom::AutomaticBeaconType event_type);
 
   // If this RenderFrameHost is a local root (i.e., either the main frame or a
   // subframe in a different process than its parent), this returns the
@@ -3121,28 +2978,9 @@ class CONTENT_EXPORT RenderFrameHostImpl
     return service_worker_clients_;
   }
 
-  void SetDeviceBoundSessionTerminatedCallback(base::OnceClosure callback) {
-    if (device_bound_session_observer_) {
-      device_bound_session_observer_->SetTerminatedCallback(
-          std::move(callback));
-    }
-  }
-
   // Called when a fetch keepalive request is created in this RenderFrameHost.
   void OnKeepAliveRequestCreated(
       const network::ResourceRequest& resource_request);
-
-  // Callback called when the prerendering state of a RenderFrameHost changes.
-  // Since the lifecycle_state_ is not updated if the navigation in a
-  // PrerenderHost does not create a speculative RFH, this is not exactly the
-  // same as lifecycle_state_ == kPrerendering. Instead, the callback is invoked
-  // based on the prerender state of the frame tree.
-  // The callback is registered from the RenderProcessHostImpl to avoid exposing
-  // a new content/public API on RenderProcessHost. We cannot directly call the
-  // function in RenderProcessHostImpl without a public API because of the
-  // existence of the MockRenderProcessHost.
-  void SetPrerenderStateChangedCallback(
-      PrerenderStateChangedCallback prerender_state_callback);
 
  protected:
   friend class RenderFrameHostFactory;
@@ -3151,8 +2989,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // TODO(nasko): Remove dependency on RenderViewHost here. RenderProcessHost
   // should be the abstraction needed here, but we need RenderViewHost to pass
   // into WebContentsObserver::FrameDetached for now.
-  // |lifecycle_state_| can either be kSpeculative, kPrerendering, or kActive
-  // during RenderFrameHostImpl creation.
+  // |lifecycle_state_| can either be kSpeculative or kActive during RenderFrameHostImpl creation.
   RenderFrameHostImpl(
       SiteInstance* site_instance,
       scoped_refptr<RenderViewHostImpl> render_view_host,
@@ -3363,8 +3200,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
                            ChildFramesHiddenWhileInBFCache);
   FRIEND_TEST_ALL_PREFIXES(RenderFrameHostImplBrowserTestWithBFCache,
                            EvictionInBFCache);
-  FRIEND_TEST_ALL_PREFIXES(RenderFrameHostImplPrerenderBrowserTest,
-                           KeepPrerenderRFHOwnerAfterActivation);
   FRIEND_TEST_ALL_PREFIXES(
       NavigationSuddenTerminationDisablerTypeWithFrameTypeBrowserTest,
       RecordUma);
@@ -3538,11 +3373,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // network::mojom::SharedDictionaryAccessObserver
   void Clone(
       mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
-          observer) override;
-
-  // network::mojom::DeviceBoundSessionAccessObserver
-  void Clone(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
           observer) override;
 
   // Resets any waiting state of this RenderFrameHost that is no longer
@@ -4155,40 +3985,20 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // and the ACK is received, or (2) when a timeout for running those events
   // has expired. The `source` parameter indicates whether this request comes
   // from the browser or the renderer. If the request comes from the renderer,
-  // then it may be ignored if a different document commits first. The
-  // `completion_callback` parameter is fired on completion of page close only
-  // when source is kPrerenderDiscard. Otherwise, it's ignored.
-  void ClosePageIgnoringUnloadEvents(
-      ClosePageSource source,
-      base::RepeatingClosure completion_callback = base::DoNothing());
+  // then it may be ignored if a different document commits first.
+  void ClosePageIgnoringUnloadEvents(ClosePageSource source);
 
   // Called when this frame's page has started closing via ClosePage(), and the
   // timer for running unload events has expired. The `source` parameter
   // indicates whether this request comes from the browser or the renderer. If
   // the request comes from the renderer, then it may be ignored if a different
-  // document commits first. The `completion_callback` parameter is fired on
-  // completion of page close only when source is kPrerenderDiscard. Otherwise,
-  // it's ignored.
-  void ClosePageTimeout(
-      ClosePageSource source,
-      base::RepeatingClosure completion_callback = base::DoNothing());
+  // document commits first.
+  void ClosePageTimeout(ClosePageSource source);
 
-  // Perform pre-conditions checks on RenderFrameHost lifecycle state and fenced
-  // frame properties that are common for `SendFencedFrameReportingBeacon()` and
-  // `SendFencedFrameReportingBeaconToCustomURL()`, both are from renderers. If
-  // checks fail, it implies none of the reporting beacons can be sent. This
-  // function should only handle checks not specific to individual destination
-  // and event data.
-  // Note: This function has side effects. It may terminate misbehaving
-  // renderers. It may also add messages for certain cases that return false.
-  bool IsFencedFrameReportingFromRendererAllowed(bool cross_origin_exposed);
-
-  // Helper function that handles creating and sending a fenced frame beacon for
-  // a given destination.
-  void SendFencedFrameReportingBeaconInternal(
-      const FencedFrameReporter::DestinationVariant& event_variant,
-      blink::FencedFrame::ReportingDestination destination,
-      std::optional<int64_t> navigation_id = std::nullopt);
+  // Checks a renderer's request to send a fenced frame reporting beacon, which
+  // may terminate a misbehaving renderer. No frame has reporting metadata, so a
+  // valid request ends with a console warning.
+  void RejectFencedFrameReporting(bool cross_origin_exposed);
 
   // Indicates whether this frame has third-party storage
   // partitioning enabled. This depends on the deprecation trial (which can
@@ -4311,8 +4121,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Interface for RenderFrameHost to communicate with FrameTreeNode owning it,
   // which can be null or can change during the lifetime of RenderFrameHost.
   // This communication is intentionally restricted to minimise the chance of
-  // mistakes when the associated FrameTreeNode changes (e.g. during prerender
-  // activations).
+  // mistakes.
   //
   // All RenderFrameHosts are created with a non-null `owner_`. When
   // RenderFrameHostManager replaces its current RenderFrameHost with another
@@ -4321,7 +4130,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // cache or become pending deletion.
   //
   // Invariants:
-  // - If `lifecycle_state_` is one of: kSpeculative, kPrerendering, kActive, or
+  // - If `lifecycle_state_` is one of: kSpeculative, kActive, or
   //   kPendingCommit then `owner_` != nullptr.
   //
   // - If `lifecycle_state_` == kBackForwardCache, then the top-level
@@ -4825,8 +4634,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // `mojo_binder_policy_applier_` is not null. Mojo binder polices will be
   // applied to interfaces that are registered with BrowserInterfaceBrokerImpl
   // and AssociatedInterfaceRegistry before invoking their binders.
-  // Currently, it is non-null pointer only if this RenderFrameHost is being
-  // prerendered.
+  // Currently, it is non-null pointer only if this RenderFrameHost is in
+  // preview mode.
   std::unique_ptr<MojoBinderPolicyApplier> mojo_binder_policy_applier_;
 
   // IPC-friendly token that represents this host.
@@ -5099,18 +4908,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       shared_dictionary_observers_;
 
 
-  // Observers listening to device bound session access notifications
-  // (https://github.com/WICG/dbsc/blob/main/README.md) for the current
-  // document in this RenderFrameHost. Note: at the moment this set is
-  // not cleared when a new document is created in this
-  // RenderFrameHost. This is done because the first observer is created
-  // before the navigation actually commits and because the old
-  // routing-id based behaved in the same way as well. This problem
-  // should go away with RenderDocument in any case.
-  // TODO(crbug.com/40615943): Remove this warning after the RD ships.
-  mojo::ReceiverSet<network::mojom::DeviceBoundSessionAccessObserver>
-      device_bound_session_observers_;
-
   // Indicates whether this frame is an outer delegate frame for some other
   // RenderFrameHost. This will be a valid ID if so, and invalid otherwise.
   FrameTreeNodeId inner_tree_main_frame_tree_node_id_;
@@ -5252,7 +5049,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // sent back from the renderer in the control calls. The token lives in the
   // RFH because DevTools protocol expects it to be stable for the RFH lifetime,
   // and it's meant to generally be stable for the FTN lifetime, but is allowed
-  // to change across MPArch activations like prerendering.
+  // to change across MPArch activations.
   const base::UnguessableToken devtools_frame_token_;
 
   // A holder for the BrowserInterfaceBrokerImpl and its receiver. By default
@@ -5299,9 +5096,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // `cookie_change_listener_` in `NavigationRequest`.
   std::unique_ptr<CookieChangeListener> cookie_change_listener_;
 
-  // Listens for changes to DeviceBoundSessions on this page.
-  std::unique_ptr<DeviceBoundSessionObserver> device_bound_session_observer_;
-
 
   // Tracks the page that initiates Protected Audience auction. This is set
   // when AdAuctionServiceImpl is constructed, which is when the first call to
@@ -5330,8 +5124,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // reports will be grouped under `crash-reporting`.
   // See for https://github.com/WICG/crash-reporting/issues/24 more details.
   std::string crash_reporting_group_ = "default";
-
-  PrerenderStateChangedCallback prerender_state_callback_;
 
   base::OnceClosure on_process_before_unload_completed_for_testing_;
 

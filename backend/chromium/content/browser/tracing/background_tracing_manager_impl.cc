@@ -626,28 +626,6 @@ std::vector<std::string> BackgroundTracingManagerImpl::AddPresetScenariosImpl(
   return added_scenarios;
 }
 
-std::vector<traces_internals::mojom::ScenarioPtr>
-BackgroundTracingManagerImpl::GetAllScenarios() const {
-  std::vector<traces_internals::mojom::ScenarioPtr> result;
-  auto toMojoScenario = [this](TracingScenario* scenario) {
-    auto new_scenario = traces_internals::mojom::Scenario::New();
-    new_scenario->scenario_name = scenario->scenario_name();
-    new_scenario->description = scenario->description();
-    new_scenario->is_local_scenario = scenario->is_local_scenario();
-    new_scenario->is_enabled =
-        std::ranges::contains(enabled_scenarios_, scenario);
-    new_scenario->current_state = scenario->current_state();
-    return new_scenario;
-  };
-  for (const auto& scenario : preset_scenarios_) {
-    result.push_back(toMojoScenario(scenario.second.get()));
-  }
-  for (const auto& scenario : field_scenarios_) {
-    result.push_back(toMojoScenario(scenario.get()));
-  }
-  return result;
-}
-
 bool BackgroundTracingManagerImpl::SetEnabledScenarios(
     std::vector<std::string> enabled_scenarios) {
   DisableScenarios();

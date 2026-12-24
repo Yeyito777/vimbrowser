@@ -22,8 +22,7 @@
 #include "cc/input/scroll_state.h"
 #include "cc/input/scrollbar.h"
 #include "cc/input/touch_action.h"
-#include "cc/metrics/events_metrics_manager.h"
-#include "cc/metrics/frame_sequence_metrics.h"
+#include "cc/metrics/frame_sequence_tracker_collection.h"
 #include "cc/paint/element_id.h"
 #include "cc/trees/scroll_source_type.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
@@ -108,12 +107,6 @@ struct CC_EXPORT InputHandlerScrollResult {
   // scrolling node is the viewport, this would be the sum of the scroll offsets
   // of the inner and outer node, representing the visual scroll offset.
   gfx::PointF current_visual_offset;
-  // Used only in scroll unification. Tells the caller that we have performed
-  // the scroll (i.e. updated the offset in the scroll tree) on the compositor
-  // thread, but we will need a main thread lifecycle update + commit before
-  // the user will see the new pixels (for example, because the scroller does
-  // not have a composited layer).
-  bool needs_main_thread_repaint = false;
 };
 
 class CC_EXPORT InputHandlerClient {
@@ -352,19 +345,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   // latency info will be turned into a `LatencyInfoSwapPromise`.
   virtual std::unique_ptr<LatencyInfoSwapPromiseMonitor>
   CreateLatencyInfoSwapPromiseMonitor(ui::LatencyInfo* latency);
-
-  // Returns a new instance of `EventsMetricsManager::ScopedMonitor` to monitor
-  // the scope of handling an event. If `done_callback` is not a null callback,
-  // it will be called when the scope ends. If During the lifetime of the scoped
-  // monitor, `SetNeedsOneBeginImplFrame()` or `SetNeedsRedraw()` are called on
-  // `LayerTreeHostImpl` or a scroll animation is updated, the callback will be
-  // called in the end with `handled` argument set to true, denoting that the
-  // event was handled and the client should return `EventMetrics` associated
-  // with the event if it is interested in reporting event latency metrics for
-  // it.
-  virtual std::unique_ptr<EventsMetricsManager::ScopedMonitor>
-  GetScopedEventMetricsMonitor(
-      EventsMetricsManager::ScopedMonitor::DoneCallback done_callback);
 
   virtual ScrollElasticityHelper* CreateScrollElasticityHelper();
   virtual void DestroyScrollElasticityHelper();

@@ -149,10 +149,6 @@ class CONTENT_EXPORT PreloadingData {
       PreloadingPredictor predictor,
       PredictorDomainCallback is_navigation_in_domain_callback) = 0;
 
-  // This flag will be true if there's been at least 1 attempt to do a
-  // speculation-rules based prerender.
-  virtual bool HasSpeculationRulesPrerender() = 0;
-
  protected:
   virtual ~PreloadingData() = default;
 };

@@ -398,19 +398,6 @@ class CONTENT_EXPORT WebContentsDelegate {
                                   const GURL& target_url,
                                   WebContents* new_contents) {}
 
-  // Notifies the embedder that a new WebContents dedicated for hosting a
-  // prerendered page has been created. `prerender_web_contents` will host an
-  // initial empty primary page and a prerendered page. The prerendered page
-  // will be activated as a primary page on prerender activation.
-  // `prerender_web_contents` is not visible until the activation.
-  //
-  // This function is called only when this delegate is
-  // PrerenderWebContentsDelegate. This delegate and `prerender_web_contents`
-  // are owned by a prerender handle. `prerender_web_contents` outlives this
-  // delegate.
-  virtual void PrerenderWebContentsCreated(
-      WebContents* prerender_web_contents) {}
-
   // Notification that one of the frames in the WebContents is hung. |source| is
   // the WebContents that is hung, and |render_widget_host| is the
   // RenderWidgetHost that, while routing events to it, discovered the hang.
@@ -758,32 +745,18 @@ class CONTENT_EXPORT WebContentsDelegate {
   // indication that the cache will be used.
   virtual bool IsBackForwardCacheSupported(WebContents& web_contents);
 
-  // Returns PreloadingEligibility::kEligible if Prerender2 (see
-  // content/browser/preloading/prerender/README.md for details) is supported.
-  // If it is not supported, returns the reason.
+  // Returns why this WebContents does not prerender. Never returns kEligible:
+  // the prerendering implementation is not part of this browser. The reason is
+  // reported to DevTools clients.
   virtual PreloadingEligibility IsPrerender2Supported(
       WebContents& web_contents,
       PreloadingTriggerType trigger_type);
-
-  // Returns how many prerendering can be triggered by
-  // WebContents::StartPrerendering().
-  virtual int AllowedPrerenderingCount(WebContents& web_contents);
 
   // Returns whether to override user agent for prerendering navigation. `url`
   // is the target URL of the request. This function can be called repeatedly
   // for each URL in the redirect chain.
   virtual NavigationController::UserAgentOverrideOption
   ShouldOverrideUserAgentForPreloading(const GURL& url);
-
-  // Returns true if the embedder allows initiator and transition type mismatch
-  // for prerender activation navigations that are embedder-initiated and have
-  // no initiators.
-  //
-  // This relaxation is mainly for Android WebView (speculationrules +
-  // `WebView.loadUrl`), as WebView is intended to host embedder-trusted
-  // contents.
-  virtual bool ShouldAllowPartialParamMismatchOfPrerender2(
-      NavigationHandle& navigation_handle);
 
   // Returns true if the widget's frame content needs to be stored before
   // eviction and displayed until a new frame is generated. If false, a white

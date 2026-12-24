@@ -215,13 +215,11 @@ class CefRunFileDialogCallback : public virtual CefBaseRefCounted {
       const std::vector<CefString>& file_paths) = 0;
 };
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-
 ///
 /// Callback interface for CefBrowserHost::VimbrowserActivateElementBySelector.
 /// The methods of this class will be called on the browser process UI thread.
 ///
-/*--cef(source=client,added=experimental)--*/
+/*--cef(source=client)--*/
 class CefVimbrowserElementActivationCallback
     : public virtual CefBaseRefCounted {
  public:
@@ -233,8 +231,6 @@ class CefVimbrowserElementActivationCallback
   /*--cef()--*/
   virtual void OnComplete(int result, int match_count) = 0;
 };
-
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 ///
 /// Callback interface for CefBrowserHost::GetNavigationEntries. The methods of
@@ -305,23 +301,16 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   typedef cef_mouse_button_type_t MouseButtonType;
 
   ///
-  /// Returns the browser (if any) with the specified identifier.
-  ///
-  /*--cef()--*/
-  static CefRefPtr<CefBrowser> GetBrowserByIdentifier(int browser_id);
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-  ///
   /// Returns true if the browser is currently audible.
   ///
-  /*--cef(added=experimental,capi_name=vimbrowser_browser_is_currently_audible)--*/
+  /*--cef(capi_name=vimbrowser_browser_is_currently_audible)--*/
   static bool VimbrowserBrowserIsCurrentlyAudible(int browser_id);
 
   ///
   /// Sends a vimbrowser command key through the native browser platform
   /// delegate. This is the entry path used by Blink-native hint handling.
   ///
-  /*--cef(added=experimental,capi_name=vimbrowser_send_browser_command_key_event)--*/
+  /*--cef(capi_name=vimbrowser_send_browser_command_key_event)--*/
   static void VimbrowserSendBrowserCommandKeyEvent(int browser_id,
                                                    const CefKeyEvent& event);
 
@@ -331,7 +320,7 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   /// writes the activation nonce to |activation_nonce_high| and
   /// |activation_nonce_low| and executes |callback| asynchronously.
   ///
-  /*--cef(added=experimental,capi_name=vimbrowser_activate_element_by_selector)--*/
+  /*--cef(capi_name=vimbrowser_activate_element_by_selector)--*/
   static bool VimbrowserActivateElementBySelector(
       int browser_id,
       const CefString& selector,
@@ -343,12 +332,11 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   /// Returns the activation nonce associated with the browser's current native
   /// file dialog, if any.
   ///
-  /*--cef(added=experimental,capi_name=vimbrowser_get_current_file_dialog_activation_nonce)--*/
+  /*--cef(capi_name=vimbrowser_get_current_file_dialog_activation_nonce)--*/
   static bool VimbrowserGetCurrentFileDialogActivationNonce(
       int browser_id,
       uint64_t& activation_nonce_high,
       uint64_t& activation_nonce_low);
-#endif
 
   ///
   /// Returns the hosted browser object.
@@ -526,7 +514,7 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
                              CefRefPtr<CefRunFileDialogCallback> callback) = 0;
 
   ///
-  /// Download the file at |url| using CefDownloadHandler.
+  /// Download the file at |url|.
   ///
   /*--cef()--*/
   virtual void StartDownload(const CefString& url) = 0;
@@ -559,8 +547,7 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   ///
   /// Print the current browser contents to the PDF file specified by |path| and
   /// execute |callback| on completion. The caller is responsible for deleting
-  /// |path| when done. For PDF printing to work on Linux you must implement the
-  /// CefPrintHandler::GetPdfPaperSize method.
+  /// |path| when done.
   ///
   /*--cef(optional_param=callback)--*/
   virtual void PrintToPDF(const CefString& path,
@@ -573,8 +560,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   /// be case-sensitive. |findNext| indicates whether this is the first request
   /// or a follow-up. The search will be restarted if |searchText| or
   /// |matchCase| change. The search will be stopped if |searchText| is empty.
-  /// The CefFindHandler instance, if any, returned via
-  /// CefClient::GetFindHandler will be called to report find results.
   ///
   /*--cef()--*/
   virtual void Find(const CefString& searchText,
@@ -867,7 +852,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   /*--cef(default_retval=CEF_RUNTIME_STYLE_DEFAULT)--*/
   virtual cef_runtime_style_t GetRuntimeStyle() = 0;
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   ///
   /// Enable or disable CDP accessibility tree viewport collapse for this
   /// browser. When enabled, off-screen landmarks and headings are serialized
@@ -880,9 +864,8 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   /// panel will show an incomplete tree. Platform screen readers (NVDA, JAWS,
   /// VoiceOver) are unaffected - they use a separate code path.
   ///
-  /*--cef(added=experimental)--*/
+  /*--cef()--*/
   virtual void SetAxViewportCollapse(bool enabled) = 0;
-#endif
 };
 
 #endif  // CEF_INCLUDE_CEF_BROWSER_H_

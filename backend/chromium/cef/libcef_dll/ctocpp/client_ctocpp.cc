@@ -9,43 +9,23 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5fe5f54c6ecac71890ad5139348c6c123c10ebd6$
+// $hash=5dbd3e961da3c2786dce40ab1da423d941fb1230$
 //
 
 #include "libcef_dll/ctocpp/client_ctocpp.h"
-#include "libcef_dll/ctocpp/command_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/context_menu_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/dialog_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/display_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/download_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/drag_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/find_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/focus_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/jsdialog_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/keyboard_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/life_span_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/load_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/permission_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/print_handler_ctocpp.h"
 #include "libcef_dll/ctocpp/request_handler_ctocpp.h"
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefCommandHandler> CefClientCToCpp::GetCommandHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_command_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_command_handler(_struct);
-
-  // Return type: refptr_same
-  return CefCommandHandlerCToCpp_Wrap(_retval);
-}
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefContextMenuHandler> CefClientCToCpp::GetContextMenuHandler() {
   auto* _struct = GetStruct();
@@ -90,51 +70,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefDisplayHandler> CefClientCToCpp::GetDispla
 
   // Return type: refptr_same
   return CefDisplayHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefDownloadHandler> CefClientCToCpp::GetDownloadHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_download_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_download_handler(_struct);
-
-  // Return type: refptr_same
-  return CefDownloadHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefDragHandler> CefClientCToCpp::GetDragHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_drag_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_drag_handler(_struct);
-
-  // Return type: refptr_same
-  return CefDragHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefFindHandler> CefClientCToCpp::GetFindHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_find_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_find_handler(_struct);
-
-  // Return type: refptr_same
-  return CefFindHandlerCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefFocusHandler> CefClientCToCpp::GetFocusHandler() {
@@ -225,21 +160,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefLoadHandler> CefClientCToCpp::GetLoadHandl
 
   // Return type: refptr_same
   return CefLoadHandlerCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefPrintHandler> CefClientCToCpp::GetPrintHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_print_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_print_handler(_struct);
-
-  // Return type: refptr_same
-  return CefPrintHandlerCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestHandler> CefClientCToCpp::GetRequestHandler() {

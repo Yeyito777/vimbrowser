@@ -10,8 +10,6 @@
 #include "base/no_destructor.h"
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
-#include "chrome/browser/download/download_offline_content_provider.h"
-#include "chrome/browser/download/download_offline_content_provider_factory.h"
 #include "chrome/browser/download/simple_download_manager_coordinator_factory.h"
 #include "chrome/browser/net/system_network_context_manager.h"
 #include "chrome/browser/profiles/profile.h"
@@ -93,9 +91,6 @@ DownloadManagerUtils::GetInProgressDownloadManager(ProfileKey* key) {
     scoped_refptr<network::SharedURLLoaderFactory> factory =
         SystemNetworkContextManager::GetInstance()->GetSharedURLLoaderFactory();
     in_progress_manager->set_url_loader_factory(std::move(factory));
-    auto* download_provider =
-        DownloadOfflineContentProviderFactory::GetForKey(key);
-    download_provider->SetSimpleDownloadManagerCoordinator(coordinator);
     map[key] = std::move(in_progress_manager);
   }
   return map[key].get();

@@ -16,7 +16,6 @@
 #include "content/browser/web_contents/aura/types.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/public/browser/overscroll_configuration.h"
-#include "content/public/browser/preloading.h"
 #include "ui/aura/window.h"
 #include "ui/compositor/layer.h"
 #include "ui/compositor/layer_delegate.h"
@@ -562,12 +561,6 @@ void GestureNavSimple::OnOverscrollModeChange(OverscrollMode old_mode,
 
   DCHECK_NE(OverscrollSource::NONE, source);
   source_ = source;
-
-  if (ShouldNavigateBack(&controller, mode_)) {
-    web_contents_->BackNavigationLikely(
-        preloading_predictor::kBackGestureNavigation,
-        WindowOpenDisposition::CURRENT_TAB);
-  }
 
   const bool is_touchpad = source == OverscrollSource::TOUCHPAD;
   const float start_threshold =

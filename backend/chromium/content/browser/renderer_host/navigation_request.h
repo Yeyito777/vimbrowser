@@ -25,12 +25,11 @@
 #include "base/timer/timer.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
+#include "content/browser/fenced_frame/fenced_frame_config.h"
 #include "content/browser/loader/keep_alive_url_loader_service.h"
 #include "content/browser/loader/navigation_url_loader_delegate.h"
 #include "content/browser/loader/subresource_proxying_url_loader_service.h"
 #include "content/browser/navigation_subresource_loader_params.h"
-#include "content/browser/preloading/prerender/reserved_prerender_host_info.h"
 #include "content/browser/renderer_host/browsing_context_group_swap.h"
 #include "content/browser/renderer_host/commit_deferring_condition_runner.h"
 #include "content/browser/renderer_host/cookie_access_observers.h"
@@ -53,7 +52,6 @@
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/navigation_throttle.h"
 #include "content/public/browser/preloading_trigger_type.h"
-#include "content/public/browser/prerender_host_id.h"
 #include "content/public/browser/process_selection_user_data.h"
 #include "content/public/browser/render_process_host_observer.h"
 #include "content/public/browser/weak_document_ptr.h"
@@ -109,7 +107,6 @@ class NavigationUIData;
 class NavigationURLLoader;
 class NavigatorDelegate;
 class PrefetchedSignedExchangeCache;
-class PrerenderHostRegistry;
 class RenderFrameHostCSPContext;
 class ServiceWorkerMainResourceHandle;
 class SubframeHistoryNavigationThrottle;
@@ -121,12 +118,10 @@ class CONTENT_EXPORT NavigationRequest
     : public NavigationHandle,
       public NavigationURLLoaderDelegate,
       public CommitDeferringConditionRunner::Delegate,
-      public FencedFrameURLMapping::MappingResultObserver,
       public mojom::NavigationRendererCancellationListener,
       private RenderProcessHostObserver,
       private network::mojom::TrustTokenAccessObserver,
-      private network::mojom::SharedDictionaryAccessObserver,
-      public network::mojom::DeviceBoundSessionAccessObserver {
+      private network::mojom::SharedDictionaryAccessObserver {
  public:
   // Keeps track of the various stages of a NavigationRequest.
   // To see what state transitions are allowed, see |SetState|.
@@ -256,9 +251,7 @@ class CONTENT_EXPORT NavigationRequest
       std::unique_ptr<NavigationUIData> navigation_ui_data,
       const std::optional<blink::Impression>& impression,
       bool is_pdf,
-      bool is_embedder_initiated_fenced_frame_navigation = false,
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+      bool is_embedder_initiated_fenced_frame_navigation = false);
 
   // Creates a request for either a browser-initiated navigation or a
   // renderer-initiated navigation. Returns nullptr if the navigation could not
@@ -296,9 +289,7 @@ class CONTENT_EXPORT NavigationRequest
       bool is_container_initiated = false,
       bool has_rel_opener = false,
       net::StorageAccessApiStatus storage_access_api_status =
-          net::StorageAccessApiStatus::kNone,
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+          net::StorageAccessApiStatus::kNone);
 
   // Creates a request for a renderer-initiated navigation.
   static std::unique_ptr<NavigationRequest> CreateRendererInitiated(
@@ -379,8 +370,6 @@ class CONTENT_EXPORT NavigationRequest
   bool IsInMainFrame() const override;
   bool IsInPrimaryMainFrame() const override;
   bool IsInOutermostMainFrame() const override;
-  bool IsInPrerenderedMainFrame() const override;
-  bool IsPrerenderedPageActivation() const override;
   bool IsInFencedFrameTree() const override;
   bool IsGuestViewMainFrame() const override;
   FrameType GetNavigatingFrameType() const override;
@@ -484,9 +473,6 @@ class CONTENT_EXPORT NavigationRequest
   void CancelNavigationTimeout() override;
   void SetAllowCookiesFromBrowser(bool allow_cookies_from_browser) override;
   void GetResponseBody(ResponseBodyCallback callback) override;
-  PreloadingTriggerType GetPrerenderTriggerType() override;
-  std::string GetPrerenderEmbedderHistogramSuffix() override;
-  bool IsPrerenderHostReused() override;
 #if BUILDFLAG(IS_ANDROID)
   const base::android::JavaRef<jobject>& GetJavaNavigationHandle() override;
 #endif
@@ -951,8 +937,6 @@ class CONTENT_EXPORT NavigationRequest
   // and same-document navigations and to
   // RenderFrameHost::FromID(GetPreviousRenderFrameHostId())
   //     ->GetPageUkmSourceId() for main-frame cross-document navigations.
-  // Note: If this method is called on a prerender navigation, it will return
-  // ukm::kInvalidSourceId due to our data collection policy.
   ukm::SourceId GetPreviousPageUkmSourceId();
 
   void OnServiceWorkerAccessed(const GURL& scope,
@@ -983,10 +967,6 @@ class CONTENT_EXPORT NavigationRequest
   [[nodiscard]] std::vector<
       mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>>
   TakeSharedDictionaryAccessObservers();
-
-  [[nodiscard]] std::vector<
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>>
-  TakeDeviceBoundSessionAccessObservers();
 
   // Returns the coop status information relevant to the current navigation.
   CrossOriginOpenerPolicyStatus& coop_status() { return coop_status_; }
@@ -1057,7 +1037,7 @@ class CONTENT_EXPORT NavigationRequest
   const GURL& GetPreviousMainFrameURL() const;
 
   // Whether this navigation is activating an existing page (e.g. served from
-  // the BackForwardCache or Prerender)
+  // the BackForwardCache)
   bool IsPageActivation() const override;
 
   // Returns whether the navigation type is a restore navigation.
@@ -1065,20 +1045,6 @@ class CONTENT_EXPORT NavigationRequest
 
   // Returns whether the navigation type is a reload navigation.
   bool IsReload() const;
-
-  // Sets state pertaining to prerender activations. This is only called if
-  // this navigation is a prerender activation.
-  void SetPrerenderActivationNavigationState(
-      std::unique_ptr<NavigationEntryImpl> prerender_navigation_entry,
-      const blink::mojom::FrameReplicationState& replication_state);
-
-  std::unique_ptr<NavigationEntryImpl> TakePrerenderNavigationEntry();
-
-  // Returns value that is only valid for prerender activation navigations.
-  const blink::mojom::FrameReplicationState&
-  prerender_main_frame_replication_state() {
-    return prerender_navigation_state_->prerender_main_frame_replication_state;
-  }
 
   // Origin-keyed Agent Cluster (OAC) state needs to be tracked for origins that
   // opt-in or opt-out, so that a given origin is treated consistently within a
@@ -1127,21 +1093,7 @@ class CONTENT_EXPORT NavigationRequest
   void AddDeferredConsoleMessage(blink::mojom::ConsoleMessageLevel level,
                                  std::string message);
 
-  bool is_deferred_on_fenced_frame_url_mapping_for_testing() const {
-    return is_deferred_on_fenced_frame_url_mapping_;
-  }
-
   base::WeakPtr<NavigationRequest> GetWeakPtr();
-
-  bool is_running_potential_prerender_activation_checks() const {
-    return is_running_potential_prerender_activation_checks_;
-  }
-
-  PrerenderHostId activating_prerender_host_id() const {
-    DCHECK(activating_prerender_host_id_.has_value())
-        << "Must be called after StartNavigation()";
-    return *activating_prerender_host_id_;
-  }
 
   const std::optional<FencedFrameProperties>& GetFencedFrameProperties() const {
     return fenced_frame_properties_;
@@ -1328,11 +1280,6 @@ class CONTENT_EXPORT NavigationRequest
   std::unique_ptr<RenderFrameHostImpl::CookieChangeListener>
   TakeCookieChangeListener() {
     return std::move(cookie_change_listener_);
-  }
-
-  std::unique_ptr<RenderFrameHostImpl::DeviceBoundSessionObserver>
-  TakeDeviceBoundSessionObserver() {
-    return std::move(device_bound_session_observer_);
   }
 
   // Returns true if there is a speculative RFH that has a pending commit
@@ -1721,11 +1668,6 @@ class CONTENT_EXPORT NavigationRequest
       NavigationThrottleEvent event,
       NavigationThrottle::ThrottleCheckResult result);
 
-  // Returns the PrerenderHostId driving the navigation. If the navigation
-  // is not derived from a prerendered page, the default-consturcted null
-  // value will be returned.
-  PrerenderHostId GetPrerenderHostId() const;
-
   const std::optional<base::UnguessableToken>& network_restrictions_id() const {
     return network_restrictions_id_;
   }
@@ -1811,35 +1753,9 @@ class CONTENT_EXPORT NavigationRequest
           renderer_cancellation_listener = mojo::NullReceiver(),
       mojo::PendingReceiver<
           blink::mojom::NavigationResumeDeferredCommitListener>
-          deferred_commit_resume_listener = mojo::NullReceiver(),
-      std::optional<std::u16string> embedder_shared_storage_context =
-          std::nullopt);
+          deferred_commit_resume_listener = mojo::NullReceiver());
 
-  // Checks if this navigation may activate a prerendered page. If it's
-  // possible, schedules to start running CommitDeferringConditions for
-  // prerendered page activation and returns true.
-  bool MaybeStartPrerenderingActivationChecks();
-
-  // Called from OnCommitDeferringConditionChecksComplete() if this request is
-  // activating a prerendered page.
-  void OnPrerenderingActivationChecksComplete(
-      CommitDeferringCondition::NavigationType navigation_type,
-      std::optional<PrerenderHostId> candidate_prerender_host_id);
-
-  // Get the `FencedFrameURLMapping` associated with the current page.
-  FencedFrameURLMapping& GetFencedFrameURLMap();
-
-  // True if this is a fenced frame navigation to an urn:uuid.
-  bool NeedFencedFrameURLMapping();
-
-  // FencedFrameURLMapping::MappingResultObserver implementation.
-  // Called from `FencedFrameURLMapping` when the mapping decision is made, and
-  // resume the deferred navigation.
-  void OnFencedFrameURLMappingComplete(
-      const std::optional<FencedFrameProperties>& properties) override;
-
-  // Called from BeginNavigation(), OnPrerenderingActivationChecksComplete(),
-  // or OnFencedFrameURLMappingComplete().
+  // Called from BeginNavigation().
   void BeginNavigationImpl();
 
   // Checks if the response requests an isolated origin via the
@@ -1937,13 +1853,6 @@ class CONTENT_EXPORT NavigationRequest
 
   // Runs CommitDeferringConditions. Stores the provided callback in
   // NavigationRequest and runs it after all the conditions finish running.
-  //
-  // For prerendered page activation, this is called at the beginning of the
-  // navigation (i.e., in BeginNavigation()). This is because activating a
-  // prerendered page must be an atomic, synchronous operation so there is no
-  // chance for the prerender to be cancelled during the operation. The
-  // CommitDeferringConditions are asynchronous, so they run at the beginning of
-  // navigation. Once they finish, the atomic activation sequence runs.
   void RunCommitDeferringConditions(
       base::OnceClosure on_commit_deferring_conditions_complete_callback);
 
@@ -1951,10 +1860,7 @@ class CONTENT_EXPORT NavigationRequest
   // CommitDeferringConditionRunner rather than NavigationThrottles and is
   // invoked after all throttle checks and commit checks have completed and the
   // navigation can proceed to commit.
-  void OnCommitDeferringConditionChecksComplete(
-      CommitDeferringCondition::NavigationType navigation_type,
-      std::optional<FrameTreeNodeId> candidate_prerender_frame_tree_node_id)
-      override;
+  void OnCommitDeferringConditionChecksComplete() override;
 
   // Internal helper to prepare to commit an error page, by running
   // CommitDeferringConditions and then proceeding to `CommitErrorPage()`.
@@ -1974,9 +1880,8 @@ class CONTENT_EXPORT NavigationRequest
   // informed the browser process that the commit has finished.
   void CommitNavigation();
 
-  // Commits the navigation to an existing page (back-forward cache navigation
-  // or prerender activation). NavigationRequest will be destroyed after this
-  // call.
+  // Commits the navigation to an existing page (back-forward cache
+  // navigation). NavigationRequest will be destroyed after this call.
   void CommitPageActivation();
 
   // Checks whether this navigation is allowed based on the connection
@@ -2026,11 +1931,6 @@ class CONTENT_EXPORT NavigationRequest
   // restored from the back-forward cache.
   mojom::DidCommitProvisionalLoadParamsPtr
   MakeDidCommitProvisionalLoadParamsForBFCacheRestore();
-
-  // Builds the parameters used to commit a navigation to a prerendered page
-  // that was activated.
-  mojom::DidCommitProvisionalLoadParamsPtr
-  MakeDidCommitProvisionalLoadParamsForPrerenderActivation();
 
   // Builds generic activation parameters used to commit a navigation to a page.
   mojom::DidCommitProvisionalLoadParamsPtr
@@ -2215,7 +2115,7 @@ class CONTENT_EXPORT NavigationRequest
   // ReadyToCommitNavigation().
   //
   // Must not be called for same-document navigation requests nor for requests
-  // served from the back-forward cache or from prerendered pages.
+  // served from the back-forward cache.
   void UpdateLocalNetworkAccessRequestPolicy();
 
   // Called when the navigation is ready to be committed. This will update the
@@ -2325,23 +2225,9 @@ class CONTENT_EXPORT NavigationRequest
       mojo::PendingReceiver<network::mojom::SharedDictionaryAccessObserver>
           observer) override;
 
-  mojo::PendingRemote<network::mojom::DeviceBoundSessionAccessObserver>
-  CreateDeviceBoundSessionObserver();
-
-  // network::mojom::DeviceBoundSessionAccessObserver:
-  void OnDeviceBoundSessionAccessed(
-      const net::device_bound_sessions::SessionAccess& access) override;
-  void Clone(
-      mojo::PendingReceiver<network::mojom::DeviceBoundSessionAccessObserver>
-          observer) override;
-
   // Convenience function to return the NavigationControllerImpl this
   // NavigationRequest is in.
   NavigationControllerImpl* GetNavigationController() const;
-
-  // Convenience function to return the PrerenderHostRegistry this
-  // NavigationRequest can be associated with.
-  PrerenderHostRegistry& GetPrerenderHostRegistry();
 
   // Returns the RenderFrameHost of the initiator document, iff there is such
   // a document and its RenderFrameHost has not committed a different document
@@ -2432,13 +2318,6 @@ class CONTENT_EXPORT NavigationRequest
   // a network response yet, or when going to an "about:blank" page.
   std::optional<WebExposedIsolationInfo> ComputeWebExposedIsolationInfo();
 
-  // Assign an invalid frame tree node id to `activating_prerender_host_id_`.
-  // Called as soon as when we are certain that this navigation won't activate a
-  // prerendered page. This is needed because `IsPrerenderedPageActivation()`,
-  // which may be called at any point after BeginNavigation(), will assume that
-  // 'activating_prerender_host_id_' has an value assigned.
-  void MaybeAssignInvalidActivatingPrerenderHostId();
-
   // The NavigationDownloadPolicy is currently fully computed by the renderer
   // process. It is left empty for browser side initiated navigation. This is a
   // problem. This function is an incomplete attempt to start computing it from
@@ -2481,10 +2360,6 @@ class CONTENT_EXPORT NavigationRequest
   // Returns if we should add/reset the `CookieChangeListener` for the current
   // navigation.
   bool ShouldAddCookieChangeListener();
-
-  // Returns if we should add/reset the `DeviceBoundSessionObserver` for
-  // the current navigation.
-  bool ShouldAddDeviceBoundSessionObserver();
 
   // Returns the `StoragePartition` based on the config from the `site_info_`.
   StoragePartition* GetStoragePartitionWithCurrentSiteInfo();
@@ -2752,11 +2627,6 @@ class CONTENT_EXPORT NavigationRequest
   // are met. CommitDeferringConditionRunner is responsible for deferring a
   // commit if needed and resuming it, by calling
   // OnCommitDeferringConditionChecksComplete, once all checks passed.
-  //
-  // For prerendered page activation, it doesn't run the NavigationThrottles and
-  // run the CommitDeferringConditionRunner at the beginning of
-  // BeginNavigation(). See the comment on RunCommitDeferringConditions() for
-  // details.
   std::unique_ptr<CommitDeferringConditionRunner> commit_deferrer_;
 
   // A navigation gets assigned to a renderer process at two points during a
@@ -2767,10 +2637,6 @@ class CONTENT_EXPORT NavigationRequest
   // after the response is received but before the final process selection is
   // made. If the results are not ready at that time, the navigation is deferred
   // until all conditions are resolved.
-  //
-  // `ProcessSelectionDeferringConditions` are not checked for prerendered page
-  // activations because those destinations have previously been assigned to a
-  // process.
   std::unique_ptr<ProcessSelectionDeferringConditionRunner>
       process_selection_deferrer_;
 
@@ -3084,59 +2950,10 @@ class CONTENT_EXPORT NavigationRequest
   mojo::ReceiverSet<network::mojom::SharedDictionaryAccessObserver>
       shared_dictionary_observers_;
 
-  mojo::ReceiverSet<network::mojom::DeviceBoundSessionAccessObserver>
-      device_bound_session_observers_;
-
   OriginAgentClusterEndResult origin_agent_cluster_end_result_ =
       OriginAgentClusterEndResult::kNotRequestedAndNotOriginKeyed;
 
   net::IsolationInfo isolation_info_for_subresources_;
-
-  // Set while CommitDeferringConditions are running for prerendered page
-  // activation. This is needed as PrerenderHost hasn't been reserved and
-  // prerender_frame_tree_node_id() is not available yet while they are
-  // running.
-  bool is_running_potential_prerender_activation_checks_ = false;
-
-  // Set to true before the fenced frame url mapping. Reset to false when the
-  // mapping finishes. If the initial mapping state of the urn:uuid is pending,
-  // the mapping will finish asynchronously; otherwise, the mapping will finish
-  // synchronously.
-  bool is_deferred_on_fenced_frame_url_mapping_ = false;
-
-  // The start time of fenced frame url mapping.
-  base::TimeTicks fenced_frame_url_mapping_start_time_;
-
-  // The id of the prerendered page. This will be a valid PrerenderHostId value
-  // when this navigation will activate a prerendered page. For all other
-  // navigations this will be an invalid FrameTreeNodeId. We only know whether
-  // this is the case when BeginNavigation is called so the optional will be
-  // empty until then and callers must not query its value before it's been
-  // computed.
-  // TODO(crbug.com/427054641): Remove this field once the migration to use
-  // `reserved_prerender_host_info_` is complete.
-  std::optional<PrerenderHostId> activating_prerender_host_id_;
-
-  // Contains state pertaining to a prerender activation. This is only used if
-  // this navigation is a prerender activation.
-  struct PrerenderActivationNavigationState {
-    PrerenderActivationNavigationState();
-    ~PrerenderActivationNavigationState();
-
-    // Used to store a cloned NavigationEntry for activating a prerendered page.
-    // |prerender_navigation_entry| is cloned and stored in NavigationRequest
-    // when the prerendered page is transferred to the target FrameTree and is
-    // consumed when NavigationController needs a new entry to commit.
-    std::unique_ptr<NavigationEntryImpl> prerender_navigation_entry;
-
-    // Used to store the FrameReplicationState for the prerendered page prior to
-    // activation. Value is to be used to populate
-    // DidCommitProvisionalLoadParams values and to verify the replication state
-    // after activation.
-    blink::mojom::FrameReplicationState prerender_main_frame_replication_state;
-  };
-
-  std::optional<PrerenderActivationNavigationState> prerender_navigation_state_;
 
   // The following fields that constitute the ClientSecurityState. This
   // state is used to take security decisions about the request, and later on
@@ -3179,11 +2996,6 @@ class CONTENT_EXPORT NavigationRequest
   // the fenced frame properties with the default `FencedFrameProperties(url)`
   // constructor, which gives the fenced frame a fresh partition nonce.
   //
-  // If the embedder-initiated navigation is to a urn:uuid, we overwrite
-  // the default properties stored in this `NavigationRequest` with the
-  // `FencedFrameProperties` bound to that urn:uuid, in
-  // `NavigationRequest::OnFencedFrameURLMappingComplete`.
-  //
   // For certain actions related to the pending `NavigationRequest` (rather
   // than the existing fenced frame document), e.g. partitioned network
   // requests for the pending navigation, we use the pending
@@ -3196,20 +3008,6 @@ class CONTENT_EXPORT NavigationRequest
   // If the navigation doesn't commit (e.g. an HTTP 204 response), the fenced
   // frame properties will not be stored in the fenced frame root.
   std::optional<FencedFrameProperties> fenced_frame_properties_;
-
-  // For fenced frames, any contextual string that was written by the embedder
-  // via `blink::FencedFrameConfig::setSharedStorageContext()` to be later
-  // retrieved only inside an eligible shared storage worklet in the fenced
-  // frame via `sharedStorage.context`. absl:nullopt if this request is not for
-  // a fenced frame or if the context string wasn't set prior to this
-  // navigation.
-  std::optional<std::u16string> embedder_shared_storage_context_;
-
-  // Prerender2:
-  // The information about the reserved prerender host. This is used to pass
-  // information about the reserved host including information required for
-  // metrics collection.
-  std::optional<ReservedPrerenderHostInfo> reserved_prerender_host_info_;
 
   // Prevents the compositor from requesting main frame updates early in
   // navigation.
@@ -3318,9 +3116,8 @@ class CONTENT_EXPORT NavigationRequest
   base::OnceClosure resume_commit_closure_;
 
   // This closure is set just before CommitDeferringConditions start to run and
-  // is used to proceed with either a prerender activation, a normal navigation
-  // commit, or an error page commit once all CommitDeferringConditions finish
-  // running.
+  // is used to proceed with either a normal navigation commit or an error page
+  // commit once all CommitDeferringConditions finish running.
   base::OnceClosure commit_deferring_conditions_complete_closure_;
 
   // Metrics for measuring the impact of navigation queueing. Note that while
@@ -3383,17 +3180,6 @@ class CONTENT_EXPORT NavigationRequest
   // See `RenderFrameHostImpl::CookieChangeListener`.
   std::unique_ptr<RenderFrameHostImpl::CookieChangeListener>
       cookie_change_listener_;
-
-  // The observer that receives device bound session events and
-  // maintains device bound session information for the domain of the
-  // URL that this `NavigationRequest` is navigating to. The observer
-  // will observe all device bound session changes starting from the
-  // navigation/redirection, and it will be moved to the
-  // `RenderFrameHostImpl` when the navigation is committed and
-  // continues observing until the destructoin of the document.
-  // See `RenderFrameHostImpl::DeviceBoundSessionObserver`.
-  std::unique_ptr<RenderFrameHostImpl::DeviceBoundSessionObserver>
-      device_bound_session_observer_;
 
   // LCP Critical Path Predictor managed hint data those were already available
   // at the time of navigation. The hint is passed along to the renderer process
@@ -3487,10 +3273,6 @@ class CONTENT_EXPORT NavigationRequest
   // A container for embedder-specific data that needs to be available during
   // the renderer process selection phase of a navigation.
   ProcessSelectionUserData process_selection_user_data_;
-
-  // For NavigationRequests not in a prerendered page, the value will be the
-  // default-constructed null value.
-  const PrerenderHostId prerender_host_id_;
 
   // This field is only populated between DidCommit and the deletion of the
   // NavigationRequest, with a token that's generated in the renderer at commit

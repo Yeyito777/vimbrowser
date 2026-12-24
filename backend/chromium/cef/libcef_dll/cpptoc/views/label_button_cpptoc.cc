@@ -9,16 +9,14 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4afaca141039f409c43c9b19ebd943751662e981$
+// $hash=53ad77d01f99b09c0352d1903f538dcfd364f2de$
 //
 
 #include "libcef_dll/cpptoc/image_cpptoc.h"
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/label_button_cpptoc.h"
-#include "libcef_dll/cpptoc/views/menu_button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
-#include "libcef_dll/cpptoc/views/scroll_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/window_cpptoc.h"
@@ -52,23 +50,6 @@ CEF_EXPORT cef_label_button_t* cef_label_button_create(struct _cef_button_delega
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-struct _cef_menu_button_t* CEF_CALLBACK label_button_as_menu_button(struct _cef_label_button_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefMenuButton> _retval = CefLabelButtonCppToC::Get(self)->AsMenuButton();
-
-  // Return type: refptr_same
-  return CefMenuButtonCppToC_Wrap(_retval);
-}
 
 void CEF_CALLBACK label_button_set_text(struct _cef_label_button_t* self, const cef_string_t* text) {
   shutdown_checker::AssertNotShutdown();
@@ -407,23 +388,6 @@ struct _cef_panel_t* CEF_CALLBACK label_button_as_panel(struct _cef_view_t* self
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
-}
-
-struct _cef_scroll_view_t* CEF_CALLBACK label_button_as_scroll_view(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefScrollView> _retval = CefLabelButtonCppToC::Get(reinterpret_cast<cef_label_button_t*>(self))->AsScrollView();
-
-  // Return type: refptr_same
-  return CefScrollViewCppToC_Wrap(_retval);
 }
 
 struct _cef_textfield_t* CEF_CALLBACK label_button_as_textfield(struct _cef_view_t* self) {
@@ -1356,7 +1320,6 @@ int CEF_CALLBACK label_button_convert_point_from_view(struct _cef_view_t* self, 
 // CONSTRUCTOR - Do not edit by hand.
 
 CefLabelButtonCppToC::CefLabelButtonCppToC() {
-  GetStruct()->as_menu_button = label_button_as_menu_button;
   GetStruct()->set_text = label_button_set_text;
   GetStruct()->get_text = label_button_get_text;
   GetStruct()->set_image = label_button_set_image;
@@ -1376,7 +1339,6 @@ CefLabelButtonCppToC::CefLabelButtonCppToC() {
   GetStruct()->base.base.as_browser_view = label_button_as_browser_view;
   GetStruct()->base.base.as_button = label_button_as_button;
   GetStruct()->base.base.as_panel = label_button_as_panel;
-  GetStruct()->base.base.as_scroll_view = label_button_as_scroll_view;
   GetStruct()->base.base.as_textfield = label_button_as_textfield;
   GetStruct()->base.base.get_type_string = label_button_get_type_string;
   GetStruct()->base.base.to_string = label_button_to_string;
@@ -1434,9 +1396,6 @@ CefLabelButtonCppToC::~CefLabelButtonCppToC() {
 }
 
 template<> CefRefPtr<CefLabelButton> CefCppToCRefCounted<CefLabelButtonCppToC, CefLabelButton, cef_label_button_t>::UnwrapDerived(CefWrapperType type, cef_label_button_t* s) {
-  if (type == WT_MENU_BUTTON) {
-    return CefMenuButtonCppToC_Unwrap(reinterpret_cast<cef_menu_button_t*>(s));
-  }
   NOTREACHED() << __func__ << " called with unexpected class type " << type;
 }
 

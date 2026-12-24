@@ -17,7 +17,6 @@
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/task/sequenced_task_runner.h"
-#include "base/uuid.h"
 #include "base/values.h"
 #include "build/build_config.h"
 #include "build/buildflag.h"
@@ -29,7 +28,6 @@
 #include "content/public/browser/browsing_data_remover.h"
 #include "content/public/browser/client_certificate_delegate.h"
 #include "content/public/browser/devtools_manager_delegate.h"
-#include "content/public/browser/digital_identity_provider.h"
 #include "content/public/browser/legacy_tech_cookie_issue_details.h"
 #include "content/public/browser/login_delegate.h"
 #include "content/public/browser/navigation_throttle.h"
@@ -38,7 +36,6 @@
 #include "content/public/browser/overlay_window.h"
 #include "content/public/browser/page_navigator.h"
 #include "content/public/browser/prefetch_service_delegate.h"
-#include "content/public/browser/prerender_web_contents_delegate.h"
 #include "content/public/browser/process_selection_deferring_condition.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/responsiveness_calculator_delegate.h"
@@ -613,13 +610,6 @@ bool ContentBrowserClient::IsInterestGroupAPIAllowed(
   return false;
 }
 
-bool ContentBrowserClient::IsPrivacySandboxReportingDestinationAttested(
-    content::BrowserContext* browser_context,
-    const url::Origin& destination_origin,
-    content::PrivacySandboxInvokingAPI invoking_api) {
-  return false;
-}
-
 void ContentBrowserClient::OnAuctionComplete(
     RenderFrameHost* render_frame_host,
     std::optional<content::InterestGroupManager::InterestGroupDataKey>
@@ -663,33 +653,6 @@ bool ContentBrowserClient::IsAttributionReportingAllowedForContext(
     const url::Origin& context_origin,
     const url::Origin& reporting_origin) {
   return true;
-}
-
-bool ContentBrowserClient::IsSharedStorageAllowed(
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* rfh,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin,
-    std::string* out_debug_message,
-    bool* out_block_is_site_setting_specific) {
-  return false;
-}
-
-bool ContentBrowserClient::IsSharedStorageSelectURLAllowed(
-    content::BrowserContext* browser_context,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin,
-    std::string* out_debug_message,
-    bool* out_block_is_site_setting_specific) {
-  return false;
-}
-
-bool ContentBrowserClient::IsFencedStorageReadAllowed(
-    content::BrowserContext* browser_context,
-    content::RenderFrameHost* rfh,
-    const url::Origin& top_frame_origin,
-    const url::Origin& accessing_origin) {
-  return false;
 }
 
 bool ContentBrowserClient::IsPrivateAggregationAllowed(
@@ -923,14 +886,6 @@ void ContentBrowserClient::OpenURL(
 
 void ContentBrowserClient::CreateThrottlesForNavigation(
     NavigationThrottleRegistry& registry) {}
-
-std::vector<std::unique_ptr<CommitDeferringCondition>>
-ContentBrowserClient::CreateCommitDeferringConditionsForNavigation(
-    NavigationHandle* navigation_handle,
-    content::CommitDeferringCondition::NavigationType navigation_type) {
-  DCHECK(navigation_handle);
-  return std::vector<std::unique_ptr<CommitDeferringCondition>>();
-}
 
 std::vector<std::unique_ptr<ProcessSelectionDeferringCondition>>
 ContentBrowserClient::CreateProcessSelectionDeferringConditionsForNavigation(
@@ -1251,26 +1206,6 @@ bool ContentBrowserClient::IsBuiltinComponent(BrowserContext* browser_context,
   return false;
 }
 
-void ContentBrowserClient::StartRtcDiagnosticLogging(
-    RenderFrameHost& frame_host,
-    bool should_upload_on_stop,
-    base::flat_map<std::string, std::string> metadata,
-    base::OnceCallback<void(const std::string&)> callback) {
-  std::move(callback).Run(base::Uuid::GenerateRandomV4().AsLowercaseString());
-}
-
-void ContentBrowserClient::FinishRtcDiagnosticLogging(
-    RenderFrameHost& frame_host,
-    base::OnceClosure callback) {
-  std::move(callback).Run();
-}
-
-void ContentBrowserClient::CancelRtcDiagnosticLogging(
-    RenderFrameHost& frame_host,
-    base::OnceClosure callback) {
-  std::move(callback).Run();
-}
-
 bool ContentBrowserClient::ShouldBlockRendererDebugURL(
     const GURL& url,
     BrowserContext* context,
@@ -1470,11 +1405,6 @@ ContentBrowserClient::CreateIdentityRequestDialogController(
   return std::make_unique<IdentityRequestDialogController>();
 }
 
-std::unique_ptr<DigitalIdentityProvider>
-ContentBrowserClient::CreateDigitalIdentityProvider() {
-  return nullptr;
-}
-
 bool ContentBrowserClient::SuppressDifferentOriginSubframeJSDialogs(
     BrowserContext* browser_context) {
   return base::FeatureList::IsEnabled(
@@ -1491,11 +1421,6 @@ std::unique_ptr<PrefetchServiceDelegate>
 ContentBrowserClient::CreatePrefetchServiceDelegate(
     BrowserContext* browser_context) {
   return nullptr;
-}
-
-std::unique_ptr<PrerenderWebContentsDelegate>
-ContentBrowserClient::CreatePrerenderWebContentsDelegate() {
-  return std::make_unique<PrerenderWebContentsDelegate>();
 }
 
 bool ContentBrowserClient::IsFindInPageDisabledForOrigin(
@@ -1554,13 +1479,6 @@ bool ContentBrowserClient::AreIsolatedWebAppsEnabled(
     BrowserContext* browser_context) {
   // The whole logic of the IWAs lives in //chrome. So IWAs should be
   // enabled at that layer.
-  return false;
-}
-
-bool ContentBrowserClient::AreDeprecatedAutomaticBeaconCredentialsAllowed(
-    content::BrowserContext* browser_context,
-    const GURL& destination_url,
-    const url::Origin& top_frame_origin) {
   return false;
 }
 
@@ -1707,10 +1625,6 @@ std::optional<std::vector<std::u16string>>
 ContentBrowserClient::GetClipboardTypesIfPolicyApplied(
     const ui::ClipboardSequenceNumberToken& seqno) {
   return std::nullopt;
-}
-
-bool ContentBrowserClient::UsePrefetchPrerenderIntegration() {
-  return false;
 }
 
 bool ContentBrowserClient::ShouldDisallowCredentialRequest(

@@ -30,14 +30,12 @@ class SkiaOutputSurface;
 
 // Encapsulates a queue of buffers for compositing backed by SharedImages.
 // Double/triple/N-buffering is configured by specifying |number_of_buffers| at
-// construction, or by calling EnsureMinNumberOfBuffers().
+// construction.
 class VIZ_SERVICE_EXPORT BufferQueue {
  public:
   // Creates a BufferQueue that allocates SharedImage buffers using |sii|.
   // Buffers are not allocated until Reshape() is called. |number_of_buffers|
-  // specifies the number of buffers that will be allocated, and can be
-  // increased by calling EnsureMinNumberOfBuffers() when
-  // |supports_dynamic_frame_buffer_allocation| capability is true.
+  // specifies the number of buffers that will be allocated.
   BufferQueue(SkiaOutputSurface* skia_output_surface,
               gpu::SurfaceHandle surface_handle,
               size_t number_of_buffers,
@@ -85,11 +83,6 @@ class VIZ_SERVICE_EXPORT BufferQueue {
                const gfx::ColorSpace& color_space,
                RenderPassAlphaType alpha_type,
                SharedImageFormat format);
-
-  // Sets the number of frame buffers to use when
-  // |supports_dynamic_frame_buffer_allocation| is true, and allocates those
-  // buffers if necessary. If |n| <= |number_of_buffers_| this is a no-op.
-  void EnsureMinNumberOfBuffers(size_t n);
 
   // Free all buffers and allocate |number_of_buffers_| new ones.
   // Note: SwapBuffersComplete() calls are still expected for all current

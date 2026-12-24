@@ -196,14 +196,6 @@ void AnimationHost::SetHasSmilAnimation(bool has_smil_animation) {
   has_smil_animation_.Write(*this) = has_smil_animation;
 }
 
-bool AnimationHost::HasViewTransition() const {
-  return has_view_transition_.Read(*this);
-}
-
-void AnimationHost::SetHasViewTransition(bool has_view_transition) {
-  has_view_transition_.Write(*this) = has_view_transition;
-}
-
 void AnimationHost::SetCurrentFrameHadRaf(bool current_frame_had_raf) {
   current_frame_had_raf_.Write(*this) = current_frame_had_raf;
 }
@@ -389,7 +381,6 @@ void AnimationHost::PushPropertiesTo(MutatorHost* mutator_host_impl,
   host_impl->SetHasCanvasInvalidation(HasCanvasInvalidation());
   host_impl->SetHasInlineStyleMutation(HasJSAnimation());
   host_impl->SetHasSmilAnimation(HasSmilAnimation());
-  host_impl->SetHasViewTransition(HasViewTransition());
 
   if (needs_push_properties()) {
     needs_push_properties_.Write(*this) = false;

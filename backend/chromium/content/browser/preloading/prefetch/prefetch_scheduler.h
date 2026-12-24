@@ -22,8 +22,7 @@ class PrefetchService;
 //   comment #algorithm in `PrefetchScheduler::Progress()`.
 // - Note that priority should be explicitly re-calculated if related attributes
 //   of `PrefetchContainer` are changed. See
-//   `PrefetchScheduler::CalculatePriority()`, the call sites, and
-//   `PrefetchScheduler::NotifyAttributeMightChangedAndProgressAsync()`.
+//   `PrefetchScheduler::CalculatePriority()` and the call sites.
 //
 // Maintenance policy:
 //
@@ -34,16 +33,11 @@ class PrefetchService;
 // TODO(crbug.com/406403063): Rethink about granularity. We don't stick on the
 // above policy. More rough priorities e.g. kBase/kHigh/kBurst might work well.
 // This will eventually be done by `PrefetchPriority`(crbug.com/426404355).
-//
-// See also `PrefetchScheduler::NotifyAttributeMightChangedAndProgressAsync()`
-// when you add a new one.
 enum class PrefetchSchedulerPriority {
   // Default.
   kBase = 0,
   // For tests. Do not use outside tests.
   kHighTest = 1,
-  // Priority for prefetch ahead of prerender.
-  kHighAheadOfPrerender = 2,
   // It's a threshold for burst. Do not use it in
   // `PrefetchQueue::CalculatePriority()`. For burst, see a comment of
   // `PrefetchScheduler`.
@@ -52,8 +46,6 @@ enum class PrefetchSchedulerPriority {
   kBurstTest = 11,
   // Priority derived from `PrefetchPriority`.
   kBurstForPrefetchPriority = 12,
-  // Burst priority for prefetch ahead of prerender.
-  kBurstAheadOfPrerender = 13,
 };
 
 // Priority queue for prefetches
@@ -120,14 +112,6 @@ class PrefetchQueue {
   //
   // Returns true iff `PrefetchContainer` exists and is removed.
   bool Remove(base::WeakPtr<const PrefetchContainer> prefetch_container);
-  // Updates priority.
-  //
-  // Returns true iff priority is updated.
-  bool MaybeUpdatePriority(PrefetchContainer& prefetch_container,
-                           PrefetchSchedulerPriority priority);
-
-  std::optional<int> GetIndexForMetrics(
-      const PrefetchContainer& prefetch_container) const;
 
  private:
   std::vector<PrefetchQueue::Item> queue_;
@@ -168,9 +152,6 @@ class CONTENT_EXPORT PrefetchScheduler {
   //
   // - `PrefetchService` must call `RemoveAndProgressAsync()` before weak
   //   pointer invalidation of the `PrefetchContainer`.
-  // - `PrefetchService` must call
-  //   `NotifyAttributeMightChangedAndProgressAsync()` after modification of
-  //   `PrefetchContainer` that can change priority.
   //
   // [#cant-detect-prefetch-document-manager] Note that `PrefetchScheduler`
   // can't detect changes of `PrefetchDocumentManager` and
@@ -183,9 +164,6 @@ class CONTENT_EXPORT PrefetchScheduler {
   // Note that this doesn't call `PrefetchService::ResetPrefetchContainer()`.
   void RemoveAndProgressAsync(const PrefetchContainer& prefetch_container,
                               bool should_progress = true);
-  void NotifyAttributeMightChangedAndProgressAsync(
-      PrefetchContainer& prefetch_container,
-      bool should_progress = true);
 
   // Progress scheduling
   //
@@ -198,12 +176,6 @@ class CONTENT_EXPORT PrefetchScheduler {
   void SetCalculatePriorityForTesting(
       base::RepeatingCallback<
           PrefetchSchedulerPriority(const PrefetchContainer&)> callback);
-
-  int GetQueueSizeForMetrics() const { return queue_.size(); }
-  std::optional<int> GetIndexForMetrics(
-      const PrefetchContainer& prefetch_container) const {
-    return queue_.GetIndexForMetrics(prefetch_container);
-  }
 
  private:
   PrefetchSchedulerPriority CalculatePriority(

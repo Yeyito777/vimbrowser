@@ -31,8 +31,8 @@ codesign --force --deep --sign - "${framework}"
 
 shopt -s nullglob
 helpers=("${app}"/Contents/Frameworks/vimbrowser\ Helper*.app)
-if [[ ${#helpers[@]} -ne 5 ]]; then
-  echo "error: expected 5 vimbrowser helper apps, found ${#helpers[@]}" >&2
+if [[ ${#helpers[@]} -ne 4 ]]; then
+  echo "error: expected 4 vimbrowser helper apps, found ${#helpers[@]}" >&2
   exit 1
 fi
 

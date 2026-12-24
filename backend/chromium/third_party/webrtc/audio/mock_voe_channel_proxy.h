@@ -164,7 +164,6 @@ class MockChannelSend : public voe::ChannelSendInterface {
               GetRemoteRTCPReportBlocks,
               (),
               (const, override));
-  MOCK_METHOD(ANAStats, GetANAStatistics, (), (const, override));
   MOCK_METHOD(void,
               RegisterCngPayloadType,
               (int payload_type, int payload_frequency),

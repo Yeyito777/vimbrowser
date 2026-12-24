@@ -59,7 +59,6 @@
 #include "third_party/blink/public/mojom/frame/viewport_intersection_state.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/link_to_text/link_to_text.mojom-blink-forward.h"
-#include "third_party/blink/public/mojom/loader/pause_subresource_loading_handle.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/navigation/renderer_content_settings.mojom.h"
 #include "third_party/blink/public/mojom/navigation/renderer_eviction_reason.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/reporting/reporting.mojom-blink-forward.h"
@@ -91,7 +90,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/loader_freeze_mode.h"
 #include "third_party/blink/renderer/platform/mojo/browser_interface_broker_proxy_impl.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_remote.h"
-#include "third_party/blink/renderer/platform/mojo/heap_mojo_unique_receiver_set.h"
 #include "third_party/blink/renderer/platform/mojo/heap_mojo_wrapper_mode.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/scheduler/public/frame_scheduler.h"
@@ -118,7 +116,6 @@ namespace blink {
 
 class AdTracker;
 class AssociatedInterfaceProvider;
-class AttributionSrcLoader;
 class AuditsIssue;
 class BackgroundColorPaintImageGenerator;
 class BoxShadowPaintImageGenerator;
@@ -535,9 +532,6 @@ class CORE_EXPORT LocalFrame final
   AdTracker* GetAdTracker() { return ad_tracker_.Get(); }
   void SetAdTrackerForTesting(AdTracker* ad_tracker);
   LCPScriptObserver* GetScriptObserver() { return script_observer_.Get(); }
-  AttributionSrcLoader* GetAttributionSrcLoader() {
-    return attribution_src_loader_.Get();
-  }
 
   enum class LazyLoadImageSetting { kDisabled, kEnabledExplicit };
   // Returns the enabled state of lazyloading of images.
@@ -655,14 +649,6 @@ class CORE_EXPORT LocalFrame final
 
   // Updates the frame color overlay to match the highlight ad setting.
   void UpdateAdHighlight();
-
-  // Binds |receiver| and prevents resource loading until either the frame is
-  // navigated or the receiver pipe is closed.
-  void PauseSubresourceLoading(
-      mojo::PendingReceiver<blink::mojom::blink::PauseSubresourceLoadingHandle>
-          receiver);
-
-  void ResumeSubresourceLoading();
 
   ClientHintsPreferences& GetClientHintsPreferences() {
     return client_hints_preferences_;
@@ -1036,13 +1022,6 @@ class CORE_EXPORT LocalFrame final
 
   std::unique_ptr<FrameScheduler> frame_scheduler_;
 
-  // Holds all PauseSubresourceLoadingHandles allowing either |this| to delete
-  // them explicitly or the pipe closing to delete them.
-  //
-  // LocalFrame can be reused by multiple ExecutionContext.
-  HeapMojoUniqueReceiverSet<blink::mojom::blink::PauseSubresourceLoadingHandle>
-      pause_handle_receivers_{nullptr};
-
   // Keeps track of all the registered VK observers.
   HeapHashSet<WeakMember<VirtualKeyboardOverlayChangedObserver>>
       virtual_keyboard_overlay_changed_observers_;
@@ -1093,7 +1072,6 @@ class CORE_EXPORT LocalFrame final
   Member<AdTracker> ad_tracker_;
   Member<IdlenessDetector> idleness_detector_;
   base::OnceClosure network_idle_callback_;
-  Member<AttributionSrcLoader> attribution_src_loader_;
   Member<InspectorIssueReporter> inspector_issue_reporter_;
   Member<InspectorTraceEvents> inspector_trace_events_;
   Member<LCPScriptObserver> script_observer_;

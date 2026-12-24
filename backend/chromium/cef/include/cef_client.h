@@ -39,20 +39,15 @@
 #pragma once
 
 #include "include/cef_base.h"
-#include "include/cef_command_handler.h"
 #include "include/cef_context_menu_handler.h"
 #include "include/cef_dialog_handler.h"
 #include "include/cef_display_handler.h"
-#include "include/cef_download_handler.h"
-#include "include/cef_drag_handler.h"
-#include "include/cef_find_handler.h"
 #include "include/cef_focus_handler.h"
 #include "include/cef_jsdialog_handler.h"
 #include "include/cef_keyboard_handler.h"
 #include "include/cef_life_span_handler.h"
 #include "include/cef_load_handler.h"
 #include "include/cef_permission_handler.h"
-#include "include/cef_print_handler.h"
 #include "include/cef_request_handler.h"
 
 ///
@@ -61,13 +56,6 @@
 /*--cef(source=client,no_debugct_check)--*/
 class CefClient : public virtual CefBaseRefCounted {
  public:
-  ///
-  /// Return the handler for commands. If no handler is provided the default
-  /// implementation will be used.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefCommandHandler> GetCommandHandler() { return nullptr; }
-
   ///
   /// Return the handler for context menus. If no handler is provided the
   /// default implementation will be used.
@@ -89,25 +77,6 @@ class CefClient : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefDisplayHandler> GetDisplayHandler() { return nullptr; }
-
-  ///
-  /// Return the handler for download events. If no handler is returned
-  /// downloads will not be allowed.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefDownloadHandler> GetDownloadHandler() { return nullptr; }
-
-  ///
-  /// Return the handler for drag events.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefDragHandler> GetDragHandler() { return nullptr; }
-
-  ///
-  /// Return the handler for find result events.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefFindHandler> GetFindHandler() { return nullptr; }
 
   ///
   /// Return the handler for focus events.
@@ -147,13 +116,6 @@ class CefClient : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefLoadHandler> GetLoadHandler() { return nullptr; }
-
-  ///
-  /// Return the handler for printing on Linux. If a print handler is not
-  /// provided then printing will not be supported on the Linux platform.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefPrintHandler> GetPrintHandler() { return nullptr; }
 
   ///
   /// Return the handler for browser request events.

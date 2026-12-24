@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=96a1bbd0f6d5922ed8825bfc660e649f755cf4be$
+// $hash=33d2603400834a832b84b6d121df689958c94359$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_REQUEST_CONTEXT_CTOCPP_H_
@@ -24,8 +24,6 @@
 #include "include/capi/cef_request_context_capi.h"
 #include "include/cef_request_context_handler.h"
 #include "include/capi/cef_request_context_handler_capi.h"
-#include "include/cef_scheme.h"
-#include "include/capi/cef_scheme_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
 
 // Wrap a C structure with a C++ class.
@@ -38,41 +36,9 @@ class CefRequestContextCToCpp
 
   // CefRequestContext methods.
   bool IsSame(CefRefPtr<CefRequestContext> other) override;
-  bool IsSharingWith(CefRefPtr<CefRequestContext> other) override;
   bool IsGlobal() override;
   CefRefPtr<CefRequestContextHandler> GetHandler() override;
-  CefString GetCachePath() override;
   CefRefPtr<CefCookieManager> GetCookieManager(CefRefPtr<CefCompletionCallback> callback) override;
-  bool RegisterSchemeHandlerFactory(const CefString& scheme_name, const CefString& domain_name, CefRefPtr<CefSchemeHandlerFactory> factory) override;
-  bool ClearSchemeHandlerFactories() override;
-  void ClearCertificateExceptions(CefRefPtr<CefCompletionCallback> callback) override;
-#if CEF_API_ADDED(14400)
-  void ClearHttpCache(CefRefPtr<CefCompletionCallback> callback) override;
-#endif
-  void ClearHttpAuthCredentials(CefRefPtr<CefCompletionCallback> callback) override;
-  void CloseAllConnections(CefRefPtr<CefCompletionCallback> callback) override;
-  void ResolveHost(const CefString& origin, CefRefPtr<CefResolveCallback> callback) override;
-  CefRefPtr<CefValue> GetWebsiteSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) override;
-  void SetWebsiteSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type, CefRefPtr<CefValue> value) override;
-  cef_content_setting_values_t GetContentSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type) override;
-  void SetContentSetting(const CefString& requesting_url, const CefString& top_level_url, cef_content_setting_types_t content_type, cef_content_setting_values_t value) override;
-#if CEF_API_ADDED(13401)
-  CefRefPtr<CefRegistration> AddSettingObserver(CefRefPtr<CefSettingObserver> observer) override;
-#endif
-  void SetChromeColorScheme(cef_color_variant_t variant, cef_color_t user_color) override;
-  cef_color_variant_t GetChromeColorSchemeMode() override;
-  cef_color_t GetChromeColorSchemeColor() override;
-  cef_color_variant_t GetChromeColorSchemeVariant() override;
-
-  // CefPreferenceManager methods.
-  bool HasPreference(const CefString& name) override;
-  CefRefPtr<CefValue> GetPreference(const CefString& name) override;
-  CefRefPtr<CefDictionaryValue> GetAllPreferences(bool include_defaults) override;
-  bool CanSetPreference(const CefString& name) override;
-  bool SetPreference(const CefString& name, CefRefPtr<CefValue> value, CefString& error) override;
-#if CEF_API_ADDED(13401)
-  CefRefPtr<CefRegistration> AddPreferenceObserver(const CefString& name, CefRefPtr<CefPreferenceObserver> observer) override;
-#endif
 };
 
 constexpr auto CefRequestContextCToCpp_Wrap = CefRequestContextCToCpp::Wrap;

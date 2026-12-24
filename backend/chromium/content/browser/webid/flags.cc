@@ -19,14 +19,6 @@ bool IsMetricsEndpointEnabled() {
   return base::FeatureList::IsEnabled(features::kFedCmMetricsEndpoint);
 }
 
-bool IsDelegationEnabled() {
-  return base::FeatureList::IsEnabled(features::kFedCmDelegation);
-}
-
-bool IsEmailVerificationProtocolEnabled() {
-  return base::FeatureList::IsEnabled(features::kEmailVerificationProtocol);
-}
-
 bool IsIdPRegistrationEnabled() {
   return base::FeatureList::IsEnabled(features::kFedCmIdPRegistration);
 }
@@ -59,11 +51,7 @@ bool IsFedCmEmbedderCheckEnabled() {
 }
 
 bool IsAutofillEnabled() {
-  // FedCmAutofill is a new flag extracted from FedCmDelegation. To avoid
-  // breaking existing developer testing, we consider the new flag being enabled
-  // if the old one is enabled.
-  return base::FeatureList::IsEnabled(features::kFedCmAutofill) ||
-         IsDelegationEnabled();
+  return base::FeatureList::IsEnabled(features::kFedCmAutofill);
 }
 
 bool IsNonceInParamsEnabled() {

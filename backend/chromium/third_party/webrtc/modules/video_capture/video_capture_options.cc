@@ -39,12 +39,7 @@ void VideoCaptureOptions::Init(Callback* callback) {
     return;
   }
 #endif
-#if defined(WEBRTC_LINUX)
-  if (!allow_v4l2_)
-    callback->OnInitialized(Status::UNAVAILABLE);
-  else
-#endif
-    callback->OnInitialized(Status::SUCCESS);
+  callback->OnInitialized(Status::UNAVAILABLE);
 }
 
 #if defined(WEBRTC_USE_PIPEWIRE)

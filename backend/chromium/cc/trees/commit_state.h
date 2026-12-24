@@ -14,10 +14,10 @@
 
 #include "base/containers/flat_map.h"
 #include "base/containers/flat_set.h"
+#include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ptr_exclusion.h"
 #include "base/time/time.h"
-#include "cc/benchmarks/micro_benchmark_impl.h"
 #include "cc/cc_export.h"
 #include "cc/debug/layer_tree_debug_state.h"
 #include "cc/input/event_listener_properties.h"
@@ -27,7 +27,6 @@
 #include "cc/layers/layer.h"
 #include "cc/layers/layer_list_iterator.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
-#include "cc/metrics/event_metrics.h"
 #include "cc/paint/draw_image.h"
 #include "cc/resources/ui_resource_request.h"
 #include "cc/trees/begin_main_frame_trace_id.h"
@@ -132,7 +131,6 @@ struct CC_EXPORT CommitState {
   PropertyChangeForcesCommitCriteria property_change_forces_commit_criteria =
       PropertyChangeForcesCommitCriteria::kNone;
   BeginMainFrameTraceId trace_id{0};
-  EventMetrics::List event_metrics;
 
   // Latency information for work done in ProxyMain::BeginMainFrame. The
   // unique_ptr is allocated in RequestMainFrameUpdate, and passed to Blink's
@@ -154,8 +152,6 @@ struct CC_EXPORT CommitState {
       pending_presentation_callbacks;
   std::vector<PresentationTimeCallbackBuffer::SuccessfulCallbackWithDetails>
       pending_successful_presentation_callbacks;
-
-  std::vector<std::unique_ptr<MicroBenchmarkImpl>> benchmarks;
 
   // A list of view transitions that need to be transported from Blink to
   // Viz, as a CompositorFrameTransitionDirective.

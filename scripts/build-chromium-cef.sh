@@ -52,6 +52,10 @@ forbid_non_component_debug_builds=false
 # throttled and can turn benign upstream DCHECKs into renderer crashes.
 dcheck_always_on=false
 enable_expensive_dchecks=false
+# Clear locals that the code forgot to set to zero, as official builds do. The
+# default here fills them with 0xAA, which turns bugs that Chrome's users never
+# see into misbehaviour, and takes more code.
+init_stack_vars_zero=true
 is_component_build=false
 is_debug=false
 is_official_build=false

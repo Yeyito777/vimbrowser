@@ -9,13 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=da8bb71a69e4d5f5c52d1a357ea749b65473143a$
+// $hash=baa1f188c85a3017c33909051f9b0b0ef2fe53fa$
 //
 
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
-#include "libcef_dll/cpptoc/views/scroll_view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/window_cpptoc.h"
@@ -569,7 +568,6 @@ void CEF_CALLBACK textfield_set_placeholder_text_color(struct _cef_textfield_t* 
       color);
 }
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 void CEF_CALLBACK textfield_set_hover_background_color(struct _cef_textfield_t* self, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
@@ -584,7 +582,6 @@ void CEF_CALLBACK textfield_set_hover_background_color(struct _cef_textfield_t* 
   CefTextfieldCppToC::Get(self)->SetHoverBackgroundColor(
       color);
 }
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 void CEF_CALLBACK textfield_set_accessible_name(struct _cef_textfield_t* self, const cef_string_t* name) {
   shutdown_checker::AssertNotShutdown();
@@ -655,23 +652,6 @@ struct _cef_panel_t* CEF_CALLBACK textfield_as_panel(struct _cef_view_t* self) {
 
   // Return type: refptr_same
   return CefPanelCppToC_Wrap(_retval);
-}
-
-struct _cef_scroll_view_t* CEF_CALLBACK textfield_as_scroll_view(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefScrollView> _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->AsScrollView();
-
-  // Return type: refptr_same
-  return CefScrollViewCppToC_Wrap(_retval);
 }
 
 cef_textfield_t* CEF_CALLBACK textfield_as_textfield(struct _cef_view_t* self) {
@@ -1634,14 +1614,11 @@ CefTextfieldCppToC::CefTextfieldCppToC() {
   GetStruct()->set_placeholder_text = textfield_set_placeholder_text;
   GetStruct()->get_placeholder_text = textfield_get_placeholder_text;
   GetStruct()->set_placeholder_text_color = textfield_set_placeholder_text_color;
-  GetStruct()->set_accessible_name = textfield_set_accessible_name;
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   GetStruct()->set_hover_background_color = textfield_set_hover_background_color;
-#endif
+  GetStruct()->set_accessible_name = textfield_set_accessible_name;
   GetStruct()->base.as_browser_view = textfield_as_browser_view;
   GetStruct()->base.as_button = textfield_as_button;
   GetStruct()->base.as_panel = textfield_as_panel;
-  GetStruct()->base.as_scroll_view = textfield_as_scroll_view;
   GetStruct()->base.as_textfield = textfield_as_textfield;
   GetStruct()->base.get_type_string = textfield_get_type_string;
   GetStruct()->base.to_string = textfield_to_string;

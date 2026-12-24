@@ -134,21 +134,6 @@ std::unique_ptr<EventWithCallback> ScrollPredictor::ResampleScrollEvents(
       ResampleEvent(frame_time, frame_interval,
                     event_with_callback->event_pointer(), trace_id,
                     /*use_synthetic_predictor=*/false);
-      // Sync the predicted `delta_y` to `metrics` for the scroll jank metrics.
-      auto* metrics = event_with_callback->metrics()
-                          ? event_with_callback->metrics()->AsScrollUpdate()
-                          : nullptr;
-      if (metrics) {
-        WebGestureEvent* gesture_event =
-            static_cast<WebGestureEvent*>(event_with_callback->event_pointer());
-        // Do not sync the predicted delta if this is a fling: finger-to-pixel
-        // distance is undefined then.
-        if (gesture_event->data.scroll_update.inertial_phase !=
-            WebGestureEvent::InertialPhaseState::kMomentum) {
-          metrics->set_predicted_delta(
-              gesture_event->data.scroll_update.delta_y);
-        }
-      }
     }
 
     metrics_handler_.EvaluatePrediction();
@@ -177,8 +162,6 @@ ScrollPredictor::GenerateSyntheticScrollUpdate(
 
   // Inherit the phase from the curve we are predicting.
   gesture_event.data.scroll_update.inertial_phase = last_inertial_phase_;
-  bool is_scroll_inertial =
-      (last_inertial_phase_ == WebGestureEvent::InertialPhaseState::kMomentum);
 
   ui::LatencyInfo latency_info;
   latency_info.set_trace_id(base::trace_event::GetNextGlobalTraceId());
@@ -191,22 +174,6 @@ ScrollPredictor::GenerateSyntheticScrollUpdate(
       ui::INPUT_EVENT_LATENCY_BEGIN_RWH_COMPONENT,
       "InputLatency::GestureScrollUpdate", frame_time);
 
-  std::unique_ptr<cc::ScrollUpdateEventMetrics> metrics =
-      cc::ScrollUpdateEventMetrics::Create(
-          ui::EventType::kGestureScrollUpdate,
-          gesture_event.GetScrollInputType(),
-          /*is_inertial=*/is_scroll_inertial,
-          cc::ScrollUpdateEventMetrics::ScrollUpdateType::kContinued,
-          /*delta=*/gesture_event.data.scroll_update.delta_y,
-          /*timestamp=*/gesture_event.TimeStamp(),
-          /*arrived_in_browser_main_timestamp=*/gesture_event.TimeStamp(),
-          /*blocking_touch_dispatched_to_renderer=*/gesture_event.TimeStamp(),
-          /*trace_id=*/
-          base::IdType64<class ui::LatencyInfo>(latency_info.trace_id()));
-  if (!is_scroll_inertial) {
-    metrics->set_predicted_delta(gesture_event.data.scroll_update.delta_y);
-  }
-  metrics->set_is_synthetic(true);
   return std::make_unique<EventWithCallback>(
       std::make_unique<WebCoalescedInputEvent>(std::move(gesture_event),
                                                latency_info),
@@ -214,8 +181,7 @@ ScrollPredictor::GenerateSyntheticScrollUpdate(
                         std::unique_ptr<WebCoalescedInputEvent> event,
                         std::unique_ptr<InputHandlerProxy::DidOverscrollParams>
                             overscroll_params,
-                        const WebInputEventAttribution& attribution,
-                        std::unique_ptr<cc::EventMetrics> metrics) {
+                        const WebInputEventAttribution& attribution) {
         int64_t trace_id = event->latency_info().trace_id();
         TRACE_EVENT(
             "input,benchmark,latencyInfo", "LatencyInfo.Flow",
@@ -227,8 +193,7 @@ ScrollPredictor::GenerateSyntheticScrollUpdate(
                       STEP_DID_HANDLE_INPUT_AND_OVERSCROLL,
                   ChromeLatencyInfo2::InputType::GESTURE_SCROLL_UPDATE_EVENT);
             });
-      }),
-      std::move(metrics));
+      }));
 }
 
 bool ScrollPredictor::HasPrediction(base::TimeTicks frame_time,

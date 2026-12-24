@@ -31,9 +31,6 @@ extern const base::FilePath::CharType kChromiumBrowserProcessExecutablePath[];
 // on Mac.
 extern const base::FilePath::CharType kFrameworkName[];
 extern const base::FilePath::CharType kFrameworkExecutableName[];
-// Suffix added to the helper app name to display alert notifications. Must be
-// kept in sync with the value in alert_helper_params (//chrome/BUILD.gn).
-extern const char kMacHelperSuffixAlerts[];
 #endif  // BUILDFLAG(IS_MAC)
 
 extern const char kInitialProfile[];
@@ -78,7 +75,6 @@ extern const base::FilePath::CharType kTransportSecurityPersisterFilename[];
 extern const base::FilePath::CharType kTrustTokenFilename[];
 extern const base::FilePath::CharType kVideoTutorialsStorageDirname[];
 extern const base::FilePath::CharType kWebAppDirname[];
-extern const base::FilePath::CharType kDeviceBoundSessionsFilename[];
 
 
 // directory names

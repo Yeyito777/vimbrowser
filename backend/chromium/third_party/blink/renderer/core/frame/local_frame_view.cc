@@ -37,7 +37,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/metrics/field_trial_params.h"
 #include "base/numerics/safe_conversions.h"
-#include "base/timer/lap_timer.h"
 #include "base/trace_event/typed_macros.h"
 #include "cc/animation/animation_host.h"
 #include "cc/animation/animation_timeline.h"
@@ -99,8 +98,6 @@
 #include "third_party/blink/renderer/core/highlight/highlight_registry.h"
 #include "third_party/blink/renderer/core/html/canvas/canvas_paint_event.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
-#include "third_party/blink/renderer/core/html/fenced_frame/document_fenced_frames.h"
-#include "third_party/blink/renderer/core/html/fenced_frame/html_fenced_frame_element.h"
 #include "third_party/blink/renderer/core/html/forms/text_control_element.h"
 #include "third_party/blink/renderer/core/html/html_embed_element.h"
 #include "third_party/blink/renderer/core/html/html_frame_element.h"
@@ -358,17 +355,6 @@ void LocalFrameView::ForAllChildViewsAndPlugins(
   for (const auto& plugin : plugins_) {
     function(*plugin);
   }
-
-  if (Document* document = frame_->GetDocument()) {
-    if (DocumentFencedFrames* fenced_frames =
-            DocumentFencedFrames::Get(*document)) {
-      for (HTMLFencedFrameElement* fenced_frame :
-           fenced_frames->GetFencedFrames()) {
-        if (Frame* frame = fenced_frame->ContentFrame())
-          function(*frame->View());
-      }
-    }
-  }
 }
 
 void LocalFrameView::ForAllChildLocalFrameViews(
@@ -437,19 +423,6 @@ void LocalFrameView::ForAllRemoteFrameViews(
       DCHECK(child->IsRemoteFrame());
       if (RemoteFrameView* view = To<RemoteFrame>(child)->View())
         function(*view);
-    }
-  }
-  if (Document* document = frame_->GetDocument()) {
-    if (DocumentFencedFrames* fenced_frames =
-            DocumentFencedFrames::Get(*document)) {
-      for (HTMLFencedFrameElement* fenced_frame :
-           fenced_frames->GetFencedFrames()) {
-        if (RemoteFrame* frame =
-                To<RemoteFrame>(fenced_frame->ContentFrame())) {
-          if (RemoteFrameView* view = frame->View())
-            function(*view);
-        }
-      }
     }
   }
 }
@@ -4350,19 +4323,6 @@ void LocalFrameView::UpdateIntersectionObserverStatus() {
     needs_occlusion_tracking_ |= child->View()->NeedsOcclusionTracking();
   }
 
-  if (DocumentFencedFrames* fenced_frames =
-          DocumentFencedFrames::Get(*frame_->GetDocument())) {
-    for (HTMLFencedFrameElement* fenced_frame :
-         fenced_frames->GetFencedFrames()) {
-      if (Frame* frame = fenced_frame->ContentFrame()) {
-        frame->View()->UpdateIntersectionObserverStatus();
-        has_active_intersection_observations_ |=
-            frame->View()->HasActiveIntersectionObservations();
-        needs_occlusion_tracking_ |= frame->View()->NeedsOcclusionTracking();
-      }
-    }
-  }
-
   if (FrameOwner* owner = frame_->Owner()) {
     owner->SetNeedsOcclusionTracking(needs_occlusion_tracking_);
   }
@@ -4413,16 +4373,6 @@ void LocalFrameView::UpdateViewportIntersectionsForSubtree(
   for (Frame* child = frame_->Tree().FirstChild(); child;
        child = child->Tree().NextSibling()) {
     child->View()->UpdateViewportIntersectionsForSubtree(flags, context);
-  }
-
-  if (DocumentFencedFrames* fenced_frames =
-          DocumentFencedFrames::Get(*frame_->GetDocument())) {
-    for (HTMLFencedFrameElement* fenced_frame :
-         fenced_frames->GetFencedFrames()) {
-      if (Frame* frame = fenced_frame->ContentFrame()) {
-        frame->View()->UpdateViewportIntersectionsForSubtree(flags, context);
-      }
-    }
   }
 }
 
@@ -4856,9 +4806,6 @@ void LocalFrameView::BeginFrameTiming() {
 }
 
 std::unique_ptr<cc::BeginMainFrameMetrics> LocalFrameView::TakeFrameTiming() {
-  if (frame_timing_) {
-    frame_timing_->should_measure_smoothness = reached_first_contentful_paint_;
-  }
   return std::move(frame_timing_);
 }
 
@@ -4867,9 +4814,6 @@ void LocalFrameView::EndFrameTiming() {
 }
 
 void LocalFrameView::OnFirstContentfulPaint() {
-  if (auto* root = frame_->LocalFrameRoot().View()) {
-    root->reached_first_contentful_paint_ = true;
-  }
   if (frame_->IsMainFrame()) {
     // Restart commits that may have been deferred.
     GetPage()->GetChromeClient().StopDeferringCommits(
@@ -5027,58 +4971,6 @@ void LocalFrameView::SetCullRectNeedsUpdateForFrames(bool disable_expansion) {
       },
       // Use post-order to ensure correct flag propagation for nested frames.
       kPostOrder);
-}
-
-void LocalFrameView::RunPaintBenchmark(int repeat_count,
-                                       cc::PaintBenchmarkResult& result) {
-  DCHECK_EQ(Lifecycle().GetState(), DocumentLifecycle::kPaintClean);
-  DCHECK(GetFrame().IsLocalRoot());
-  AllowThrottlingScope allow_throttling(*this);
-
-  auto run_benchmark = [&](PaintBenchmarkMode mode) -> double {
-    constexpr int kTimeCheckInterval = 1;
-    constexpr int kWarmupRuns = 0;
-    constexpr base::TimeDelta kTimeLimit = base::Milliseconds(1);
-
-    base::TimeDelta min_time = base::TimeDelta::Max();
-    for (int i = 0; i < repeat_count; i++) {
-      // Run for a minimum amount of time to avoid problems with timer
-      // quantization when the time is very small.
-      base::LapTimer timer(kWarmupRuns, kTimeLimit, kTimeCheckInterval);
-      do {
-        // TODO(https://crbug.com/1196853): Switch to ScriptForbiddenScope once
-        // failures are fixed.
-        BlinkLifecycleScopeWillBeScriptForbidden forbid_script;
-        RunPaintLifecyclePhase(mode);
-        timer.NextLap();
-      } while (!timer.HasTimeLimitExpired());
-
-      base::TimeDelta duration = timer.TimePerLap();
-      if (duration < min_time)
-        min_time = duration;
-    }
-    return min_time.InMillisecondsF();
-  };
-
-  result.record_time_ms = run_benchmark(PaintBenchmarkMode::kForcePaint);
-  result.record_time_caching_disabled_ms =
-      run_benchmark(PaintBenchmarkMode::kCachingDisabled);
-  result.record_time_subsequence_caching_disabled_ms =
-      run_benchmark(PaintBenchmarkMode::kSubsequenceCachingDisabled);
-  result.raster_invalidation_and_convert_time_ms =
-      run_benchmark(PaintBenchmarkMode::kForceRasterInvalidationAndConvert);
-  result.paint_artifact_compositor_update_time_ms =
-      run_benchmark(PaintBenchmarkMode::kForcePaintArtifactCompositorUpdate);
-
-  result.painter_memory_usage = 0;
-  if (paint_controller_persistent_data_) {
-    result.painter_memory_usage +=
-        paint_controller_persistent_data_->ApproximateUnsharedMemoryUsage();
-  }
-  if (paint_artifact_compositor_) {
-    result.painter_memory_usage +=
-        paint_artifact_compositor_->ApproximateUnsharedMemoryUsage();
-  }
 }
 
 DarkModeFilter& LocalFrameView::EnsureDarkModeFilter() {

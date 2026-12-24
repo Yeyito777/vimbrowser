@@ -49,7 +49,6 @@
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
-#include "third_party/blink/renderer/core/html/fenced_frame/html_fenced_frame_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_field_set_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_input_element.h"
 #include "third_party/blink/renderer/core/html/forms/html_legend_element.h"
@@ -564,15 +563,6 @@ void StyleAdjuster::AdjustStyleForHTMLElement(ComputedStyleBuilder& builder,
       return;
     }
     return;
-  }
-
-  if (IsA<HTMLFencedFrameElement>(element)) {
-    // Force the CSS style `zoom` property to 1 so that the embedder cannot
-    // communicate into the fenced frame by adjusting it, but still include
-    // the page zoom factor in the effective zoom, which is safe because it
-    // comes from user intervention. crbug.com/1285327
-    builder.SetEffectiveZoom(
-        element.GetDocument().GetStyleResolver().InitialZoom());
   }
 
   if (IsA<HTMLLegendElement>(element) &&

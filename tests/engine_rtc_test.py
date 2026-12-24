@@ -1,23 +1,38 @@
 #!/usr/bin/env python3
-"""Opt-in check of a WebRTC call, its diagnostics and real-time Web Audio.
+"""Opt-in check of WebRTC calls, their diagnostics and real-time Web Audio.
 
 python3 tests/engine_rtc_test.py build-ci/Release/vimbrowser
 
-Uses fake capture devices, an isolated profile and local addresses. It covers
-getUserMedia, audio, video and data over ICE, getStats, chrome://webrtc-internals,
-the RTC event log's packet records, and playback through a panner, an
-AudioWorklet and a change of sink. Takes about 20 seconds.
+Uses fake capture devices, an isolated profile and local addresses. There are
+two parts, and --only runs one of them.
 
-Not covered: TCP and TURN, screen capture, real devices, and starting an event
-log from chrome://webrtc-internals during a call, which needs its file dialog.
+  call         Two pages in separate processes call each other as Discord and
+               Meet do. Every frame is encrypted in a worker, through script
+               transforms and through encodedInsertableStreams. Both pages read
+               all statistics ten times a second, with performance.now() inside
+               try. Covers offers from both sides at once, simulcast, mute,
+               replaceTrack, codec changes, VP9 SVC, a shared screen, new keys,
+               an ICE restart, DTMF, adaptivePtime, chat, one side reloading, and
+               hanging up.
+               Takes about a minute. The page is engine_rtc_call.html.
+  diagnostics  getStats, chrome://webrtc-internals and the RTC event log's packet
+               records for a call within one page, then playback through a
+               panner, an AudioWorklet and a change of sink. About 20 seconds.
+
+Not covered: TCP and TURN, hardware codecs, real devices and real screen
+capture, and starting an event log from chrome://webrtc-internals during a call,
+which needs its file dialog.
 """
 import argparse
 import http.server
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import threading
+import time
+import urllib.request
 
 from engine_harness import MAC, launch, until
 
@@ -163,21 +178,51 @@ async function webAudio(sampleRate) {
 </script>""".encode()
 
 
+CALL_PAGE = Path(__file__).with_name("engine_rtc_call.html")
+
+
 class Page(http.server.BaseHTTPRequestHandler):
+    # Signalling: every message sent to each side, so a page which reloads can
+    # start after the ones its predecessor got.
+    messages = {"alice": [], "bob": []}
+    arrived = threading.Condition()
+
     def log_message(self, *_):
         pass
 
-    def do_GET(self):
+    def reply(self, body, kind="application/json"):
         self.send_response(200)
-        self.send_header("Content-Type", "text/html")
-        self.send_header("Content-Length", str(len(PAGE)))
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(PAGE)
+        try:
+            self.wfile.write(body)
+        except BrokenPipeError:
+            pass  # A page waiting for messages has reloaded.
+
+    def do_GET(self):
+        waiting = re.fullmatch(r"/messages\?to=(\w+)&next=(\d+)", self.path)
+        if waiting:
+            queue, start = self.messages[waiting[1]], int(waiting[2])
+            with self.arrived:
+                self.arrived.wait_for(lambda: len(queue) > start, timeout=20)
+                reply = {"messages": queue[start:], "next": len(queue)}
+            self.reply(json.dumps(reply).encode())
+        else:
+            self.reply(CALL_PAGE.read_bytes() if self.path == "/call" else PAGE, "text/html")
+
+    def do_POST(self):
+        sent = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        with self.arrived:
+            reply = {"next": len(self.messages[sent["from"]])}
+            self.messages[sent["to"]].append(sent["message"])
+            self.arrived.notify_all()
+        self.reply(json.dumps(reply).encode())
 
 
 def result(b, tab, expression):
-    b.js(tab, f"window.done=null;({expression}).then(v=>window.done={{ok:v}},"
-              "e=>window.done={error:String(e)});true")
+    b.js(tab, f"window.done=null;(async()=>(await ({expression}))??true)()"
+              ".then(v=>window.done={ok:v},e=>window.done={error:String(e)});true")
     data = json.loads(until(lambda: b.js(tab, "window.done && JSON.stringify(window.done)"),
                             expression, timeout=60))
     assert "ok" in data, f"{expression}: {data}"
@@ -339,49 +384,206 @@ def check_internals(b, tab, url):
             any("inbound-rtp" in label for label in state["reports"]))
 
 
-def run(binary):
-    flags = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
-             "--autoplay-policy=no-user-gesture-required",
-             "--mute-audio" if MAC else "--alsa-output-device=null"]
-    with (http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server,
-          tempfile.TemporaryDirectory(prefix="vb-rtc-log-") as logs):
-        if not MAC:
-            # The null ALSA device is only used when PulseAudio can't be reached.
-            os.environ["PULSE_SERVER"] = f"unix:{logs}/no-pulse"
+FAKE_CAPTURE = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+                "--autoplay-policy=no-user-gesture-required"]
+
+
+def with_gesture(b, url, expression):
+    """Await an expression which needs a click, in the page at url."""
+    import websocket
+    with urllib.request.urlopen(f"http://127.0.0.1:{b.port}/json/list", timeout=5) as r:
+        address = next(t["webSocketDebuggerUrl"] for t in json.load(r) if t["url"] == url)
+    sock = websocket.create_connection(address, timeout=30, suppress_origin=True)
+    try:
+        sock.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {
+            "expression": expression, "awaitPromise": True, "userGesture": True,
+            "returnByValue": True}}))
+        while True:
+            reply = json.loads(sock.recv())
+            if reply.get("id") == 1:
+                assert "exceptionDetails" not in reply.get("result", {}), reply
+                return reply["result"]["result"].get("value")
+    finally:
+        sock.close()
+
+
+def check_call(binary, port):
+    # The fake output device plays in real time and makes no sound.
+    with launch(binary, url=f"http://127.0.0.1:{port}/call#alice",
+                switches=[*FAKE_CAPTURE, "--disable-audio-output"]) as b:
+        # Two sites, so the sides are in separate processes.
+        tabs = {"alice": b.json("tabs")["active_tabid"],
+                "bob": b.json("open-background-tab",
+                              f"http://localhost:{port}/call#bob")["tabs"][-1]["id"]}
+
+        def on(side, expression):
+            return result(b, tabs[side], expression)
+
+        def both(expression):
+            return [on(side, expression) for side in tabs]
+
+        def step(name, detail=""):
+            nonlocal started
+            now = time.monotonic()
+            print(f"PASS call: {name} ({now - started:.1f} s) {detail}".rstrip(), flush=True)
+            started = now
+
+        def loaded(side, old=None):
+            """Wait for a call page other than the one with the old session."""
+            def probe():
+                try:
+                    session = b.js(tabs[side], "typeof peerLeft === 'function' && session")
+                except RuntimeError as error:  # Caught while changing documents.
+                    if "disconnected" not in str(error):
+                        raise
+                    return None
+                return session if session != old else None
+            return until(probe, f"{side}'s page")
+
+        def connected():
+            both("flowing()")
+            both("chat()")
+            return on("bob", "layers()")
+
+        try:
+            started = time.monotonic()
+            sessions = {side: loaded(side) for side in tabs}
+            both("join()")
+            step("connected, encrypted, with simulcast", connected())
+
+            on("alice", "setLayer('f', false)")
+            on("bob", "layerStopped('f')")
+            on("alice", "setLayer('f', true)")
+            on("bob", "layers()")
+            step("simulcast layer off and on")
+
+            both("sound(true)")
+            on("bob", "picture('camera')")
+            on("alice", "[mute('audio', true), mute('video', true)]")
+            on("bob", "sound(false)")
+            on("bob", "picture('black')")
+            on("alice", "[mute('audio', false), mute('video', false)]")
+            on("bob", "sound(true)")
+            on("bob", "picture('camera')")
+            step("mute")
+
+            offers = both("Promise.resolve(offers)")
+            on("alice", "replaceCamera('red')")
+            on("bob", "picture('red')")
+            on("alice", "replaceCamera(null)")
+            on("bob", "videoStopped()")
+            on("alice", "replaceCamera('camera')")
+            on("bob", "picture('camera')")
+            assert both("Promise.resolve(offers)") == offers, "replaceTrack negotiated"
+            step("replaceTrack")
+
+            for _ in range(2):
+                assert with_gesture(b, f"http://127.0.0.1:{port}/call#alice",
+                                    "share()") == "monitor"
+                on("bob", "screenShown(true)")
+                on("alice", "unshare()")
+                on("bob", "screenShown(false)")
+            step("screen shared twice")
+
+            codecs = on("alice", "videoCodecs()")
+            assert {"video/VP8", "video/VP9", "video/H264"} <= set(codecs), codecs
+            for codec, mode in (("VP9", "L3T3_KEY"), ("H264", None), ("VP8", "L1T3")):
+                on("alice", f"useCodec('video/{codec}', {json.dumps(mode)})")
+                both(f"flowing('video/{codec}')")
+            step("codec changes", codecs)
+
+            both("askWorker({key: 2})")
+            both("flowing()")
+            on("bob", "restartIce()")
+            both("flowing()")
+            on("alice", "dtmf('12#')")
+            step("new keys, ICE restart and DTMF")
+
+            rates = on("alice", "adaptPacketTime()")
+            both("flowing()")
+            on("bob", "sound(true)")
+            step("adaptive packet time", f"packets a second: {rates}")
+
+            left = on("bob", "({problems, polled})")
+            assert not left["problems"], left
+            b.js(tabs["bob"], "location.reload(); true")
+            loaded("bob", sessions["bob"])
+            on("bob", "join()")
+            on("alice", "waitFor(() => calls === 2, 'a new call')")
+            connected()
+            on("bob", "sound(true)")
+            both("chat(400, 250000)")
+            step("one side reloaded")
+
+            reports = [on("bob", "leave()")]
+            on("alice", "peerLeft()")
+            reports.append(on("alice", "leave()"))
+        except Exception:
+            for side in tabs:
+                try:
+                    print(side, b.js(tabs[side], "JSON.stringify({problems, polled, calls, offers,"
+                          "state: [call?.pc?.connectionState, call?.simulcast?.connectionState]})"))
+                except Exception as error:
+                    print(side, "does not answer:", error)
+            raise
+        for report in reports:
+            counts, polled = report["counts"], report["polled"]
+            assert not report["problems"], report
+            assert counts["failed"] == 0, report
+            assert min(counts["encrypted"], counts["decrypted"]) > 100, report
+            assert polled["clocks"] > 10000 and polled["levels"] > 0, report
+        step("hung up", json.dumps([{**r["counts"], **r["polled"]} for r in reports]))
+
+
+def check_diagnostics(binary, port, logs):
+    if not MAC:
+        # The null ALSA device is only used when PulseAudio can't be reached.
+        os.environ["PULSE_SERVER"] = f"unix:{logs}/no-pulse"
+    output = "--mute-audio" if MAC else "--alsa-output-device=null"
+    url = f"http://127.0.0.1:{port}/"
+    with launch(binary, url=url, switches=[*FAKE_CAPTURE, output,
+                                           f"--webrtc-event-logging={logs}"]) as b:
+        page = b.json("tabs")["active_tabid"]
+        until(lambda: b.js(page, "typeof webAudio === 'function'"), "fixture")
+        internals = b.json("open-background-tab",
+                           "chrome://webrtc-internals")["tabs"][-1]["id"]
+        # The page replaces the checkbox with this note once the browser
+        # tells it that the switch turned event logging on.
+        until(lambda: b.js(internals, "document.querySelector("
+                           "'#packet-recording-label')?.textContent || ''")
+              .endswith("was set by a command line flag."), "webrtc-internals")
+
+        result(b, page, "createPeers()")
+        # Until a log starts, WebRTC only remembers the last 10,000 events.
+        # The null device plays without pause, and its playout events can
+        # push out the ICE events within a second. Start both logs first.
+        until_logs(Path(logs), lambda: logs_started(Path(logs)),
+                   "the event logs of both peers to start")
+        started = result(b, page, "startCall()")
+        until(lambda: check_internals(b, internals, url), "webrtc-internals statistics")
+        counts = check_logs(Path(logs), started)
+        stats = result(b, page, "stats()")
+        check_stats(stats)
+        for kind in ("audio", "video"):
+            assert counts[f"{kind}_sent"] <= stats["outbound"][kind]["packetsSent"], (
+                counts, stats["outbound"][kind])
+        assert result(b, page, "endCall()") == "closed"
+        print("PASS call, getStats, webrtc-internals and event logs", json.dumps(counts))
+
+        for rate in ("0", "22050"):
+            print("PASS Web Audio", json.dumps(result(b, page, f"webAudio({rate})")))
+
+
+def run(binary, only=None):
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page) as server:
+        server.daemon_threads = True
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            url = f"http://127.0.0.1:{server.server_port}/"
-            with launch(binary, url=url,
-                        switches=[*flags, f"--webrtc-event-logging={logs}"]) as b:
-                page = b.json("tabs")["active_tabid"]
-                until(lambda: b.js(page, "typeof webAudio === 'function'"), "fixture")
-                internals = b.json("open-background-tab",
-                                   "chrome://webrtc-internals")["tabs"][-1]["id"]
-                # The page replaces the checkbox with this note once the browser
-                # tells it that the switch turned event logging on.
-                until(lambda: b.js(internals, "document.querySelector("
-                                   "'#packet-recording-label')?.textContent || ''")
-                      .endswith("was set by a command line flag."), "webrtc-internals")
-
-                result(b, page, "createPeers()")
-                # Until a log starts, WebRTC only remembers the last 10,000 events.
-                # The null device plays without pause, and its playout events can
-                # push out the ICE events within a second. Start both logs first.
-                until_logs(Path(logs), lambda: logs_started(Path(logs)),
-                           "the event logs of both peers to start")
-                started = result(b, page, "startCall()")
-                until(lambda: check_internals(b, internals, url), "webrtc-internals statistics")
-                counts = check_logs(Path(logs), started)
-                stats = result(b, page, "stats()")
-                check_stats(stats)
-                for kind in ("audio", "video"):
-                    assert counts[f"{kind}_sent"] <= stats["outbound"][kind]["packetsSent"], (
-                        counts, stats["outbound"][kind])
-                assert result(b, page, "endCall()") == "closed"
-                print("PASS call, getStats, webrtc-internals and event logs", json.dumps(counts))
-
-                for rate in ("0", "22050"):
-                    print("PASS Web Audio", json.dumps(result(b, page, f"webAudio({rate})")))
+            if only != "diagnostics":
+                check_call(binary, server.server_port)
+            if only != "call":
+                with tempfile.TemporaryDirectory(prefix="vb-rtc-log-") as logs:
+                    check_diagnostics(binary, server.server_port, logs)
         finally:
             server.shutdown()
 
@@ -390,4 +592,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("binary")
-    run(parser.parse_args().binary)
+    parser.add_argument("--only", choices=("call", "diagnostics"))
+    options = parser.parse_args()
+    run(options.binary, options.only)

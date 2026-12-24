@@ -145,17 +145,6 @@ std::optional<WebFeature> FeatureDip(DocumentIsolationPolicyValue value) {
 }
 
 ukm::SourceId GetPageUkmSourceId(RenderFrameHost& rfh) {
-  // RenderFrameHost::GetPageUkmSourceId does not support being called in the
-  // prerendering state, because our data collection policy disallows collecting
-  // UKMs while prerendering. This function changes calls within Navigator to
-  // use kInvalidSourceId in this state, since most other callers outside
-  // Navigator can avoid the call during prerendering.
-  // If a future use case needs a UKM during prerendering, please see
-  // //content/browser/preloading/prerender/README.md and consult the Prerender
-  // team.
-  if (rfh.IsInLifecycleState(RenderFrameHost::LifecycleState::kPrerendering)) {
-    return ukm::kInvalidSourceId;
-  }
   return rfh.GetPageUkmSourceId();
 }
 
@@ -1096,13 +1085,6 @@ void Navigator::RequestOpenURL(
         render_frame_host->frame_tree_node()->frame_tree_node_id();
   }
 
-  // Prerendering frames need to have an FTN id set, so OpenURL() can find
-  // the correct frame tree for the navigation. Due to the above logic, that
-  // means this function currently can't be called for prerendering main frames.
-  DCHECK(render_frame_host->lifecycle_state() !=
-             RenderFrameHostImpl::LifecycleStateImpl::kPrerendering ||
-         frame_tree_node_id);
-
   OpenURLParams params(url, referrer, frame_tree_node_id, disposition,
                        ui::PAGE_TRANSITION_LINK,
                        true /* is_renderer_initiated */);
@@ -1175,8 +1157,7 @@ void Navigator::NavigateFromFrameProxy(
     bool force_new_browsing_instance,
     bool is_container_initiated,
     bool has_rel_opener,
-    net::StorageAccessApiStatus storage_access_api_status,
-    std::optional<std::u16string> embedder_shared_storage_context) {
+    net::StorageAccessApiStatus storage_access_api_status) {
   // |method != "POST"| should imply absence of |post_body|.
   if (method != "POST" && post_body) {
     NOTREACHED();
@@ -1225,8 +1206,7 @@ void Navigator::NavigateFromFrameProxy(
       has_user_gesture, started_by_ad, actual_navigation_start_time,
       navigation_start_time, is_embedder_initiated_fenced_frame_navigation,
       is_unfenced_top_navigation, force_new_browsing_instance,
-      is_container_initiated, has_rel_opener, storage_access_api_status,
-      embedder_shared_storage_context);
+      is_container_initiated, has_rel_opener, storage_access_api_status);
 }
 
 void Navigator::SetWillNavigateFromFrameProxyCallbackForTesting(

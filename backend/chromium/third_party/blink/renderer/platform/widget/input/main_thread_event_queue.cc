@@ -16,7 +16,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "cc/base/features.h"
-#include "cc/metrics/event_metrics.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_coalesced_input_event.h"
 #include "third_party/blink/public/common/input/web_gesture_event.h"
@@ -72,31 +71,23 @@ class QueuedWebInputEvent : public MainThreadEventQueueTask {
                       bool originally_cancelable,
                       HandledEventCallback callback,
                       bool known_by_scheduler,
-                      const WebInputEventAttribution& attribution,
-                      std::unique_ptr<cc::EventMetrics> metrics)
+                      const WebInputEventAttribution& attribution)
       : event_(std::move(event)),
         originally_cancelable_(originally_cancelable),
         callback_(std::move(callback)),
         known_by_scheduler_count_(known_by_scheduler ? 1 : 0),
-        attribution_(attribution),
-        metrics_(std::move(metrics)) {}
+        attribution_(attribution) {}
 
   ~QueuedWebInputEvent() override {}
 
   static std::unique_ptr<QueuedWebInputEvent> CreateForRawEvent(
       std::unique_ptr<WebCoalescedInputEvent> raw_event,
-      const WebInputEventAttribution& attribution,
-      const cc::EventMetrics* original_metrics) {
+      const WebInputEventAttribution& attribution) {
     DCHECK_EQ(raw_event->Event().GetType(),
               WebInputEvent::Type::kPointerRawUpdate);
-    std::unique_ptr<cc::EventMetrics> metrics =
-        cc::EventMetrics::CreateFromExisting(
-            raw_event->Event().GetTypeAsUiEventType(),
-            cc::EventMetrics::DispatchStage::kRendererCompositorFinished,
-            original_metrics);
-    return std::make_unique<QueuedWebInputEvent>(
-        std::move(raw_event), false, HandledEventCallback(), false, attribution,
-        std::move(metrics));
+    return std::make_unique<QueuedWebInputEvent>(std::move(raw_event), false,
+                                                 HandledEventCallback(), false,
+                                                 attribution);
   }
 
   bool AreCoalescablePointerRawUpdateEvents(
@@ -154,12 +145,6 @@ class QueuedWebInputEvent : public MainThreadEventQueueTask {
 
     known_by_scheduler_count_ += other_event->known_by_scheduler_count_;
     event_->CoalesceWith(*other_event->event_);
-    auto* metrics = metrics_ ? metrics_->AsScrollUpdate() : nullptr;
-    auto* other_metrics = other_event->metrics_
-                              ? other_event->metrics_->AsScrollUpdate()
-                              : nullptr;
-    if (metrics && other_metrics)
-      metrics->CoalesceWith(*other_metrics);
 
     // We must maintain if any of the events was cancelable. Otherwise we can
     // incorrect throttle asynchronous events which are actually blocking the
@@ -195,8 +180,8 @@ class QueuedWebInputEvent : public MainThreadEventQueueTask {
     HandledEventCallback callback =
         base::BindOnce(&QueuedWebInputEvent::HandledEvent,
                        base::Unretained(this), base::RetainedRef(queue));
-    if (!queue->HandleEventOnMainThread(
-            *event_, attribution(), std::move(metrics_), std::move(callback))) {
+    if (!queue->HandleEventOnMainThread(*event_, attribution(),
+                                        std::move(callback))) {
       // The |callback| won't be run, so our stored |callback_| should run
       // indicating error.
       HandledEvent(queue, mojom::blink::InputEventResultState::kNotConsumed,
@@ -339,8 +324,6 @@ class QueuedWebInputEvent : public MainThreadEventQueueTask {
   size_t known_by_scheduler_count_;
 
   const WebInputEventAttribution attribution_;
-
-  std::unique_ptr<cc::EventMetrics> metrics_;
 };
 
 MainThreadEventQueue::MainThreadEventQueue(
@@ -445,7 +428,6 @@ void MainThreadEventQueue::HandleEvent(
     DispatchType original_dispatch_type,
     mojom::blink::InputEventResultState ack_result,
     const WebInputEventAttribution& attribution,
-    std::unique_ptr<cc::EventMetrics> metrics,
     HandledEventCallback callback,
     bool allow_main_gesture_scroll) {
   TRACE_EVENT2("input", "MainThreadEventQueue::HandleEvent", "dispatch_type",
@@ -538,8 +520,8 @@ void MainThreadEventQueue::HandleEvent(
               WebInputEvent::Type::kPointerRawUpdate,
               static_cast<const WebMouseEvent&>(event->Event())),
           event->latency_info());
-      QueueEvent(QueuedWebInputEvent::CreateForRawEvent(
-          std::move(raw_event), attribution, metrics.get()));
+      QueueEvent(QueuedWebInputEvent::CreateForRawEvent(std::move(raw_event),
+                                                        attribution));
     } else if (event->Event().GetType() == WebInputEvent::Type::kTouchMove) {
       const WebTouchEvent& touch_event =
           static_cast<const WebTouchEvent&>(event->Event());
@@ -552,7 +534,7 @@ void MainThreadEventQueue::HandleEvent(
           raw_event->EventPointer()->SetType(
               WebInputEvent::Type::kPointerRawUpdate);
           QueueEvent(QueuedWebInputEvent::CreateForRawEvent(
-              std::move(raw_event), attribution, metrics.get()));
+              std::move(raw_event), attribution));
         }
       }
     }
@@ -566,8 +548,7 @@ void MainThreadEventQueue::HandleEvent(
 
   auto queued_event = std::make_unique<QueuedWebInputEvent>(
       std::move(event), originally_cancelable, std::move(event_callback),
-      IsForwardedAndSchedulerKnown(ack_result), attribution,
-      std::move(metrics));
+      IsForwardedAndSchedulerKnown(ack_result), attribution);
 
   QueueEvent(std::move(queued_event));
 
@@ -892,7 +873,6 @@ void MainThreadEventQueue::HandleEventResampling(
 bool MainThreadEventQueue::HandleEventOnMainThread(
     const WebCoalescedInputEvent& event,
     const WebInputEventAttribution& attribution,
-    std::unique_ptr<cc::EventMetrics> metrics,
     HandledEventCallback handled_callback) {
   if (WebInputEvent::IsTouchEventType(event.Event().GetType())) {
     const auto& touch_event = static_cast<const WebTouchEvent&>(event.Event());
@@ -907,8 +887,7 @@ bool MainThreadEventQueue::HandleEventOnMainThread(
 
   bool handled = false;
   if (client_) {
-    handled = client_->HandleInputEvent(event, std::move(metrics),
-                                        std::move(handled_callback));
+    handled = client_->HandleInputEvent(event, std::move(handled_callback));
   }
 
   if (needs_low_latency_until_pointer_up_.load(std::memory_order_relaxed)) {

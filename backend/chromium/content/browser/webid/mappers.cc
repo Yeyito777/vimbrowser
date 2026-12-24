@@ -200,8 +200,6 @@ LifecycleStateImplLifecycleStateImplToFedCmLifecycleStateFailureReason(
       return webid::LifecycleStateFailureReason::kSpeculative;
     case LifecycleStateImpl::kPendingCommit:
       return webid::LifecycleStateFailureReason::kPendingCommit;
-    case LifecycleStateImpl::kPrerendering:
-      return webid::LifecycleStateFailureReason::kPrerendering;
     case LifecycleStateImpl::kInBackForwardCache:
       return webid::LifecycleStateFailureReason::kInBackForwardCache;
     case LifecycleStateImpl::kRunningUnloadHandlers:

@@ -37,6 +37,10 @@
 #   input_files_base_dir:
 #     The base directory for the paths in |input_files|. |input_files| and
 #     |input_files_base_dir| must either both be provided or both be omitted.
+#
+#   compress:
+#     The |compress| attribute for every file, instead of grit's default (gzip
+#     for HTML, JS, CSS and SVG). "brotli" needs |use_brotli| in the grit() rule.
 
 import argparse
 import json
@@ -64,7 +68,7 @@ GRD_BEGIN_TEMPLATE = '<?xml version="1.0" encoding="UTF-8"?>\n'\
 
 GRD_INCLUDE_TEMPLATE = '      <include name="{name}" ' \
                        'file="{file}" resource_path="{path}" ' \
-                       'use_base_dir="false" type="{type}" />\n'
+                       'use_base_dir="false" type="{type}"{compress} />\n'
 
 GRD_END_TEMPLATE = '    </includes>\n'\
                    '  </release>\n'\
@@ -76,7 +80,8 @@ GRDP_END_TEMPLATE = '</grit-part>\n'
 
 # Generates an <include .... /> row for the given file.
 def _generate_include_row(grd_prefix, filename, pathname, \
-                          resource_path_rewrites, resource_path_prefix):
+                          resource_path_rewrites, resource_path_prefix, \
+                          compress):
   assert '\\' not in filename
   assert '\\' not in pathname
   name_suffix = filename.upper().replace('/', '_').replace('.', '_'). \
@@ -97,7 +102,8 @@ def _generate_include_row(grd_prefix, filename, pathname, \
       file=pathname,
       path=resource_path,
       name=name,
-      type=type)
+      type=type,
+      compress=f' compress="{compress}"' if compress else '')
 
 
 def _generate_part_row(filename):
@@ -116,6 +122,7 @@ def main(argv):
   parser.add_argument('--grdp-files', nargs="*")
   parser.add_argument('--resource-path-rewrites', nargs="*")
   parser.add_argument('--resource-path-prefix')
+  parser.add_argument('--compress', choices=['brotli', 'gzip', 'false'])
   args = parser.parse_args(argv)
 
   grd_path = os.path.normpath(os.path.join(_CWD, args.out_grd))
@@ -160,7 +167,8 @@ def main(argv):
         filepath = os.path.join(base_dir, filename).replace('\\', '/')
         grd_file.write(_generate_include_row(
             args.grd_prefix, filename, filepath,
-            resource_path_rewrites, args.resource_path_prefix))
+            resource_path_rewrites, args.resource_path_prefix,
+            args.compress))
 
     if args.manifest_files != None:
       for manifest_file in args.manifest_files:
@@ -174,7 +182,8 @@ def main(argv):
             rebased_path = rebased_path.replace('\\', '/')
             grd_file.write(_generate_include_row(
                 args.grd_prefix, filename, '${root_gen_dir}/' + rebased_path,
-                resource_path_rewrites, args.resource_path_prefix))
+                resource_path_rewrites, args.resource_path_prefix,
+                args.compress))
 
     end_template = GRDP_END_TEMPLATE if args.out_grd.endswith('.grdp') else \
         GRD_END_TEMPLATE

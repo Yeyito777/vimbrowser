@@ -240,6 +240,18 @@ bool GetDictionaryMemberFromV8Object(v8::Isolate* isolate,
   return true;
 }
 
+// Common implementations to reduce the binary size of attribute get callbacks.
+// They look the content attribute up in the same way as the callbacks would.
+CORE_EXPORT void PerformAttributeGetReflectTypeBoolean(
+    const v8::FunctionCallbackInfo<v8::Value>& info,
+    const QualifiedName& content_attribute);
+CORE_EXPORT void PerformAttributeGetReflectTypeString(
+    const v8::FunctionCallbackInfo<v8::Value>& info,
+    const QualifiedName& content_attribute);
+CORE_EXPORT void PerformAttributeGetReflectTypeStringOrNull(
+    const v8::FunctionCallbackInfo<v8::Value>& info,
+    const QualifiedName& content_attribute);
+
 // Common implementation to reduce the binary size of attribute set callbacks.
 CORE_EXPORT void PerformAttributeSetCEReactionsReflectTypeBoolean(
     const v8::FunctionCallbackInfo<v8::Value>& info,

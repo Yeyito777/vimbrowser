@@ -37,8 +37,6 @@
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 #include "components/signin/public/base/bound_session_oauth_multilogin_delegate.h"
-#include "google_apis/gaia/gaia_urls.h"
-#include "services/network/public/mojom/device_bound_sessions.mojom.h"
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 namespace signin {
@@ -71,98 +69,6 @@ net::CookieOptions GetCookieOptions() {
       net::CookieOptions::SameSiteCookieContext::MakeInclusive());
   return options;
 }
-
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-// Returns a GURL that can be used as a fetcher URL in
-// `net::device_bound_sessions::SessionParams`.
-//
-// OAML can create bound sessions on several Google domains and the fetcher URL
-// must be from the same site. Thus, the OAML URL is unsuitable for domains
-// outside of "*google.com".
-GURL ComputeFetcherUrlForDeviceBoundSessionRegistrationPayload(
-    OAuthMultiloginResult::DeviceBoundSession::Domain domain,
-    std::string_view refresh_url) {
-  GURL absolute_refresh_url(refresh_url);
-  if (absolute_refresh_url.is_valid()) {
-    // If the refresh URL is already an absolute URL, just use it.
-    return absolute_refresh_url;
-  }
-
-  // Fallback case based on `domain`. It's needed while the server still may
-  // return relative URLs.
-  // TODO(crbug.com/482079651): get rid of this path once the server always
-  // sends absolute URLs.
-  const GURL base_url = [&] {
-    switch (domain) {
-      case OAuthMultiloginResult::DeviceBoundSession::Domain::kGoogle:
-        return GaiaUrls::GetInstance()->gaia_url();
-      case OAuthMultiloginResult::DeviceBoundSession::Domain::kYoutube:
-        return GURL("https://accounts.youtube.com/");
-      case OAuthMultiloginResult::DeviceBoundSession::Domain::kUnknown:
-        NOTREACHED();
-    }
-  }();
-
-  return base_url.Resolve(refresh_url);
-}
-
-net::device_bound_sessions::SessionParams
-CreateStandardDeviceBoundSessionParamsFromRegistrationPayload(
-    OAuthMultiloginResult::DeviceBoundSession::Domain domain,
-    const RegisterBoundSessionPayload& registration_payload) {
-  using net::device_bound_sessions::SessionParams;
-  CHECK(registration_payload.parsed_for_dbsc_standard);
-
-  std::vector<SessionParams::Scope::Specification> specifications;
-  for (const RegisterBoundSessionPayload::Scope& from_spec :
-       registration_payload.scope.specifications) {
-    std::optional<SessionParams::Scope::Specification::Type> type;
-    switch (from_spec.type) {
-      case RegisterBoundSessionPayload::Scope::Type::kExclude:
-        type = SessionParams::Scope::Specification::Type::kExclude;
-        break;
-      case RegisterBoundSessionPayload::Scope::Type::kInclude:
-        type = SessionParams::Scope::Specification::Type::kInclude;
-        break;
-    }
-    CHECK(type.has_value());
-    specifications.push_back(
-        {.type = *type, .domain = from_spec.domain, .path = from_spec.path});
-  }
-
-  SessionParams::Scope scope;
-  scope.include_site = registration_payload.scope.include_site;
-  scope.specifications = std::move(specifications);
-  scope.origin = registration_payload.scope.origin;
-
-  std::vector<SessionParams::Credential> credentials;
-  for (const RegisterBoundSessionPayload::Credential& from_credential :
-       registration_payload.credentials) {
-    CHECK_EQ(from_credential.type, "cookie");
-    credentials.push_back({.name = from_credential.name,
-                           .attributes = from_credential.attributes});
-  }
-
-  return SessionParams(
-      registration_payload.session_id,
-      ComputeFetcherUrlForDeviceBoundSessionRegistrationPayload(
-          domain, registration_payload.refresh_url),
-      registration_payload.refresh_url, std::move(scope),
-      std::move(credentials),
-      // Passing an arbitrary key in params as it will be
-      // retrieved later from the wrapped key passed to
-      // the `DeviceBoundSessionManager`.
-      unexportable_keys::UnexportableKeyId(),
-      registration_payload.allowed_refresh_initiators);
-}
-
-void RecordCreateBoundSessionsResult(
-    OAuthMultiloginHelper::DeviceBoundSessionCreateSessionsResult result) {
-  base::UmaHistogramEnumeration(
-      "Signin.DeviceBoundSessions.OAuthMultilogin.CreateSessionsResult",
-      result);
-}
-#endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 
 }  // namespace
 
@@ -301,11 +207,6 @@ void OAuthMultiloginHelper::StartFetchingMultiLogin() {
   gaia::MultiloginCookieBindingParams cookie_binding_params;
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
   switch (GetCookieBindingSupport()) {
-    case CookieBindingSupport::kStandard:
-      cookie_binding_params.mode =
-          gaia::MultiloginCookieBindingParams::Mode::kEnabledEnforced;
-      cookie_binding_params.standard_device_bound_session_credentials = true;
-      break;
     case CookieBindingSupport::kPrototype:
       if (base::FeatureList::IsEnabled(
               switches::kEnableOAuthMultiloginCookiesBindingServerExperiment)) {
@@ -338,15 +239,6 @@ void OAuthMultiloginHelper::OnOAuthMultiloginFinished(
 
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
     switch (GetCookieBindingSupport()) {
-      case CookieBindingSupport::kStandard:
-        if (StartSettingCookiesViaDeviceBoundSessionManager(result)) {
-          // No need to set cookies as they will be set by
-          // `DeviceBoundSessionManager`.
-          return;
-        }
-        // Fallback to the legacy cookie setting flow if setting cookies via
-        // `DeviceBoundSessionManager` has not started successfully.
-        break;
       case CookieBindingSupport::kPrototype:
         CHECK(bound_session_delegate_);
         bound_session_delegate_->BeforeSetCookies(result);
@@ -462,84 +354,12 @@ void OAuthMultiloginHelper::OnCookiesSet(
 #if BUILDFLAG(ENABLE_DICE_SUPPORT)
 OAuthMultiloginHelper::CookieBindingSupport
 OAuthMultiloginHelper::GetCookieBindingSupport() const {
-  if (partition_delegate_->GetDeviceBoundSessionManagerForPartition() &&
-      base::FeatureList::IsEnabled(
-          switches::kEnableOAuthMultiloginStandardCookiesBinding)) {
-    return CookieBindingSupport::kStandard;
-  }
   if (bound_session_delegate_ &&
       base::FeatureList::IsEnabled(
           switches::kEnableOAuthMultiloginCookiesBinding)) {
     return CookieBindingSupport::kPrototype;
   }
   return CookieBindingSupport::kDisabled;
-}
-
-bool OAuthMultiloginHelper::StartSettingCookiesViaDeviceBoundSessionManager(
-    const OAuthMultiloginResult& result) {
-  std::vector<net::device_bound_sessions::SessionParams> sessions_params;
-  for (const OAuthMultiloginResult::DeviceBoundSession* device_bound_session :
-       result.GetDeviceBoundSessionsToRegister()) {
-    CHECK(device_bound_session);
-    CHECK(device_bound_session->register_session_payload.has_value());
-    sessions_params.push_back(
-        CreateStandardDeviceBoundSessionParamsFromRegistrationPayload(
-            device_bound_session->domain,
-            *device_bound_session->register_session_payload));
-  }
-  if (sessions_params.empty()) {
-    RecordCreateBoundSessionsResult(
-        DeviceBoundSessionCreateSessionsResult::kFallbackNoBoundSessions);
-    return false;
-  }
-
-  std::vector<uint8_t> wrapped_key;
-  for (const AccountIdGaiaIdPair& account : accounts_) {
-    wrapped_key = token_service_->GetWrappedBindingKey(account.first);
-    if (!wrapped_key.empty()) {
-      break;
-    }
-  }
-  if (wrapped_key.empty()) {
-    RecordCreateBoundSessionsResult(
-        DeviceBoundSessionCreateSessionsResult::kFallbackNoBindingKey);
-    return false;
-  }
-
-  network::mojom::DeviceBoundSessionManager* device_bound_session_manager =
-      partition_delegate_->GetDeviceBoundSessionManagerForPartition();
-  CHECK(device_bound_session_manager);
-  device_bound_session_manager->CreateBoundSessions(
-      std::move(sessions_params), wrapped_key, result.cookies(),
-      GetCookieOptions(),
-      base::BindOnce(&OAuthMultiloginHelper::OnBoundSessionsCreated,
-                     weak_ptr_factory_.GetWeakPtr()));
-  return true;
-}
-
-void OAuthMultiloginHelper::OnBoundSessionsCreated(
-    const std::vector<net::device_bound_sessions::SessionError::ErrorType>&
-        session_results,
-    std::vector<net::CookieInclusionStatus> cookie_results) {
-  bool all_success = true;
-  for (const auto& error : session_results) {
-    base::UmaHistogramEnumeration(
-        "Signin.DeviceBoundSessions.OAuthMultilogin.SessionCreationError",
-        error);
-    all_success &=
-        (error ==
-         net::device_bound_sessions::SessionError::ErrorType::kSuccess);
-  }
-
-  RecordCreateBoundSessionsResult(
-      all_success ? DeviceBoundSessionCreateSessionsResult::kSuccess
-                  : DeviceBoundSessionCreateSessionsResult::kFailure);
-
-  for (const auto& status : cookie_results) {
-    base::UmaHistogramBoolean("Signin.SetCookieSuccess", status.IsInclude());
-  }
-
-  std::move(callback_).Run(SetAccountsInCookieResult::kSuccess);
 }
 #endif  // BUILDFLAG(ENABLE_DICE_SUPPORT)
 

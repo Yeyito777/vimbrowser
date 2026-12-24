@@ -43,189 +43,6 @@
 #endif
 
 ///
-/// Traits implementation for wide character strings.
-///
-struct CefStringTraitsWide {
-  typedef wchar_t char_type;
-  typedef cef_string_wide_t struct_type;
-  typedef cef_string_userfree_wide_t userfree_struct_type;
-
-  static inline void clear(struct_type* s) { cef_string_wide_clear(s); }
-  static inline int set(const char_type* src,
-                        size_t src_size,
-                        struct_type* output,
-                        int copy) {
-    return cef_string_wide_set(src, src_size, output, copy);
-  }
-  static inline int compare(const struct_type* s1, const struct_type* s2) {
-    return cef_string_wide_cmp(s1, s2);
-  }
-  static inline userfree_struct_type userfree_alloc() {
-    return cef_string_userfree_wide_alloc();
-  }
-  static inline void userfree_free(userfree_struct_type ufs) {
-    return cef_string_userfree_wide_free(ufs);
-  }
-
-  // Conversion methods.
-  static inline bool from_ascii(const char* str, size_t len, struct_type* s) {
-    return cef_string_ascii_to_wide(str, len, s) ? true : false;
-  }
-  static inline std::string to_string(const struct_type* s) {
-    cef_string_utf8_t cstr;
-    memset(&cstr, 0, sizeof(cstr));
-    cef_string_wide_to_utf8(s->str, s->length, &cstr);
-    std::string str;
-    if (cstr.length > 0) {
-      str = std::string(cstr.str, cstr.length);
-    }
-    cef_string_utf8_clear(&cstr);
-    return str;
-  }
-  static inline bool from_string(const std::string::value_type* data,
-                                 size_t length,
-                                 struct_type* s) {
-    return cef_string_utf8_to_wide(data, length, s) ? true : false;
-  }
-  static inline bool from_string(const std::string& str, struct_type* s) {
-    return from_string(str.data(), str.length(), s);
-  }
-  static inline std::wstring to_wstring(const struct_type* s) {
-    return std::wstring(s->str, s->length);
-  }
-  static inline bool from_wstring(const std::wstring::value_type* data,
-                                  size_t length,
-                                  struct_type* s) {
-    return cef_string_wide_set(data, length, s, true) ? true : false;
-  }
-  static inline bool from_wstring(const std::wstring& str, struct_type* s) {
-    return from_wstring(str.data(), str.length(), s);
-  }
-#if defined(WCHAR_T_IS_32_BIT)
-  static inline std::u16string to_string16(const struct_type* s) {
-    cef_string_utf16_t cstr;
-    memset(&cstr, 0, sizeof(cstr));
-    cef_string_wide_to_utf16(s->str, s->length, &cstr);
-    std::u16string str;
-    if (cstr.length > 0) {
-      str = std::u16string(
-          reinterpret_cast<std::u16string::value_type*>(cstr.str), cstr.length);
-    }
-    cef_string_utf16_clear(&cstr);
-    return str;
-  }
-  static inline bool from_string16(const std::u16string::value_type* data,
-                                   size_t length,
-                                   struct_type* s) {
-    return cef_string_utf16_to_wide(reinterpret_cast<const char16_t*>(data),
-                                    length, s)
-               ? true
-               : false;
-  }
-#elif defined(WCHAR_T_IS_16_BIT)
-  static inline std::u16string to_string16(const struct_type* s) {
-    return std::u16string(
-        reinterpret_cast<const std::u16string::value_type*>(s->str), s->length);
-  }
-  static inline bool from_string16(const std::u16string::value_type* data,
-                                   size_t length,
-                                   struct_type* s) {
-    return cef_string_wide_set(reinterpret_cast<const wchar_t*>(data), length,
-                               s, true)
-               ? true
-               : false;
-  }
-#endif  // WCHAR_T_IS_16_BIT
-  static inline bool from_string16(const std::u16string& str, struct_type* s) {
-    return from_string16(str.data(), str.length(), s);
-  }
-};
-
-///
-/// Traits implementation for utf8 character strings.
-///
-struct CefStringTraitsUTF8 {
-  typedef char char_type;
-  typedef cef_string_utf8_t struct_type;
-  typedef cef_string_userfree_utf8_t userfree_struct_type;
-
-  static inline void clear(struct_type* s) { cef_string_utf8_clear(s); }
-  static inline int set(const char_type* src,
-                        size_t src_size,
-                        struct_type* output,
-                        int copy) {
-    return cef_string_utf8_set(src, src_size, output, copy);
-  }
-  static inline int compare(const struct_type* s1, const struct_type* s2) {
-    return cef_string_utf8_cmp(s1, s2);
-  }
-  static inline userfree_struct_type userfree_alloc() {
-    return cef_string_userfree_utf8_alloc();
-  }
-  static inline void userfree_free(userfree_struct_type ufs) {
-    return cef_string_userfree_utf8_free(ufs);
-  }
-
-  // Conversion methods.
-  static inline bool from_ascii(const char* str, size_t len, struct_type* s) {
-    return cef_string_utf8_copy(str, len, s) ? true : false;
-  }
-  static inline std::string to_string(const struct_type* s) {
-    return std::string(s->str, s->length);
-  }
-  static inline bool from_string(const std::string::value_type* data,
-                                 size_t length,
-                                 struct_type* s) {
-    return cef_string_utf8_copy(data, length, s) ? true : false;
-  }
-  static inline bool from_string(const std::string& str, struct_type* s) {
-    return from_string(str.c_str(), str.length(), s);
-  }
-  static inline std::wstring to_wstring(const struct_type* s) {
-    cef_string_wide_t cstr;
-    memset(&cstr, 0, sizeof(cstr));
-    cef_string_utf8_to_wide(s->str, s->length, &cstr);
-    std::wstring str;
-    if (cstr.length > 0) {
-      str = std::wstring(cstr.str, cstr.length);
-    }
-    cef_string_wide_clear(&cstr);
-    return str;
-  }
-  static inline bool from_wstring(const std::wstring::value_type* data,
-                                  size_t length,
-                                  struct_type* s) {
-    return cef_string_wide_to_utf8(data, length, s) ? true : false;
-  }
-  static inline bool from_wstring(const std::wstring& str, struct_type* s) {
-    return from_wstring(str.data(), str.length(), s);
-  }
-  static inline std::u16string to_string16(const struct_type* s) {
-    cef_string_utf16_t cstr;
-    memset(&cstr, 0, sizeof(cstr));
-    cef_string_utf8_to_utf16(s->str, s->length, &cstr);
-    std::u16string str;
-    if (cstr.length > 0) {
-      str = std::u16string(
-          reinterpret_cast<std::u16string::value_type*>(cstr.str), cstr.length);
-    }
-    cef_string_utf16_clear(&cstr);
-    return str;
-  }
-  static inline bool from_string16(const std::u16string::value_type* data,
-                                   size_t length,
-                                   struct_type* s) {
-    return cef_string_utf16_to_utf8(reinterpret_cast<const char16_t*>(data),
-                                    length, s)
-               ? true
-               : false;
-  }
-  static inline bool from_string16(const std::u16string& str, struct_type* s) {
-    return from_string16(str.data(), str.length(), s);
-  }
-};
-
-///
 /// Traits implementation for utf16 character strings.
 ///
 struct CefStringTraitsUTF16 {
@@ -251,9 +68,6 @@ struct CefStringTraitsUTF16 {
   }
 
   // Conversion methods.
-  static inline bool from_ascii(const char* str, size_t len, struct_type* s) {
-    return cef_string_ascii_to_utf16(str, len, s) ? true : false;
-  }
   static inline std::string to_string(const struct_type* s) {
     cef_string_utf8_t cstr;
     memset(&cstr, 0, sizeof(cstr));
@@ -272,39 +86,6 @@ struct CefStringTraitsUTF16 {
   }
   static inline bool from_string(const std::string& str, struct_type* s) {
     return from_string(str.data(), str.length(), s);
-  }
-#if defined(WCHAR_T_IS_32_BIT)
-  static inline std::wstring to_wstring(const struct_type* s) {
-    cef_string_wide_t cstr;
-    memset(&cstr, 0, sizeof(cstr));
-    cef_string_utf16_to_wide(s->str, s->length, &cstr);
-    std::wstring str;
-    if (cstr.length > 0) {
-      str = std::wstring(cstr.str, cstr.length);
-    }
-    cef_string_wide_clear(&cstr);
-    return str;
-  }
-  static inline bool from_wstring(const std::wstring::value_type* data,
-                                  size_t length,
-                                  struct_type* s) {
-    return cef_string_wide_to_utf16(data, length, s) ? true : false;
-  }
-#elif defined(WCHAR_T_IS_16_BIT)
-  static inline std::wstring to_wstring(const struct_type* s) {
-    return std::wstring(reinterpret_cast<wchar_t*>(s->str), s->length);
-  }
-  static inline bool from_wstring(const std::wstring::value_type* data,
-                                  size_t length,
-                                  struct_type* s) {
-    return cef_string_utf16_set(reinterpret_cast<const char16_t*>(data), length,
-                                s, true)
-               ? true
-               : false;
-  }
-#endif  // WCHAR_T_IS_16_BIT
-  static inline bool from_wstring(const std::wstring& str, struct_type* s) {
-    return from_wstring(str.data(), str.length(), s);
   }
   static inline std::u16string to_string16(const struct_type* s) {
     return std::u16string(
@@ -385,21 +166,6 @@ class CefStringBase final {
       : string_(NULL), owner_(false) {
     if (src) {
       FromString(src, length);
-    }
-  }
-
-  ///
-  /// Create a new string from an existing std::wstring. Data will be always
-  /// copied. Translation will occur if necessary based on the underlying string
-  /// type.
-  ///
-  CefStringBase(const std::wstring& src) : string_(NULL), owner_(false) {
-    FromWString(src);
-  }
-  CefStringBase(const wchar_t* src, size_t length = 0)
-      : string_(NULL), owner_(false) {
-    if (src) {
-      FromWString(src, length);
     }
   }
 
@@ -630,21 +396,6 @@ class CefStringBase final {
   }
 
   ///
-  /// Set this string's data from an existing ASCII string. Data will be always
-  /// copied. Translation will occur if necessary based on the underlying string
-  /// type.
-  ///
-  bool FromASCII(const char* str) {
-    size_t len = str ? strlen(str) : 0;
-    if (len == 0) {
-      clear();
-      return true;
-    }
-    AllocIfNeeded();
-    return traits::from_ascii(str, len, string_);
-  }
-
-  ///
   /// Return this string's data as a std::string. Translation will occur if
   /// necessary based on the underlying string type.
   ///
@@ -693,48 +444,6 @@ class CefStringBase final {
     }
     AllocIfNeeded();
     return traits::from_string(data, length, string_);
-  }
-
-  ///
-  /// Return this string's data as a std::wstring. Translation will occur if
-  /// necessary based on the underlying string type.
-  ///
-  std::wstring ToWString() const {
-    if (empty()) {
-      return std::wstring();
-    }
-    return traits::to_wstring(string_);
-  }
-
-  ///
-  /// Set this string's data from an existing std::wstring. Data will be always
-  /// copied. Translation will occur if necessary based on the underlying string
-  /// type.
-  ///
-  bool FromWString(const std::wstring& str) {
-    if (str.empty()) {
-      clear();
-      return true;
-    }
-    AllocIfNeeded();
-    return traits::from_wstring(str, string_);
-  }
-
-  ///
-  /// Set this string's data from existing |data| and optional |length|. Data
-  /// will be always copied. Translation will occur if necessary based on the
-  /// underlying string type.
-  ///
-  bool FromWString(const std::wstring::value_type* data, size_t length = 0) {
-    if (data && length == 0) {
-      length = std::char_traits<std::wstring::value_type>::length(data);
-    }
-    if (!data || length == 0) {
-      clear();
-      return true;
-    }
-    AllocIfNeeded();
-    return traits::from_wstring(data, length, string_);
   }
 
   ///
@@ -813,15 +522,6 @@ class CefStringBase final {
     FromString(str);
     return *this;
   }
-  operator std::wstring() const { return ToWString(); }
-  CefStringBase& operator=(const std::wstring& str) {
-    FromWString(str);
-    return *this;
-  }
-  CefStringBase& operator=(const std::wstring::value_type* str) {
-    FromWString(str);
-    return *this;
-  }
   operator std::u16string() const { return ToString16(); }
   CefStringBase& operator=(const std::u16string& str) {
     FromString16(str);
@@ -835,11 +535,7 @@ class CefStringBase final {
   // The base::FilePath constructor is marked as explicit so provide the
   // conversion here for convenience.
   operator base::FilePath() const {
-#if defined(OS_WIN)
-    return base::FilePath(ToWString());
-#else
     return base::FilePath(ToString());
-#endif
   }
 #endif  // USING_CHROMIUM_INCLUDES
 
@@ -857,8 +553,6 @@ class CefStringBase final {
   bool owner_;
 };
 
-typedef CefStringBase<CefStringTraitsWide> CefStringWide;
-typedef CefStringBase<CefStringTraitsUTF8> CefStringUTF8;
 typedef CefStringBase<CefStringTraitsUTF16> CefStringUTF16;
 
 // These functions are provided as a convenience for logging, which is where we

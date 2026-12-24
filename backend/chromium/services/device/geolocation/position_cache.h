@@ -11,7 +11,6 @@ namespace device {
 namespace mojom {
 class Geoposition;
 class GeopositionResult;
-class PositionCacheDiagnostics;
 }  // namespace mojom
 
 struct WifiData;
@@ -45,8 +44,6 @@ class PositionCache {
   // Stores the most recently used position.
   virtual void SetLastUsedNetworkPosition(
       const mojom::GeopositionResult& result) = 0;
-
-  virtual void FillDiagnostics(mojom::PositionCacheDiagnostics& diagnostics) {}
 };
 
 }  // namespace device

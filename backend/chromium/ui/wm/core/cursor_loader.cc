@@ -10,7 +10,6 @@
 
 #include "base/check.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/time/time.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/cursor/cursor.h"
@@ -29,8 +28,6 @@ namespace wm {
 namespace {
 
 using ::ui::mojom::CursorType;
-
-constexpr base::TimeDelta kAnimatedCursorFrameDelay = base::Milliseconds(25);
 
 // Converts DIPs (Device-independent pixels) to pixels.
 int ConvertDipToPixel(int dip, float scale) {
@@ -92,10 +89,6 @@ void CursorLoader::SetColor(SkColor color) {
   }
 
   color_ = color;
-
-  // Reset cursor lottie animation cache when new color needs to be applied.
-  wm::ClearCursorAnimationCache();
-
   UnloadCursors();
 }
 
@@ -223,15 +216,9 @@ scoped_refptr<ui::PlatformCursor> CursorLoader::LoadCursorFromAsset(
     return nullptr;
   }
 
-  if (cursor_data->bitmaps.size() == 1) {
-    image_cursors_[type] = factory_->CreateImageCursor(
-        type, cursor_data->bitmaps[0], cursor_data->hotspot,
-        cursor_data->scale_factor);
-  } else {
-    image_cursors_[type] = factory_->CreateAnimatedCursor(
-        type, cursor_data->bitmaps, cursor_data->hotspot,
-        cursor_data->scale_factor, kAnimatedCursorFrameDelay);
-  }
+  image_cursors_[type] = factory_->CreateImageCursor(
+      type, cursor_data->bitmaps[0], cursor_data->hotspot,
+      cursor_data->scale_factor);
   return image_cursors_[type];
 }
 

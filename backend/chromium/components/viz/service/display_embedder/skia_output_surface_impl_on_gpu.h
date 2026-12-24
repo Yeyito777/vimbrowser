@@ -65,7 +65,6 @@ class ColorSpace;
 
 namespace gl {
 class GLSurface;
-class Presenter;
 }  // namespace gl
 
 namespace gpu {
@@ -249,7 +248,6 @@ class SkiaOutputSurfaceImplOnGpu
   // It will do nothing when Vulkan is used.
   bool MakeCurrent(bool need_framebuffer);
 
-  void PreserveChildSurfaceControls();
 
   void InitDelegatedInkPointRendererReceiver(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
@@ -532,9 +530,8 @@ class SkiaOutputSurfaceImplOnGpu
 
   const gpu::GpuPreferences gpu_preferences_;
   gfx::Size size_;
-  // Only one of GLSurface of Presenter exists at the time.
+  // Null when offscreen and where a gl::Presenter shows the frames.
   scoped_refptr<gl::GLSurface> gl_surface_;
-  raw_ptr<gl::Presenter> presenter_ = nullptr;
   scoped_refptr<gpu::SharedContextState> context_state_;
   size_t max_resource_cache_bytes_ = 0u;
 

@@ -25,8 +25,8 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_id_helper.h"
 #include "base/trace_event/typed_macros.h"
+#include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "cc/base/features.h"
-#include "components/input/utils.h"
 #include "components/viz/common/constants.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
@@ -335,20 +335,6 @@ void CompositorFrameSinkSupport::OnSurfaceActivated(Surface* surface) {
   }
 
   MaybeEvictSurfaces();
-
-  // Update |device_scale_factor_| if it changes with latest activated surface.
-  float new_device_scale_factor = active_frame_metadata.device_scale_factor;
-  if (device_scale_factor_ != new_device_scale_factor) {
-    frame_sink_manager_->OnFrameSinkDeviceScaleFactorChanged(
-        surface->surface_id().frame_sink_id(), new_device_scale_factor);
-    device_scale_factor_ = new_device_scale_factor;
-  }
-
-  if (is_mobile_optimized_ != active_frame_metadata.is_mobile_optimized) {
-    is_mobile_optimized_ = active_frame_metadata.is_mobile_optimized;
-    frame_sink_manager_->OnFrameSinkMobileOptimizedChanged(
-        frame_sink_id_, is_mobile_optimized_);
-  }
 }
 
 void CompositorFrameSinkSupport::OnSurfaceWillDraw(Surface* surface) {

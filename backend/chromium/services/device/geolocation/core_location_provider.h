@@ -9,7 +9,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "services/device/public/cpp/geolocation/location_provider.h"
 #include "services/device/public/cpp/geolocation/system_geolocation_source.h"
-#include "services/device/public/mojom/geolocation_internals.mojom.h"
 #include "services/device/public/mojom/geoposition.mojom.h"
 
 namespace device {
@@ -26,7 +25,6 @@ class CoreLocationProvider
   ~CoreLocationProvider() override;
 
   // LocationProvider implementation.
-  void FillDiagnostics(mojom::GeolocationDiagnostics& diagnostics) override;
   void SetUpdateCallback(
       const LocationProviderUpdateCallback& callback) override;
   void StartProvider(bool high_accuracy) override;
@@ -43,7 +41,6 @@ class CoreLocationProvider
   mojom::GeopositionResultPtr last_result_;
   LocationProviderUpdateCallback callback_;
   bool is_started_ = false;
-  bool high_accuracy_ = false;
 
   // Currently on macOS, GeolocationSystemPermissionManager and its
   // SystemGeolocationSource are designed to persist through program exit. This

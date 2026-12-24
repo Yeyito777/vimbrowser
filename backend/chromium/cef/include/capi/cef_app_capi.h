@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=0cc0552b870d672cb188eb3aa6602c5ffd35829a$
+// $hash=7efe532274c8ab22959b3588bc3a3fbf246077a9$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_APP_CAPI_H_
@@ -43,8 +43,6 @@
 #include "include/capi/cef_base_capi.h"
 #include "include/capi/cef_browser_process_handler_capi.h"
 #include "include/capi/cef_command_line_capi.h"
-#include "include/capi/cef_resource_bundle_handler_capi.h"
-#include "include/capi/cef_scheme_capi.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -77,21 +75,6 @@ typedef struct _cef_app_t {
   /// behavior including crashes.
   ///
   void (CEF_CALLBACK *on_before_command_line_processing)(struct _cef_app_t* self, const cef_string_t* process_type, struct _cef_command_line_t* command_line);
-
-  ///
-  /// Provides an opportunity to register custom schemes. Do not keep a
-  /// reference to the |registrar| object. This function is called on the main
-  /// thread for each process and the registered schemes should be the same
-  /// across all processes.
-  ///
-  void (CEF_CALLBACK *on_register_custom_schemes)(struct _cef_app_t* self, struct _cef_scheme_registrar_t* registrar);
-
-  ///
-  /// Return the handler for resource bundle events. If no handler is returned
-  /// resources will be loaded from pack files. This function is called by the
-  /// browser and render processes on multiple threads.
-  ///
-  struct _cef_resource_bundle_handler_t* (CEF_CALLBACK *get_resource_bundle_handler)(struct _cef_app_t* self);
 
   ///
   /// Return the handler for functionality specific to the browser process. This
@@ -146,29 +129,10 @@ CEF_EXPORT int cef_get_exit_code(void);
 CEF_EXPORT void cef_shutdown(void);
 
 ///
-/// Perform a single iteration of CEF message loop processing. This function is
-/// provided for cases where the CEF message loop must be integrated into an
-/// existing application message loop. Use of this function is not recommended
-/// for most users; use either the cef_run_message_loop() function or
-/// cef_settings_t.multi_threaded_message_loop if possible. When using this
-/// function care must be taken to balance performance against excessive CPU
-/// usage. It is recommended to enable the cef_settings_t.external_message_pump
-/// option when using this function so that
-/// cef_browser_process_handler_t::on_schedule_message_pump_work() callbacks can
-/// facilitate the scheduling process. This function should only be called on
-/// the main application thread and only if cef_initialize() is called with a
-/// cef_settings_t.multi_threaded_message_loop value of false (0). This function
-/// will not block.
-///
-CEF_EXPORT void cef_do_message_loop_work(void);
-
-///
 /// Run the CEF message loop. Use this function instead of an application-
 /// provided message loop to get the best balance between performance and CPU
-/// usage. This function should only be called on the main application thread
-/// and only if cef_initialize() is called with a
-/// cef_settings_t.multi_threaded_message_loop value of false (0). This function
-/// will block until a quit message is received by the system.
+/// usage. This function should only be called on the main application thread.
+/// This function will block until a quit message is received by the system.
 ///
 CEF_EXPORT void cef_run_message_loop(void);
 
@@ -178,40 +142,6 @@ CEF_EXPORT void cef_run_message_loop(void);
 /// application thread and only if cef_run_message_loop() was used.
 ///
 CEF_EXPORT void cef_quit_message_loop(void);
-
-#if CEF_API_ADDED(14100)
-///
-/// Set to true (1) before calling OS APIs on the CEF UI thread that will enter
-/// a native message loop (see usage restrictions below). Set to false (0) after
-/// exiting the native message loop. On Windows, use the CefSetOSModalLoop
-/// function instead in cases like native top menus where resize of the browser
-/// content is not required, or in cases like printer APIs where reentrancy
-/// safety cannot be guaranteed.
-///
-/// Nested processing of Chromium tasks is disabled by default because common
-/// controls and/or printer functions may use nested native message loops that
-/// lead to unplanned reentrancy. This function re-enables nested processing in
-/// the scope of an upcoming native message loop. It must only be used in cases
-/// where the stack is reentrancy safe and processing nestable tasks is
-/// explicitly safe. Do not use in cases (like the printer example) where an OS
-/// API may experience unplanned reentrancy as a result of a new task executing
-/// immediately.
-///
-/// For instance,
-/// - The UI thread is running a message loop.
-/// - It receives a task #1 and executes it.
-/// - The task #1 implicitly starts a nested message loop. For example, via
-///   Windows APIs such as MessageBox or GetSaveFileName, or default handling of
-///   a user-initiated drag/resize operation (e.g. DefWindowProc handling of
-///   WM_SYSCOMMAND for SC_MOVE/SC_SIZE).
-/// - The UI thread receives a task #2 before or while in this second message
-///   loop.
-/// - With NestableTasksAllowed set to true (1), the task #2 will run right
-///   away. Otherwise, it will be executed right after task #1 completes at
-///   "thread message loop level".
-///
-CEF_EXPORT void cef_set_nestable_tasks_allowed(int allowed);
-#endif
 
 #ifdef __cplusplus
 }

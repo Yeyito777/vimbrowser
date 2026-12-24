@@ -36,11 +36,6 @@ struct BLINK_COMMON_EXPORT
     return event->latency_info();
   }
 
-  static const ui::EventLatencyMetadata& event_latency_metadata(
-      const std::unique_ptr<blink::WebCoalescedInputEvent>& event) {
-    return event->Event().GetEventLatencyMetadata();
-  }
-
   static blink::mojom::KeyDataPtr key_data(
       const std::unique_ptr<blink::WebCoalescedInputEvent>& event);
   static blink::mojom::PointerDataPtr pointer_data(

@@ -95,13 +95,11 @@ template("chrome_extra_paks") {
       "$root_gen_dir/content/content_resources.pak",
       "$root_gen_dir/content/histograms_resources.pak",
       "$root_gen_dir/content/indexed_db_resources.pak",
-      "$root_gen_dir/content/quota_internals_resources.pak",
       "$root_gen_dir/mojo/public/js/mojo_bindings_resources.pak",
       "$root_gen_dir/net/net_resources.pak",
       "$root_gen_dir/third_party/blink/public/resources/blink_resources.pak",
       "$root_gen_dir/third_party/blink/public/resources/inspector_overlay_resources.pak",
       "$root_gen_dir/third_party/blink/public/strings/permission_element_generated_strings.pak",
-      "$root_gen_dir/ui/resources/ui_lottie_resources.pak",
       "$root_gen_dir/ui/webui/resources/webui_resources.pak",
     ]
 
@@ -118,7 +116,6 @@ template("chrome_extra_paks") {
       "//third_party/blink/public:devtools_inspector_resources",
       "//third_party/blink/public:resources",
       "//third_party/blink/public/strings:permission_element_generated_strings",
-      "//ui/resources:ui_lottie_resources_grd",
       "//ui/webui/resources",
     ]
     if (defined(invoker.deps)) {
@@ -132,7 +129,6 @@ template("chrome_extra_paks") {
     sources += [
       "$root_gen_dir/chrome/dev_ui_resources.pak",
       "$root_gen_dir/content/browser/tracing/tracing_resources.pak",
-      "$root_gen_dir/content/traces_internals_resources.pak",
     ]
     deps += [
       "//chrome/browser/resources:dev_ui_paks",
@@ -163,13 +159,6 @@ template("chrome_extra_paks") {
     # vimbrowser: the certificate viewer is always built.
     sources += [ "$root_gen_dir/chrome/certificate_viewer_resources.pak" ]
     deps += [ "//chrome/browser/resources/certificate_viewer:resources" ]
-
-    if (is_mac) {
-      sources +=
-          [ "$root_gen_dir/chrome/unexportable_keys_internals_resources.pak" ]
-      deps +=
-          [ "//chrome/browser/resources/unexportable_keys_internals:resources" ]
-    }
   }
 }
 

@@ -14,8 +14,6 @@
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/picture_in_picture/document_picture_in_picture_navigation_throttle.h"
 #include "content/browser/preloading/prefetch/contamination_delay_navigation_throttle.h"
-#include "content/browser/preloading/prerender/prerender_navigation_throttle.h"
-#include "content/browser/preloading/prerender/prerender_subframe_navigation_throttle.h"
 #include "content/browser/renderer_host/ancestor_throttle.h"
 #include "content/browser/renderer_host/back_forward_cache_subframe_navigation_throttle.h"
 #include "content/browser/renderer_host/blocked_scheme_navigation_throttle.h"
@@ -117,12 +115,6 @@ void NavigationThrottleRegistryImpl::RegisterNavigationThrottles() {
   // otherwise reveal information about cross-site state.
   ContaminationDelayNavigationThrottle::MaybeCreateAndAdd(*this);
 
-  // Block certain requests that are not permitted for prerendering.
-  PrerenderNavigationThrottle::MaybeCreateAndAdd(*this);
-
-  // Defer cross-origin subframe loading during prerendering state.
-  PrerenderSubframeNavigationThrottle::MaybeCreateAndAdd(*this);
-
   // Prevent navigations to/from Isolated Web Apps.
   IsolatedWebAppThrottle::MaybeCreateAndAdd(*this);
 
@@ -188,9 +180,6 @@ void NavigationThrottleRegistryImpl::
   // renderer. If the navigate event cancels the history navigation, the
   // subframe navigations should not proceed.
   SubframeHistoryNavigationThrottle::MaybeCreateAndAdd(*this);
-
-  // Defer cross-origin about:srcdoc subframe loading during prerendering state.
-  PrerenderSubframeNavigationThrottle::MaybeCreateAndAdd(*this);
 
   // Defer subframe navigation in bfcached page.
   BackForwardCacheSubframeNavigationThrottle::MaybeCreateAndAdd(*this);

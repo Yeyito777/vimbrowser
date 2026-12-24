@@ -77,7 +77,10 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependency {
   // return kNullSurfaceHandle.
   virtual bool IsOffscreen() = 0;
   virtual gpu::SurfaceHandle GetSurfaceHandle() = 0;
+#if BUILDFLAG(IS_APPLE)
+  // May return null.
   virtual scoped_refptr<gl::Presenter> CreatePresenter() = 0;
+#endif
   virtual scoped_refptr<gl::GLSurface> CreateGLSurface(
       gl::GLSurfaceFormat format) = 0;
 #if BUILDFLAG(IS_ANDROID)
@@ -99,8 +102,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceDependency {
 
   virtual void DidLoseContext(gpu::error::ContextLostReason reason,
                               const GURL& active_url) = 0;
-
-  virtual bool NeedsSupportForExternalStencil() = 0;
 
   // This returns true if CompositorGpuThread(aka DrDc thread) is enabled.
   virtual bool IsUsingCompositorGpuThread() = 0;

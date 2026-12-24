@@ -46,13 +46,9 @@ class RTC_EXPORT VideoCaptureImpl : public VideoCaptureModule {
    */
   static scoped_refptr<VideoCaptureModule> Create(
       Clock* clock,
-      const char* deviceUniqueIdUTF8);
-  static scoped_refptr<VideoCaptureModule> Create(
-      Clock* clock,
       VideoCaptureOptions* options,
       const char* deviceUniqueIdUTF8);
 
-  static DeviceInfo* CreateDeviceInfo();
   static DeviceInfo* CreateDeviceInfo(VideoCaptureOptions* options);
 
   // Helpers for converting between (integral) degrees and

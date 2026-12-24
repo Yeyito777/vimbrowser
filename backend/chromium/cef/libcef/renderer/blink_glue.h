@@ -37,9 +37,6 @@ BLINK_EXPORT v8::Local<v8::Value> ExecuteV8ScriptAndReturnValue(
 
 BLINK_EXPORT bool IsScriptForbidden();
 
-BLINK_EXPORT void RegisterURLSchemeAsSupportingFetchAPI(
-    const blink::WebString& scheme);
-
 BLINK_EXPORT void StartNavigation(blink::WebLocalFrame* frame,
                                   const blink::WebURLRequest& request);
 

@@ -70,9 +70,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerProxy
   virtual void RegisterClient(mojo::PendingRemote<mojom::QuotaClient> client,
                               QuotaClientType client_type);
 
-  virtual void BindInternalsHandler(
-      mojo::PendingReceiver<mojom::QuotaInternalsHandler> receiver);
-
   // Constructs path where `bucket` data is persisted to disk for partitioned
   // storage.
   base::FilePath GetBucketPath(const BucketLocator& bucket);

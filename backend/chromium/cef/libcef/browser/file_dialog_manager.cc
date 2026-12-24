@@ -13,7 +13,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "cef/include/cef_dialog_handler.h"
 #include "cef/libcef/browser/browser_host_base.h"
-#include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "chrome/browser/file_select_helper.h"
 #include "content/public/browser/file_select_listener.h"
@@ -399,17 +398,6 @@ void CefFileDialogManager::RunSelectFile(
     std::move(callback).Run({});
     return;
   }
-
-#if BUILDFLAG(IS_LINUX)
-  // We can't use GtkUi in combination with multi-threaded-message-loop because
-  // Chromium's GTK implementation doesn't use GDK threads.
-  if (!!CefContext::Get()->settings().multi_threaded_message_loop) {
-    LOG(ERROR) << "Default dialog implementation is not available; "
-                  "canceling the file dialog";
-    std::move(callback).Run({});
-    return;
-  }
-#endif
 
   // |callback| is no longer used at this point.
   callback.Reset();

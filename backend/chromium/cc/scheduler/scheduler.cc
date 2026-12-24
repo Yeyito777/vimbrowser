@@ -182,7 +182,7 @@ void Scheduler::SetNeedsPrepareTiles() {
   ProcessScheduledActions();
 }
 
-void Scheduler::DidSubmitCompositorFrame(SubmitInfo& submit_info) {
+void Scheduler::DidSubmitCompositorFrame(const SubmitInfo& submit_info) {
   compositor_frame_reporting_controller_->DidSubmitCompositorFrame(
       submit_info, begin_main_frame_args_.frame_id,
       last_activate_origin_frame_args_.frame_id);
@@ -324,7 +324,6 @@ void Scheduler::StartOrStopBeginFrames() {
     compositor_frame_reporting_controller_->OnStoppedRequestingBeginFrames();
     devtools_instrumentation::NeedsBeginFrameChanged(layer_tree_host_id_,
                                                      false);
-    client_->WillNotReceiveBeginFrame();
   }
 }
 
@@ -635,8 +634,7 @@ void Scheduler::BeginImplFrame(const viz::BeginFrameArgs& args,
 
     begin_impl_frame_tracker_.Start(args);
     state_machine_->OnBeginImplFrame(args);
-    compositor_frame_reporting_controller_->WillBeginImplFrame(
-        args, state_machine_->ShouldThrottleSendBeginMainFrame());
+    compositor_frame_reporting_controller_->WillBeginImplFrame(args);
     bool has_damage =
         client_->WillBeginImplFrame(begin_impl_frame_tracker_.Current());
 
@@ -747,13 +745,8 @@ void Scheduler::OnBeginImplFrameDeadline() {
     //     order to allow the state machine to "settle" first.
     compositor_timing_history_->WillFinishImplFrame(
         state_machine_->needs_redraw());
-    bool waiting_for_main = !(
-        deadline_mode_ ==
-            SchedulerStateMachine::BeginImplFrameDeadlineMode::IMMEDIATE ||
-        deadline_mode_ ==
-            SchedulerStateMachine::BeginImplFrameDeadlineMode::WAIT_FOR_SCROLL);
     compositor_frame_reporting_controller_->OnFinishImplFrame(
-        begin_main_frame_args_.frame_id, waiting_for_main);
+        begin_main_frame_args_.frame_id);
 
     state_machine_->OnBeginImplFrameDeadline();
   }

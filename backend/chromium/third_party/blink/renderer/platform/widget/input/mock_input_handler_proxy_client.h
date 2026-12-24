@@ -7,7 +7,6 @@
 
 #include "cc/input/overscroll_behavior.h"
 #include "cc/input/touch_action.h"
-#include "cc/metrics/event_metrics.h"
 #include "third_party/blink/public/common/input/web_gesture_event.h"
 #include "third_party/blink/public/common/input/web_input_event_attribution.h"
 #include "third_party/blink/renderer/platform/widget/input/input_handler_proxy_client.h"
@@ -27,10 +26,9 @@ class MockInputHandlerProxyClient : public InputHandlerProxyClient {
 
   void WillShutdown() override {}
 
-  MOCK_METHOD3(GenerateScrollBeginAndSendToMainThread,
+  MOCK_METHOD2(GenerateScrollBeginAndSendToMainThread,
                void(const WebGestureEvent& update_event,
-                    const WebInputEventAttribution&,
-                    const cc::EventMetrics*));
+                    const WebInputEventAttribution&));
 
   MOCK_METHOD5(DidOverscroll,
                void(const gfx::Vector2dF& accumulated_overscroll,

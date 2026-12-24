@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=3e66355607e8ed8038c53d82d0c1fed55ba2efca$
+// $hash=a4efcc0fd2a66dcea1a5f271aa72547ed915d56d$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_BROWSER_CAPI_H_
@@ -207,8 +207,6 @@ typedef struct _cef_run_file_dialog_callback_t {
 } cef_run_file_dialog_callback_t;
 
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-
 ///
 /// Callback structure for
 /// cef_browser_host_t::VimbrowserActivateElementBySelector. The functions of
@@ -230,7 +228,6 @@ typedef struct _cef_vimbrowser_element_activation_callback_t {
   void (CEF_CALLBACK *on_complete)(struct _cef_vimbrowser_element_activation_callback_t* self, int result, int match_count);
 } cef_vimbrowser_element_activation_callback_t;
 
-#endif  // CEF_API_ADDED(CEF_EXPERIMENTAL)
 
 ///
 /// Callback structure for cef_browser_host_t::GetNavigationEntries. The
@@ -466,7 +463,7 @@ typedef struct _cef_browser_host_t {
   void (CEF_CALLBACK *run_file_dialog)(struct _cef_browser_host_t* self, cef_file_dialog_mode_t mode, const cef_string_t* title, const cef_string_t* default_file_path, cef_string_list_t accept_filters, struct _cef_run_file_dialog_callback_t* callback);
 
   ///
-  /// Download the file at |url| using cef_download_handler_t.
+  /// Download the file at |url|.
   ///
   void (CEF_CALLBACK *start_download)(struct _cef_browser_host_t* self, const cef_string_t* url);
 
@@ -492,8 +489,7 @@ typedef struct _cef_browser_host_t {
   ///
   /// Print the current browser contents to the PDF file specified by |path| and
   /// execute |callback| on completion. The caller is responsible for deleting
-  /// |path| when done. For PDF printing to work on Linux you must implement the
-  /// cef_print_handler_t::GetPdfPaperSize function.
+  /// |path| when done.
   ///
   void (CEF_CALLBACK *print_to_pdf)(struct _cef_browser_host_t* self, const cef_string_t* path, const struct _cef_pdf_print_settings_t* settings, struct _cef_pdf_print_callback_t* callback);
 
@@ -503,8 +499,6 @@ typedef struct _cef_browser_host_t {
   /// be case-sensitive. |findNext| indicates whether this is the first request
   /// or a follow-up. The search will be restarted if |searchText| or
   /// |matchCase| change. The search will be stopped if |searchText| is NULL.
-  /// The cef_find_handler_t instance, if any, returned via
-  /// cef_client_t::GetFindHandler will be called to report find results.
   ///
   void (CEF_CALLBACK *find)(struct _cef_browser_host_t* self, const cef_string_t* searchText, int forward, int matchCase, int findNext);
 
@@ -748,7 +742,6 @@ typedef struct _cef_browser_host_t {
   ///
   cef_runtime_style_t (CEF_CALLBACK *get_runtime_style)(struct _cef_browser_host_t* self);
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
   ///
   /// Enable or disable CDP accessibility tree viewport collapse for this
   /// browser. When enabled, off-screen landmarks and headings are serialized as
@@ -762,31 +755,20 @@ typedef struct _cef_browser_host_t {
   /// a separate code path.
   ///
   void (CEF_CALLBACK *set_ax_viewport_collapse)(struct _cef_browser_host_t* self, int enabled);
-#endif
 } cef_browser_host_t;
 
 
 ///
-/// Returns the browser (if any) with the specified identifier.
-///
-CEF_EXPORT cef_browser_t* cef_browser_host_get_browser_by_identifier(int browser_id);
-
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
-///
 /// Returns true (1) if the browser is currently audible.
 ///
 CEF_EXPORT int cef_browser_host_vimbrowser_browser_is_currently_audible(int browser_id);
-#endif
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 ///
 /// Sends a vimbrowser command key through the native browser platform delegate.
 /// This is the entry path used by Blink-native hint handling.
 ///
 CEF_EXPORT void cef_browser_host_vimbrowser_send_browser_command_key_event(int browser_id, const cef_key_event_t* event);
-#endif
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 ///
 /// Activates the unique element matching |selector| in the browser's primary
 /// main frame. Returns false (0) if activation could not be started. On
@@ -794,15 +776,12 @@ CEF_EXPORT void cef_browser_host_vimbrowser_send_browser_command_key_event(int b
 /// |activation_nonce_low| and executes |callback| asynchronously.
 ///
 CEF_EXPORT int cef_browser_host_vimbrowser_activate_element_by_selector(int browser_id, const cef_string_t* selector, uint64_t* activation_nonce_high, uint64_t* activation_nonce_low, cef_vimbrowser_element_activation_callback_t* callback);
-#endif
 
-#if CEF_API_ADDED(CEF_EXPERIMENTAL)
 ///
 /// Returns the activation nonce associated with the browser's current native
 /// file dialog, if any.
 ///
 CEF_EXPORT int cef_browser_host_vimbrowser_get_current_file_dialog_activation_nonce(int browser_id, uint64_t* activation_nonce_high, uint64_t* activation_nonce_low);
-#endif
 
 
 #ifdef __cplusplus

@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/platform/widget/input/compositor_thread_event_queue.h"
 
 #include "base/trace_event/trace_event.h"
-#include "cc/metrics/event_metrics.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_input_event_attribution.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"

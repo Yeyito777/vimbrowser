@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=72f1f57cdbd0e26e70a92332107598ebafa6ce6c$
+// $hash=f07bd8073d861e79a43503d33dafdad19cecd326$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_MENU_MODEL_CAPI_H_
@@ -41,7 +41,6 @@
 #pragma once
 
 #include "include/capi/cef_base_capi.h"
-#include "include/capi/cef_menu_model_delegate_capi.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -404,12 +403,6 @@ typedef struct _cef_menu_model_t {
   ///
   int (CEF_CALLBACK *set_font_list_at)(struct _cef_menu_model_t* self, int index, const cef_string_t* font_list);
 } cef_menu_model_t;
-
-
-///
-/// Create a new MenuModel with the specified |delegate|.
-///
-CEF_EXPORT cef_menu_model_t* cef_menu_model_create(struct _cef_menu_model_delegate_t* delegate);
 
 
 #ifdef __cplusplus

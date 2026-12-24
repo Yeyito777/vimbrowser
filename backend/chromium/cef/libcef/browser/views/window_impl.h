@@ -19,10 +19,6 @@
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/widget/widget.h"
 
-namespace views {
-class MenuButton;
-}
-
 class CefWindowImpl
     : public CefPanelImpl<CefWindowView, CefWindow, CefWindowDelegate>,
       public ui::AcceleratorTarget {
@@ -37,44 +33,20 @@ class CefWindowImpl
 
   // CefWindow methods:
   void Show() override;
-  void ShowAsBrowserModalDialog(
-      CefRefPtr<CefBrowserView> browser_view) override;
   void Hide() override;
   void CenterWindow(const CefSize& size) override;
   void Close() override;
-  bool IsClosed() override;
   void Activate() override;
-  void Deactivate() override;
   bool IsActive() override;
-  void BringToTop() override;
-  void SetAlwaysOnTop(bool on_top) override;
-  bool IsAlwaysOnTop() override;
-  void Maximize() override;
-  void Minimize() override;
   void Restore() override;
   void SetFullscreen(bool fullscreen) override;
-  bool IsMaximized() override;
-  bool IsMinimized() override;
-  bool IsFullscreen() override;
-  CefRefPtr<CefView> GetFocusedView() override;
   void SetTitle(const CefString& title) override;
   CefString GetTitle() override;
-  void SetWindowIcon(CefRefPtr<CefImage> image) override;
-  CefRefPtr<CefImage> GetWindowIcon() override;
-  void SetWindowAppIcon(CefRefPtr<CefImage> image) override;
-  CefRefPtr<CefImage> GetWindowAppIcon() override;
   CefRefPtr<CefOverlayController> AddOverlayView(
       CefRefPtr<CefView> view,
       cef_docking_mode_t docking_mode,
       bool can_activate) override;
-  void ShowMenu(CefRefPtr<CefMenuModel> menu_model,
-                const CefPoint& screen_point,
-                cef_menu_anchor_position_t anchor_position) override;
-  void CancelMenu() override;
-  CefRefPtr<CefDisplay> GetDisplay() override;
   CefRect GetClientAreaBoundsInScreen() override;
-  void SetDraggableRegions(
-      const std::vector<CefDraggableRegion>& regions) override;
   CefWindowHandle GetWindowHandle() override;
   void SetAccelerator(int command_id,
                       int key_code,
@@ -82,11 +54,9 @@ class CefWindowImpl
                       bool ctrl_pressed,
                       bool alt_pressed,
                       bool high_priority) override;
-  void RemoveAccelerator(int command_id) override;
-  void RemoveAllAccelerators() override;
+  void RemoveAccelerator(int command_id);
   void SetThemeColor(int color_id, cef_color_t color) override;
   void ThemeChanged() override;
-  cef_runtime_style_t GetRuntimeStyle() override;
 
   // CefViewAdapter methods:
   void Detach() override;
@@ -121,15 +91,13 @@ class CefWindowImpl
   bool AcceleratorPressed(const ui::Accelerator& accelerator) override;
   bool CanHandleAccelerators() const override;
 
+  // Run |menu_model| as a context menu. Cancels any menu already showing.
+  void ShowMenu(CefMenuModelImpl* menu_model, const gfx::Point& screen_point);
+  void CancelMenu();
+
   // Called for key events that have not been handled by other controls in the
   // window. Returns true if the event was handled.
   bool OnKeyEvent(const CefKeyEvent& event);
-
-  void ShowMenu(views::MenuButton* menu_button,
-                CefRefPtr<CefMenuModel> menu_model,
-                const CefPoint& screen_point,
-                cef_menu_anchor_position_t anchor_position);
-  void MenuClosed();
 
   views::Widget* widget() const { return widget_; }
   bool initialized() const { return initialized_; }
@@ -146,6 +114,8 @@ class CefWindowImpl
 
   // Initialize the Widget.
   void CreateWidget();
+
+  void MenuClosed();
 
   raw_ptr<views::Widget> widget_ = nullptr;
 
@@ -167,9 +137,6 @@ class CefWindowImpl
   // Native widget's handler to receive events after the event target.
   std::unique_ptr<ui::EventHandler> unhandled_key_event_handler_;
 #endif
-
-  // True if this window was shown using ShowAsBrowserModalDialog().
-  bool shown_as_browser_modal_ = false;
 
   IMPLEMENT_REFCOUNTING_DELETE_ON_UIT(CefWindowImpl);
 };

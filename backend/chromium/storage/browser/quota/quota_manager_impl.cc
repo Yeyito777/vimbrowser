@@ -907,7 +907,7 @@ class QuotaManagerImpl::StorageCleanupHelper : public QuotaTask {
   base::WeakPtrFactory<StorageCleanupHelper> weak_factory_{this};
 };
 
-// Gather storage key info table for quota-internals page.
+// Gathers the bucket table for the hourly histograms.
 //
 // This class is granted ownership of itself when it is passed to
 // DidDumpBucketTable() via base::Owned(). When the closure for said function
@@ -1614,12 +1614,6 @@ void QuotaManagerImpl::DidDeleteBuckets(
   std::move(callback).Run(status_code);
 }
 
-void QuotaManagerImpl::BindInternalsHandler(
-    mojo::PendingReceiver<mojom::QuotaInternalsHandler> receiver) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  internals_handlers_receivers_.Add(this, std::move(receiver));
-}
-
 void QuotaManagerImpl::GetDiskAvailabilityAndTempPoolSize(
     GetDiskAvailabilityAndTempPoolSizeCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -1683,32 +1677,7 @@ void QuotaManagerImpl::FinallySendDiskAvailabilityAndTempPoolSize(
                           info->temp_pool_size);
 }
 
-void QuotaManagerImpl::GetStatistics(GetStatisticsCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  base::flat_map<std::string, std::string> statistics;
-  if (temporary_storage_evictor_) {
-    std::map<std::string, int64_t> stats;
-    temporary_storage_evictor_->GetStatistics(&stats);
-    for (const auto& storage_key_usage_pair : stats) {
-      statistics[storage_key_usage_pair.first] =
-          base::NumberToString(storage_key_usage_pair.second);
-    }
-  }
-  std::move(callback).Run(statistics);
-}
-
 void QuotaManagerImpl::GetGlobalUsage(UsageCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(callback, base::NotFatalUntil::M148);
-  EnsureDatabaseOpened();
-
-  UsageTracker* usage_tracker = GetUsageTracker();
-  CHECK(usage_tracker, base::NotFatalUntil::M148);
-  usage_tracker->GetGlobalUsage(std::move(callback));
-}
-
-void QuotaManagerImpl::GetGlobalUsageForInternals(
-    GetGlobalUsageForInternalsCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(callback, base::NotFatalUntil::M148);
   EnsureDatabaseOpened();
@@ -2083,61 +2052,6 @@ void QuotaManagerImpl::DumpBucketTable(DumpBucketTableCallback callback) {
                      std::move(callback)));
 }
 
-void QuotaManagerImpl::RetrieveBucketsTable(
-    RetrieveBucketsTableCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (db_disabled_) {
-    std::move(callback).Run({});
-    return;
-  }
-
-  DumpBucketTable(
-      base::BindOnce(&QuotaManagerImpl::RetrieveBucketUsageForBucketTable,
-                     weak_factory_.GetWeakPtr(), std::move(callback)));
-}
-
-void QuotaManagerImpl::RetrieveBucketUsageForBucketTable(
-    RetrieveBucketsTableCallback callback,
-    BucketTableEntries entries) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  base::ConcurrentCallbacks<mojom::BucketTableEntryPtr> concurrent;
-
-  for (auto& entry : entries) {
-    std::optional<StorageKey> storage_key =
-        StorageKey::Deserialize(entry->storage_key);
-    // If the serialization format changes keys may not deserialize.
-    if (!storage_key) {
-      continue;
-    }
-
-    BucketId bucket_id = BucketId(entry->bucket_id);
-
-    BucketLocator bucket_locator =
-        BucketLocator(bucket_id, std::move(storage_key).value(),
-                      entry->name == kDefaultBucketName);
-
-    GetBucketUsageWithBreakdown(
-        bucket_locator,
-        base::BindOnce(&QuotaManagerImpl::AddBucketTableEntry,
-                       weak_factory_.GetWeakPtr(), std::move(entry),
-                       concurrent.CreateCallback()));
-  }
-  std::move(concurrent).Done(std::move(callback));
-}
-
-void QuotaManagerImpl::AddBucketTableEntry(
-    mojom::BucketTableEntryPtr entry,
-    base::OnceCallback<void(mojom::BucketTableEntryPtr)> callback,
-    int64_t usage,
-    blink::mojom::UsageBreakdownPtr bucket_usage_breakdown) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  entry->usage = usage;
-
-  std::move(callback).Run(std::move(entry));
-}
-
 void QuotaManagerImpl::OnDbError(int error_code) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -2397,29 +2311,6 @@ void QuotaManagerImpl::MaybeRunStoragePressureCallback(
   if (available_space < kStoragePressureThresholdRatio * total_space) {
     storage_pressure_callback_.Run(std::move(storage_key));
   }
-}
-
-void QuotaManagerImpl::SimulateStoragePressure(const url::Origin& origin_url) {
-  const StorageKey key = StorageKey::CreateFirstParty(origin_url);
-  // In Incognito, since no data is stored on disk, storage pressure should be
-  // ignored.
-  CHECK_EQ(is_incognito_, storage_pressure_callback_.is_null(),
-           base::NotFatalUntil::M148);
-
-  if (storage_pressure_callback_.is_null()) {
-    return;
-  }
-
-  storage_pressure_callback_.Run(key);
-}
-
-void QuotaManagerImpl::IsSimulateStoragePressureAvailable(
-    IsSimulateStoragePressureAvailableCallback callback) {
-  // We assume this is only the case in incognito. If it changes, update this.
-  CHECK_EQ(is_incognito_, storage_pressure_callback_.is_null(),
-           base::NotFatalUntil::M148);
-
-  std::move(callback).Run(!storage_pressure_callback_.is_null());
 }
 
 void QuotaManagerImpl::SetStoragePressureCallback(

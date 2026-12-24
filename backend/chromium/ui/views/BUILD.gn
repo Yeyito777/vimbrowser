@@ -145,7 +145,6 @@ component("views") {
     "button_drag_utils.h",
     "cascading_property.h",
     "context_menu_controller.h",
-    "controls/animated_image_view.h",
     "controls/bulleted_label_list/bulleted_label_list_view.h",
     "controls/button/button.h",
     "controls/button/button_controller.h",
@@ -375,7 +374,6 @@ component("views") {
     "bubble/footnote_container_view.cc",
     "cascading_property.cc",
     "context_menu_controller.cc",
-    "controls/animated_image_view.cc",
     "controls/bulleted_label_list/bulleted_label_list_view.cc",
     "controls/button/button.cc",
     "controls/button/button_controller.cc",
@@ -548,7 +546,6 @@ component("views") {
     "//ui/display",
     "//ui/gfx:native_ui_types",
     "//ui/latency",
-    "//ui/lottie",
     "//ui/native_theme",
     "//ui/resources",
     "//ui/strings",
@@ -600,6 +597,7 @@ component("views") {
     public += [
       "cocoa/immersive_mode_reveal_client.h",
       "cocoa/native_widget_mac_ns_window_host.h",
+      "controls/animated_image_view.h",
       "controls/menu/menu_closure_animation_mac.h",
       "controls/menu/menu_cocoa_watcher_mac.h",
       "controls/menu/menu_controller_cocoa_delegate_params.h",
@@ -624,6 +622,7 @@ component("views") {
       "cocoa/text_input_host.mm",
       "cocoa/tooltip_manager_mac.h",
       "cocoa/tooltip_manager_mac.mm",
+      "controls/animated_image_view.cc",
       "controls/menu/menu_closure_animation_mac.mm",
       "controls/menu/menu_cocoa_watcher_mac.mm",
       "controls/menu/menu_config_mac.mm",
@@ -654,6 +653,7 @@ component("views") {
       "//components/remote_cocoa/browser",
       "//ui/accelerated_widget_mac",
       "//ui/events:dom_keycode_converter",
+      "//ui/lottie",
     ]
     frameworks = [
       "AppKit.framework",

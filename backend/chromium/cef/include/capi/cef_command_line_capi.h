@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=58f6262c257702f2032e2e9235ee7ef923d4e6c6$
+// $hash=4c3d97a3751f74c1b0d8e1e89918e3d4c3005d77$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_COMMAND_LINE_CAPI_H_
@@ -161,6 +161,12 @@ typedef struct _cef_command_line_t {
   void (CEF_CALLBACK *append_switch_with_value)(struct _cef_command_line_t* self, const cef_string_t* name, const cef_string_t* value);
 
   ///
+  /// Remove a switch from the command line. If no such switch is present, this
+  /// has no effect.
+  ///
+  void (CEF_CALLBACK *remove_switch)(struct _cef_command_line_t* self, const cef_string_t* name);
+
+  ///
   /// True if there are remaining command line arguments.
   ///
   int (CEF_CALLBACK *has_arguments)(struct _cef_command_line_t* self);
@@ -180,21 +186,8 @@ typedef struct _cef_command_line_t {
   /// "valgrind" or "gdb --args".
   ///
   void (CEF_CALLBACK *prepend_wrapper)(struct _cef_command_line_t* self, const cef_string_t* wrapper);
-
-#if CEF_API_ADDED(14100)
-  ///
-  /// Remove a switch from the command line. If no such switch is present, this
-  /// has no effect.
-  ///
-  void (CEF_CALLBACK *remove_switch)(struct _cef_command_line_t* self, const cef_string_t* name);
-#endif
 } cef_command_line_t;
 
-
-///
-/// Create a new cef_command_line_t instance.
-///
-CEF_EXPORT cef_command_line_t* cef_command_line_create(void);
 
 ///
 /// Returns the singleton global cef_command_line_t object. The returned object

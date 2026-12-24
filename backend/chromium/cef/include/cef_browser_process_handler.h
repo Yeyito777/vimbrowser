@@ -41,7 +41,6 @@
 #include "include/cef_base.h"
 #include "include/cef_client.h"
 #include "include/cef_command_line.h"
-#include "include/cef_preference.h"
 #include "include/cef_request_context_handler.h"
 #include "include/cef_values.h"
 
@@ -54,48 +53,11 @@
 class CefBrowserProcessHandler : public virtual CefBaseRefCounted {
  public:
   ///
-  /// Provides an opportunity to register custom preferences prior to
-  /// global and request context initialization.
-  ///
-  /// If |type| is CEF_PREFERENCES_TYPE_GLOBAL the registered preferences can be
-  /// accessed via CefPreferenceManager::GetGlobalPreferences after
-  /// OnContextInitialized is called. Global preferences are registered a single
-  /// time at application startup. See related cef_settings_t.cache_path
-  /// configuration.
-  ///
-  /// If |type| is CEF_PREFERENCES_TYPE_REQUEST_CONTEXT the preferences can be
-  /// accessed via the CefRequestContext after
-  /// CefRequestContextHandler::OnRequestContextInitialized is called. Request
-  /// context preferences are registered each time a new CefRequestContext is
-  /// created. It is intended but not required that all request contexts have
-  /// the same registered preferences. See related
-  /// cef_request_context_settings_t.cache_path configuration.
-  ///
-  /// Do not keep a reference to the |registrar| object. This method is called
-  /// on the browser process UI thread.
-  ///
-  /*--cef()--*/
-  virtual void OnRegisterCustomPreferences(
-      cef_preferences_type_t type,
-      CefRawPtr<CefPreferenceRegistrar> registrar) {}
-
-  ///
   /// Called on the browser process UI thread immediately after the CEF context
   /// has been initialized.
   ///
   /*--cef()--*/
   virtual void OnContextInitialized() {}
-
-  ///
-  /// Called before a child process is launched. Will be called on the browser
-  /// process UI thread when launching a render process and on the browser
-  /// process IO thread when launching a GPU process. Provides an opportunity to
-  /// modify the child process command line. Do not keep a reference to
-  /// |command_line| outside of this method.
-  ///
-  /*--cef()--*/
-  virtual void OnBeforeChildProcessLaunch(
-      CefRefPtr<CefCommandLine> command_line) {}
 
   ///
   /// Implement this method to provide app-specific behavior when an already
@@ -120,46 +82,6 @@ class CefBrowserProcessHandler : public virtual CefBaseRefCounted {
       CefRefPtr<CefCommandLine> command_line,
       const CefString& current_directory) {
     return false;
-  }
-
-  ///
-  /// Called from any thread when work has been scheduled for the browser
-  /// process main (UI) thread. This callback is used in combination with
-  /// cef_settings_t.external_message_pump and CefDoMessageLoopWork() in cases
-  /// where the CEF message loop must be integrated into an existing application
-  /// message loop (see additional comments and warnings on
-  /// CefDoMessageLoopWork). This callback should schedule a
-  /// CefDoMessageLoopWork() call to happen on the main (UI) thread. |delay_ms|
-  /// is the requested delay in milliseconds. If |delay_ms| is <= 0 then the
-  /// call should happen reasonably soon. If |delay_ms| is > 0 then the call
-  /// should be scheduled to happen after the specified delay and any currently
-  /// pending scheduled call should be cancelled.
-  ///
-  /*--cef()--*/
-  virtual void OnScheduleMessagePumpWork(int64_t delay_ms) {}
-
-  ///
-  /// Return the default client for use with a newly created browser window
-  /// (CefBrowser object). If null is returned the CefBrowser will be unmanaged
-  /// (no callbacks will be executed for that CefBrowser) and application
-  /// shutdown will be blocked until the browser window is closed manually. This
-  /// method is currently only used with Chrome style when creating new browser
-  /// windows via Chrome UI.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefClient> GetDefaultClient() { return nullptr; }
-
-  ///
-  /// Return the default handler for use with a new user or incognito profile
-  /// (CefRequestContext object). If null is returned the CefRequestContext will
-  /// be unmanaged (no callbacks will be executed for that CefRequestContext).
-  /// This method is currently only used with Chrome style when creating new
-  /// browser windows via Chrome UI.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefRequestContextHandler>
-  GetDefaultRequestContextHandler() {
-    return nullptr;
   }
 };
 

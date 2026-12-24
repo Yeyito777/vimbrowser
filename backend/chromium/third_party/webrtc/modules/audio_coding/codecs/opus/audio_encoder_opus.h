@@ -13,13 +13,11 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
 
-#include "absl/strings/string_view.h"
 #include "api/array_view.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/audio_codecs/audio_format.h"
@@ -28,7 +26,7 @@
 #include "api/environment/environment.h"
 #include "api/units/time_delta.h"
 #include "common_audio/smoothing_filter.h"
-#include "modules/audio_coding/audio_network_adaptor/include/audio_network_adaptor.h"
+#include "modules/audio_coding/audio_network_adaptor/audio_network_adaptor.h"
 #include "modules/audio_coding/codecs/opus/opus_interface.h"
 #include "rtc_base/buffer.h"
 
@@ -49,16 +47,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   static std::optional<int> GetNewBandwidth(
       const AudioEncoderOpusConfig& config,
       OpusEncInst* inst);
-
-  using AudioNetworkAdaptorCreator =
-      std::function<std::unique_ptr<AudioNetworkAdaptor>(absl::string_view)>;
-
-  static std::unique_ptr<AudioEncoderOpusImpl> CreateForTesting(
-      const Environment& env,
-      AudioEncoderOpusConfig config,
-      int payload_type,
-      const AudioNetworkAdaptorCreator& audio_network_adaptor_creator,
-      std::unique_ptr<SmoothingFilter> bitrate_smoother);
 
   AudioEncoderOpusImpl(const Environment& env,
                        AudioEncoderOpusConfig config,
@@ -87,7 +75,7 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
 
   bool SetApplication(Application application) override;
   void SetMaxPlaybackRate(int frequency_hz) override;
-  bool EnableAudioNetworkAdaptor(absl::string_view config) override;
+  bool EnableAudioNetworkAdaptor() override;
   void DisableAudioNetworkAdaptor() override;
   void OnReceivedUplinkPacketLossFraction(
       float uplink_packet_loss_fraction) override;
@@ -99,12 +87,8 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   void OnReceivedOverhead(size_t overhead_bytes_per_packet) override;
   void SetReceiverFrameLengthRange(int min_frame_length_ms,
                                    int max_frame_length_ms) override;
-  ANAStats GetANAStats() const override;
   std::optional<std::pair<TimeDelta, TimeDelta> > GetFrameLengthRange()
       const override;
-  ArrayView<const int> supported_frame_lengths_ms() const {
-    return config_.supported_frame_lengths_ms;
-  }
 
   // Getters for testing.
   float packet_loss_rate() const { return packet_loss_rate_; }
@@ -112,7 +96,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
     return config_.application;
   }
   bool fec_enabled() const { return config_.fec_enabled; }
-  size_t num_channels_to_encode() const { return num_channels_to_encode_; }
   int next_frame_length_ms() const { return next_frame_length_ms_; }
 
  protected:
@@ -122,13 +105,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
 
  private:
   class PacketLossFractionSmoother;
-
-  AudioEncoderOpusImpl(
-      const Environment& env,
-      AudioEncoderOpusConfig config,
-      int payload_type,
-      const AudioNetworkAdaptorCreator& audio_network_adaptor_creator,
-      std::unique_ptr<SmoothingFilter> bitrate_smoother);
 
   static std::optional<AudioEncoderOpusConfig> SdpToConfig(
       const SdpAudioFormat& format);
@@ -141,7 +117,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   bool RecreateEncoderInstance(AudioEncoderOpusConfig config);
   bool RecreateEncoderInstance();
   void SetFrameLength(int frame_length_ms);
-  void SetNumChannelsToEncode(size_t num_channels_to_encode);
   void SetProjectedPacketLossRate(float fraction);
   void OnReceivedUplinkBandwidthImpl(int target_audio_bitrate_bps,
                                      std::optional<int64_t> bwe_period_ms);
@@ -151,8 +126,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   void SetTargetBitrate(int target_bps) override;
 
   void ApplyAudioNetworkAdaptor();
-  std::unique_ptr<AudioNetworkAdaptor> DefaultAudioNetworkAdaptorCreator(
-      absl::string_view config_string) const;
 
   void MaybeUpdateUplinkBandwidth();
 
@@ -169,14 +142,12 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
   std::vector<int16_t> input_buffer_;
   OpusEncInst* inst_;
   uint32_t first_timestamp_in_buffer_;
-  size_t num_channels_to_encode_;
   int next_frame_length_ms_;
   int complexity_;
   std::unique_ptr<PacketLossFractionSmoother> packet_loss_fraction_smoother_;
-  const AudioNetworkAdaptorCreator audio_network_adaptor_creator_;
   std::unique_ptr<AudioNetworkAdaptor> audio_network_adaptor_;
   std::optional<size_t> overhead_bytes_per_packet_;
-  const std::unique_ptr<SmoothingFilter> bitrate_smoother_;
+  SmoothingFilterImpl bitrate_smoother_;
   std::optional<int64_t> bitrate_smoother_last_update_time_;
 
   friend struct AudioEncoderOpus;

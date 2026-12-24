@@ -21,9 +21,7 @@
 #include <utility>
 #include <vector>
 
-#include "absl/memory/memory.h"
 #include "absl/strings/match.h"
-#include "absl/strings/string_view.h"
 #include "api/array_view.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/audio_codecs/audio_format.h"
@@ -34,9 +32,7 @@
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "common_audio/smoothing_filter.h"
-#include "modules/audio_coding/audio_network_adaptor/audio_network_adaptor_impl.h"
-#include "modules/audio_coding/audio_network_adaptor/controller_manager.h"
-#include "modules/audio_coding/audio_network_adaptor/include/audio_network_adaptor.h"
+#include "modules/audio_coding/audio_network_adaptor/audio_network_adaptor.h"
 #include "modules/audio_coding/codecs/opus/audio_coder_opus_common.h"
 #include "modules/audio_coding/codecs/opus/opus_interface.h"
 #include "rtc_base/buffer.h"
@@ -349,37 +345,9 @@ class AudioEncoderOpusImpl::PacketLossFractionSmoother {
   ExpFilter smoother_;
 };
 
-std::unique_ptr<AudioEncoderOpusImpl> AudioEncoderOpusImpl::CreateForTesting(
-    const Environment& env,
-    AudioEncoderOpusConfig config,
-    int payload_type,
-    const AudioNetworkAdaptorCreator& audio_network_adaptor_creator,
-    std::unique_ptr<SmoothingFilter> bitrate_smoother) {
-  // Using `new` to access a non-public constructor.
-  return absl::WrapUnique(new AudioEncoderOpusImpl(
-      env, std::move(config), payload_type, audio_network_adaptor_creator,
-      std::move(bitrate_smoother)));
-}
-
 AudioEncoderOpusImpl::AudioEncoderOpusImpl(const Environment& env,
                                            AudioEncoderOpusConfig config,
                                            int payload_type)
-    : AudioEncoderOpusImpl(
-          env,
-          std::move(config),
-          payload_type,
-          [this](absl::string_view config) {
-            return DefaultAudioNetworkAdaptorCreator(config);
-          },
-          // We choose 5sec as initial time constant due to empirical data.
-          std::make_unique<SmoothingFilterImpl>(5'000)) {}
-
-AudioEncoderOpusImpl::AudioEncoderOpusImpl(
-    const Environment& env,
-    AudioEncoderOpusConfig config,
-    int payload_type,
-    const AudioNetworkAdaptorCreator& audio_network_adaptor_creator,
-    std::unique_ptr<SmoothingFilter> bitrate_smoother)
     : env_(env),
       config_(std::move(config)),
       payload_type_(payload_type),
@@ -392,8 +360,8 @@ AudioEncoderOpusImpl::AudioEncoderOpusImpl(
       packet_loss_fraction_smoother_(
           std::make_unique<PacketLossFractionSmoother>(
               env_.clock().CurrentTime())),
-      audio_network_adaptor_creator_(audio_network_adaptor_creator),
-      bitrate_smoother_(std::move(bitrate_smoother)) {
+      // We choose 5sec as initial time constant due to empirical data.
+      bitrate_smoother_(5'000) {
   RTC_DCHECK(0 <= payload_type && payload_type <= 127);
 
   // Sanity check of the redundant payload type field that we want to get rid
@@ -477,9 +445,11 @@ void AudioEncoderOpusImpl::SetMaxPlaybackRate(int frequency_hz) {
   RTC_CHECK(RecreateEncoderInstance());
 }
 
-bool AudioEncoderOpusImpl::EnableAudioNetworkAdaptor(absl::string_view config) {
-  audio_network_adaptor_ = audio_network_adaptor_creator_(config);
-  return audio_network_adaptor_ != nullptr;
+bool AudioEncoderOpusImpl::EnableAudioNetworkAdaptor() {
+  audio_network_adaptor_ = std::make_unique<AudioNetworkAdaptor>(
+      env_.event_log(), config_.supported_frame_lengths_ms,
+      next_frame_length_ms_, GetTargetBitrate());
+  return true;
 }
 
 void AudioEncoderOpusImpl::DisableAudioNetworkAdaptor() {
@@ -489,8 +459,6 @@ void AudioEncoderOpusImpl::DisableAudioNetworkAdaptor() {
 void AudioEncoderOpusImpl::OnReceivedUplinkPacketLossFraction(
     float uplink_packet_loss_fraction) {
   if (audio_network_adaptor_) {
-    audio_network_adaptor_->SetUplinkPacketLossFraction(
-        uplink_packet_loss_fraction);
     ApplyAudioNetworkAdaptor();
   }
   packet_loss_fraction_smoother_->AddSample(uplink_packet_loss_fraction,
@@ -521,8 +489,8 @@ void AudioEncoderOpusImpl::OnReceivedUplinkBandwidthImpl(
     // 1 - e^(-bwe_period_ms / time_constant) < 0.25
     // Then 4 * bwe_period_ms is a good choice.
     if (bwe_period_ms)
-      bitrate_smoother_->SetTimeConstantMs(*bwe_period_ms * 4);
-    bitrate_smoother_->AddSample(target_audio_bitrate_bps,
+      bitrate_smoother_.SetTimeConstantMs(*bwe_period_ms * 4);
+    bitrate_smoother_.AddSample(target_audio_bitrate_bps,
                                  env_.clock().CurrentTime());
 
     ApplyAudioNetworkAdaptor();
@@ -553,10 +521,9 @@ void AudioEncoderOpusImpl::OnReceivedUplinkAllocation(
                                 update.bwe_period.ms());
 }
 
-void AudioEncoderOpusImpl::OnReceivedRtt(int rtt_ms) {
+void AudioEncoderOpusImpl::OnReceivedRtt(int /* rtt_ms */) {
   if (!audio_network_adaptor_)
     return;
-  audio_network_adaptor_->SetRtt(rtt_ms);
   ApplyAudioNetworkAdaptor();
 }
 
@@ -702,7 +669,6 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
   } else {
     RTC_CHECK_EQ(0, WebRtcOpus_DisableCbr(inst_));
   }
-  num_channels_to_encode_ = NumChannels();
   next_frame_length_ms_ = config_.frame_size_ms;
   return true;
 }
@@ -714,18 +680,6 @@ void AudioEncoderOpusImpl::SetFrameLength(int frame_length_ms) {
                         << frame_length_ms << " ms.";
   }
   next_frame_length_ms_ = frame_length_ms;
-}
-
-void AudioEncoderOpusImpl::SetNumChannelsToEncode(
-    size_t num_channels_to_encode) {
-  RTC_DCHECK_GT(num_channels_to_encode, 0);
-  RTC_DCHECK_LE(num_channels_to_encode, config_.num_channels);
-
-  if (num_channels_to_encode_ == num_channels_to_encode)
-    return;
-
-  RTC_CHECK_EQ(0, WebRtcOpus_SetForceChannels(inst_, num_channels_to_encode));
-  num_channels_to_encode_ = num_channels_to_encode;
 }
 
 void AudioEncoderOpusImpl::SetProjectedPacketLossRate(float fraction) {
@@ -767,22 +721,6 @@ void AudioEncoderOpusImpl::ApplyAudioNetworkAdaptor() {
     SetTargetBitrate(*config.bitrate_bps);
   if (config.frame_length_ms)
     SetFrameLength(*config.frame_length_ms);
-  if (config.enable_dtx)
-    SetDtx(*config.enable_dtx);
-  if (config.num_channels)
-    SetNumChannelsToEncode(*config.num_channels);
-}
-
-std::unique_ptr<AudioNetworkAdaptor>
-AudioEncoderOpusImpl::DefaultAudioNetworkAdaptorCreator(
-    absl::string_view config_string) const {
-  return std::make_unique<AudioNetworkAdaptorImpl>(
-      env_,
-      ControllerManagerImpl::Create(
-          env_, config_string, NumChannels(), supported_frame_lengths_ms(),
-          AudioEncoderOpusConfig::kMinBitrateBps, num_channels_to_encode_,
-          next_frame_length_ms_, GetTargetBitrate(), config_.fec_enabled,
-          GetDtx()));
 }
 
 void AudioEncoderOpusImpl::MaybeUpdateUplinkBandwidth() {
@@ -792,19 +730,12 @@ void AudioEncoderOpusImpl::MaybeUpdateUplinkBandwidth() {
         now.ms() - *bitrate_smoother_last_update_time_ >=
             config_.uplink_bandwidth_update_interval_ms) {
       std::optional<float> smoothed_bitrate =
-          bitrate_smoother_->GetAverage(now);
+          bitrate_smoother_.GetAverage(now);
       if (smoothed_bitrate)
         audio_network_adaptor_->SetUplinkBandwidth(*smoothed_bitrate);
       bitrate_smoother_last_update_time_ = now.ms();
     }
   }
-}
-
-ANAStats AudioEncoderOpusImpl::GetANAStats() const {
-  if (audio_network_adaptor_) {
-    return audio_network_adaptor_->GetStats();
-  }
-  return ANAStats();
 }
 
 std::optional<std::pair<TimeDelta, TimeDelta> >

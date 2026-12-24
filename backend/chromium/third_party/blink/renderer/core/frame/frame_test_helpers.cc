@@ -1074,7 +1074,7 @@ void TestWebFrameWidget::BindWidgetChannels(
 
   widget_host_->GetWidgetInputHandler(
       input_handler.BindNewPipeAndPassReceiver(),
-      GetInputHandlerHost()->BindNewRemote(), /* from_viz= */ false);
+      GetInputHandlerHost()->BindNewRemote());
 }
 
 bool TestWebFrameWidget::HaveScrollEventHandlers() const {
@@ -1128,9 +1128,7 @@ void TestWebFrameWidgetHost::CreateFrameSink(
     mojo::PendingReceiver<viz::mojom::blink::CompositorFrameSink>
         compositor_frame_sink_receiver,
     mojo::PendingRemote<viz::mojom::blink::CompositorFrameSinkClient>
-        compositor_frame_sink_client,
-    mojo::PendingRemote<blink::mojom::blink::RenderInputRouterClient>
-        viz_rir_client_remote) {}
+        compositor_frame_sink_client) {}
 
 void TestWebFrameWidgetHost::RegisterRenderFrameMetadataObserver(
     mojo::PendingReceiver<cc::mojom::blink::RenderFrameMetadataObserverClient>
@@ -1173,10 +1171,8 @@ void TestWebFrameWidgetHost::BindRenderInputRouterInterfaces(
 
 void TestWebFrameWidgetHost::GetWidgetInputHandler(
     mojo::PendingReceiver<mojom::blink::WidgetInputHandler> request,
-    mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> host,
-    bool from_viz) {
-  client_remote_->GetWidgetInputHandler(std::move(request), std::move(host),
-                                        from_viz);
+    mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost> host) {
+  client_remote_->GetWidgetInputHandler(std::move(request), std::move(host));
 }
 
 mojo::PendingRemote<mojom::blink::WidgetInputHandlerHost>
