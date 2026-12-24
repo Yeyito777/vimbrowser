@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=e3357623a19032a0c61551f08559a130f66fd95a$
+// $hash=7fc6f29b3ba1e6cfc4228cf358cf5d4ff7bf076c$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_WINDOW_DELEGATE_CAPI_H_
@@ -67,11 +67,6 @@ typedef struct _cef_window_delegate_t {
   void (CEF_CALLBACK *on_window_created)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
 
   ///
-  /// Called when |window| is closing.
-  ///
-  void (CEF_CALLBACK *on_window_closing)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
-
-  ///
   /// Called when |window| is destroyed. Release all references to |window| and
   /// do not attempt to execute any functions on |window| after this callback
   /// returns.
@@ -101,44 +96,8 @@ typedef struct _cef_window_delegate_t {
   void (CEF_CALLBACK *on_window_fullscreen_transition)(struct _cef_window_delegate_t* self, struct _cef_window_t* window, int is_completed);
 
   ///
-  /// Return the parent for |window| or NULL if the |window| does not have a
-  /// parent. Windows with parents will not get a taskbar button. Set |is_menu|
-  /// to true (1) if |window| will be displayed as a menu, in which case it will
-  /// not be clipped to the parent window bounds. Set |can_activate_menu| to
-  /// false (0) if |is_menu| is true (1) and |window| should not be activated
-  /// (given keyboard focus) when displayed.
-  ///
-  struct _cef_window_t* (CEF_CALLBACK *get_parent_window)(struct _cef_window_delegate_t* self, struct _cef_window_t* window, int* is_menu, int* can_activate_menu);
-
-  ///
-  /// Return true (1) if |window| should be created as a window modal dialog.
-  /// Only called when a Window is returned via get_parent_window() with
-  /// |is_menu| set to false (0). All controls in the parent Window will be
-  /// disabled while |window| is visible. This functionality is not supported by
-  /// all Linux window managers. Alternately, use
-  /// cef_window_t::ShowAsBrowserModalDialog() for a browser modal dialog that
-  /// works on all platforms.
-  ///
-  int (CEF_CALLBACK *is_window_modal_dialog)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
-
-  ///
-  /// Return the initial bounds for |window| in density independent pixel (DIP)
-  /// coordinates. If this function returns an NULL CefRect then
-  /// get_preferred_size() will be called to retrieve the size, and the window
-  /// will be placed on the screen with origin (0,0). This function can be used
-  /// in combination with cef_view_t::get_bounds_in_screen() to restore the
-  /// previous window bounds.
-  ///
-  cef_rect_t (CEF_CALLBACK *get_initial_bounds)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
-
-  ///
-  /// Return the initial show state for |window|.
-  ///
-  cef_show_state_t (CEF_CALLBACK *get_initial_show_state)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
-
-  ///
   /// Return true (1) if |window| should be created without a frame or title
-  /// bar. The window will be resizable if can_resize() returns true (1).
+  /// bar. The window will be resizable if CanResize() returns true (1).
   ///
   int (CEF_CALLBACK *is_frameless)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
 
@@ -168,21 +127,6 @@ typedef struct _cef_window_delegate_t {
   /// documentation of acceptsFirstMouse.
   ///
   cef_state_t (CEF_CALLBACK *accepts_first_mouse)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
-
-  ///
-  /// Return true (1) if |window| can be resized.
-  ///
-  int (CEF_CALLBACK *can_resize)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
-
-  ///
-  /// Return true (1) if |window| can be maximized.
-  ///
-  int (CEF_CALLBACK *can_maximize)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
-
-  ///
-  /// Return true (1) if |window| can be minimized.
-  ///
-  int (CEF_CALLBACK *can_minimize)(struct _cef_window_delegate_t* self, struct _cef_window_t* window);
 
   ///
   /// Return true (1) if |window| can be closed. This will be called for user-
@@ -241,12 +185,6 @@ typedef struct _cef_window_delegate_t {
   /// cef_runtime_style_t documentation for details.
   ///
   cef_runtime_style_t (CEF_CALLBACK *get_window_runtime_style)(struct _cef_window_delegate_t* self);
-
-  ///
-  /// Return Linux-specific window properties for correctly handling by window
-  /// managers
-  ///
-  int (CEF_CALLBACK *get_linux_window_properties)(struct _cef_window_delegate_t* self, struct _cef_window_t* window, struct _cef_linux_window_properties_t* properties);
 } cef_window_delegate_t;
 
 

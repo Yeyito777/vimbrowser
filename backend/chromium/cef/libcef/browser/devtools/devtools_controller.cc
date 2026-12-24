@@ -77,9 +77,6 @@ void CefDevToolsController::AgentHostClosed(
     content::DevToolsAgentHost* agent_host) {
   DCHECK(agent_host == agent_host_.get());
   agent_host_ = nullptr;
-  for (auto& observer : observers_) {
-    observer.OnDevToolsAgentDetached();
-  }
 }
 
 void CefDevToolsController::AddObserver(Observer* observer) {
@@ -133,9 +130,6 @@ bool CefDevToolsController::EnsureAgentHost() {
         content::DevToolsAgentHost::GetOrCreateFor(inspected_contents_);
     if (agent_host_) {
       agent_host_->AttachClient(this);
-      for (auto& observer : observers_) {
-        observer.OnDevToolsAgentAttached();
-      }
     }
   }
   return !!agent_host_;

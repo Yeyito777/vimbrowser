@@ -15,7 +15,6 @@
 #include "cef/include/views/cef_window_delegate.h"
 #include "cef/libcef/browser/views/overlay_view_host.h"
 #include "cef/libcef/browser/views/view_view.h"
-#include "cef/libcef/browser/views/widget_destruction_observer.h"
 #include "ui/views/widget/widget_delegate.h"
 #include "ui/views/widget/widget_observer.h"
 
@@ -44,8 +43,6 @@ class CefWindowView : public CefViewView<views::View, CefWindowDelegate>,
   CefRefPtr<CefWindow> GetCefWindow() const;
 
   // views::WidgetDelegate methods forwarded from CefWindowWidgetDelegate:
-  bool CanMinimize() const;
-  bool CanMaximize() const;
   void WindowClosing();
   views::ClientView* CreateClientView(views::Widget* widget);
   std::unique_ptr<views::FrameView> CreateFrameView(views::Widget* widget);
@@ -89,10 +86,6 @@ class CefWindowView : public CefViewView<views::View, CefWindowDelegate>,
   // Called before ThemeChanged() for native or Chrome theme changes.
   void OnThemeColorsChanged(bool chrome_theme);
 
-  // The Widget that hosts us, if we're a modal dialog. May return nullptr
-  // during initialization and destruction.
-  views::Widget* host_widget() const;
-
   CefWindowImpl* window_impl() const { return window_impl_; }
 
  private:
@@ -110,9 +103,6 @@ class CefWindowView : public CefViewView<views::View, CefWindowDelegate>,
   bool is_frameless_ = false;
 
   std::u16string title_;
-
-  // Tracks the Widget that hosts us, if we're a modal dialog.
-  std::unique_ptr<WidgetDestructionObserver> host_widget_destruction_observer_;
 
   // Hosts for overlay widgets.
   std::vector<raw_ptr<CefOverlayViewHost>> overlay_hosts_;

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=98660c7b556494de7e769dd620da7b030bdc8866$
+// $hash=984ce809480f68081cbe8f895d8cf9658637e325$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -86,58 +86,6 @@ NO_SANITIZE("cfi-icall") bool CefLifeSpanHandlerCToCpp::OnBeforePopup(CefRefPtr<
 
   // Return type: bool
   return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnBeforeDevToolsPopup(CefRefPtr<CefBrowser> browser, CefWindowInfo& windowInfo, CefRefPtr<CefClient>& client, CefBrowserSettings& settings, bool* use_default_window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_before_dev_tools_popup) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-  // Verify param: use_default_window; type: bool_byaddr
-  DCHECK(use_default_window);
-  if (!use_default_window) {
-    return;
-  }
-
-  // Translate param: client; type: refptr_same_byref
-  cef_client_t* clientStruct = NULL;
-  if (client.get()) {
-    clientStruct = CefClientCToCpp_Unwrap(client);
-  }
-  auto* clientOrig = clientStruct;
-  // Translate param: use_default_window; type: bool_byaddr
-  int use_default_windowInt = use_default_window?*use_default_window:0;
-
-  // Execute
-  _struct->on_before_dev_tools_popup(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      &windowInfo,
-      &clientStruct,
-      &settings,
-      &use_default_windowInt);
-
-  // Restore param:client; type: refptr_same_byref
-  if (clientStruct) {
-    if (clientStruct != clientOrig) {
-      client = CefClientCToCpp_Wrap(clientStruct);
-    }
-  } else {
-    client = nullptr;
-  }
-  // Restore param:use_default_window; type: bool_byaddr
-  if (use_default_window) {
-    *use_default_window = use_default_windowInt?true:false;
-  }
 }
 
 NO_SANITIZE("cfi-icall") void CefLifeSpanHandlerCToCpp::OnAfterCreated(CefRefPtr<CefBrowser> browser) {

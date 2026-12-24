@@ -23,9 +23,7 @@
 #include "cef/libcef/browser/browser_info_manager.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
-#include "cef/libcef/browser/hang_monitor.h"
 #include "cef/libcef/browser/media_access_query.h"
-#include "cef/libcef/browser/native/cursor_util.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/frame_util.h"
@@ -60,7 +58,6 @@
 #include "net/base/net_errors.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
-#include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
 #include "third_party/blink/public/mojom/input/focus_type.mojom.h"
 #include "third_party/blink/public/mojom/page/draggable_region.mojom.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
@@ -398,30 +395,6 @@ void CefBrowserHostBase::CloseContents(content::WebContents* source) {
   DestroyBrowser();
 }
 
-void CefBrowserHostBase::SetContentsBounds(content::WebContents* source,
-                                           const gfx::Rect& bounds) {
-  if (auto c = client_) {
-    if (auto handler = c->GetDisplayHandler()) {
-      handler->OnContentsBoundsChange(
-          this, {bounds.x(), bounds.y(), bounds.width(), bounds.height()});
-    }
-  }
-}
-
-void CefBrowserHostBase::UpdateTargetURL(content::WebContents* source,
-                                         const GURL& url) {
-  if (auto c = client_) {
-    if (auto handler = c->GetDisplayHandler()) {
-      handler->OnStatusMessage(this, url.spec());
-    }
-  }
-}
-
-bool CefBrowserHostBase::HandleCursorChange(content::WebContents* source,
-                                            const ui::Cursor& cursor) {
-  return cursor_util::OnCursorChange(this, cursor);
-}
-
 bool CefBrowserHostBase::DidAddMessageToConsole(
     content::WebContents* source,
     blink::mojom::ConsoleMessageLevel log_level,
@@ -483,16 +456,6 @@ bool CefBrowserHostBase::ShouldFocusPageAfterCrash(
   return true;
 }
 
-bool CefBrowserHostBase::TakeFocus(content::WebContents* source, bool reverse) {
-  if (auto c = client_) {
-    if (auto handler = c->GetFocusHandler()) {
-      handler->OnTakeFocus(this, !reverse);
-    }
-  }
-
-  return false;
-}
-
 KeyboardEventProcessingResult CefBrowserHostBase::PreHandleKeyboardEvent(
     content::WebContents* source,
     const input::NativeWebKeyboardEvent& event) {
@@ -547,20 +510,6 @@ bool CefBrowserHostBase::HandleKeyboardEvent(
   return platform_delegate_ && platform_delegate_->HandleKeyboardEvent(event);
 }
 
-void CefBrowserHostBase::RendererUnresponsive(
-    content::WebContents* source,
-    content::RenderWidgetHost* render_widget_host,
-    base::RepeatingClosure hang_monitor_restarter) {
-  hang_monitor::RendererUnresponsive(this, render_widget_host,
-                                     hang_monitor_restarter);
-}
-
-void CefBrowserHostBase::RendererResponsive(
-    content::WebContents* source,
-    content::RenderWidgetHost* render_widget_host) {
-  hang_monitor::RendererResponsive(this, render_widget_host);
-}
-
 content::JavaScriptDialogManager*
 CefBrowserHostBase::GetJavaScriptDialogManager(content::WebContents* source) {
   return GetJavaScriptDialogManager();
@@ -596,13 +545,13 @@ void CefBrowserHostBase::RunFileChooser(
 void CefBrowserHostBase::EnterFullscreenModeForTab(
     content::RenderFrameHost* requesting_frame,
     const blink::mojom::FullscreenOptions& options) {
-  OnFullscreenModeChange(/*fullscreen=*/true);
+  is_fullscreen_ = true;
   WasResized();
 }
 
 void CefBrowserHostBase::ExitFullscreenModeForTab(
     content::WebContents* web_contents) {
-  OnFullscreenModeChange(/*fullscreen=*/false);
+  is_fullscreen_ = false;
   WasResized();
 }
 
@@ -639,16 +588,6 @@ void CefBrowserHostBase::UpdatePreferredSize(content::WebContents* source,
 
 void CefBrowserHostBase::ResizeDueToAutoResize(content::WebContents* source,
                                                const gfx::Size& new_size) {
-  if (auto c = client_) {
-    if (auto handler = c->GetDisplayHandler()) {
-      if (handler->OnAutoResize(this,
-                                CefSize(new_size.width(), new_size.height()))) {
-        return;
-      }
-    }
-  }
-
-  // Default handling: update preferred size.
   UpdatePreferredSize(source, new_size);
 }
 
@@ -741,12 +680,6 @@ void CefBrowserHostBase::RenderViewReady() {
   platform_delegate_->RenderViewReady();
 
   ConfigureAutoResize();
-
-  if (auto c = client_) {
-    if (auto handler = c->GetRequestHandler()) {
-      handler->OnRenderViewReady(this);
-    }
-  }
 }
 
 void CefBrowserHostBase::PrimaryMainFrameRenderProcessGone(
@@ -821,14 +754,6 @@ void CefBrowserHostBase::OnAudioStateChanged(bool audible) {
   if (auto c = client_) {
     if (auto handler = c->GetDisplayHandler()) {
       handler->OnAudioStateChanged(this, audible);
-    }
-  }
-}
-
-void CefBrowserHostBase::LoadProgressChanged(double progress) {
-  if (auto c = client_) {
-    if (auto handler = c->GetDisplayHandler()) {
-      handler->OnLoadingProgressChange(this, progress);
     }
   }
 }
@@ -948,33 +873,6 @@ void CefBrowserHostBase::TitleWasSet(content::NavigationEntry* entry) {
     OnTitleChange(entry->GetTitle());
   } else if (web_contents()) {
     OnTitleChange(web_contents()->GetTitle());
-  }
-}
-
-void CefBrowserHostBase::DidUpdateFaviconURL(
-    content::RenderFrameHost* render_frame_host,
-    const std::vector<blink::mojom::FaviconURLPtr>& candidates) {
-  if (auto c = client_) {
-    if (auto handler = c->GetDisplayHandler()) {
-      std::vector<CefString> icon_urls;
-      for (const auto& icon : candidates) {
-        if (icon->icon_type == blink::mojom::FaviconIconType::kFavicon) {
-          icon_urls.push_back(icon->icon_url.spec());
-        }
-      }
-      if (!icon_urls.empty()) {
-        handler->OnFaviconURLChange(this, icon_urls);
-      }
-    }
-  }
-}
-
-void CefBrowserHostBase::OnWebContentsFocused(
-    content::RenderWidgetHost* render_widget_host) {
-  if (auto c = client_) {
-    if (auto handler = c->GetFocusHandler()) {
-      handler->OnGotFocus(this);
-    }
   }
 }
 
@@ -1098,20 +996,6 @@ void CefBrowserHostBase::OnTitleChange(const std::u16string& title) {
   if (auto c = client_) {
     if (auto handler = c->GetDisplayHandler()) {
       handler->OnTitleChange(this, title);
-    }
-  }
-}
-
-void CefBrowserHostBase::OnFullscreenModeChange(bool fullscreen) {
-  if (fullscreen == is_fullscreen_) {
-    return;
-  }
-
-  is_fullscreen_ = fullscreen;
-
-  if (auto c = client_) {
-    if (auto handler = c->GetDisplayHandler()) {
-      handler->OnFullscreenModeChange(this, fullscreen);
     }
   }
 }

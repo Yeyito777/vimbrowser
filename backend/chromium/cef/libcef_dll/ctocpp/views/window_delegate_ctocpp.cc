@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d0b2266660bba9698751c7ce45d2b3cb4bf8c6a0$
+// $hash=51ccc2f28af1c858b5470f06b660c7f5121248fe$
 //
 
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
@@ -38,27 +38,6 @@ NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnWindowCreated(CefRefPtr
 
   // Execute
   _struct->on_window_created(_struct,
-      CefWindowCppToC_Wrap(window));
-}
-
-NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnWindowClosing(CefRefPtr<CefWindow> window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_window_closing) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_window_closing(_struct,
       CefWindowCppToC_Wrap(window));
 }
 
@@ -147,128 +126,6 @@ NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnWindowFullscreenTransit
   _struct->on_window_fullscreen_transition(_struct,
       CefWindowCppToC_Wrap(window),
       is_completed);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefWindow> CefWindowDelegateCToCpp::GetParentWindow(CefRefPtr<CefWindow> window, bool* is_menu, bool* can_activate_menu) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_parent_window) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return nullptr;
-  }
-  // Verify param: is_menu; type: bool_byaddr
-  DCHECK(is_menu);
-  if (!is_menu) {
-    return nullptr;
-  }
-  // Verify param: can_activate_menu; type: bool_byaddr
-  DCHECK(can_activate_menu);
-  if (!can_activate_menu) {
-    return nullptr;
-  }
-
-  // Translate param: is_menu; type: bool_byaddr
-  int is_menuInt = is_menu?*is_menu:0;
-  // Translate param: can_activate_menu; type: bool_byaddr
-  int can_activate_menuInt = can_activate_menu?*can_activate_menu:0;
-
-  // Execute
-  auto* _retval = _struct->get_parent_window(_struct,
-      CefWindowCppToC_Wrap(window),
-      &is_menuInt,
-      &can_activate_menuInt);
-
-  // Restore param:is_menu; type: bool_byaddr
-  if (is_menu) {
-    *is_menu = is_menuInt?true:false;
-  }
-  // Restore param:can_activate_menu; type: bool_byaddr
-  if (can_activate_menu) {
-    *can_activate_menu = can_activate_menuInt?true:false;
-  }
-
-  // Return type: refptr_diff
-  return CefWindowCppToC_Unwrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") bool CefWindowDelegateCToCpp::IsWindowModalDialog(CefRefPtr<CefWindow> window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_window_modal_dialog) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->is_window_modal_dialog(_struct,
-      CefWindowCppToC_Wrap(window));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefRect CefWindowDelegateCToCpp::GetInitialBounds(CefRefPtr<CefWindow> window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_initial_bounds) {
-    return CefRect();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return CefRect();
-  }
-
-  // Execute
-  cef_rect_t _retval = _struct->get_initial_bounds(_struct,
-      CefWindowCppToC_Wrap(window));
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") cef_show_state_t CefWindowDelegateCToCpp::GetInitialShowState(CefRefPtr<CefWindow> window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_initial_show_state) {
-    return CEF_SHOW_STATE_NORMAL;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return CEF_SHOW_STATE_NORMAL;
-  }
-
-  // Execute
-  cef_show_state_t _retval = _struct->get_initial_show_state(_struct,
-      CefWindowCppToC_Wrap(window));
-
-  // Return type: simple
-  return _retval;
 }
 
 NO_SANITIZE("cfi-icall") bool CefWindowDelegateCToCpp::IsFrameless(CefRefPtr<CefWindow> window) {
@@ -371,78 +228,6 @@ NO_SANITIZE("cfi-icall") cef_state_t CefWindowDelegateCToCpp::AcceptsFirstMouse(
 
   // Return type: simple
   return _retval;
-}
-
-NO_SANITIZE("cfi-icall") bool CefWindowDelegateCToCpp::CanResize(CefRefPtr<CefWindow> window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->can_resize) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->can_resize(_struct,
-      CefWindowCppToC_Wrap(window));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefWindowDelegateCToCpp::CanMaximize(CefRefPtr<CefWindow> window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->can_maximize) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->can_maximize(_struct,
-      CefWindowCppToC_Wrap(window));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefWindowDelegateCToCpp::CanMinimize(CefRefPtr<CefWindow> window) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->can_minimize) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->can_minimize(_struct,
-      CefWindowCppToC_Wrap(window));
-
-  // Return type: bool
-  return _retval?true:false;
 }
 
 NO_SANITIZE("cfi-icall") bool CefWindowDelegateCToCpp::CanClose(CefRefPtr<CefWindow> window) {
@@ -558,31 +343,6 @@ NO_SANITIZE("cfi-icall") cef_runtime_style_t CefWindowDelegateCToCpp::GetWindowR
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") bool CefWindowDelegateCToCpp::GetLinuxWindowProperties(CefRefPtr<CefWindow> window, CefLinuxWindowProperties& properties) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_linux_window_properties) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: window; type: refptr_diff
-  DCHECK(window.get());
-  if (!window.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->get_linux_window_properties(_struct,
-      CefWindowCppToC_Wrap(window),
-      &properties);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") CefSize CefWindowDelegateCToCpp::GetPreferredSize(CefRefPtr<CefView> view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -653,131 +413,6 @@ NO_SANITIZE("cfi-icall") CefSize CefWindowDelegateCToCpp::GetMaximumSize(CefRefP
 
   // Return type: simple
   return _retval;
-}
-
-NO_SANITIZE("cfi-icall") int CefWindowDelegateCToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->get_height_for_width) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = _struct->get_height_for_width(_struct,
-      CefViewCppToC_Wrap(view),
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_parent_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: parent; type: refptr_diff
-  DCHECK(parent.get());
-  if (!parent.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_parent_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(parent));
-}
-
-NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_child_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: child; type: refptr_diff
-  DCHECK(child.get());
-  if (!child.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_child_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(child));
-}
-
-NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_window_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_window_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added);
-}
-
-NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_layout_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_layout_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      &new_bounds);
 }
 
 NO_SANITIZE("cfi-icall") void CefWindowDelegateCToCpp::OnFocus(CefRefPtr<CefView> view) {

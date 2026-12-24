@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=3661f5e77969f199711af68d12e67c82e09d9f51$
+// $hash=bab3689d6e6c081bff8fda14171840b588f99f87$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_VIEW_DELEGATE_CAPI_H_
@@ -77,43 +77,6 @@ typedef struct _cef_view_delegate_t {
   /// Return the maximum size for |view|.
   ///
   cef_size_t (CEF_CALLBACK *get_maximum_size)(struct _cef_view_delegate_t* self, struct _cef_view_t* view);
-
-  ///
-  /// Return the height necessary to display |view| with the provided |width|.
-  /// If not specified the result of get_preferred_size().height will be used by
-  /// default. Override if |view|'s preferred height depends upon the width (for
-  /// example, with Labels).
-  ///
-  int (CEF_CALLBACK *get_height_for_width)(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int width);
-
-  ///
-  /// Called when the parent of |view| has changed. If |view| is being added to
-  /// |parent| then |added| will be true (1). If |view| is being removed from
-  /// |parent| then |added| will be false (0). If |view| is being reparented the
-  /// remove notification will be sent before the add notification. Do not
-  /// modify the view hierarchy in this callback.
-  ///
-  void (CEF_CALLBACK *on_parent_view_changed)(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* parent);
-
-  ///
-  /// Called when a child of |view| has changed. If |child| is being added to
-  /// |view| then |added| will be true (1). If |child| is being removed from
-  /// |view| then |added| will be false (0). If |child| is being reparented the
-  /// remove notification will be sent to the old parent before the add
-  /// notification is sent to the new parent. Do not modify the view hierarchy
-  /// in this callback.
-  ///
-  void (CEF_CALLBACK *on_child_view_changed)(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* child);
-
-  ///
-  /// Called when |view| is added or removed from the cef_window_t.
-  ///
-  void (CEF_CALLBACK *on_window_changed)(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added);
-
-  ///
-  /// Called when the layout of |view| has changed.
-  ///
-  void (CEF_CALLBACK *on_layout_changed)(struct _cef_view_delegate_t* self, struct _cef_view_t* view, const cef_rect_t* new_bounds);
 
   ///
   /// Called when |view| gains focus.

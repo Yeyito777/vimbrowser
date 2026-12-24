@@ -79,10 +79,6 @@ CEF_VIEW_VIEW_T class CefViewView : public ViewsViewClass {
   gfx::Size GetMaximumSize() const override;
   int GetHeightForWidth(int w) const override;
   void Layout(views::View::PassKey) override;
-  void ViewHierarchyChanged(
-      const views::ViewHierarchyChangedDetails& details) override;
-  void AddedToWidget() override;
-  void RemovedFromWidget() override;
   void OnFocus() override;
   void OnBlur() override;
   void OnThemeChanged() override;
@@ -92,11 +88,6 @@ CEF_VIEW_VIEW_T class CefViewView : public ViewsViewClass {
   virtual bool HasMinimumSize() const { return false; }
 
  private:
-  void NotifyChildViewChanged(
-      const views::ViewHierarchyChangedDetails& details);
-  void NotifyParentViewChanged(
-      const views::ViewHierarchyChangedDetails& details);
-
   // Not owned by this object.
   raw_ptr<CefViewDelegateClass> cef_delegate_;
 };
@@ -154,13 +145,7 @@ CEF_VIEW_VIEW_T gfx::Size CEF_VIEW_VIEW_D::GetMaximumSize() const {
 }
 
 CEF_VIEW_VIEW_T int CEF_VIEW_VIEW_D::GetHeightForWidth(int w) const {
-  int result = 0;
-  if (cef_delegate()) {
-    result = cef_delegate()->GetHeightForWidth(GetCefView(), w);
-  }
-  if (result == 0) {
-    result = ParentClass::GetHeightForWidth(w);
-  }
+  int result = ParentClass::GetHeightForWidth(w);
   if (result == 0) {
     // Some layouts like FillLayout will ignore the preferred size if this view
     // has no children. We want to use the preferred size if not otherwise
@@ -177,34 +162,6 @@ CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::Layout(views::View::PassKey) {
   if (ParentClass::size().IsEmpty()) {
     ParentClass::SizeToPreferredSize();
   }
-
-  if (cef_delegate()) {
-    const auto new_bounds = ParentClass::bounds();
-    CefRect new_rect(new_bounds.x(), new_bounds.y(), new_bounds.width(),
-                     new_bounds.height());
-    cef_delegate()->OnLayoutChanged(GetCefView(), new_rect);
-  }
-}
-
-CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::ViewHierarchyChanged(
-    const views::ViewHierarchyChangedDetails& details) {
-  NotifyChildViewChanged(details);
-  NotifyParentViewChanged(details);
-  ParentClass::ViewHierarchyChanged(details);
-}
-
-CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::AddedToWidget() {
-  ParentClass::AddedToWidget();
-  if (cef_delegate()) {
-    cef_delegate()->OnWindowChanged(GetCefView(), /*added=*/true);
-  }
-}
-
-CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::RemovedFromWidget() {
-  if (cef_delegate()) {
-    cef_delegate()->OnWindowChanged(GetCefView(), /*added=*/false);
-  }
-  ParentClass::RemovedFromWidget();
 }
 
 CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::OnFocus() {
@@ -243,46 +200,6 @@ CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::OnThemeChanged() {
     if (color) {
       ParentClass::SetBackground(views::CreateSolidBackground(*color));
     }
-  }
-}
-
-CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::NotifyChildViewChanged(
-    const views::ViewHierarchyChangedDetails& details) {
-  if (!cef_delegate()) {
-    return;
-  }
-
-  // Only interested with the parent is |this| object and the notification is
-  // about an immediate child (notifications are also sent for grandchildren).
-  if (details.parent != this || details.child->parent() != this) {
-    return;
-  }
-
-  // Only notify for children that have a known CEF root view. For example,
-  // don't notify when ScrollView adds child scroll bars.
-  CefRefPtr<CefView> child = view_util::GetFor(details.child, false);
-  if (child) {
-    cef_delegate()->OnChildViewChanged(GetCefView(), details.is_add, child);
-  }
-}
-
-CEF_VIEW_VIEW_T void CEF_VIEW_VIEW_D::NotifyParentViewChanged(
-    const views::ViewHierarchyChangedDetails& details) {
-  if (!cef_delegate()) {
-    return;
-  }
-
-  // Only interested when the child is |this| object and notification is about
-  // the immediate parent (notifications are sent for all parents).
-  if (details.child != this || details.parent != ParentClass::parent()) {
-    return;
-  }
-
-  // The immediate parent might be an intermediate view so find the closest
-  // known CEF root view. |parent| might be nullptr for overlays.
-  CefRefPtr<CefView> parent = view_util::GetFor(details.parent, true);
-  if (parent) {
-    cef_delegate()->OnParentViewChanged(GetCefView(), details.is_add, parent);
   }
 }
 

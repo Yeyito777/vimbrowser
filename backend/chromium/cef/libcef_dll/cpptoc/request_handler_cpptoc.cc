@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=58bba261d5a2381b83eb882a378a3246cdad3daf$
+// $hash=2416ae3affd7410fb11e84d831de001d69e899ca$
 //
 
 #include "libcef_dll/cpptoc/request_handler_cpptoc.h"
@@ -21,7 +21,6 @@
 #include "libcef_dll/ctocpp/request_ctocpp.h"
 #include "libcef_dll/ctocpp/select_client_certificate_callback_ctocpp.h"
 #include "libcef_dll/ctocpp/sslinfo_ctocpp.h"
-#include "libcef_dll/ctocpp/unresponsive_process_callback_ctocpp.h"
 #include "libcef_dll/ctocpp/x509_certificate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
@@ -296,75 +295,6 @@ int CEF_CALLBACK request_handler_on_select_client_certificate(struct _cef_reques
   return _retval;
 }
 
-void CEF_CALLBACK request_handler_on_render_view_ready(struct _cef_request_handler_t* self, struct _cef_browser_t* browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return;
-  }
-
-  // Execute
-  CefRequestHandlerCppToC::Get(self)->OnRenderViewReady(
-      CefBrowserCToCpp_Wrap(browser));
-}
-
-int CEF_CALLBACK request_handler_on_render_process_unresponsive(struct _cef_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_unresponsive_process_callback_t* callback) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return 0;
-  }
-  // Verify param: callback; type: refptr_diff
-  DCHECK(callback);
-  if (!callback) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefRequestHandlerCppToC::Get(self)->OnRenderProcessUnresponsive(
-      CefBrowserCToCpp_Wrap(browser),
-      CefUnresponsiveProcessCallbackCToCpp_Wrap(callback));
-
-  // Return type: bool
-  return _retval;
-}
-
-void CEF_CALLBACK request_handler_on_render_process_responsive(struct _cef_request_handler_t* self, struct _cef_browser_t* browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return;
-  }
-
-  // Execute
-  CefRequestHandlerCppToC::Get(self)->OnRenderProcessResponsive(
-      CefBrowserCToCpp_Wrap(browser));
-}
-
 void CEF_CALLBACK request_handler_on_render_process_terminated(struct _cef_request_handler_t* self, struct _cef_browser_t* browser, cef_termination_status_t status, int error_code, const cef_string_t* error_string) {
   shutdown_checker::AssertNotShutdown();
 
@@ -424,9 +354,6 @@ CefRequestHandlerCppToC::CefRequestHandlerCppToC() {
   GetStruct()->get_auth_credentials = request_handler_get_auth_credentials;
   GetStruct()->on_certificate_error = request_handler_on_certificate_error;
   GetStruct()->on_select_client_certificate = request_handler_on_select_client_certificate;
-  GetStruct()->on_render_view_ready = request_handler_on_render_view_ready;
-  GetStruct()->on_render_process_unresponsive = request_handler_on_render_process_unresponsive;
-  GetStruct()->on_render_process_responsive = request_handler_on_render_process_responsive;
   GetStruct()->on_render_process_terminated = request_handler_on_render_process_terminated;
   GetStruct()->on_document_available_in_main_frame = request_handler_on_document_available_in_main_frame;
 }

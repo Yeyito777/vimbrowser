@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=70851648eb5dddc67626d58c7d5cfe0e81c0ef34$
+// $hash=c969df53a5ce999afe348b0f2140e51495637213$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -19,48 +19,6 @@
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefJSDialogHandlerCToCpp::OnJSDialog(CefRefPtr<CefBrowser> browser, const CefString& origin_url, JSDialogType dialog_type, const CefString& message_text, const CefString& default_prompt_text, CefRefPtr<CefJSDialogCallback> callback, bool& suppress_message) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_jsdialog) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return false;
-  }
-  // Verify param: callback; type: refptr_diff
-  DCHECK(callback.get());
-  if (!callback.get()) {
-    return false;
-  }
-  // Unverified params: origin_url, message_text, default_prompt_text
-
-  // Translate param: suppress_message; type: bool_byref
-  int suppress_messageInt = suppress_message;
-
-  // Execute
-  int _retval = _struct->on_jsdialog(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      origin_url.GetStruct(),
-      dialog_type,
-      message_text.GetStruct(),
-      default_prompt_text.GetStruct(),
-      CefJSDialogCallbackCppToC_Wrap(callback),
-      &suppress_messageInt);
-
-  // Restore param:suppress_message; type: bool_byref
-  suppress_message = suppress_messageInt?true:false;
-
-  // Return type: bool
-  return _retval?true:false;
-}
 
 NO_SANITIZE("cfi-icall") bool CefJSDialogHandlerCToCpp::OnBeforeUnloadDialog(CefRefPtr<CefBrowser> browser, const CefString& message_text, bool is_reload, CefRefPtr<CefJSDialogCallback> callback) {
   shutdown_checker::AssertNotShutdown();
@@ -93,48 +51,6 @@ NO_SANITIZE("cfi-icall") bool CefJSDialogHandlerCToCpp::OnBeforeUnloadDialog(Cef
 
   // Return type: bool
   return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefJSDialogHandlerCToCpp::OnResetDialogState(CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_reset_dialog_state) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_reset_dialog_state(_struct,
-      CefBrowserCppToC_Wrap(browser));
-}
-
-NO_SANITIZE("cfi-icall") void CefJSDialogHandlerCToCpp::OnDialogClosed(CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_dialog_closed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_dialog_closed(_struct,
-      CefBrowserCppToC_Wrap(browser));
 }
 
 // CONSTRUCTOR - Do not edit by hand.

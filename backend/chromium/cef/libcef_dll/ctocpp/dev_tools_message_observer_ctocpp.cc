@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a32a102a56e6ba7cbd2863efbe67a4c432e0be7c$
+// $hash=59c05db5e1564808762a882a89e491203a5e32e5$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -104,48 +104,6 @@ NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserverCToCpp::OnDevToolsEvent(
       method.GetStruct(),
       params,
       params_size);
-}
-
-NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserverCToCpp::OnDevToolsAgentAttached(CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_dev_tools_agent_attached) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_dev_tools_agent_attached(_struct,
-      CefBrowserCppToC_Wrap(browser));
-}
-
-NO_SANITIZE("cfi-icall") void CefDevToolsMessageObserverCToCpp::OnDevToolsAgentDetached(CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_dev_tools_agent_detached) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_dev_tools_agent_detached(_struct,
-      CefBrowserCppToC_Wrap(browser));
 }
 
 // CONSTRUCTOR - Do not edit by hand.

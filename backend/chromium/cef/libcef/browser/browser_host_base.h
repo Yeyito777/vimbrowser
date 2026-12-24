@@ -19,7 +19,6 @@
 #include "base/time/time.h"
 #include "cef/include/cef_browser.h"
 #include "cef/include/cef_client.h"
-#include "cef/include/cef_unresponsive_process_callback.h"
 #include "cef/include/views/cef_browser_view.h"
 #include "cef/libcef/browser/browser_info.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
@@ -28,7 +27,6 @@
 #include "cef/libcef/browser/file_dialog_manager.h"
 #include "cef/libcef/browser/frame_host_impl.h"
 #include "cef/libcef/browser/javascript_dialog_manager.h"
-#include "cef/libcef/browser/media_stream_registrar.h"
 #include "cef/libcef/browser/request_context_impl.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/web_contents.h"
@@ -261,11 +259,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   void LoadingStateChanged(content::WebContents* source,
                            bool should_show_loading_ui) override;
   void CloseContents(content::WebContents* source) override;
-  void SetContentsBounds(content::WebContents* source,
-                         const gfx::Rect& bounds) override;
-  void UpdateTargetURL(content::WebContents* source, const GURL& url) override;
-  bool HandleCursorChange(content::WebContents* source,
-                          const ui::Cursor& cursor) override;
   bool DidAddMessageToConsole(content::WebContents* source,
                               blink::mojom::ConsoleMessageLevel log_level,
                               const std::u16string& message,
@@ -276,19 +269,11 @@ class CefBrowserHostBase final : public CefBrowserHost,
                          bool proceed,
                          bool* proceed_to_fire_unload) override;
   bool ShouldFocusPageAfterCrash(content::WebContents* source) override;
-  bool TakeFocus(content::WebContents* source, bool reverse) override;
   content::KeyboardEventProcessingResult PreHandleKeyboardEvent(
       content::WebContents* source,
       const input::NativeWebKeyboardEvent& event) override;
   bool HandleKeyboardEvent(content::WebContents* source,
                            const input::NativeWebKeyboardEvent& event) override;
-  void RendererUnresponsive(
-      content::WebContents* source,
-      content::RenderWidgetHost* render_widget_host,
-      base::RepeatingClosure hang_monitor_restarter) override;
-  void RendererResponsive(
-      content::WebContents* source,
-      content::RenderWidgetHost* render_widget_host) override;
   content::JavaScriptDialogManager* GetJavaScriptDialogManager(
       content::WebContents* source) override;
   void ShowRepostFormWarningDialog(content::WebContents* source) override;
@@ -343,7 +328,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
       base::TerminationStatus status) override;
   void OnFrameFocused(content::RenderFrameHost* render_frame_host) override;
   void PrimaryMainDocumentElementAvailable() override;
-  void LoadProgressChanged(double progress) override;
   void OnAudioStateChanged(bool audible) override;
   void DidStopLoading() override;
   void DidFinishNavigation(
@@ -354,11 +338,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   void DidFinishLoad(content::RenderFrameHost* render_frame_host,
                      const GURL& validated_url) override;
   void TitleWasSet(content::NavigationEntry* entry) override;
-  void DidUpdateFaviconURL(
-      content::RenderFrameHost* render_frame_host,
-      const std::vector<blink::mojom::FaviconURLPtr>& candidates) override;
-  void OnWebContentsFocused(
-      content::RenderWidgetHost* render_widget_host) override;
   void OnFocusChangedInPage(
       const content::FocusedNodeDetails& details) override;
   void PrimaryPageChanged(content::Page& page) override;
@@ -453,17 +432,7 @@ class CefBrowserHostBase final : public CefBrowserHost,
   CefBrowserPlatformDelegate* platform_delegate() const {
     return platform_delegate_.get();
   }
-  CefMediaStreamRegistrar* GetMediaStreamRegistrar();
   CefDevToolsWindowRunner* GetDevToolsWindowRunner();
-
-  CefRefPtr<CefUnresponsiveProcessCallback> unresponsive_process_callback()
-      const {
-    return unresponsive_process_callback_;
-  }
-  void set_unresponsive_process_callback(
-      CefRefPtr<CefUnresponsiveProcessCallback> callback) {
-    unresponsive_process_callback_ = callback;
-  }
 
   // Returns the Widget owner for the browser window. Only used with windowed
   // browsers.
@@ -533,8 +502,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
                  int http_status_code);
   void OnLoadError(CefRefPtr<CefFrame> frame, const GURL& url, int error_code);
   void OnTitleChange(const std::u16string& title);
-  void OnFullscreenModeChange(bool fullscreen);
-
   void SetHasDocument(bool has_document);
   void SetFocusedFrame(CefRefPtr<CefFrameHostImpl> frame);
 
@@ -581,8 +548,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
 
   bool is_fullscreen_ = false;
 
-  CefRefPtr<CefUnresponsiveProcessCallback> unresponsive_process_callback_;
-
   // Observers that want to be notified of changes to this object.
   base::ObserverList<Observer> observers_;
 
@@ -614,8 +579,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
 
   // Used for creating and running the DevTools window frontend.
   std::unique_ptr<CefDevToolsWindowRunner> devtools_window_runner_;
-
-  std::unique_ptr<CefMediaStreamRegistrar> media_stream_registrar_;
 
   // Browsers opened by the current page as document picture-in-picture. They
   // don't outlive the page. An id may belong to a browser that has closed.

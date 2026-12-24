@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=69067371058c2e294bed0133db34838a4c725516$
+// $hash=1ced8b9eaed747f3bfcb821b7e4bfba215daa114$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_DELEGATE_CAPI_H_
@@ -96,40 +96,6 @@ typedef struct _cef_browser_view_delegate_t {
   /// popups are closed.
   ///
   int (CEF_CALLBACK *on_popup_browser_view_created)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view, struct _cef_browser_view_t* popup_browser_view, int is_devtools);
-
-  ///
-  /// Returns the Chrome toolbar type that will be available via
-  /// cef_browser_view_t::GetChromeToolbar(). See that function for related
-  /// documentation.
-  ///
-  cef_chrome_toolbar_type_t (CEF_CALLBACK *get_chrome_toolbar_type)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
-
-  ///
-  /// Return true (1) to create frameless windows for Document picture-in-
-  /// picture popups. Content in frameless windows should specify draggable
-  /// regions using "-webkit-app-region: drag" CSS.
-  ///
-  int (CEF_CALLBACK *use_frameless_window_for_picture_in_picture)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
-
-  ///
-  /// Return true (1) to allow the use of JavaScript moveTo/By() and
-  /// resizeTo/By() (without user activation) with Document picture-in-picture
-  /// popups.
-  ///
-  int (CEF_CALLBACK *allow_move_for_picture_in_picture)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
-
-  ///
-  /// Return true (1) to allow opening Document picture-in-picture without user
-  /// activation. Default is false (0) (user activation required).
-  ///
-  int (CEF_CALLBACK *allow_picture_in_picture_without_user_activation)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);
-
-  ///
-  /// Called when |browser_view| receives a gesture command. Return true (1) to
-  /// handle (or disable) a |gesture_command| or false (0) to propagate the
-  /// gesture to the browser for default handling.
-  ///
-  int (CEF_CALLBACK *on_gesture_command)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view, cef_gesture_command_t gesture_command);
 
   ///
   /// Optionally change the runtime style for this BrowserView. See

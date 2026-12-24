@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5c01aa868542e6e9a4b85cf380ae2e2c017af77b$
+// $hash=d025b82079db8da5ee573e748798a4d59c872062$
 //
 
 #include "libcef_dll/cpptoc/views/browser_view_delegate_cpptoc.h"
@@ -94,134 +94,6 @@ cef_size_t CEF_CALLBACK view_delegate_get_maximum_size(struct _cef_view_delegate
   return _retval;
 }
 
-int CEF_CALLBACK view_delegate_get_height_for_width(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefViewDelegateCppToC::Get(self)->GetHeightForWidth(
-      CefViewCToCpp_Wrap(view),
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK view_delegate_on_parent_view_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* parent) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: parent; type: refptr_diff
-  DCHECK(parent);
-  if (!parent) {
-    return;
-  }
-
-  // Execute
-  CefViewDelegateCppToC::Get(self)->OnParentViewChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false,
-      CefViewCToCpp_Wrap(parent));
-}
-
-void CEF_CALLBACK view_delegate_on_child_view_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* child) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: child; type: refptr_diff
-  DCHECK(child);
-  if (!child) {
-    return;
-  }
-
-  // Execute
-  CefViewDelegateCppToC::Get(self)->OnChildViewChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false,
-      CefViewCToCpp_Wrap(child));
-}
-
-void CEF_CALLBACK view_delegate_on_window_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-
-  // Execute
-  CefViewDelegateCppToC::Get(self)->OnWindowChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false);
-}
-
-void CEF_CALLBACK view_delegate_on_layout_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, const cef_rect_t* new_bounds) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: new_bounds; type: simple_byref_const
-  DCHECK(new_bounds);
-  if (!new_bounds) {
-    return;
-  }
-
-  // Translate param: new_bounds; type: simple_byref_const
-  CefRect new_boundsVal = new_bounds?*new_bounds:CefRect();
-
-  // Execute
-  CefViewDelegateCppToC::Get(self)->OnLayoutChanged(
-      CefViewCToCpp_Wrap(view),
-      new_boundsVal);
-}
-
 void CEF_CALLBACK view_delegate_on_focus(struct _cef_view_delegate_t* self, struct _cef_view_t* view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -290,11 +162,6 @@ CefViewDelegateCppToC::CefViewDelegateCppToC() {
   GetStruct()->get_preferred_size = view_delegate_get_preferred_size;
   GetStruct()->get_minimum_size = view_delegate_get_minimum_size;
   GetStruct()->get_maximum_size = view_delegate_get_maximum_size;
-  GetStruct()->get_height_for_width = view_delegate_get_height_for_width;
-  GetStruct()->on_parent_view_changed = view_delegate_on_parent_view_changed;
-  GetStruct()->on_child_view_changed = view_delegate_on_child_view_changed;
-  GetStruct()->on_window_changed = view_delegate_on_window_changed;
-  GetStruct()->on_layout_changed = view_delegate_on_layout_changed;
   GetStruct()->on_focus = view_delegate_on_focus;
   GetStruct()->on_blur = view_delegate_on_blur;
   GetStruct()->on_theme_changed = view_delegate_on_theme_changed;

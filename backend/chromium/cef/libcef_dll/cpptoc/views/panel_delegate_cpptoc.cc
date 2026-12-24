@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8cb1ad7ff28c03fb8ddd8ac555b4748e40ad66ae$
+// $hash=89be47322d9872af9f1ceeb4c9b87fd4c51a419d$
 //
 
 #include "libcef_dll/cpptoc/views/panel_delegate_cpptoc.h"
@@ -90,134 +90,6 @@ cef_size_t CEF_CALLBACK panel_delegate_get_maximum_size(struct _cef_view_delegat
   return _retval;
 }
 
-int CEF_CALLBACK panel_delegate_get_height_for_width(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefPanelDelegateCppToC::Get(reinterpret_cast<cef_panel_delegate_t*>(self))->GetHeightForWidth(
-      CefViewCToCpp_Wrap(view),
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK panel_delegate_on_parent_view_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* parent) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: parent; type: refptr_diff
-  DCHECK(parent);
-  if (!parent) {
-    return;
-  }
-
-  // Execute
-  CefPanelDelegateCppToC::Get(reinterpret_cast<cef_panel_delegate_t*>(self))->OnParentViewChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false,
-      CefViewCToCpp_Wrap(parent));
-}
-
-void CEF_CALLBACK panel_delegate_on_child_view_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* child) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: child; type: refptr_diff
-  DCHECK(child);
-  if (!child) {
-    return;
-  }
-
-  // Execute
-  CefPanelDelegateCppToC::Get(reinterpret_cast<cef_panel_delegate_t*>(self))->OnChildViewChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false,
-      CefViewCToCpp_Wrap(child));
-}
-
-void CEF_CALLBACK panel_delegate_on_window_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-
-  // Execute
-  CefPanelDelegateCppToC::Get(reinterpret_cast<cef_panel_delegate_t*>(self))->OnWindowChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false);
-}
-
-void CEF_CALLBACK panel_delegate_on_layout_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, const cef_rect_t* new_bounds) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: new_bounds; type: simple_byref_const
-  DCHECK(new_bounds);
-  if (!new_bounds) {
-    return;
-  }
-
-  // Translate param: new_bounds; type: simple_byref_const
-  CefRect new_boundsVal = new_bounds?*new_bounds:CefRect();
-
-  // Execute
-  CefPanelDelegateCppToC::Get(reinterpret_cast<cef_panel_delegate_t*>(self))->OnLayoutChanged(
-      CefViewCToCpp_Wrap(view),
-      new_boundsVal);
-}
-
 void CEF_CALLBACK panel_delegate_on_focus(struct _cef_view_delegate_t* self, struct _cef_view_t* view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -286,11 +158,6 @@ CefPanelDelegateCppToC::CefPanelDelegateCppToC() {
   GetStruct()->base.get_preferred_size = panel_delegate_get_preferred_size;
   GetStruct()->base.get_minimum_size = panel_delegate_get_minimum_size;
   GetStruct()->base.get_maximum_size = panel_delegate_get_maximum_size;
-  GetStruct()->base.get_height_for_width = panel_delegate_get_height_for_width;
-  GetStruct()->base.on_parent_view_changed = panel_delegate_on_parent_view_changed;
-  GetStruct()->base.on_child_view_changed = panel_delegate_on_child_view_changed;
-  GetStruct()->base.on_window_changed = panel_delegate_on_window_changed;
-  GetStruct()->base.on_layout_changed = panel_delegate_on_layout_changed;
   GetStruct()->base.on_focus = panel_delegate_on_focus;
   GetStruct()->base.on_blur = panel_delegate_on_blur;
   GetStruct()->base.on_theme_changed = panel_delegate_on_theme_changed;

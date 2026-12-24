@@ -175,23 +175,6 @@ class CefBrowser : public virtual CefBaseRefCounted {
 };
 
 ///
-/// Callback interface for CefBrowserHost::RunFileDialog. The methods of this
-/// class will be called on the browser process UI thread.
-///
-/*--cef(source=client)--*/
-class CefRunFileDialogCallback : public virtual CefBaseRefCounted {
- public:
-  ///
-  /// Called asynchronously after the file dialog is dismissed.
-  /// |file_paths| will be a single value or a list of values depending on the
-  /// dialog mode. If the selection was cancelled |file_paths| will be empty.
-  ///
-  /*--cef(optional_param=file_paths)--*/
-  virtual void OnFileDialogDismissed(
-      const std::vector<CefString>& file_paths) = 0;
-};
-
-///
 /// Callback interface for CefBrowserHost::VimbrowserActivateElementBySelector.
 /// The methods of this class will be called on the browser process UI thread.
 ///
@@ -206,43 +189,6 @@ class CefVimbrowserElementActivationCallback
   ///
   /*--cef()--*/
   virtual void OnComplete(int result, int match_count) = 0;
-};
-
-///
-/// Callback interface for CefBrowserHost::GetNavigationEntries. The methods of
-/// this class will be called on the browser process UI thread.
-///
-/*--cef(source=client)--*/
-class CefNavigationEntryVisitor : public virtual CefBaseRefCounted {
- public:
-  ///
-  /// Method that will be executed. Do not keep a reference to |entry| outside
-  /// of this callback. Return true to continue visiting entries or false to
-  /// stop. |current| is true if this entry is the currently loaded navigation
-  /// entry. |index| is the 0-based index of this entry and |total| is the total
-  /// number of entries.
-  ///
-  /*--cef()--*/
-  virtual bool Visit(CefRefPtr<CefNavigationEntry> entry,
-                     bool current,
-                     int index,
-                     int total) = 0;
-};
-
-///
-/// Callback interface for CefBrowserHost::PrintToPDF. The methods of this class
-/// will be called on the browser process UI thread.
-///
-/*--cef(source=client)--*/
-class CefPdfPrintCallback : public virtual CefBaseRefCounted {
- public:
-  ///
-  /// Method that will be executed when the PDF printing has completed. |path|
-  /// is the output path. |ok| will be true if the printing completed
-  /// successfully or false otherwise.
-  ///
-  /*--cef(optional_param=path)--*/
-  virtual void OnPdfPrintFinished(const CefString& path, bool ok) = 0;
 };
 
 ///

@@ -13,7 +13,6 @@
 #include "cef/libcef/browser/browser_info_manager.h"
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/context.h"
-#include "cef/libcef/browser/hang_monitor.h"
 #include "cef/libcef/browser/image_impl.h"
 #include "cef/libcef/browser/menu_manager.h"
 #include "cef/libcef/browser/menu_runner.h"
@@ -431,14 +430,7 @@ void CefBrowserHostBase::DestroyBrowser() {
   // The WebContents should no longer be observed.
   DCHECK(!web_contents());
 
-  media_stream_registrar_.reset();
-
   platform_delegate_.reset();
-
-  if (unresponsive_process_callback_) {
-    hang_monitor::Detach(unresponsive_process_callback_);
-    unresponsive_process_callback_.reset();
-  }
 
   CefBrowserInfoManager::GetInstance()->RemoveBrowserInfo(browser_info_);
   browser_info_->BrowserDestroyed();
@@ -1254,14 +1246,6 @@ void CefBrowserHostBase::SetRequestPolicy(RequestPolicy policy) {
           workers->UpdateSubresourceLoaderFactories();
         }
       });
-}
-
-CefMediaStreamRegistrar* CefBrowserHostBase::GetMediaStreamRegistrar() {
-  CEF_REQUIRE_UIT();
-  if (!media_stream_registrar_) {
-    media_stream_registrar_ = std::make_unique<CefMediaStreamRegistrar>(this);
-  }
-  return media_stream_registrar_.get();
 }
 
 CefDevToolsWindowRunner* CefBrowserHostBase::GetDevToolsWindowRunner() {

@@ -8,7 +8,6 @@
 #include "base/functional/callback_helpers.h"
 #include "cef/include/cef_permission_handler.h"
 #include "cef/libcef/browser/browser_host_base.h"
-#include "cef/libcef/browser/media_stream_registrar.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/cef_switches.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
@@ -133,20 +132,8 @@ class CefMediaAccessQuery {
                      : blink::mojom::MediaStreamRequestResult::OK;
     }
 
-    bool has_video = false;
-    bool has_audio = false;
-    if (!stream_devices_set->stream_devices.empty()) {
-      blink::mojom::StreamDevices& devices =
-          *stream_devices_set->stream_devices[0];
-      has_video = devices.video_device.has_value();
-      has_audio = devices.audio_device.has_value();
-    }
-    auto media_stream_ui =
-        browser_->GetMediaStreamRegistrar()->MaybeCreateMediaStreamUI(
-            has_video, has_audio);
-
     std::move(callback_).Run(*stream_devices_set, result,
-                             std::move(media_stream_ui));
+                             /*ui=*/nullptr);
   }
 
  private:

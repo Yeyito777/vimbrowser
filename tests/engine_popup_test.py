@@ -3,6 +3,8 @@
 
 import argparse
 from contextlib import contextmanager
+import json
+import urllib.request
 
 from Xlib import X, display
 from Xlib.error import BadWindow
@@ -29,6 +31,42 @@ def native_windows(browser):
         yield visible
     finally:
         connection.close()
+
+
+def page_dialogs(b, path):
+    """alert(), confirm() and prompt() answered through the page's own target."""
+    import websocket
+    with urllib.request.urlopen(f"http://127.0.0.1:{b.port}/json/list", timeout=5) as r:
+        page, = [t for t in json.load(r) if t["type"] == "page" and t["url"].endswith(path)]
+    sock = websocket.create_connection(page["webSocketDebuggerUrl"], timeout=10,
+                                       suppress_origin=True)
+    try:
+        def send(number, method, **params):
+            sock.send(json.dumps({"id": number, "method": method, "params": params}))
+
+        def receive(wanted):
+            while True:
+                data = json.loads(sock.recv())
+                if wanted(data):
+                    assert "error" not in data, data
+                    return data
+
+        send(1, "Page.enable")
+        receive(lambda d: d.get("id") == 1)
+        for number, (code, answer, expected) in enumerate((
+                ("alert('a') === undefined", {"accept": True}, True),
+                ("confirm('b')", {"accept": True}, True),
+                ("confirm('c')", {"accept": False}, False),
+                ("prompt('d', 'old')", {"accept": True, "promptText": "new"}, "new"),
+                ("prompt('e', 'old')", {"accept": False}, None)), 1):
+            send(number * 10, "Runtime.evaluate", expression=code)
+            opened = receive(lambda d: d.get("method") == "Page.javascriptDialogOpening")
+            assert opened["params"]["type"] == code.split("(")[0], opened
+            send(number * 10 + 1, "Page.handleJavaScriptDialog", **answer)
+            result = receive(lambda d: d.get("id") == number * 10)["result"]["result"]
+            assert result.get("value") == expected, (code, result)
+    finally:
+        sock.close()
 
 
 def run(binary):
@@ -120,6 +158,21 @@ def run(binary):
             assert b.js(source, "pip.close(); true")
             until(lambda: windows() == initial, "PiP shutdown")
 
+            # Page fullscreen fills the page area without another window.
+            assert b.js(source, """document.getElementById('popup').onclick = e => {
+                  if (e.isTrusted) document.documentElement.requestFullscreen()
+                      .catch(err => { window.fullscreenError = err.name; });
+                }; true""")
+            click_button(b, source, tree)
+            full = """window.fullscreenError || [!!document.fullscreenElement,
+                      matchMedia('(display-mode: fullscreen)').matches].join()"""
+            until(lambda: b.js(source, full) == "true,true", "page fullscreen")
+            assert windows() == initial
+            assert b.js(source, "document.exitFullscreen(); true")
+            until(lambda: b.js(source, full) == "false,false", "leaving fullscreen")
+
+            page_dialogs(b, "/source")
+
             target = b.browser_cdp("Target.createTarget", url=origin+"/target",
                                    background=True)
             until(lambda: any(t["url"].endswith('/target') for t in b.json('tabs')["tabs"]),
@@ -127,7 +180,7 @@ def run(binary):
             b.browser_cdp("Target.closeTarget", targetId=target["targetId"])
             until(lambda: len(b.json("tabs")["tabs"]) == 2, "CDP close")
             assert windows() == initial
-            print("PASS blocked, named, isolated, reused, noopener, PiP and CDP popups")
+            print("PASS blocked, named, isolated, reused, noopener, PiP and CDP popups, fullscreen, page dialogs")
 
 
 if __name__ == "__main__":

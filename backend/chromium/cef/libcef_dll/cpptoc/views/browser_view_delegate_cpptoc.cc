@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=02a176f15e4b322fce3e769281163a827d438fb3$
+// $hash=cce22e8402b508018d5eb09b5ffb569b049f05e7$
 //
 
 #include "libcef_dll/cpptoc/client_cpptoc.h"
@@ -148,122 +148,6 @@ int CEF_CALLBACK browser_view_delegate_on_popup_browser_view_created(struct _cef
   return _retval;
 }
 
-cef_chrome_toolbar_type_t CEF_CALLBACK browser_view_delegate_get_chrome_toolbar_type(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CEF_CTT_NONE;
-  }
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view);
-  if (!browser_view) {
-    return CEF_CTT_NONE;
-  }
-
-  // Execute
-  cef_chrome_toolbar_type_t _retval = CefBrowserViewDelegateCppToC::Get(self)->GetChromeToolbarType(
-      CefBrowserViewCToCpp_Wrap(browser_view));
-
-  // Return type: simple
-  return _retval;
-}
-
-int CEF_CALLBACK browser_view_delegate_use_frameless_window_for_picture_in_picture(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view);
-  if (!browser_view) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBrowserViewDelegateCppToC::Get(self)->UseFramelessWindowForPictureInPicture(
-      CefBrowserViewCToCpp_Wrap(browser_view));
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK browser_view_delegate_allow_move_for_picture_in_picture(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view);
-  if (!browser_view) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBrowserViewDelegateCppToC::Get(self)->AllowMoveForPictureInPicture(
-      CefBrowserViewCToCpp_Wrap(browser_view));
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK browser_view_delegate_allow_picture_in_picture_without_user_activation(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view);
-  if (!browser_view) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBrowserViewDelegateCppToC::Get(self)->AllowPictureInPictureWithoutUserActivation(
-      CefBrowserViewCToCpp_Wrap(browser_view));
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK browser_view_delegate_on_gesture_command(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view, cef_gesture_command_t gesture_command) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: browser_view; type: refptr_diff
-  DCHECK(browser_view);
-  if (!browser_view) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBrowserViewDelegateCppToC::Get(self)->OnGestureCommand(
-      CefBrowserViewCToCpp_Wrap(browser_view),
-      gesture_command);
-
-  // Return type: bool
-  return _retval;
-}
-
 cef_runtime_style_t CEF_CALLBACK browser_view_delegate_get_browser_runtime_style(struct _cef_browser_view_delegate_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -350,134 +234,6 @@ cef_size_t CEF_CALLBACK browser_view_delegate_get_maximum_size(struct _cef_view_
   return _retval;
 }
 
-int CEF_CALLBACK browser_view_delegate_get_height_for_width(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefBrowserViewDelegateCppToC::Get(reinterpret_cast<cef_browser_view_delegate_t*>(self))->GetHeightForWidth(
-      CefViewCToCpp_Wrap(view),
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK browser_view_delegate_on_parent_view_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* parent) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: parent; type: refptr_diff
-  DCHECK(parent);
-  if (!parent) {
-    return;
-  }
-
-  // Execute
-  CefBrowserViewDelegateCppToC::Get(reinterpret_cast<cef_browser_view_delegate_t*>(self))->OnParentViewChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false,
-      CefViewCToCpp_Wrap(parent));
-}
-
-void CEF_CALLBACK browser_view_delegate_on_child_view_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added, struct _cef_view_t* child) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: child; type: refptr_diff
-  DCHECK(child);
-  if (!child) {
-    return;
-  }
-
-  // Execute
-  CefBrowserViewDelegateCppToC::Get(reinterpret_cast<cef_browser_view_delegate_t*>(self))->OnChildViewChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false,
-      CefViewCToCpp_Wrap(child));
-}
-
-void CEF_CALLBACK browser_view_delegate_on_window_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, int added) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-
-  // Execute
-  CefBrowserViewDelegateCppToC::Get(reinterpret_cast<cef_browser_view_delegate_t*>(self))->OnWindowChanged(
-      CefViewCToCpp_Wrap(view),
-      added?true:false);
-}
-
-void CEF_CALLBACK browser_view_delegate_on_layout_changed(struct _cef_view_delegate_t* self, struct _cef_view_t* view, const cef_rect_t* new_bounds) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_diff
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-  // Verify param: new_bounds; type: simple_byref_const
-  DCHECK(new_bounds);
-  if (!new_bounds) {
-    return;
-  }
-
-  // Translate param: new_bounds; type: simple_byref_const
-  CefRect new_boundsVal = new_bounds?*new_bounds:CefRect();
-
-  // Execute
-  CefBrowserViewDelegateCppToC::Get(reinterpret_cast<cef_browser_view_delegate_t*>(self))->OnLayoutChanged(
-      CefViewCToCpp_Wrap(view),
-      new_boundsVal);
-}
-
 void CEF_CALLBACK browser_view_delegate_on_focus(struct _cef_view_delegate_t* self, struct _cef_view_t* view) {
   shutdown_checker::AssertNotShutdown();
 
@@ -547,20 +303,10 @@ CefBrowserViewDelegateCppToC::CefBrowserViewDelegateCppToC() {
   GetStruct()->on_browser_destroyed = browser_view_delegate_on_browser_destroyed;
   GetStruct()->get_delegate_for_popup_browser_view = browser_view_delegate_get_delegate_for_popup_browser_view;
   GetStruct()->on_popup_browser_view_created = browser_view_delegate_on_popup_browser_view_created;
-  GetStruct()->get_chrome_toolbar_type = browser_view_delegate_get_chrome_toolbar_type;
-  GetStruct()->use_frameless_window_for_picture_in_picture = browser_view_delegate_use_frameless_window_for_picture_in_picture;
-  GetStruct()->allow_move_for_picture_in_picture = browser_view_delegate_allow_move_for_picture_in_picture;
-  GetStruct()->allow_picture_in_picture_without_user_activation = browser_view_delegate_allow_picture_in_picture_without_user_activation;
-  GetStruct()->on_gesture_command = browser_view_delegate_on_gesture_command;
   GetStruct()->get_browser_runtime_style = browser_view_delegate_get_browser_runtime_style;
   GetStruct()->base.get_preferred_size = browser_view_delegate_get_preferred_size;
   GetStruct()->base.get_minimum_size = browser_view_delegate_get_minimum_size;
   GetStruct()->base.get_maximum_size = browser_view_delegate_get_maximum_size;
-  GetStruct()->base.get_height_for_width = browser_view_delegate_get_height_for_width;
-  GetStruct()->base.on_parent_view_changed = browser_view_delegate_on_parent_view_changed;
-  GetStruct()->base.on_child_view_changed = browser_view_delegate_on_child_view_changed;
-  GetStruct()->base.on_window_changed = browser_view_delegate_on_window_changed;
-  GetStruct()->base.on_layout_changed = browser_view_delegate_on_layout_changed;
   GetStruct()->base.on_focus = browser_view_delegate_on_focus;
   GetStruct()->base.on_blur = browser_view_delegate_on_blur;
   GetStruct()->base.on_theme_changed = browser_view_delegate_on_theme_changed;

@@ -94,23 +94,6 @@ class CefLifeSpanHandler : public virtual CefBaseRefCounted {
   }
 
   ///
-  /// Called on the UI thread before a new DevTools popup browser is created.
-  /// The |browser| value represents the source of the popup request. Optionally
-  /// modify |windowInfo|, |client| and |settings|. The client and settings
-  /// default to the source browser's values. Changes to |windowInfo| are
-  /// ignored when the parent browser is wrapped in a CefBrowserView.
-  ///
-  /// Views-hosted source browsers will create Views-hosted DevTools popups
-  /// unless |use_default_window| is set to to true. Only used with Chrome style.
-  ///
-  /*--cef()--*/
-  virtual void OnBeforeDevToolsPopup(CefRefPtr<CefBrowser> browser,
-                                     CefWindowInfo& windowInfo,
-                                     CefRefPtr<CefClient>& client,
-                                     CefBrowserSettings& settings,
-                                     bool* use_default_window) {}
-
-  ///
   /// Called after a new browser is created. It is now safe to begin performing
   /// actions with |browser|.
   ///

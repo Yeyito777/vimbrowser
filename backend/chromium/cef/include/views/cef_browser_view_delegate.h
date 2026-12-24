@@ -53,8 +53,6 @@ class CefBrowserView;
 /*--cef(source=client)--*/
 class CefBrowserViewDelegate : public CefViewDelegate {
  public:
-  typedef cef_chrome_toolbar_type_t ChromeToolbarType;
-
   ///
   /// Called when |browser| associated with |browser_view| is created. This
   /// method will be called after CefLifeSpanHandler::OnAfterCreated() is called
@@ -101,59 +99,6 @@ class CefBrowserViewDelegate : public CefViewDelegate {
       CefRefPtr<CefBrowserView> browser_view,
       CefRefPtr<CefBrowserView> popup_browser_view,
       bool is_devtools) {
-    return false;
-  }
-
-  ///
-  /// Returns the Chrome toolbar type that will be available via
-  /// CefBrowserView::GetChromeToolbar(). See that method for related
-  /// documentation.
-  ///
-  /*--cef(default_retval=CEF_CTT_NONE)--*/
-  virtual ChromeToolbarType GetChromeToolbarType(
-      CefRefPtr<CefBrowserView> browser_view) {
-    return CEF_CTT_NONE;
-  }
-
-  ///
-  /// Return true to create frameless windows for Document picture-in-picture
-  /// popups. Content in frameless windows should specify draggable regions
-  /// using "-webkit-app-region: drag" CSS.
-  ///
-  /*--cef()--*/
-  virtual bool UseFramelessWindowForPictureInPicture(
-      CefRefPtr<CefBrowserView> browser_view) {
-    return false;
-  }
-
-  ///
-  /// Return true to allow the use of JavaScript moveTo/By() and resizeTo/By()
-  /// (without user activation) with Document picture-in-picture popups.
-  ///
-  /*--cef()--*/
-  virtual bool AllowMoveForPictureInPicture(
-      CefRefPtr<CefBrowserView> browser_view) {
-    return false;
-  }
-
-  ///
-  /// Return true to allow opening Document picture-in-picture without
-  /// user activation. Default is false (user activation required).
-  ///
-  /*--cef()--*/
-  virtual bool AllowPictureInPictureWithoutUserActivation(
-      CefRefPtr<CefBrowserView> browser_view) {
-    return false;
-  }
-
-  ///
-  /// Called when |browser_view| receives a gesture command. Return true to
-  /// handle (or disable) a |gesture_command| or false to propagate the gesture
-  /// to the browser for default handling.
-  ///
-  /*--cef()--*/
-  virtual bool OnGestureCommand(CefRefPtr<CefBrowserView> browser_view,
-                                cef_gesture_command_t gesture_command) {
     return false;
   }
 

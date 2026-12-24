@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=00b4cbe09c0b5007334e34ce0dc85bea70ba3ce6$
+// $hash=1178cc3605d6ad467e331c68dfb96662a33ccd49$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_REQUEST_HANDLER_CAPI_H_
@@ -48,7 +48,6 @@
 #include "include/capi/cef_request_capi.h"
 #include "include/capi/cef_resource_request_handler_capi.h"
 #include "include/capi/cef_ssl_info_capi.h"
-#include "include/capi/cef_unresponsive_process_callback_capi.h"
 #include "include/capi/cef_x509_certificate_capi.h"
 
 #ifdef __cplusplus
@@ -174,40 +173,6 @@ typedef struct _cef_request_handler_t {
   /// server trusts.
   ///
   int (CEF_CALLBACK *on_select_client_certificate)(struct _cef_request_handler_t* self, struct _cef_browser_t* browser, int isProxy, const cef_string_t* host, int port, size_t certificatesCount, struct _cef_x509_certificate_t* const* certificates, struct _cef_select_client_certificate_callback_t* callback);
-
-  ///
-  /// Called on the browser process UI thread when the render view associated
-  /// with |browser| is ready to receive/handle IPC messages in the render
-  /// process.
-  ///
-  void (CEF_CALLBACK *on_render_view_ready)(struct _cef_request_handler_t* self, struct _cef_browser_t* browser);
-
-  ///
-  /// Called on the browser process UI thread when the render process is
-  /// unresponsive as indicated by a lack of input event processing for at least
-  /// 15 seconds. Return false (0) for the default behavior which is to continue
-  /// waiting with Alloy style or display of the "Page unresponsive" dialog with
-  /// Chrome style. Return true (1) and don't execute the callback to continue
-  /// waiting without display of the Chrome style dialog. Return true (1) and
-  /// call cef_unresponsive_process_callback_t::Wait either in this function or
-  /// at a later time to reset the wait timer. In cases where you continue
-  /// waiting there may be another call to this function if the process remains
-  /// unresponsive. Return true (1) and call
-  /// cef_unresponsive_process_callback_t::Terminate either in this function or
-  /// at a later time to terminate the unresponsive process, resulting in a call
-  /// to OnRenderProcessTerminated. OnRenderProcessResponsive will be called if
-  /// the process becomes responsive after this function is called. This
-  /// functionality depends on the hang monitor which can be disabled by passing
-  /// the `--disable-hang-monitor` command-line flag.
-  ///
-  int (CEF_CALLBACK *on_render_process_unresponsive)(struct _cef_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_unresponsive_process_callback_t* callback);
-
-  ///
-  /// Called on the browser process UI thread when the render process becomes
-  /// responsive after previously being unresponsive. See documentation on
-  /// OnRenderProcessUnresponsive.
-  ///
-  void (CEF_CALLBACK *on_render_process_responsive)(struct _cef_request_handler_t* self, struct _cef_browser_t* browser);
 
   ///
   /// Called on the browser process UI thread when the render process terminates

@@ -30,8 +30,6 @@ class CefDevToolsController : public content::DevToolsAgentHostClient {
                                         const std::string_view& result) = 0;
     virtual void OnDevToolsEvent(const std::string_view& method,
                                  const std::string_view& params) = 0;
-    virtual void OnDevToolsAgentAttached() = 0;
-    virtual void OnDevToolsAgentDetached() = 0;
 
     virtual void OnDevToolsControllerDestroyed() = 0;
 

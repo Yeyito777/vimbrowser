@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=4559deb99d060a2242b6f7bfa7f91d1f1ca538bc$
+// $hash=f6aba6e4238f90570e2df988d8c4c9adebf9c3b9$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_JSDIALOG_HANDLER_CTOCPP_H_
@@ -33,10 +33,7 @@ class CefJSDialogHandlerCToCpp
   virtual ~CefJSDialogHandlerCToCpp();
 
   // CefJSDialogHandler methods.
-  bool OnJSDialog(CefRefPtr<CefBrowser> browser, const CefString& origin_url, JSDialogType dialog_type, const CefString& message_text, const CefString& default_prompt_text, CefRefPtr<CefJSDialogCallback> callback, bool& suppress_message) override;
   bool OnBeforeUnloadDialog(CefRefPtr<CefBrowser> browser, const CefString& message_text, bool is_reload, CefRefPtr<CefJSDialogCallback> callback) override;
-  void OnResetDialogState(CefRefPtr<CefBrowser> browser) override;
-  void OnDialogClosed(CefRefPtr<CefBrowser> browser) override;
 };
 
 constexpr auto CefJSDialogHandlerCToCpp_Wrap = CefJSDialogHandlerCToCpp::Wrap;

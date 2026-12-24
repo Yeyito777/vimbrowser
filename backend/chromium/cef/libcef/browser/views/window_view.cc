@@ -22,22 +22,8 @@
 #include "ui/base/hit_test.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/ui_base_types.mojom-shared.h"
-#include "ui/display/display.h"
-#include "ui/display/screen.h"
 #include "ui/views/widget/widget.h"
 #include "ui/views/window/native_frame_view.h"
-
-#if BUILDFLAG(IS_LINUX)
-#if BUILDFLAG(SUPPORTS_OZONE_X11)
-#include "ui/gfx/x/atom_cache.h"
-#include "ui/linux/linux_ui_delegate.h"
-#endif
-#endif
-
-#if BUILDFLAG(IS_OZONE)
-#include "ui/ozone/public/ozone_platform.h"
-#endif
-
 
 #if defined(USE_AURA)
 #include "ui/aura/window.h"
@@ -274,57 +260,6 @@ bool IsWindowBorderHit(int code) {
          code == HTBOTTOMLEFT || code == HTBOTTOMRIGHT || code == HTBORDER;
 }
 
-// Based on UpdateModalDialogPosition() from
-// components/constrained_window/constrained_window_views.cc
-void UpdateModalDialogPosition(views::Widget* widget,
-                               views::Widget* host_widget) {
-  // Do not forcibly update the dialog widget position if it is being dragged.
-  if (widget->HasCapture()) {
-    return;
-  }
-
-  const gfx::Size& size = widget->GetRootView()->GetPreferredSize();
-  const gfx::Size& host_size =
-      host_widget->GetClientAreaBoundsInScreen().size();
-
-  // Center the dialog. Position is relative to the host.
-  gfx::Point position;
-  position.set_x((host_size.width() - size.width()) / 2);
-  position.set_y((host_size.height() - size.height()) / 2);
-
-  // Align the first row of pixels inside the border. This is the apparent top
-  // of the dialog.
-  position.set_y(position.y() -
-                 widget->non_client_view()->frame_view()->GetInsets().top());
-
-  const bool supports_global_screen_coordinates =
-#if !BUILDFLAG(IS_OZONE)
-      true;
-#else
-      ui::OzonePlatform::GetInstance()
-          ->GetPlatformProperties()
-          .supports_global_screen_coordinates;
-#endif
-
-  if (widget->is_top_level() && supports_global_screen_coordinates) {
-    position += host_widget->GetClientAreaBoundsInScreen().OffsetFromOrigin();
-    // If the dialog extends partially off any display, clamp its position to
-    // be fully visible within that display. If the dialog doesn't intersect
-    // with any display clamp its position to be fully on the nearest display.
-    gfx::Rect display_rect = gfx::Rect(position, size);
-    const display::Display display =
-        display::Screen::Get()->GetDisplayNearestView(
-            view_util::GetNativeView(host_widget));
-    const gfx::Rect work_area = display.work_area();
-    if (!work_area.Contains(display_rect)) {
-      display_rect.AdjustToFit(work_area);
-    }
-    position = display_rect.origin();
-  }
-
-  widget->SetBounds(gfx::Rect(position, size));
-}
-
 }  // namespace
 
 // Manages the views-based root window. This object will be deleted when the
@@ -340,9 +275,9 @@ class CefWindowWidgetDelegate : public views::WidgetDelegate {
 
  private:
   // WidgetDelegate methods:
-  bool CanMinimize() const override { return window_view_->CanMinimize(); }
+  bool CanMinimize() const override { return true; }
 
-  bool CanMaximize() const override { return window_view_->CanMaximize(); }
+  bool CanMaximize() const override { return true; }
 
   std::u16string GetWindowTitle() const override {
     return window_view_->title_;
@@ -428,104 +363,17 @@ void CefWindowView::CreateWidget() {
       views::Widget::InitParams::CLIENT_OWNS_WIDGET);
   params.delegate = new CefWindowWidgetDelegate(this, base::WrapUnique(widget));
 
-  views::Widget* host_widget = nullptr;
-
-  bool can_activate = true;
-  bool can_resize = true;
-
   params.type = views::Widget::InitParams::TYPE_WINDOW;
 
   if (cef_delegate()) {
     CefRefPtr<CefWindow> cef_window = GetCefWindow();
-
-    auto bounds = cef_delegate()->GetInitialBounds(cef_window);
-    params.bounds = gfx::Rect(bounds.x, bounds.y, bounds.width, bounds.height);
-
-#if BUILDFLAG(IS_LINUX)
-    CefLinuxWindowProperties linux_props;
-    if (cef_delegate()->GetLinuxWindowProperties(cef_window, linux_props)) {
-      params.wayland_app_id = CefString(&linux_props.wayland_app_id);
-      params.wm_class_class = CefString(&linux_props.wm_class_class);
-      params.wm_class_name = CefString(&linux_props.wm_class_name);
-      params.wm_role_name = CefString(&linux_props.wm_role_name);
-    }
-#endif
 
     is_frameless_ = cef_delegate()->IsFrameless(cef_window);
 
     params.native_widget =
         view_util::CreateNativeWidget(widget, cef_window, cef_delegate());
 
-    can_resize = cef_delegate()->CanResize(cef_window);
-
-    const auto show_state = cef_delegate()->GetInitialShowState(cef_window);
-    switch (show_state) {
-      case CEF_SHOW_STATE_NORMAL:
-        params.show_state = ui::mojom::WindowShowState::kNormal;
-        break;
-      case CEF_SHOW_STATE_MINIMIZED:
-        params.show_state = ui::mojom::WindowShowState::kMinimized;
-        break;
-      case CEF_SHOW_STATE_MAXIMIZED:
-        params.show_state = ui::mojom::WindowShowState::kMaximized;
-        break;
-      case CEF_SHOW_STATE_FULLSCREEN:
-        params.show_state = ui::mojom::WindowShowState::kFullscreen;
-        break;
-      case CEF_SHOW_STATE_HIDDEN:
-#if BUILDFLAG(IS_MAC)
-        params.show_state = ui::mojom::WindowShowState::kHidden;
-#else
-        params.show_state = ui::mojom::WindowShowState::kMinimized;
-#endif
-        break;
-      case CEF_SHOW_STATE_NUM_VALUES:
-        DCHECK(false);
-        break;
-    }
-
-    bool is_menu = false;
-    bool can_activate_menu = true;
-    CefRefPtr<CefWindow> parent_window = cef_delegate()->GetParentWindow(
-        cef_window, &is_menu, &can_activate_menu);
-    if (parent_window && !parent_window->IsSame(cef_window)) {
-      CefWindowImpl* parent_window_impl =
-          static_cast<CefWindowImpl*>(parent_window.get());
-      params.parent = view_util::GetNativeView(parent_window_impl->widget());
-
-      // Aura uses the same types for NativeView and NativeWindow, which can
-      // be confusing. Verify that we set |params.parent| correctly (to the
-      // expected internal::NativeWidgetPrivate) for Widget::Init usage.
-      DCHECK(views::Widget::GetWidgetForNativeView(params.parent));
-
-      if (is_menu) {
-        // Don't clip the window to parent bounds.
-        params.type = views::Widget::InitParams::TYPE_MENU;
-
-        // Don't set "always on top" for the window.
-        params.z_order = ui::ZOrderLevel::kNormal;
-
-        can_activate = can_activate_menu;
-      } else {
-        // Create a top-level window that is moveable and can exceed the
-        // bounds of the parent window. By not setting |params.child| here we
-        // cause OnBeforeWidgetInit to create a views::DesktopNativeWidgetAura
-        // instead of a views::NativeWidgetAura. We need to use this desktop
-        // variant with browser windows to get proper focus and shutdown
-        // behavior.
-
-#if !BUILDFLAG(IS_LINUX)
-        // SetModalType doesn't work on Linux (no implementation in
-        // DesktopWindowTreeHostLinux::InitModalType). See the X11-specific
-        // implementation below that may work with some window managers.
-        if (cef_delegate()->IsWindowModalDialog(cef_window)) {
-          params.delegate->SetModalType(ui::mojom::ModalType::kWindow);
-        }
-#endif
-
-        host_widget = parent_window_impl->widget();
-      }
-    }
+    params.show_state = ui::mojom::WindowShowState::kNormal;
   }
 
   if (params.bounds.IsEmpty()) {
@@ -537,13 +385,10 @@ void CefWindowView::CreateWidget() {
     }
   }
 
-  if (can_activate) {
-    // Cause WidgetDelegate::CanActivate to return true.
-    params.activatable = views::Widget::InitParams::Activatable::kYes;
-  }
+  // Cause WidgetDelegate::CanActivate to return true.
+  params.activatable = views::Widget::InitParams::Activatable::kYes;
 
-  params.delegate->SetCanResize(can_resize);
-
+  params.delegate->SetCanResize(true);
 
   widget->Init(std::move(params));
   widget->AddObserver(this);
@@ -553,10 +398,8 @@ void CefWindowView::CreateWidget() {
   // |widget| must be top-level for focus handling to work correctly.
   DCHECK(widget->is_top_level());
 
-  if (can_activate) {
-    // |widget| must be activatable for focus handling to work correctly.
-    DCHECK(widget->widget_delegate()->CanActivate());
-  }
+  // |widget| must be activatable for focus handling to work correctly.
+  DCHECK(widget->widget_delegate()->CanActivate());
 
   widget->Initialized();
 
@@ -569,48 +412,8 @@ void CefWindowView::CreateWidget() {
     ui::SetUseOSWindowFrame(x11window, false);
   }
 
-  if (host_widget) {
-    auto parent = static_cast<gfx::AcceleratedWidget>(
-        view_util::GetWindowHandle(host_widget));
-    CHECK(parent);
-
-    auto connection = x11::Connection::Get();
-
-    if (cef_delegate() && cef_delegate()->IsWindowModalDialog(GetCefWindow())) {
-      // The presence of _NET_WM_STATE_MODAL in _NET_SUPPORTED indicates
-      // possible window manager support. However, some window managers still
-      // don't support this properly.
-      x11::Atom modal_atom = x11::GetAtom("_NET_WM_STATE_MODAL");
-      if (connection->WmSupportsHint(modal_atom)) {
-        ui::SetWMSpecState(x11window, true, modal_atom, x11::Atom::None);
-      } else {
-        LOG(ERROR)
-            << "Window modal dialogs are not supported by the window manager";
-      }
-    }
-
-    // From GtkUiPlatformX11::SetGtkWidgetTransientFor:
-    connection->SetProperty(x11window, x11::Atom::WM_TRANSIENT_FOR,
-                            x11::Atom::WINDOW, parent);
-    connection->SetProperty(x11window, x11::GetAtom("_NET_WM_WINDOW_TYPE"),
-                            x11::Atom::ATOM,
-                            x11::GetAtom("_NET_WM_WINDOW_TYPE_DIALOG"));
-
-    ui::LinuxUiDelegate::GetInstance()->SetTransientWindowForParent(
-        parent, static_cast<gfx::AcceleratedWidget>(x11window));
-  }
 #endif
 #endif
-
-  if (host_widget) {
-    // Position |widget| relative to |host_widget|.
-    UpdateModalDialogPosition(widget, host_widget);
-
-    // Track the lifespan of |host_widget|, which may be destroyed before
-    // |widget|.
-    host_widget_destruction_observer_ =
-        std::make_unique<WidgetDestructionObserver>(host_widget);
-  }
 }
 
 CefRefPtr<CefWindow> CefWindowView::GetCefWindow() const {
@@ -628,20 +431,6 @@ void CefWindowView::DeleteDelegate() {
   window_impl_->OnWindowViewDeleted();
 }
 
-bool CefWindowView::CanMinimize() const {
-  if (!cef_delegate()) {
-    return true;
-  }
-  return cef_delegate()->CanMinimize(GetCefWindow());
-}
-
-bool CefWindowView::CanMaximize() const {
-  if (!cef_delegate()) {
-    return true;
-  }
-  return cef_delegate()->CanMaximize(GetCefWindow());
-}
-
 void CefWindowView::WindowClosing() {
   // Close any overlays now, before the Widget is destroyed.
   // Use a copy of the array because the original may be modified while
@@ -650,20 +439,6 @@ void CefWindowView::WindowClosing() {
   for (auto& overlay_host : overlay_hosts) {
     overlay_host->Close();
   }
-
-#if BUILDFLAG(IS_LINUX)
-#if BUILDFLAG(SUPPORTS_OZONE_X11)
-  if (host_widget()) {
-    auto parent = static_cast<gfx::AcceleratedWidget>(
-        view_util::GetWindowHandle(host_widget()));
-    CHECK(parent);
-
-    // From GtkUiPlatformX11::ClearTransientFor:
-    ui::LinuxUiDelegate::GetInstance()->SetTransientWindowForParent(
-        parent, static_cast<gfx::AcceleratedWidget>(x11::Window::None));
-  }
-#endif
-#endif
 
   window_impl_->OnWindowClosing();
 }
@@ -846,13 +621,6 @@ gfx::Rect CefWindowView::GetClientAreaBoundsInScreen() const {
     bounds.set_size(client_bounds.size());
   }
   return bounds;
-}
-
-views::Widget* CefWindowView::host_widget() const {
-  if (host_widget_destruction_observer_) {
-    return host_widget_destruction_observer_->widget();
-  }
-  return nullptr;
 }
 
 #if BUILDFLAG(IS_MAC)

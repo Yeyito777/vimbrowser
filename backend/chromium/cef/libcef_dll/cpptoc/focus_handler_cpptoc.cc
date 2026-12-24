@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=62269d8a8ff71d292a01635d5fa7b566a8a7ac7b$
+// $hash=b56f3725c6f51cd5f6b72eb61cb151d14e6fd3bd$
 //
 
 #include "libcef_dll/cpptoc/focus_handler_cpptoc.h"
@@ -20,27 +20,6 @@
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-void CEF_CALLBACK focus_handler_on_take_focus(struct _cef_focus_handler_t* self, struct _cef_browser_t* browser, int next) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return;
-  }
-
-  // Execute
-  CefFocusHandlerCppToC::Get(self)->OnTakeFocus(
-      CefBrowserCToCpp_Wrap(browser),
-      next?true:false);
-}
 
 int CEF_CALLBACK focus_handler_on_set_focus(struct _cef_focus_handler_t* self, struct _cef_browser_t* browser, cef_focus_source_t source) {
   shutdown_checker::AssertNotShutdown();
@@ -64,26 +43,6 @@ int CEF_CALLBACK focus_handler_on_set_focus(struct _cef_focus_handler_t* self, s
 
   // Return type: bool
   return _retval;
-}
-
-void CEF_CALLBACK focus_handler_on_got_focus(struct _cef_focus_handler_t* self, struct _cef_browser_t* browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return;
-  }
-
-  // Execute
-  CefFocusHandlerCppToC::Get(self)->OnGotFocus(
-      CefBrowserCToCpp_Wrap(browser));
 }
 
 void CEF_CALLBACK focus_handler_on_editable_focus_changed(struct _cef_focus_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, const cef_string_t* purpose) {
@@ -119,9 +78,7 @@ void CEF_CALLBACK focus_handler_on_editable_focus_changed(struct _cef_focus_hand
 // CONSTRUCTOR - Do not edit by hand.
 
 CefFocusHandlerCppToC::CefFocusHandlerCppToC() {
-  GetStruct()->on_take_focus = focus_handler_on_take_focus;
   GetStruct()->on_set_focus = focus_handler_on_set_focus;
-  GetStruct()->on_got_focus = focus_handler_on_got_focus;
   GetStruct()->on_editable_focus_changed = focus_handler_on_editable_focus_changed;
 }
 

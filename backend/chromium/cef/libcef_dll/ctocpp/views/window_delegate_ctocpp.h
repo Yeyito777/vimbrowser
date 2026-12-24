@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=72f51e1ee7b339f0421165faca9587a2cf068ab8$
+// $hash=161604206b68c4936182319425bbdb7dcb1cc603$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_WINDOW_DELEGATE_CTOCPP_H_
@@ -36,28 +36,19 @@ class CefWindowDelegateCToCpp
 
   // CefWindowDelegate methods.
   void OnWindowCreated(CefRefPtr<CefWindow> window) override;
-  void OnWindowClosing(CefRefPtr<CefWindow> window) override;
   void OnWindowDestroyed(CefRefPtr<CefWindow> window) override;
   void OnWindowActivationChanged(CefRefPtr<CefWindow> window, bool active) override;
   void OnWindowBoundsChanged(CefRefPtr<CefWindow> window, const CefRect& new_bounds) override;
   void OnWindowFullscreenTransition(CefRefPtr<CefWindow> window, bool is_completed) override;
-  CefRefPtr<CefWindow> GetParentWindow(CefRefPtr<CefWindow> window, bool* is_menu, bool* can_activate_menu) override;
-  bool IsWindowModalDialog(CefRefPtr<CefWindow> window) override;
-  CefRect GetInitialBounds(CefRefPtr<CefWindow> window) override;
-  cef_show_state_t GetInitialShowState(CefRefPtr<CefWindow> window) override;
   bool IsFrameless(CefRefPtr<CefWindow> window) override;
   bool WithStandardWindowButtons(CefRefPtr<CefWindow> window) override;
   bool GetTitlebarHeight(CefRefPtr<CefWindow> window, float* titlebar_height) override;
   cef_state_t AcceptsFirstMouse(CefRefPtr<CefWindow> window) override;
-  bool CanResize(CefRefPtr<CefWindow> window) override;
-  bool CanMaximize(CefRefPtr<CefWindow> window) override;
-  bool CanMinimize(CefRefPtr<CefWindow> window) override;
   bool CanClose(CefRefPtr<CefWindow> window) override;
   bool OnAccelerator(CefRefPtr<CefWindow> window, int command_id) override;
   bool OnKeyEvent(CefRefPtr<CefWindow> window, const CefKeyEvent& event) override;
   void OnThemeColorsChanged(CefRefPtr<CefWindow> window, bool chrome_theme) override;
   cef_runtime_style_t GetWindowRuntimeStyle() override;
-  bool GetLinuxWindowProperties(CefRefPtr<CefWindow> window, CefLinuxWindowProperties& properties) override;
 
   // CefPanelDelegate methods.
 
@@ -65,11 +56,6 @@ class CefWindowDelegateCToCpp
   CefSize GetPreferredSize(CefRefPtr<CefView> view) override;
   CefSize GetMinimumSize(CefRefPtr<CefView> view) override;
   CefSize GetMaximumSize(CefRefPtr<CefView> view) override;
-  int GetHeightForWidth(CefRefPtr<CefView> view, int width) override;
-  void OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) override;
-  void OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) override;
-  void OnWindowChanged(CefRefPtr<CefView> view, bool added) override;
-  void OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) override;
   void OnFocus(CefRefPtr<CefView> view) override;
   void OnBlur(CefRefPtr<CefView> view) override;
   void OnThemeChanged(CefRefPtr<CefView> view) override;

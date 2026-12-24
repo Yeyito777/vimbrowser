@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=075668919816a11e70135d0b0623cce241401ba8$
+// $hash=3c56f47930ac312e7d08fae66de338d209c283f3$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_DISPLAY_HANDLER_CAPI_H_
@@ -73,91 +73,10 @@ typedef struct _cef_display_handler_t {
   void (CEF_CALLBACK *on_title_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, const cef_string_t* title);
 
   ///
-  /// Called when the page icon changes.
-  ///
-  void (CEF_CALLBACK *on_favicon_urlchange)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, cef_string_list_t icon_urls);
-
-  ///
-  /// Called when web content in the page has toggled fullscreen mode. If
-  /// |fullscreen| is true (1) the content will automatically be sized to fill
-  /// the browser content area. If |fullscreen| is false (0) the content will
-  /// automatically return to its original size and position. With Alloy style
-  /// the client is responsible for triggering the fullscreen transition (for
-  /// example, by calling cef_window_t::SetFullscreen when using Views). With
-  /// Chrome style the fullscreen transition will be triggered automatically.
-  /// The cef_window_delegate_t::OnWindowFullscreenTransition function will be
-  /// called during the fullscreen transition for notification purposes.
-  ///
-  void (CEF_CALLBACK *on_fullscreen_mode_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int fullscreen);
-
-  ///
-  /// Called when the browser is about to display a tooltip. |text| contains the
-  /// text that will be displayed in the tooltip. To handle the display of the
-  /// tooltip yourself return true (1). Otherwise, you can optionally modify
-  /// |text| and then return false (0) to allow the browser to display the
-  /// tooltip. When window rendering is disabled the application is responsible
-  /// for drawing tooltips and the return value is ignored.
-  ///
-  int (CEF_CALLBACK *on_tooltip)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, cef_string_t* text);
-
-  ///
-  /// Called when the browser receives a status message. |value| contains the
-  /// text that will be displayed in the status message.
-  ///
-  void (CEF_CALLBACK *on_status_message)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, const cef_string_t* value);
-
-  ///
   /// Called to display a console message. Return true (1) to stop the message
   /// from being output to the console.
   ///
   int (CEF_CALLBACK *on_console_message)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, cef_log_severity_t level, const cef_string_t* message, const cef_string_t* source, int line);
-
-  ///
-  /// Called when auto-resize is enabled via
-  /// cef_browser_host_t::SetAutoResizeEnabled and the contents have auto-
-  /// resized. |new_size| will be the desired size in DIP coordinates. Return
-  /// true (1) if the resize was handled or false (0) for default handling.
-  ///
-  int (CEF_CALLBACK *on_auto_resize)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, const cef_size_t* new_size);
-
-  ///
-  /// Called when the overall page loading progress has changed. |progress|
-  /// ranges from 0.0 to 1.0.
-  ///
-  void (CEF_CALLBACK *on_loading_progress_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, double progress);
-
-  ///
-  /// Called when the browser's cursor has changed. If |type| is CT_CUSTOM then
-  /// |custom_cursor_info| will be populated with the custom cursor information.
-  /// Return true (1) if the cursor change was handled or false (0) for default
-  /// handling.
-  ///
-  int (CEF_CALLBACK *on_cursor_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, cef_cursor_handle_t cursor, cef_cursor_type_t type, const cef_cursor_info_t* custom_cursor_info);
-
-  ///
-  /// Called when the browser's access to an audio and/or video source has
-  /// changed.
-  ///
-  void (CEF_CALLBACK *on_media_access_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, int has_video_access, int has_audio_access);
-
-  ///
-  /// Called when JavaScript is requesting new bounds via window.moveTo/By() or
-  /// window.resizeTo/By(). |new_bounds| are in DIP screen coordinates.
-  ///
-  /// With Views-hosted browsers |new_bounds| are the desired bounds for the
-  /// containing cef_window_t and may be passed directly to
-  /// cef_window_t::SetBounds. With external (client-provided) parent on macOS
-  /// and Windows |new_bounds| are the desired frame bounds for the containing
-  /// root window. With other non-Views browsers |new_bounds| are the desired
-  /// bounds for the browser content only unless the client implements
-  /// cef_display_handler_t::GetRootWindowScreenRect. Clients may expand browser
-  /// content bounds to window bounds using OS-specific or CefDisplay functions.
-  ///
-  /// Return true (1) if this function was handled or false (0) for default
-  /// handling. Default move/resize behavior is only provided with Views-hosted
-  /// Chrome style browsers.
-  ///
-  int (CEF_CALLBACK *on_contents_bounds_change)(struct _cef_display_handler_t* self, struct _cef_browser_t* browser, const cef_rect_t* new_bounds);
 
   ///
   /// Called to retrieve the external (client-provided) root window rectangle in

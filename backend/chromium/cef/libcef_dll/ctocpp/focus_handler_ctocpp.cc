@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=af8195bd3bf5cc72ac43e09d0bb6b96c12e65969$
+// $hash=d5026b773fa7670cb325cf4225fea57afaeee57c$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -19,28 +19,6 @@
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_take_focus) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_take_focus(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      next);
-}
 
 NO_SANITIZE("cfi-icall") bool CefFocusHandlerCToCpp::OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) {
   shutdown_checker::AssertNotShutdown();
@@ -65,27 +43,6 @@ NO_SANITIZE("cfi-icall") bool CefFocusHandlerCToCpp::OnSetFocus(CefRefPtr<CefBro
 
   // Return type: bool
   return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnGotFocus(CefRefPtr<CefBrowser> browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->on_got_focus) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser.get());
-  if (!browser.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_got_focus(_struct,
-      CefBrowserCppToC_Wrap(browser));
 }
 
 NO_SANITIZE("cfi-icall") void CefFocusHandlerCToCpp::OnEditableFocusChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& purpose) {

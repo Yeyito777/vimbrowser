@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1afa6f1ee36d1ce231611e774422281496e554d7$
+// $hash=0b118d7a2fa574006acb4ba4cdc1276670d0cc81$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_FOCUS_HANDLER_CTOCPP_H_
@@ -33,9 +33,7 @@ class CefFocusHandlerCToCpp
   virtual ~CefFocusHandlerCToCpp();
 
   // CefFocusHandler methods.
-  void OnTakeFocus(CefRefPtr<CefBrowser> browser, bool next) override;
   bool OnSetFocus(CefRefPtr<CefBrowser> browser, FocusSource source) override;
-  void OnGotFocus(CefRefPtr<CefBrowser> browser) override;
   void OnEditableFocusChanged(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& purpose) override;
 };
 

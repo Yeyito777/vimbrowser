@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=d1187721fd5a614820f590f930781ea0a03ed6b4$
+// $hash=f018d0b5eddb51548881cd21ecd469900a3401fe$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_DEVTOOLS_MESSAGE_OBSERVER_CAPI_H_
@@ -107,21 +107,6 @@ typedef struct _cef_dev_tools_message_observer_t {
   /// documentation for additional details on |params| contents.
   ///
   void (CEF_CALLBACK *on_dev_tools_event)(struct _cef_dev_tools_message_observer_t* self, struct _cef_browser_t* browser, const cef_string_t* method, const void* params, size_t params_size);
-
-  ///
-  /// Method that will be called when the DevTools agent has attached. |browser|
-  /// is the originating browser instance. This will generally occur in response
-  /// to the first message sent while the agent is detached.
-  ///
-  void (CEF_CALLBACK *on_dev_tools_agent_attached)(struct _cef_dev_tools_message_observer_t* self, struct _cef_browser_t* browser);
-
-  ///
-  /// Method that will be called when the DevTools agent has detached. |browser|
-  /// is the originating browser instance. Any function results that were
-  /// pending before the agent became detached will not be delivered, and any
-  /// active event subscriptions will be canceled.
-  ///
-  void (CEF_CALLBACK *on_dev_tools_agent_detached)(struct _cef_dev_tools_message_observer_t* self, struct _cef_browser_t* browser);
 } cef_dev_tools_message_observer_t;
 
 

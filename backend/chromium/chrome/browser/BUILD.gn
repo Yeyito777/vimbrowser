@@ -820,7 +820,6 @@ static_library("browser") {
     "//chrome/browser/first_party_sets",
     "//chrome/browser/gpu",
     "//chrome/browser/gpu:impl",
-    "//chrome/browser/hang_monitor",
     "//chrome/browser/history",
     "//chrome/browser/image_decoder",
     "//chrome/browser/image_fetcher",

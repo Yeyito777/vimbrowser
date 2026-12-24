@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d4a596da1f863fa8cca14da8739df4c80f30d788$
+// $hash=940d86fbd355574c049203f072ed54fa57f7d041$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DEV_TOOLS_MESSAGE_OBSERVER_CTOCPP_H_
@@ -38,8 +38,6 @@ class CefDevToolsMessageObserverCToCpp
   bool OnDevToolsMessage(CefRefPtr<CefBrowser> browser, const void* message, size_t message_size) override;
   void OnDevToolsMethodResult(CefRefPtr<CefBrowser> browser, int message_id, bool success, const void* result, size_t result_size) override;
   void OnDevToolsEvent(CefRefPtr<CefBrowser> browser, const CefString& method, const void* params, size_t params_size) override;
-  void OnDevToolsAgentAttached(CefRefPtr<CefBrowser> browser) override;
-  void OnDevToolsAgentDetached(CefRefPtr<CefBrowser> browser) override;
 };
 
 constexpr auto CefDevToolsMessageObserverCToCpp_Wrap = CefDevToolsMessageObserverCToCpp::Wrap;

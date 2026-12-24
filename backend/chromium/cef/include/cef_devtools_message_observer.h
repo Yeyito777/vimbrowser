@@ -111,22 +111,6 @@ class CefDevToolsMessageObserver : public virtual CefBaseRefCounted {
                                const void* params,
                                size_t params_size) {}
 
-  ///
-  /// Method that will be called when the DevTools agent has attached. |browser|
-  /// is the originating browser instance. This will generally occur in response
-  /// to the first message sent while the agent is detached.
-  ///
-  /*--cef()--*/
-  virtual void OnDevToolsAgentAttached(CefRefPtr<CefBrowser> browser) {}
-
-  ///
-  /// Method that will be called when the DevTools agent has detached. |browser|
-  /// is the originating browser instance. Any method results that were pending
-  /// before the agent became detached will not be delivered, and any active
-  /// event subscriptions will be canceled.
-  ///
-  /*--cef()--*/
-  virtual void OnDevToolsAgentDetached(CefRefPtr<CefBrowser> browser) {}
 };
 
 #endif  // CEF_INCLUDE_CEF_DEVTOOLS_MESSAGE_OBSERVER_H_

@@ -339,10 +339,6 @@ void CefBrowserViewImpl::OnBoundsChanged() {
 
 bool CefBrowserViewImpl::OnGestureEvent(ui::GestureEvent* event) {
   if (auto command = GetGestureCommand(event)) {
-    if (delegate() && delegate()->OnGestureCommand(this, *command)) {
-      return true;
-    }
-
     if (browser_) {
       // Default handling.
       switch (*command) {

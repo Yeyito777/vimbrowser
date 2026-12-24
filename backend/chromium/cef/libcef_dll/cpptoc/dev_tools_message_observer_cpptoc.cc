@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=dfa9026f2da9b2e63a7a1da841a0bce8fe118711$
+// $hash=0a4b7a9040637bd90710d071f6d0ffd1eca3c785$
 //
 
 #include "libcef_dll/cpptoc/dev_tools_message_observer_cpptoc.h"
@@ -104,46 +104,6 @@ void CEF_CALLBACK dev_tools_message_observer_on_dev_tools_event(struct _cef_dev_
       params_size);
 }
 
-void CEF_CALLBACK dev_tools_message_observer_on_dev_tools_agent_attached(struct _cef_dev_tools_message_observer_t* self, struct _cef_browser_t* browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return;
-  }
-
-  // Execute
-  CefDevToolsMessageObserverCppToC::Get(self)->OnDevToolsAgentAttached(
-      CefBrowserCToCpp_Wrap(browser));
-}
-
-void CEF_CALLBACK dev_tools_message_observer_on_dev_tools_agent_detached(struct _cef_dev_tools_message_observer_t* self, struct _cef_browser_t* browser) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: browser; type: refptr_diff
-  DCHECK(browser);
-  if (!browser) {
-    return;
-  }
-
-  // Execute
-  CefDevToolsMessageObserverCppToC::Get(self)->OnDevToolsAgentDetached(
-      CefBrowserCToCpp_Wrap(browser));
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -152,8 +112,6 @@ CefDevToolsMessageObserverCppToC::CefDevToolsMessageObserverCppToC() {
   GetStruct()->on_dev_tools_message = dev_tools_message_observer_on_dev_tools_message;
   GetStruct()->on_dev_tools_method_result = dev_tools_message_observer_on_dev_tools_method_result;
   GetStruct()->on_dev_tools_event = dev_tools_message_observer_on_dev_tools_event;
-  GetStruct()->on_dev_tools_agent_attached = dev_tools_message_observer_on_dev_tools_agent_attached;
-  GetStruct()->on_dev_tools_agent_detached = dev_tools_message_observer_on_dev_tools_agent_detached;
 }
 
 // DESTRUCTOR - Do not edit by hand.

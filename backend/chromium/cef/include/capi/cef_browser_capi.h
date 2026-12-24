@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=7237de1e5a3a94c81005bf281243b13092eb19f2$
+// $hash=f0d2380eaebbf8c0495e2927f2a15c01fba79ed8$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_BROWSER_CAPI_H_
@@ -167,27 +167,6 @@ typedef struct _cef_browser_t {
 
 
 ///
-/// Callback structure for cef_browser_host_t::RunFileDialog. The functions of
-/// this structure will be called on the browser process UI thread.
-///
-/// NOTE: This struct is allocated client-side.
-///
-typedef struct _cef_run_file_dialog_callback_t {
-  ///
-  /// Base structure.
-  ///
-  cef_base_ref_counted_t base;
-
-  ///
-  /// Called asynchronously after the file dialog is dismissed. |file_paths|
-  /// will be a single value or a list of values depending on the dialog mode.
-  /// If the selection was cancelled |file_paths| will be NULL.
-  ///
-  void (CEF_CALLBACK *on_file_dialog_dismissed)(struct _cef_run_file_dialog_callback_t* self, cef_string_list_t file_paths);
-} cef_run_file_dialog_callback_t;
-
-
-///
 /// Callback structure for
 /// cef_browser_host_t::VimbrowserActivateElementBySelector. The functions of
 /// this structure will be called on the browser process UI thread.
@@ -207,50 +186,6 @@ typedef struct _cef_vimbrowser_element_activation_callback_t {
   ///
   void (CEF_CALLBACK *on_complete)(struct _cef_vimbrowser_element_activation_callback_t* self, int result, int match_count);
 } cef_vimbrowser_element_activation_callback_t;
-
-
-///
-/// Callback structure for cef_browser_host_t::GetNavigationEntries. The
-/// functions of this structure will be called on the browser process UI thread.
-///
-/// NOTE: This struct is allocated client-side.
-///
-typedef struct _cef_navigation_entry_visitor_t {
-  ///
-  /// Base structure.
-  ///
-  cef_base_ref_counted_t base;
-
-  ///
-  /// Method that will be executed. Do not keep a reference to |entry| outside
-  /// of this callback. Return true (1) to continue visiting entries or false
-  /// (0) to stop. |current| is true (1) if this entry is the currently loaded
-  /// navigation entry. |index| is the 0-based index of this entry and |total|
-  /// is the total number of entries.
-  ///
-  int (CEF_CALLBACK *visit)(struct _cef_navigation_entry_visitor_t* self, struct _cef_navigation_entry_t* entry, int current, int index, int total);
-} cef_navigation_entry_visitor_t;
-
-
-///
-/// Callback structure for cef_browser_host_t::PrintToPDF. The functions of this
-/// structure will be called on the browser process UI thread.
-///
-/// NOTE: This struct is allocated client-side.
-///
-typedef struct _cef_pdf_print_callback_t {
-  ///
-  /// Base structure.
-  ///
-  cef_base_ref_counted_t base;
-
-  ///
-  /// Method that will be executed when the PDF printing has completed. |path|
-  /// is the output path. |ok| will be true (1) if the printing completed
-  /// successfully or false (0) otherwise.
-  ///
-  void (CEF_CALLBACK *on_pdf_print_finished)(struct _cef_pdf_print_callback_t* self, const cef_string_t* path, int ok);
-} cef_pdf_print_callback_t;
 
 
 ///

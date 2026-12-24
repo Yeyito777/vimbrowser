@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=c4fdcb5445c9e5818c362095cb931ade0f08a5da$
+// $hash=16b47ef7c1c901b53ce4140b99b3495f95efd5ee$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
@@ -87,19 +87,6 @@ typedef struct _cef_life_span_handler_t {
   /// cancellation its reference is released without creating a browser.
   ///
   int (CEF_CALLBACK *on_before_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, const cef_string_t* target_url, const cef_string_t* target_frame_name, cef_window_open_disposition_t target_disposition, int user_gesture, const cef_popup_features_t* popupFeatures, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* no_javascript_access);
-
-  ///
-  /// Called on the UI thread before a new DevTools popup browser is created.
-  /// The |browser| value represents the source of the popup request. Optionally
-  /// modify |windowInfo|, |client| and |settings|. The client and settings
-  /// default to the source browser's values. Changes to |windowInfo| are
-  /// ignored when the parent browser is wrapped in a cef_browser_view_t.
-  ///
-  /// Views-hosted source browsers will create Views-hosted DevTools popups
-  /// unless |use_default_window| is set to to true (1). Only used with Chrome
-  /// style.
-  ///
-  void (CEF_CALLBACK *on_before_dev_tools_popup)(struct _cef_life_span_handler_t* self, struct _cef_browser_t* browser, struct _cef_window_info_t* windowInfo, struct _cef_client_t** client, struct _cef_browser_settings_t* settings, int* use_default_window);
 
   ///
   /// Called after a new browser is created. It is now safe to begin performing

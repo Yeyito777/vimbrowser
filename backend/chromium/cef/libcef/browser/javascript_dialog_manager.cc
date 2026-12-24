@@ -98,45 +98,6 @@ void CefJavaScriptDialogManager::RunJavaScriptDialog(
       base::BindOnce(&CefJavaScriptDialogManager::DialogClosed,
                      weak_ptr_factory_.GetWeakPtr(), std::move(callback));
 
-  if (auto client = browser_->GetClient()) {
-    if (auto handler = client->GetJSDialogHandler()) {
-      // If the dialog is handled this will be cleared in DialogClosed().
-      handler_ = handler;
-
-      CefRefPtr<CefJSDialogCallbackImpl> callbackPtr(
-          new CefJSDialogCallbackImpl(std::move(callback)));
-
-      // Execute the user callback.
-      bool handled = handler->OnJSDialog(
-          browser_.get(), origin_url.spec(),
-          static_cast<cef_jsdialog_type_t>(message_type), message_text,
-          default_prompt_text, callbackPtr.get(), *did_suppress_message);
-      if (handled) {
-        // Invalid combination of values. Crash sooner rather than later.
-        CHECK(!*did_suppress_message);
-        return;
-      }
-
-      // |callback| may be null if the user executed it despite returning false.
-      callback = callbackPtr->Disconnect();
-      if (callback.is_null()) {
-        LOG(WARNING)
-            << "OnJSDialog should return true when executing the callback";
-        return;
-      }
-
-      if (*did_suppress_message) {
-        // Call OnResetDialogState but don't execute |callback|.
-        CancelDialogs(web_contents, /*reset_state=*/true);
-        return;
-      }
-
-      handler_ = nullptr;
-    }
-  }
-
-  DCHECK(!handler_);
-
   if (InitializeRunner()) {
     runner_->Run(browser_, message_type, origin_url, message_text,
                  default_prompt_text, std::move(callback));
@@ -241,9 +202,6 @@ void CefJavaScriptDialogManager::CancelDialogs(
     content::WebContents* web_contents,
     bool reset_state) {
   if (handler_) {
-    if (reset_state) {
-      handler_->OnResetDialogState(browser_.get());
-    }
     handler_ = nullptr;
     return;
   }
@@ -253,7 +211,7 @@ void CefJavaScriptDialogManager::CancelDialogs(
     return;
   }
 
-  // Null when called from DialogClosed() or Destroy().
+  // Null when called from Destroy().
   if (!web_contents) {
     return;
   }
@@ -271,9 +229,7 @@ void CefJavaScriptDialogManager::DialogClosed(
     bool success,
     const std::u16string& user_input) {
   if (handler_) {
-    handler_->OnDialogClosed(browser_.get());
-    // Call OnResetDialogState.
-    CancelDialogs(/*web_contents=*/nullptr, /*reset_state=*/true);
+    handler_ = nullptr;
   }
 
   // Null when called from HandleJavaScriptDialog().

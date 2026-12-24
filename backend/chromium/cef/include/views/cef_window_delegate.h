@@ -56,12 +56,6 @@ class CefWindowDelegate : public CefPanelDelegate {
   virtual void OnWindowCreated(CefRefPtr<CefWindow> window) {}
 
   ///
-  /// Called when |window| is closing.
-  ///
-  /*--cef()--*/
-  virtual void OnWindowClosing(CefRefPtr<CefWindow> window) {}
-
-  ///
   /// Called when |window| is destroyed. Release all references to |window| and
   /// do not attempt to execute any methods on |window| after this callback
   /// returns.
@@ -96,55 +90,6 @@ class CefWindowDelegate : public CefPanelDelegate {
   /*--cef()--*/
   virtual void OnWindowFullscreenTransition(CefRefPtr<CefWindow> window,
                                             bool is_completed) {}
-
-  ///
-  /// Return the parent for |window| or NULL if the |window| does not have a
-  /// parent. Windows with parents will not get a taskbar button. Set |is_menu|
-  /// to true if |window| will be displayed as a menu, in which case it will not
-  /// be clipped to the parent window bounds. Set |can_activate_menu| to false
-  /// if |is_menu| is true and |window| should not be activated (given keyboard
-  /// focus) when displayed.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefWindow> GetParentWindow(CefRefPtr<CefWindow> window,
-                                               bool* is_menu,
-                                               bool* can_activate_menu) {
-    return nullptr;
-  }
-
-  ///
-  /// Return true if |window| should be created as a window modal dialog. Only
-  /// called when a Window is returned via GetParentWindow() with |is_menu| set
-  /// to false. All controls in the parent Window will be disabled while
-  /// |window| is visible. This functionality is not supported by all Linux
-  /// window managers. Alternately, use CefWindow::ShowAsBrowserModalDialog()
-  /// for a browser modal dialog that works on all platforms.
-  ///
-  /*--cef()--*/
-  virtual bool IsWindowModalDialog(CefRefPtr<CefWindow> window) {
-    return false;
-  }
-
-  ///
-  /// Return the initial bounds for |window| in density independent pixel (DIP)
-  /// coordinates. If this method returns an empty CefRect then
-  /// GetPreferredSize() will be called to retrieve the size, and the window
-  /// will be placed on the screen with origin (0,0). This method can be used in
-  /// combination with CefView::GetBoundsInScreen() to restore the previous
-  /// window bounds.
-  ///
-  /*--cef()--*/
-  virtual CefRect GetInitialBounds(CefRefPtr<CefWindow> window) {
-    return CefRect();
-  }
-
-  ///
-  /// Return the initial show state for |window|.
-  ///
-  /*--cef(default_retval=CEF_SHOW_STATE_NORMAL)--*/
-  virtual cef_show_state_t GetInitialShowState(CefRefPtr<CefWindow> window) {
-    return CEF_SHOW_STATE_NORMAL;
-  }
 
   ///
   /// Return true if |window| should be created without a frame or title bar.
@@ -189,24 +134,6 @@ class CefWindowDelegate : public CefPanelDelegate {
   virtual cef_state_t AcceptsFirstMouse(CefRefPtr<CefWindow> window) {
     return STATE_DEFAULT;
   }
-
-  ///
-  /// Return true if |window| can be resized.
-  ///
-  /*--cef()--*/
-  virtual bool CanResize(CefRefPtr<CefWindow> window) { return true; }
-
-  ///
-  /// Return true if |window| can be maximized.
-  ///
-  /*--cef()--*/
-  virtual bool CanMaximize(CefRefPtr<CefWindow> window) { return true; }
-
-  ///
-  /// Return true if |window| can be minimized.
-  ///
-  /*--cef()--*/
-  virtual bool CanMinimize(CefRefPtr<CefWindow> window) { return true; }
 
   ///
   /// Return true if |window| can be closed. This will be called for user-
@@ -278,15 +205,6 @@ class CefWindowDelegate : public CefPanelDelegate {
     return CEF_RUNTIME_STYLE_DEFAULT;
   }
 
-  ///
-  /// Return Linux-specific window properties for correctly handling by window
-  /// managers
-  ///
-  /*--cef()--*/
-  virtual bool GetLinuxWindowProperties(CefRefPtr<CefWindow> window,
-                                        CefLinuxWindowProperties& properties) {
-    return false;
-  }
 };
 
 #endif  // CEF_INCLUDE_VIEWS_CEF_WINDOW_DELEGATE_H_

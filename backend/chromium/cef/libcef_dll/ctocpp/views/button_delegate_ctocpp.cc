@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f7685d689fac8725120addf5566ba2a8d7b571d5$
+// $hash=eb7d20565691246f2decf5cec029ba6652c97cb7$
 //
 
 #include "libcef_dll/cpptoc/views/button_cpptoc.h"
@@ -132,131 +132,6 @@ NO_SANITIZE("cfi-icall") CefSize CefButtonDelegateCToCpp::GetMaximumSize(CefRefP
 
   // Return type: simple
   return _retval;
-}
-
-NO_SANITIZE("cfi-icall") int CefButtonDelegateCToCpp::GetHeightForWidth(CefRefPtr<CefView> view, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->get_height_for_width) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = _struct->get_height_for_width(_struct,
-      CefViewCppToC_Wrap(view),
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefButtonDelegateCToCpp::OnParentViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> parent) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_parent_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: parent; type: refptr_diff
-  DCHECK(parent.get());
-  if (!parent.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_parent_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(parent));
-}
-
-NO_SANITIZE("cfi-icall") void CefButtonDelegateCToCpp::OnChildViewChanged(CefRefPtr<CefView> view, bool added, CefRefPtr<CefView> child) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_child_view_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-  // Verify param: child; type: refptr_diff
-  DCHECK(child.get());
-  if (!child.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_child_view_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added,
-      CefViewCppToC_Wrap(child));
-}
-
-NO_SANITIZE("cfi-icall") void CefButtonDelegateCToCpp::OnWindowChanged(CefRefPtr<CefView> view, bool added) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_window_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_window_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      added);
-}
-
-NO_SANITIZE("cfi-icall") void CefButtonDelegateCToCpp::OnLayoutChanged(CefRefPtr<CefView> view, const CefRect& new_bounds) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_delegate_t*>(GetStruct());
-  if (!_struct->on_layout_changed) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_diff
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->on_layout_changed(_struct,
-      CefViewCppToC_Wrap(view),
-      &new_bounds);
 }
 
 NO_SANITIZE("cfi-icall") void CefButtonDelegateCToCpp::OnFocus(CefRefPtr<CefView> view) {

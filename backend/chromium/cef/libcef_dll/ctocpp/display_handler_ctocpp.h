@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=fb5a4492bdd4aaf8f9e748cc00de8b030a6ecc01$
+// $hash=f17292015a4bdbcee4930d2c33d505652e3ef694$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DISPLAY_HANDLER_CTOCPP_H_
@@ -20,7 +20,6 @@
 #error This file can be included DLL-side only
 #endif
 
-#include <vector>
 #include "include/cef_display_handler.h"
 #include "include/capi/cef_display_handler_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
@@ -36,16 +35,7 @@ class CefDisplayHandlerCToCpp
   // CefDisplayHandler methods.
   void OnAddressChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, const CefString& url) override;
   void OnTitleChange(CefRefPtr<CefBrowser> browser, const CefString& title) override;
-  void OnFaviconURLChange(CefRefPtr<CefBrowser> browser, const std::vector<CefString>& icon_urls) override;
-  void OnFullscreenModeChange(CefRefPtr<CefBrowser> browser, bool fullscreen) override;
-  bool OnTooltip(CefRefPtr<CefBrowser> browser, CefString& text) override;
-  void OnStatusMessage(CefRefPtr<CefBrowser> browser, const CefString& value) override;
   bool OnConsoleMessage(CefRefPtr<CefBrowser> browser, cef_log_severity_t level, const CefString& message, const CefString& source, int line) override;
-  bool OnAutoResize(CefRefPtr<CefBrowser> browser, const CefSize& new_size) override;
-  void OnLoadingProgressChange(CefRefPtr<CefBrowser> browser, double progress) override;
-  bool OnCursorChange(CefRefPtr<CefBrowser> browser, CefCursorHandle cursor, cef_cursor_type_t type, const CefCursorInfo& custom_cursor_info) override;
-  void OnMediaAccessChange(CefRefPtr<CefBrowser> browser, bool has_video_access, bool has_audio_access) override;
-  bool OnContentsBoundsChange(CefRefPtr<CefBrowser> browser, const CefRect& new_bounds) override;
   bool GetRootWindowScreenRect(CefRefPtr<CefBrowser> browser, CefRect& rect) override;
   void OnAudioStateChanged(CefRefPtr<CefBrowser> browser, bool audible) override;
 };

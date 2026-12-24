@@ -72,16 +72,6 @@ class CefDevToolsRegistrationImpl : public CefRegistration,
                                params.data(), params.size());
   }
 
-  void OnDevToolsAgentAttached() override {
-    CEF_REQUIRE_UIT();
-    observer_->OnDevToolsAgentAttached(browser_.get());
-  }
-
-  void OnDevToolsAgentDetached() override {
-    CEF_REQUIRE_UIT();
-    observer_->OnDevToolsAgentDetached(browser_.get());
-  }
-
   void OnDevToolsControllerDestroyed() override {
     CEF_REQUIRE_UIT();
     browser_ = nullptr;
