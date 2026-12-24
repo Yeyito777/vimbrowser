@@ -453,7 +453,14 @@ void BrowserWindow::ApplyActiveBrowserSelection() {
   Tab& tab = tabs_[tabs_.active_index()];
   if (tab.view) {
     tab.view->SetVisible(true);
-    if (content_inner_panel_) content_inner_panel_->ReorderChildView(tab.view, -1);
+    // Hidden pages don't draw. Only a page shown by an activity lease can be
+    // above this one.
+    if (content_inner_panel_ &&
+        std::any_of(tabs_.begin(), tabs_.end(), [&](const Tab& other) {
+          return other.view && other.id != tab.id && other.view->IsVisible();
+        })) {
+      content_inner_panel_->ReorderChildView(tab.view, -1);
+    }
     if (content_inner_panel_ && content_inner_panel_->GetLayout()) {
       content_inner_panel_->Layout();
     }

@@ -175,6 +175,21 @@ private:
   DISALLOW_COPY_AND_ASSIGN(DevToolsBrowserViewDelegate);
 };
 
+// Every tab's view is a child of this panel. Without a size from here, each
+// layout of the window measures all of them.
+class TabPanelDelegate final : public CefPanelDelegate {
+public:
+  TabPanelDelegate() = default;
+
+  CefSize GetPreferredSize(CefRefPtr<CefView> view) override {
+    return CefSize(1200, 800);
+  }
+
+private:
+  IMPLEMENT_REFCOUNTING(TabPanelDelegate);
+  DISALLOW_COPY_AND_ASSIGN(TabPanelDelegate);
+};
+
 constexpr std::chrono::milliseconds kMediaPermissionPause{500};
 constexpr int kMediaPermissionFrameCheckMs = 250;
 
@@ -1208,7 +1223,7 @@ void BrowserWindow::BuildChrome() {
   sidebar_border_panel_->SetBackgroundColor(SidebarBorderColor());
   content_panel_->AddChildView(sidebar_border_panel_);
 
-  content_inner_panel_ = CefPanel::CreatePanel(nullptr);
+  content_inner_panel_ = CefPanel::CreatePanel(new TabPanelDelegate());
   content_inner_panel_->SetID(kContentInnerPanelId);
   content_inner_panel_->SetBackgroundColor(theme::kAppBg);
   content_inner_panel_->SetToFillLayout();
@@ -3858,12 +3873,22 @@ void BrowserWindow::Layout() {
   }
 }
 
+static bool IsSidebarHeading(SidebarRowKind kind) {
+  return kind == SidebarRowKind::kFolderHeader ||
+         kind == SidebarRowKind::kSectionLabel;
+}
+
 void BrowserWindow::StyleSidebarRow(SidebarRowViews& views) {
-  const bool heading = views.kind == SidebarRowKind::kFolderHeader ||
-                       views.kind == SidebarRowKind::kSectionLabel;
   StyleTextfield(views.row, views.text_color, views.background_color,
-                 heading ? "bold monospace, 12px" : "monospace, 12px");
+                 IsSidebarHeading(views.kind) ? "bold monospace, 12px"
+                                              : "monospace, 12px");
   views.row->SetHoverBackgroundColor(theme::kSidebarSelBg);
+  ColorSidebarRowText(views);
+}
+
+void BrowserWindow::ColorSidebarRowText(SidebarRowViews& views) {
+  // New text takes the color of the old text's first character.
+  views.row->SetTextColor(views.text_color);
   if (views.accent) views.row->ApplyTextColor(theme::kAccent, CefRange(0, 1));
   // The marker and space before an audible icon each take one UTF-16 unit.
   if (views.audible) views.row->ApplyTextColor(theme::kAccent, CefRange(2, 3));
@@ -3926,6 +3951,11 @@ bool BrowserWindow::RefreshSidebar() {
         views.accent == accent && views.audible == display.audible) {
       continue;
     }
+    // Moving past the last visible row rewrites every row, so set only what
+    // differs. A new font shapes the text again.
+    const bool heading_changed =
+        IsSidebarHeading(views.kind) != IsSidebarHeading(display.kind);
+    const bool background_changed = views.background_color != background;
     if (views.text != text) {
       views.row->SetText(text);
       views.row->SelectRange(CefRange(0, 0));
@@ -3936,8 +3966,13 @@ bool BrowserWindow::RefreshSidebar() {
     views.background_color = background;
     views.accent = accent;
     views.audible = display.audible;
-    StyleSidebarRow(views);
-    views.styled = true;
+    if (!views.styled || heading_changed) {
+      StyleSidebarRow(views);
+      views.styled = true;
+      continue;
+    }
+    if (background_changed) views.row->SetBackgroundColor(background);
+    ColorSidebarRowText(views);
   }
   if (resized) sidebar_content_panel_->InvalidateLayout();
   return resized;

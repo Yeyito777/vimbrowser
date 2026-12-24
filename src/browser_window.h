@@ -532,6 +532,7 @@ class BrowserWindow final : public CefWindowDelegate,
                             const std::string& query) const;
   std::vector<SidebarDisplayRow> BuildSidebarDisplayRows() const;
   void StyleSidebarRow(SidebarRowViews& views);
+  void ColorSidebarRowText(SidebarRowViews& views);
   void EnsureSidebarSelection();
   void RevealTabInSidebar(size_t index);
   void MoveSidebarSelection(int delta);
