@@ -42,20 +42,6 @@ bool GLES2Decoder::initialized() const {
   return initialized_;
 }
 
-TextureBase* GLES2Decoder::GetTextureBase(uint32_t client_id) {
-  return nullptr;
-}
-
-void GLES2Decoder::SetLevelInfo(uint32_t client_id,
-                                int level,
-                                unsigned internal_format,
-                                unsigned width,
-                                unsigned height,
-                                unsigned depth,
-                                unsigned format,
-                                unsigned type,
-                                const gfx::Rect& cleared_rect) {}
-
 void GLES2Decoder::BeginDecoding() {}
 
 void GLES2Decoder::EndDecoding() {}
@@ -83,7 +69,6 @@ std::unique_ptr<GLES2Decoder> GLES2Decoder::Create(
     Outputter* outputter,
     ContextGroup* group) {
   // ANGLE validates the commands, so the passthrough decoder is the only one.
-  CHECK(group->use_passthrough_cmd_decoder());
   return std::make_unique<GLES2DecoderPassthroughImpl>(
       client, command_buffer_service, outputter, group);
 }

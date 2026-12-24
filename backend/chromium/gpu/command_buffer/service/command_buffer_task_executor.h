@@ -43,7 +43,6 @@ class GPU_GLES2_EXPORT CommandBufferTaskExecutor {
   CommandBufferTaskExecutor(const GpuPreferences& gpu_preferences,
                             const GpuFeatureInfo& gpu_feature_info,
                             SyncPointManager* sync_point_manager,
-                            gl::GLSurfaceFormat share_group_surface_format,
                             SharedImageManager* shared_image_manager,
                             gles2::ProgramCache* program_cache);
 
@@ -52,9 +51,6 @@ class GPU_GLES2_EXPORT CommandBufferTaskExecutor {
       delete;
 
   virtual ~CommandBufferTaskExecutor();
-
-  // Always use virtualized GL contexts if this returns true.
-  virtual bool ForceVirtualizedGLContexts() const = 0;
 
   // Schedules |task| to run out of order with respect to other sequenced tasks.
   virtual void ScheduleOutOfOrderTask(base::OnceClosure task) = 0;
@@ -72,16 +68,11 @@ class GPU_GLES2_EXPORT CommandBufferTaskExecutor {
   // Returns the shared offscreen context state.
   virtual scoped_refptr<SharedContextState> GetSharedContextState() = 0;
 
-  virtual scoped_refptr<gl::GLShareGroup> GetShareGroup() = 0;
-
   // The underlying task runner
   virtual scoped_refptr<base::SingleThreadTaskRunner> GetTaskRunner() = 0;
 
   const GpuPreferences& gpu_preferences() const { return gpu_preferences_; }
   const GpuFeatureInfo& gpu_feature_info() const { return gpu_feature_info_; }
-  gl::GLSurfaceFormat share_group_surface_format() const {
-    return share_group_surface_format_;
-  }
   SyncPointManager* sync_point_manager() const { return sync_point_manager_; }
 
   SharedImageManager* shared_image_manager() { return shared_image_manager_; }
@@ -95,7 +86,6 @@ class GPU_GLES2_EXPORT CommandBufferTaskExecutor {
   const GpuFeatureInfo gpu_feature_info_;
   raw_ptr<SyncPointManager> sync_point_manager_;
   std::unique_ptr<gles2::Outputter> outputter_;
-  gl::GLSurfaceFormat share_group_surface_format_;
   std::unique_ptr<gles2::ProgramCache> owned_program_cache_;
   raw_ptr<gles2::ProgramCache> program_cache_;
   raw_ptr<SharedImageManager> shared_image_manager_;

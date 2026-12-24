@@ -23,12 +23,7 @@ GPU_GLES2_EXPORT gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
     gl::GpuPreference gpu_preference,
     const ContextGroup* context_group);
 
-GPU_GLES2_EXPORT gl::GLContextAttribs GenerateGLContextAttribsForCompositor(
-    bool use_passthrough_cmd_decoder);
-
-// Returns true if the passthrough command decoder has been requested
-GPU_GLES2_EXPORT bool UsePassthroughCommandDecoder(
-    const base::CommandLine* command_line);
+GPU_GLES2_EXPORT gl::GLContextAttribs GenerateGLContextAttribsForCompositor();
 
 GPU_GLES2_EXPORT GpuPreferences
 ParseGpuPreferences(const base::CommandLine* command_line);

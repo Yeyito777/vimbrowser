@@ -321,7 +321,6 @@ bool CollectGraphicsDeviceInfoFromCommandLine(
     base::StringToUint(device_id_str, &gpu.device_id);
   }
 
-
   if (command_line->HasSwitch(switches::kGpuDriverVersion)) {
     gpu.driver_version =
         command_line->GetSwitchValueASCII(switches::kGpuDriverVersion);
@@ -345,10 +344,7 @@ bool CollectBasicGraphicsInfo(const base::CommandLine* command_line,
     return true;
   }
 
-  // We can't check if passthrough is supported yet because GL may not be
-  // initialized.
-  gpu_info->passthrough_cmd_decoder =
-      gl::UsePassthroughCommandDecoder(command_line);
+  gpu_info->passthrough_cmd_decoder = true;
 
   std::optional<gl::GLImplementationParts> implementation =
       gl::GetRequestedGLImplementationFromCommandLine(command_line);

@@ -45,7 +45,6 @@ _allow_unsafe_buffers_filenames = [
     "gpu/command_buffer/client/raster_implementation_impl_autogen.h",
     "gpu/command_buffer/client/raster_implementation_unittest_autogen.h",
     "gpu/command_buffer/common/gles2_cmd_format_autogen.h",
-    "gpu/command_buffer/service/context_state_impl_autogen.h",
     "gpu/command_buffer/service/gles2_cmd_decoder_unittest_2_autogen.h",
     "gpu/command_buffer/service/raster_decoder_autogen.h",
 ]
@@ -3634,7 +3633,6 @@ TEST_F(%(prefix)sImplementationTest,
         'count_param': count_param,
       })
 
-
   def WriteImmediateCmdComputeSize(self, func, f):
     """Overrriden from TypeHandler."""
     f.write("  static uint32_t ComputeDataSize(GLsizei _n) {\n")
@@ -4190,7 +4188,6 @@ class GLcharHandler(CustomHandler):
           "typed_args": func.MakeTypedOriginalArgString(""),
           "args": func.MakeOriginalArgString(""),
         })
-
 
   def WriteImmediateFormatTest(self, func, f):
     """Overrriden from TypeHandler."""
@@ -5793,7 +5790,6 @@ class Function():
     cmd_flags = ('CMD_FLAG_SET_TRACE_LEVEL(%d)' % trace_level)
     f.write("  static const uint8_t cmd_flags = %s;\n" % cmd_flags)
 
-
   def WriteCmdArgFlag(self, f):
     """Writes the cmd kArgFlags constant."""
     f.write("  static const cmd::ArgFlags kArgFlags = cmd::kFixed;\n")
@@ -6345,62 +6341,6 @@ class GLGenerator():
         func.WriteCmdHelper(f)
     self.generated_cpp_filenames.append(filename)
 
-  def WriteServiceContextStateHeader(self, filename):
-    """Writes the service context state header."""
-    comment = "// It is included by context_state.h\n"
-    with CHeaderWriter(filename, self.year, comment) as f:
-      f.write("struct EnableFlags {\n")
-      f.write("  EnableFlags();\n")
-      for capability in self.capability_flags:
-        f.write("  bool %s;\n" % capability['name'])
-        f.write("  bool cached_%s;\n" % capability['name'])
-      f.write("};\n\n")
-
-      for state_name in sorted(_STATE_INFO.keys()):
-        state = _STATE_INFO[state_name]
-        for item in state['states']:
-          if isinstance(item['default'], list):
-            f.write("%s %s[%d];\n" % (item['type'], item['name'],
-                                         len(item['default'])))
-          else:
-            f.write("%s %s;\n" % (item['type'], item['name']))
-
-          if item.get('cached', False):
-            if isinstance(item['default'], list):
-              f.write("%s cached_%s[%d];\n" % (item['type'], item['name'],
-                                                  len(item['default'])))
-            else:
-              f.write("%s cached_%s;\n" % (item['type'], item['name']))
-
-      f.write("\n")
-      f.write("""
-          inline void SetDeviceCapabilityState(GLenum cap, bool enable) {
-            switch (cap) {
-          """)
-      for capability in self.capability_flags:
-        f.write("""\
-              case GL_%s:
-            """ % capability['name'].upper())
-        f.write("""\
-                if (enable_flags.cached_%(name)s == enable &&
-                    !ignore_cached_state)
-                  return;
-                enable_flags.cached_%(name)s = enable;
-                break;
-            """ % capability)
-
-      f.write("""\
-              default:
-                NOTREACHED();
-            }
-            if (enable)
-              api()->glEnableFn(cap);
-            else
-              api()->glDisableFn(cap);
-          }
-          """)
-    self.generated_cpp_filenames.append(filename)
-
   def WriteClientContextStateHeader(self, filename):
     """Writes the client context state header."""
     comment = "// It is included by client_context_state.h\n"
@@ -6472,180 +6412,6 @@ bool %s::GetStateAs%s(
   }
 }
 """)
-
-  def WriteServiceContextStateImpl(self, filename):
-    """Writes the context state service implementation."""
-    comment = "// It is included by context_state.cc\n"
-    with CHeaderWriter(filename, self.year, comment) as f:
-      code = []
-      for capability in self.capability_flags:
-        code.append("%s(%s)" %
-                    (capability['name'],
-                     ('false', 'true')['default' in capability]))
-        code.append("cached_%s(%s)" %
-                    (capability['name'],
-                     ('false', 'true')['default' in capability]))
-      f.write("ContextState::EnableFlags::EnableFlags()\n    : %s {\n}\n" %
-                 ",\n      ".join(code))
-      f.write("\n")
-
-      f.write("void ContextState::Initialize() {\n")
-      for state_name in sorted(_STATE_INFO.keys()):
-        state = _STATE_INFO[state_name]
-        for item in state['states']:
-          if isinstance(item['default'], list):
-            for ndx, value in enumerate(item['default']):
-              f.write("  %s[%d] = %s;\n" % (item['name'], ndx, value))
-          else:
-            f.write("  %s = %s;\n" % (item['name'], item['default']))
-          if item.get('cached', False):
-            if isinstance(item['default'], list):
-              for ndx, value in enumerate(item['default']):
-                f.write("  cached_%s[%d] = %s;\n" % (item['name'], ndx, value))
-            else:
-              f.write("  cached_%s = %s;\n" % (item['name'], item['default']))
-      f.write("}\n")
-
-      f.write("""
-void ContextState::InitCapabilities(const ContextState* prev_state) const {
-""")
-      def WriteCapabilities(test_prev, es3_caps):
-        for capability in self.capability_flags:
-          capability_name = capability['name']
-          capability_no_init = 'no_init' in capability and \
-              capability['no_init'] == True
-          if capability_no_init:
-            continue
-          capability_es3 = 'es3' in capability and capability['es3'] == True
-          if capability_es3 and not es3_caps or not capability_es3 and es3_caps:
-            continue
-          if 'extension_flag' in capability:
-            f.write("  if (feature_info_->feature_flags().%s) {\n  " %
-                       capability['extension_flag'])
-          if test_prev:
-            f.write("""  if (prev_state->enable_flags.cached_%s !=
-                                enable_flags.cached_%s) {\n""" %
-                       (capability_name, capability_name))
-          f.write("    EnableDisable(GL_%s, enable_flags.cached_%s);\n" %
-                     (capability_name.upper(), capability_name))
-          if test_prev:
-            f.write("  }")
-          if 'extension_flag' in capability:
-            f.write("  }")
-
-      f.write("  if (prev_state) {")
-      WriteCapabilities(True, False)
-      f.write("    if (feature_info_->IsES3Capable()) {\n")
-      WriteCapabilities(True, True)
-      f.write("    }\n")
-      f.write("  } else {")
-      WriteCapabilities(False, False)
-      f.write("    if (feature_info_->IsES3Capable()) {\n")
-      WriteCapabilities(False, True)
-      f.write("    }\n")
-      f.write("  }")
-      f.write("""}
-
-void ContextState::InitState(const ContextState *prev_state) const {
-""")
-
-      def WriteStates(test_prev):
-        # We need to sort the keys so the expectations match
-        for state_name in sorted(_STATE_INFO.keys()):
-          state = _STATE_INFO[state_name]
-          if 'no_init' in state and state['no_init']:
-            continue
-          if state['type'] == 'FrontBack':
-            num_states = len(state['states'])
-            for ndx, group in enumerate(Grouper(num_states // 2,
-                                        state['states'])):
-              if test_prev:
-                f.write("  if (")
-              args = []
-              for place, item in enumerate(group):
-                item_name = CachedStateName(item)
-                args.append('%s' % item_name)
-                if test_prev:
-                  if place > 0:
-                    f.write(' ||\n')
-                  f.write("(%s != prev_state->%s)" % (item_name, item_name))
-              if test_prev:
-                f.write(")\n")
-              f.write(
-                  "  api()->gl%sFn(%s, %s);\n" %
-                  (state['func'], ('GL_FRONT', 'GL_BACK')[ndx],
-                   ", ".join(args)))
-          elif state['type'] == 'NamedParameter':
-            for item in state['states']:
-              item_name = CachedStateName(item)
-
-              operation = []
-              if test_prev:
-                if isinstance(item['default'], list):
-                  operation.append("  if (memcmp(prev_state->%s, %s, "
-                                      "sizeof(%s) * %d)) {\n" %
-                                      (item_name, item_name, item['type'],
-                                      len(item['default'])))
-                else:
-                  operation.append("  if (prev_state->%s != %s) {\n  " %
-                                      (item_name, item_name))
-
-              operation.append("  api()->gl%sFn(%s, %s);\n" %
-                             (state['func'],
-                             (item['enum_set']
-                                 if 'enum_set' in item else item['enum']),
-                             item['name']))
-
-              if test_prev:
-                operation.append("  }")
-
-              guarded_operation = GuardState(item, ''.join(operation),
-                                             "feature_info_")
-              f.write(guarded_operation)
-          else:
-            if 'extension_flag' in state:
-              f.write("  if (feature_info_->feature_flags().%s)\n  " %
-                         state['extension_flag'])
-            if test_prev:
-              f.write("  if (")
-            args = []
-            for place, item in enumerate(state['states']):
-              item_name = CachedStateName(item)
-              args.append('%s' % item_name)
-              if test_prev:
-                if place > 0:
-                  f.write(' ||\n')
-                f.write("(%s != prev_state->%s)" %
-                           (item_name, item_name))
-            if test_prev:
-              f.write("    )\n")
-            if 'custom_function' in state:
-              f.write("  %s(%s);\n" % (state['func'], ", ".join(args)))
-            else:
-              f.write("  api()->gl%sFn(%s);\n" % (state['func'],
-                                                  ", ".join(args)))
-
-      f.write("  if (prev_state) {")
-      WriteStates(True)
-      f.write("  } else {")
-      WriteStates(False)
-      f.write("  }")
-      f.write("  InitStateManual(prev_state);")
-      f.write("}\n")
-
-      f.write("""bool ContextState::GetEnabled(GLenum cap) const {
-  switch (cap) {
-""")
-      for capability in self.capability_flags:
-        f.write("    case GL_%s:\n" % capability['name'].upper())
-        f.write("      return enable_flags.%s;\n" % capability['name'])
-      f.write("""    default:
-      NOTREACHED();
-  }
-}
-""")
-      self.WriteContextStateGetters(f, "ContextState")
-    self.generated_cpp_filenames.append(filename)
 
   def WriteClientContextStateImpl(self, filename):
     """Writes the context state client side implementation."""
@@ -6795,115 +6561,6 @@ namespace gles2 {
               'test_name': test_name
             })
       self.generated_cpp_filenames.append(filename)
-
-
-  def WriteServiceContextStateTestHelpers(self, filename):
-    comment = "// It is included by context_state_test_helpers.cc\n"
-    with CHeaderWriter(filename, self.year, comment) as f:
-      if self.capability_flags:
-        f.write(
-            """void ContextStateTestHelpers::SetupInitCapabilitiesExpectations(
-    MockGL* gl,
-    gles2::FeatureInfo* feature_info) {
-""")
-        for capability in self.capability_flags:
-          capability_no_init = 'no_init' in capability and \
-              capability['no_init'] == True
-          if capability_no_init:
-              continue
-          capability_es3 = 'es3' in capability and capability['es3'] == True
-          if capability_es3:
-            continue
-          if 'extension_flag' in capability:
-            f.write("  if (feature_info->feature_flags().%s) {\n" %
-                     capability['extension_flag'])
-            f.write("  ")
-          f.write("  ExpectEnableDisable(gl, GL_%s, %s);\n" %
-                  (capability['name'].upper(),
-                   ('false', 'true')['default' in capability]))
-          if 'extension_flag' in capability:
-            f.write("  }")
-        f.write("  if (feature_info->IsES3Capable()) {")
-        for capability in self.capability_flags:
-          capability_es3 = 'es3' in capability and capability['es3'] == True
-          if capability_es3:
-            f.write("    ExpectEnableDisable(gl, GL_%s, %s);\n" %
-                       (capability['name'].upper(),
-                        ('false', 'true')['default' in capability]))
-        f.write("""  }
-}
-""")
-      f.write("""
-void ContextStateTestHelpers::SetupInitStateExpectations(
-    MockGL* gl,
-    gles2::FeatureInfo* feature_info,
-    const gfx::Size& initial_size) {
-""")
-      # We need to sort the keys so the expectations match
-      for state_name in sorted(_STATE_INFO.keys()):
-        state = _STATE_INFO[state_name]
-        if state['type'] == 'FrontBack':
-          num_states = len(state['states'])
-          for ndx, group in enumerate(Grouper(num_states // 2,
-                                              state['states'])):
-            args = []
-            for item in group:
-              if 'expected' in item:
-                args.append(item['expected'])
-              else:
-                args.append(item['default'])
-            f.write(
-                "  EXPECT_CALL(*gl, %s(%s, %s))\n" %
-                (state['func'], ('GL_FRONT', 'GL_BACK')[ndx],
-                 ", ".join(args)))
-            f.write("      .Times(1)\n")
-            f.write("      .RetiresOnSaturation();\n")
-        elif state['type'] == 'NamedParameter':
-          for item in state['states']:
-            expect_value = item['default']
-            if isinstance(expect_value, list):
-              # TODO: Currently we do not check array values.
-              expect_value = "_"
-
-            operation = []
-            operation.append(
-                             "  EXPECT_CALL(*gl, %s(%s, %s))\n" %
-                             (state['func'],
-                              (item['enum_set']
-                                  if 'enum_set' in item else item['enum']),
-                              expect_value))
-            operation.append("      .Times(1)\n")
-            operation.append("      .RetiresOnSaturation();\n")
-
-            guarded_operation = GuardState(item, ''.join(operation),
-                                           "feature_info")
-            f.write(guarded_operation)
-        elif 'no_init' not in state:
-          if 'extension_flag' in state:
-            f.write("  if (feature_info->feature_flags().%s) {\n" %
-                       state['extension_flag'])
-            f.write("  ")
-          args = []
-          for item in state['states']:
-            if 'expected' in item:
-              args.append(item['expected'])
-            else:
-              args.append(item['default'])
-          # TODO: Currently we do not check array values.
-          args = ["_" if isinstance(arg, list) else arg for arg in args]
-          if 'custom_function' in state:
-            f.write("  SetupInitStateManualExpectationsFor%s(gl, %s);\n" %
-                       (state['func'], ", ".join(args)))
-          else:
-            f.write("  EXPECT_CALL(*gl, %s(%s))\n" %
-                       (state['func'], ", ".join(args)))
-            f.write("      .Times(1)\n")
-            f.write("      .RetiresOnSaturation();\n")
-          if 'extension_flag' in state:
-            f.write("  }\n")
-      f.write("  SetupInitStateManualExpectations(gl, feature_info);\n")
-      f.write("}\n")
-    self.generated_cpp_filenames.append(filename)
 
   def WriteServiceUnitTestsForExtensions(self, filename):
     """Writes the service decoder unit tests for functions with extension_flag.

@@ -60,7 +60,6 @@
 #include "gpu/command_buffer/service/dawn_context_provider.h"
 #endif
 
-
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "gpu/vulkan/vulkan_device_queue.h"
 #include "gpu/vulkan/vulkan_fence_helper.h"
@@ -133,7 +132,6 @@ GpuChannelManager::GpuChannelManager(
           gpu_feature_info.enabled_gpu_driver_bug_workarounds),
       delegate_(delegate),
       watchdog_(watchdog),
-      share_group_(new gl::GLShareGroup()),
       scheduler_(scheduler),
       sync_point_manager_(sync_point_manager),
       shared_image_manager_(shared_image_manager),
@@ -261,8 +259,8 @@ GpuChannel* GpuChannelManager::EstablishChannel(
   }
 
   std::unique_ptr<GpuChannel> gpu_channel = GpuChannel::Create(
-      this, channel_token, scheduler_, sync_point_manager_, share_group_,
-      task_runner_, io_task_runner_, client_id, client_tracing_id, is_gpu_host,
+      this, channel_token, scheduler_, sync_point_manager_, task_runner_,
+      io_task_runner_, client_id, client_tracing_id, is_gpu_host,
       enable_extra_handles_validation);
 
   if (!gpu_channel)
@@ -375,7 +373,6 @@ void GpuChannelManager::PopulateCache(const gpu::GpuDiskCacheHandle& handle,
 void GpuChannelManager::LoseAllContexts() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
-  share_group_ = base::MakeRefCounted<gl::GLShareGroup>();
   for (auto& kv : gpu_channels_) {
     kv.second->MarkAllContextsLost();
   }
@@ -438,7 +435,6 @@ void GpuChannelManager::GetVideoMemoryUsageStats(
 
   video_memory_usage_stats->bytes_allocated = total_size;
 }
-
 
 void GpuChannelManager::OnApplicationBackgrounded() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
@@ -519,71 +515,39 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
   }
 
   scoped_refptr<gl::GLSurface> surface = default_offscreen_surface();
-  bool use_virtualized_gl_contexts = false;
-#if BUILDFLAG(IS_MAC)
-  // Virtualize GpuPreference::kLowPower contexts by default on OS X to prevent
-  // performance regressions when enabling FCM.
-  // http://crbug.com/180463
-  use_virtualized_gl_contexts = true;
-#endif
-  use_virtualized_gl_contexts |=
-      gpu_driver_bug_workarounds_.use_virtualized_gl_contexts;
+  const bool enable_angle_validation = features::IsANGLEValidationEnabled();
 
-  bool enable_angle_validation = features::IsANGLEValidationEnabled();
+  auto share_group = base::MakeRefCounted<gl::GLShareGroup>();
+  gl::GLContextAttribs attribs = gles2::GenerateGLContextAttribsForCompositor();
 
-  scoped_refptr<gl::GLShareGroup> share_group;
-  bool use_passthrough_decoder = use_passthrough_cmd_decoder();
-  if (use_passthrough_decoder) {
-    share_group = new gl::GLShareGroup();
-    // Virtualized contexts don't work with passthrough command decoder.
-    // See https://crbug.com/914976
-    use_virtualized_gl_contexts = false;
-  } else {
-    share_group = share_group_;
+  // Disable robust resource initialization for raster decoder and compositor.
+  // TODO(crbug.com/40174948): disable robust_resource_initialization for
+  // SwANGLE.
+  if (gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplayType() !=
+      gl::ANGLE_SWIFTSHADER) {
+    attribs.robust_resource_initialization = false;
   }
+
+  attribs.can_skip_validation = !enable_angle_validation;
 
   scoped_refptr<gl::GLContext> context =
-      use_virtualized_gl_contexts ? share_group->shared_context() : nullptr;
-  if (context && (!context->MakeCurrent(surface.get()) ||
-                  context->CheckStickyGraphicsResetStatus() != GL_NO_ERROR)) {
-    context = nullptr;
-  }
+      gl::init::CreateGLContext(share_group.get(), surface.get(), attribs);
   if (!context) {
-    gl::GLContextAttribs attribs =
-        gles2::GenerateGLContextAttribsForCompositor(use_passthrough_decoder);
-
-    // Disable robust resource initialization for raster decoder and compositor.
-    // TODO(crbug.com/40174948): disable robust_resource_initialization for
-    // SwANGLE.
-    if (gl::GLSurfaceEGL::GetGLDisplayEGL()->GetDisplayType() !=
-        gl::ANGLE_SWIFTSHADER) {
-      attribs.robust_resource_initialization = false;
-    }
-
-    attribs.can_skip_validation = !enable_angle_validation;
-
-    context =
-        gl::init::CreateGLContext(share_group.get(), surface.get(), attribs);
-    if (!context) {
-      // TODO(piman): This might not be fatal, we could recurse into
-      // CreateGLContext to get more info, tho it should be exceedingly
-      // rare and may not be recoverable anyway.
-      LOG(ERROR) << "ContextResult::kFatalFailure: "
-                    "Failed to create shared context for virtualization.";
-      *result = ContextResult::kFatalFailure;
-      return nullptr;
-    }
-    // Ensure that context creation did not lose track of the intended share
-    // group.
-    DCHECK(context->share_group() == share_group.get());
-    gpu_feature_info_.ApplyToGLContext(context.get());
-
-    if (use_virtualized_gl_contexts)
-      share_group->SetSharedContext(context.get());
+    // TODO(piman): This might not be fatal, we could recurse into
+    // CreateGLContext to get more info, tho it should be exceedingly
+    // rare and may not be recoverable anyway.
+    LOG(ERROR) << "ContextResult::kFatalFailure: "
+                  "Failed to create shared context.";
+    *result = ContextResult::kFatalFailure;
+    return nullptr;
   }
+  // Ensure that context creation did not lose track of the intended share
+  // group.
+  DCHECK(context->share_group() == share_group.get());
+  gpu_feature_info_.ApplyToGLContext(context.get());
 
   // This should be either:
-  // (1) a non-virtual GL context, or
+  // (1) a real GL context, or
   // (2) a mock/stub context.
   DCHECK(context->GetHandle() ||
          gl::GetGLImplementation() == gl::kGLImplementationMockGL ||
@@ -599,7 +563,6 @@ scoped_refptr<SharedContextState> GpuChannelManager::GetSharedContextState(
   // TODO(penghuang): https://crbug.com/899735 Handle device lost for Vulkan.
   auto shared_context_state = base::MakeRefCounted<SharedContextState>(
       std::move(share_group), std::move(surface), std::move(context),
-      use_virtualized_gl_contexts,
       base::BindOnce(&GpuChannelManager::OnContextLost, base::Unretained(this),
                      context_lost_count_ + 1),
       gpu_preferences_.gr_context_type, vulkan_context_provider_,
@@ -646,19 +609,11 @@ void GpuChannelManager::OnContextLost(
     error::ContextLostReason context_lost_reason) {
   if (context_lost_count < 0)
     context_lost_count = context_lost_count_ + 1;
-  // Because of the DrDC, we may receive context loss from the GPU main and
-  // thee DrDC thread. If a context loss happens on the GPU main thread first,
-  // a task will be post to the DrDC thread to trigger the context loss on
-  // the DrDC thread, and then the DrDC will report context loss to the GPU main
-  // thread again. So we use the |context_lost_count| to help us to ignore
-  // context loss which has been handled.
+  // |context_lost_count| lets us ignore a context loss which has been handled.
   if (context_lost_count <= context_lost_count_)
     return;
   DCHECK_EQ(context_lost_count, context_lost_count_ + 1);
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  // ANGLE doesn't support recovering from context lost very well.
-  bool force_restart = use_passthrough_cmd_decoder();
-
   // Add crash keys for context lost count and time.
   static auto* const lost_count_crash_key = base::debug::AllocateCrashKeyString(
       "context-lost-count", base::debug::CrashKeySize::Size32);
@@ -676,33 +631,20 @@ void GpuChannelManager::OnContextLost(
   auto lost_time = base::TimeTicks::Now() - creation_time_;
   SetCrashKeyTimeDelta(lost_time_crash_key, lost_time);
 
-  // If context lost 5 times, restart the GPU process.
-  force_restart |= context_lost_count_ >= 5;
-
   if (!context_lost_time_.is_zero()) {
     auto interval = lost_time - context_lost_time_;
     SetCrashKeyTimeDelta(lost_interval_crash_key, interval);
-    // If context lost again in 5 seconds, restart the GPU process.
-    force_restart |= (interval <= base::Seconds(5));
   }
 
   context_lost_time_ = lost_time;
-  bool is_gl = gpu_preferences_.gr_context_type == GrContextType::kGL;
-  if (!force_restart && synthetic_loss && is_gl)
-    return;
-
   // Lose all other contexts.
-  if (gl::GLContext::LosesAllContextsOnContextLost() ||
-      (shared_context_state_ &&
-       shared_context_state_->use_virtualized_gl_contexts())) {
+  if (gl::GLContext::LosesAllContextsOnContextLost()) {
     delegate_->LoseAllContexts();
   }
 
-  // Work around issues with recovery by allowing a new GPU process to launch.
-  if (force_restart || gpu_driver_bug_workarounds_.exit_on_context_lost ||
-      (shared_context_state_ && !shared_context_state_->GrContextIsGL())) {
-    delegate_->MaybeExitOnContextLost(context_lost_reason);
-  }
+  // Allow a new GPU process to launch: ANGLE doesn't support recovering from
+  // context lost very well.
+  delegate_->MaybeExitOnContextLost(context_lost_reason);
 }
 
 void GpuChannelManager::ScheduleGrContextCleanup() {

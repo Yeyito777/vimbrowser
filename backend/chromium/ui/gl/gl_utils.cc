@@ -16,14 +16,11 @@
 #include "ui/gl/gl_switches.h"
 #include "ui/gl/gl_surface_egl.h"
 
-
-
 namespace gl {
 namespace {
 
 // The global set of workarounds.
 GlWorkarounds g_workarounds;
-bool g_is_angle_enabled = true;
 
 int GetIntegerv(unsigned int name) {
   int value = 0;
@@ -60,24 +57,6 @@ void Hang() {
   }
 }
 
-
-bool UsePassthroughCommandDecoder(const base::CommandLine* command_line) {
-  if (!g_is_angle_enabled) {
-    return false;
-  }
-
-  std::string switch_value;
-  if (command_line->HasSwitch(switches::kUseCmdDecoder)) {
-    switch_value = command_line->GetSwitchValueASCII(switches::kUseCmdDecoder);
-  }
-
-  if (switch_value == kCmdDecoderValidatingName) {
-    LOG(WARNING) << "Ignoring request for the validating command decoder. It "
-                    "is not supported on this platform.";
-  }
-  return true;
-}
-
 const GlWorkarounds& GetGlWorkarounds() {
   return g_workarounds;
 }
@@ -85,7 +64,6 @@ const GlWorkarounds& GetGlWorkarounds() {
 void SetGlWorkarounds(const GlWorkarounds& workarounds) {
   g_workarounds = workarounds;
 }
-
 
 GLDisplay* GetDisplay(GpuPreference gpu_preference) {
   return GetDisplay(gpu_preference, gl::DisplayKey::kDefault);

@@ -207,10 +207,6 @@ struct GPU_CONFIG_EXPORT GpuPreferences {
   // Turns on GPU logging (debug build only).
   bool enable_gpu_service_logging = false;
 
-  // Use the Pass-through command decoder, skipping all validation and state
-  // tracking.
-  bool use_passthrough_cmd_decoder = false;
-
   // ===================================
   // Settings from //gpu/config/gpu_switches.h
 

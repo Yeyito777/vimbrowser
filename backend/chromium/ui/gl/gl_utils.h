@@ -13,8 +13,6 @@
 #include "ui/gl/gl_export.h"
 #include "ui/gl/gpu_preference.h"
 
-
-
 namespace gl {
 class GLApi;
 class GLDisplayEGL;
@@ -22,10 +20,6 @@ class GLDisplay;
 
 GL_EXPORT void Crash();
 GL_EXPORT void Hang();
-
-
-GL_EXPORT bool UsePassthroughCommandDecoder(
-    const base::CommandLine* command_line);
 
 // Defines a set of workarounds that can be passed to ui/gl using the
 // SetGlWorkarounds function below.
@@ -42,7 +36,6 @@ GL_EXPORT const GlWorkarounds& GetGlWorkarounds();
 
 // Sets the GlWorkarounds. This should be called from the code hosting ui/gl.
 GL_EXPORT void SetGlWorkarounds(const GlWorkarounds& workarounds);
-
 
 // The following functions expose functionalities from GLDisplayManagerEGL
 // and GLDisplayManagerX11 for access outside the ui/gl module. This is because

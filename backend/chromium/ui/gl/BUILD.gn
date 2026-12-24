@@ -95,8 +95,6 @@ component("gl") {
     "gl_implementation.h",
     "gl_share_group.cc",
     "gl_share_group.h",
-    "gl_state_restorer.cc",
-    "gl_state_restorer.h",
     "gl_stub_api.cc",
     "gl_stub_api.h",
     "gl_stub_api_base.h",

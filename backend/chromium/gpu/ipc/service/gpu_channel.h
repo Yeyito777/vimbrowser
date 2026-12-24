@@ -32,7 +32,6 @@
 #include "mojo/public/cpp/bindings/generic_pending_associated_receiver.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/native_ui_types.h"
-#include "ui/gl/gl_share_group.h"
 #include "ui/gl/gpu_preference.h"
 
 namespace base {
@@ -61,7 +60,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
       const base::UnguessableToken& channel_token,
       Scheduler* scheduler,
       SyncPointManager* sync_point_manager,
-      scoped_refptr<gl::GLShareGroup> share_group,
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
       int32_t client_id,
@@ -116,8 +114,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
   void OnCommandBufferScheduled(CommandBufferStub* stub);
   void OnCommandBufferDescheduled(CommandBufferStub* stub);
 
-  gl::GLShareGroup* share_group() const { return share_group_.get(); }
-
   CommandBufferStub* LookupCommandBuffer(int32_t route_id);
 
   bool HasActiveStatefulContext() const;
@@ -159,8 +155,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
 
   mojom::GpuChannel& GetGpuChannelForTesting();
 
-
-
   SharedImageStub* shared_image_stub() const {
     return shared_image_stub_.get();
   }
@@ -174,7 +168,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
       mojom::GpuChannel::CreateCommandBufferCallback callback);
   void DestroyCommandBuffer(int32_t routing_id);
 
-
  private:
   friend class GpuChannelMessageFilter;
 
@@ -183,7 +176,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
              const base::UnguessableToken& channel_token,
              Scheduler* scheduler,
              SyncPointManager* sync_point_manager,
-             scoped_refptr<gl::GLShareGroup> share_group,
              scoped_refptr<base::SingleThreadTaskRunner> task_runner,
              scoped_refptr<base::SingleThreadTaskRunner> io_task_runner,
              int32_t client_id,
@@ -236,13 +228,11 @@ class GPU_IPC_SERVICE_EXPORT GpuChannel : public IPC::Listener {
 
   // The share group that all contexts associated with a particular renderer
   // process use.
-  scoped_refptr<gl::GLShareGroup> share_group_;
 
   std::unique_ptr<SharedImageStub> shared_image_stub_;
 
   const bool is_gpu_host_;
   const bool enable_extra_handles_validation_;
-
 
   // State shared with the IO thread. Receives all GpuChannel interface messages
   // and schedules tasks for them appropriately.

@@ -13,7 +13,6 @@
 #include "build/build_config.h"
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/mailbox.h"
-#include "gpu/command_buffer/service/gl_context_virtual.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/raster_decoder.h"
@@ -30,7 +29,6 @@
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_switches.h"
 #include "ui/gl/init/gl_factory.h"
-
 
 namespace gpu {
 
@@ -73,9 +71,6 @@ gpu::ContextResult RasterCommandBufferStub::Initialize(
   DCHECK(shared_context_state->IsGLInitialized());
 
   surface_ = shared_context_state->surface();
-  share_group_ = shared_context_state->share_group();
-  use_virtualized_gl_context_ =
-      shared_context_state->use_virtualized_gl_contexts();
 
   memory_tracker_ = CreateMemoryTracker();
 
@@ -91,10 +86,6 @@ gpu::ContextResult RasterCommandBufferStub::Initialize(
   scoped_sync_point_client_state_ =
       channel_->scheduler()->CreateSyncPointClientState(
           sequence_id_, CommandBufferNamespace::GPU_IO, command_buffer_id_);
-
-  // TODO(sunnyps): Should this use ScopedCrashKey instead?
-  crash_keys::gpu_gl_context_is_virtual.Set(use_virtualized_gl_context_ ? "1"
-                                                                        : "0");
 
   scoped_refptr<gl::GLContext> context = shared_context_state->context();
   if (!shared_context_state->MakeCurrent(nullptr, false /* needs_gl */)) {

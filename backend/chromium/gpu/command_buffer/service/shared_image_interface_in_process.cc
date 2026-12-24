@@ -248,7 +248,7 @@ bool SharedImageInterfaceInProcess::MakeContextCurrentOnGpuThread(
 
   // |shared_image_factory_| never writes to the surface, so skip unnecessary
   // MakeCurrent to improve performance. https://crbug.com/457431
-  auto* context = context_state_->real_context();
+  auto* context = context_state_->context();
   if (context->IsCurrent(nullptr))
     return !context_state_->CheckResetStatus(needs_gl);
   return context_state_->MakeCurrent(/*surface=*/nullptr, needs_gl);

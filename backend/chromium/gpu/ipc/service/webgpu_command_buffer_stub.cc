@@ -14,8 +14,6 @@
 #include "gpu/command_buffer/common/constants.h"
 #include "gpu/command_buffer/common/mailbox.h"
 #include "gpu/command_buffer/service/dawn_caching_interface.h"
-#include "gpu/command_buffer/service/gl_context_virtual.h"
-#include "gpu/command_buffer/service/gl_state_restorer_impl.h"
 #include "gpu/command_buffer/service/logger.h"
 #include "gpu/command_buffer/service/memory_tracking.h"
 #include "gpu/command_buffer/service/scheduler.h"
@@ -32,7 +30,6 @@
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_switches.h"
 #include "ui/gl/init/gl_factory.h"
-
 
 namespace gpu {
 
@@ -84,9 +81,6 @@ gpu::ContextResult WebGPUCommandBufferStub::Initialize(
     DCHECK_NE(result, gpu::ContextResult::kSuccess);
     return result;
   }
-
-  share_group_ = manager->share_group();
-  use_virtualized_gl_context_ = false;
 
   memory_tracker_ = CreateMemoryTracker();
 

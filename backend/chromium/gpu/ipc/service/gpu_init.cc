@@ -63,8 +63,6 @@
 #include "ui/ozone/public/surface_factory_ozone.h"
 #endif
 
-
-
 #if BUILDFLAG(ENABLE_VULKAN)
 #include "gpu/vulkan/init/vulkan_factory.h"
 #include "gpu/vulkan/vulkan_implementation.h"
@@ -175,7 +173,6 @@ void DisableInProcessGpuVulkan(GpuFeatureInfo* gpu_feature_info,
   }
 }
 
-
 #if BUILDFLAG(ENABLE_VULKAN)
 bool MatchGLInfo(const std::string& field, const std::string& patterns) {
   auto pattern_strings = base::SplitString(patterns, "|", base::TRIM_WHITESPACE,
@@ -187,7 +184,6 @@ bool MatchGLInfo(const std::string& field, const std::string& patterns) {
   return false;
 }
 #endif  // BUILDFLAG(ENABLE_VULKAN)
-
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 const GPUInfo::GPUDevice* GetDefaultGPU(
@@ -476,11 +472,8 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   auto impl = gl::GetGLImplementationParts();
   bool gl_disabled = impl == gl::kGLImplementationDisabled;
 
-  // The passthrough command decoder is the only one. Set this before
-  // ComputeGpuFeatureInfo below.
+  // Set this before ComputeGpuFeatureInfo below.
   gpu_info_.passthrough_cmd_decoder = true;
-  gpu_preferences_.use_passthrough_cmd_decoder = true;
-
 
   // We need to collect GL strings (VENDOR, RENDERER) for blocklisting purposes.
   if (!gl_disabled) {
@@ -551,7 +544,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
       }
     }
   }
-
 
 #if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
 #if BUILDFLAG(IS_OZONE)
@@ -744,7 +736,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
       gpu_preferences_.gr_context_type = GrContextType::kGL;
     }
   }
-
 
   InitializePlatformOverlaySettings(&gpu_info_, gpu_feature_info_);
 
@@ -972,7 +963,6 @@ void GpuInit::RecordUMA() {
 #endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CASTOS)
 
   UMA_HISTOGRAM_ENUMERATION("GPU.GLImplementation", gl::GetGLImplementation());
-
 
   UMA_HISTOGRAM_BOOLEAN("GPU.Sandboxed", gpu_info_.sandboxed);
   // Record the Skia backend type on GPU initialization.

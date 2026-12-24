@@ -37,10 +37,6 @@ class GL_EXPORT GLShareGroup : public base::RefCounted<GLShareGroup> {
   // or NULL if there are no initialized contexts in the share group.
   GLContext* GetContext();
 
-  // Sets and returns the shared GL context. Used for context virtualization.
-  void SetSharedContext(GLContext* context);
-  GLContext* shared_context() { return shared_context_; }
-
  private:
   friend class base::RefCounted<GLShareGroup>;
 
@@ -50,8 +46,6 @@ class GL_EXPORT GLShareGroup : public base::RefCounted<GLShareGroup> {
   // cycle.
   typedef std::set<raw_ptr<GLContext, SetExperimental>> ContextSet;
   ContextSet contexts_;
-
-  raw_ptr<GLContext> shared_context_ = nullptr;
 };
 
 }  // namespace gl

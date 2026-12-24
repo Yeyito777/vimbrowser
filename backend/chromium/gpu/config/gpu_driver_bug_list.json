@@ -36,16 +36,6 @@
       ]
     },
     {
-      "id": 17,
-      "description": "Some drivers are unable to reset the D3D device in the GPU process sandbox",
-      "os": {
-        "type": "win"
-      },
-      "features": [
-        "exit_on_context_lost"
-      ]
-    },
-    {
       "id": 19,
       "comment": "Corresponds to software rendering list #140",
       "description": "Disable depth textures on older Adreno 2xx Qualcomm GPUs (legacy blocklist entry, original problem unclear)",
@@ -106,17 +96,6 @@
       "gl_renderer": ".*Mali-4.*",
       "features": [
         "use_non_zero_size_for_client_side_stream_buffers"
-      ]
-    },
-    {
-      "id": 31,
-      "cr_bugs": [154715, 10068, 269829, 294779, 285292, 1018528, 179815, 179250, 229643, 230896, 163464, 233612, 289461, 369316, 678508],
-      "description": "Always use virtualized contexts on Android",
-      "os": {
-        "type": "android"
-      },
-      "features": [
-        "use_virtualized_gl_contexts"
       ]
     },
     {
@@ -552,19 +531,6 @@
       "gl_renderer": ".*4\\d\\d",
       "features": [
         "disable_blend_equation_advanced"
-      ]
-    },
-    {
-      "id": 119,
-      "description": "Context lost recovery often fails on Mali-400/450 on Android.",
-      "cr_bugs": [496438],
-      "os": {
-        "type": "android"
-      },
-      "gl_vendor": "ARM.*",
-      "gl_renderer": ".*Mali-4.*",
-      "features": [
-        "exit_on_context_lost"
       ]
     },
     {
@@ -1523,17 +1489,6 @@
       ]
     },
     {
-      "id": 283,
-      "cr_bugs": [893177],
-      "description": "Some drivers can't recover after OUT_OF_MEM and context lost",
-      "os": {
-        "type": "linux"
-      },
-      "features": [
-        "exit_on_context_lost"
-      ]
-    },
-    {
       "id": 286,
       "cr_bugs": [908069],
       "description": "Video corruption on Intel HD 530 without hardware overlay support",
@@ -1598,19 +1553,6 @@
       "gl_vendor": "Broadcom.*",
       "features": [
         "rely_on_implicit_sync_for_swap_buffers"
-      ]
-    },
-    {
-      "id": 299,
-      "description": "Context lost recovery often fails on PowerVR Rogue GE8* GPUs on Android.",
-      "cr_bugs": [942106],
-      "os": {
-        "type": "android"
-      },
-      "gl_vendor": "Imagination.*",
-      "gl_renderer": "PowerVR Rogue GE8.*",
-      "features": [
-        "exit_on_context_lost"
       ]
     },
     {
@@ -1733,19 +1675,6 @@
       "gl_renderer": ".*Mali-T8.*",
       "features": [
         "prefer_draw_to_copy"
-      ]
-    },
-    {
-      "id": 313,
-      "description": "Context lost recovery often fails on PowerVR on CrOS.",
-      "cr_bugs": [1010121],
-      "os": {
-        "type": "chromeos"
-      },
-      "gl_vendor": "Imagination.*",
-      "gl_renderer": "PowerVR.*",
-      "features": [
-        "exit_on_context_lost"
       ]
     },
     {
@@ -2321,30 +2250,6 @@
       ]
     },
     {
-      "id": 365,
-      "description": "Context lost recovery often fails on Adreno with SkiaRenderer GL.",
-      "cr_bugs": [1079161],
-      "os": {
-        "type": "android"
-      },
-      "gl_renderer": "Adreno.*",
-      "features": [
-        "exit_on_context_lost"
-      ]
-    },
-    {
-      "id": 367,
-      "cr_bugs": [1180962],
-      "description": "ANGLE cannot recover from context lost",
-      "os": {
-        "type": "android"
-      },
-      "gl_renderer": "ANGLE.*",
-      "features": [
-        "exit_on_context_lost"
-      ]
-    },
-    {
       "id": 369,
       "cr_bugs": [1184340],
       "description": "Limit MSAA quality samples to 4 and storage samples 2 on Pollock",
@@ -2357,17 +2262,6 @@
       "features": [
         "max_msaa_sample_count_4",
         "use_eqaa_storage_samples_2"
-      ]
-    },
-    {
-      "id": 370,
-      "description": "Context loss recovery often fails on Chrome OS",
-      "cr_bugs": [992286, 1177986],
-      "os": {
-        "type": "chromeos"
-      },
-      "features": [
-        "exit_on_context_lost"
       ]
     },
     {

@@ -86,7 +86,6 @@ ContextGroup::ContextGroup(
       uniform_buffer_offset_alignment_(1u),
       program_cache_(nullptr),
       feature_info_(feature_info),
-      use_passthrough_cmd_decoder_(false),
       passthrough_resources_(new PassthroughResources),
       progress_reporter_(progress_reporter),
       gpu_feature_info_(gpu_feature_info),
@@ -96,8 +95,6 @@ ContextGroup::ContextGroup(
               memory_tracker_)),
       shared_image_manager_(shared_image_manager) {
   DCHECK(feature_info_);
-
-  use_passthrough_cmd_decoder_ = gpu_preferences_.use_passthrough_cmd_decoder;
 }
 gpu::ContextResult ContextGroup::Initialize(DecoderContext* decoder,
                                             ContextType context_type) {
@@ -144,8 +141,7 @@ ContextGroup::InitializeWithCompleteFramebufferForWorkarounds(
       GetDisallowedFeatures(context_type);
 
   feature_info_->InitializeWithCompleteFramebufferForWorkarounds(
-      context_type, use_passthrough_cmd_decoder_, adjusted_disallowed_features,
-      complete_fbo_for_workarounds);
+      context_type, adjusted_disallowed_features, complete_fbo_for_workarounds);
 
   // Fail early if ES3 is requested and driver does not support it.
   if ((context_type == CONTEXT_TYPE_WEBGL2 ||
