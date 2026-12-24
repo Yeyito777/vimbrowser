@@ -38,16 +38,13 @@ enum QuicFrameTypeBitfield : uint32_t {
   kPaddingFrameBitfield = 1,
   kRstStreamFrameBitfield = 1 << 1,
   kConnectionCloseFrameBitfield = 1 << 2,
-  kGoawayFrameBitfield = 1 << 3,
   kWindowUpdateFrameBitfield = 1 << 4,
   kBlockedFrameBitfield = 1 << 5,
-  kStopWaitingFrameBitfield = 1 << 6,
   kPingFrameBitfield = 1 << 7,
   kCryptoFrameBitfield = 1 << 8,
   kHandshakeDoneFrameBitfield = 1 << 9,
   kStreamFrameBitfield = 1 << 10,
   kAckFrameBitfield = 1 << 11,
-  kMtuDiscoveryFrameBitfield = 1 << 12,
   kNewConnectionIdFrameBitfield = 1 << 13,
   kMaxStreamsFrameBitfield = 1 << 14,
   kStreamsBlockedFrameBitfield = 1 << 15,
@@ -58,7 +55,6 @@ enum QuicFrameTypeBitfield : uint32_t {
   kNewTokenFrameBitfield = 1 << 20,
   kRetireConnectionIdFrameBitfield = 1 << 21,
   kAckFrequencyFrameBitfield = 1 << 22,
-  kResetStreamAtFrameBitfield = 1 << 23,
   kImmediateAckFrameBitfield = 1 << 24,
 };
 
@@ -70,14 +66,10 @@ QuicFrameTypeBitfield GetFrameTypeBitfield(QuicFrameType type) {
       return kRstStreamFrameBitfield;
     case CONNECTION_CLOSE_FRAME:
       return kConnectionCloseFrameBitfield;
-    case GOAWAY_FRAME:
-      return kGoawayFrameBitfield;
     case WINDOW_UPDATE_FRAME:
       return kWindowUpdateFrameBitfield;
     case BLOCKED_FRAME:
       return kBlockedFrameBitfield;
-    case STOP_WAITING_FRAME:
-      return kStopWaitingFrameBitfield;
     case PING_FRAME:
       return kPingFrameBitfield;
     case CRYPTO_FRAME:
@@ -88,8 +80,6 @@ QuicFrameTypeBitfield GetFrameTypeBitfield(QuicFrameType type) {
       return kStreamFrameBitfield;
     case ACK_FRAME:
       return kAckFrameBitfield;
-    case MTU_DISCOVERY_FRAME:
-      return kMtuDiscoveryFrameBitfield;
     case NEW_CONNECTION_ID_FRAME:
       return kNewConnectionIdFrameBitfield;
     case MAX_STREAMS_FRAME:
@@ -112,8 +102,6 @@ QuicFrameTypeBitfield GetFrameTypeBitfield(QuicFrameType type) {
       return kAckFrequencyFrameBitfield;
     case IMMEDIATE_ACK_FRAME:
       return kImmediateAckFrameBitfield;
-    case RESET_STREAM_AT_FRAME:
-      return kResetStreamAtFrameBitfield;
     case NUM_FRAME_TYPES:
       QUIC_BUG(quic_bug_10518_1) << "Unexpected frame type";
       return kInvalidFrameBitfield;
@@ -124,18 +112,15 @@ QuicFrameTypeBitfield GetFrameTypeBitfield(QuicFrameType type) {
 
 }  // namespace
 
-QuicUnackedPacketMap::QuicUnackedPacketMap(Perspective perspective)
-    : perspective_(perspective),
-      least_unacked_(FirstSendingPacketNumber()),
+QuicUnackedPacketMap::QuicUnackedPacketMap()
+    : least_unacked_(FirstSendingPacketNumber()),
       bytes_in_flight_(0),
       bytes_in_flight_per_packet_number_space_{0, 0, 0},
       packets_in_flight_(0),
-      last_inflight_packet_sent_time_(QuicTime::Zero()),
-      last_inflight_packets_sent_time_{
-          {QuicTime::Zero()}, {QuicTime::Zero()}, {QuicTime::Zero()}},
-      last_crypto_packet_sent_time_(QuicTime::Zero()),
-      session_notifier_(nullptr),
-      supports_multiple_packet_number_spaces_(false) {}
+      last_inflight_packets_sent_time_{{QuicTime::Zero()},
+                                       {QuicTime::Zero()},
+                                       {QuicTime::Zero()}},
+      session_notifier_(nullptr) {}
 
 QuicUnackedPacketMap::~QuicUnackedPacketMap() {
   for (QuicTransmissionInfo& transmission_info : unacked_packets_) {
@@ -143,39 +128,11 @@ QuicUnackedPacketMap::~QuicUnackedPacketMap() {
   }
 }
 
-const QuicTransmissionInfo& QuicUnackedPacketMap::AddDispatcherSentPacket(
-    const DispatcherSentPacket& packet) {
-  QuicPacketNumber packet_number = packet.packet_number;
-  QUICHE_DCHECK_EQ(least_unacked_, FirstSendingPacketNumber());
-  QUIC_BUG_IF(quic_unacked_map_dispatcher_packet_num_too_small,
-              largest_sent_packet_.IsInitialized() &&
-                  largest_sent_packet_ >= packet_number)
-      << "largest_sent_packet_: " << largest_sent_packet_
-      << ", packet_number: " << packet_number;
-  QUICHE_DCHECK_GE(packet_number, least_unacked_ + unacked_packets_.size());
-  while (least_unacked_ + unacked_packets_.size() < packet_number) {
-    unacked_packets_.push_back(QuicTransmissionInfo());
-    unacked_packets_.back().state = NEVER_SENT;
-  }
-
-  QuicTransmissionInfo& info =
-      unacked_packets_.emplace_back(ENCRYPTION_INITIAL, NOT_RETRANSMISSION,
-                                    packet.sent_time, packet.bytes_sent,
-                                    /*has_crypto_handshake=*/false,
-                                    /*has_ack_frequency=*/false, ECN_NOT_ECT);
-  QUICHE_DCHECK(!info.in_flight);
-  info.state = NOT_CONTRIBUTING_RTT;
-  info.largest_acked = packet.largest_acked;
-  largest_sent_largest_acked_.UpdateMax(packet.largest_acked);
-  largest_sent_packet_ = packet_number;
-  return info;
-}
-
 void QuicUnackedPacketMap::AddSentPacket(SerializedPacket* mutable_packet,
                                          TransmissionType transmission_type,
-                                         QuicTime sent_time, bool set_in_flight,
-                                         bool measure_rtt,
-                                         QuicEcnCodepoint ecn_codepoint) {
+                                         QuicTime sent_time,
+                                         bool set_in_flight,
+                                         bool measure_rtt) {
   const SerializedPacket& packet = *mutable_packet;
   QuicPacketNumber packet_number = packet.packet_number;
   QuicPacketLength bytes_sent = packet.encrypted_length;
@@ -191,8 +148,7 @@ void QuicUnackedPacketMap::AddSentPacket(SerializedPacket* mutable_packet,
 
   const bool has_crypto_handshake = packet.has_crypto_handshake == IS_HANDSHAKE;
   QuicTransmissionInfo info(packet.encryption_level, transmission_type,
-                            sent_time, bytes_sent, has_crypto_handshake,
-                            packet.has_ack_frequency, ecn_codepoint);
+                            sent_time, bytes_sent, has_crypto_handshake);
   info.largest_acked = packet.largest_acked;
   largest_sent_largest_acked_.UpdateMax(packet.largest_acked);
 
@@ -216,16 +172,10 @@ void QuicUnackedPacketMap::AddSentPacket(SerializedPacket* mutable_packet,
     ++packets_in_flight_;
     info.in_flight = true;
     largest_sent_retransmittable_packets_[packet_number_space] = packet_number;
-    last_inflight_packet_sent_time_ = sent_time;
     last_inflight_packets_sent_time_[packet_number_space] = sent_time;
   }
   unacked_packets_.push_back(std::move(info));
   // Swap the retransmittable frames to avoid allocations.
-  // TODO(ianswett): Could use emplace_back when Chromium can.
-  if (has_crypto_handshake) {
-    last_crypto_packet_sent_time_ = sent_time;
-  }
-
   mutable_packet->retransmittable_frames.swap(
       unacked_packets_.back().retransmittable_frames);
 }
@@ -391,9 +341,8 @@ QuicUnackedPacketMap::NeuterUnencryptedPackets() {
       QUICHE_DCHECK(!HasRetransmittableFrames(*info));
     }
   }
-  QUICHE_DCHECK(!supports_multiple_packet_number_spaces_ ||
-                last_inflight_packets_sent_time_[INITIAL_DATA] ==
-                    QuicTime::Zero());
+  QUICHE_DCHECK(last_inflight_packets_sent_time_[INITIAL_DATA] ==
+                QuicTime::Zero());
   return neutered_packets;
 }
 
@@ -417,9 +366,8 @@ QuicUnackedPacketMap::NeuterHandshakePackets() {
                         QuicTime::Zero(), info);
     }
   }
-  QUICHE_DCHECK(!supports_multiple_packet_number_spaces() ||
-                last_inflight_packets_sent_time_[HANDSHAKE_DATA] ==
-                    QuicTime::Zero());
+  QUICHE_DCHECK(last_inflight_packets_sent_time_[HANDSHAKE_DATA] ==
+                QuicTime::Zero());
   return neutered_packets;
 }
 
@@ -437,14 +385,6 @@ QuicTransmissionInfo* QuicUnackedPacketMap::GetMutableTransmissionInfo(
   return &unacked_packets_[packet_number - least_unacked_];
 }
 
-QuicTime QuicUnackedPacketMap::GetLastInFlightPacketSentTime() const {
-  return last_inflight_packet_sent_time_;
-}
-
-QuicTime QuicUnackedPacketMap::GetLastCryptoPacketSentTime() const {
-  return last_crypto_packet_sent_time_;
-}
-
 bool QuicUnackedPacketMap::HasMultipleInFlightPackets() const {
   if (bytes_in_flight_ > kDefaultTCPMSS) {
     return true;
@@ -459,10 +399,6 @@ bool QuicUnackedPacketMap::HasMultipleInFlightPackets() const {
     }
   }
   return false;
-}
-
-bool QuicUnackedPacketMap::HasPendingCryptoPackets() const {
-  return session_notifier_->HasUnackedCryptoData();
 }
 
 QuicPacketNumber QuicUnackedPacketMap::GetLeastUnacked() const {
@@ -613,11 +549,7 @@ PacketNumberSpace QuicUnackedPacketMap::GetPacketNumberSpace(
 
 PacketNumberSpace QuicUnackedPacketMap::GetPacketNumberSpace(
     EncryptionLevel encryption_level) const {
-  if (supports_multiple_packet_number_spaces_) {
-    return QuicUtils::GetPacketNumberSpace(encryption_level);
-  }
-  return encryption_level == ENCRYPTION_INITIAL ? HANDSHAKE_DATA
-                                                : APPLICATION_DATA;
+  return QuicUtils::GetPacketNumberSpace(encryption_level);
 }
 
 QuicPacketNumber QuicUnackedPacketMap::GetLargestAckedOfPacketNumberSpace(
@@ -641,18 +573,6 @@ QuicTime QuicUnackedPacketMap::GetLastInFlightPacketSentTime(
 }
 
 const QuicTransmissionInfo*
-QuicUnackedPacketMap::GetFirstInFlightTransmissionInfo() const {
-  QUICHE_DCHECK(HasInFlightPackets());
-  for (auto it = begin(); it != end(); ++it) {
-    if (it->in_flight) {
-      return &(*it);
-    }
-  }
-  QUICHE_DCHECK(false);
-  return nullptr;
-}
-
-const QuicTransmissionInfo*
 QuicUnackedPacketMap::GetFirstInFlightTransmissionInfoOfSpace(
     PacketNumberSpace packet_number_space) const {
   // TODO(fayang): Optimize this part if arm 1st PTO with first in flight sent
@@ -664,22 +584,6 @@ QuicUnackedPacketMap::GetFirstInFlightTransmissionInfoOfSpace(
     }
   }
   return nullptr;
-}
-
-void QuicUnackedPacketMap::EnableMultiplePacketNumberSpacesSupport() {
-  if (supports_multiple_packet_number_spaces_) {
-    QUIC_BUG(quic_bug_10518_7)
-        << "Multiple packet number spaces has already been enabled";
-    return;
-  }
-  if (largest_sent_packet_.IsInitialized()) {
-    QUIC_BUG(quic_bug_10518_8)
-        << "Try to enable multiple packet number spaces support after any "
-           "packet has been sent.";
-    return;
-  }
-
-  supports_multiple_packet_number_spaces_ = true;
 }
 
 int32_t QuicUnackedPacketMap::GetLastPacketContent() const {

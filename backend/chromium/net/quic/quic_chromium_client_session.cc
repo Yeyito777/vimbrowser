@@ -777,8 +777,7 @@ void QuicChromiumClientSession::PortMigrationValidationResultDelegate::
 void QuicChromiumClientSession::PortMigrationValidationResultDelegate::
     OnPathValidationFailure(
         std::unique_ptr<quic::QuicPathValidationContext> context) {
-  session_->connection()->OnPathValidationFailureAtClient(
-      /*is_multi_port=*/false, *context);
+  session_->connection()->OnPathValidationFailureAtClient(*context);
   // Note that socket, packet writer, and packet reader in |context| will be
   // discarded.
   auto* chrome_context =
@@ -805,8 +804,7 @@ void QuicChromiumClientSession::ServerPreferredAddressValidationResultDelegate::
 void QuicChromiumClientSession::ServerPreferredAddressValidationResultDelegate::
     OnPathValidationFailure(
         std::unique_ptr<quic::QuicPathValidationContext> context) {
-  session_->connection()->OnPathValidationFailureAtClient(
-      /*is_multi_port=*/false, *context);
+  session_->connection()->OnPathValidationFailureAtClient(*context);
   // Note that socket, packet writer, and packet reader in |context| will be
   // discarded.
   auto* chrome_context =
@@ -990,9 +988,6 @@ QuicChromiumClientSession::~QuicChromiumClientSession() {
   // bucketed.  Because of that, a sparse histogram is used here.
   base::UmaHistogramSparse("Net.QuicSession.ClientSideMtu", stats.egress_mtu);
   base::UmaHistogramSparse("Net.QuicSession.ServerSideMtu", stats.ingress_mtu);
-
-  UMA_HISTOGRAM_COUNTS_1M("Net.QuicSession.MtuProbesSent",
-                          connection()->mtu_probe_count());
 
   if (stats.packets_sent >= 100) {
     // Used to monitor for regressions that effect large uploads.
@@ -1590,13 +1585,6 @@ void QuicChromiumClientSession::LogZeroRttStats() {
   });
 }
 
-void QuicChromiumClientSession::OnGoAway(const quic::QuicGoAwayFrame& frame) {
-  quic::QuicSession::OnGoAway(frame);
-  NotifyFactoryOfSessionGoingAway();
-  port_migration_detected_ =
-      frame.error_code == quic::QUIC_ERROR_MIGRATING_PORT;
-}
-
 void QuicChromiumClientSession::OnConnectionClosed(
     const quic::QuicConnectionCloseFrame& frame,
     quic::ConnectionCloseSource source) {
@@ -1610,42 +1598,6 @@ void QuicChromiumClientSession::OnConnectionClosed(
     UMA_HISTOGRAM_COUNTS_1000(
         "Net.QuicSession.NumForwardProgressMadeAfterPathDegrading",
         connection()->GetStats().num_forward_progress_after_path_degrading);
-  }
-  if (const quic::QuicConnection::MultiPortStats* multi_port_stats =
-          connection()->multi_port_stats()) {
-    UMA_HISTOGRAM_COUNTS_1000("Net.QuicMultiPort.NumProbeAttempts",
-                              multi_port_stats->num_client_probing_attempts);
-    UMA_HISTOGRAM_COUNTS_1000("Net.QuicMultiPort.NumSuccessfulProbes",
-                              multi_port_stats->num_successful_probes);
-    UMA_HISTOGRAM_COUNTS_1000(
-        "Net.QuicMultiPort.NumMultiPortFailureWhenPathNotDegrading",
-        multi_port_stats
-            ->num_multi_port_probe_failures_when_path_not_degrading);
-    size_t total_multi_port_probe_failures =
-        multi_port_stats
-            ->num_multi_port_probe_failures_when_path_not_degrading +
-        multi_port_stats->num_multi_port_probe_failures_when_path_degrading;
-    uint64_t srtt_ms =
-        multi_port_stats->rtt_stats.smoothed_rtt().ToMilliseconds();
-    if (connection()->GetStats().num_path_degrading > 0 &&
-        total_multi_port_probe_failures > 0 && srtt_ms > 0) {
-      base::UmaHistogramSparse(
-          "Net.QuicMultiPort.AltPortRttWhenPathDegradingVsGeneral",
-          static_cast<int>(
-              multi_port_stats->rtt_stats_when_default_path_degrading
-                  .smoothed_rtt()
-                  .ToMilliseconds() *
-              100 / srtt_ms));
-      UMA_HISTOGRAM_COUNTS_1000(
-          "Net.QuicMultiPort.NumMultiPortFailureWhenPathDegrading",
-          multi_port_stats->num_multi_port_probe_failures_when_path_degrading);
-      base::UmaHistogramPercentage(
-          "Net.QuicMultiPort.AltPortFailureWhenPathDegradingVsGeneral",
-          static_cast<int>(
-              multi_port_stats
-                  ->num_multi_port_probe_failures_when_path_degrading *
-              100 / total_multi_port_probe_failures));
-    }
   }
 
   RecordConnectionCloseErrorCode(frame, source, session_key_.host(),
@@ -1717,7 +1669,7 @@ void QuicChromiumClientSession::OnConnectionClosed(
           connection()
               ->sent_packet_manager()
               .unacked_packets()
-              .GetLastInFlightPacketSentTime();
+              .GetLastInFlightPacketSentTime(quic::APPLICATION_DATA);
       const quic::QuicTime handshake_completion_time =
           connection()->GetStats().handshake_completion_time;
       if (last_in_flight_packet_sent_time.IsInitialized() &&
@@ -2083,7 +2035,7 @@ void QuicChromiumClientSession::OnPathDegrading() {
     return;
   }
 
-  if (!session_pool_ || connection()->multi_port_stats()) {
+  if (!session_pool_) {
     return;
   }
 
@@ -2386,73 +2338,6 @@ void QuicChromiumClientSession::MaybeMigrateToDifferentPortOnPathDegrading() {
   // Probe a different port, session will migrate to the probed port on success.
   StartProbing(peer_address());
   net_log_.EndEvent(NetLogEventType::QUIC_PORT_MIGRATION_TRIGGERED);
-}
-
-void QuicChromiumClientSession::CreateContextForMultiPortPath(
-    std::unique_ptr<quic::MultiPortPathContextObserver> context_observer) {
-  // Create and configure the probing socket.
-  std::unique_ptr<DatagramClientSocket> probing_socket =
-      session_pool_->CreateSocket(net_log_.net_log(), net_log_.source());
-
-  if (session_pool_->ConfigureSocket(
-          probing_socket.get(), ToIPEndPoint(peer_address()),
-          session_key_.socket_tag()) != OK) {
-    return;
-  }
-
-  FinishCreateContextForMultiPortPath(std::move(context_observer),
-                                      std::move(probing_socket), OK);
-}
-
-void QuicChromiumClientSession::FinishCreateContextForMultiPortPath(
-    std::unique_ptr<quic::MultiPortPathContextObserver> context_observer,
-    std::unique_ptr<DatagramClientSocket> probing_socket,
-    int rv) {
-  if (rv != OK) {
-    context_observer->OnMultiPortPathContextAvailable(nullptr);
-    return;
-  }
-  // Create new packet writer and reader on the probing socket.
-  auto probing_writer = std::make_unique<QuicChromiumPacketWriter>(
-      probing_socket.get(), task_runner_);
-  auto probing_reader = std::make_unique<QuicChromiumPacketReader>(
-      std::move(probing_socket), clock_, this, yield_after_packets_,
-      yield_after_duration_, net_log_);
-
-  probing_reader->StartReading();
-  path_validation_writer_delegate_.set_peer_address(peer_address());
-  probing_writer->set_delegate(&path_validation_writer_delegate_);
-  IPEndPoint local_address;
-  probing_reader->socket()->GetLocalAddress(&local_address);
-  context_observer->OnMultiPortPathContextAvailable(
-      std::make_unique<QuicChromiumPathValidationContext>(
-          ToQuicSocketAddress(local_address), peer_address(),
-          std::move(probing_writer), std::move(probing_reader)));
-}
-
-void QuicChromiumClientSession::MigrateToMultiPortPath(
-    std::unique_ptr<quic::QuicPathValidationContext> context) {
-  DCHECK_NE(nullptr, context);
-  auto* chrome_context =
-      static_cast<QuicChromiumPathValidationContext*>(context.get());
-  std::unique_ptr<QuicChromiumPacketWriter> owned_writer =
-      chrome_context->ReleaseWriter();
-  // Remove |this| as the old packet writer's delegate. Write error on old
-  // writers will be ignored.
-  // Set |this| to listen on socket write events on the packet writer
-  // that was used for probing.
-  static_cast<QuicChromiumPacketWriter*>(connection()->writer())
-      ->set_delegate(nullptr);
-  owned_writer->set_delegate(this);
-
-  if (!MigrateToSocket(
-          chrome_context->self_address(), chrome_context->peer_address(),
-          chrome_context->ReleaseReader(), std::move(owned_writer))) {
-    LogMigrateToSocketStatus(false);
-    return;
-  }
-  LogMigrateToSocketStatus(true);
-  num_migrations_++;
 }
 
 void QuicChromiumClientSession::StartProbing(

@@ -20,7 +20,6 @@
 #include "absl/types/span.h"
 #include "quiche/quic/core/crypto/tls_connection.h"
 #include "quiche/quic/core/frames/quic_ack_frequency_frame.h"
-#include "quiche/quic/core/frames/quic_reset_stream_at_frame.h"
 #include "quiche/quic/core/frames/quic_stop_sending_frame.h"
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
 #include "quiche/quic/core/handshaker_delegate_interface.h"
@@ -292,8 +291,6 @@ class QUICHE_EXPORT QuicSession
   void OnStreamFrame(const QuicStreamFrame& frame) override;
   void OnCryptoFrame(const QuicCryptoFrame& frame) override;
   void OnRstStream(const QuicRstStreamFrame& frame) override;
-  void OnResetStreamAt(const QuicResetStreamAtFrame& frame) override;
-  void OnGoAway(const QuicGoAwayFrame& frame) override;
   void OnDatagramReceived(absl::string_view datagram) override;
   void OnHandshakeDoneReceived() override;
   void OnNewTokenReceived(absl::string_view token) override;
@@ -306,27 +303,13 @@ class QUICHE_EXPORT QuicSession
       const ParsedQuicVersion& version) override;
   void OnCanWrite() override;
   void OnCongestionWindowChange(QuicTime /*now*/) override {}
-  void OnConnectionMigration(AddressChangeType /*type*/) override {}
   // Adds a connection level WINDOW_UPDATE frame.
   void OnAckNeedsRetransmittableFrame() override;
-  void SendAckFrequency(const QuicAckFrequencyFrame& frame) override;
-  void SendNewConnectionId(const QuicNewConnectionIdFrame& frame) override;
   void SendRetireConnectionId(uint64_t sequence_number) override;
-  // Returns true if server_connection_id can be issued. If returns true,
-  // |visitor_| may establish a mapping from |server_connection_id| to this
-  // session, if that's not desired,
-  // OnServerConnectionIdRetired(server_connection_id) can be used to remove the
-  // mapping.
-  bool MaybeReserveConnectionId(
-      const QuicConnectionId& server_connection_id) override;
-  void OnServerConnectionIdRetired(
-      const QuicConnectionId& server_connection_id) override;
   bool WillingAndAbleToWrite() const override;
   std::string GetStreamsInfoForLogging() const override;
   void OnPathDegrading() override;
   void OnForwardProgressMadeAfterPathDegrading() override;
-  void OnForwardProgressMadeAfterFlowLabelChange() override;
-  bool AllowSelfAddressChange() const override;
   HandshakeState GetHandshakeState() const override;
   bool OnMaxStreamsFrame(const QuicMaxStreamsFrame& frame) override;
   bool OnStreamsBlockedFrame(const QuicStreamsBlockedFrame& frame) override;
@@ -338,12 +321,6 @@ class QUICHE_EXPORT QuicSession
   std::unique_ptr<QuicDecrypter> AdvanceKeysAndCreateCurrentOneRttDecrypter()
       override;
   std::unique_ptr<QuicEncrypter> CreateCurrentOneRttEncrypter() override;
-  void BeforeConnectionCloseSent() override {}
-  void CreateContextForMultiPortPath(
-      std::unique_ptr<MultiPortPathContextObserver> /*context_observer*/)
-      override {}
-  void MigrateToMultiPortPath(
-      std::unique_ptr<QuicPathValidationContext> /*context*/) override {}
   void OnServerPreferredAddressAvailable(
       const QuicSocketAddress& /*server_preferred_address*/) override;
   void MaybeBundleOpportunistically() override {}
@@ -442,9 +419,6 @@ class QUICHE_EXPORT QuicSession
   // |id| does not exist, just send RST_STREAM (and STOP_SENDING).
   virtual void ResetStream(QuicStreamId id, QuicRstStreamErrorCode error);
 
-  // Called when the session wants to go away and not accept any new streams.
-  virtual void SendGoAway(QuicErrorCode error_code, const std::string& reason);
-
   // Sends a BLOCKED frame.
   virtual void SendBlocked(QuicStreamId id, QuicStreamOffset byte_offset);
 
@@ -492,8 +466,6 @@ class QUICHE_EXPORT QuicSession
   bool PacketFlusherAttached() const override;
   ParsedQuicVersion parsed_version() const override { return version(); }
   void OnEncryptedClientHelloSent(
-      absl::string_view client_hello) const override;
-  void OnEncryptedClientHelloReceived(
       absl::string_view client_hello) const override;
 
   // Implement StreamDelegateInterface.
@@ -648,10 +620,6 @@ class QUICHE_EXPORT QuicSession
   // connection ID lengths do not change.
   QuicPacketLength GetGuaranteedLargestDatagramPayload() const;
 
-  bool transport_goaway_sent() const { return transport_goaway_sent_; }
-
-  bool transport_goaway_received() const { return transport_goaway_received_; }
-
   // Returns the Google QUIC error code
   QuicErrorCode error() const { return on_closed_frame_.quic_error_code; }
   // The error code on the wire.  For Google QUIC frames, this has the same
@@ -745,12 +713,6 @@ class QUICHE_EXPORT QuicSession
   virtual void MaybeSendRstStreamFrame(QuicStreamId id,
                                        QuicResetStreamError error,
                                        QuicStreamOffset bytes_written);
-  // Does actual work of sending RESET_STREAM_AT, if the stream type allows.
-  // Also informs the connection so that pending stream frames can be flushed.
-  virtual void MaybeSendResetStreamAtFrame(QuicStreamId id,
-                                           QuicResetStreamError error,
-                                           QuicStreamOffset bytes_written,
-                                           QuicStreamOffset reliable_size);
 
   // Sends a STOP_SENDING frame if the stream type allows.
   virtual void MaybeSendStopSendingFrame(QuicStreamId id,
@@ -901,9 +863,6 @@ class QUICHE_EXPORT QuicSession
   // Returns true if the stream is still active.
   bool IsOpenStream(QuicStreamId id);
 
-  // Returns true if the stream is a static stream.
-  bool IsStaticStream(QuicStreamId id) const;
-
   // Close connection when receiving a frame for a locally-created nonexistent
   // stream.
   // Prerequisite: IsClosedStream(stream_id) == false
@@ -918,10 +877,6 @@ class QUICHE_EXPORT QuicSession
   // derived class's own implementation.
   virtual void HandleRstOnValidNonexistentStream(
       const QuicRstStreamFrame& frame);
-
-  // Returns a stateless reset token which will be included in the public reset
-  // packet.
-  virtual StatelessResetToken GetStatelessResetToken() const;
 
   QuicControlFrameManager& control_frame_manager() {
     return control_frame_manager_;
@@ -970,11 +925,6 @@ class QUICHE_EXPORT QuicSession
   // Deletes the connection and sets it to nullptr, so calling it mulitiple
   // times is safe.
   void DeleteConnection();
-
-  void SetLossDetectionTuner(
-      std::unique_ptr<LossDetectionTunerInterface> tuner) {
-    connection()->SetLossDetectionTuner(std::move(tuner));
-  }
 
   UberQuicStreamIdManager& ietf_streamid_manager() {
     return ietf_streamid_manager_;
@@ -1060,7 +1010,6 @@ class QUICHE_EXPORT QuicSession
   // Creates or gets pending strea, feed it with |frame|, and closes the pending
   // stream.
   void PendingStreamOnRstStream(const QuicRstStreamFrame& frame);
-  void PendingStreamOnResetStreamAt(const QuicResetStreamAtFrame& frame);
 
   // Creates or gets pending stream, feeds it with |frame|, and records the
   // max_data in the pending stream.
@@ -1137,16 +1086,6 @@ class QUICHE_EXPORT QuicSession
   QuicPriorityType priority_type_;
 
   const bool enable_stop_sending_for_zombie_streams_ = true;
-
-  // Whether a transport layer GOAWAY frame has been sent.
-  // Such a frame only exists in Google QUIC, therefore |transport_goaway_sent_|
-  // is always false when using IETF QUIC.
-  bool transport_goaway_sent_;
-
-  // Whether a transport layer GOAWAY frame has been received.
-  // Such a frame only exists in Google QUIC, therefore
-  // |transport_goaway_received_| is always false when using IETF QUIC.
-  bool transport_goaway_received_;
 
   // This indicates a liveness testing is in progress, and push back the
   // creation of new outgoing bidirectional streams.

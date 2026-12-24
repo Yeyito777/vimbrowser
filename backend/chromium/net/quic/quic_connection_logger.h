@@ -76,7 +76,6 @@ class NET_EXPORT_PRIVATE QuicConnectionLogger
   void OnAttemptingToProcessUndecryptablePacket(
       quic::EncryptionLevel decryption_level) override;
   void OnDuplicatePacket(quic::QuicPacketNumber packet_number) override;
-  void OnProtocolVersionMismatch(quic::ParsedQuicVersion version) override;
   void OnPacketHeader(const quic::QuicPacketHeader& header,
                       quic::QuicTime receive_time,
                       quic::EncryptionLevel level) override;
@@ -94,7 +93,6 @@ class NET_EXPORT_PRIVATE QuicConnectionLogger
   void OnWindowUpdateFrame(const quic::QuicWindowUpdateFrame& frame,
                            const quic::QuicTime& receive_time) override;
   void OnBlockedFrame(const quic::QuicBlockedFrame& frame) override;
-  void OnGoAwayFrame(const quic::QuicGoAwayFrame& frame) override;
   void OnPingFrame(const quic::QuicPingFrame& frame,
                    quic::QuicTime::Delta ping_received_delay) override;
   void OnPaddingFrame(const quic::QuicPaddingFrame& frame) override;

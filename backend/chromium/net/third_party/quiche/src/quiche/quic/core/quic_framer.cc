@@ -36,7 +36,6 @@
 #include "quiche/quic/core/frames/quic_ack_frequency_frame.h"
 #include "quiche/quic/core/frames/quic_datagram_frame.h"
 #include "quiche/quic/core/frames/quic_immediate_ack_frame.h"
-#include "quiche/quic/core/frames/quic_reset_stream_at_frame.h"
 #include "quiche/quic/core/quic_connection_id.h"
 #include "quiche/quic/core/quic_constants.h"
 #include "quiche/quic/core/quic_data_reader.h"
@@ -64,78 +63,6 @@ namespace {
 
 #define ENDPOINT ("Client: ")
 
-// There are two interpretations for the Frame Type byte in the QUIC protocol,
-// resulting in two Frame Types: Special Frame Types and Regular Frame Types.
-//
-// Regular Frame Types use the Frame Type byte simply. Currently defined
-// Regular Frame Types are:
-// Padding            : 0b 00000000 (0x00)
-// ResetStream        : 0b 00000001 (0x01)
-// ConnectionClose    : 0b 00000010 (0x02)
-// GoAway             : 0b 00000011 (0x03)
-// WindowUpdate       : 0b 00000100 (0x04)
-// Blocked            : 0b 00000101 (0x05)
-//
-// Special Frame Types encode both a Frame Type and corresponding flags
-// all in the Frame Type byte. Currently defined Special Frame Types
-// are:
-// Stream             : 0b 1xxxxxxx
-// Ack                : 0b 01xxxxxx
-//
-// Semantics of the flag bits above (the x bits) depends on the frame type.
-
-// Masks to determine if the frame type is a special use
-// and for specific special frame types.
-const uint8_t kQuicFrameTypeSpecialMask = 0xC0;  // 0b 11000000
-const uint8_t kQuicFrameTypeStreamMask = 0x80;
-const uint8_t kQuicFrameTypeAckMask = 0x40;
-static_assert(kQuicFrameTypeSpecialMask ==
-                  (kQuicFrameTypeStreamMask | kQuicFrameTypeAckMask),
-              "Invalid kQuicFrameTypeSpecialMask");
-
-// The stream type format is 1FDOOOSS, where
-//    F is the fin bit.
-//    D is the data length bit (0 or 2 bytes).
-//    OO/OOO are the size of the offset.
-//    SS is the size of the stream ID.
-// Note that the stream encoding can not be determined by inspection. It can
-// be determined only by knowing the QUIC Version.
-// Stream frame relative shifts and masks for interpreting the stream flags.
-// StreamID may be 1, 2, 3, or 4 bytes.
-const uint8_t kQuicStreamIdShift = 2;
-const uint8_t kQuicStreamIDLengthMask = 0x03;
-
-// Offset may be 0, 2, 4, or 8 bytes.
-const uint8_t kQuicStreamShift = 3;
-const uint8_t kQuicStreamOffsetMask = 0x07;
-
-// Data length may be 0 or 2 bytes.
-const uint8_t kQuicStreamDataLengthShift = 1;
-const uint8_t kQuicStreamDataLengthMask = 0x01;
-
-// Fin bit may be set or not.
-const uint8_t kQuicStreamFinShift = 1;
-const uint8_t kQuicStreamFinMask = 0x01;
-
-// The format is 01M0LLOO, where
-//   M if set, there are multiple ack blocks in the frame.
-//  LL is the size of the largest ack field.
-//  OO is the size of the ack blocks offset field.
-// packet number size shift used in AckFrames.
-const uint8_t kQuicSequenceNumberLengthNumBits = 2;
-const uint8_t kActBlockLengthOffset = 0;
-const uint8_t kLargestAckedOffset = 2;
-
-// Acks may have only one ack block.
-const uint8_t kQuicHasMultipleAckBlocksOffset = 5;
-
-// Timestamps are 4 bytes followed by 2 bytes.
-const uint8_t kQuicNumTimestampsLength = 1;
-const uint8_t kQuicFirstTimestampLength = 4;
-const uint8_t kQuicTimestampLength = 2;
-// Gaps between packet numbers are 1 byte.
-const uint8_t kQuicTimestampPacketNumberGapLength = 1;
-
 // Maximum length of encoded error strings.
 const int kMaxErrorStringLength = 256;
 
@@ -154,22 +81,6 @@ uint64_t Delta(uint64_t a, uint64_t b) {
 
 uint64_t ClosestTo(uint64_t target, uint64_t a, uint64_t b) {
   return (Delta(target, a) < Delta(target, b)) ? a : b;
-}
-
-QuicPacketNumberLength ReadAckPacketNumberLength(uint8_t flags) {
-  switch (flags & PACKET_FLAGS_8BYTE_PACKET) {
-    case PACKET_FLAGS_8BYTE_PACKET:
-      return PACKET_6BYTE_PACKET_NUMBER;
-    case PACKET_FLAGS_4BYTE_PACKET:
-      return PACKET_4BYTE_PACKET_NUMBER;
-    case PACKET_FLAGS_2BYTE_PACKET:
-      return PACKET_2BYTE_PACKET_NUMBER;
-    case PACKET_FLAGS_1BYTE_PACKET:
-      return PACKET_1BYTE_PACKET_NUMBER;
-    default:
-      QUIC_BUG(quic_bug_10850_2) << "Unreachable case statement.";
-      return PACKET_6BYTE_PACKET_NUMBER;
-  }
 }
 
 uint8_t PacketNumberLengthToOnWireValue(
@@ -226,10 +137,6 @@ QuicPacketNumberLength GetLongHeaderPacketNumberLength(uint8_t type) {
 // Used to get packet number space before packet gets decrypted.
 PacketNumberSpace GetPacketNumberSpace(const QuicPacketHeader& header) {
   switch (header.form) {
-    case GOOGLE_QUIC_Q043_PACKET:
-      QUIC_BUG(quic_bug_10850_5)
-          << "Try to get packet number space of Google QUIC packet";
-      break;
     case IETF_QUIC_SHORT_HEADER_PACKET:
       return APPLICATION_DATA;
     case IETF_QUIC_LONG_HEADER_PACKET:
@@ -255,10 +162,6 @@ PacketNumberSpace GetPacketNumberSpace(const QuicPacketHeader& header) {
 
 EncryptionLevel GetEncryptionLevel(const QuicPacketHeader& header) {
   switch (header.form) {
-    case GOOGLE_QUIC_Q043_PACKET:
-      QUIC_BUG(quic_bug_10850_7)
-          << "Cannot determine EncryptionLevel from Google QUIC header";
-      break;
     case IETF_QUIC_SHORT_HEADER_PACKET:
       return ENCRYPTION_FORWARD_SECURE;
     case IETF_QUIC_LONG_HEADER_PACKET:
@@ -305,11 +208,6 @@ bool IsValidPacketNumberLength(QuicPacketNumberLength packet_number_length) {
   size_t length = packet_number_length;
   return length == 1 || length == 2 || length == 4 || length == 6 ||
          length == 8;
-}
-
-bool IsValidFullPacketNumber(uint64_t full_packet_number,
-                             ParsedQuicVersion version) {
-  return true;
 }
 
 bool AppendIetfConnectionIds(bool version_flag, bool use_length_prefix,
@@ -393,32 +291,18 @@ void set_detailed_error_static(std::string* out, const char* detailed_error) {
 }  // namespace
 
 QuicFramer::QuicFramer(const ParsedQuicVersionVector& supported_versions,
-                       QuicTime creation_time, Perspective perspective,
-                       uint8_t expected_server_connection_id_length)
+                       Perspective perspective)
     : visitor_(nullptr),
       error_(QUIC_NO_ERROR),
       version_(ParsedQuicVersion::Unsupported()),
       supported_versions_(supported_versions),
-      decrypter_level_(ENCRYPTION_INITIAL),
-      alternative_decrypter_level_(NUM_ENCRYPTION_LEVELS),
-      alternative_decrypter_latch_(false),
       perspective_(perspective),
-      validate_flags_(true),
-      process_timestamps_(false),
-      max_receive_timestamps_per_ack_(std::numeric_limits<uint32_t>::max()),
-      receive_timestamps_exponent_(0),
-      process_reset_stream_at_(false),
-      creation_time_(creation_time),
-      last_timestamp_(QuicTime::Delta::Zero()),
       support_key_update_for_connection_(false),
       current_key_phase_bit_(false),
       potential_peer_key_update_attempt_count_(0),
       first_sending_packet_number_(FirstSendingPacketNumber()),
       data_producer_(nullptr),
-      expected_server_connection_id_length_(
-          expected_server_connection_id_length),
       expected_client_connection_id_length_(0),
-      supports_multiple_packet_number_spaces_(false),
       last_written_packet_number_length_(0),
       peer_ack_delay_exponent_(kDefaultAckDelayExponent),
       local_ack_delay_exponent_(kDefaultAckDelayExponent),
@@ -460,13 +344,10 @@ size_t QuicFramer::GetDatagramFrameSize(bool last_frame_in_packet,
 }
 
 // static
-size_t QuicFramer::GetMinAckFrameSize(
-    QuicTransportVersion version, const QuicAckFrame& ack_frame,
-    uint32_t local_ack_delay_exponent,
-    bool use_ietf_ack_with_receive_timestamp) {
+size_t QuicFramer::GetMinAckFrameSize(const QuicAckFrame& ack_frame,
+                                      uint32_t local_ack_delay_exponent) {
   // The minimal ack frame consists of the following fields: Largest
-  // Acknowledged, ACK Delay, 0 ACK Block Count, First ACK Block and either 0
-  // Timestamp Range Count or ECN counts.
+  // Acknowledged, ACK Delay, 0 ACK Block Count, First ACK Block and ECN counts.
   // Type byte + largest acked.
   size_t min_size =
       kQuicFrameTypeSize +
@@ -480,19 +361,7 @@ size_t QuicFramer::GetMinAckFrameSize(
   min_size += QuicDataWriter::GetVarInt62Len(
       ack_frame.packets.Empty() ? 0 : ack_frame.packets.rbegin()->Length() - 1);
 
-  if (use_ietf_ack_with_receive_timestamp) {
-    // 0 Timestamp Range Count.
-    min_size += QuicDataWriter::GetVarInt62Len(0);
-  } else {
-    min_size += AckEcnCountSize(ack_frame);
-  }
-  return min_size;
-}
-
-// static
-size_t QuicFramer::GetStopWaitingFrameSize(
-    QuicPacketNumberLength packet_number_length) {
-  size_t min_size = kQuicFrameTypeSize + packet_number_length;
+  min_size += AckEcnCountSize(ack_frame);
   return min_size;
 }
 
@@ -525,12 +394,6 @@ size_t QuicFramer::GetConnectionCloseFrameSize(
   // its length.
   return frame_size +
          QuicDataWriter::GetVarInt62Len(frame.transport_close_frame_type);
-}
-
-// static
-size_t QuicFramer::GetMinGoAwayFrameSize() {
-  return kQuicFrameTypeSize + kQuicErrorCodeSize + kQuicErrorDetailsLengthSize +
-         kQuicMaxStreamIdSize;
 }
 
 // static
@@ -579,27 +442,6 @@ size_t QuicFramer::GetStopSendingFrameSize(const QuicStopSendingFrame& frame) {
 }
 
 // static
-size_t QuicFramer::GetAckFrequencyFrameSize(
-    const QuicAckFrequencyFrame& frame) {
-  return QuicDataWriter::GetVarInt62Len(IETF_ACK_FREQUENCY) +
-         QuicDataWriter::GetVarInt62Len(frame.sequence_number) +
-         QuicDataWriter::GetVarInt62Len(frame.ack_eliciting_threshold) +
-         QuicDataWriter::GetVarInt62Len(
-             frame.requested_max_ack_delay.ToMicroseconds()) +
-         QuicDataWriter::GetVarInt62Len(frame.reordering_threshold);
-}
-
-// static
-size_t QuicFramer::GetResetStreamAtFrameSize(
-    const QuicResetStreamAtFrame& frame) {
-  return QuicDataWriter::GetVarInt62Len(IETF_RESET_STREAM_AT) +
-         QuicDataWriter::GetVarInt62Len(frame.stream_id) +
-         QuicDataWriter::GetVarInt62Len(frame.error) +
-         QuicDataWriter::GetVarInt62Len(frame.final_offset) +
-         QuicDataWriter::GetVarInt62Len(frame.reliable_offset);
-}
-
-// static
 size_t QuicFramer::GetPathChallengeFrameSize(
     const QuicPathChallengeFrame& frame) {
   return kQuicFrameTypeSize + sizeof(frame.data_buffer);
@@ -623,9 +465,6 @@ size_t QuicFramer::GetRetransmittableControlFrameSize(
     case CONNECTION_CLOSE_FRAME:
       return GetConnectionCloseFrameSize(version,
                                          *frame.connection_close_frame);
-    case GOAWAY_FRAME:
-      return GetMinGoAwayFrameSize() +
-             TruncatedErrorStringSize(frame.goaway_frame->reason_phrase);
     case WINDOW_UPDATE_FRAME:
       // For IETF QUIC, this could be either a MAX DATA or MAX STREAM DATA.
       // GetWindowUpdateFrameSize figures this out and returns the correct
@@ -633,12 +472,8 @@ size_t QuicFramer::GetRetransmittableControlFrameSize(
       return GetWindowUpdateFrameSize(version, frame.window_update_frame);
     case BLOCKED_FRAME:
       return GetBlockedFrameSize(version, frame.blocked_frame);
-    case NEW_CONNECTION_ID_FRAME:
-      return GetNewConnectionIdFrameSize(*frame.new_connection_id_frame);
     case RETIRE_CONNECTION_ID_FRAME:
       return GetRetireConnectionIdFrameSize(*frame.retire_connection_id_frame);
-    case NEW_TOKEN_FRAME:
-      return GetNewTokenFrameSize(*frame.new_token_frame);
     case MAX_STREAMS_FRAME:
       return GetMaxStreamsFrameSize(version, frame.max_streams_frame);
     case STREAMS_BLOCKED_FRAME:
@@ -649,20 +484,8 @@ size_t QuicFramer::GetRetransmittableControlFrameSize(
       return GetPathChallengeFrameSize(frame.path_challenge_frame);
     case STOP_SENDING_FRAME:
       return GetStopSendingFrameSize(frame.stop_sending_frame);
-    case HANDSHAKE_DONE_FRAME:
-      // HANDSHAKE_DONE has no payload.
-      return kQuicFrameTypeSize;
-    case ACK_FREQUENCY_FRAME:
-      return GetAckFrequencyFrameSize(*frame.ack_frequency_frame);
-    case IMMEDIATE_ACK_FRAME:
-      // IMMEDIATE_ACK has no payload.
-      return QuicDataWriter::GetVarInt62Len(IETF_IMMEDIATE_ACK);
-    case RESET_STREAM_AT_FRAME:
-      return GetResetStreamAtFrameSize(*frame.reset_stream_at_frame);
     case STREAM_FRAME:
     case ACK_FRAME:
-    case STOP_WAITING_FRAME:
-    case MTU_DISCOVERY_FRAME:
     case PADDING_FRAME:
     case DATAGRAM_FRAME:
     case CRYPTO_FRAME:
@@ -677,27 +500,10 @@ size_t QuicFramer::GetRetransmittableControlFrameSize(
 }
 
 // static
-size_t QuicFramer::GetNewConnectionIdFrameSize(
-    const QuicNewConnectionIdFrame& frame) {
-  return kQuicFrameTypeSize +
-         QuicDataWriter::GetVarInt62Len(frame.sequence_number) +
-         QuicDataWriter::GetVarInt62Len(frame.retire_prior_to) +
-         kConnectionIdLengthSize + frame.connection_id.length() +
-         sizeof(frame.stateless_reset_token);
-}
-
-// static
 size_t QuicFramer::GetRetireConnectionIdFrameSize(
     const QuicRetireConnectionIdFrame& frame) {
   return kQuicFrameTypeSize +
          QuicDataWriter::GetVarInt62Len(frame.sequence_number);
-}
-
-// static
-size_t QuicFramer::GetNewTokenFrameSize(const QuicNewTokenFrame& frame) {
-  return kQuicFrameTypeSize +
-         QuicDataWriter::GetVarInt62Len(frame.token.length()) +
-         frame.token.length();
 }
 
 size_t QuicFramer::GetSerializedFrameLength(
@@ -741,9 +547,7 @@ size_t QuicFramer::GetSerializedFrameLength(
   bool can_truncate =
       frame.type == ACK_FRAME &&
       free_bytes >=
-          GetMinAckFrameSize(version_.transport_version, *frame.ack_frame,
-                             local_ack_delay_exponent_,
-                             UseIetfAckWithReceiveTimestamp(*frame.ack_frame));
+          GetMinAckFrameSize(*frame.ack_frame, local_ack_delay_exponent_);
   if (can_truncate) {
     // Truncate the frame so the packet will not exceed kMaxOutgoingPacketSize.
     // Note that we may not use every byte of the writer in this case.
@@ -753,13 +557,6 @@ size_t QuicFramer::GetSerializedFrameLength(
   }
   return 0;
 }
-
-QuicFramer::AckFrameInfo::AckFrameInfo()
-    : max_block_length(0), first_block_length(0), num_ack_blocks(0) {}
-
-QuicFramer::AckFrameInfo::AckFrameInfo(const AckFrameInfo& other) = default;
-
-QuicFramer::AckFrameInfo::~AckFrameInfo() {}
 
 bool QuicFramer::WriteIetfLongHeaderLength(const QuicPacketHeader& header,
                                            QuicDataWriter* writer,
@@ -852,15 +649,6 @@ size_t QuicFramer::AppendIetfFrames(const QuicFrames& frames,
           return 0;
         }
         break;
-      case STOP_WAITING_FRAME:
-        set_detailed_error(
-            "Attempt to append STOP WAITING frame in IETF QUIC.");
-        RaiseError(QUIC_INTERNAL_ERROR);
-        QUIC_BUG(quic_bug_10850_34) << detailed_error();
-        return 0;
-      case MTU_DISCOVERY_FRAME:
-        // MTU discovery frames are serialized as ping frames.
-        ABSL_FALLTHROUGH_INTENDED;
       case PING_FRAME:
         // Ping has no payload.
         break;
@@ -879,11 +667,6 @@ size_t QuicFramer::AppendIetfFrames(const QuicFrames& frames,
           return 0;
         }
         break;
-      case GOAWAY_FRAME:
-        set_detailed_error("Attempt to append GOAWAY frame in IETF QUIC.");
-        RaiseError(QUIC_INTERNAL_ERROR);
-        QUIC_BUG(quic_bug_10850_37) << detailed_error();
-        return 0;
       case WINDOW_UPDATE_FRAME:
         // Depending on whether there is a stream ID or not, will be either a
         // MAX STREAM DATA frame or a MAX DATA frame.
@@ -923,26 +706,11 @@ size_t QuicFramer::AppendIetfFrames(const QuicFrames& frames,
           return 0;
         }
         break;
-      case NEW_CONNECTION_ID_FRAME:
-        if (!AppendNewConnectionIdFrame(*frame.new_connection_id_frame,
-                                        writer)) {
-          QUIC_BUG(quic_bug_10850_43)
-              << "AppendNewConnectionIdFrame failed: " << detailed_error();
-          return 0;
-        }
-        break;
       case RETIRE_CONNECTION_ID_FRAME:
         if (!AppendRetireConnectionIdFrame(*frame.retire_connection_id_frame,
                                            writer)) {
           QUIC_BUG(quic_bug_10850_44)
               << "AppendRetireConnectionIdFrame failed: " << detailed_error();
-          return 0;
-        }
-        break;
-      case NEW_TOKEN_FRAME:
-        if (!AppendNewTokenFrame(*frame.new_token_frame, writer)) {
-          QUIC_BUG(quic_bug_10850_45)
-              << "AppendNewTokenFrame failed: " << detailed_error();
           return 0;
         }
         break;
@@ -982,30 +750,6 @@ size_t QuicFramer::AppendIetfFrames(const QuicFrames& frames,
           return 0;
         }
         break;
-      case HANDSHAKE_DONE_FRAME:
-        // HANDSHAKE_DONE has no payload.
-        break;
-      case ACK_FREQUENCY_FRAME:
-        if (!AppendAckFrequencyFrame(*frame.ack_frequency_frame, writer)) {
-          QUIC_BUG(quic_bug_10850_51)
-              << "AppendAckFrequencyFrame failed: " << detailed_error();
-          return 0;
-        }
-        break;
-      case IMMEDIATE_ACK_FRAME:
-        // IMMEDIATE_ACK has no payload.
-        break;
-      case RESET_STREAM_AT_FRAME:
-        QUIC_BUG_IF(reset_stream_at_appended_while_disabled,
-                    !process_reset_stream_at_)
-            << "Requested serialization of RESET_STREAM_AT_FRAME while it is "
-               "not explicitly enabled in the framer";
-        if (!AppendResetFrameAtFrame(*frame.reset_stream_at_frame, *writer)) {
-          QUIC_BUG(cannot_append_reset_stream_at)
-              << "AppendResetStreamAtFram failed: " << detailed_error();
-          return 0;
-        }
-        break;
       default:
         set_detailed_error("Tried to append unknown frame type.");
         RaiseError(QUIC_INVALID_FRAME_DATA);
@@ -1017,64 +761,6 @@ size_t QuicFramer::AppendIetfFrames(const QuicFrames& frames,
   }
 
   return writer->length();
-}
-
-// static
-size_t QuicFramer::GetMinStatelessResetPacketLength() {
-  // 5 bytes (40 bits) = 2 Fixed Bits (01) + 38 Unpredictable bits
-  return 5 + kStatelessResetTokenLength;
-}
-
-// static
-std::unique_ptr<QuicEncryptedPacket> QuicFramer::BuildIetfStatelessResetPacket(
-    QuicConnectionId connection_id, size_t received_packet_length,
-    StatelessResetToken stateless_reset_token) {
-  return BuildIetfStatelessResetPacket(connection_id, received_packet_length,
-                                       stateless_reset_token,
-                                       QuicRandom::GetInstance());
-}
-
-// static
-std::unique_ptr<QuicEncryptedPacket> QuicFramer::BuildIetfStatelessResetPacket(
-    QuicConnectionId /*connection_id*/, size_t received_packet_length,
-    StatelessResetToken stateless_reset_token, QuicRandom* random) {
-  QUIC_DVLOG(1) << "Building IETF stateless reset packet.";
-  if (received_packet_length <= GetMinStatelessResetPacketLength()) {
-    QUICHE_DLOG(ERROR)
-        << "Tried to build stateless reset packet with received packet "
-           "length "
-        << received_packet_length;
-    return nullptr;
-  }
-  // To ensure stateless reset is indistinguishable from a valid packet,
-  // include the max connection ID length.
-  size_t len = std::min(received_packet_length - 1,
-                        GetMinStatelessResetPacketLength() + 1 +
-                            kQuicMaxConnectionIdWithLengthPrefixLength);
-  std::unique_ptr<char[]> buffer(new char[len]);
-  QuicDataWriter writer(len, buffer.get());
-  // Append random bytes. This randomness only exists to prevent middleboxes
-  // from comparing the entire packet to a known value. Therefore it has no
-  // cryptographic use, and does not need a secure cryptographic pseudo-random
-  // number generator. It's therefore safe to use WriteInsecureRandomBytes.
-  const size_t random_bytes_size = len - kStatelessResetTokenLength;
-  if (!writer.WriteInsecureRandomBytes(random, random_bytes_size)) {
-    QUIC_BUG(362045737_2) << "Failed to append random bytes of length: "
-                          << random_bytes_size;
-    return nullptr;
-  }
-  // Change first 2 fixed bits to 01.
-  buffer[0] &= ~FLAGS_LONG_HEADER;
-  buffer[0] |= FLAGS_FIXED_BIT;
-
-  // Append stateless reset token.
-  if (!writer.WriteBytes(&stateless_reset_token,
-                         sizeof(stateless_reset_token))) {
-    QUIC_BUG(362045737_3) << "Failed to write stateless reset token";
-    return nullptr;
-  }
-  return std::make_unique<QuicEncryptedPacket>(buffer.release(), len,
-                                               /*owns_buffer=*/true);
 }
 
 bool QuicFramer::ProcessPacket(const QuicEncryptedPacket& packet) {
@@ -1282,7 +968,6 @@ bool QuicFramer::ProcessIetfDataPacket(QuicDataReader* encrypted_reader,
                                        const QuicEncryptedPacket& packet,
                                        char* decrypted_buffer,
                                        size_t buffer_length) {
-  QUICHE_DCHECK_NE(GOOGLE_QUIC_Q043_PACKET, header->form);
   QUICHE_DCHECK(!header->has_possible_stateless_reset_token);
   header->length_length = quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0;
   header->remaining_packet_length = 0;
@@ -1313,15 +998,11 @@ bool QuicFramer::ProcessIetfDataPacket(QuicDataReader* encrypted_reader,
                   header->long_packet_type == HANDSHAKE ||
                   header->long_packet_type == ZERO_RTT_PROTECTED);
     // Process packet number.
-    if (supports_multiple_packet_number_spaces_) {
-      PacketNumberSpace pn_space = GetPacketNumberSpace(*header);
-      if (pn_space == NUM_PACKET_NUMBER_SPACES) {
-        return RaiseError(QUIC_INVALID_PACKET_HEADER);
-      }
-      base_packet_number = largest_decrypted_packet_numbers_[pn_space];
-    } else {
-      base_packet_number = largest_packet_number_;
+    PacketNumberSpace pn_space = GetPacketNumberSpace(*header);
+    if (pn_space == NUM_PACKET_NUMBER_SPACES) {
+      return RaiseError(QUIC_INVALID_PACKET_HEADER);
     }
+    base_packet_number = largest_decrypted_packet_numbers_[pn_space];
     uint64_t full_packet_number;
     bool hp_removal_failed = false;
     EncryptionLevel expected_decryption_level = GetEncryptionLevel(*header);
@@ -1340,8 +1021,7 @@ bool QuicFramer::ProcessIetfDataPacket(QuicDataReader* encrypted_reader,
     }
     associated_data = absl::string_view(ad_storage.data(), ad_storage.size());
 
-    if (hp_removal_failed ||
-        !IsValidFullPacketNumber(full_packet_number, version())) {
+    if (hp_removal_failed) {
       if (IsIetfStatelessResetPacket(*header)) {
         // This is a stateless reset packet.
         QuicIetfStatelessResetPacket reset_packet(
@@ -1349,29 +1029,20 @@ bool QuicFramer::ProcessIetfDataPacket(QuicDataReader* encrypted_reader,
         visitor_->OnAuthenticatedIetfStatelessResetPacket(reset_packet);
         return true;
       }
-      if (hp_removal_failed) {
-        const EncryptionLevel decryption_level = GetEncryptionLevel(*header);
-        const bool has_decryption_key = decrypter_[decryption_level] != nullptr;
-        visitor_->OnUndecryptablePacket(
-            QuicEncryptedPacket(encrypted_reader->FullPayload()),
-            decryption_level, has_decryption_key);
-        RecordDroppedPacketReason(DroppedPacketReason::DECRYPTION_FAILURE);
-        set_detailed_error(absl::StrCat(
-            "Unable to decrypt ", EncryptionLevelToString(decryption_level),
-            " header protection", has_decryption_key ? "" : " (missing key)",
-            "."));
-        return RaiseError(QUIC_DECRYPTION_FAILURE);
-      }
-      RecordDroppedPacketReason(DroppedPacketReason::INVALID_PACKET_NUMBER);
-      set_detailed_error("packet numbers cannot be 0.");
-      return RaiseError(QUIC_INVALID_PACKET_HEADER);
+      const EncryptionLevel decryption_level = GetEncryptionLevel(*header);
+      const bool has_decryption_key = decrypter_[decryption_level] != nullptr;
+      visitor_->OnUndecryptablePacket(
+          QuicEncryptedPacket(encrypted_reader->FullPayload()),
+          decryption_level, has_decryption_key);
+      RecordDroppedPacketReason(DroppedPacketReason::DECRYPTION_FAILURE);
+      set_detailed_error(absl::StrCat(
+          "Unable to decrypt ", EncryptionLevelToString(decryption_level),
+          " header protection", has_decryption_key ? "" : " (missing key)",
+          "."));
+      return RaiseError(QUIC_DECRYPTION_FAILURE);
     }
     header->packet_number = QuicPacketNumber(full_packet_number);
   }
-
-  // A nonce should only present in SHLO from the server to the client when
-  // using QUIC crypto.
-  header->nonce = nullptr;
 
   if (!visitor_->OnUnauthenticatedHeader(*header)) {
     set_detailed_error(
@@ -1417,13 +1088,9 @@ bool QuicFramer::ProcessIetfDataPacket(QuicDataReader* encrypted_reader,
 
   // Update the largest packet number after we have decrypted the packet
   // so we are confident is not attacker controlled.
-  if (supports_multiple_packet_number_spaces_) {
-    largest_decrypted_packet_numbers_[QuicUtils::GetPacketNumberSpace(
-                                          decrypted_level)]
-        .UpdateMax(header->packet_number);
-  } else {
-    largest_packet_number_.UpdateMax(header->packet_number);
-  }
+  largest_decrypted_packet_numbers_[QuicUtils::GetPacketNumberSpace(
+                                        decrypted_level)]
+      .UpdateMax(header->packet_number);
 
   if (!visitor_->OnPacketHeader(*header)) {
     RecordDroppedPacketReason(DroppedPacketReason::INVALID_PACKET_NUMBER);
@@ -1593,19 +1260,6 @@ bool QuicFramer::AppendIetfPacketHeader(const QuicPacketHeader& header,
   }
   last_written_packet_number_length_ = header.packet_number_length;
 
-  if (!header.version_flag) {
-    return true;
-  }
-
-  if (header.nonce != nullptr) {
-    QUICHE_DCHECK(header.version_flag);
-    QUICHE_DCHECK_EQ(ZERO_RTT_PROTECTED, header.long_packet_type);
-    QUICHE_DCHECK_EQ(Perspective::IS_SERVER, perspective_);
-    if (!writer->WriteBytes(header.nonce, kDiversificationNonceSize)) {
-      return false;
-    }
-  }
-
   return true;
 }
 
@@ -1693,9 +1347,8 @@ bool QuicFramer::ProcessIetfPacketHeader(QuicDataReader* reader,
   absl::string_view destination_connection_id;
   absl::string_view source_connection_id;
   QuicErrorCode parse_result = QuicFramer::ParsePublicHeader(
-      reader, expected_destination_connection_id_length,
-      /*ietf_format=*/true, &header->type_byte, &header->form,
-      &header->version_flag, &has_length_prefix, &version_label,
+      reader, expected_destination_connection_id_length, &header->type_byte,
+      &header->form, &header->version_flag, &has_length_prefix, &version_label,
       &header->version, &destination_connection_id, &source_connection_id,
       &header->long_packet_type, &header->retry_token_length_length,
       &header->retry_token, &detailed_error);
@@ -1723,13 +1376,6 @@ bool QuicFramer::ProcessIetfPacketHeader(QuicDataReader* reader,
     set_detailed_error("Fixed bit is 0 in short header.");
     return false;
   }
-  if (!header->version_flag) {
-    return true;
-  }
-  if (header->long_packet_type == RETRY) {
-    return true;
-  }
-
   return true;
 }
 
@@ -2034,13 +1680,10 @@ bool QuicFramer::ProcessIetfFrameData(QuicDataReader* reader,
           break;
         }
         case IETF_ACK_RECEIVE_TIMESTAMPS:
-          if (!process_timestamps_) {
-            set_detailed_error("Unsupported frame type.");
-            QUIC_DLOG(WARNING)
-                << ENDPOINT << "IETF_ACK_RECEIVE_TIMESTAMPS not supported";
-            return RaiseError(QUIC_INVALID_FRAME_DATA);
-          }
-          ABSL_FALLTHROUGH_INTENDED;
+          set_detailed_error("Unsupported frame type.");
+          QUIC_DLOG(WARNING)
+              << ENDPOINT << "IETF_ACK_RECEIVE_TIMESTAMPS not supported";
+          return RaiseError(QUIC_INVALID_FRAME_DATA);
         case IETF_ACK_ECN:
         case IETF_ACK: {
           QuicAckFrame frame;
@@ -2149,24 +1792,9 @@ bool QuicFramer::ProcessIetfFrameData(QuicDataReader* reader,
           }
           break;
         }
-        case IETF_RESET_STREAM_AT: {
-          if (!process_reset_stream_at_) {
-            set_detailed_error("RESET_STREAM_AT not enabled.");
-            return RaiseError(QUIC_INVALID_FRAME_DATA);
-          }
-          QuicResetStreamAtFrame frame;
-          if (!ProcessResetStreamAtFrame(*reader, frame)) {
-            return RaiseError(QUIC_INVALID_FRAME_DATA);
-          }
-          QUIC_DVLOG(2) << ENDPOINT << "Processing RESET_STREAM_AT frame "
-                        << frame;
-          if (!visitor_->OnResetStreamAtFrame(frame)) {
-            QUIC_DVLOG(1) << "Visitor asked to stop further processing.";
-            // Returning true since there was no parsing error.
-            return true;
-          }
-          break;
-        }
+        case IETF_RESET_STREAM_AT:
+          set_detailed_error("RESET_STREAM_AT not enabled.");
+          return RaiseError(QUIC_INVALID_FRAME_DATA);
         default:
           set_detailed_error("Illegal frame type.");
           QUIC_DLOG(WARNING)
@@ -2319,31 +1947,6 @@ bool QuicFramer::ProcessAckFrequencyFrame(QuicDataReader* reader,
   return true;
 }
 
-bool QuicFramer::ProcessResetStreamAtFrame(QuicDataReader& reader,
-                                           QuicResetStreamAtFrame& frame) {
-  if (!ReadUint32FromVarint62(&reader, IETF_RESET_STREAM_AT,
-                              &frame.stream_id)) {
-    return false;
-  }
-  if (!reader.ReadVarInt62(&frame.error)) {
-    set_detailed_error("Failed to read the error code.");
-    return false;
-  }
-  if (!reader.ReadVarInt62(&frame.final_offset)) {
-    set_detailed_error("Failed to read the final offset.");
-    return false;
-  }
-  if (!reader.ReadVarInt62(&frame.reliable_offset)) {
-    set_detailed_error("Failed to read the reliable offset.");
-    return false;
-  }
-  if (frame.reliable_offset > frame.final_offset) {
-    set_detailed_error("reliable_offset > final_offset");
-    return false;
-  }
-  return true;
-}
-
 bool QuicFramer::ProcessIetfAckFrame(QuicDataReader* reader,
                                      uint64_t frame_type,
                                      QuicAckFrame* ack_frame) {
@@ -2484,12 +2087,7 @@ bool QuicFramer::ProcessIetfAckFrame(QuicDataReader* reader,
   }
 
   QUICHE_DCHECK(!ack_frame->ecn_counters.has_value());
-  if (frame_type == IETF_ACK_RECEIVE_TIMESTAMPS) {
-    QUICHE_DCHECK(process_timestamps_);
-    if (!ProcessIetfTimestampsInAckFrame(ack_frame->largest_acked, reader)) {
-      return false;
-    }
-  } else if (frame_type == IETF_ACK_ECN) {
+  if (frame_type == IETF_ACK_ECN) {
     ack_frame->ecn_counters = QuicEcnCounts();
     if (!reader->ReadVarInt62(&ack_frame->ecn_counters->ect0)) {
       set_detailed_error("Unable to read ack ect_0_count.");
@@ -2512,76 +2110,6 @@ bool QuicFramer::ProcessIetfAckFrame(QuicDataReader* reader,
     return false;
   }
 
-  return true;
-}
-
-bool QuicFramer::ProcessIetfTimestampsInAckFrame(QuicPacketNumber largest_acked,
-                                                 QuicDataReader* reader) {
-  uint64_t timestamp_range_count;
-  if (!reader->ReadVarInt62(&timestamp_range_count)) {
-    set_detailed_error("Unable to read receive timestamp range count.");
-    return false;
-  }
-  if (timestamp_range_count == 0) {
-    return true;
-  }
-
-  QuicPacketNumber packet_number = largest_acked;
-
-  // Iterate through all timestamp ranges, each of which represents a block of
-  // contiguous packets for which receive timestamps are being reported. Each
-  // range is of the form:
-  //
-  // Timestamp Range {
-  //    Gap (i),
-  //    Timestamp Delta Count (i),
-  //    Timestamp Delta (i) ...,
-  //  }
-  for (uint64_t i = 0; i < timestamp_range_count; i++) {
-    uint64_t gap;
-    if (!reader->ReadVarInt62(&gap)) {
-      set_detailed_error("Unable to read receive timestamp gap.");
-      return false;
-    }
-    if (packet_number.ToUint64() < gap) {
-      set_detailed_error("Receive timestamp gap too high.");
-      return false;
-    }
-    packet_number = packet_number - gap;
-    uint64_t timestamp_count;
-    if (!reader->ReadVarInt62(&timestamp_count)) {
-      set_detailed_error("Unable to read receive timestamp count.");
-      return false;
-    }
-    if (packet_number.ToUint64() < timestamp_count) {
-      set_detailed_error("Receive timestamp count too high.");
-      return false;
-    }
-    for (uint64_t j = 0; j < timestamp_count; j++) {
-      uint64_t timestamp_delta;
-      if (!reader->ReadVarInt62(&timestamp_delta)) {
-        set_detailed_error("Unable to read receive timestamp delta.");
-        return false;
-      }
-      // The first timestamp delta is relative to framer creation time; whereas
-      // subsequent deltas are relative to the previous delta in decreasing
-      // packet order.
-      timestamp_delta = timestamp_delta << receive_timestamps_exponent_;
-      if (i == 0 && j == 0) {
-        last_timestamp_ = QuicTime::Delta::FromMicroseconds(timestamp_delta);
-      } else {
-        last_timestamp_ = last_timestamp_ -
-                          QuicTime::Delta::FromMicroseconds(timestamp_delta);
-        if (last_timestamp_ < QuicTime::Delta::Zero()) {
-          set_detailed_error("Receive timestamp delta too high.");
-          return false;
-        }
-      }
-      visitor_->OnAckTimestamp(packet_number, creation_time_ + last_timestamp_);
-      packet_number--;
-    }
-    packet_number--;
-  }
   return true;
 }
 
@@ -2623,52 +2151,6 @@ bool QuicFramer::ProcessDatagramFrame(QuicDataReader* reader,
   frame->datagram_length = datagram_length;
 
   return true;
-}
-
-// static
-absl::string_view QuicFramer::GetAssociatedDataFromEncryptedPacket(
-    QuicTransportVersion version, const QuicEncryptedPacket& encrypted,
-    uint8_t destination_connection_id_length,
-    uint8_t source_connection_id_length, bool includes_version,
-    bool includes_diversification_nonce,
-    QuicPacketNumberLength packet_number_length,
-    quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
-    uint64_t retry_token_length,
-    quiche::QuicheVariableLengthIntegerLength length_length) {
-  // TODO(ianswett): This is identical to QuicData::AssociatedData.
-  return absl::string_view(
-      encrypted.data(),
-      GetStartOfEncryptedData(version, destination_connection_id_length,
-                              source_connection_id_length, includes_version,
-                              includes_diversification_nonce,
-                              packet_number_length, retry_token_length_length,
-                              retry_token_length, length_length));
-}
-
-void QuicFramer::SetDecrypter(EncryptionLevel level,
-                              std::unique_ptr<QuicDecrypter> decrypter) {
-  QUICHE_DCHECK_GE(level, decrypter_level_);
-  QUICHE_DCHECK(false);
-  QUIC_DVLOG(1) << ENDPOINT << "Setting decrypter from level "
-                << decrypter_level_ << " to " << level;
-  decrypter_[decrypter_level_] = nullptr;
-  decrypter_[level] = std::move(decrypter);
-  decrypter_level_ = level;
-}
-
-void QuicFramer::SetAlternativeDecrypter(
-    EncryptionLevel level, std::unique_ptr<QuicDecrypter> decrypter,
-    bool latch_once_used) {
-  QUICHE_DCHECK_NE(level, decrypter_level_);
-  QUICHE_DCHECK(false);
-  QUIC_DVLOG(1) << ENDPOINT << "Setting alternative decrypter from level "
-                << alternative_decrypter_level_ << " to " << level;
-  if (alternative_decrypter_level_ != NUM_ENCRYPTION_LEVELS) {
-    decrypter_[alternative_decrypter_level_] = nullptr;
-  }
-  decrypter_[level] = std::move(decrypter);
-  alternative_decrypter_level_ = level;
-  alternative_decrypter_latch_ = latch_once_used;
 }
 
 void QuicFramer::InstallDecrypter(EncryptionLevel level,
@@ -2744,17 +2226,6 @@ QuicPacketCount QuicFramer::PotentialPeerKeyUpdateAttemptCount() const {
 
 const QuicDecrypter* QuicFramer::GetDecrypter(EncryptionLevel level) const {
   return decrypter_[level].get();
-}
-
-const QuicDecrypter* QuicFramer::decrypter() const {
-  return decrypter_[decrypter_level_].get();
-}
-
-const QuicDecrypter* QuicFramer::alternative_decrypter() const {
-  if (alternative_decrypter_level_ == NUM_ENCRYPTION_LEVELS) {
-    return nullptr;
-  }
-  return decrypter_[alternative_decrypter_level_].get();
 }
 
 void QuicFramer::SetEncrypter(EncryptionLevel level,
@@ -2894,8 +2365,6 @@ bool QuicFramer::RemoveHeaderProtection(
     const ParsedQuicVersion& version, QuicPacketNumber base_packet_number,
     QuicPacketHeader* header, uint64_t* full_packet_number,
     AssociatedDataStorage& associated_data) {
-  bool has_diversification_nonce = false;
-
   // Read a sample from the ciphertext and compute the mask to use for header
   // protection.
   absl::string_view remaining_packet = reader->PeekRemainingPayload();
@@ -2906,14 +2375,6 @@ bool QuicFramer::RemoveHeaderProtection(
   if (!sample_reader.ReadStringPiece(&pn, 4)) {
     QUIC_DVLOG(1) << "Not enough data to sample";
     return false;
-  }
-  if (has_diversification_nonce) {
-    // In Google QUIC, the diversification nonce comes between the packet number
-    // and the sample.
-    if (!sample_reader.Seek(kDiversificationNonceSize)) {
-      QUIC_DVLOG(1) << "No diversification nonce to skip over";
-      return false;
-    }
   }
   std::string mask = decrypter.GenerateHeaderProtectionMask(&sample_reader);
   QuicDataReader mask_reader(mask.data(), mask.size());
@@ -2960,13 +2421,8 @@ bool QuicFramer::RemoveHeaderProtection(
   }
 
   // Get the associated data, and apply the same unmasking operations to it.
-  absl::string_view ad = GetAssociatedDataFromEncryptedPacket(
-      version.transport_version, packet,
-      GetIncludedDestinationConnectionIdLength(*header),
-      GetIncludedSourceConnectionIdLength(*header), header->version_flag,
-      has_diversification_nonce, header->packet_number_length,
-      header->retry_token_length_length, header->retry_token.length(),
-      header->length_length);
+  absl::string_view ad(packet.data(), GetStartOfEncryptedData(
+                                          version.transport_version, *header));
   associated_data.assign(ad.begin(), ad.end());
   QuicDataWriter ad_writer(associated_data.size(), associated_data.data());
 
@@ -2974,12 +2430,8 @@ bool QuicFramer::RemoveHeaderProtection(
   if (!ad_writer.WriteUInt8(header->type_byte)) {
     return false;
   }
-  // Put the packet number at the end of the AD, or if there's a diversification
-  // nonce, before that (which is at the end of the AD).
+  // Put the packet number at the end of the AD.
   size_t seek_len = ad_writer.remaining() - header->packet_number_length;
-  if (has_diversification_nonce) {
-    seek_len -= kDiversificationNonceSize;
-  }
   if (!ad_writer.Seek(seek_len) ||
       !ad_writer.WriteBytes(pn_writer.data(), pn_writer.length())) {
     QUIC_DVLOG(1) << "Failed to apply unmasking operations to AD";
@@ -3033,35 +2485,18 @@ bool QuicFramer::DecryptPayload(size_t udp_packet_length,
                                 char* decrypted_buffer, size_t buffer_length,
                                 size_t* decrypted_length,
                                 EncryptionLevel* decrypted_level) {
-  if (!EncryptionLevelIsValid(decrypter_level_)) {
-    QUIC_BUG(quic_bug_10850_67)
-        << "Attempted to decrypt with bad decrypter_level_";
-    return false;
-  }
-  EncryptionLevel level = decrypter_level_;
-  QuicDecrypter* decrypter = decrypter_[level].get();
-  QuicDecrypter* alternative_decrypter = nullptr;
-  bool key_phase_parsed = false;
-  bool key_phase;
-  bool attempt_key_update = false;
-  if (header.form == GOOGLE_QUIC_Q043_PACKET) {
-    QUIC_BUG(quic_bug_10850_68)
-        << "Attempted to decrypt GOOGLE_QUIC_Q043_PACKET with a version that "
-           "knows which decrypter to use";
-    return false;
-  }
-  level = GetEncryptionLevel(header);
+  const EncryptionLevel level = GetEncryptionLevel(header);
   if (!EncryptionLevelIsValid(level)) {
     QUIC_BUG(quic_bug_10850_69) << "Attempted to decrypt with bad level";
     return false;
   }
-  decrypter = decrypter_[level].get();
+  QuicDecrypter* decrypter = decrypter_[level].get();
   if (decrypter == nullptr) {
     return false;
   }
-  if (level == ENCRYPTION_ZERO_RTT && header.nonce != nullptr) {
-    decrypter->SetDiversificationNonce(*header.nonce);
-  }
+  bool key_phase_parsed = false;
+  bool key_phase;
+  bool attempt_key_update = false;
   if (support_key_update_for_connection_ &&
       header.form == IETF_QUIC_SHORT_HEADER_PACKET) {
     QUICHE_DCHECK_EQ(level, ENCRYPTION_FORWARD_SECURE);
@@ -3149,46 +2584,6 @@ bool QuicFramer::DecryptPayload(size_t udp_packet_length,
       current_key_phase_first_received_packet_number_ = header.packet_number;
       visitor_->OnDecryptedFirstPacketInKeyPhase();
     }
-  } else if (alternative_decrypter != nullptr) {
-    if (header.nonce != nullptr) {
-      QUICHE_DCHECK_EQ(perspective_, Perspective::IS_CLIENT);
-      alternative_decrypter->SetDiversificationNonce(*header.nonce);
-    }
-    bool try_alternative_decryption = true;
-    if (alternative_decrypter_level_ == ENCRYPTION_ZERO_RTT) {
-      if (header.nonce == nullptr) {
-        // Can not use INITIAL decryption without a diversification nonce.
-        try_alternative_decryption = false;
-      }
-    }
-
-    if (try_alternative_decryption) {
-      success = alternative_decrypter->DecryptPacket(
-          header.packet_number.ToUint64(), associated_data, encrypted,
-          decrypted_buffer, decrypted_length, buffer_length);
-    }
-    if (success) {
-      visitor_->OnDecryptedPacket(udp_packet_length,
-                                  alternative_decrypter_level_);
-      *decrypted_level = decrypter_level_;
-      if (alternative_decrypter_latch_) {
-        if (!EncryptionLevelIsValid(alternative_decrypter_level_)) {
-          QUIC_BUG(quic_bug_10850_73)
-              << "Attempted to latch alternate decrypter with bad "
-                 "alternative_decrypter_level_";
-          return false;
-        }
-        // Switch to the alternative decrypter and latch so that we cannot
-        // switch back.
-        decrypter_level_ = alternative_decrypter_level_;
-        alternative_decrypter_level_ = NUM_ENCRYPTION_LEVELS;
-      } else {
-        // Switch the alternative decrypter so that we use it first next time.
-        EncryptionLevel alt_level = alternative_decrypter_level_;
-        alternative_decrypter_level_ = decrypter_level_;
-        decrypter_level_ = alt_level;
-      }
-    }
   }
 
   if (!success) {
@@ -3234,35 +2629,9 @@ size_t QuicFramer::GetIetfAckFrameSize(const QuicAckFrame& frame) {
     previous_smallest = iter->min();
   }
 
-  if (UseIetfAckWithReceiveTimestamp(frame)) {
-    ack_frame_size += GetIetfAckFrameTimestampSize(frame);
-  } else {
-    ack_frame_size += AckEcnCountSize(frame);
-  }
+  ack_frame_size += AckEcnCountSize(frame);
 
   return ack_frame_size;
-}
-
-size_t QuicFramer::GetIetfAckFrameTimestampSize(const QuicAckFrame& ack) {
-  QUICHE_DCHECK(!ack.received_packet_times.empty());
-  std::string detailed_error;
-  absl::InlinedVector<AckTimestampRange, 2> timestamp_ranges =
-      GetAckTimestampRanges(ack, detailed_error);
-  if (!detailed_error.empty()) {
-    return 0;
-  }
-
-  int64_t size =
-      FrameAckTimestampRanges(ack, timestamp_ranges, /*writer=*/nullptr);
-  return std::max<int64_t>(0, size);
-}
-
-size_t QuicFramer::GetAckFrameSize(
-    const QuicAckFrame& ack, QuicPacketNumberLength /*packet_number_length*/) {
-  QUICHE_DCHECK(!ack.packets.Empty());
-  size_t ack_size = 0;
-
-  return GetIetfAckFrameSize(ack);
 }
 
 size_t QuicFramer::ComputeFrameLength(
@@ -3279,14 +2648,8 @@ size_t QuicFramer::ComputeFrameLength(
       return GetMinCryptoFrameSize(frame.crypto_frame->offset,
                                    frame.crypto_frame->data_length) +
              frame.crypto_frame->data_length;
-    case ACK_FRAME: {
-      return GetAckFrameSize(*frame.ack_frame, packet_number_length);
-    }
-    case STOP_WAITING_FRAME:
-      return GetStopWaitingFrameSize(packet_number_length);
-    case MTU_DISCOVERY_FRAME:
-      // MTU discovery frames are serialized as ping frames.
-      return kQuicFrameTypeSize;
+    case ACK_FRAME:
+      return GetIetfAckFrameSize(*frame.ack_frame);
     case DATAGRAM_FRAME:
       return GetDatagramFrameSize(last_frame_in_packet,
                                   frame.datagram_frame->datagram_length);
@@ -3297,12 +2660,6 @@ size_t QuicFramer::ComputeFrameLength(
       return GetRetransmittableControlFrameSize(version_.transport_version,
                                                 frame);
   }
-}
-
-bool QuicFramer::AppendTypeByte(const QuicFrame& frame,
-                                bool last_frame_in_packet,
-                                QuicDataWriter* writer) {
-  return AppendIetfFrameType(frame, last_frame_in_packet, writer);
 }
 
 bool QuicFramer::AppendIetfFrameType(const QuicFrame& frame,
@@ -3331,10 +2688,6 @@ bool QuicFramer::AppendIetfFrameType(const QuicFrame& frame,
           return RaiseError(QUIC_INTERNAL_ERROR);
       }
       break;
-    case GOAWAY_FRAME:
-      set_detailed_error(
-          "Attempt to create non-IETF QUIC GOAWAY frame in IETF QUIC.");
-      return RaiseError(QUIC_INTERNAL_ERROR);
     case WINDOW_UPDATE_FRAME:
       // Depending on whether there is a stream ID or not, will be either a
       // MAX_STREAM_DATA frame or a MAX_DATA frame.
@@ -3353,33 +2706,19 @@ bool QuicFramer::AppendIetfFrameType(const QuicFrame& frame,
         type_byte = IETF_STREAM_DATA_BLOCKED;
       }
       break;
-    case STOP_WAITING_FRAME:
-      set_detailed_error(
-          "Attempt to append type byte of STOP WAITING frame in IETF QUIC.");
-      return RaiseError(QUIC_INTERNAL_ERROR);
     case PING_FRAME:
       type_byte = IETF_PING;
       break;
     case STREAM_FRAME:
       type_byte =
-          GetStreamFrameTypeByte(frame.stream_frame, last_frame_in_packet);
+          GetIetfStreamFrameTypeByte(frame.stream_frame, last_frame_in_packet);
       break;
     case ACK_FRAME:
       // Do nothing here, AppendIetfAckFrameAndTypeByte() will put the type byte
       // in the buffer.
       return true;
-    case MTU_DISCOVERY_FRAME:
-      // The path MTU discovery frame is encoded as a PING frame on the wire.
-      type_byte = IETF_PING;
-      break;
-    case NEW_CONNECTION_ID_FRAME:
-      type_byte = IETF_NEW_CONNECTION_ID;
-      break;
     case RETIRE_CONNECTION_ID_FRAME:
       type_byte = IETF_RETIRE_CONNECTION_ID;
-      break;
-    case NEW_TOKEN_FRAME:
-      type_byte = IETF_NEW_TOKEN;
       break;
     case MAX_STREAMS_FRAME:
       if (frame.max_streams_frame.unidirectional) {
@@ -3409,18 +2748,6 @@ bool QuicFramer::AppendIetfFrameType(const QuicFrame& frame,
     case CRYPTO_FRAME:
       type_byte = IETF_CRYPTO;
       break;
-    case HANDSHAKE_DONE_FRAME:
-      type_byte = IETF_HANDSHAKE_DONE;
-      break;
-    case ACK_FREQUENCY_FRAME:
-      type_byte = IETF_ACK_FREQUENCY;
-      break;
-    case IMMEDIATE_ACK_FRAME:
-      type_byte = IETF_IMMEDIATE_ACK;
-      break;
-    case RESET_STREAM_AT_FRAME:
-      type_byte = IETF_RESET_STREAM_AT;
-      break;
     default:
       QUIC_BUG(quic_bug_10850_75)
           << "Attempt to generate a frame type for an unsupported value: "
@@ -3448,19 +2775,6 @@ bool QuicFramer::AppendStreamFrame(const QuicStreamFrame& frame,
                                    bool no_stream_frame_length,
                                    QuicDataWriter* writer) {
   return AppendIetfStreamFrame(frame, no_stream_frame_length, writer);
-}
-
-bool QuicFramer::AppendNewTokenFrame(const QuicNewTokenFrame& frame,
-                                     QuicDataWriter* writer) {
-  if (!writer->WriteVarInt62(static_cast<uint64_t>(frame.token.length()))) {
-    set_detailed_error("Writing token length failed.");
-    return false;
-  }
-  if (!writer->WriteBytes(frame.token.data(), frame.token.length())) {
-    set_detailed_error("Writing token buffer failed.");
-    return false;
-  }
-  return true;
 }
 
 bool QuicFramer::ProcessNewTokenFrame(QuicDataReader* reader,
@@ -3558,222 +2872,11 @@ bool QuicFramer::AppendCryptoFrame(const QuicCryptoFrame& frame,
   return true;
 }
 
-bool QuicFramer::AppendAckFrequencyFrame(const QuicAckFrequencyFrame& frame,
-                                         QuicDataWriter* writer) {
-  if (!writer->WriteVarInt62(frame.sequence_number)) {
-    set_detailed_error("Writing sequence number failed.");
-    return false;
-  }
-  if (!writer->WriteVarInt62(frame.ack_eliciting_threshold)) {
-    set_detailed_error("Writing packet tolerance failed.");
-    return false;
-  }
-  if (!writer->WriteVarInt62(static_cast<uint64_t>(
-          frame.requested_max_ack_delay.ToMicroseconds()))) {
-    set_detailed_error("Writing max_ack_delay_us failed.");
-    return false;
-  }
-  if (!writer->WriteVarInt62(frame.reordering_threshold)) {
-    set_detailed_error("Writing reordering_threshold failed.");
-    return false;
-  }
-
-  return true;
-}
-
-bool QuicFramer::AppendResetFrameAtFrame(const QuicResetStreamAtFrame& frame,
-                                         QuicDataWriter& writer) {
-  if (frame.reliable_offset > frame.final_offset) {
-    QUIC_BUG(AppendResetFrameAtFrame_offset_mismatch)
-        << "reliable_offset > final_offset";
-    set_detailed_error("reliable_offset > final_offset");
-    return false;
-  }
-  absl::Status status =
-      quiche::SerializeIntoWriter(writer, quiche::WireVarInt62(frame.stream_id),
-                                  quiche::WireVarInt62(frame.error),
-                                  quiche::WireVarInt62(frame.final_offset),
-                                  quiche::WireVarInt62(frame.reliable_offset));
-  if (!status.ok()) {
-    set_detailed_error(std::string(status.message()));
-    return false;
-  }
-  return true;
-}
-
-absl::InlinedVector<QuicFramer::AckTimestampRange, 2>
-QuicFramer::GetAckTimestampRanges(const QuicAckFrame& frame,
-                                  std::string& detailed_error) const {
-  detailed_error = "";
-  if (frame.received_packet_times.empty()) {
-    return {};
-  }
-
-  absl::InlinedVector<AckTimestampRange, 2> timestamp_ranges;
-
-  for (size_t r = 0; r < std::min<size_t>(max_receive_timestamps_per_ack_,
-                                          frame.received_packet_times.size());
-       ++r) {
-    const size_t i = frame.received_packet_times.size() - 1 - r;
-    const QuicPacketNumber packet_number = frame.received_packet_times[i].first;
-    const QuicTime receive_timestamp = frame.received_packet_times[i].second;
-
-    if (timestamp_ranges.empty()) {
-      if (receive_timestamp < creation_time_ ||
-          LargestAcked(frame) < packet_number) {
-        detailed_error =
-            "The first packet is either received earlier than framer creation "
-            "time, or larger than largest acked packet.";
-        QUIC_BUG(quic_framer_ack_ts_first_packet_bad)
-            << detailed_error << " receive_timestamp:" << receive_timestamp
-            << ", framer_creation_time:" << creation_time_
-            << ", packet_number:" << packet_number
-            << ", largest_acked:" << LargestAcked(frame);
-        return {};
-      }
-      timestamp_ranges.push_back(AckTimestampRange());
-      timestamp_ranges.back().gap = LargestAcked(frame) - packet_number;
-      timestamp_ranges.back().range_begin = i;
-      timestamp_ranges.back().range_end = i;
-      continue;
-    }
-
-    const size_t prev_i = timestamp_ranges.back().range_end;
-    const QuicPacketNumber prev_packet_number =
-        frame.received_packet_times[prev_i].first;
-    const QuicTime prev_receive_timestamp =
-        frame.received_packet_times[prev_i].second;
-
-    QUIC_DVLOG(3) << "prev_packet_number:" << prev_packet_number
-                  << ", packet_number:" << packet_number;
-    if (prev_receive_timestamp < receive_timestamp ||
-        prev_packet_number <= packet_number) {
-      detailed_error = "Packet number and/or receive time not in order.";
-      QUIC_BUG(quic_framer_ack_ts_packet_out_of_order)
-          << detailed_error << " packet_number:" << packet_number
-          << ", receive_timestamp:" << receive_timestamp
-          << ", prev_packet_number:" << prev_packet_number
-          << ", prev_receive_timestamp:" << prev_receive_timestamp;
-      return {};
-    }
-
-    if (prev_packet_number == packet_number + 1) {
-      timestamp_ranges.back().range_end = i;
-    } else {
-      timestamp_ranges.push_back(AckTimestampRange());
-      timestamp_ranges.back().gap = prev_packet_number - 2 - packet_number;
-      timestamp_ranges.back().range_begin = i;
-      timestamp_ranges.back().range_end = i;
-    }
-  }
-
-  return timestamp_ranges;
-}
-
-int64_t QuicFramer::FrameAckTimestampRanges(
-    const QuicAckFrame& frame,
-    const absl::InlinedVector<AckTimestampRange, 2>& timestamp_ranges,
-    QuicDataWriter* writer) const {
-  int64_t size = 0;
-  auto maybe_write_var_int62 = [&](uint64_t value) {
-    size += QuicDataWriter::GetVarInt62Len(value);
-    if (writer != nullptr && !writer->WriteVarInt62(value)) {
-      return false;
-    }
-    return true;
-  };
-
-  if (!maybe_write_var_int62(timestamp_ranges.size())) {
-    return -1;
-  }
-
-  // |effective_prev_time| is the exponent-encoded timestamp of the previous
-  // packet.
-  std::optional<QuicTime> effective_prev_time;
-  for (const AckTimestampRange& range : timestamp_ranges) {
-    QUIC_DVLOG(3) << "Range: gap:" << range.gap << ", beg:" << range.range_begin
-                  << ", end:" << range.range_end;
-    if (!maybe_write_var_int62(range.gap)) {
-      return -1;
-    }
-
-    if (!maybe_write_var_int62(range.range_begin - range.range_end + 1)) {
-      return -1;
-    }
-
-    for (int64_t i = range.range_begin; i >= range.range_end; --i) {
-      const QuicTime receive_timestamp = frame.received_packet_times[i].second;
-      uint64_t time_delta;
-      if (effective_prev_time.has_value()) {
-        time_delta =
-            (*effective_prev_time - receive_timestamp).ToMicroseconds();
-        QUIC_DVLOG(3) << "time_delta:" << time_delta
-                      << ", exponent:" << receive_timestamps_exponent_
-                      << ", effective_prev_time:" << *effective_prev_time
-                      << ", recv_time:" << receive_timestamp;
-        time_delta = time_delta >> receive_timestamps_exponent_;
-        effective_prev_time = *effective_prev_time -
-                              QuicTime::Delta::FromMicroseconds(
-                                  time_delta << receive_timestamps_exponent_);
-      } else {
-        // The first delta is from framer creation to the current receive
-        // timestamp (forward in time), whereas in the common case subsequent
-        // deltas move backwards in time.
-        time_delta = (receive_timestamp - creation_time_).ToMicroseconds();
-        QUIC_DVLOG(3) << "First time_delta:" << time_delta
-                      << ", exponent:" << receive_timestamps_exponent_
-                      << ", recv_time:" << receive_timestamp
-                      << ", creation_time:" << creation_time_;
-        // Round up the first exponent-encoded time delta so that the next
-        // receive timestamp is guaranteed to be decreasing.
-        time_delta = ((time_delta - 1) >> receive_timestamps_exponent_) + 1;
-        effective_prev_time =
-            creation_time_ + QuicTime::Delta::FromMicroseconds(
-                                 time_delta << receive_timestamps_exponent_);
-      }
-
-      if (!maybe_write_var_int62(time_delta)) {
-        return -1;
-      }
-    }
-  }
-
-  return size;
-}
-
-bool QuicFramer::AppendIetfTimestampsToAckFrame(const QuicAckFrame& frame,
-                                                QuicDataWriter* writer) {
-  QUICHE_DCHECK(!frame.received_packet_times.empty());
-  std::string detailed_error;
-  const absl::InlinedVector<AckTimestampRange, 2> timestamp_ranges =
-      GetAckTimestampRanges(frame, detailed_error);
-  if (!detailed_error.empty()) {
-    set_detailed_error(std::move(detailed_error));
-    return false;
-  }
-
-  // Compute the size first using a null writer.
-  int64_t size =
-      FrameAckTimestampRanges(frame, timestamp_ranges, /*writer=*/nullptr);
-  if (size > static_cast<int64_t>(writer->capacity() - writer->length())) {
-    QUIC_DVLOG(1) << "Insufficient room to write IETF ack receive timestamps. "
-                     "size_remain:"
-                  << (writer->capacity() - writer->length())
-                  << ", size_needed:" << size;
-    // Write a Timestamp Range Count of 0.
-    return writer->WriteVarInt62(0);
-  }
-
-  return FrameAckTimestampRanges(frame, timestamp_ranges, writer) > 0;
-}
-
 bool QuicFramer::AppendIetfAckFrameAndTypeByte(const QuicAckFrame& frame,
                                                QuicDataWriter* writer) {
   uint8_t type = IETF_ACK;
   uint64_t ecn_size = 0;
-  if (UseIetfAckWithReceiveTimestamp(frame)) {
-    type = IETF_ACK_RECEIVE_TIMESTAMPS;
-  } else if (frame.ecn_counters.has_value()) {
+  if (frame.ecn_counters.has_value()) {
     // Change frame type to ACK_ECN if any ECN count is available.
     type = IETF_ACK_ECN;
     ecn_size = AckEcnCountSize(frame);
@@ -3829,19 +2932,10 @@ bool QuicFramer::AppendIetfAckFrameAndTypeByte(const QuicAckFrame& frame,
     const uint64_t gap = previous_smallest - iter->max() - 1;
     const uint64_t ack_range = iter->Length() - 1;
 
-    if (type == IETF_ACK_RECEIVE_TIMESTAMPS &&
-        writer->remaining() <
+    if (writer->remaining() < ecn_size ||
+        writer->remaining() - ecn_size <
             static_cast<size_t>(QuicDataWriter::GetVarInt62Len(gap) +
-                                QuicDataWriter::GetVarInt62Len(ack_range) +
-                                QuicDataWriter::GetVarInt62Len(0))) {
-      // If we write this ACK range we won't have space for a timestamp range
-      // count of 0.
-      break;
-    } else if (writer->remaining() < ecn_size ||
-               writer->remaining() - ecn_size <
-                   static_cast<size_t>(
-                       QuicDataWriter::GetVarInt62Len(gap) +
-                       QuicDataWriter::GetVarInt62Len(ack_range))) {
+                                QuicDataWriter::GetVarInt62Len(ack_range))) {
       // ACK range does not fit, truncate it.
       break;
     }
@@ -3881,12 +2975,6 @@ bool QuicFramer::AppendIetfAckFrameAndTypeByte(const QuicAckFrame& frame,
     }
     if (!writer->WriteVarInt62(frame.ecn_counters->ce)) {
       set_detailed_error("No room for ecn_ce_count in ack frame");
-      return false;
-    }
-  }
-
-  if (type == IETF_ACK_RECEIVE_TIMESTAMPS) {
-    if (!AppendIetfTimestampsToAckFrame(frame, writer)) {
       return false;
     }
   }
@@ -4293,30 +3381,6 @@ bool QuicFramer::ProcessStreamsBlockedFrame(QuicDataReader* reader,
   return true;
 }
 
-bool QuicFramer::AppendNewConnectionIdFrame(
-    const QuicNewConnectionIdFrame& frame, QuicDataWriter* writer) {
-  if (!writer->WriteVarInt62(frame.sequence_number)) {
-    set_detailed_error("Can not write New Connection ID sequence number");
-    return false;
-  }
-  if (!writer->WriteVarInt62(frame.retire_prior_to)) {
-    set_detailed_error("Can not write New Connection ID retire_prior_to");
-    return false;
-  }
-  if (!writer->WriteLengthPrefixedConnectionId(frame.connection_id)) {
-    set_detailed_error("Can not write New Connection ID frame connection ID");
-    return false;
-  }
-
-  if (!writer->WriteBytes(
-          static_cast<const void*>(&frame.stateless_reset_token),
-          sizeof(frame.stateless_reset_token))) {
-    set_detailed_error("Can not write New Connection ID Reset Token");
-    return false;
-  }
-  return true;
-}
-
 bool QuicFramer::ProcessNewConnectionIdFrame(QuicDataReader* reader,
                                              QuicNewConnectionIdFrame* frame) {
   if (!reader->ReadVarInt62(&frame->sequence_number)) {
@@ -4391,11 +3455,6 @@ bool QuicFramer::ReadUint32FromVarint62(QuicDataReader* reader,
   return true;
 }
 
-uint8_t QuicFramer::GetStreamFrameTypeByte(const QuicStreamFrame& frame,
-                                           bool last_frame_in_packet) const {
-  return GetIetfStreamFrameTypeByte(frame, last_frame_in_packet);
-}
-
 uint8_t QuicFramer::GetIetfStreamFrameTypeByte(
     const QuicStreamFrame& frame, bool last_frame_in_packet) const {
   uint8_t type_byte = IETF_STREAM;
@@ -4409,50 +3468,6 @@ uint8_t QuicFramer::GetIetfStreamFrameTypeByte(
     type_byte |= IETF_STREAM_FRAME_FIN_BIT;
   }
   return type_byte;
-}
-
-void QuicFramer::EnableMultiplePacketNumberSpacesSupport() {
-  if (supports_multiple_packet_number_spaces_) {
-    QUIC_BUG(quic_bug_10850_91)
-        << "Multiple packet number spaces has already been enabled";
-    return;
-  }
-  if (largest_packet_number_.IsInitialized()) {
-    QUIC_BUG(quic_bug_10850_92)
-        << "Try to enable multiple packet number spaces support after any "
-           "packet has been received.";
-    return;
-  }
-
-  supports_multiple_packet_number_spaces_ = true;
-}
-
-// static
-QuicErrorCode QuicFramer::ParsePublicHeaderGoogleQuic(
-    QuicDataReader* reader, uint8_t* first_byte, PacketHeaderFormat* format,
-    bool* version_present, QuicVersionLabel* version_label,
-    ParsedQuicVersion* parsed_version,
-    absl::string_view* destination_connection_id, std::string* detailed_error) {
-  *format = GOOGLE_QUIC_Q043_PACKET;
-  *version_present = (*first_byte & PACKET_PUBLIC_FLAGS_VERSION) != 0;
-  uint8_t destination_connection_id_length = 0;
-  if ((*first_byte & PACKET_PUBLIC_FLAGS_8BYTE_CONNECTION_ID) != 0) {
-    destination_connection_id_length = kQuicDefaultConnectionIdLength;
-  }
-  if (!reader->ReadStringPiece(destination_connection_id,
-                               destination_connection_id_length)) {
-    set_detailed_error_static(detailed_error, "Unable to read ConnectionId.");
-    return QUIC_INVALID_PACKET_HEADER;
-  }
-  if (*version_present) {
-    if (!ProcessVersionLabel(reader, version_label)) {
-      set_detailed_error_static(detailed_error,
-                                "Unable to read protocol version.");
-      return QUIC_INVALID_PACKET_HEADER;
-    }
-    *parsed_version = ParseQuicVersionLabel(*version_label);
-  }
-  return QUIC_NO_ERROR;
 }
 
 namespace {
@@ -4561,15 +3576,20 @@ inline bool ParseLongHeaderConnectionIds(
 
 // static
 QuicErrorCode QuicFramer::ParsePublicHeader(
-    QuicDataReader* reader, uint8_t expected_destination_connection_id_length,
-    bool ietf_format, uint8_t* first_byte, PacketHeaderFormat* format,
-    bool* version_present, bool* has_length_prefix,
-    QuicVersionLabel* version_label, ParsedQuicVersion* parsed_version,
+    QuicDataReader* reader,
+    uint8_t expected_destination_connection_id_length,
+    uint8_t* first_byte,
+    PacketHeaderFormat* format,
+    bool* version_present,
+    bool* has_length_prefix,
+    QuicVersionLabel* version_label,
+    ParsedQuicVersion* parsed_version,
     absl::string_view* destination_connection_id,
     absl::string_view* source_connection_id,
     QuicLongHeaderType* long_packet_type,
     quiche::QuicheVariableLengthIntegerLength* retry_token_length_length,
-    absl::string_view* retry_token, std::string* detailed_error) {
+    absl::string_view* retry_token,
+    std::string* detailed_error) {
   *version_present = false;
   *has_length_prefix = false;
   *version_label = 0;
@@ -4583,12 +3603,6 @@ QuicErrorCode QuicFramer::ParsePublicHeader(
   if (!reader->ReadUInt8(first_byte)) {
     set_detailed_error_static(detailed_error, "Unable to read first byte.");
     return QUIC_INVALID_PACKET_HEADER;
-  }
-
-  if (!ietf_format) {
-    return ParsePublicHeaderGoogleQuic(
-        reader, first_byte, format, version_present, version_label,
-        parsed_version, destination_connection_id, detailed_error);
   }
 
   *format = GetIetfPacketHeaderFormat(*first_byte);

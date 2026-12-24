@@ -17,22 +17,18 @@
 #include "quiche/quic/core/frames/quic_connection_close_frame.h"
 #include "quiche/quic/core/frames/quic_crypto_frame.h"
 #include "quiche/quic/core/frames/quic_datagram_frame.h"
-#include "quiche/quic/core/frames/quic_goaway_frame.h"
 #include "quiche/quic/core/frames/quic_handshake_done_frame.h"
 #include "quiche/quic/core/frames/quic_immediate_ack_frame.h"
 #include "quiche/quic/core/frames/quic_max_streams_frame.h"
-#include "quiche/quic/core/frames/quic_mtu_discovery_frame.h"
 #include "quiche/quic/core/frames/quic_new_connection_id_frame.h"
 #include "quiche/quic/core/frames/quic_new_token_frame.h"
 #include "quiche/quic/core/frames/quic_padding_frame.h"
 #include "quiche/quic/core/frames/quic_path_challenge_frame.h"
 #include "quiche/quic/core/frames/quic_path_response_frame.h"
 #include "quiche/quic/core/frames/quic_ping_frame.h"
-#include "quiche/quic/core/frames/quic_reset_stream_at_frame.h"
 #include "quiche/quic/core/frames/quic_retire_connection_id_frame.h"
 #include "quiche/quic/core/frames/quic_rst_stream_frame.h"
 #include "quiche/quic/core/frames/quic_stop_sending_frame.h"
-#include "quiche/quic/core/frames/quic_stop_waiting_frame.h"
 #include "quiche/quic/core/frames/quic_stream_frame.h"
 #include "quiche/quic/core/frames/quic_streams_blocked_frame.h"
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
@@ -54,31 +50,22 @@ struct QUICHE_EXPORT QuicFrame {
   QuicFrame();
   // Please keep the constructors in the same order as the union below.
   explicit QuicFrame(QuicPaddingFrame padding_frame);
-  explicit QuicFrame(QuicMtuDiscoveryFrame frame);
   explicit QuicFrame(QuicPingFrame frame);
   explicit QuicFrame(QuicMaxStreamsFrame frame);
-  explicit QuicFrame(QuicStopWaitingFrame frame);
   explicit QuicFrame(QuicStreamsBlockedFrame frame);
   explicit QuicFrame(QuicStreamFrame stream_frame);
-  explicit QuicFrame(QuicHandshakeDoneFrame handshake_done_frame);
   explicit QuicFrame(QuicWindowUpdateFrame frame);
   explicit QuicFrame(QuicBlockedFrame frame);
   explicit QuicFrame(QuicStopSendingFrame frame);
   explicit QuicFrame(QuicPathChallengeFrame frame);
   explicit QuicFrame(QuicPathResponseFrame frame);
-  explicit QuicFrame(QuicImmediateAckFrame immediate_ack_frame);
 
   explicit QuicFrame(QuicAckFrame* frame);
   explicit QuicFrame(QuicRstStreamFrame* frame);
   explicit QuicFrame(QuicConnectionCloseFrame* frame);
-  explicit QuicFrame(QuicGoAwayFrame* frame);
-  explicit QuicFrame(QuicNewConnectionIdFrame* frame);
   explicit QuicFrame(QuicRetireConnectionIdFrame* frame);
-  explicit QuicFrame(QuicNewTokenFrame* frame);
   explicit QuicFrame(QuicDatagramFrame* datagram_frame);
   explicit QuicFrame(QuicCryptoFrame* crypto_frame);
-  explicit QuicFrame(QuicAckFrequencyFrame* ack_frequency_frame);
-  explicit QuicFrame(QuicResetStreamAtFrame* reset_stream_at_frame);
 
   QUICHE_EXPORT friend std::ostream& operator<<(std::ostream& os,
                                                 const QuicFrame& frame);
@@ -89,19 +76,15 @@ struct QUICHE_EXPORT QuicFrame {
     // QuicFrame does for out of line frames below, allowing use of the
     // remaining 7 bytes after offset for frame-type specific fields.
     QuicPaddingFrame padding_frame;
-    QuicMtuDiscoveryFrame mtu_discovery_frame;
     QuicPingFrame ping_frame;
     QuicMaxStreamsFrame max_streams_frame;
-    QuicStopWaitingFrame stop_waiting_frame;
     QuicStreamsBlockedFrame streams_blocked_frame;
     QuicStreamFrame stream_frame;
-    QuicHandshakeDoneFrame handshake_done_frame;
     QuicWindowUpdateFrame window_update_frame;
     QuicBlockedFrame blocked_frame;
     QuicStopSendingFrame stop_sending_frame;
     QuicPathChallengeFrame path_challenge_frame;
     QuicPathResponseFrame path_response_frame;
-    QuicImmediateAckFrame immediate_ack_frame;
 
     // Out of line frames.
     struct {
@@ -115,14 +98,9 @@ struct QUICHE_EXPORT QuicFrame {
         QuicAckFrame* ack_frame;
         QuicRstStreamFrame* rst_stream_frame;
         QuicConnectionCloseFrame* connection_close_frame;
-        QuicGoAwayFrame* goaway_frame;
-        QuicNewConnectionIdFrame* new_connection_id_frame;
         QuicRetireConnectionIdFrame* retire_connection_id_frame;
         QuicDatagramFrame* datagram_frame;
         QuicCryptoFrame* crypto_frame;
-        QuicAckFrequencyFrame* ack_frequency_frame;
-        QuicNewTokenFrame* new_token_frame;
-        QuicResetStreamAtFrame* reset_stream_at_frame;
       };
     };
   };

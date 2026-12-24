@@ -9,7 +9,6 @@
 #include <memory>
 #include <utility>
 
-#include "quiche/quic/core/congestion_control/loss_detection_interface.h"
 #include "quiche/quic/core/crypto/crypto_protocol.h"
 #include "quiche/quic/core/quic_config.h"
 #include "quiche/quic/core/quic_packet_number.h"
@@ -24,16 +23,18 @@ namespace quic {
 
 UberLossAlgorithm::UberLossAlgorithm() {
   for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
-    general_loss_algorithms_[i].Initialize(static_cast<PacketNumberSpace>(i),
-                                           this);
+    general_loss_algorithms_[i].Initialize(static_cast<PacketNumberSpace>(i));
   }
 }
 
-LossDetectionInterface::DetectionStats UberLossAlgorithm::DetectLosses(
-    const QuicUnackedPacketMap& unacked_packets, QuicTime time,
-    const RttStats& rtt_stats, QuicPacketNumber /*largest_newly_acked*/,
-    const AckedPacketVector& packets_acked, LostPacketVector* packets_lost) {
-  DetectionStats overall_stats;
+LossDetectionStats UberLossAlgorithm::DetectLosses(
+    const QuicUnackedPacketMap& unacked_packets,
+    QuicTime time,
+    const RttStats& rtt_stats,
+    QuicPacketNumber /*largest_newly_acked*/,
+    const AckedPacketVector& packets_acked,
+    LostPacketVector* packets_lost) {
+  LossDetectionStats overall_stats;
 
   for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
     const QuicPacketNumber largest_acked =
@@ -46,7 +47,7 @@ LossDetectionInterface::DetectionStats UberLossAlgorithm::DetectLosses(
       continue;
     }
 
-    DetectionStats stats = general_loss_algorithms_[i].DetectLosses(
+    LossDetectionStats stats = general_loss_algorithms_[i].DetectLosses(
         unacked_packets, time, rtt_stats, largest_acked, packets_acked,
         packets_lost);
 
@@ -85,88 +86,6 @@ void UberLossAlgorithm::SpuriousLossDetected(
   general_loss_algorithms_[unacked_packets.GetPacketNumberSpace(packet_number)]
       .SpuriousLossDetected(unacked_packets, rtt_stats, ack_receive_time,
                             packet_number, previous_largest_acked);
-}
-
-void UberLossAlgorithm::SetLossDetectionTuner(
-    std::unique_ptr<LossDetectionTunerInterface> tuner) {
-  if (tuner_ != nullptr) {
-    QUIC_BUG(quic_bug_10469_1)
-        << "LossDetectionTuner can only be set once when session begins.";
-    return;
-  }
-  tuner_ = std::move(tuner);
-}
-
-void UberLossAlgorithm::MaybeStartTuning() {
-  if (tuner_started_ || !tuning_configured_ || !min_rtt_available_ ||
-      !user_agent_known_ || !reorder_happened_) {
-    return;
-  }
-
-  tuner_started_ = tuner_->Start(&tuned_parameters_);
-  if (!tuner_started_) {
-    return;
-  }
-
-  if (tuned_parameters_.reordering_shift.has_value() &&
-      tuned_parameters_.reordering_threshold.has_value()) {
-    QUIC_DLOG(INFO) << "Setting reordering shift to "
-                    << *tuned_parameters_.reordering_shift
-                    << ", and reordering threshold to "
-                    << *tuned_parameters_.reordering_threshold;
-    SetReorderingShift(*tuned_parameters_.reordering_shift);
-    SetReorderingThreshold(*tuned_parameters_.reordering_threshold);
-  } else {
-    QUIC_BUG(quic_bug_10469_2)
-        << "Tuner started but some parameters are missing";
-  }
-}
-
-void UberLossAlgorithm::OnConfigNegotiated() {}
-
-void UberLossAlgorithm::OnMinRttAvailable() {
-  min_rtt_available_ = true;
-  MaybeStartTuning();
-}
-
-void UberLossAlgorithm::OnUserAgentIdKnown() {
-  user_agent_known_ = true;
-  MaybeStartTuning();
-}
-
-void UberLossAlgorithm::OnConnectionClosed() {
-  if (tuner_ != nullptr && tuner_started_) {
-    tuner_->Finish(tuned_parameters_);
-  }
-}
-
-void UberLossAlgorithm::OnReorderingDetected() {
-  const bool tuner_started_before = tuner_started_;
-  const bool reorder_happened_before = reorder_happened_;
-
-  reorder_happened_ = true;
-  MaybeStartTuning();
-
-  if (!tuner_started_before && tuner_started_) {
-    if (reorder_happened_before) {
-      QUIC_CODE_COUNT(quic_loss_tuner_started_after_first_reorder);
-    } else {
-      QUIC_CODE_COUNT(quic_loss_tuner_started_on_first_reorder);
-    }
-  }
-}
-
-void UberLossAlgorithm::SetReorderingShift(int reordering_shift) {
-  for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
-    general_loss_algorithms_[i].set_reordering_shift(reordering_shift);
-  }
-}
-
-void UberLossAlgorithm::SetReorderingThreshold(
-    QuicPacketCount reordering_threshold) {
-  for (int8_t i = INITIAL_DATA; i < NUM_PACKET_NUMBER_SPACES; ++i) {
-    general_loss_algorithms_[i].set_reordering_threshold(reordering_threshold);
-  }
 }
 
 void UberLossAlgorithm::ResetLossDetection(PacketNumberSpace space) {

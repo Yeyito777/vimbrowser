@@ -153,10 +153,6 @@ class QUICHE_EXPORT QuicConfig {
   const std::pair<QuicConnectionId, StatelessResetToken>&
   ReceivedPreferredAddressConnectionIdAndToken() const;
 
-  // Returns true if this config supports reliable stream reset.
-  void SetReliableStreamReset(bool reliable_stream_reset);
-  bool SupportsReliableStreamReset() const;
-
   bool HasReceivedOriginalConnectionId() const;
   QuicConnectionId ReceivedOriginalConnectionId() const;
 
@@ -172,9 +168,6 @@ class QUICHE_EXPORT QuicConfig {
   uint32_t GetMaxAckDelayToSendMs() const;
   bool HasReceivedMaxAckDelayMs() const;
   uint32_t ReceivedMaxAckDelayMs() const;
-
-  bool HasMinAckDelayDraft10ToSend() const;
-  uint64_t GetMinAckDelayDraft10ToSendMs() const;
 
   void SetAckDelayExponentToSend(uint32_t exponent);
   uint32_t GetAckDelayExponentToSend() const;
@@ -201,13 +194,6 @@ class QUICHE_EXPORT QuicConfig {
 
   bool HasReceivedRetrySourceConnectionId() const;
   QuicConnectionId ReceivedRetrySourceConnectionId() const;
-
-  uint64_t peer_reordering_threshold() const {
-    return peer_reordering_threshold_;
-  }
-  void set_peer_reordering_threshold(uint64_t peer_reordering_threshold) {
-    peer_reordering_threshold_ = peer_reordering_threshold;
-  }
 
   bool negotiated() const;
 
@@ -368,12 +354,6 @@ class QUICHE_EXPORT QuicConfig {
   TransportParameters::ParameterMap custom_transport_parameters_to_send_;
   TransportParameters::ParameterMap received_custom_transport_parameters_;
 
-  // A hardcoded value for reordering threshold, as if the peer had sent an
-  // ACK_FREQUENCY frame with that value.
-  uint64_t peer_reordering_threshold_ = 1;
-
-  // Support for RESET_STREAM_AT frame.
-  bool reliable_stream_reset_;
 };
 
 }  // namespace quic

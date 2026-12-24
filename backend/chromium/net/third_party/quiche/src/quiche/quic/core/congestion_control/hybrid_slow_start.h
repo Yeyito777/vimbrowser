@@ -42,9 +42,6 @@ class QUICHE_EXPORT HybridSlowStart {
   bool ShouldExitSlowStart(QuicTime::Delta rtt, QuicTime::Delta min_rtt,
                            QuicPacketCount congestion_window);
 
-  // Start a new slow start phase.
-  void Restart();
-
   // TODO(ianswett): The following methods should be private, but that requires
   // a follow up CL to update the unit test.
   // Returns true if this ack the last packet number of our current slow start

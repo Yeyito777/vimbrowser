@@ -82,15 +82,13 @@ size_t GetPacketHeaderSize(QuicTransportVersion version,
   return GetPacketHeaderSize(
       version, GetIncludedDestinationConnectionIdLength(header),
       GetIncludedSourceConnectionIdLength(header), header.version_flag,
-      header.nonce != nullptr, header.packet_number_length,
-      header.retry_token_length_length, header.retry_token.length(),
-      header.length_length);
+      header.packet_number_length, header.retry_token_length_length,
+      header.retry_token.length(), header.length_length);
 }
 
 size_t GetPacketHeaderSize(
     QuicTransportVersion version, uint8_t destination_connection_id_length,
     uint8_t source_connection_id_length, bool include_version,
-    bool include_diversification_nonce,
     QuicPacketNumberLength packet_number_length,
     quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
     QuicByteCount retry_token_length,
@@ -101,11 +99,7 @@ size_t GetPacketHeaderSize(
                   destination_connection_id_length +
                   source_connection_id_length + packet_number_length +
                   kQuicVersionSize;
-    if (include_diversification_nonce) {
-      size += kDiversificationNonceSize;
-    }
     size += kConnectionIdLengthSize;
-    QUICHE_DCHECK(true);
     size += retry_token_length_length + retry_token_length + length_length;
     return size;
   }
@@ -117,21 +111,6 @@ size_t GetPacketHeaderSize(
 size_t GetStartOfEncryptedData(QuicTransportVersion version,
                                const QuicPacketHeader& header) {
   return GetPacketHeaderSize(version, header);
-}
-
-size_t GetStartOfEncryptedData(
-    QuicTransportVersion version, uint8_t destination_connection_id_length,
-    uint8_t source_connection_id_length, bool include_version,
-    bool include_diversification_nonce,
-    QuicPacketNumberLength packet_number_length,
-    quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
-    QuicByteCount retry_token_length,
-    quiche::QuicheVariableLengthIntegerLength length_length) {
-  // Encryption starts before private flags.
-  return GetPacketHeaderSize(
-      version, destination_connection_id_length, source_connection_id_length,
-      include_version, include_diversification_nonce, packet_number_length,
-      retry_token_length_length, retry_token_length, length_length);
 }
 
 QuicPacketHeader::QuicPacketHeader()
@@ -149,7 +128,6 @@ QuicPacketHeader::QuicPacketHeader()
       source_connection_id(EmptyQuicConnectionId()),
       remaining_packet_length(0),
       retry_token(absl::string_view()),
-      nonce(nullptr),
       long_packet_type(INITIAL),
       length_length(quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0),
       retry_token_length_length(quiche::VARIABLE_LENGTH_INTEGER_LENGTH_0) {}
@@ -226,11 +204,6 @@ std::ostream& operator<<(std::ostream& os, const QuicPacketHeader& header) {
       os << ", remaining_packet_length: " << header.remaining_packet_length;
     }
   }
-  if (header.nonce != nullptr) {
-    os << ", diversification_nonce: "
-       << absl::BytesToHexString(
-              absl::string_view(header.nonce->data(), header.nonce->size()));
-  }
   os << ", packet_number: " << header.packet_number << " }\n";
   return os;
 }
@@ -251,36 +224,6 @@ QuicData::~QuicData() {
     delete[] const_cast<char*>(buffer_);
   }
 }
-
-QuicPacket::QuicPacket(
-    char* buffer, size_t length, bool owns_buffer,
-    uint8_t destination_connection_id_length,
-    uint8_t source_connection_id_length, bool includes_version,
-    bool includes_diversification_nonce,
-    QuicPacketNumberLength packet_number_length,
-    quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
-    QuicByteCount retry_token_length,
-    quiche::QuicheVariableLengthIntegerLength length_length)
-    : QuicData(buffer, length, owns_buffer),
-      buffer_(buffer),
-      destination_connection_id_length_(destination_connection_id_length),
-      source_connection_id_length_(source_connection_id_length),
-      includes_version_(includes_version),
-      includes_diversification_nonce_(includes_diversification_nonce),
-      packet_number_length_(packet_number_length),
-      retry_token_length_length_(retry_token_length_length),
-      retry_token_length_(retry_token_length),
-      length_length_(length_length) {}
-
-QuicPacket::QuicPacket(QuicTransportVersion /*version*/, char* buffer,
-                       size_t length, bool owns_buffer,
-                       const QuicPacketHeader& header)
-    : QuicPacket(buffer, length, owns_buffer,
-                 GetIncludedDestinationConnectionIdLength(header),
-                 GetIncludedSourceConnectionIdLength(header),
-                 header.version_flag, header.nonce != nullptr,
-                 header.packet_number_length, header.retry_token_length_length,
-                 header.retry_token.length(), header.length_length) {}
 
 QuicEncryptedPacket::QuicEncryptedPacket(const char* buffer, size_t length)
     : QuicData(buffer, length) {}
@@ -391,7 +334,7 @@ SerializedPacket::SerializedPacket(QuicPacketNumber packet_number,
                                    QuicPacketNumberLength packet_number_length,
                                    const char* encrypted_buffer,
                                    QuicPacketLength encrypted_length,
-                                   bool has_ack, bool has_stop_waiting)
+                                   bool has_ack)
     : encrypted_buffer(encrypted_buffer),
       encrypted_length(encrypted_length),
       has_crypto_handshake(NOT_HANDSHAKE),
@@ -399,10 +342,8 @@ SerializedPacket::SerializedPacket(QuicPacketNumber packet_number,
       packet_number_length(packet_number_length),
       encryption_level(ENCRYPTION_INITIAL),
       has_ack(has_ack),
-      has_stop_waiting(has_stop_waiting),
       transmission_type(NOT_RETRANSMISSION),
       has_ack_frame_copy(false),
-      has_ack_frequency(false),
       has_datagram(false),
       fate(SEND_TO_WRITER) {}
 
@@ -412,12 +353,10 @@ SerializedPacket::SerializedPacket(SerializedPacket&& other)
       packet_number_length(other.packet_number_length),
       encryption_level(other.encryption_level),
       has_ack(other.has_ack),
-      has_stop_waiting(other.has_stop_waiting),
       has_ack_ecn(other.has_ack_ecn),
       transmission_type(other.transmission_type),
       largest_acked(other.largest_acked),
       has_ack_frame_copy(other.has_ack_frame_copy),
-      has_ack_frequency(other.has_ack_frequency),
       has_datagram(other.has_datagram),
       fate(other.fate),
       peer_address(other.peer_address),
@@ -460,12 +399,11 @@ SerializedPacket* CopySerializedPacket(const SerializedPacket& serialized,
   SerializedPacket* copy = new SerializedPacket(
       serialized.packet_number, serialized.packet_number_length,
       serialized.encrypted_buffer, serialized.encrypted_length,
-      serialized.has_ack, serialized.has_stop_waiting);
+      serialized.has_ack);
   copy->has_crypto_handshake = serialized.has_crypto_handshake;
   copy->encryption_level = serialized.encryption_level;
   copy->transmission_type = serialized.transmission_type;
   copy->largest_acked = serialized.largest_acked;
-  copy->has_ack_frequency = serialized.has_ack_frequency;
   copy->has_datagram = serialized.has_datagram;
   copy->fate = serialized.fate;
   copy->peer_address = serialized.peer_address;
@@ -551,7 +489,6 @@ bool QuicPacketHeader::operator==(const QuicPacketHeader& other) const {
              other.has_possible_stateless_reset_token &&
          packet_number_length == other.packet_number_length &&
          type_byte == other.type_byte && version == other.version &&
-         nonce == other.nonce &&
          ((!packet_number.IsInitialized() &&
            !other.packet_number.IsInitialized()) ||
           (packet_number.IsInitialized() &&

@@ -78,7 +78,7 @@ class QUICHE_EXPORT QuicPacketCreator {
     // to delegate via OnSerializedPacket(). Called when a packet is about to be
     // serialized.
     virtual SerializedPacketFate GetSerializedPacketFate(
-        bool is_mtu_discovery, EncryptionLevel encryption_level) = 0;
+        EncryptionLevel encryption_level) = 0;
   };
 
   // Interface which gets callbacks from the QuicPacketCreator at interesting
@@ -123,11 +123,6 @@ class QUICHE_EXPORT QuicPacketCreator {
 
   ~QuicPacketCreator();
 
-  // SetDiversificationNonce sets the nonce that will be sent in each public
-  // header of packets encrypted at the initial encryption level. Should only
-  // be called by servers.
-  void SetDiversificationNonce(const DiversificationNonce& nonce);
-
   // Update the packet number length to use in future packets as soon as it
   // can be safely changed.
   // TODO(fayang): Directly set packet number length instead of compute it in
@@ -144,7 +139,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   static size_t StreamFramePacketOverhead(
       QuicTransportVersion version, uint8_t destination_connection_id_length,
       uint8_t source_connection_id_length, bool include_version,
-      bool include_diversification_nonce,
       QuicPacketNumberLength packet_number_length,
       quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
       quiche::QuicheVariableLengthIntegerLength length_length,
@@ -304,10 +298,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   // Returns length of source connection ID to send over the wire.
   uint8_t GetSourceConnectionIdLength() const;
 
-  // Sets whether the server connection ID should be sent over the wire.
-  void SetServerConnectionIdIncluded(
-      QuicConnectionIdIncluded server_connection_id_included);
-
   // Update the server connection ID used in outgoing packets.
   void SetServerConnectionId(QuicConnectionId server_connection_id);
 
@@ -333,8 +323,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   QuicByteCount max_packet_length() const { return max_packet_length_; }
 
   bool has_ack() const { return packet_.has_ack; }
-
-  bool has_stop_waiting() const { return packet_.has_stop_waiting; }
 
   // Sets the encrypter to use for the encryption level and updates the max
   // plaintext size.
@@ -393,10 +381,7 @@ class QUICHE_EXPORT QuicPacketCreator {
   size_t ConsumeCryptoData(EncryptionLevel level, size_t write_length,
                            QuicStreamOffset offset);
 
-  // Generates an MTU discovery packet of specified size.
-  void GenerateMtuDiscoveryPacket(QuicByteCount target_mtu);
-
-  // Called to flush ACK and STOP_WAITING frames, returns false if the flush
+  // Called to flush ACK frames, returns false if the flush
   // fails.
   bool FlushAckFrame(const QuicFrames& frames);
 
@@ -412,9 +397,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   // Sends remaining pending padding.
   // Pending paddings should only be sent when there is nothing else to send.
   void SendRemainingPendingPadding();
-
-  // Set the minimum number of bytes for the server connection id length;
-  void SetServerConnectionIdLength(uint32_t length);
 
   // Set transmission type of next constructed packets.
   void SetTransmissionType(TransmissionType type);
@@ -569,10 +551,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   // (such that the packet length cannot be changed).
   bool RemoveSoftMaxPacketLength();
 
-  // Returns true if a diversification nonce should be included in the current
-  // packet's header.
-  bool IncludeNonceInPublicHeader() const;
-
   // Returns true if version should be included in current packet's header.
   bool IncludeVersionInHeader() const;
 
@@ -646,10 +624,6 @@ class QUICHE_EXPORT QuicPacketCreator {
   QuicFramer* framer_;
   QuicRandom* random_;
 
-  // If true, then |diversification_nonce_| will be included in the header of
-  // all packets created at the initial encryption level.
-  bool have_diversification_nonce_;
-  DiversificationNonce diversification_nonce_;
   // Maximum length including headers and encryption (UDP payload length.)
   QuicByteCount max_packet_length_;
   // Value of max_packet_length_ to be applied for the next packet, if not 0.

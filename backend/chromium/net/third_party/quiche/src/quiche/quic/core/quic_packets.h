@@ -86,7 +86,6 @@ QUICHE_EXPORT size_t GetPacketHeaderSize(QuicTransportVersion version,
 QUICHE_EXPORT size_t GetPacketHeaderSize(
     QuicTransportVersion version, uint8_t destination_connection_id_length,
     uint8_t source_connection_id_length, bool include_version,
-    bool include_diversification_nonce,
     QuicPacketNumberLength packet_number_length,
     quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
     QuicByteCount retry_token_length,
@@ -95,15 +94,6 @@ QUICHE_EXPORT size_t GetPacketHeaderSize(
 // Index of the first byte in a QUIC packet of encrypted data.
 QUICHE_EXPORT size_t GetStartOfEncryptedData(QuicTransportVersion version,
                                              const QuicPacketHeader& header);
-
-QUICHE_EXPORT size_t GetStartOfEncryptedData(
-    QuicTransportVersion version, uint8_t destination_connection_id_length,
-    uint8_t source_connection_id_length, bool include_version,
-    bool include_diversification_nonce,
-    QuicPacketNumberLength packet_number_length,
-    quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
-    QuicByteCount retry_token_length,
-    quiche::QuicheVariableLengthIntegerLength length_length);
 
 // This struct is organized so that the first cacheline contains fields relevant
 // to short headers. Thus, for most packets only one line will be loaded into
@@ -153,14 +143,10 @@ struct QUICHE_EXPORT QuicPacketHeader {
 
   QuicConnectionId source_connection_id;
   // Length of the packet number and payload, carried only by IETF Initial,
-  // 0-RTT and Handshake packets. Also includes the length of the
-  // diversification nonce in server to client 0-RTT packets.
+  // 0-RTT and Handshake packets.
   QuicByteCount remaining_packet_length;
   // Retry token, carried only by v99 IETF Initial packets.
   absl::string_view retry_token;
-  // nonce contains an optional, 32-byte nonce value. If not included in the
-  // packet, |nonce| will be empty.
-  DiversificationNonce* nonce;
   // Short packet type is reflected in packet_number_length.
   QuicLongHeaderType long_packet_type;
   // TODO(martinduke): Compress these into bitfields.
@@ -240,36 +226,6 @@ class QUICHE_EXPORT QuicData {
   const char* buffer_;
   size_t length_;
   bool owns_buffer_;
-};
-
-class QUICHE_EXPORT QuicPacket : public QuicData {
- public:
-  QuicPacket(
-      char* buffer, size_t length, bool owns_buffer,
-      uint8_t destination_connection_id_length,
-      uint8_t source_connection_id_length, bool includes_version,
-      bool includes_diversification_nonce,
-      QuicPacketNumberLength packet_number_length,
-      quiche::QuicheVariableLengthIntegerLength retry_token_length_length,
-      QuicByteCount retry_token_length,
-      quiche::QuicheVariableLengthIntegerLength length_length);
-  QuicPacket(QuicTransportVersion version, char* buffer, size_t length,
-             bool owns_buffer, const QuicPacketHeader& header);
-  QuicPacket(const QuicPacket&) = delete;
-  QuicPacket& operator=(const QuicPacket&) = delete;
-
-  char* mutable_data() { return buffer_; }
-
- private:
-  char* buffer_;
-  const uint8_t destination_connection_id_length_;
-  const uint8_t source_connection_id_length_;
-  const bool includes_version_;
-  const bool includes_diversification_nonce_;
-  const QuicPacketNumberLength packet_number_length_;
-  const quiche::QuicheVariableLengthIntegerLength retry_token_length_length_;
-  const QuicByteCount retry_token_length_;
-  const quiche::QuicheVariableLengthIntegerLength length_length_;
 };
 
 class QUICHE_EXPORT QuicEncryptedPacket : public QuicData {
@@ -386,8 +342,8 @@ struct QUICHE_EXPORT SerializedPacket {
   SerializedPacket(QuicPacketNumber packet_number,
                    QuicPacketNumberLength packet_number_length,
                    const char* encrypted_buffer,
-                   QuicPacketLength encrypted_length, bool has_ack,
-                   bool has_stop_waiting);
+                   QuicPacketLength encrypted_length,
+                   bool has_ack);
 
   // Copy constructor & assignment are deleted. Use |CopySerializedPacket| to
   // make a copy.
@@ -410,9 +366,7 @@ struct QUICHE_EXPORT SerializedPacket {
   QuicPacketNumber packet_number;
   QuicPacketNumberLength packet_number_length;
   EncryptionLevel encryption_level;
-  // TODO(fayang): Remove has_ack and has_stop_waiting.
   bool has_ack;
-  bool has_stop_waiting;
   bool has_ack_ecn = false;  // ack frame contains ECN counts.
   TransmissionType transmission_type;
   // The largest acked of the AckFrame in this packet if has_ack is true,
@@ -421,7 +375,6 @@ struct QUICHE_EXPORT SerializedPacket {
   // Indicates whether this packet has a copy of ack frame in
   // nonretransmittable_frames.
   bool has_ack_frame_copy;
-  bool has_ack_frequency;
   bool has_datagram;
   SerializedPacketFate fate;
   QuicSocketAddress peer_address;

@@ -21,15 +21,16 @@ namespace quic {
 using ::quiche::ClearOpenSslErrors;
 using ::quiche::DLogOpenSslErrors;
 
-AeadBaseDecrypter::AeadBaseDecrypter(const EVP_AEAD* aead_alg, size_t key_size,
-                                     size_t auth_tag_size, size_t nonce_size,
+AeadBaseDecrypter::AeadBaseDecrypter(const EVP_AEAD* aead_alg,
+                                     size_t key_size,
+                                     size_t auth_tag_size,
+                                     size_t nonce_size,
                                      bool use_ietf_nonce_construction)
     : aead_alg_(aead_alg),
       key_size_(key_size),
       auth_tag_size_(auth_tag_size),
       nonce_size_(nonce_size),
-      use_ietf_nonce_construction_(use_ietf_nonce_construction),
-      have_preliminary_key_(false) {
+      use_ietf_nonce_construction_(use_ietf_nonce_construction) {
   QUICHE_DCHECK_GT(256u, key_size);
   QUICHE_DCHECK_GT(256u, auth_tag_size);
   QUICHE_DCHECK_GT(256u, nonce_size);
@@ -83,53 +84,12 @@ bool AeadBaseDecrypter::SetIV(absl::string_view iv) {
   return true;
 }
 
-bool AeadBaseDecrypter::SetPreliminaryKey(absl::string_view key) {
-  QUICHE_DCHECK(!have_preliminary_key_);
-  SetKey(key);
-  have_preliminary_key_ = true;
-
-  return true;
-}
-
-bool AeadBaseDecrypter::SetDiversificationNonce(
-    const DiversificationNonce& nonce) {
-  if (!have_preliminary_key_) {
-    return true;
-  }
-
-  std::string key, nonce_prefix;
-  size_t prefix_size = nonce_size_;
-  if (!use_ietf_nonce_construction_) {
-    prefix_size -= sizeof(QuicPacketNumber);
-  }
-  DiversifyPreliminaryKey(
-      absl::string_view(reinterpret_cast<const char*>(key_), key_size_),
-      absl::string_view(reinterpret_cast<const char*>(iv_), prefix_size), nonce,
-      key_size_, prefix_size, &key, &nonce_prefix);
-
-  if (!SetKey(key) ||
-      (!use_ietf_nonce_construction_ && !SetNoncePrefix(nonce_prefix)) ||
-      (use_ietf_nonce_construction_ && !SetIV(nonce_prefix))) {
-    QUICHE_DCHECK(false);
-    return false;
-  }
-
-  have_preliminary_key_ = false;
-  return true;
-}
-
 bool AeadBaseDecrypter::DecryptPacket(uint64_t packet_number,
                                       absl::string_view associated_data,
                                       absl::string_view ciphertext,
                                       char* output, size_t* output_length,
                                       size_t max_output_length) {
   if (ciphertext.length() < auth_tag_size_) {
-    return false;
-  }
-
-  if (have_preliminary_key_) {
-    QUIC_BUG(quic_bug_10709_3)
-        << "Unable to decrypt while key diversification is pending";
     return false;
   }
 

@@ -25,17 +25,10 @@ void QuicNetworkBlackholeDetector::OnAlarm() {
   QUIC_DVLOG(1) << "BlackholeDetector alarm firing. next_deadline:"
                 << next_deadline
                 << ", path_degrading_deadline_:" << path_degrading_deadline_
-                << ", path_mtu_reduction_deadline_:"
-                << path_mtu_reduction_deadline_
                 << ", blackhole_deadline_:" << blackhole_deadline_;
   if (path_degrading_deadline_ == next_deadline) {
     path_degrading_deadline_ = QuicTime::Zero();
     delegate_->OnPathDegradingDetected();
-  }
-
-  if (path_mtu_reduction_deadline_ == next_deadline) {
-    path_mtu_reduction_deadline_ = QuicTime::Zero();
-    delegate_->OnPathMtuReductionDetected();
   }
 
   if (blackhole_deadline_ == next_deadline) {
@@ -54,15 +47,13 @@ void QuicNetworkBlackholeDetector::StopDetection(bool permanent) {
   }
   path_degrading_deadline_ = QuicTime::Zero();
   blackhole_deadline_ = QuicTime::Zero();
-  path_mtu_reduction_deadline_ = QuicTime::Zero();
 }
 
 void QuicNetworkBlackholeDetector::RestartDetection(
-    QuicTime path_degrading_deadline, QuicTime blackhole_deadline,
-    QuicTime path_mtu_reduction_deadline) {
+    QuicTime path_degrading_deadline,
+    QuicTime blackhole_deadline) {
   path_degrading_deadline_ = path_degrading_deadline;
   blackhole_deadline_ = blackhole_deadline;
-  path_mtu_reduction_deadline_ = path_mtu_reduction_deadline;
 
   QUIC_BUG_IF(quic_bug_12708_1, blackhole_deadline_.IsInitialized() &&
                                     blackhole_deadline_ != GetLastDeadline())
@@ -73,8 +64,7 @@ void QuicNetworkBlackholeDetector::RestartDetection(
 
 QuicTime QuicNetworkBlackholeDetector::GetEarliestDeadline() const {
   QuicTime result = QuicTime::Zero();
-  for (QuicTime t : {path_degrading_deadline_, blackhole_deadline_,
-                     path_mtu_reduction_deadline_}) {
+  for (QuicTime t : {path_degrading_deadline_, blackhole_deadline_}) {
     if (!t.IsInitialized()) {
       continue;
     }
@@ -88,8 +78,7 @@ QuicTime QuicNetworkBlackholeDetector::GetEarliestDeadline() const {
 }
 
 QuicTime QuicNetworkBlackholeDetector::GetLastDeadline() const {
-  return std::max({path_degrading_deadline_, blackhole_deadline_,
-                   path_mtu_reduction_deadline_});
+  return std::max(path_degrading_deadline_, blackhole_deadline_);
 }
 
 void QuicNetworkBlackholeDetector::UpdateAlarm() {
@@ -103,8 +92,6 @@ void QuicNetworkBlackholeDetector::UpdateAlarm() {
 
   QUIC_DVLOG(1) << "Updating alarm. next_deadline:" << next_deadline
                 << ", path_degrading_deadline_:" << path_degrading_deadline_
-                << ", path_mtu_reduction_deadline_:"
-                << path_mtu_reduction_deadline_
                 << ", blackhole_deadline_:" << blackhole_deadline_;
 
   alarm_.Update(next_deadline, kAlarmGranularity);

@@ -32,17 +32,6 @@ bool NullDecrypter::SetHeaderProtectionKey(absl::string_view key) {
   return key.empty();
 }
 
-bool NullDecrypter::SetPreliminaryKey(absl::string_view /*key*/) {
-  QUIC_BUG(quic_bug_10652_1) << "Should not be called";
-  return false;
-}
-
-bool NullDecrypter::SetDiversificationNonce(
-    const DiversificationNonce& /*nonce*/) {
-  QUIC_BUG(quic_bug_10652_2) << "Should not be called";
-  return true;
-}
-
 bool NullDecrypter::DecryptPacket(uint64_t /*packet_number*/,
                                   absl::string_view associated_data,
                                   absl::string_view ciphertext, char* output,

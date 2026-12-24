@@ -20,7 +20,6 @@
 #include "absl/strings/string_view.h"
 #include "quiche/quic/core/crypto/crypto_protocol.h"
 #include "quiche/quic/core/frames/quic_ack_frequency_frame.h"
-#include "quiche/quic/core/frames/quic_reset_stream_at_frame.h"
 #include "quiche/quic/core/frames/quic_window_update_frame.h"
 #include "quiche/quic/core/quic_connection.h"
 #include "quiche/quic/core/quic_connection_context.h"
@@ -187,8 +186,6 @@ QuicSession::QuicSession(
       is_configured_(false),
       was_zero_rtt_rejected_(false),
       priority_type_(priority_type),
-      transport_goaway_sent_(false),
-      transport_goaway_received_(false),
       liveness_testing_in_progress_(false),
       last_datagram_id_(0),
       currently_writing_stream_id_(0),
@@ -458,20 +455,6 @@ void QuicSession::PendingStreamOnRstStream(const QuicRstStreamFrame& frame) {
   ClosePendingStream(stream_id);
 }
 
-void QuicSession::PendingStreamOnResetStreamAt(
-    const QuicResetStreamAtFrame& frame) {
-  QuicStreamId stream_id = frame.stream_id;
-
-  PendingStream* pending = GetOrCreatePendingStream(stream_id);
-
-  if (!pending) {
-    HandleRstOnValidNonexistentStream(frame.ToRstStream());
-    return;
-  }
-
-  pending->OnResetStreamAtFrame(frame);
-}
-
 void QuicSession::OnRstStream(const QuicRstStreamFrame& frame) {
   QuicStreamId stream_id = frame.stream_id;
   if (stream_id == QuicUtils::GetInvalidStreamId(transport_version())) {
@@ -506,45 +489,6 @@ void QuicSession::OnRstStream(const QuicRstStreamFrame& frame) {
     return;  // Errors are handled by GetOrCreateStream.
   }
   stream->OnStreamReset(frame);
-}
-
-void QuicSession::OnResetStreamAt(const QuicResetStreamAtFrame& frame) {
-  QuicStreamId stream_id = frame.stream_id;
-  if (stream_id == QuicUtils::GetInvalidStreamId(transport_version())) {
-    connection()->CloseConnection(
-        QUIC_INVALID_STREAM_ID, "Received data for an invalid stream",
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-
-  if (QuicUtils::GetStreamType(stream_id, perspective(),
-                               IsIncomingStream(stream_id),
-                               version()) == WRITE_UNIDIRECTIONAL) {
-    connection()->CloseConnection(
-        QUIC_INVALID_STREAM_ID, "Received RESET_STREAM for a write-only stream",
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-
-  if (ShouldProcessFrameByPendingStream(RESET_STREAM_AT_FRAME, stream_id)) {
-    PendingStreamOnResetStreamAt(frame);
-    return;
-  }
-
-  QuicStream* stream = GetOrCreateStream(stream_id);
-
-  if (!stream) {
-    HandleRstOnValidNonexistentStream(frame.ToRstStream());
-    return;  // Errors are handled by GetOrCreateStream.
-  }
-  stream->OnResetStreamAtFrame(frame);
-}
-
-void QuicSession::OnGoAway(const QuicGoAwayFrame& /*frame*/) {
-  QUIC_BUG(quic_bug_12435_1)
-      << "gQUIC GOAWAY received on version " << version();
-
-  transport_goaway_received_ = true;
 }
 
 void QuicSession::OnDatagramReceived(absl::string_view datagram) {
@@ -624,10 +568,6 @@ void QuicSession::OnPathDegrading() {
 }
 
 void QuicSession::OnForwardProgressMadeAfterPathDegrading() {}
-
-void QuicSession::OnForwardProgressMadeAfterFlowLabelChange() {}
-
-bool QuicSession::AllowSelfAddressChange() const { return false; }
 
 void QuicSession::OnWindowUpdateFrame(const QuicWindowUpdateFrame& frame) {
   // Stream may be closed by the time we receive a WINDOW_UPDATE, so we can't
@@ -1018,18 +958,6 @@ void QuicSession::MaybeSendRstStreamFrame(QuicStreamId id,
   connection_->OnStreamReset(id, error.internal_code());
 }
 
-void QuicSession::MaybeSendResetStreamAtFrame(QuicStreamId id,
-                                              QuicResetStreamError error,
-                                              QuicStreamOffset bytes_written,
-                                              QuicStreamOffset reliable_size) {
-  QUICHE_DCHECK(connection()->reliable_stream_reset_enabled());
-  if (!connection()->connected()) {
-    return;
-  }
-  control_frame_manager_.WriteOrBufferResetStreamAt(id, error, bytes_written,
-                                                    reliable_size);
-}
-
 void QuicSession::MaybeSendStopSendingFrame(QuicStreamId id,
                                             QuicResetStreamError error) {
   if (!connection()->connected()) {
@@ -1039,30 +967,6 @@ void QuicSession::MaybeSendStopSendingFrame(QuicStreamId id,
                                version()) != WRITE_UNIDIRECTIONAL) {
     control_frame_manager_.WriteOrBufferStopSending(error, id);
   }
-}
-
-void QuicSession::SendGoAway(QuicErrorCode error_code,
-                             const std::string& reason) {
-  // GOAWAY frame is not supported in IETF QUIC.
-  QUICHE_DCHECK(false);
-  if (!IsEncryptionEstablished()) {
-    QUIC_CODE_COUNT(quic_goaway_before_encryption_established);
-    connection_->CloseConnection(
-        error_code, reason,
-        ConnectionCloseBehavior::SEND_CONNECTION_CLOSE_PACKET);
-    return;
-  }
-  if (transport_goaway_sent_) {
-    return;
-  }
-  transport_goaway_sent_ = true;
-
-  QUICHE_DCHECK_EQ(perspective(), Perspective::IS_SERVER);
-  control_frame_manager_.WriteOrBufferGoAway(
-      error_code,
-      QuicUtils::GetMaxClientInitiatedBidirectionalStreamId(
-          transport_version()),
-      reason);
 }
 
 void QuicSession::SendBlocked(QuicStreamId id, QuicStreamOffset byte_offset) {
@@ -1352,7 +1256,6 @@ void QuicSession::OnConfigNegotiated() {
   }
 
   is_configured_ = true;
-  connection()->OnConfigNegotiated();
 
   // Ask flow controllers to try again since the config could have unblocked us.
   // Or if this session is configured on TLS enabled QUIC versions,
@@ -1577,11 +1480,6 @@ void QuicSession::OnTlsHandshakeComplete() {
       << ENDPOINT << "Handshake completes without parameter negotiation.";
   connection()->mutable_stats().handshake_completion_time =
       connection()->clock()->ApproximateNow();
-  if (connection()->ShouldFixTimeouts(*config())) {
-    // Handshake complete, set handshake timeout to Infinite.
-    connection()->SetNetworkTimeouts(QuicTime::Delta::Infinite(),
-                                     config()->IdleNetworkTimeout());
-  }
 }
 
 void QuicSession::DiscardOldDecryptionKey(EncryptionLevel level) {
@@ -1664,11 +1562,6 @@ void QuicSession::OnEncryptedClientHelloSent(
   connection()->OnEncryptedClientHelloSent(client_hello);
 }
 
-void QuicSession::OnEncryptedClientHelloReceived(
-    absl::string_view client_hello) const {
-  connection()->OnEncryptedClientHelloReceived(client_hello);
-}
-
 void QuicSession::RegisterStreamPriority(QuicStreamId id, bool is_static,
                                          const QuicStreamPriority& priority) {
   write_blocked_streams()->RegisterStream(id, is_static, priority);
@@ -1684,7 +1577,6 @@ void QuicSession::UpdateStreamPriority(QuicStreamId id,
 }
 
 void QuicSession::ActivateStream(std::unique_ptr<QuicStream> stream) {
-  const bool should_keep_alive = ShouldKeepConnectionAlive();
   QuicStreamId stream_id = stream->id();
   bool is_static = stream->is_static();
   QUIC_DVLOG(1) << ENDPOINT << "num_streams: " << stream_map_.size()
@@ -1703,10 +1595,6 @@ void QuicSession::ActivateStream(std::unique_ptr<QuicStream> stream) {
     if (!stream_count_reset_alarm_->IsSet()) {
       stream_count_reset_alarm_->Set(connection()->clock()->ApproximateNow());
     }
-  }
-  if (connection()->multi_port_stats() != nullptr && !should_keep_alive &&
-      ShouldKeepConnectionAlive()) {
-    connection()->MaybeProbeMultiPortPath();
   }
 }
 
@@ -1880,14 +1768,6 @@ bool QuicSession::IsOpenStream(QuicStreamId id) {
   return false;
 }
 
-bool QuicSession::IsStaticStream(QuicStreamId id) const {
-  auto it = stream_map_.find(id);
-  if (it == stream_map_.end()) {
-    return false;
-  }
-  return it->second->is_static();
-}
-
 size_t QuicSession::GetNumActiveStreams() const {
   QUICHE_DCHECK_GE(
       static_cast<QuicStreamCount>(stream_map_.size()),
@@ -1915,37 +1795,11 @@ void QuicSession::OnAckNeedsRetransmittableFrame() {
   flow_controller_.SendWindowUpdate();
 }
 
-void QuicSession::SendAckFrequency(const QuicAckFrequencyFrame& frame) {
-  control_frame_manager_.WriteOrBufferAckFrequency(frame);
-}
-
-void QuicSession::SendNewConnectionId(const QuicNewConnectionIdFrame& frame) {
-  control_frame_manager_.WriteOrBufferNewConnectionId(
-      frame.connection_id, frame.sequence_number, frame.retire_prior_to,
-      frame.stateless_reset_token);
-}
-
 void QuicSession::SendRetireConnectionId(uint64_t sequence_number) {
   if (!connection_->connected()) {
     return;
   }
   control_frame_manager_.WriteOrBufferRetireConnectionId(sequence_number);
-}
-
-bool QuicSession::MaybeReserveConnectionId(
-    const QuicConnectionId& server_connection_id) {
-  if (visitor_) {
-    return visitor_->TryAddNewConnectionId(
-        connection_->GetOneActiveServerConnectionId(), server_connection_id);
-  }
-  return true;
-}
-
-void QuicSession::OnServerConnectionIdRetired(
-    const QuicConnectionId& server_connection_id) {
-  if (visitor_) {
-    visitor_->OnConnectionIdRetired(server_connection_id);
-  }
 }
 
 bool QuicSession::IsConnectionFlowControlBlocked() const {
@@ -2188,10 +2042,6 @@ bool QuicSession::WriteCryptoData(EncryptionLevel level,
                                   QuicDataWriter* writer) {
   return GetMutableCryptoStream()->WriteCryptoFrame(level, offset, data_length,
                                                     writer);
-}
-
-StatelessResetToken QuicSession::GetStatelessResetToken() const {
-  return QuicUtils::GenerateStatelessResetToken(connection_->connection_id());
 }
 
 bool QuicSession::CanWriteStreamData() const {

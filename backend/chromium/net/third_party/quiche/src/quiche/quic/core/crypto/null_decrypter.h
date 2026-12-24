@@ -33,8 +33,6 @@ class QUICHE_EXPORT NullDecrypter : public QuicDecrypter {
   bool SetNoncePrefix(absl::string_view nonce_prefix) override;
   bool SetIV(absl::string_view iv) override;
   bool SetHeaderProtectionKey(absl::string_view key) override;
-  bool SetPreliminaryKey(absl::string_view key) override;
-  bool SetDiversificationNonce(const DiversificationNonce& nonce) override;
   bool DecryptPacket(uint64_t packet_number, absl::string_view associated_data,
                      absl::string_view ciphertext, char* output,
                      size_t* output_length, size_t max_output_length) override;

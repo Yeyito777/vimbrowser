@@ -39,9 +39,6 @@ class QUICHE_EXPORT QuicIdleNetworkDetector {
     // Called when idle network has been detected.
     virtual void OnIdleNetworkDetected() = 0;
 
-    // Called when network has been idle for a while such that per-connection
-    // memory usage can be reduced.
-    virtual void OnMemoryReductionTimeout() = 0;
   };
 
   QuicIdleNetworkDetector(Delegate* delegate, QuicTime now,
@@ -53,24 +50,14 @@ class QUICHE_EXPORT QuicIdleNetworkDetector {
   void SetTimeouts(QuicTime::Delta handshake_timeout,
                    QuicTime::Delta idle_network_timeout);
 
-  // Called to set memory_reduction_timeout_, which may be used in SetAlarm to
-  // schedule a memory reduction callback.
-  void SetMemoryReductionTimeout(QuicTime::Delta timeout) {
-    memory_reduction_timeout_ = timeout;
-  }
-
   // Stop the detection once and for all.
   void StopDetection();
 
   // Called when a packet gets sent.
-  void OnPacketSent(QuicTime now, QuicTime::Delta pto_delay);
+  void OnPacketSent(QuicTime now);
 
   // Called when a packet gets received.
   void OnPacketReceived(QuicTime now);
-
-  void enable_shorter_idle_timeout_on_sent_packet() {
-    shorter_idle_timeout_on_sent_packet_ = true;
-  }
 
   QuicTime::Delta handshake_timeout() const { return handshake_timeout_; }
 
@@ -91,25 +78,7 @@ class QUICHE_EXPORT QuicIdleNetworkDetector {
   friend class test::QuicConnectionPeer;
   friend class test::QuicIdleNetworkDetectorTestPeer;
 
-  enum class AlarmType : uint8_t {
-    kHandshakeTimeout,
-    kIdleNetworkTimeout,
-    kMemoryReductionTimeout,
-    kPtoDelay,
-    kUnknown,
-  };
-
-  void UpdateAlarm(AlarmType alarm_type, QuicTime deadline) {
-    last_alarm_type_ = alarm_type;
-    alarm_.Update(deadline, kAlarmGranularity);
-  }
-
   void SetAlarm();
-
-  void MaybeSetAlarmOnSentPacket(QuicTime::Delta pto_delay);
-
-  // Whether memory_reduction_timeout_ should be used when setting the alarm.
-  bool ShouldMemoryReductionTimeoutBeUsed() const;
 
   Delegate* delegate_;  // Not owned.
 
@@ -133,15 +102,7 @@ class QUICHE_EXPORT QuicIdleNetworkDetector {
   // Idle network timeout. Infinite means no idle network timeout.
   QuicTime::Delta idle_network_timeout_;
 
-  // Timeout for scheulduling a memory reduction callback when network has
-  // been idle for a while. Infinite means no timeout.
-  QuicTime::Delta memory_reduction_timeout_ = QuicTime::Delta::Infinite();
-
   QuicAlarmProxy alarm_;
-
-  AlarmType last_alarm_type_ = AlarmType::kUnknown;
-
-  bool shorter_idle_timeout_on_sent_packet_ = false;
 
   // Whether |StopDetection| has been called.
   bool stopped_ = false;

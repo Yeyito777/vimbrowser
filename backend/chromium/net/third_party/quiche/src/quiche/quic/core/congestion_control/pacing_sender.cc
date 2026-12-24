@@ -23,16 +23,14 @@ static const uint32_t kInitialUnpacedBurst = 10;
 PacingSender::PacingSender()
     : sender_(nullptr),
       max_pacing_rate_(QuicBandwidth::Zero()),
-      application_driven_pacing_rate_(QuicBandwidth::Infinite()),
       burst_tokens_(kInitialUnpacedBurst),
       ideal_next_packet_send_time_(QuicTime::Zero()),
-      initial_burst_size_(kInitialUnpacedBurst),
       lumpy_tokens_(0),
       pacing_limited_(false) {}
 
 PacingSender::~PacingSender() {}
 
-void PacingSender::set_sender(SendAlgorithmInterface* sender) {
+void PacingSender::set_sender(TcpCubicSenderBytes* sender) {
   QUICHE_DCHECK(sender != nullptr);
   sender_ = sender;
 }
@@ -41,16 +39,14 @@ void PacingSender::OnCongestionEvent(bool rtt_updated,
                                      QuicByteCount bytes_in_flight,
                                      QuicTime event_time,
                                      const AckedPacketVector& acked_packets,
-                                     const LostPacketVector& lost_packets,
-                                     QuicPacketCount num_ect,
-                                     QuicPacketCount num_ce) {
+                                     const LostPacketVector& lost_packets) {
   QUICHE_DCHECK(sender_ != nullptr);
   if (!lost_packets.empty()) {
     // Clear any burst tokens when entering recovery.
     burst_tokens_ = 0;
   }
   sender_->OnCongestionEvent(rtt_updated, bytes_in_flight, event_time,
-                             acked_packets, lost_packets, num_ect, num_ce);
+                             acked_packets, lost_packets);
 }
 
 void PacingSender::OnPacketSent(
@@ -73,7 +69,7 @@ void PacingSender::OnPacketSent(
     // limit it to the equivalent of a single bulk write, not exceeding the
     // current CWND in packets.
     burst_tokens_ = std::min(
-        initial_burst_size_,
+        kInitialUnpacedBurst,
         static_cast<uint32_t>(sender_->GetCongestionWindow() / kDefaultTCPMSS));
   }
 

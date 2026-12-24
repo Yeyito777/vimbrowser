@@ -26,13 +26,12 @@ class QuicControlFrameManagerPeer;
 
 // Control frame manager contains a list of sent control frames with valid
 // control frame IDs. Control frames without valid control frame IDs include:
-// (1) non-retransmittable frames (e.g., ACK_FRAME, PADDING_FRAME,
-// STOP_WAITING_FRAME, etc.), (2) CONNECTION_CLOSE and IETF Quic
-// APPLICATION_CLOSE frames.
-// New control frames are added to the tail of the list when they are added to
-// the generator. Control frames are removed from the head of the list when they
-// get acked. Control frame manager also keeps track of lost control frames
-// which need to be retransmitted.
+// (1) non-retransmittable frames (e.g., ACK_FRAME, PADDING_FRAME, etc.), (2)
+// CONNECTION_CLOSE and IETF Quic APPLICATION_CLOSE frames. New control frames
+// are added to the tail of the list when they are added to the generator.
+// Control frames are removed from the head of the list when they get acked.
+// Control frame manager also keeps track of lost control frames which need to
+// be retransmitted.
 class QUICHE_EXPORT QuicControlFrameManager {
  public:
   class QUICHE_EXPORT DelegateInterface {
@@ -57,18 +56,6 @@ class QUICHE_EXPORT QuicControlFrameManager {
   void WriteOrBufferRstStream(QuicControlFrameId id, QuicResetStreamError error,
                               QuicStreamOffset bytes_written);
 
-  // Tries to send a RESET_STREAM_AT frame. Buffers the frame if it cannot be
-  // sent immediately.
-  void WriteOrBufferResetStreamAt(QuicStreamId id, QuicResetStreamError error,
-                                  QuicStreamOffset bytes_written,
-                                  QuicStreamOffset reliable_size);
-
-  // Tries to send a GOAWAY_FRAME. Buffers the frame if it cannot be sent
-  // immediately.
-  void WriteOrBufferGoAway(QuicErrorCode error,
-                           QuicStreamId last_good_stream_id,
-                           const std::string& reason);
-
   // Tries to send a WINDOW_UPDATE_FRAME. Buffers the frame if it cannot be sent
   // immediately.
   void WriteOrBufferWindowUpdate(QuicStreamId id, QuicStreamOffset byte_offset);
@@ -90,25 +77,9 @@ class QUICHE_EXPORT QuicControlFrameManager {
   void WriteOrBufferStopSending(QuicResetStreamError error,
                                 QuicStreamId stream_id);
 
-  // Tries to send an AckFrequencyFrame. The frame is buffered if it cannot be
-  // sent immediately.
-  void WriteOrBufferAckFrequency(
-      const QuicAckFrequencyFrame& ack_frequency_frame);
-
-  // Tries to send a NEW_CONNECTION_ID frame. The frame is buffered if it cannot
-  // be sent immediately.
-  void WriteOrBufferNewConnectionId(
-      const QuicConnectionId& connection_id, uint64_t sequence_number,
-      uint64_t retire_prior_to,
-      const StatelessResetToken& stateless_reset_token);
-
   // Tries to send a RETIRE_CONNNECTION_ID frame. The frame is buffered if it
   // cannot be sent immediately.
   void WriteOrBufferRetireConnectionId(uint64_t sequence_number);
-
-  // Tries to send a NEW_TOKEN frame. Buffers the frame if it cannot be sent
-  // immediately.
-  void WriteOrBufferNewToken(absl::string_view token);
 
   // Called when |frame| gets acked. Returns true if |frame| gets acked for the
   // first time, return false otherwise.

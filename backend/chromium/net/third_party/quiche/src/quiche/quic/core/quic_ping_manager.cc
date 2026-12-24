@@ -11,135 +11,38 @@
 
 namespace quic {
 
-namespace {
+QuicPingManager::QuicPingManager(Delegate* delegate, QuicAlarmProxy alarm)
+    : delegate_(delegate), alarm_(alarm) {}
 
-// Maximum shift used to calculate retransmittable on wire timeout. For 200ms
-// initial retransmittable on wire delay, this would get a maximum of 200ms * (1
-// << 10) = 204.8s
-const int kMaxRetransmittableOnWireDelayShift = 10;
-
-}  // namespace
-
-QuicPingManager::QuicPingManager(Perspective perspective, Delegate* delegate,
-                                 QuicAlarmProxy alarm)
-    : perspective_(perspective), delegate_(delegate), alarm_(alarm) {}
-
-void QuicPingManager::SetAlarm(QuicTime now, bool should_keep_alive,
-                               bool has_in_flight_packets,
-                               QuicTime::Delta pto_delay) {
-  UpdateDeadlines(now, should_keep_alive, has_in_flight_packets, pto_delay);
-  const QuicTime earliest_deadline = GetEarliestDeadline();
-  if (!earliest_deadline.IsInitialized()) {
+void QuicPingManager::SetAlarm(QuicTime now, bool should_keep_alive) {
+  if (!should_keep_alive) {
+    // Don't send a ping unless the application (ie: HTTP/3) says to, usually
+    // because it is expecting a response from the peer.
+    keep_alive_deadline_ = QuicTime::Zero();
     alarm_.Cancel();
     return;
   }
-  if (earliest_deadline == keep_alive_deadline_) {
-    // Use 1s granularity for keep-alive time.
-    alarm_.Update(earliest_deadline, QuicTime::Delta::FromSeconds(1));
-    return;
-  }
-  alarm_.Update(earliest_deadline, kAlarmGranularity);
+  // Clients send 15s PINGs to avoid NATs from timing out.
+  keep_alive_deadline_ = now + keep_alive_timeout_;
+  // Use 1s granularity for keep-alive time.
+  alarm_.Update(keep_alive_deadline_, QuicTime::Delta::FromSeconds(1));
 }
 
 void QuicPingManager::OnAlarm() {
-  const QuicTime earliest_deadline = GetEarliestDeadline();
-  if (!earliest_deadline.IsInitialized()) {
+  if (!keep_alive_deadline_.IsInitialized()) {
     QUIC_BUG(quic_ping_manager_alarm_fires_unexpectedly)
         << "QuicPingManager alarm fires unexpectedly.";
     return;
   }
   // Please note, alarm does not get re-armed here, and we are relying on caller
   // to SetAlarm later.
-  if (earliest_deadline == retransmittable_on_wire_deadline_) {
-    retransmittable_on_wire_deadline_ = QuicTime::Zero();
-    if (GetQuicFlag(quic_max_aggressive_retransmittable_on_wire_ping_count) !=
-        0) {
-      ++consecutive_retransmittable_on_wire_count_;
-    }
-    ++retransmittable_on_wire_count_;
-    delegate_->OnRetransmittableOnWireTimeout();
-    return;
-  }
-  if (earliest_deadline == keep_alive_deadline_) {
-    keep_alive_deadline_ = QuicTime::Zero();
-    delegate_->OnKeepAliveTimeout();
-  }
+  keep_alive_deadline_ = QuicTime::Zero();
+  delegate_->OnKeepAliveTimeout();
 }
 
 void QuicPingManager::Stop() {
   alarm_.PermanentCancel();
-  retransmittable_on_wire_deadline_ = QuicTime::Zero();
   keep_alive_deadline_ = QuicTime::Zero();
-}
-
-void QuicPingManager::UpdateDeadlines(QuicTime now, bool should_keep_alive,
-                                      bool has_in_flight_packets,
-                                      QuicTime::Delta pto_delay) {
-  // Reset keep-alive deadline given it will be set later (with left edge
-  // |now|).
-  keep_alive_deadline_ = QuicTime::Zero();
-  if (!should_keep_alive) {
-    // Don't send a ping unless the application (ie: HTTP/3) says to, usually
-    // because it is expecting a response from the peer.
-    retransmittable_on_wire_deadline_ = QuicTime::Zero();
-    return;
-  }
-  // Clients send 15s PINGs to avoid NATs from timing out.
-  keep_alive_deadline_ = now + keep_alive_timeout_;
-  if ((num_ptos_for_retransmittable_on_wire_timeout_ == 0 &&
-       initial_retransmittable_on_wire_timeout_.IsInfinite()) ||
-      has_in_flight_packets ||
-      retransmittable_on_wire_count_ >
-          GetQuicFlag(quic_max_retransmittable_on_wire_ping_count)) {
-    // No need to set retransmittable-on-wire timeout.
-    retransmittable_on_wire_deadline_ = QuicTime::Zero();
-    return;
-  }
-
-  QuicTime::Delta retransmittable_on_wire_timeout = QuicTime::Delta::Zero();
-  if (num_ptos_for_retransmittable_on_wire_timeout_ > 0) {
-    QUICHE_DCHECK_NE(pto_delay, QuicTime::Delta::Zero());
-    retransmittable_on_wire_timeout =
-        static_cast<int>(num_ptos_for_retransmittable_on_wire_timeout_) *
-        pto_delay;
-  } else {
-    retransmittable_on_wire_timeout = initial_retransmittable_on_wire_timeout_;
-  }
-
-  const int max_aggressive_retransmittable_on_wire_count =
-      GetQuicFlag(quic_max_aggressive_retransmittable_on_wire_ping_count);
-  QUICHE_DCHECK_LE(0, max_aggressive_retransmittable_on_wire_count);
-  if (consecutive_retransmittable_on_wire_count_ >
-      max_aggressive_retransmittable_on_wire_count) {
-    // Exponentially back off the timeout if the number of consecutive
-    // retransmittable on wire pings has exceeds the allowance.
-    int shift = std::min(consecutive_retransmittable_on_wire_count_ -
-                             max_aggressive_retransmittable_on_wire_count,
-                         kMaxRetransmittableOnWireDelayShift);
-    retransmittable_on_wire_timeout =
-        retransmittable_on_wire_timeout * (1 << shift);
-  }
-
-  if (retransmittable_on_wire_deadline_.IsInitialized() &&
-      retransmittable_on_wire_deadline_ <
-          now + retransmittable_on_wire_timeout) {
-    // Alarm is set to an earlier time. Do not postpone it.
-    return;
-  }
-  retransmittable_on_wire_deadline_ = now + retransmittable_on_wire_timeout;
-}
-
-QuicTime QuicPingManager::GetEarliestDeadline() const {
-  QuicTime earliest_deadline = QuicTime::Zero();
-  for (QuicTime t : {retransmittable_on_wire_deadline_, keep_alive_deadline_}) {
-    if (!t.IsInitialized()) {
-      continue;
-    }
-    if (!earliest_deadline.IsInitialized() || t < earliest_deadline) {
-      earliest_deadline = t;
-    }
-  }
-  return earliest_deadline;
 }
 
 }  // namespace quic

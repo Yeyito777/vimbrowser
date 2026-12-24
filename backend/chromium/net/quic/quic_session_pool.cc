@@ -1528,7 +1528,7 @@ QuicSessionPool::CreateSessionHelper(
       connection_id, quic::QuicSocketAddress(),
       ToQuicSocketAddress(peer_address), helper_.get(), alarm_factory_.get(),
       writer, true /* owns_writer */, quic::Perspective::IS_CLIENT,
-      {quic_version}, connection_id_generator_);
+      {quic_version});
 
   // Calculate the max packet length for this connection. If the session is
   // carrying proxy traffic, add the `additional_proxy_packet_length`.

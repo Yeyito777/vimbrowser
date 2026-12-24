@@ -72,16 +72,10 @@ std::string QuicAlarmSlotName(QuicAlarmSlot slot) {
       return "Retransmission";
     case QuicAlarmSlot::kSend:
       return "Send";
-    case QuicAlarmSlot::kMtuDiscovery:
-      return "MtuDiscovery";
     case QuicAlarmSlot::kProcessUndecryptablePackets:
       return "ProcessUndecryptablePackets";
     case QuicAlarmSlot::kDiscardPreviousOneRttKeys:
       return "DiscardPreviousOneRttKeys";
-    case QuicAlarmSlot::kDiscardZeroRttDecryptionKeys:
-      return "DiscardZeroRttDecryptionKeys";
-    case QuicAlarmSlot::kMultiPortProbing:
-      return "MultiPortProbing";
     case QuicAlarmSlot::kIdleNetworkDetector:
       return "IdleNetworkDetector";
     case QuicAlarmSlot::kNetworkBlackholeDetector:
@@ -98,7 +92,6 @@ QuicAlarmMultiplexer::QuicAlarmMultiplexer(
     QuicConnectionAlarmsDelegate* absl_nonnull connection,
     QuicConnectionArena& arena, QuicAlarmFactory& alarm_factory)
     : deadlines_({QuicTime::Zero(), QuicTime::Zero(), QuicTime::Zero(),
-                  QuicTime::Zero(), QuicTime::Zero(), QuicTime::Zero(),
                   QuicTime::Zero(), QuicTime::Zero(), QuicTime::Zero(),
                   QuicTime::Zero(), QuicTime::Zero()}),
       now_alarm_(alarm_factory.CreateAlarm(
@@ -236,20 +229,11 @@ void QuicAlarmMultiplexer::Fire(QuicAlarmSlot slot) {
     case QuicAlarmSlot::kSend:
       connection_->OnSendAlarm();
       return;
-    case QuicAlarmSlot::kMtuDiscovery:
-      connection_->OnMtuDiscoveryAlarm();
-      return;
     case QuicAlarmSlot::kProcessUndecryptablePackets:
       connection_->OnProcessUndecryptablePacketsAlarm();
       return;
     case QuicAlarmSlot::kDiscardPreviousOneRttKeys:
       connection_->OnDiscardPreviousOneRttKeysAlarm();
-      return;
-    case QuicAlarmSlot::kDiscardZeroRttDecryptionKeys:
-      connection_->OnDiscardZeroRttDecryptionKeysAlarm();
-      return;
-    case QuicAlarmSlot::kMultiPortProbing:
-      connection_->MaybeProbeMultiPortPath();
       return;
     case QuicAlarmSlot::kIdleNetworkDetector:
       connection_->OnIdleDetectorAlarm();

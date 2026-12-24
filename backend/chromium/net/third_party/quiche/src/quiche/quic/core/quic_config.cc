@@ -112,14 +112,6 @@ uint32_t QuicConfig::ReceivedMaxAckDelayMs() const {
   return max_ack_delay_ms_.GetReceivedValue();
 }
 
-bool QuicConfig::HasMinAckDelayDraft10ToSend() const {
-  return min_ack_delay_ms_draft10_.HasSendValue();
-}
-
-uint64_t QuicConfig::GetMinAckDelayDraft10ToSendMs() const {
-  return min_ack_delay_ms_draft10_.GetSendValue();
-}
-
 void QuicConfig::SetAckDelayExponentToSend(uint32_t exponent) {
   ack_delay_exponent_.SetSendValue(exponent);
 }
@@ -393,7 +385,6 @@ void QuicConfig::SetDefaults() {
   SetAckDelayExponentToSend(kDefaultAckDelayExponent);
   SetMaxPacketSizeToSend(kMaxIncomingPacketSize);
   SetMaxDatagramFrameSizeToSend(kMaxAcceptedDatagramFrameSize);
-  SetReliableStreamReset(false);
 }
 
 bool QuicConfig::FillTransportParameters(TransportParameters* params) const {
@@ -444,8 +435,6 @@ bool QuicConfig::FillTransportParameters(TransportParameters* params) const {
     params->initial_round_trip_time_us.set_value(
         initial_round_trip_time_us_.GetSendValue());
   }
-
-  params->reliable_stream_reset = reliable_stream_reset_;
 
   params->custom_parameters = custom_transport_parameters_to_send_;
 
@@ -576,23 +565,11 @@ QuicErrorCode QuicConfig::ProcessTransportParameters(
 
   received_custom_transport_parameters_ = params.custom_parameters;
 
-  if (reliable_stream_reset_) {
-    reliable_stream_reset_ = params.reliable_stream_reset;
-  }
-
   if (!is_resumption) {
     negotiated_ = true;
   }
   *error_details = "";
   return QUIC_NO_ERROR;
-}
-
-void QuicConfig::SetReliableStreamReset(bool reliable_stream_reset) {
-  reliable_stream_reset_ = reliable_stream_reset;
-}
-
-bool QuicConfig::SupportsReliableStreamReset() const {
-  return reliable_stream_reset_;
 }
 
 }  // namespace quic

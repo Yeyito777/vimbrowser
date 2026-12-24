@@ -104,24 +104,16 @@ void QuicConnectionLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
       break;
     case quic::CONNECTION_CLOSE_FRAME:
       break;
-    case quic::GOAWAY_FRAME:
-      break;
     case quic::WINDOW_UPDATE_FRAME:
       break;
     case quic::BLOCKED_FRAME:
       ++num_blocked_frames_sent_;
-      break;
-    case quic::STOP_WAITING_FRAME:
       break;
     case quic::PING_FRAME:
       UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.ConnectionFlowControlBlocked",
                             session_->IsConnectionFlowControlBlocked());
       UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.StreamFlowControlBlocked",
                             session_->IsStreamFlowControlBlocked());
-      break;
-    case quic::MTU_DISCOVERY_FRAME:
-      break;
-    case quic::NEW_CONNECTION_ID_FRAME:
       break;
     case quic::MAX_STREAMS_FRAME:
       break;
@@ -138,8 +130,6 @@ void QuicConnectionLogger::OnFrameAddedToPacket(const quic::QuicFrame& frame) {
     case quic::DATAGRAM_FRAME:
       break;
     case quic::CRYPTO_FRAME:
-      break;
-    case quic::NEW_TOKEN_FRAME:
       break;
     case quic::RETIRE_CONNECTION_ID_FRAME:
       break;
@@ -264,11 +254,6 @@ void QuicConnectionLogger::OnDuplicatePacket(
     quic::QuicPacketNumber packet_number) {
   ++num_duplicate_packets_;
   event_logger_.OnDuplicatePacket(packet_number);
-}
-
-void QuicConnectionLogger::OnProtocolVersionMismatch(
-    quic::ParsedQuicVersion received_version) {
-  // TODO(rtenneti): Add logging.
 }
 
 void QuicConnectionLogger::OnPacketHeader(const quic::QuicPacketHeader& header,
@@ -401,13 +386,6 @@ void QuicConnectionLogger::OnWindowUpdateFrame(
 void QuicConnectionLogger::OnBlockedFrame(const quic::QuicBlockedFrame& frame) {
   ++num_blocked_frames_received_;
   event_logger_.OnBlockedFrame(frame);
-}
-
-void QuicConnectionLogger::OnGoAwayFrame(const quic::QuicGoAwayFrame& frame) {
-  UMA_HISTOGRAM_BOOLEAN("Net.QuicSession.GoAwayReceivedForConnectionMigration",
-                        frame.error_code == quic::QUIC_ERROR_MIGRATING_PORT);
-
-  event_logger_.OnGoAwayFrame(frame);
 }
 
 void QuicConnectionLogger::OnPingFrame(

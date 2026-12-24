@@ -40,11 +40,6 @@ void HybridSlowStart::OnPacketSent(QuicPacketNumber packet_number) {
   last_sent_packet_number_ = packet_number;
 }
 
-void HybridSlowStart::Restart() {
-  started_ = false;
-  hystart_found_ = NOT_FOUND;
-}
-
 void HybridSlowStart::StartReceiveRound(QuicPacketNumber last_sent) {
   QUIC_DVLOG(1) << "Reset hybrid slow start @" << last_sent;
   end_packet_number_ = last_sent;
