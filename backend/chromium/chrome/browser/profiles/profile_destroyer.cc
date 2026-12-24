@@ -108,13 +108,8 @@ class OriginalProfileDestroyer : public ProfileDestroyer {
 };
 
 // static
-std::optional<base::TimeDelta>
-    ProfileDestroyer::destroy_profile_timeout_override_;
-
-// static
 base::TimeDelta ProfileDestroyer::GetDestroyProfileTimeout() {
-  return destroy_profile_timeout_override_.value_or(
-      base::Seconds(kTimerDelaySeconds));
+  return base::Seconds(kTimerDelaySeconds);
 }
 
 void ProfileDestroyer::DestroyOriginalProfileWhenAppropriate(

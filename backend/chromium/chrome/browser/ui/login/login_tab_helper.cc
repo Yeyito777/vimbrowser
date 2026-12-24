@@ -45,18 +45,6 @@ void LoginTabHelper::DidFinishNavigation(
     return;
   }
 
-  // Check if this navigation was already handled by an extension cancelling the
-  // auth request. If so, do not show a prompt for it.
-  int64_t navigation_id_for_extension_cancelled_navigation =
-      navigation_handle_id_for_extension_cancelled_navigation_;
-  // Once a navigation has finished, any pending navigation handled by an
-  // extension is no longer pending, so clear this field.
-  navigation_handle_id_for_extension_cancelled_navigation_ = 0;
-  if (navigation_handle->GetNavigationId() ==
-      navigation_id_for_extension_cancelled_navigation) {
-    return;
-  }
-
   // LoginTabHelper stores the navigation entry ID and navigation handle ID
   // corresponding to the refresh that occurs when a user cancels a prompt. (The
   // refresh is to retrieve the error page body from the server so that it can
@@ -158,21 +146,7 @@ LoginTabHelper::WillProcessMainFrameUnauthorizedResponse(
     return content::NavigationThrottle::PROCEED;
   }
 
-  // Check if this response was for an auth request that an extension handled by
-  // cancelling auth. If so, remember the navigation handle ID so as to be able
-  // to suppress a prompt for this navigation when it finishes in
-  // DidFinishNavigation().
-  if (navigation_handle->GetGlobalRequestID() ==
-      request_id_for_extension_cancelled_navigation_) {
-    // Navigation requests are always initiated in the browser process.
-    CHECK(request_id_for_extension_cancelled_navigation_.child_id.is_browser());
-    navigation_handle_id_for_extension_cancelled_navigation_ =
-        navigation_handle->GetNavigationId();
-    request_id_for_extension_cancelled_navigation_.request_id = -1;
-    return content::NavigationThrottle::PROCEED;
-  }
-
-  // Otherwise, rewrite the response to a blank page. DidFinishNavigation will
+  // Rewrite the response to a blank page. DidFinishNavigation will
   // show a login prompt on top of this blank page.
   return {content::NavigationThrottle::CANCEL,
           net::ERR_INVALID_AUTH_CREDENTIALS, "<html></html>"};
@@ -228,11 +202,6 @@ void LoginTabHelper::HandleCredentials(
         FROM_HERE, base::BindOnce(&LoginTabHelper::Reload,
                                   weak_ptr_factory_.GetWeakPtr()));
   }
-}
-
-void LoginTabHelper::RegisterExtensionCancelledNavigation(
-    const content::GlobalRequestID& request_id) {
-  request_id_for_extension_cancelled_navigation_ = request_id;
 }
 
 void LoginTabHelper::Reload() {

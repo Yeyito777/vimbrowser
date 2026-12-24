@@ -260,12 +260,6 @@ class SiteInfo;
 class WebUIImpl;
 struct ResourceTimingInfo;
 
-// To be called when a RenderFrameHostImpl receives an event.
-// Provides the host, the event fired, and which node id the event was for.
-typedef base::RepeatingCallback<
-    void(RenderFrameHostImpl*, ax::mojom::Event, int)>
-    AccessibilityCallbackForTesting;
-
 using CachedPermissionMap =
     std::optional<base::flat_map<blink::mojom::PermissionName,
                                  blink::mojom::PermissionStatus>>;
@@ -1570,10 +1564,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     return back_forward_cache_disabled_reasons_;
   }
 
-  bool HasTestDisabledProactiveBrowsingInstanceSwap() const {
-    return has_test_disabled_proactive_browsing_instance_swap_;
-  }
-
   void AddServiceWorkerClient(
       const std::string& uuid,
       base::WeakPtr<ServiceWorkerClient> service_worker_client);
@@ -1593,22 +1583,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
                                   NavigationDiscardReason reason);
 
   blink::mojom::FrameVisibility visibility() const { return visibility_; }
-
-  // A CommitCallbackInterceptor is used to modify parameters for or cancel a
-  // DidCommitNavigation call in tests.
-  // WillProcessDidCommitNavigation will be run right after entering a
-  // navigation callback and if returning false, will return straight away.
-  class CommitCallbackInterceptor {
-   public:
-    CommitCallbackInterceptor() = default;
-    virtual ~CommitCallbackInterceptor() = default;
-
-    virtual bool WillProcessDidCommitNavigation(
-        NavigationRequest* navigation_request,
-        mojom::DidCommitProvisionalLoadParamsPtr* params,
-        mojom::DidCommitProvisionalLoadInterfaceParamsPtr*
-            interface_params) = 0;
-  };
 
   using UnloadACKCallbackForTesting = base::RepeatingCallback<bool()>;
 
@@ -3342,13 +3316,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // is reached.
   void OnNavigationUnloadTimeout();
 
-  // Runs interception set up in testing code, if any.
-  // Returns true if we should proceed to the Commit callback, false otherwise.
-  bool MaybeInterceptCommitCallback(
-      NavigationRequest* navigation_request,
-      mojom::DidCommitProvisionalLoadParamsPtr* params,
-      mojom::DidCommitProvisionalLoadInterfaceParamsPtr* interface_params);
-
   // Called after a new document commit. Every children of the previous document
   // are expected to be deleted or at least to be pending deletion waiting for
   // unload completion. A compromised renderer process or bugs can cause the
@@ -3950,9 +3917,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Samsung Galaxy Note-specific "smart clip" stylus text getter.
 
-  // Callback when an event is received, for testing.
-  AccessibilityCallbackForTesting accessibility_testing_callback_;
-
   // Remotes must be reset in TearDownMojoConnection().
   // Holder of Mojo connection with ImageDownloader service in Blink.
   mojo::Remote<blink::mojom::ImageDownloader> mojo_image_downloader_;
@@ -4196,12 +4160,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // TODO(crbug.com/40195481): Remove this once the bug is fixed.
   bool was_restored_from_back_forward_cache_for_debugging_ = false;
 
-  // Whether proactive BrowsingInstance swap is disabled for this frame or not.
-  // Note that even if this is false, proactive BrowsingInstance swap still
-  // might not happen on navigations on this frame due to other reasons.
-  // Should only be used for testing purposes.
-  bool has_test_disabled_proactive_browsing_instance_swap_ = false;
-
   blink::mojom::FrameVisibility visibility_ =
       blink::mojom::FrameVisibility::kRenderedInViewport;
 
@@ -4214,12 +4172,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Whether the currently committed document was reloaded in a particular
   // way.
   ReloadType reload_type_ = ReloadType::NONE;
-
-  // Used to intercept DidCommit* calls in tests.
-  raw_ptr<CommitCallbackInterceptor> commit_callback_interceptor_ = nullptr;
-
-  // Whether the last interception to DidCommit* causes us to ignore the commit.
-  bool did_ignore_last_commit_callback_ = false;
 
   // Used to hear about UnloadACK calls in tests.
   UnloadACKCallbackForTesting unload_ack_callback_;

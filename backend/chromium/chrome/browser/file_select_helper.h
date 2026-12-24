@@ -302,9 +302,6 @@ class FileSelectHelper : public base::RefCountedThreadSafe<
   // these files when they are no longer needed.
   std::vector<base::FilePath> temporary_files_;
 
-  // Set to false in unit tests since there is no WebContents.
-  bool abort_on_missing_web_contents_in_tests_ = true;
-
   // When not null, this tucks picture-in-picture windows out of the way.
   std::unique_ptr<ScopedTuckPictureInPicture> scoped_tuck_picture_in_picture_;
 

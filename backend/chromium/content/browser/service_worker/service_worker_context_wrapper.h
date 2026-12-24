@@ -323,13 +323,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
 
   const base::FilePath& user_data_directory() { return user_data_directory_; }
 
-  using StorageControlBinder = base::RepeatingCallback<void(
-      mojo::PendingReceiver<storage::mojom::ServiceWorkerStorageControl>)>;
-  // Sets a callback to bind ServiceWorkerStorageControl for testing.
-  StorageControlBinder& storage_control_binder_for_test() {
-    return storage_control_binder_for_test_;
-  }
-
  private:
   friend class BackgroundSyncManagerTest;
   friend class base::DeleteHelper<ServiceWorkerContextWrapper>;
@@ -478,9 +471,6 @@ class CONTENT_EXPORT ServiceWorkerContextWrapper
   // These fields are used to (re)create `storage_control_`.
   base::FilePath user_data_directory_;
   scoped_refptr<storage::QuotaManagerProxy> quota_manager_proxy_;
-
-  // A callback to bind ServiceWorkerStorageControl. Used for tests.
-  StorageControlBinder storage_control_binder_for_test_;
 
  private:
   // Returns a version if the worker is live, otherwise nullptr.

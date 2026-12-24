@@ -38,9 +38,6 @@ specific_include_rules = {
   "embedded_frame_sink_provider_impl_unittest\.cc": [
     "+components/viz/service",
   ],
-  "navigation_transitions/navigation_transition_utils\.cc": [
-    "+gpu/command_buffer/client/client_shared_image.h",
-  ],
   "render_frame_host_impl.cc": [
     "+components/webauthn/core/browser/remote_validation.h",
   ],

@@ -19,12 +19,6 @@ namespace content {
 std::unique_ptr<CommitDeferringCondition>
 ViewTransitionCommitDeferringCondition::MaybeCreate(
     NavigationRequest& navigation_request) {
-  // If we already have a transition animation, we should skip the view
-  // transition.
-  if (navigation_request.was_initiated_by_animated_transition()) {
-    return nullptr;
-  }
-
   switch (navigation_request.frame_tree_node()->frame_tree().type()) {
     case FrameTree::Type::kPrimary:
       break;

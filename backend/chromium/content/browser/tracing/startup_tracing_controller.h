@@ -76,8 +76,6 @@ class CONTENT_EXPORT StartupTracingController {
   base::FilePath output_file_;
 
   std::string default_basename_;
-  // Used for testing only
-  bool should_continue_on_shutdown_ = false;
 
   // Write directly to trace file on iOS since there might not be a graceful
   // shutdown for tracing to stop with continuous background tracing.

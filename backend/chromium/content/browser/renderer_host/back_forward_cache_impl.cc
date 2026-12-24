@@ -271,16 +271,6 @@ BackForwardCacheImpl::~BackForwardCacheImpl() {
 
 base::TimeDelta BackForwardCacheImpl::GetTimeToLiveInBackForwardCache(
     CacheControlNoStoreContext ccns_context) {
-  // We use the following order of priority if multiple values exist:
-  // - The embedder-supplied time to live.
-  // - Default value otherwise, kDefaultTimeToLiveInBackForwardCacheInSeconds or
-  // kDefaultTimeForCacheControlNoStorePageToLiveInBackForwardCacheInSeconds
-  // depending on if the page's main frame has "Cache-Control: no-store" header
-  // or not.
-  if (embedder_supplied_time_to_live_.has_value()) {
-    return embedder_supplied_time_to_live_.value();
-  }
-
   if (ccns_context == kInCCNSContext) {
     return kCacheControlNoStoreTTL;
   } else {
@@ -291,10 +281,6 @@ base::TimeDelta BackForwardCacheImpl::GetTimeToLiveInBackForwardCache(
 size_t BackForwardCacheImpl::GetCacheSize() {
   if (!IsBackForwardCacheEnabled()) {
     return 0;
-  }
-
-  if (embedder_supplied_cache_size_.has_value()) {
-    return embedder_supplied_cache_size_.value();
   }
 
   return 6;
@@ -374,12 +360,10 @@ void LogAndTraceResult(
 
 BackForwardCacheCanStoreDocumentResultWithTree
 BackForwardCacheImpl::GetCurrentBackForwardCacheEligibility(
-    RenderFrameHostImpl* rfh,
-    bool is_becoming_forward_entry) {
+    RenderFrameHostImpl* rfh) {
   BackForwardCacheCanStoreDocumentResult flattened;
   auto result =
-      PopulateReasonsForPage(rfh, flattened, RequestedFeatures::kAllIfAcked,
-                             is_becoming_forward_entry);
+      PopulateReasonsForPage(rfh, flattened, RequestedFeatures::kAllIfAcked);
   LogAndTraceResult(
       *rfh, result.flattened_reasons,
       "BackForwardCacheImpl::GetCurrentBackForwardCacheEligibility");
@@ -388,11 +372,9 @@ BackForwardCacheImpl::GetCurrentBackForwardCacheEligibility(
 
 BackForwardCacheCanStoreDocumentResultWithTree
 BackForwardCacheImpl::GetCompleteBackForwardCacheEligibilityForReporting(
-    RenderFrameHostImpl* rfh,
-    bool is_becoming_forward_entry) {
+    RenderFrameHostImpl* rfh) {
   BackForwardCacheCanStoreDocumentResult flattened;
-  auto result = PopulateReasonsForPage(rfh, flattened, RequestedFeatures::kAll,
-                                       is_becoming_forward_entry);
+  auto result = PopulateReasonsForPage(rfh, flattened, RequestedFeatures::kAll);
   LogAndTraceResult(*rfh, result.flattened_reasons,
                     "BackForwardCacheImpl::"
                     "GetCompleteBackForwardCacheEligibilityForReporting");
@@ -404,8 +386,7 @@ BackForwardCacheImpl::GetFutureBackForwardCacheEligibilityPotential(
     RenderFrameHostImpl* rfh) {
   BackForwardCacheCanStoreDocumentResult flattened;
   auto result =
-      PopulateReasonsForPage(rfh, flattened, RequestedFeatures::kOnlySticky,
-                             /*is_becoming_forward_entry=*/false);
+      PopulateReasonsForPage(rfh, flattened, RequestedFeatures::kOnlySticky);
   LogAndTraceResult(
       *rfh, result.flattened_reasons,
       "BackForwardCacheImpl::GetFutureBackForwardCacheEligibilityPotential");
@@ -416,8 +397,7 @@ BackForwardCacheCanStoreDocumentResultWithTree
 BackForwardCacheImpl::PopulateReasonsForPage(
     RenderFrameHostImpl* rfh,
     BackForwardCacheCanStoreDocumentResult& flattened_result,
-    RequestedFeatures requested_features,
-    bool is_becoming_forward_entry) {
+    RequestedFeatures requested_features) {
   // TODO(crbug.com/40207294): This function should only be called when |rfh| is
   // the primary main frame. Fix |ShouldProactivelySwapBrowsingInstance()| and
   // |UnloadOldFrame()| so that it will not check bfcache eligibility if not
@@ -443,8 +423,7 @@ BackForwardCacheImpl::PopulateReasonsForPage(
     result_tree = BackForwardCacheCanStoreTreeResult::CreateEmptyTree(rfh);
   } else {
     // Populate main document specific reasons.
-    PopulateReasonsForMainDocument(main_document_specific_result, rfh,
-                                   is_becoming_forward_entry);
+    PopulateReasonsForMainDocument(main_document_specific_result, rfh);
     NotRestoredReasonBuilder builder(rfh, requested_features);
     result_tree = builder.GetTreeResult();
     flattened_result.AddReasonsFrom(builder.GetFlattenedResult());
@@ -461,8 +440,7 @@ BackForwardCacheImpl::PopulateReasonsForPage(
 
 void BackForwardCacheImpl::PopulateReasonsForMainDocument(
     BackForwardCacheCanStoreDocumentResult& result,
-    RenderFrameHostImpl* rfh,
-    bool is_becoming_forward_entry) {
+    RenderFrameHostImpl* rfh) {
   bool main_frame_in_bfcache =
       rfh->IsInBackForwardCache() && !rfh->GetParentOrOuterDocumentOrEmbedder();
   DCHECK(rfh->IsInPrimaryMainFrame() || main_frame_in_bfcache);
@@ -596,12 +574,6 @@ void BackForwardCacheImpl::PopulateReasonsForMainDocument(
         result.No(BackForwardCacheMetrics::NotRestoredReason::kCookieDisabled);
       }
     }
-  }
-
-  // Do not store forward entries if they are not allowed.
-  if (!IsCachingForwardEntriesAllowed() && is_becoming_forward_entry) {
-    result.No(
-        BackForwardCacheMetrics::NotRestoredReason::kForwardCacheDisabled);
   }
 }
 
@@ -840,10 +812,8 @@ BackForwardCacheImpl::NotRestoredReasonBuilder::PopulateReasons(
 void BackForwardCacheImpl::StoreEntry(
     std::unique_ptr<BackForwardCacheImpl::Entry> entry) {
   TRACE_EVENT("navigation", "BackForwardCache::StoreEntry", "entry", entry);
-  DCHECK(
-      GetCurrentBackForwardCacheEligibility(entry->render_frame_host(),
-                                            /*is_becoming_forward_entry=*/false)
-          .CanStore());
+  DCHECK(GetCurrentBackForwardCacheEligibility(entry->render_frame_host())
+             .CanStore());
 
   entry->render_frame_host()->DidEnterBackForwardCache();
   entries_.push_front(std::move(entry));
@@ -904,26 +874,6 @@ size_t BackForwardCacheImpl::EnforceCacheSizeLimitInternal(
     }
   }
   return count;
-}
-
-bool BackForwardCacheImpl::IsCachingForwardEntriesAllowed() const {
-  if (embedder_supplied_cache_forward_entries_allowed_.has_value()) {
-    return embedder_supplied_cache_forward_entries_allowed_.value();
-  }
-  return true;
-}
-
-void BackForwardCacheImpl::PruneForwardEntries(int target_entry_index) {
-  if (entries_.empty()) {
-    return;
-  }
-  auto& controller = GetNavigationController();
-  for (std::unique_ptr<Entry>& entry : entries_) {
-    if (IsForwardEntry(entry, controller, target_entry_index)) {
-      entry->render_frame_host()->EvictFromBackForwardCacheWithReason(
-          BackForwardCacheMetrics::NotRestoredReason::kForwardCacheDisabled);
-    }
-  }
 }
 
 std::unique_ptr<BackForwardCacheImpl::Entry> BackForwardCacheImpl::RestoreEntry(
@@ -1124,9 +1074,7 @@ BackForwardCacheImpl::GetOrEvictEntry(int navigation_entry_id) {
   // if it hasn't been evicted up until this point, e.g. due to cache-control:
   // no-store preventing restoration but not storage
   BackForwardCacheCanStoreDocumentResultWithTree bfcache_eligibility =
-      GetCurrentBackForwardCacheEligibility(
-          render_frame_host,
-          /*is_becoming_forward_entry=*/false);
+      GetCurrentBackForwardCacheEligibility(render_frame_host);
   if (!bfcache_eligibility.CanRestore()) {
     render_frame_host->EvictFromBackForwardCacheWithFlattenedAndTreeReasons(
         bfcache_eligibility);

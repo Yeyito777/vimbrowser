@@ -185,7 +185,6 @@ void DidGenerateCacheableMetadataInCacheStorageOnUI(
     const std::string& cache_storage_cache_name,
     int render_process_id,
     const blink::StorageKey& code_cache_storage_key,
-    storage::mojom::CacheStorageControl* cache_storage_control_for_testing,
     mojo::ReportBadMessageCallback bad_message_callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   auto* render_process_host = RenderProcessHost::FromID(render_process_id);
@@ -202,10 +201,7 @@ void DidGenerateCacheableMetadataInCacheStorageOnUI(
   network::DocumentIsolationPolicy document_isolation_policy;
 
   storage::mojom::CacheStorageControl* cache_storage_control =
-      cache_storage_control_for_testing
-          ? cache_storage_control_for_testing
-          : render_process_host->GetStoragePartition()
-                ->GetCacheStorageControl();
+      render_process_host->GetStoragePartition()->GetCacheStorageControl();
 
   cache_storage_control->AddReceiver(
       cross_origin_embedder_policy, mojo::NullRemote(),
@@ -729,7 +725,6 @@ void CodeCacheHostImpl::DidGenerateCacheableMetadataInCacheStorage(
       base::BindOnce(&DidGenerateCacheableMetadataInCacheStorageOnUI, url,
                      expected_response_time, std::move(data),
                      cache_storage_cache_name, render_process_id_, storage_key_,
-                     cache_storage_control_for_testing_,
                      mojo::GetBadMessageCallback()));
 }
 

@@ -437,8 +437,6 @@ class ChromeFileSystemAccessPermissionContext
   FileCreatedFromShowSaveFilePickerCallbackList
       file_created_from_show_save_file_picker_callback_list_;
 
-  std::optional<base::FilePath> profile_path_override_;
-
   // The normalization flag should be consistent during the initialization and
   // checking, so we store is as a member variable.
   bool should_normalize_file_path_ = false;

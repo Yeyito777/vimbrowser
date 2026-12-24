@@ -104,16 +104,12 @@ void FileSystemAccessObservationGroup::NotifyOfChanges(
   }
 }
 
-void FileSystemAccessObservationGroup::NotifyOfUsageChange(size_t old_usage,
+void FileSystemAccessObservationGroup::NotifyOfUsageChange(size_t,
                                                            size_t new_usage) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (received_quota_error_) {
     return;
-  }
-
-  if (on_usage_change_callback_) {
-    on_usage_change_callback_.Run(old_usage, new_usage);
   }
 
   UsageChangeResult quota_result =

@@ -251,10 +251,7 @@ bool IsSiteInstanceCompatibleWithErrorIsolation(
   bool is_site_instance_for_error_page =
       site_instance->GetSiteInfo().is_error_page();
   bool should_be_error_page_isolated =
-      (error_page_process !=
-           NavigationRequest::ErrorPageProcess::kNotErrorPage &&
-       error_page_process !=
-           NavigationRequest::ErrorPageProcess::kPostCommitErrorPage);
+      error_page_process != NavigationRequest::ErrorPageProcess::kNotErrorPage;
   return is_site_instance_for_error_page == should_be_error_page_isolated;
 }
 
@@ -791,12 +788,10 @@ void RenderFrameHostManager::DidNavigateFrame(
     bool clear_proxies_on_commit,
     const blink::FramePolicy& frame_policy,
     bool allow_paint_holding,
-    const ViewTransitionCommitInfo& view_transition_commit_info,
-    bool is_backward_navigation) {
+    const ViewTransitionCommitInfo& view_transition_commit_info) {
   CommitPendingIfNecessary(render_frame_host, was_caused_by_user_gesture,
                            is_same_document_navigation, clear_proxies_on_commit,
-                           allow_paint_holding, view_transition_commit_info,
-                           is_backward_navigation);
+                           allow_paint_holding, view_transition_commit_info);
 
   // Make sure any dynamic changes to this frame's sandbox flags and permissions
   // policy that were made prior to navigation take effect.  This should only
@@ -834,8 +829,7 @@ void RenderFrameHostManager::CommitPendingIfNecessary(
     bool is_same_document_navigation,
     bool clear_proxies_on_commit,
     bool allow_paint_holding,
-    const ViewTransitionCommitInfo& view_transition_commit_info,
-    bool is_backward_navigation) {
+    const ViewTransitionCommitInfo& view_transition_commit_info) {
   if (!speculative_render_frame_host_) {
     // There's no speculative RenderFrameHost so it must be that the current
     // RenderFrameHost completed a navigation.
@@ -846,8 +840,7 @@ void RenderFrameHostManager::CommitPendingIfNecessary(
     // A cross-RenderFrameHost navigation completed, so show the new renderer.
     CommitPending(std::move(speculative_render_frame_host_),
                   std::move(stored_page_to_restore_), clear_proxies_on_commit,
-                  allow_paint_holding, view_transition_commit_info,
-                  is_backward_navigation);
+                  allow_paint_holding, view_transition_commit_info);
 
     // When avoiding redundant navigation cancellations, if there are other
     // navigation requests that are ongoing, set their "associated
@@ -1060,8 +1053,7 @@ void RenderFrameHostManager::UpdateOpener(
 
 void RenderFrameHostManager::UnloadOldFrame(
     std::unique_ptr<RenderFrameHostImpl> old_render_frame_host,
-    const ViewTransitionCommitInfo& view_transition_commit_info,
-    bool is_backward_navigation) {
+    const ViewTransitionCommitInfo& view_transition_commit_info) {
   TRACE_EVENT1("navigation", "RenderFrameHostManager::UnloadOldFrame",
                "FrameTreeNode id", frame_tree_node_->frame_tree_node_id());
 
@@ -1113,7 +1105,7 @@ void RenderFrameHostManager::UnloadOldFrame(
     // evicted from BFCache.
     BackForwardCacheCanStoreDocumentResultWithTree bfcache_eligibility =
         back_forward_cache.GetCurrentBackForwardCacheEligibility(
-            old_render_frame_host.get(), is_backward_navigation);
+            old_render_frame_host.get());
     bool can_store = bfcache_eligibility.CanStore();
     if (old_page_back_forward_cache_metrics &&
         old_page_back_forward_cache_metrics->had_form_data_associated()) {
@@ -1175,7 +1167,7 @@ void RenderFrameHostManager::UnloadOldFrame(
           eligibility_including_non_sticky =
               back_forward_cache
                   .GetCompleteBackForwardCacheEligibilityForReporting(
-                      old_render_frame_host.get(), is_backward_navigation);
+                      old_render_frame_host.get());
       old_page_back_forward_cache_metrics->SetNotRestoredReasons(
           eligibility_including_non_sticky);
     }
@@ -1508,8 +1500,7 @@ void RenderFrameHostManager::PerformEarlyRenderFrameHostSwapIfNeeded(
       std::move(speculative_render_frame_host_),
       /*pending_stored_page=*/nullptr,
       request->browsing_context_group_swap().ShouldClearProxiesOnCommit(),
-      /*allow_paint_holding=*/false, view_transition_commit_info,
-      /*is_backward_navigation=*/false);
+      /*allow_paint_holding=*/false, view_transition_commit_info);
   request->SetAssociatedRFHType(
       NavigationRequest::AssociatedRenderFrameHostType::CURRENT);
 
@@ -2506,15 +2497,6 @@ RenderFrameHostManager::ShouldProactivelySwapBrowsingInstance(
     IsSameSiteGetter& is_same_site,
     bool should_replace_current_entry,
     bool has_rel_opener) {
-  // If we've disabled proactive BrowsingInstance swap for this RenderFrameHost,
-  // we should not try to do a proactive swap.
-  // TODO(crbug.com/333743493): After
-  // `blink::features::kRelOpenerBcgDependencyHint` ships, we could replace
-  // usage of this test specific code path with the use of `has_rel_opener`.
-  if (render_frame_host_->HasTestDisabledProactiveBrowsingInstanceSwap()) {
-    return BrowsingContextGroupSwap::CreateNoSwap(
-        ShouldSwapBrowsingInstance::kNo_ProactiveSwapDisabled);
-  }
   // We should only do proactive swap if it's needed for
   // the back-forward cache (and the bfcache flag is enabled).
   if (!IsBackForwardCacheEnabled()) {
@@ -2635,8 +2617,7 @@ RenderFrameHostManager::ShouldProactivelySwapBrowsingInstance(
               GetNavigationController()
                   .GetBackForwardCache()
                   .GetCompleteBackForwardCacheEligibilityForReporting(
-                      render_frame_host_.get(),
-                      /*is_becoming_forward_entry=*/false);
+                      render_frame_host_.get());
       back_forward_cache_metrics->SetNotRestoredReasons(
           eligibility_including_non_sticky);
     }
@@ -4305,8 +4286,7 @@ void RenderFrameHostManager::CommitPending(
     std::unique_ptr<StoredPage> pending_stored_page,
     bool clear_proxies_on_commit,
     bool allow_paint_holding,
-    const ViewTransitionCommitInfo& view_transition_commit_info,
-    bool is_backward_navigation) {
+    const ViewTransitionCommitInfo& view_transition_commit_info) {
   TRACE_EVENT1("navigation", "RenderFrameHostManager::CommitPending",
                "FrameTreeNode id", frame_tree_node_->frame_tree_node_id());
   CHECK(pending_rfh);
@@ -4636,8 +4616,7 @@ void RenderFrameHostManager::CommitPending(
   // Unload the old frame now that the new one is visible.
   // This will unload it and schedule it for deletion when the unload ack
   // arrives (or immediately if the process isn't live).
-  UnloadOldFrame(std::move(old_render_frame_host), view_transition_commit_info,
-                 is_backward_navigation);
+  UnloadOldFrame(std::move(old_render_frame_host), view_transition_commit_info);
 
   // Since the new RenderFrameHost is now committed, there must be no proxies
   // for its SiteInstance. Delete any existing ones.
