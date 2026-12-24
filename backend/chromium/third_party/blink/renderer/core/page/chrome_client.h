@@ -348,7 +348,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual void SetCursor(const ui::Cursor&, LocalFrame* local_root) = 0;
   virtual void SetCursorOverridden(bool) = 0;
 
-  virtual ui::Cursor LastSetCursorForTesting() const = 0;
   Node* LastSetTooltipNodeForTesting() const {
     return last_mouse_over_node_.Get();
   }
@@ -451,15 +450,11 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual PopupMenu* OpenPopupMenu(LocalFrame&, HTMLSelectElement&) = 0;
   virtual PagePopup* OpenPagePopup(PagePopupClient*) = 0;
   virtual void ClosePagePopup(PagePopup*) = 0;
-  virtual DOMWindow* PagePopupWindowForTesting() const = 0;
 
   // Allow overriding whether external popup menus are used.
   virtual void SetUseExternalPopupMenus(bool) {}
   virtual bool UseExternalPopupMenus() const { return false; }
 
-  virtual void SetBrowserControlsState(float top_height,
-                                       float bottom_height,
-                                       bool shrinks_layout) {}
   virtual void SetBrowserControlsShownRatio(float top_ratio,
                                             float bottom_ratio) {}
 

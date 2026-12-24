@@ -4402,10 +4402,6 @@ void HTMLMediaElement::AudioSourceProviderImpl::Trace(Visitor* visitor) const {
   visitor->Trace(client_);
 }
 
-bool HTMLMediaElement::HasNativeControls() {
-  return ShouldShowControls();
-}
-
 bool HTMLMediaElement::IsAudioElement() {
   return IsHTMLAudioElement();
 }

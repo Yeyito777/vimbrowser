@@ -392,7 +392,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
 
   virtual gfx::Point LastKnownMousePosition() const { return gfx::Point(); }
 
-  virtual bool ShouldSuspendScrollAnimations() const { return true; }
   virtual bool ScrollbarsCanBeActive() const = 0;
 
   virtual CompositorElementId GetScrollElementId() const = 0;

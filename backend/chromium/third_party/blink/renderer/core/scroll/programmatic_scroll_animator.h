@@ -48,7 +48,6 @@ class ProgrammaticScrollAnimator : public ScrollAnimatorCompositorCoordinator {
   void TickAnimation(base::TimeTicks monotonic_time) override;
   void UpdateCompositorAnimations() override;
   void NotifyCompositorAnimationFinished(int group_id) override;
-  void NotifyCompositorAnimationAborted(int group_id) override {}
   ScrollOffset TargetOffset() const { return target_offset_; }
   cc::ScrollSourceType GetScrollSourceType() { return source_type_; }
 

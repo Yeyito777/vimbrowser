@@ -53,7 +53,6 @@ class BLINK_EXPORT WebAssociatedURLLoader {
                                   WebAssociatedURLLoaderClient*) = 0;
   virtual void Cancel() = 0;
   virtual void SetDefersLoading(bool) = 0;
-  virtual void SetLoadingTaskRunner(base::SingleThreadTaskRunner*) = 0;
 };
 
 }  // namespace blink

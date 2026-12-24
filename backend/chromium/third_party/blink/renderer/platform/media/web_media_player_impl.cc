@@ -1052,15 +1052,6 @@ double WebMediaPlayerImpl::Duration() const {
              : pipeline_duration.InSecondsF();
 }
 
-double WebMediaPlayerImpl::timelineOffset() const {
-  DCHECK(main_task_runner_->BelongsToCurrentThread());
-
-  if (pipeline_metadata_.timeline_offset.is_null())
-    return std::numeric_limits<double>::quiet_NaN();
-
-  return pipeline_metadata_.timeline_offset.InMillisecondsFSinceUnixEpoch();
-}
-
 base::TimeDelta WebMediaPlayerImpl::GetCurrentTimeInternal() const {
   DCHECK(main_task_runner_->BelongsToCurrentThread());
 
@@ -2649,17 +2640,6 @@ bool WebMediaPlayerImpl::IsStreaming() const {
   return demuxer_manager_->IsStreaming();
 }
 
-void WebMediaPlayerImpl::ForceStaleStateForTesting(ReadyState target_state) {
-  stale_state_override_for_testing_.emplace(target_state);
-  UpdatePlayState();
-}
-
-bool WebMediaPlayerImpl::IsSuspendedForTesting() {
-  // This intentionally uses IsPipelineSuspended since we need to know when the
-  // pipeline has reached the suspended state, not when it's in suspending.
-  return pipeline_controller_->IsPipelineSuspended();
-}
-
 bool WebMediaPlayerImpl::DidLazyLoad() const {
   return did_lazy_load_;
 }
@@ -2700,18 +2680,6 @@ void WebMediaPlayerImpl::OnNewFramePresentedCallback() {
 std::unique_ptr<WebMediaPlayer::VideoFramePresentationMetadata>
 WebMediaPlayerImpl::GetVideoFramePresentationMetadata() {
   return compositor_->GetLastPresentedFrameMetadata();
-}
-
-void WebMediaPlayerImpl::UpdateFrameIfStale() {
-  // `Unretained` is safe here because `compositor_` is destroyed on
-  // `vfc_task_runner_`. The destruction is queued from `this`' destructor,
-  // which also runs on `main_task_runner_`, which makes it impossible for
-  // UpdateCurrentFrameIfStale() to be queued after `compositor_`'s dtor.
-  PostCrossThreadTask(
-      *vfc_task_runner_, FROM_HERE,
-      CrossThreadBindOnce(&VideoFrameCompositor::UpdateCurrentFrameIfStale,
-                          CrossThreadUnretained(compositor_.get()),
-                          VideoFrameCompositor::UpdateType::kBypassClient));
 }
 
 base::WeakPtr<WebMediaPlayer> WebMediaPlayerImpl::AsWeakPtr() {

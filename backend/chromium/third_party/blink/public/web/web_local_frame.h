@@ -202,9 +202,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   virtual WebDocument GetDocument() const = 0;
 
-  // The name of this frame. If no name is given, empty string is returned.
-  virtual WebString AssignedName() const = 0;
-
   // Sets the name of this frame.
   virtual void SetName(const WebString&) = 0;
 
@@ -291,7 +288,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // View-source rendering mode.  Set this before loading an URL to cause
   // it to be rendered in view-source mode.
   virtual void EnableViewSourceMode(bool) = 0;
-  virtual bool IsViewSourceModeEnabled() const = 0;
 
   // Returns the document loader that is currently loaded.
   virtual WebDocumentLoader* GetDocumentLoader() const = 0;
@@ -318,17 +314,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual WebFrame* GetProvisionalOwnerFrame() = 0;
 
   // Navigation State -------------------------------------------------------
-
-  // Returns true if there is a pending redirect or location change
-  // within specified interval. This could be caused by:
-  // * an HTTP Refresh header
-  // * an X-Frame-Options header
-  // * the respective http-equiv meta tags
-  // * window.location value being mutated
-  // * CSP policy block
-  // * reload
-  // * form submission
-  virtual bool IsNavigationScheduledWithin(base::TimeDelta interval) const = 0;
 
   virtual void BlinkFeatureUsageReport(blink::mojom::WebFeature feature) = 0;
 
@@ -364,18 +349,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // Document.
   virtual void ClearIsolatedWorldCSPForTesting(int32_t world_id) = 0;
 
-  // Executes script in the context of the current page and returns the value
-  // that the script evaluated to.
-  virtual v8::Local<v8::Value> ExecuteScriptAndReturnValue(
-      const WebScriptSource&) = 0;
-
-  // Call the function with the given receiver and arguments
-  virtual v8::MaybeLocal<v8::Value> ExecuteMethodAndReturnValue(
-      v8::Local<v8::Function>,
-      v8::Local<v8::Value>,
-      int argc,
-      v8::Local<v8::Value> argv[]) = 0;
-
   // Call the function with the given receiver and arguments, bypassing
   // canExecute().
   virtual v8::MaybeLocal<v8::Value> CallFunctionEvenIfScriptDisabled(
@@ -391,9 +364,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // be calling this API.
   virtual v8::Local<v8::Context> MainWorldScriptContext() const = 0;
 
-  // Returns the world ID associated with |script_context|.
-  virtual int32_t GetScriptContextWorldId(
-      v8::Local<v8::Context> script_context) const = 0;
   virtual v8::Local<v8::Context> GetScriptContextFromWorldId(
       v8::Isolate* isolate,
       int world_id) const = 0;
@@ -426,9 +396,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
                                     BackForwardCacheAware,
                                     mojom::WantResultOption,
                                     mojom::PromiseResultOption) = 0;
-
-  // Returns if devtools is connected to the frame.
-  virtual bool IsInspectorConnected() = 0;
 
   // Logs to the console associated with this frame. If |discard_duplicates| is
   // set, the message will only be added if it is unique (i.e. has not been
@@ -474,12 +441,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual void GenerateInterventionReport(const WebString& message_id,
                                           const WebString& message) = 0;
 
-  // Editing -------------------------------------------------------------
-  virtual void UnmarkText() = 0;
-  virtual bool HasMarkedText() const = 0;
-
-  virtual WebRange MarkedRange() const = 0;
-
   // Returns the text range rectangle in the viepwort coordinate space.
   virtual bool FirstRectForCharacterRange(uint32_t location,
                                           uint32_t length,
@@ -499,9 +460,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // Returns true if the selection range is nonempty and its anchor is first
   // (i.e its anchor is its start).
   virtual bool IsSelectionAnchorFirst() const = 0;
-  // Changes the text direction of the selected input node.
-  virtual void SetTextDirectionForTesting(
-      base::i18n::TextDirection direction) = 0;
 
   // Sets whether caret browsing mode has been overridden. Embedders that want
   // to override caret browsing need to set this to prevent any default move
@@ -546,8 +504,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
                            HandleVisibilityBehavior,
                            mojom::SelectionMenuBehavior,
                            SelectionSetFocusBehavior) = 0;
-
-  virtual WebString RangeAsText(const WebRange&) = 0;
 
   // Move the current selection to the provided viewport point/points. If the
   // current selection is editable, the new selection will be restricted to
@@ -597,9 +553,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   // Image reload -----------------------------------------------------------
 
-  // If the provided node is an image that failed to load, reload it.
-  virtual void ReloadImage(const WebNode&) = 0;
-
   // Iframe sandbox ---------------------------------------------------------
 
   // Returns false if this frame, or any parent frame is sandboxed and does not
@@ -612,25 +565,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   // Find-in-page -----------------------------------------------------------
 
-  // Searches a frame for a given string. Only used for testing.
-  //
-  // If a match is found, this function will select it (scrolling down to
-  // make it visible if needed) and fill in selectionRect with the
-  // location of where the match was found (in window coordinates).
-  //
-  // If no match is found, this function clears all tickmarks and
-  // highlighting.
-  //
-  // Returns true if the search string was found, false otherwise.
-  virtual bool FindForTesting(int identifier,
-                              const WebString& search_text,
-                              bool match_case,
-                              bool forward,
-                              bool new_session,
-                              bool force,
-                              bool wrap_within_frame,
-                              bool async) = 0;
-
   // Set the tickmarks for the frame and a given `target` element in the frame.
   // If `target` is non-null, use its layout box for scrolling. If `target` is
   // null, use the root layout object for the document in the frame.
@@ -641,31 +575,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
                             const std::vector<gfx::Rect>& tickmarks) = 0;
 
   // Context menu -----------------------------------------------------------
-
-  // Returns the node that the context menu opened over.
-  virtual WebNode ContextMenuImageNode() const = 0;
-  virtual WebNode ContextMenuNode() const = 0;
-
-  // Copy to the clipboard the image located at a particular point in visual
-  // viewport coordinates.
-  virtual void CopyImageAtForTesting(const gfx::Point&) = 0;
-
-  // Shows a context menu with the given information from an external context
-  // menu request. The given client will be called with the result.
-  //
-  // The request ID will be returned by this function. This is passed to the
-  // client functions for identification.
-  //
-  // If the client is destroyed, CancelContextMenu() should be called with the
-  // request ID returned by this function.
-  //
-  // Note: if you end up having clients outliving the WebLocalFrame, we should
-  // add a CancelContextMenuCallback function that takes a request id.
-  virtual void ShowContextMenuFromExternal(
-      const UntrustworthyContextMenuParams& params,
-      CrossVariantMojoAssociatedRemote<
-          blink::mojom::ContextMenuClientInterfaceBase>
-          context_menu_client) = 0;
 
   // Events --------------------------------------------------------------
 
@@ -715,11 +624,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // FIXME: StopLoading does not yet cancel an associated loader!!
   virtual std::unique_ptr<WebAssociatedURLLoader> CreateAssociatedURLLoader(
       const WebAssociatedURLLoaderOptions&) = 0;
-
-  // This API is deprecated and only required by PepperURLLoaderHost::Close()
-  // and PepperPluginInstanceImpl::HandleDocumentLoad() and so it should not be
-  // used on a regular basis.
-  virtual void DeprecatedStopLoading() = 0;
 
   // Invokes the given callback when the Blink determines it is in an idle
   // period of network resource requests. Only one callback is currently
@@ -805,16 +709,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
   // Testing ------------------------------------------------------------------
 
-  // Returns the bounds rect for current selection. If selection is performed
-  // on transformed text, the rect will still bound the selection but will
-  // not be transformed itself. If no selection is present, the rect will be
-  // empty ((0,0), (0,0)).
-  virtual gfx::Rect GetSelectionBoundsRectForTesting() const = 0;
-
-  // Returns the position of the frame's origin relative to the viewport (ie the
-  // local root).
-  virtual gfx::Point GetPositionInViewportForTesting() const = 0;
-
   virtual void WasHidden() = 0;
   virtual void WasShown() = 0;
 
@@ -822,8 +716,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual void UpdateCurrentHistoryItem() = 0;
   virtual PageState CurrentHistoryItemToPageState() = 0;
   virtual WebHistoryItem GetCurrentHistoryItem() const = 0;
-  // Reset TextFinder state for the web test runner in between two tests.
-  virtual void ClearActiveFindMatchForTesting() = 0;
 
   // Sets a local storage area which can be used for this frame. This storage
   // area is ignored if a cached storage area already exists for the storage
@@ -838,18 +730,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual void SetSessionStorageArea(
       CrossVariantMojoRemote<mojom::StorageAreaInterfaceBase>
           session_storage_area) = 0;
-
-  // Android WebView requires notification of hit tests from blink. It requires
-  // hit tests on touchstart. So this method installs a passive event listener
-  // on touchstart and does a GestureTap hit test providing the results to the
-  // callback.
-  virtual void AddHitTestOnTouchStartCallback(
-      base::RepeatingCallback<void(const blink::WebHitTestResult&)>
-          callback) = 0;
-
-  // Used to block and resume parsing of the current document in the frame.
-  virtual void BlockParserForTesting() {}
-  virtual void ResumeParserForTesting() {}
 
   // Processes all pending input in the widget associated with this frame.
   // This is an asynchronous operation since it processes the compositor queue

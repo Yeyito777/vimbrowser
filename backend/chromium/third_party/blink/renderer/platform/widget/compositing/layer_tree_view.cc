@@ -410,19 +410,6 @@ void LayerTreeView::DidPresentCompositorFrame(
       std::move(callback).Run(frame_timing_details);
     presentation_callbacks_.erase(front);
   }
-
-#if BUILDFLAG(IS_APPLE)
-  while (!core_animation_error_code_callbacks_.empty()) {
-    const auto& front = core_animation_error_code_callbacks_.begin();
-    if (viz::FrameTokenGT(front->first, frame_token))
-      break;
-    for (auto& callback : front->second) {
-      std::move(callback).Run(
-          frame_timing_details.presentation_feedback.ca_layer_error_code);
-    }
-    core_animation_error_code_callbacks_.erase(front);
-  }
-#endif
 }
 
 void LayerTreeView::RecordStartOfFrameMetrics() {
@@ -485,15 +472,6 @@ void LayerTreeView::AddPresentationCallback(
     base::OnceCallback<void(const viz::FrameTimingDetails&)> callback) {
   AddCallback(frame_token, std::move(callback), presentation_callbacks_);
 }
-
-#if BUILDFLAG(IS_APPLE)
-void LayerTreeView::AddCoreAnimationErrorCodeCallback(
-    uint32_t frame_token,
-    base::OnceCallback<void(gfx::CALayerResult)> callback) {
-  AddCallback(frame_token, std::move(callback),
-              core_animation_error_code_callbacks_);
-}
-#endif
 
 template <typename Callback>
 void LayerTreeView::AddCallback(

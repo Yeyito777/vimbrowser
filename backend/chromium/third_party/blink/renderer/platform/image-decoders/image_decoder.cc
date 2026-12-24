@@ -580,11 +580,6 @@ ImageFrame* ImageDecoder::DecodeFrameBufferAtIndex(wtf_size_t index) {
   return frame;
 }
 
-bool ImageDecoder::FrameHasAlphaAtIndex(wtf_size_t index) const {
-  return !FrameIsReceivedAtIndex(index) ||
-         frame_buffer_cache_[index].HasAlpha();
-}
-
 bool ImageDecoder::FrameIsReceivedAtIndex(wtf_size_t index) const {
   // Animated images override this method to return the status based on the data
   // received for the queried frame.

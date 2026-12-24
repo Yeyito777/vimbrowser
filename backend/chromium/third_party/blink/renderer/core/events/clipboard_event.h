@@ -56,7 +56,6 @@ class ClipboardEvent final : public Event {
 
  private:
   const AtomicString& InterfaceName() const override;
-  bool IsClipboardEvent() const override;
 
   Member<DataTransfer> clipboard_data_;
 };

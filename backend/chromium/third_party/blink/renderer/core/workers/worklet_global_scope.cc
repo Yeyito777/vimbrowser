@@ -165,10 +165,6 @@ bool WorkletGlobalScope::IsMainThreadWorkletGlobalScope() const {
   return thread_type_ == ThreadType::kMainThread;
 }
 
-bool WorkletGlobalScope::IsThreadedWorkletGlobalScope() const {
-  return thread_type_ == ThreadType::kOffMainThread;
-}
-
 ExecutionContext* WorkletGlobalScope::GetExecutionContext() const {
   return const_cast<WorkletGlobalScope*>(this);
 }

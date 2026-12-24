@@ -76,10 +76,6 @@ class PLATFORM_EXPORT MediaPlayerClient : public WebMediaPlayerClient,
   // Returns the selected video track id (or an empty id if there's none).
   virtual WebMediaPlayer::TrackId GetSelectedVideoTrackId() = 0;
 
-  // Returns whether the media element has native controls. It does not mean
-  // that the controls are currently visible.
-  virtual bool HasNativeControls() = 0;
-
   // Returns true iff the client represents an HTML <audio> element.
   virtual bool IsAudioElement() = 0;
 

@@ -243,15 +243,11 @@ class CORE_EXPORT Event : public ScriptWrappable, public DOMOriginUtils {
   // Drag events are a subset of mouse events.
   virtual bool IsDragEvent() const;
 
-  // These events lack a DOM interface.
-  virtual bool IsClipboardEvent() const;
   virtual bool IsBeforeTextInsertedEvent() const;
 
-  virtual bool IsBeforeCreatePolicyEvent() const;
   virtual bool IsBeforeUnloadEvent() const;
   virtual bool IsErrorEvent() const;
 
-  virtual bool IsPatchEvent() const;
   virtual bool IsRouteEvent() const;
 
   bool PropagationStopped() const {

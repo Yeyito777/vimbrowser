@@ -484,11 +484,6 @@ void WebAssociatedURLLoaderImpl::SetDefersLoading(bool defers_loading) {
     loader_->SetDefersLoading(defers_loading);
 }
 
-void WebAssociatedURLLoaderImpl::SetLoadingTaskRunner(
-    base::SingleThreadTaskRunner*) {
-  // TODO(alexclarke): Maybe support this one day if it proves worthwhile.
-}
-
 void WebAssociatedURLLoaderImpl::ContextDestroyed() {
   DisposeObserver();
   CancelLoader();

@@ -79,12 +79,6 @@ void ScrollSnapshotTimeline::ResolveTimelineOffsets() const {
   }
 }
 
-// Scroll-linked animations are initialized with the start time of zero.
-std::optional<base::TimeDelta>
-ScrollSnapshotTimeline::InitialStartTimeForAnimations() {
-  return base::TimeDelta();
-}
-
 AnimationTimeDelta ScrollSnapshotTimeline::CalculateIntrinsicIterationDuration(
     const TimelineRange& timeline_range,
     const std::optional<TimelineOffset>& range_start,

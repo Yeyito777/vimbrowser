@@ -121,7 +121,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebLocalFrameClient* Client() const override { return client_; }
   BrowserInterfaceBrokerProxy& GetBrowserInterfaceBroker() override;
   WebDocument GetDocument() const override;
-  WebString AssignedName() const override;
   ui::AXTreeID GetAXTreeID() const override;
   void SetName(const WebString&) override;
   bool IsProvisional() const override;
@@ -134,12 +133,9 @@ class CORE_EXPORT WebLocalFrameImpl final
   bool IsInFencedFrameTree() const override;
   void SendPings(const WebURL& destination_url) override;
   void StartReload(WebFrameLoadType) override;
-  void ClearActiveFindMatchForTesting() override;
   void EnableViewSourceMode(bool enable) override;
-  bool IsViewSourceModeEnabled() const override;
   WebDocumentLoader* GetDocumentLoader() const override;
   void SetReferrerForRequest(WebURLRequest&, const WebURL& referrer) override;
-  bool IsNavigationScheduledWithin(base::TimeDelta interval) const override;
   void BlinkFeatureUsageReport(blink::mojom::WebFeature feature) override;
   void ExecuteScript(const WebScriptSource&) override;
   void ExecuteScriptInIsolatedWorld(
@@ -151,22 +147,12 @@ class CORE_EXPORT WebLocalFrameImpl final
       const WebScriptSource&,
       BackForwardCacheAware back_forward_cache_aware) override;
   void ClearIsolatedWorldCSPForTesting(int32_t world_id) override;
-  v8::Local<v8::Value> ExecuteScriptAndReturnValue(
-      const WebScriptSource&) override;
-  // Call the function with the given receiver and arguments
-  v8::MaybeLocal<v8::Value> ExecuteMethodAndReturnValue(
-      v8::Local<v8::Function>,
-      v8::Local<v8::Value>,
-      int argc,
-      v8::Local<v8::Value> argv[]) override;
   v8::MaybeLocal<v8::Value> CallFunctionEvenIfScriptDisabled(
       v8::Local<v8::Function>,
       v8::Local<v8::Value>,
       int argc,
       v8::Local<v8::Value> argv[]) override;
   v8::Local<v8::Context> MainWorldScriptContext() const override;
-  int32_t GetScriptContextWorldId(
-      v8::Local<v8::Context> script_context) const override;
   v8::Local<v8::Context> GetScriptContextFromWorldId(
       v8::Isolate* isolate,
       int world_id) const override;
@@ -185,16 +171,12 @@ class CORE_EXPORT WebLocalFrameImpl final
                             BackForwardCacheAware back_forward_cache_aware,
                             mojom::blink::WantResultOption,
                             mojom::blink::PromiseResultOption) override;
-  bool IsInspectorConnected() override;
   void Alert(const WebString& message) override;
   bool Confirm(const WebString& message) override;
   WebString Prompt(const WebString& message,
                    const WebString& default_value) override;
   void GenerateInterventionReport(const WebString& message_id,
                                   const WebString& message) override;
-  void UnmarkText() override;
-  bool HasMarkedText() const override;
-  WebRange MarkedRange() const override;
   bool FirstRectForCharacterRange(uint32_t location,
                                   uint32_t length,
                                   gfx::Rect&) const override;
@@ -204,7 +186,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   bool SelectionTextDirection(base::i18n::TextDirection& start,
                               base::i18n::TextDirection& end) const override;
   bool IsSelectionAnchorFirst() const override;
-  void SetTextDirectionForTesting(base::i18n::TextDirection direction) override;
   void SetIsCaretBrowsingOverridden(bool overridden) override;
   bool HasSelection() const override;
   WebRange SelectionRange() const override;
@@ -222,7 +203,6 @@ class CORE_EXPORT WebLocalFrameImpl final
                    HandleVisibilityBehavior,
                    blink::mojom::SelectionMenuBehavior,
                    SelectionSetFocusBehavior) override;
-  WebString RangeAsText(const WebRange&) override;
   void MoveRangeSelection(
       const gfx::Point& base,
       const gfx::Point& extent,
@@ -246,27 +226,10 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebContentSettingsClient* GetContentSettingsClient() const override;
   void SetContentSettingsClient(WebContentSettingsClient*) override;
   const mojom::RendererContentSettingsPtr& GetContentSettings() const override;
-  void ReloadImage(const WebNode&) override;
   bool IsAllowedToDownload() const override;
   bool IsCrossOriginToOutermostMainFrame() const override;
-  bool FindForTesting(int identifier,
-                      const WebString& search_text,
-                      bool match_case,
-                      bool forward,
-                      bool force,
-                      bool new_session,
-                      bool wrap_within_frame,
-                      bool async) override;
   void SetTickmarks(const WebElement& target,
                     const std::vector<gfx::Rect>& tickmarks) override;
-  WebNode ContextMenuImageNode() const override;
-  WebNode ContextMenuNode() const override;
-  void CopyImageAtForTesting(const gfx::Point&) override;
-  void ShowContextMenuFromExternal(
-      const UntrustworthyContextMenuParams& params,
-      CrossVariantMojoAssociatedRemote<
-          mojom::blink::ContextMenuClientInterfaceBase> context_menu_client)
-      override;
   void UsageCountChromeLoadTimes(const WebString& metric) override;
   void UsageCountChromeCSI(const WebString& metric) override;
   bool DispatchedPagehideAndStillHidden() const override;
@@ -279,7 +242,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebInputMethodController* GetInputMethodController() override;
   std::unique_ptr<WebAssociatedURLLoader> CreateAssociatedURLLoader(
       const WebAssociatedURLLoaderOptions&) override;
-  void DeprecatedStopLoading() override;
   void RequestNetworkIdleCallback(base::OnceClosure callback) override;
   gfx::PointF GetScrollOffset() const override;
   bool SetScrollOffset(const gfx::PointF&) override;
@@ -295,8 +257,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   void SetAdEvidence(const FrameAdEvidence& ad_evidence) override;
   const std::optional<blink::FrameAdEvidence>& AdEvidence() override;
   bool IsFrameCreatedByAdScript() override;
-  gfx::Rect GetSelectionBoundsRectForTesting() const override;
-  gfx::Point GetPositionInViewportForTesting() const override;
   void WasHidden() override;
   void WasShown() override;
   void NotifyUserActivation(
@@ -315,10 +275,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   void SetSessionStorageArea(
       CrossVariantMojoRemote<mojom::StorageAreaInterfaceBase>
           session_storage_area) override;
-  void AddHitTestOnTouchStartCallback(
-      base::RepeatingCallback<void(const WebHitTestResult&)> callback) override;
-  void BlockParserForTesting() override;
-  void ResumeParserForTesting() override;
   void FlushInputForTesting(base::OnceClosure done_callback) override;
   bool AllowStorageAccessSyncAndNotify(
       WebContentSettingsClient::StorageType storage_type) override;

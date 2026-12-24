@@ -150,7 +150,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   virtual bool IsServiceWorkerGlobalScope() const { return false; }
   virtual bool IsAudioWorkletGlobalScope() const { return false; }
   virtual bool IsPaintWorkletGlobalScope() const { return false; }
-  virtual bool IsThreadedWorkletGlobalScope() const { return false; }
   virtual bool IsJSExecutionForbidden() const { return false; }
 
   // Notifies the execution context that new web socket activity (such as
@@ -405,17 +404,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
 
   // Returns the token that uniquely identifies this ExecutionContext.
   virtual ExecutionContextToken GetExecutionContextToken() const = 0;
-
-  // Returns the token that uniquely identifies the parent ExecutionContext of
-  // this context. If an ExecutionContext has a parent context, it means that it
-  // was created from that context, and the lifetime of this context is tied to
-  // the lifetime of its parent. This is used for resource usage attribution,
-  // where the resource usage of a child context will be charged to its parent
-  // (and so on up the tree).
-  virtual std::optional<ExecutionContextToken> GetParentExecutionContextToken()
-      const {
-    return std::nullopt;
-  }
 
   // ExecutionContext subclasses are usually the V8 global object, which means
   // they are also a ScriptWrappable. This casts the ExecutionContext to a

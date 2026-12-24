@@ -165,9 +165,6 @@ class WidgetBaseClient {
     return std::nullopt;
   }
 
-  // Return the overridden device scale factor for testing.
-  virtual float GetTestingDeviceScaleFactorOverride() { return 0.f; }
-
   // Test-specific methods below this point.
   virtual void ScheduleAnimationForWebTests() {}
 

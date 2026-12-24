@@ -28,7 +28,6 @@ class CORE_EXPORT OffscreenFontSelector : public CSSFontSelectorBase {
                               const FontFamily&) override;
 
   void RegisterForInvalidationCallbacks(FontSelectorClient*) override;
-  void UnregisterForInvalidationCallbacks(FontSelectorClient*) override;
 
   const GenericFontFamilySettings& GetGenericFontFamilySettings() const {
     return generic_font_family_settings_;

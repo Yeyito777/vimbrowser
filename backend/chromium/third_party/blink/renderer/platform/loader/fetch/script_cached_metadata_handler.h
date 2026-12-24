@@ -98,7 +98,6 @@ class PLATFORM_EXPORT ScriptCachedMetadataHandlerWithHashing final
 
   // ScriptCachedMetadataHandler:
   void SetSerializedCachedMetadata(mojo_base::BigBuffer data) override;
-  bool HashRequired() const override { return true; }
   scoped_refptr<CachedMetadata> GetCachedMetadata(
       uint32_t data_type_id,
       GetCachedMetadataBehavior behavior) const override;

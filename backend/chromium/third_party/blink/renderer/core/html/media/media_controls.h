@@ -58,23 +58,11 @@ class CORE_EXPORT MediaControls : public GarbageCollectedMixin {
   // become an implementation detail.
   virtual void NetworkStateChanged() = 0;
 
-  // Returns the layout object for the part of the controls that should be
-  // used for overlap checking during text track layout. May be null.
-  // TODO(mlamouri): required by VttCueLayoutAlgorithm.
-  virtual LayoutObject* PanelLayoutObject() = 0;
   virtual LayoutObject* TimelineLayoutObject() = 0;
   virtual LayoutObject* ButtonPanelLayoutObject() = 0;
   // Returns the layout object of the media controls container. Maybe null.
   // TODO(mlamouri): required by VttCueLayoutAlgorithm.
   virtual LayoutObject* ContainerLayoutObject() = 0;
-
-  // Used for web tests to disable some animations.
-  virtual void SetTestMode(bool) = 0;
-
-  // TODO: the following are required by other parts of the media controls
-  // implementation and could be removed when the full implementation has moved
-  // to modules.
-  virtual HTMLDivElement* PanelElement() = 0;
 
   void Trace(Visitor*) const override;
 

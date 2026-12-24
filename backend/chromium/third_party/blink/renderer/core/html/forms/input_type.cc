@@ -952,10 +952,6 @@ int InputType::MaxLength() const {
   return -1;
 }
 
-int InputType::MinLength() const {
-  return 0;
-}
-
 bool InputType::SupportsPlaceholder() const {
   return false;
 }

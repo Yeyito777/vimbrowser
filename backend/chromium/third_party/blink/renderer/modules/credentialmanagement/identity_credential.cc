@@ -95,10 +95,6 @@ IdentityCredential::IdentityCredential(const ScriptValue& token,
       is_auto_selected_(is_auto_selected),
       config_url_(config_url) {}
 
-bool IdentityCredential::IsIdentityCredential() const {
-  return true;
-}
-
 ScriptValue IdentityCredential::token(ScriptState* script_state) const {
   return token_value_;
 }

@@ -800,10 +800,6 @@ uint64_t DocumentLoader::MainResourceIdentifier() const {
   return main_resource_identifier_;
 }
 
-WebString DocumentLoader::OriginalReferrer() const {
-  return original_referrer_;
-}
-
 const KURL& DocumentLoader::Url() const {
   return url_;
 }
@@ -3391,13 +3387,6 @@ void DocumentLoader::SetCodeCacheHost(
   pending_code_cache_host_for_background_ =
       mojo::PendingRemote<mojom::blink::CodeCacheHost>(
           std::move(code_cache_host_for_background));
-}
-
-void DocumentLoader::SetSubresourceFilter(
-    WebDocumentSubresourceFilter* subresource_filter) {
-  DCHECK(subresource_filter);
-  subresource_filter_ = MakeGarbageCollected<SubresourceFilter>(
-      frame_->DomWindow(), base::WrapUnique(subresource_filter));
 }
 
 WebDocumentLoader::ExtraData* DocumentLoader::GetExtraData() const {

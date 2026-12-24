@@ -176,7 +176,6 @@ class CORE_EXPORT EmptyChromeClient : public ChromeClient {
   PopupMenu* OpenPopupMenu(LocalFrame&, HTMLSelectElement&) override;
   PagePopup* OpenPagePopup(PagePopupClient*) override { return nullptr; }
   void ClosePagePopup(PagePopup*) override {}
-  DOMWindow* PagePopupWindowForTesting() const override { return nullptr; }
 
   bool TabsToLinks() override { return false; }
 
@@ -215,9 +214,6 @@ class CORE_EXPORT EmptyChromeClient : public ChromeClient {
   void OpenFileChooser(LocalFrame*, scoped_refptr<FileChooser>) override;
   void SetCursor(const ui::Cursor&, LocalFrame* local_root) override {}
   void SetCursorOverridden(bool) override {}
-  ui::Cursor LastSetCursorForTesting() const override {
-    return PointerCursor();
-  }
   void AttachRootLayer(scoped_refptr<cc::Layer>,
                        LocalFrame* local_root) override;
   cc::AnimationHost* GetCompositorAnimationHost(LocalFrame&) const override {
@@ -423,9 +419,6 @@ class CORE_EXPORT EmptyLocalFrameClient : public LocalFrameClient {
 
   base::UnguessableToken GetDevToolsFrameToken() const override {
     return base::UnguessableToken::Create();
-  }
-  String evaluateInInspectorOverlayForTesting(const String& script) override {
-    return g_empty_string;
   }
 
   scoped_refptr<WebWorkerFetchContext> CreateWorkletFetchContext() override {

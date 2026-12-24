@@ -1348,21 +1348,6 @@ void WebViewImpl::Resize(const gfx::Size& new_size) {
                             GetBrowserControls().ShrinkViewport());
 }
 
-void WebViewImpl::SetScreenOrientationOverrideForTesting(
-    std::optional<display::mojom::blink::ScreenOrientation> orientation) {
-  screen_orientation_override_ = orientation;
-
-  // Since we updated the override value, notify all widgets.
-  for (WebFrame* frame = MainFrame(); frame; frame = frame->TraverseNext()) {
-    if (frame->IsWebLocalFrame()) {
-      if (WebFrameWidgetImpl* widget = static_cast<WebFrameWidgetImpl*>(
-              frame->ToWebLocalFrame()->FrameWidget())) {
-        widget->UpdateScreenInfo(widget->GetScreenInfos());
-      }
-    }
-  }
-}
-
 void WebViewImpl::SetWindowRectSynchronouslyForTesting(
     const gfx::Rect& new_window_rect) {
   // We need to call UpdateScreenRects to ensure the 'move' event is enqueued.
@@ -1881,13 +1866,6 @@ void WebViewImpl::FinishScrollFocusedEditableIntoView(
   }
 }
 
-void WebViewImpl::SmoothScroll(int target_x,
-                               int target_y,
-                               base::TimeDelta duration) {
-  gfx::Point target_position(target_x, target_y);
-  StartPageScaleAnimation(target_position, false, PageScaleFactor(), duration);
-}
-
 bool WebViewImpl::ComputeScrollForEditableElementRects(
     const gfx::Rect& element_bounds_in_root_frame,
     const gfx::Rect& caret_bounds_in_root_frame,
@@ -2044,11 +2022,6 @@ void WebViewImpl::SetVisualViewportOffset(const gfx::PointF& offset) {
 gfx::PointF WebViewImpl::VisualViewportOffset() const {
   DCHECK(GetPage());
   return GetPage()->GetVisualViewport().VisibleRect().origin();
-}
-
-gfx::SizeF WebViewImpl::VisualViewportSize() const {
-  DCHECK(GetPage());
-  return GetPage()->GetVisualViewport().VisibleRect().size();
 }
 
 void WebViewImpl::SetPageScaleFactorAndLocation(float scale_factor,
@@ -2468,40 +2441,8 @@ bool WebViewImpl::AutoResizeMode() {
   return should_auto_resize_;
 }
 
-void WebViewImpl::EnableAutoResizeForTesting(const gfx::Size& min_window_size,
-                                             const gfx::Size& max_window_size) {
-  EnableAutoResizeMode(web_widget_->DIPsToCeiledBlinkSpace(min_window_size),
-                       web_widget_->DIPsToCeiledBlinkSpace(max_window_size));
-}
-
-void WebViewImpl::DisableAutoResizeForTesting(
-    const gfx::Size& new_window_size) {
-  if (!should_auto_resize_)
-    return;
-  DisableAutoResizeMode();
-
-  // The |new_size| is empty when resetting auto resize in between tests. In
-  // this case the current size should just be preserved.
-  if (!new_window_size.IsEmpty()) {
-    web_widget_->Resize(web_widget_->DIPsToCeiledBlinkSpace(new_window_size));
-  }
-}
-
 void WebViewImpl::SetDefaultPageScaleLimits(float min_scale, float max_scale) {
   dev_tools_emulator_->SetDefaultPageScaleLimits(min_scale, max_scale);
-}
-
-void WebViewImpl::SetInitialPageScaleOverride(
-    float initial_page_scale_factor_override) {
-  PageScaleConstraints constraints =
-      GetPageScaleConstraintsSet().UserAgentConstraints();
-  constraints.initial_scale = initial_page_scale_factor_override;
-
-  if (constraints == GetPageScaleConstraintsSet().UserAgentConstraints())
-    return;
-
-  GetPageScaleConstraintsSet().SetNeedsReset(true);
-  GetPage()->SetUserAgentPageScaleConstraints(constraints);
 }
 
 void WebViewImpl::SetMaximumLegibleScale(float maximum_legible_scale) {
@@ -2811,33 +2752,6 @@ void WebViewImpl::ResetScaleStateImmediately() {
   GetPageScaleConstraintsSet().SetNeedsReset(true);
 }
 
-void WebViewImpl::ResetScrollAndScaleState() {
-  GetPage()->GetVisualViewport().Reset();
-
-  auto* main_local_frame = DynamicTo<LocalFrame>(GetPage()->MainFrame());
-  if (!main_local_frame)
-    return;
-
-  if (LocalFrameView* frame_view = main_local_frame->View()) {
-    ScrollableArea* scrollable_area = frame_view->LayoutViewport();
-
-    if (!scrollable_area->GetScrollOffset().IsZero()) {
-      scrollable_area->SetScrollOffset(ScrollOffset(),
-                                       mojom::blink::ScrollType::kProgrammatic,
-                                       cc::ScrollSourceType::kAbsoluteScroll);
-    }
-  }
-
-  if (Document* document = main_local_frame->GetDocument()) {
-    if (DocumentLoader* loader = document->Loader()) {
-      if (HistoryItem* item = loader->GetHistoryItem())
-        item->ClearViewState();
-    }
-  }
-
-  GetPageScaleConstraintsSet().SetNeedsReset(true);
-}
-
 void WebViewImpl::SendResizeEventForMainFrame() {
   // FIXME: This is wrong. The LocalFrameView is responsible sending a
   // resizeEvent as part of layout. Layout is also responsible for sending
@@ -2910,18 +2824,6 @@ void WebViewImpl::DisableDeviceEmulation() {
 void WebViewImpl::DeactivateDevToolsTransform() {
   dev_tools_emulator_->DisableDeviceEmulation();
   SetDeviceEmulationTransform(gfx::Transform());
-}
-
-void WebViewImpl::PerformCustomContextMenuAction(unsigned action) {
-  if (page_) {
-    page_->GetContextMenuController().CustomContextMenuItemSelected(action);
-  }
-}
-
-void WebViewImpl::DidCloseContextMenu() {
-  LocalFrame* frame = page_->GetFocusController().FocusedFrame();
-  if (frame)
-    frame->Selection().SetCaretBlinkingSuspended(false);
 }
 
 SkColor WebViewImpl::BackgroundColor() const {
@@ -3532,14 +3434,6 @@ void WebViewImpl::AddAutoplayFlags(int32_t value) {
 
 void WebViewImpl::ClearAutoplayFlags() {
   page_->ClearAutoplayFlags();
-}
-
-int32_t WebViewImpl::AutoplayFlagsForTest() const {
-  return page_->AutoplayFlags();
-}
-
-gfx::Size WebViewImpl::GetPreferredSizeForTest() {
-  return preferred_size_in_dips_;
 }
 
 void WebViewImpl::StopDeferringMainFrameUpdate() {

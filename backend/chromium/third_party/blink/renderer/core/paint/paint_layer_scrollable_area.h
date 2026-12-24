@@ -342,7 +342,6 @@ class CORE_EXPORT PaintLayerScrollableArea final
   void ContentsResized() override;
   gfx::Point LastKnownMousePosition() const override;
   bool ScrollAnimatorEnabled() const override;
-  bool ShouldSuspendScrollAnimations() const override;
   bool ScrollbarsCanBeActive() const override;
   void ScrollbarVisibilityChanged() override;
   void ScrollbarFrameRectChanged() override;

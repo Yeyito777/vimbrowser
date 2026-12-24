@@ -63,7 +63,6 @@ class CORE_EXPORT ReplaceSelectionCommand final : public CompositeEditCommand {
  private:
   void DoApply(EditingState*) override;
   InputEvent::InputType GetInputType() const override;
-  bool IsReplaceSelectionCommand() const override;
   void HandleStyleSpansBeforeInsertion(ReplacementFragment& fragment,
                                        const Position& insertion_pos);
 

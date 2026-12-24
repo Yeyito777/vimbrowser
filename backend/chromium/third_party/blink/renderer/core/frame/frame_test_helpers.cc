@@ -922,11 +922,6 @@ WebEffectiveConnectionType TestWebFrameClient::GetEffectiveConnectionType() {
   return effective_connection_type_;
 }
 
-void TestWebFrameClient::SetEffectiveConnectionTypeForTesting(
-    WebEffectiveConnectionType effective_connection_type) {
-  effective_connection_type_ = effective_connection_type;
-}
-
 void TestWebFrameClient::DidAddMessageToConsole(
     const WebConsoleMessage& message,
     const WebString& source_name,

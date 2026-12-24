@@ -104,7 +104,6 @@ class MODULES_EXPORT AudioWorkletGlobalScope final : public WorkletGlobalScope {
 
   // Returns the token that uniquely identifies this worklet.
   const AudioWorkletToken& GetAudioWorkletToken() const { return token_; }
-  WorkletToken GetWorkletToken() const final { return token_; }
   ExecutionContextToken GetExecutionContextToken() const final {
     return token_;
   }

@@ -180,7 +180,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   void OpenFileChooser(LocalFrame*, scoped_refptr<FileChooser>) override;
   void SetCursor(const ui::Cursor&, LocalFrame*) override;
   void SetCursorOverridden(bool) override;
-  ui::Cursor LastSetCursorForTesting() const override;
   void SetEventListenerProperties(LocalFrame*,
                                   cc::EventListenerClass,
                                   cc::EventListenerProperties) override;
@@ -227,16 +226,12 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   PopupMenu* OpenPopupMenu(LocalFrame&, HTMLSelectElement&) override;
   PagePopup* OpenPagePopup(PagePopupClient*) override;
   void ClosePagePopup(PagePopup*) override;
-  DOMWindow* PagePopupWindowForTesting() const override;
 
   void SetUseExternalPopupMenus(bool) override;
   bool UseExternalPopupMenus() const override {
     return use_external_popup_menus_;
   }
 
-  void SetBrowserControlsState(float top_height,
-                               float bottom_height,
-                               bool shrinks_layout) override;
   void SetBrowserControlsShownRatio(float top_ratio,
                                     float bottom_ratio) override;
 

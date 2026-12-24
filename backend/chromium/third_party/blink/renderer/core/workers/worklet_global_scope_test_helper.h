@@ -14,7 +14,6 @@ class FakeWorkletGlobalScope final : public WorkletGlobalScope {
   // Inherit the constructor from WorkletGlobalScope.
   using WorkletGlobalScope::WorkletGlobalScope;
 
-  WorkletToken GetWorkletToken() const final { return token_; }
   ExecutionContextToken GetExecutionContextToken() const final {
     return token_;
   }

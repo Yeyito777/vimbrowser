@@ -43,7 +43,6 @@ class CORE_EXPORT WorkletGlobalScope : public WorkerOrWorkletGlobalScope {
   ~WorkletGlobalScope() override;
 
   bool IsMainThreadWorkletGlobalScope() const final;
-  bool IsThreadedWorkletGlobalScope() const final;
   bool IsWorkletGlobalScope() const final { return true; }
 
   // Always returns false here as PaintWorkletGlobalScope and
@@ -135,17 +134,6 @@ class CORE_EXPORT WorkletGlobalScope : public WorkerOrWorkletGlobalScope {
                      WorkerThread*);
 
   const BrowserInterfaceBrokerProxy& GetBrowserInterfaceBroker() const override;
-
-  // Returns the WorkletToken that uniquely identifies this worklet.
-  virtual WorkletToken GetWorkletToken() const = 0;
-
-  // Returns the ExecutionContextToken that uniquely identifies the parent
-  // context that created this worklet. Note that this will always be a
-  // LocalFrameToken.
-  std::optional<ExecutionContextToken> GetParentExecutionContextToken()
-      const final {
-    return frame_token_;
-  }
 
  private:
   enum class ThreadType {

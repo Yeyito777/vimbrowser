@@ -330,10 +330,6 @@ void Image::DrawPattern(GraphicsContext& context,
   }
 }
 
-mojom::blink::ImageAnimationPolicy Image::AnimationPolicy() {
-  return mojom::blink::ImageAnimationPolicy::kImageAnimationPolicyAllowed;
-}
-
 scoped_refptr<Image> Image::ImageForDefaultFrame() {
   scoped_refptr<Image> image(this);
 

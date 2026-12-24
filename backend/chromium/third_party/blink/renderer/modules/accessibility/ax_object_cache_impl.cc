@@ -5116,20 +5116,6 @@ Settings* AXObjectCacheImpl::GetSettings() {
   return document_->GetSettings();
 }
 
-const Element* AXObjectCacheImpl::RootAXEditableElement(const Node* node) {
-  const Element* result = RootEditableElement(*node);
-  const auto* element = DynamicTo<Element>(node);
-  if (!element)
-    element = node->parentElement();
-
-  for (; element; element = element->parentElement()) {
-    if (NodeIsTextControl(element))
-      result = element;
-  }
-
-  return result;
-}
-
 bool AXObjectCacheImpl::NodeIsTextControl(const Node* node) {
   if (!node)
     return false;

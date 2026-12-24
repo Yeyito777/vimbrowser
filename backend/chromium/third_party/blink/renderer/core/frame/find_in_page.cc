@@ -142,27 +142,6 @@ void FindInPage::Find(int request_id,
                                                *options);
 }
 
-bool WebLocalFrameImpl::FindForTesting(int identifier,
-                                       const WebString& search_text,
-                                       bool match_case,
-                                       bool forward,
-                                       bool new_session,
-                                       bool force,
-                                       bool wrap_within_frame,
-                                       bool async) {
-  auto options = mojom::blink::FindOptions::New();
-  options->match_case = match_case;
-  options->forward = forward;
-  options->new_session = new_session;
-  options->force = force;
-  options->run_synchronously_for_testing = !async;
-  bool result = find_in_page_->FindInternal(identifier, search_text, *options,
-                                            wrap_within_frame, nullptr);
-  find_in_page_->StopFinding(
-      mojom::blink::StopFindAction::kStopFindActionKeepSelection);
-  return result;
-}
-
 bool FindInPage::FindInternal(int identifier,
                               const String& search_text,
                               const mojom::blink::FindOptions& options,

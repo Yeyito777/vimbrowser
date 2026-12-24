@@ -2672,14 +2672,6 @@ bool AXObject::IsList() const {
   return ui::IsList(RoleValue());
 }
 
-bool AXObject::IsProgressIndicator() const {
-  return false;
-}
-
-bool AXObject::IsAXRadioInput() const {
-  return false;
-}
-
 bool AXObject::IsSlider() const {
   return false;
 }
@@ -5038,8 +5030,6 @@ AccessibilityOrientation AXObject::Orientation() const {
   // horizontal to undefined.
   return kAccessibilityOrientationUndefined;
 }
-
-AXObject* AXObject::GetChildFigcaption() const { return nullptr; }
 
 bool AXObject::IsDescendantOfLandmarkDisallowedElement() const {
   return false;

@@ -42,7 +42,6 @@ class OriginTrialPolicyImpl : public blink::OriginTrialPolicy {
   // new/experimental features. By default all trials are allowed to run.
   void SetAllowOnlyDeprecationTrials(bool allow_only_deprecation_trials);
   bool GetAllowOnlyDeprecationTrials() const;
-  const std::set<std::string>* GetDisabledTokensForTesting() const override;
 
  private:
   std::vector<blink::OriginTrialPublicKey> public_keys_;

@@ -214,10 +214,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
   std::unique_ptr<WebAgentGroupScheduler> CreateWebAgentGroupScheduler()
       override;
   void SetRendererBackgrounded(bool backgrounded) override;
-#if BUILDFLAG(IS_ANDROID)
-  void PauseTimersForAndroidWebView() override;
-  void ResumeTimersForAndroidWebView() override;
-#endif
   void OnUrgentMessageReceived() override;
   void OnUrgentMessageProcessed() override;
 

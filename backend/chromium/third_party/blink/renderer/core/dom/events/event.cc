@@ -212,15 +212,7 @@ bool Event::IsCompositionEvent() const {
   return false;
 }
 
-bool Event::IsClipboardEvent() const {
-  return false;
-}
-
 bool Event::IsBeforeTextInsertedEvent() const {
-  return false;
-}
-
-bool Event::IsBeforeCreatePolicyEvent() const {
   return false;
 }
 
@@ -229,10 +221,6 @@ bool Event::IsBeforeUnloadEvent() const {
 }
 
 bool Event::IsErrorEvent() const {
-  return false;
-}
-
-bool Event::IsPatchEvent() const {
   return false;
 }
 
