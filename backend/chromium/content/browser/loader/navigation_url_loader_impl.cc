@@ -303,8 +303,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
   new_request->storage_access_api_status =
       request_info.begin_params->storage_access_api_status;
 
-  new_request->is_ad_tagged = request_info.is_ad_tagged;
-
   new_request->skip_service_worker =
       request_info.begin_params->skip_service_worker;
 
@@ -587,7 +585,6 @@ void NavigationURLLoaderImpl::Start() {
                       ->GetDeprecatedID(),
                   resource_request_->request_initiator.value_or(url::Origin()),
                   net::IsolationInfo(),
-                  /*bypass_redirect_checks=*/nullptr,
                   frame_tree_node->navigation_request()->GetNavigationId(),
                   GetUIThreadTaskRunner(
                       {BrowserTaskType::kNavigationNetworkResponse}))),
@@ -1160,7 +1157,7 @@ NavigationURLLoaderImpl::CreateNonNetworkLoaderFactory(
             url_loader_factory::ContentClientParams(
                 frame->GetSiteInstance()->GetBrowserContext(), frame,
                 frame->GetProcess()->GetDeprecatedID(), url::Origin(),
-                net::IsolationInfo(), /*bypass_redirect_checks=*/nullptr,
+                net::IsolationInfo(),
                 frame_tree_node->navigation_request()->GetNavigationId(),
                 GetUIThreadTaskRunner(
                     {BrowserTaskType::kNavigationNetworkResponse})),
@@ -1439,10 +1436,7 @@ void NavigationURLLoaderImpl::OnReceiveRedirect(
                         resource_request_->is_outermost_main_frame);
   net::Error error = net::OK;
 
-  bool bypass_redirect_checks = head->bypass_redirect_checks;
-
-  if (!bypass_redirect_checks &&
-      !IsSafeRedirectTarget(url_, redirect_info.new_url)) {
+  if (!IsSafeRedirectTarget(url_, redirect_info.new_url)) {
     error = net::ERR_UNSAFE_REDIRECT;
   } else if (--redirect_limit_ == 0) {
     error = net::ERR_TOO_MANY_REDIRECTS;
@@ -1967,7 +1961,7 @@ NavigationURLLoaderImpl::NavigationURLLoaderImpl(
 
   network_loader_factory_ =
       CreateNetworkLoaderFactory(browser_context_, storage_partition_,
-                                 frame_tree_node, &bypass_redirect_checks_);
+                                 frame_tree_node);
 }
 
 // static
@@ -2049,8 +2043,7 @@ scoped_refptr<network::SharedURLLoaderFactory>
 NavigationURLLoaderImpl::CreateNetworkLoaderFactory(
     BrowserContext* browser_context,
     StoragePartitionImpl* storage_partition,
-    FrameTreeNode* frame_tree_node,
-    bool* bypass_redirect_checks) {
+    FrameTreeNode* frame_tree_node) {
   mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>
       header_client;
 
@@ -2066,7 +2059,7 @@ NavigationURLLoaderImpl::CreateNetworkLoaderFactory(
       ContentBrowserClient::URLLoaderFactoryType::kNavigation, url::Origin(),
       net::IsolationInfo(),
       frame_tree_node->navigation_request()->GetNavigationId(), factory_builder,
-      &header_client, bypass_redirect_checks,
+      &header_client,
       /*disable_secure_dns=*/nullptr, /*factory_override=*/nullptr,
       GetUIThreadTaskRunner({BrowserTaskType::kNavigationNetworkResponse}));
 

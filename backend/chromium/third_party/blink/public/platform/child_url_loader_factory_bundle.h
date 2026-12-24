@@ -66,8 +66,7 @@ class BLINK_PLATFORM_EXPORT ChildPendingURLLoaderFactoryBundle
           pending_keep_alive_loader_factory,
       mojo::PendingAssociatedRemote<blink::mojom::FetchLaterLoaderFactory>
           pending_fetch_later_loader_factory,
-      mojom::LocalResourceLoaderConfigPtr local_resource_loader_config,
-      bool bypass_redirect_checks);
+      mojom::LocalResourceLoaderConfigPtr local_resource_loader_config);
   ChildPendingURLLoaderFactoryBundle(
       const ChildPendingURLLoaderFactoryBundle&) = delete;
   ChildPendingURLLoaderFactoryBundle& operator=(
@@ -81,13 +80,12 @@ class BLINK_PLATFORM_EXPORT ChildPendingURLLoaderFactoryBundle
     std::unique_ptr<ChildPendingURLLoaderFactoryBundle> pending_bundle(
         new ChildPendingURLLoaderFactoryBundle(
             std::move(pending_default_factory),
-            {},       // pending_scheme_specific_factories
-            {},       // pending_isolated_world_factories
-            {},       // pending_subresource_proxying_loader_factory
-            {},       // pending_keep_alive_loader_factory
-            {},       // pending_fetch_later_loader_factory
-            nullptr,  // local_resource_loader_config
-            false));  // bypass_redirect_checks
+            {},         // pending_scheme_specific_factories
+            {},         // pending_isolated_world_factories
+            {},         // pending_subresource_proxying_loader_factory
+            {},         // pending_keep_alive_loader_factory
+            {},         // pending_fetch_later_loader_factory
+            nullptr));  // local_resource_loader_config
     return pending_bundle;
   }
 

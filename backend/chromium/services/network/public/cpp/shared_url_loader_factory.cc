@@ -19,8 +19,4 @@ PendingSharedURLLoaderFactory::PendingSharedURLLoaderFactory() = default;
 
 PendingSharedURLLoaderFactory::~PendingSharedURLLoaderFactory() = default;
 
-bool SharedURLLoaderFactory::BypassRedirectChecks() const {
-  return false;
-}
-
 }  // namespace network

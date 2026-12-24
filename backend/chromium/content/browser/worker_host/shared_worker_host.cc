@@ -392,11 +392,8 @@ void SharedWorkerHost::Start(
 
   // Set the default factory to the bundle for subresource loading to pass to
   // the renderer.
-  bool bypass_redirect_checks = false;
   result.subresource_loader_factories->pending_default_factory() =
-      CreateNetworkFactoryForSubresources(&bypass_redirect_checks);
-  result.subresource_loader_factories->set_bypass_redirect_checks(
-      bypass_redirect_checks);
+      CreateNetworkFactoryForSubresources();
 
   blink::mojom::ServiceWorkerContainerInfoForClientPtr container_info;
   blink::mojom::ControllerServiceWorkerInfoPtr controller;
@@ -479,10 +476,8 @@ void SharedWorkerHost::Start(
 //  host doesn't observe network service crashes. Instead, the renderer detects
 //  the connection error and terminates the worker.
 mojo::PendingRemote<network::mojom::URLLoaderFactory>
-SharedWorkerHost::CreateNetworkFactoryForSubresources(
-    bool* bypass_redirect_checks) {
+SharedWorkerHost::CreateNetworkFactoryForSubresources() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK(bypass_redirect_checks);
 
   network::mojom::URLLoaderFactoryParamsPtr factory_params =
       CreateNetworkFactoryParamsForSubresources();
@@ -498,7 +493,7 @@ SharedWorkerHost::CreateNetworkFactoryForSubresources(
       url_loader_factory::ContentClientParams(
           GetProcessHost()->GetBrowserContext(),
           /*frame=*/nullptr, GetProcessHost()->GetDeprecatedID(), origin,
-          GetStorageKey().ToPartialNetIsolationInfo(), bypass_redirect_checks),
+          GetStorageKey().ToPartialNetIsolationInfo()),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::
           ForSharedWorker(this));
 }

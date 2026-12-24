@@ -1431,7 +1431,6 @@ ServiceWorkerContextWrapper::GetLoaderFactoryForBrowserInitiatedRequest(
   network::URLLoaderFactoryBuilder factory_builder;
   mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>
       header_client;
-  bool bypass_redirect_checks = false;
   // Here we give nullptr for |factory_override|, because CORS is no-op for
   // requests for this factory.
   // TODO(yhirano): Use |factory_override| because someday not just CORS but
@@ -1442,7 +1441,6 @@ ServiceWorkerContextWrapper::GetLoaderFactoryForBrowserInitiatedRequest(
       ContentBrowserClient::URLLoaderFactoryType::kServiceWorkerScript,
       scope_origin, net::IsolationInfo(),
       /*navigation_id=*/std::nullopt, factory_builder, &header_client,
-      &bypass_redirect_checks,
       /*disable_secure_dns=*/nullptr,
       /*factory_override=*/nullptr,
       /*navigation_response_task_runner=*/nullptr);
@@ -1491,9 +1489,6 @@ ServiceWorkerContextWrapper::GetLoaderFactoryForBrowserInitiatedRequest(
   static_cast<blink::PendingURLLoaderFactoryBundle*>(
       loader_factory_bundle_info.get())
       ->pending_default_factory() = std::move(remote);
-  static_cast<blink::PendingURLLoaderFactoryBundle*>(
-      loader_factory_bundle_info.get())
-      ->set_bypass_redirect_checks(bypass_redirect_checks);
   return network::SharedURLLoaderFactory::Create(
       std::move(loader_factory_bundle_info));
 }

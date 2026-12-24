@@ -1318,9 +1318,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // |header_client| may be bound within this call. This can be used in
   // URLLoaderFactoryParams when creating the factory.
   //
-  // |bypass_redirect_checks| will be set to true when the embedder will be
-  // handling redirect security checks.
-  //
   // |disable_secure_dns| will be set to true when the URLLoaderFactory will be
   // used exclusively within a window that requires secure DNS to be turned off,
   // such as a window created for captive portal resolution.
@@ -1358,7 +1355,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       network::URLLoaderFactoryBuilder& factory_builder,
       mojo::PendingRemote<network::mojom::TrustedURLLoaderHeaderClient>*
           header_client,
-      bool* bypass_redirect_checks,
       bool* disable_secure_dns,
       network::mojom::URLLoaderFactoryOverridePtr* factory_override,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner);

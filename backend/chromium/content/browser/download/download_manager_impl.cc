@@ -223,7 +223,7 @@ CreatePendingSharedURLLoaderFactory(StoragePartitionImpl* storage_partition,
         ContentBrowserClient::URLLoaderFactoryType::kDownload, url::Origin(),
         net::IsolationInfo(), /*navigation_id=*/std::nullopt, factory_builder,
         /*header_client=*/nullptr,
-        /*bypass_redirect_checks=*/nullptr, /*disable_secure_dns=*/nullptr,
+        /*disable_secure_dns=*/nullptr,
         /*factory_override=*/nullptr,
         /*navigation_response_task_runner=*/nullptr);
   }
