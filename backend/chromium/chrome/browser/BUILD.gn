@@ -1716,8 +1716,6 @@ static_library("browser") {
     deps += [
       "//chrome/browser/renderer_host:history_swiper",
       "//chrome/browser/web_applications/os_integration/mac:web_app_shortcut_copier_lib",
-      "//chrome/services/mac_notifications",
-      "//chrome/services/mac_notifications/public/cpp",
       "//chrome/services/mac_notifications/public/mojom",
       "//components/crash/core/app",
       "//components/enterprise/platform_auth:enterprise_platform_auth",
@@ -1748,7 +1746,6 @@ static_library("browser") {
       "QuartzCore.framework",
       "SafariServices.framework",
       "SecurityInterface.framework",
-      "UserNotifications.framework",
       "UniformTypeIdentifiers.framework",
       "VideoToolbox.framework",
     ]

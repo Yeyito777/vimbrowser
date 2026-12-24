@@ -61,9 +61,6 @@ static_library("utility") {
   ]
 
   if (is_mac) {
-    deps += [
-      "//chrome/services/mac_notifications",
-      "//services/proxy_resolver_mac",
-    ]
+    deps += [ "//services/proxy_resolver_mac" ]
   }
 }
