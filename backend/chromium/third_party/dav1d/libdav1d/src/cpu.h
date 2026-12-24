@@ -88,19 +88,7 @@ static ALWAYS_INLINE unsigned dav1d_get_default_cpu_flags(void) {
     flags |= DAV1D_RISCV_CPU_FLAG_V;
 #endif
 #elif ARCH_X86
-#if defined(__AVX512F__) && defined(__AVX512CD__) && \
-    defined(__AVX512BW__) && defined(__AVX512DQ__) && \
-    defined(__AVX512VL__) && defined(__AVX512VNNI__) && \
-    defined(__AVX512IFMA__) && defined(__AVX512VBMI__) && \
-    defined(__AVX512VBMI2__) && defined(__AVX512VPOPCNTDQ__) && \
-    defined(__AVX512BITALG__) && defined(__GFNI__) && \
-    defined(__VAES__) && defined(__VPCLMULQDQ__)
-    flags |= DAV1D_X86_CPU_FLAG_AVX512ICL |
-             DAV1D_X86_CPU_FLAG_AVX2 |
-             DAV1D_X86_CPU_FLAG_SSE41 |
-             DAV1D_X86_CPU_FLAG_SSSE3 |
-             DAV1D_X86_CPU_FLAG_SSE2;
-#elif defined(__AVX2__)
+#if defined(__AVX2__)
     flags |= DAV1D_X86_CPU_FLAG_AVX2 |
              DAV1D_X86_CPU_FLAG_SSE41 |
              DAV1D_X86_CPU_FLAG_SSSE3 |
