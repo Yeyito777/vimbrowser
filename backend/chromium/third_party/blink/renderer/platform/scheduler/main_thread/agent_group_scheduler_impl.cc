@@ -106,6 +106,19 @@ void AgentGroupSchedulerImpl::AddAgent(Agent* agent) {
 }
 
 void AgentGroupSchedulerImpl::PerformMicrotaskCheckpoint() {
+  // This runs after every task, and `agents_` holds the agents of past
+  // documents until they are garbage collected.
+  bool needs_checkpoint = false;
+  for (Agent* agent : agents_) {
+    if (agent->NeedsMicrotaskCheckpoint()) {
+      needs_checkpoint = true;
+      break;
+    }
+  }
+  if (!needs_checkpoint) {
+    return;
+  }
+
   // This code is performance sensitive so we do not wish to allocate
   // memory, use an inline vector of 10.
   HeapVector<Member<Agent>, 10> agents;
@@ -114,7 +127,10 @@ void AgentGroupSchedulerImpl::PerformMicrotaskCheckpoint() {
   }
   for (Agent* agent : agents) {
     DCHECK(agents_.Contains(agent));
-    agent->PerformMicrotaskCheckpoint();
+    // Asked at its turn: the agents before it may have given it work.
+    if (agent->NeedsMicrotaskCheckpoint()) {
+      agent->PerformMicrotaskCheckpoint();
+    }
   }
 }
 

@@ -81,6 +81,13 @@ void EventLoop::PerformMicrotaskCheckpoint() {
   microtask_queue_->PerformCheckpoint(isolate_);
 }
 
+bool EventLoop::NeedsMicrotaskCheckpoint() const {
+  return !microtask_queue_->IsIdleExceptFor(&EventLoop::RunEndOfCheckpointTasks,
+                                            const_cast<EventLoop*>(this)) ||
+         !pending_microtasks_.empty() || !end_of_checkpoint_tasks_.empty() ||
+         (delegate_ && delegate_->HasRejectedPromises());
+}
+
 // static
 void EventLoop::PerformIsolateGlobalMicrotasksCheckpoint(v8::Isolate* isolate) {
   v8::MicrotasksScope::PerformCheckpoint(isolate);

@@ -64,6 +64,7 @@ class PLATFORM_EXPORT EventLoop final : public RefCounted<EventLoop> {
   class Delegate : public GarbageCollectedMixin {
    public:
     virtual void NotifyRejectedPromises() = 0;
+    virtual bool HasRejectedPromises() const = 0;
   };
 
   EventLoop(const EventLoop&) = delete;
@@ -84,6 +85,11 @@ class PLATFORM_EXPORT EventLoop final : public RefCounted<EventLoop> {
 
   // Runs pending microtasks until the queue is empty.
   void PerformMicrotaskCheckpoint();
+
+  // Returns false if PerformMicrotaskCheckpoint() would find nothing to run:
+  // no microtask, no rejected promise to report, no end-of-checkpoint task and
+  // no completed callback installed by anyone else (e.g. the debugger).
+  bool NeedsMicrotaskCheckpoint() const;
 
   // Runs pending microtasks on the isolate's default MicrotaskQueue until it's
   // empty.

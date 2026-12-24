@@ -333,7 +333,7 @@ String LayoutTheme::ExtraDefaultStyleSheet() {
   // If you want to add something depending on a runtime flag here,
   // please consider using `@supports blink-feature(flag-name)` in a
   // stylesheet resource file.
-  return "@namespace 'http://www.w3.org/1999/xhtml';\n";
+  return String();
 }
 
 String LayoutTheme::ExtraFullscreenStyleSheet() {

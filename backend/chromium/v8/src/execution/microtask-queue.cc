@@ -289,6 +289,16 @@ void MicrotaskQueue::RemoveMicrotasksCompletedCallback(
   microtasks_completed_callbacks->erase(pos);
 }
 
+bool MicrotaskQueue::IsIdleExceptFor(
+    MicrotasksCompletedCallbackWithData callback, void* data) const {
+  if (size_) return false;
+  const CallbackWithData expected(callback, data);
+  for (const CallbackWithData& installed : microtasks_completed_callbacks_) {
+    if (installed != expected) return false;
+  }
+  return true;
+}
+
 void MicrotaskQueue::OnCompleted(Isolate* isolate) {
   is_running_completed_callbacks_ = true;
   for (auto& callback : microtasks_completed_callbacks_) {

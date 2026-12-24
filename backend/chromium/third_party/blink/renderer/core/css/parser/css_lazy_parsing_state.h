@@ -5,8 +5,11 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_CORE_CSS_PARSER_CSS_LAZY_PARSING_STATE_H_
 #define THIRD_PARTY_BLINK_RENDERER_CORE_CSS_PARSER_CSS_LAZY_PARSING_STATE_H_
 
+#include "base/containers/span.h"
+#include "base/memory/raw_span.h"
 #include "third_party/blink/renderer/core/css/css_selector_list.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_mode.h"
+#include "third_party/blink/renderer/platform/wtf/text/string_view.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
 namespace blink {
@@ -27,9 +30,16 @@ class CSSLazyParsingState final : public GarbageCollected<CSSLazyParsingState> {
   CSSLazyParsingState(const CSSParserContext*,
                       const String& sheet_text,
                       StyleSheetContents*);
+  // For text that stays valid for the life of the process.
+  CSSLazyParsingState(const CSSParserContext*,
+                      base::span<const LChar> mapped_text,
+                      StyleSheetContents*);
 
   const CSSParserContext* Context();
-  const String& SheetText() const { return sheet_text_; }
+  StringView SheetText() const {
+    return mapped_text_.empty() ? StringView(sheet_text_)
+                                : StringView(mapped_text_);
+  }
 
   void Trace(Visitor*) const;
 
@@ -37,6 +47,8 @@ class CSSLazyParsingState final : public GarbageCollected<CSSLazyParsingState> {
   Member<const CSSParserContext> context_;
   // Also referenced on the css resource.
   String sheet_text_;
+  // Used instead of `sheet_text_` if not empty.
+  const base::raw_span<const LChar> mapped_text_;
 
   // Weak to ensure lazy state will never cause the contents to live longer than
   // it should (we DCHECK this fact). Normally, the <link> tag will keep the

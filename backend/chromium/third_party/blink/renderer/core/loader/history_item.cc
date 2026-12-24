@@ -140,10 +140,19 @@ HistoryItem* HistoryItem::Create(const PageState& page_state) {
 }
 
 HistoryItem::HistoryItem()
-    : item_sequence_number_(GenerateSequenceNumber()),
-      document_sequence_number_(GenerateSequenceNumber()),
-      navigation_api_key_(CreateCanonicalUUIDString()),
-      navigation_api_id_(CreateCanonicalUUIDString()) {}
+    : HistoryItem(CreateCanonicalUUIDString(),
+                  CreateCanonicalUUIDString(),
+                  GenerateSequenceNumber(),
+                  GenerateSequenceNumber()) {}
+
+HistoryItem::HistoryItem(const String& navigation_api_key,
+                         const String& navigation_api_id,
+                         int64_t item_sequence_number,
+                         int64_t document_sequence_number)
+    : item_sequence_number_(item_sequence_number),
+      document_sequence_number_(document_sequence_number),
+      navigation_api_key_(navigation_api_key),
+      navigation_api_id_(navigation_api_id) {}
 
 HistoryItem::~HistoryItem() = default;
 

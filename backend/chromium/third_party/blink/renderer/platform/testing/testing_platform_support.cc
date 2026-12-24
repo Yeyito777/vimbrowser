@@ -128,6 +128,12 @@ std::string TestingPlatformSupport::GetDataResourceString(int resource_id) {
                        : std::string();
 }
 
+base::span<const uint8_t> TestingPlatformSupport::GetMappedDataResource(
+    int resource_id) {
+  return old_platform_ ? old_platform_->GetMappedDataResource(resource_id)
+                       : base::span<const uint8_t>();
+}
+
 ThreadSafeBrowserInterfaceBrokerProxy*
 TestingPlatformSupport::GetBrowserInterfaceBroker() {
   return interface_broker_.get();

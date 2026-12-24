@@ -92,6 +92,13 @@ class V8_EXPORT MicrotaskQueue {
   virtual bool IsRunningMicrotasks() const = 0;
 
   /**
+   * Returns true if a checkpoint would run no microtask and no completed
+   * callback other than the given one.
+   */
+  virtual bool IsIdleExceptFor(MicrotasksCompletedCallbackWithData callback,
+                               void* data) const = 0;
+
+  /**
    * Returns the current depth of nested MicrotasksScope that has
    * kRunMicrotasks.
    */

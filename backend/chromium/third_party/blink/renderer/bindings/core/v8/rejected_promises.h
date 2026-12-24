@@ -39,6 +39,7 @@ class RejectedPromises final : public RefCounted<RejectedPromises> {
   void HandlerAdded(v8::PromiseRejectMessage);
 
   void ProcessQueue();
+  bool HasQueued() const { return !queue_.empty(); }
 
  private:
   class Message;

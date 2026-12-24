@@ -58,7 +58,7 @@ PageSwapEvent::PageSwapEvent(
             document.domWindow(),
             /*key=*/CreateCanonicalUUIDString(),
             /*id=*/CreateCanonicalUUIDString(),
-            /*url=*/page_swap_event_params->url,
+            /*url=*/page_swap_event_params->url.GetString(),
             /*document_sequence_number=*/0,
             /*state=*/nullptr);
     }

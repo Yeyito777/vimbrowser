@@ -68,6 +68,7 @@ class TestingPlatformSupport : public Platform {
   WebData GetDataResource(int resource_id,
                           ui::ResourceScaleFactor scale_factor) override;
   std::string GetDataResourceString(int resource_id) override;
+  base::span<const uint8_t> GetMappedDataResource(int resource_id) override;
   ThreadSafeBrowserInterfaceBrokerProxy* GetBrowserInterfaceBroker() override;
   bool IsThreadedAnimationEnabled() override;
   std::unique_ptr<blink::WebV8ValueConverter> CreateWebV8ValueConverter()

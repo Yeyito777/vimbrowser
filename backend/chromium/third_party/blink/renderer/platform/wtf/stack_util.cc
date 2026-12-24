@@ -9,6 +9,10 @@
 #include "third_party/blink/renderer/platform/wtf/threading.h"
 
 #if defined(__GLIBC__)
+#include <sys/resource.h>
+
+#include <algorithm>
+
 extern "C" void* __libc_stack_end;  // NOLINT
 #endif
 
@@ -88,6 +92,24 @@ namespace {
 void* GetStackStartImpl() {
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
     BUILDFLAG(IS_FREEBSD) || BUILDFLAG(IS_FUCHSIA)
+#if defined(__GLIBC__)
+  // For the main thread glibc reads all of /proc/self/maps. Every frame of that
+  // thread is below __libc_stack_end, and no other stack is this close below
+  // it: the kernel places mappings no nearer than the stack limit plus a guard
+  // gap of 1 MB. Deeper frames are looked up.
+  constexpr size_t kStackGuardGap = 1024 * 1024;
+  constexpr size_t kMaxMainThreadStackSize = 8 * 1024 * 1024;
+  if (reinterpret_cast<uintptr_t>(__libc_stack_end) -
+          GetCurrentStackPosition() <
+      kStackGuardGap) {
+    struct rlimit limit;
+    if (!getrlimit(RLIMIT_STACK, &limit)) {
+      thread_stack_size = static_cast<size_t>(
+          std::min<rlim_t>(limit.rlim_cur, kMaxMainThreadStackSize));
+    }
+    return __libc_stack_end;
+  }
+#endif
   pthread_attr_t attr;
   int error;
 #if BUILDFLAG(IS_FREEBSD)

@@ -306,7 +306,7 @@ NavigationHistoryEntry* NavigationApi::GetEntryForRestore(
     return existing_entry;
   }
   return MakeGarbageCollected<NavigationHistoryEntry>(
-      window_, entry->key, entry->id, KURL(entry->url),
+      window_, entry->key, entry->id, entry->url,
       entry->document_sequence_number,
       entry->state ? SerializedScriptValue::Create(entry->state) : nullptr);
 }
@@ -701,7 +701,8 @@ bool NavigationApi::HasEntriesAndEventsDisabled() const {
 NavigationHistoryEntry* NavigationApi::MakeEntryFromItem(HistoryItem& item) {
   return MakeGarbageCollected<NavigationHistoryEntry>(
       window_, item.GetNavigationApiKey(), item.GetNavigationApiId(),
-      item.Url(), item.DocumentSequenceNumber(), item.GetNavigationApiState());
+      item.UrlString(), item.DocumentSequenceNumber(),
+      item.GetNavigationApiState());
 }
 
 NavigationApi::DispatchResult NavigationApi::DispatchNavigateEvent(
