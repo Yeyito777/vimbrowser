@@ -83,30 +83,6 @@ class WebLocalFrameClient;
 // descendants are missing DOM nodes.
 enum AXObjectType { kPruneSubtree = 0, kCreateFromNode, kCreateFromLayout };
 
-struct TextChangedOperation {
-  TextChangedOperation()
-      : start(0),
-        end(0),
-        start_anchor_id(0),
-        end_anchor_id(0),
-        op(ax::mojom::blink::Command::kNone) {}
-  TextChangedOperation(int start_in,
-                       int end_in,
-                       AXID start_id_in,
-                       AXID end_id_in,
-                       ax::mojom::blink::Command op_in)
-      : start(start_in),
-        end(end_in),
-        start_anchor_id(start_id_in),
-        end_anchor_id(end_id_in),
-        op(op_in) {}
-  int start;
-  int end;
-  AXID start_anchor_id;
-  AXID end_anchor_id;
-  ax::mojom::blink::Command op;
-};
-
 // Contains the current IME (Input Method Editor) context for a given AXObject
 // associated with a text field.
 // This struct is used to track whether a text field has an active composition
@@ -328,9 +304,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   void HandleInitialFocus() override;
   void HandleTextFormControlChanged(Node*) override;
   void HandleEditableTextContentChanged(Node*) override;
-  void HandleDeletionOrInsertionInTextField(
-      const SelectionInDOMTree& changed_selection,
-      bool is_deletion) override;
   void HandleTextMarkerDataAdded(Node* start, Node* end) override;
   void HandleValueChanged(Node*) override;
   void HandleUpdateActiveMenuOption(Node*) override;
@@ -658,13 +631,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   bool SerializeUpdatesAndEvents();
 
   const AXBlockFlowData* GetBlockFlowData(const AXObject* ax_object);
-
-  // Returns the `TextChangedOperation` associated with the `id` from the
-  // `text_operation_in_node_ids_` map, if `id` is in the map.
-  Vector<TextChangedOperation>* GetFromTextOperationInNodeIdMap(AXID id);
-
-  // Clears the map after each call, should be called after each serialization.
-  void ClearTextOperationInNodeIdMap();
 
   // Returns the `ImeContext` for a given AXObject. Returns nullptr if the given
   // AXObject's id is not equal to `ime_context_axid_`.
@@ -1286,11 +1252,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
 
   // The list of node IDs whose position is fixed or sticky.
   HashSet<AXID> fixed_or_sticky_node_ids_;
-
-  // Map of node IDs where there was an operation done, could be deletion or
-  // insertion. The items in the vector are in the order that the operations
-  // were made in.
-  HashMap<AXID, Vector<TextChangedOperation>> text_operation_in_node_ids_;
 
   // A set of ARIA notifications that have yet to be added to `ax_tree_data`.
   HashMap<AXID, AriaNotifications> aria_notifications_;

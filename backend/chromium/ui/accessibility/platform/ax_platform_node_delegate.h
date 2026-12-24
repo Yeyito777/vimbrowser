@@ -613,8 +613,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeDelegate {
 
   virtual std::string SubtreeToStringHelper(size_t level);
 
-  virtual void NotifyAccessibilityApiUsage() const {}
-
   AXPlatformNodeDelegate* GetParentDelegate() const;
 
   // Given a set of Blink node IDs, get their respective platform nodes and

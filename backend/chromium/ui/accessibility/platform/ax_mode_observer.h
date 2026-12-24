@@ -11,8 +11,6 @@
 
 namespace ui {
 
-enum class AssistiveTech;
-
 class COMPONENT_EXPORT(AX_PLATFORM) AXModeObserver
     : public base::CheckedObserver {
  public:
@@ -20,9 +18,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXModeObserver
 
   // Notifies when accessibility mode changes.
   virtual void OnAXModeAdded(AXMode mode) {}
-
-  // Notifies when an assistive tech becomes active or inactive.
-  virtual void OnAssistiveTechChanged(AssistiveTech assistive_tech) {}
 };
 
 }  // namespace ui

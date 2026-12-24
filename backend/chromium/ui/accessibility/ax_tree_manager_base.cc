@@ -59,7 +59,6 @@ AXTreeManagerBase::~AXTreeManagerBase() {
     return;
 
   DCHECK_NE(GetTreeID().type(), ax::mojom::AXTreeIDType::kUnknown);
-  tree_->NotifyTreeManagerWillBeRemoved(GetTreeID());
   GetTreeManagerMapInstance().erase(GetTreeID());
 }
 
@@ -69,7 +68,6 @@ AXTreeManagerBase::AXTreeManagerBase(AXTreeManagerBase&& manager) {
     return;
   }
 
-  manager.tree_->NotifyTreeManagerWillBeRemoved(manager.GetTreeID());
   GetTreeManagerMapInstance().erase(manager.GetTreeID());
   SetTree(std::move(manager.tree_));
 }
@@ -79,7 +77,6 @@ AXTreeManagerBase& AXTreeManagerBase::operator=(AXTreeManagerBase&& manager) {
     return *this;
 
   if (manager.tree_) {
-    manager.tree_->NotifyTreeManagerWillBeRemoved(manager.GetTreeID());
     GetTreeManagerMapInstance().erase(manager.GetTreeID());
     SetTree(std::move(manager.tree_));
   } else {
@@ -105,7 +102,6 @@ std::unique_ptr<AXTree> AXTreeManagerBase::SetTree(
   }
 
   if (tree_) {
-    tree_->NotifyTreeManagerWillBeRemoved(GetTreeID());
     GetTreeManagerMapInstance().erase(GetTreeID());
   }
 
@@ -123,7 +119,6 @@ std::unique_ptr<AXTree> AXTreeManagerBase::ReleaseTree() {
   if (!tree_)
     return {};
 
-  tree_->NotifyTreeManagerWillBeRemoved(GetTreeID());
   GetTreeManagerMapInstance().erase(GetTreeID());
   return std::move(tree_);
 }
