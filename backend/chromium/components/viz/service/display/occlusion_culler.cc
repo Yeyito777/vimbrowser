@@ -14,7 +14,6 @@
 #include "base/numerics/safe_conversions.h"
 #include "cc/base/math_util.h"
 #include "cc/base/region.h"
-#include "components/viz/common/display/renderer_settings.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/quads/aggregated_render_pass_draw_quad.h"
 #include "components/viz/common/quads/draw_quad.h"
@@ -32,6 +31,18 @@ namespace viz {
 namespace {
 
 constexpr float kEpsilon = std::numeric_limits<float>::epsilon();
+
+// The maximum number of occluding rects to track during occlusion culling.
+constexpr int kMaximumOccluderComplexity = 10;
+// The maximum number (exclusive) of quads one draw quad may be split into
+// during occlusion culling. e.g. an L-shaped visible region split into two
+// quads
+constexpr int kQuadSplitLimit = 5;
+// The minimum number of fragments that would not be drawn if a quads was
+// split into multiple quads during occlusion culling.
+constexpr int kMinimumFragmentsReduced = 128 * 128;
+// The minimum visible quad size to be considered an occluder.
+constexpr int kOccluderMinimumVisibleQuadSize = 32 * 32;
 
 base::CheckedNumeric<int> GetCheckedArea(const cc::Region& region) {
   base::CheckedNumeric<int> checked_area = 0;
@@ -90,10 +101,7 @@ gfx::Rect SafeConvertRectForRegion(const gfx::Rect& r) {
   return safe_rect;
 }
 
-cc::Region GetOccludingRegionForRRectF(
-    const gfx::RRectF& bounds,
-    bool generate_complex_occluder_for_rounded_corners,
-    int minumum_quad_size_with_rounded_corners) {
+gfx::Rect GetOccludingRectForRRectF(const gfx::RRectF& bounds) {
   gfx::RectF bounds_f = bounds.rect();
   if (bounds.GetType() == gfx::RRectF::Type::kRect ||
       bounds.GetType() == gfx::RRectF::Type::kEmpty) {
@@ -107,99 +115,6 @@ cc::Region GetOccludingRegionForRRectF(
       bounds.GetCornerRadii(gfx::RRectF::Corner::kLowerRight);
   const auto lower_left =
       bounds.GetCornerRadii(gfx::RRectF::Corner::kLowerLeft);
-
-  // The complex occluder is the enclosed rect of `bounds` with the enclosing
-  // bounds of the corners subtracted.
-  //
-  // The diagram below describes the rects that tessellate the complex occluder.
-  //
-  // ___________________________________________
-  // +       +                         +       +
-  // |topLefCorner        R1           |topRightCorner
-  // |       |                         |       |
-  // |       |                         |       |
-  // +-------+-------------------------+-------|
-  // |                                         |
-  // |                    R2                   |
-  // |                                         |
-  // |                                         |
-  // |                                         |
-  // |                                         |
-  // |                                         |
-  // +----------+-------------------+----------+
-  // |lowerLefCorner                |lowerRightCorner
-  // |          |         R3        |          |
-  // +____--____+___________________+__________+
-  //
-  // - R1 fills the horizontal space between the top left and right corners.
-  // - R2 fills the vertical space between the top and bottom corners.
-  // - R3 fills the horizontal space between the bottom left and right corners.
-  //
-  // `cc::Region` requires integral rects, so R1, R2, and R3 are conservatively
-  // the enclosed rects of the actual bounds. The bottom of R1 and top of R2
-  // have the same Y value to avoid seams between the rects. The same goes for
-  // the bottom of R2 and top of R3.
-
-  const bool uniform_top_corners =
-      top_left == top_right || top_left.IsZero() || top_right.IsZero();
-  const bool uniform_bottom_corners =
-      lower_left == lower_right || lower_left.IsZero() || lower_right.IsZero();
-
-  const bool should_generate_complex_occluder =
-      generate_complex_occluder_for_rounded_corners && uniform_top_corners &&
-      uniform_bottom_corners &&
-      bounds_f.size().GetArea() >= minumum_quad_size_with_rounded_corners;
-  if (should_generate_complex_occluder) {
-    cc::Region occluding_region;
-
-    static constexpr auto union_rect(
-        [](const gfx::RectF& rect_f, cc::Region& region) {
-          region.Union(gfx::ToEnclosedRect(rect_f));
-        });
-
-    // Compute integer border between the three rects and round towards R2 in
-    // both cases. This ensures that we do not accidentally intersect with any
-    // of the rounded corners.
-    const int r2_top =
-        base::ClampCeil(bounds_f.y() + std::max(top_left.y(), top_right.y()));
-    const int r2_bottom =
-        base::ClampFloor(bounds_f.y() + bounds_f.height() -
-                         std::max(lower_left.y(), lower_right.y()));
-
-    {
-      // R1
-      const int y = base::ClampCeil(bounds_f.y());
-      const int height = r2_top - y;
-      if (height > 0) {
-        const float x = bounds_f.x() + top_left.x();
-        const float width = bounds_f.width() - (top_left.x() + top_right.x());
-        union_rect(gfx::RectF(x, y, width, height), occluding_region);
-      }
-    }
-    {
-      // R2
-      const int y = r2_top;
-      const int height = r2_bottom - y;
-      if (height > 0) {
-        const float x = bounds_f.x();
-        const float width = bounds_f.width();
-        union_rect(gfx::RectF(x, y, width, height), occluding_region);
-      }
-    }
-    {
-      // R3
-      const int y = r2_bottom;
-      const int height = base::ClampFloor(bounds_f.bottom()) - y;
-      if (height > 0) {
-        const float x = bounds_f.x() + lower_left.x();
-        const float width =
-            bounds_f.width() - (lower_left.x() + lower_right.x());
-        union_rect(gfx::RectF(x, y, width, height), occluding_region);
-      }
-    }
-
-    return occluding_region;
-  }
 
   gfx::RectF occluding_rect = bounds_f;
 
@@ -285,13 +200,10 @@ void MaybeReduceOccluderComplexity(cc::Region& occluder,
 
 }  // namespace
 
-OcclusionCuller::OcclusionCuller(
-    OverlayProcessorInterface* overlay_processor,
-    DisplayResourceProvider* resource_provider,
-    const RendererSettings::OcclusionCullerSettings& settings)
+OcclusionCuller::OcclusionCuller(OverlayProcessorInterface* overlay_processor,
+                                 DisplayResourceProvider* resource_provider)
     : overlay_processor_(overlay_processor),
-      resource_provider_(resource_provider),
-      settings_(settings) {}
+      resource_provider_(resource_provider) {}
 
 OcclusionCuller::~OcclusionCuller() = default;
 
@@ -384,10 +296,8 @@ void OcclusionCuller::RemoveOverdrawQuads(AggregatedFrame* frame) {
           // sqs is actually even smaller. Reduce the rect size to get a
           // rounded corner adjusted occluding region.
           if (last_sqs->mask_filter_info.HasRoundedCorners()) {
-            sqs_region_in_target.Intersect(GetOccludingRegionForRRectF(
-                last_sqs->mask_filter_info.rounded_corner_bounds(),
-                settings_.generate_complex_occluder_for_rounded_corners,
-                settings_.minumum_quad_size_with_rounded_corners));
+            sqs_region_in_target.Intersect(GetOccludingRectForRRectF(
+                last_sqs->mask_filter_info.rounded_corner_bounds()));
           }
 
           if (last_sqs->clip_rect) {
@@ -395,11 +305,10 @@ void OcclusionCuller::RemoveOverdrawQuads(AggregatedFrame* frame) {
           }
 
           if (GetCheckedArea(sqs_region_in_target).ValueOrDefault(INT_MAX) >
-              settings_.occluder_minium_visible_quad_size) {
+              kOccluderMinimumVisibleQuadSize) {
             occlusion_in_target_space.Union(sqs_region_in_target);
-            MaybeReduceOccluderComplexity(
-                occlusion_in_target_space,
-                settings_.maximum_occluder_complexity);
+            MaybeReduceOccluderComplexity(occlusion_in_target_space,
+                                          kMaximumOccluderComplexity);
           }
         }
 
@@ -411,9 +320,8 @@ void OcclusionCuller::RemoveOverdrawQuads(AggregatedFrame* frame) {
           if (it != backdrop_filter_rects.end()) {
             auto& [_, rect_in_target] = *it;
             occlusion_in_target_space.Subtract(rect_in_target);
-            MaybeReduceOccluderComplexity(
-                occlusion_in_target_space,
-                settings_.maximum_occluder_complexity);
+            MaybeReduceOccluderComplexity(occlusion_in_target_space,
+                                          kMaximumOccluderComplexity);
           }
         }
 
@@ -451,7 +359,7 @@ void OcclusionCuller::RemoveOverdrawQuads(AggregatedFrame* frame) {
           const gfx::Transform reverse_transform =
               transform.GetCheckedInverse();
           DCHECK_LE(occlusion_in_target_space.GetRegionComplexity(),
-                    settings_.maximum_occluder_complexity);
+                    kMaximumOccluderComplexity);
 
           // Since transform can only be a scale, translation or right-angled
           // matrix, it is safe to use function
@@ -501,7 +409,7 @@ void OcclusionCuller::RemoveOverdrawQuads(AggregatedFrame* frame) {
         // more than X fragments.
         const bool should_split_quads =
             !overlay_processor_->DisableSplittingQuads() &&
-            ReduceComplexity(visible_region, settings_.quad_split_limit,
+            ReduceComplexity(visible_region, kQuadSplitLimit,
                              reduced_visible_region) &&
             CanSplitDrawQuad(*quad, visible_region.bounds().size(),
                              reduced_visible_region);
@@ -571,7 +479,7 @@ bool OcclusionCuller::CanSplitDrawQuad(
 
   const int int_area = area.ValueOrDie();
   return int_area * device_scale_factor_ * device_scale_factor_ >
-         settings_.minimum_fragments_reduced;
+         kMinimumFragmentsReduced;
 }
 
 }  // namespace viz

@@ -56,7 +56,6 @@ class SkiaOutputDeviceOffscreen : public SkiaOutputDevice {
 #if BUILDFLAG(SKIA_USE_DAWN)
   skgpu::graphite::BackendTexture graphite_texture_;
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-  bool supports_rgbx_ = true;
   gfx::Size size_;
   SkColorType sk_color_type_ = kUnknown_SkColorType;
   sk_sp<SkColorSpace> sk_color_space_;

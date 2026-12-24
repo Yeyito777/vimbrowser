@@ -86,9 +86,6 @@ class VIZ_SERVICE_EXPORT SurfaceSavedFrame {
 
   [[nodiscard]] FrameResult TakeResult();
 
-  // For testing functionality that ensures that we have a valid frame.
-  void CompleteSavedFrameForTesting();
-
   base::flat_set<ViewTransitionElementResourceId> GetEmptyResourceIds(
       const CompositorRenderPassList& render_pass_list) const;
 
@@ -117,33 +114,6 @@ class VIZ_SERVICE_EXPORT SurfaceSavedFrame {
   size_t ExpectedResultCount(
       const CompositorRenderPassList& render_pass_list) const;
 
-  // Collects metadata to create a copy of the source CompositorFrame for shared
-  // element snapshots.
-  // |render_passes| is the render pass list from the source frame.
-  // |max_id| returns the maximum render pass id in the list above.
-  // |tainted_to_clean_pass_ids| populates the set of render passes which
-  // include shared elements and need clean render passes for snapshots.
-  void PrepareForCopy(
-      const CompositorRenderPassList& render_passes,
-      CompositorRenderPassId& max_id,
-      base::flat_map<CompositorRenderPassId, CompositorRenderPassId>&
-          tainted_to_clean_pass_ids) const;
-
-  // Used to filter render pass draw quads when copying render passes for shared
-  // element snapshots.
-  // |tained_to_clean_pass_ids| is used to replace tainted quads with the
-  // equivalent clean render passes.
-  // |pass_quad| is the quad from the source pass being copied.
-  // |copy_pass| is the new clean pass being created.
-  bool FilterSharedElementAndTaintedQuads(
-      const base::flat_map<CompositorRenderPassId, CompositorRenderPassId>*
-          tainted_to_clean_pass_ids,
-      const DrawQuad& quad,
-      CompositorRenderPass& copy_pass) const;
-
-  // Returns true if |pass_id|'s content is 1:1 with a shared element.
-  bool IsSharedElementRenderPass(CompositorRenderPassId pass_id) const;
-
   CompositorFrameTransitionDirective directive_;
   raw_ptr<gpu::SharedImageInterface> shared_image_interface_;
   CopyFinishedCallback directive_finished_callback_;
@@ -160,12 +130,6 @@ class VIZ_SERVICE_EXPORT SurfaceSavedFrame {
   // anytime we get a result back. When it reaches 0, we notify that this frame
   // is complete.
   size_t copy_request_count_ = 0;
-
-  // This counts the total number of valid results. For example, if one of
-  // several requests is not valid (e.g. it's empty) then this count will be
-  // smaller than the number of requests we made. This is used to determine
-  // whether the SurfaceSavedFrame is "valid".
-  size_t valid_result_count_ = 0;
 
   base::WeakPtrFactory<SurfaceSavedFrame> weak_factory_{this};
 };

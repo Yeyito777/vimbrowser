@@ -95,23 +95,6 @@ SurfaceManager::~SurfaceManager() {
   surface_map_.clear();
 }
 
-#if DCHECK_IS_ON()
-std::string SurfaceManager::SurfaceReferencesToString() {
-  std::stringstream str;
-  SurfaceReferencesToStringImpl(root_surface_id_, "", &str);
-  // Temporary references will have an asterisk in front of them.
-  for (auto& map_entry : temporary_references_)
-    SurfaceReferencesToStringImpl(map_entry.first, "* ", &str);
-
-  return str.str();
-}
-#endif
-
-void SurfaceManager::SetActivationDeadlineInFramesForTesting(
-    std::optional<uint32_t> activation_deadline_in_frames) {
-  activation_deadline_in_frames_ = activation_deadline_in_frames;
-}
-
 void SurfaceManager::SetTickClockForTesting(const base::TickClock* tick_clock) {
   tick_clock_ = tick_clock;
 }
@@ -175,13 +158,6 @@ void SurfaceManager::InvalidateFrameSinkId(const FrameSinkId& frame_sink_id) {
 
 const SurfaceId& SurfaceManager::GetRootSurfaceId() const {
   return root_surface_id_;
-}
-
-std::vector<SurfaceId> SurfaceManager::GetCreatedSurfaceIds() const {
-  std::vector<SurfaceId> surface_ids;
-  for (auto& map_entry : surface_map_)
-    surface_ids.push_back(map_entry.first);
-  return surface_ids;
 }
 
 void SurfaceManager::AddSurfaceReferences(
@@ -250,18 +226,6 @@ const base::flat_set<SurfaceId>& SurfaceManager::GetSurfacesReferencedByParent(
   if (iter == references_.end())
     return empty_surface_id_set_;
   return iter->second;
-}
-
-base::flat_set<SurfaceId>
-SurfaceManager::GetSurfacesThatReferenceChildForTesting(
-    const SurfaceId& surface_id) const {
-  base::flat_set<SurfaceId> parents;
-
-  for (auto& parent : references_) {
-    if (parent.second.find(surface_id) != parent.second.end())
-      parents.insert(parent.first);
-  }
-  return parents;
 }
 
 base::TimeTicks SurfaceManager::GetSurfaceReferencedTimestamp(

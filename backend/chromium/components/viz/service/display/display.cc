@@ -341,8 +341,7 @@ void Display::Initialize(DisplayClient* client,
   damage_tracker_ = std::make_unique<DisplayDamageTracker>(surface_manager_,
                                                            aggregator_.get());
   occlusion_culler_ = std::make_unique<OcclusionCuller>(
-      overlay_processor_.get(), resource_provider_.get(),
-      settings_.occlusion_culler_settings);
+      overlay_processor_.get(), resource_provider_.get());
 
   if (scheduler_)
     scheduler_->SetDamageTracker(damage_tracker_.get());
@@ -461,8 +460,6 @@ void Display::SetColorMatrix(const SkM44& matrix) {
 void Display::SetDisplayColorSpaces(
     const gfx::DisplayColorSpaces& display_color_spaces) {
   display_color_spaces_ = display_color_spaces;
-  if (aggregator_)
-    aggregator_->SetDisplayColorSpaces(display_color_spaces_);
 }
 
 void Display::SetOutputIsSecure(bool secure) {
@@ -511,7 +508,6 @@ void Display::InitializeRenderer() {
                                                     resource_provider_.get());
 
   aggregator_->set_output_is_secure(output_is_secure_);
-  aggregator_->SetDisplayColorSpaces(display_color_spaces_);
   aggregator_->SetMaxRenderTargetSize(
       output_surface_->capabilities().max_render_target_size);
   // Do not move the |CopyOutputRequest| instances to the aggregated frame if
@@ -1176,12 +1172,6 @@ void Display::DidReceiveReleasedOverlays(
     const std::vector<gpu::Mailbox>& released_overlays) {
   if (renderer_)
     renderer_->DidReceiveReleasedOverlays(released_overlays);
-}
-
-void Display::AddChildWindowToBrowser(gpu::SurfaceHandle child_window) {
-  if (client_) {
-    client_->DisplayAddChildWindowToBrowser(child_window);
-  }
 }
 
 void Display::DidFinishFrame(const BeginFrameAck& ack) {

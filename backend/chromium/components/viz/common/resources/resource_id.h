@@ -79,8 +79,6 @@ class VIZ_COMMON_EXPORT ReservedResourceIdTracker {
   // resource id.
   bool UnrefId(ResourceId id, int count);
 
-  void set_next_id_for_test(uint32_t next_id) { next_id_ = next_id; }
-
  private:
   uint32_t next_id_ = kVizReservedRangeStartId.GetUnsafeValue();
   std::map<ResourceId, int> id_ref_counts_;

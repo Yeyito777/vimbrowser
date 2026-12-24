@@ -64,15 +64,11 @@ class SkiaOutputDeviceDawn : public SkiaOutputDevice {
 
   scoped_refptr<gpu::SharedContextState> context_state_;
   wgpu::Surface surface_;
-  wgpu::Texture texture_;
   sk_sp<SkSurface> sk_surface_;
   std::unique_ptr<gfx::VSyncProvider> vsync_provider_;
 
   gfx::Size size_;
   sk_sp<SkColorSpace> sk_color_space_;
-  int sample_count_ = 1;
-
-
 };
 
 }  // namespace viz

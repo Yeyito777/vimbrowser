@@ -170,10 +170,6 @@ class VIZ_COMMON_EXPORT CopyOutputRequest {
   // Sends the result with an error code from executing this request.
   void SendError(CopyOutputResult::Error error);
 
-  // Returns true if SendResult() will deliver the CopyOutputResult using the
-  // same TaskRunner as that to which the current task was posted.
-  bool SendsResultsInCurrentSequence() const;
-
   // Creates a RGBA request with ResultDestination::kSystemMemory that ignores
   // results, for testing purposes.
   static std::unique_ptr<CopyOutputRequest> CreateStubForTesting();

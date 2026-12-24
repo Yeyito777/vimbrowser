@@ -564,22 +564,6 @@ void Surface::CommitFramesRecursively(const CommitPredicate& predicate) {
   }
 }
 
-std::optional<uint32_t> Surface::GetFirstUncommitedFrameIndex() {
-  if (uncommitted_frames_.empty())
-    return std::nullopt;
-  return uncommitted_frames_.front().frame_index;
-}
-
-std::optional<uint32_t> Surface::GetUncommitedFrameIndexNewerThan(
-    uint32_t frame_index) {
-  for (auto& frame : uncommitted_frames_) {
-    if (frame.frame_index > frame_index) {
-      return frame.frame_index;
-    }
-  }
-  return std::nullopt;
-}
-
 void Surface::ResetPendingCopySurfaceId() {
   CHECK(pending_copy_surface_id_.is_valid());
   pending_copy_surface_id_ = SurfaceId();

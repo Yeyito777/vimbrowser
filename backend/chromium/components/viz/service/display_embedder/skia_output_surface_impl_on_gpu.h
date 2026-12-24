@@ -114,9 +114,6 @@ class SkiaOutputSurfaceImplOnGpu
       base::RepeatingCallback<void(base::OnceClosure,
                                    std::vector<gpu::SyncToken>)>;
 
-  using AddChildWindowToBrowserCallback =
-      base::RepeatingCallback<void(gpu::SurfaceHandle child_window)>;
-
   // Callbacks will only be called via |deps->PostTaskToClientThread|.
   static std::unique_ptr<SkiaOutputSurfaceImplOnGpu> Create(
       SkiaOutputSurfaceDependency* deps,
@@ -126,7 +123,6 @@ class SkiaOutputSurfaceImplOnGpu
       BufferPresentedCallback buffer_presented_callback,
       ContextLostCallback context_lost_callback,
       ScheduleGpuTaskCallback schedule_gpu_task,
-      AddChildWindowToBrowserCallback parent_child_Window_to_browser_callback,
       SkiaOutputDevice::ReleaseOverlaysCallback release_overlays_callback);
 
   SkiaOutputSurfaceImplOnGpu(
@@ -139,7 +135,6 @@ class SkiaOutputSurfaceImplOnGpu
       BufferPresentedCallback buffer_presented_callback,
       ContextLostCallback context_lost_callback,
       ScheduleGpuTaskCallback schedule_gpu_task,
-      AddChildWindowToBrowserCallback parent_child_window_to_browser_callback,
       SkiaOutputDevice::ReleaseOverlaysCallback release_overlays_callback);
 
   SkiaOutputSurfaceImplOnGpu(const SkiaOutputSurfaceImplOnGpu&) = delete;
@@ -226,8 +221,6 @@ class SkiaOutputSurfaceImplOnGpu
 
   bool was_context_lost() { return context_state_->context_lost(); }
 
-  void SetCapabilitiesForTesting(
-      const OutputSurface::Capabilities& capabilities);
 
   // gpu::SharedContextState::ContextLostObserver implementation:
   void OnContextLost() override;
@@ -357,10 +350,6 @@ class SkiaOutputSurfaceImplOnGpu
   bool is_using_vulkan() const {
     return !!vulkan_context_provider_ &&
            gpu_preferences_.gr_context_type == gpu::GrContextType::kVulkan;
-  }
-
-  bool is_using_gl() const {
-    return gpu_preferences_.gr_context_type == gpu::GrContextType::kGL;
   }
 
   // Helper for `CopyOutput()` method, handles the RGBA format.
@@ -507,7 +496,6 @@ class SkiaOutputSurfaceImplOnGpu
   BufferPresentedCallback buffer_presented_callback_;
   ContextLostCallback context_lost_callback_;
   ScheduleGpuTaskCallback schedule_gpu_task_;
-  AddChildWindowToBrowserCallback add_child_window_to_browser_callback_;
   SkiaOutputDevice::ReleaseOverlaysCallback release_overlays_callback_;
 
   // ImplOnGpu::CopyOutput can create SharedImages via ImplOnGpu's

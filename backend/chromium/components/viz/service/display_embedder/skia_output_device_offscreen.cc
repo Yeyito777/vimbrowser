@@ -173,7 +173,6 @@ void SkiaOutputDeviceOffscreen::EnsureBackbuffer() {
         /*readonly=*/false,
         /*plane_index=*/0,
         /*is_yuv_plane=*/false, /*mipmapped=*/false,
-        /*scanout_dcomp_surface=*/false,
         /*supports_multiplanar_rendering=*/false,
         /*supports_multiplanar_copy=*/false);
     graphite_texture_ =

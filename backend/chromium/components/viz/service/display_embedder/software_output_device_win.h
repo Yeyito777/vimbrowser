@@ -70,22 +70,12 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDeviceWinProxy
   void EndPaintDelegated(const gfx::Rect& rect) override;
 
  private:
-  // Runs |swap_ack_callback_| after draw has happened.
-  void DrawAck();
-
   mojo::Remote<mojom::LayeredWindowUpdater> layered_window_updater_;
 
   std::unique_ptr<SkCanvas> canvas_;
   bool waiting_on_draw_ack_ = false;
   base::OnceClosure swap_ack_callback_;
 };
-
-// Creates an appropriate SoftwareOutputDevice implementation.
-VIZ_SERVICE_EXPORT std::unique_ptr<SoftwareOutputDevice>
-CreateSoftwareOutputDeviceWin(HWND hwnd,
-                              OutputDeviceBacking* backing,
-                              mojom::DisplayClient* display_client,
-                              HWND& child_hwnd);
 
 }  // namespace viz
 

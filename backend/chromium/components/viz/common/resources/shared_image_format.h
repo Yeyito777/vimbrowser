@@ -174,9 +174,6 @@ class COMPONENT_EXPORT(VIZ_SHARED_IMAGE_FORMAT) SharedImageFormat final {
   // Returns a std::string for the format.
   std::string ToString() const;
 
-  // Returns a std::string for the format that is compatible with gtest.
-  std::string ToTestParamString() const;
-
   // Returns true if the format contains alpha.
   bool HasAlpha() const;
 

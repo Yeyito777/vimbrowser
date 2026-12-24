@@ -266,9 +266,6 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
 
   bool HasActiveFrame() const { return active_frame_data_.has_value(); }
   bool HasPendingFrame() const { return pending_frame_data_.has_value(); }
-  bool HasUndrawnActiveFrame() const {
-    return HasActiveFrame() && !active_frame_data_->frame_drawn;
-  }
   bool HasUnackedActiveFrame() const {
     return HasActiveFrame() && !active_frame_data_->frame_acked;
   }
@@ -318,21 +315,9 @@ class VIZ_SERVICE_EXPORT Surface final : public FrameSinkObserver {
       std::unique_ptr<CopyOutputRequest> copy_request,
       CompositorRenderPassId render_pass_id);
 
-  // Returns frame id of the oldest uncommitted frame if any,
-  std::optional<uint32_t> GetFirstUncommitedFrameIndex();
-
-  // Returns frame index of the oldest uncommitted frame that is newer than
-  // provided `frame_index`.
-  std::optional<uint32_t> GetUncommitedFrameIndexNewerThan(
-      uint32_t frame_index);
-
   // Called when `pending_copy_surface_id_` no longer needs to be referenced
   // from `this`. `activation_dependencies_` will also recomputed.
   void ResetPendingCopySurfaceId();
-
-  const SurfaceId& pending_copy_surface_id_for_testing() const {
-    return pending_copy_surface_id_;
-  }
 
   void ClearNonRootCopyRequests();
 

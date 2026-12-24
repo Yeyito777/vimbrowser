@@ -56,9 +56,6 @@ class VIZ_HOST_EXPORT GpuClient : public mojom::Gpu {
 
   void EstablishGpuChannel(EstablishGpuChannelCallback callback) override;
 
-  void SetEstablishGpuChannelCallbackForTesting(
-      base::OnceCallback<void(bool)> callback);
-
 #if BUILDFLAG(IS_MAC)
   void CreateVideoEncodeAcceleratorProvider(
       mojo::PendingReceiver<media::mojom::VideoEncodeAcceleratorProvider>

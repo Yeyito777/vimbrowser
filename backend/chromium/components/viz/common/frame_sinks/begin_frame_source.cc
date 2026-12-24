@@ -169,10 +169,6 @@ void BeginFrameSource::SetIsGpuBusy(bool busy) {
   }
 }
 
-void BeginFrameSource::SetInputClient(InputClient* input_client) {
-  input_client_ = input_client;
-}
-
 bool BeginFrameSource::RequestCallbackOnGpuAvailable() {
   if (!is_gpu_busy_) {
     DCHECK_EQ(gpu_busy_response_state_, GpuBusyThrottlingState::kIdle);
@@ -349,7 +345,6 @@ void DelayBasedBeginFrameSource::OnUpdateVSyncParameters(
     interval = BeginFrameArgs::DefaultInterval();
   }
 
-  last_timebase_ = timebase;
   time_source_->SetTimebaseAndInterval(timebase, interval);
 }
 
@@ -357,8 +352,8 @@ BeginFrameArgs DelayBasedBeginFrameSource::CreateBeginFrameArgs(
     base::TimeTicks frame_time) {
   base::TimeDelta interval =
       max_vrr_interval_.value_or(time_source_->Interval());
-  // Use `Next-` instead of `LastTickTime` because it is snapped to
-  // `last_timebase_`
+  // Use `Next-` instead of `LastTickTime` because it is snapped to the
+  // timebase.
   base::TimeTicks deadline =
       time_source_->NextTickTime() - time_source_->Interval() + interval;
   return begin_frame_args_generator_.GenerateBeginFrameArgs(

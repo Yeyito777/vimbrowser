@@ -139,10 +139,6 @@ void DirectRenderer::SetVisible(bool visible) {
   DidChangeVisibility();
 }
 
-void DirectRenderer::ReallocatedFrameBuffers() {
-  next_frame_needs_full_frame_redraw_ = true;
-}
-
 void DirectRenderer::Reshape(
     const OutputSurface::ReshapeParams& reshape_params) {
   output_surface_->Reshape(reshape_params);
@@ -622,8 +618,6 @@ void DirectRenderer::DrawRenderPass(const AggregatedRenderPass* render_pass) {
 
   const bool render_pass_is_clipped =
       !render_pass_scissor_in_draw_space.Contains(surface_rect_in_draw_space);
-  const bool should_clear_surface =
-      !is_root_render_pass || settings_->should_clear_root_render_pass;
   const gfx::Rect render_pass_update_rect = MoveFromDrawToWindowSpace(
       render_pass_is_clipped ? render_pass_scissor_in_draw_space
                              : surface_rect_in_draw_space);
@@ -634,11 +628,7 @@ void DirectRenderer::DrawRenderPass(const AggregatedRenderPass* render_pass) {
   current_frame()->target_to_device_transform =
       CalculateTargetToDeviceTransform(
           /*draw_rect=*/render_pass->output_rect, viewport_size);
-  BeginDrawingRenderPass(render_pass, should_clear_surface,
-                         render_pass_update_rect, viewport_size);
-
-  if (is_root_render_pass)
-    last_root_render_pass_scissor_rect_ = render_pass_scissor_in_draw_space;
+  BeginDrawingRenderPass(render_pass, render_pass_update_rect, viewport_size);
 
   const QuadList& quad_list = render_pass->quad_list;
   base::circular_deque<std::unique_ptr<DrawPolygon>> poly_list;
@@ -933,22 +923,19 @@ gfx::Size DirectRenderer::CalculateTextureSizeForRenderPass(
   // backings to be more easily reused during a resize operation.
   int width = render_pass->output_rect.width();
   int height = render_pass->output_rect.height();
-  if (!settings_->dont_round_texture_sizes_for_pixel_tests) {
-    constexpr int multiple = 64;
-    width = cc::MathUtil::CheckedRoundUp(width, multiple);
-    height = cc::MathUtil::CheckedRoundUp(height, multiple);
+  constexpr int multiple = 64;
+  width = cc::MathUtil::CheckedRoundUp(width, multiple);
+  height = cc::MathUtil::CheckedRoundUp(height, multiple);
 
-    // There are no guarantees that max texture size is a multiple of 64 so
-    // clamp the rounded up dimensions to avoid ending up with dimensions
-    // larger than max texture size. Note: Software surfaces and some
-    // test only surfaces does not have max_texture_size set so assume that
-    // we don't have to clamp the dimensions when max texture size is zero.
-    const int max_texture_size =
-        output_surface_->capabilities().max_texture_size;
-    if (max_texture_size > 0) {
-      width = std::min(max_texture_size, width);
-      height = std::min(max_texture_size, height);
-    }
+  // There are no guarantees that max texture size is a multiple of 64 so
+  // clamp the rounded up dimensions to avoid ending up with dimensions
+  // larger than max texture size. Note: Software surfaces and some
+  // test only surfaces does not have max_texture_size set so assume that
+  // we don't have to clamp the dimensions when max texture size is zero.
+  const int max_texture_size = output_surface_->capabilities().max_texture_size;
+  if (max_texture_size > 0) {
+    width = std::min(max_texture_size, width);
+    height = std::min(max_texture_size, height);
   }
 
   return gfx::Size(width, height);
@@ -964,8 +951,7 @@ gfx::Size DirectRenderer::CalculateSizeForOutputSurface(
   // clipping. We don't round on the initial frame when a window is first shown.
   if (requested_viewport_size == surface_size ||
       !output_surface_->capabilities().supports_viewporter ||
-      surface_size.IsZero() ||
-      settings_->dont_round_texture_sizes_for_pixel_tests) {
+      surface_size.IsZero()) {
     device_viewport_size_ = requested_viewport_size;
     return requested_viewport_size;
   }
@@ -1017,16 +1003,6 @@ gfx::Size DirectRenderer::CalculateSizeForOutputSurface(
 
   device_viewport_size_ = requested_viewport_size;
   return gfx::Size(surface_width, surface_height);
-}
-
-void DirectRenderer::SetCurrentFrameForTesting(const DrawingFrame& frame) {
-  current_frame_valid_ = true;
-  current_frame_ = frame;
-}
-
-bool DirectRenderer::HasAllocatedResourcesForTesting(
-    const AggregatedRenderPassId& render_pass_id) const {
-  return IsRenderPassResourceAllocated(render_pass_id);
 }
 
 bool DirectRenderer::ShouldApplyRoundedCorner(const DrawQuad* quad) const {

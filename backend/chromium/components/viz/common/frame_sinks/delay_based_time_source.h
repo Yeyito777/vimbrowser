@@ -66,7 +66,6 @@ class VIZ_COMMON_EXPORT DelayBasedTimeSource {
 
  private:
   void PostNextTickTask(base::TimeTicks now);
-  void ResetTickTask(base::TimeTicks now);
 
   void OnTimerTick();
 

@@ -466,12 +466,6 @@ void SurfaceAggregator::OnSurfaceDestroyed(const SurfaceId& surface_id) {
   }
 }
 
-const ResolvedFrameData* SurfaceAggregator::GetLatestFrameData(
-    const SurfaceId& surface_id) {
-  DCHECK(!is_inside_aggregate_);
-  return GetResolvedFrame(surface_id);
-}
-
 ResolvedFrameData* SurfaceAggregator::GetResolvedFrame(
     const SurfaceRange& range) {
   // Find latest in flight surface and cache that result for the duration of
@@ -2017,11 +2011,6 @@ void SurfaceAggregator::SetFullDamageForSurface(const SurfaceId& surface_id) {
   auto iter = resolved_frames_.find(surface_id);
   if (iter != resolved_frames_.end())
     iter->second.SetFullDamageForNextAggregation();
-}
-
-void SurfaceAggregator::SetDisplayColorSpaces(
-    const gfx::DisplayColorSpaces& display_color_spaces) {
-  display_color_spaces_ = display_color_spaces;
 }
 
 void SurfaceAggregator::SetMaxRenderTargetSize(int max_size) {

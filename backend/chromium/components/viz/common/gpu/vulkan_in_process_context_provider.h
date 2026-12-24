@@ -41,15 +41,6 @@ class VIZ_VULKAN_CONTEXT_PROVIDER_EXPORT VulkanInProcessContextProvider
       base::TimeDelta cooldown_duration_at_memory_pressure_critical =
           base::Seconds(15));
 
-  // Creates a VulkanContextProvider for the CompositorGpuThread.
-  static scoped_refptr<VulkanInProcessContextProvider>
-  CreateForCompositorGpuThread(
-      gpu::VulkanImplementation* vulkan_implementation,
-      std::unique_ptr<gpu::VulkanDeviceQueue> vulkan_device_queue,
-      uint32_t sync_cpu_memory_limit = 0,
-      base::TimeDelta cooldown_duration_at_memory_pressure_critical =
-          base::Seconds(15));
-
   VulkanInProcessContextProvider(const VulkanInProcessContextProvider&) =
       delete;
   VulkanInProcessContextProvider& operator=(
@@ -62,10 +53,6 @@ class VIZ_VULKAN_CONTEXT_PROVIDER_EXPORT VulkanInProcessContextProvider
   gpu::VulkanImplementation* GetVulkanImplementation() override;
   gpu::VulkanDeviceQueue* GetDeviceQueue() override;
   GrDirectContext* GetGrContext() override;
-  GrVkSecondaryCBDrawContext* GetGrSecondaryCBDrawContext() override;
-  void EnqueueSecondaryCBSemaphores(
-      std::vector<VkSemaphore> semaphores) override;
-  void EnqueueSecondaryCBPostSubmitTask(base::OnceClosure closure) override;
   std::optional<uint32_t> GetSyncCpuMemoryLimit() const override;
 
  private:

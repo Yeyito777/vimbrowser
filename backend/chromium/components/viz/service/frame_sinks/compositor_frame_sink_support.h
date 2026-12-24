@@ -412,7 +412,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   bool callback_received_begin_frame_ = true;
   bool callback_received_receive_ack_ = true;
-  uint32_t trace_sequence_ = 0;
 
   BeginFrameTracker begin_frame_tracker_;
 

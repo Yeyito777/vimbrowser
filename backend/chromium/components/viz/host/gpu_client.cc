@@ -188,10 +188,6 @@ void GpuClient::EstablishGpuChannel(EstablishGpuChannelCallback callback) {
                      weak_factory_.GetWeakPtr()));
 }
 
-void GpuClient::SetEstablishGpuChannelCallbackForTesting(
-    base::OnceCallback<void(bool)> callback) {
-  callback_for_testing_ = std::move(callback);
-}
 
 #if BUILDFLAG(IS_MAC)
 void GpuClient::CreateVideoEncodeAcceleratorProvider(

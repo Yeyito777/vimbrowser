@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "base/memory/raw_ptr.h"
-#include "components/viz/common/display/renderer_settings.h"
 #include "components/viz/service/viz_service_export.h"
 #include "ui/gfx/geometry/rect.h"
 
@@ -21,8 +20,7 @@ class OverlayProcessorInterface;
 class VIZ_SERVICE_EXPORT OcclusionCuller {
  public:
   OcclusionCuller(OverlayProcessorInterface* overlay_processor,
-                  DisplayResourceProvider* resource_provider,
-                  const RendererSettings::OcclusionCullerSettings& settings);
+                  DisplayResourceProvider* resource_provider);
 
   OcclusionCuller(const OcclusionCuller&) = delete;
   OcclusionCuller& operator=(const OcclusionCuller&) = delete;
@@ -43,7 +41,6 @@ class VIZ_SERVICE_EXPORT OcclusionCuller {
 
   const raw_ptr<OverlayProcessorInterface> overlay_processor_;
   const raw_ptr<DisplayResourceProvider> resource_provider_;
-  const RendererSettings::OcclusionCullerSettings settings_;
 };
 
 }  // namespace viz

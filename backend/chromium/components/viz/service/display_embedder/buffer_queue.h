@@ -50,12 +50,6 @@ class VIZ_SERVICE_EXPORT BufferQueue {
   // target for compositing).
   gpu::Mailbox GetCurrentBuffer();
 
-  // Returns a mailbox to be used for overlay testing. This will be the last
-  // swapped buffer if one exists, or another buffer in the queue if not. This
-  // will return a zero-mailbox if DestroyBuffers() has been called and buffers
-  // have not been recreated since.
-  gpu::Mailbox GetLastSwappedBuffer();
-
   // Returns a rectangle whose contents may have changed since the current
   // buffer was last submitted and needs to be redrawn. For partial swap,
   // only the contents outside this rectangle can be considered valid and do not

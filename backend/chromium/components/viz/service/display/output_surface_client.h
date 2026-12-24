@@ -54,10 +54,6 @@ class VIZ_SERVICE_EXPORT OutputSurfaceClient {
   virtual void DidReceiveReleasedOverlays(
       const std::vector<gpu::Mailbox>& released_overlays) = 0;
 
-  // Sends the created child window to the browser process so that it can be
-  // parented to the browser process window.
-  virtual void AddChildWindowToBrowser(gpu::SurfaceHandle child_window) = 0;
-
  protected:
   virtual ~OutputSurfaceClient() = default;
 };

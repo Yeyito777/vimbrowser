@@ -261,7 +261,6 @@ std::unique_ptr<SkiaOutputSurfaceImplOnGpu> SkiaOutputSurfaceImplOnGpu::Create(
     BufferPresentedCallback buffer_presented_callback,
     ContextLostCallback context_lost_callback,
     ScheduleGpuTaskCallback schedule_gpu_task,
-    AddChildWindowToBrowserCallback add_child_window_to_browser_callback,
     SkiaOutputDevice::ReleaseOverlaysCallback release_overlays_callback) {
   TRACE_EVENT0("viz", "SkiaOutputSurfaceImplOnGpu::Create");
 
@@ -284,9 +283,7 @@ std::unique_ptr<SkiaOutputSurfaceImplOnGpu> SkiaOutputSurfaceImplOnGpu::Create(
       context_state->feature_info(), renderer_settings, shared_gpu_deps,
       std::move(did_swap_buffer_complete_callback),
       std::move(buffer_presented_callback), std::move(context_lost_callback),
-      std::move(schedule_gpu_task),
-      std::move(add_child_window_to_browser_callback),
-      std::move(release_overlays_callback));
+      std::move(schedule_gpu_task), std::move(release_overlays_callback));
   if (!impl_on_gpu->Initialize()) {
     return nullptr;
   }
@@ -304,7 +301,6 @@ SkiaOutputSurfaceImplOnGpu::SkiaOutputSurfaceImplOnGpu(
     BufferPresentedCallback buffer_presented_callback,
     ContextLostCallback context_lost_callback,
     ScheduleGpuTaskCallback schedule_gpu_task,
-    AddChildWindowToBrowserCallback add_child_window_to_browser_callback,
     SkiaOutputDevice::ReleaseOverlaysCallback release_overlays_callback)
     : dependency_(std::move(deps)),
       shared_gpu_deps_(shared_gpu_deps),
@@ -322,8 +318,6 @@ SkiaOutputSurfaceImplOnGpu::SkiaOutputSurfaceImplOnGpu(
           std::move(did_swap_buffer_complete_callback)),
       context_lost_callback_(std::move(context_lost_callback)),
       schedule_gpu_task_(std::move(schedule_gpu_task)),
-      add_child_window_to_browser_callback_(
-          std::move(add_child_window_to_browser_callback)),
       release_overlays_callback_(release_overlays_callback),
       gpu_preferences_(dependency_->GetGpuPreferences()),
       async_read_result_lock_(base::MakeRefCounted<AsyncReadResultLock>()) {
@@ -679,12 +673,7 @@ void SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass(
   // create a raw pointer to it first for use within this function.
   gpu::SkiaImageRepresentation::ScopedWriteAccess* scoped_access =
       local_scoped_access.get();
-  // DComp only allows drawing to a single surface at a time and does not
-  // require us to keep the write accesses open through submit.
-  const bool is_dcomp_surface =
-      local_scoped_access->representation()->usage().Has(
-          gpu::SHARED_IMAGE_USAGE_SCANOUT_DCOMP_SURFACE);
-  if (is_overlay && !is_dcomp_surface) {
+  if (is_overlay) {
     DCHECK(!overlay_pass_accesses_.contains(mailbox));
     overlay_pass_accesses_.emplace(mailbox, std::move(local_scoped_access));
   }
@@ -1916,16 +1905,6 @@ void SkiaOutputSurfaceImplOnGpu::SetVSyncDisplayID(int64_t display_id) {
   output_device_->SetVSyncDisplayID(display_id);
 }
 
-void SkiaOutputSurfaceImplOnGpu::SetCapabilitiesForTesting(
-    const OutputSurface::Capabilities& capabilities) {
-  // Check that we're using an offscreen surface.
-  DCHECK(dependency_->IsOffscreen());
-  output_device_ = std::make_unique<SkiaOutputDeviceOffscreen>(
-      context_state_, capabilities.output_surface_origin,
-      renderer_settings_.requires_alpha_channel,
-      shared_gpu_deps_->memory_tracker(), GetDidSwapBuffersCompleteCallback());
-}
-
 bool SkiaOutputSurfaceImplOnGpu::Initialize() {
   TRACE_EVENT1("viz", "SkiaOutputSurfaceImplOnGpu::Initialize",
                "is_using_vulkan", is_using_vulkan());
@@ -1977,8 +1956,7 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForGL() {
   if (dependency_->IsOffscreen()) {
     output_device_ = std::make_unique<SkiaOutputDeviceOffscreen>(
         context_state_, gfx::SurfaceOrigin::kTopLeft,
-        renderer_settings_.requires_alpha_channel,
-        shared_gpu_deps_->memory_tracker(),
+        /*has_alpha=*/false, shared_gpu_deps_->memory_tracker(),
         GetDidSwapBuffersCompleteCallback());
   } else {
 #if BUILDFLAG(IS_APPLE)
@@ -2029,8 +2007,7 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForVulkan() {
   if (dependency_->IsOffscreen()) {
     output_device_ = std::make_unique<SkiaOutputDeviceOffscreen>(
         context_state_, gfx::SurfaceOrigin::kBottomLeft,
-        renderer_settings_.requires_alpha_channel,
-        shared_gpu_deps_->memory_tracker(),
+        /*has_alpha=*/false, shared_gpu_deps_->memory_tracker(),
         GetDidSwapBuffersCompleteCallback());
     return true;
   }
@@ -2075,8 +2052,7 @@ bool SkiaOutputSurfaceImplOnGpu::InitializeForDawn() {
   if (dependency_->IsOffscreen()) {
     output_device_ = std::make_unique<SkiaOutputDeviceOffscreen>(
         context_state_, gfx::SurfaceOrigin::kBottomLeft,
-        renderer_settings_.requires_alpha_channel,
-        shared_gpu_deps_->memory_tracker(),
+        /*has_alpha=*/false, shared_gpu_deps_->memory_tracker(),
         GetDidSwapBuffersCompleteCallback());
     return true;
   }

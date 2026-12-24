@@ -326,21 +326,6 @@ std::string SharedImageFormat::ToString() const {
   }
 }
 
-std::string SharedImageFormat::ToTestParamString() const {
-  switch (plane_type_) {
-    case PlaneType::kUnknown:
-      return "Unknown";
-    case PlaneType::kSinglePlane:
-      return SinglePlaneFormatToString(*this);
-    case PlaneType::kMultiPlane:
-      return base::StringPrintf("%s_%s_%s_%s",
-                                PlaneConfigToString(plane_config()),
-                                SubsamplingToString(subsampling()),
-                                ChannelFormatToString(channel_format()),
-                                PrefersExternalSamplerToString(*this));
-  }
-}
-
 bool SharedImageFormat::HasAlpha() const {
   if (is_single_plane()) {
     switch (singleplanar_format()) {

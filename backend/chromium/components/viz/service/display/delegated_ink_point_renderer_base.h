@@ -80,17 +80,6 @@ class VIZ_SERVICE_EXPORT DelegatedInkPointRendererBase
   friend class DelegatedInkDisplayTest;
   friend class SkiaDelegatedInkRendererTest;
 
-  const std::unordered_map<int32_t, DelegatedInkTrailData>&
-  GetPointsMapForTest() const {
-    return pointer_ids_;
-  }
-
-  const gfx::DelegatedInkMetadata* GetMetadataForTest() const {
-    return metadata_.get();
-  }
-
-  virtual int GetPathPointCountForTest() const = 0;
-
   // Cached pointer id that matches the most recent metadata. This is set when
   // a metadata arrives, and if no stored DelegatedInkPoints match the metadata,
   // then it is null.

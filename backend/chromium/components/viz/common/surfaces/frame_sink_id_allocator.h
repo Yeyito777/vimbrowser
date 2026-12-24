@@ -25,8 +25,6 @@ class VIZ_COMMON_EXPORT FrameSinkIdAllocator {
     return FrameSinkId(client_id_, next_sink_id_++);
   }
 
-  static const FrameSinkId& InvalidFrameSinkId();
-
  private:
   const uint32_t client_id_;
   uint32_t next_sink_id_;

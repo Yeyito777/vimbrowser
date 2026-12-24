@@ -38,14 +38,6 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDeviceMac : public SoftwareOutputDevice {
   void DiscardBackbuffer() override;
   void EnsureBackbuffer() override;
   gfx::VSyncProvider* GetVSyncProvider() override;
-
-  // Testing methods.
-  SkRegion LastCopyRegionForTesting() const {
-    return last_copy_region_for_testing_;
-  }
-  IOSurfaceRef CurrentPaintIOSurfaceForTesting() const {
-    return current_paint_buffer_->io_surface.get();
-  }
   size_t BufferQueueSizeForTesting() const { return buffer_queue_.size(); }
 
  private:
@@ -77,8 +69,6 @@ class VIZ_SERVICE_EXPORT SoftwareOutputDeviceMac : public SoftwareOutputDevice {
   // The SkCanvas wraps the mapped |current_paint_buffer_|'s IOSurface. It is
   // valid only between BeginPaint and EndPaint.
   std::unique_ptr<SkCanvas> current_paint_canvas_;
-
-  SkRegion last_copy_region_for_testing_;
 };
 
 }  // namespace viz

@@ -156,7 +156,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
       const gfx::PresentationFeedback& feedback) override;
   void DidReceiveReleasedOverlays(
       const std::vector<gpu::Mailbox>& released_overlays) override;
-  void AddChildWindowToBrowser(gpu::SurfaceHandle child_window) override;
 
   // LatestLocalSurfaceIdLookupDelegate implementation.
   LocalSurfaceId GetSurfaceAtAggregation(
@@ -284,7 +283,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   // `scheduler_` depends on `damage_tracker_` so it must be declared last and
   // destroyed first.
   std::unique_ptr<DisplaySchedulerBase> scheduler_;
-  bool last_wide_color_enabled_ = false;
   std::unique_ptr<FrameIntervalDecider> frame_interval_decider_;
 
   // This may be null if the Display is on a thread without a MessageLoop.

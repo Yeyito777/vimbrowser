@@ -197,10 +197,6 @@ void GpuHostImpl::OnProcessCrashed() {
   }
 }
 
-void GpuHostImpl::AddConnectionErrorHandler(base::OnceClosure handler) {
-  connection_error_handlers_.push_back(std::move(handler));
-}
-
 void GpuHostImpl::BlockLiveOffscreenContexts() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -610,10 +606,6 @@ void GpuHostImpl::MaybeSendFontRenderParams() {
   } else {
     GetFontRenderParams().SetGpuHostImpl(this);
   }
-}
-
-gpu::GpuProcessHostShmCount* GpuHostImpl::GetShaderCacheShmCountForTesting() {
-  return &use_shader_cache_shm_count_;
 }
 
 void GpuHostImpl::StoreBlobToDisk(const gpu::GpuDiskCacheHandle& handle,

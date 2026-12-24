@@ -39,7 +39,6 @@ class VIZ_SERVICE_EXPORT DrawPolygon {
                     bool* is_coplanar) const;
   float SignedPointDistance(const gfx::Point3F& point) const;
   void ToQuads2D(std::vector<gfx::QuadF>* quads) const;
-  void TransformToScreenSpace(const gfx::Transform& transform);
   void TransformToLayerSpace(const gfx::Transform& inverse_transform);
 
   const std::vector<gfx::Point3F>& points() const { return points_; }
@@ -49,14 +48,8 @@ class VIZ_SERVICE_EXPORT DrawPolygon {
   bool is_split() const { return is_split_; }
   std::unique_ptr<DrawPolygon> CreateCopy();
 
-  // These are helper functions for testing.
-  void RecomputeNormalForTesting();
-  friend bool IsPlanarForTesting(const DrawPolygon& p);
-  friend bool IsConvexForTesting(const DrawPolygon& p);
-
  private:
   void ApplyTransform(const gfx::Transform& transform);
-  void ApplyTransformToNormal(const gfx::Transform& transform);
 
   void ConstructNormal();
 

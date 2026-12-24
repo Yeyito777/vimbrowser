@@ -131,16 +131,6 @@ class VIZ_COMMON_EXPORT TextureDrawQuad : public DrawQuad {
     static constexpr size_t kOriginRoundedDisplayMaskIndex = 0;
     static constexpr size_t kOtherRoundedDisplayMaskIndex = 1;
 
-    static RoundedDisplayMasksInfo CreateRoundedDisplayMasksInfo(
-        int origin_rounded_display_mask_radius,
-        int other_rounded_display_mask_radius,
-        bool is_horizontally_positioned = true);
-
-    // Returns the bounds of rounded display masks in target space that are
-    // associated with the `quad`.
-    static std::array<gfx::RectF, kMaxRoundedDisplayMasksCount>
-    GetRoundedDisplayMasksBounds(const DrawQuad* quad);
-
     RoundedDisplayMasksInfo();
 
     bool IsEmpty() const;
@@ -165,10 +155,6 @@ class VIZ_COMMON_EXPORT TextureDrawQuad : public DrawQuad {
   // otherwise the masks are drawn at bounds (10, 10, 15, 15) and (10, 45, 15,
   // 15).
   RoundedDisplayMasksInfo rounded_display_masks_info;
-
-  void set_force_rgbx(bool force_rgbx_value = true) {
-    force_rgbx = force_rgbx_value;
-  }
 
   static const TextureDrawQuad* MaterialCast(const DrawQuad*);
 

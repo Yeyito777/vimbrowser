@@ -63,9 +63,6 @@ class VIZ_SERVICE_EXPORT OverlayProcessorMac
   // TODO(weiliangc): Eventually fold the CaLayerOverlayProcessor into this
   // class.
   std::unique_ptr<CALayerOverlayProcessor> ca_layer_overlay_processor_;
-  CALayerOverlayProcessor* GetOverlayProcessor() const {
-    return ca_layer_overlay_processor_.get();
-  }
 };
 
 }  // namespace viz

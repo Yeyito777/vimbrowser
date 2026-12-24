@@ -127,7 +127,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
                                  SharedImageFormat format,
                                  RenderPassAlphaType alpha_type,
                                  skgpu::Mipmapped mipmap,
-                                 bool scanout_dcomp_surface,
                                  const gfx::ColorSpace& color_space,
                                  bool is_overlay,
                                  const gpu::Mailbox& mailbox) override;
@@ -188,13 +187,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
 
   // Set the fields of |capabilities_| and propagates to |impl_on_gpu_|. Should
   // be called after BindToClient().
-  void SetCapabilitiesForTesting(gfx::SurfaceOrigin output_surface_origin);
-
-  // Used in unit tests.
-  void ScheduleGpuTaskForTesting(
-      base::OnceClosure callback,
-      std::vector<gpu::SyncToken> sync_tokens) override;
-  void CheckAsyncWorkCompletionForTesting() override;
 
 #if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_CHROMEOS) && \
     BUILDFLAG(USE_V4L2_CODEC)
@@ -224,8 +216,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
       SkAlphaType alpha_type,
       skgpu::Mipmapped mipmap,
       sk_sp<SkColorSpace> color_space,
-      bool is_overlay,
-      bool scanout_dcomp_surface) const;
+      bool is_overlay) const;
   GrSurfaceCharacterization CreateGrSurfaceCharacterizationCurrentFrame(
       const gfx::Size& surface_size,
       SkColorType color_type,
@@ -237,7 +228,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
                               gfx::GpuFenceHandle release_fence);
   void ReleaseOverlays(const std::vector<gpu::Mailbox> released_overlays);
   void BufferPresented(const gfx::PresentationFeedback& feedback);
-  void AddChildWindowToBrowser(gpu::SurfaceHandle child_window);
 
   using GpuTask = base::OnceClosure;
   void EnqueueGpuTask(GpuTask task,

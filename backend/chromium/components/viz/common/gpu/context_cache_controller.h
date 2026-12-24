@@ -65,12 +65,6 @@ class VIZ_COMMON_EXPORT ContextCacheController {
   virtual void ClientBecameNotVisible(
       std::unique_ptr<ScopedVisibility> scoped_visibility);
 
-  // When a client becomes not visible because it is being deleted, hold on to
-  // the visibility token so that we don't aggressively free resources that are
-  // still going to be used. Instead, release the token when this is deleted.
-  virtual void ClientBecameNotVisibleDuringShutdown(
-      std::unique_ptr<ScopedVisibility> scoped_visibility);
-
   // Clients of the owning ContextProvider may call this function when they
   // become busy. The returned ScopedBusy pointer must be passed back
   // to ClientBecameNotBusy or it will DCHECK in its destructor.
@@ -79,10 +73,6 @@ class VIZ_COMMON_EXPORT ContextCacheController {
   // When a client becomes not busy, it must pass back any ScopedBusy
   // pointers it owns via this function.
   void ClientBecameNotBusy(std::unique_ptr<ScopedBusy> scoped_busy);
-
-  // Notifies via the callback when visibility of all clients changes.
-  void SetNotifyAllClientsVisibilityChangedCb(
-      base::RepeatingCallback<void(bool)> on_clients_visibility_changed_cb);
 
  private:
   void OnIdle(uint32_t idle_generation);

@@ -64,14 +64,7 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
 
 #if DCHECK_IS_ON()
   // Returns a string representation of all reachable surface references.
-  std::string SurfaceReferencesToString();
 #endif
-
-  // Sets an alternative system default frame activation deadline for unit
-  // tests. std::nullopt indicates no deadline (in other words, an unlimited
-  // deadline).
-  void SetActivationDeadlineInFramesForTesting(
-      std::optional<uint32_t> deadline);
 
   std::optional<uint32_t> activation_deadline_in_frames() const {
     return activation_deadline_in_frames_;
@@ -142,10 +135,6 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   // SurfaceId and will never correspond to a surface.
   const SurfaceId& GetRootSurfaceId() const;
 
-  // Returns SurfaceIds of currently alive Surfaces. This may include ids of
-  // Surfaces that are about to be destroyed.
-  std::vector<SurfaceId> GetCreatedSurfaceIds() const;
-
   // Adds all surface references in |references|. This will remove any temporary
   // references for child surface in a surface reference.
   void AddSurfaceReferences(const std::vector<SurfaceReference>& references);
@@ -160,11 +149,6 @@ class VIZ_SERVICE_EXPORT SurfaceManager {
   // Returns all surfaces referenced by parent |surface_id|. Will return an
   // empty set if |surface_id| is unknown or has no references.
   const base::flat_set<SurfaceId>& GetSurfacesReferencedByParent(
-      const SurfaceId& surface_id) const;
-
-  // Returns all surfaces that have a reference to child |surface_id|. Will
-  // return an empty set if |surface_id| is unknown or has no references to it.
-  base::flat_set<SurfaceId> GetSurfacesThatReferenceChildForTesting(
       const SurfaceId& surface_id) const;
 
   // Gets the earliest timestamp when the surface with ID `surface_id` gets
