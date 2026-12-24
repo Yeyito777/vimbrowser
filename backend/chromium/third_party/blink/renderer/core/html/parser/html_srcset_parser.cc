@@ -381,35 +381,11 @@ static void ParseImageCandidatesFromSrcsetAttribute(
 
 static unsigned SelectionLogic(Vector<ImageCandidate*>& image_candidates,
                                float device_scale_factor) {
-  if (RuntimeEnabledFeatures::SrcsetSelectionMatchesImageSetEnabled()) {
-    unsigned i = 0;
-    for (; i < image_candidates.size() - 1; ++i) {
-      if (image_candidates[i]->Density() >= device_scale_factor) {
-        return i;
-      }
-    }
-    return i;
-  }
-
   unsigned i = 0;
   for (; i < image_candidates.size() - 1; ++i) {
-    unsigned next = i + 1;
-    float next_density;
-    float current_density;
-    float geometric_mean;
-
-    next_density = image_candidates[next]->Density();
-    if (next_density < device_scale_factor)
-      continue;
-
-    current_density = image_candidates[i]->Density();
-    geometric_mean = sqrt(current_density * next_density);
-    if (((device_scale_factor <= 1.0) &&
-         (device_scale_factor > current_density)) ||
-        (device_scale_factor >= geometric_mean)) {
-      return next;
+    if (image_candidates[i]->Density() >= device_scale_factor) {
+      return i;
     }
-    break;
   }
   return i;
 }

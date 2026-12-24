@@ -970,10 +970,8 @@ void HTMLConstructionSite::InsertHTMLTemplateElement(
     const auto& adopted_stylesheets = adopted_stylesheets_attr
                                           ? adopted_stylesheets_attr->Value()
                                           : g_null_atom;
-    bool waiting_for_scoped_registry =
-        RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled() &&
-        template_stack_item->GetAttributeItem(
-            html_names::kShadowrootcustomelementregistryAttr);
+    bool waiting_for_scoped_registry = template_stack_item->GetAttributeItem(
+        html_names::kShadowrootcustomelementregistryAttr);
 
     Vector<AtomicString> marker_list;
     if (auto* marker = template_element->GetMarker()) {
@@ -1180,24 +1178,8 @@ CustomElementDefinition* HTMLConstructionSite::LookUpCustomElementDefinition(
   if (tag_name.NamespaceURI() != html_names::xhtmlNamespaceURI)
     return nullptr;
 
-  if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()) {
-    if (!registry) {
-      return nullptr;
-    }
-  } else {
-    // "1. (pre-scoped registry old spec) If document does not have a browsing
-    // context, return null."
-    LocalDOMWindow* window = document.domWindow();
-    if (!window) {
-      return nullptr;
-    }
-
-    // "3. (pre-scoped registry old spec) Let registry be document's browsing
-    // context's Window's CustomElementRegistry object."
-    registry = window->MaybeCustomElements();
-    if (!registry) {
-      return nullptr;
-    }
+  if (!registry) {
+    return nullptr;
   }
 
   const AtomicString& local_name = tag_name.LocalName();
@@ -1229,23 +1211,21 @@ Element* HTMLConstructionSite::CreateElement(
   // "6. Let registry be the result of looking up a custom element registry
   // given intended parent."
   CustomElementRegistry* registry = custom_element_registry_;
-  if (RuntimeEnabledFeatures::ScopedCustomElementRegistryEnabled()) {
-    // Look up intended parent's custom element registry. Note that if the
-    // intended parent is a template element, which means it will create a
-    // document fragment, the custom element registry should be null.
-    if (open_elements_.StackDepth() > 1) {
-      if (IsA<HTMLTemplateElement>(CurrentNode())) {
-        registry = nullptr;
-      } else {
-        registry = CurrentElement()->customElementRegistry();
-      }
-    }
-    // If the token has the "customelementregistry" content attribute, override
-    // the registry to null. This allows declarative opt-out from the default
-    // registry during parsing.
-    if (token->GetAttributeItem(html_names::kCustomelementregistryAttr)) {
+  // Look up intended parent's custom element registry. Note that if the
+  // intended parent is a template element, which means it will create a
+  // document fragment, the custom element registry should be null.
+  if (open_elements_.StackDepth() > 1) {
+    if (IsA<HTMLTemplateElement>(CurrentNode())) {
       registry = nullptr;
+    } else {
+      registry = CurrentElement()->customElementRegistry();
     }
+  }
+  // If the token has the "customelementregistry" content attribute, override
+  // the registry to null. This allows declarative opt-out from the default
+  // registry during parsing.
+  if (token->GetAttributeItem(html_names::kCustomelementregistryAttr)) {
+    registry = nullptr;
   }
   // 8. Let definition be the result of looking up a custom element definition
   // given registry, given namespace, local name and is.

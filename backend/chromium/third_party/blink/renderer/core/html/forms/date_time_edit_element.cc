@@ -58,13 +58,6 @@ class DateTimeEditBuilder : private DateTimeFormat::TokenHandler {
 
  private:
   bool NeedMillisecondField() const;
-  bool ShouldAMPMFieldDisabled() const;
-  bool ShouldDayOfMonthFieldDisabled() const;
-  bool ShouldHourFieldDisabled() const;
-  bool ShouldMillisecondFieldDisabled() const;
-  bool ShouldMinuteFieldDisabled() const;
-  bool ShouldSecondFieldDisabled() const;
-  bool ShouldYearFieldDisabled() const;
   inline const StepRange& GetStepRange() const {
     return parameters_.step_range;
   }
@@ -167,11 +160,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
               document, EditElement(), parameters_.placeholder_for_day,
               day_range_);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldDayOfMonthFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -182,11 +170,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeHour11FieldElement>(
               document, EditElement(), hour23_range_, step);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldHourFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -197,11 +180,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeHour12FieldElement>(
               document, EditElement(), hour23_range_, step);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldHourFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -212,11 +190,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeHour23FieldElement>(
               document, EditElement(), hour23_range_, step);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldHourFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -227,11 +200,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeHour24FieldElement>(
               document, EditElement(), hour23_range_, step);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldHourFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -242,11 +210,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeMinuteFieldElement>(
               document, EditElement(), minute_range_, step);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldMinuteFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -286,12 +249,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           break;
       }
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          min_month == max_month && min_month == date_value_.Month() &&
-          date_value_.GetType() != DateComponents::kMonth) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -305,11 +262,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeAMPMFieldElement>(
               document, EditElement(), parameters_.locale.TimeAMPMLabels());
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldAMPMFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -320,11 +272,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeSecondFieldElement>(
               document, EditElement(), second_range_, step);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldSecondFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
 
       if (NeedMillisecondField()) {
         VisitLiteral(parameters_.locale.LocalizedDecimalSeparator());
@@ -340,11 +287,6 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeMillisecondFieldElement>(
               document, EditElement(), millisecond_range_, step);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldMillisecondFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
@@ -389,107 +331,12 @@ void DateTimeEditBuilder::VisitField(DateTimeFormat::FieldType field_type,
           MakeGarbageCollected<DateTimeYearFieldElement>(
               document, EditElement(), year_params);
       EditElement().AddField(field);
-      if (!RuntimeEnabledFeatures::SkipDateTimeFieldDisableChecksEnabled() &&
-          ShouldYearFieldDisabled()) {
-        field->SetValueAsDate(date_value_);
-        field->SetDisabled();
-      }
       return;
     }
 
     default:
       return;
   }
-}
-
-bool DateTimeEditBuilder::ShouldAMPMFieldDisabled() const {
-  return ShouldHourFieldDisabled() ||
-         (hour23_range_.minimum < 12 && hour23_range_.maximum < 12 &&
-          date_value_.Hour() < 12) ||
-         (hour23_range_.minimum >= 12 && hour23_range_.maximum >= 12 &&
-          date_value_.Hour() >= 12);
-}
-
-bool DateTimeEditBuilder::ShouldDayOfMonthFieldDisabled() const {
-  return day_range_.IsSingleton() &&
-         day_range_.minimum == date_value_.MonthDay() &&
-         date_value_.GetType() != DateComponents::kDate;
-}
-
-bool DateTimeEditBuilder::ShouldHourFieldDisabled() const {
-  if (hour23_range_.IsSingleton() &&
-      hour23_range_.minimum == date_value_.Hour() &&
-      !(ShouldMinuteFieldDisabled() && ShouldSecondFieldDisabled() &&
-        ShouldMillisecondFieldDisabled()))
-    return true;
-
-  if (date_value_.GetType() == DateComponents::kTime)
-    return false;
-  DCHECK_EQ(date_value_.GetType(), DateComponents::kDateTimeLocal);
-
-  if (ShouldDayOfMonthFieldDisabled()) {
-    DCHECK_EQ(parameters_.minimum.FullYear(), parameters_.maximum.FullYear());
-    DCHECK_EQ(parameters_.minimum.Month(), parameters_.maximum.Month());
-    return false;
-  }
-
-  const Decimal decimal_ms_per_day(
-      static_cast<int>(base::Time::kMillisecondsPerDay));
-  Decimal hour_part_of_minimum =
-      (GetStepRange().StepBase().Abs().Remainder(decimal_ms_per_day) /
-       static_cast<int>(base::Hours(1).InMilliseconds()))
-          .Floor();
-  return hour_part_of_minimum == date_value_.Hour() &&
-         GetStepRange().Step().Remainder(decimal_ms_per_day).IsZero();
-}
-
-bool DateTimeEditBuilder::ShouldMillisecondFieldDisabled() const {
-  if (millisecond_range_.IsSingleton() &&
-      millisecond_range_.minimum == date_value_.Millisecond())
-    return true;
-
-  const Decimal decimal_ms_per_second(
-      static_cast<int>(base::Time::kMillisecondsPerSecond));
-  return GetStepRange().StepBase().Abs().Remainder(decimal_ms_per_second) ==
-             date_value_.Millisecond() &&
-         GetStepRange().Step().Remainder(decimal_ms_per_second).IsZero();
-}
-
-bool DateTimeEditBuilder::ShouldMinuteFieldDisabled() const {
-  if (minute_range_.IsSingleton() &&
-      minute_range_.minimum == date_value_.Minute())
-    return true;
-
-  const Decimal decimal_ms_per_hour(
-      static_cast<int>(base::Hours(1).InMilliseconds()));
-  Decimal minute_part_of_minimum =
-      (GetStepRange().StepBase().Abs().Remainder(decimal_ms_per_hour) /
-       static_cast<int>(base::Minutes(1).InMilliseconds()))
-          .Floor();
-  return minute_part_of_minimum == date_value_.Minute() &&
-         GetStepRange().Step().Remainder(decimal_ms_per_hour).IsZero();
-}
-
-bool DateTimeEditBuilder::ShouldSecondFieldDisabled() const {
-  if (second_range_.IsSingleton() &&
-      second_range_.minimum == date_value_.Second())
-    return true;
-
-  const Decimal decimal_ms_per_minute(
-      static_cast<int>(base::Minutes(1).InMilliseconds()));
-  Decimal second_part_of_minimum =
-      (GetStepRange().StepBase().Abs().Remainder(decimal_ms_per_minute) /
-       static_cast<int>(base::Time::kMillisecondsPerSecond))
-          .Floor();
-  return second_part_of_minimum == date_value_.Second() &&
-         GetStepRange().Step().Remainder(decimal_ms_per_minute).IsZero();
-}
-
-bool DateTimeEditBuilder::ShouldYearFieldDisabled() const {
-  return parameters_.minimum.GetType() != DateComponents::kInvalid &&
-         parameters_.maximum.GetType() != DateComponents::kInvalid &&
-         parameters_.minimum.FullYear() == parameters_.maximum.FullYear() &&
-         parameters_.minimum.FullYear() == date_value_.FullYear();
 }
 
 void DateTimeEditBuilder::VisitLiteral(const String& text) {

@@ -76,8 +76,7 @@ std::unique_ptr<PreloadRequest> PreloadRequest::CreateIfNeeded(
   // overhead, which can be significant for large URLs.
   if (resource_url.empty() || resource_url.starts_with('#') ||
       (ProtocolIs(resource_url, "data") &&
-       (!RuntimeEnabledFeatures::PreloadLinkRelDataUrlsEnabled() ||
-        request_type != PreloadRequest::kRequestTypeLinkRelPreload))) {
+       request_type != PreloadRequest::kRequestTypeLinkRelPreload)) {
     return nullptr;
   }
 
@@ -99,12 +98,10 @@ Resource* PreloadRequest::Start(Document* document) {
   initiator_info.position = initiator_position_;
 
   const KURL& url = CompleteURL(document);
-  // Data URLs are filtered out in the preload scanner.
-  // If the PreloadLinkRelDataUrls feature is enabled, only data URLs that are
-  // not preloaded via the link element are filtered out in the preload scanner.
+  // Data URLs that are not preloaded via the link element are filtered out in
+  // the preload scanner.
   DCHECK(!url.ProtocolIsData() ||
-         (RuntimeEnabledFeatures::PreloadLinkRelDataUrlsEnabled() &&
-          request_type_ == RequestType::kRequestTypeLinkRelPreload));
+         request_type_ == RequestType::kRequestTypeLinkRelPreload);
 
   ResourceRequest resource_request(url);
   resource_request.SetReferrerPolicy(referrer_policy_);

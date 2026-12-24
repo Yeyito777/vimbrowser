@@ -1086,9 +1086,7 @@ void HTMLSelectElement::ParseMultipleAttribute(const AtomicString& value) {
 }
 
 void HTMLSelectElement::UpdateMutationObserver() {
-  if ((UsesMenuList() ||
-       RuntimeEnabledFeatures::CustomizableSelectListboxEnabled()) &&
-      isConnected() && IsAppearanceBase()) {
+  if (isConnected() && IsAppearanceBase()) {
     if (!descendants_observer_) {
       descendants_observer_ =
           MakeGarbageCollected<SelectMutationObserver>(*this);
@@ -1203,22 +1201,18 @@ void HTMLSelectElement::ChildrenChanged(const ChildrenChange& change) {
       button_changed = true;
     } else if (auto* option =
                    DynamicTo<HTMLOptionElement>(change.sibling_changed)) {
-      if (RuntimeEnabledFeatures::SelectChildrenRemovedFixEnabled()) {
-        // OptionRemoved is normally called in HTMLOptionElement::RemovedFrom,
-        // but as a direct child we call OptionRemoved here in order to avoid
-        // https://issues.chromium.org/issues/444330901
-        OptionRemoved(*option);
-      }
+      // OptionRemoved is normally called in HTMLOptionElement::RemovedFrom,
+      // but as a direct child we call OptionRemoved here in order to avoid
+      // https://issues.chromium.org/issues/444330901
+      OptionRemoved(*option);
     }
   } else if (change.type == ChildrenChangeType::kAllChildrenRemoved) {
     for (Node* node : change.removed_nodes) {
       if (IsA<HTMLButtonElement>(node)) {
         button_changed = true;
       } else if (auto* option = DynamicTo<HTMLOptionElement>(node)) {
-        if (RuntimeEnabledFeatures::SelectChildrenRemovedFixEnabled()) {
-          // See comment in kElementRemoved case.
-          OptionRemoved(*option);
-        }
+        // See comment in kElementRemoved case.
+        OptionRemoved(*option);
       }
     }
   }
@@ -1268,7 +1262,6 @@ void HTMLSelectElement::TypeAheadFind(const KeyboardEvent& event) {
   const bool customizable_select_popup =
       select_type_->IsAppearanceBasePicker() && select_type_->PopupIsVisible();
   const bool customizable_select_in_page =
-      RuntimeEnabledFeatures::CustomizableSelectListboxEnabled() &&
       !UsesMenuList() && IsAppearanceBase();
 
   if (customizable_select_popup || customizable_select_in_page) {
@@ -1847,8 +1840,7 @@ FocusableState HTMLSelectElement::SupportsFocus(
   // if appropriate, which we will make use of here.
   FocusableState superclass_focusable =
       HTMLFormControlElementWithState::SupportsFocus(update_behavior);
-  if (RuntimeEnabledFeatures::CustomizableSelectListboxEnabled() &&
-      !UsesMenuList() && IsAppearanceBase()) {
+  if (!UsesMenuList() && IsAppearanceBase()) {
     // In this case, the child option elements are focusable and keyboard
     // navigating to this element should just go straight to the options. Call
     // HTMLElement::SupportsFocus instead of
@@ -1880,13 +1872,10 @@ bool HTMLSelectElement::SupportsBaseAppearanceInternal(
   if (RuntimeEnabledFeatures::CustomizableSelectMultiplePopupEnabled()) {
     return true;
   }
-  if (RuntimeEnabledFeatures::CustomizableSelectListboxEnabled()) {
-    if (UsesMenuList() && IsMultiple()) {
-      return false;
-    }
-    return true;
+  if (UsesMenuList() && IsMultiple()) {
+    return false;
   }
-  return !IsMultiple() && UsesMenuList();
+  return true;
 }
 
 // static

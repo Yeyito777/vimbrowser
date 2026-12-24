@@ -57,8 +57,7 @@ InputTypeView* BaseCheckableInputType::CreateView() {
 LayoutObject* BaseCheckableInputType::CreateLayoutObject(
     const ComputedStyle& style) const {
   // Use InputTypeView layout when displayed as a list item
-  if (!RuntimeEnabledFeatures::CheckableInputTypeLayoutInlineEnabled() ||
-      style.IsDisplayListItem()) {
+  if (style.IsDisplayListItem()) {
     return InputTypeView::CreateLayoutObject(style);
   }
   return LayoutObject::CreateObject(&GetElement(), style);

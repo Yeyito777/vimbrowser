@@ -120,8 +120,7 @@ void HTMLLinkElement::ParseAttribute(
     // We can respond to attribute mutations as usual, per the above code, but
     // the link fetch & processing model must not be re-invoked for idempotent
     // attribute mutations. See https://github.com/whatwg/html/issues/11400.
-    if (value == params.old_value &&
-        RuntimeEnabledFeatures::HTMLLinkElementAttributeValueChangesEnabled()) {
+    if (value == params.old_value) {
       return;
     }
     Process();
@@ -137,8 +136,7 @@ void HTMLLinkElement::ParseAttribute(
     // We can respond to attribute mutations as usual, per the above code, but
     // the link fetch & processing model must not be re-invoked for idempotent
     // attribute mutations. See https://github.com/whatwg/html/issues/11400.
-    if (value == params.old_value &&
-        RuntimeEnabledFeatures::HTMLLinkElementAttributeValueChangesEnabled()) {
+    if (value == params.old_value) {
       return;
     }
     Process();
@@ -147,8 +145,7 @@ void HTMLLinkElement::ParseAttribute(
     // We can respond to attribute mutations as usual, per the above code, but
     // the link fetch & processing model must not be re-invoked for idempotent
     // attribute mutations. See https://github.com/whatwg/html/issues/11400.
-    if (type_ == params.old_value &&
-        RuntimeEnabledFeatures::HTMLLinkElementAttributeValueChangesEnabled()) {
+    if (type_ == params.old_value) {
       return;
     }
     Process();
@@ -157,8 +154,7 @@ void HTMLLinkElement::ParseAttribute(
     // We can respond to attribute mutations as usual, per the above code, but
     // the link fetch & processing model must not be re-invoked for idempotent
     // attribute mutations. See https://github.com/whatwg/html/issues/11400.
-    if (as_ == params.old_value &&
-        RuntimeEnabledFeatures::HTMLLinkElementAttributeValueChangesEnabled()) {
+    if (as_ == params.old_value) {
       return;
     }
     Process();
@@ -183,8 +179,7 @@ void HTMLLinkElement::ParseAttribute(
     // We can respond to attribute mutations as usual, per the above code, but
     // the link fetch & processing model must not be re-invoked for idempotent
     // attribute mutations. See https://github.com/whatwg/html/issues/11400.
-    if (media_ == params.old_value &&
-        RuntimeEnabledFeatures::HTMLLinkElementAttributeValueChangesEnabled()) {
+    if (media_ == params.old_value) {
       return;
     }
     Process(LinkLoadParameters::Reason::kMediaChange);
