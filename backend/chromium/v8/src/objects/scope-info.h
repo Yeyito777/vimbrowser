@@ -268,8 +268,6 @@ class ScopeInfo : public TorqueGeneratedScopeInfo<ScopeInfo, HeapObject> {
   V8_EXPORT_PRIVATE static DirectHandle<ScopeInfo> CreateForEmptyFunction(
       Isolate* isolate);
   static DirectHandle<ScopeInfo> CreateForNativeContext(Isolate* isolate);
-  static DirectHandle<ScopeInfo> CreateForShadowRealmNativeContext(
-      Isolate* isolate);
   static DirectHandle<ScopeInfo> CreateGlobalThisBinding(Isolate* isolate);
 
   // Serializes empty scope info.
@@ -349,7 +347,7 @@ class ScopeInfo : public TorqueGeneratedScopeInfo<ScopeInfo, HeapObject> {
     return index;
   }
 
-  enum class BootstrappingType { kScript, kFunction, kNative, kShadowRealm };
+  enum class BootstrappingType { kScript, kFunction, kNative };
   static DirectHandle<ScopeInfo> CreateForBootstrapping(Isolate* isolate,
                                                         BootstrappingType type);
 

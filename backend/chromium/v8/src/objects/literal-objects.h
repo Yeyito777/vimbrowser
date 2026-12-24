@@ -173,7 +173,7 @@ struct ObjectTraits<RegExpBoilerplateDescription> {
 
 V8_OBJECT class ClassBoilerplate : public StructLayout {
  public:
-  enum ValueKind { kData, kGetter, kSetter, kAutoAccessor };
+  enum ValueKind { kData, kGetter, kSetter };
 
   struct ComputedEntryFlags {
 #define COMPUTED_ENTRY_BIT_FIELDS(V, _) \

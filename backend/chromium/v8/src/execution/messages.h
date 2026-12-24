@@ -101,10 +101,6 @@ class ErrorUtils : public AllStatic {
       MessageTemplate index, base::Vector<const DirectHandle<Object>> args,
       FrameSkipMode mode);
 
-  static DirectHandle<JSObject> ShadowRealmConstructTypeErrorCopy(
-      Isolate* isolate, DirectHandle<Object> original, MessageTemplate index,
-      base::Vector<const DirectHandle<Object>> args);
-
   // Formats a textual stack trace from the given structured stack trace.
   // Note that this can call arbitrary JS code through Error.prepareStackTrace.
   static MaybeDirectHandle<Object> FormatStackTrace(

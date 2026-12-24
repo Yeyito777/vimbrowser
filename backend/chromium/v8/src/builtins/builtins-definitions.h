@@ -214,7 +214,6 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   ASM(CallFunction_ReceiverIsAny, CallTrampoline)                              \
   /* ES6 section 9.4.1.1 [[Call]] ( thisArgument, argumentsList) */            \
   ASM(CallBoundFunction, CallTrampoline)                                       \
-  TFC(CallWrappedFunction, CallTrampoline)                                     \
   /* ES6 section 7.3.12 Call(F, V, [argumentsList]) */                         \
   ASM(Call_ReceiverIsNullOrUndefined, CallTrampoline)                          \
   ASM(Call_ReceiverIsNotNullOrUndefined, CallTrampoline)                       \
@@ -1050,18 +1049,6 @@ constexpr int kGearboxGenericBuiltinIdOffset = -2;
   TFJ(SetPrototypeValues, kJSArgcReceiverSlots, kReceiver)                     \
   TFJ(SetIteratorPrototypeNext, kJSArgcReceiverSlots, kReceiver)               \
   TFS(SetOrSetIteratorToList, NeedsContext::kYes, kSource)                     \
-                                                                               \
-  /* ShadowRealm */                                                            \
-  CPP(ShadowRealmConstructor, kDontAdaptArgumentsSentinel)                     \
-  TFS(ShadowRealmGetWrappedValue, NeedsContext::kYes, kCreationContext,        \
-      kTargetContext, kValue)                                                  \
-  CPP(ShadowRealmPrototypeEvaluate, JSParameterCount(1))                       \
-  TFJ(ShadowRealmPrototypeImportValue, kJSArgcReceiverSlots + 2, kReceiver,    \
-      kSpecifier, kExportName)                                                 \
-  TFJ(ShadowRealmImportValueFulfilled, kJSArgcReceiverSlots + 1, kReceiver,    \
-      kExports)                                                                \
-  TFJ(ShadowRealmImportValueRejected, kJSArgcReceiverSlots + 1, kReceiver,     \
-      kException)                                                              \
                                                                                \
   /* SharedArrayBuffer */                                                      \
   CPP(SharedArrayBufferPrototypeGetByteLength, kDontAdaptArgumentsSentinel)    \

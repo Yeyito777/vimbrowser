@@ -48,11 +48,6 @@ void SetAccessorPlaceholderIndices(Tagged<AccessorPair> pair,
     case ClassBoilerplate::kSetter:
       pair->set_setter(index);
       break;
-    case ClassBoilerplate::kAutoAccessor:
-      // Auto-accessor set the pair of consecutive indices in a single call.
-      pair->set_getter(index);
-      pair->set_setter(Smi::FromInt(Smi::ToInt(index) + 1));
-      break;
     default:
       UNREACHABLE();
   }
@@ -67,11 +62,6 @@ void SetAccessorPlaceholderIndices(Tagged<AccessorPair> pair,
       break;
     case ClassBoilerplate::kSetter:
       pair->set_setter(index, tag);
-      break;
-    case ClassBoilerplate::kAutoAccessor:
-      // Auto-accessor set the pair of consecutive indices in a single call.
-      pair->set_getter(index, tag);
-      pair->set_setter(Smi::FromInt(Smi::ToInt(index) + 1), tag);
       break;
     default:
       UNREACHABLE();
@@ -94,8 +84,7 @@ void AddToDescriptorArrayTemplate(
       d = Descriptor::DataConstant(name, value, DONT_ENUM);
     } else {
       DCHECK(value_kind == ClassBoilerplate::kGetter ||
-             value_kind == ClassBoilerplate::kSetter ||
-             value_kind == ClassBoilerplate::kAutoAccessor);
+             value_kind == ClassBoilerplate::kSetter);
       DirectHandle<AccessorPair> pair = isolate->factory()->NewAccessorPair();
       SetAccessorPlaceholderIndices(*pair, value_kind, Cast<Smi>(*value));
       d = Descriptor::AccessorConstant(name, pair, DONT_ENUM);
@@ -111,8 +100,7 @@ void AddToDescriptorArrayTemplate(
       descriptor_array_template->Set(entry, &d);
     } else {
       DCHECK(value_kind == ClassBoilerplate::kGetter ||
-             value_kind == ClassBoilerplate::kSetter ||
-             value_kind == ClassBoilerplate::kAutoAccessor);
+             value_kind == ClassBoilerplate::kSetter);
       Tagged<Object> raw_accessor =
           descriptor_array_template->GetStrongValue(entry);
       Tagged<AccessorPair> pair;
@@ -224,8 +212,7 @@ void AddToDictionaryTemplate(IsolateT* isolate, Handle<Dictionary> dictionary,
       value_handle = direct_handle(value, isolate);
     } else {
       DCHECK(value_kind == ClassBoilerplate::kGetter ||
-             value_kind == ClassBoilerplate::kSetter ||
-             value_kind == ClassBoilerplate::kAutoAccessor);
+             value_kind == ClassBoilerplate::kSetter);
       DirectHandle<AccessorPair> pair(isolate->factory()->NewAccessorPair());
       SetAccessorPlaceholderIndices(*pair, value_kind, Cast<Smi>(value));
       value_handle = pair;
@@ -360,31 +347,6 @@ void AddToDictionaryTemplate(IsolateT* isolate, Handle<Dictionary> dictionary,
 
         bool updated = false;
         switch (value_kind) {
-          case ClassBoilerplate::kAutoAccessor: {
-            int existing_get_component_index =
-                GetExistingValueIndex(current_pair->get(ACCESSOR_GETTER));
-            int existing_set_component_index =
-                GetExistingValueIndex(current_pair->get(ACCESSOR_SETTER));
-            if (existing_get_component_index < key_index &&
-                existing_set_component_index < key_index) {
-              SetAccessorPlaceholderIndices(current_pair, value_kind, value,
-                                            kReleaseStore);
-              updated = true;
-            } else {
-              if (existing_get_component_index < key_index) {
-                SetAccessorPlaceholderIndices(current_pair,
-                                              ClassBoilerplate::kGetter, value,
-                                              kReleaseStore);
-                updated = true;
-              } else if (existing_set_component_index < key_index) {
-                SetAccessorPlaceholderIndices(
-                    current_pair, ClassBoilerplate::kSetter,
-                    Smi::FromInt(Smi::ToInt(value) + 1), kReleaseStore);
-                updated = true;
-              }
-            }
-            break;
-          }
           case ClassBoilerplate::kGetter:
           case ClassBoilerplate::kSetter: {
             AccessorComponent component =
@@ -776,10 +738,6 @@ Handle<ClassBoilerplate> ClassBoilerplate::New(IsolateT* isolate,
           ++dynamic_argument_index;
         }
         continue;
-      case ClassLiteral::Property::AUTO_ACCESSOR:
-        value_kind = ClassBoilerplate::kAutoAccessor;
-        // Auto-accessors have two arguments (getter and setter).
-        ++dynamic_argument_index;
     }
 
     ObjectDescriptor<IsolateT>& desc =

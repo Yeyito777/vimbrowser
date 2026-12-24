@@ -184,7 +184,6 @@ template <typename Impl>
 struct ParserTypes;
 
 enum class ParsePropertyKind : uint8_t {
-  kAutoAccessorClassField,
   kAccessorGetter,
   kAccessorSetter,
   kValue,
@@ -668,7 +667,6 @@ class ParserBase {
     DeclarationScope* instance_members_scope = nullptr;
     Variable* home_object_variable = nullptr;
     Variable* static_home_object_variable = nullptr;
-    int autoaccessor_count = 0;
     int static_elements_function_id = -1;
     int instance_members_function_id = -1;
     int computed_field_count = 0;
@@ -782,8 +780,6 @@ class ParserBase {
 
   ClassLiteralProperty::Kind ClassPropertyKindFor(ParsePropertyKind kind) {
     switch (kind) {
-      case ParsePropertyKind::kAutoAccessorClassField:
-        return ClassLiteralProperty::AUTO_ACCESSOR;
       case ParsePropertyKind::kAccessorGetter:
         return ClassLiteralProperty::GETTER;
       case ParsePropertyKind::kAccessorSetter:
@@ -808,20 +804,12 @@ class ParserBase {
         return VariableMode::kPrivateGetterOnly;
       case ClassLiteralProperty::Kind::SETTER:
         return VariableMode::kPrivateSetterOnly;
-      case ClassLiteralProperty::Kind::AUTO_ACCESSOR:
-        return VariableMode::kPrivateGetterAndSetter;
     }
   }
 
   const AstRawString* ClassFieldVariableName(AstValueFactory* ast_value_factory,
                                              int index) {
     std::string name = ".class-field-" + std::to_string(index);
-    return ast_value_factory->GetOneByteString(name.c_str());
-  }
-
-  const AstRawString* AutoAccessorVariableName(
-      AstValueFactory* ast_value_factory, int index) {
-    std::string name = ".accessor-storage-" + std::to_string(index);
     return ast_value_factory->GetOneByteString(name.c_str());
   }
 
@@ -1207,7 +1195,6 @@ class ParserBase {
         case Token::kGet:
         case Token::kSet:
         case Token::kUsing:
-        case Token::kAccessor:
         case Token::kAsync:
           return true;
         case Token::kOf:
@@ -1372,14 +1359,8 @@ class ParserBase {
 
   ExpressionT ParseProperty(ParsePropertyInfo* prop_info);
   ExpressionT ParseObjectLiteral();
-  V8_INLINE bool VerifyCanHaveAutoAccessorOrThrow(ParsePropertyInfo* prop_info,
-                                                  ExpressionT name_expression,
-                                                  int name_token_position);
   V8_INLINE bool ParseCurrentSymbolAsClassFieldOrMethod(
       ParsePropertyInfo* prop_info, ExpressionT* name_expression);
-  V8_INLINE bool ParseAccessorPropertyOrAutoAccessors(
-      ParsePropertyInfo* prop_info, ExpressionT* name_expression,
-      int* name_token_position);
   ClassLiteralPropertyT ParseClassPropertyDefinition(
       ClassInfo* class_info, ParsePropertyInfo* prop_info, bool has_extends);
   void CheckClassFieldName(IdentifierT name, bool is_static);
@@ -1975,7 +1956,6 @@ bool ParserBase<Impl>::IsExtraordinaryPrivateNameAccessAllowed() const {
       case CATCH_SCOPE:
       case BLOCK_SCOPE:
       case WITH_SCOPE:
-      case SHADOW_REALM_SCOPE:
         return false;
       // Top-level scopes.
       case REPL_MODE_SCOPE:
@@ -2625,25 +2605,6 @@ typename ParserBase<Impl>::ExpressionT ParserBase<Impl>::ParseProperty(
 }
 
 template <typename Impl>
-bool ParserBase<Impl>::VerifyCanHaveAutoAccessorOrThrow(
-    ParsePropertyInfo* prop_info, ExpressionT name_expression,
-    int name_token_position) {
-  switch (prop_info->kind) {
-    case ParsePropertyKind::kAssign:
-    case ParsePropertyKind::kClassField:
-    case ParsePropertyKind::kShorthandOrClassField:
-    case ParsePropertyKind::kNotSet:
-      prop_info->kind = ParsePropertyKind::kAutoAccessorClassField;
-      return true;
-    default:
-      impl()->ReportUnexpectedTokenAt(
-          Scanner::Location(name_token_position, name_expression->position()),
-          Token::kAccessor);
-      return false;
-  }
-}
-
-template <typename Impl>
 bool ParserBase<Impl>::ParseCurrentSymbolAsClassFieldOrMethod(
     ParsePropertyInfo* prop_info, ExpressionT* name_expression) {
   if (peek() == Token::kLeftParen) {
@@ -2659,29 +2620,6 @@ bool ParserBase<Impl>::ParseCurrentSymbolAsClassFieldOrMethod(
     return true;
   }
   return false;
-}
-
-template <typename Impl>
-bool ParserBase<Impl>::ParseAccessorPropertyOrAutoAccessors(
-    ParsePropertyInfo* prop_info, ExpressionT* name_expression,
-    int* name_token_position) {
-  // accessor [no LineTerminator here] ClassElementName[?Yield, ?Await]
-  // Initializer[~In, ?Yield, ?Await]opt ;
-  Consume(Token::kAccessor);
-  *name_token_position = scanner()->peek_location().beg_pos;
-  // If there is a line terminator here, it cannot be an auto-accessor.
-  if (scanner()->HasLineTerminatorBeforeNext()) {
-    prop_info->kind = ParsePropertyKind::kClassField;
-    prop_info->name = impl()->GetIdentifier();
-    *name_expression = factory()->NewStringLiteral(prop_info->name, position());
-    return true;
-  }
-  if (ParseCurrentSymbolAsClassFieldOrMethod(prop_info, name_expression)) {
-    return true;
-  }
-  *name_expression = ParseProperty(prop_info);
-  return VerifyCanHaveAutoAccessorOrThrow(prop_info, *name_expression,
-                                          *name_token_position);
 }
 
 template <typename Impl>
@@ -2703,19 +2641,7 @@ ParserBase<Impl>::ParseClassPropertyDefinition(ClassInfo* class_info,
     name_token_position = scanner()->peek_location().beg_pos;
     if (!ParseCurrentSymbolAsClassFieldOrMethod(prop_info, &name_expression)) {
       prop_info->is_static = true;
-      if (v8_flags.js_decorators && peek() == Token::kAccessor) {
-        if (!ParseAccessorPropertyOrAutoAccessors(prop_info, &name_expression,
-                                                  &name_token_position)) {
-          return impl()->NullLiteralProperty();
-        }
-      } else {
-        name_expression = ParseProperty(prop_info);
-      }
-    }
-  } else if (v8_flags.js_decorators && name_token == Token::kAccessor) {
-    if (!ParseAccessorPropertyOrAutoAccessors(prop_info, &name_expression,
-                                              &name_token_position)) {
-      return impl()->NullLiteralProperty();
+      name_expression = ParseProperty(prop_info);
     }
   } else {
     name_expression = ParseProperty(prop_info);
@@ -2723,7 +2649,6 @@ ParserBase<Impl>::ParseClassPropertyDefinition(ClassInfo* class_info,
 
   switch (prop_info->kind) {
     case ParsePropertyKind::kAssign:
-    case ParsePropertyKind::kAutoAccessorClassField:
     case ParsePropertyKind::kClassField:
     case ParsePropertyKind::kShorthandOrClassField:
     case ParsePropertyKind::kNotSet: {  // This case is a name followed by a
@@ -2751,22 +2676,11 @@ ParserBase<Impl>::ParseClassPropertyDefinition(ClassInfo* class_info,
           class_info, property_beg_pos, next_info_id, prop_info->is_static);
       ExpectSemicolon();
 
-      ClassLiteralPropertyT result;
-      if (prop_info->kind == ParsePropertyKind::kAutoAccessorClassField) {
-        // Declare the auto-accessor synthetic getter and setter here where we
-        // have access to the property position in parsing and preparsing.
-        result = impl()->NewClassLiteralPropertyWithAccessorInfo(
-            scope()->AsClassScope(), class_info, prop_info->name,
-            name_expression, value, prop_info->is_static,
-            prop_info->is_computed_name, prop_info->is_private,
-            property_beg_pos);
-      } else {
-        prop_info->kind = ParsePropertyKind::kClassField;
-        result = factory()->NewClassLiteralProperty(
-            name_expression, value, ClassLiteralProperty::FIELD,
-            prop_info->is_static, prop_info->is_computed_name,
-            prop_info->is_private);
-      }
+      prop_info->kind = ParsePropertyKind::kClassField;
+      ClassLiteralPropertyT result = factory()->NewClassLiteralProperty(
+          name_expression, value, ClassLiteralProperty::FIELD,
+          prop_info->is_static, prop_info->is_computed_name,
+          prop_info->is_private);
       impl()->SetFunctionNameFromPropertyName(result, prop_info->name);
 
       return result;
@@ -3074,7 +2988,6 @@ ParserBase<Impl>::ParseObjectPropertyDefinition(ParsePropertyInfo* prop_info,
       return result;
     }
 
-    case ParsePropertyKind::kAutoAccessorClassField:
     case ParsePropertyKind::kClassField:
     case ParsePropertyKind::kNotSet:
       ReportUnexpectedToken(Next());
@@ -5037,7 +4950,6 @@ bool ParserBase<Impl>::IsNextLetKeyword() {
     case Token::kSet:
     case Token::kOf:
     case Token::kUsing:
-    case Token::kAccessor:
     case Token::kAsync:
       return true;
     case Token::kFutureStrictReservedWord:
@@ -5401,14 +5313,6 @@ void ParserBase<Impl>::ParseClassLiteralBody(ClassInfo& class_info,
                                       prop_info.is_computed_name, &class_info);
       impl()->InferFunctionName();
       continue;
-    }
-
-    if (property_kind == ClassLiteralProperty::Kind::AUTO_ACCESSOR) {
-      // Private auto-accessors are handled above with the other private
-      // properties.
-      DCHECK(!prop_info.is_private);
-      impl()->AddInstanceFieldOrStaticElement(property, &class_info,
-                                              prop_info.is_static);
     }
 
     impl()->DeclarePublicClassMethod(name, property, is_constructor,

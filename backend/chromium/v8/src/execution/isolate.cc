@@ -6974,34 +6974,6 @@ void Isolate::SetHostInitializeImportMetaObjectCallback(
   host_initialize_import_meta_object_callback_ = callback;
 }
 
-void Isolate::SetHostCreateShadowRealmContextCallback(
-    HostCreateShadowRealmContextCallback callback) {
-  host_create_shadow_realm_context_callback_ = callback;
-}
-
-MaybeDirectHandle<NativeContext>
-Isolate::RunHostCreateShadowRealmContextCallback() {
-  if (host_create_shadow_realm_context_callback_ == nullptr) {
-    DirectHandle<Object> exception =
-        factory()->NewError(error_function(), MessageTemplate::kUnsupported);
-    Throw(*exception);
-    return kNullMaybeHandle;
-  }
-
-  v8::Local<v8::Context> api_context = v8::Utils::ToLocal(native_context());
-  v8::Local<v8::Context> shadow_realm_context;
-  API_ASSIGN_RETURN_ON_EXCEPTION_VALUE(
-      this, shadow_realm_context,
-      host_create_shadow_realm_context_callback_(api_context),
-      MaybeDirectHandle<NativeContext>());
-  DirectHandle<Context> shadow_realm_context_handle =
-      v8::Utils::OpenDirectHandle(*shadow_realm_context);
-  DCHECK(IsNativeContext(*shadow_realm_context_handle));
-  shadow_realm_context_handle->set_scope_info(
-      ReadOnlyRoots(this).shadow_realm_scope_info());
-  return Cast<NativeContext>(shadow_realm_context_handle);
-}
-
 MaybeDirectHandle<Object> Isolate::RunPrepareStackTraceCallback(
     DirectHandle<NativeContext> context, DirectHandle<JSObject> error,
     DirectHandle<JSArray> sites) {

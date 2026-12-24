@@ -67,7 +67,6 @@
 #endif  // V8_INTL_SUPPORT
 #include "src/objects/js-regexp-inl.h"
 #include "src/objects/js-regexp-string-iterator-inl.h"
-#include "src/objects/js-shadow-realm-inl.h"
 #ifdef V8_INTL_SUPPORT
 #include "src/objects/js-relative-time-format-inl.h"
 #include "src/objects/js-segment-iterator-inl.h"
@@ -1357,7 +1356,7 @@ void JSFunction::JSFunctionVerify(Isolate* isolate) {
   static_assert(JSFunction::TorqueGeneratedClass::kHeaderSize ==
                 8 * kTaggedSize);
 
-  JSFunctionOrBoundFunctionOrWrappedFunctionVerify(isolate);
+  JSFunctionOrBoundFunctionVerify(isolate);
   CHECK(IsJSFunction(*this));
   Object::VerifyPointer(isolate, shared(isolate));
   CHECK(IsSharedFunctionInfo(shared(isolate)));
@@ -1428,13 +1427,6 @@ void JSFunction::JSFunctionVerify(Isolate* isolate) {
                 Builtins::CheckFormalParameterCount(
                     shared()->builtin_id(), shared()->length(),
                     shared()->internal_formal_parameter_count_with_receiver()));
-}
-
-void JSWrappedFunction::JSWrappedFunctionVerify(Isolate* isolate) {
-  TorqueGeneratedClassVerifiers::JSWrappedFunctionVerify(*this, isolate);
-  CHECK(IsCallable(*this));
-  // Ensure that the function's meta map belongs to the same native context.
-  CHECK_EQ(map()->map()->native_context_or_null(), context());
 }
 
 namespace {
@@ -1830,7 +1822,6 @@ void JSMapIterator::JSMapIteratorVerify(Isolate* isolate) {
   CHECK(IsSmi(index()));
 }
 
-USE_TORQUE_VERIFIER(JSShadowRealm)
 
 void JSDisposableStackBase::JSDisposableStackBaseVerify(Isolate* isolate) {
   CHECK(IsJSDisposableStackBase(*this));

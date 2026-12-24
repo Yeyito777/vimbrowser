@@ -595,15 +595,12 @@ MaybeDirectHandle<String> Object::NoSideEffectsToMaybeString(
     return NoSideEffectsToString(isolate, currInput);
   } else if (IsBigInt(*input)) {
     return BigInt::NoSideEffectsToString(isolate, Cast<BigInt>(input));
-  } else if (IsJSFunctionOrBoundFunctionOrWrappedFunction(*input)) {
+  } else if (IsJSFunctionOrBoundFunction(*input)) {
     // -- F u n c t i o n
     DirectHandle<String> fun_str;
     if (IsJSBoundFunction(*input)) {
       fun_str =
           JSBoundFunction::ToString(isolate, Cast<JSBoundFunction>(input));
-    } else if (IsJSWrappedFunction(*input)) {
-      fun_str =
-          JSWrappedFunction::ToString(isolate, Cast<JSWrappedFunction>(input));
     } else {
       DCHECK(IsJSFunction(*input));
       fun_str = JSFunction::ToString(isolate, Cast<JSFunction>(input));
@@ -660,7 +657,7 @@ MaybeDirectHandle<String> Object::NoSideEffectsToMaybeString(
     } else if (*to_string == *isolate->object_to_string()) {
       DirectHandle<Object> ctor = JSReceiver::GetDataProperty(
           isolate, receiver, isolate->factory()->constructor_string());
-      if (IsJSFunctionOrBoundFunctionOrWrappedFunction(*ctor)) {
+      if (IsJSFunctionOrBoundFunction(*ctor)) {
         DirectHandle<String> ctor_name;
         if (IsJSBoundFunction(*ctor)) {
           ctor_name =
@@ -668,10 +665,6 @@ MaybeDirectHandle<String> Object::NoSideEffectsToMaybeString(
                   .ToHandleChecked();
         } else if (IsJSFunction(*ctor)) {
           ctor_name = JSFunction::GetName(isolate, Cast<JSFunction>(ctor));
-        } else if (IsJSWrappedFunction(*ctor)) {
-          ctor_name =
-              JSWrappedFunction::GetName(isolate, Cast<JSWrappedFunction>(ctor))
-                  .ToHandleChecked();
         } else {
           UNREACHABLE();
         }

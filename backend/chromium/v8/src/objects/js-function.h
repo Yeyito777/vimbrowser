@@ -23,28 +23,26 @@ class ClosureFeedbackCellArray;
 // An abstract superclass for classes representing JavaScript function values.
 // It doesn't carry any functionality but allows function classes to be
 // identified in the type system.
-class JSFunctionOrBoundFunctionOrWrappedFunction
-    : public TorqueGeneratedJSFunctionOrBoundFunctionOrWrappedFunction<
-          JSFunctionOrBoundFunctionOrWrappedFunction, JSObject> {
+class JSFunctionOrBoundFunction
+    : public TorqueGeneratedJSFunctionOrBoundFunction<JSFunctionOrBoundFunction,
+                                                      JSObject> {
  public:
   static const int kLengthDescriptorIndex = 0;
   static const int kNameDescriptorIndex = 1;
 
-  // https://tc39.es/proposal-shadowrealm/#sec-copynameandlength
   static Maybe<bool> CopyNameAndLength(
-      Isolate* isolate,
-      DirectHandle<JSFunctionOrBoundFunctionOrWrappedFunction> function,
+      Isolate* isolate, DirectHandle<JSFunctionOrBoundFunction> function,
       DirectHandle<JSReceiver> target, DirectHandle<String> prefix,
       int arg_count);
 
   static_assert(kHeaderSize == JSObject::kHeaderSize);
-  TQ_OBJECT_CONSTRUCTORS(JSFunctionOrBoundFunctionOrWrappedFunction)
+  TQ_OBJECT_CONSTRUCTORS(JSFunctionOrBoundFunction)
 };
 
 // JSBoundFunction describes a bound function exotic object.
 class JSBoundFunction
-    : public TorqueGeneratedJSBoundFunction<
-          JSBoundFunction, JSFunctionOrBoundFunctionOrWrappedFunction> {
+    : public TorqueGeneratedJSBoundFunction<JSBoundFunction,
+                                            JSFunctionOrBoundFunction> {
  public:
   static MaybeHandle<String> GetName(Isolate* isolate,
                                      DirectHandle<JSBoundFunction> function);
@@ -63,37 +61,11 @@ class JSBoundFunction
   TQ_OBJECT_CONSTRUCTORS(JSBoundFunction)
 };
 
-// JSWrappedFunction describes a wrapped function exotic object.
-class JSWrappedFunction
-    : public TorqueGeneratedJSWrappedFunction<
-          JSWrappedFunction, JSFunctionOrBoundFunctionOrWrappedFunction> {
- public:
-  static MaybeHandle<String> GetName(Isolate* isolate,
-                                     DirectHandle<JSWrappedFunction> function);
-  static Maybe<uint32_t> GetLength(Isolate* isolate,
-                                   DirectHandle<JSWrappedFunction> function);
-  // https://tc39.es/proposal-shadowrealm/#sec-wrappedfunctioncreate
-  static MaybeDirectHandle<Object> Create(
-      Isolate* isolate, DirectHandle<NativeContext> creation_context,
-      DirectHandle<JSReceiver> value);
-
-  // Dispatched behavior.
-  DECL_PRINTER(JSWrappedFunction)
-  DECL_VERIFIER(JSWrappedFunction)
-
-  // The wrapped function's string representation implemented according
-  // to ES6 section 19.2.3.5 Function.prototype.toString ( ).
-  static DirectHandle<String> ToString(
-      Isolate* isolate, DirectHandle<JSWrappedFunction> function);
-
-  TQ_OBJECT_CONSTRUCTORS(JSWrappedFunction)
-};
-
 enum class BudgetModification { kReduce, kRaise, kReset };
 
 // JSFunction describes JavaScript functions.
-class JSFunction : public TorqueGeneratedJSFunction<
-                       JSFunction, JSFunctionOrBoundFunctionOrWrappedFunction> {
+class JSFunction
+    : public TorqueGeneratedJSFunction<JSFunction, JSFunctionOrBoundFunction> {
  public:
   // [prototype_or_initial_map]:
   DECL_RELEASE_ACQUIRE_ACCESSORS(prototype_or_initial_map,

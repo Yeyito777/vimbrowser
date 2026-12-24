@@ -78,10 +78,6 @@ MODULE_IMPORT_SOURCE_RESOURCES_PATTERN = re.compile(
 # false matches, which is safe, since files are tested for existence.
 MODULE_IMPORT_DEFER_RESOURCES_PATTERN = re.compile(
     r"import\s*\.?\s*defer\s*\(?['\"]([^'\"\n]+)['\"]", re.MULTILINE)
-# Pattern to detect files to push on Android for expressions like:
-# shadowRealm.importValue("path/to/file.js", "obj")
-SHADOWREALM_IMPORTVALUE_RESOURCES_PATTERN = re.compile(
-    r"(?:importValue)\((?:'|\")([^'\"]+)(?:'|\")", re.MULTILINE | re.DOTALL)
 # Pattern to detect and strip test262 frontmatter from tests to prevent false
 # positives for MODULE_RESOURCES_PATTERN above.
 TEST262_FRONTMATTER_PATTERN = re.compile(r"/\*---.*?---\*/", re.DOTALL)
@@ -618,8 +614,6 @@ class TestCase(object):
     for match in MODULE_IMPORT_SOURCE_RESOURCES_PATTERN.finditer(source):
       add_import_path(match.group(1))
     for match in MODULE_IMPORT_DEFER_RESOURCES_PATTERN.finditer(source):
-      add_import_path(match.group(1))
-    for match in SHADOWREALM_IMPORTVALUE_RESOURCES_PATTERN.finditer(source):
       add_import_path(match.group(1))
     return result
 

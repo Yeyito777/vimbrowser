@@ -2785,13 +2785,6 @@ Handle<JSObject> Factory::NewError(DirectHandle<JSFunction> constructor,
       .ToHandleChecked();
 }
 
-DirectHandle<JSObject> Factory::ShadowRealmNewTypeErrorCopy(
-    DirectHandle<Object> original, MessageTemplate template_index,
-    base::Vector<const DirectHandle<Object>> args) {
-  return ErrorUtils::ShadowRealmConstructTypeErrorCopy(isolate(), original,
-                                                       template_index, args);
-}
-
 DirectHandle<Object> Factory::NewInvalidStringLengthError() {
   if (v8_flags.correctness_fuzzer_suppressions) {
     FATAL("Aborting on invalid string length");
@@ -3373,27 +3366,6 @@ Factory::NewJSDeferredModuleNamespace() {
       index, read_only_roots().Deferred_Module_string(), SKIP_WRITE_BARRIER);
 
   return deferred_namespace;
-}
-
-DirectHandle<JSWrappedFunction> Factory::NewJSWrappedFunction(
-    DirectHandle<NativeContext> creation_context, DirectHandle<Object> target) {
-  DCHECK(IsCallable(*target));
-  DirectHandle<Map> map(Cast<Map>(creation_context->GetNoCell(
-                            Context::WRAPPED_FUNCTION_MAP_INDEX)),
-                        isolate());
-  // 2. Let wrapped be ! MakeBasicObject(internalSlotsList).
-  // 3. Set wrapped.[[Prototype]] to
-  // callerRealm.[[Intrinsics]].[[%Function->prototype%]].
-  // 4. Set wrapped.[[Call]] as described in 2.1.
-  DirectHandle<JSWrappedFunction> wrapped =
-      Cast<JSWrappedFunction>(isolate()->factory()->NewJSObjectFromMap(map));
-  // 5. Set wrapped.[[WrappedTargetFunction]] to Target.
-  wrapped->set_wrapped_target_function(Cast<JSCallable>(*target));
-  // 6. Set wrapped.[[Realm]] to callerRealm.
-  wrapped->set_context(*creation_context);
-  // TODO(v8:11989): https://github.com/tc39/proposal-shadowrealm/pull/348
-
-  return wrapped;
 }
 
 DirectHandle<JSGeneratorObject> Factory::NewJSGeneratorObject(
@@ -4333,16 +4305,14 @@ DirectHandle<Map> Factory::CreateSloppyFunctionMap(
       static_cast<PropertyAttributes>(DONT_ENUM | READ_ONLY);
 
   int field_index = 0;
-  static_assert(
-      JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex == 0);
+  static_assert(JSFunctionOrBoundFunction::kLengthDescriptorIndex == 0);
   {  // Add length accessor.
     Descriptor d = Descriptor::AccessorConstant(
         length_string(), function_length_accessor(), roc_attribs);
     map->AppendDescriptor(isolate(), &d);
   }
 
-  static_assert(
-      JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex == 1);
+  static_assert(JSFunctionOrBoundFunction::kNameDescriptorIndex == 1);
   if (IsFunctionModeWithName(function_mode)) {
     // Add name field.
     DirectHandle<Name> name = isolate()->factory()->name_string();

@@ -46,7 +46,6 @@
 #include "src/objects/js-raw-json-inl.h"
 #include "src/objects/js-regexp-inl.h"
 #include "src/objects/js-regexp-string-iterator.h"
-#include "src/objects/js-shadow-realm.h"
 #include "src/objects/property-details.h"
 #ifdef V8_TEMPORAL_SUPPORT
 #include "src/objects/js-temporal-objects-inl.h"
@@ -532,7 +531,7 @@ Maybe<bool> JSReceiver::SetOrCopyDataProperties(
 
 Tagged<String> JSReceiver::class_name() {
   ReadOnlyRoots roots = GetReadOnlyRoots();
-  if (IsJSFunctionOrBoundFunctionOrWrappedFunction(*this)) {
+  if (IsJSFunctionOrBoundFunction(*this)) {
     return roots.Function_string();
   }
   if (IsJSArgumentsObject(*this)) return roots.Arguments_string();
@@ -716,11 +715,6 @@ MaybeDirectHandle<NativeContext> JSReceiver::GetFunctionRealm(
     if (InstanceTypeChecker::IsJSBoundFunction(instance_type)) {
       Tagged<JSBoundFunction> function = Cast<JSBoundFunction>(current);
       current = function->bound_target_function();
-      continue;
-    }
-    if (InstanceTypeChecker::IsJSWrappedFunction(instance_type)) {
-      Tagged<JSWrappedFunction> function = Cast<JSWrappedFunction>(current);
-      current = function->wrapped_target_function();
       continue;
     }
     Tagged<JSObject> object = Cast<JSObject>(current);
@@ -2606,8 +2600,6 @@ int JSObject::GetHeaderSize(InstanceType type,
       return JSMessageObject::kHeaderSize;
     case JS_EXTERNAL_OBJECT_TYPE:
       return JSExternalObject::kHeaderSize;
-    case JS_SHADOW_REALM_TYPE:
-      return JSShadowRealm::kHeaderSize;
     case JS_STRING_ITERATOR_TYPE:
       return JSStringIterator::kHeaderSize;
     case JS_ITERATOR_MAP_HELPER_TYPE:
@@ -2646,8 +2638,6 @@ int JSObject::GetHeaderSize(InstanceType type,
 #endif  // V8_TEMPORAL_SUPPORT
     case JS_VALID_ITERATOR_WRAPPER_TYPE:
       return JSValidIteratorWrapper::kHeaderSize;
-    case JS_WRAPPED_FUNCTION_TYPE:
-      return JSWrappedFunction::kHeaderSize;
     case JS_RAW_JSON_TYPE:
       return JSRawJson::kHeaderSize;
 #ifdef V8_INTL_SUPPORT

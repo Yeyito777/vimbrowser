@@ -227,10 +227,9 @@ Tagged<Object> DoFunctionBind(Isolate* isolate, BuiltinArguments args,
       isolate, function,
       isolate->factory()->NewJSBoundFunction(
           target, this_arg, {argv.data(), argv.size()}, proto));
-  Maybe<bool> result =
-      JSFunctionOrBoundFunctionOrWrappedFunction::CopyNameAndLength(
-          isolate, function, target, isolate->factory()->bound__string(),
-          static_cast<int>(argv.size()));
+  Maybe<bool> result = JSFunctionOrBoundFunction::CopyNameAndLength(
+      isolate, function, target, isolate->factory()->bound__string(),
+      static_cast<int>(argv.size()));
   if (result.IsNothing()) {
     DCHECK(isolate->has_exception());
     return ReadOnlyRoots(isolate).exception();

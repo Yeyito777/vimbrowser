@@ -125,8 +125,6 @@ blink_core_sources_bindings =
                     "core/v8/serialization/v8_script_value_deserializer.h",
                     "core/v8/serialization/v8_script_value_serializer.cc",
                     "core/v8/serialization/v8_script_value_serializer.h",
-                    "core/v8/shadow_realm_context.cc",
-                    "core/v8/shadow_realm_context.h",
                     "core/v8/to_v8_traits.h",
                     "core/v8/use_counter_callback.cc",
                     "core/v8/use_counter_callback.h",

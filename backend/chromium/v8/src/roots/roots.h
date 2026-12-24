@@ -243,7 +243,6 @@ class RootVisitor;
   V(ScopeInfo, global_this_binding_scope_info, GlobalThisBindingScopeInfo)     \
   V(ScopeInfo, empty_function_scope_info, EmptyFunctionScopeInfo)              \
   V(ScopeInfo, native_scope_info, NativeScopeInfo)                             \
-  V(ScopeInfo, shadow_realm_scope_info, ShadowRealmScopeInfo)                  \
   V(RegisteredSymbolTable, empty_symbol_table, EmptySymbolTable)               \
   V(ContextCell, undefined_context_cell, UndefinedContextCell)                 \
   /* Hash seed */                                                              \
@@ -310,8 +309,6 @@ class RootVisitor;
   APPLY(V, PromiseValueThunkFinally, promise_value_thunk_finally)              \
   APPLY(V, PromiseThenFinally, promise_then_finally)                           \
   APPLY(V, PromiseCatchFinally, promise_catch_finally)                         \
-  APPLY(V, ShadowRealmImportValueFulfilled,                                    \
-        shadow_realm_import_value_fulfilled)                                   \
   APPLY(V, AsyncIteratorPrototypeAsyncDisposeResolveClosure,                   \
         async_iterator_prototype_async_dispose_resolve_closure)
 

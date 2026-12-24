@@ -38,7 +38,6 @@
 #include "third_party/blink/renderer/core/inspector/identifiers_factory.h"
 #include "third_party/blink/renderer/core/inspector/v8_inspector_string.h"
 #include "third_party/blink/renderer/core/inspector/worker_inspector_controller.h"
-#include "third_party/blink/renderer/core/shadow_realm/shadow_realm_global_scope.h"
 #include "third_party/blink/renderer/core/workers/dedicated_worker_global_scope.h"
 #include "third_party/blink/renderer/core/workers/worker_global_scope.h"
 #include "third_party/blink/renderer/core/workers/worker_reporting_proxy.h"
@@ -82,13 +81,7 @@ void WorkerThreadDebugger::ReportConsoleMessage(
   if (!context)
     return;
 
-  ExecutionContext* root_worker_context =
-      context->IsShadowRealmGlobalScope()
-          ? To<ShadowRealmGlobalScope>(context)
-                ->GetRootInitiatorExecutionContext()
-          : context;
-
-  To<WorkerOrWorkletGlobalScope>(root_worker_context)
+  To<WorkerOrWorkletGlobalScope>(context)
       ->GetThread()
       ->GetWorkerReportingProxy()
       .ReportConsoleMessage(source, level, message, location);

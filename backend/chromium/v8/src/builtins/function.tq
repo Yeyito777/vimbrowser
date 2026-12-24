@@ -19,10 +19,10 @@ extern transitioning javascript builtin FunctionPrototypeBind(
     DispatchHandle): JSAny;
 
 const kLengthDescriptorIndex: constexpr int32
-    generates 'JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex'
+    generates 'JSFunctionOrBoundFunction::kLengthDescriptorIndex'
     ;
 const kNameDescriptorIndex: constexpr int32
-    generates 'JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex';
+    generates 'JSFunctionOrBoundFunction::kNameDescriptorIndex';
 const kMinDescriptorsForFastBindAndWrap: constexpr int31
     generates 'JSFunction::kMinDescriptorsForFastBindAndWrap';
 const kCodeMaxArguments: constexpr intptr generates 'Code::kMaxArguments';
@@ -45,7 +45,7 @@ transitioning javascript builtin FastFunctionPrototypeBind(
   const argc: intptr = arguments.actual_count;
   try {
     typeswitch (receiver) {
-      case (fn: JSFunction|JSBoundFunction|JSWrappedFunction): {
+      case (fn: JSFunction|JSBoundFunction): {
         if (argc >= kCodeMaxArguments) goto Slow;
 
         // Disallow binding of slow-mode functions. We need to figure out

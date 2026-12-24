@@ -8409,10 +8409,6 @@ TNode<BoolT> CodeStubAssembler::IsJSStringIterator(TNode<HeapObject> object) {
   return HasInstanceType(object, JS_STRING_ITERATOR_TYPE);
 }
 
-TNode<BoolT> CodeStubAssembler::IsJSShadowRealm(TNode<HeapObject> object) {
-  return HasInstanceType(object, JS_SHADOW_REALM_TYPE);
-}
-
 TNode<BoolT> CodeStubAssembler::IsJSRegExpStringIterator(
     TNode<HeapObject> object) {
   return HasInstanceType(object, JS_REG_EXP_STRING_ITERATOR_TYPE);
@@ -8433,10 +8429,6 @@ TNode<BoolT> CodeStubAssembler::IsJSPrimitiveWrapper(TNode<HeapObject> object) {
 
 TNode<BoolT> CodeStubAssembler::IsJSPrimitiveWrapperMap(TNode<Map> map) {
   return IsJSPrimitiveWrapperInstanceType(LoadMapInstanceType(map));
-}
-
-TNode<BoolT> CodeStubAssembler::IsJSWrappedFunction(TNode<HeapObject> object) {
-  return HasInstanceType(object, JS_WRAPPED_FUNCTION_TYPE);
 }
 
 TNode<BoolT> CodeStubAssembler::IsJSArrayInstanceType(
@@ -8786,9 +8778,8 @@ TNode<BoolT> CodeStubAssembler::IsJSGeneratorObject(TNode<HeapObject> object) {
 
 TNode<BoolT> CodeStubAssembler::IsFunctionInstanceType(
     TNode<Int32T> instance_type) {
-  return IsInRange(instance_type,
-                   FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE,
-                   LAST_JS_FUNCTION_OR_BOUND_FUNCTION_OR_WRAPPED_FUNCTION_TYPE);
+  return IsInRange(instance_type, FIRST_JS_FUNCTION_OR_BOUND_FUNCTION_TYPE,
+                   LAST_JS_FUNCTION_OR_BOUND_FUNCTION_TYPE);
 }
 TNode<BoolT> CodeStubAssembler::IsJSFunctionInstanceType(
     TNode<Int32T> instance_type) {
@@ -11696,7 +11687,7 @@ TNode<NativeContext> CodeStubAssembler::GetFunctionRealm(
   TVARIABLE(JSReceiver, current);
   TVARIABLE(Map, current_map);
   Label loop(this, VariableList({&current}, zone())), if_proxy(this),
-      if_simple_case(this), if_bound_function(this), if_wrapped_function(this),
+      if_simple_case(this), if_bound_function(this),
       proxy_revoked(this, Label::kDeferred);
   CSA_DCHECK(this, IsCallable(receiver));
   current = receiver;
@@ -11710,8 +11701,6 @@ TNode<NativeContext> CodeStubAssembler::GetFunctionRealm(
     GotoIf(InstanceTypeEqual(instance_type, JS_PROXY_TYPE), &if_proxy);
     GotoIf(InstanceTypeEqual(instance_type, JS_BOUND_FUNCTION_TYPE),
            &if_bound_function);
-    GotoIf(InstanceTypeEqual(instance_type, JS_WRAPPED_FUNCTION_TYPE),
-           &if_wrapped_function);
     Goto(&if_simple_case);
   }
 
@@ -11736,15 +11725,6 @@ TNode<NativeContext> CodeStubAssembler::GetFunctionRealm(
     TNode<JSBoundFunction> bound_function = CAST(current.value());
     TNode<JSReceiver> target = CAST(LoadObjectField(
         bound_function, JSBoundFunction::kBoundTargetFunctionOffset));
-    current = target;
-    Goto(&loop);
-  }
-
-  BIND(&if_wrapped_function);
-  {
-    TNode<JSWrappedFunction> wrapped_function = CAST(current.value());
-    TNode<JSReceiver> target = CAST(LoadObjectField(
-        wrapped_function, JSWrappedFunction::kWrappedTargetFunctionOffset));
     current = target;
     Goto(&loop);
   }

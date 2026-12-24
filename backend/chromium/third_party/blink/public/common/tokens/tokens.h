@@ -87,10 +87,6 @@ using WorkletToken = MultiToken<AnimationWorkletToken,
                                 SharedStorageWorkletToken>;
 
 ////////////////////////////////////////////////////////////////////////////////
-// SHADOW REALM TOKENS
-using ShadowRealmToken = base::TokenType<class ShadowRealmTokenTypeMarker>;
-
-////////////////////////////////////////////////////////////////////////////////
 // OTHER TOKENS
 //
 // Keep this section last.
@@ -111,8 +107,7 @@ using ExecutionContextToken = MultiToken<LocalFrameToken,
                                          AnimationWorkletToken,
                                          AudioWorkletToken,
                                          PaintWorkletToken,
-                                         SharedStorageWorkletToken,
-                                         ShadowRealmToken>;
+                                         SharedStorageWorkletToken>;
 
 // Identifies a v8::Context / blink::ScriptState.
 using V8ContextToken = base::TokenType<class V8ContextTokenTypeMarker>;
