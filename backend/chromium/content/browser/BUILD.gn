@@ -726,8 +726,6 @@ source_set("browser") {
     "eye_dropper_chooser_impl.h",
     "fenced_frame/fenced_frame_config.cc",
     "fenced_frame/fenced_frame_config.h",
-    "fenced_frame/fenced_frame_viewport_observer.cc",
-    "fenced_frame/fenced_frame_viewport_observer.h",
     "file_system/browser_file_system_helper.cc",
     "file_system/browser_file_system_helper.h",
     "file_system/file_system_manager_impl.cc",
