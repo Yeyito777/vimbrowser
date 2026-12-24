@@ -2082,11 +2082,9 @@ static NSWindow* __weak _deferredResignKeyWindow;
 - (id)accessibilityHitTest:(NSPoint)point {
   id rootElement = _hostHelper->GetRootBrowserAccessibilityElement();
   if (!rootElement) {
-    if (features::IsAccessibilityRemoteUIAppEnabled()) {
-      id rwhvElement = _hostHelper->GetAccessibilityElement();
-      if (rwhvElement && rwhvElement != self) {
-        return [rwhvElement accessibilityHitTest:point];
-      }
+    id rwhvElement = _hostHelper->GetAccessibilityElement();
+    if (rwhvElement && rwhvElement != self) {
+      return [rwhvElement accessibilityHitTest:point];
     }
     return self;
   }
@@ -2497,7 +2495,7 @@ extern NSString* NSTextInputReplacementRangeAttributeName;
   // handle the command in the key event handler. Otherwise we can just handle
   // it here.
   if ([self isHandlingKeyDown]) {
-    if ((_textInputFlags & blink::kWebTextInputFlagVertical)) {
+    if (_textInputFlags & blink::kWebTextInputFlagVertical) {
       // Commands assigned to arrow keys are ignored and Blink handles key down
       // events because macOS doesn't work well with some vertical writing
       // modes. See editing_behavior.cc.

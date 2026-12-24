@@ -455,12 +455,12 @@ ClipboardNonBacked::ClipboardNonBacked() {
   // from here because some components (like Ozone) are not yet initialized,
   // so create internal clipboards for platform supported clipboard buffers.
   constexpr ClipboardBuffer kClipboardBuffers[] = {
-    ClipboardBuffer::kCopyPaste,
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA)
-    ClipboardBuffer::kSelection,
+      ClipboardBuffer::kCopyPaste,
+#if BUILDFLAG(IS_LINUX)
+      ClipboardBuffer::kSelection,
 #endif
 #if BUILDFLAG(IS_MAC)
-    ClipboardBuffer::kDrag,
+      ClipboardBuffer::kDrag,
 #endif
   };
   for (ClipboardBuffer buffer : kClipboardBuffers) {

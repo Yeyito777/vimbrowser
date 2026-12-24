@@ -12,7 +12,6 @@
 #include "base/logging.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/task/thread_pool.h"
-#include "build/build_config.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "skia/ext/legacy_display_globals.h"
 #include "third_party/skia/include/core/SkBitmap.h"
@@ -34,10 +33,6 @@
 #include "ui/ozone/platform/headless/headless_window.h"
 #include "ui/ozone/platform/headless/headless_window_manager.h"
 #include "ui/ozone/public/surface_ozone_canvas.h"
-
-#if BUILDFLAG(ENABLE_VULKAN) && (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA))
-#include "ui/ozone/platform/headless/vulkan_implementation_headless.h"
-#endif
 
 namespace ui {
 
@@ -276,18 +271,5 @@ void HeadlessSurfaceFactory::CheckBasePath() const {
   if (!base::PathIsWritable(base_path_))
     PLOG(FATAL) << "Unable to write to output location";
 }
-
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<gpu::VulkanImplementation>
-HeadlessSurfaceFactory::CreateVulkanImplementation(
-    bool use_swiftshader,
-    bool allow_protected_memory) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA)
-  return std::make_unique<VulkanImplementationHeadless>(use_swiftshader);
-#else
-  return nullptr;
-#endif
-}
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 }  // namespace ui

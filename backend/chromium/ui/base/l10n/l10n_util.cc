@@ -333,7 +333,7 @@ bool HasStringsForLocale(std::string_view locale,
 // if "foo bar" is RTL. So this function prepends the necessary RLM in such
 // cases.
 void AdjustParagraphDirectionality(std::u16string* paragraph) {
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
+#if !BUILDFLAG(IS_APPLE)
   if (base::i18n::IsRTL() &&
       base::i18n::StringContainsStrongRTLChars(*paragraph)) {
     paragraph->insert(0, 1, char16_t{base::i18n::kRightToLeftMark});
@@ -480,7 +480,7 @@ std::string GetApplicationLocaleInternal(std::string_view pref_locale) {
   // to renderer and plugin processes so they know what language the parent
   // process decided to use.
 
-#if defined(USE_GLIB) && !BUILDFLAG(IS_CHROMEOS)
+#if defined(USE_GLIB)
   // GLib implements correct environment variable parsing with
   // the precedence order: LANGUAGE, LC_ALL, LC_MESSAGES and LANG.
   // We used to use our custom parsing code along with ICU for this purpose.
@@ -500,7 +500,7 @@ std::string GetApplicationLocaleInternal(std::string_view pref_locale) {
   // and linux systems without glib.
   if (!pref_locale.empty())
     candidates.emplace_back(pref_locale);
-#endif  // BUILDFLAG(IS_WIN)
+#endif  // defined(USE_GLIB)
 
   for (const std::string& candidate : candidates) {
     if (std::optional<std::string> resolved_locale =

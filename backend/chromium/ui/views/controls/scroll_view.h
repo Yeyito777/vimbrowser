@@ -74,9 +74,8 @@ class VIEWS_EXPORT ScrollView : public View, public ScrollBarController {
 
   ScrollView();
 
-  // Additional constructor for overriding scrolling as defined by
-  // |kUiCompositorScrollWithLayers|. See crbug.com/873923 for more details on
-  // enabling by default this for all platforms.
+  // Additional constructor for overriding whether to scroll with layers, which
+  // is the default on macOS only. See crbug.com/873923.
   explicit ScrollView(ScrollWithLayers scroll_with_layers);
 
   ScrollView(const ScrollView&) = delete;

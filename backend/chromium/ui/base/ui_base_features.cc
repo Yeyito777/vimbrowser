@@ -4,108 +4,12 @@
 
 #include "ui/base/ui_base_features.h"
 
-#include <stdlib.h>
-
-#include "base/command_line.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "build/build_config.h"
 
 
 
 namespace features {
-
-// If enabled, generates an empty GestureScrollUpdate if the preceding TouchMove
-// event had no gestures and sends both events together.
-BASE_FEATURE(kSendEmptyGestureScrollUpdate,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-BASE_FEATURE_PARAM(bool,
-                   kSendEmptyGestureScrollUpdateFilterOutEmptyUpdates,
-                   &kSendEmptyGestureScrollUpdate,
-                   "filter_out_empty_updates",
-                   false);
-
-
-
-#if BUILDFLAG(IS_OZONE)
-BASE_FEATURE(kOzoneBubblesUsePlatformWidgets, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Controls whether Wayland text-input-v3 protocol support is enabled.
-BASE_FEATURE(kWaylandTextInputV3, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Controls whether Wayland session management protocol is enabled.
-BASE_FEATURE(kWaylandSessionManagement, base::FEATURE_DISABLED_BY_DEFAULT);
-#endif  // BUILDFLAG(IS_OZONE)
-
-// When enabled, the feature will query the OS for a default cursor size,
-// to be used in determining the concrete object size of a custom cursor in
-// blink. Currently enabled by default on Windows only.
-// TODO(crbug.com/40845719) - Implement for other platforms.
-BASE_FEATURE(kSystemCursorSizeSupported,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-bool IsSystemCursorSizeSupported() {
-  return base::FeatureList::IsEnabled(kSystemCursorSizeSupported);
-}
-
-// When enabled, uses a WinEvent hook to track system cursor visibility
-// changes. This is only available on Windows.
-BASE_FEATURE(kUseCursorEventHook, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool ShouldUseCursorEventHook() {
-  return base::FeatureList::IsEnabled(kUseCursorEventHook);
-}
-
-// Allows system keyboard event capture via the keyboard lock API.
-BASE_FEATURE(kSystemKeyboardLock, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables GPU rasterization for all UI drawing (where not blocklisted).
-BASE_FEATURE(kUiGpuRasterization, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsUiGpuRasterizationEnabled() {
-  return base::FeatureList::IsEnabled(kUiGpuRasterization);
-}
-
-// Enables scrolling with layers under ui using the ui::Compositor.
-BASE_FEATURE(kUiCompositorScrollWithLayers,
-// TODO(crbug.com/40471184): Use composited scrolling on all platforms.
-#if BUILDFLAG(IS_APPLE)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
-
-// Enables the use of a touch fling curve that is based on the behavior of
-// native apps on Windows.
-BASE_FEATURE(kExperimentalFlingAnimation,
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
-
-#if !BUILDFLAG(IS_APPLE)
-// Cached in Java as well, make sure defaults are updated together.
-BASE_FEATURE(kElasticOverscroll,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-#endif
-
-// Limits the scroll delta to the size of the scroller when scrolled using the
-// mouse wheel only.
-BASE_FEATURE(kLimitScrollDeltaToScrollerSize, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables focus follow follow cursor (sloppyfocus).
-BASE_FEATURE(kFocusFollowsCursor, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kDragDropOnlySynthesizeHttpOrHttpsUrlsFromText,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 
 // Whether to enable new touch text editing features such as extra touch
 // selection gestures and quick menu options. Planning to release for ChromeOS
@@ -115,40 +19,17 @@ BASE_FEATURE(kTouchTextEditingRedesign,
              base::FEATURE_DISABLED_BY_DEFAULT
 );
 
-bool IsTouchTextEditingRedesignEnabled() {
-  return base::FeatureList::IsEnabled(kTouchTextEditingRedesign);
-}
-
 // This feature enables drag and drop using touch input devices.
-BASE_FEATURE(kTouchDragAndDrop,
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-             base::FEATURE_ENABLED_BY_DEFAULT
-#else
-             base::FEATURE_DISABLED_BY_DEFAULT
-#endif
-);
-
-bool IsTouchDragAndDropEnabled() {
-  static const bool touch_drag_and_drop_enabled =
-      base::FeatureList::IsEnabled(kTouchDragAndDrop);
-  return touch_drag_and_drop_enabled;
-}
+BASE_FEATURE(kTouchDragAndDrop, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables forced colors mode for web content.
 BASE_FEATURE(kForcedColors, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsForcedColorsEnabled() {
-  static const bool forced_colors_enabled =
-      base::FeatureList::IsEnabled(features::kForcedColors);
-  return forced_colors_enabled;
-}
 
 // Enables the eye-dropper in the refresh color-picker for Windows, Mac
 // and Linux. This feature will be released for other platforms in later
 // milestones.
 BASE_FEATURE(kEyeDropper,
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
              base::FEATURE_ENABLED_BY_DEFAULT
 #else
              base::FEATURE_DISABLED_BY_DEFAULT
@@ -158,40 +39,6 @@ BASE_FEATURE(kEyeDropper,
 bool IsEyeDropperEnabled() {
   return base::FeatureList::IsEnabled(features::kEyeDropper);
 }
-
-// Used to enable keyboard accessible tooltips in in-page content
-// (i.e., inside Blink). See
-// ::views::features::kKeyboardAccessibleTooltipInViews for
-// keyboard-accessible tooltips in Views UI.
-BASE_FEATURE(kKeyboardAccessibleTooltip, base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsKeyboardAccessibleTooltipEnabled() {
-  static const bool keyboard_accessible_tooltip_enabled =
-      base::FeatureList::IsEnabled(features::kKeyboardAccessibleTooltip);
-  return keyboard_accessible_tooltip_enabled;
-}
-
-BASE_FEATURE(kSynchronousPageFlipTesting, base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsSynchronousPageFlipTestingEnabled() {
-  return base::FeatureList::IsEnabled(kSynchronousPageFlipTesting);
-}
-
-BASE_FEATURE(kResamplingScrollEventsExperimentalPrediction,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kResampleScrollEventsLatency, base::FEATURE_DISABLED_BY_DEFAULT);
-
-const char kResampleLatencyModeFixedMs[] = "fixed_ms";
-const char kResampleLatencyModeFractional[] = "fractional";
-
-const base::FeatureParam<std::string> kResampleLatencyModeParam(
-    &kResampleScrollEventsLatency,
-    "mode",
-    kResampleLatencyModeFixedMs);
-
-const base::FeatureParam<double>
-    kResampleLatencyValueParam(&kResampleScrollEventsLatency, "value", -5.0);
 
 const char kPredictorNameLsq[] = "lsq";
 const char kPredictorNameKalman[] = "kalman";
@@ -203,114 +50,6 @@ const char kPredictorNameEmpty[] = "empty";
 const char kFilterNameEmpty[] = "empty_filter";
 const char kFilterNameOneEuro[] = "one_euro_filter";
 
-const char kPredictionTypeFramesBased[] = "frames";
-const char kPredictionTypeDefaultFramesVariation1[] = "0.25";
-const char kPredictionTypeDefaultFramesVariation2[] = "0.375";
-const char kPredictionTypeDefaultFramesVariation3[] = "0.5";
-
-BASE_FEATURE(kSwipeToMoveCursor, base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE(kUIDebugTools,
-             "ui-debug-tools",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-bool IsSwipeToMoveCursorEnabled() {
-  static const bool enabled =
-      base::FeatureList::IsEnabled(kSwipeToMoveCursor) ||
-      IsTouchTextEditingRedesignEnabled();
-  return enabled;
-}
-
-BASE_FEATURE(kVariableRefreshRateAvailable, base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE(kEnableVariableRefreshRate, base::FEATURE_DISABLED_BY_DEFAULT);
-bool IsVariableRefreshRateEnabled() {
-  if (base::FeatureList::IsEnabled(kEnableVariableRefreshRateAlwaysOn)) {
-    return true;
-  }
-
-  // Special default case for devices with inverted default behavior, indicated
-  // by |kVariableRefreshRateAvailable|. If |kEnableVariableRefreshRate| is not
-  // overridden, then VRR is enabled by default.
-  if (!(base::FeatureList::GetInstance() &&
-        base::FeatureList::GetInstance()->IsFeatureOverridden(
-            kEnableVariableRefreshRate.name)) &&
-      base::FeatureList::IsEnabled(kVariableRefreshRateAvailable)) {
-    return true;
-  }
-
-  return base::FeatureList::IsEnabled(kEnableVariableRefreshRate);
-}
-BASE_FEATURE(kEnableVariableRefreshRateAlwaysOn,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-bool IsVariableRefreshRateAlwaysOn() {
-  return base::FeatureList::IsEnabled(kEnableVariableRefreshRateAlwaysOn);
-}
-
-BASE_FEATURE(kBubbleMetricsApi, base::FEATURE_DISABLED_BY_DEFAULT);
-
-
-BASE_FEATURE(kBubbleFrameViewTitleIsHeading, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kEnableGestureBeginEndTypes,
-             base::FEATURE_ENABLED_BY_DEFAULT
-);
-
-BASE_FEATURE(kUseUtf8EncodingForSvgImage, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enables copy bookmark and writes url format to clipboard with empty title.
-BASE_FEATURE(kWriteBookmarkWithoutTitle, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If enabled, fullscreen window state is updated asynchronously.
-BASE_FEATURE(kAsyncFullscreenWindowState, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Feature flag for enabling platform clipboard monitoring.
-BASE_FEATURE(kPlatformClipboardMonitor, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If enabled, clipboard read APIs are non-blocking on UI thread.
-BASE_FEATURE(kNonBlockingOsClipboardReads, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// If enabled, all draw commands recorded on canvas are done in pixel aligned
-// measurements. This also enables scaling of all elements in views and layers
-// to be done via corner points. See https://crbug.com/720596 for details.
-BASE_FEATURE(kEnablePixelCanvasRecording,
-             "enable-pixel-canvas-recording",
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-bool IsPixelCanvasRecordingEnabled() {
-  return base::FeatureList::IsEnabled(features::kEnablePixelCanvasRecording);
-}
-
-BASE_FEATURE(kHandleIMESpanChangesOnUpdateComposition,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-bool IsHandleIMESpanChangesOnUpdateCompositionEnabled() {
-  return base::FeatureList::IsEnabled(
-      features::kHandleIMESpanChangesOnUpdateComposition);
-}
-
 BASE_FEATURE(kUseSystemDefaultAccentColors, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kStringWidthCache, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kUseClipboardStrictVirtualFileCheck,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kAsyncVirtualFileExtraction, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kVirtualFileChunkedRead, base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE(kCompensateGestureScrollUpdateLatency,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-BASE_FEATURE_PARAM(int,
-                   kCompensationExpectedLatencyMs,
-                   &kCompensateGestureScrollUpdateLatency,
-                   "expected_latency_ms",
-                   25);
-BASE_FEATURE_PARAM(int,
-                   kCompensationAcceptableLatencyMs,
-                   &kCompensateGestureScrollUpdateLatency,
-                   "acceptable_latency_ms",
-                   50);
 
 }  // namespace features

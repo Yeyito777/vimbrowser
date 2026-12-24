@@ -42,19 +42,6 @@ class GbmSurfaceFactory : public SurfaceFactoryOzone {
   std::vector<gl::GLImplementationParts> GetAllowedGLImplementations() override;
   GLOzone* GetGLOzone(const gl::GLImplementationParts& implementation) override;
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::unique_ptr<gpu::VulkanImplementation> CreateVulkanImplementation(
-      bool use_swiftshader,
-      bool allow_protected_memory) override;
-  scoped_refptr<gfx::NativePixmap> CreateNativePixmapForVulkan(
-      gfx::AcceleratedWidget widget,
-      gfx::Size size,
-      gfx::BufferUsage usage,
-      VkDevice vk_device,
-      VkDeviceMemory* vk_device_memory,
-      VkImage* vk_image) override;
-#endif
-
   std::unique_ptr<OverlaySurface> CreateOverlaySurface(
       gfx::AcceleratedWidget window) override;
   std::unique_ptr<SurfaceOzoneCanvas> CreateCanvasForWidget(

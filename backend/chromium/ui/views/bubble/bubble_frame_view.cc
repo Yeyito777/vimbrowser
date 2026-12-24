@@ -162,10 +162,8 @@ std::unique_ptr<Label> BubbleFrameView::CreateDefaultTitleLabel(
     const std::u16string& title_text) {
   std::unique_ptr<Label> label = CreateLabelWithContextAndStyle(
       title_text, style::CONTEXT_DIALOG_TITLE, style::STYLE_PRIMARY);
-  if (base::FeatureList::IsEnabled(features::kBubbleFrameViewTitleIsHeading)) {
-    label->GetViewAccessibility().SetRole(ax::mojom::Role::kHeading);
-    label->GetViewAccessibility().SetHierarchicalLevel(1);
-  }
+  label->GetViewAccessibility().SetRole(ax::mojom::Role::kHeading);
+  label->GetViewAccessibility().SetHierarchicalLevel(1);
   return label;
 }
 

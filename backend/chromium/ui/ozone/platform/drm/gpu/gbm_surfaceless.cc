@@ -21,10 +21,6 @@
 #include "ui/ozone/platform/drm/gpu/drm_window_proxy.h"
 #include "ui/ozone/platform/drm/gpu/gbm_surface_factory.h"
 
-#if BUILDFLAG(USE_OPENGL_APITRACE)
-#include "ui/gl/gl_implementation.h"
-#endif
-
 namespace ui {
 
 namespace {
@@ -91,10 +87,6 @@ void GbmSurfaceless::Present(SwapCompletionCallback completion_callback,
   if (!supports_plane_gpu_fences_) {
     glFlush();
   }
-
-#if BUILDFLAG(USE_OPENGL_APITRACE)
-  gl::TerminateFrame();  // Notify end of frame at buffer swap request.
-#endif
 
   PendingFrame* frame = unsubmitted_frames_.back().get();
   frame->completion_callback = std::move(completion_callback);

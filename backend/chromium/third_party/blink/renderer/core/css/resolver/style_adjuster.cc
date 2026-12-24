@@ -922,10 +922,6 @@ void StyleAdjuster::AdjustEffectiveTouchAction(
   if (element->GetDocument().IsVerticalScrollEnforced()) {
     enforced_by_policy = TouchAction::kPanY;
   }
-  if (::features::IsSwipeToMoveCursorEnabled() &&
-      IsEditableElement(element, builder)) {
-    element_touch_action &= ~TouchAction::kInternalPanXScrolls;
-  }
 
   // TODO(crbug.com/40232387): Full style invalidation is needed when this
   // feature status changes at runtime as it affects the computed style.

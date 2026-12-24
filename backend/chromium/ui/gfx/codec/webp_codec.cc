@@ -6,10 +6,7 @@
 
 #include <vector>
 
-#include "base/feature_list.h"
 #include "ui/gfx/codec/vector_wstream.h"
-
-BASE_FEATURE(kUseLosslessWebPCompression, base::FEATURE_ENABLED_BY_DEFAULT);
 
 namespace gfx {
 
@@ -24,8 +21,7 @@ std::optional<std::vector<uint8_t>> PixmapEncode(const SkPixmap& input,
 
   SkWebpEncoder::Options options;
   options.fQuality = quality;
-  bool use_lossless_webp = quality >= 100 && base::FeatureList::IsEnabled(
-                                                 kUseLosslessWebPCompression);
+  bool use_lossless_webp = quality >= 100;
   options.fCompression = use_lossless_webp
                              ? SkWebpEncoder::Compression::kLossless
                              : SkWebpEncoder::Compression::kLossy;

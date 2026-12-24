@@ -39,9 +39,7 @@ std::vector<uint8_t> EncodeBitmapToPngAcceptJank(const SkBitmap& bitmap) {
 }
 
 bool ShouldSkipBookmark(std::u16string_view title, std::string_view url) {
-  return url.empty() ||
-         (!base::FeatureList::IsEnabled(features::kWriteBookmarkWithoutTitle) &&
-          title.empty());
+  return url.empty();
 }
 
 }  // namespace ui::clipboard_util
