@@ -53,8 +53,6 @@ void SetupInitialPrefsFromInstallPrefs(
 
 // -- Platform-specific functions --
 
-void DoPostImportPlatformSpecificTasks();
-
 // This function has a common implementationin for all non-linux platforms, and
 // a linux specific implementation.
 bool IsOrganicFirstRun();

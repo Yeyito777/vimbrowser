@@ -12,8 +12,6 @@
 #include "components/safe_browsing/buildflags.h"
 #include "components/services/unzip/public/mojom/unzipper.mojom.h"
 #include "components/services/unzip/unzipper_impl.h"
-#include "components/user_data_importer/content/content_bookmark_parser_in_utility_process.h"
-#include "components/user_data_importer/mojom/bookmark_html_parser.mojom.h"
 #include "content/public/utility/utility_thread.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/service_factory.h"
@@ -27,8 +25,6 @@
 #include "services/proxy_resolver_mac/mac_system_proxy_resolver_impl.h"
 #endif  // BUILDFLAG(IS_MAC)
 
-#include "chrome/common/importer/profile_import.mojom.h"
-#include "chrome/utility/importer/profile_import_impl.h"
 #include "services/proxy_resolver/proxy_resolver_factory_impl.h"  // nogncheck
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 
@@ -54,14 +50,6 @@ auto RunUnzipper(mojo::PendingReceiver<unzip::mojom::Unzipper> receiver) {
   return std::make_unique<unzip::UnzipperImpl>(std::move(receiver));
 }
 
-auto ContentBookmarkParser(
-    mojo::PendingReceiver<user_data_importer::mojom::BookmarkHtmlParser>
-        receiver) {
-  return std::make_unique<
-      user_data_importer::ContentBookmarkParserInUtilityProcess>(
-      std::move(receiver));
-}
-
 #if BUILDFLAG(IS_MAC)
 auto RunMacNotificationService(
     mojo::PendingReceiver<mac_notifications::mojom::MacNotificationProvider>
@@ -83,11 +71,6 @@ auto RunProxyResolver(
         receiver) {
   return std::make_unique<proxy_resolver::ProxyResolverFactoryImpl>(
       std::move(receiver));
-}
-
-auto RunProfileImporter(
-    mojo::PendingReceiver<chrome::mojom::ProfileImport> receiver) {
-  return std::make_unique<ProfileImportImpl>(std::move(receiver));
 }
 
 #if BUILDFLAG(ENABLE_PRINT_PREVIEW) || \
@@ -131,9 +114,6 @@ void RegisterElevatedMainThreadServices(mojo::ServiceFactory& services) {
 
 void RegisterMainThreadServices(mojo::ServiceFactory& services) {
   services.Add(RunUnzipper);
-  services.Add(ContentBookmarkParser);
-
-  services.Add(RunProfileImporter);
 
 #if BUILDFLAG(IS_MAC)
   services.Add(RunMacNotificationService);
