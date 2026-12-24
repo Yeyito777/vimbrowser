@@ -6,7 +6,6 @@
 #define SERVICES_TRACING_PUBLIC_CPP_TRACE_STARTUP_H_
 
 #include "base/component_export.h"
-#include "base/functional/callback_helpers.h"
 #include "base/memory/read_only_shared_memory_region.h"
 #include "base/memory/unsafe_shared_memory_region.h"
 #include "build/build_config.h"
@@ -26,24 +25,9 @@ bool COMPONENT_EXPORT(TRACING_CPP) IsTracingInitialized();
 //
 // This should only be called after sandbox initialization on platforms that
 // require single thread. Will switch IsTracingInitialized() to return true.
-// `enable_consumer` should be true if the system consumer can be enabled.
-// Currently this is only the case if this is running in the browser process.
-// `enable_system_backend` enables tracing to the system backend on Posix
-// systems, and is ignored on other platforms. The system backend may also be
-// enabled if this is a debug Android device.
+// `is_browser` samples system-wide metrics rather than those of the process.
 void COMPONENT_EXPORT(TRACING_CPP)
-    InitTracing(bool enable_consumer,
-                bool will_trace_thread_restart,
-                bool enable_system_backend,
-                base::RepeatingCallback<bool()> allow_system_tracing_consumer);
-
-// Calls `InitTracing` with `enable_system_backend` supplied by a feature flag
-// check.
-void COMPONENT_EXPORT(TRACING_CPP) InitTracingPostFeatureList(
-    bool enable_consumer,
-    bool will_trace_thread_restart,
-    base::RepeatingCallback<bool()> allow_system_tracing_consumer =
-        base::NullCallback());
+    InitTracing(bool is_browser, bool will_trace_thread_restart);
 
 // If tracing is enabled, grabs the current trace config & mode and tells the
 // child to begin tracing right away via startup tracing command line flags.

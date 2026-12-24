@@ -168,11 +168,9 @@ declare_args() {
   # system backend in the client library.
   # This includes building things that rely on POSIX sockets, this places
   # limitations on the supported operating systems.
-  # For now the IPC layer is conservatively not enabled on Chromium+Windows
-  # builds.
+  # vimbrowser: not for the browser, which never talks to a system-wide traced.
   enable_perfetto_ipc =
-      !is_nacl && (perfetto_build_standalone || perfetto_build_with_android ||
-                   (build_with_chromium && !is_win) || is_fuchsia)
+      !is_nacl && (perfetto_build_standalone || perfetto_build_with_android)
 
   # Makes the heap profiling daemon target reachable. It works only on Android,
   # but is built on Linux as well for test/compiler coverage.
@@ -363,12 +361,10 @@ declare_args() {
 
   # Enables httpd RPC support in the trace processor.
   # Further per-OS conditionals are applied in gn/BUILD.gn.
-  # Chromium+Win: httpd support depends on enable_perfetto_ipc, which is not
-  # enabled on Chromium+Win for now (see a comment there).
+  # It depends on enable_perfetto_ipc.
   enable_perfetto_trace_processor_httpd =
       enable_perfetto_trace_processor &&
-      (perfetto_build_standalone || perfetto_build_with_android ||
-       (build_with_chromium && !is_win))
+      (perfetto_build_standalone || perfetto_build_with_android)
 
   # Enables Zlib support. This is used to compress traces (by the tracing
   # service and by the "perfetto" cmdline client) and to decompress traces (by

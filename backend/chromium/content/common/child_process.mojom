@@ -9,7 +9,6 @@ import "mojo/public/mojom/base/byte_string.mojom";
 import "mojo/public/mojom/base/file.mojom";
 import "mojo/public/mojom/base/generic_pending_receiver.mojom";
 import "mojo/public/mojom/base/memory_pressure_level.mojom";
-import "services/tracing/public/mojom/system_tracing_service.mojom";
 
 // Information about how logging should be configured.
 // Corresponds to logging::LoggingSettings.
@@ -53,18 +52,6 @@ interface ChildProcess {
   // Tells the child process to begin or end IPC message logging.
   [EnableIf=ipc_logging]
   SetIPCLoggingEnabled(bool on);
-
-  // Used for connecting to the Perfetto system tracing service in the child
-  // process. The child process uses |remote| to request the browser process
-  // to make the socket connection and pass the connection back to the child.
-  // This interface only accesses the producer socket. A child process
-  // should never access the consumer socket.
-  //
-  // Enabled on POSIX platforms except Android: Android child processes connects
-  // to the system tracing service directly.
-  [EnableIf=is_non_android_posix]
-  EnableSystemTracingService(
-      pending_remote<tracing.mojom.SystemTracingService> remote);
 
   // Force the child process to crash immediately (i.e. a hard crash, no
   // cleanup, generating a crash report).

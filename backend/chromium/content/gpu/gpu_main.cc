@@ -302,7 +302,7 @@ int GpuMain(MainFunctionParams parameters) {
   // initialization, or we restart the tracing thread during sandbox
   // initialization.
   if (parameters.needs_startup_tracing_after_sandbox_init) {
-    tracing::InitTracingPostFeatureList(/*enable_consumer=*/false,
+    tracing::InitTracing(/*is_browser=*/false,
                                         /*will_trace_thread_restart=*/false);
   }
 

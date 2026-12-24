@@ -198,7 +198,7 @@ int UtilityMain(MainFunctionParams parameters) {
   // platforms that require single-threaded sandbox initialization. In these
   // cases, startup tracing is initialized right after sandbox initialization.
   if (parameters.needs_startup_tracing_after_sandbox_init) {
-    tracing::InitTracingPostFeatureList(/*enable_consumer=*/false,
+    tracing::InitTracing(/*is_browser=*/false,
                                         /*will_trace_thread_restart=*/false);
   }
 

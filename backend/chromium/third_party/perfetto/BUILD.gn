@@ -265,13 +265,6 @@ if (build_with_chromium) {
       "protos/perfetto/trace/ps:zero",
       "protos/perfetto/trace/track_event:zero",
     ]
-    if (enable_perfetto_ipc) {
-      deps += [
-        "src/tracing/ipc/producer",
-        "src/tracing/ipc/service",
-      ]
-      public_deps += [ "include/perfetto/ext/tracing/ipc" ]
-    }
     if (perfetto_libperfetto_includes_json) {
       deps += [ "src/trace_processor:trace_to_json" ]
       public_deps += [ "include/perfetto/ext/trace_processor:trace_to_json" ]

@@ -216,8 +216,6 @@
 #include "content/browser/child_process_task_port_provider_mac.h"
 #endif
 
-#include "services/tracing/public/cpp/system_tracing_service.h"
-
 #include "services/resource_coordinator/public/cpp/memory_instrumentation/os_metrics.h"
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
@@ -5196,10 +5194,6 @@ void RenderProcessHostImpl::OnProcessLaunched() {
       GetProcess().Pid(),
       base::BindRepeating(&RenderProcessHostImpl::BindTracedProcess,
                           instance_weak_factory_.GetWeakPtr()));
-
-  system_tracing_service_ = std::make_unique<tracing::SystemTracingService>();
-  child_process_->EnableSystemTracingService(
-      system_tracing_service_->BindAndPassPendingRemote());
 }
 
 void RenderProcessHostImpl::OnProcessLaunchFailed(int error_code) {
