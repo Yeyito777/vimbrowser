@@ -416,7 +416,7 @@ bool HttpStreamFactory::Job::CanUseExistingSpdySession() const {
   if (!proxy_info_.is_empty()) {
     const ProxyChain& proxy_chain = proxy_info_.proxy_chain();
     if (!proxy_chain.is_direct() && proxy_chain.is_get_to_proxy_allowed() &&
-        proxy_chain.Last().is_https()) {
+        proxy_chain.First().is_https()) {
       return true;
     }
   }
@@ -684,9 +684,8 @@ int HttpStreamFactory::Job::DoInitConnection() {
 int HttpStreamFactory::Job::DoInitConnectionImpl() {
   DCHECK(!connection_->is_initialized());
 
-  if (using_quic_ && !proxy_info_.is_direct() &&
-      !proxy_info_.proxy_chain().Last().is_quic()) {
-    // QUIC can not be spoken to non-QUIC proxies.  This error should not be
+  if (using_quic_ && !proxy_info_.is_direct()) {
+    // QUIC can not be spoken to proxies.  This error should not be
     // user visible, because the non-alternative Job should be resumed.
     return ERR_NO_SUPPORTED_PROXIES;
   }
@@ -803,25 +802,6 @@ int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
   bool require_dns_https_alpn =
       (job_type_ == DNS_ALPN_H3) || (job_type_ == PRECONNECT_DNS_ALPN_H3);
 
-  ProxyChain proxy_chain = proxy_info_.proxy_chain();
-  if (!proxy_chain.is_direct()) {
-    // We only support proxying QUIC over QUIC. While MASQUE defines mechanisms
-    // to carry QUIC traffic over non-QUIC proxies, the performance of these
-    // mechanisms would be worse than simply using H/1 or H/2 to reach the
-    // destination. The error for an invalid condition should not be user
-    // visible, because the non-alternative Job should be resumed.
-    if (proxy_chain.AnyProxy(
-            [](const ProxyServer& s) { return !s.is_quic(); })) {
-      return ERR_NO_SUPPORTED_PROXIES;
-    }
-  }
-
-  std::optional<NetworkTrafficAnnotationTag> traffic_annotation =
-      proxy_info_.traffic_annotation().is_valid()
-          ? std::make_optional<NetworkTrafficAnnotationTag>(
-                proxy_info_.traffic_annotation())
-          : std::nullopt;
-
   auto initiator =
       (job_type_ == PRECONNECT || job_type_ == PRECONNECT_DNS_ALPN_H3)
           ? MultiplexedSessionCreationInitiator::kPreconnect
@@ -838,17 +818,12 @@ int HttpStreamFactory::Job::DoInitConnectionImplQuic() {
     return ERR_CONNECTION_CLOSED;
   }
 
-  // The QuicSessionRequest will take care of connecting to any proxies in the
-  // proxy chain.
   int rv = quic_request_.Request(
-      destination_, quic_version_, proxy_chain, std::move(traffic_annotation),
-      session_->context().http_user_agent_settings.get(),
-      SessionUsage::kDestination, request_info_.privacy_mode, priority_,
-      request_info_.socket_tag, request_info_.network_anonymization_key,
-      request_info_.secure_dns_policy, require_dns_https_alpn,
-      server_cert_verifier_flags, request_info_.url, net_log_,
-      &net_error_details_, initiator,
-      io_callback_);
+      destination_, quic_version_, proxy_info_.proxy_chain(),
+      request_info_.privacy_mode, priority_, request_info_.socket_tag,
+      request_info_.network_anonymization_key, request_info_.secure_dns_policy,
+      require_dns_https_alpn, server_cert_verifier_flags, request_info_.url,
+      net_log_, &net_error_details_, initiator, io_callback_);
   if (rv == OK) {
     using_existing_quic_session_ = true;
   } else if (rv == ERR_IO_PENDING) {
@@ -938,7 +913,7 @@ int HttpStreamFactory::Job::DoInitConnectionComplete(int result) {
       // secure proxy) can negotiate ALPN.
       bool get_to_secure_proxy =
           IsGetToProxy(proxy_info_.proxy_chain(), request_info_.url) &&
-          proxy_info_.proxy_chain().Last().is_secure_http_like();
+          proxy_info_.proxy_chain().First().is_secure_http_like();
       DCHECK(using_ssl_ || get_to_secure_proxy);
       negotiated_protocol_ = connection_->socket()->GetNegotiatedProtocol();
       net_log_.AddEvent(NetLogEventType::HTTP_STREAM_REQUEST_PROTO, [&] {
@@ -960,11 +935,6 @@ int HttpStreamFactory::Job::DoInitConnectionComplete(int result) {
         }
       }
     }
-  }
-
-  if (using_quic_ && result < 0 && !proxy_info_.is_direct() &&
-      proxy_info_.proxy_chain().Last().is_quic()) {
-    return ReconsiderProxyAfterError(result);
   }
 
   if (expect_spdy_ && !using_spdy()) {

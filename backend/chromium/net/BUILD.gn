@@ -86,8 +86,6 @@ buildflag_header("buildflags") {
     "CHROME_ROOT_STORE_OPTIONAL=$chrome_root_store_optional",
     "CHROME_ROOT_STORE_ONLY=$chrome_root_store_only",
     "CHROME_ROOT_STORE_SUPPORTED=$chrome_root_store_supported",
-    "ENABLE_BRACKETED_PROXY_URIS=$enable_bracketed_proxy_uris",
-    "ENABLE_QUIC_PROXY_SUPPORT=$enable_quic_proxy_support",
   ]
 }
 
@@ -827,10 +825,6 @@ component("net") {
     "quic/quic_http_stream.h",
     "quic/quic_http_utils.cc",
     "quic/quic_http_utils.h",
-    "quic/quic_proxy_client_socket.cc",
-    "quic/quic_proxy_client_socket.h",
-    "quic/quic_proxy_datagram_client_socket.cc",
-    "quic/quic_proxy_datagram_client_socket.h",
     "quic/quic_session_alias_key.cc",
     "quic/quic_session_alias_key.h",
     "quic/quic_session_attempt.cc",
@@ -843,8 +837,6 @@ component("net") {
     "quic/quic_session_pool_direct_job.h",
     "quic/quic_session_pool_job.cc",
     "quic/quic_session_pool_job.h",
-    "quic/quic_session_pool_proxy_job.cc",
-    "quic/quic_session_pool_proxy_job.h",
     "quic/web_transport_client.cc",
     "quic/web_transport_client.h",
     "quic/web_transport_error.cc",

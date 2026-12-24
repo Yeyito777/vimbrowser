@@ -246,9 +246,6 @@ int InitSocketHandleForWebSocketRequest(
     const ClientSocketPool::ProxyAuthCallback& proxy_auth_callback) {
   DCHECK(socket_handle);
 
-  // QUIC proxies are currently not supported through this method.
-  DCHECK(proxy_info.is_direct() || !proxy_info.proxy_chain().Last().is_quic());
-
   // Expect websocket schemes (ws and wss) to be converted to the http(s)
   // equivalent.
   DCHECK(endpoint.scheme() == url::kHttpScheme ||

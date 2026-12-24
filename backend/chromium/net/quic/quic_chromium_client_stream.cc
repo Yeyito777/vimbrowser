@@ -291,51 +291,6 @@ int QuicChromiumClientStream::Handle::WritevStreamData(
   return ERR_IO_PENDING;
 }
 
-int QuicChromiumClientStream::Handle::WriteConnectUdpPayload(
-    std::string_view packet) {
-  ScopedBoolSaver saver(&may_invoke_callbacks_, false);
-  if (!stream_) {
-    return net_error_;
-  }
-
-  base::UmaHistogramBoolean(kHttp3DatagramDroppedHistogram,
-                            !stream_->SupportsH3Datagram());
-  if (!stream_->SupportsH3Datagram()) {
-    DLOG(WARNING)
-        << "Dropping datagram because the session has either not received "
-           "settings frame with H3_DATAGRAM yet or received settings that "
-           "indicate datagrams are not supported (i.e., H3_DATAGRAM=0).";
-    return OK;
-  }
-  // Set Context ID to zero as per RFC 9298
-  // (https://datatracker.ietf.org/doc/html/rfc9298#name-http-datagram-payload-forma)
-  // and copy packet data.
-  std::string http_payload = base::StrCat({std::string(1, '\0'), packet});
-
-  // Attempt to send the HTTP payload as a datagram over the stream.
-  quic::DatagramStatus message_status =
-      stream_->SendHttp3Datagram(http_payload);
-
-  // If the attempt was successful or blocked (e.g., due to buffer
-  // constraints), proceed to handle the I/O completion with an OK status.
-  if (message_status == quic::DatagramStatus::DATAGRAM_STATUS_SUCCESS ||
-      message_status == quic::DatagramStatus::DATAGRAM_STATUS_BLOCKED) {
-    return HandleIOComplete(OK);
-  }
-  // If the attempt failed due to a unsupported feature, internal error, or
-  // unexpected condition (encryption not established or message too large),
-  // reset the stream and close the connection.
-  else {
-    // These two errors should not be possible here.
-    DCHECK(message_status !=
-           quic::DatagramStatus::DATAGRAM_STATUS_ENCRYPTION_NOT_ESTABLISHED);
-    DCHECK(message_status != quic::DatagramStatus::DATAGRAM_STATUS_TOO_LARGE);
-    DLOG(ERROR) << "Failed to send Http3 Datagram on " << stream_->id();
-    stream_->Reset(quic::QUIC_STREAM_CANCELLED);
-    return ERR_CONNECTION_CLOSED;
-  }
-}
-
 int QuicChromiumClientStream::Handle::Read(IOBuffer* buf, int buf_len) {
   if (!stream_)
     return net_error_;
@@ -359,19 +314,6 @@ void QuicChromiumClientStream::Handle::Reset(
     quic::QuicRstStreamErrorCode error_code) {
   if (stream_)
     stream_->Reset(error_code);
-}
-
-void QuicChromiumClientStream::Handle::RegisterHttp3DatagramVisitor(
-    Http3DatagramVisitor* visitor) {
-  if (stream_) {
-    stream_->RegisterHttp3DatagramVisitor(visitor);
-  }
-}
-
-void QuicChromiumClientStream::Handle::UnregisterHttp3DatagramVisitor() {
-  if (stream_) {
-    stream_->UnregisterHttp3DatagramVisitor();
-  }
 }
 
 quic::QuicStreamId QuicChromiumClientStream::Handle::id() const {
@@ -520,14 +462,6 @@ void QuicChromiumClientStream::Handle::SetRequestIdempotency(
 
 Idempotency QuicChromiumClientStream::Handle::GetRequestIdempotency() const {
   return idempotency_;
-}
-
-quic::QuicPacketLength
-QuicChromiumClientStream::Handle::GetGuaranteedLargestMessagePayload() const {
-  if (!stream_) {
-    return 0;
-  }
-  return stream_->GetGuaranteedLargestMessagePayload();
 }
 
 QuicChromiumClientStream::QuicChromiumClientStream(
@@ -749,10 +683,6 @@ void QuicChromiumClientStream::OnError(int error) {
   }
 }
 
-bool QuicChromiumClientStream::SupportsH3Datagram() const {
-  return session_->SupportsH3Datagram();
-}
-
 int QuicChromiumClientStream::Read(IOBuffer* buf, int buf_len) {
   DCHECK_GT(buf_len, 0);
   DCHECK(buf->data());
@@ -897,14 +827,6 @@ void QuicChromiumClientStream::NotifyHandleOfDataAvailableLater() {
 void QuicChromiumClientStream::NotifyHandleOfDataAvailable() {
   if (handle_)
     handle_->OnDataAvailable();
-}
-
-quic::QuicPacketLength
-QuicChromiumClientStream::GetGuaranteedLargestMessagePayload() const {
-  if (!session()) {
-    return 0;
-  }
-  return session()->GetGuaranteedLargestDatagramPayload();
 }
 
 bool QuicChromiumClientStream::IsFirstStream() {

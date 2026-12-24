@@ -12,12 +12,8 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "base/metrics/field_trial.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/strings/strcat.h"
-#include "base/strings/string_number_conversions.h"
-#include "base/strings/string_util.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "base/values.h"
@@ -34,18 +30,12 @@
 #include "net/log/net_log_source_type.h"
 #include "net/log/net_log_with_source.h"
 #include "net/nqe/network_quality_estimator.h"
-#include "net/quic/quic_context.h"
-#include "net/quic/quic_http_utils.h"
-#include "net/quic/quic_proxy_client_socket.h"
-#include "net/quic/quic_session_key.h"
-#include "net/quic/quic_session_pool.h"
 #include "net/socket/client_socket_handle.h"
 #include "net/socket/next_proto.h"
 #include "net/socket/ssl_client_socket.h"
 #include "net/socket/ssl_connect_job.h"
 #include "net/socket/transport_client_socket_pool.h"
 #include "net/socket/transport_connect_job.h"
-#include "net/spdy/multiplexed_session_creation_initiator.h"
 #include "net/spdy/spdy_proxy_client_socket.h"
 #include "net/spdy/spdy_session.h"
 #include "net/spdy/spdy_session_pool.h"
@@ -62,75 +52,16 @@ namespace {
 // addition to the timeout for the transport socket.
 constexpr base::TimeDelta kHttpProxyConnectJobTunnelTimeout = base::Seconds(30);
 
-class HttpProxyTimeoutExperiments {
- public:
-  HttpProxyTimeoutExperiments() { Init(); }
-
-  ~HttpProxyTimeoutExperiments() = default;
-
-  void Init() {
-    min_proxy_connection_timeout_ =
-        base::Seconds(GetInt32Param("min_proxy_connection_timeout_seconds", 8));
-    max_proxy_connection_timeout_ = base::Seconds(
-        GetInt32Param("max_proxy_connection_timeout_seconds", 30));
-    ssl_http_rtt_multiplier_ = GetInt32Param("ssl_http_rtt_multiplier", 10);
-    non_ssl_http_rtt_multiplier_ =
-        GetInt32Param("non_ssl_http_rtt_multiplier", 5);
-
-    DCHECK_LT(0, ssl_http_rtt_multiplier_);
-    DCHECK_LT(0, non_ssl_http_rtt_multiplier_);
-    DCHECK_LE(base::TimeDelta(), min_proxy_connection_timeout_);
-    DCHECK_LE(base::TimeDelta(), max_proxy_connection_timeout_);
-    DCHECK_LE(min_proxy_connection_timeout_, max_proxy_connection_timeout_);
-  }
-
-  base::TimeDelta min_proxy_connection_timeout() const {
-    return min_proxy_connection_timeout_;
-  }
-  base::TimeDelta max_proxy_connection_timeout() const {
-    return max_proxy_connection_timeout_;
-  }
-  int32_t ssl_http_rtt_multiplier() const { return ssl_http_rtt_multiplier_; }
-  int32_t non_ssl_http_rtt_multiplier() const {
-    return non_ssl_http_rtt_multiplier_;
-  }
-
- private:
-  // Returns the value of the parameter |param_name| for the field trial
-  // "NetAdaptiveProxyConnectionTimeout". If the value of the parameter is
-  // unavailable, then |default_value| is available.
-  static int32_t GetInt32Param(const std::string& param_name,
-                               int32_t default_value) {
-    int32_t param;
-    if (!base::StringToInt(base::GetFieldTrialParamValue(
-                               "NetAdaptiveProxyConnectionTimeout", param_name),
-                           &param)) {
-      return default_value;
-    }
-    return param;
-  }
-
-  // For secure proxies, the connection timeout is set to
-  // |ssl_http_rtt_multiplier_| times the HTTP RTT estimate. For insecure
-  // proxies, the connection timeout is set to |non_ssl_http_rtt_multiplier_|
-  // times the HTTP RTT estimate. In either case, the connection timeout
-  // is clamped to be between |min_proxy_connection_timeout_| and
-  // |max_proxy_connection_timeout_|.
-  base::TimeDelta min_proxy_connection_timeout_;
-  base::TimeDelta max_proxy_connection_timeout_;
-  int32_t ssl_http_rtt_multiplier_;
-  int32_t non_ssl_http_rtt_multiplier_;
-};
-
-HttpProxyTimeoutExperiments* GetProxyTimeoutExperiments() {
-  static HttpProxyTimeoutExperiments proxy_timeout_experiments;
-  return &proxy_timeout_experiments;
-}
+// While the connection to the proxy is being made, the timeout is this many
+// times the HTTP RTT estimate, within the bounds below.
+constexpr int kSslHttpRttMultiplier = 10;
+constexpr int kNonSslHttpRttMultiplier = 5;
+constexpr base::TimeDelta kMinProxyConnectionTimeout = base::Seconds(8);
+constexpr base::TimeDelta kMaxProxyConnectionTimeout = base::Seconds(30);
 
 // Make a URL for a proxy, for use in proxy auth challenges.
 GURL MakeProxyUrl(const HttpProxySocketParams& params) {
-  const bool is_https = params.is_over_ssl() || params.is_over_quic();
-  return GURL((is_https ? "https://" : "http://") +
+  return GURL((params.is_over_ssl() ? "https://" : "http://") +
               params.proxy_server().host_port_pair().ToString());
 }
 
@@ -145,76 +76,28 @@ HttpProxySocketParams::HttpProxySocketParams(
     ConnectJobParams nested_params,
     const HostPortPair& endpoint,
     const ProxyChain& proxy_chain,
-    size_t proxy_chain_index,
-    bool tunnel,
-    const NetworkTrafficAnnotationTag traffic_annotation,
-    const NetworkAnonymizationKey& network_anonymization_key,
-    SecureDnsPolicy secure_dns_policy)
-    : HttpProxySocketParams(std::move(nested_params),
-                            std::nullopt,
-                            endpoint,
-                            proxy_chain,
-                            proxy_chain_index,
-                            tunnel,
-                            std::move(traffic_annotation),
-                            network_anonymization_key,
-                            secure_dns_policy) {}
-
-HttpProxySocketParams::HttpProxySocketParams(
-    SSLConfig quic_ssl_config,
-    const HostPortPair& endpoint,
-    const ProxyChain& proxy_chain,
-    size_t proxy_chain_index,
-    bool tunnel,
-    const NetworkTrafficAnnotationTag traffic_annotation,
-    const NetworkAnonymizationKey& network_anonymization_key,
-    SecureDnsPolicy secure_dns_policy)
-    : HttpProxySocketParams(std::nullopt,
-                            std::move(quic_ssl_config),
-                            endpoint,
-                            proxy_chain,
-                            proxy_chain_index,
-                            tunnel,
-                            std::move(traffic_annotation),
-                            network_anonymization_key,
-                            secure_dns_policy) {}
-
-HttpProxySocketParams::HttpProxySocketParams(
-    std::optional<ConnectJobParams> nested_params,
-    std::optional<SSLConfig> quic_ssl_config,
-    const HostPortPair& endpoint,
-    const ProxyChain& proxy_chain,
-    size_t proxy_chain_index,
     bool tunnel,
     const NetworkTrafficAnnotationTag traffic_annotation,
     const NetworkAnonymizationKey& network_anonymization_key,
     SecureDnsPolicy secure_dns_policy)
     : nested_params_(std::move(nested_params)),
-      quic_ssl_config_(std::move(quic_ssl_config)),
       endpoint_(endpoint),
       proxy_chain_(proxy_chain),
-      proxy_chain_index_(proxy_chain_index),
       tunnel_(tunnel),
       network_anonymization_key_(network_anonymization_key),
       traffic_annotation_(traffic_annotation),
       secure_dns_policy_(secure_dns_policy) {
-  DCHECK(!proxy_chain_.is_direct());
-  DCHECK(proxy_chain_.IsValid());
-  CHECK(proxy_chain_index_ < proxy_chain_.length());
-
-  // This is either a connection to an HTTP proxy,an SSL proxy, or a QUIC proxy.
-  DCHECK(nested_params_ || quic_ssl_config_);
-  DCHECK(!(nested_params_ && quic_ssl_config_));
+  CHECK(proxy_chain_.is_single_proxy());
 
   // Only supports proxy endpoints without scheme for now.
   // TODO(crbug.com/40181080): Handle scheme.
   if (is_over_transport()) {
     DCHECK(std::holds_alternative<HostPortPair>(
-        nested_params_->transport()->destination()));
-  } else if (is_over_ssl() && nested_params_->ssl()->GetConnectionType() ==
+        nested_params_.transport()->destination()));
+  } else if (is_over_ssl() && nested_params_.ssl()->GetConnectionType() ==
                                   SSLSocketParams::ConnectionType::DIRECT) {
     DCHECK(std::holds_alternative<HostPortPair>(
-        nested_params_->ssl()->GetDirectConnectionParams()->destination()));
+        nested_params_.ssl()->GetDirectConnectionParams()->destination()));
   }
 }
 
@@ -261,8 +144,7 @@ HttpProxyConnectJob::HttpProxyConnectJob(
 
 HttpProxyConnectJob::~HttpProxyConnectJob() = default;
 
-const RequestPriority HttpProxyConnectJob::kH2QuicTunnelPriority =
-    DEFAULT_PRIORITY;
+const RequestPriority HttpProxyConnectJob::kH2TunnelPriority = DEFAULT_PRIORITY;
 
 LoadState HttpProxyConnectJob::GetLoadState() const {
   switch (next_state_) {
@@ -272,9 +154,6 @@ LoadState HttpProxyConnectJob::GetLoadState() const {
     case STATE_HTTP_PROXY_CONNECT_COMPLETE:
     case STATE_SPDY_PROXY_CREATE_STREAM:
     case STATE_SPDY_PROXY_CREATE_STREAM_COMPLETE:
-    case STATE_QUIC_PROXY_CREATE_SESSION:
-    case STATE_QUIC_PROXY_CREATE_STREAM:
-    case STATE_QUIC_PROXY_CREATE_STREAM_COMPLETE:
     case STATE_RESTART_WITH_AUTH:
     case STATE_RESTART_WITH_AUTH_COMPLETE:
       return LOAD_STATE_ESTABLISHING_PROXY_TUNNEL;
@@ -354,15 +233,10 @@ base::TimeDelta HttpProxyConnectJob::AlternateNestedConnectionTimeout(
     return default_alternate_timeout;
   }
 
-  int32_t multiplier =
-      is_https ? GetProxyTimeoutExperiments()->ssl_http_rtt_multiplier()
-               : GetProxyTimeoutExperiments()->non_ssl_http_rtt_multiplier();
-  base::TimeDelta timeout = multiplier * http_rtt_estimate.value();
-  // Ensure that connection timeout is between
-  // |min_proxy_connection_timeout_| and |max_proxy_connection_timeout_|.
-  return std::clamp(
-      timeout, GetProxyTimeoutExperiments()->min_proxy_connection_timeout(),
-      GetProxyTimeoutExperiments()->max_proxy_connection_timeout());
+  const int multiplier =
+      is_https ? kSslHttpRttMultiplier : kNonSslHttpRttMultiplier;
+  return std::clamp(multiplier * http_rtt_estimate.value(),
+                    kMinProxyConnectionTimeout, kMaxProxyConnectionTimeout);
 }
 
 base::TimeDelta HttpProxyConnectJob::TunnelTimeoutForTesting() {
@@ -435,16 +309,6 @@ int HttpProxyConnectJob::DoLoop(int result) {
       case STATE_SPDY_PROXY_CREATE_STREAM_COMPLETE:
         rv = DoSpdyProxyCreateStreamComplete(rv);
         break;
-      case STATE_QUIC_PROXY_CREATE_SESSION:
-        DCHECK_EQ(OK, rv);
-        rv = DoQuicProxyCreateSession();
-        break;
-      case STATE_QUIC_PROXY_CREATE_STREAM:
-        rv = DoQuicProxyCreateStream(rv);
-        break;
-      case STATE_QUIC_PROXY_CREATE_STREAM_COMPLETE:
-        rv = DoQuicProxyCreateStreamComplete(rv);
-        break;
       case STATE_RESTART_WITH_AUTH:
         DCHECK_EQ(OK, rv);
         rv = DoRestartWithAuth();
@@ -464,22 +328,7 @@ int HttpProxyConnectJob::DoBeginConnect() {
   connect_start_time_ = base::TimeTicks::Now();
   ResetTimer(
       AlternateNestedConnectionTimeout(*params_, network_quality_estimator()));
-  switch (GetProxyServerScheme()) {
-    case ProxyServer::SCHEME_QUIC:
-      next_state_ = STATE_QUIC_PROXY_CREATE_SESSION;
-      // QUIC connections are always considered to have been established.
-      // |has_established_connection_| is only used to start retries if a
-      // connection hasn't been established yet, and QUIC has its own connection
-      // establishment logic.
-      has_established_connection_ = true;
-      break;
-    case ProxyServer::SCHEME_HTTP:
-    case ProxyServer::SCHEME_HTTPS:
-      next_state_ = STATE_TRANSPORT_CONNECT;
-      break;
-    default:
-      NOTREACHED();
-  }
+  next_state_ = STATE_TRANSPORT_CONNECT;
   return OK;
 }
 
@@ -515,13 +364,10 @@ int HttpProxyConnectJob::DoTransportConnectComplete(int result) {
   resolve_error_info_ = nested_connect_job_->GetResolveErrorInfo();
   ProxyServer::Scheme scheme = GetProxyServerScheme();
   if (result != OK) {
-    // Only record latency for connections to the first proxy in a chain.
-    if (params_->proxy_chain_index() == 0) {
-      EmitConnectLatency(NextProto::kProtoUnknown,
-                         params_->proxy_server().scheme(),
-                         HttpConnectResult::kError,
-                         base::TimeTicks::Now() - connect_start_time_);
-    }
+    EmitConnectLatency(NextProto::kProtoUnknown,
+                       params_->proxy_server().scheme(),
+                       HttpConnectResult::kError,
+                       base::TimeTicks::Now() - connect_start_time_);
 
     if (IsCertificateError(result)) {
       DCHECK_EQ(ProxyServer::SCHEME_HTTPS, scheme);
@@ -533,37 +379,8 @@ int HttpProxyConnectJob::DoTransportConnectComplete(int result) {
     if (result == ERR_SSL_CLIENT_AUTH_CERT_NEEDED) {
       DCHECK_EQ(ProxyServer::SCHEME_HTTPS, scheme);
       ssl_cert_request_info_ = nested_connect_job_->GetCertRequestInfo();
-      if (params_->proxy_chain().is_multi_proxy() && !ssl_cert_request_info_) {
-        // When multi-proxy chains are in use, it's possible that a client auth
-        // cert is requested by the first proxy after the transport connection
-        // to it has been established. When this occurs,
-        // ERR_SSL_CLIENT_AUTH_CERT_NEEDED will get passed back to the parent
-        // SSLConnectJob and then to the parent HttpProxyConnectJob, but the SSL
-        // cert request info won't have been set up for the parent
-        // HttpProxyConnectJob to use it in this method. Fail gracefully when
-        // this case is encountered.
-        // TODO(crbug.com/40284947): Investigate whether changes are
-        // needed to support making the SSL cert request info available here in
-        // the case described above. Just returning `result` here makes the
-        // behavior for multi-proxy chains match that of single-proxy chains
-        // (where the proxied request fails with ERR_SSL_CLIENT_AUTH_CERT_NEEDED
-        // and no `SSLCertRequestInfo` is available from the corresponding
-        // `ResponseInfo`), though, so it could be that no further action is
-        // needed here.
-        return result;
-      }
       DCHECK(ssl_cert_request_info_);
       ssl_cert_request_info_->is_proxy = true;
-      return result;
-    }
-
-    // If this transport connection was attempting to be made through other
-    // proxies, prefer to propagate errors from attempting to establish the
-    // previous proxy connection(s) instead of returning
-    // `ERR_PROXY_CONNECTION_FAILED`. For instance, if the attempt to connect to
-    // the first proxy resulted in `ERR_PROXY_HTTP_1_1_REQUIRED`, return that so
-    // that the whole job will be restarted using HTTP/1.1.
-    if (params_->proxy_chain_index() != 0) {
       return result;
     }
 
@@ -571,12 +388,9 @@ int HttpProxyConnectJob::DoTransportConnectComplete(int result) {
   }
 
   NextProto next_proto = nested_connect_job_->socket()->GetNegotiatedProtocol();
-  // Only record latency for connections to the first proxy in a chain.
-  if (params_->proxy_chain_index() == 0) {
-    EmitConnectLatency(next_proto, params_->proxy_server().scheme(),
-                       HttpConnectResult::kSuccess,
-                       base::TimeTicks::Now() - connect_start_time_);
-  }
+  EmitConnectLatency(next_proto, params_->proxy_server().scheme(),
+                     HttpConnectResult::kSuccess,
+                     base::TimeTicks::Now() - connect_start_time_);
   has_established_connection_ = true;
 
   if (!params_->tunnel()) {
@@ -612,8 +426,8 @@ int HttpProxyConnectJob::DoHttpProxyConnect() {
   // Add a HttpProxy connection on top of the tcp socket.
   transport_socket_ = std::make_unique<HttpProxyClientSocket>(
       nested_connect_job_->PassSocket(), GetUserAgent(), params_->endpoint(),
-      params_->proxy_chain(), params_->proxy_chain_index(),
-      http_auth_controller_, common_connect_job_params()->proxy_delegate,
+      params_->proxy_chain(), http_auth_controller_,
+      common_connect_job_params()->proxy_delegate,
       params_->traffic_annotation());
   nested_connect_job_.reset();
   return transport_socket_->Connect(base::BindOnce(
@@ -686,7 +500,7 @@ int HttpProxyConnectJob::DoSpdyProxyCreateStream() {
   return spdy_stream_request_->StartRequest(
       SPDY_BIDIRECTIONAL_STREAM, spdy_session,
       GURL("https://" + params_->endpoint().ToString()),
-      false /* no early data */, kH2QuicTunnelPriority, socket_tag(),
+      false /* no early data */, kH2TunnelPriority, socket_tag(),
       spdy_session->net_log(),
       base::BindOnce(&HttpProxyConnectJob::OnIOComplete,
                      base::Unretained(this)),
@@ -713,91 +527,7 @@ int HttpProxyConnectJob::DoSpdyProxyCreateStreamComplete(int result) {
   DCHECK(stream.get());
   // |transport_socket_| will set itself as |stream|'s delegate.
   transport_socket_ = std::make_unique<SpdyProxyClientSocket>(
-      stream, params_->proxy_chain(), params_->proxy_chain_index(),
-      GetUserAgent(), params_->endpoint(), net_log(), http_auth_controller_,
-      common_connect_job_params()->proxy_delegate);
-  return transport_socket_->Connect(base::BindOnce(
-      &HttpProxyConnectJob::OnIOComplete, base::Unretained(this)));
-}
-
-int HttpProxyConnectJob::DoQuicProxyCreateSession() {
-  DCHECK(params_->tunnel());
-  DCHECK(!common_connect_job_params()->quic_supported_versions->empty());
-  const SSLConfig& ssl_config = params_->quic_ssl_config().value();
-
-  // Reset the timer to just the length of time allowed for HttpProxy handshake
-  // so that a fast QUIC connection plus a slow tunnel setup doesn't take longer
-  // to timeout than it should.
-  ResetTimer(kHttpProxyConnectJobTunnelTimeout);
-
-  next_state_ = STATE_QUIC_PROXY_CREATE_STREAM;
-  const HostPortPair& proxy_server = params_->proxy_server().host_port_pair();
-  quic_session_request_ = std::make_unique<QuicSessionRequest>(
-      common_connect_job_params()->quic_session_pool);
-
-  // Select the default QUIC version for the session to the proxy, since there
-  // is no DNS or Alt-Svc information to use.
-  quic::ParsedQuicVersion quic_version = SupportedQuicVersionForProxying();
-
-  // The QuicSessionRequest will handle connecting to any proxies earlier in the
-  // chain to this one, but expects a ProxyChain containing only QUIC proxies.
-  ProxyChain quic_proxies =
-      params_->proxy_chain().Prefix(params_->proxy_chain_index());
-
-  // The ConnectJobParamsFactory ensures that this prefix is all QUIC proxies.
-  for (const ProxyServer& ps : quic_proxies.proxy_servers()) {
-    CHECK(ps.is_quic());
-  }
-
-  return quic_session_request_->Request(
-      // TODO(crbug.com/40181080) Pass the destination directly once it's
-      // converted to contain scheme.
-      url::SchemeHostPort(url::kHttpsScheme, proxy_server.host(),
-                          proxy_server.port()),
-      quic_version, quic_proxies, params_->traffic_annotation(),
-      http_user_agent_settings(), SessionUsage::kProxy, ssl_config.privacy_mode,
-      kH2QuicTunnelPriority, socket_tag(), params_->network_anonymization_key(),
-      params_->secure_dns_policy(),
-      /*require_dns_https_alpn=*/false, ssl_config.GetCertVerifyFlags(),
-      GURL("https://" + proxy_server.ToString()), net_log(),
-      &quic_net_error_details_, MultiplexedSessionCreationInitiator::kUnknown,
-      base::BindOnce(&HttpProxyConnectJob::OnIOComplete,
-                     base::Unretained(this)));
-}
-
-int HttpProxyConnectJob::DoQuicProxyCreateStream(int result) {
-  if (result < 0) {
-    quic_session_request_.reset();
-    return result;
-  }
-
-  next_state_ = STATE_QUIC_PROXY_CREATE_STREAM_COMPLETE;
-  quic_session_ = quic_session_request_->ReleaseSessionHandle();
-  quic_session_request_.reset();
-
-  return quic_session_->RequestStream(
-      false,
-      base::BindOnce(&HttpProxyConnectJob::OnIOComplete,
-                     base::Unretained(this)),
-      params_->traffic_annotation());
-}
-
-int HttpProxyConnectJob::DoQuicProxyCreateStreamComplete(int result) {
-  if (result < 0) {
-    return result;
-  }
-
-  next_state_ = STATE_HTTP_PROXY_CONNECT_COMPLETE;
-  std::unique_ptr<QuicChromiumClientStream::Handle> quic_stream =
-      quic_session_->ReleaseStream();
-
-  uint8_t urgency = ConvertRequestPriorityToQuicPriority(kH2QuicTunnelPriority);
-  quic_stream->SetPriority(quic::QuicStreamPriority(
-      quic::HttpStreamPriority{urgency, kDefaultPriorityIncremental}));
-
-  transport_socket_ = std::make_unique<QuicProxyClientSocket>(
-      std::move(quic_stream), std::move(quic_session_), params_->proxy_chain(),
-      params_->proxy_chain_index(), GetUserAgent(), params_->endpoint(),
+      stream, params_->proxy_chain(), GetUserAgent(), params_->endpoint(),
       net_log(), http_auth_controller_,
       common_connect_job_params()->proxy_delegate);
   return transport_socket_->Connect(base::BindOnce(
@@ -860,9 +590,8 @@ int HttpProxyConnectJob::DoRestartWithAuthComplete(int result) {
 }
 
 void HttpProxyConnectJob::ChangePriorityInternal(RequestPriority priority) {
-  // Do not set the priority on |spdy_stream_request_| or
-  // |quic_session_request_|, since those should always use
-  // kH2QuicTunnelPriority.
+  // Do not set the priority on |spdy_stream_request_|, since that should always
+  // use kH2TunnelPriority.
   if (nested_connect_job_) {
     nested_connect_job_->ChangePriority(priority);
   }
@@ -873,9 +602,7 @@ void HttpProxyConnectJob::ChangePriorityInternal(RequestPriority priority) {
 }
 
 void HttpProxyConnectJob::OnTimedOutInternal() {
-  // Only record latency for connections to the first proxy in a chain.
-  if (next_state_ == STATE_TRANSPORT_CONNECT_COMPLETE &&
-      params_->proxy_chain_index() == 0) {
+  if (next_state_ == STATE_TRANSPORT_CONNECT_COMPLETE) {
     EmitConnectLatency(NextProto::kProtoUnknown,
                        params_->proxy_server().scheme(),
                        HttpConnectResult::kTimedOut,
@@ -902,21 +629,13 @@ std::string HttpProxyConnectJob::GetUserAgent() const {
 }
 
 SpdySessionKey HttpProxyConnectJob::CreateSpdySessionKey() const {
-  // Construct the SpdySessionKey using a ProxyChain that corresponds to what we
-  // are sending the CONNECT to. For the first proxy server use a direct proxy
-  // chain, and for the others use a proxy chain containing all
-  // proxy servers that we have already connected through.
-  ProxyChain session_key_proxy_chain =
-      params_->proxy_chain().Prefix(params_->proxy_chain_index());
-  DCHECK(params_->proxy_chain_index() != 0 ||
-         session_key_proxy_chain.is_direct());
-
+  // The session goes directly to the proxy.
   // Note that `disable_cert_network_fetches` must be true for proxies to avoid
   // deadlock. See comment on
   // `SSLConfig::disable_cert_verification_network_fetches`.
   return SpdySessionKey(
       params_->proxy_server().host_port_pair(), PRIVACY_MODE_DISABLED,
-      session_key_proxy_chain, SessionUsage::kProxy, socket_tag(),
+      ProxyChain::Direct(), SessionUsage::kProxy, socket_tag(),
       params_->network_anonymization_key(), params_->secure_dns_policy(),
       /*disable_cert_verification_network_fetches=*/true);
 }
@@ -936,9 +655,6 @@ void HttpProxyConnectJob::EmitConnectLatency(NextProto http_version,
     case NextProto::kProtoHTTP2:
       http_version_piece = "Http2";
       break;
-    case NextProto::kProtoQUIC:
-      http_version_piece = "Http3";
-      break;
     default:
       NOTREACHED();
   }
@@ -950,9 +666,6 @@ void HttpProxyConnectJob::EmitConnectLatency(NextProto http_version,
       break;
     case ProxyServer::SCHEME_HTTPS:
       scheme_piece = "Https";
-      break;
-    case ProxyServer::SCHEME_QUIC:
-      scheme_piece = "Quic";
       break;
     case ProxyServer::SCHEME_INVALID:
     case ProxyServer::SCHEME_SOCKS4:

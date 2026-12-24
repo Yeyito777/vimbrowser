@@ -50,7 +50,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
     virtual void OnQuicSessionCreationComplete(int rv) {}
   };
 
-  // Create a SessionAttempt for a direct connection.
   // The `crypto_client_config_handle` is retained to keep the corresponding
   // CryptoClientConfig alive until `this` completes. Call sites can pass
   // nullptr to `crypto_client_config_handle` if the corresponding
@@ -66,16 +65,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
       bool use_dns_aliases,
       std::set<std::string> dns_aliases,
       std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle,
-      MultiplexedSessionCreationInitiator session_creation_initiator);
-  // Create a SessionAttempt for a connection proxied over the given stream.
-  QuicSessionAttempt(
-      Delegate* delegate,
-      IPEndPoint local_endpoint,
-      IPEndPoint proxy_peer_endpoint,
-      quic::ParsedQuicVersion quic_version,
-      int cert_verify_flags,
-      std::unique_ptr<QuicChromiumClientStream::Handle> proxy_stream,
-      const HttpUserAgentSettings* http_user_agent_settings,
       MultiplexedSessionCreationInitiator session_creation_initiator);
 
   ~QuicSessionAttempt();
@@ -117,8 +106,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
   int DoCryptoConnect(int rv);
   int DoConfirmConnection(int rv);
 
-  void OnCreateSessionComplete(
-      base::expected<QuicChromiumClientSession*, int> result);
   void OnCryptoConnectComplete(int rv);
 
   void MaybeInvokeCallback(int rv);
@@ -138,11 +125,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
   const bool use_dns_aliases_;
   std::set<std::string> dns_aliases_;
   std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle_;
-
-  // Fields only used for session attempts to a proxy.
-  std::unique_ptr<QuicChromiumClientStream::Handle> proxy_stream_;
-  const raw_ptr<const HttpUserAgentSettings> http_user_agent_settings_;
-  const IPEndPoint local_endpoint_;
 
   const MultiplexedSessionCreationInitiator session_creation_initiator_;
 

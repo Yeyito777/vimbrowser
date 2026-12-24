@@ -153,35 +153,20 @@ ConnectJobParams MakeSSLSocketParams(
       std::move(params), host_and_port, ssl_config, network_anonymization_key));
 }
 
-// Recursively generate the params for a proxy at `host_port_pair` and the given
-// index in the proxy chain. This proceeds from the end of the proxy chain back
-// to the first proxy server.
+// Generate the params for a connection to `host_port_pair` through the proxy of
+// `proxy_chain`.
 ConnectJobParams CreateProxyParams(
     HostPortPair host_port_pair,
     bool should_tunnel,
     const ConnectJobFactory::Endpoint& endpoint,
     const ProxyChain& proxy_chain,
-    size_t proxy_chain_index,
     const std::optional<NetworkTrafficAnnotationTag>& proxy_annotation_tag,
     const OnHostResolutionCallback& resolution_callback,
-    const NetworkAnonymizationKey& endpoint_network_anonymization_key,
+    const NetworkAnonymizationKey& network_anonymization_key,
     SecureDnsPolicy secure_dns_policy,
     const CommonConnectJobParams* common_connect_job_params,
     const NetworkAnonymizationKey& proxy_dns_network_anonymization_key) {
-  const ProxyServer& proxy_server =
-      proxy_chain.GetProxyServer(proxy_chain_index);
-
-  // If the requested session will be used to speak to a downstream proxy, then
-  // it need not be partitioned based on the ultimate destination's NAK. If the
-  // session is to the destination, then partition using that destination's NAK.
-  // This allows sharing of connections to proxies in multi-server proxy chains.
-  bool use_empty_nak = proxy_chain_index < proxy_chain.length() - 1;
-
-  // Note that C++ extends the lifetime of this value such that the reference
-  // remains valid as long as the reference.
-  const NetworkAnonymizationKey& network_anonymization_key =
-      use_empty_nak ? NetworkAnonymizationKey()
-                    : endpoint_network_anonymization_key;
+  const ProxyServer& proxy_server = proxy_chain.First();
 
   // Set up the SSLConfig if using SSL to the proxy.
   SSLConfig proxy_server_ssl_config;
@@ -189,10 +174,7 @@ ConnectJobParams CreateProxyParams(
   if (proxy_server.is_secure_http_like()) {
     // Disable cert verification network fetches for secure proxies, since
     // those network requests are probably going to need to go through the
-    // proxy chain too.
-    //
-    // Any proxy-specific SSL behavior here should also be configured for
-    // QUIC proxies.
+    // proxy too.
     proxy_server_ssl_config.disable_cert_verification_network_fetches = true;
     ConfigureAlpn(url::SchemeHostPort(url::kHttpsScheme,
                                       proxy_server.host_port_pair().host(),
@@ -203,45 +185,18 @@ ConnectJobParams CreateProxyParams(
                   proxy_server_ssl_config,
                   /*renego_allowed=*/false);
     proxy_server_ssl_config.proxy_chain = proxy_chain;
-    proxy_server_ssl_config.proxy_chain_index = proxy_chain_index;
+    proxy_server_ssl_config.proxy_chain_index = 0;
     proxy_server_ssl_config.session_usage = SessionUsage::kProxy;
   }
 
-  // Create the nested parameters over which the connection to the proxy
-  // will be made.
-  ConnectJobParams params;
-
-  if (proxy_server.is_quic()) {
-    // If this and all proxies earlier in the chain are QUIC, then we can hand
-    // off the remainder of the proxy connecting work to the QuicSocketPool, so
-    // no further recursion is required. If any proxies earlier in the chain are
-    // not QUIC, then the chain is unsupported. Such ProxyChains cannot be
-    // constructed, so this is just a double-check.
-    for (size_t i = 0; i < proxy_chain_index; i++) {
-      CHECK(proxy_chain.GetProxyServer(i).is_quic());
-    }
-    return ConnectJobParams(base::MakeRefCounted<HttpProxySocketParams>(
-        std::move(proxy_server_ssl_config), host_port_pair, proxy_chain,
-        proxy_chain_index, should_tunnel, *proxy_annotation_tag,
-        network_anonymization_key, secure_dns_policy));
-  } else if (proxy_chain_index == 0) {
-    // At the beginning of the chain, create the only TransportSocketParams
-    // object, corresponding to the transport socket we want to create to the
-    // first proxy.
-    // TODO(crbug.com/40181080): For an http-like proxy, should this pass a
-    // `SchemeHostPort`, so proxies can participate in ECH? Note doing so
-    // with `SCHEME_HTTP` requires handling the HTTPS record upgrade.
-    params = ConnectJobParams(base::MakeRefCounted<TransportSocketParams>(
-        proxy_server.host_port_pair(), proxy_dns_network_anonymization_key,
-        secure_dns_policy, resolution_callback,
-        SupportedProtocolsFromSSLConfig(proxy_server_ssl_config)));
-  } else {
-    params = CreateProxyParams(
-        proxy_server.host_port_pair(), true, endpoint, proxy_chain,
-        proxy_chain_index - 1, proxy_annotation_tag, resolution_callback,
-        endpoint_network_anonymization_key, secure_dns_policy,
-        common_connect_job_params, proxy_dns_network_anonymization_key);
-  }
+  // The transport socket to the proxy.
+  // TODO(crbug.com/40181080): For an http-like proxy, should this pass a
+  // `SchemeHostPort`, so proxies can participate in ECH? Note doing so
+  // with `SCHEME_HTTP` requires handling the HTTPS record upgrade.
+  ConnectJobParams params(base::MakeRefCounted<TransportSocketParams>(
+      proxy_server.host_port_pair(), proxy_dns_network_anonymization_key,
+      secure_dns_policy, resolution_callback,
+      SupportedProtocolsFromSSLConfig(proxy_server_ssl_config)));
 
   // For secure connections, wrap the underlying connection params in SSL
   // params.
@@ -254,14 +209,11 @@ ConnectJobParams CreateProxyParams(
   // Further wrap the underlying connection params, or the SSL params wrapping
   // them, with the proxy params.
   if (proxy_server.is_http_like()) {
-    CHECK(!proxy_server.is_quic());
     params = ConnectJobParams(base::MakeRefCounted<HttpProxySocketParams>(
-        std::move(params), host_port_pair, proxy_chain, proxy_chain_index,
-        should_tunnel, *proxy_annotation_tag, network_anonymization_key,
-        secure_dns_policy));
+        std::move(params), host_port_pair, proxy_chain, should_tunnel,
+        *proxy_annotation_tag, network_anonymization_key, secure_dns_policy));
   } else {
     DCHECK(proxy_server.is_socks());
-    DCHECK_EQ(1u, proxy_chain.length());
     // TODO(crbug.com/40181080): Pass `endpoint` directly (preserving scheme
     // when available)?
     params = ConnectJobParams(base::MakeRefCounted<SOCKSSocketParams>(
@@ -324,19 +276,16 @@ ConnectJobParams ConstructConnectJobParams(
   } else {
     bool should_tunnel = force_tunnel || UsingSsl(endpoint) ||
                          !proxy_chain.is_get_to_proxy_allowed();
-    // Begin creating params for the last proxy in the chain. This will
-    // recursively create params "backward" through the chain to the first.
     params = CreateProxyParams(
         ToHostPortPair(endpoint), should_tunnel, endpoint, proxy_chain,
-        /*proxy_chain_index=*/proxy_chain.length() - 1, proxy_annotation_tag,
-        resolution_callback, endpoint_network_anonymization_key,
-        secure_dns_policy, common_connect_job_params,
-        proxy_dns_network_anonymization_key);
+        proxy_annotation_tag, resolution_callback,
+        endpoint_network_anonymization_key, secure_dns_policy,
+        common_connect_job_params, proxy_dns_network_anonymization_key);
   }
 
   if (UsingSsl(endpoint)) {
-    // Wrap the final params (which includes connections through zero or more
-    // proxies) in SSLSocketParams to handle SSL to to the endpoint.
+    // Wrap the final params (which may include the connection through a
+    // proxy) in SSLSocketParams to handle SSL to to the endpoint.
     // TODO(crbug.com/40181080): Pass `endpoint` directly (preserving scheme
     // when available)?
     params =

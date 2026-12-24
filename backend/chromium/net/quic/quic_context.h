@@ -28,17 +28,6 @@ DefaultSupportedQuicVersions() {
   return quic::ParsedQuicVersionVector{quic::ParsedQuicVersion::RFCv1()};
 }
 
-// Return the QUIC version to be used for connections to proxies, for which
-// there is currently no other way to determine QUIC version.
-inline NET_EXPORT_PRIVATE quic::ParsedQuicVersion
-SupportedQuicVersionForProxying() {
-  // Assume that all QUIC proxies use RFCv1, as the current support for proxy
-  // configuration does not allow any way to indicate what version they
-  // support. RFCv1 is commonly supported and is valid for IP Protection
-  // proxies, but this may not be true more broadly.
-  return quic::ParsedQuicVersion::RFCv1();
-}
-
 // The idle connection timeout. Defaults to 30 seconds, but can be overridden
 // by a field trial.
 inline base::TimeDelta GetIdleConnectionTimeout() {
@@ -64,12 +53,6 @@ struct NET_EXPORT QuicParams {
       DefaultSupportedQuicVersions();
   // Limit on the size of QUIC packets.
   size_t max_packet_length = quic::kDefaultMaxPacketSize;
-  // Additional packet size to use for QUIC connections used to carry
-  // proxy traffic.  This is required for QUIC connections tunneled via
-  // CONNECT-UDP, as the tunneled connection's packets must fit within the
-  // datagram frames of the tunnel connection, and all QUIC connections require
-  // an MTU of 1200. See https://crbug.com/331221745.
-  size_t additional_proxy_packet_length = 100;
   // If trust, QUIC will be forced on all origins.
   bool force_quic_everywhere = false;
   // QUIC will be used for all connections in this set.

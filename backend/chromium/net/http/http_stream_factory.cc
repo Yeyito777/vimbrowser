@@ -58,21 +58,16 @@ SpdySessionKey HttpStreamFactory::GetSpdySessionKey(
   // and then the HttpStreamFactory detects it when it's added to the
   // SpdySession pool, and uses it directly (completely ignoring the result of
   // the ConnectJob, and in fact cancelling it). So we need to create the same
-  // key used by the HttpProxyConnectJob for the last proxy in the chain.
+  // key used by the HttpProxyConnectJob for the proxy.
   if (IsGetToProxy(proxy_chain, request_info.url)) {
-    // For this to work as expected, the whole chain should be HTTPS.
-    for (const auto& proxy_server : proxy_chain.proxy_servers()) {
-      CHECK(proxy_server.is_https());
-    }
-    auto [last_proxy_partial_chain, last_proxy_server] =
-        proxy_chain.SplitLast();
-    const auto& last_proxy_host_port_pair = last_proxy_server.host_port_pair();
+    const ProxyServer& proxy_server = proxy_chain.First();
+    CHECK(proxy_server.is_https());
     // Note that `disable_cert_network_fetches` must be true for proxies to
     // avoid deadlock. See comment on
     // `SSLConfig::disable_cert_verification_network_fetches`.
     return SpdySessionKey(
-        last_proxy_host_port_pair, PRIVACY_MODE_DISABLED,
-        last_proxy_partial_chain, SessionUsage::kProxy, request_info.socket_tag,
+        proxy_server.host_port_pair(), PRIVACY_MODE_DISABLED,
+        ProxyChain::Direct(), SessionUsage::kProxy, request_info.socket_tag,
         request_info.network_anonymization_key, request_info.secure_dns_policy,
         /*disable_cert_network_fetches=*/true);
   }

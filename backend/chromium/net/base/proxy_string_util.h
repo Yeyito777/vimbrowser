@@ -19,8 +19,6 @@ namespace net {
 // element separated out from the complete semicolon-delimited PAC result
 // string.
 //
-// Note that PAC strings cannot currently specify multi-proxy chains.
-//
 // PAC result elements have the format:
 // <scheme>" "<host>[":"<port>]
 //
@@ -31,7 +29,6 @@ namespace net {
 // "SOCKS4"
 // "SOCKS5"
 // "SOCKS" (canonicalizes to "SOCKS4")
-// "QUIC"
 //
 // If <port> is omitted, it will be assumed as the default port for the
 // chosen scheme (via ProxyServer::GetDefaultPortForScheme()).
@@ -43,7 +40,6 @@ namespace net {
 //   "DIRECT"           {scheme=DIRECT}
 //   "SOCKS5 foopy"     {scheme=SOCKS5, host="foopy", port=1080}
 //   "HTTPS foopy:123"  {scheme=HTTPS, host="foopy", port=123}
-//   "QUIC foopy:123"   {scheme=QUIC, host="foopy", port=123}
 //   "BLAH xxx:xx"      INVALID
 NET_EXPORT ProxyChain
 PacResultElementToProxyChain(std::string_view pac_result_element);
@@ -66,7 +62,6 @@ NET_EXPORT std::string ProxyServerToPacResultElement(
 // "socks" (equivalent to "socks5")
 // "direct"
 // "https"
-// "quic"
 //
 // Both <scheme> and <port> are optional. If <scheme> is omitted, it will be
 // assumed as |default_scheme|. If <port> is omitted, it will be assumed as
@@ -83,37 +78,13 @@ NET_EXPORT std::string ProxyServerToPacResultElement(
 //   "socks5://foopy"   {scheme=SOCKS5, host="foopy", port=1080}
 //   "http://foopy:17"  {scheme=HTTP, host="foopy", port=17}
 //   "https://foopy:17" {scheme=HTTPS, host="foopy", port=17}
-//   "quic://foopy:17"  {scheme=QUIC, host="foopy", port=17}
 //   "direct://"        {scheme=DIRECT}
 //   "foopy:X"          INVALID -- bad port.
 NET_EXPORT ProxyChain ProxyUriToProxyChain(std::string_view uri,
-                                           ProxyServer::Scheme default_scheme,
-                                           bool is_quic_allowed = false);
+                                           ProxyServer::Scheme default_scheme);
 
-// Converts a bracketed string of non-standard uris to a multi-proxy
-// `net::ProxyChain`.
-//
-// The `uris` parameter may contain 1 or more non-standard URIs but not 0 which
-// would result in an invalid `ProxyChain()`.
-//
-// If brackets are omitted from the `uris` string, it MUST be a single
-// non-standard URI. Otherwise, an invalid `ProxyChain()` will be returned.
-//
-//
-// The bracketed non-standard URIs strings have the format:
-//   [x y z] where individual non-standard uris are space delimited and
-//   encompassed within brackets.
-//   ex. [https://foopy:17 https://hoopy:17]
-//
-// Each non-standard URI string follows the format described in the
-// documentation for the `ProxyUriToProxyChain` function.
-NET_EXPORT ProxyChain
-MultiProxyUrisToProxyChain(std::string_view uris,
-                           ProxyServer::Scheme default_scheme,
-                           bool is_quic_allowed = false);
-NET_EXPORT ProxyServer ProxyUriToProxyServer(std::string_view uri,
-                                             ProxyServer::Scheme default_scheme,
-                                             bool is_quic_allowed = false);
+NET_EXPORT ProxyServer
+ProxyUriToProxyServer(std::string_view uri, ProxyServer::Scheme default_scheme);
 NET_EXPORT std::string ProxyServerToProxyUri(const ProxyServer& proxy_server);
 NET_EXPORT ProxyServer
 ProxySchemeHostAndPortToProxyServer(ProxyServer::Scheme scheme,
@@ -123,9 +94,7 @@ ProxySchemeHostAndPortToProxyServer(ProxyServer::Scheme scheme,
 // representation used in `ProxyUriToProxyServer()` and
 // `ProxyServerToProxyUri()`. If no type could be matched, returns
 // SCHEME_INVALID.
-NET_EXPORT ProxyServer::Scheme GetSchemeFromUriScheme(
-    std::string_view scheme,
-    bool is_quic_allowed = false);
+NET_EXPORT ProxyServer::Scheme GetSchemeFromUriScheme(std::string_view scheme);
 
 }  // namespace net
 

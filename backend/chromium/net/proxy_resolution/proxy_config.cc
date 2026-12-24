@@ -101,15 +101,6 @@ void ProxyConfig::ProxyRules::ParseFromString(std::string_view proxy_rules,
   proxies_for_ftp = ProxyList();
   fallback_proxies = ProxyList();
 
-#if !BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
-  // `allow_multi_proxy_chains` can only be true in non-release builds;
-  CHECK(!allow_bracketed_proxy_chains);
-#endif  // !BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
-
-#if !BUILDFLAG(ENABLE_QUIC_PROXY_SUPPORT)
-  CHECK(!is_quic_allowed);
-#endif  // BUILDFLAG(ENABLE_QUIC_PROXY_SUPPORT)
-
   base::StringViewTokenizer proxy_server_list(proxy_rules, ";");
   while (proxy_server_list.GetNext()) {
     // Have to use the constructor that takes iterators here (or copy the

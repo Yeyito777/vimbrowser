@@ -75,13 +75,6 @@ std::string ProxyInfo::ToPacString() const {
   return proxy_list_.ToPacString();
 }
 
-bool ProxyInfo::is_for_ip_protection() const {
-  if (is_empty()) {
-    return false;
-  }
-  return proxy_chain().is_for_ip_protection();
-}
-
 std::string ProxyInfo::ToDebugString() const {
   return proxy_list_.ToDebugString();
 }
@@ -95,10 +88,6 @@ void ProxyInfo::DeprioritizeBadProxyChains(
     bool remove_bad_proxy_chains) {
   proxy_list_.DeprioritizeBadProxyChains(proxy_retry_info,
                                          remove_bad_proxy_chains);
-}
-
-void ProxyInfo::RemoveProxiesWithoutScheme(int scheme_bit_field) {
-  proxy_list_.RemoveProxiesWithoutScheme(scheme_bit_field);
 }
 
 void ProxyInfo::Reset() {

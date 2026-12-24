@@ -22,15 +22,11 @@
 namespace net {
 
 namespace {
-bool ShouldAllowQuicForAllChains() {
-  bool should_allow = false;
 
-#if BUILDFLAG(ENABLE_QUIC_PROXY_SUPPORT)
-  should_allow = true;
-#endif  // BUILDFLAG(ENABLE_QUIC_PROXY_SUPPORT)
+// Persisted where the id of an IP Protection chain used to be. Such chains are
+// no longer read back.
+constexpr int kNotIpProtectionChainId = -1;
 
-  return should_allow;
-}
 }  // namespace
 
 ProxyChain::ProxyChain() = default;
@@ -60,7 +56,8 @@ ProxyChain::ProxyChain(std::vector<ProxyServer> proxy_server_list)
 std::optional<ProxyChain> ProxyChain::InitFromPickle(
     base::PickleIterator& pickle_iter) {
   int ip_protection_chain_id;
-  if (!pickle_iter.ReadInt(&ip_protection_chain_id)) {
+  if (!pickle_iter.ReadInt(&ip_protection_chain_id) ||
+      ip_protection_chain_id != kNotIpProtectionChainId) {
     return std::nullopt;
   }
   size_t chain_length = 0;
@@ -73,9 +70,7 @@ std::optional<ProxyChain> ProxyChain::InitFromPickle(
     proxy_server_list.push_back(ProxyServer::CreateFromPickle(&pickle_iter));
   }
 
-  ProxyChain chain =
-      ProxyChain(std::move(proxy_server_list), ip_protection_chain_id,
-                 /*opaque_data=*/std::nullopt);
+  ProxyChain chain(std::move(proxy_server_list));
   if (!chain.IsValid()) {
     return std::nullopt;
   }
@@ -84,11 +79,7 @@ std::optional<ProxyChain> ProxyChain::InitFromPickle(
 
 void ProxyChain::Persist(base::Pickle* pickle) const {
   DCHECK(IsValid());
-  pickle->WriteInt(ip_protection_chain_id_);
-  if (length() > static_cast<size_t>(INT_MAX) - 1) {
-    pickle->WriteInt(0);
-    return;
-  }
+  pickle->WriteInt(kNotIpProtectionChainId);
   pickle->WriteInt(static_cast<int>(length()));
   for (const auto& proxy_server : proxy_server_list_.value()) {
     proxy_server.Persist(pickle);
@@ -106,37 +97,10 @@ const std::vector<ProxyServer>& ProxyChain::proxy_servers() const {
   return proxy_server_list_.value();
 }
 
-std::pair<ProxyChain, const ProxyServer&> ProxyChain::SplitLast() const {
-  DCHECK(IsValid());
-  DCHECK_NE(length(), 0u);
-  ProxyChain new_chain =
-      ProxyChain({proxy_server_list_->begin(), proxy_server_list_->end() - 1},
-                 ip_protection_chain_id_, opaque_data_);
-  CHECK(new_chain.IsValid());
-  return std::make_pair(std::move(new_chain),
-                        std::ref(proxy_server_list_->back()));
-}
-
-ProxyChain ProxyChain::Prefix(size_t len) const {
-  DCHECK(IsValid());
-  DCHECK_LE(len, length());
-  auto new_chain = ProxyChain(
-      {proxy_server_list_->begin(), proxy_server_list_->begin() + len},
-      ip_protection_chain_id_, opaque_data_);
-  CHECK(new_chain.IsValid());
-  return new_chain;
-}
-
 const ProxyServer& ProxyChain::First() const {
   DCHECK(IsValid());
   DCHECK_NE(length(), 0u);
   return proxy_server_list_->front();
-}
-
-const ProxyServer& ProxyChain::Last() const {
-  DCHECK(IsValid());
-  DCHECK_NE(length(), 0u);
-  return proxy_server_list_->back();
 }
 
 std::string ProxyChain::ToDebugString() const {
@@ -152,16 +116,6 @@ std::string ProxyChain::ToDebugString() const {
     debug_string += ProxyServerToProxyUri(proxy_server);
   }
   debug_string = "[" + debug_string + "]";
-  if (ip_protection_chain_id_ == 0) {
-    debug_string += " (IP Protection)";
-  } else if (ip_protection_chain_id_ >= 0) {
-    debug_string += base::StringPrintf(" (IP Protection chain %d)",
-                                       ip_protection_chain_id_);
-  }
-
-  if (opaque_data_.has_value()) {
-    debug_string += base::StringPrintf(" (Opaque data %d)", *opaque_data_);
-  }
   return debug_string;
 }
 
@@ -178,18 +132,8 @@ std::string ProxyChain::GetHistogramSuffix() const {
         return "SOCKS5";
       case ProxyServer::SCHEME_HTTPS:
         return "HTTPS";
-      case ProxyServer::SCHEME_QUIC:
-        return "QUIC";
     }
   };
-
-  if (is_for_ip_protection()) {
-    return base::StrCat(
-        {"Chain", base::NumberToString(ip_protection_chain_id()),
-         is_direct()
-             ? ""
-             : base::StrCat({".", scheme_to_string(First().scheme())})});
-  }
 
   if (is_direct()) {
     return "Direct";
@@ -198,64 +142,9 @@ std::string ProxyChain::GetHistogramSuffix() const {
   return scheme_to_string(First().scheme());
 }
 
-ProxyChain::ProxyChain(std::vector<ProxyServer> proxy_server_list,
-                       int ip_protection_chain_id,
-                       std::optional<int> opaque_data)
-    : proxy_server_list_(std::move(proxy_server_list)),
-      ip_protection_chain_id_(ip_protection_chain_id),
-      opaque_data_(opaque_data) {
-  if (!IsValidInternal()) {
-    *this = ProxyChain();
-  }
-}
-
 bool ProxyChain::IsValidInternal() const {
-  if (!proxy_server_list_.has_value()) {
-    return false;
-  }
-  if (is_direct()) {
-    return true;
-  }
-  bool should_allow_quic =
-      is_for_ip_protection() || ShouldAllowQuicForAllChains();
-  if (is_single_proxy()) {
-    bool is_valid = proxy_server_list_.value().at(0).is_valid();
-    if (proxy_server_list_.value().at(0).is_quic()) {
-      is_valid = is_valid && should_allow_quic;
-    }
-    return is_valid;
-  }
-  DCHECK(is_multi_proxy());
-
-#if !BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
-  // A chain can only be multi-proxy in release builds if it is for ip
-  // protection.
-  if (!is_for_ip_protection() && is_multi_proxy()) {
-    return false;
-  }
-#endif  // !BUILDFLAG(ENABLE_BRACKETED_PROXY_URIS)
-
-  // Verify that the chain is zero or more SCHEME_QUIC servers followed by zero
-  // or more SCHEME_HTTPS servers.
-  bool seen_quic = false;
-  bool seen_https = false;
-  for (const auto& proxy_server : proxy_server_list_.value()) {
-    if (proxy_server.is_quic()) {
-      if (seen_https) {
-        // SCHEME_QUIC cannot follow SCHEME_HTTPS.
-        return false;
-      }
-      seen_quic = true;
-    } else if (proxy_server.is_https()) {
-      seen_https = true;
-    } else {
-      return false;
-    }
-  }
-
-  // QUIC is only allowed for IP protection unless in debug builds where it is
-  // generally available.
-  return !seen_quic || should_allow_quic;
+  return proxy_server_list_.has_value() &&
+         (is_direct() || (is_single_proxy() && First().is_valid()));
 }
 
 std::ostream& operator<<(std::ostream& os, const ProxyChain& proxy_chain) {

@@ -97,10 +97,6 @@ class NET_EXPORT ProxyInfo {
     return did_bypass_proxy_;
   }
 
-  // Returns true if the first proxy chain corresponds to one used for IP
-  // Protection. For more info, see `ProxyChain::is_for_ip_protection()`.
-  bool is_for_ip_protection() const;
-
   // Returns the first valid proxy chain. is_empty() must be false to be able
   // to call this function.
   const ProxyChain& proxy_chain() const { return proxy_list_.First(); }
@@ -127,9 +123,6 @@ class NET_EXPORT ProxyInfo {
   // to the end.
   void DeprioritizeBadProxyChains(const ProxyRetryInfoMap& proxy_retry_info,
                                   bool remove_bad_proxy_chains = false);
-
-  // Deletes any entry which doesn't have one of the specified proxy schemes.
-  void RemoveProxiesWithoutScheme(int scheme_bit_field);
 
   void set_proxy_resolve_start_time(
       const base::TimeTicks& proxy_resolve_start_time) {

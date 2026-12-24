@@ -41,7 +41,6 @@ HttpProxyClientSocket::HttpProxyClientSocket(
     const std::string& user_agent,
     const HostPortPair& endpoint,
     const ProxyChain& proxy_chain,
-    size_t proxy_chain_index,
     scoped_refptr<HttpAuthController> http_auth_controller,
     ProxyDelegate* proxy_delegate,
     const NetworkTrafficAnnotationTag& traffic_annotation)
@@ -50,7 +49,6 @@ HttpProxyClientSocket::HttpProxyClientSocket(
       endpoint_(endpoint),
       auth_(std::move(http_auth_controller)),
       proxy_chain_(proxy_chain),
-      proxy_chain_index_(proxy_chain_index),
       proxy_delegate_(proxy_delegate),
       traffic_annotation_(traffic_annotation),
       net_log_(socket_->NetLog()) {
@@ -371,7 +369,7 @@ int HttpProxyClientSocket::DoCalculateHeaders() {
     ASSIGN_OR_RETURN(
         proxy_delegate_headers_,
         proxy_delegate_->OnBeforeTunnelRequest(
-            proxy_chain_, proxy_chain_index_,
+            proxy_chain_, /*proxy_index=*/0,
             base::BindOnce(
                 &HttpProxyClientSocket::OnBeforeTunnelRequestComplete,
                 weak_factory_.GetWeakPtr())),
@@ -477,7 +475,7 @@ int HttpProxyClientSocket::DoProcessResponseHeaders() {
 
   if (proxy_delegate_) {
     return proxy_delegate_->OnTunnelHeadersReceived(
-        proxy_chain_, proxy_chain_index_, *response_.headers,
+        proxy_chain_, /*proxy_index=*/0, *response_.headers,
         base::BindOnce(&HttpProxyClientSocket::OnIOComplete,
                        weak_factory_.GetWeakPtr()));
   }

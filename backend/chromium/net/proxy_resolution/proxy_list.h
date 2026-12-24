@@ -61,12 +61,6 @@ class NET_EXPORT_PRIVATE ProxyList {
   void DeprioritizeBadProxyChains(const ProxyRetryInfoMap& proxy_retry_info,
                                   bool remove_bad_proxy_chains = false);
 
-  // Deletes all chains which don't exclusively consist of proxy servers with
-  // the specified schemes. `scheme_bit_field` is a bunch of
-  // `ProxyServer::Scheme` bitwise ORed together. This is used to remove proxies
-  // that do not support specific functionality such as websockets.
-  void RemoveProxiesWithoutScheme(int scheme_bit_field);
-
   // Clear the proxy list.
   void Clear();
 
