@@ -299,8 +299,8 @@ function workerMain() {
   };
   postMessage(42);
 }
-function activate(mode=1) {
-  return Promise.all(workers.map(w => new Promise((resolve,reject) => {
+function activate(mode=1, group=workers) {
+  return Promise.all(group.map(w => new Promise((resolve,reject) => {
     w.onmessage = e => e.data === (mode === 1 ? 49995000 : mode) ? resolve() : reject(Error());
     w.onerror = e => reject(Error(e.message));
     w.postMessage(mode);
@@ -846,16 +846,24 @@ class CDP:
     def __init__(self, endpoint):
         self.ws = websocket.create_connection(endpoint, timeout=30, suppress_origin=True)
         self.serial = 0
+        self.targets = []
 
-    def call(self, method, **params):
+    def call(self, method, session=None, **params):
         self.serial += 1
-        self.ws.send(json.dumps(dict(method=method, params=params, id=self.serial)))
+        request = dict(method=method, params=params, id=self.serial)
+        if session:
+            request["sessionId"] = session
+        self.ws.send(json.dumps(request))
         while True:
             msg = json.loads(self.ws.recv())
             if msg.get("id") == self.serial:
                 if "error" in msg:
                     raise RuntimeError(msg["error"])
                 return msg["result"]
+            if msg.get("method") == "Inspector.targetCrashed":
+                raise RuntimeError("Renderer crashed")
+            if msg.get("method") == "Target.attachedToTarget":
+                self.targets.append(msg["params"])
 
     def check_debugger(self):
         self.call("Debugger.enable")

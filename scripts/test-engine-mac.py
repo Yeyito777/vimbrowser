@@ -52,10 +52,11 @@ def main():
     parser.add_argument("--upgrade-from", type=Path, help="earlier staged Release directory")
     parser.add_argument("--cli", type=Path, help="vimbrowser-cli for the two focus checks")
     parser.add_argument("--crash", action="store_true", help="test disposable renderer crash recovery")
+    parser.add_argument("--v8", action="store_true", help="test JS, Wasm, profiles and worker groups")
     args = parser.parse_args()
     if not MAC:
         parser.error("This check needs macOS")
-    if args.bundle_only and (args.cli or args.upgrade_from or args.crash):
+    if args.bundle_only and (args.cli or args.upgrade_from or args.crash or args.v8):
         parser.error("--bundle-only excludes runtime checks")
     build = args.build.resolve(strict=True)
     release = build / "Release"
@@ -95,6 +96,8 @@ def main():
         run(*platform, "--renderer", "--features", "plain")
         run(*platform, "--features", "inline")
         run(*platform, "--histograms", "--features", "forced", *(["--crash"] if args.crash else []))
+        if args.v8:
+            run(python, "tests/engine_v8_test.py", binary)
         if args.cli:
             monitor = scratch / "monitor"
             run("swiftc", "tests/foreground_monitor.swift", "-o", monitor)

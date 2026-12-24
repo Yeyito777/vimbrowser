@@ -100,6 +100,9 @@ For a full run, `--upgrade-from /path/to/older/Release` seeds a disposable
 session with an older staged build. `--cli "$(command -v vimbrowser-cli)"`
 adds foreground focus checks for background commands and folder opening.
 `--crash` exercises recovery from a deliberate crash of a test renderer.
+`--v8` adds JS and Wasm exceptions, number conversions, deep stacks, garbage
+collection, CPU profiles and repeated worker groups. To run only those on
+either system, pass the staged executable to `tests/engine_v8_test.py`.
 The launcher refuses installed apps in system and user Applications
 directories. It uses a separate socket for every profile.
 
