@@ -551,8 +551,6 @@ component("cpp_base") {
     "resource_request_body.h",
     "source_type_mojom_traits.cc",
     "source_type_mojom_traits.h",
-    "transferable_directory.cc",
-    "transferable_directory.h",
     "transferable_socket.h",
     "url_loader_completion_status.cc",
     "url_loader_completion_status.h",

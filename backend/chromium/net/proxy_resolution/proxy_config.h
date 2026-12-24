@@ -80,8 +80,6 @@ class NET_EXPORT ProxyConfig {
     //    to all otherwise unspecified url-schemes, however the default proxy-
     //    scheme for proxy urls in the 'socks' list is understood to be
     //    socks4:// if unspecified.
-    //  * In debug mode, allow_bracketed_proxy_chains can be set to true. In
-    //    this case, brackets can be used to format multi-proxy chains.
     //
     // For example:
     //   "http=foopy:80;ftp=foopy2"  -- use HTTP proxy "foopy:80" for http://
@@ -103,9 +101,7 @@ class NET_EXPORT ProxyConfig {
     //   "http=foopy;socks=foopy2   --  use HTTP proxy "foopy" for http URLs,
     //                                  and use socks4://foopy2 for all other
     //                                  URLs.
-    void ParseFromString(std::string_view proxy_rules,
-                         bool allow_bracketed_proxy_chains = false,
-                         bool is_quic_allowed = false);
+    void ParseFromString(std::string_view proxy_rules);
 
     // Returns one of {&proxies_for_http, &proxies_for_https, &proxies_for_ftp,
     // &fallback_proxies}, or NULL if there is no proxy to use.

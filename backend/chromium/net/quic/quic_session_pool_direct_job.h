@@ -36,7 +36,6 @@ class QuicSessionPool::DirectJob : public QuicSessionPool::Job {
       QuicSessionAliasKey key,
       std::unique_ptr<CryptoClientConfigHandle> client_config_handle,
       RequestPriority priority,
-      bool use_dns_aliases,
       bool require_dns_https_alpn,
       int cert_verify_flags,
       MultiplexedSessionCreationInitiator session_creation_initiator,
@@ -78,7 +77,6 @@ class QuicSessionPool::DirectJob : public QuicSessionPool::Job {
   // TODO(bashi): Rename to `alt_svc_quic_version_` or `known_quic_version_`?
   const quic::ParsedQuicVersion quic_version_;
   const raw_ptr<HostResolver> host_resolver_;
-  const bool use_dns_aliases_;
   const bool require_dns_https_alpn_;
   const int cert_verify_flags_;
   bool host_resolution_finished_ = false;

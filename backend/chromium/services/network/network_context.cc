@@ -431,7 +431,7 @@ bool GetFullDataFilePath(
   DCHECK_EQ(relative_file_path->BaseName(), *relative_file_path);
 
   full_path =
-      file_paths->data_directory.path().Append(relative_file_path->value());
+      file_paths->data_directory.Append(relative_file_path->value());
   return true;
 }
 
@@ -521,13 +521,13 @@ NetworkContext::NetworkContext(
   if (params_->shared_dictionary_enabled) {
     if (params_->file_paths &&
         params_->file_paths->shared_dictionary_directory &&
-        !params_->file_paths->shared_dictionary_directory->path().empty()) {
+        !params_->file_paths->shared_dictionary_directory->empty()) {
       // TODO(crbug.com/40255884): Set `file_operations_factory` to support
       // sandboxed network service on Android.
       shared_dictionary_manager_ = SharedDictionaryManager::CreateOnDisk(
-          params_->file_paths->shared_dictionary_directory->path().Append(
+          params_->file_paths->shared_dictionary_directory->Append(
               FILE_PATH_LITERAL("db")),
-          params_->file_paths->shared_dictionary_directory->path().Append(
+          params_->file_paths->shared_dictionary_directory->Append(
               FILE_PATH_LITERAL("cache")),
           params_->shared_dictionary_cache_max_size,
           shared_dictionary::kDictionaryMaxCountPerNetworkContext,
@@ -1911,10 +1911,10 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
     } else {
       // Network-bound NetworkContexts should not persist state on disk.
 
-      cache_params.path = params_->file_paths->http_cache_directory->path();
+      cache_params.path = *params_->file_paths->http_cache_directory;
       if (params_->file_paths->no_vary_search_directory) {
         cache_params.no_vary_search_path =
-            params_->file_paths->no_vary_search_directory->path();
+            *params_->file_paths->no_vary_search_directory;
       }
       cache_params.type =
           net::URLRequestContextBuilder::HttpCacheParams::DISK_SIMPLE;

@@ -61,7 +61,6 @@ QuicSessionAttempt::QuicSessionAttempt(
     int cert_verify_flags,
     base::TimeTicks dns_resolution_start_time,
     base::TimeTicks dns_resolution_end_time,
-    bool use_dns_aliases,
     std::set<std::string> dns_aliases,
     std::unique_ptr<QuicCryptoClientConfigHandle> crypto_client_config_handle,
     MultiplexedSessionCreationInitiator session_creation_initiator)
@@ -75,7 +74,6 @@ QuicSessionAttempt::QuicSessionAttempt(
       dns_resolution_end_time_(dns_resolution_end_time),
       was_alternative_service_recently_broken_(
           pool()->WasQuicRecentlyBroken(key().session_key())),
-      use_dns_aliases_(use_dns_aliases),
       dns_aliases_(std::move(dns_aliases)),
       crypto_client_config_handle_(std::move(crypto_client_config_handle)),
       session_creation_initiator_(session_creation_initiator) {
@@ -148,11 +146,11 @@ int QuicSessionAttempt::DoCreateSession() {
       NetLogEventType::QUIC_SESSION_POOL_JOB_CONNECT, NetLogEventPhase::BEGIN,
       "require_confirmation", require_confirmation);
 
-  int rv = pool()->CreateSessionSync(
-      key(), quic_version_, cert_verify_flags_, require_confirmation,
-      ip_endpoint_, metadata_, dns_resolution_start_time_,
-      dns_resolution_end_time_, net_log(), &session_,
-      session_creation_initiator_);
+  int rv = pool()->CreateSessionSync(key(), quic_version_, cert_verify_flags_,
+                                     require_confirmation, ip_endpoint_,
+                                     metadata_, dns_resolution_start_time_,
+                                     dns_resolution_end_time_, net_log(),
+                                     &session_, session_creation_initiator_);
   if (rv == ERR_QUIC_PROTOCOL_ERROR) {
     DCHECK(!session_);
     HistogramProtocolErrorLocation(
@@ -240,7 +238,7 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
   if (QuicChromiumClientSession* matching_session =
           pool()->HasMatchingIpSession(
               key(), {ToIPEndPoint(session_->connection()->peer_address())},
-              /*aliases=*/{}, use_dns_aliases_)) {
+              /*aliases=*/{})) {
     QuicSessionPool::LogConnectionIpPooling(true);
     session_->connection()->CloseConnection(
         quic::QUIC_CONNECTION_IP_POOLED,
@@ -251,9 +249,7 @@ int QuicSessionAttempt::DoConfirmConnection(int rv) {
   }
   QuicSessionPool::LogConnectionIpPooling(false);
 
-  pool()->ActivateSession(
-      key(), session_,
-      use_dns_aliases_ ? std::move(dns_aliases_) : std::set<std::string>());
+  pool()->ActivateSession(key(), session_, std::move(dns_aliases_));
 
   return OK;
 }
