@@ -59,6 +59,10 @@ class CORE_EXPORT HistoryItem final : public GarbageCollected<HistoryItem> {
   static HistoryItem* Create(const PageState&);
 
   HistoryItem();
+  HistoryItem(const String& navigation_api_key,
+              const String& navigation_api_id,
+              int64_t item_sequence_number,
+              int64_t document_sequence_number);
   ~HistoryItem();
 
   const String& UrlString() const;

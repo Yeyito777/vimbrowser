@@ -52,12 +52,10 @@ WebHistoryItem::WebHistoryItem(const WebString& url,
                                int64_t item_sequence_number,
                                int64_t document_sequence_number,
                                const WebString& navigation_api_state) {
-  private_ = MakeGarbageCollected<HistoryItem>();
+  private_ = MakeGarbageCollected<HistoryItem>(
+      navigation_api_key, navigation_api_id, item_sequence_number,
+      document_sequence_number);
   private_->SetURLString(url);
-  private_->SetNavigationApiKey(navigation_api_key);
-  private_->SetNavigationApiId(navigation_api_id);
-  private_->SetItemSequenceNumber(item_sequence_number);
-  private_->SetDocumentSequenceNumber(document_sequence_number);
   if (!navigation_api_state.IsNull()) {
     private_->SetNavigationApiState(
         SerializedScriptValue::Create(navigation_api_state));
