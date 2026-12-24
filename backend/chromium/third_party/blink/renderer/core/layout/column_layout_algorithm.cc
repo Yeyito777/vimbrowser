@@ -416,72 +416,6 @@ const LayoutResult* ColumnLayoutAlgorithm::Layout() {
 
   container_builder_.HandleOofsAndSpecialDescendants();
 
-  // If we don't create any columns, then we don't bother dealing with gap
-  // decorations.
-  if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-      Style().HasGapRule() && (!cross_gaps_.empty() || !main_gaps_.empty()) &&
-      first_column_offset_.has_value()) {
-    auto* gap_geometry =
-        MakeGarbageCollected<GapGeometry>(GapGeometry::kMultiColumn);
-
-    // In the case where we didn't create as many columns as specified in
-    // `column-count`, we need to add a cross gap for each remaining column
-    // that would have been created, until we reach the specified column count.
-    for (wtf_size_t i = max_columns_in_row_; i < Style().ColumnCount(); ++i) {
-      LayoutUnit inline_offset;
-      if (!cross_gaps_.empty()) {
-        inline_offset = cross_gaps_.back().GetGapOffset().inline_offset +
-                        column_gap_size_ / 2 + ColumnInlineSize() +
-                        column_gap_size_;
-      }
-      AddCrossGap(inline_offset);
-    }
-
-    // For the content inline and block ends, we must take the max of where the
-    // fragment starts and ends and where the last cross gap and main gap are.
-    // This is so that when content overflows the container, we still paint the
-    // gap decorations.
-    LayoutUnit content_inline_end = container_builder_.FragmentInlineSize() -
-                                    BorderScrollbarPadding().inline_end;
-    if (!cross_gaps_.empty()) {
-      content_inline_end = std::max(
-          content_inline_end, cross_gaps_.back().GetGapOffset().inline_offset);
-
-      if (columns_per_row_.has_value()) {
-        UpdateCrossGapSegmentStates();
-      }
-
-      gap_geometry->SetCrossGaps(std::move(cross_gaps_));
-      gap_geometry->SetInlineGapSize(column_gap_size_);
-    }
-
-    LayoutUnit content_block_end =
-        container_builder_.FragmentBlockSize() -
-        container_builder_.ApplicableBorders().block_end -
-        container_builder_.ApplicableScrollbar().block_end -
-        container_builder_.ApplicablePadding().block_end;
-    if (!main_gaps_.empty()) {
-      // TODO(crbug.com/357648037): There is content beyond the last main gap,
-      // so using this as the offset isn't right. The bug here is that if the
-      // multicol container is overflowed, the column gaps in the last row will
-      // be missing.
-      content_block_end =
-          std::max(content_block_end, main_gaps_.back().GetGapOffset());
-      gap_geometry->SetMainGaps(std::move(main_gaps_));
-      gap_geometry->SetBlockGapSize(row_gap_size_);
-    }
-
-    gap_geometry->SetContentInlineOffsets(first_column_offset_->inline_offset,
-                                          content_inline_end);
-    gap_geometry->SetContentBlockOffsets(first_column_offset_->block_offset,
-                                         content_block_end);
-
-    // For multicol, the main direction will always be the rows.
-    gap_geometry->SetMainDirection(kForRows);
-
-    container_builder_.SetGapGeometry(gap_geometry);
-  }
-
   return container_builder_.ToBoxFragment();
 }
 
@@ -606,14 +540,6 @@ MinMaxSizesResult ColumnLayoutAlgorithm::ComputeSpannersMinMaxSizes(
 BreakStatus ColumnLayoutAlgorithm::LayoutChildren() {
   MarginStrut margin_strut;
 
-  if (Style().MarginTrim() & kMarginTrimBlockStart) {
-    // If the first piece of child content is a spanner, block-start margins on
-    // that spanner should be trimmed. Note that margin trimming won't apply to
-    // column (fragmented) content, since columns establish a block formatting
-    // context root, which means that no child margin can propagate through.
-    margin_strut.trim_leading_margins = true;
-  }
-
   MulticolPartWalker walker(Node(), GetBreakToken());
   while (!walker.IsFinished()) {
     auto entry = walker.Current();
@@ -649,10 +575,9 @@ BreakStatus ColumnLayoutAlgorithm::LayoutChildren() {
         BlockNode spanner_node = GetSpannerFromPath(path);
 
         if (Node().FirstChild() != spanner_node) {
-          // Preceded by column content. Done with any block-start text box or
-          // margin trimming.
+          // Preceded by column content. Done with any block-start text box
+          // trimming.
           container_builder_.ClearShouldTextBoxTrimNodeStart();
-          margin_strut.trim_leading_margins = false;
         }
 
         walker.MoveToSpanner(spanner_node, next_column_token);
@@ -748,11 +673,6 @@ BreakStatus ColumnLayoutAlgorithm::LayoutChildren() {
     // resuming.
     container_builder_.SetHasSeenAllChildren();
 
-    if (Style().MarginTrim() & kMarginTrimBlockEnd) {
-      // Trim outgoing margins from trailing spanner, if any.
-      margin_strut = MarginStrut();
-    }
-
     // TODO(mstensho): Truncate the child margin if it overflows the
     // fragmentainer, by using AdjustedMarginAfterFinalChildFragment().
 
@@ -778,15 +698,6 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutFragmentationContext(
     // row-gap.
     LayoutUnit line_offset = intrinsic_block_size_ + margin_strut->Sum();
 
-    if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() && is_first_row &&
-        Style().HasGapRule() && !main_gaps_.empty() &&
-        main_gaps_.back().IsStartSpannerMainGap()) {
-      // We are preceded by one or more spanners. Carve another mark, denoting
-      // the end of the column rules break that started at the first (or only)
-      // spanner, so that column rules may resume from now on.
-      AddMainGap(line_offset, SpannerMainGapType::kEnd);
-    }
-
     // If we're done with one row, move to the next, by consuming any remaining
     // space from the current row, and then past the following row gap. Also do
     // this in the first iteration, if there's no room in the current row
@@ -808,7 +719,7 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutFragmentationContext(
 
     const LayoutResult* new_result =
         LayoutLine(next_column_token, line_offset, minimum_column_block_size,
-                   !is_first_row, margin_strut);
+                   margin_strut);
 
     if (!new_result) {
       // An outer fragmentainer break was inserted before this line.
@@ -955,7 +866,6 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
     const BlockBreakToken* next_column_token,
     LayoutUnit line_offset,
     LayoutUnit minimum_column_block_size,
-    bool has_wrapped,
     MarginStrut* margin_strut) {
   LogicalSize column_size(ColumnInlineSize(), remaining_content_block_size_);
   if (!Style().HasAutoColumnHeight()) {
@@ -1218,8 +1128,7 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
             // TODO(mstensho): Consider refactoring this, rather than calling
             // ourselves recursively.
             return LayoutLine(next_column_token, line_offset,
-                              minimum_column_block_size, has_wrapped,
-                              margin_strut);
+                              minimum_column_block_size, margin_strut);
           }
         }
       }
@@ -1448,17 +1357,6 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
     num_columns = next_column_token->SequenceNumber() + 1;
   }
 
-  if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() && has_wrapped &&
-      Style().HasGapRule() && row_gap_size_ > LayoutUnit()) {
-    // This is right after a column wrap. Since we're here, we're finally
-    // positive that another line of columns is created. Add the preceding row
-    // gap to allow for a row rule before this new row, and also so that column
-    // rules belonging to the previous row are properly terminated.
-    AddMainGap(line_offset - row_gap_size_);
-  }
-
-  wtf_size_t column_index_in_row = 0;
-
   // Commit all column fragments to the fragment builder.
   for (const auto& result_with_offset : new_columns) {
     const PhysicalBoxFragment& column = result_with_offset.Fragment();
@@ -1481,34 +1379,6 @@ const LayoutResult* ColumnLayoutAlgorithm::LayoutLine(
             cc::ScrollSnapAlign()) {
       container_builder_.AddSnapAreaForColumn(column_pseudo);
     }
-
-    if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-        Style().HasGapRule()) {
-      // The first column in a row has no associated column intersections.
-      if (column_index_in_row > 0) {
-        // Only add a cross gap if we haven't already added one at this column
-        // position in a previous row. Since column gaps line up across rows,
-        // we just need to check if this row has more columns than any previous
-        // row.
-        if (column_index_in_row >= max_columns_in_row_) {
-          AddCrossGap(column_logical_rect.InlineStartOffset());
-        }
-      }
-
-      if (!first_column_offset_.has_value()) {
-        first_column_offset_.emplace(column_logical_rect.InlineStartOffset(),
-                                     column_logical_rect.BlockStartOffset());
-      }
-    }
-
-    column_index_in_row++;
-  }
-
-  max_columns_in_row_ = std::max(max_columns_in_row_, new_columns.size());
-
-  if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-      Style().HasGapRule()) {
-    AddNumberOfColumnsForCurrentRow(new_columns.size());
   }
 
   // If there were superfluous ::column pseudo-elements from the previous pass,
@@ -1565,12 +1435,6 @@ BreakStatus ColumnLayoutAlgorithm::LayoutSpanner(
       // full row, either, the spanner will just overflow.
       intrinsic_block_size_ +=
           RemainingRowHeightAtOffset(intrinsic_block_size_);
-
-      if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-          Style().HasGapRule()) {
-        // There's a row gap right here.
-        AddMainGap(intrinsic_block_size_);
-      }
 
       intrinsic_block_size_ += row_gap_size_;
 
@@ -1630,109 +1494,10 @@ BreakStatus ColumnLayoutAlgorithm::LayoutSpanner(
   *margin_strut = MarginStrut();
   margin_strut->Append(margins.block_end, /* is_quirky */ false);
 
-  if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-      Style().HasGapRule()) {
-    if (main_gaps_.empty() || !main_gaps_.back().IsStartSpannerMainGap()) {
-      // This spanner is preceded by column content (because there are cross
-      // gaps, and no preceding adjacent spanner). Insert a break for column
-      // rules. They are not to overlap with the margin box of spanners.
-      AddMainGap(intrinsic_block_size_, SpannerMainGapType::kStart);
-
-      // For the purposes of segments for CSSGapDecorations, we treat the
-      // number of "columns" in a spanner as kNotFound, since they can be
-      // assumed to span the number of columns specified by the author.
-      AddNumberOfColumnsForCurrentRow(kNotFound);
-    }
-  }
-
   intrinsic_block_size_ = offset.block_offset + logical_fragment.BlockSize();
   has_processed_first_child_ = true;
 
   return BreakStatus::kContinue;
-}
-
-void ColumnLayoutAlgorithm::AddMainGap(LayoutUnit block_offset,
-                                       SpannerMainGapType gap_type) {
-  // If the main gap is not a spanner main gap, it should be offset by half the
-  // row gap size so that it's placed in the middle of the gap.
-  if (gap_type == SpannerMainGapType::kNone) {
-    block_offset += row_gap_size_ / 2;
-  }
-
-  main_gaps_.emplace_back(block_offset, gap_type);
-}
-
-void ColumnLayoutAlgorithm::AddCrossGap(LayoutUnit column_inline_start_offset) {
-  LayoutUnit gap_center = column_inline_start_offset - (column_gap_size_ / 2);
-
-  CHECK(first_column_offset_.has_value());
-
-  cross_gaps_.emplace_back(
-      LogicalOffset(gap_center, first_column_offset_.value().block_offset));
-}
-
-void ColumnLayoutAlgorithm::AddNumberOfColumnsForCurrentRow(
-    wtf_size_t cols_in_row) {
-  if (!columns_per_row_.has_value()) {
-    columns_per_row_ = Vector<wtf_size_t>();
-  }
-  columns_per_row_->push_back(cols_in_row);
-}
-
-void ColumnLayoutAlgorithm::UpdateCrossGapSegmentStates() {
-  // Computes per-row segment states for each cross gap based on how many
-  // columns are present in each row of the multicol container.
-  //
-  // Cross gaps are treated as global vertical separators between column slots.
-  // For a given row with N columns:
-  //   - If `cross_gap_index` >= N, the gap has no adjacent columns (empty on
-  //   both sides)
-  //   - If `cross_gap_index` == N - 1, the gap is after the last column (empty
-  //   after)
-  //   - Otherwise, the gap is between two columns and has no empty side
-  //
-  // Rows with kNotFound are treated as blocked and produce blocked gap
-  // segments, these are decoration segments that would exist behind spanners.
-  for (wtf_size_t cross_gap_index = 0; cross_gap_index < cross_gaps_.size();
-       ++cross_gap_index) {
-    CrossGap& cross_gap = cross_gaps_[cross_gap_index];
-    for (wtf_size_t cols_in_row_index = 0;
-         cols_in_row_index < columns_per_row_->size(); ++cols_in_row_index) {
-      wtf_size_t cols_in_row = (*columns_per_row_)[cols_in_row_index];
-      wtf_size_t segment_start = cols_in_row_index;
-      wtf_size_t segment_end = cols_in_row_index + 1;
-
-      // There are columns around this cross gap, so we don't mark it
-      // empty on either side.
-      if (cols_in_row != kNotFound && cross_gap_index + 1 < cols_in_row) {
-        continue;
-      }
-
-      // If the cross gap index is greater than or equal to the number of
-      // columns in the row, then the cross gap is outside of the specified
-      // column count, and should be treated as blocked in the case where it's
-      // not in between column content.
-      bool is_cross_gap_outside_specified_column_count =
-          cross_gap_index + 1 >= Style().ColumnCount() &&
-          !Style().HasAutoColumnCount();
-
-      GapSegmentState state;
-      if (cols_in_row == kNotFound &&
-          !is_cross_gap_outside_specified_column_count) {
-        state = GapSegmentState(GapSegmentState::kBlocked);
-      } else if (cross_gap_index + 1 == cols_in_row) {
-        // The cross gap is after the last column in this row, so it's
-        // empty on the right side.
-        state = GapSegmentState(GapSegmentState::kEmptyAfter);
-      } else {
-        // Empty on both sides.
-        state = GapSegmentState();
-      }
-
-      cross_gap.AddGapSegmentStateRange(
-          GapSegmentStateRange(segment_start, segment_end, state));
-    }
-  }
 }
 
 void ColumnLayoutAlgorithm::AttemptToPositionListMarker(

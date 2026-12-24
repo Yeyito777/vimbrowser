@@ -73,10 +73,6 @@ class CORE_EXPORT CSSLengthResolver {
   // Used to mark the resulting style as not cacheable in the MPC.
   virtual void ReferenceSibling() const = 0;
 
-  // Called when element-dependent random() functions are evaluated. Used to
-  // mark the resulting style as not cacheable in the MPC.
-  virtual void ReferenceElementDependentRandom() const = 0;
-
   // The AnchorEvaluator used to evaluate anchor()/anchor-size() queries.
   virtual AnchorEvaluator* GetAnchorEvaluator() const { return nullptr; }
   virtual const StylePositionAnchor& GetPositionAnchor() const;

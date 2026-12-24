@@ -121,7 +121,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   bool enable_scroll_animator = false;
   bool prefers_reduced_motion = false;
   bool prefers_reduced_transparency = false;
-  bool inverted_colors = false;
   bool touch_event_feature_detection_enabled = false;
   int pointer_events_max_touch_points = 0;
   int available_pointer_types = 0;

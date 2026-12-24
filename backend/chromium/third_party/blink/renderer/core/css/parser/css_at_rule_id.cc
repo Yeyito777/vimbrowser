@@ -71,14 +71,6 @@ CSSAtRuleID CssAtRuleID(StringView name) {
   if (EqualIgnoringAsciiCase(name, "property")) {
     return CSSAtRuleID::kCSSAtRuleProperty;
   }
-  if (RuntimeEnabledFeatures::RouteMatchingEnabled()) {
-    if (EqualIgnoringAsciiCase(name, "route")) {
-      return CSSAtRuleID::kCSSAtRuleRoute;
-    }
-    if (EqualIgnoringAsciiCase(name, "navigation")) {
-      return CSSAtRuleID::kCSSAtRuleNavigation;
-    }
-  }
   if (EqualIgnoringAsciiCase(name, "container")) {
     return CSSAtRuleID::kCSSAtRuleContainer;
   }
@@ -151,26 +143,6 @@ CSSAtRuleID CssAtRuleID(StringView name) {
   if (EqualIgnoringAsciiCase(name, "function")) {
     return CSSAtRuleID::kCSSAtRuleFunction;
   }
-  if (RuntimeEnabledFeatures::CSSMixinsEnabled()) {
-    if (EqualIgnoringAsciiCase(name, "mixin")) {
-      return CSSAtRuleID::kCSSAtRuleMixin;
-    }
-    if (EqualIgnoringAsciiCase(name, "apply")) {
-      return CSSAtRuleID::kCSSAtRuleApplyMixin;
-    }
-    if (EqualIgnoringAsciiCase(name, "contents")) {
-      return CSSAtRuleID::kCSSAtRuleContents;
-    }
-    if (EqualIgnoringAsciiCase(name, "result")) {
-      return CSSAtRuleID::kCSSAtRuleResult;
-    }
-  }
-
-  if (RuntimeEnabledFeatures::CSSCustomMediaEnabled()) {
-    if (EqualIgnoringAsciiCase(name, "custom-media")) {
-      return CSSAtRuleID::kCSSAtRuleCustomMedia;
-    }
-  }
 
   return CSSAtRuleID::kCSSAtRuleInvalid;
 }
@@ -201,10 +173,6 @@ StringView CssAtRuleIDToString(CSSAtRuleID id) {
       return "@position-try";
     case CSSAtRuleID::kCSSAtRuleProperty:
       return "@property";
-    case CSSAtRuleID::kCSSAtRuleRoute:
-      return "@route";
-    case CSSAtRuleID::kCSSAtRuleNavigation:
-      return "@navigation";
     case CSSAtRuleID::kCSSAtRuleContainer:
       return "@container";
     case CSSAtRuleID::kCSSAtRuleCounterStyle:
@@ -265,111 +233,12 @@ StringView CssAtRuleIDToString(CSSAtRuleID id) {
       return "@right-bottom";
     case CSSAtRuleID::kCSSAtRuleFunction:
       return "@function";
-    case CSSAtRuleID::kCSSAtRuleMixin:
-      return "@mixin";
-    case CSSAtRuleID::kCSSAtRuleApplyMixin:
-      return "@apply";
-    case CSSAtRuleID::kCSSAtRuleContents:
-      return "@contents";
-    case CSSAtRuleID::kCSSAtRuleResult:
-      return "@result";
-    case CSSAtRuleID::kCSSAtRuleCustomMedia:
-      return "@custom-media";
     case CSSAtRuleID::kCSSAtRuleInvalid:
     case CSSAtRuleID::kCount:
       NOTREACHED();
   };
 }
 
-namespace {
-
-std::optional<WebFeature> AtRuleFeature(CSSAtRuleID rule_id) {
-  switch (rule_id) {
-    case CSSAtRuleID::kCSSAtRuleAnnotation:
-      return WebFeature::kCSSAtRuleAnnotation;
-    case CSSAtRuleID::kCSSAtRuleViewTransition:
-      return WebFeature::kCSSAtRuleViewTransition;
-    case CSSAtRuleID::kCSSAtRuleCharset:
-      return WebFeature::kCSSAtRuleCharset;
-    case CSSAtRuleID::kCSSAtRuleCharacterVariant:
-      return WebFeature::kCSSAtRuleCharacterVariant;
-    case CSSAtRuleID::kCSSAtRuleFontFace:
-      return WebFeature::kCSSAtRuleFontFace;
-    case CSSAtRuleID::kCSSAtRuleFontPaletteValues:
-      return WebFeature::kCSSAtRuleFontPaletteValues;
-    case CSSAtRuleID::kCSSAtRuleFontFeatureValues:
-      return WebFeature::kCSSAtRuleFontFeatureValues;
-    case CSSAtRuleID::kCSSAtRuleImport:
-      return WebFeature::kCSSAtRuleImport;
-    case CSSAtRuleID::kCSSAtRuleKeyframes:
-      return WebFeature::kCSSAtRuleKeyframes;
-    case CSSAtRuleID::kCSSAtRuleLayer:
-      return WebFeature::kCSSCascadeLayers;
-    case CSSAtRuleID::kCSSAtRuleMedia:
-      return WebFeature::kCSSAtRuleMedia;
-    case CSSAtRuleID::kCSSAtRuleNamespace:
-      return WebFeature::kCSSAtRuleNamespace;
-    case CSSAtRuleID::kCSSAtRulePage:
-      return WebFeature::kCSSAtRulePage;
-    case CSSAtRuleID::kCSSAtRuleTopLeftCorner:
-    case CSSAtRuleID::kCSSAtRuleTopLeft:
-    case CSSAtRuleID::kCSSAtRuleTopCenter:
-    case CSSAtRuleID::kCSSAtRuleTopRight:
-    case CSSAtRuleID::kCSSAtRuleTopRightCorner:
-    case CSSAtRuleID::kCSSAtRuleBottomLeftCorner:
-    case CSSAtRuleID::kCSSAtRuleBottomLeft:
-    case CSSAtRuleID::kCSSAtRuleBottomCenter:
-    case CSSAtRuleID::kCSSAtRuleBottomRight:
-    case CSSAtRuleID::kCSSAtRuleBottomRightCorner:
-    case CSSAtRuleID::kCSSAtRuleLeftTop:
-    case CSSAtRuleID::kCSSAtRuleLeftMiddle:
-    case CSSAtRuleID::kCSSAtRuleLeftBottom:
-    case CSSAtRuleID::kCSSAtRuleRightTop:
-    case CSSAtRuleID::kCSSAtRuleRightMiddle:
-    case CSSAtRuleID::kCSSAtRuleRightBottom:
-      return WebFeature::kCSSAtRulePageMargin;
-    case CSSAtRuleID::kCSSAtRuleProperty:
-      return WebFeature::kCSSAtRuleProperty;
-    case CSSAtRuleID::kCSSAtRuleRoute:
-    case CSSAtRuleID::kCSSAtRuleNavigation:
-      return WebFeature::kCSSAtRuleRoute;
-    case CSSAtRuleID::kCSSAtRuleContainer:
-      return WebFeature::kCSSAtRuleContainer;
-    case CSSAtRuleID::kCSSAtRuleCounterStyle:
-      return WebFeature::kCSSAtRuleCounterStyle;
-    case CSSAtRuleID::kCSSAtRuleOrnaments:
-      return WebFeature::kCSSAtRuleOrnaments;
-    case CSSAtRuleID::kCSSAtRuleScope:
-      return WebFeature::kCSSAtRuleScope;
-    case CSSAtRuleID::kCSSAtRuleStartingStyle:
-      return WebFeature::kCSSAtRuleStartingStyle;
-    case CSSAtRuleID::kCSSAtRuleStyleset:
-      return WebFeature::kCSSAtRuleStylistic;
-    case CSSAtRuleID::kCSSAtRuleStylistic:
-      return WebFeature::kCSSAtRuleStylistic;
-    case CSSAtRuleID::kCSSAtRuleSwash:
-      return WebFeature::kCSSAtRuleSwash;
-    case CSSAtRuleID::kCSSAtRuleSupports:
-      return WebFeature::kCSSAtRuleSupports;
-    case CSSAtRuleID::kCSSAtRulePositionTry:
-      return WebFeature::kCSSAnchorPositioning;
-    case CSSAtRuleID::kCSSAtRuleWebkitKeyframes:
-      return WebFeature::kCSSAtRuleWebkitKeyframes;
-    case CSSAtRuleID::kCSSAtRuleFunction:
-      return WebFeature::kCSSFunctions;
-    case CSSAtRuleID::kCSSAtRuleMixin:
-    case CSSAtRuleID::kCSSAtRuleApplyMixin:
-    case CSSAtRuleID::kCSSAtRuleContents:
-    case CSSAtRuleID::kCSSAtRuleResult:
-      return WebFeature::kCSSMixins;
-    case CSSAtRuleID::kCSSAtRuleCustomMedia:
-      return WebFeature::kCSSCustomMedia;
-    case CSSAtRuleID::kCSSAtRuleInvalid:
-    case CSSAtRuleID::kCount:
-      NOTREACHED();
-  }
-}
-
-}  // namespace
+namespace {}  // namespace
 
 }  // namespace blink

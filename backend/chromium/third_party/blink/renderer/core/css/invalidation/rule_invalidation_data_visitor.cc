@@ -42,7 +42,6 @@ bool SupportsInvalidation(CSSSelector::MatchType match) {
 bool SupportsInvalidation(CSSSelector::PseudoType type) {
   switch (type) {
     case CSSSelector::kPseudoEmpty:
-    case CSSSelector::kPseudoAnimatedImage:
     case CSSSelector::kPseudoFirstChild:
     case CSSSelector::kPseudoFirstOfType:
     case CSSSelector::kPseudoLastChild:
@@ -137,10 +136,8 @@ bool SupportsInvalidation(CSSSelector::PseudoType type) {
     case CSSSelector::kPseudoFullScreen:
     case CSSSelector::kPseudoFullScreenAncestor:
     case CSSSelector::kPseudoFullscreen:
-    case CSSSelector::kPseudoPaused:
     case CSSSelector::kPseudoPermissionGranted:
     case CSSSelector::kPseudoPictureInPicture:
-    case CSSSelector::kPseudoPlaying:
     case CSSSelector::kPseudoInRange:
     case CSSSelector::kPseudoOutOfRange:
     case CSSSelector::kPseudoWebKitCustomElement:
@@ -188,8 +185,6 @@ bool SupportsInvalidation(CSSSelector::PseudoType type) {
     case CSSSelector::kPseudoActiveViewTransitionType:
     case CSSSelector::kPseudoInterestSource:
     case CSSSelector::kPseudoInterestTarget:
-    case CSSSelector::kPseudoHasSlotted:
-    case CSSSelector::kPseudoLinkTo:
       return true;
     case CSSSelector::kPseudoUnknown:
     case CSSSelector::kPseudoLeftPage:

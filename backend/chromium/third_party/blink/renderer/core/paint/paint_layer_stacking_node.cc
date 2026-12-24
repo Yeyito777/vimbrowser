@@ -183,13 +183,13 @@ struct PaintLayerStackingNode::HighestLayers {
   }
 };
 
-static LayoutObject* ChildOfFlexboxOrGridOrGridLanesParentOrGrandparent(
+static LayoutObject* ChildOfFlexboxOrGridParentOrGrandparent(
     const PaintLayer* layer) {
   LayoutObject* parent = layer->GetLayoutObject().Parent();
   if (!parent) {
     return nullptr;
   }
-  if (parent->IsFlexibleBox() || parent->IsLayoutGridOrGridLanes()) {
+  if (parent->IsFlexibleBox() || parent->IsLayoutGrid()) {
     return &layer->GetLayoutObject();
   }
 
@@ -197,7 +197,7 @@ static LayoutObject* ChildOfFlexboxOrGridOrGridLanesParentOrGrandparent(
   if (!grandparent) {
     return nullptr;
   }
-  if (grandparent->IsFlexibleBox() || grandparent->IsLayoutGridOrGridLanes()) {
+  if (grandparent->IsFlexibleBox() || grandparent->IsLayoutGrid()) {
     return parent;
   }
   return nullptr;
@@ -206,10 +206,9 @@ static LayoutObject* ChildOfFlexboxOrGridOrGridLanesParentOrGrandparent(
 static bool OrderLessThan(const PaintLayer* first, const PaintLayer* second) {
   // TODO(chrishtr): make this work for arbitrary ancestors, not just parent
   // and grandparent.
-  LayoutObject* first_ancestor =
-      ChildOfFlexboxOrGridOrGridLanesParentOrGrandparent(first);
+  LayoutObject* first_ancestor = ChildOfFlexboxOrGridParentOrGrandparent(first);
   LayoutObject* second_ancestor =
-      ChildOfFlexboxOrGridOrGridLanesParentOrGrandparent(second);
+      ChildOfFlexboxOrGridParentOrGrandparent(second);
   if (!first_ancestor || !second_ancestor) {
     return false;
   }
@@ -243,7 +242,7 @@ static bool ChildrenMayBeAffectedByOrder(const PaintLayer& layer) {
     return false;
   }
   for (; child; child = child->NextSibling()) {
-    auto* ancestor = ChildOfFlexboxOrGridOrGridLanesParentOrGrandparent(child);
+    auto* ancestor = ChildOfFlexboxOrGridParentOrGrandparent(child);
     // This is the only case where `OrderLessThan` can return true;
     if (ancestor && ancestor->StyleRef().Order()) {
       return true;

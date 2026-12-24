@@ -198,11 +198,6 @@ class CORE_EXPORT BoxFragmentPainter : public BoxPainterBase {
                            const PhysicalOffset& paint_offset);
   bool PaintOverflowControls(const PaintInfo&,
                              const PhysicalOffset& paint_offset);
-  void PaintGapDecorations(
-      const PaintInfo&,
-      const PhysicalOffset& paint_offset,
-      const DisplayItemClient* background_client,
-      const std::optional<ScopedBoxContentsPaintState>& contents_paint_state);
 
   InlinePaintContext& EnsureInlineContext();
 

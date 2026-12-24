@@ -120,9 +120,7 @@ class CORE_EXPORT CompositorAnimations {
 
     kSVGTargetHasIndependentTransformProperty = 1 << 19,
 
-    // Currently the compositor does not support any iteration composite mode
-    // other than 'replace'.
-    kEffectHasNonReplaceIterationCompositeMode = 1 << 20,
+    // 1 << 20 was for an iteration composite mode other than 'replace'.
 
     // When adding new values, update the count below *and* add a description
     // of the value to CompositorAnimationsFailureReason in

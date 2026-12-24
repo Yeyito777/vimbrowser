@@ -41,20 +41,6 @@ String CSSDynamicRangeLimitMixValue::CustomCSSText() const {
   return result.ReleaseString();
 }
 
-bool CSSDynamicRangeLimitMixValue::HasRandomFunctions() const {
-  for (const CSSValue* limit : limits_) {
-    if (limit->HasRandomFunctions()) {
-      return true;
-    }
-  }
-  for (const CSSPrimitiveValue* percentage : percentages_) {
-    if (percentage->HasRandomFunctions()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 void CSSDynamicRangeLimitMixValue::TraceAfterDispatch(
     blink::Visitor* visitor) const {
   visitor->Trace(limits_);

@@ -65,87 +65,37 @@ struct BlockLineClampData {
  public:
   explicit BlockLineClampData(LineClampData line_clamp_data)
       : data(line_clamp_data) {
-    if (data.IsClampByLines()) {
+    if (data.clamps_by_lines) {
       initial_lines_until_clamp = data.lines_until_clamp;
     }
   }
-
-  std::optional<int> LinesUntilClamp(bool show_measured_lines = false) const {
-    return data.LinesUntilClamp(show_measured_lines);
-  }
-
-  bool IsPastClampPoint() const { return data.IsPastClampPoint(); }
-
-  bool ShouldHideForPaint() const { return data.ShouldHideForPaint(); }
 
   bool ShouldRelayoutWithNoForcedTruncate() const {
     if (!previous_inflow_position_when_clamped.has_value()) {
       return false;
     }
-    DCHECK(data.IsClampByLines());
+    DCHECK(data.clamps_by_lines);
     return data.lines_until_clamp == 0;
   }
 
-  void UpdateFromStyle(int lines_until_clamp,
-                       LayoutUnit clamp_bfc_offset,
-                       LayoutUnit end_border_padding);
-
-  // Returns false if we need to relayout with a different clamp BFC offset.
-  bool UpdateAfterLayout(const LayoutResult* layout_result,
-                         const PreviousInflowPosition& previous_inflow_position,
-                         const BoxFragmentBuilder& container_builder);
-
-  // If a child box's layout fails because it overflows, and we're propagating
-  // that failure up until the line-clamp container, this method returns the
-  // "clamp after layout object" value we should propagate upwards.
-  const LayoutObject* PropagateClampAfterLayoutObject(
-      const LayoutResult* layout_result) const {
-    // The child overflew after a lineless box; propagate that layout object.
-    if (layout_result->LineClampAfterLayoutObject()) {
-      return layout_result->LineClampAfterLayoutObject();
-    }
-    // If the child advanced the number of lines, then it clamped after a line.
-    if (layout_result->LinesUntilClamp() != data.lines_until_clamp) {
-      return nullptr;
-    }
-    // The child must have overflown at the beginning of the box. Since the
-    // beginning of a child box isn't a valid clamp point, we must clamp before
-    // it instead. If the previous child was a lineless box, we return that
-    // layout object.
-    return last_layout_object;
-  }
+  void UpdateAfterLayout(
+      const LayoutResult* layout_result,
+      const PreviousInflowPosition& previous_inflow_position);
 
   LineClampData data;
 
   // Set to true when we relayout ignoring line clamp.
   bool ignore_line_clamp = false;
 
-  // TODO(abotella): Make the following fields into a union.
-
   // The initial number of lines until clamp from the start of this layout.
   // Needed when relayouting due to factors other than line-clamp. Only relevant
-  // if data.state == kClampByLines.
+  // if `data.clamps_by_lines`.
   int initial_lines_until_clamp = 0;
 
   // If set, the box was clamped, and this is the previous inflow position after
   // the last line or box before clamp. Can only be set if
-  // `data.IsClampByLines()` or `data.state == kClampAfterLayoutObject`.
+  // `data.clamps_by_lines`.
   std::optional<PreviousInflowPosition> previous_inflow_position_when_clamped;
-
-  // If set, any lines added by any further layout results are ignored when
-  // decreasing the number of lines until clamp. Used when we know that the
-  // remaining lines in this block box would not exist if we weren't
-  // ellipsizing. Can only be set when `data.IsClampByLines()`.
-  bool ignore_further_lines = false;
-
-  // The last LayoutObject encountered since the last line.
-  // Can only be set when `data.IsMeasureUntilBfcOffset()`.
-  const LayoutObject* last_layout_object = nullptr;
-
-  // The chain of ancestor data needed to compute the size of the line-clamp
-  // container corresponding to each clamp point.
-  // Can only be set when `data.IsMeasureUntilBfcOffset()`.
-  const LineClampAncestorChain* ancestor_chain = nullptr;
 };
 
 // A class for general block layout (e.g. a <div> with no special style).
@@ -167,27 +117,14 @@ class CORE_EXPORT BlockLayoutAlgorithm
   NOINLINE const LayoutResult* HandleNonsuccessfulLayoutResult(
       const LayoutResult*);
 
-  const LayoutResult* LayoutInlineChild(const InlineNode& child);
-  // A helper for the above.
-  // If `paragraph_scale` is std::nullopt, this lays out inline children
-  // without any fit-text handling. We can use its result to compute the
-  // paragraph scaling factor.
-  // Otherwise, it lays out inline children with `*paragraph_scale`.
-  NOINLINE const LayoutResult* LayoutInlineChild(
-      const InlineNode& node,
-      const ParagraphScale* paragraph_scale);
+  NOINLINE const LayoutResult* LayoutInlineChild(const InlineNode& node);
   // Ditto, for OptimalInlineChildLayoutContext.
   template <wtf_size_t capacity>
   NOINLINE const LayoutResult* LayoutWithOptimalInlineChildLayoutContext(
-      const InlineNode& child,
-      const ParagraphScale* paragraph_scale);
+      const InlineNode& child);
 
   NOINLINE const LayoutResult* RelayoutIgnoringLineClamp();
-  NOINLINE const LayoutResult* RelayoutClampingByLines(int lines_until_clamp);
-  NOINLINE const LayoutResult* RelayoutClampingAfterLayoutObject(
-      const LayoutObject*);
   NOINLINE const LayoutResult* RelayoutForTextBoxTrimEnd();
-  NOINLINE const LayoutResult* RelayoutForMarginTrimEnd();
 
   inline const LayoutResult* Layout(
       InlineChildLayoutContext* inline_child_layout_context);
@@ -530,10 +467,8 @@ class CORE_EXPORT BlockLayoutAlgorithm
   // trimming should start. It will be set to nullptr when the child is
   // reached. If it's nullptr initially, it means that the entire container is
   // self-collapsing.
-  LayoutInputNode pending_margin_end_trim_child_ = nullptr;
 
   // The incoming margin strut at the start of layout.
-  MarginStrut incoming_margin_strut_;
 
   // Intrinsic block size based on child layout and containment.
   LayoutUnit intrinsic_block_size_;
@@ -570,12 +505,10 @@ class CORE_EXPORT BlockLayoutAlgorithm
 
   // Set when performing an extra layout pass to correctly truncate trailing
   // margins for end margin trimming.
-  bool is_relayout_for_margin_end_trim_ : 1 = false;
 
   // Set if last_non_self_collapsing_child_ should be left as-is, because we're
   // in a relayout pass (but not necessarily in a relayout pass for margin
   // trimming).
-  bool is_last_non_self_collapsing_child_determined_ : 1 = false;
 };
 
 }  // namespace blink

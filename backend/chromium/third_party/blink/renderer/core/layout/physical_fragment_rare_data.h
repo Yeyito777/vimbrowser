@@ -7,7 +7,6 @@
 
 #include <climits>
 
-#include "third_party/blink/renderer/core/layout/gap/gap_geometry.h"
 #include "third_party/blink/renderer/core/layout/geometry/logical_rect.h"
 #include "third_party/blink/renderer/core/layout/table/table_fragment_data.h"
 #include "third_party/blink/renderer/platform/geometry/physical_offset.h"
@@ -51,7 +50,6 @@ class PhysicalFragmentRareData
     visitor->Trace(table_column_geometries_);
     visitor->Trace(mathml_paint_info_);
     visitor->Trace(reading_flow_nodes_);
-    visitor->Trace(gap_geometry_);
   }
 
  private:
@@ -158,7 +156,6 @@ class PhysicalFragmentRareData
   Member<const GCedTableColumnGeometries> table_column_geometries_;
   Member<const MathMLPaintInfo> mathml_paint_info_;
   Member<const GCedHeapVector<Member<Node>>> reading_flow_nodes_;
-  Member<const GapGeometry> gap_geometry_;
 };
 
 }  // namespace blink

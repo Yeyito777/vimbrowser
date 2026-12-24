@@ -148,7 +148,6 @@ class CORE_EXPORT StyleCascade {
   const CSSValue* Resolve(const CSSPropertyName&,
                           const CSSValue&,
                           const TreeScope*,
-                          const MixinParameterBindings*,
                           CascadeOrigin,
                           CascadeResolver&);
 
@@ -179,8 +178,7 @@ class CORE_EXPORT StyleCascade {
   static const CSSValue* Resolve(StyleResolverState&,
                                  const CSSPropertyName&,
                                  const CSSValue&,
-                                 const TreeScope*,
-                                 const MixinParameterBindings*);
+                                 const TreeScope*);
 
   // Resolve arbitrary substitution functions `var()`, `attr()`, `if()`, etc.
   // within `value` in the context of the `element`.
@@ -189,8 +187,7 @@ class CORE_EXPORT StyleCascade {
   static const CSSUnparsedDeclarationValue* ResolveSubstitutions(
       StyleResolverState&,
       const CSSUnparsedDeclarationValue& value,
-      const TreeScope*,
-      const MixinParameterBindings*);
+      const TreeScope*);
 
   // Interpret CSSUnparsedDeclarationValue value against a numeric literal
   // syntax. Used to resolve values in the range syntax of style queries.
@@ -399,47 +396,25 @@ class CORE_EXPORT StyleCascade {
   const CSSValue* Resolve(const CSSProperty&,
                           const CSSValue&,
                           const TreeScope*,
-                          const MixinParameterBindings*,
                           CascadePriority,
                           CascadeOrigin&,
                           CascadeResolver&);
 
-  // Convert the chain of mixin parameter bindings (if any) to a chain of
-  // @function contexts, as mixin parameter substitution is (tentatively)
-  // spec-ed in terms of CSS functions. We do this recursively (using
-  // binding_index to find out how far down the chain we are), because
-  // FunctionContext is stack-only.
-  //
-  // TODO(sesse): See if we can cache this somehow, especially if none of
-  // the parameters depend on the ComputedStyle of the element.
-  const CSSValue* MakeFunctionContextFromMixinAndResolveSubstitutions(
-      const CSSProperty& property,
-      const CSSValue& value,
-      const TreeScope* tree_scope,
-      const HeapVector<Member<const MixinParameterBindings>, 4>& binding_chain,
-      unsigned binding_index,
-      FunctionContext* function_context,
-      CascadeResolver& resolver);
-
   const CSSValue* ResolveSubstitutions(const CSSProperty&,
                                        const CSSValue&,
                                        const TreeScope*,
-                                       const MixinParameterBindings*,
                                        CascadeResolver&);
   const CSSValue* ResolveCustomProperty(const CSSProperty&,
                                         const CSSUnparsedDeclarationValue&,
                                         const TreeScope*,
-                                        FunctionContext*,
                                         CascadeResolver&);
   const CSSValue* ResolveVariableReference(const CSSProperty&,
                                            const CSSUnparsedDeclarationValue&,
                                            const TreeScope*,
-                                           FunctionContext*,
                                            CascadeResolver&);
   const CSSValue* ResolvePendingSubstitution(const CSSProperty&,
                                              const CSSPendingSubstitutionValue&,
                                              const TreeScope*,
-                                             FunctionContext*,
                                              CascadeResolver&);
   const CSSValue* ResolveRevert(const CSSProperty&,
                                 const CSSValue&,
@@ -760,7 +735,6 @@ class CORE_EXPORT StyleCascade {
                                           Vector<unsigned>) const;
   const CSSParserContext* GetParserContext(const CSSUnparsedDeclarationValue&);
   static CSSParserLocalContext GetCSSParserLocalContext(
-      FunctionContext* function_context,
       const CSSPropertyName* property_name);
 
   // Detects if the given property/data depends on the font-size property
@@ -801,8 +775,6 @@ class CORE_EXPORT StyleCascade {
 
   const Document& GetDocument() const;
   const TreeScope* GetTreeScope(CascadePriority) const;
-  const MixinParameterBindings* GetMixinParameterBindings(
-      CascadePriority) const;
   const CSSProperty& ResolveSurrogate(const CSSProperty& surrogate);
 
   void CountUse(WebFeature) {}

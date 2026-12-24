@@ -425,19 +425,9 @@ inline bool LineBreaker::ShouldAutoWrap(const ComputedStyle& style) const {
 void LineBreaker::UpdateAvailableWidth() {
   LayoutUnit available_width;
   if (override_available_width_) [[unlikely]] {
-    // If we have an overridden width (e.g. because of text-wrap), the
-    // line-clamp ellipsis should only cut into it when the overridden available
-    // width plus the ellipsis width overflow the available inline size.
-    if (line_clamp_ellipsis_width_) {
-      available_width = std::min(
-          line_opportunity_.AvailableInlineSize() - line_clamp_ellipsis_width_,
-          override_available_width_);
-    } else {
-      available_width = override_available_width_;
-    }
+    available_width = override_available_width_;
   } else {
-    available_width =
-        line_opportunity_.AvailableInlineSize() - line_clamp_ellipsis_width_;
+    available_width = line_opportunity_.AvailableInlineSize();
   }
   // Make sure it's at least the initial size, which is usually 0 but not so
   // when `box-decoration-break: clone`.
@@ -910,22 +900,6 @@ void LineBreaker::NextLine(LineInfo* line_info) {
       (force_non_empty_if_last_line_ && line_info->IsLastLine()) ||
       mode_ != LineBreakerMode::kContent;
 
-  // Don't add a line-clamp ellipsis if we're in an empty line or a
-  // block-in-inline.
-  if (line_clamp_ellipsis_width_ &&
-      (!should_create_line_box || line_info->IsBlockInInline())) {
-    line_clamp_ellipsis_width_ = LayoutUnit();
-  }
-
-  // If the line-clamp ellipsis would overflow, the entire line is replaced.
-  if (line_clamp_ellipsis_width_ && !CanFitOnLine()) {
-    Rewind(0, line_info);
-    line_info->SetIsLastLine(false);
-    // Overflow disables score and bisect line breaking, but since we
-    // replaced the whole line, we enable bisect.
-    disable_bisect_line_break_ = false;
-  }
-
   if (!should_create_line_box) {
     if (To<LayoutBlockFlow>(node_.GetLayoutBox())->HasLineIfEmpty())
       line_info->SetHasLineEvenIfEmpty();
@@ -1110,9 +1084,8 @@ void LineBreaker::ComputeLineLocation(LineInfo* line_info) const {
   // Negative margins can make the position negative, but the inline size is
   // always positive or 0.
   LayoutUnit available_width = AvailableWidth();
-  line_info->SetWidth(available_width + line_clamp_ellipsis_width_,
-                      position_ + cloned_box_decorations_end_size_ +
-                          line_clamp_ellipsis_width_);
+  line_info->SetWidth(available_width,
+                      position_ + cloned_box_decorations_end_size_);
   line_info->SetBfcOffset(
       {line_opportunity_.line_left_offset, line_opportunity_.bfc_block_offset});
   if (mode_ == LineBreakerMode::kContent) {
@@ -2446,13 +2419,12 @@ void LineBreaker::HandleTrailingSpaces(const InlineItem& item,
     if (item_result->StartOffset() == item.StartOffset() &&
         item_result->EndOffset() == item.EndOffset()) {
       item_result->inline_size =
-          item_result->shape_result && mode_ != LineBreakerMode::kMinContent &&
-                  !line_clamp_ellipsis_width_
+          item_result->shape_result && mode_ != LineBreakerMode::kMinContent
               ? item_result->shape_result->SnappedWidth()
               : LayoutUnit();
     } else {
       UpdateShapeResult(*line_info, item_result);
-      if (mode_ == LineBreakerMode::kMinContent || line_clamp_ellipsis_width_) {
+      if (mode_ == LineBreakerMode::kMinContent) {
         item_result->inline_size = LayoutUnit();
       }
     }
@@ -3711,14 +3683,6 @@ void LineBreaker::HandleFloat(const InlineItem& item,
   }
 
   const LayoutUnit bfc_block_offset = line_opportunity_.bfc_block_offset;
-  // The BFC offset passed to `ShouldHideForPaint` should be the bottom offset
-  // of the line, which we don't know at this point. However, since block layout
-  // will relayout to fix the clamp BFC offset to the bottom of the last line
-  // before clamp, we now that if the line's BFC offset is equal or greater than
-  // the clamp BFC offset in the final relayout, the line will be hidden.
-  bool is_hidden_for_paint =
-      constraint_space_.GetLineClampData().ShouldHideForPaint();
-
   const BlockNode float_node(To<LayoutBox>(item.GetLayoutObject()));
   UnpositionedFloat unpositioned_float(
       float_node, float_break_token, constraint_space_.AvailableSize(),
@@ -3728,7 +3692,7 @@ void LineBreaker::HandleFloat(const InlineItem& item,
       {constraint_space_.GetBfcOffset().line_offset, bfc_block_offset},
       constraint_space_, node_.Style(),
       constraint_space_.FragmentainerBlockSize(),
-      constraint_space_.FragmentainerOffset(), is_hidden_for_paint);
+      constraint_space_.FragmentainerOffset());
 
   bool float_after_line =
       ShouldPushFloatAfterLine(&unpositioned_float, line_info);
@@ -4496,9 +4460,7 @@ void LineBreaker::SetCurrentStyleForce(const ComputedStyle& style) {
           break;
         case EWordBreak::kBreakWord:
           line_break_type = LineBreakType::kNormal;
-          // overflow-wrap doesn't take effect if the line has a line-clamp
-          // ellipsis, and neither does `word-break: break-word`.
-          break_anywhere_if_overflow_ = !line_clamp_ellipsis_width_;
+          break_anywhere_if_overflow_ = true;
           break;
         case EWordBreak::kKeepAll:
           line_break_type = LineBreakType::kKeepAll;
@@ -4515,11 +4477,9 @@ void LineBreaker::SetCurrentStyleForce(const ComputedStyle& style) {
           break_anywhere_if_overflow_ = false;
           break;
       }
-      if (!break_anywhere_if_overflow_ && !line_clamp_ellipsis_width_) {
+      if (!break_anywhere_if_overflow_) {
         // `overflow-wrap: anywhere` affects both layout and min-content, while
         // `break-word` affects layout but not min-content.
-        // This only takes effect if this line doesn't have a line-clamp
-        // ellipsis.
         const EOverflowWrap overflow_wrap = style.OverflowWrap();
         break_anywhere_if_overflow_ =
             overflow_wrap == EOverflowWrap::kAnywhere ||

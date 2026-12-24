@@ -226,12 +226,6 @@ int MediaValues::CalculateMonochromeBitsPerComponent(LocalFrame* frame) {
   return screen_info.depth_per_component;
 }
 
-bool MediaValues::CalculateInvertedColors(LocalFrame* frame) {
-  DCHECK(frame);
-  DCHECK(frame->GetSettings());
-  return frame->GetSettings()->GetInvertedColors();
-}
-
 float MediaValues::CalculateEmSize(LocalFrame* frame) {
   CHECK(frame);
   CHECK(frame->ContentLayoutObject());
@@ -476,12 +470,6 @@ ForcedColors MediaValues::CalculateForcedColors(LocalFrame* frame) {
       overrides ? overrides->GetForcedColors() : std::nullopt;
   return override_value.value_or(
       frame->GetDocument()->GetStyleEngine().GetForcedColors());
-}
-
-NavigationControls MediaValues::CalculateNavigationControls(LocalFrame* frame) {
-  DCHECK(frame);
-  DCHECK(frame->GetSettings());
-  return frame->GetSettings()->GetNavigationControls();
 }
 
 int MediaValues::CalculateHorizontalViewportSegments(LocalFrame* frame) {

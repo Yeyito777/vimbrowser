@@ -63,7 +63,6 @@
 #include "third_party/blink/renderer/core/css/css_ratio_value.h"
 #include "third_party/blink/renderer/core/css/css_reflect_value.h"
 #include "third_party/blink/renderer/core/css/css_relative_color_value.h"
-#include "third_party/blink/renderer/core/css/css_repeat_value.h"
 #include "third_party/blink/renderer/core/css/css_scoped_keyword_value.h"
 #include "third_party/blink/renderer/core/css/css_shadow_value.h"
 #include "third_party/blink/renderer/core/css/css_superellipse_value.h"
@@ -1841,63 +1840,6 @@ ComputedGridTrackList* StyleBuilderConverter::ConvertGridTrackList(
   return computed_grid_track_list;
 }
 
-FlowTolerance StyleBuilderConverter::ConvertFlowTolerance(
-    const StyleResolverState& state,
-    const CSSValue& value) {
-  auto* identifier_value = DynamicTo<CSSIdentifierValue>(value);
-  if (identifier_value) {
-    return FlowTolerance(identifier_value->GetValueID());
-  }
-
-  return FlowTolerance(ConvertLength(state, value));
-}
-
-GridLanesDirection StyleBuilderConverter::ConvertGridLanesDirection(
-    const StyleResolverState& state,
-    const CSSValue& value) {
-  GridLanesDirection direction =
-      ComputedStyleInitialValues::InitialGridLanesDirection();
-
-  // The 'normal' keyword is parsed as an identifier value because
-  // it is not allowed alongside either of the reverse keywords.
-  if (const auto* ident = DynamicTo<CSSIdentifierValue>(value)) {
-    CHECK_EQ(ident->GetValueID(), CSSValueID::kNormal);
-    direction.orientation = kNormal;
-    return direction;
-  }
-
-  const auto& list = To<CSSValueList>(value);
-  DCHECK_GE(list.length(), 1u);
-  DCHECK_LE(list.length(), 3u);
-
-  direction.orientation =
-      To<CSSIdentifierValue>(list.Item(0)).ConvertTo<GridLanesOrientation>();
-
-  if (list.length() > 1u) {
-    const bool has_both_reversals = list.length() == 3;
-    if (To<CSSIdentifierValue>(list.Item(1)).GetValueID() ==
-        CSSValueID::kFillReverse) {
-      direction.is_fill_reverse = true;
-      if (has_both_reversals) {
-        CHECK_EQ(To<CSSIdentifierValue>(list.Item(2)).GetValueID(),
-                 CSSValueID::kTrackReverse);
-        direction.is_track_reverse = true;
-      }
-    } else {
-      CHECK_EQ(To<CSSIdentifierValue>(list.Item(1)).GetValueID(),
-               CSSValueID::kTrackReverse);
-      direction.is_track_reverse = true;
-      if (has_both_reversals) {
-        CHECK_EQ(To<CSSIdentifierValue>(list.Item(2)).GetValueID(),
-                 CSSValueID::kFillReverse);
-        direction.is_fill_reverse = true;
-      }
-    }
-  }
-
-  return direction;
-}
-
 ScrollMarkerGroup* StyleBuilderConverter::ConvertScrollMarkerGroup(
     StyleResolverState&,
     const CSSValue& value) {
@@ -1992,6 +1934,12 @@ int StyleBuilderConverter::ConvertBorderWidth(const StyleResolverState& state,
 
   // Clamp the result to a reasonable range for layout.
   return ClampTo<int>(floor(result), 0, LayoutUnit::Max().ToInt());
+}
+
+int StyleBuilderConverter::ConvertColumnRuleWidth(
+    const StyleResolverState& state,
+    const CSSValue& value) {
+  return ClampTo<uint16_t>(ConvertBorderWidth(state, value));
 }
 
 int StyleBuilderConverter::ConvertOutlineOffset(const StyleResolverState& state,
@@ -2288,8 +2236,7 @@ AtomicString StyleBuilderConverter::ConvertNoneOrCustomIdentUnscoped(
 AtomicString StyleBuilderConverter::ConvertCustomIdentUnscoped(
     StyleResolverState& state,
     const CSSValue& value) {
-  return To<CSSCustomIdentValue>(value).ComputeIdent(
-      state.CssToLengthConversionData());
+  return To<CSSCustomIdentValue>(value).Value();
 }
 
 StylePositionAnchor StyleBuilderConverter::ConvertPositionAnchor(
@@ -2558,126 +2505,6 @@ LengthSize StyleBuilderConverter::ConvertRadius(const StyleResolverState& state,
   return LengthSize(radius_width, radius_height);
 }
 
-template <typename T>
-T ConvertGapDecorationPropertyValue(const StyleResolverState& state,
-                                    const CSSValue& value,
-                                    bool for_visited_link = false);
-
-template <>
-StyleColor ConvertGapDecorationPropertyValue<StyleColor>(
-    const StyleResolverState& state,
-    const CSSValue& value,
-    bool for_visited_link) {
-  return StyleBuilderConverter::ConvertStyleColor(state, value,
-                                                  for_visited_link);
-}
-
-template <>
-int ConvertGapDecorationPropertyValue<int>(const StyleResolverState& state,
-                                           const CSSValue& value,
-                                           bool for_visited_link) {
-  return ClampTo<uint16_t>(
-      StyleBuilderConverter::ConvertBorderWidth(state, value));
-}
-
-template <>
-EBorderStyle ConvertGapDecorationPropertyValue<EBorderStyle>(
-    const StyleResolverState& state,
-    const CSSValue& value,
-    bool for_visited_link) {
-  return To<CSSIdentifierValue>(value).ConvertTo<blink::EBorderStyle>();
-}
-
-template <typename T>
-GapDataList<T> ConvertGapDecorationDataList(const StyleResolverState& state,
-                                            const CSSValue& value,
-                                            bool for_visited_link = false) {
-  // The `value` will not be a list in two scenarios:
-  // 1. When using the legacy 'column-rule-*' properties.
-  // 2. When the fast parse path is taken (see
-  // CSSParserFastPaths::MaybeParseValue). In these cases, construct a
-  // GapDataList with a single Value.
-  if (!DynamicTo<CSSValueList>(value)) {
-    return GapDataList<T>(
-        ConvertGapDecorationPropertyValue<T>(state, value, for_visited_link));
-  }
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-
-  // The CSS Gap Decorations API accepts a space separated list of values.
-  // These values can be an auto repeater, an integer repeater, or a single
-  // value.
-  // See: https://drafts.csswg.org/css-gaps-1/#lists-repeat
-  const auto& values = To<CSSValueList>(value);
-
-  // TODO(crbug.com/411367099): This is a temporary condition until :visited
-  // restrictions are lifted through the visited partitioning work. Take this
-  // out when that happens.
-  if constexpr (std::is_same_v<blink::StyleColor, T>) {
-    bool is_single_value =
-        values.length() == 1 && !values.First().IsRepeatValue();
-    // When processing `ColumnRuleColor`, we need to ensure visited styling is
-    // only supported for single simple values. If we have multiple colors and
-    // we're inside a link, we fallback to the default color.
-    if (!is_single_value && state.InsideLink() != EInsideLink::kNotInsideLink) {
-      return GapDataList<blink::StyleColor>::DefaultGapColorDataList();
-    }
-  }
-
-  typename GapDataList<T>::GapDataVector gap_data_list;
-  gap_data_list.ReserveInitialCapacity(values.length());
-
-  for (const auto& curr_value : values) {
-    GapData<T> gap_data;
-    if (auto* gap_repeat_value =
-            DynamicTo<cssvalue::CSSRepeatValue>(curr_value.Get())) {
-      typename ValueRepeater<T>::VectorType gap_values;
-      gap_values.ReserveInitialCapacity(gap_repeat_value->Values().length());
-      for (const auto& repeat_value : gap_repeat_value->Values()) {
-        gap_values.push_back(ConvertGapDecorationPropertyValue<T>(
-            state, *repeat_value, for_visited_link));
-      }
-
-      std::optional<int> repeat_count = std::nullopt;
-      if (!gap_repeat_value->IsAutoRepeatValue()) {
-        repeat_count = gap_repeat_value->Repetitions()->ComputeInteger(
-            state.CssToLengthConversionData());
-      }
-      ValueRepeater<T>* value_repeater = MakeGarbageCollected<ValueRepeater<T>>(
-          std::move(gap_values), repeat_count);
-      gap_data = GapData<T>(value_repeater);
-    } else {
-      gap_data = GapData<T>(ConvertGapDecorationPropertyValue<T>(
-          state, *curr_value.Get(), for_visited_link));
-    }
-
-    gap_data_list.push_back(gap_data);
-  }
-
-  return GapDataList<T>(std::move(gap_data_list));
-}
-
-GapDataList<StyleColor>
-StyleBuilderConverter::ConvertGapDecorationColorDataList(
-    const StyleResolverState& state,
-    const CSSValue& value,
-    bool for_visited_link) {
-  return ConvertGapDecorationDataList<blink::StyleColor>(state, value,
-                                                         for_visited_link);
-}
-
-GapDataList<int> StyleBuilderConverter::ConvertGapDecorationWidthDataList(
-    const StyleResolverState& state,
-    const CSSValue& value) {
-  return ConvertGapDecorationDataList<int>(state, value);
-}
-
-GapDataList<EBorderStyle>
-StyleBuilderConverter::ConvertGapDecorationStyleDataList(
-    const StyleResolverState& state,
-    const CSSValue& value) {
-  return ConvertGapDecorationDataList<EBorderStyle>(state, value);
-}
-
 ShadowData StyleBuilderConverter::ConvertShadow(
     const CSSToLengthConversionData& conversion_data,
     StyleResolverState* state,
@@ -2825,9 +2652,6 @@ StyleViewTransitionName* StyleBuilderConverter::ConvertViewTransitionName(
     switch (ident->GetValueID()) {
       case CSSValueID::kNone:
         return nullptr;
-      case CSSValueID::kAuto:
-        // TODO: tree scope for auto
-        return StyleViewTransitionName::Auto(&state.GetDocument());
       case CSSValueID::kMatchElement:
         // TODO: tree scope for match-element
         return StyleViewTransitionName::MatchElement(&state.GetDocument());
@@ -3143,10 +2967,6 @@ TextEmphasisPosition StyleBuilderConverter::ConvertTextTextEmphasisPosition(
   const auto& list = To<CSSValueList>(value);
   CSSValueID first = To<CSSIdentifierValue>(list.Item(0)).GetValueID();
   if (list.length() < 2) {
-    if (RuntimeEnabledFeatures::TextEmphasisPositionAutoEnabled() &&
-        first == CSSValueID::kAuto) {
-      return TextEmphasisPosition::kAuto;
-    }
     if (first == CSSValueID::kOver) {
       return TextEmphasisPosition::kOverRight;
     }
@@ -3585,9 +3405,6 @@ static const CSSValue& ComputeRegisteredPropertyValue(
       value.IsContrastColorValue() || value.IsUnresolvedColorValue()) {
     return ComputeColorValue(css_to_length_conversion_data, value, document,
                              color_scheme);
-  }
-  if (auto* custom_ident = DynamicTo<CSSCustomIdentValue>(value)) {
-    return *custom_ident->Resolve(css_to_length_conversion_data);
   }
   return value;
 }
@@ -4188,56 +4005,6 @@ PositionTryFallback StyleBuilderConverter::ConvertSinglePositionTryFallback(
         To<CSSIdentifierValue>(*name_or_tactic).ConvertTo<TryTactic>();
   }
   return PositionTryFallback(scoped_name, tactic_list);
-}
-
-FitText StyleBuilderConverter::ConvertFitText(StyleResolverState& state,
-                                              const CSSValue& value) {
-  const auto& list = To<CSSValueList>(value);
-
-  const auto type_id = To<CSSIdentifierValue>(list.Item(0)).GetValueID();
-  FitTextType type = FitTextType::kNone;
-  if (type_id == CSSValueID::kNone) {
-    // It's the default value. Do nothing.
-  } else if (type_id == CSSValueID::kGrow) {
-    type = FitTextType::kGrow;
-  } else {
-    // If this DCHECK fails, This function and ConsumeFitText() are
-    // inconsistent.
-    DCHECK_EQ(type_id, CSSValueID::kShrink);
-    type = FitTextType::kShrink;
-  }
-  wtf_size_t next_index = 1;
-
-  FitTextTarget target = FitTextTarget::kConsistent;
-  if (next_index < list.length()) {
-    if (const auto* target_value =
-            DynamicTo<CSSIdentifierValue>(list.Item(next_index))) {
-      const auto target_id = target_value->GetValueID();
-      if (target_id == CSSValueID::kConsistent) {
-        // It's the default value. Do nothing.
-      } else if (target_id == CSSValueID::kPerLine) {
-        target = FitTextTarget::kPerLine;
-      } else {
-        // If this DCHECK fails, This function and ConsumeFitText() are
-        // inconsistent.
-        DCHECK_EQ(target_id, CSSValueID::kPerLineAll);
-        target = FitTextTarget::kPerLineAll;
-      }
-      ++next_index;
-    }
-  }
-
-  std::optional<double> limit;
-  if (list.length() > next_index) {
-    if (const auto* limit_value =
-            DynamicTo<CSSPrimitiveValue>(list.Item(next_index))) {
-      limit.emplace(limit_value->ComputePercentage<float>(
-                        state.CssToLengthConversionData()) /
-                    100);
-    }
-    ++next_index;
-  }
-  return FitText(type, target, limit);
 }
 
 TextOverflowData StyleBuilderConverter::ConvertTextOverflow(

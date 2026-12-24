@@ -72,7 +72,6 @@
 #include "third_party/blink/renderer/core/style/content_data.h"
 #include "third_party/blink/renderer/core/style/coord_box_offset_path_operation.h"
 #include "third_party/blink/renderer/core/style/cursor_data.h"
-#include "third_party/blink/renderer/core/style/gap_data.h"
 #include "third_party/blink/renderer/core/style/reference_offset_path_operation.h"
 #include "third_party/blink/renderer/core/style/shadow_list.h"
 #include "third_party/blink/renderer/core/style/shape_offset_path_operation.h"
@@ -132,7 +131,7 @@ struct SameSizeAsComputedStyleBase
 
  private:
   Member<void*> pointers[10];
-  unsigned bitfields[6];
+  unsigned bitfields[5];
 };
 
 struct SameSizeAsComputedStyle : public SameSizeAsComputedStyleBase {
@@ -1022,22 +1021,6 @@ bool ComputedStyle::DiffNeedsFullLayout(const Document& document,
     }
     if (static_cast<bool>(StrokeDashArray()) !=
         static_cast<bool>(other.StrokeDashArray())) {
-      return true;
-    }
-  }
-
-  if (field_diff & kGapDecorations) {
-    bool column_rule_style_changed_from_none =
-        ColumnRuleStyle() ==
-            ComputedStyleInitialValues::InitialColumnRuleStyle() &&
-        other.ColumnRuleStyle() !=
-            ComputedStyleInitialValues::InitialColumnRuleStyle();
-    bool row_rule_style_changed_from_none =
-        RowRuleStyle() == ComputedStyleInitialValues::InitialRowRuleStyle() &&
-        other.RowRuleStyle() !=
-            ComputedStyleInitialValues::InitialRowRuleStyle();
-    if (column_rule_style_changed_from_none ||
-        row_rule_style_changed_from_none) {
       return true;
     }
   }
@@ -2005,13 +1988,7 @@ String ComputedStyle::ApplyTextTransform(const String& text,
 
   // Apply transforms in spec order: case, then full-width, then full-size-kana.
   if (EnumHasFlags(transform, ETextTransform::kCapitalize)) {
-    if (RuntimeEnabledFeatures::ICUCapitalizationEnabled()) {
-      const LayoutLocale* locale = GetFontDescription().Locale();
-      CaseMap case_map(locale ? locale->CaseMapLocale() : CaseMap::Locale());
-      result = case_map.ToTitle(result, offset_map, previous_character);
-    } else {
-      result = Capitalize(result, previous_character);
-    }
+    result = Capitalize(result, previous_character);
   } else if (EnumHasFlags(transform, ETextTransform::kUppercase)) {
     const LayoutLocale* locale = GetFontDescription().Locale();
     CaseMap case_map(locale ? locale->CaseMapLocale() : CaseMap::Locale());
@@ -2112,28 +2089,6 @@ const AtomicString& ComputedStyle::TextEmphasisMarkString() const {
 
 LineLogicalSide ComputedStyle::GetTextEmphasisLineLogicalSide() const {
   TextEmphasisPosition position = GetTextEmphasisPosition();
-  if (RuntimeEnabledFeatures::TextEmphasisPositionAutoEnabled() &&
-      position == TextEmphasisPosition::kAuto) {
-    if (IsHorizontalWritingMode()) {
-      // In Chinese, emphasis marks appear below the text.
-      // https://drafts.csswg.org/css-text-decor/#text-emphasis-position-property
-      const LayoutLocale* locale = GetFontDescription().Locale();
-      if (locale && locale->IsMacrolanguageChinese()) {
-        return LineLogicalSide::kUnder;
-      }
-      return LineLogicalSide::kOver;
-    }
-    switch (GetWritingMode()) {
-      case WritingMode::kVerticalRl:
-      case WritingMode::kVerticalLr:
-      case WritingMode::kSidewaysRl:
-        return LineLogicalSide::kOver;
-      case WritingMode::kSidewaysLr:
-        return LineLogicalSide::kUnder;
-      default:
-        NOTREACHED();
-    }
-  }
 
   if (IsHorizontalWritingMode()) {
     return IsOver(position) ? LineLogicalSide::kOver : LineLogicalSide::kUnder;
@@ -2407,15 +2362,6 @@ bool ComputedStyle::HasCustomScrollbarStyle(Element* element) const {
     return false;
   }
 
-  // Ignore ::-webkit-scrollbar when the web setting to prefer default scrollbar
-  // styling is true. The exception to this case is when 'display' is set to
-  // 'none'.
-  if (RuntimeEnabledFeatures::PreferDefaultScrollbarStylesEnabled() &&
-      PrefersDefaultScrollbarStyles() && element &&
-      !ScrollbarIsHiddenByCustomStyle(element)) {
-    return false;
-  }
-
   // Ignore non-standard ::-webkit-scrollbar when standard properties are in
   // use.
   return HasPseudoElementStyle(kPseudoIdScrollbar) &&
@@ -2582,46 +2528,6 @@ Color ComputedStyle::VisitedDependentColor(const Longhand& color_property,
   return Color::FromColorSpace(visited_color.GetColorSpace(),
                                visited_color.Param0(), visited_color.Param1(),
                                visited_color.Param2(), unvisited_color.Alpha());
-}
-
-blink::Color ComputedStyle::VisitedDependentGapColor(
-    const StyleColor& gap_color,
-    const ComputedStyle& style,
-    bool is_column_rule) const {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-  blink::Color unvisited_gap_color;
-
-  // `StyleColor::IsCurrentColor()` is used down the pipeline to determine if
-  // `gap_color` is `currentColor`.
-  if (ShouldForceColor(gap_color)) {
-    unvisited_gap_color =
-        GetInternalForcedCurrentColor(/*is_current_color=*/nullptr);
-  } else {
-    unvisited_gap_color = gap_color.Resolve(
-        GetCurrentColor(), UsedColorScheme(), /*is_current_color=*/nullptr);
-  }
-
-  if (InsideLink() != EInsideLink::kInsideVisitedLink) {
-    return unvisited_gap_color;
-  }
-
-  // For `row-rule-color`, :visited styling is not supported.
-  if (!is_column_rule) {
-    return unvisited_gap_color;
-  }
-
-  blink::Color visited_gap_color;
-  if (ShouldForceColor(gap_color)) {
-    visited_gap_color =
-        GetInternalForcedVisitedCurrentColor(/*is_current_color=*/nullptr);
-  } else {
-    visited_gap_color =
-        style.InternalVisitedColumnRuleColor().GetLegacyValue().Resolve(
-            GetInternalVisitedCurrentColor(), UsedColorScheme(),
-            /*is_current_color=*/nullptr);
-  }
-
-  return visited_gap_color;
 }
 
 blink::Color ComputedStyle::VisitedDependentContextFill(
@@ -2963,30 +2869,6 @@ bool ComputedStyle::CalculateIsStackingContextWithoutContainment() const {
     return true;
   }
   return false;
-}
-
-bool ComputedStyle::GapRuleColorIsTransparent(
-    const GapDataList<StyleColor>& gap_rule_color) const {
-  const blink::Color& current_color = GetCurrentColor();
-  const mojom::blink::ColorScheme& color_scheme = UsedColorScheme();
-  return std::ranges::all_of(
-      gap_rule_color.GetGapDataList(),
-      [&](const GapData<StyleColor>& gap_data) {
-        // If it’s a simple value, just test it directly.
-        if (!gap_data.IsRepeaterData()) {
-          const StyleColor& v = gap_data.GetValue();
-          return v.Resolve(current_color, color_scheme).IsFullyTransparent();
-        }
-
-        // Otherwise it’s a repeater: walk through its RepeatedValues(), and
-        // only return true if all values are transparent.
-        const auto* rep = gap_data.GetValueRepeater();
-        return std::ranges::all_of(
-            rep->RepeatedValues(), [&](const StyleColor& v) {
-              return v.Resolve(current_color, color_scheme)
-                  .IsFullyTransparent();
-            });
-      });
 }
 
 bool ComputedStyle::IsRenderedInTopLayer(const Element& element) const {

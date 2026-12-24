@@ -581,10 +581,6 @@ void WebSettingsImpl::SetPrefersReducedTransparency(bool enabled) {
   settings_->SetPrefersReducedTransparency(enabled);
 }
 
-void WebSettingsImpl::SetInvertedColors(bool enabled) {
-  settings_->SetInvertedColors(enabled);
-}
-
 bool WebSettingsImpl::ViewportEnabled() const {
   return settings_->GetViewportEnabled();
 }
@@ -766,11 +762,6 @@ void WebSettingsImpl::SetPreferredColorScheme(
 void WebSettingsImpl::SetPreferredContrast(
     mojom::blink::PreferredContrast contrast) {
   settings_->SetPreferredContrast(contrast);
-}
-
-void WebSettingsImpl::SetNavigationControls(
-    NavigationControls navigation_controls) {
-  settings_->SetNavigationControls(navigation_controls);
 }
 
 void WebSettingsImpl::SetAriaModalPrunesAXTree(bool enabled) {

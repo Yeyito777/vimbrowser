@@ -12,13 +12,11 @@ namespace blink {
 DocumentPaintDefinition::DocumentPaintDefinition(
     Vector<CSSPropertyID> native_invalidation_properties,
     Vector<AtomicString> custom_invalidation_properties,
-    Vector<CSSSyntaxDefinition> input_argument_types,
     bool alpha)
     : native_invalidation_properties_(
           std::move(native_invalidation_properties)),
       custom_invalidation_properties_(
           std::move(custom_invalidation_properties)),
-      input_argument_types_(std::move(input_argument_types)),
       alpha_(alpha),
       registered_definitions_count_(1u) {}
 
@@ -28,9 +26,9 @@ bool DocumentPaintDefinition::RegisterAdditionalPaintDefinition(
     const CSSPaintDefinition& other) {
   if (other.NativeInvalidationProperties() != NativeInvalidationProperties() ||
       other.CustomInvalidationProperties() != CustomInvalidationProperties() ||
-      other.InputArgumentTypes() != InputArgumentTypes() ||
-      other.GetPaintRenderingContext2DSettings()->alpha() != alpha())
+      other.GetPaintRenderingContext2DSettings()->alpha() != alpha()) {
     return false;
+  }
   registered_definitions_count_++;
   return true;
 }
@@ -38,11 +36,10 @@ bool DocumentPaintDefinition::RegisterAdditionalPaintDefinition(
 bool DocumentPaintDefinition::RegisterAdditionalPaintDefinition(
     const Vector<CSSPropertyID>& native_properties,
     const Vector<AtomicString>& custom_properties,
-    const Vector<CSSSyntaxDefinition>& input_argument_types,
     bool alpha) {
   if (native_properties != NativeInvalidationProperties() ||
       !std::ranges::equal(custom_properties, CustomInvalidationProperties()) ||
-      input_argument_types != InputArgumentTypes() || alpha != this->alpha()) {
+      alpha != this->alpha()) {
     return false;
   }
   registered_definitions_count_++;

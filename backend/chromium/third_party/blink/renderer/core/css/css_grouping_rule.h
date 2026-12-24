@@ -135,19 +135,12 @@ constexpr bool IsCSSGroupingRuleType(CSSRule::Type type) {
     // CSSGroupingRule:
     case CSSRule::kFunctionRule:
     case CSSRule::kLayerBlockRule:
-    case CSSRule::kMixinRule:
     case CSSRule::kPageRule:
-    case CSSRule::kNavigationRule:
-    case CSSRule::kResultRule:
     case CSSRule::kScopeRule:
     case CSSRule::kStartingStyleRule:
       return true;
-    // go/keep-sorted start
-    case CSSRule::kApplyMixinRule:
     case CSSRule::kCharsetRule:
-    case CSSRule::kContentsMixinRule:
     case CSSRule::kCounterStyleRule:
-    case CSSRule::kCustomMediaRule:
     case CSSRule::kFontFaceRule:
     case CSSRule::kFontFeatureRule:
     case CSSRule::kFontFeatureValuesRule:
@@ -162,7 +155,6 @@ constexpr bool IsCSSGroupingRuleType(CSSRule::Type type) {
     case CSSRule::kNestedDeclarationsRule:
     case CSSRule::kPositionTryRule:
     case CSSRule::kPropertyRule:
-    case CSSRule::kRouteRule:
     case CSSRule::kStyleRule:
     case CSSRule::kViewTransitionRule:
       // go/keep-sorted end

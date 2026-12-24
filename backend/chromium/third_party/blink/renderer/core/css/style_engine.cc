@@ -56,7 +56,6 @@
 #include "third_party/blink/renderer/core/css/invalidation/invalidation_set.h"
 #include "third_party/blink/renderer/core/css/media_feature_overrides.h"
 #include "third_party/blink/renderer/core/css/media_values.h"
-#include "third_party/blink/renderer/core/css/mixin_map.h"
 #include "third_party/blink/renderer/core/css/out_of_flow_data.h"
 #include "third_party/blink/renderer/core/css/properties/computed_style_utils.h"
 #include "third_party/blink/renderer/core/css/property_registration.h"
@@ -217,30 +216,6 @@ const Vector<AtomicString> ConvertFontFamilyToVector(const CSSValue* value) {
     families[i] = family_value->Value();
   }
   return families;
-}
-
-bool ElementHasComplexSafeAreaConstraint(Element* element,
-                                         bool bottom_anchored_parent) {
-  if (const ComputedStyle* style =
-          ComputedStyle::NullifyEnsured(element->GetComputedStyle())) {
-    bool is_bottom_anchored = !style->Bottom().IsAuto();
-    if (style->HasEnvSafeAreaInsetBottom() &&
-        (is_bottom_anchored || bottom_anchored_parent) &&
-        !style->IsBottomRelativeToSafeAreaInset()) {
-      return true;
-    }
-
-    for (Node* child = LayoutTreeBuilderTraversal::FirstChild(*element); child;
-         child = LayoutTreeBuilderTraversal::NextSibling(*child)) {
-      if (Element* child_element = DynamicTo<Element>(child)) {
-        if (ElementHasComplexSafeAreaConstraint(child_element,
-                                                is_bottom_anchored)) {
-          return true;
-        }
-      }
-    }
-  }
-  return false;
 }
 
 }  // namespace
@@ -655,8 +630,7 @@ void StyleEngine::UpdateActiveUserStyleSheets() {
 
   ActiveStyleSheetVector new_active_sheets;
   for (auto& sheet : injected_user_style_sheets_) {
-    // TODO: Support mixins in user stylesheets.
-    if (RuleSet* rule_set = RuleSetForSheet(*sheet.second, /*mixins=*/{})) {
+    if (RuleSet* rule_set = RuleSetForSheet(*sheet.second)) {
       new_active_sheets.push_back(std::make_pair(sheet.second, rule_set));
     }
   }
@@ -682,11 +656,7 @@ void StyleEngine::UpdateActiveStyleSheets() {
   const MediaQueryEvaluator& medium = EnsureMediaQueryEvaluator();
 
   // Prepare the stylesheet collections for update. This collects all the
-  // stylesheets from the nodes in question and extracts mixins.
-  //
-  // Note that if mixins in a parent changes, we should invalidate all children
-  // (in addition to the parent itself), or at least all mixin-using children,
-  // but we do not do invalidation of mixins in general yet.
+  // stylesheets from the nodes in question.
   if (ShouldUpdateDocumentStyleSheetCollection()) {
     document_style_sheet_collection_->PrepareUpdateActiveStyleSheets(medium);
   }
@@ -700,14 +670,12 @@ void StyleEngine::UpdateActiveStyleSheets() {
 
   // Now create the actual RuleSets.
   if (ShouldUpdateDocumentStyleSheetCollection()) {
-    document_style_sheet_collection_->FinishUpdateActiveStyleSheets(
-        document_style_sheet_collection_->Mixins());
+    document_style_sheet_collection_->FinishUpdateActiveStyleSheets();
   }
   if (ShouldUpdateShadowTreeStyleSheetCollection()) {
     for (TreeScope* tree_scope : dirty_tree_scopes_) {
       StyleSheetCollection& collection = *StyleSheetCollectionFor(*tree_scope);
-      collection.FinishUpdateActiveStyleSheets(
-          EffectiveMixinsForTreeScope(*tree_scope));
+      collection.FinishUpdateActiveStyleSheets();
       if (!collection.HasStyleSheetCandidateNodes() &&
           !tree_scope->HasAdoptedStyleSheets()) {
         active_tree_scopes_.erase(tree_scope);
@@ -726,33 +694,6 @@ void StyleEngine::UpdateActiveStyleSheets() {
   document_scope_dirty_ = false;
   tree_scopes_removed_ = false;
   user_style_dirty_ = false;
-}
-
-MixinMap StyleEngine::EffectiveMixinsForTreeScope(TreeScope& tree_scope) {
-  TreeScope* parent_scope = tree_scope.ParentTreeScope();
-
-  StyleSheetCollection* collection = StyleSheetCollectionFor(tree_scope);
-  if (!collection) {
-    // If there's no collection, there are also no style sheets.
-    if (parent_scope) {
-      return EffectiveMixinsForTreeScope(*parent_scope);
-    } else {
-      return {};
-    }
-  }
-
-  if (!parent_scope) {
-    return collection->Mixins();
-  }
-
-  MixinMap inherited_mixins = EffectiveMixinsForTreeScope(*parent_scope);
-  if (inherited_mixins.mixins.empty() &&
-      inherited_mixins.media_query_set_results.empty()) {
-    return collection->Mixins();
-  }
-
-  inherited_mixins.Merge(collection->Mixins());
-  return inherited_mixins;
 }
 
 void StyleEngine::UpdateCounterStyles() {
@@ -948,10 +889,6 @@ void StyleEngine::UpdateCounters(const Element& element,
   }
 }
 
-void StyleEngine::SetNeedsToUpdateComplexSafeAreaConstraints() {
-  needs_to_update_complex_safe_area_constraints_ = true;
-}
-
 void StyleEngine::ShadowRootInsertedToDocument(ShadowRoot& shadow_root) {
   DCHECK(shadow_root.isConnected());
   if (GetDocument().IsDetached() || !shadow_root.HasAdoptedStyleSheets()) {
@@ -1019,21 +956,18 @@ const Font* StyleEngine::ComputeFont(
   return GetStyleResolver().ComputeFont(element, font_style, font_properties);
 }
 
-RuleSet* StyleEngine::RuleSetForSheet(CSSStyleSheet& sheet,
-                                      const MixinMap& mixins) const {
+RuleSet* StyleEngine::RuleSetForSheet(CSSStyleSheet& sheet) const {
   if (!sheet.MatchesMediaQueries(EnsureMediaQueryEvaluator())) {
     return nullptr;
   }
-  return &sheet.Contents()->EnsureRuleSet(*media_query_evaluator_, mixins);
+  return &sheet.Contents()->EnsureRuleSet(*media_query_evaluator_);
 }
 
-RuleSet* StyleEngine::CreateUnconnectedRuleSet(CSSStyleSheet& sheet,
-                                               const MixinMap& mixins) const {
+RuleSet* StyleEngine::CreateUnconnectedRuleSet(CSSStyleSheet& sheet) const {
   if (!sheet.MatchesMediaQueries(EnsureMediaQueryEvaluator())) {
     return nullptr;
   }
-  return sheet.Contents()->CreateUnconnectedRuleSet(*media_query_evaluator_,
-                                                    mixins);
+  return sheet.Contents()->CreateUnconnectedRuleSet(*media_query_evaluator_);
 }
 
 void StyleEngine::ClearResolvers() {
@@ -2721,7 +2655,7 @@ RuleSet* StyleEngine::DefaultViewTransitionStyle(const Element& element) const {
 
   auto* css_style_sheet = transition->UAStyleSheet();
   return &css_style_sheet->Contents()->EnsureRuleSet(
-      CSSDefaultStyleSheets::ScreenEval(), /*mixins=*/{});
+      CSSDefaultStyleSheets::ScreenEval());
 }
 
 void StyleEngine::UpdateViewTransitionOptIn() {
@@ -3338,18 +3272,6 @@ void StyleEngine::InvalidateEnvDependentStylesIfNeeded() {
   MarkElementsForRecalc(GetDocument(), reason, [](const ComputedStyle& style) {
     return style.HasEnv();
   });
-}
-
-bool StyleEngine::HasComplexSafeAreaConstraints() {
-  DCHECK(RuntimeEnabledFeatures::UpdateComplexSafaAreaConstraintsEnabled());
-  if (needs_to_update_complex_safe_area_constraints_) {
-    has_complex_safe_area_constraints_ = ElementHasComplexSafeAreaConstraint(
-        GetDocument().documentElement(), false);
-    if (!has_complex_safe_area_constraints_) {
-      needs_to_update_complex_safe_area_constraints_ = false;
-    }
-  }
-  return has_complex_safe_area_constraints_;
 }
 
 void StyleEngine::NodeWillBeRemoved(Node& node) {
@@ -4735,8 +4657,6 @@ void StyleEngine::Trace(Visitor* visitor) const {
   visitor->Trace(anchored_element_dirty_set_);
   visitor->Trace(user_rule_set_groups_);
   visitor->Trace(functional_media_query_results_);
-  visitor->Trace(random_base_value_cache_);
-  visitor->Trace(element_keeps_random_caching_key_alive_);
   FontSelectorClient::Trace(visitor);
 }
 
@@ -4933,75 +4853,6 @@ void StyleEngine::RevisitStyleSheetForInspector(
   if (features) {
     RevisitStyleRulesForInspector(*features, contents->ChildRules());
   }
-}
-
-void StyleEngine::NavigationsMayHaveChanged() {
-  DCHECK(RuntimeEnabledFeatures::RouteMatchingEnabled());
-  SetNeedsActiveStyleUpdate(GetDocument());
-
-  // Navigation changes may affect how navigation-param() expressions inside
-  // :link-to() pseudo selectors match. Do a PseudoStateChanged() on each link
-  // in the document, which will mark every element potentially affected by the
-  // navigation for style recalc.
-  //
-  // TODO(crbug.com/436805487): Should come up with something less brutal (spec
-  // changes should be considered, too - this is somewhat unusual).
-  //
-  // A plain lambda won't do because they cannot be invoked recursively. And I
-  // want the code to stay here in this function, at least for now, so here we
-  // go:
-  struct Marker {
-    static void MarkAllLinks(Node& root) {
-      for (Node& node : NodeTraversal::StartsAt(root)) {
-        if (node.IsLink()) {
-          // TODO(crbug.com/436805487): This is in order to implement
-          // :link-to(--route with navigation-param()), but it's a rather heavy
-          // hammer. Maybe there are better ways (spec changes should be
-          // considered, too).
-          To<Element>(node).PseudoStateChanged(CSSSelector::kPseudoLinkTo);
-        }
-        if (ShadowRoot* shadow_root = node.GetShadowRoot()) {
-          MarkAllLinks(*shadow_root);
-        }
-      }
-    }
-  };
-
-  Marker::MarkAllLinks(GetDocument());
-}
-
-double StyleEngine::GetCachedRandomBaseValue(
-    const RandomValueSharing& random_value_sharing,
-    const Element* element) {
-  if (random_value_sharing.IsElementShared()) {
-    ElementSharedRandomValueCache::AddResult element_shared_cache_result =
-        element_shared_random_base_value_cache_.insert(
-            random_value_sharing.Name(), 0);
-    if (element_shared_cache_result.is_new_entry) {
-      element_shared_cache_result.stored_value->value = base::RandDouble();
-    }
-    return element_shared_cache_result.stored_value->value;
-  }
-
-  RandomCachingKey* random_caching_key =
-      RandomCachingKey::Create(random_value_sharing, element);
-
-  const RandomCachingKeyLifetimeCache::AddResult&
-      random_caching_key_lifetime_cache_result =
-          element_keeps_random_caching_key_alive_.insert(element, nullptr);
-  if (random_caching_key_lifetime_cache_result.is_new_entry) {
-    random_caching_key_lifetime_cache_result.stored_value->value =
-        MakeGarbageCollected<GCedHeapHashSet<Member<RandomCachingKey>>>();
-  }
-  random_caching_key_lifetime_cache_result.stored_value->value->insert(
-      random_caching_key);
-
-  RandomValueCache::AddResult result =
-      random_base_value_cache_.insert(random_caching_key, 0);
-  if (result.is_new_entry) {
-    result.stored_value->value = base::RandDouble();
-  }
-  return result.stored_value->value;
 }
 
 }  // namespace blink

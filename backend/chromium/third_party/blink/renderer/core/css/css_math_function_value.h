@@ -126,10 +126,6 @@ class CORE_EXPORT CSSMathFunctionValue : public CSSPrimitiveValue {
       const TryTacticTransform&,
       const WritingDirectionMode&) const;
 
-  bool HasRandomFunctions() const {
-    return expression_ && expression_->HasRandomFunctions();
-  }
-
   void TraceAfterDispatch(blink::Visitor* visitor) const;
 
  private:

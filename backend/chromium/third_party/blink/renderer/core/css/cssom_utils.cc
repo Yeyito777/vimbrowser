@@ -71,32 +71,6 @@ bool CSSOMUtils::HasGridRepeatValue(const CSSValueList* value_list) {
 }
 
 // static
-bool CSSOMUtils::IsGridLanesNormalDirectionValue(
-    const CSSValue* grid_lanes_direction_values) {
-  // The 'normal' keyword cannot be paired with any reversal keywords and as
-  // such is always parsed as an identifier.
-  if (const auto* value =
-          DynamicTo<CSSIdentifierValue>(grid_lanes_direction_values)) {
-    CHECK_EQ(value->GetValueID(), CSSValueID::kNormal);
-    return true;
-  }
-  return false;
-}
-
-// static
-bool CSSOMUtils::IsGridLanesColumnDirectionValue(
-    const CSSValue* grid_lanes_direction_values) {
-  // Unlike 'normal', the 'row'/'column' keywords are parsed as a list because
-  // they may be paired with one or more reversal keyword.
-  if (const auto* list = DynamicTo<CSSValueList>(grid_lanes_direction_values)) {
-    CHECK_GE(list->length(), 1u);
-    return To<CSSIdentifierValue>(&list->Item(0))->GetValueID() ==
-           CSSValueID::kColumn;
-  }
-  return false;
-}
-
-// static
 String CSSOMUtils::NamedGridAreaTextForPosition(
     const NamedGridAreaMap& grid_area_map,
     wtf_size_t row,
@@ -223,46 +197,6 @@ CSSValueList* CSSOMUtils::ComputedValueForGridTemplateShorthand(
   if (!has_initial_template_columns) {
     list->Append(*template_column_values);
   }
-
-  return list;
-}
-
-// static
-//
-// TODO(almaher): Update grid-lanes based on new shorthand proposal in
-// https://github.com/w3c/csswg-drafts/issues/12023#issuecomment-3666148876
-CSSValueList* CSSOMUtils::ComputedValueForGridLanesShorthand(
-    const CSSValue* grid_template_tracks_values,
-    const CSSValue* template_area_values,
-    const CSSValue* grid_lanes_direction_values) {
-  const bool has_initial_grid_template_tracks =
-      !grid_template_tracks_values || IsNoneValue(grid_template_tracks_values);
-  const bool has_initial_template_areas =
-      !template_area_values || IsNoneValue(template_area_values);
-  CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-
-  if (!has_initial_template_areas) {
-    // If `grid-lanes-direction` is column, serialize the template areas as is.
-    // If `grid-lanes-direction` is row, serialize multiple string tokens into a
-    // single space-separated string to match the `grid-template-areas` syntax.
-    if (IsGridLanesColumnDirectionValue(grid_lanes_direction_values) ||
-        IsGridLanesNormalDirectionValue(grid_lanes_direction_values)) {
-      list->Append(*template_area_values);
-    } else {
-      const cssvalue::CSSGridTemplateAreasValue* template_areas =
-          DynamicTo<cssvalue::CSSGridTemplateAreasValue>(template_area_values);
-      DCHECK(template_areas);
-      String template_area_text = SerializeGridAreaText(
-          template_areas, /*fixed_index=*/0, /*is_row=*/false);
-      list->Append(*MakeGarbageCollected<CSSStringValue>(template_area_text));
-    }
-  }
-
-  if (!has_initial_grid_template_tracks) {
-    list->Append(*grid_template_tracks_values);
-  }
-
-  list->Append(*grid_lanes_direction_values);
 
   return list;
 }

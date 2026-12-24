@@ -102,10 +102,7 @@ std::optional<double> ScrollMarkerChooser::GetScrollTargetPosition(
   // Ignore sticky position offsets for the purposes of scrolling elements
   // into view. See https://www.w3.org/TR/css-position-3/#stickypos-scroll for
   // details
-  const MapCoordinatesFlags flag =
-      (RuntimeEnabledFeatures::CSSPositionStickyStaticScrollPositionEnabled())
-          ? kIgnoreStickyOffset
-          : 0;
+  const MapCoordinatesFlags flag = 0;
   PhysicalRect rect_to_scroll = scroller_box_->AbsoluteToLocalRect(
       bounding_box_object->AbsoluteBoundingBoxRectForScrollIntoView(), flag);
   rect_to_scroll.Expand(scroll_margin);

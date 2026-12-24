@@ -51,13 +51,11 @@ class CORE_EXPORT CSSPaintImageGenerator
   // representing an invalid image if an error occurred.
   // The |container_size| is the container size with subpixel snapping.
   virtual scoped_refptr<Image> Paint(const ImageResourceObserver&,
-                                     const gfx::SizeF& container_size,
-                                     const GCedCSSStyleValueVector*) = 0;
+                                     const gfx::SizeF& container_size) = 0;
 
   virtual const Vector<CSSPropertyID>& NativeInvalidationProperties() const = 0;
   virtual const Vector<AtomicString>& CustomInvalidationProperties() const = 0;
   virtual bool HasAlpha() const = 0;
-  virtual const Vector<CSSSyntaxDefinition>& InputArgumentTypes() const = 0;
   virtual bool IsImageGeneratorReady() const = 0;
   virtual int WorkletId() const = 0;
 

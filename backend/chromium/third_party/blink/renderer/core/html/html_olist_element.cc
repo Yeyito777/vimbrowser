@@ -75,35 +75,6 @@ void HTMLOListElement::CollectStyleForPresentationAttribute(
           style, CSSPropertyID::kListStyleType,
           *MakeGarbageCollected<CSSCustomIdentValue>(keywords::kDecimal));
     }
-  } else if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() &&
-             (name == html_names::kStartAttr ||
-              name == html_names::kReversedAttr)) {
-    // This logic depends on both attributes. To avoid duplicate processing,
-    // if both are present, skip when processing the 'reversed' attribute.
-    if (name == html_names::kReversedAttr && has_explicit_start_) {
-      return;
-    }
-
-    // https://html.spec.whatwg.org/multipage/rendering.html#lists
-    const bool is_reversed = FastHasAttribute(html_names::kReversedAttr);
-    if (has_explicit_start_ || is_reversed) {
-      const CSSCustomIdentValue* identifier =
-          MakeGarbageCollected<CSSCustomIdentValue>(AtomicString("list-item"));
-      const CSSNumericLiteralValue* literal_start_value =
-          has_explicit_start_
-              ? CSSNumericLiteralValue::Create(
-                    // The counter-reset value must be offset by 1 because the
-                    // list-item counter is incremented/decremented before the
-                    // value is used for the first item.
-                    static_cast<int64_t>(start_) + (is_reversed ? 1 : -1),
-                    CSSPrimitiveValue::UnitType::kNumber)
-              : nullptr;
-      CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-      list->Append(*MakeGarbageCollected<cssvalue::CSSCounterValue>(
-          *identifier, literal_start_value, static_cast<bool>(is_reversed)));
-      AddPropertyToPresentationAttributeStyle(
-          style, CSSPropertyID::kCounterReset, *list);
-    }
   } else {
     HTMLElement::CollectStyleForPresentationAttribute(name, value, style);
   }
@@ -114,31 +85,19 @@ void HTMLOListElement::ParseAttribute(
   if (params.name == html_names::kStartAttr) {
     int parsed_start = 0;
     bool can_parse = ParseHTMLInteger(params.new_value, parsed_start);
-    if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() &&
-        ((can_parse && has_explicit_start_ && start_ == parsed_start) ||
-         (!can_parse && !has_explicit_start_))) {
-      return;
-    }
     int64_t old_initial_counter = InitialCounter();
     has_explicit_start_ = can_parse;
     start_ = can_parse ? parsed_start : 0xBADBEEF;
-    if (!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() &&
-        old_initial_counter == InitialCounter()) {
+    if (old_initial_counter == InitialCounter()) {
       return;
     }
     InvalidateItemValues();
   } else if (params.name == html_names::kReversedAttr) {
     bool reversed = !params.new_value.IsNull();
-    if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled()) {
-      if (reversed == FastHasAttribute(html_names::kReversedAttr)) {
-        return;
-      }
-    } else {
-      if (reversed == IsReversed()) {
-        return;
-      }
-      is_reversed_ = reversed;
+    if (reversed == IsReversed()) {
+      return;
     }
+    is_reversed_ = reversed;
     InvalidateItemValues();
   } else {
     HTMLElement::ParseAttribute(params);
@@ -158,8 +117,6 @@ void HTMLOListElement::InvalidateItemValues() {
 }
 
 void HTMLOListElement::RecalculateInitialCounterForReversed() {
-  DCHECK(!RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() ||
-         IsReversed());
   initial_counter_for_reversed_ =
       ListItemOrdinal::InitialCounterForReversedOrderedList(this);
   should_recalculate_initial_counter_ = false;

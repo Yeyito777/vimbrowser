@@ -216,7 +216,7 @@ LayoutCacheStatus CalculateSizeBasedLayoutCacheStatusWithGeometry(
       intrinsic_block_size = layout_result.IntrinsicBlockSize();
     }
 
-    // Grid/flex/fieldset/grid-lanes can have their children calculate their
+    // Grid/flex/fieldset can have their children calculate their
     // size based on their parent's final block-size. E.g.
     //
     // <div style="display: flex;">
@@ -246,18 +246,17 @@ LayoutCacheStatus CalculateSizeBasedLayoutCacheStatusWithGeometry(
     if (old_space.IsFixedBlockSize() ||
         (old_space.IsBlockAutoBehaviorStretch() &&
          style.LogicalHeight().HasAuto())) {
-      if (node.IsFlexibleBox() || node.IsGrid() || node.IsGridLanes() ||
-          node.IsFieldsetContainer()) {
+      if (node.IsFlexibleBox() || node.IsGrid() || node.IsFieldsetContainer()) {
         intrinsic_block_size = kIndefiniteSize;
       }
     }
 
-    // Grid/flex/grid-lanes can have their intrinsic block-size depend on the
+    // Grid/flex can have their intrinsic block-size depend on the
     // %-block-size. This occurs when:
     //  - A column flex-box has "max-height: 100%" (or similar) on itself.
     //  - A row flex-box has "height: 100%" (or similar) and children which
     //    stretch to this size.
-    //  - A grid/grid-lanes with "grid-template-rows: repeat(auto-fill, 50px)"
+    //  - A grid with "grid-template-rows: repeat(auto-fill, 50px)"
     //  or similar.
     //
     // Similar to above we can't use the |intrinsic_block_size| for determining
@@ -268,7 +267,7 @@ LayoutCacheStatus CalculateSizeBasedLayoutCacheStatusWithGeometry(
     if (physical_fragment.DependsOnPercentageBlockSize() &&
         new_space.PercentageResolutionBlockSize() !=
             old_space.PercentageResolutionBlockSize()) {
-      if (node.IsFlexibleBox() || node.IsGrid() || node.IsGridLanes()) {
+      if (node.IsFlexibleBox() || node.IsGrid()) {
         intrinsic_block_size = kIndefiniteSize;
       }
     }
@@ -293,16 +292,16 @@ LayoutCacheStatus CalculateSizeBasedLayoutCacheStatusWithGeometry(
   // Miss the cache if the initial block-size change from indefinite to
   // definite (or visa-versa), and:
   //  - We have a descendant which depends on the %-block-size.
-  //  - We are a grid/grid-lanes.
+  //  - We are a grid.
   //
-  // TODO(ikilpatrick): There is an "optimization" for grid/grid-lanes which
+  // TODO(ikilpatrick): There is an "optimization" for grid which
   // would involve *always* setting the initial block-size for grid as
   // indefinite, then re-running computing the grid if we have any "auto" tracks
   // etc.
   if (is_old_initial_block_size_indefinite !=
       is_initial_block_size_indefinite) {
     const bool is_flexbox = node.IsFlexibleBox();
-    if (is_flexbox || node.IsGrid() || node.IsGridLanes() ||
+    if (is_flexbox || node.IsGrid() ||
         has_descendant_that_depends_on_percentage_block_size) {
       return LayoutCacheStatus::kNeedsLayout;
     }

@@ -17,7 +17,6 @@
 #include "third_party/blink/renderer/core/layout/disable_layout_side_effects_scope.h"
 #include "third_party/blink/renderer/core/layout/floats_utils.h"
 #include "third_party/blink/renderer/core/layout/fragmentation_utils.h"
-#include "third_party/blink/renderer/core/layout/inline/fit_text_utils.h"
 #include "third_party/blink/renderer/core/layout/inline/initial_letter_utils.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_box_state.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_break_token.h"
@@ -263,7 +262,6 @@ InlineLayoutAlgorithm::~InlineLayoutAlgorithm() = default;
 // Prepare InlineLayoutStateStack for a new line.
 void InlineLayoutAlgorithm::PrepareBoxStates(
     const LineInfo& line_info,
-    bool should_scale_line_height,
     const InlineBreakToken* break_token) {
 #if EXPENSIVE_DCHECKS_ARE_ON()
   is_box_states_from_context_ = false;
@@ -279,7 +277,7 @@ void InlineLayoutAlgorithm::PrepareBoxStates(
   // If the previous line was ::first-line, always rebuild because box states
   // have ::first-line styles.
   const InlineItems& items = line_info.ItemsData().items;
-  if (!break_token->UseFirstLineStyle() && !apply_fit_text_) {
+  if (!break_token->UseFirstLineStyle()) {
     box_states_ = context_->BoxStatesIfValidForItemIndex(
         items, break_token->StartItemIndex());
     if (box_states_) {
@@ -293,7 +291,7 @@ void InlineLayoutAlgorithm::PrepareBoxStates(
   // If not, rebuild the box states for the break token.
   box_states_ = context_->ResetBoxStates();
   LogicalLineBuilder(Node(), GetConstraintSpace(), nullptr, box_states_,
-                     context_, should_scale_line_height)
+                     context_)
       .RebuildBoxStates(line_info, 0u, break_token->StartItemIndex());
 }
 
@@ -308,20 +306,16 @@ static LayoutUnit AdjustLineOffsetForHanging(LineInfo* line_info) {
 }
 
 #if EXPENSIVE_DCHECKS_ARE_ON()
-void InlineLayoutAlgorithm::CheckBoxStates(
-    const LineInfo& line_info,
-    bool should_scale_line_height) const {
+void InlineLayoutAlgorithm::CheckBoxStates(const LineInfo& line_info) const {
   if (!is_box_states_from_context_) {
     return;
   }
   InlineLayoutStateStack rebuilt;
-  LogicalLineBuilder(Node(), GetConstraintSpace(), nullptr, &rebuilt, context_,
-                     should_scale_line_height)
+  LogicalLineBuilder(Node(), GetConstraintSpace(), nullptr, &rebuilt, context_)
       .RebuildBoxStates(line_info, 0u, GetBreakToken()->StartItemIndex());
   LogicalLineItems& line_box = context_->AcquireTempLogicalLineItems();
-  rebuilt.OnBeginPlaceItems(Node(), line_info.LineStyle(), line_info.Results(),
-                            baseline_type_, quirks_mode_,
-                            should_scale_line_height, &line_box);
+  rebuilt.OnBeginPlaceItems(Node(), line_info.LineStyle(), baseline_type_,
+                            quirks_mode_, &line_box);
   DCHECK(box_states_);
   box_states_->CheckSame(rebuilt);
   context_->ReleaseTempLogicalLineItems(line_box);
@@ -332,17 +326,10 @@ ALWAYS_INLINE InlineLayoutAlgorithm::LineClampState
 InlineLayoutAlgorithm::GetLineClampState(const LineInfo* line_info) const {
   const ConstraintSpace& space = GetConstraintSpace();
   LineClampData line_clamp_data = space.GetLineClampData();
-  if (line_clamp_data.ShouldHideForPaint()) {
-    return LineClampState::kHide;
+  if (!line_info->IsBlockInInline() && line_clamp_data.IsAtClampPoint()) {
+    return LineClampState::kLineClampEllipsis;
   }
-  if (!(line_info && line_info->IsBlockInInline()) &&
-      line_clamp_data.IsAtClampPoint()) {
-    if (!RuntimeEnabledFeatures::CSSLineClampEnabled() ||
-        Style().BlockEllipsis() == EBlockEllipsis::kAuto) [[likely]] {
-      return LineClampState::kLineClampEllipsis;
-    }
-  }
-  if (line_info && !line_info->IsBlockInInline() && line_info->HasOverflow() &&
+  if (!line_info->IsBlockInInline() && line_info->HasOverflow() &&
       node_.GetLayoutBlockFlow()->ShouldTruncateOverflowingText()) {
     return LineClampState::kTextOverflowEllipsis;
   }
@@ -352,7 +339,6 @@ InlineLayoutAlgorithm::GetLineClampState(const LineInfo* line_info) const {
 
 void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
                                        LineInfo* line_info,
-                                       bool should_scale_line_height,
                                        LogicalLineContainer* line_container) {
   LogicalLineItems* line_box = &line_container->BaseLine();
   // Apply justification before placing items, because it affects size/position
@@ -363,8 +349,7 @@ void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
   line_container->Shrink();
 
   LogicalLineBuilder line_builder(Node(), GetConstraintSpace(), GetBreakToken(),
-                                  box_states_, context_,
-                                  should_scale_line_height);
+                                  box_states_, context_);
   line_builder.CreateLine(line_info, line_box, this);
 
   const LayoutUnit hang_width = line_info->HangWidth();
@@ -382,10 +367,9 @@ void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
   // metrics, so that is has a height.
   if (line_info->HasLineEvenIfEmpty() || !box_states_->RubyColumnList().empty())
       [[unlikely]] {
-    // No scaling because of no text.
     box_states_->LineBoxState().EnsureTextMetrics(
         line_info->LineStyle(), *box_states_->LineBoxState().font,
-        baseline_type_, FitTextBlockScale::kFixed);
+        baseline_type_);
   } else if (line_builder.InitialLetterItemResult() &&
              box_states_->LineBoxState().metrics.IsEmpty()) [[unlikely]] {
     box_states_->LineBoxState().metrics = FontHeight();
@@ -421,9 +405,7 @@ void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
   //  - If we've reached the line-clamp limit.
   const LineClampState line_clamp_state = GetLineClampState(line_info);
   if (line_clamp_state == LineClampState::kTextOverflowEllipsis ||
-      (line_clamp_state == LineClampState::kLineClampEllipsis &&
-       !RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled()))
-      [[unlikely]] {
+      (line_clamp_state == LineClampState::kLineClampEllipsis)) [[unlikely]] {
     DCHECK(!line_info->IsBlockInInline());
     LineTruncator truncator(
         *line_info,
@@ -436,15 +418,6 @@ void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
           truncator.TruncateLineInTheMiddle(inline_size, line_box, box_states_);
     } else {
       inline_size = truncator.TruncateLine(inline_size, line_box, box_states_);
-    }
-  }
-
-  // With the CSSLineClamp feature, if we're past the clamp point, we mark every
-  // inline item in the line as hidden for paint.
-  if (line_clamp_state == LineClampState::kHide) [[unlikely]] {
-    container_builder_.SetIsHiddenForPaint(true);
-    for (auto& child : *line_box) {
-      child.is_hidden_for_paint = true;
     }
   }
 
@@ -561,10 +534,7 @@ void InlineLayoutAlgorithm::CreateLine(const LineLayoutOpportunity& opportunity,
       space.ShouldTextBoxTrimFragmentainerStart() ||
       space.ShouldTextBoxTrimFragmentainerEnd() ||
       space.ShouldTextBoxTrimInsideWhenLineClamp()) [[unlikely]] {
-    LineClampData line_clamp_data = space.GetLineClampData();
-    bool is_truncated = line_clamp_data.IsAtClampPoint() ||
-                        line_clamp_data.IsMeasureUntilBfcOffset();
-    ApplyTextBoxTrim(*line_info, is_truncated);
+    ApplyTextBoxTrim(*line_info, space.GetLineClampData().IsAtClampPoint());
   }
 
   // |container_builder_| is already set up by |PlaceBlockInInline|.
@@ -636,23 +606,6 @@ void InlineLayoutAlgorithm::ApplyTextBoxTrim(LineInfo& line_info,
   InlineBoxState::AdjustEdges(line_style, *line_style.GetFont(), baseline_type_,
                               should_apply_over, should_apply_under,
                               intrinsic_metrics);
-  if (RuntimeEnabledFeatures::CssFitWidthTextEnabled() && apply_fit_text_) {
-    float scale = line_info.TextFitScale();
-    if (scale < 1.0f) {
-      std::optional<float> min_size = Node().MinimumFontPhysicalSize();
-      if (min_size) {
-        float original_size =
-            line_style.GetFont()->GetFontDescription().ComputedSize();
-        if (original_size * scale < *min_size) {
-          scale = *min_size / original_size;
-        }
-      }
-    }
-    if (scale != 1.0f) {
-      intrinsic_metrics.ascent *= scale;
-      intrinsic_metrics.descent *= scale;
-    }
-  }
 
   if (should_apply_start) {
     // Apply `text-box-trim: start` if this is the first formatted line.
@@ -1041,32 +994,6 @@ bool InlineLayoutAlgorithm::AddAnyClearanceAfterLine(
   return true;
 }
 
-// static
-InlineLayoutAlgorithm::LineClampEllipsis
-InlineLayoutAlgorithm::ShapeLineClampEllipsis(const InlineNode& node) {
-  DCHECK(RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled());
-  const Font* font = node.Style().GetFont();
-  const SimpleFontData* font_data = font->PrimaryFont();
-  DCHECK(font_data);
-  String ellipsis_text =
-      font_data && font_data->GlyphForCharacter(uchar::kHorizontalEllipsis)
-          ? String(base::span_from_ref(uchar::kHorizontalEllipsis))
-          : String(u"...");
-  HarfBuzzShaper shaper(ellipsis_text);
-  const ShapeResult* shape_result = shaper.Shape(font, node.BaseDirection());
-  DCHECK(shape_result);
-
-  FontHeight text_metrics =
-      font_data->GetFontMetrics().GetFontHeight(node.Style().GetFontBaseline());
-
-  return LineClampEllipsis(ellipsis_text, shape_result, text_metrics);
-}
-
-LayoutUnit InlineLayoutAlgorithm::SetupLineClampEllipsis() {
-  line_clamp_ellipsis_.emplace(ShapeLineClampEllipsis(Node()));
-  return line_clamp_ellipsis_->shape_result->SnappedWidth();
-}
-
 const LayoutResult* InlineLayoutAlgorithm::Layout() {
   const auto& constraint_space = GetConstraintSpace();
   ExclusionSpace initial_exclusion_space(constraint_space.GetExclusionSpace());
@@ -1079,8 +1006,7 @@ const LayoutResult* InlineLayoutAlgorithm::Layout() {
   end_margin_strut_ = constraint_space.GetMarginStrut();
   container_builder_.SetAdjoiningObjectTypes(
       constraint_space.GetAdjoiningObjectTypes());
-  lines_until_clamp_ = constraint_space.GetLineClampData().LinesUntilClamp(
-      /*show_measured_lines*/ true);
+  lines_until_clamp_ = constraint_space.GetLineClampData().LinesUntilClamp();
 
   // In order to get the correct list of layout opportunities, we need to
   // position any "leading" floats within the exclusion space first.
@@ -1148,8 +1074,6 @@ const LayoutResult* InlineLayoutAlgorithm::Layout() {
     container_builder_.SetIsLineForParallelFlow();
   }
 
-  apply_fit_text_ = ShouldApplyFitText(Node());
-
   FragmentItemsBuilder* const items_builder = context_->ItemsBuilder();
   DCHECK(items_builder);
   LogicalLineContainer* const line_container =
@@ -1214,46 +1138,8 @@ const LayoutResult* InlineLayoutAlgorithm::Layout() {
                                leading_floats, break_token,
                                column_spanner_path_, &GetExclusionSpace());
       line_break_strategy.SetupLineBreaker(context_, line_breaker);
-      if (RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled() &&
-          GetLineClampState(nullptr) == LineClampState::kLineClampEllipsis) {
-        LayoutUnit ellipsis_width = SetupLineClampEllipsis();
-        line_breaker.SetLineClampEllipsisWidth(ellipsis_width);
-      }
 
       line_breaker.NextLine(&line_info);
-
-      if (line_clamp_ellipsis_.has_value()) {
-        if (line_info.IsEmptyLine() || line_info.IsBlockInInline()) {
-          // The line-clamp ellipsis is not created as an InlineItemResult by
-          // the line breaker, but is instead appended afterwards in the
-          // LogicalLineBuilder. Therefore, we need to make sure to not add it
-          // in empty lines or in block-in-inlines.
-          line_clamp_ellipsis_.reset();
-        } else if (!line_info.IsLastLine()) {
-          // The last line of the line-clamp container must not have an
-          // ellipsis. Since we're first laying out with the ellipsis, and the
-          // ellipsis can push content to the next line, we need to know whether
-          // this would be the last line in the IFC if it didn't ellipsize.
-          std::optional<bool> known_to_fully_fit =
-              DoesRemainderFitInLineWithoutEllipsis(line_info);
-          if (known_to_fully_fit && *known_to_fully_fit) {
-            container_builder_.SetWouldBeLastLineIfNotForEllipsis();
-          } else if (!known_to_fully_fit) {
-            // Redo the line breaking.
-            LineBreaker line_breaker_without_ellipsis(
-                Node(), LineBreakerMode::kContent, constraint_space,
-                line_opportunity, leading_floats, break_token,
-                column_spanner_path_, &GetExclusionSpace());
-            line_break_strategy.SetupLineBreaker(context_,
-                                                 line_breaker_without_ellipsis);
-            LineInfo line_info_without_ellipsis;
-            line_breaker_without_ellipsis.NextLine(&line_info_without_ellipsis);
-            if (!line_info_without_ellipsis.GetBreakToken()) {
-              container_builder_.SetWouldBeLastLineIfNotForEllipsis();
-            }
-          }
-        }
-      }
     }
 
     if (Node().IsInitialLetterBox()) [[unlikely]] {
@@ -1338,25 +1224,9 @@ const LayoutResult* InlineLayoutAlgorithm::Layout() {
       // to overflow in that case.
     }
 
-    bool should_scale_line_height = false;
-    if (apply_fit_text_) {
-      if (context_->IsMeasuringScale()) {
-        // No fit-text handling here. We call MeasurePerBlockScale() later.
-      } else if (ParagraphScale scale = context_->MeasuredScale();
-                 scale.scale != 1.0f) {
-        should_scale_line_height =
-            LineFitter(Node(), &line_info)
-                .FitLine(scale.scale, scale.additional_paint_time_scale);
-      } else {
-        should_scale_line_height =
-            LineFitter(Node(), &line_info).MeasureAndFitLine();
-      }
-    }
+    PrepareBoxStates(line_info, break_token);
 
-    PrepareBoxStates(line_info, should_scale_line_height, break_token);
-
-    CreateLine(line_opportunity, &line_info, should_scale_line_height,
-               line_container);
+    CreateLine(line_opportunity, &line_info, line_container);
     is_line_created = true;
     is_end_paragraph = line_info.IsEndParagraph();
 
@@ -1487,12 +1357,8 @@ const LayoutResult* InlineLayoutAlgorithm::Layout() {
         end_margin_strut_ = MarginStrut();
 
         if (lines_until_clamp_) {
-          if (constraint_space.GetLineClampData().IsClampByLines()) {
-            *lines_until_clamp_ = *lines_until_clamp_ - 1;
-          } else {
-            DCHECK(constraint_space.GetLineClampData().IsCountLines());
-            *lines_until_clamp_ = *lines_until_clamp_ + 1;
-          }
+          DCHECK(constraint_space.GetLineClampData().clamps_by_lines);
+          *lines_until_clamp_ = *lines_until_clamp_ - 1;
         }
       }
 
@@ -1517,190 +1383,6 @@ const LayoutResult* InlineLayoutAlgorithm::Layout() {
       line_container, layout_result->GetPhysicalFragment());
   line_break_strategy.DidCreateLine(is_end_paragraph);
   return layout_result;
-}
-
-std::optional<bool>
-InlineLayoutAlgorithm::DoesRemainderFitInLineWithoutEllipsis(
-    const LineInfo& line_info) {
-  DCHECK(!line_info.IsLastLine());
-  DCHECK(!line_info.IsEmptyLine() && !line_info.IsBlockInInline());
-  DCHECK(!line_info.IsRubyBase() && !line_info.IsRubyText());
-
-  if (!line_info.GetBreakToken()) {
-    return true;
-  }
-  if (line_info.HasForcedBreak()) {
-    return false;
-  }
-
-  // We need to know whether this would be the last line in the IFC if
-  // the ellipsis hadn't been there.
-  LayoutUnit remaining_width =
-      line_info.AvailableWidth() - line_info.Width() +
-      line_clamp_ellipsis_->shape_result->SnappedWidth();
-
-  enum BreakpointStatus {
-    kNoBreakpoints,
-    kHasBreakpoints,
-    kMightHaveBreakpoints,
-  };
-  BreakpointStatus breakpoint_status = kNoBreakpoints;
-
-  const InlineItems& items =
-      Node().ItemsData(line_info.UseFirstLineStyle()).items;
-  String text = Node().ItemsData(line_info.UseFirstLineStyle()).text_content;
-  InlineItemTextIndex current;
-  if (line_info.HasTrailingSpaces()) {
-    // If the line ends with hanging spaces, those item results were treated as
-    // zero width, and so they don't represent the width they'd have without the
-    // ellipsis. So we set `current` to the end of the last result that doesn't
-    // hang (if any), or the start of the first result otherwise.
-    current = line_info.Results()[0].Start();
-    for (auto& item_result : base::Reversed(line_info.Results())) {
-      if (item_result.item->EndCollapseType() !=
-              InlineItem::kOpaqueToCollapsing &&
-          !item_result.has_only_pre_wrap_trailing_spaces) {
-        current = item_result.End();
-        breakpoint_status = kHasBreakpoints;
-        break;
-      }
-    }
-  } else if (!line_info.Results().empty()) {
-    // We use the end index of the last InlineItemResult rather than
-    // the break token because we need to count the width for
-    // collapsed trailing spaces.
-    breakpoint_status = kHasBreakpoints;
-    current = line_info.Results().back().End();
-  } else {
-    current = line_info.GetBreakToken()->Start();
-  }
-
-  // `can_hang_or_collapse` is an upper bound for the width of the line that
-  // would collapse or hang.
-  LayoutUnit can_hang_or_collapse;
-
-  // This loop breaks when we're guaranteed to overflow.
-  while (remaining_width + can_hang_or_collapse >= LayoutUnit() &&
-         current.item_index < items.size()) {
-    const InlineItem& item = *items[current.item_index];
-    DCHECK_LE(item.StartOffset(), current.text_offset);
-    DCHECK_GE(item.EndOffset(), current.text_offset);
-    if (item.IsForcedLineBreak() || item.Type() == InlineItem::kBlockInInline) {
-      return false;
-    } else if (item.Type() == InlineItem::kText ||
-               item.Type() == InlineItem::kControl) {
-      if (breakpoint_status != kHasBreakpoints &&
-          item.Type() == InlineItem::kControl &&
-          text[item.StartOffset()] == uchar::kZeroWidthSpace) {
-        breakpoint_status = kHasBreakpoints;
-      }
-      if (current.text_offset == item.EndOffset()) {
-        current.item_index++;
-        continue;
-      }
-
-      const ShapeResult* shape_result = item.TextShapeResult();
-      DCHECK(shape_result);
-      LayoutUnit width = shape_result->SnappedWidth().ClampNegativeToZero();
-      if (current.text_offset != item.StartOffset()) {
-        // When subpixel positioning is enabled, a ShapeResultView from the
-        // start to an offset, plus another from the offset to the end, don't
-        // necessarily add up to the same width as the original ShapeResult.
-        // In this case, the view that was added into the line was up to
-        // `current.text_offset`, so we subtract that width.
-        const ShapeResultView& shape_result_view = *ShapeResultView::Create(
-            shape_result, item.StartOffset(), current.text_offset);
-        width =
-            (width - shape_result_view.SnappedWidth()).ClampNegativeToZero();
-      }
-      remaining_width -= width;
-      switch (item.EndCollapseType()) {
-        case InlineItem::kNotCollapsible:
-        case InlineItem::kCollapsed:
-          // Even if the item is not collapsible, it could still have hanging
-          // whitespace.
-          {
-            bool has_hanging_whitespace = false;
-            if (!item.Style()->ShouldBreakSpaces()) {
-              UChar last_char = text[item.EndOffset() - 1];
-              has_hanging_whitespace =
-                  Character::IsOtherSpaceSeparator(last_char) ||
-                  (item.Style()->ShouldPreserveWhiteSpaces() &&
-                   item.Style()->ShouldWrapLine() &&
-                   (last_char == uchar::kSpace || last_char == uchar::kTab));
-            }
-            if (has_hanging_whitespace) {
-              can_hang_or_collapse += width;
-            } else {
-              can_hang_or_collapse = LayoutUnit();
-            }
-          }
-          break;
-        case InlineItem::kCollapsible:
-          can_hang_or_collapse += width;
-          break;
-        case InlineItem::kOpaqueToCollapsing:
-          break;
-      }
-
-      if (breakpoint_status == kNoBreakpoints &&
-          item.Style()->ShouldWrapLine()) {
-        breakpoint_status = kMightHaveBreakpoints;
-      }
-    } else if (item.Type() == InlineItem::kOpenTag) {
-      DCHECK(item.Style());
-      const ComputedStyle& style = *item.Style();
-      const ConstraintSpace& constraint_space = GetConstraintSpace();
-      LayoutUnit bmp_width =
-          ComputeLineBorders(style).inline_start +
-          ComputeLinePadding(constraint_space, style).inline_start +
-          ComputeLineMarginsForSelf(constraint_space, style).inline_start;
-      remaining_width -= bmp_width;
-      if (bmp_width) {
-        can_hang_or_collapse = LayoutUnit();
-      }
-    } else if (item.Type() == InlineItem::kCloseTag) {
-      DCHECK(item.Style());
-      const ComputedStyle& style = *item.Style();
-      const ConstraintSpace& constraint_space = GetConstraintSpace();
-      LayoutUnit bmp_width =
-          ComputeLineBorders(style).inline_end +
-          ComputeLinePadding(constraint_space, style).inline_end +
-          ComputeLineMarginsForSelf(constraint_space, style).inline_end;
-      remaining_width -= bmp_width;
-      if (bmp_width) {
-        can_hang_or_collapse = LayoutUnit();
-      }
-    } else if (item.Type() == InlineItem::kBidiControl ||
-               item.Type() == InlineItem::kOutOfFlowPositioned) {
-      // These items don't add line width or affect whitespace
-      // hanging/collapsing.
-    } else {
-      DCHECK(item.Type() == InlineItem::kAtomicInline ||
-             item.Type() == InlineItem::kFloating ||
-             item.Type() == InlineItem::kInitialLetterBox ||
-             item.Type() == InlineItem::kListMarker ||
-             item.Type() == InlineItem::kOpenRubyColumn ||
-             item.Type() == InlineItem::kCloseRubyColumn ||
-             item.Type() == InlineItem::kRubyLinePlaceholder);
-      // Fall back to running the LineBreaker again.
-      return std::nullopt;
-    }
-    current.item_index++;
-    current.text_offset = item.EndOffset();
-  }
-
-  if (remaining_width >= LayoutUnit() || breakpoint_status == kNoBreakpoints) {
-    return true;
-  }
-  if (remaining_width + can_hang_or_collapse <= LayoutUnit() &&
-      breakpoint_status == kHasBreakpoints) {
-    return false;
-  }
-  // At this point, knowing if the line would fit would need computing the width
-  // of trailing collapsible spaces and hanging glyphs, or figuring out whether
-  // there are any breakpoints. We defer to the LineBreaker.
-  return std::nullopt;
 }
 
 // This positions any "leading" floats within the given exclusion space.
@@ -1765,21 +1447,13 @@ PositionedFloat InlineLayoutAlgorithm::PositionFloat(
   BfcOffset origin_bfc_offset = {space.GetBfcOffset().line_offset,
                                  origin_bfc_block_offset};
 
-  // The BFC offset passed to `ShouldHideForPaint` should be the bottom offset
-  // of the line, which we don't know at this point. However, since block layout
-  // will relayout to fix the clamp BFC offset to the bottom of the last line
-  // before clamp, we now that if the line's BFC offset is equal or greater than
-  // the clamp BFC offset in the final relayout, the line will be hidden.
-  bool is_hidden_for_paint =
-      GetConstraintSpace().GetLineClampData().ShouldHideForPaint();
-
   BlockNode child(To<LayoutBox>(floating_object));
   UnpositionedFloat unpositioned_float(
       child, /* break_token */ nullptr, space.AvailableSize(),
       child.IsReplaced() ? space.ReplacedChildPercentageResolutionSize()
                          : space.PercentageResolutionSize(),
       origin_bfc_offset, space, Style(), space.FragmentainerBlockSize(),
-      space.FragmentainerOffset(), is_hidden_for_paint);
+      space.FragmentainerOffset());
 
   PositionedFloat positioned_float =
       ::blink::PositionFloat(&unpositioned_float, exclusion_space);

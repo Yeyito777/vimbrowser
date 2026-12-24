@@ -870,8 +870,7 @@ bool GridLayoutTrackCollection::HasIndefiniteSet() const {
 GridSizingTrackCollection::GridSizingTrackCollection(
     GridRangeVector&& ranges,
     GridTrackSizingDirection track_direction,
-    bool must_create_baselines,
-    bool should_store_collapsed_track_indexes)
+    bool must_create_baselines)
     : GridLayoutTrackCollection(track_direction) {
   ranges_ = std::move(ranges);
 
@@ -879,20 +878,11 @@ GridSizingTrackCollection::GridSizingTrackCollection(
     baselines_.emplace();
   }
 
-  if (should_store_collapsed_track_indexes) {
-    collapsed_track_indexes_.Shrink(0);
-  }
-
   wtf_size_t set_count = 0;
   for (const auto& range : ranges_) {
     if (!range.IsCollapsed()) {
       non_collapsed_track_count_ += range.track_count;
       set_count += range.set_count;
-    } else if (should_store_collapsed_track_indexes) {
-      for (wtf_size_t i = range.start_line;
-           i < range.start_line + range.track_count; ++i) {
-        collapsed_track_indexes_.emplace_back(i);
-      }
     }
   }
 
@@ -1038,7 +1028,6 @@ void GridSizingTrackCollection::BuildSets(
 
   BuildSets(container_style.TemplateTracks(track_direction_).GetTrackList(),
             container_style.AutoTracks(track_direction_),
-            container_style.IsDisplayGridLanesBox(),
             available_size == kIndefiniteSize);
   InitializeSets(available_size);
 }
@@ -1046,7 +1035,6 @@ void GridSizingTrackCollection::BuildSets(
 void GridSizingTrackCollection::BuildSets(
     const GridTrackList& explicit_track_list,
     const GridTrackList& implicit_track_list,
-    bool is_grid_lanes,
     bool is_available_size_indefinite) {
   properties_.ResetType();
   sets_.Shrink(0);

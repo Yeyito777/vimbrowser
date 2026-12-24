@@ -62,10 +62,7 @@ class CORE_EXPORT Interpolation : public GarbageCollected<Interpolation> {
   Interpolation& operator=(const Interpolation&) = delete;
   virtual ~Interpolation() {}
 
-  virtual void Interpolate(
-      int iteration,
-      double fraction,
-      EffectModel::IterationCompositeOperation iteration_composite) = 0;
+  virtual void Interpolate(int iteration, double fraction) = 0;
 
   virtual bool IsInvalidatableInterpolation() const { return false; }
   virtual bool IsTransitionInterpolation() const { return false; }

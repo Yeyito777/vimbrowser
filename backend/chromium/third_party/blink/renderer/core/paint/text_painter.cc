@@ -557,16 +557,10 @@ void TextPainter::ClipDecorationLine(
   const float upper = decoration_bounds.y() - text_baseline;
   const float stripe_width = decoration_bounds.height();
 
-  Font::InkSkipCJKHandling ink_skip_cjk_handling =
-      Font::InkSkipCJKHandling::kExcludeCJK;
-  if (skip_ink == ETextDecorationSkipInk::kAll &&
-      RuntimeEnabledFeatures::CSSTextDecorationSkipInkAllEnabled()) {
-    ink_skip_cjk_handling = Font::InkSkipCJKHandling::kIncludeCJK;
-  }
   Vector<Font::TextIntercept> text_intercepts;
-  font_.GetTextIntercepts(
-      fragment_paint_info, ink_skip_cjk_handling, graphics_context_.FillFlags(),
-      std::make_tuple(upper, upper + stripe_width), text_intercepts);
+  font_.GetTextIntercepts(fragment_paint_info, graphics_context_.FillFlags(),
+                          std::make_tuple(upper, upper + stripe_width),
+                          text_intercepts);
 
   const float dilation =
       std::min(geometry.Thickness(), kDecorationClipMaxDilation);

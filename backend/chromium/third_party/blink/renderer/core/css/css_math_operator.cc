@@ -68,10 +68,6 @@ StringView ToString(CSSMathOperator op) {
       return "progress";
     case CSSMathOperator::kCalcSize:
       return "calc-size";
-    case CSSMathOperator::kMediaProgress:
-      return "media-progress";
-    case CSSMathOperator::kContainerProgress:
-      return "container-progress";
     case CSSMathOperator::kPow:
       return "pow";
     case CSSMathOperator::kSin:

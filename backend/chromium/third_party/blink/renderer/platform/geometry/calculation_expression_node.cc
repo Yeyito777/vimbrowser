@@ -407,9 +407,7 @@ CalculationExpressionOperationNode::CreateSimplified(Children&& children,
         return MakeGarbageCollected<CalculationExpressionNumberNode>(value);
       }
     }
-    case CalculationOperator::kProgress:
-    case CalculationOperator::kMediaProgress:
-    case CalculationOperator::kContainerProgress: {
+    case CalculationOperator::kProgress: {
       DCHECK_EQ(children.size(), 3u);
       Vector<float, 3> operand_pixels;
       bool can_simplify = true;
@@ -469,14 +467,6 @@ CalculationExpressionOperationNode::CreateSimplified(Children&& children,
         return MakeGarbageCollected<CalculationExpressionOperationNode>(
             std::move(children), op);
       }
-    }
-    case CalculationOperator::kRandom: {
-      // First value in the array is random base value.
-      // https://drafts.csswg.org/css-values-5/#random-base-value
-      DCHECK_GE(children.size(), 3u);
-      DCHECK_LE(children.size(), 4u);
-      return MakeGarbageCollected<CalculationExpressionOperationNode>(
-          std::move(children), op);
     }
   }
 }
@@ -627,9 +617,7 @@ float CalculationExpressionOperationNode::Evaluate(
       }
       return children_[1]->Evaluate(max_value, calculation_input);
     }
-    case CalculationOperator::kProgress:
-    case CalculationOperator::kMediaProgress:
-    case CalculationOperator::kContainerProgress: {
+    case CalculationOperator::kProgress: {
       DCHECK(!children_.empty());
       float progress = children_[0]->Evaluate(max_value, input);
       float from = children_[1]->Evaluate(max_value, input);
@@ -660,18 +648,6 @@ float CalculationExpressionOperationNode::Evaluate(
               ? std::optional<float>(children_[1]->Evaluate(max_value, input))
               : std::nullopt;
       return EvaluateTrigonometricFunction(operator_, a, b);
-    }
-    case CalculationOperator::kRandom: {
-      DCHECK_GE(children_.size(), 3u);
-      DCHECK_LE(children_.size(), 4u);
-      float random_base_value = children_[0]->Evaluate(max_value, input);
-      float min = children_[1]->Evaluate(max_value, input);
-      float max = children_[2]->Evaluate(max_value, input);
-      std::optional<float> step = std::nullopt;
-      if (children_.size() == 4u) {
-        step = children_[3]->Evaluate(max_value, input);
-      }
-      return ComputeCSSRandomValue(random_base_value, min, max, step);
     }
       // TODO(crbug.com/1284199): Support other math functions.
   }
@@ -736,8 +712,6 @@ const CalculationExpressionNode* CalculationExpressionOperationNode::Zoom(
     case CalculationOperator::kSqrt:
     case CalculationOperator::kSign:
     case CalculationOperator::kProgress:
-    case CalculationOperator::kMediaProgress:
-    case CalculationOperator::kContainerProgress:
     case CalculationOperator::kSin:
     case CalculationOperator::kCos:
     case CalculationOperator::kTan:
@@ -745,8 +719,7 @@ const CalculationExpressionNode* CalculationExpressionOperationNode::Zoom(
     case CalculationOperator::kAcos:
     case CalculationOperator::kAtan:
     case CalculationOperator::kAtan2:
-    case CalculationOperator::kPow:
-    case CalculationOperator::kRandom: {
+    case CalculationOperator::kPow: {
       DCHECK(children_.size());
       HeapVector<Member<const CalculationExpressionNode>> cloned_operands;
       cloned_operands.reserve(children_.size());

@@ -56,7 +56,6 @@
 #include "third_party/blink/renderer/core/style/display_style.h"
 #include "third_party/blink/renderer/core/style/filter_operations.h"
 #include "third_party/blink/renderer/core/style/font_size_style.h"
-#include "third_party/blink/renderer/core/style/gap_data_list.h"
 #include "third_party/blink/renderer/core/style/scroll_marker_group.h"
 #include "third_party/blink/renderer/core/style/style_cached_data.h"
 #include "third_party/blink/renderer/core/style/style_highlight_data.h"
@@ -271,7 +270,6 @@ class ComputedStyle final : public ComputedStyleBase {
   friend class css_longhand::LightingColor;
   friend class css_longhand::OutlineColor;
   friend class css_longhand::Resize;
-  friend class css_longhand::RowRuleColor;
   friend class css_longhand::StopColor;
   friend class css_longhand::Stroke;
   friend class css_longhand::TextDecorationColor;
@@ -626,59 +624,25 @@ class ComputedStyle final : public ComputedStyleBase {
   }
 
   // column-rule-width
-  GapDataList<int> ColumnRuleWidth() const {
-    // The legacy version of 'column-rule-width' behaved such that if
-    // 'column-rule-style' was not visible, we'd treat the width as 0. We will
-    // continue to apply this rule for 'column-rule-width' if a single value is
-    // provided for 'column-rule-width' and 'column-rule-style' for backwards
-    // compat. However, if one of the properties is a list of values, we will
-    // return the true computed value of the width as specified by the author
-    // (per CSSWG resolution [1]).
-    //
-    // [1]: https://github.com/w3c/csswg-drafts/issues/11494
+  int ColumnRuleWidth() const {
     return ColumnRuleWidthInternal();
-  }
-
-  // row-rule-width
-  const GapDataList<int>& RowRuleWidth() const {
-    return RowRuleWidthInternal();
   }
 
   // content
   ContentData* GetContentData() const { return ContentInternal().Get(); }
 
-  // Returns the value of `line-clamp` or of `-webkit-line-clamp`, whichever
-  // applies (i.e. `-webkit-line-clamp` doesn't apply without specifying
-  // `display: -webkit-box`). To get the raw value of the properties, use
-  // `StandardLineClamp()` or `WebkitLineClamp()`.
+  // Returns the value of `-webkit-line-clamp` if it applies (it doesn't
+  // without `display: -webkit-box`). To get the raw value of the property, use
+  // `WebkitLineClamp()`.
   int LineClamp() const {
-    if (!RuntimeEnabledFeatures::CSSLineClampEnabled()) {
-      DCHECK_EQ(Continue(), EContinue::kAuto);
-      if (IsSpecifiedDisplayWebkitBox()) {
-        return WebkitLineClamp();
-      }
-    } else if (IsEffectiveContinueCollapse()) {
-      return MaxLines();
+    if (IsSpecifiedDisplayWebkitBox()) {
+      return WebkitLineClamp();
     }
     return 0;
   }
-  bool IsEffectiveContinueCollapse() const {
-    DCHECK(RuntimeEnabledFeatures::CSSLineClampEnabled());
-    switch (Continue()) {
-      case EContinue::kAuto:
-        return false;
-      case EContinue::kCollapse:
-        return true;
-      case EContinue::kWebkitLegacy:
-        return IsSpecifiedDisplayWebkitBox();
-    }
-  }
-  // Returns whether `line-clamp` or `-webkit-line-clamp` are set and apply.
+  // Returns whether `-webkit-line-clamp` is set and applies.
   bool HasLineClamp() const {
-    if (!RuntimeEnabledFeatures::CSSLineClampEnabled()) {
-      return IsSpecifiedDisplayWebkitBox() && WebkitLineClamp();
-    }
-    return IsEffectiveContinueCollapse();
+    return IsSpecifiedDisplayWebkitBox() && WebkitLineClamp();
   }
 
   // Outline properties.
@@ -1031,41 +995,17 @@ class ComputedStyle final : public ComputedStyleBase {
            !HasAutoColumnHeight();
   }
   bool ColumnRuleIsTransparent() const {
-    return GapRuleColorIsTransparent(ColumnRuleColor());
+    return ColumnRuleColor()
+        .Resolve(GetCurrentColor(), UsedColorScheme())
+        .IsFullyTransparent();
   }
   bool ColumnRuleEquivalent(const ComputedStyle& other_style) const;
   bool HasColumnRule() const {
-    if (!IsGapDecorationsContainer()) [[likely]] {
+    if (!SpecifiesColumns()) [[likely]] {
       return false;
     }
-    return HasRuleWidth(ColumnRuleWidth()) && !ColumnRuleIsTransparent() &&
+    return ColumnRuleWidth() && !ColumnRuleIsTransparent() &&
            BorderStyleIsVisible(ColumnRuleStyle());
-  }
-
-  bool RowRuleIsTransparent() const {
-    return GapRuleColorIsTransparent(RowRuleColor());
-  }
-  bool HasRowRule() const {
-    if (!IsGapDecorationsContainer()) [[likely]] {
-      return false;
-    }
-
-    return HasRuleWidth(RowRuleWidth()) && !RowRuleIsTransparent() &&
-           BorderStyleIsVisible(RowRuleStyle());
-  }
-
-  bool HasGapRule() const {
-    if (!MaybeHasGapDecorations()) {
-      return false;
-    }
-    return HasColumnRule() || HasRowRule();
-  }
-
-  bool IsGapDecorationsContainer() const {
-    // `SpecifiesColumns()` signifies we are in a multicol context. Return false
-    // if we are not in a multicol, grid, or flex context.
-    return SpecifiesColumns() || IsDisplayFlexibleBox(Display()) ||
-           IsDisplayGridBox(Display());
   }
 
   // Flex utility functions.
@@ -1157,44 +1097,6 @@ class ComputedStyle final : public ComputedStyleBase {
 
   const ComputedGridTrackList& GridTemplateRows() const {
     return ComputedGridTemplate(SpecifiedGridTemplateRows());
-  }
-
-  // Grid Lanes utility functions.
-  GridTrackSizingDirection GridLanesTrackSizingDirection() const {
-    switch (GetGridLanesDirection().orientation) {
-      case kColumn:
-        return kForColumns;
-      case kNormal:
-        // The 'normal' keyword resolves to 'columns' or 'rows' depending on
-        // whether 'grid-template-columns' or 'grid-template-rows' was set
-        // (respectively), defaulting to columns if both or neither are set.
-        if (SpecifiedGridTemplateColumns()) {
-          return kForColumns;
-        } else if (SpecifiedGridTemplateRows()) {
-          return kForRows;
-        }
-        return kForColumns;
-      case kRow:
-        return kForRows;
-    }
-    NOTREACHED();
-  }
-
-  // If true, it changes the direction that tracks fill themselves; columns fill
-  // from bottom-up, rows fill rtl.
-  bool IsReverseGridLanesFillDirection() const {
-    return GetGridLanesDirection().is_fill_reverse;
-  }
-
-  // If true, it changes the order you choose tracks when they're tied and what
-  // direction the track cursor moves in; columns choose the rightmost and go
-  // left; rows choose the bottommost and go up.
-  bool IsReverseGridLanesTrackDirection() const {
-    return GetGridLanesDirection().is_track_reverse;
-  }
-
-  bool IsGridLanesPackDense() const {
-    return GridLanesPack() == EGridLanesPack::kDense;
   }
 
   // Grid axis utility functions, usable in Grid and Grid Lanes.
@@ -1767,9 +1669,6 @@ class ComputedStyle final : public ComputedStyleBase {
   bool IsDisplayTableBox() const { return IsDisplayTableBox(Display()); }
   bool IsDisplayFlexibleBox() const { return IsDisplayFlexibleBox(Display()); }
   bool IsDisplayGridBox() const { return IsDisplayGridBox(Display()); }
-  bool IsDisplayGridLanesBox() const {
-    return IsDisplayGridLanesBox(Display());
-  }
   bool IsDisplayFlexibleOrGridBox() const {
     return IsDisplayFlexibleBox(Display()) || IsDisplayGridBox(Display());
   }
@@ -1779,8 +1678,7 @@ class ComputedStyle final : public ComputedStyleBase {
   bool IsDisplayMathType() const { return IsDisplayMathBox(Display()); }
 
   bool BlockifiesChildren() const {
-    return IsDisplayFlexibleOrGridBox() || IsDisplayGridLanesBox() ||
-           IsDisplayMathType() ||
+    return IsDisplayFlexibleOrGridBox() || IsDisplayMathType() ||
            (Display() == EDisplay::kContents && IsInBlockifyingDisplay());
   }
 
@@ -1948,12 +1846,6 @@ class ComputedStyle final : public ComputedStyleBase {
 
   // Returns true if 'overflow' is 'visible' or 'clip' along both axes.
   bool IsOverflowVisibleOrClip() const {
-    // With this feature enabled, a scrollable overflow vale on one axis does
-    // not force the other axis to a scrollable overflow value - so both axes
-    // need to be checked.
-    if (RuntimeEnabledFeatures::SingleAxisScrollContainersEnabled()) {
-      return IsOverflowValueScrollableX() && IsOverflowValueScrollableY();
-    }
     bool overflow_x =
         OverflowX() == EOverflow::kVisible || OverflowX() == EOverflow::kClip;
     DCHECK(!overflow_x || OverflowY() == EOverflow::kVisible ||
@@ -2101,10 +1993,6 @@ class ComputedStyle final : public ComputedStyleBase {
 
   // Table layout utility functions.
   bool IsFixedTableLayout() const {
-    if (RuntimeEnabledFeatures::TableIsAutoFixedLayoutEnabled()) {
-      // https://github.com/w3c/csswg-drafts/issues/10937
-      return TableLayout() == ETableLayout::kFixed && !LogicalWidth().IsAuto();
-    }
     // https://www.w3.org/TR/css-tables-3/#table-layout-property
     return TableLayout() == ETableLayout::kFixed &&
            (!LogicalWidth().HasAuto() && !LogicalWidth().HasMaxContent());
@@ -2304,7 +2192,7 @@ class ComputedStyle final : public ComputedStyleBase {
   // doesn't account for them.
   bool HasVisualOverflowingEffect() const {
     return BoxShadow() || HasBorderImageOutsets() || HasOutline() ||
-           HasMaskBoxImageOutsets() || HasGapRule() || HasBorderShape();
+           HasMaskBoxImageOutsets() || HasColumnRule() || HasBorderShape();
   }
 
   bool IsStackedWithoutContainment() const {
@@ -2382,49 +2270,6 @@ class ComputedStyle final : public ComputedStyleBase {
     return style != EBorderStyle::kNone && style != EBorderStyle::kHidden;
   }
 
-  // Rule utility functions.
-  static bool BorderStyleIsVisible(const GapDataList<EBorderStyle>& styles) {
-    for (const auto& style : styles.GetGapDataList()) {
-      if (!style.IsRepeaterData()) {
-        // Simple single value, check directly.
-        if (BorderStyleIsVisible(style.GetValue())) {
-          return true;
-        }
-      } else {
-        // Repeater value, check each repeated value.
-        for (const auto& repeated_style :
-             style.GetValueRepeater()->RepeatedValues()) {
-          if (BorderStyleIsVisible(repeated_style)) {
-            return true;
-          }
-        }
-      }
-    }
-
-    return false;
-  }
-
-  static bool HasRuleWidth(const GapDataList<int>& widths) {
-    for (const auto& width : widths.GetGapDataList()) {
-      if (!width.IsRepeaterData()) {
-        // Simple single value, check directly.
-        if (width.GetValue() != 0) {
-          return true;
-        }
-      } else {
-        // Repeater value, check each repeated value.
-        for (const auto& repeated_width :
-             width.GetValueRepeater()->RepeatedValues()) {
-          if (repeated_width != 0) {
-            return true;
-          }
-        }
-      }
-    }
-
-    return false;
-  }
-
   bool BorderObscuresBackground() const;
   void GetBorderEdgeInfo(
       BorderEdgeArray& edges,
@@ -2469,9 +2314,6 @@ class ComputedStyle final : public ComputedStyleBase {
       bool* is_current_color = nullptr) const;
 
   // Used to resolve gap decoration colors for painting.
-  CORE_EXPORT blink::Color VisitedDependentGapColor(const StyleColor& gap_color,
-                                                    const ComputedStyle& style,
-                                                    bool is_column_rule) const;
 
   // Used to resolve 'context-fill' and 'context-stroke' paints
   CORE_EXPORT blink::Color VisitedDependentContextFill(
@@ -2706,11 +2548,6 @@ class ComputedStyle final : public ComputedStyleBase {
     return display == EDisplay::kGrid || display == EDisplay::kInlineGrid;
   }
 
-  static bool IsDisplayGridLanesBox(EDisplay display) {
-    return display == EDisplay::kGridLanes ||
-           display == EDisplay::kInlineGridLanes;
-  }
-
   static bool IsDisplayMathBox(EDisplay display) {
     return display == EDisplay::kMath || display == EDisplay::kBlockMath;
   }
@@ -2720,7 +2557,6 @@ class ComputedStyle final : public ComputedStyleBase {
            display == EDisplay::kInlineFlex ||
            display == EDisplay::kInlineFlowRootListItem ||
            display == EDisplay::kInlineGrid ||
-           display == EDisplay::kInlineGridLanes ||
            display == EDisplay::kInlineTable || display == EDisplay::kMath ||
            display == EDisplay::kWebkitInlineBox;
   }
@@ -2891,9 +2727,6 @@ class ComputedStyle final : public ComputedStyleBase {
 
   // Derived flags:
   bool CalculateIsStackingContextWithoutContainment() const;
-
-  CORE_EXPORT bool GapRuleColorIsTransparent(
-      const GapDataList<StyleColor>& gap_rule_color) const;
 
   FRIEND_TEST_ALL_PREFIXES(ComputedStyleTest, CustomPropertiesEqual_Values);
   FRIEND_TEST_ALL_PREFIXES(ComputedStyleTest, CustomPropertiesEqual_Data);
@@ -3111,42 +2944,6 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
   void SetHasAutoColumnCount() {
     SetHasAutoColumnCountInternal(true);
     SetColumnCountInternal(ComputedStyleInitialValues::InitialColumnCount());
-  }
-
-  // column-rule-color
-  void SetColumnRuleColor(const GapDataList<StyleColor>& colors) {
-    SetMaybeHasGapDecorations();
-    SetColumnRuleColorInternal(colors);
-  }
-
-  // row-rule-color
-  void SetRowRuleColor(const GapDataList<StyleColor>& colors) {
-    SetMaybeHasGapDecorations();
-    SetRowRuleColorInternal(colors);
-  }
-
-  // column-rule-style
-  void SetColumnRuleStyle(const GapDataList<EBorderStyle>& styles) {
-    SetMaybeHasGapDecorations();
-    SetColumnRuleStyleInternal(styles);
-  }
-
-  // row-rule-style
-  void SetRowRuleStyle(const GapDataList<EBorderStyle>& styles) {
-    SetMaybeHasGapDecorations();
-    SetRowRuleStyleInternal(styles);
-  }
-
-  // column-rule-width
-  void SetColumnRuleWidth(const GapDataList<int>& widths) {
-    SetMaybeHasGapDecorations();
-    SetColumnRuleWidthInternal(widths);
-  }
-
-  // row-rule-width
-  void SetRowRuleWidth(const GapDataList<int>& widths) {
-    SetMaybeHasGapDecorations();
-    SetRowRuleWidthInternal(widths);
   }
 
   // column-width
@@ -3423,15 +3220,6 @@ class ComputedStyleBuilder final : public ComputedStyleBuilderBase {
         SetMayHavePadding();
       }
       MutablePaddingLeftInternal() = v;
-    }
-  }
-
-  void SetPageMarginSafety(EPageMarginSafety v) {
-    if (GetPageMarginSafety() != v) {
-      if (v != EPageMarginSafety::kNone) {
-        SetMayHaveMargin();
-      }
-      SetPageMarginSafetyInternal(v);
     }
   }
 

@@ -27,7 +27,6 @@ class MODULES_EXPORT DocumentPaintDefinition {
   explicit DocumentPaintDefinition(
       Vector<CSSPropertyID> native_invalidation_properties,
       Vector<AtomicString> custom_invalidation_properties,
-      Vector<CSSSyntaxDefinition> input_argument_types,
       bool alpha);
   virtual ~DocumentPaintDefinition();
 
@@ -37,15 +36,11 @@ class MODULES_EXPORT DocumentPaintDefinition {
   const Vector<AtomicString>& CustomInvalidationProperties() const {
     return custom_invalidation_properties_;
   }
-  const Vector<CSSSyntaxDefinition>& InputArgumentTypes() const {
-    return input_argument_types_;
-  }
   bool alpha() const { return alpha_; }
 
   bool RegisterAdditionalPaintDefinition(const CSSPaintDefinition&);
   bool RegisterAdditionalPaintDefinition(const Vector<CSSPropertyID>&,
                                          const Vector<AtomicString>&,
-                                         const Vector<CSSSyntaxDefinition>&,
                                          bool alpha);
 
   unsigned GetRegisteredDefinitionCount() const {
@@ -55,7 +50,6 @@ class MODULES_EXPORT DocumentPaintDefinition {
  private:
   Vector<CSSPropertyID> native_invalidation_properties_;
   Vector<AtomicString> custom_invalidation_properties_;
-  Vector<CSSSyntaxDefinition> input_argument_types_;
   bool alpha_;
   unsigned registered_definitions_count_;
 };

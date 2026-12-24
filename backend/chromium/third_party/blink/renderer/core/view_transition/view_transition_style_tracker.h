@@ -256,7 +256,7 @@ class ViewTransitionStyleTracker
       const AtomicString& name,
       const StyleViewTransitionGroup& group) const;
 
-  AtomicString GenerateAutoName(Element&, const TreeScope*, bool allow_from_id);
+  AtomicString GenerateAutoName(Element&);
 
   bool NeedsSnapshotForCapture() const;
 
@@ -507,8 +507,6 @@ class ViewTransitionStyleTracker
   HashMap<AtomicString, AncestorGroupNames> group_state_map_;
 
   base::Token token_;
-
-  HashMap<AtomicString, AtomicString> id_to_auto_name_map_;
 
   // All of the view transition names associated with this transition. Note that
   // these names are in DOM order.

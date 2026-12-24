@@ -919,14 +919,6 @@ class CORE_EXPORT LayoutObject : public GarbageCollected<LayoutObject>,
     NOT_DESTROYED();
     return false;
   }
-  virtual bool IsLayoutGridLanes() const {
-    NOT_DESTROYED();
-    return false;
-  }
-  bool IsLayoutGridOrGridLanes() const {
-    NOT_DESTROYED();
-    return IsLayoutGrid() || IsLayoutGridLanes();
-  }
   virtual bool IsLayoutIFrame() const {
     NOT_DESTROYED();
     return false;

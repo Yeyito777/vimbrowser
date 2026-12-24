@@ -36,7 +36,6 @@
 #include "third_party/blink/renderer/core/css/check_pseudo_has_argument_context.h"
 #include "third_party/blink/renderer/core/css/check_pseudo_has_cache_scope.h"
 #include "third_party/blink/renderer/core/css/css_selector_list.h"
-#include "third_party/blink/renderer/core/css/link_condition.h"
 #include "third_party/blink/renderer/core/css/part_names.h"
 #include "third_party/blink/renderer/core/css/post_style_update_scope.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
@@ -169,167 +168,6 @@ static bool MatchesUniversalTagName(const Element& element,
   const AtomicString& namespace_uri = tag_q_name.NamespaceURI();
   return namespace_uri == g_star_atom ||
          namespace_uri == element.namespaceURI();
-}
-
-// Validates a language range against RFC 4647 extended language range grammar:
-// extended-language-range = (1*8ALPHA / "*") *("-" (1*8alphanum / "*"))
-static bool IsValidExtendedLanguageRange(const String& range) {
-  if (range.empty()) {
-    return false;
-  }
-
-  const wtf_size_t len = range.length();
-  wtf_size_t pos = 0;
-  bool is_first_subtag = true;
-
-  while (pos < len) {
-    // Find the end of the current subtag (next hyphen or end of string).
-    const wtf_size_t subtag_start = pos;
-    while (pos < len && range[pos] != '-') {
-      ++pos;
-    }
-    const wtf_size_t subtag_len = pos - subtag_start;
-
-    // Empty subtag indicates leading, consecutive, or trailing hyphen.
-    if (subtag_len == 0) {
-      return false;
-    }
-
-    // Check if the subtag is a wildcard.
-    const bool is_wildcard = (subtag_len == 1 && range[subtag_start] == '*');
-
-    if (!is_wildcard) {
-      // Each subtag is limited to 8 characters.
-      if (subtag_len > 8) {
-        return false;
-      }
-
-      // First subtag must be alphabetic, subsequent ones can be alphanumeric.
-      for (wtf_size_t j = subtag_start; j < pos; ++j) {
-        const bool valid = is_first_subtag ? IsASCIIAlpha(range[j])
-                                           : IsASCIIAlphanumeric(range[j]);
-        if (!valid) {
-          return false;
-        }
-      }
-    }
-
-    is_first_subtag = false;
-
-    // Skip the hyphen separator if present.
-    if (pos < len) {
-      ++pos;
-      // Trailing hyphen: no more subtags after the hyphen.
-      if (pos == len) {
-        return false;
-      }
-    }
-  }
-
-  return true;
-}
-
-// Matches the element's content language against one or more language ranges,
-// both represented in BCP 47 syntax, by following the extended filtering
-// algorithm defined in [RFC4647] Matching of Language Tags (section 3.3.2).
-// A language range matches a particular language tag if each respective list
-// of subtags matches. Comparisons are case-insensitive within the ASCII range.
-// See: https://www.rfc-editor.org/rfc/rfc4647#section-3.3.2
-static bool MatchesLangPseudoClass(
-    const AtomicString& language,
-    const Vector<AtomicString>& language_ranges) {
-  // Iterator class to traverse subtags within a language tag or range.
-  class LanguageTagIterator {
-    STACK_ALLOCATED();
-
-   public:
-    explicit LanguageTagIterator(const AtomicString& language_range)
-        : language_range_(language_range),
-          language_range_length_(language_range.length()),
-          subtag_end_(
-              std::min(language_range.find('-', 0), language_range.length())) {}
-    void operator++() {
-      if (subtag_end_ >= language_range_length_) {
-        subtag_start_ = language_range_length_;
-        subtag_end_ = language_range_length_;
-        return;
-      }
-      subtag_start_ = subtag_end_ + 1;
-      subtag_end_ = std::min(language_range_.find('-', subtag_start_),
-                             language_range_length_);
-    }
-    bool AtEnd() const {
-      return subtag_start_ >= subtag_end_ ||
-             subtag_start_ >= language_range_length_;
-    }
-    StringView CurrentSubtag() const {
-      return {language_range_, subtag_start_, subtag_end_ - subtag_start_};
-    }
-    bool Matches(const LanguageTagIterator& other) const {
-      return EqualIgnoringAsciiCase(CurrentSubtag(), other.CurrentSubtag());
-    }
-    bool MatchesWildcard() const {
-      StringView subtag = CurrentSubtag();
-      return subtag.length() == 1 && subtag[0] == '*';
-    }
-    bool IsSingleton() const {
-      return (subtag_end_ - subtag_start_) == 1 && subtag_start_ > 0;
-    }
-
-   private:
-    const AtomicString& language_range_;
-    wtf_size_t language_range_length_;
-    wtf_size_t subtag_start_ = 0;
-    wtf_size_t subtag_end_;
-  };
-
-  for (const AtomicString& range : language_ranges) {
-    if (language.empty()) {
-      // Per CSS Selectors 4, :lang("") matches elements with lang="".
-      if (!language.IsNull() && range.empty()) {
-        return true;
-      }
-      continue;
-    }
-
-    // Malformed language ranges never match.
-    if (!IsValidExtendedLanguageRange(range.GetString())) {
-      continue;
-    }
-
-    LanguageTagIterator range_subtag(range);
-    LanguageTagIterator language_subtag(language);
-    if (!range_subtag.Matches(language_subtag) &&
-        !range_subtag.MatchesWildcard()) {
-      continue;
-    }
-
-    // Compare the subtags of language and range, taking wildcards into account.
-    // The match succeeds when all the language range subtags can be matched to
-    // the language subtags, and fails otherwise.
-    ++range_subtag;
-    ++language_subtag;
-    while (!range_subtag.AtEnd() && !language_subtag.AtEnd()) {
-      if (range_subtag.MatchesWildcard()) {
-        // A wildcard must match at least one subtag, so consume it
-        ++language_subtag;
-        ++range_subtag;
-      } else if (range_subtag.Matches(language_subtag)) {
-        ++range_subtag;
-        ++language_subtag;
-      } else if (language_subtag.IsSingleton()) {
-        // Singleton blocks further matching for this range, try next range.
-        break;
-      } else {
-        ++language_subtag;
-      }
-    }
-
-    if (range_subtag.AtEnd()) {
-      return true;
-    }
-  }
-  return false;
 }
 
 // The associated host, if we are matching in the context of a shadow tree.
@@ -685,7 +523,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoHas:
       return CheckPseudoHas(context, result) ? kFeaturelessMatches
                                              : kFeaturelessFails;
-    case CSSSelector::kPseudoAnimatedImage:
     case CSSSelector::kPseudoActive:
     case CSSSelector::kPseudoActiveOption:
     case CSSSelector::kPseudoActiveViewTransition:
@@ -722,7 +559,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoFocusVisible:
     case CSSSelector::kPseudoFocusWithin:
     case CSSSelector::kPseudoFullPageMedia:
-    case CSSSelector::kPseudoHasSlotted:
     case CSSSelector::kPseudoHorizontal:
     case CSSSelector::kPseudoHover:
     case CSSSelector::kPseudoIncrement:
@@ -758,7 +594,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoResizer:
     case CSSSelector::kPseudoRightPage:
     case CSSSelector::kPseudoRoot:
-    case CSSSelector::kPseudoLinkTo:
     case CSSSelector::kPseudoScrollbar:
     case CSSSelector::kPseudoScrollbarButton:
     case CSSSelector::kPseudoScrollbarCorner:
@@ -789,9 +624,7 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoFullscreen:
     case CSSSelector::kPseudoInRange:
     case CSSSelector::kPseudoOutOfRange:
-    case CSSSelector::kPseudoPaused:
     case CSSSelector::kPseudoPictureInPicture:
-    case CSSSelector::kPseudoPlaying:
     case CSSSelector::kPseudoWebKitCustomElement:
     case CSSSelector::kPseudoBlinkInternalElement:
     case CSSSelector::kPseudoColumn:
@@ -892,8 +725,7 @@ SelectorChecker::MatchStatus SelectorChecker::MatchSelector(
     case CSSSelector::kSubSelector:
       return MatchForSubSelector(context, result);
     default: {
-      if (!RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled() &&
-          context.pseudo_id != kPseudoIdNone &&
+      if (context.pseudo_id != kPseudoIdNone &&
           context.pseudo_id != result.dynamic_pseudo) {
         return kSelectorFailsCompletely;
       }
@@ -1408,11 +1240,6 @@ namespace {
 Element& GetCandidateElement(
     const SelectorChecker::SelectorCheckingContext& context,
     SelectorChecker::MatchResult& result) {
-  if (RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-    DCHECK_EQ(kPseudoIdNone, context.pseudo_id);
-    DCHECK(context.element);
-    return context.pseudo_element ? *context.pseudo_element : *context.element;
-  }
   return context.GetElementForMatching(result.pseudo_ancestor_index);
 }
 
@@ -1449,18 +1276,6 @@ ALWAYS_INLINE bool SelectorChecker::CheckOne(
       return false;
     }
     return MatchShadowHost(context, result) == kFeaturelessMatches;
-  }
-  if (RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-    if (context.pseudo_id != kPseudoIdNone) {
-      // This is really a match against a would-be pseudo-element that doesn't
-      // actually exist as a PseudoElement object.
-      return CheckVirtualPseudo(context, result);
-    } else if (context.pseudo_element) {
-      if (selector.Match() != CSSSelector::kPseudoElement &&
-          selector.Match() != CSSSelector::kPseudoClass) {
-        return false;
-      }
-    }
   }
 
   switch (selector.Match()) {
@@ -1521,9 +1336,7 @@ bool SelectorChecker::MatchesAnyInList(const SelectorCheckingContext& context,
   // within logical combinations are valid, e.g. :is(::before).
   // We therefore need keep the pseudo_id around, otherwise CheckVirtualPseudo
   // won't know that we're matching for a virtual pseudo within nested lists.
-  if (!RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-    sub_context.pseudo_id = kPseudoIdNone;
-  }
+  sub_context.pseudo_id = kPseudoIdNone;
   for (sub_context.selector = selector_list; sub_context.selector;
        sub_context.selector = CSSSelectorList::Next(*sub_context.selector)) {
     SubResult sub_result(result);
@@ -2225,14 +2038,6 @@ bool SelectorChecker::CheckPseudoHas(const SelectorCheckingContext& context,
   return false;
 }
 
-bool SelectorChecker::CheckPseudoLinkTo(const SelectorCheckingContext& context,
-                                        MatchResult& result) const {
-  DCHECK(context.selector);
-  DCHECK(context.selector->GetLinkCondition());
-  Element& element = GetCandidateElement(context, result);
-  return context.selector->GetLinkCondition()->Evaluate(element);
-}
-
 bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
                                        MatchResult& result) const {
   Element& element = GetCandidateElement(context, result);
@@ -2277,15 +2082,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
         element.SetStyleAffectedByEmpty();
       }
       return is_empty;
-    }
-    case CSSSelector::kPseudoAnimatedImage: {
-      CHECK(RuntimeEnabledFeatures::CSSImageAnimationEnabled());
-      if (auto* image_element = DynamicTo<HTMLImageElement>(element)) {
-        if (auto* image = image_element->CachedImage()) {
-          return image->IsAnimatedImage();
-        }
-      }
-      return false;
     }
     case CSSSelector::kPseudoFirstChild:
       if (mode_ == kResolvingStyle) {
@@ -2563,12 +2359,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
                              Element::InterestState::kNoInterest);
       return invoker;
     }
-    case CSSSelector::kPseudoHasSlotted:
-      DCHECK(RuntimeEnabledFeatures::CSSPseudoHasSlottedEnabled());
-      if (auto* slot = DynamicTo<HTMLSlotElement>(element)) {
-        return slot->HasAssignedNodesNoRecalc();
-      }
-      return false;
     case CSSSelector::kPseudoHover:
       if (mode_ == kResolvingStyle) {
         if (context.is_inside_has_pseudo_class) [[unlikely]] {
@@ -2855,26 +2645,20 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
     }
     case CSSSelector::kPseudoRoot:
       return element == element.GetDocument().documentElement();
-    case CSSSelector::kPseudoLinkTo:
-      DCHECK(RuntimeEnabledFeatures::RouteMatchingEnabled());
-      return CheckPseudoLinkTo(context, result);
     case CSSSelector::kPseudoLang: {
       auto* vtt_element = DynamicTo<VTTElement>(element);
       AtomicString value = vtt_element ? vtt_element->Language()
                                        : element.ComputeInheritedLanguage();
-      if (!RuntimeEnabledFeatures::CSSLangExtendedRangesEnabled()) {
-        DCHECK_EQ(selector.ArgumentList()->size(), 1u);
-        const AtomicString& argument = (*selector.ArgumentList())[0];
-        if (value.empty() || !value.StartsWithIgnoringAsciiCase(argument)) {
-          break;
-        }
-        if (value.length() != argument.length() &&
-            value[argument.length()] != '-') {
-          break;
-        }
-        return true;
+      DCHECK_EQ(selector.ArgumentList()->size(), 1u);
+      const AtomicString& argument = (*selector.ArgumentList())[0];
+      if (value.empty() || !value.StartsWithIgnoringAsciiCase(argument)) {
+        break;
       }
-      return MatchesLangPseudoClass(value, *selector.ArgumentList());
+      if (value.length() != argument.length() &&
+          value[argument.length()] != '-') {
+        break;
+      }
+      return true;
     }
     case CSSSelector::kPseudoDir: {
       const AtomicString& argument = selector.Argument();
@@ -2952,22 +2736,12 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
       return Fullscreen::IsFullscreenFlagSetFor(element);
     case CSSSelector::kPseudoFullScreenAncestor:
       return element.ContainsFullScreenElement();
-    case CSSSelector::kPseudoPaused: {
-      DCHECK(RuntimeEnabledFeatures::CSSPseudoPlayingPausedEnabled());
-      auto* media_element = DynamicTo<HTMLMediaElement>(element);
-      return media_element && media_element->paused();
-    }
     case CSSSelector::kPseudoPermissionGranted: {
       auto* permission_element = DynamicTo<HTMLCapabilityElementBase>(element);
       return permission_element && permission_element->granted();
     }
     case CSSSelector::kPseudoPictureInPicture:
       return PictureInPictureController::IsElementInPictureInPicture(&element);
-    case CSSSelector::kPseudoPlaying: {
-      DCHECK(RuntimeEnabledFeatures::CSSPseudoPlayingPausedEnabled());
-      auto* media_element = DynamicTo<HTMLMediaElement>(element);
-      return media_element && !media_element->paused();
-    }
     case CSSSelector::kPseudoVideoPersistent: {
       DCHECK(is_ua_rule_);
       auto* video_element = DynamicTo<HTMLVideoElement>(element);
@@ -3150,8 +2924,7 @@ bool SelectorChecker::CheckPseudoElement(const SelectorCheckingContext& context,
 
   Element& element = GetCandidateElement(context, result);
 
-  if (!RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled() &&
-      context.in_nested_complex_selector) {
+  if (context.in_nested_complex_selector) {
     // This would normally be rejected parse-time, but can happen
     // with the & selector, so reject it match-time.
     // See https://github.com/w3c/csswg-drafts/issues/7912.
@@ -3335,18 +3108,6 @@ bool SelectorChecker::CheckPseudoElement(const SelectorCheckingContext& context,
       [[fallthrough]];
     default:
       DCHECK_NE(mode_, kQueryingRules);
-      if (RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-        DCHECK_EQ(kPseudoIdNone, context.pseudo_id);
-        // TODO(crbug.com/444386484): Support all pseudo-elements.
-        switch (selector.GetPseudoType()) {
-          case CSSSelector::kPseudoBefore:
-          case CSSSelector::kPseudoAfter:
-          case CSSSelector::kPseudoMarker:
-            return element.GetPseudoIdForStyling() == pseudo_id;
-          default:
-            return false;
-        }
-      }
       result.dynamic_pseudo =
           CSSSelector::GetPseudoId(selector.GetPseudoType());
       DCHECK_NE(result.dynamic_pseudo, kPseudoIdNone);
@@ -3583,50 +3344,6 @@ bool SelectorChecker::CheckScrollbarPseudoClass(
              scrollbar_part_ == kForwardTrackPart;
     case CSSSelector::kPseudoCornerPresent:
       return scrollbar_->IsScrollCornerVisible();
-    default:
-      return false;
-  }
-}
-
-// Check a pseudo-class or pseudo-element selector in a context which
-// matches a "would-be" pseudo-element that is not backed by a real
-// blink::PseudoElement (it is "virtual").
-//
-// We use this mode when figuring out the style for pseudo-elements
-// that are simply not possible to create pseudo-elements for (like highlights),
-// or when a JS API call needs the computed style of a pseudo-element that
-// isn't necessary to create for rendering purposes,
-// e.g. getComputedStyle(e, '::before').
-bool SelectorChecker::CheckVirtualPseudo(const SelectorCheckingContext& context,
-                                         MatchResult& result) const {
-  DCHECK(RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled());
-  DCHECK_NE(kPseudoIdNone, context.pseudo_id);
-
-  const CSSSelector& selector = *context.selector;
-
-  switch (selector.Match()) {
-    case CSSSelector::kPseudoClass:
-      switch (selector.GetPseudoType()) {
-        case CSSSelector::kPseudoIs:
-        case CSSSelector::kPseudoWhere:
-          return MatchesAnyInList(context, selector.SelectorListOrParent(),
-                                  result);
-        case CSSSelector::kPseudoNot:
-          return CheckPseudoNot(context, result);
-        default:
-          return false;
-      }
-    case CSSSelector::kPseudoElement:
-      // TODO(crbug.com/444386484): Support all pseudo-elements.
-      switch (selector.GetPseudoType()) {
-        case CSSSelector::kPseudoBefore:
-        case CSSSelector::kPseudoAfter:
-        case CSSSelector::kPseudoMarker:
-          return context.pseudo_id ==
-                 selector.GetPseudoId(selector.GetPseudoType());
-        default:
-          return false;
-      }
     default:
       return false;
   }

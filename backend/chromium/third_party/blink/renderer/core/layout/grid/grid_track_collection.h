@@ -231,13 +231,7 @@ class CORE_EXPORT GridLayoutTrackCollection : public GridTrackCollectionBase {
 
   wtf_size_t FirstNonCollapsedLineIndex() const;
 
-  const Vector<wtf_size_t>& CollapsedTrackIndexes() const {
-    return collapsed_track_indexes_;
-  }
-
  protected:
-  friend class GridLanesLayoutAlgorithmTest;
-
   struct BaselinePair {
     LayoutUnit major;
     LayoutUnit minor;
@@ -288,10 +282,6 @@ class CORE_EXPORT GridLayoutTrackCollection : public GridTrackCollectionBase {
   LayoutUnit accumulated_gutter_size_delta_;
   LayoutUnit accumulated_start_extra_margin_;
   LayoutUnit accumulated_end_extra_margin_;
-
-  // Collapsed track indexes from auto-fit ranges, populated when
-  // `should_store_collapsed_track_indexes` is true at construction.
-  Vector<wtf_size_t> collapsed_track_indexes_;
 };
 
 // |GridRangeBuilder::EnsureTrackCoverage| may introduce a range start and/or
@@ -363,18 +353,6 @@ struct CORE_EXPORT GridSet {
   LayoutUnit fit_content_limit;
   LayoutUnit item_incurred_increase;
 
-  // Baseline tracking for grid-lanes layout on the stacking axis:
-  // - first_item_stacking_position: Position of the first item in this set,
-  //   used to decide whether this is the first item for baseline calculation
-  // - last_item_stacking_position: Position of the last item in this set,
-  //   used to decide whether this is the last item for baseline calculation
-  // - grid_lanes_first_baseline: The first baseline value for this set
-  // - grid_lanes_last_baseline: The last baseline value for this set
-  std::optional<LayoutUnit> first_item_stacking_position;
-  std::optional<LayoutUnit> grid_lanes_first_baseline;
-  std::optional<LayoutUnit> last_item_stacking_position;
-  std::optional<LayoutUnit> grid_lanes_last_baseline;
-
   bool is_infinitely_growable : 1;
 };
 
@@ -438,8 +416,7 @@ class CORE_EXPORT GridSizingTrackCollection final
   explicit GridSizingTrackCollection(
       GridRangeVector&& ranges,
       GridTrackSizingDirection track_direction = kForColumns,
-      bool must_create_baselines = false,
-      bool should_store_collapsed_track_indexes = false);
+      bool must_create_baselines = false);
 
   // This class should be specifically used for grid sizing.
   bool IsForSizing() const override { return true; }
@@ -482,12 +459,10 @@ class CORE_EXPORT GridSizingTrackCollection final
  private:
   friend class GridLayoutAlgorithmTest;
   friend class GridTrackCollectionTest;
-  friend class GridLanesLayoutAlgorithmTest;
 
   // These methods are internal implementations also used in testing.
   void BuildSets(const GridTrackList& explicit_track_list,
                  const GridTrackList& implicit_track_list,
-                 bool is_grid_lanes,
                  bool is_available_size_indefinite = true);
   void InitializeSets(LayoutUnit grid_available_size = kIndefiniteSize);
 

@@ -33,8 +33,6 @@ enum class CSSMathOperator {
   kSqrt,
   kProgress,
   kCalcSize,
-  kMediaProgress,
-  kContainerProgress,
   kPow,
   kSin,
   kCos,

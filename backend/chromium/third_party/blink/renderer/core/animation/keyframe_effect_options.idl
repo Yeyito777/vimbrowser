@@ -6,6 +6,5 @@
 
 dictionary KeyframeEffectOptions : EffectTiming {
   CompositeOperation composite = "replace";
-  [RuntimeEnabled=CSSAnimationIterationComposite] IterationCompositeOperation iterationComposite = "replace";
   CSSOMString?       pseudoElement = null;
 };

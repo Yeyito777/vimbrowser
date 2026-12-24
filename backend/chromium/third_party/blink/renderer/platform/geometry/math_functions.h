@@ -284,12 +284,6 @@ ValueType EvaluateSignFunction(ValueType v) {
   return (v == 0 || std::isnan(v)) ? v : ((v > 0) ? 1 : -1);
 }
 
-// https://drafts.csswg.org/css-values-5/#random-evaluation
-PLATFORM_EXPORT double ComputeCSSRandomValue(double random_base_value,
-                                             double min,
-                                             double max,
-                                             std::optional<double> step);
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_GEOMETRY_MATH_FUNCTIONS_H_

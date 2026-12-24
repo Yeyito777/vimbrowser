@@ -179,10 +179,8 @@ void StyleAdjuster::AdjustStyleForSvgElement(
     // Note that SetFooBar() is more efficient than ResetFooBar() if the current
     // value is same as the reset value.
     builder.SetTextDecorationSkipInk(ETextDecorationSkipInk::kAuto);
-    if (!RuntimeEnabledFeatures::SvgEnableTextDecorationCssStylingEnabled()) {
-      builder.SetTextDecorationStyle(
-          ETextDecorationStyle::kSolid);  // crbug.com/1246719
-    }
+    builder.SetTextDecorationStyle(
+        ETextDecorationStyle::kSolid);  // crbug.com/1246719
     builder.SetTextDecorationThickness(TextDecorationThickness(Length::Auto()));
     builder.SetTextEmphasisMark(TextEmphasisMark::kNone);
     builder.SetTextUnderlineOffset(Length());  // crbug.com/1247912
@@ -252,7 +250,6 @@ static EDisplay EquivalentBlockDisplay(EDisplay display) {
     case EDisplay::kBlockRuby:
     case EDisplay::kListItem:
     case EDisplay::kFlowRoot:
-    case EDisplay::kGridLanes:
       return display;
     case EDisplay::kInlineTable:
       return EDisplay::kTable;
@@ -270,8 +267,6 @@ static EDisplay EquivalentBlockDisplay(EDisplay display) {
       return EDisplay::kListItem;
     case EDisplay::kInlineFlowRootListItem:
       return EDisplay::kFlowRootListItem;
-    case EDisplay::kInlineGridLanes:
-      return EDisplay::kGridLanes;
 
     case EDisplay::kContents:
     case EDisplay::kInline:
@@ -308,8 +303,6 @@ static EDisplay EquivalentInlineDisplay(EDisplay display) {
       return EDisplay::kInlineFlex;
     case EDisplay::kGrid:
       return EDisplay::kInlineGrid;
-    case EDisplay::kGridLanes:
-      return EDisplay::kInlineGridLanes;
     case EDisplay::kBlockMath:
       return EDisplay::kMath;
     case EDisplay::kBlockRuby:
@@ -321,7 +314,6 @@ static EDisplay EquivalentInlineDisplay(EDisplay display) {
     case EDisplay::kInlineFlowRootListItem:
     case EDisplay::kInlineGrid:
     case EDisplay::kInlineListItem:
-    case EDisplay::kInlineGridLanes:
     case EDisplay::kInlineTable:
     case EDisplay::kMath:
     case EDisplay::kRuby:
@@ -380,8 +372,7 @@ static bool StopPropagateTextDecorations(const ComputedStyleBuilder& builder,
 
 static bool LayoutParentStyleForcesZIndexToCreateStackingContext(
     const ComputedStyle& layout_parent_style) {
-  return layout_parent_style.IsDisplayFlexibleOrGridBox() ||
-         layout_parent_style.IsDisplayGridLanesBox();
+  return layout_parent_style.IsDisplayFlexibleOrGridBox();
 }
 
 void StyleAdjuster::AdjustStyleForEditing(ComputedStyleBuilder& builder,
@@ -648,8 +639,7 @@ void StyleAdjuster::AdjustOverflow(ComputedStyleBuilder& builder,
     } else if (builder.OverflowY() == EOverflow::kVisible) {
       builder.SetOverflowX(EOverflow::kVisible);
     }
-  } else if (!RuntimeEnabledFeatures::SingleAxisScrollContainersEnabled() &&
-             !IsOverflowClipOrVisible(builder.OverflowY())) {
+  } else if (!IsOverflowClipOrVisible(builder.OverflowY())) {
     // Values of 'clip' and 'visible' can only be used with 'clip' and
     // 'visible.' If they aren't, 'clip' and 'visible' is reset.
     if (builder.OverflowX() == EOverflow::kVisible) {
@@ -657,8 +647,7 @@ void StyleAdjuster::AdjustOverflow(ComputedStyleBuilder& builder,
     } else if (builder.OverflowX() == EOverflow::kClip) {
       builder.SetOverflowX(EOverflow::kHidden);
     }
-  } else if (!RuntimeEnabledFeatures::SingleAxisScrollContainersEnabled() &&
-             !IsOverflowClipOrVisible(builder.OverflowX())) {
+  } else if (!IsOverflowClipOrVisible(builder.OverflowX())) {
     // Values of 'clip' and 'visible' can only be used with 'clip' and
     // 'visible.' If they aren't, 'clip' and 'visible' is reset.
     if (builder.OverflowY() == EOverflow::kVisible) {
@@ -731,7 +720,6 @@ void StyleAdjuster::AdjustStyleForDisplay(
       }
     }
     if (layout_parent_style.IsDisplayFlexibleOrGridBox() ||
-        layout_parent_style.IsDisplayGridLanesBox() ||
         layout_parent_style.IsDisplayMathType() ||
         force_canvas_child_layout_subtree_styles) {
       builder.SetIsInsideDisplayIgnoringFloatingChildren();
@@ -805,11 +793,9 @@ void StyleAdjuster::AdjustStyleForDisplay(
     builder.SetDisplay(EquivalentBlockDisplay(builder.Display()));
   }
 
-  // display: -webkit-box when used with (-webkit)-line-clamp
+  // display: -webkit-box when used with -webkit-line-clamp
   if (builder.BoxOrient() == EBoxOrient::kVertical &&
-      (builder.WebkitLineClamp() != 0 ||
-       builder.Continue() == EContinue::kCollapse ||
-       builder.Continue() == EContinue::kWebkitLegacy)) {
+      builder.WebkitLineClamp() != 0) {
     if (builder.Display() == EDisplay::kWebkitBox) {
       builder.SetDisplay(EDisplay::kFlowRoot);
       builder.SetIsSpecifiedDisplayWebkitBox();
@@ -1011,7 +997,7 @@ void StyleAdjuster::AdjustForSVGTextElement(ComputedStyleBuilder& builder) {
       ComputedStyleInitialValues::InitialColumnHeight());
   builder.SetColumnRuleStyle(
       ComputedStyleInitialValues::InitialColumnRuleStyle());
-  builder.SetColumnRuleWidthInternal(
+  builder.SetColumnRuleWidth(
       ComputedStyleInitialValues::InitialColumnRuleWidth());
   builder.SetColumnRuleColor(
       ComputedStyleInitialValues::InitialColumnRuleColor());

@@ -51,7 +51,6 @@ class ColumnSpannerPath;
 class ConstraintSpace;
 class EarlyBreak;
 class Element;
-class GapGeometry;
 class LayoutResult;
 class MeasureCache;
 class PhysicalBoxFragment;
@@ -92,11 +91,6 @@ struct LayoutBoxRareData final : public GarbageCollected<LayoutBoxRareData> {
   // last paint invalidation. It's valid if has_previous_content_box_rect_ is
   // true.
   PhysicalRect previous_physical_content_box_rect_;
-
-  // Used by BoxPaintInvalidator. Stores one entry for each fragment, holding
-  // the previous gap geometry for that fragment, or nullptr for fragments
-  // that had no gap geometry.
-  Member<GCedHeapVector<Member<const GapGeometry>>> previous_gap_geometries_;
 
   // Only populated while the box has more than one layout result.
   HeapVector<Member<const LayoutResult>> fragmented_results_;
@@ -908,11 +902,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
     return Parent() && Parent()->IsLayoutGrid();
   }
 
-  bool IsGridLanesItem() const {
-    NOT_DESTROYED();
-    return Parent() && Parent()->IsLayoutGridLanes();
-  }
-
   bool IsMathItem() const {
     NOT_DESTROYED();
     return Parent() && Parent()->IsMathML();
@@ -1060,9 +1049,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
         rare_data->has_previous_content_box_rect_ = false;
     }
 
-    void SavePreviousGapGeometries();
-    void ClearPreviousGapGeometries();
-
     // Called from LayoutShiftTracker when we attach this LayoutBox to a node
     // for which we saved these values when the node was detached from its
     // original LayoutBox.
@@ -1117,12 +1103,6 @@ class CORE_EXPORT LayoutBox : public LayoutBoxModelObject {
                ? overflow_->previous_overflow_data
                      ->previous_self_visual_overflow_rect
                : PhysicalRect(PhysicalOffset(), PreviousSize());
-  }
-
-  const GCedHeapVector<Member<const GapGeometry>>* PreviousGapGeometries()
-      const {
-    NOT_DESTROYED();
-    return rare_data_ ? rare_data_->previous_gap_geometries_.Get() : nullptr;
   }
 
   // Returns the cached intrinsic logical widths when no children depend on the

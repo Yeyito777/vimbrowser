@@ -30,13 +30,11 @@ Keyframe::PropertySpecificKeyframe::PropertySpecificKeyframe(
 
 Interpolation* Keyframe::PropertySpecificKeyframe::CreateInterpolation(
     const PropertyHandle& property_handle,
-    const Keyframe::PropertySpecificKeyframe& end,
-    const Keyframe::PropertySpecificKeyframe* final_keyframe) const {
+    const Keyframe::PropertySpecificKeyframe& end) const {
   // const_cast to take refs.
   return MakeGarbageCollected<InvalidatableInterpolation>(
       property_handle, const_cast<PropertySpecificKeyframe*>(this),
-      const_cast<PropertySpecificKeyframe*>(&end),
-      const_cast<PropertySpecificKeyframe*>(final_keyframe));
+      const_cast<PropertySpecificKeyframe*>(&end));
 }
 
 Vector<PropertyHandle> Keyframe::PropertiesVector() const {

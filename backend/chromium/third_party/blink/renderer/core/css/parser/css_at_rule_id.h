@@ -25,8 +25,6 @@ enum class CSSAtRuleID {
   kCSSAtRulePage,
   kCSSAtRulePositionTry,
   kCSSAtRuleProperty,
-  kCSSAtRuleRoute,
-  kCSSAtRuleNavigation,
   kCSSAtRuleContainer,
   kCSSAtRuleCounterStyle,
   kCSSAtRuleScope,
@@ -58,13 +56,8 @@ enum class CSSAtRuleID {
   kCSSAtRuleRightTop,
   kCSSAtRuleRightMiddle,
   kCSSAtRuleRightBottom,
-  // CSS Functions and Mixins
+  // CSS Functions
   kCSSAtRuleFunction,
-  kCSSAtRuleMixin,
-  kCSSAtRuleApplyMixin,
-  kCSSAtRuleContents,
-  kCSSAtRuleResult,
-  kCSSAtRuleCustomMedia,
 
   kCount  // Must go last.
 };

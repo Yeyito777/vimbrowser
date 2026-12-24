@@ -28,15 +28,12 @@ class ComputedStyle;
 class CSSNumericLiteralValue;
 class CSSStyleValue;
 class CSSValue;
-class FlowTolerance;
 class FontFamily;
 class PositionArea;
 class StyleColor;
 class StyleIntrinsicLength;
 class StylePropertyShorthand;
 class StyleTimeline;
-
-enum class CSSGapDecorationPropertyDirection : int;
 
 namespace cssvalue {
 class CSSContentDistributionValue;
@@ -167,10 +164,6 @@ class CORE_EXPORT ComputedStyleUtils {
                                          const ComputedStyle&,
                                          bool force_computed_value = false);
   static CSSValue* ValueForGridPosition(const GridPosition&);
-  static CSSValue* ValueForFlowTolerance(const FlowTolerance&,
-                                         const ComputedStyle&);
-  static CSSValue* ValueForGridLanesDirection(const GridLanesDirection&,
-                                              const ComputedStyle&);
   static std::optional<gfx::SizeF> UsedBoxSize(const LayoutObject&);
   static CSSValue* RenderTextDecorationFlagsToCSSValue(TextDecorationLine);
   static CSSValue* ValueForTextDecorationStyle(ETextDecorationStyle);
@@ -318,18 +311,6 @@ class CORE_EXPORT ComputedStyleUtils {
   static const CSSValue* ValueForSVGPaint(const SVGPaint&,
                                           const ComputedStyle&);
   static CSSValue* ValueForSVGResource(const StyleSVGResource*);
-  static const CSSValue* ValueForGapDecorationColorDataList(
-      const GapDataList<StyleColor>&,
-      const ComputedStyle&,
-      CSSValuePhase);
-  static const CSSValue* ValueForGapDecorationWidthDataList(
-      const GapDataList<int>&,
-      const ComputedStyle&,
-      CSSValuePhase);
-  static const CSSValue* ValueForGapDecorationStyleDataList(
-      const GapDataList<EBorderStyle>&,
-      const ComputedStyle&,
-      CSSValuePhase);
   static CSSValue* ValueForShadowData(const ShadowData&,
                                       const ComputedStyle&,
                                       bool use_spread,
@@ -353,34 +334,12 @@ class CORE_EXPORT ComputedStyleUtils {
                                                   const LayoutObject*,
                                                   bool allow_visited_style,
                                                   CSSValuePhase value_phase);
-  static CSSValueList* ValuesForGapDecorationRuleEdgeInteriorInsetShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      bool is_edge,
-      CSSValuePhase value_phase,
-      CSSGapDecorationPropertyDirection direction);
-  static const CSSValue* ValuesForGapDecorationRuleInsetStartEndShorthand(
+  static CSSValueList* ValuesForColumnRuleShorthand(
       const StylePropertyShorthand&,
       const ComputedStyle&,
       const LayoutObject*,
       bool allow_visited_style,
       CSSValuePhase value_phase);
-  static CSSValueList* ValuesForGapDecorationRuleInsetShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      CSSValuePhase value_phase,
-      CSSGapDecorationPropertyDirection direction);
-  static CSSValueList* ValueForGapDecorationRuleShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      CSSValuePhase value_phase,
-      CSSGapDecorationPropertyDirection direction);
   static CSSValuePair* ValuesForGapShorthand(const StylePropertyShorthand&,
                                              const ComputedStyle&,
                                              const LayoutObject*,
@@ -402,35 +361,6 @@ class CORE_EXPORT ComputedStyleUtils {
                                                   bool allow_visited_style,
                                                   CSSValuePhase value_phase);
   static CSSValueList* ValuesForGridTemplateShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      CSSValuePhase value_phase);
-
-  static const CSSValue*
-  ValuesForBidirectionalGapRuleEdgeInteriorInsetShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      CSSValuePhase value_phase);
-
-  static const CSSValue* ValuesForBidirectionalGapRuleInsetStartEndShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      CSSValuePhase value_phase);
-
-  static const CSSValue* ValuesForBidirectionalGapRuleInsetShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      CSSValuePhase value_phase);
-
-  static const CSSValue* ValuesForBidirectionalGapRuleShorthand(
       const StylePropertyShorthand&,
       const ComputedStyle&,
       const LayoutObject*,
@@ -482,13 +412,6 @@ class CORE_EXPORT ComputedStyleUtils {
                                            const StyleIntrinsicLength&);
   static CSSValue* ValueForPositionArea(const blink::PositionArea&);
   static CSSValue* ValueForPositionTryFallbacks(const PositionTryFallbacks&);
-  static CSSValue* ValueForFitText(const ComputedStyle&, const FitText&);
-  static CSSValueList* ValuesForGridLanesShorthand(
-      const StylePropertyShorthand&,
-      const ComputedStyle&,
-      const LayoutObject*,
-      bool allow_visited_style,
-      CSSValuePhase value_phase);
   static std::unique_ptr<CrossThreadStyleValue>
   CrossThreadStyleValueFromCSSStyleValue(CSSStyleValue* style_value);
   static CSSValue* ValueForNameScope(const StyleNameScope& name_scope);

@@ -22,18 +22,12 @@ class CONTENT_EXPORT SafeAreaUserData
   void set_viewport_fit(blink::mojom::ViewportFit value) { value_ = value; }
   blink::mojom::ViewportFit viewport_fit() { return value_; }
 
-  void set_safe_area_constraint(bool value) {
-    has_safe_area_constraint_ = value;
-  }
-  bool has_safe_area_constraint() { return has_safe_area_constraint_; }
-
  private:
   explicit SafeAreaUserData(RenderFrameHost* rfh)
       : DocumentUserData<SafeAreaUserData>(rfh) {}
 
   // The viewport-fit value known by blink, or kAuto.
   blink::mojom::ViewportFit value_ = blink::mojom::ViewportFit::kAuto;
-  bool has_safe_area_constraint_ = false;
 
   // NOTE: Do not add data members without updating SetViewportFitValue.
   // This is because data does not need to be stored if it consists purely
@@ -109,18 +103,6 @@ void SafeAreaInsetsHostImpl::ViewportFitChangedForFrame(
   }
 }
 
-void SafeAreaInsetsHostImpl::ComplexSafeAreaConstraintChangedForFrame(
-    RenderFrameHost* rfh,
-    bool has_constraint) {
-  DCHECK(rfh);
-  SetSafeAreaConstraintValue(rfh, has_constraint);
-
-  if (rfh == active_render_frame_host()) {
-    active_has_constraint_ = has_constraint;
-    web_contents_impl_->NotifySafeAreaConstraintChanged(has_constraint);
-  }
-}
-
 void SafeAreaInsetsHostImpl::MaybeActiveRenderFrameHostChanged() {
   base::WeakPtr<RenderFrameHostImpl> new_active_rfh =
       fullscreen_rfh_ ? fullscreen_rfh_ : current_rfh_;
@@ -131,12 +113,6 @@ void SafeAreaInsetsHostImpl::MaybeActiveRenderFrameHostChanged() {
   if (new_viewport_fit != active_viewport_fit_) {
     active_viewport_fit_ = new_viewport_fit;
     web_contents_impl_->NotifyViewportFitChanged(new_viewport_fit);
-  }
-  bool new_has_constraint =
-      GetSafeAreaConstraintOrDefault(active_render_frame_host());
-  if (new_has_constraint != active_has_constraint_) {
-    active_has_constraint_ = new_has_constraint;
-    web_contents_impl_->NotifySafeAreaConstraintChanged(new_has_constraint);
   }
 
   // Update Blink so its document displays with the current insets.
@@ -182,21 +158,6 @@ void SafeAreaInsetsHostImpl::SetViewportFitValue(
     RenderFrameHost* rfh,
     blink::mojom::ViewportFit value) {
   SafeAreaUserData::GetOrCreateForCurrentDocument(rfh)->set_viewport_fit(value);
-}
-
-void SafeAreaInsetsHostImpl::SetSafeAreaConstraintValue(RenderFrameHost* rfh,
-                                                        bool has_constraint) {
-  SafeAreaUserData::GetOrCreateForCurrentDocument(rfh)
-      ->set_safe_area_constraint(has_constraint);
-}
-
-bool SafeAreaInsetsHostImpl::GetSafeAreaConstraintOrDefault(
-    RenderFrameHost* rfh) const {
-  if (!rfh) {
-    return false;
-  }
-  SafeAreaUserData* data = SafeAreaUserData::GetForCurrentDocument(rfh);
-  return data != nullptr && data->has_safe_area_constraint();
 }
 
 }  // namespace content

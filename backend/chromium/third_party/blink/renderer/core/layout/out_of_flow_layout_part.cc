@@ -28,7 +28,6 @@
 #include "third_party/blink/renderer/core/layout/geometry/writing_mode_converter.h"
 #include "third_party/blink/renderer/core/layout/grid/grid_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/grid/grid_placement.h"
-#include "third_party/blink/renderer/core/layout/grid_lanes/grid_lanes_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/inline/physical_line_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/layout_block.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
@@ -707,8 +706,8 @@ OutOfFlowLayoutPart::GetContainingBlockInfo(
   bool is_hidden_for_paint =
       container_builder_->GetConstraintSpace().IsHiddenForPaint();
 
-  auto IsPlacedWithinGridOrGridLanesArea = [&](const auto* containing_block) {
-    if (!containing_block->IsLayoutGridOrGridLanes()) {
+  auto IsPlacedWithinGridArea = [&](const auto* containing_block) {
+    if (!containing_block->IsLayoutGrid()) {
       return false;
     }
 
@@ -722,22 +721,13 @@ OutOfFlowLayoutPart::GetContainingBlockInfo(
       [&](const LayoutBox& containing_box, const GridLayoutData& layout_data,
           const BoxStrut& borders,
           const LogicalSize& size) -> OutOfFlowLayoutPart::ContainingBlockInfo {
-    DCHECK(containing_box.IsLayoutGrid() || containing_box.IsLayoutGridLanes());
-
     const auto& style = containing_box.StyleRef();
     GridItemData* item =
         MakeGarbageCollected<GridItemData>(candidate.Node(), style);
 
-    LogicalRect rect;
-    if (containing_box.IsLayoutGrid()) {
-      rect = GridLayoutAlgorithm::ComputeOutOfFlowItemContainingRect(
-          To<LayoutGrid>(containing_box).CachedPlacementData(), layout_data,
-          style, borders, size, item);
-    } else {
-      rect = GridLanesLayoutAlgorithm::ComputeOutOfFlowItemContainingRect(
-          To<LayoutGridLanes>(containing_box).CachedPlacementData(),
-          layout_data, style, borders, size, item);
-    }
+    LogicalRect rect = GridLayoutAlgorithm::ComputeOutOfFlowItemContainingRect(
+        To<LayoutGrid>(containing_box).CachedPlacementData(), layout_data,
+        style, borders, size, item);
 
     return {.writing_direction = style.GetWritingDirection(),
             .is_hidden_for_paint = is_hidden_for_paint,
@@ -764,8 +754,7 @@ OutOfFlowLayoutPart::GetContainingBlockInfo(
       DCHECK(containing_block);
 
       bool is_placed_within_grid_area =
-          containing_block->IsLayoutGrid() &&
-          IsPlacedWithinGridOrGridLanesArea(containing_block);
+          IsPlacedWithinGridArea(containing_block);
       auto it = containing_blocks_map_.find(containing_block);
       if (it != containing_blocks_map_.end() && !is_placed_within_grid_area)
         return it->value;
@@ -781,7 +770,6 @@ OutOfFlowLayoutPart::GetContainingBlockInfo(
                             ->Borders()
                             .ConvertToLogical(writing_direction);
 
-      // TODO(yanlingwang): Add support for grid-lanes fragmentation.
       if (is_placed_within_grid_area) {
         return GridAreaContainingBlockInfo(
             *To<LayoutGrid>(containing_block),
@@ -808,7 +796,7 @@ OutOfFlowLayoutPart::GetContainingBlockInfo(
     }
   }
 
-  if (IsPlacedWithinGridOrGridLanesArea(container_object)) {
+  if (IsPlacedWithinGridArea(container_object)) {
     return GridAreaContainingBlockInfo(
         *To<LayoutBox>(container_object),
         container_builder_->GetGridLayoutData(), container_builder_->Borders(),

@@ -76,10 +76,8 @@ CachedMatchedProperties::CachedMatchedProperties(
     : entries({Entry{style, parent_style, originating_element_style, clock}}) {
   matched_properties.ReserveInitialCapacity(properties.size());
   for (const auto& new_matched_properties : properties) {
-    matched_properties.emplace_back(
-        new_matched_properties.properties,
-        new_matched_properties.mixin_parameter_bindings,
-        new_matched_properties.data_);
+    matched_properties.emplace_back(new_matched_properties.properties,
+                                    new_matched_properties.data_);
   }
 }
 
@@ -256,10 +254,6 @@ bool CachedMatchedProperties::CorrespondsTo(
     if (lookup_it.data_ != cached_it.data) {
       return false;
     }
-    if (!base::ValuesEquivalent(lookup_it.mixin_parameter_bindings.Get(),
-                                cached_it.mixin_parameter_bindings.Get())) {
-      return false;
-    }
   }
   return true;
 }
@@ -270,7 +264,6 @@ void CachedMatchedProperties::RefreshKey(
   for (auto [lookup_it, cached_it] :
        base::zip(lookup_properties, matched_properties)) {
     cached_it.properties = lookup_it.properties;
-    cached_it.mixin_parameter_bindings = lookup_it.mixin_parameter_bindings;
   }
 }
 
@@ -345,10 +338,6 @@ bool MatchedPropertiesCache::IsStyleCacheable(
   if (builder.AffectedByFunctionalMedia()) {
     return false;
   }
-  if (builder.HasElementDependentRandomFunctions()) {
-    // The result of random() depends on the element's position in the DOM.
-    return false;
-  }
   return true;
 }
 
@@ -403,10 +392,8 @@ void MatchedPropertiesCache::Trace(Visitor* visitor) const {
 
 static inline bool ShouldRemoveMPCEntry(CachedMatchedProperties& value,
                                         const LivenessBroker& info) {
-  for (const auto& [properties, mixin_parameter_bindings, metadata] :
-       value.matched_properties) {
+  for (const auto& [properties, metadata] : value.matched_properties) {
     if (!info.IsHeapObjectAlive(properties) ||
-        !info.IsHeapObjectAlive(mixin_parameter_bindings) ||
         properties->ModifiedSinceHashing()) {
       return true;
     }

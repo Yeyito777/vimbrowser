@@ -39,21 +39,6 @@ TransformOperation* MatrixTransformOperation::Accumulate(
   return MakeGarbageCollected<MatrixTransformOperation>(result);
 }
 
-TransformOperation* MatrixTransformOperation::AccumulateN(
-    const TransformOperation& other_op,
-    int n) {
-  DCHECK(other_op.IsSameType(*this));
-  const auto& other = To<MatrixTransformOperation>(other_op);
-
-  std::optional<gfx::Transform> result =
-      Matrix3DTransformOperation::AccumulateTransforms(matrix_, other.matrix_,
-                                                       n);
-  if (!result) {
-    return nullptr;
-  }
-  return MakeGarbageCollected<MatrixTransformOperation>(*result);
-}
-
 TransformOperation* MatrixTransformOperation::Blend(
     const TransformOperation* from,
     double progress,

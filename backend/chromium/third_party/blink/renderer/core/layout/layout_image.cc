@@ -151,9 +151,6 @@ void LayoutImage::ImageChanged(WrappedImagePtr new_image,
 
   auto* html_image_element = DynamicTo<HTMLImageElement>(GetNode());
   if (html_image_element) {
-    if (RuntimeEnabledFeatures::CSSImageAnimationEnabled()) {
-      html_image_element->PseudoStateChanged(CSSSelector::kPseudoAnimatedImage);
-    }
     if (IsGeneratedContent() && image_resource_->ErrorOccurred()) {
       html_image_element->EnsureFallbackForGeneratedContent();
       return;

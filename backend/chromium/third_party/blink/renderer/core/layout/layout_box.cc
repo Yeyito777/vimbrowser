@@ -74,7 +74,6 @@
 #include "third_party/blink/renderer/core/layout/forms/layout_fieldset.h"
 #include "third_party/blink/renderer/core/layout/forms/layout_text_control.h"
 #include "third_party/blink/renderer/core/layout/fragmentation_utils.h"
-#include "third_party/blink/renderer/core/layout/gap/gap_geometry.h"
 #include "third_party/blink/renderer/core/layout/geometry/box_strut.h"
 #include "third_party/blink/renderer/core/layout/geometry/physical_rect.h"
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
@@ -466,7 +465,6 @@ LayoutBoxRareData::LayoutBoxRareData()
       has_previous_content_box_rect_(false) {}
 
 void LayoutBoxRareData::Trace(Visitor* visitor) const {
-  visitor->Trace(previous_gap_geometries_);
   visitor->Trace(fragmented_results_);
 }
 
@@ -780,15 +778,15 @@ void LayoutBox::UpdateGridPositionAfterStyleChange(
   const bool is_out_of_flow = StyleRef().HasOutOfFlowPosition();
 
   LayoutBlock* containing_block = ContainingBlock();
-  if ((containing_block && containing_block->IsLayoutGridOrGridLanes()) &&
+  if ((containing_block && containing_block->IsLayoutGrid()) &&
       GridStyleChanged(old_style, StyleRef())) {
-    // Out-of-flow items do not impact grid/grid-lanes placement.
-    // TODO(kschmi): Scope this so that it only dirties the grid/grid-lanes when
+    // Out-of-flow items do not impact grid placement.
+    // TODO(kschmi): Scope this so that it only dirties the grid when
     // track sizing depends on item sizes.
     if (!was_out_of_flow || !is_out_of_flow)
       containing_block->SetGridPlacementDirty(true);
 
-    // For out-of-flow elements with grid/grid-lanes container as containing
+    // For out-of-flow elements with grid container as containing
     // block, we need to run the entire algorithm to place and size them
     // correctly. As a result, we trigger a full layout.
     if (is_out_of_flow) {
@@ -1174,11 +1172,8 @@ void LayoutBox::UpdateAfterLayout() {
   if (IsPositioned())
     GetFrame()->GetInputMethodController().DidLayoutSubtree(*this);
 
-  if (StyleRef().HasColumnRule() && IsFragmentationContextRoot() &&
-      !RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
+  if (StyleRef().HasColumnRule() && IsFragmentationContextRoot()) {
     // Issue full invalidation, in case the number of column rules have changed.
-    // When CSSGapDecoration is enabled, gap decoration invalidation is handled
-    // by BoxPaintInvalidator.
     ClearNeedsLayoutWithFullPaintInvalidation();
   } else {
     ClearNeedsLayout();
@@ -3906,23 +3901,6 @@ void LayoutBox::MutableForPainting::SavePreviousOverflowData() {
       GetLayoutBox().SelfVisualOverflowRect();
 }
 
-void LayoutBox::MutableForPainting::SavePreviousGapGeometries() {
-  auto* previous_gap_geometries =
-      MakeGarbageCollected<GCedHeapVector<Member<const GapGeometry>>>();
-  for (const PhysicalBoxFragment& fragment :
-       GetLayoutBox().PhysicalFragments()) {
-    previous_gap_geometries->push_back(fragment.GetGapGeometry());
-  }
-  GetLayoutBox().EnsureRareData().previous_gap_geometries_ =
-      previous_gap_geometries;
-}
-
-void LayoutBox::MutableForPainting::ClearPreviousGapGeometries() {
-  if (auto* rare_data = GetLayoutBox().rare_data_.Get()) {
-    rare_data->previous_gap_geometries_ = nullptr;
-  }
-}
-
 void LayoutBox::MutableForPainting::SetPreviousGeometryForLayoutShiftTracking(
     const PhysicalOffset& paint_offset,
     const PhysicalSize& size,
@@ -4476,7 +4454,6 @@ PhysicalRect LayoutBox::BoundingBoxRelativeToFirstFragment() const {
 
 bool LayoutBox::IsReadingFlowContainer() const {
   NOT_DESTROYED();
-  // TODO(almaher): Add reading flow support for grid-lanes.
   const ComputedStyle& style = StyleRef();
   switch (style.ReadingFlow()) {
     case EReadingFlow::kNormal:
@@ -4489,7 +4466,7 @@ bool LayoutBox::IsReadingFlowContainer() const {
     case EReadingFlow::kGridOrder:
       return IsLayoutGrid();
     case EReadingFlow::kSourceOrder:
-      return IsLayoutBlock() || IsFlexibleBox() || IsLayoutGridOrGridLanes();
+      return IsLayoutBlock() || IsFlexibleBox() || IsLayoutGrid();
   }
   return false;
 }

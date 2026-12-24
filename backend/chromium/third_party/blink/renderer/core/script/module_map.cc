@@ -168,14 +168,4 @@ ModuleScript* ModuleMap::GetFetchedModuleScript(const KURL& url,
   return it->value->GetModuleScript();
 }
 
-void ModuleMap::AddEntry(const KURL& url,
-                         ModuleType type,
-                         ModuleScript* script) {
-  Entry* entry = MakeGarbageCollected<Entry>(this);
-  entry->SetModuleScript(script);
-
-  // TODO(crbug.com/448174611) - what should happen with duplicate entries?
-  map_.insert(std::make_pair(url, type), entry);
-}
-
 }  // namespace blink

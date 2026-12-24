@@ -23,15 +23,6 @@ CSSValue* ConsumeCounterStyleSymbol(CSSParserTokenStream& stream,
   if (CSSValue* string = css_parsing_utils::ConsumeString(stream)) {
     return string;
   }
-  if (RuntimeEnabledFeatures::CSSAtRuleCounterStyleImageSymbolsEnabled()) {
-    // TODO(crbug.com/40747846): Image values may contain relative units and
-    // tree counting functions. They need to handled somehow. <image> values are
-    // marked at-risk in the spec.
-    if (CSSValue* image =
-            css_parsing_utils::ConsumeImage(stream, context, local_context)) {
-      return image;
-    }
-  }
   if (CSSCustomIdentValue* custom_ident = css_parsing_utils::ConsumeCustomIdent(
           stream, context, local_context)) {
     return custom_ident;
@@ -301,8 +292,6 @@ CSSValue* AtRuleDescriptorParser::ParseAtCounterStyleDescriptor(
     AtRuleDescriptorID id,
     CSSParserTokenStream& stream,
     const CSSParserContext& context) {
-  // TODO(crbug.com/475808971): Store correct property name in
-  // CSSParserLocalContext for random().
   CSSParserLocalContext local_context =
       CSSParserLocalContext::CreateWithoutPropertyForAtRules();
   CSSValue* parsed_value = nullptr;

@@ -35,23 +35,12 @@ CSSPaintValue::CSSPaintValue(CSSCustomIdentValue* name,
 CSSPaintValue::CSSPaintValue(CSSCustomIdentValue* name)
     : CSSPaintValue(name, Thread::CompositorThread()) {}
 
-CSSPaintValue::CSSPaintValue(
-    CSSCustomIdentValue* name,
-    HeapVector<Member<CSSVariableData>>&& variable_data)
-    : CSSPaintValue(name) {
-  argument_variable_data_ = variable_data;
-}
-
 CSSPaintValue::~CSSPaintValue() = default;
 
 String CSSPaintValue::CustomCSSText() const {
   StringBuilder result;
   result.Append("paint(");
   result.Append(name_->CustomCSSText());
-  for (const auto& variable_data : argument_variable_data_) {
-    result.Append(", ");
-    result.Append(variable_data.Get()->Serialize());
-  }
   result.Append(')');
   return result.ReleaseString();
 }
@@ -120,10 +109,6 @@ scoped_refptr<Image> CSSPaintValue::GetImage(
     return nullptr;
   }
 
-  if (!ParseInputArguments(document)) {
-    return nullptr;
-  }
-
   // TODO(crbug.com/946515): Break dependency on LayoutObject.
   const LayoutObject& layout_object = static_cast<const LayoutObject&>(client);
 
@@ -148,83 +133,15 @@ scoped_refptr<Image> CSSPaintValue::GetImage(
                                   ? OffThreadPaintState::kOffThread
                                   : OffThreadPaintState::kMainThread;
     if (off_thread_paint_state_ == OffThreadPaintState::kOffThread) {
-      Vector<std::unique_ptr<CrossThreadStyleValue>>
-          cross_thread_input_arguments;
-      BuildInputArgumentValues(cross_thread_input_arguments);
       scoped_refptr<CSSPaintWorkletInput> input =
           base::MakeRefCounted<CSSPaintWorkletInput>(
               GetName(), target_size, zoom, generator.WorkletId(),
-              std::move(style_data.value()),
-              std::move(cross_thread_input_arguments),
-              std::move(input_property_keys));
+              std::move(style_data.value()), std::move(input_property_keys));
       return PaintWorkletDeferredImage::Create(std::move(input), target_size);
     }
   }
 
-  return generator.Paint(client, target_size, parsed_input_arguments_.Get());
-}
-
-void CSSPaintValue::BuildInputArgumentValues(
-    Vector<std::unique_ptr<CrossThreadStyleValue>>&
-        cross_thread_input_arguments) {
-  if (!parsed_input_arguments_) {
-    return;
-  }
-  for (const auto& style_value : *parsed_input_arguments_) {
-    std::unique_ptr<CrossThreadStyleValue> cross_thread_style =
-        ComputedStyleUtils::CrossThreadStyleValueFromCSSStyleValue(style_value);
-    cross_thread_input_arguments.push_back(std::move(cross_thread_style));
-  }
-}
-
-bool CSSPaintValue::ParseInputArguments(const Document& document) {
-  if (input_arguments_invalid_) {
-    return false;
-  }
-
-  if (parsed_input_arguments_ ||
-      !RuntimeEnabledFeatures::CSSPaintAPIArgumentsEnabled()) {
-    return true;
-  }
-
-  auto it = generators_.find(&document);
-  if (it == generators_.end()) {
-    input_arguments_invalid_ = true;
-    return false;
-  }
-  DCHECK(it->value->IsImageGeneratorReady());
-  const Vector<CSSSyntaxDefinition>& input_argument_types =
-      it->value->InputArgumentTypes();
-  if (argument_variable_data_.size() != input_argument_types.size()) {
-    input_arguments_invalid_ = true;
-    return false;
-  }
-
-  parsed_input_arguments_ = MakeGarbageCollected<GCedCSSStyleValueVector>();
-
-  for (wtf_size_t i = 0; i < argument_variable_data_.size(); ++i) {
-    // If we are parsing a paint() function, we must be a secure context.
-    DCHECK_EQ(SecureContextMode::kSecureContext,
-              document.GetExecutionContext()->GetSecureContextMode());
-    DCHECK(!argument_variable_data_[i]->NeedsVariableResolution());
-    //  TODO(crbug.com/475807587): We use CSSParserLocalContext without a
-    //  property because parsed_value is converted to a CSSStyleValue, which
-    //  does not yet support the random() function. Revisit when CSSOM is
-    //  updated.
-    CSSParserLocalContext local_context =
-        CSSParserLocalContext::CreateWithoutPropertyForCSSOM();
-    const CSSValue* parsed_value = argument_variable_data_[i]->ParseForSyntax(
-        input_argument_types[i], SecureContextMode::kSecureContext,
-        local_context);
-    if (!parsed_value) {
-      input_arguments_invalid_ = true;
-      parsed_input_arguments_ = nullptr;
-      return false;
-    }
-    parsed_input_arguments_->append_range(
-        StyleValueFactory::CssValueToStyleValueVector(*parsed_value));
-  }
-  return true;
+  return generator.Paint(client, target_size);
 }
 
 void CSSPaintValue::Observer::PaintImageGeneratorReady() {
@@ -252,16 +169,10 @@ bool CSSPaintValue::Equals(const CSSPaintValue& other) const {
          CustomCSSText() == other.CustomCSSText();
 }
 
-bool CSSPaintValue::HasRandomFunctions() const {
-  return name_ && name_->HasRandomFunctions();
-}
-
 void CSSPaintValue::TraceAfterDispatch(blink::Visitor* visitor) const {
   visitor->Trace(name_);
   visitor->Trace(generators_);
   visitor->Trace(paint_image_generator_observer_);
-  visitor->Trace(parsed_input_arguments_);
-  visitor->Trace(argument_variable_data_);
   CSSImageGeneratorValue::TraceAfterDispatch(visitor);
 }
 

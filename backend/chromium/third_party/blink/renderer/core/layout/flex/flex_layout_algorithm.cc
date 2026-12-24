@@ -16,7 +16,6 @@
 #include "third_party/blink/renderer/core/layout/disable_layout_side_effects_scope.h"
 #include "third_party/blink/renderer/core/layout/flex/devtools_flex_info.h"
 #include "third_party/blink/renderer/core/layout/flex/flex_child_iterator.h"
-#include "third_party/blink/renderer/core/layout/flex/flex_gap_accumulator.h"
 #include "third_party/blink/renderer/core/layout/flex/flex_item_iterator.h"
 #include "third_party/blink/renderer/core/layout/flex/flex_line_breaker.h"
 #include "third_party/blink/renderer/core/layout/flex/layout_flexible_box.h"
@@ -1263,21 +1262,10 @@ const LayoutResult* FlexLayoutAlgorithm::LayoutInternal() {
       GetConstraintSpace(), Node(), BorderPadding(), total_intrinsic_block_size,
       container_builder_.InlineSize());
 
-  std::optional<FlexGapAccumulator> gap_accumulator = std::nullopt;
-  if (RuntimeEnabledFeatures::CSSGapDecorationEnabled() &&
-      Style().HasGapRule() && !flex_lines.empty()) {
-    gap_accumulator = FlexGapAccumulator(
-        gap_between_items_, gap_between_lines_, flex_lines.size(),
-        flex_items_.size(), is_column_,
-        container_builder_.BorderScrollbarPadding().block_start,
-        container_builder_.BorderScrollbarPadding().inline_start);
-  }
-
   if (!IsBreakInside(GetBreakToken())) {
     ApplyReversals(&flex_lines);
     LayoutResult::EStatus status = GiveItemsFinalPositionAndSize(
-        &flex_lines, &row_break_between_outputs, gap_accumulator,
-        effective_gap_between_lines);
+        &flex_lines, &row_break_between_outputs, effective_gap_between_lines);
     if (status != LayoutResult::kSuccess) {
       return container_builder_.Abort(status);
     }
@@ -1300,17 +1288,10 @@ const LayoutResult* FlexLayoutAlgorithm::LayoutInternal() {
               .ClampNegativeToZero();
     }
 
-    // For continuation fragments, set the effective gap from the break token.
-    // The first fragment computes it in GiveItemsFinalPositionAndSize.
-    if (IsBreakInside(GetBreakToken()) && gap_accumulator) {
-      gap_accumulator->SetEffectiveGapBetweenLines(effective_gap_between_lines);
-    }
-
     LayoutResult::EStatus status =
         GiveItemsFinalPositionAndSizeForFragmentation(
             &flex_lines, &row_break_between_outputs, &break_before_row,
-            &total_intrinsic_block_size, gap_accumulator,
-            effective_gap_between_lines);
+            &total_intrinsic_block_size, effective_gap_between_lines);
     if (status != LayoutResult::kSuccess) {
       return container_builder_.Abort(status);
     }
@@ -1382,11 +1363,6 @@ const LayoutResult* FlexLayoutAlgorithm::LayoutInternal() {
   freeze_scrollbars.reset();
 
   container_builder_.HandleOofsAndSpecialDescendants();
-
-  if (gap_accumulator) {
-    container_builder_.SetGapGeometry(
-        gap_accumulator->BuildGapGeometry(container_builder_));
-  }
 
   return container_builder_.ToBoxFragment();
 }
@@ -1683,7 +1659,6 @@ LayoutUnitDiffuser ContentDistributionSpace(
 LayoutResult::EStatus FlexLayoutAlgorithm::GiveItemsFinalPositionAndSize(
     FlexLineVector* flex_lines,
     Vector<EBreakBetween>* row_break_between_outputs,
-    std::optional<FlexGapAccumulator>& gap_accumulator,
     LayoutUnit& effective_gap_between_lines) {
   DCHECK(!IsBreakInside(GetBreakToken()));
 
@@ -1757,13 +1732,6 @@ LayoutResult::EStatus FlexLayoutAlgorithm::GiveItemsFinalPositionAndSize(
   effective_gap_between_lines =
       gap_between_lines_ + space_between_lines.BaseSize();
 
-  // Update the gap accumulator with the effective gap between lines. Per the
-  // CSS Gap Decorations spec, alignment space inserted into gutters
-  // contributes to the gap size, so effective_gap = gap + distribution space.
-  if (gap_accumulator) {
-    gap_accumulator->SetEffectiveGapBetweenLines(effective_gap_between_lines);
-  }
-
   LayoutUnit line_cross_axis_offset =
       (is_column_ ? BorderScrollbarPadding().inline_start
                   : BorderScrollbarPadding().block_start) +
@@ -1815,13 +1783,6 @@ LayoutResult::EStatus FlexLayoutAlgorithm::GiveItemsFinalPositionAndSize(
                                      line_items_size, is_reverse_direction_);
 
     wtf_size_t item_index_in_line = 0;
-    LayoutUnit border_scrollbar_padding =
-        is_column_ ? container_builder_.BorderScrollbarPadding().block_end
-                   : container_builder_.BorderScrollbarPadding().inline_end;
-    LayoutUnit container_main_end =
-        is_column_ ? container_builder_.InitialBorderBoxSize().block_size -
-                         border_scrollbar_padding
-                   : container_builder_.InlineSize() - border_scrollbar_padding;
 
     for (wtf_size_t item_index : flex_line.item_indices) {
       const FlexItem& item = flex_items_[item_index];
@@ -1998,19 +1959,6 @@ LayoutResult::EStatus FlexLayoutAlgorithm::GiveItemsFinalPositionAndSize(
         status = LayoutResult::kNeedsRelayoutWithNoChildScrollbarChanges;
       }
 
-      if (gap_accumulator &&
-          !InvolvedInBlockFragmentation(container_builder_)) {
-        // These are relative to the current flex line.
-        const bool is_first_item = item_index_in_line == 0;
-        const bool is_last_item =
-            item_index_in_line == flex_line.item_indices.size() - 1;
-
-        gap_accumulator->BuildGapsForCurrentItem(
-            (*flex_lines)[flex_line_idx], flex_line_idx, offset, is_first_item,
-            is_last_item, is_last_line, flex_line.cross_axis_offset,
-            flex_line.LineCrossEnd(), container_main_end);
-      }
-
       item_index_in_line++;
     }
 
@@ -2039,7 +1987,6 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
     Vector<EBreakBetween>* row_break_between_outputs,
     FlexBreakTokenData::FlexBreakBeforeRow* break_before_row,
     LayoutUnit* total_intrinsic_block_size,
-    std::optional<FlexGapAccumulator>& gap_accumulator,
     LayoutUnit effective_gap_between_lines) {
   DCHECK(InvolvedInBlockFragmentation(container_builder_));
   DCHECK(flex_lines);
@@ -2098,22 +2045,6 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
   bool broke_before_row =
       *break_before_row != FlexBreakTokenData::kNotBreakBeforeRow;
 
-  LayoutUnit border_scrollbar_padding =
-      is_column_ ? container_builder_.BorderScrollbarPadding().block_end
-                 : container_builder_.BorderScrollbarPadding().inline_end;
-
-  // The gap accumulator expects flex lines in ascending order, which isn't
-  // guaranteed during column flex fragmentation. Pre-set the minimum flex line
-  // index for this fragment.
-  if (gap_accumulator && is_column_) {
-    for (wtf_size_t i = 0; i < flex_lines->size(); i++) {
-      if (!(*flex_lines)[i].has_seen_all_children) {
-        gap_accumulator->SetFirstFlexLineProcessedIndex(i);
-        break;
-      }
-    }
-  }
-
   for (auto entry = item_iterator.NextItem(broke_before_row);
        FlexItemData* flex_item = entry.flex_item;
        entry = item_iterator.NextItem(broke_before_row)) {
@@ -2127,16 +2058,6 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
 
     bool is_first_line = flex_line_idx == 0;
     bool is_last_line = flex_line_idx == flex_lines->size() - 1;
-
-    // `GapAccumulator` builds the gaps mainly by knowing whether the
-    // item/line currently being processed is the first or last
-    // item/line, but it does this relative to the current fragment.
-    // As such, we need to determine whether the current item/line is the last
-    // one in the fragment, because an item/line could be the first in the
-    // current fragment, but not when all of the fragments are considered.
-    bool is_first_item_in_line = !is_column_
-                                     ? flex_item_idx == 0
-                                     : item_break_token || flex_item_idx == 0;
 
     // A child break in a parallel flow doesn't affect whether we should
     // break here or not. But if the break happened in the same flow, we'll now
@@ -2368,14 +2289,6 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
               flex_item->block_node, row_container_separation,
               is_first_for_row);
           if (row_break_status == BreakStatus::kBrokeBefore) {
-            // If a gap overlaps a break, or is the last content before a break,
-            // suppress it.
-            if (gap_accumulator) {
-              // Since we are suppressing the row gap, we must remove the last
-              // `MainGap` that was added for the row, since we don't want to
-              // paint it.
-              gap_accumulator->SuppressLastMainGap();
-            }
             if (flex_line_idx > 0) {
               // The available space should be dependent on previous row's block
               // end relative to this fragmentainer. This allows us to determine
@@ -2607,35 +2520,6 @@ FlexLayoutAlgorithm::GiveItemsFinalPositionAndSizeForFragmentation(
 
     intrinsic_block_size_ = std::max(item_block_end, intrinsic_block_size_);
     container_builder_.AddResult(*layout_result, offset);
-    if (gap_accumulator) {
-      LayoutUnit container_main_end =
-          is_column_
-              ? fragmentainer_space
-              : container_builder_.InlineSize() - border_scrollbar_padding;
-
-      if (is_column_ && is_last_item_in_line) {
-        container_main_end = std::max(fragmentainer_space, item_block_end);
-      }
-
-      LayoutUnit line_cross_start =
-          !is_column_ ? offset.block_offset : offset.inline_offset;
-      LayoutUnit line_cross_end =
-          !is_column_ ? item_block_end
-                      : offset.inline_offset + flex_line.line_cross_size;
-
-      gap_accumulator->BuildGapsForCurrentItem(
-          (*flex_lines)[flex_line_idx], flex_line_idx, offset,
-          is_first_item_in_line, is_last_item_in_line, is_last_line,
-          line_cross_start, line_cross_end, container_main_end);
-
-      if (!is_column_ && is_last_item_in_line &&
-          has_inflow_child_break_inside_line[flex_line_idx] && !is_last_line) {
-        // If there was a break inside the line, we may have added a main gap in
-        // cases where we shouldn't have, for example if the first item in a
-        // line did not break but a subsequent one did in the same row.
-        gap_accumulator->SuppressLastMainGap(line_cross_end);
-      }
-    }
     if (current_column_break_info) {
       current_column_break_info->break_after =
           container_builder_.PreviousBreakAfter();

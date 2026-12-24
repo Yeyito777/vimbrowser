@@ -32,7 +32,6 @@
 #include "base/functional/function_ref.h"
 #include "base/notreached.h"
 #include "third_party/blink/public/common/css/forced_colors.h"
-#include "third_party/blink/public/common/css/navigation_controls.h"
 #include "third_party/blink/public/common/css/scripting.h"
 #include "third_party/blink/public/mojom/device_posture/device_posture_provider.mojom-blink.h"
 #include "third_party/blink/public/mojom/manifest/display_mode.mojom-blink.h"
@@ -523,14 +522,6 @@ static bool DynamicRangeMediaFeatureEval(const MediaQueryExpValue& value,
     default:
       NOTREACHED();
   }
-}
-
-static bool VideoDynamicRangeMediaFeatureEval(const MediaQueryExpValue& value,
-                                              MediaQueryOperator op,
-                                              const MediaValues& media_values) {
-  // For now, Chrome makes no distinction between video-dynamic-range and
-  // dynamic-range
-  return DynamicRangeMediaFeatureEval(value, op, media_values);
 }
 
 static bool EvalResolution(const MediaQueryExpValue& value,
@@ -1220,27 +1211,6 @@ static bool ForcedColorsMediaFeatureEval(const MediaQueryExpValue& value,
           value.Id() == CSSValueID::kActive);
 }
 
-static bool NavigationControlsMediaFeatureEval(
-    const MediaQueryExpValue& value,
-    MediaQueryOperator,
-    const MediaValues& media_values) {
-  NavigationControls navigation_controls = media_values.GetNavigationControls();
-
-  if (!value.IsValid()) {
-    return navigation_controls != NavigationControls::kNone;
-  }
-
-  if (!value.IsId()) {
-    return false;
-  }
-
-  // Check the navigation controls against value.Id().
-  return (navigation_controls == NavigationControls::kNone &&
-          value.Id() == CSSValueID::kNone) ||
-         (navigation_controls == NavigationControls::kBackButton &&
-          value.Id() == CSSValueID::kBackButton);
-}
-
 static bool HorizontalViewportSegmentsMediaFeatureEval(
     const MediaQueryExpValue& value,
     MediaQueryOperator op,
@@ -1525,23 +1495,6 @@ static bool ScrolledMediaFeatureEval(const MediaQueryExpValue& value,
   }
 }
 
-static bool InvertedColorsMediaFeatureEval(const MediaQueryExpValue& value,
-                                           MediaQueryOperator,
-                                           const MediaValues& media_values) {
-  UseCounter::Count(media_values.GetDocument(),
-                    WebFeature::kInvertedColorsMediaFeature);
-
-  if (!value.IsValid()) {
-    return media_values.InvertedColors();
-  }
-
-  if (!value.IsId()) {
-    return false;
-  }
-
-  return (value.Id() == CSSValueID::kNone) != media_values.InvertedColors();
-}
-
 static bool ScriptingMediaFeatureEval(const MediaQueryExpValue& value,
                                       MediaQueryOperator,
                                       const MediaValues& media_values) {
@@ -1658,13 +1611,6 @@ KleeneValue MediaQueryEvaluator::EvalFeature(
   }
   if (!media_values_->BlockSize().has_value() &&
       feature.IsBlockSizeDependent()) {
-    return KleeneValue::kUnknown;
-  }
-
-  if (RuntimeEnabledFeatures::CSSCustomMediaEnabled() &&
-      feature.IsCustomMedia() &&
-      CSSVariableParser::IsValidVariableName(feature.Name())) {
-    // TODO(crbug.com/40781325): Support evaluation of custom-media queries.
     return KleeneValue::kUnknown;
   }
 

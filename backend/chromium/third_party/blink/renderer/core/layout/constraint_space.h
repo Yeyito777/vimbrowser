@@ -677,10 +677,6 @@ class CORE_EXPORT ConstraintSpace final {
     return rare_data_ ? rare_data_->GetLineClampData() : LineClampData();
   }
 
-  const LineClampAncestorChain* GetLineClampAncestorChain() const {
-    return rare_data_ ? rare_data_->GetLineClampAncestorChain() : nullptr;
-  }
-
   // Return true if `text-box-trim:trim-start` is in effect at the beginning of
   // a node.
   bool ShouldTextBoxTrimNodeStart() const {
@@ -714,10 +710,6 @@ class CORE_EXPORT ConstraintSpace final {
 
   // Trim trailing block-end margin, also margins on trailing self-collapsing
   // children.
-  bool ShouldForceMarginTrimEnd() const {
-    return rare_data_ && rare_data_->should_force_margin_trim_end;
-  }
-
   // Return how percentage-based margins and padding should be resolved.
   DecorationPercentageResolutionType GetDecorationPercentageResolutionType()
       const {
@@ -864,10 +856,8 @@ class CORE_EXPORT ConstraintSpace final {
           should_force_text_box_trim_end(other.should_force_text_box_trim_end),
           should_text_box_trim_inside_when_line_clamp(
               other.should_text_box_trim_inside_when_line_clamp),
-          should_force_margin_trim_end(other.should_force_margin_trim_end),
           decoration_percentage_resolution_type(
               other.decoration_percentage_resolution_type),
-          line_clamp_ancestor_chain_(other.line_clamp_ancestor_chain_),
           subgrid_data_(other.subgrid_data_) {
       switch (GetDataUnionType()) {
         case DataUnionType::kNone:
@@ -916,10 +906,7 @@ class CORE_EXPORT ConstraintSpace final {
       }
     }
 
-    void Trace(Visitor* visitor) const {
-      visitor->Trace(line_clamp_ancestor_chain_);
-      visitor->Trace(subgrid_data_);
-    }
+    void Trace(Visitor* visitor) const { visitor->Trace(subgrid_data_); }
 
     bool MaySkipLayout(const RareData& other) const {
       if (replaced_child_percentage_resolution_block_size !=
@@ -955,12 +942,9 @@ class CORE_EXPORT ConstraintSpace final {
               other.should_force_text_box_trim_end ||
           should_text_box_trim_inside_when_line_clamp !=
               other.should_text_box_trim_inside_when_line_clamp ||
-          should_force_margin_trim_end != other.should_force_margin_trim_end ||
           decoration_percentage_resolution_type !=
               other.decoration_percentage_resolution_type ||
           ignore_margins_for_stretch != other.ignore_margins_for_stretch ||
-          !base::ValuesEquivalent(line_clamp_ancestor_chain_,
-                                  other.line_clamp_ancestor_chain_) ||
           !base::ValuesEquivalent(subgrid_data_, other.subgrid_data_)) {
         return false;
       }
@@ -1000,10 +984,8 @@ class CORE_EXPORT ConstraintSpace final {
           should_text_box_trim_fragmentainer_end ||
           should_force_text_box_trim_end ||
           should_text_box_trim_inside_when_line_clamp ||
-          should_force_margin_trim_end ||
           decoration_percentage_resolution_type ||
-          !ignore_margins_for_stretch.IsEmpty() || line_clamp_ancestor_chain_ ||
-          subgrid_data_) {
+          !ignore_margins_for_stretch.IsEmpty() || subgrid_data_) {
         return false;
       }
 
@@ -1081,14 +1063,6 @@ class CORE_EXPORT ConstraintSpace final {
 
     void SetLineClampData(LineClampData value) {
       EnsureBlockData()->line_clamp_data = value;
-    }
-
-    const LineClampAncestorChain* GetLineClampAncestorChain() const {
-      return line_clamp_ancestor_chain_;
-    }
-
-    void SetLineClampAncestorChain(const LineClampAncestorChain* value) {
-      line_clamp_ancestor_chain_ = value;
     }
 
     void SetIsTableCell() { EnsureTableCellData(); }
@@ -1255,7 +1229,6 @@ class CORE_EXPORT ConstraintSpace final {
     unsigned should_text_box_trim_fragmentainer_end : 1 = false;
     unsigned should_force_text_box_trim_end : 1 = false;
     unsigned should_text_box_trim_inside_when_line_clamp : 1 = false;
-    unsigned should_force_margin_trim_end : 1 = false;
     unsigned decoration_percentage_resolution_type : 1 = static_cast<unsigned>(
         DecorationPercentageResolutionType::kContainingBlockInlineSize);
 
@@ -1266,7 +1239,7 @@ class CORE_EXPORT ConstraintSpace final {
       }
 
       bool IsInitialForMaySkipLayout() const {
-        return line_clamp_data.state == LineClampData::kDisabled;
+        return !line_clamp_data.clamps_by_lines;
       }
 
       MarginStrut margin_strut;
@@ -1403,8 +1376,6 @@ class CORE_EXPORT ConstraintSpace final {
       TableSectionData table_section_data_;
       StretchData stretch_data_;
     };
-
-    Member<const LineClampAncestorChain> line_clamp_ancestor_chain_;
 
     struct SubgridData : public GarbageCollected<SubgridData> {
       explicit SubgridData(GridLayoutSubtree&& layout_subtree)

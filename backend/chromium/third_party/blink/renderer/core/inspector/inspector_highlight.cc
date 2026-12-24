@@ -29,7 +29,6 @@
 #include "third_party/blink/renderer/core/layout/flex/devtools_flex_info.h"
 #include "third_party/blink/renderer/core/layout/flex/layout_flexible_box.h"
 #include "third_party/blink/renderer/core/layout/grid/layout_grid.h"
-#include "third_party/blink/renderer/core/layout/grid_lanes/layout_grid_lanes.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/layout_inline.h"
 #include "third_party/blink/renderer/core/layout/layout_object.h"
@@ -665,8 +664,8 @@ PhysicalOffset Transpose(PhysicalOffset& offset) {
 LayoutUnit TranslateRTLCoordinate(const LayoutObject* layout_object,
                                   LayoutUnit position,
                                   const Vector<LayoutUnit>& column_positions) {
-  // This should only be called on grid or grid-lanes layout objects.
-  DCHECK(layout_object->IsLayoutGridOrGridLanes());
+  // This should only be called on grid layout objects.
+  DCHECK(layout_object->IsLayoutGrid());
   DCHECK(!layout_object->StyleRef().IsLeftToRightDirection());
 
   LayoutUnit alignment_offset = column_positions.front();
@@ -851,10 +850,7 @@ std::unique_ptr<protocol::ListValue> BuildGridPositiveLineNumberPositions(
 
   // Find index of the first explicit Grid Line.
   wtf_size_t first_explicit_index =
-      layout_box->IsLayoutGrid()
-          ? To<LayoutGrid>(layout_box)->ExplicitGridStartForDirection(direction)
-          : To<LayoutGridLanes>(layout_box)
-                ->ExplicitGridStartForDirection(direction);
+      To<LayoutGrid>(layout_box)->ExplicitGridStartForDirection(direction);
   // Go line by line, calculating the offset to fall in the middle of gaps
   // if needed.
   for (wtf_size_t i =
@@ -916,10 +912,7 @@ std::unique_ptr<protocol::ListValue> BuildGridNegativeLineNumberPositions(
   // This is the number of tracks from the start of the grid, to the end of
   // the explicit grid (including any leading implicit tracks).
   size_t explicit_grid_end_track_count =
-      layout_box->IsLayoutGrid()
-          ? To<LayoutGrid>(layout_box)->ExplicitGridEndForDirection(direction)
-          : To<LayoutGridLanes>(layout_box)
-                ->ExplicitGridEndForDirection(direction);
+      To<LayoutGrid>(layout_box)->ExplicitGridEndForDirection(direction);
 
   {
     LayoutUnit first_offset =
@@ -1042,81 +1035,6 @@ std::unique_ptr<protocol::DictionaryValue> BuildAreaNamePaths(
   return area_paths;
 }
 
-std::unique_ptr<protocol::DictionaryValue> BuildAreaNamePathsForGridLanes(
-    Node* node,
-    float scale,
-    GridTrackSizingDirection direction,
-    const Vector<LayoutUnit>& grid_lanes_tracks,
-    bool is_for_columns) {
-  const auto* grid_lanes = To<LayoutGridLanes>(node->GetLayoutObject());
-  std::unique_ptr<protocol::DictionaryValue> area_paths =
-      protocol::DictionaryValue::create();
-
-  if (!grid_lanes->StyleRef().GridTemplateAreas()) {
-    return area_paths;
-  }
-
-  if (const NamedGridAreaMap* named_area_map =
-          grid_lanes->CachedPlacementData().line_resolver.NamedAreasMap()) {
-    const LayoutUnit gap =
-        grid_lanes->GridGap(is_for_columns ? kForColumns : kForRows);
-
-    // Get container bounds for the cross-axis (non-stacking direction).
-    const LayoutUnit cross_axis_start =
-        is_for_columns ? grid_lanes->ContentTop() : grid_lanes->ContentLeft();
-    const LayoutUnit cross_axis_size = is_for_columns
-                                           ? grid_lanes->ContentHeight()
-                                           : grid_lanes->ContentWidth();
-    for (const auto& item : *named_area_map) {
-      const GridArea& area = item.value;
-      const String& name = item.key;
-      const GridSpan grid_lanes_span =
-          is_for_columns ? area.columns : area.rows;
-
-      // Validate that the area span fits within our grid-lanes tracks.
-      if (grid_lanes_span.StartLine() >= grid_lanes_tracks.size() ||
-          grid_lanes_span.EndLine() >= grid_lanes_tracks.size()) {
-        continue;
-      }
-
-      const LayoutUnit grid_lanes_start_offset = GetPositionForTrackAt(
-          grid_lanes, grid_lanes_span.StartLine(),
-          is_for_columns ? kForColumns : kForRows, grid_lanes_tracks);
-      const LayoutUnit grid_lanes_end_offset = GetPositionForTrackAt(
-          grid_lanes, grid_lanes_span.EndLine(),
-          is_for_columns ? kForColumns : kForRows, grid_lanes_tracks);
-      LayoutUnit gap_offset =
-          (grid_lanes_span.EndLine() == grid_lanes_tracks.size() - 1)
-              ? LayoutUnit()
-              : gap;
-      // In RTL layouts, `gap_offset` need to be negated due to the reversed
-      // coordinate system to ensure correct grid-lanes size calculations.
-      if ((direction == kForColumns) &&
-          !grid_lanes->StyleRef().IsLeftToRightDirection()) {
-        gap_offset = -gap_offset;
-      }
-      const LayoutUnit grid_lanes_area_size =
-          grid_lanes_end_offset - grid_lanes_start_offset - gap_offset;
-
-      PhysicalOffset position =
-          is_for_columns
-              ? PhysicalOffset(grid_lanes_start_offset, cross_axis_start)
-              : PhysicalOffset(cross_axis_start, grid_lanes_start_offset);
-      PhysicalSize size =
-          is_for_columns ? PhysicalSize(grid_lanes_area_size, cross_axis_size)
-                         : PhysicalSize(cross_axis_size, grid_lanes_area_size);
-      gfx::QuadF area_quad =
-          grid_lanes->LocalRectToAbsoluteQuad({position, size});
-      FrameQuadToViewport(node->GetDocument().View(), area_quad);
-      HighlightPathBuilder area_builder;
-      area_builder.AppendPath(QuadToPath(area_quad), scale);
-      area_paths->setValue(name, area_builder.Release());
-    }
-  }
-
-  return area_paths;
-}
-
 std::unique_ptr<protocol::ListValue> BuildGridLineNamesInfo(
     Node* node,
     GridTrackSizingDirection direction,
@@ -1195,29 +1113,6 @@ std::unique_ptr<protocol::ListValue> BuildGridLineNamesForGrid(
 
   return BuildGridLineNamesInfo(node, direction, scale, positions, alt_axis_pos,
                                 gap, grid, explicit_lines_map,
-                                implicit_lines_map, is_rtl);
-}
-
-std::unique_ptr<protocol::ListValue> BuildGridLineNamesForGridLanes(
-    Node* node,
-    GridTrackSizingDirection direction,
-    float scale,
-    const Vector<LayoutUnit>& positions,
-    LayoutUnit alt_axis_pos) {
-  auto* grid_lanes = To<LayoutGridLanes>(ContentLayoutBoxFromNode(node));
-  const bool is_rtl = (direction == kForColumns) &&
-                      !grid_lanes->StyleRef().IsLeftToRightDirection();
-  const LayoutUnit gap = grid_lanes->GridGap(direction);
-
-  const NamedGridLinesMap& explicit_lines_map =
-      grid_lanes->CachedPlacementData().line_resolver.ExplicitNamedLinesMap(
-          direction);
-  const NamedGridLinesMap& implicit_lines_map =
-      grid_lanes->CachedPlacementData().line_resolver.ImplicitNamedLinesMap(
-          direction);
-
-  return BuildGridLineNamesInfo(node, direction, scale, positions, alt_axis_pos,
-                                gap, grid_lanes, explicit_lines_map,
                                 implicit_lines_map, is_rtl);
 }
 
@@ -1500,7 +1395,7 @@ std::unique_ptr<protocol::DictionaryValue> BuildFlexItemInfo(
   return flex_info;
 }
 
-// Builds track paths for grid/grid-lanes layout.
+// Builds track paths for grid layout.
 std::unique_ptr<protocol::ListValue> BuildTrackPaths(
     const LayoutObject* layout_object,
     LocalFrameView* containing_view,
@@ -1550,7 +1445,7 @@ std::unique_ptr<protocol::ListValue> BuildTrackPaths(
   return track_builder.Release();
 }
 
-// Builds gap paths for grid/grid-lanes layout.
+// Builds gap paths for grid layout.
 std::unique_ptr<protocol::ListValue> BuildGapPaths(
     const LayoutObject* layout_object,
     LocalFrameView* containing_view,
@@ -1592,171 +1487,6 @@ std::unique_ptr<protocol::ListValue> BuildGapPaths(
   }
 
   return gap_builder.Release();
-}
-
-std::unique_ptr<protocol::DictionaryValue> BuildGridInfoForGridLanes(
-    Element* element,
-    const InspectorGridHighlightConfig& grid_highlight_config,
-    float scale) {
-  LocalFrameView* containing_view = element->GetDocument().View();
-  auto* grid_lanes = To<LayoutGridLanes>(ContentLayoutBoxFromNode(element));
-  std::unique_ptr<protocol::DictionaryValue> grid_info =
-      protocol::DictionaryValue::create();
-
-  grid_info->setInteger("rotationAngle", GetRotationAngle(grid_lanes));
-  grid_info->setString("writingMode", GetWritingMode(grid_lanes->StyleRef()));
-  const bool is_for_columns =
-      grid_lanes->StyleRef().GridLanesTrackSizingDirection() == kForColumns;
-
-  const Vector<LayoutUnit> grid_lanes_tracks =
-      grid_lanes->GridTrackPositions(is_for_columns ? kForColumns : kForRows);
-  const LayoutUnit gap =
-      grid_lanes->GridGap(is_for_columns ? kForColumns : kForRows) +
-      grid_lanes->GridLanesItemOffset(is_for_columns ? kForColumns : kForRows);
-  const LayoutUnit span_start =
-      is_for_columns ? grid_lanes->ContentTop() : grid_lanes->ContentLeft();
-  const LayoutUnit span_size =
-      is_for_columns ? grid_lanes->ContentHeight() : grid_lanes->ContentWidth();
-  const LayoutUnit rtl_offset =
-      is_for_columns ? grid_lanes->LogicalWidth() - grid_lanes_tracks.back() -
-                           grid_lanes->BorderAndPaddingInlineEnd()
-                     : LayoutUnit();
-  const bool is_rtl = !grid_lanes->StyleRef().IsLeftToRightDirection();
-  const std::optional<LayoutUnit> optional_rtl_offset =
-      is_rtl ? std::optional<LayoutUnit>(rtl_offset) : std::nullopt;
-
-  // Sets empty value for columns/columnGaps and rows/rowGaps - frontend
-  // expects both dimensions to be present in the `grid_info`.
-  grid_info->setValue(
-      "columns", is_for_columns ? BuildTrackPaths(grid_lanes, containing_view,
-                                                  grid_lanes_tracks, span_start,
-                                                  span_size, gap, kForColumns,
-                                                  scale, optional_rtl_offset)
-                                : protocol::ListValue::create());
-  grid_info->setValue(
-      "columnGaps",
-      is_for_columns
-          ? BuildGapPaths(grid_lanes, containing_view, grid_lanes_tracks,
-                          span_start, span_size, gap, kForColumns, scale,
-                          optional_rtl_offset)
-          : protocol::ListValue::create());
-  grid_info->setValue(
-      "rows", is_for_columns
-                  ? protocol::ListValue::create()
-                  : BuildTrackPaths(grid_lanes, containing_view,
-                                    grid_lanes_tracks, span_start, span_size,
-                                    gap, kForRows, scale, optional_rtl_offset));
-  grid_info->setValue(
-      "rowGaps", is_for_columns ? protocol::ListValue::create()
-                                : BuildGapPaths(grid_lanes, containing_view,
-                                                grid_lanes_tracks, span_start,
-                                                span_size, gap, kForRows, scale,
-                                                optional_rtl_offset));
-
-  // Track sizes.
-  if (grid_highlight_config.show_track_sizes) {
-    StyleResolver& style_resolver = element->GetDocument().GetStyleResolver();
-
-    HeapHashMap<CSSPropertyName, Member<const CSSValue>> cascaded_values =
-        style_resolver.CascadedValuesForElement(element, kPseudoIdNone);
-
-    auto FindCSSValue =
-        [&cascaded_values](CSSPropertyID id) -> const CSSValue* {
-      auto it = cascaded_values.find(CSSPropertyName(id));
-      return it != cascaded_values.end() ? it->value : nullptr;
-    };
-    Vector<String> grid_lanes_tracks_authored_values =
-        GetAuthoredGridTrackSizes(
-            FindCSSValue(is_for_columns ? CSSPropertyID::kGridTemplateColumns
-                                        : CSSPropertyID::kGridTemplateRows),
-            grid_lanes->AutoRepeatCountForDirection(is_for_columns ? kForColumns
-                                                                   : kForRows),
-            grid_lanes_tracks.size());
-    grid_info->setValue(
-        is_for_columns ? "columnTrackSizes" : "rowTrackSizes",
-        BuildGridTrackSizes(element, is_for_columns ? kForColumns : kForRows,
-                            scale, gap, optional_rtl_offset, grid_lanes_tracks,
-                            grid_lanes_tracks,
-                            &grid_lanes_tracks_authored_values, span_start));
-  }
-
-  // Positive column/row line positions.
-  if (grid_highlight_config.show_positive_line_numbers) {
-    grid_info->setValue(
-        is_for_columns ? "positiveColumnLineNumberPositions"
-                       : "positiveRowLineNumberPositions",
-        BuildGridPositiveLineNumberPositions(
-            element, gap, is_for_columns ? kForColumns : kForRows, scale,
-            optional_rtl_offset, grid_lanes_tracks, grid_lanes_tracks,
-            span_start));
-  }
-
-  // Negative column/row line positions.
-  if (grid_highlight_config.show_negative_line_numbers) {
-    LayoutUnit span_end =
-        is_for_columns ? grid_lanes->ContentTop() + grid_lanes->ContentHeight()
-                       : grid_lanes->ContentLeft() + grid_lanes->ContentWidth();
-    grid_info->setValue(
-        is_for_columns ? "negativeColumnLineNumberPositions"
-                       : "negativeRowLineNumberPositions",
-        BuildGridNegativeLineNumberPositions(
-            element, gap, is_for_columns ? kForColumns : kForRows, scale,
-            optional_rtl_offset, grid_lanes_tracks, grid_lanes_tracks,
-            span_end));
-  }
-
-  // Area names.
-  if (grid_highlight_config.show_area_names) {
-    grid_info->setValue(
-        "areaNames",
-        BuildAreaNamePathsForGridLanes(element, scale,
-                                       is_for_columns ? kForColumns : kForRows,
-                                       grid_lanes_tracks, is_for_columns));
-  }
-
-  // Line names.
-  if (grid_highlight_config.show_line_names) {
-    grid_info->setValue(
-        is_for_columns ? "columnLineNameOffsets" : "rowLineNameOffsets",
-        BuildGridLineNamesForGridLanes(element,
-                                       is_for_columns ? kForColumns : kForRows,
-                                       scale, grid_lanes_tracks, span_start));
-  }
-
-  // Grid Lanes layout only has one direction, so it doesn't have a grid border
-  // constructed by two directions data like grid layout. We'll use the
-  // container bounds and grid-lanes tracks to construct the border quad.
-  HighlightPathBuilder grid_lanes_border_builder;
-  LayoutUnit grid_lanes_container_size =
-      GetPositionForLastTrack(grid_lanes,
-                              is_for_columns ? kForColumns : kForRows,
-                              grid_lanes_tracks) -
-      GetPositionForFirstTrack(grid_lanes,
-                               is_for_columns ? kForColumns : kForRows,
-                               grid_lanes_tracks);
-  // In RTL layouts, the track size calculation results in a negative value
-  // (e.g., -150 instead of 150) due to coordinate system differences.
-  // We need to flip the sign to get the correct positive size for rendering.
-  if (is_rtl) {
-    grid_lanes_container_size = -grid_lanes_container_size;
-  }
-  PhysicalSize grid_lanes_size(
-      is_for_columns ? grid_lanes_container_size : grid_lanes->ContentWidth(),
-      is_for_columns ? grid_lanes->ContentHeight() : grid_lanes_container_size);
-  PhysicalRect grid_lanes_rect(
-      PhysicalOffset(is_rtl ? grid_lanes->ContentLeft() + rtl_offset
-                            : grid_lanes->ContentLeft(),
-                     grid_lanes->ContentTop()),
-      grid_lanes_size);
-  gfx::QuadF grid_lanes_quad =
-      grid_lanes->LocalRectToAbsoluteQuad(grid_lanes_rect);
-  FrameQuadToViewport(containing_view, grid_lanes_quad);
-  grid_lanes_border_builder.AppendPath(QuadToPath(grid_lanes_quad), scale);
-  grid_info->setValue("gridBorder", grid_lanes_border_builder.Release());
-  grid_info->setValue("gridHighlightConfig",
-                      BuildGridHighlightConfigInfo(grid_highlight_config));
-
-  return grid_info;
 }
 
 std::unique_ptr<protocol::DictionaryValue> BuildGridInfoForGrid(
@@ -1916,10 +1646,6 @@ std::unique_ptr<protocol::DictionaryValue> BuildGridInfo(
     float scale,
     bool isPrimary) {
   auto* layout_object = ContentLayoutBoxFromNode(element);
-
-  if (layout_object->IsLayoutGridLanes()) {
-    return BuildGridInfoForGridLanes(element, grid_highlight_config, scale);
-  }
 
   return BuildGridInfoForGrid(element, grid_highlight_config, scale, isPrimary);
 }
@@ -2416,7 +2142,7 @@ void InspectorHighlight::AppendNodeHighlight(
   if (highlight_config.css_grid != Color::kTransparent ||
       highlight_config.grid_highlight_config) {
     grid_info_ = protocol::ListValue::create();
-    if (layout_object->IsLayoutGridOrGridLanes()) {
+    if (layout_object->IsLayoutGrid()) {
       grid_info_->pushValue(
           BuildGridInfo(To<Element>(node), highlight_config, scale_, true));
     }
@@ -2640,7 +2366,7 @@ std::unique_ptr<protocol::DictionaryValue> InspectorGridHighlight(
 
   float scale = DeviceScaleFromFrameView(frame_view);
   const LayoutBox* grid_object = ContentLayoutBoxFromNode(node);
-  if (!grid_object || !grid_object->IsLayoutGridOrGridLanes()) {
+  if (!grid_object || !grid_object->IsLayoutGrid()) {
     return nullptr;
   }
 

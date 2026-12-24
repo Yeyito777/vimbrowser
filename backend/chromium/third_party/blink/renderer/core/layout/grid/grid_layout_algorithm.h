@@ -20,6 +20,7 @@ enum class SizingConstraint;
 class ConstraintSpace;
 struct GridItemPlacementData;
 struct GridRowExpansions;
+struct GridRowGaps;
 
 class CORE_EXPORT GridLayoutAlgorithm
     : public LayoutAlgorithm<GridNode, BoxFragmentBuilder, BlockBreakToken> {
@@ -181,17 +182,16 @@ class CORE_EXPORT GridLayoutAlgorithm
   // This is used for fragmentation which requires us to know the final offset
   // of each item before fragmentation occurs.
   //
-  // Similarly, if `out_unfragmented_gap_geometry` is present compute the
-  // offsets of all gaps in an unfragmented context but don't add the result
-  // to the builder. `out_track_idx_to_set_idx` is present to tell us which
-  // set a particular track index belongs to, which is needed for knowing the
-  // row offset adjustments for each track during fragmentation.
+  // Similarly, `out_row_gaps` gets the offsets of all row gaps in an
+  // unfragmented context. `out_track_idx_to_set_idx` is present to tell us
+  // which set a particular track index belongs to, which is needed for knowing
+  // the row offset adjustments for each track during fragmentation.
   void PlaceGridItems(
       const GridItems& grid_items,
       const GridLayoutSubtree& layout_subtree,
       Vector<EBreakBetween>* out_row_break_between,
       Vector<GridItemPlacementData>* out_grid_items_placement_data = nullptr,
-      const GapGeometry** out_unfragmented_gap_geometry = nullptr,
+      GridRowGaps* out_row_gaps = nullptr,
       Vector<wtf_size_t>* out_track_idx_to_set_idx = nullptr);
 
   // Layout the |grid_items| for fragmentation (when there is a known
@@ -203,9 +203,8 @@ class CORE_EXPORT GridLayoutAlgorithm
       const GridItems& grid_items,
       const GridLayoutSubtree& layout_subtree,
       const Vector<EBreakBetween>& row_break_between,
-      const GapGeometry* full_gap_geometry,
+      const GridRowGaps& row_gaps,
       const Vector<wtf_size_t>* track_idx_to_set_idx,
-      Vector<wtf_size_t>* column_gaps_segment_ranges_start_indices,
       Vector<GridItemPlacementData>* grid_item_placement_data,
       Vector<LayoutUnit>* row_offset_adjustments,
       LayoutUnit* intrinsic_block_size,

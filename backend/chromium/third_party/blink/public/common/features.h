@@ -178,8 +178,6 @@ BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kContentSchemeIsLocal);
 
 BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kCreateImageBitmapOrientationNone);
 
-BLINK_COMMON_EXPORT BASE_DECLARE_FEATURE(kDeclarativeCSSModulesUseDataURI);
-
 // If enabled, some task queues are disabled between a discrete input event and
 // the subsequent frame. Which task types are deferrable depends on the
 // `TaskDeferralPolicy`.
@@ -1086,7 +1084,6 @@ BLINK_COMMON_EXPORT bool IsUnloadBlocklisted();
 
 BLINK_COMMON_EXPORT bool ParkableStringsUseSnappy();
 
-BLINK_COMMON_EXPORT bool IsUpdateComplexSafaAreaConstraintsEnabled();
 
 // DO NOT ADD NEW FEATURES HERE.
 //

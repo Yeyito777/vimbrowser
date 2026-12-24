@@ -10,7 +10,6 @@
 #include "base/dcheck_is_on.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/layout/geometry/logical_rect.h"
-#include "third_party/blink/renderer/core/layout/inline/fit_text_scale.h"
 #include "third_party/blink/renderer/core/layout/inline/inline_item_result.h"
 #include "third_party/blink/renderer/core/layout/inline/line_box_fragment_builder.h"
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
@@ -125,15 +124,13 @@ struct InlineBoxState {
   // The computed metrics is included into the line height of the current box.
   void ComputeTextMetrics(const ComputedStyle&,
                           const Font& fontref,
-                          FontBaseline ifc_baseline,
-                          const FitTextBlockScale* scale);
+                          FontBaseline ifc_baseline);
   void EnsureTextMetrics(const ComputedStyle&,
                          const Font& fontref,
-                         FontBaseline ifc_baseline,
-                         const FitTextBlockScale* scale);
+                         FontBaseline ifc_baseline);
   void ResetTextMetrics();
 
-  void AccumulateUsedFonts(const ShapeResultView*, float scale = 1.0f);
+  void AccumulateUsedFonts(const ShapeResultView*);
 
   // 'text-top' offset for 'vertical-align'.
   LayoutUnit TextTop(FontBaseline baseline_type) const;
@@ -177,10 +174,8 @@ class CORE_EXPORT InlineLayoutStateStack {
   // @return The initial box state for the line.
   InlineBoxState* OnBeginPlaceItems(const InlineNode node,
                                     const ComputedStyle&,
-                                    const InlineItemResults& line_items,
                                     FontBaseline,
                                     bool line_height_quirk,
-                                    bool should_scale_line_height,
                                     LogicalLineItems* line_box);
 
   // Push a box state stack.
@@ -194,7 +189,6 @@ class CORE_EXPORT InlineLayoutStateStack {
                             const InlineItem&,
                             const InlineItemResult&,
                             FontBaseline baseline_type,
-                            const FitTextBlockScale& text_scale,
                             LogicalLineItems* line_box);
 
   // Pop a box state stack.
@@ -276,7 +270,6 @@ class CORE_EXPORT InlineLayoutStateStack {
                    FontBaseline);
 
   void AddBoxFragmentPlaceholder(InlineBoxState*,
-                                 const FitTextBlockScale& text_scale,
                                  LogicalLineItems*,
                                  FontBaseline);
   void AddBoxData(const ConstraintSpace&,

@@ -512,14 +512,8 @@ class CORE_EXPORT ConstraintSpaceBuilder final {
     is_line_clamp_data_set_ = true;
 #endif
     DCHECK(!is_new_fc_);
-    if (data.state != LineClampData::kDisabled) {
+    if (data.clamps_by_lines) {
       EnsureRareData()->SetLineClampData(data);
-    }
-  }
-
-  void SetLineClampAncestorChain(const LineClampAncestorChain* data) {
-    if (data) {
-      EnsureRareData()->SetLineClampAncestorChain(data);
     }
   }
 
@@ -551,10 +545,6 @@ class CORE_EXPORT ConstraintSpaceBuilder final {
 
   void SetShouldForceTextBoxTrimEnd() {
     EnsureRareData()->should_force_text_box_trim_end = true;
-  }
-
-  void SetShouldForceMarginTrimEnd() {
-    EnsureRareData()->should_force_margin_trim_end = true;
   }
 
   void SetDecorationPercentageResolutionType(
