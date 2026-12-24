@@ -238,9 +238,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
   virtual void SetNeedsSwapSizeNotifications(
       bool needs_swap_size_notifications);
 
-  // Notifies surface that we want to measure viz-gpu latency for next draw.
-  virtual void SetNeedsMeasureNextDrawLatency() {}
-
 
   // Sends the pending delegated ink renderer receiver to GPU Main to allow the
   // browser process to send points directly there.

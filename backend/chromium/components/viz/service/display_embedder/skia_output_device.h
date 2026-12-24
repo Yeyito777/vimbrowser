@@ -178,10 +178,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
 
   bool is_emulated_rgbx() const { return is_emulated_rgbx_; }
 
-  void SetDrawTimings(base::TimeTicks submitted, base::TimeTicks started);
-
-  void SetDependencyTimings(base::TimeTicks task_ready);
-
   void SetOverlayStartTimings(base::TimeTicks gpu_start_overlay);
 
   // Copy and return the contents of the surface owned by this device. If this
@@ -195,9 +191,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
    public:
     SwapInfo(uint64_t swap_id,
              BufferPresentedCallback feedback,
-             base::TimeTicks viz_scheduled_draw,
-             base::TimeTicks gpu_started_draw,
-             base::TimeTicks task_ready,
              base::TimeTicks gpu_started_overlay);
     SwapInfo(SwapInfo&& other);
     ~SwapInfo();
@@ -262,9 +255,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputDevice {
   ReleaseOverlaysCallback release_overlays_callback_;
 
   base::queue<SwapInfo> pending_swaps_;
-  base::TimeTicks viz_scheduled_draw_;
-  base::TimeTicks gpu_started_draw_;
-  base::TimeTicks gpu_task_ready_;
   base::TimeTicks gpu_started_overlay_;
 
   // RGBX format is emulated with RGBA.

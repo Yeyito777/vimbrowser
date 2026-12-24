@@ -15,7 +15,6 @@
 #include "base/functional/callback.h"
 #include "base/functional/callback_helpers.h"
 #include "base/memory/read_only_shared_memory_region.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/time/default_tick_clock.h"
@@ -47,28 +46,6 @@
 using media::VideoCaptureOracle;
 using media::VideoFrame;
 using media::VideoFrameMetadata;
-
-// Helper macro to log ".CaptureDuration" histograms. `format` needs to be a
-// string literal, `sample` is a sample that will be logged.
-#define UMA_HISTOGRAM_CAPTURE_DURATION(format, sample)                       \
-  do {                                                                       \
-    UMA_HISTOGRAM_CUSTOM_TIMES(                                              \
-        "Viz.FrameSinkVideoCapturer." format ".CaptureDuration", sample,     \
-        base::Milliseconds(1), base::Seconds(1), 50);                        \
-    UMA_HISTOGRAM_CUSTOM_TIMES("Viz.FrameSinkVideoCapturer.CaptureDuration", \
-                               sample, base::Milliseconds(1),                \
-                               base::Seconds(1), 50);                        \
-  } while (false)
-
-// Helper macro to log ".CaptureSucceeded" histograms. `format` needs to be a
-// string literal, `success` is a boolean that will be logged.
-#define UMA_HISTOGRAM_CAPTURE_SUCCEEDED(format, success)                    \
-  do {                                                                      \
-    UMA_HISTOGRAM_BOOLEAN(                                                  \
-        "Viz.FrameSinkVideoCapturer." format ".CaptureSucceeded", success); \
-    UMA_HISTOGRAM_BOOLEAN("Viz.FrameSinkVideoCapturer.CaptureSucceeded",    \
-                          success);                                         \
-  } while (false)
 
 namespace viz {
 
@@ -895,18 +872,10 @@ void FrameSinkVideoCapturerImpl::MaybeCaptureFrame(
                         region_properties->root_render_pass_size.ToString(),
                         "render_pass_subrect",
                         region_properties->render_pass_subrect.ToString());
-    auto reserve_start_time = base::TimeTicks::Now();
 
     frame = frame_pool_->ReserveVideoFrame(pixel_format_, capture_size);
 
-    UMA_HISTOGRAM_CUSTOM_TIMES(
-        "Viz.FrameSinkVideoCapturer.ReserveFrameDuration",
-        base::TimeTicks::Now() - reserve_start_time, base::Milliseconds(1),
-        base::Milliseconds(250), 50);
   }
-
-  UMA_HISTOGRAM_BOOLEAN("Viz.FrameSinkVideoCapturer.FrameResurrected",
-                        can_resurrect_content);
 
   const float utilization = GetPipelineUtilization();
   const int utilization_pct = AsPercent(utilization);
@@ -1226,13 +1195,10 @@ void FrameSinkVideoCapturerImpl::DidCopyFrame(
       // Per CopyOutputResult header comments, I420_PLANES results are always in
       // the Rec.709 color space.
       frame->set_color_space(gfx::ColorSpace::CreateREC709());
-      UMA_HISTOGRAM_CAPTURE_DURATION(
-          "I420", base::TimeTicks::Now() - frame_capture.request_time);
       frame_capture.CaptureSucceeded();
     } else {
       frame_capture.CaptureFailed(CaptureResult::kI420ReadbackFailed);
     }
-    UMA_HISTOGRAM_CAPTURE_SUCCEEDED("I420", success);
   } else if (pixel_format_ == media::PIXEL_FORMAT_ARGB ||
              pixel_format_ == media::PIXEL_FORMAT_RGBAF16) {
     if (buffer_format_preference_ == mojom::BufferFormatPreference::kDefault) {
@@ -1247,8 +1213,6 @@ void FrameSinkVideoCapturerImpl::DidCopyFrame(
       bool success = result->ReadRGBAPlane(pixels, stride);
       if (success) {
         frame->set_color_space(result->GetRGBAColorSpace());
-        UMA_HISTOGRAM_CAPTURE_DURATION(
-            "RGBA", base::TimeTicks::Now() - frame_capture.request_time);
         frame_capture.CaptureSucceeded();
       } else {
         frame_capture.CaptureFailed(CaptureResult::kARGBReadbackFailed);
@@ -1261,11 +1225,8 @@ void FrameSinkVideoCapturerImpl::DidCopyFrame(
         frame_capture.CaptureFailed(
             CaptureResult::kMappableSharedImageReadbackFailed);
       } else {
-        UMA_HISTOGRAM_CAPTURE_DURATION(
-            "RGBA", base::TimeTicks::Now() - frame_capture.request_time);
         frame_capture.CaptureSucceeded();
       }
-      UMA_HISTOGRAM_CAPTURE_SUCCEEDED("RGBA", !result->IsEmpty());
     }
   } else {
     CHECK_EQ(pixel_format_, media::PIXEL_FORMAT_NV12);
@@ -1279,10 +1240,6 @@ void FrameSinkVideoCapturerImpl::DidCopyFrame(
       frame_capture.CaptureSucceeded();
     }
 
-    UMA_HISTOGRAM_CAPTURE_DURATION(
-        "NV12", base::TimeTicks::Now() - frame_capture.request_time);
-
-    UMA_HISTOGRAM_CAPTURE_SUCCEEDED("NV12", !result->IsEmpty());
   }
 
   if (frame_capture.success()) {
@@ -1340,22 +1297,6 @@ void FrameSinkVideoCapturerImpl::OnFrameReadyForDelivery(
   if (frame_capture.success()) {
     const scoped_refptr<media::VideoFrame>& frame = frame_capture.frame;
     frame->metadata().capture_end_time = clock_->NowTicks();
-    base::TimeDelta sample = *frame->metadata().capture_end_time -
-                             *frame->metadata().capture_begin_time;
-
-    if (frame->format() == media::PIXEL_FORMAT_I420) {
-      UMA_HISTOGRAM_CUSTOM_TIMES(
-          "Viz.FrameSinkVideoCapturer.I420.TotalDuration", sample,
-          base::Milliseconds(1), base::Seconds(1), 50);
-    } else if (frame->format() == media::PIXEL_FORMAT_NV12) {
-      UMA_HISTOGRAM_CUSTOM_TIMES(
-          "Viz.FrameSinkVideoCapturer.NV12.TotalDuration", sample,
-          base::Milliseconds(1), base::Seconds(1), 50);
-    }
-
-    UMA_HISTOGRAM_CUSTOM_TIMES("Viz.FrameSinkVideoCapturer.TotalDuration",
-                               sample, base::Milliseconds(1), base::Seconds(1),
-                               50);
   }
 
   // Ensure frames are delivered in-order by using a min-heap, and only

@@ -8,7 +8,6 @@
 
 #include "base/check.h"
 #include "base/check_op.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
@@ -207,8 +206,7 @@ void ImageContextImpl::CreateFallbackImage(
   TRACE_EVENT_BEGIN("viz", "ImageContextImpl::CreateFallbackImage");
 
   CreateFallbackImageResult result = CreateFallbackImageResult::kSuccess;
-  absl::Cleanup record_results = [&result] {
-    base::UmaHistogramEnumeration("Viz.CreateFallbackImageResult", result);
+  absl::Cleanup trace_result = [&result] {
     TRACE_EVENT_END("viz", "result", CreateFallbackImageResultToString(result));
   };
 

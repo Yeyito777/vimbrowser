@@ -116,7 +116,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   void SetNeedsSwapSizeNotifications(
       bool needs_swap_size_notifications) override;
   gfx::Rect GetCurrentFramebufferDamage() const override;
-  void SetNeedsMeasureNextDrawLatency() override;
 
   // SkiaOutputSurface implementation:
   SkCanvas* BeginPaintCurrentFrame() override;
@@ -410,8 +409,6 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   skgpu::graphite::Volatile graphite_use_volatile_promise_images_ =
       skgpu::graphite::Volatile::kYes;
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-
-  bool should_measure_next_post_task_ = false;
 
   // GPU tasks pending for flush.
   std::vector<GpuTask> gpu_tasks_;
