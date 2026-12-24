@@ -24,14 +24,7 @@ namespace cc {
 
 class CC_EXPORT CompositorTimingHistory {
  public:
-  enum UMACategory {
-    RENDERER_UMA,
-    BROWSER_UMA,
-    NULL_UMA,
-  };
-  class UMAReporter;
-
-  explicit CompositorTimingHistory(UMACategory uma_category);
+  CompositorTimingHistory();
   CompositorTimingHistory(const CompositorTimingHistory&) = delete;
   virtual ~CompositorTimingHistory();
 
@@ -57,8 +50,6 @@ class CC_EXPORT CompositorTimingHistory {
   void SetRecordingEnabled(bool enabled);
 
   // Events to be timed.
-  void WillFinishImplFrame(bool needs_redraw);
-  void BeginImplFrameNotExpectedSoon();
   void WillBeginMainFrame(const viz::BeginFrameArgs& args);
   void BeginMainFrameStarted(base::TimeTicks begin_main_frame_start_time_);
   void BeginMainFrameAborted();
@@ -83,15 +74,9 @@ class CC_EXPORT CompositorTimingHistory {
  protected:
   void DidBeginMainFrame(base::TimeTicks begin_main_frame_end_time);
 
-  void SetCompositorDrawingContinuously(bool active);
-
   virtual base::TimeTicks Now() const;
 
   bool enabled_;
-
-  // Used to calculate frame rates of Main and Impl threads.
-  bool compositor_drawing_continuously_;
-  base::TimeTicks draw_end_time_prev_;
 
   // If you add any history here, please remember to reset it in
   // ClearHistory.
@@ -116,8 +101,6 @@ class CC_EXPORT CompositorTimingHistory {
   base::TimeTicks draw_start_time_;
 
   bool pending_tree_is_impl_side_;
-
-  const UMACategory uma_category_;
 };
 
 }  // namespace cc

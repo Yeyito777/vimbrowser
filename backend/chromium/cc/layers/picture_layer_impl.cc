@@ -15,7 +15,6 @@
 #include <utility>
 
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/no_destructor.h"
 #include "base/system/sys_info.h"
 #include "base/time/time.h"
@@ -301,14 +300,6 @@ bool PictureLayerImpl::AppendQuadForTile(
                                         offset_geometry_rect,
                                         offset_visible_geometry_rect);
     ValidateQuadResources(quad);
-
-    // Report data on any missing images that might be the largest
-    // contentful image.
-    if (*iter) {
-      UMA_HISTOGRAM_BOOLEAN(
-          "Compositing.DecodeLCPCandidateImage.MissedDeadline",
-          iter->HasMissingLCPCandidateImages());
-    }
 
     // Only report the tile as missing if it's in the viewport.
     return /*tile_produced=*/!geometry_rect.Intersects(

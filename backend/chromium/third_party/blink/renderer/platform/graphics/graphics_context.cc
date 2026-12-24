@@ -477,8 +477,7 @@ void GraphicsContext::DrawImage(
   DarkModeFilter* dark_mode_filter = GetDarkModeFilterForImage(auto_dark_mode);
   ImageDrawOptions draw_options(dark_mode_filter, sampling,
                                 should_respect_image_orientation, clamping_mode,
-                                decode_mode, auto_dark_mode.enabled,
-                                paint_timing_info.image_may_be_lcp_candidate);
+                                decode_mode, auto_dark_mode.enabled);
   image.Draw(canvas_, image_flags, dest, src, draw_options);
   SetImagePainted(paint_timing_info.report_paint_timing);
 }
@@ -514,8 +513,7 @@ void GraphicsContext::DrawImageRRect(
   DarkModeFilter* dark_mode_filter = GetDarkModeFilterForImage(auto_dark_mode);
   ImageDrawOptions draw_options(dark_mode_filter, sampling, respect_orientation,
                                 clamping_mode, decode_mode,
-                                auto_dark_mode.enabled,
-                                paint_timing_info.image_may_be_lcp_candidate);
+                                auto_dark_mode.enabled);
 
   bool use_shader = (visible_src == src_rect) &&
                     (respect_orientation == kDoNotRespectImageOrientation ||
@@ -589,8 +587,7 @@ void GraphicsContext::DrawImageTiled(
   DarkModeFilter* dark_mode_filter = GetDarkModeFilterForImage(auto_dark_mode);
   ImageDrawOptions draw_options(dark_mode_filter, sampling, respect_orientation,
                                 Image::kClampImageToSourceRect,
-                                Image::kSyncDecode, auto_dark_mode.enabled,
-                                paint_timing_info.image_may_be_lcp_candidate);
+                                Image::kSyncDecode, auto_dark_mode.enabled);
   image.DrawPattern(*this, image_flags, dest_rect, tiling_info, draw_options);
   SetImagePainted(paint_timing_info.report_paint_timing);
 }

@@ -20,7 +20,6 @@
 #include "base/memory/discardable_memory_allocator.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_math.h"
 #include "base/strings/stringprintf.h"
@@ -74,22 +73,6 @@ static const int kSuspendedMaxItemsInCacheForGpu = 0;
 // of small images simultaneously locked can lead to performance issues and
 // memory spikes.
 static const int kMaxItemsInWorkingSet = 256;
-
-// lock_count │ used  │ result state
-// ═══════════╪═══════╪══════════════════
-//  1         │ false │ WASTED_ONCE
-//  1         │ true  │ USED_ONCE
-//  >1        │ false │ WASTED_RELOCKED
-//  >1        │ true  │ USED_RELOCKED
-// Note that it's important not to reorder the following enum, since the
-// numerical values are used in the histogram code.
-enum ImageUsageState : int {
-  IMAGE_USAGE_STATE_WASTED_ONCE,
-  IMAGE_USAGE_STATE_USED_ONCE,
-  IMAGE_USAGE_STATE_WASTED_RELOCKED,
-  IMAGE_USAGE_STATE_USED_RELOCKED,
-  IMAGE_USAGE_STATE_COUNT
-};
 
 // Returns true if an image would not be drawn and should therefore be
 // skipped rather than decoded.
@@ -413,27 +396,14 @@ class GpuImageDecodeTaskImpl : public TileTask {
                  "gpu", "source_prepare_tiles_id",
                  tracing_info_.prepare_tiles_id);
 
-    const auto* image_metadata = image_.paint_image().GetImageHeaderMetadata();
-    const ImageType image_type =
-        image_metadata ? image_metadata->image_type : ImageType::kInvalid;
     devtools_instrumentation::ScopedImageDecodeTask image_decode_task(
-        &image_.paint_image(),
-        devtools_instrumentation::ScopedImageDecodeTask::DecodeType::kGpu,
-        ImageDecodeCache::ToScopedTaskType(task_type_),
-        ImageDecodeCache::ToScopedImageType(image_type));
+        &image_.paint_image());
     cache_->DecodeImageInTask(image_, task_type_);
   }
 
   // Overridden from TileTask:
   void OnTaskCompleted() override {
     cache_->OnImageDecodeTaskCompleted(image_, task_type_, client_id_);
-  }
-
-  // Overridden from TileTask:
-  bool TaskContainsLCPCandidateImages() const override {
-    if (!HasCompleted() && image_.paint_image().may_be_lcp_candidate())
-      return true;
-    return TileTask::TaskContainsLCPCandidateImages();
   }
 
  protected:
@@ -477,11 +447,8 @@ class ImageUploadTaskImpl : public TileTask {
   void RunOnWorkerThread() override {
     TRACE_EVENT2("cc", "ImageUploadTaskImpl::RunOnWorkerThread", "mode", "gpu",
                  "source_prepare_tiles_id", tracing_info_.prepare_tiles_id);
-    const auto* image_metadata = image_.paint_image().GetImageHeaderMetadata();
-    const ImageType image_type =
-        image_metadata ? image_metadata->image_type : ImageType::kInvalid;
     devtools_instrumentation::ScopedImageUploadTask image_upload_task(
-        &image_.paint_image(), ImageDecodeCache::ToScopedImageType(image_type));
+        &image_.paint_image());
     cache_->UploadImageInTask(image_);
   }
 
@@ -506,46 +473,23 @@ class ImageUploadTaskImpl : public TileTask {
 GpuImageDecodeCache::ImageDataBase::ImageDataBase() = default;
 GpuImageDecodeCache::ImageDataBase::~ImageDataBase() = default;
 
-void GpuImageDecodeCache::ImageDataBase::OnSetLockedData(bool out_of_raster) {
-  DCHECK_EQ(usage_stats_.lock_count, 1);
+void GpuImageDecodeCache::ImageDataBase::OnSetLockedData() {
   DCHECK(!is_locked_);
-  usage_stats_.first_lock_out_of_raster = out_of_raster;
   is_locked_ = true;
 }
 
 void GpuImageDecodeCache::ImageDataBase::OnResetData() {
   is_locked_ = false;
-  usage_stats_ = UsageStats();
 }
 
 void GpuImageDecodeCache::ImageDataBase::OnLock() {
   DCHECK(!is_locked_);
   is_locked_ = true;
-  ++usage_stats_.lock_count;
 }
 
 void GpuImageDecodeCache::ImageDataBase::OnUnlock() {
   DCHECK(is_locked_);
   is_locked_ = false;
-  if (usage_stats_.lock_count == 1)
-    usage_stats_.first_lock_wasted = !usage_stats_.used;
-}
-
-int GpuImageDecodeCache::ImageDataBase::UsageState() const {
-  ImageUsageState state = IMAGE_USAGE_STATE_WASTED_ONCE;
-  if (usage_stats_.lock_count == 1) {
-    if (usage_stats_.used)
-      state = IMAGE_USAGE_STATE_USED_ONCE;
-    else
-      state = IMAGE_USAGE_STATE_WASTED_ONCE;
-  } else {
-    if (usage_stats_.used)
-      state = IMAGE_USAGE_STATE_USED_RELOCKED;
-    else
-      state = IMAGE_USAGE_STATE_WASTED_RELOCKED;
-  }
-
-  return state;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -709,7 +653,7 @@ void GpuImageDecodeCache::DecodedImageData::SetLockedData(
   for (size_t i = 0; i < kAuxImageCount; ++i) {
     aux_image_data_[i].ValidateImagesMatchPixmaps();
   }
-  OnSetLockedData(out_of_raster);
+  OnSetLockedData();
 }
 
 void GpuImageDecodeCache::DecodedImageData::SetBitmapImage(
@@ -758,25 +702,10 @@ void GpuImageDecodeCache::ImageData::
 }
 
 void GpuImageDecodeCache::DecodedImageData::ResetData() {
-  if (aux_image_data_[kAuxImageIndexDefault].data) {
-    ReportUsageStats();
-  }
   for (auto& aux_image_data : aux_image_data_) {
     aux_image_data.ResetData();
   }
   OnResetData();
-}
-
-void GpuImageDecodeCache::DecodedImageData::ReportUsageStats() const {
-  UMA_HISTOGRAM_ENUMERATION("Renderer4.GpuImageDecodeState",
-                            static_cast<ImageUsageState>(UsageState()),
-                            IMAGE_USAGE_STATE_COUNT);
-  UMA_HISTOGRAM_BOOLEAN("Renderer4.GpuImageDecodeState.FirstLockWasted",
-                        usage_stats_.first_lock_wasted);
-  if (usage_stats_.first_lock_out_of_raster)
-    UMA_HISTOGRAM_BOOLEAN(
-        "Renderer4.GpuImageDecodeState.FirstLockWasted.OutOfRaster",
-        usage_stats_.first_lock_wasted);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -789,23 +718,12 @@ void GpuImageDecodeCache::UploadedImageData::SetTransferCacheId(uint32_t id) {
   DCHECK(!transfer_cache_id_);
 
   transfer_cache_id_ = id;
-  OnSetLockedData(false /* out_of_raster */);
+  OnSetLockedData();
 }
 
 void GpuImageDecodeCache::UploadedImageData::Reset() {
-  if (transfer_cache_id_) {
-    ReportUsageStats();
-  }
   transfer_cache_id_.reset();
   OnResetData();
-}
-
-void GpuImageDecodeCache::UploadedImageData::ReportUsageStats() const {
-  UMA_HISTOGRAM_ENUMERATION("Renderer4.GpuImageUploadState",
-                            static_cast<ImageUsageState>(UsageState()),
-                            IMAGE_USAGE_STATE_COUNT);
-  UMA_HISTOGRAM_BOOLEAN("Renderer4.GpuImageUploadState.FirstLockWasted",
-                        usage_stats_.first_lock_wasted);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1194,9 +1112,6 @@ DecodedDrawImage GpuImageDecodeCache::GetDecodedImageForDraw(
   }
 
   auto id = image_data->upload.transfer_cache_id();
-  if (id) {
-    image_data->upload.mark_used();
-  }
   DCHECK(id || image_data->decode.decode_failure);
 
   SkSize scale_factor = CalculateScaleFactorForMipLevel(
@@ -1281,19 +1196,6 @@ void GpuImageDecodeCache::ClearCache() {
   content_id_to_frame_keys_.clear();
 
   TryFlushPendingWork();
-}
-
-void GpuImageDecodeCache::RecordStats() {
-  base::AutoLock lock(lock_);
-  double cache_usage;
-  if (working_set_bytes_ > 0 &&
-      base::CheckDiv(static_cast<double>(working_set_bytes_),
-                     max_working_set_bytes_)
-          .AssignIfValid(&cache_usage)) {
-    UMA_HISTOGRAM_PERCENTAGE(
-        "Renderer4.GpuImageDecodeState.CachePeakUsagePercent",
-        cache_usage * 100);
-  }
 }
 
 void GpuImageDecodeCache::AddToPersistentCache(const DrawImage& draw_image,
@@ -1551,8 +1453,6 @@ void GpuImageDecodeCache::OnImageDecodeTaskCompleted(
   // Decode task is complete, remove our reference to it.
   ImageData* image_data = GetImageDataForDrawImage(draw_image, cache_key);
   DCHECK(image_data);
-  UMA_HISTOGRAM_BOOLEAN("Compositing.DecodeLCPCandidateImage.Hardware",
-                        draw_image.paint_image().may_be_lcp_candidate());
   if (task_type == TaskType::kInRaster) {
     image_data->decode.task_map.erase(client_id);
   } else {
@@ -2110,7 +2010,6 @@ void GpuImageDecodeCache::UploadImageIfNecessary(const DrawImage& draw_image,
 
   TRACE_EVENT0("cc", "GpuImageDecodeCache::UploadImage");
   DCHECK(image_data->decode.is_locked());
-  image_data->decode.mark_used();
   DCHECK_GT(image_data->decode.ref_count, 0u);
   DCHECK_GT(image_data->upload.ref_count, 0u);
 

@@ -19,7 +19,6 @@
 #include "base/containers/span.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notreached.h"
 #include "base/numerics/safe_math.h"
 #include "base/rand_util.h"
@@ -1063,8 +1062,6 @@ void PaintOpReader::AlignMemory(size_t alignment) {
 NOINLINE void PaintOpReader::SetInvalid(DeserializationError error) {
   static crash_reporter::CrashKeyString<4> deserialization_error_crash_key(
       "PaintOpReader deserialization error");
-  base::UmaHistogramEnumeration("GPU.PaintOpReader.DeserializationError",
-                                error);
   if (valid_ && options_.crash_dump_on_failure &&
       base::RandIntInclusive(1, 10) == 1) {
     crash_reporter::ScopedCrashKeyString crash_key_scope(

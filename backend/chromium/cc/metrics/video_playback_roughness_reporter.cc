@@ -8,7 +8,6 @@
 
 #include "base/containers/adapters.h"
 #include "base/functional/callback_helpers.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/numerics/safe_conversions.h"
 #include "components/viz/common/quads/compositor_frame_metadata.h"
 
@@ -21,17 +20,6 @@ constexpr int max_worst_windows_size() {
   static_assert(size > 1, "worst_windows_ is too small");
   static_assert(size < 25, "worst_windows_ is too big");
   return size;
-}
-
-void RecordUmaVideoFrameSubmitter(bool is_media_stream,
-                                  base::TimeDelta time_since_decode) {
-  if (is_media_stream) {
-    base::UmaHistogramTimes("Media.VideoFrameSubmitter.Rtc.PresentationDelay",
-                            time_since_decode);
-  } else {
-    base::UmaHistogramTimes("Media.VideoFrameSubmitter.Video.PresentationDelay",
-                            time_since_decode);
-  }
 }
 
 }  // namespace
@@ -70,7 +58,6 @@ void VideoPlaybackRoughnessReporter::FrameSubmitted(
 
   FrameInfo info;
   info.token = token;
-  info.decode_time = frame.metadata().decode_end_time;
   info.refresh_rate_hz = base::ClampRound(render_interval.ToHz());
   info.size = frame.natural_size();
 
@@ -97,11 +84,6 @@ void VideoPlaybackRoughnessReporter::FramePresented(TokenType token,
                                                     bool reliable_timestamp) {
   for (auto& frame : base::Reversed(frames_)) {
     if (token == frame.token) {
-      if (frame.decode_time.has_value()) {
-        auto time_since_decode = timestamp - frame.decode_time.value();
-        RecordUmaVideoFrameSubmitter(is_media_stream_, time_since_decode);
-      }
-
       if (reliable_timestamp)
         frame.presentation_time = timestamp;
       break;
