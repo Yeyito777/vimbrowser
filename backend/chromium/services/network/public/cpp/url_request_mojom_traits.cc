@@ -35,23 +35,6 @@
 
 namespace mojo {
 
-bool StructTraits<network::mojom::EnabledClientHintsDataView,
-                  network::ResourceRequest::TrustedParams::EnabledClientHints>::
-    Read(network::mojom::EnabledClientHintsDataView data,
-         network::ResourceRequest::TrustedParams::EnabledClientHints* out) {
-  if (!data.ReadOrigin(&out->origin)) {
-    return false;
-  }
-  out->is_outermost_main_frame = data.is_outermost_main_frame();
-  if (!data.ReadHints(&out->hints)) {
-    return false;
-  }
-  if (!data.ReadNotAllowedHints(&out->not_allowed_hints)) {
-    return false;
-  }
-  return true;
-}
-
 bool StructTraits<network::mojom::TrustedUrlRequestParamsDataView,
                   network::ResourceRequest::TrustedParams>::
     Read(network::mojom::TrustedUrlRequestParamsDataView data,
@@ -64,9 +47,6 @@ bool StructTraits<network::mojom::TrustedUrlRequestParamsDataView,
   out->allow_cookies_from_browser = data.allow_cookies_from_browser();
   out->include_request_cookies_with_response =
       data.include_request_cookies_with_response();
-  if (!data.ReadEnabledClientHints(&out->enabled_client_hints)) {
-    return false;
-  }
   out->cookie_observer = data.TakeCookieObserver<
       mojo::PendingRemote<network::mojom::CookieAccessObserver>>();
   out->url_loader_network_observer = data.TakeUrlLoaderNetworkObserver<

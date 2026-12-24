@@ -108,52 +108,6 @@ BASE_FEATURE(kOpaqueResponseBlockingErrorsForAllFetches,
 // https://tools.ietf.org/html/draft-davidben-http-client-hint-reliability-02#section-4.3
 BASE_FEATURE(kAcceptCHFrame, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enable offloading the network layer to check enabled client hints.
-// See crbug.com/406407746 for details.
-BASE_FEATURE(kOffloadAcceptCHFrameCheck, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// When enabled, the network service will consider not-allowed but persisted
-// client hints as "enabled" for the purpose of the Accept-CH frame offload
-// check.
-// See crbug.com/406407746 for details.
-BASE_FEATURE_PARAM(bool,
-                   kAcceptCHFrameOffloadNotAllowedHints,
-                   &kOffloadAcceptCHFrameCheck,
-                   "AcceptCHFrameOffloadNotAllowedHints",
-                   false);
-
-// When enabled, this parameter forces the generation of the `not_allowed_hints`
-// list for every navigation. This list contains client hints that were
-// disallowed by Permissions Policy. This is intended for performance analysis,
-// to isolate the cost of checking `IsClientHintAllowed` for all client hints
-// and serializing the resulting list, independent of whether the network
-// service will actually use this information for offloading `Accept-CH` checks.
-// For the network service to utilize this data,
-// `kAcceptCHFrameOffloadNotAllowedHints` must also be enabled.
-BASE_FEATURE_PARAM(bool,
-                   kAlwaysGenerateNotAllowedClientHints,
-                   &kOffloadAcceptCHFrameCheck,
-                   "AlwaysGenerateNotAllowedClientHints",
-                   false);
-
-// Enable offloading the network layer to check enabled client hints even when
-// cross origin redirect happens.
-// See crbug.com/406407746 for details.
-BASE_FEATURE_PARAM(bool,
-                   kAcceptCHOffloadWithRedirect,
-                   &kOffloadAcceptCHFrameCheck,
-                   "AcceptCHOffloadWithRedirect",
-                   false);
-
-// Enable offloading the network layer to check enabled client hints for
-// subframe requests.
-// See crbug.com/406407746 for details.
-BASE_FEATURE_PARAM(bool,
-                   kAcceptCHOffloadForSubframe,
-                   &kOffloadAcceptCHFrameCheck,
-                   "AcceptCHOffloadForSubframe",
-                   false);
-
 // https://fetch.spec.whatwg.org/#cors-non-wildcard-request-header-name
 BASE_FEATURE(kCorsNonWildcardRequestHeadersSupport,
              base::FEATURE_DISABLED_BY_DEFAULT);
