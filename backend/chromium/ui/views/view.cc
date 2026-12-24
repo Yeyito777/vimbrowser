@@ -86,6 +86,7 @@
 #include "ui/views/border.h"
 #include "ui/views/buildflags.h"
 #include "ui/views/context_menu_controller.h"
+#include "ui/views/controls/native/native_view_host.h"
 #include "ui/views/controls/scroll_view.h"
 #include "ui/views/drag_controller.h"
 #include "ui/views/focus/focus_manager.h"
@@ -136,6 +137,16 @@ const View* GetHierarchyRoot(const View* view) {
     root = root->parent();
   }
   return root;
+}
+
+// Whether the order of |view| among its siblings can matter to the order of
+// layers and native views. Widgets shown over a view by CEF belong to the
+// contents view of a window, which has no siblings.
+bool HasLayersOrNativeViews(const View& view) {
+  return view.layer() || IsViewClass<NativeViewHost>(&view) ||
+         std::ranges::any_of(view.children(), [](const View* child) {
+           return HasLayersOrNativeViews(*child);
+         });
 }
 
 }  // namespace
@@ -337,7 +348,10 @@ void View::ReorderChildView(View* view, size_t index) {
 
   observers_.Notify(&ViewObserver::OnChildViewReordered, this, view);
 
-  ReorderLayers();
+  // Moving a view without layers or native views changes the order of none.
+  if (HasLayersOrNativeViews(*view)) {
+    ReorderLayers();
+  }
   InvalidateLayout();
 }
 
