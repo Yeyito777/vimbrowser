@@ -55,6 +55,7 @@ class MetricsHelper {
     EXTENDED_REPORTING_IS_ENABLED,
     REPORT_PHISHING_ERROR,
     SHOW_WHITEPAPER,
+    // The offer to turn on enhanced protection is no longer shown.
     SHOW_ENHANCED_PROTECTION,
     OPEN_ENHANCED_PROTECTION,
     CLOSE_INTERSTITIAL_WITHOUT_UI,

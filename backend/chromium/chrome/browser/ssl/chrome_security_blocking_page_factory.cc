@@ -12,7 +12,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browser_process_platform_part.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/interstitials/chrome_settings_page_helper.h"
 #include "chrome/browser/net/secure_dns_config.h"
 #include "chrome/browser/net/stub_resolver_config_reader.h"
 #include "chrome/browser/policy/profile_policy_connector.h"
@@ -26,7 +25,6 @@
 #include "chrome/common/chrome_features.h"
 #include "components/safe_browsing/core/browser/safe_browsing_metrics_collector.h"
 #include "components/security_interstitials/content/content_metrics_helper.h"
-#include "components/security_interstitials/content/settings_page_helper.h"
 #include "components/security_interstitials/content/ssl_blocking_page.h"
 #include "components/security_interstitials/core/controller_client.h"
 #include "components/security_interstitials/core/metrics_helper.h"
@@ -90,12 +88,6 @@ std::unique_ptr<ContentMetricsHelper> CreateMetricsHelperAndStartRecording(
   return metrics_helper;
 }
 
-std::unique_ptr<security_interstitials::SettingsPageHelper>
-CreateSettingsPageHelper() {
-  return security_interstitials::ChromeSettingsPageHelper::
-      CreateChromeSettingsPageHelper();
-}
-
 void LogSafeBrowsingSecuritySensitiveAction(
     safe_browsing::SafeBrowsingMetricsCollector* metrics_collector) {
   if (metrics_collector) {
@@ -128,15 +120,13 @@ ChromeSecurityBlockingPageFactory::CreateSSLPage(
 
   auto controller_client = std::make_unique<SSLErrorControllerClient>(
       web_contents, ssl_info, cert_error, request_url,
-      std::move(metrics_helper), CreateSettingsPageHelper());
+      std::move(metrics_helper));
 
   std::unique_ptr<SSLBlockingPage> page;
 
   page = std::make_unique<SSLBlockingPage>(
       web_contents, cert_error, ssl_info, request_url, options_mask,
-      time_triggered, support_url, overridable,
-      /*can_show_enhanced_protection_message=*/true,
-      std::move(controller_client));
+      time_triggered, support_url, overridable, std::move(controller_client));
 
   return page;
 }
@@ -149,13 +139,11 @@ ChromeSecurityBlockingPageFactory::CreateCaptivePortalBlockingPage(
     const net::SSLInfo& ssl_info,
     int cert_error) {
   auto page = std::make_unique<CaptivePortalBlockingPage>(
-      web_contents, request_url, login_url,
-      /*can_show_enhanced_protection_message=*/true, ssl_info,
+      web_contents, request_url, login_url, ssl_info,
       std::make_unique<SSLErrorControllerClient>(
           web_contents, ssl_info, cert_error, request_url,
           CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "captive_portal", false),
-          CreateSettingsPageHelper()),
+                                               "captive_portal", false)),
       base::BindRepeating(&OpenLoginPage));
 
   return page;
@@ -171,12 +159,11 @@ ChromeSecurityBlockingPageFactory::CreateBadClockBlockingPage(
     ssl_errors::ClockState clock_state) {
   auto page = std::make_unique<BadClockBlockingPage>(
       web_contents, cert_error, ssl_info, request_url, time_triggered,
-      /*can_show_enhanced_protection_message=*/true, clock_state,
+      clock_state,
       std::make_unique<SSLErrorControllerClient>(
           web_contents, ssl_info, cert_error, request_url,
           CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "bad_clock", false),
-          CreateSettingsPageHelper()));
+                                               "bad_clock", false)));
 
   return page;
 }
@@ -195,14 +182,12 @@ ChromeSecurityBlockingPageFactory::CreateMITMSoftwareBlockingPage(
           profile));
 
   auto page = std::make_unique<MITMSoftwareBlockingPage>(
-      web_contents, cert_error, request_url,
-      /*can_show_enhanced_protection_message=*/true, ssl_info,
-      mitm_software_name, IsEnterpriseManaged(profile),
+      web_contents, cert_error, request_url, ssl_info, mitm_software_name,
+      IsEnterpriseManaged(profile),
       std::make_unique<SSLErrorControllerClient>(
           web_contents, ssl_info, cert_error, request_url,
           CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "mitm_software", false),
-          CreateSettingsPageHelper()));
+                                               "mitm_software", false)));
 
   return page;
 }
@@ -218,13 +203,11 @@ ChromeSecurityBlockingPageFactory::CreateBlockedInterceptionBlockingPage(
           Profile::FromBrowserContext(web_contents->GetBrowserContext())));
 
   auto page = std::make_unique<BlockedInterceptionBlockingPage>(
-      web_contents, cert_error, request_url,
-      /*can_show_enhanced_protection_message=*/true, ssl_info,
+      web_contents, cert_error, request_url, ssl_info,
       std::make_unique<SSLErrorControllerClient>(
           web_contents, ssl_info, cert_error, request_url,
           CreateMetricsHelperAndStartRecording(web_contents, request_url,
-                                               "blocked_interception", false),
-          CreateSettingsPageHelper()));
+                                               "blocked_interception", false)));
 
   return page;
 }
@@ -251,8 +234,8 @@ ChromeSecurityBlockingPageFactory::CreateHttpsOnlyModeBlockingPage(
     security_interstitials::HttpsOnlyModeBlockingPage::MetricsCallback
         metrics_callback) {
   std::unique_ptr<HttpsOnlyModeControllerClient> client =
-      std::make_unique<HttpsOnlyModeControllerClient>(
-          web_contents, request_url, CreateSettingsPageHelper());
+      std::make_unique<HttpsOnlyModeControllerClient>(web_contents,
+                                                      request_url);
 
   if (url_type_param) {
     if (*url_type_param == "advanced_protection") {

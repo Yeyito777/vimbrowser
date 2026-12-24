@@ -7,7 +7,6 @@ import("//components/safe_browsing/buildflags.gni")
 
 static_library("safe_browsing") {
   sources = [
-    "chrome_controller_client.h",
     "url_checker_delegate_impl.h",
   ]
 

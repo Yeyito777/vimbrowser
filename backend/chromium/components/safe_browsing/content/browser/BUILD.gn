@@ -35,7 +35,6 @@ source_set("safe_browsing_service") {
 source_set("browser") {
   sources = [
     "async_check_tracker.h",
-    "base_blocking_page.h",
     "base_ui_manager.h",
     "browser_url_loader_throttle.h",
     "client_report_util.h",

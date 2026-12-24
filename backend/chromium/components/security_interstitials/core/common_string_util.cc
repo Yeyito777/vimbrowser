@@ -32,9 +32,6 @@ void PopulateSSLLayoutStrings(int cert_error, base::DictValue& load_time_data) {
                      l10n_util::GetStringUTF16(IDS_SSL_CLOSE_DETAILS_BUTTON));
   load_time_data.Set("optInLink", l10n_util::GetStringUTF16(
                                       IDS_SAFE_BROWSING_SCOUT_REPORTING_AGREE));
-  load_time_data.Set(
-      "enhancedProtectionMessage",
-      l10n_util::GetStringUTF16(IDS_SAFE_BROWSING_ENHANCED_PROTECTION_MESSAGE));
 }
 
 void PopulateSSLDebuggingStrings(const net::SSLInfo& ssl_info,

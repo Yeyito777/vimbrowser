@@ -354,6 +354,8 @@ def check_errors(page, secure, directory):
                      "ERR_CERT_AUTHORITY_INVALID"):
         assert expected in text, (expected, text)
     assert "$i18n" not in text, text
+    # There are no settings behind Chrome's offer of enhanced protection.
+    assert page.eval("document.querySelector('#enhanced-protection-link') === null")
     assert page.eval("document.querySelector('#details').offsetHeight") == 0
     page.eval("document.querySelector('#details-button').click()")
     page.wait("document.querySelector('#details').offsetHeight > 0", "warning details")

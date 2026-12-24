@@ -5,10 +5,7 @@
 import("//components/safe_browsing/buildflags.gni")
 
 source_set("interstitials") {
-  sources = [
-    "chrome_settings_page_helper.h",
-    "enterprise_util.h",
-  ]
+  sources = [ "enterprise_util.h" ]
 
   public_deps = [
     "//chrome/browser/safe_browsing",
@@ -25,10 +22,7 @@ source_set("interstitials") {
 }
 
 source_set("impl") {
-  sources = [
-    "chrome_settings_page_helper.cc",
-    "enterprise_util.cc",
-  ]
+  sources = [ "enterprise_util.cc" ]
 
   public_deps = [
     ":interstitials",

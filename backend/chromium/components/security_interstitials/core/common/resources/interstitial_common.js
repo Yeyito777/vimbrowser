@@ -51,8 +51,6 @@ export const SecurityInterstitialCommandId = {
   CMD_OPEN_WHITEPAPER: 11,
   // Report a phishing error.
   CMD_REPORT_PHISHING_ERROR: 12,
-  // Open enhanced protection settings.
-  CMD_OPEN_ENHANCED_PROTECTION_SETTINGS: 13,
   CMD_OPEN_ANDROID_ADVANCED_PROTECTION_SETTINGS: 16,
   // Commands for opening links in a new tab, used by middle-clicks.
   CMD_OPEN_HELP_CENTER_IN_NEW_TAB: 17,
@@ -111,9 +109,6 @@ export function sendCommand(cmd) {
         break;
       case SecurityInterstitialCommandId.CMD_REPORT_PHISHING_ERROR:
         certificateErrorPageController.reportPhishingError();
-        break;
-      case SecurityInterstitialCommandId.CMD_OPEN_ENHANCED_PROTECTION_SETTINGS:
-        certificateErrorPageController.openEnhancedProtectionSettings();
         break;
       case SecurityInterstitialCommandId
           .CMD_OPEN_ANDROID_ADVANCED_PROTECTION_SETTINGS:
