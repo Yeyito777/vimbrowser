@@ -81,6 +81,11 @@ def main():
             "--ipc-binary", release / "vimbrowser-ipc", "--ipc-destination", scratch / "ipc",
             "--screenshot-destination", scratch / "screenshot")
         check_helpers(binary.parents[2], scratch)
+        frameworks = binary.parents[1] / "Frameworks"
+        run(python, "scripts/check-cef-exports.py",
+            frameworks / "Chromium Embedded Framework.framework/Chromium Embedded Framework",
+            binary, *sorted(frameworks.glob("vimbrowser Helper*.app/Contents/MacOS/*")),
+            "--loader", "backend/chromium/cef/libcef_dll/wrapper/libcef_dll_dylib.cc")
         if args.bundle_only:
             return
         run("ctest", "--test-dir", build, "--output-on-failure", "--no-tests=error")
