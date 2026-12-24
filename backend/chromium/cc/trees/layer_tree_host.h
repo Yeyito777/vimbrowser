@@ -149,8 +149,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
     // compositor thread may make sync calls to this thread, analogous to the
     // raster worker threads.
     scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner;
-
-    raw_ptr<PropertyTreeDelegate> property_tree_delegate = nullptr;
   };
 
   // Constructs a LayerTreeHost with a compositor thread where scrolling and
@@ -1153,8 +1151,7 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   bool syncing_deltas_for_test_ = false;
 
-  std::unique_ptr<PropertyTreeDelegate> owned_property_tree_delegate_;
-  raw_ptr<PropertyTreeDelegate> property_tree_delegate_;
+  std::unique_ptr<PropertyTreeDelegate> property_tree_delegate_;
 
   base::WeakPtrFactory<LayerTreeHost> weak_ptr_factory_{this};
 };

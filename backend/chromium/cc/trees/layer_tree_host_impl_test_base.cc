@@ -246,8 +246,6 @@ void LayerTreeHostImplTestBase::DidObserveFirstScrollDelay(
 bool LayerTreeHostImplTestBase::IsInSynchronousComposite() const {
   return false;
 }
-void LayerTreeHostImplTestBase::FrameSinksToThrottleUpdated(
-    const base::flat_set<viz::FrameSinkId>& ids) {}
 void LayerTreeHostImplTestBase::ClearHistory() {}
 void LayerTreeHostImplTestBase::SetHasActiveThreadedScroll(bool is_scrolling) {}
 void LayerTreeHostImplTestBase::SetWaitingForScrollEvent(

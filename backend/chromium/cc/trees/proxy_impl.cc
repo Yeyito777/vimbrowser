@@ -325,11 +325,6 @@ bool ProxyImpl::IsInSynchronousComposite() const {
   return false;
 }
 
-void ProxyImpl::FrameSinksToThrottleUpdated(
-    const base::flat_set<viz::FrameSinkId>& ids) {
-  NOTREACHED();
-}
-
 void ProxyImpl::SetHasActiveThreadedScroll(bool is_scrolling) {
   scheduler_->SetIsScrolling(is_scrolling);
 }

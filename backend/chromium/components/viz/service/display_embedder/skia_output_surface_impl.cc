@@ -21,7 +21,6 @@
 #include "base/observer_list.h"
 #include "base/strings/stringprintf.h"
 #include "base/synchronization/waitable_event.h"
-#include "base/system/sys_info.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
@@ -55,7 +54,6 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/command_buffer/service/single_task_sequence.h"
 #include "gpu/command_buffer/service/skia_utils.h"
-#include "gpu/command_buffer/service/sync_point_manager.h"
 #include "gpu/ipc/service/context_url.h"
 #include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
@@ -70,7 +68,6 @@
 #include "third_party/skia/include/gpu/ganesh/gl/GrGLTypes.h"
 #include "third_party/skia/include/private/chromium/GrPromiseImageTexture.h"
 #include "third_party/skia/include/private/chromium/SkImageChromium.h"
-#include "ui/base/ui_base_features.h"
 #include "ui/gfx/color_space.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gl/gl_context.h"
@@ -362,18 +359,9 @@ SkiaOutputSurfaceImpl::SkiaOutputSurfaceImpl(
       debug_settings_(debug_settings),
       display_compositor_controller_(display_controller),
       gpu_task_scheduler_(display_compositor_controller_->gpu_task_scheduler()),
-      is_using_raw_draw_(features::IsUsingRawDraw()),
-      is_raw_draw_using_msaa_(features::IsRawDrawUsingMSAA()),
       skip_draw_for_tests_(base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kDisableGLDrawingForTests)) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (is_using_raw_draw_) {
-    auto* manager = dependency_->GetSharedImageManager();
-    DCHECK(manager->is_thread_safe());
-    representation_factory_ =
-        std::make_unique<gpu::SharedImageRepresentationFactory>(manager,
-                                                                nullptr);
-  }
 }
 
 SkiaOutputSurfaceImpl::~SkiaOutputSurfaceImpl() {
@@ -484,23 +472,12 @@ void SkiaOutputSurfaceImpl::Reshape(const ReshapeParams& params) {
     damage_of_current_buffer_ = gfx::Rect(size_);
   }
 
-  if (is_using_raw_draw_ && is_raw_draw_using_msaa_) {
-    if (base::SysInfo::IsLowEndDevice()) {
-      // On "low-end" devices use 4 samples per pixel to save memory.
-      sample_count_ = 4;
-    } else {
-      sample_count_ = params.device_scale_factor >= 2.0f ? 4 : 8;
-    }
-  } else {
-    sample_count_ = 1;
-  }
-
   const SkiaOutputDevice::ReshapeParams device_reshape_params = {
       .image_info =
           SkImageInfo::Make(size_.width(), size_.height(), color_type_,
                             alpha_type_, sk_color_space_),
       .color_space = params.color_space,
-      .sample_count = sample_count_,
+      .sample_count = kSampleCount,
       .device_scale_factor = params.device_scale_factor,
       .transform = GetDisplayTransform(),
   };
@@ -588,20 +565,6 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImage(
   images_in_current_paint_.push_back(image_context_impl);
 
   const auto& sync_token = image_context->sync_token();
-
-  if (is_using_raw_draw_) {
-    auto* sync_point_manager = dependency_->GetSyncPointManager();
-    if (sync_token.HasData() &&
-        !sync_point_manager->IsSyncTokenReleased(sync_token)) {
-      gpu_task_sync_tokens_.push_back(sync_token);
-      FlushGpuTasks(SyncMode::kWaitForTasksStarted);
-      image_context->mutable_sync_token()->Clear();
-    }
-    CHECK(representation_factory_);
-    if (image_context_impl->BeginRasterAccess(representation_factory_.get())) {
-      return;
-    }
-  }
 
   if (image_context->has_image())
     return;
@@ -773,10 +736,9 @@ gpu::SyncToken SkiaOutputSurfaceImpl::ReleaseImageContexts(
 std::unique_ptr<ExternalUseClient::ImageContext>
 SkiaOutputSurfaceImpl::CreateImageContext(const TransferableResource& resource,
                                           bool maybe_concurrent_reads,
-                                          bool raw_draw_if_possible,
                                           uint32_t client_id) {
   return std::make_unique<ImageContextImpl>(resource, maybe_concurrent_reads,
-                                            raw_draw_if_possible, client_id);
+                                            client_id);
 }
 
 DBG_FLAG_FBOOL("skia_gpu.swap_buffers.force_disable_makecurrent",
@@ -1232,7 +1194,7 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationRenderPass(
   auto cache_max_resource_bytes = impl_on_gpu_->max_resource_cache_bytes();
   SkSurfaceProps surface_props;
   const int sample_count = std::min(
-      sample_count_,
+      kSampleCount,
       gr_context_thread_safe_->maxSurfaceSampleCountForColorType(color_type));
   auto backend_format = gr_context_thread_safe_->defaultBackendFormat(
       color_type, GrRenderable::kYes);
@@ -1286,7 +1248,7 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationCurrentFrame(
   auto cache_max_resource_bytes = impl_on_gpu_->max_resource_cache_bytes();
   SkSurfaceProps surface_props;
   int sample_count = std::min(
-      sample_count_,
+      kSampleCount,
       gr_context_thread_safe_->maxSurfaceSampleCountForColorType(color_type));
   auto backend_format = gr_context_thread_safe_->defaultBackendFormat(
       color_type, GrRenderable::kYes);

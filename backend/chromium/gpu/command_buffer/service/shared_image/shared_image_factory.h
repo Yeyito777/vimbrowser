@@ -238,8 +238,6 @@ class GPU_GLES2_EXPORT SharedImageRepresentationFactory {
       const Mailbox& mailbox);
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       const Mailbox& mailbox);
-  std::unique_ptr<RasterImageRepresentation> ProduceRaster(
-      const Mailbox& mailbox);
 
 #if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_OZONE)
   std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(
