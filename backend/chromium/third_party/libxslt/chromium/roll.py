@@ -89,6 +89,7 @@ SHARED_XSLT_CONFIGURE_OPTIONS = [
     ('--without-mem-debug', 'mem_debug=no'),
     ('--without-plugins', 'modules=no'),
     ('--without-crypto', 'crypto=no'),
+    ('--without-profiler', 'profiler=no'),
     ('--without-python', 'python=no'),
 ]
 

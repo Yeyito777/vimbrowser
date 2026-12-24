@@ -1107,7 +1107,6 @@ static_library("browser") {
     "//third_party/blink/public/common:headers",
     "//third_party/icu",
     "//third_party/leveldatabase",
-    "//third_party/libxml:xml_writer",
     "//third_party/libyuv",
     "//third_party/metrics_proto",
     "//third_party/re2",

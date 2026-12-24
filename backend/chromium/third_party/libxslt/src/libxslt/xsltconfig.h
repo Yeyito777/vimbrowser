@@ -96,7 +96,7 @@ extern "C" {
  * is insignifiant.
  * On by default unless --without-profiler is passed to configure
  */
-#if 1
+#if 0
 #ifndef WITH_PROFILER
 #define WITH_PROFILER
 #endif

@@ -24,7 +24,6 @@ component("wifi") {
     libs = [ "iphlpapi.lib" ]
     deps += [
       "//third_party/libxml:xml_reader",  # Safe, data come from system.
-      "//third_party/libxml:xml_writer",
     ]
   }
 
