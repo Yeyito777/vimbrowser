@@ -135,6 +135,7 @@ shell_tests=(
   workload
   style_sharing
   color_scheme
+  mutation
   text_breaking
   text_fragment
   media
