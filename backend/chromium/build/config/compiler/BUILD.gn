@@ -210,6 +210,11 @@ declare_args() {
 }
 
 declare_args() {
+  # Preferred alignment of functions in bytes, a power of two. 0 keeps the
+  # compiler's choice, which is up to 16 on x64 and leaves padding between
+  # functions. Loops keep their own alignment.
+  vimbrowser_function_alignment = 0
+
   # Set to true to use icf, Identical Code Folding.
   use_icf = (is_posix || is_fuchsia) && !is_debug && !using_sanitizer &&
             !use_clang_coverage && !(is_android && use_order_profiling) &&
@@ -557,6 +562,11 @@ config("compiler") {
 
     # TODO(crbug.com/40192287): Investigate why/if this should be needed.
     cflags += [ "-ffp-contract=off" ]
+
+    if (vimbrowser_function_alignment != 0) {
+      cflags +=
+          [ "-fpreferred-function-alignment=$vimbrowser_function_alignment" ]
+    }
 
     # Enable ELF CREL (see crbug.com/357878242) for all platforms that use ELF.
     # TODO(crbug.com/376278218): This causes segfault on Linux ARM builds.

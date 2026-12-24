@@ -10,7 +10,8 @@ put together from the given Release directory of the same source, with the files
 build, for scripts/measure-engine-variants.py. --profile-match N compiles N random files
 again to count the functions that found their profile.
 
-A name is one or more of these joined with "+". "gn:arg=value" adds a GN argument.
+A name is one or more settings joined with "+". "gn:arg=value" adds a GN argument and
+"patch:FILE" applies a Git patch for that build only.
 """
 import argparse
 import concurrent.futures
@@ -35,8 +36,33 @@ SETTINGS = {
     "v3": {"VIMBROWSER_X64_V3": "1"},
     # What official Chrome does on Linux: the checks stay.
     "cfi": {"GN_DEFINES": "is_cfi=true use_cfi_icall=true"},
+    "align1": {"GN_DEFINES": "vimbrowser_function_alignment=1"},
 }
 TOUCHED = CHROMIUM / "cef/libcef/browser/vimbrowser_browser_api.cc"
+
+
+class Patches:
+    """Apply patches to the source, and take them out again whatever happens."""
+
+    def __init__(self, files):
+        self.files = [str(Path(f).resolve(strict=True)) for f in files]
+        self.applied = []
+
+    def git(self, *arguments):
+        subprocess.run(["git", "-C", REPO, "apply", *arguments], check=True)
+
+    def __enter__(self):
+        try:
+            for file in self.files:
+                self.git(file)
+                self.applied.append(file)
+        except subprocess.CalledProcessError:
+            self.__exit__()
+            raise
+
+    def __exit__(self, *_):
+        while self.applied:
+            self.git("-R", self.applied.pop())
 
 
 class LinkMemory:
@@ -165,24 +191,28 @@ def main():
     results = json.loads(results_path.read_text()) if results_path.exists() else {}
     failed = []
     for name in args.variants:
-        environment = {}
+        environment, patches = {}, []
         for part in name.split("+"):
+            if part.startswith("patch:"):
+                patches.append(part[6:])
+                continue
             extra = {"GN_DEFINES": part[3:]} if part.startswith("gn:") else SETTINGS[part]
             for key, value in extra.items():
                 environment[key] = f"{environment.get(key, '')} {value}".strip()
-        label = re.sub(r"[^\w+.-]", "_", name)
+        label = re.sub(r"[^\w+.-]", "_", re.sub(r"patch:\S*?([^/+]+)\.patch", r"\1", name))
         directory = "Measure_" + label.replace("+", "_")
         out = CHROMIUM / "out" / directory
         log = args.output / f"{label}.log"
         try:
             if out.exists() and not args.keep:
                 raise RuntimeError(f"{out} exists: remove it for a clean build, or pass --keep")
-            row = {"build": build(directory, environment, log)}
-            row |= {"link": relink(directory, environment, log)}
-            build(directory, environment, log)  # The original source again.
-            row |= package(args.runtime, out, args.output / label)
-            if args.profile_match and "pgo" in name.split("+"):
-                row["profile"] = profile_match(out, args.profile_match)
+            with Patches(patches):
+                row = {"build": build(directory, environment, log)}
+                row |= {"link": relink(directory, environment, log)}
+                build(directory, environment, log)  # The original source again.
+                row |= package(args.runtime, out, args.output / label)
+                if args.profile_match and "pgo" in name.split("+"):
+                    row["profile"] = profile_match(out, args.profile_match)
         except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
             failed.append(name)
             print(f"{name}: {error}", file=sys.stderr, flush=True)
