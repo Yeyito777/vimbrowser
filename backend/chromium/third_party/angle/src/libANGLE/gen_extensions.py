@@ -131,27 +131,28 @@ namespace gl
 const ExtensionInfoMap &GetExtensionInfoMap()
 {{
     auto buildExtensionInfoMap = []() {{
-        auto enableableExtension = [](ExtensionBool member) {{
-            ExtensionInfo info;
-            info.Requestable      = true;
+        ExtensionInfoMap map;
+
+        auto esOnlyExtension = [&map](const char *name,
+                                      ExtensionBool member) ANGLE_NOINLINE -> ExtensionInfo & {{
+            ExtensionInfo &info   = map[name];
             info.ExtensionsMember = member;
             return info;
         }};
 
-        [[maybe_unused]] auto enableableDisablableExtension = [&](ExtensionBool member) {{
-            ExtensionInfo info = enableableExtension(member);
-            info.Disablable    = true;
+        auto enableableExtension = [&](const char *name,
+                                       ExtensionBool member) ANGLE_NOINLINE -> ExtensionInfo & {{
+            ExtensionInfo &info = esOnlyExtension(name, member);
+            info.Requestable    = true;
             return info;
         }};
 
-        auto esOnlyExtension = [](ExtensionBool member) {{
-            ExtensionInfo info;
-            info.ExtensionsMember = member;
-            return info;
+        [[maybe_unused]] auto enableableDisablableExtension = [&](const char *name,
+                                                                  ExtensionBool member) {{
+            enableableExtension(name, member).Disablable = true;
         }};
 
         // clang-format off
-        ExtensionInfoMap map;
 
         // GLES 2.0 extension strings
         // --------------------------
@@ -184,7 +185,7 @@ const ExtensionInfoMap &GetExtensionInfoMap()
 """
 
 _EXT_STRING_TEMPLATE = """\
-        map["{full_name}"] = {mode}Extension(&Extensions::{name_camel_case}{vendor});"""
+        {mode}Extension("{full_name}", &Extensions::{name_camel_case}{vendor});"""
 
 ESONLY = 'esOnly'
 REQUESTABLE = 'enableable'

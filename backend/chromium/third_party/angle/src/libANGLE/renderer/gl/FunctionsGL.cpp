@@ -163,8 +163,18 @@ bool FunctionsGL::hasGLExtension(const std::string &ext) const
     return standard == STANDARD_GL_DESKTOP && hasExtension(ext);
 }
 
+ANGLE_NOINLINE bool FunctionsGL::hasGLExtension(const char *ext) const
+{
+    return hasGLExtension(std::string(ext));
+}
+
 bool FunctionsGL::hasGLESExtension(const std::string &ext) const
 {
     return standard == STANDARD_GL_ES && hasExtension(ext);
+}
+
+ANGLE_NOINLINE bool FunctionsGL::hasGLESExtension(const char *ext) const
+{
+    return hasGLESExtension(std::string(ext));
 }
 }  // namespace rx
