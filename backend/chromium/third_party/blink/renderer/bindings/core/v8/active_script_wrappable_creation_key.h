@@ -71,7 +71,6 @@ class ActiveScriptWrappableCreationKey final {
   friend class MessagePort;
   friend class MIDIAccess;
   friend class MIDIPort;
-  friend class MojoInterfaceInterceptor;
   friend class MojoWatcher;
   friend class MutationObserver;
   friend class NavigatorManagedData;

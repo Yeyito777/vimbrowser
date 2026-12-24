@@ -102,7 +102,6 @@ class SelectionEditor final : public GarbageCollected<SelectionEditor> {
 
   void DidFinishTextChange(const Position& anchor, const Position& focus);
   void DidFinishDOMMutation();
-  void DidInsertNode(const Node&);
 
   WeakMember<Document> document_;
   Member<LocalFrame> frame_;

@@ -19,7 +19,6 @@
 #include "third_party/blink/renderer/core/timing/window_performance.h"
 #include "third_party/blink/renderer/platform/bindings/source_location.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -122,22 +121,12 @@ AtomicString PerformanceScriptTiming::invoker() const {
                          : "catch");
       return builder.ToAtomicString();
     }
-    case ScriptTimingInfo::InvokerType::kUserEntryPoint:
-      return AtomicString(info_->GetSourceLocation().function_name);
   }
 }
 
 DOMHighResTimeStamp PerformanceScriptTiming::forcedStyleAndLayoutDuration()
     const {
   return (info_->StyleDuration() + info_->LayoutDuration()).InMilliseconds();
-}
-
-DOMHighResTimeStamp PerformanceScriptTiming::forcedStyleDuration() const {
-  return info_->StyleDuration().InMilliseconds();
-}
-
-DOMHighResTimeStamp PerformanceScriptTiming::forcedLayoutDuration() const {
-  return info_->LayoutDuration().InMilliseconds();
 }
 
 DOMHighResTimeStamp PerformanceScriptTiming::pauseDuration() const {
@@ -166,8 +155,6 @@ V8ScriptInvokerType PerformanceScriptTiming::invokerType() const {
       return V8ScriptInvokerType(V8ScriptInvokerType::Enum::kResolvePromise);
     case ScriptTimingInfo::InvokerType::kPromiseReject:
       return V8ScriptInvokerType(V8ScriptInvokerType::Enum::kRejectPromise);
-    case ScriptTimingInfo::InvokerType::kUserEntryPoint:
-      return V8ScriptInvokerType(V8ScriptInvokerType::Enum::kUserEntryPoint);
   }
   NOTREACHED();
 }
@@ -182,14 +169,6 @@ int32_t PerformanceScriptTiming::sourceCharPosition() const {
   return info_->GetSourceLocation().char_position;
 }
 
-int32_t PerformanceScriptTiming::sourceLine() const {
-  return info_->GetSourceLocation().line_number;
-}
-
-int32_t PerformanceScriptTiming::sourceColumn() const {
-  return info_->GetSourceLocation().column_number;
-}
-
 PerformanceEntryType PerformanceScriptTiming::EntryTypeEnum() const {
   return PerformanceEntry::EntryType::kScript;
 }
@@ -202,18 +181,10 @@ void PerformanceScriptTiming::BuildJSONValue(V8ObjectBuilder& builder) const {
   builder.AddNumber("executionStart", executionStart());
   builder.AddNumber("forcedStyleAndLayoutDuration",
                     forcedStyleAndLayoutDuration());
-  if (RuntimeEnabledFeatures::LongAnimationFrameStyleDurationEnabled()) {
-    builder.AddNumber("forcedStyleDuration", forcedStyleDuration());
-    builder.AddNumber("forcedLayoutDuration", forcedLayoutDuration());
-  }
   builder.AddNumber("pauseDuration", pauseDuration());
   builder.AddString("sourceURL", sourceURL());
   builder.AddString("sourceFunctionName", sourceFunctionName());
   builder.AddNumber("sourceCharPosition", sourceCharPosition());
-  if (RuntimeEnabledFeatures::LongAnimationFrameSourceLineColumnEnabled()) {
-    builder.AddNumber("sourceLine", sourceLine());
-    builder.AddNumber("sourceColumn", sourceColumn());
-  }
 }
 
 void PerformanceScriptTiming::Trace(Visitor* visitor) const {

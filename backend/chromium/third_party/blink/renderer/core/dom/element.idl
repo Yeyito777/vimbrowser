@@ -68,8 +68,6 @@ dictionary SetHTMLUnsafeOptions {
     [Affects=Nothing] boolean hasAttribute(DOMString name);
     [Affects=Nothing] boolean hasAttributeNS(DOMString? namespaceURI, DOMString localName);
 
-    [RuntimeEnabled=CSSPseudoElementInterface] CSSPseudoElement? pseudo(CSSOMString type);
-
     Attr? getAttributeNode(DOMString name);
     Attr? getAttributeNodeNS(DOMString? namespaceURI, DOMString localName);
     [RaisesException, CEReactions] Attr? setAttributeNode(Attr attr);
@@ -116,23 +114,7 @@ dictionary SetHTMLUnsafeOptions {
     // TODO(vogelheim): Merge the 3 setHTMLUnsafe variants into one, once the
     //   different RuntimeEnabled flags are both perma-enabled.
     [RaisesException,MeasureAs=SetHTMLUnsafe,CEReactions] void setHTMLUnsafe((TrustedHTML or DOMString) html, SetHTMLUnsafeOptions options);
-    [RuntimeEnabled=TrustedTypesCreateParserOptions,RaisesException,MeasureAs=SetHTMLUnsafe,CEReactions] void setHTMLUnsafe((TrustedHTML or DOMString) html, TrustedParserOptions options);
     [RaisesException,MeasureAs=SetHTMLSafe,CEReactions] void setHTML(DOMString html, optional SetHTMLOptions options = {});
-    [RuntimeEnabled=TrustedTypesCreateParserOptions,RaisesException,MeasureAs=SetHTMLSafe,CEReactions] void setHTML(DOMString html, TrustedParserOptions options);
-
-    // https://github.com/whatwg/html/issues/2142
-    // https://github.com/whatwg/html/issues/11542
-    [RuntimeEnabled=DocumentPatching, CallWith=ScriptState, RaisesException] WritableStream streamAppendHTMLUnsafe(optional (SetHTMLUnsafeOptions or TrustedParserOptions) options = {});
-    [RuntimeEnabled=DocumentPatching, CallWith=ScriptState, RaisesException] WritableStream streamHTMLUnsafe(optional (SetHTMLUnsafeOptions or TrustedParserOptions) options = {});
-    [RuntimeEnabled=DocumentPatching, CallWith=ScriptState, RaisesException] WritableStream streamAppendHTML(optional (SetHTMLOptions or TrustedParserOptions) options = {});
-    [RuntimeEnabled=DocumentPatching, CallWith=ScriptState, RaisesException] WritableStream streamHTML(optional (SetHTMLOptions or TrustedParserOptions) options = {});
-    [SameObject, PutForwards=value, RuntimeEnabled=DocumentPatching] readonly attribute DOMTokenList marker;
-
-    // https://github.com/whatwg/html/issues/11669
-    [RuntimeEnabled=DocumentPatching, RaisesException] void appendHTML(DOMString html, optional (SetHTMLOptions or TrustedParserOptions) options = {});
-    [RuntimeEnabled=DocumentPatching, RaisesException] void appendHTMLUnsafe((TrustedHTML or DOMString) html, optional (SetHTMLUnsafeOptions or TrustedParserOptions) options = {});
-    [RuntimeEnabled=DocumentPatching, RaisesException] void prependHTML(DOMString html, optional (SetHTMLOptions or TrustedParserOptions) options = {});
-    [RuntimeEnabled=DocumentPatching, RaisesException] void prependHTMLUnsafe((TrustedHTML or DOMString) html, optional (SetHTMLUnsafeOptions or TrustedParserOptions) options = {});
 
     // Declarative Shadow DOM getHTML() function.
     [Affects=Nothing, MeasureAs=ElementGetHTML, RaisesException] DOMString getHTML(optional GetHTMLOptions options = {});
@@ -170,10 +152,6 @@ dictionary SetHTMLUnsafeOptions {
     // Non-standard API
     [MeasureAs=ElementScrollIntoViewIfNeeded] void scrollIntoViewIfNeeded(optional boolean centerIfNeeded);
 
-    // Experimental accessibility API
-    [RuntimeEnabled=ComputedAccessibilityInfo] readonly attribute DOMString? computedRole;
-    [RuntimeEnabled=ComputedAccessibilityInfo] readonly attribute DOMString? computedName;
-
     // ARIA Notify API
     // https://github.com/WICG/aom/blob/gh-pages/notification-api.md
     [MeasureAs=AriaNotify] void ariaNotify(DOMString announcement, optional AriaNotificationOptions options = {});
@@ -188,10 +166,6 @@ dictionary SetHTMLUnsafeOptions {
     [CEReactions, Reflect=elementtiming] attribute DOMString elementTiming;
     [RuntimeEnabled=ContainerTiming, CEReactions, Reflect=containertiming, Measure] attribute DOMString containerTiming;
     [RuntimeEnabled=ContainerTiming, CEReactions, Reflect=containertiming-ignore, Measure] attribute boolean containerTimingIgnore;
-
-    // Heading Offset
-    [CEReactions, RuntimeEnabled=HeadingOffset] attribute unsigned long headingOffset;
-    [CEReactions, RuntimeEnabled=HeadingOffset] attribute boolean headingReset;
 
     // Scoped Custom Element Registries
     readonly attribute CustomElementRegistry? customElementRegistry;

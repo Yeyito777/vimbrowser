@@ -23,16 +23,6 @@ DisplayCutoutClientImpl::DisplayCutoutClientImpl(
                                           TaskType::kInternalDefault));
 }
 
-void DisplayCutoutClientImpl::BindMojoReceiver(
-    LocalFrame* frame,
-    mojo::PendingAssociatedReceiver<mojom::blink::DisplayCutoutClient>
-        receiver) {
-  if (!frame) {
-    return;
-  }
-  MakeGarbageCollected<DisplayCutoutClientImpl>(frame, std::move(receiver));
-}
-
 void DisplayCutoutClientImpl::SetSafeArea(const gfx::Insets& safe_area) {
   frame_->GetDocument()->GetPage()->SetMaxSafeAreaInsets(frame_, safe_area);
 }

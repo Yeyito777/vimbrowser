@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/html/canvas/canvas_rendering_context_host.h"
 
-#include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
@@ -245,12 +244,6 @@ void CanvasRenderingContextHost::PageVisibilityChanged() {
   if (!page_visible && (IsWebGL() || IsWebGPU())) {
     DiscardResources();
   }
-}
-
-bool CanvasRenderingContextHost::ContextHasOpenLayers(
-    const CanvasRenderingContext* context) const {
-  return context != nullptr && context->IsRenderingContext2D() &&
-         context->LayerCount() != 0;
 }
 
 void CanvasRenderingContextHost::SetPreferred2DRasterMode(RasterModeHint hint) {

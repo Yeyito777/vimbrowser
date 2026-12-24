@@ -107,9 +107,7 @@ class CORE_EXPORT LayoutTable : public LayoutBlock {
 
   // All the section methods will return non-empty sections.
   LayoutTableSection* FirstSection() const;
-  LayoutTableSection* LastSection() const;
   LayoutTableSection* NextSection(const LayoutTableSection*) const;
-  LayoutTableSection* PreviousSection(const LayoutTableSection*) const;
 
   wtf_size_t ColumnCount() const;
 

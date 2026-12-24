@@ -22,7 +22,6 @@ enum class RTCAPIName {
   kGetDisplayMedia,
   kGetCurrentBrowsingContextMedia,  // Deprecated.
   kGetDisplayMediaSet,              // Deprecated.
-  kGetAllScreensMedia,
   kSetPreferredSinkId,
   kInvalidName
 };

@@ -321,19 +321,6 @@ class PagePopupChromeClient final : public EmptyChromeClient {
     popup_->widget_base_->UpdateTooltipUnderCursor(tooltip_text, dir);
   }
 
-  void UpdateTooltipFromKeyboard(LocalFrame&,
-                                 const String& tooltip_text,
-                                 TextDirection dir,
-                                 const gfx::Rect& bounds) override {
-    CHECK(popup_);
-    popup_->widget_base_->UpdateTooltipFromKeyboard(tooltip_text, dir, bounds);
-  }
-
-  void ClearKeyboardTriggeredTooltip(LocalFrame&) override {
-    CHECK(popup_);
-    popup_->widget_base_->ClearKeyboardTriggeredTooltip();
-  }
-
   void InjectScrollbarGestureScroll(
       LocalFrame& local_frame,
       const gfx::Vector2dF& delta,

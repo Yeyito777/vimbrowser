@@ -17,7 +17,6 @@
 #include "third_party/blink/renderer/bindings/core/v8/v8_sanitizer_config.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_set_html_options.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_set_html_unsafe_options.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_union_sethtmlunsafeoptions_trustedparseroptions.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_string_trustedhtml.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_string_trustedscript.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_union_stringlegacynulltoemptystring_trustedhtml.h"
@@ -33,7 +32,6 @@
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/script/script_element_base.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_html.h"
-#include "third_party/blink/renderer/core/trustedtypes/trusted_parser_options.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_script.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_script_url.h"
 #include "third_party/blink/renderer/core/trustedtypes/trusted_type_policy.h"
@@ -133,17 +131,6 @@ const char* GetMessage(TrustedTypeViolationKind kind) {
       return "This document requires 'TrustedScript' assignment. "
              "This script element was modified without use of TrustedScript "
              "assignment and the 'default' policy failed to execute.";
-    case kTrustedHTMLParserOptionsTransform:
-      CHECK(RuntimeEnabledFeatures::DocumentPatchingEnabled());
-      return "This document requires 'TrustedParserOptions' assignment.";
-    case kTrustedHTMLParserOptionsTransformAndNoDefaultPolicyExisted:
-      CHECK(RuntimeEnabledFeatures::DocumentPatchingEnabled());
-      return "The TrustedParserOptions parser options transform failed and no "
-             "'default' policy for 'TrustedParserOptions' has been defined.";
-    case kTrustedHTMLParserOptionsTransformAndDefaultPolicyFailed:
-      CHECK(RuntimeEnabledFeatures::DocumentPatchingEnabled());
-      return "The TrustedParserOptions parser options transform failed and the "
-             "'default' policy failed to execute.";
   }
   NOTREACHED();
 }
@@ -256,8 +243,7 @@ bool TrustedTypeFail(TrustedTypeViolationKind kind,
   // constructor failures, to warn the developer of the outstanding issues
   // with TT and Function  constructors. This should be removed once the
   // underlying issue has been fixed.
-  if (prefix == "Function" && !allow &&
-      !RuntimeEnabledFeatures::TrustedTypesUseCodeLikeEnabled()) {
+  if (prefix == "Function" && !allow) {
     DCHECK(kind == kTrustedScriptAssignment ||
            kind == kTrustedScriptAssignmentAndDefaultPolicyFailed ||
            kind == kTrustedScriptAssignmentAndNoDefaultPolicyExisted);
@@ -631,84 +617,6 @@ String TrustedTypesCheckForHTML(const V8UnionStringOrTrustedHTML* value,
   NOTREACHED();
 }
 
-[[nodiscard]] CORE_EXPORT std::optional<FragmentParserOptions>
-TrustedTypesCheckForParserOptions(FragmentParserOptions options,
-                                  MarkupInsertionMode insertion_mode,
-                                  const ExecutionContext* execution_context,
-                                  const AtomicString& interface_name,
-                                  const AtomicString& property_name,
-                                  ExceptionState& exception_state) {
-  if (options.trust_mode() == FragmentParserOptions::TrustMode::kTrusted) {
-    return options;
-  }
-
-  if (!RequireTrustedTypesCheck(execution_context)) {
-    return options;
-  }
-
-  // When streaming, we cannot use createHTML because the full HTML is not known
-  // at the time of checking. So in the streaming scenario, checking the parser
-  // options is a mandatory step. When setting HTML from a fragment (e.g.
-  // SetHTML), a trusted ParserOptions is optional.
-  const bool parser_options_required =
-      insertion_mode == MarkupInsertionMode::kStream;
-
-  auto* default_policy = GetDefaultPolicy(execution_context);
-  if (!default_policy) {
-    if (parser_options_required &&
-        TrustedTypeFail(kTrustedHTMLParserOptionsTransform, execution_context,
-                        interface_name, property_name, exception_state,
-                        g_empty_string)) {
-      return std::nullopt;
-    }
-    return options;
-  }
-
-  if (!default_policy->HasCreateParserOptions()) {
-    if (parser_options_required &&
-        TrustedTypeFail(
-            kTrustedHTMLParserOptionsTransformAndNoDefaultPolicyExisted,
-            execution_context, interface_name, property_name, exception_state,
-            g_empty_string)) {
-      return std::nullopt;
-    }
-    return options;
-  }
-
-  TrustedParserOptions* result = nullptr;
-  {
-    TryRethrowScope rethrow_scope(execution_context->GetIsolate(),
-                                  exception_state);
-
-    SetHTMLUnsafeOptions* unsafe_options_for_policy =
-        SetHTMLUnsafeOptions::Create(execution_context->GetIsolate());
-    unsafe_options_for_policy->setRunScripts(
-        options.run_scripts() ==
-        FragmentParserOptions::RunScripts::kRunScripts);
-    if (options.sanitizer_init()) {
-      unsafe_options_for_policy->setSanitizer(options.sanitizer_init());
-    }
-    result = default_policy->createParserOptions(unsafe_options_for_policy,
-                                                 exception_state);
-  }
-
-  if (exception_state.HadException()) {
-    return std::nullopt;
-  }
-
-  if (!result) {
-    if (TrustedTypeFail(
-            kTrustedHTMLParserOptionsTransformAndDefaultPolicyFailed,
-            execution_context, interface_name, property_name, exception_state,
-            g_empty_string)) {
-      return std::nullopt;
-    }
-    return options;
-  }
-
-  return FragmentParserOptions(result);
-}
-
 String TrustedTypesCheckForScript(const V8UnionStringOrTrustedScript* value,
                                   const ExecutionContext* execution_context,
                                   const AtomicString& interface_name,
@@ -854,39 +762,6 @@ bool IsTrustedTypesEventHandlerAttribute(const QualifiedName& q_name) {
   return q_name.NamespaceURI().IsNull() &&
          TrustedTypePolicyFactory::IsEventHandlerAttributeName(
              q_name.LocalName());
-}
-
-String GetTrustedTypesLiteral(const ScriptValue& script_value,
-                              ScriptState* script_state) {
-  DCHECK(script_state);
-  // TrustedTypes fromLiteral requires several checks, which are steps 1-3
-  // in the "create a trusted type from literal algorithm". Ref:
-  // https://w3c.github.io/trusted-types/dist/spec/#create-a-trusted-type-from-literal-algorithm
-
-  // The core functionality here are the checks that we, indeed, have a
-  // literal object. The key work is done by
-  // v8::Context::HasTemplateLiteralObject, but we will additionally check that
-  // we have an object, with a real (non-inherited) property 0 (but not 1),
-  // whose value is a string.
-  v8::Local<v8::Context> context = script_state->GetContext();
-  v8::Local<v8::Value> value = script_value.V8ValueFor(script_state);
-  if (!context.IsEmpty() && !value.IsEmpty() &&
-      context->HasTemplateLiteralObject(value) && value->IsObject()) {
-    v8::Local<v8::Object> value_as_object = v8::Local<v8::Object>::Cast(value);
-    v8::Local<v8::Value> first_value;
-    if (value_as_object->HasRealIndexedProperty(context, 0).FromMaybe(false) &&
-        !value_as_object->HasRealIndexedProperty(context, 1).FromMaybe(false) &&
-        value_as_object->Get(context, 0).ToLocal(&first_value) &&
-        first_value->IsString()) {
-      v8::Local<v8::String> first_value_as_string =
-          v8::Local<v8::String>::Cast(first_value);
-      return ToCoreString(script_state->GetIsolate(), first_value_as_string);
-    }
-  }
-
-  // Fall-through: Some of the required conditions didn't hold. Return a
-  // null-string.
-  return String();
 }
 
 }  // namespace blink

@@ -511,7 +511,6 @@ BASE_FEATURE(kFetchDestinationJsonCssModules,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
 // File handling icons. https://crbug.com/1218213
-BASE_FEATURE(kFileHandlingIcons, base::FEATURE_DISABLED_BY_DEFAULT);
 
 BASE_FEATURE(kFileSystemUrlNavigation, base::FEATURE_DISABLED_BY_DEFAULT);
 
@@ -528,11 +527,6 @@ BASE_FEATURE_PARAM(std::string,
                    &kFilteringScrollPrediction,
                    "filter",
                    "one_euro_filter");
-
-// See https://github.com/WICG/turtledove/blob/main/FLEDGE.md
-// Enables FLEDGE implementation. See https://crbug.com/1186444.
-// vimbrowser: Privacy Sandbox web APIs are removed.
-BASE_FEATURE(kFledge, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // See
 // https://github.com/WICG/turtledove/blob/main/FLEDGE_browser_bidding_and_auction_API.md
@@ -570,24 +564,6 @@ BASE_FEATURE(kFrequencyCappingForOverlayPopupDetection,
 // If enabled, then display audio track permission failures are ignored.
 BASE_FEATURE(kGetDisplayMediaIgnoreAudioPermissionFailures,
              base::FEATURE_ENABLED_BY_DEFAULT);
-
-BASE_FEATURE_PARAM(std::string,
-                   kHTMLParserYieldEventNameForPause,
-                   &kHTMLParserYieldByUserTiming,
-                   "pause_event_name",
-                   "");
-
-BASE_FEATURE_PARAM(std::string,
-                   kHTMLParserYieldEventNameForResume,
-                   &kHTMLParserYieldByUserTiming,
-                   "resume_event_name",
-                   "");
-
-BASE_FEATURE_PARAM(size_t,
-                   kHTMLParserYieldTimeoutInMs,
-                   &kHTMLParserYieldByUserTiming,
-                   "timeout_ms",
-                   20);
 
 BASE_FEATURE(kIgnoreInputWhileHidden,
              // TODO(crbug.com/407265465) Some Accessibility tools on Windows

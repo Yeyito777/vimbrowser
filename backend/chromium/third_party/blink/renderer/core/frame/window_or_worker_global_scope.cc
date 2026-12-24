@@ -47,20 +47,4 @@ bool WindowOrWorkerGlobalScope::crossOriginIsolated() {
   return GetExecutionContext()->CrossOriginIsolatedCapability();
 }
 
-// See https://github.com/whatwg/html/issues/7912
-// static
-String WindowOrWorkerGlobalScope::crossOriginEmbedderPolicy() {
-  const PolicyContainer* policy_container =
-      GetExecutionContext()->GetPolicyContainer();
-  CHECK(policy_container);
-  switch (policy_container->GetPolicies().cross_origin_embedder_policy.value) {
-    case network::mojom::CrossOriginEmbedderPolicyValue::kNone:
-      return "unsafe-none";
-    case network::mojom::CrossOriginEmbedderPolicyValue::kCredentialless:
-      return "credentialless";
-    case network::mojom::CrossOriginEmbedderPolicyValue::kRequireCorp:
-      return "require-corp";
-  }
-}
-
 }  // namespace blink

@@ -17,7 +17,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/service_worker_router_info.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
 #include "third_party/blink/renderer/platform/network/http_parsers.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -126,9 +125,7 @@ mojom::blink::ResourceTimingInfoPtr CreateResourceTimingInfo(
   }
 
   bool expose_body_sizes =
-      RuntimeEnabledFeatures::ResourceTimingUseCORSForBodySizesEnabled()
-          ? allow_response_details
-          : info->allow_timing_details;
+      info->allow_timing_details;
 
   if (expose_body_sizes && response) {
     info->encoded_body_size = response->EncodedBodyLength();

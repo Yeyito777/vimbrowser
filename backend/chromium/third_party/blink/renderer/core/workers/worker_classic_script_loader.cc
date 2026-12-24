@@ -51,7 +51,6 @@
 #include "third_party/blink/renderer/platform/network/content_security_policy_response_headers.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
 #include "third_party/blink/renderer/platform/network/network_utils.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/weborigin/referrer.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
 
@@ -238,7 +237,6 @@ void WorkerClassicScriptLoader::DidReceiveResponse(
 
   referrer_policy_ = response.HttpHeaderField(http_names::kReferrerPolicy);
   ProcessContentSecurityPolicy(response);
-  ProcessDocumentPolicy(response);
   origin_trial_tokens_ = OriginTrialContext::ParseHeaderValue(
       response.HttpHeaderField(http_names::kOriginTrial));
 
@@ -367,27 +365,6 @@ void WorkerClassicScriptLoader::ProcessContentSecurityPolicy(
     content_security_policy_ = MakeGarbageCollected<ContentSecurityPolicy>();
     content_security_policy_->AddPolicies(ParseContentSecurityPolicyHeaders(
         ContentSecurityPolicyResponseHeaders(response)));
-  }
-}
-
-void WorkerClassicScriptLoader::ProcessDocumentPolicy(
-    const ResourceResponse& response) {
-  if (!RuntimeEnabledFeatures::DocumentPolicyInDedicatedWorkerEnabled()) {
-    return;
-  }
-
-  if (!response.CurrentRequestUrl().ProtocolIs("blob") &&
-      !response.CurrentRequestUrl().ProtocolIs("file") &&
-      !response.CurrentRequestUrl().ProtocolIs("filesystem")) {
-    PolicyParserMessageBuffer header_logger("Document-Policy HTTP header: ");
-    document_policy_ = DocumentPolicy::DocumentPolicyBundle{
-        DocumentPolicyParser::Parse(
-            response.HttpHeaderField(http_names::kDocumentPolicy),
-            header_logger)
-            .value_or(DocumentPolicy::ParsedDocumentPolicy{}),
-        std::string(
-            response.HttpHeaderField(http_names::kDocumentPolicyReportOnly)
-                .Utf8())};
   }
 }
 

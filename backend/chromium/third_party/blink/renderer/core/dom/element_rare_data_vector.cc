@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/display_lock/display_lock_context.h"
 #include "third_party/blink/renderer/core/dom/attr.h"
 #include "third_party/blink/renderer/core/dom/container_node.h"
-#include "third_party/blink/renderer/core/dom/css_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/dataset_dom_string_map.h"
 #include "third_party/blink/renderer/core/dom/dom_token_list.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -370,13 +369,6 @@ DOMTokenList* ElementRareDataVector::GetPart() const {
   return static_cast<DOMTokenList*>(GetField(FieldId::kPart));
 }
 
-ElementRareDataVector* ElementRareDataVector::SetMarker(DOMTokenList* marker) {
-  return SetField(FieldId::kMarker, marker);
-}
-DOMTokenList* ElementRareDataVector::GetMarker() const {
-  return static_cast<DOMTokenList*>(GetField(FieldId::kMarker));
-}
-
 ElementRareDataVector* ElementRareDataVector::SetPartNamesMap(
     const AtomicString part_names) {
   auto [names_map, vec] = EnsureField<NamesMap>(FieldId::kPartNamesMap);
@@ -592,25 +584,6 @@ ScrollMarkerGroupData*
 ElementRareDataVector::GetScrollMarkerGroupContainerData() const {
   return static_cast<ScrollMarkerGroupData*>(
       GetField(FieldId::kScrollMarkerGroupContainerData));
-}
-
-ElementRareDataVector* ElementRareDataVector::CacheCSSPseudoElement(
-    PseudoId pseudo_id,
-    CSSPseudoElement& pseudo_element) {
-  auto [data, vec] =
-      EnsureField<CSSPseudoElementsCacheData>(FieldId::kCSSPseudoElementData);
-  data.get().CacheCSSPseudoElement(pseudo_id, pseudo_element);
-  return vec;
-}
-
-CSSPseudoElement* ElementRareDataVector::GetCSSPseudoElement(
-    PseudoId pseudo_id) const {
-  auto* data = static_cast<CSSPseudoElementsCacheData*>(
-      GetField(FieldId::kCSSPseudoElementData));
-  if (!data) {
-    return {};
-  }
-  return data->GetCSSPseudoElement(pseudo_id);
 }
 
 AnchorPositionScrollData* ElementRareDataVector::GetAnchorPositionScrollData()

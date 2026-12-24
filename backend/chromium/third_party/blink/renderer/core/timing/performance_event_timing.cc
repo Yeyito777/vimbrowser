@@ -198,9 +198,6 @@ void PerformanceEventTiming::BuildJSONValue(V8ObjectBuilder& builder) const {
   builder.AddNumber("processingStart", processingStart());
   builder.AddNumber("processingEnd", processingEnd());
   builder.AddBoolean("cancelable", cancelable_);
-  if (RuntimeEnabledFeatures::EventTimingTargetSelectorEnabled()) {
-    builder.AddString("targetSelector", targetSelector());
-  }
 }
 
 void PerformanceEventTiming::Trace(Visitor* visitor) const {

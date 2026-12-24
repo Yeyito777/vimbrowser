@@ -11,7 +11,6 @@
 namespace blink {
 
 class Element;
-class GridFocusgroupStructureInfo;
 class KeyboardEvent;
 class LocalFrame;
 
@@ -28,13 +27,6 @@ class CORE_EXPORT FocusgroupController {
   // Entry point into Focusgroup advancement. Returns true if the key press
   // moved the focus.
   static bool Advance(Element* initial_element, FocusgroupDirection direction);
-
-  static bool AdvanceInGrid(Element* initial_element,
-                            Element* grid_root,
-                            FocusgroupDirection direction);
-  static Element* WrapOrFlowInGrid(Element* element,
-                                   FocusgroupDirection direction,
-                                   GridFocusgroupStructureInfo* helper);
 
   static void Focus(Element* element, FocusgroupDirection direction);
 };

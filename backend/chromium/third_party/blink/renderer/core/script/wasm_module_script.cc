@@ -93,35 +93,6 @@ WasmModuleScript* WasmModuleScript::Create(
                                        isolate, result, error);
 }
 
-WasmModuleScript* WasmModuleScript::CreateFromStreamingResult(
-    Modulator* modulator,
-    const ScriptFetchOptions& options,
-    const std::variant<v8::Local<v8::WasmModuleObject>, v8::Local<v8::Value>>&
-        module_or_error,
-    const KURL& source_url,
-    const KURL& base_url,
-    const TextPosition& start_position) {
-  CHECK(modulator);
-  ScriptState* script_state = modulator->GetScriptState();
-  ScriptState::Scope scope(script_state);
-  v8::Isolate* isolate = script_state->GetIsolate();
-
-  const bool result_is_error =
-      std::holds_alternative<v8::Local<v8::Value>>(module_or_error);
-
-  v8::Local<v8::WasmModuleObject> wasm_module_object;
-  v8::Local<v8::Value> error;
-  if (result_is_error) {
-    error = std::get<v8::Local<v8::Value>>(module_or_error);
-  } else {
-    wasm_module_object =
-        std::get<v8::Local<v8::WasmModuleObject>>(module_or_error);
-  }
-  return CreateScriptWithModuleOrError(modulator, options, source_url, base_url,
-                                       start_position, isolate,
-                                       wasm_module_object, error);
-}
-
 WasmModuleScript::WasmModuleScript(Modulator* settings_object,
                                    v8::Local<v8::WasmModuleObject> wasm_module,
                                    const KURL& source_url,

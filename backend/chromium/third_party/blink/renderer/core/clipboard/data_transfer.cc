@@ -198,37 +198,6 @@ std::optional<DragOperationsMask> ConvertEffectAllowedToDragOperationsMask(
   return std::nullopt;
 }
 
-AtomicString ConvertEffectAllowedToDropEffect(
-    const AtomicString& effect_allowed) {
-  auto mask = ConvertEffectAllowedToDragOperationsMask(effect_allowed);
-  if (!mask.has_value()) {
-    return keywords::kNone;
-  }
-  // The spec [1] doesn't define a specific order drop effects should be
-  // prioritized in, and leaves it up to user agents to adapt to their
-  // platform's convention.
-  // [1] https://html.spec.whatwg.org/multipage/dnd.html#the-dragevent-interface
-  // For example, if `effectAllowed` is "all", the entry in the spec table
-  // mentions that `dropEffect` should be:
-  // > "copy", or, if appropriate, either "link" or "move"
-  // In desktop platforms, the usual expectation is that when you drag something
-  // within the file system it will be moved (if it's on the same disk).
-  // This ordering matches `DragController::DefaultOperationForDrag`.
-  if (mask == kDragOperationEvery) {
-    return AtomicString("copy");
-  }
-  if (mask.value() & kDragOperationMove) {
-    return AtomicString("move");
-  }
-  if ((mask.value() & kDragOperationCopy)) {
-    return AtomicString("copy");
-  }
-  if (mask.value() & kDragOperationLink) {
-    return AtomicString("link");
-  }
-  return keywords::kNone;
-}
-
 AtomicString ConvertDragOperationsMaskToEffectAllowed(DragOperationsMask op) {
   if (((op & kDragOperationMove) && (op & kDragOperationCopy) &&
        (op & kDragOperationLink)) ||
@@ -290,10 +259,6 @@ DataTransfer* DataTransfer::Create(DataTransferType type,
 }
 
 DataTransfer::~DataTransfer() = default;
-
-void DataTransfer::resetDropEffect() {
-  drop_effect_ = AtomicString();
-}
 
 void DataTransfer::setDropEffect(const AtomicString& effect) {
   if (!IsForDragAndDrop())
@@ -629,10 +594,6 @@ ui::mojom::blink::DragOperation DataTransfer::DestinationOperation() const {
 
 void DataTransfer::SetSourceOperation(DragOperationsMask op) {
   effect_allowed_ = ConvertDragOperationsMaskToEffectAllowed(op);
-}
-
-void DataTransfer::SetDestinationOperationFromEffectAllowed() {
-  setDropEffect(ConvertEffectAllowedToDropEffect(effect_allowed_));
 }
 
 void DataTransfer::SetDestinationOperation(ui::mojom::blink::DragOperation op) {

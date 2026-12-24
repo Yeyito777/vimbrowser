@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/sanitizer/sanitizer.h"
 #include "third_party/blink/renderer/core/sanitizer/sanitizer_builtins.h"
-#include "third_party/blink/renderer/core/sanitizer/streaming_sanitizer.h"
 #include "third_party/blink/renderer/core/svg_names.h"
 
 namespace blink {
@@ -83,19 +82,6 @@ void SanitizerAPI::SanitizeInternal(Sanitizer::Mode mode,
       sanitizer->SanitizeUnsafe(root_element);
       break;
   }
-}
-
-StreamingSanitizer* SanitizerAPI::CreateStreamingSanitizerInternal(
-    FragmentParserOptions options,
-    const ContainerNode* context,
-    ExceptionState& exception_state) {
-  const Sanitizer* sanitizer =
-      SanitizerFromOptions(options, Sanitizer::Mode::kUnsafe, exception_state);
-  if (exception_state.HadException()) {
-    return nullptr;
-  }
-  CHECK(sanitizer);
-  return StreamingSanitizer::CreateUnsafe(sanitizer, context);
 }
 
 }  // namespace blink

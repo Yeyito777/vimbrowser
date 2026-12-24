@@ -186,10 +186,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // size. This should only be called when `ForSubframe` is true.
   void IntrinsicSizingInfoChanged(mojom::blink::IntrinsicSizingInfoPtr);
 
-  void AutoscrollStart(const gfx::PointF& position);
-  void AutoscrollFling(const gfx::Vector2dF& position);
-  void AutoscrollEnd();
-
   bool HandleCurrentKeyboardEvent();
 
   // TODO: consider merge the input and return value to be one parameter.
@@ -324,9 +320,6 @@ class CORE_EXPORT WebFrameWidgetImpl
 
   // AnimationFrameTimingMonitor::Client overrides
   bool ShouldReportLongAnimationFrameTiming() const override;
-  void ReportLongTaskTiming(base::TimeTicks start_time,
-                            base::TimeTicks end,
-                            ExecutionContext* task_context) override;
   bool RequestedMainFramePending() override;
   AnimationFrameTimingInfo* RecordRenderingUpdateEndTime(
       base::TimeTicks) override;
@@ -590,10 +583,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void SetWindowRectSynchronouslyForTesting(const gfx::Rect& new_window_rect);
 
   void UpdateTooltipUnderCursor(const String& tooltip_text, TextDirection dir);
-  void UpdateTooltipFromKeyboard(const String& tooltip_text,
-                                 TextDirection dir,
-                                 const gfx::Rect& bounds);
-  void ClearKeyboardTriggeredTooltip();
 
   void ShowVirtualKeyboardOnElementFocus();
   void ProcessTouchAction(WebTouchAction touch_action);
@@ -988,9 +977,6 @@ class CORE_EXPORT WebFrameWidgetImpl
 
   // True when `this` should ignore input events.
   bool ShouldIgnoreInputEvents();
-
-  // Triggers onmove event for window.
-  void EnqueueMoveEvent();
 
   // Let latched scroller know to unpin its selected scroll-marker.
   void NotifyLatchedScrollMarkerGroup(

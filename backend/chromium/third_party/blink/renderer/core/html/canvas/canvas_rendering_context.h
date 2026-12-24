@@ -263,7 +263,6 @@ class CORE_EXPORT CanvasRenderingContext
                               const ComputedStyle& new_style) {}
   virtual void LangAttributeChanged() {}
   virtual String GetIdFromControl(const Element* element) { return String(); }
-  virtual int LayerCount() const { return 0; }
   virtual void DisableAccelerationForCanvas2D() { NOTREACHED(); }
 
   virtual bool Is2DCanvasAccelerated() const { NOTREACHED(); }

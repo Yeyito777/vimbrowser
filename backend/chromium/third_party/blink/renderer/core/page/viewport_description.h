@@ -141,7 +141,6 @@ struct CORE_EXPORT ViewportDescription {
   mojom::ViewportFit GetViewportFit() const {
     return viewport_fit_.value_or(mojom::ViewportFit::kAuto);
   }
-  void SetViewportFit(mojom::ViewportFit value) { viewport_fit_ = value; }
 
   bool operator==(const ViewportDescription& other) const {
     // Used for figuring out whether to reset the viewport or not,

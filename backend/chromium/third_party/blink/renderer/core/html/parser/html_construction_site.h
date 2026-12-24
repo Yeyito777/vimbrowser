@@ -99,7 +99,6 @@ class Document;
 class Element;
 class HTMLFormElement;
 class HTMLParserReentryPermit;
-class StreamingSanitizer;
 
 class HTMLConstructionSite final {
   DISALLOW_NEW();
@@ -112,8 +111,7 @@ class HTMLConstructionSite final {
                        ParserContentPolicy,
                        ContainerNode*,
                        Element*,
-                       CustomElementRegistry*,
-                       StreamingSanitizer*);
+                       CustomElementRegistry*);
   HTMLConstructionSite(const HTMLConstructionSite&) = delete;
   HTMLConstructionSite& operator=(const HTMLConstructionSite&) = delete;
   ~HTMLConstructionSite();
@@ -149,9 +147,6 @@ class HTMLConstructionSite final {
   void FinishedParsing();
 
   void InsertDoctype(AtomicHTMLToken*);
-  void InsertProcessingInstruction(AtomicHTMLToken*);
-  void InsertProcessingInstructionOnDocument(AtomicHTMLToken*);
-  void InsertProcessingInstructionOnHTMLHtmlElement(AtomicHTMLToken*);
   void InsertComment(AtomicHTMLToken*);
   void InsertCommentOnDocument(AtomicHTMLToken*);
   void InsertCommentOnHTMLHtmlElement(AtomicHTMLToken*);
@@ -276,7 +271,6 @@ class HTMLConstructionSite final {
 
   void ExecuteTask(HTMLConstructionSiteTask&);
   void QueueTask(const HTMLConstructionSiteTask&, bool flush_pending_text);
-  bool SanitizeIfNeeded(HTMLConstructionSiteTask&);
 
   void SetAttributes(Element* element, AtomicHTMLToken* token);
 
@@ -365,7 +359,6 @@ class HTMLConstructionSite final {
   // when custom elements are encountered.
   Member<CustomElementRegistry> custom_element_registry_;
 
-  Member<StreamingSanitizer> sanitizer_;
 };
 
 }  // namespace blink

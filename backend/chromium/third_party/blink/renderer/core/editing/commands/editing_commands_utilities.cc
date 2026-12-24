@@ -662,12 +662,7 @@ SelectionInDOMTree CorrectedSelectionAfterCommand(
       !passed_selection.Focus().IsValidFor(*document)) {
     return SelectionInDOMTree();
   }
-  if (RuntimeEnabledFeatures::RemoveVisibleSelectionInDOMSelectionEnabled()) {
-    document->UpdateStyleAndLayout(DocumentUpdateReason::kEditing);
-    return CreateVisibleSelection(passed_selection.AsSelection()).AsSelection();
-  } else {
-    return passed_selection.AsSelection();
-  }
+  return passed_selection.AsSelection();
 }
 
 void ChangeSelectionAfterCommand(LocalFrame* frame,

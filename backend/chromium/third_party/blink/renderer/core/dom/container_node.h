@@ -48,8 +48,6 @@ class GetHTMLOptions;
 class HTMLCollection;
 class RadioNodeList;
 class ScriptState;
-class V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions;
-class V8UnionSetHTMLOptionsOrTrustedParserOptions;
 class StyleRecalcContext;
 class WhitespaceAttacher;
 class WritableStream;
@@ -399,49 +397,6 @@ class CORE_EXPORT ContainerNode : public Node {
   // IDL implementation of getHTML. This is exposed on Element and ShadowRoot
   // only.
   String getHTML(const GetHTMLOptions*, ExceptionState&) const;
-
-  WritableStream* streamAppendHTMLUnsafe(
-      ScriptState*,
-      V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions*,
-      ExceptionState&);
-  WritableStream* streamHTMLUnsafe(
-      ScriptState*,
-      V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions*,
-      ExceptionState&);
-  WritableStream* streamHTML(ScriptState*,
-                             V8UnionSetHTMLOptionsOrTrustedParserOptions*,
-                             ExceptionState&);
-  WritableStream* streamAppendHTML(ScriptState*,
-                                   V8UnionSetHTMLOptionsOrTrustedParserOptions*,
-                                   ExceptionState&);
-  void appendHTML(const String& html,
-                  V8UnionSetHTMLOptionsOrTrustedParserOptions* options,
-                  ExceptionState& exception_state);
-
-  void appendHTMLUnsafe(
-      const V8UnionStringOrTrustedHTML* html,
-      V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions* options,
-      ExceptionState& exception_state);
-
-  void prependHTML(const String& html,
-                   V8UnionSetHTMLOptionsOrTrustedParserOptions* options,
-                   ExceptionState& exception_state);
-
-  void prependHTMLUnsafe(
-      const V8UnionStringOrTrustedHTML* html,
-      V8UnionSetHTMLUnsafeOptionsOrTrustedParserOptions* options,
-      ExceptionState& exception_state);
-
-  void InsertHTMLBefore(Node* ref_child,
-                        const String& html,
-                        const FragmentParserConfig&,
-                        const FragmentParserOptions&,
-                        ExceptionState&);
-  void ReplaceChildWithHTML(Node* ref_child,
-                            const String& html,
-                            const FragmentParserConfig&,
-                            const FragmentParserOptions&,
-                            ExceptionState&);
 
   // DocumentOrElementEventHandlers:
   // These event listeners are only actually web-exposed on interfaces that

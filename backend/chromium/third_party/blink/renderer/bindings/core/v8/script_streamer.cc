@@ -69,7 +69,6 @@
 #include "third_party/blink/renderer/platform/wtf/text/string_builder.h"
 #include "third_party/blink/renderer/platform/wtf/text/text_encoding_registry.h"
 #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
-#include "v8/include/v8-wasm.h"
 
 namespace blink {
 
@@ -624,14 +623,6 @@ bool ResourceScriptStreamer::TryStartStreamingTask() {
     return false;
   }
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kJavaScriptSourcePhaseImports) &&
-      MIMETypeRegistry::IsWasmMIMEType(mime_type)) {
-    // Suppress streaming if the Wasm source was requested as a classic script.
-    SuppressStreaming(NotStreamingReason::kNonModuleWithWasmMimeType);
-    return false;
-  }
-
   // Even if the first data chunk is small, the script can still be big enough -
   // wait until the next data chunk comes before deciding whether to start the
   // streaming.
@@ -1182,8 +1173,7 @@ class BackgroundResourceScriptStreamer::BackgroundProcessor final
       Client* client) override;
 
   // Posts the JS streaming result to the main thread. This moves
-  // `streamer_handle_`, so it is mutually exclusive with
-  // `PostWasmCompilationObjectToMainThread` — only one may be called.
+  // `streamer_handle_`.
   void PostResultToMainThread(
       std::unique_ptr<BackgroundResourceScriptStreamer::Result> result,
       BackgroundResourceScriptStreamer::NotStreamingReason reason) {
@@ -1191,17 +1181,6 @@ class BackgroundResourceScriptStreamer::BackgroundProcessor final
         &BackgroundResourceScriptStreamer::OnResult,
         MakeUnwrappingCrossThreadWeakHandle(std::move(streamer_handle_)),
         std::move(result), reason));
-  }
-
-  // Posts the Wasm compilation object to the main thread. This moves
-  // `streamer_handle_`, so it is mutually exclusive with
-  // `PostResultToMainThread` — only one may be called.
-  void PostWasmCompilationObjectToMainThread(
-      std::unique_ptr<v8::WasmModuleCompilation> module_compilation) {
-    client_->PostTaskToMainThread(CrossThreadBindOnce(
-        &BackgroundResourceScriptStreamer::SetWasmModuleCompilation,
-        MakeUnwrappingCrossThreadWeakHandle(std::move(streamer_handle_)),
-        std::move(module_compilation)));
   }
 
   void DidFinishBackgroundTasks(
@@ -1403,43 +1382,6 @@ class BackgroundJSStreamManager : public BackgroundStreamManager {
   base::WeakPtrFactory<BackgroundJSStreamManager> weak_factory_{this};
 };
 
-class BackgroundWasmStreamManager : public BackgroundStreamManager {
- public:
-  BackgroundWasmStreamManager(
-      network::mojom::URLResponseHeadPtr&& head,
-      mojo::ScopedDataPipeConsumerHandle&& body,
-      std::unique_ptr<StreamingDetails> details,
-      base::WeakPtr<BackgroundResourceScriptStreamer::BackgroundProcessor>
-          background_processor)
-      : BackgroundStreamManager(std::move(head),
-                                std::move(body),
-                                std::nullopt,
-                                std::move(details),
-                                std::move(background_processor)) {}
-
-  ~BackgroundWasmStreamManager() override {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    if (watcher_) {
-      watcher_.reset();
-      // `WasmModuleCompilation::Abort()` cannot be called after
-      // `WasmModuleCompilation::Finish()`, the watcher is destroyed before
-      // posting the Finish task to the main thread, so if the watcher is still
-      // here, the compilation must not have finished yet.
-      wasm_module_compilation_->Abort();
-    }
-  }
-
-  bool TryStartStreaming() override;
-
- private:
-  void OnDataReadable(MojoResult result, const mojo::HandleSignalsState& state);
-  static constexpr size_t kMinBytesForValidWasm = 8;
-
-  SegmentedBuffer raw_bytes_;
-  std::unique_ptr<v8::WasmModuleCompilation> wasm_module_compilation_ =
-      std::make_unique<v8::WasmModuleCompilation>();
-};
-
 BackgroundResourceScriptStreamer::BackgroundProcessor::BackgroundProcessor(
     v8::ScriptType script_type,
     const String script_url_string,
@@ -1477,42 +1419,20 @@ bool BackgroundResourceScriptStreamer::BackgroundProcessor::
   std::string mime_type;
   const bool has_mime_type = head->headers->GetMimeType(&mime_type);
   String mime_type_string = String(mime_type);
-  const bool is_valid_wasm_mime_type =
-      has_mime_type &&
-      base::FeatureList::IsEnabled(
-          blink::features::kJavaScriptSourcePhaseImports) &&
-      MIMETypeRegistry::IsWasmMIMEType(mime_type_string);
   if (details_->script_type == v8::ScriptType::kModule) {
     if (!has_mime_type ||
-        !(MIMETypeRegistry::IsSupportedJavaScriptMIMEType(mime_type_string) ||
-          is_valid_wasm_mime_type)) {
+        !MIMETypeRegistry::IsSupportedJavaScriptMIMEType(mime_type_string)) {
       PostResultToMainThread(
           /*result=*/nullptr,
           NotStreamingReason::kNonJavascriptModuleBackground);
       return false;
     }
   }
-  if (is_valid_wasm_mime_type &&
-      details_->script_type != v8::ScriptType::kModule) {
-    // Suppress streaming if the Wasm source was requested as a classic script.
-    PostResultToMainThread(/*result=*/nullptr,
-                           NotStreamingReason::kNonModuleWithWasmMimeType);
-    return false;
-  }
 
-  if (is_valid_wasm_mime_type) {
-    // TODO(https://crbug.com/42204365): Add support for code caching.
-    // For now, we clear cached_metadata to avoid unintended side-effects.
-    cached_metadata.reset();
-    stream_manager_ = std::make_unique<BackgroundWasmStreamManager>(
-        std::move(head), std::move(body), std::move(details_),
-        weak_factory_.GetWeakPtr());
-  } else {
-    stream_manager_ = std::make_unique<BackgroundJSStreamManager>(
-        std::move(head), std::move(body), std::move(cached_metadata),
-        std::move(details_), std::move(background_task_runner),
-        weak_factory_.GetWeakPtr());
-  }
+  stream_manager_ = std::make_unique<BackgroundJSStreamManager>(
+      std::move(head), std::move(body), std::move(cached_metadata),
+      std::move(details_), std::move(background_task_runner),
+      weak_factory_.GetWeakPtr());
 
   if (!stream_manager_->TryStartStreaming()) {
     std::tie(head, body, cached_metadata) = stream_manager_->ReleaseOwnership();
@@ -2005,69 +1925,6 @@ void BackgroundJSStreamManager::OnFinishCodeCacheConsumerScriptDecode() {
   background_processor_->DidFinishBackgroundTasks(
       std::move(head_), std::move(decoder_result_->raw_data),
       std::move(cached_metadata_));
-}
-
-bool BackgroundWasmStreamManager::TryStartStreaming() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  watcher_ = std::make_unique<mojo::SimpleWatcher>(
-      FROM_HERE, mojo::SimpleWatcher::ArmingPolicy::MANUAL);
-  // Safe to use Unretained: |watcher_| is owned by |this| and destroyed in
-  // the destructor before |this| is invalidated.
-  watcher_->Watch(body_.get(), MOJO_HANDLE_SIGNAL_NEW_DATA_READABLE,
-                  MOJO_TRIGGER_CONDITION_SIGNALS_SATISFIED,
-                  BindRepeating(&BackgroundWasmStreamManager::OnDataReadable,
-                                Unretained(this)));
-  watcher_->ArmOrNotify();
-  return true;
-}
-
-void BackgroundWasmStreamManager::OnDataReadable(
-    MojoResult result,
-    const mojo::HandleSignalsState& state) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  switch (result) {
-    case MOJO_RESULT_SHOULD_WAIT:
-      NOTREACHED();
-    case MOJO_RESULT_OK:
-      break;
-    case MOJO_RESULT_FAILED_PRECONDITION:
-      // The data pipe was closed.
-      watcher_.reset();
-      if (raw_bytes_.size() < kMinBytesForValidWasm) {
-        // The data pipe was closed without sending enough data.
-        wasm_module_compilation_->Abort();
-        SuppressStreaming(NotStreamingReason::kScriptTooSmallBackground);
-        background_processor_->DidFinishBackgroundTasks(
-            std::move(head_), std::move(body_), std::nullopt);
-        return;
-      }
-      background_processor_->PostWasmCompilationObjectToMainThread(
-          std::move(wasm_module_compilation_));
-      // `DidFinishBackgroundTasks` also posts to the main thread. Since both
-      // tasks are posted from the same sequence, `SetWasmModuleCompilation`
-      // is guaranteed to execute before the resource load completion.
-      background_processor_->DidFinishBackgroundTasks(
-          std::move(head_), std::move(raw_bytes_), std::nullopt);
-      return;
-    default:
-      // Some error occurred.
-      watcher_.reset();
-      wasm_module_compilation_->Abort();
-      SuppressStreaming(NotStreamingReason::kErrorOccurredBackground);
-      background_processor_->DidFinishBackgroundTasks(
-          std::move(head_), std::move(body_), std::nullopt);
-      return;
-  }
-  base::span<const uint8_t> buffer;
-  MojoResult read_result =
-      body_->BeginReadData(MOJO_READ_DATA_FLAG_NONE, buffer);
-  CHECK_EQ(read_result, MOJO_RESULT_OK);
-  CHECK(!buffer.empty());
-  raw_bytes_.Append(buffer);
-  wasm_module_compilation_->OnBytesReceived(buffer.data(), buffer.size());
-  read_result = body_->EndReadData(buffer.size());
-  CHECK_EQ(read_result, MOJO_RESULT_OK);
-  watcher_->ArmOrNotify();
 }
 
 BackgroundResourceScriptStreamer::BackgroundResourceScriptStreamer(

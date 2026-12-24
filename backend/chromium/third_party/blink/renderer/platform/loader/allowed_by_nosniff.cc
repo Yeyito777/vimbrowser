@@ -12,7 +12,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/resource_response.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
 #include "third_party/blink/renderer/platform/network/mime/mime_type_registry.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
 
 namespace blink {
@@ -83,13 +82,6 @@ static bool AllowMimeTypeAsScript(
     AllowedByNosniff::MimeTypeCheck mime_type_check_mode,
     std::optional<WebFeature>& counter) {
   using MimeTypeCheck = AllowedByNosniff::MimeTypeCheck;
-
-  // If strict mime type checking for workers is enabled, we'll treat all
-  // "lax" for worker cases as strict.
-  if (mime_type_check_mode == MimeTypeCheck::kLaxForWorker &&
-      RuntimeEnabledFeatures::StrictMimeTypesForWorkersEnabled()) {
-    mime_type_check_mode = MimeTypeCheck::kStrict;
-  }
 
   // The common case: A proper JavaScript MIME type
   if (MIMETypeRegistry::IsSupportedJavaScriptMIMEType(mime_type))

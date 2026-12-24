@@ -53,7 +53,6 @@ blink_module_manifest = [
     ]
     dictionaries = [ "storage_bucket_options" ]
     supplements = [ "navigator_storage_buckets" ]
-    extra_enumerations = [ "storage_bucket_durability" ]
   },
   {
     name = "breakout_box"
@@ -86,7 +85,6 @@ blink_module_manifest = [
   {
     name = "canvas"
     interfaces = [
-      "canvas2d/canvas_filter",
       "canvas2d/canvas_gradient",
       "canvas2d/canvas_pattern",
       "canvas2d/canvas_rendering_context_2d",
@@ -98,7 +96,6 @@ blink_module_manifest = [
       "offscreencanvas2d/offscreen_canvas_rendering_context_2d",
     ]
     dictionaries = [
-      "canvas2d/canvas_filter_dictionary",
       "canvas2d/canvas_rendering_context_2d_settings",
       "htmlcanvas/canvas_context_creation_attributes_module",
     ]
@@ -112,7 +109,6 @@ blink_module_manifest = [
     ]
     extra_interfaces = [ "offscreen_canvas" ]
     extra_dictionaries = [
-      "begin_layer_options",
       "canvas_tone_mapping",
     ]
     extra_enumerations = [
@@ -126,13 +122,10 @@ blink_module_manifest = [
       "canvas_text_rendering",
       "canvas_tone_mapping_mode",
       "canvas_will_read_frequently",
-      "color_interpolation_method",
-      "hue_interpolation_method",
       "image_smoothing_quality",
       "offscreen_rendering_context_type",
     ]
     unions = [
-      "union_canvasfilter_string",
       "union_offscreen_rendering_context",
       "union_path2d_string",
       "union_rendering_context",
@@ -195,7 +188,6 @@ blink_module_manifest = [
       "federated_credential_request_options",
       "identity_credential_logout_r_ps_request",
       "identity_credential_request_options",
-      "identity_provider_account",
       "identity_provider_config",
       "password_credential_data",
     ]
@@ -213,16 +205,12 @@ blink_module_manifest = [
       "identity_provider_token",
       "identity_resolve_options",
       "identity_user_info",
-      "login_status_options",
     ]
     extra_enumerations = [
       "credential_mediation_requirement",
-      "credential_ui_mode_requirement",
       "identity_credential_request_options_context",
       "identity_credential_request_options_mode",
-      "identity_provider_request_options_format",
       "login_status",
-      "resolve_redirect_request_method",
     ]
     unions = [
       "union_htmlformelement_passwordcredentialdata",
@@ -433,7 +421,6 @@ blink_module_manifest = [
       "file_picker_accept_type",
       "file_picker_options",
       "file_system_change_record",
-      "file_system_cloud_identifier",
       "file_system_create_sync_access_handle_options",
       "file_system_create_writable_options",
       "file_system_get_directory_options",
@@ -480,13 +467,10 @@ blink_module_manifest = [
       "gamepad_button",
       "gamepad_event",
       "gamepad_haptic_actuator",
-      "gamepad_raw_input_change_event",
-      "gamepad_touch",
     ]
     dictionaries = [
       "gamepad_effect_parameters",
       "gamepad_event_init",
-      "gamepad_raw_input_change_event_init",
     ]
     supplements = [
       "navigator_gamepad",
@@ -667,8 +651,6 @@ blink_module_manifest = [
       "media_source_handle",
       "source_buffer",
       "source_buffer_list",
-      "track_default",
-      "track_default_list",
       "video_playback_quality",
     ]
     dictionaries = [ "source_buffer_config" ]
@@ -686,7 +668,6 @@ blink_module_manifest = [
     extra_enumerations = [
       "append_mode",
       "end_of_stream_error",
-      "track_default_type",
     ]
     unions = [
       "union_encodedaudiochunk_encodedaudiochunkorencodedvideochunksequence_encodedvideochunk",
@@ -710,7 +691,6 @@ blink_module_manifest = [
       "media_stream_track_video_stats",
       "overconstrained_error",
       "restriction_target",
-      "screen_capture_media_stream_track",
     ]
     dictionaries = [
       "capture_handle",
@@ -737,7 +717,6 @@ blink_module_manifest = [
       "navigator_user_media",
     ]
     extra_dictionaries = [
-      "audio_output_options",
       "constrain_boolean_or_dom_string_parameters",
       "display_media_stream_options",
       "user_media_stream_constraints",
@@ -778,7 +757,6 @@ blink_module_manifest = [
     interfaces = [ "network_information" ]
     supplements = [ "navigator_network_information" ]
     extra_enumerations = [
-      "connection_type",
       "effective_connection_type",
     ]
   },
@@ -1030,11 +1008,9 @@ blink_module_manifest = [
     interfaces = [
       "absolute_orientation_sensor",
       "accelerometer",
-      "ambient_light_sensor",
       "gravity_sensor",
       "gyroscope",
       "linear_acceleration_sensor",
-      "magnetometer",
       "orientation_sensor",
       "relative_orientation_sensor",
       "sensor",
@@ -1076,10 +1052,8 @@ blink_module_manifest = [
     ]
     supplements = [
       "navigator_service_worker",
-      "worker_navigator_service_worker",
     ]
     extra_enumerations = [
-      "client_lifecycle_state",
       "client_lifecycle_state_query",
       "client_type",
       "context_frame_type",
@@ -1142,7 +1116,6 @@ blink_module_manifest = [
     ]
     supplements = [
       "navigator_wake_lock",
-      "worker_navigator_wake_lock",
     ]
     extra_enumerations = [ "wake_lock_type" ]
   },
@@ -1262,7 +1235,6 @@ blink_module_manifest = [
       "video_color_space",
       "video_decoder",
       "video_encoder",
-      "video_encoder_buffer",
       "video_frame",
     ]
     dictionaries = [
@@ -1286,7 +1258,6 @@ blink_module_manifest = [
       "image_decode_options",
       "image_decode_result",
       "image_decoder_init",
-      "media_effect_info",
       "opus_encoder_config",
       "plane_layout",
       "subsample_entry",
@@ -1328,7 +1299,6 @@ blink_module_manifest = [
       "video_encoder_encode_options_for_vp9",
     ]
     extra_dictionaries = [
-      "background_blur",
       "video_encoder_encode_options_for_av_1",
       "video_encoder_encode_options_for_vp_9",
     ]
@@ -1461,8 +1431,6 @@ blink_module_manifest = [
     ]
     dictionaries = [
       "web_transport_close_info",
-      "web_transport_connection_stats",
-      "web_transport_datagram_stats",
       "web_transport_error_init",
       "web_transport_hash",
       "web_transport_options",
@@ -1522,7 +1490,6 @@ if (use_dawn) {
         "webgpu/gpu_error",
         "webgpu/gpu_external_texture",
         "webgpu/gpu_internal_error",
-        "webgpu/gpu_memory_heap_info",
         "webgpu/gpu_out_of_memory_error",
         "webgpu/gpu_pipeline_error",
         "webgpu/gpu_pipeline_layout",
@@ -1534,7 +1501,6 @@ if (use_dawn) {
         "webgpu/gpu_render_pipeline",
         "webgpu/gpu_sampler",
         "webgpu/gpu_shader_module",
-        "webgpu/gpu_subgroup_matrix_config",
         "webgpu/gpu_supported_features",
         "webgpu/gpu_supported_limits",
         "webgpu/gpu_texture",
@@ -1544,7 +1510,6 @@ if (use_dawn) {
         "webgpu/wgsl_language_features",
       ]
       dictionaries = [
-        "canvas/canvas2d/canvas_2d_gpu_transfer_option",
         "webgpu/gpu_bind_group_descriptor",
         "webgpu/gpu_bind_group_entry",
         "webgpu/gpu_bind_group_layout_descriptor",
@@ -1612,13 +1577,11 @@ if (use_dawn) {
       namespaces = [
         "webgpu/gpu_buffer_usage",
         "webgpu/gpu_color_write",
-        "webgpu/gpu_heap_property",
         "webgpu/gpu_map_mode",
         "webgpu/gpu_shader_stage",
         "webgpu/gpu_texture_usage",
       ]
       supplements = [
-        "canvas/canvas2d/canvas_2d_gpu_transfer",
         "webgpu/gpu_object_base",
         "webgpu/gpu_pipeline_base",
         "webgpu/gpu_programmable_pass_encoder",
@@ -1655,7 +1618,6 @@ if (use_dawn) {
         "gpu_stencil_operation",
         "gpu_storage_texture_access",
         "gpu_store_op",
-        "gpu_subgroup_matrix_component_type",
         "gpu_texture_aspect",
         "gpu_texture_dimension",
         "gpu_texture_format",

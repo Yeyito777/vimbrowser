@@ -28,7 +28,6 @@ class ScriptTimingInfo : public GarbageCollected<ScriptTimingInfo> {
     kEventHandler,
     kPromiseResolve,
     kPromiseReject,
-    kUserEntryPoint,
   };
 
   // Not using blink::SourceLocation directly as using it relies on stack traces

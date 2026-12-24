@@ -71,37 +71,18 @@ void ScrollMarkerGroupPseudoElement::ActivateScrollMarker(
       std::move(params), &UltimateOriginatingElement(),
       /* include_self = */ scroll_marker->UltimateOriginatingElement() ==
           UltimateOriginatingElement());
-  const bool tabs_mode =
-      ScrollMarkerGroupMode() == ScrollMarkerGroup::ScrollMarkerMode::kTabs;
-  const bool links_mode =
-      ScrollMarkerGroupMode() == ScrollMarkerGroup::ScrollMarkerMode::kLinks;
-  // If the scroller's scroll-marker-group property is set to `tabs`,
-  // we retain focus on the ::scroll-marker.
-  if (tabs_mode ||
-      !RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled()) {
-    GetDocument().SetFocusedElement(scroll_marker,
-                                    FocusParams(SelectionBehaviorOnFocus::kNone,
-                                                mojom::blink::FocusType::kNone,
-                                                /*capabilities=*/nullptr));
-  }
-  if (links_mode &&
-      RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled()) {
-    // If the scroller's scroll-marker-group property is set to `links`,
-    // we lose focus from ::scroll-marker upon activation.
-    GetDocument().ClearFocusedElement();
-  }
+  GetDocument().SetFocusedElement(scroll_marker,
+                                  FocusParams(SelectionBehaviorOnFocus::kNone,
+                                              mojom::blink::FocusType::kNone,
+                                              /*capabilities=*/nullptr));
   SetSelected(*scroll_marker, apply_snap_alignment);
-  // If the scroller's scroll-marker-group property is set to `links`,
-  // per https://drafts.csswg.org/css-overflow-5/#scroll-target-focus
+  // Per https://drafts.csswg.org/css-overflow-5/#scroll-target-focus
   // we want to start our search from scroll target of ::scroll-marker,
   // which is ultimate originating element for regular scroll marker
   // and TODO(378698659): the first element in ::column's view for column
   // scroll marker, but it's not clear yet what how to implement that.
-  if (links_mode ||
-      !RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled()) {
-    GetDocument().SetSequentialFocusNavigationStartingPoint(
-        &scroll_marker->UltimateOriginatingElement());
-  }
+  GetDocument().SetSequentialFocusNavigationStartingPoint(
+      &scroll_marker->UltimateOriginatingElement());
 }
 
 void ScrollMarkerGroupPseudoElement::SetSelected(

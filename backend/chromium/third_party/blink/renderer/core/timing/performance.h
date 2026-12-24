@@ -175,19 +175,7 @@ class CORE_EXPORT Performance : public EventTarget {
 
   void clearResourceTimings();
   void setResourceTimingBufferSize(unsigned);
-  void setBackForwardCacheRestorationBufferSizeForTest(unsigned);
   void setEventTimingBufferSizeForTest(unsigned);
-
-  V8Function* bind(V8Function* inner_function,
-                   const ScriptValue this_arg,
-                   const HeapVector<ScriptValue>& prepend_arguments);
-
-  V8Function* bind(V8Function* inner_function) {
-    return bind(inner_function,
-                ScriptValue(inner_function->GetIsolate(),
-                            v8::Undefined(inner_function->GetIsolate())),
-                HeapVector<ScriptValue>());
-  }
 
   DEFINE_ATTRIBUTE_EVENT_LISTENER(resourcetimingbufferfull,
                                   kResourcetimingbufferfull)
@@ -236,10 +224,6 @@ class CORE_EXPORT Performance : public EventTarget {
 
   void clearMarks(const AtomicString& mark_name);
   void clearMarks() { return clearMarks(AtomicString()); }
-
-  void AddBackForwardCacheRestoration(base::TimeTicks start_time,
-                                      base::TimeTicks pageshow_start_time,
-                                      base::TimeTicks pageshow_end_time);
 
   // This enum is used to index different possible strings for for UMA enum
   // histogram. New enum values can be added, but existing enums must never be
@@ -368,16 +352,7 @@ class CORE_EXPORT Performance : public EventTarget {
       const AtomicString& entry_type,
       const AtomicString& maybe_name = g_null_atom);
 
-  void ProcessUserFeatureMark(const PerformanceMarkOptions* mark_options);
-
  protected:
-  enum class ParserYieldState {
-    kInitial = 0,
-    kPaused = 1,
-    kResumed = 2,
-    kMaxValue = kResumed
-  };
-
   Performance(base::TimeTicks time_origin,
               bool cross_origin_isolated_capability,
               scoped_refptr<base::SingleThreadTaskRunner>,
@@ -405,7 +380,6 @@ class CORE_EXPORT Performance : public EventTarget {
   // buffer is full, until the resourcetimingbufferfull event fires.
   PerformanceEntryDeque resource_timing_secondary_buffer_;
   unsigned resource_timing_buffer_size_limit_;
-  unsigned back_forward_cache_restoration_buffer_size_limit_;
   // A flag indicating that the buffer became full, the appropriate event was
   // queued, but haven't yet fired.
   bool resource_timing_buffer_full_event_pending_ = false;
@@ -420,7 +394,6 @@ class CORE_EXPORT Performance : public EventTarget {
   PerformanceEntryVector interaction_contentful_paint_buffer_;
   PerformanceEntryVector longtask_buffer_;
   PerformanceEntryVector visibility_state_buffer_;
-  PerformanceEntryVector back_forward_cache_restoration_buffer_;
   PerformanceEntryVector soft_navigation_buffer_;
   PerformanceEntryVector long_animation_frame_buffer_;
   Member<PerformanceNavigationTiming> navigation_timing_;
@@ -452,7 +425,6 @@ class CORE_EXPORT Performance : public EventTarget {
   // user timing API is used as a signal to the document. crbug.com/425962649
   // for more details.
   TaskHandle parser_yield_task_handle_;
-  ParserYieldState parser_yield_state_ = ParserYieldState::kInitial;
 };
 
 }  // namespace blink

@@ -56,8 +56,6 @@ class CORE_EXPORT ScrollManager : public GarbageCollected<ScrollManager> {
 
   void Clear();
 
-  bool MiddleClickAutoscrollInProgress() const;
-  void StopMiddleClickAutoscroll();
   AutoscrollController* GetAutoscrollController() const;
   void StopAutoscroll();
 

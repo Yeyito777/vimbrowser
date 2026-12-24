@@ -184,21 +184,6 @@ void SecurityContextInit::ApplyPermissionsPolicy(
     container_policy = frame_policy.container_policy;
   }
 
-  // DocumentLoader applied the sandbox flags before calling this function, so
-  // they are accessible here.
-  auto sandbox_flags = execution_context_->GetSandboxFlags();
-
-  if (RuntimeEnabledFeatures::BlockingFocusWithoutUserActivationEnabled() &&
-      frame.Tree().Parent() &&
-      (sandbox_flags & network::mojom::blink::WebSandboxFlags::kNavigation) !=
-          network::mojom::blink::WebSandboxFlags::kNone) {
-    // Enforcing the policy for sandbox frames (for context see
-    // https://crbug.com/954349).
-    DisallowFeatureIfNotPresent(
-        network::mojom::PermissionsPolicyFeature::kFocusWithoutUserActivation,
-        container_policy);
-  }
-
   if (isolated_app_policy) {
     permissions_policy_header_ =
         ParseIsolatedAppPermissionsPolicy(*isolated_app_policy);

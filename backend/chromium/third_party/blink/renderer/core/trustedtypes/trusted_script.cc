@@ -15,15 +15,4 @@ const String& TrustedScript::toString() const {
   return script_;
 }
 
-TrustedScript* TrustedScript::fromLiteral(ScriptState* script_state,
-                                          const ScriptValue& templateLiteral,
-                                          ExceptionState& exception_state) {
-  String literal = GetTrustedTypesLiteral(templateLiteral, script_state);
-  if (literal.IsNull()) {
-    exception_state.ThrowTypeError("Can't fromLiteral a non-literal.");
-    return nullptr;
-  }
-  return MakeGarbageCollected<TrustedScript>(literal);
-}
-
 }  // namespace blink

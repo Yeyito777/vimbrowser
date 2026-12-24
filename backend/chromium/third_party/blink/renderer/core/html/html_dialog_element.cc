@@ -300,7 +300,6 @@ const HTMLDialogElement* FindNearestDialog(const Node& target_node,
 void HTMLDialogElement::HandleDialogLightDismiss(
     const PointerEvent& pointer_event,
     const Node& target_node) {
-  CHECK(!RuntimeEnabledFeatures::LightDismissFromClickEnabled());
   CHECK(pointer_event.isTrusted());
   // PointerEventManager will call this function before actually dispatching
   // the event.
@@ -328,36 +327,6 @@ void HTMLDialogElement::HandleDialogLightDismiss(
     }
     HTMLDialogElement* topmost_dialog = document.AllOpenDialogs().back();
     if (ancestor_dialog == topmost_dialog) {
-      return;
-    }
-    if (topmost_dialog->ClosedBy() == ClosedByState::kAny) {
-      topmost_dialog->requestClose(String(), ASSERT_NO_EXCEPTION);
-    }
-  }
-}
-
-// static
-// https://html.spec.whatwg.org/interactive-elements.html#light-dismiss-open-dialogs
-void HTMLDialogElement::HandleDialogLightDismissForClick(
-    const PointerEventFactory::PointerTarget& pointer_down_target,
-    const PointerEventFactory::PointerTarget& pointer_up_target) {
-  CHECK(RuntimeEnabledFeatures::LightDismissFromClickEnabled());
-
-  // If there aren't any open dialogs, there's nothing to light dismiss.
-  auto& document = pointer_down_target.node->GetDocument();
-  if (document.AllOpenDialogs().empty()) {
-    return;
-  }
-
-  const HTMLDialogElement* pointer_down_dialog =
-      FindNearestDialog(*pointer_down_target.node, pointer_down_target.client_x,
-                        pointer_down_target.client_y);
-  const HTMLDialogElement* pointer_up_dialog =
-      FindNearestDialog(*pointer_up_target.node, pointer_up_target.client_x,
-                        pointer_up_target.client_y);
-  if (pointer_down_dialog == pointer_up_dialog) {
-    HTMLDialogElement* topmost_dialog = document.AllOpenDialogs().back();
-    if (pointer_down_dialog == topmost_dialog) {
       return;
     }
     if (topmost_dialog->ClosedBy() == ClosedByState::kAny) {

@@ -89,7 +89,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->prefers_default_scrollbar_styles =
       data.prefers_default_scrollbar_styles();
   out->accelerated_2d_canvas_enabled = data.accelerated_2d_canvas_enabled();
-  out->canvas_2d_layers_enabled = data.canvas_2d_layers_enabled();
   out->antialiased_2d_canvas_disabled = data.antialiased_2d_canvas_disabled();
   out->antialiased_clips_2d_canvas_enabled =
       data.antialiased_clips_2d_canvas_enabled();
@@ -166,8 +165,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->do_not_update_selection_on_mutating_selection_range =
       data.do_not_update_selection_on_mutating_selection_range();
   out->autoplay_policy = data.autoplay_policy();
-  out->require_transient_activation_for_get_display_media =
-      data.require_transient_activation_for_get_display_media();
   out->require_transient_activation_for_show_file_or_directory_picker =
       data.require_transient_activation_for_show_file_or_directory_picker();
   out->in_forced_colors = data.in_forced_colors();

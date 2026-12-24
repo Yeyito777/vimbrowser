@@ -75,11 +75,6 @@ PerformanceEntryType PerformanceObserver::supportedEntryTypeMask(
   }
 
   PerformanceEntryType mask = types_supported_on_window;
-  if (RuntimeEnabledFeatures::
-          BackForwardCacheRestorationPerformanceEntryEnabled(
-              execution_context)) {
-    mask |= PerformanceEntry::kBackForwardCacheRestoration;
-  }
   if (RuntimeEnabledFeatures::SoftNavigationHeuristicsEnabled(
           execution_context)) {
     mask |= PerformanceEntry::kSoftNavigation |
@@ -102,10 +97,6 @@ Vector<AtomicString> PerformanceObserver::supportedEntryTypes(
   // The list of supported types to return, in alphabetical order.
   Vector<AtomicString> supportedEntryTypes;
 
-  if (mask & PerformanceEntry::kBackForwardCacheRestoration) {
-    supportedEntryTypes.push_back(
-        performance_entry_names::kBackForwardCacheRestoration);
-  }
   if (mask & PerformanceEntry::kContainer) {
     supportedEntryTypes.push_back(performance_entry_names::kContainer);
   }

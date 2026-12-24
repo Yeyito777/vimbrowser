@@ -6,7 +6,6 @@
 #define THIRD_PARTY_BLINK_RENDERER_CORE_DOM_ELEMENT_RARE_DATA_VECTOR_H_
 
 #include "third_party/blink/renderer/core/core_export.h"
-#include "third_party/blink/renderer/core/dom/css_pseudo_element.h"
 #include "third_party/blink/renderer/core/dom/element_animation_trigger_data.h"
 #include "third_party/blink/renderer/core/dom/element_rare_data_field.h"
 #include "third_party/blink/renderer/core/dom/explicitly_set_attr_elements_map.h"
@@ -266,9 +265,6 @@ class CORE_EXPORT ElementRareDataVector final
   [[nodiscard]] ElementRareDataVector* SetPart(DOMTokenList* part);
   DOMTokenList* GetPart() const;
 
-  [[nodiscard]] ElementRareDataVector* SetMarker(DOMTokenList* marker);
-  DOMTokenList* GetMarker() const;
-
   [[nodiscard]] ElementRareDataVector* SetPartNamesMap(
       const AtomicString part_names);
   const NamesMap* PartNamesMap() const;
@@ -383,10 +379,6 @@ class CORE_EXPORT ElementRareDataVector final
   [[nodiscard]] ElementRareDataVector* SetScrollMarkerGroupContainerData(
       ScrollMarkerGroupData*);
   ScrollMarkerGroupData* GetScrollMarkerGroupContainerData() const;
-
-  [[nodiscard]] ElementRareDataVector* CacheCSSPseudoElement(PseudoId,
-                                                             CSSPseudoElement&);
-  CSSPseudoElement* GetCSSPseudoElement(PseudoId) const;
 
   ExplicitlySetAttrElementsMap* GetExplicitlySetElementsForAttr() const;
   std::pair<std::reference_wrapper<ExplicitlySetAttrElementsMap>,
@@ -624,8 +616,7 @@ class CORE_EXPORT ElementRareDataVector final
     kFlatTreeNodeData = 46,
     kScrollTimelines = 47,
     kDOMNodeId = 49,
-    kMarker = 50,
-    kNumFields = 51,
+    kNumFields = 50,
   };
 
   inline const Member<ElementRareDataField>* ArrayBase() const {

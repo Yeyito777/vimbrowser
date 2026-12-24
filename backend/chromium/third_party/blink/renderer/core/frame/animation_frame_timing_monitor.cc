@@ -22,7 +22,6 @@
 #include "third_party/blink/renderer/platform/bindings/source_location.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
 #include "third_party/blink/renderer/platform/wtf/cross_thread_functional.h"
 #include "v8-local-handle.h"
@@ -32,7 +31,6 @@ namespace blink {
 
 namespace {
 constexpr base::TimeDelta kLongAnimationFrameDuration = base::Milliseconds(50);
-constexpr base::TimeDelta kLongTaskDuration = base::Milliseconds(50);
 constexpr base::TimeDelta kLongScriptDuration = base::Milliseconds(5);
 }  // namespace
 
@@ -224,11 +222,6 @@ void AnimationFrameTimingMonitor::OnTaskCompleted(
   entry_point_depth_ = 0;
   pending_script_info_ = std::nullopt;
 
-  if (RuntimeEnabledFeatures::LongTaskFromLongAnimationFrameEnabled() &&
-      frame && frame->DomWindow() && task_duration >= kLongTaskDuration) {
-    client_.ReportLongTaskTiming(start_time, end_time, frame->DomWindow());
-  }
-
   // If we already need an update and a new task is processed, count its
   // duration towards blockingTime.
   if ((frame || did_see_ui_events) && (state_ == State::kPendingFrame)) {
@@ -314,9 +307,6 @@ ToProtoEnum(ScriptTimingInfo::InvokerType type) {
       return ProtoType::PROMISE_RESOLVE;
     case ScriptTimingInfo::InvokerType::kPromiseReject:
       return ProtoType::PROMISE_REJECT;
-    case ScriptTimingInfo::InvokerType::kUserEntryPoint:
-      // Need to add perfetto support separately.
-      return ProtoType::UNDEFINED;
   }
   return ProtoType::UNDEFINED;
 }
@@ -580,13 +570,6 @@ void AnimationFrameTimingMonitor::WillHandlePromise(
       .property_like_name = property_like_name,
       .source_location = {.url = location->Url(script_state->GetIsolate()),
                           .char_position = location->CharPosition()}};
-
-  if (RuntimeEnabledFeatures::LongAnimationFrameSourceLineColumnEnabled()) {
-    pending_script_info_->source_location.line_number =
-        location->LineNumber() + 1;
-    pending_script_info_->source_location.column_number =
-        location->ColumnNumber() + 1;
-  }
 }
 
 void AnimationFrameTimingMonitor::Will(
@@ -672,11 +655,6 @@ ScriptTimingInfo::ScriptSourceLocation CaptureScriptSourceLocation(
   source_location.function_name =
       ToCoreStringWithUndefinedOrNullCheck(isolate, function->GetName());
   source_location.char_position = function->GetScriptStartPosition();
-  if (RuntimeEnabledFeatures::LongAnimationFrameSourceLineColumnEnabled()) {
-    v8::Location location = function->GetScriptLocation();
-    source_location.line_number = location.GetLineNumber() + 1;
-    source_location.column_number = location.GetColumnNumber() + 1;
-  }
   return source_location;
 }
 
@@ -705,37 +683,6 @@ void AnimationFrameTimingMonitor::Did(const probe::FrameRelatedTask& probe) {
     OnTaskCompleted(probe.CaptureStartTime(), probe.CaptureEndTime(),
                     window->GetFrame());
   }
-}
-
-void AnimationFrameTimingMonitor::Will(
-    const probe::UserEntryPoint& probe_data) {
-  CHECK(RuntimeEnabledFeatures::UserDefinedEntryPointTimingEnabled());
-  probe_data.CaptureStartTime();
-  user_entry_points_.insert(probe_data.index, PendingScriptInfo{});
-}
-
-void AnimationFrameTimingMonitor::Did(const probe::UserEntryPoint& probe_data) {
-  CHECK(RuntimeEnabledFeatures::UserDefinedEntryPointTimingEnabled());
-  // TODO(crbug.com/378698650) Perhaps we don't need all the null-checks?
-  if (!pending_script_info_ || user_entry_points_.empty()) {
-    return;
-  }
-  auto it = user_entry_points_.find(probe_data.index);
-  if (it == user_entry_points_.end()) {
-    return;
-  }
-
-  PendingScriptInfo& user_entry_point = it->value;
-
-  user_entry_point.start_time = probe_data.CaptureStartTime();
-  user_entry_point.execution_start_time = user_entry_point.start_time;
-  user_entry_point.invoker_type =
-      ScriptTimingInfo::InvokerType::kUserEntryPoint;
-  user_entry_point.source_location = CaptureScriptSourceLocation(
-      v8::Isolate::GetCurrent(), probe_data.callback_object);
-  PopScriptEntryPointInternal(probe_data.context, probe_data.CaptureEndTime(),
-                              user_entry_point);
-  user_entry_points_.erase(it);
 }
 
 void AnimationFrameTimingMonitor::Will(

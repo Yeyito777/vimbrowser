@@ -150,7 +150,6 @@ class CORE_EXPORT WorkerClassicScriptLoader final
   void NotifyFinished();
 
   void ProcessContentSecurityPolicy(const ResourceResponse&);
-  void ProcessDocumentPolicy(const ResourceResponse&);
 
   // Callbacks for loadAsynchronously().
   base::OnceClosure response_callback_;

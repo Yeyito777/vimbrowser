@@ -228,11 +228,6 @@ static const float minScaleChangeToTriggerZoom = 1.5f;
 static const float leftBoxRatio = 0.3f;
 static const int caretPadding = 10;
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-static constexpr base::TimeDelta kWindowingControlsChangeTimeout =
-    base::Seconds(5);
-#endif
-
 namespace blink {
 
 using mojom::blink::EffectiveConnectionType;
@@ -1565,9 +1560,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   RuntimeEnabledFeatures::SetAccelerated2dCanvasEnabled(
       prefs.accelerated_2d_canvas_enabled);
 
-  RuntimeEnabledFeatures::SetCanvas2dLayersEnabled(
-      prefs.canvas_2d_layers_enabled);
-
   // Disable antialiasing for 2d canvas if requested on the command line.
   settings->SetAntialiased2dCanvasEnabled(
       !prefs.antialiased_2d_canvas_disabled);
@@ -1692,8 +1684,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetAccessibilityViewportCollapse(
       prefs.accessibility_viewport_collapse);
   settings->SetAutoplayPolicy(prefs.autoplay_policy);
-  settings->SetRequireTransientActivationForGetDisplayMedia(
-      prefs.require_transient_activation_for_get_display_media);
   settings->SetRequireTransientActivationForShowFileOrDirectoryPicker(
       prefs.require_transient_activation_for_show_file_or_directory_picker);
   settings->SetViewportEnabled(prefs.viewport_enabled);
@@ -1744,13 +1734,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   RuntimeEnabledFeatures::SetTranslateServiceEnabled(
       prefs.translate_service_available);
-
-
-  // Disabling the StrictMimetypeCheckForWorkerScriptsEnabled enterprise policy
-  // overrides the corresponding RuntimeEnabledFeature (via its Pref).
-  if (!prefs.strict_mime_type_check_for_worker_scripts_enabled) {
-    RuntimeEnabledFeatures::SetStrictMimeTypesForWorkersEnabled(false);
-  }
 
   if (prefs.ai_ot_apis_enabled) {
     RuntimeEnabledFeatures::SetAIPromptAPIEnabled(true);
@@ -2597,35 +2580,10 @@ void WebViewImpl::DispatchPersistedPageshow(base::TimeTicks navigation_start) {
       }
     }
     if (frame->DomWindow() && frame->DomWindow()->IsLocalDOMWindow()) {
-      auto pageshow_start_time = base::TimeTicks::Now();
       LocalDOMWindow* window = frame->DomWindow()->ToLocalDOMWindow();
-
-      // The new navigation ID must be generated before the
-      // back-forward-cache-restoration performance entry is added to the
-      // window's performance (see below), but also prior to dispatching the
-      // pageshow event, in case some of the event listeners want to use the
-      // new navigation ID to identify the navigation.
-      if (RuntimeEnabledFeatures::
-              BackForwardCacheRestorationPerformanceEntryEnabled(window)) {
-        WindowPerformance* performance =
-            DOMWindowPerformance::performance(*window);
-        DCHECK(performance);
-        performance->IncrementNavigationId();
-      }
 
       window->DispatchPersistedPageshowEvent(navigation_start);
 
-      if (RuntimeEnabledFeatures::
-              BackForwardCacheRestorationPerformanceEntryEnabled(window)) {
-        auto pageshow_end_time = base::TimeTicks::Now();
-
-        WindowPerformance* performance =
-            DOMWindowPerformance::performance(*window);
-        DCHECK(performance);
-
-        performance->AddBackForwardCacheRestoration(
-            navigation_start, pageshow_start_time, pageshow_end_time);
-      }
       if (frame->IsOutermostMainFrame()) {
         UMA_HISTOGRAM_BOOLEAN(
             "BackForwardCache.MainFrameHasPageshowListenersOnRestore",
@@ -2994,182 +2952,6 @@ void WebViewImpl::DidAccessInitialMainDocument() {
   DCHECK(local_main_frame_host_remote_);
   local_main_frame_host_remote_->DidAccessInitialMainDocument();
 }
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-// TODO(https://crbug.com/40946306): Add timeouts to the callbacks and consider
-// queuing requests instead of rejecting them.
-void WebViewImpl::Minimize(WindowingControlsChangeCallback callback) {
-  DCHECK(local_main_frame_host_remote_);
-  if (window_show_state_change_callback_.has_value()) {
-    std::move(callback).Run(/*succeeded=*/false);
-  } else {
-    uint64_t id = base::RandUint64();
-    window_show_state_change_callback_.emplace(
-        id, WindowShowStateChangeType::kMinimize, std::move(callback));
-    local_main_frame_host_remote_->Minimize();
-    PostDelayedRejectionForAWCPromise(id);
-  }
-}
-
-void WebViewImpl::Maximize(WindowingControlsChangeCallback callback) {
-  DCHECK(local_main_frame_host_remote_);
-  if (window_show_state_change_callback_.has_value()) {
-    std::move(callback).Run(/*succeeded=*/false);
-  } else {
-    uint64_t id = base::RandUint64();
-    window_show_state_change_callback_.emplace(
-        id, WindowShowStateChangeType::kMaximize, std::move(callback));
-    local_main_frame_host_remote_->Maximize();
-    PostDelayedRejectionForAWCPromise(id);
-  }
-}
-
-void WebViewImpl::Restore(WindowingControlsChangeCallback callback) {
-  DCHECK(local_main_frame_host_remote_);
-  if (window_show_state_change_callback_.has_value()) {
-    std::move(callback).Run(/*succeeded=*/false);
-  } else {
-    uint64_t id = base::RandUint64();
-    window_show_state_change_callback_.emplace(
-        id, WindowShowStateChangeType::kRestore, std::move(callback));
-    local_main_frame_host_remote_->Restore();
-    PostDelayedRejectionForAWCPromise(id);
-  }
-}
-
-void WebViewImpl::SetResizable(bool resizable,
-                               WindowingControlsChangeCallback callback) {
-  DCHECK(local_main_frame_host_remote_);
-  if (set_resizable_change_callback_.has_value()) {
-    // Reject the current request if there's already a pending request.
-    std::move(callback).Run(/*succeeded=*/false);
-  } else {
-    if (web_widget_->Resizable() == resizable) {
-      // The desired resizable property is already set. We still need to mark
-      // what resizable value has been requested by the page.
-      local_main_frame_host_remote_->SetResizable(resizable);
-      std::move(callback).Run(/*succeeded=*/true);
-    } else {
-      // We need to wait for the window resizable property to be changed by the
-      // operating system.
-      uint64_t id = base::RandUint64();
-      set_resizable_change_callback_.emplace(id, resizable,
-                                             std::move(callback));
-      local_main_frame_host_remote_->SetResizable(resizable);
-      PostDelayedRejectionForAWCPromise(id);
-    }
-  }
-}
-
-void WebViewImpl::OnWindowShowStateChanged(
-    ui::mojom::blink::WindowShowState old_state,
-    ui::mojom::blink::WindowShowState new_state) {
-  if (!RuntimeEnabledFeatures::
-          DesktopPWAsAdditionalWindowingControlsEnabled()) {
-    return;
-  }
-
-  CHECK_NE(old_state, new_state);
-  using ui::mojom::blink::WindowShowState;
-  switch (new_state) {
-    case WindowShowState::kDefault:
-    case WindowShowState::kNormal:
-      WasRestored();
-      break;
-    case WindowShowState::kMinimized:
-      WasMinimized();
-      break;
-    case WindowShowState::kMaximized:
-      WasMaximized();
-      if (old_state == WindowShowState::kMinimized ||
-          old_state == WindowShowState::kFullscreen) {
-        WasRestored();
-      }
-      break;
-    case WindowShowState::kHidden:
-    case WindowShowState::kInactive:
-    case WindowShowState::kFullscreen:
-    case WindowShowState::kEnd:
-      break;
-  }
-}
-
-void WebViewImpl::OnResizableChanged(bool new_resizable) {
-  if (!RuntimeEnabledFeatures::
-          DesktopPWAsAdditionalWindowingControlsEnabled()) {
-    return;
-  }
-
-  if (set_resizable_change_callback_.has_value() &&
-      set_resizable_change_callback_->requested_resizable == new_resizable) {
-    std::move(set_resizable_change_callback_->callback).Run(/*succeeded=*/true);
-    set_resizable_change_callback_.reset();
-  }
-}
-
-void WebViewImpl::WasMaximized() {
-  HandleWindowShowStateChangeCallbackWith(WindowShowStateChangeType::kMaximize);
-}
-
-void WebViewImpl::WasMinimized() {
-  if (MainFrameWidget()) {
-    // Ensure the display-state CSS property is set correctly
-    MainFrameWidget()->UpdateLifecycle(WebLifecycleUpdate::kLayout,
-                                       DocumentUpdateReason::kComputedStyle);
-  }
-  for (Frame* frame = GetPage()->MainFrame(); frame;
-       frame = frame->Tree().TraverseNext()) {
-    if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
-      if (Document* document = local_frame->GetDocument()) {
-        // If the window is minimized, the MediaQueryList change events will be
-        // throttled. To ensure the listeners for `(display-state: minimized)`
-        // change will get executed, we need to dispatch them instead of
-        // enqueuing.
-        document->DispatchMediaQueryListEvents();
-      }
-    }
-  }
-  HandleWindowShowStateChangeCallbackWith(WindowShowStateChangeType::kMinimize);
-}
-
-void WebViewImpl::WasRestored() {
-  HandleWindowShowStateChangeCallbackWith(WindowShowStateChangeType::kRestore);
-}
-
-void WebViewImpl::HandleWindowShowStateChangeCallbackWith(
-    WindowShowStateChangeType type) {
-  if (window_show_state_change_callback_.has_value() &&
-      window_show_state_change_callback_->requested_action == type) {
-    std::move(window_show_state_change_callback_->callback)
-        .Run(/*succeeded=*/true);
-    window_show_state_change_callback_.reset();
-  }
-}
-
-void WebViewImpl::PostDelayedRejectionForAWCPromise(uint64_t id) {
-  GetPage()
-      ->GetAgentGroupScheduler()
-      .DefaultTaskRunner()
-      ->PostNonNestableDelayedTask(
-          FROM_HERE,
-          BindOnce(&WebViewImpl::RejectAWCPromise, Unretained(this), id),
-          kWindowingControlsChangeTimeout);
-}
-
-void WebViewImpl::RejectAWCPromise(uint64_t id) {
-  if (window_show_state_change_callback_.has_value() &&
-      window_show_state_change_callback_->id == id) {
-    std::move(window_show_state_change_callback_->callback)
-        .Run(/*succeeded=*/false);
-    window_show_state_change_callback_.reset();
-  } else if (set_resizable_change_callback_.has_value() &&
-             set_resizable_change_callback_->id == id) {
-    std::move(set_resizable_change_callback_->callback)
-        .Run(/*succeeded=*/false);
-    set_resizable_change_callback_.reset();
-  }
-}
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
 void WebViewImpl::UpdateTargetURL(const WebURL& url,
                                   const WebURL& fallback_url) {

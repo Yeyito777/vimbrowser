@@ -422,38 +422,6 @@ void FrameFetchContext::PrepareRequest(
   }
 }
 
-// TODO(crbug.com/422626353): Consider consolidating the initiator info
-// calculation for resource timing and dev tools.
-void FrameFetchContext::FillInitiatorInfo(FetchInitiatorInfo& initiator_info) {
-  CHECK(RuntimeEnabledFeatures::ResourceTimingInitiatorEnabled());
-  if (initiator_info.is_imported_module && !initiator_info.referrer.empty()) {
-    // TODO(crbug.com/40919714): Fill |initiator_url|.
-    // Initiator is a referrer of an imported js file.
-    return;
-  }
-  bool was_requested_by_stylesheet =
-      initiator_info.name == fetch_initiator_type_names::kCSS ||
-      initiator_info.name == fetch_initiator_type_names::kUacss;
-  if (was_requested_by_stylesheet && !initiator_info.referrer.empty()) {
-    // TODO(crbug.com/40919714): Fill |initiator_url|.
-    // Initiator is a css file.
-    return;
-  }
-
-  v8::Isolate* isolate =
-      ResourceInitiatorHelper::GetIsolateIfRunningScriptOnMainThread();
-  if (isolate) {
-    // It is the currently executing JavaScript that is fetching the resource.
-    // The initiator is the JavaScript that originally dispatched currently
-    // executing JavaScript.
-    initiator_info.initiator_url =
-        ResourceInitiatorHelper::GetScriptInitiatorUrl(*isolate);
-    return;
-  }
-
-  initiator_info.initiator_url = document_->Url();
-}
-
 void FrameFetchContext::AddResourceTiming(
     mojom::blink::ResourceTimingInfoPtr info,
     const AtomicString& initiator_type) {
@@ -481,90 +449,6 @@ bool FrameFetchContext::AllowImage() const {
     }
   }
   return images_enabled;
-}
-
-void FrameFetchContext::CheckGuardrailsPolicyForAssetSize(
-    GuardrailPolicyAssetType asset_type,
-    size_t bytes,
-    const KURL& url) {
-  GetExecutionContext()->CheckGuardrailsPolicyForAssetSize(asset_type, bytes,
-                                                           url);
-}
-
-// TODO(crbug.com/441240973): add browsertests once prototype has settled.
-void FrameFetchContext::CheckGuardrailsPolicyForRequest(
-    ResourceType resource_type,
-    mojom::blink::RequestContextType request_context,
-    const ResourceResponse& response,
-    const KURL& url) {
-  if (GetResourceFetcherProperties().IsDetached()) {
-    return;
-  }
-
-  // We exclude checks for resources coming from Service Worker as the policy
-  // is applicable to the document only. We also exclude resources from cache
-  // regardless of whether revalidation involved network access.
-  if (response.WasFetchedViaServiceWorker() || response.WasCached() ||
-      !response.NetworkAccessed()) {
-    return;
-  }
-
-  std::optional<mojom::blink::PolicyDisposition> disposition =
-      GetExecutionContext()->GetGuardrailsPolicyState();
-  if (disposition == std::nullopt) {
-    return;
-  }
-
-  bool should_check_for_compression = false;
-  switch (resource_type) {
-    case ResourceType::kScript:
-    case ResourceType::kCSSStyleSheet:
-      should_check_for_compression = true;
-      break;
-    case ResourceType::kRaw:
-      if (MIMETypeRegistry::IsJSONMimeType(response.MimeType()) &&
-          (request_context == mojom::blink::RequestContextType::JSON ||
-           request_context == mojom::blink::RequestContextType::FETCH ||
-           request_context ==
-               mojom::blink::RequestContextType::XML_HTTP_REQUEST)) {
-        should_check_for_compression = true;
-      }
-      break;
-    // Check for oversized images
-    case ResourceType::kImage: {
-      const AtomicString& content_length_header =
-          response.HttpHeaderField(http_names::kLowerContentLength);
-      if (!content_length_header.empty()) {
-        auto size = StringToInt64(content_length_header, {});
-        if (size) {
-          CheckGuardrailsPolicyForAssetSize(GuardrailPolicyAssetType::kImage,
-                                            *size, url);
-        }
-      }
-    }
-      return;
-    // List all ResourceTypes so that we can find this by a compile error when
-    // a new ResourceType is added.
-    case ResourceType::kFont:
-    case ResourceType::kSVGDocument:
-    case ResourceType::kXSLStyleSheet:
-    case ResourceType::kLinkPrefetch:
-    case ResourceType::kTextTrack:
-    case ResourceType::kAudio:
-    case ResourceType::kVideo:
-    case ResourceType::kManifest:
-    case ResourceType::kSpeculationRules:
-    case ResourceType::kMock:
-    case ResourceType::kDictionary:
-      return;
-  }
-
-  if (should_check_for_compression &&
-      response.HttpHeaderField(http_names::kContentEncoding).empty()) {
-    GetExecutionContext()->ReportDocumentPolicyViolation(
-        mojom::blink::DocumentPolicyFeature::kNetworkEfficiencyGuardrails,
-        disposition.value(), "resource compression is required", url);
-  }
 }
 
 void FrameFetchContext::ModifyRequestForMixedContentUpgrade(

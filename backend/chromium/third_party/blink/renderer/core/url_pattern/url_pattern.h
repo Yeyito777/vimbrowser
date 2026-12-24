@@ -10,7 +10,6 @@
 #include "base/types/pass_key.h"
 #include "third_party/blink/renderer/bindings/core/v8/idl_types.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_typedefs.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_url_pattern_component.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/url_pattern/url_pattern_component.h"
 #include "third_party/blink/renderer/core/url_pattern/url_pattern_options.h"
@@ -97,10 +96,6 @@ class CORE_EXPORT URLPattern : public ScriptWrappable {
                          const V8URLPatternInput* input,
                          ExceptionState& exception_state) const;
 
-  String generate(const V8URLPatternComponent& component,
-                  const VectorOfPairs<String, String>& groups,
-                  ExceptionState& exception_state) const;
-
   String protocol() const;
   String username() const;
   String password() const;
@@ -111,10 +106,6 @@ class CORE_EXPORT URLPattern : public ScriptWrappable {
   String hash() const;
 
   bool hasRegExpGroups() const;
-
-  static int compareComponent(const V8URLPatternComponent& component,
-                              const URLPattern* left,
-                              const URLPattern* right);
 
   // Matched :group values. This is essentially a C++ version of
   // the URLPatternResult API (but without inputs).

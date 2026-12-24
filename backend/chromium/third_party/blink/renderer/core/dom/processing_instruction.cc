@@ -136,8 +136,7 @@ void ProcessingInstruction::ProcessAttributesIfNeeded() {
   attributes_.clear();
 
   if (GetDocument().IsXMLDocument() ||
-      (IsXMLStylesheet() &&
-       !RuntimeEnabledFeatures::HTMLProcessingInstructionEnabled())) {
+      (IsXMLStylesheet())) {
     // see http://www.w3.org/TR/xml-stylesheet/
     // ### support stylesheet included in a fragment of this (or another)
     // document

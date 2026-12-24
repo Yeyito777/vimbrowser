@@ -262,8 +262,7 @@ WindowPerformance::WindowPerformance(LocalDOMWindow* window)
   DCHECK(window);
   PerformanceMonitor* monitor = window->GetFrame()->GetPerformanceMonitor();
   DCHECK(monitor || GetPage()->IsSVGImage());
-  if (monitor &&
-      !RuntimeEnabledFeatures::LongTaskFromLongAnimationFrameEnabled()) {
+  if (monitor) {
     monitor->Subscribe(PerformanceMonitor::kLongTask,
                        kLongTaskObserverThreshold, this);
   }

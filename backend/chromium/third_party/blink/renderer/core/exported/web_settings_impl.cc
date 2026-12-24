@@ -140,11 +140,6 @@ void WebSettingsImpl::SetAutoplayPolicy(mojom::blink::AutoplayPolicy policy) {
       static_cast<blink::AutoplayPolicy::Type>(policy));
 }
 
-void WebSettingsImpl::SetRequireTransientActivationForGetDisplayMedia(
-    bool required) {
-  settings_->SetRequireTransientActivationForGetDisplayMedia(required);
-}
-
 void WebSettingsImpl::SetRequireTransientActivationForShowFileOrDirectoryPicker(
     bool required) {
   settings_->SetRequireTransientActivationForShowFileOrDirectoryPicker(

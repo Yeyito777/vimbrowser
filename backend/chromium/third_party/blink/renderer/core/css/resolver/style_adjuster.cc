@@ -918,11 +918,6 @@ void StyleAdjuster::AdjustEffectiveTouchAction(
   inherited_action = AdjustTouchActionForElement(inherited_action, builder,
                                                  parent_style, element);
 
-  TouchAction enforced_by_policy = TouchAction::kNone;
-  if (element->GetDocument().IsVerticalScrollEnforced()) {
-    enforced_by_policy = TouchAction::kPanY;
-  }
-
   // TODO(crbug.com/40232387): Full style invalidation is needed when this
   // feature status changes at runtime as it affects the computed style.
   if (RuntimeEnabledFeatures::StylusHandwritingEnabled() &&
@@ -933,8 +928,7 @@ void StyleAdjuster::AdjustEffectiveTouchAction(
   }
 
   // Apply the adjusted parent effective touch actions.
-  builder.SetEffectiveTouchAction((element_touch_action & inherited_action) |
-                                  enforced_by_policy);
+  builder.SetEffectiveTouchAction(element_touch_action & inherited_action);
 
   // Propagate touch action to child frames.
   if (auto* frame_owner = DynamicTo<HTMLFrameOwnerElement>(element)) {

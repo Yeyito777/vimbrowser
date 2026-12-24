@@ -607,23 +607,6 @@ URLPatternResult* URLPattern::exec(v8::Isolate* isolate,
   return exec(isolate, input, /*base_url=*/String(), exception_state);
 }
 
-String URLPattern::generate(const V8URLPatternComponent& component,
-                            const VectorOfPairs<String, String>& groups,
-                            ExceptionState& exception_state) const {
-  for (auto&& [value, name] : ComponentsWithNames()) {
-    if (component.AsStringView() == name) {
-      std::optional<String> result =
-          value->Generate(groups, ShouldTreatAsStandardURL(), exception_state);
-      if (!result) {
-        return g_empty_string;
-      } else {
-        return *result;
-      }
-    }
-  }
-  NOTREACHED();
-}
-
 String URLPattern::protocol() const {
   return protocol_->GeneratePatternString();
 }
@@ -662,36 +645,6 @@ bool URLPattern::hasRegExpGroups() const {
                                                 search_,   hash_};
   return std::ranges::any_of(components,
                              &url_pattern::Component::HasRegExpGroups);
-}
-
-// static
-int URLPattern::compareComponent(const V8URLPatternComponent& component,
-                                 const URLPattern* left,
-                                 const URLPattern* right) {
-  switch (component.AsEnum()) {
-    case V8URLPatternComponent::Enum::kProtocol:
-      return url_pattern::Component::Compare(*left->protocol_,
-                                             *right->protocol_);
-    case V8URLPatternComponent::Enum::kUsername:
-      return url_pattern::Component::Compare(*left->username_,
-                                             *right->username_);
-    case V8URLPatternComponent::Enum::kPassword:
-      return url_pattern::Component::Compare(*left->password_,
-                                             *right->password_);
-    case V8URLPatternComponent::Enum::kHostname:
-      return url_pattern::Component::Compare(*left->hostname_,
-                                             *right->hostname_);
-    case V8URLPatternComponent::Enum::kPort:
-      return url_pattern::Component::Compare(*left->port_, *right->port_);
-    case V8URLPatternComponent::Enum::kPathname:
-      return url_pattern::Component::Compare(*left->pathname_,
-                                             *right->pathname_);
-    case V8URLPatternComponent::Enum::kSearch:
-      return url_pattern::Component::Compare(*left->search_, *right->search_);
-    case V8URLPatternComponent::Enum::kHash:
-      return url_pattern::Component::Compare(*left->hash_, *right->hash_);
-  }
-  NOTREACHED();
 }
 
 bool URLPattern::Match(const KURL& url, MatchResult* result) const {

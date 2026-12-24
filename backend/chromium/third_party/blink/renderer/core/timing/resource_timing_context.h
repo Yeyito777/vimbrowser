@@ -19,7 +19,6 @@ class CORE_EXPORT ResourceTimingContext final
       : initiator_url_(initiator_url) {}
   ~ResourceTimingContext() = default;
 
-  const KURL& InitiatorUrl() const { return initiator_url_; }
   void Trace(Visitor*) const {}
 
  private:

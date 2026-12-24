@@ -70,7 +70,6 @@ class HTMLPreloadScanner;
 class HTMLResourcePreloader;
 class HTMLTreeBuilder;
 class HTMLDocumentParserState;
-class StreamingSanitizer;
 
 enum ParserPrefetchPolicy {
   // Indicates that prefetches/preloads should happen for this document type.
@@ -95,8 +94,7 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
                      Element* context_element,
                      ParserContentPolicy,
                      ParserPrefetchPolicy prefetch_policy,
-                     CustomElementRegistry* registry,
-                     StreamingSanitizer* sanitizer);
+                     CustomElementRegistry* registry);
   ~HTMLDocumentParser() override;
   void Trace(Visitor*) const override;
 
@@ -135,10 +133,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   bool HasPendingPreloads();
 
   // Start pausing the parser while waiting for the performance.mark() call.
-  void NotifyParserPauseByUserTiming() override;
-  void NotifyParserResumeByUserTiming() override;
-
-  void SetPatchScope(ContainerNode* scope);
 
  protected:
   void insert(const String&) final;
@@ -165,8 +159,7 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
   void StopParsing() final;
   ALWAYS_INLINE bool IsPaused() const {
     return IsWaitingForScripts() ||
-           task_runner_state_->WaitingForStylesheets() ||
-           is_waiting_for_user_timing_;
+           task_runner_state_->WaitingForStylesheets();
   }
   bool IsWaitingForScripts() const final;
   bool IsExecutingScript() const final;
@@ -312,8 +305,6 @@ class CORE_EXPORT HTMLDocumentParser : public ScriptableDocumentParser,
 
   // TODO(crbug.com/416543903): If true, it pauses the parser until the
   // performance.mark() as a resuming signal is called.
-  bool is_waiting_for_user_timing_ = false;
-  base::TimeTicks time_waiting_for_user_timing_;
 
 };
 

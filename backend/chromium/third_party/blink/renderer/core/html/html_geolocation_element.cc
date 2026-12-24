@@ -6,7 +6,6 @@
 
 #include "third_party/blink/public/mojom/permissions/permission.mojom-blink.h"
 #include "third_party/blink/public/strings/grit/permission_element_strings.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_accuracy_mode.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/events/event.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
@@ -108,9 +107,7 @@ void HTMLGeolocationElement::ParseAttribute(
       ClearWatch();
     }
   } else if (params.name == html_names::kAccuracymodeAttr) {
-    SetPreciseLocation(EqualIgnoringAsciiCase(
-        params.new_value,
-        V8AccuracyMode(V8AccuracyMode::Enum::kPrecise).AsStringView()));
+    SetPreciseLocation(EqualIgnoringAsciiCase(params.new_value, "precise"));
   }
 
   // If it's not a geolocation element specific attribute, the base class

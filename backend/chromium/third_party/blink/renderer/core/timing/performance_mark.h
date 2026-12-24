@@ -86,8 +86,6 @@ class CORE_EXPORT PerformanceMark final : public PerformanceEntry {
   GetUseCounterMappingForTesting() {
     return GetUseCounterMapping();
   }
-  static std::optional<mojom::blink::WebFeature>
-  GetWebFeatureForUserFeatureName(const String& feature_name);
 
  private:
   scoped_refptr<SerializedScriptValue> serialized_detail_;

@@ -68,17 +68,6 @@ static inline bool FeatureWithValidIdent(const String& media_feature,
            ident == CSSValueID::kPictureInPicture;
   }
 
-  if (RuntimeEnabledFeatures::DesktopPWAsAdditionalWindowingControlsEnabled() &&
-      media_feature == media_feature_names::kDisplayStateMediaFeature) {
-    return ident == CSSValueID::kFullscreen || ident == CSSValueID::kNormal ||
-           ident == CSSValueID::kMinimized || ident == CSSValueID::kMaximized;
-  }
-
-  if (RuntimeEnabledFeatures::DesktopPWAsAdditionalWindowingControlsEnabled() &&
-      media_feature == media_feature_names::kResizableMediaFeature) {
-    return ident == CSSValueID::kTrue || ident == CSSValueID::kFalse;
-  }
-
   if (media_feature == media_feature_names::kOrientationMediaFeature) {
     return ident == CSSValueID::kPortrait || ident == CSSValueID::kLandscape;
   }

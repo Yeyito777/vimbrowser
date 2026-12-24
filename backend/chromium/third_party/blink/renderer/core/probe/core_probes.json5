@@ -40,7 +40,6 @@
         "RecalculateStyle",
         "UpdateLayout",
         "WillHandlePromise",
-        "UserEntryPoint",
         "FrameRelatedTask",
       ]
     },

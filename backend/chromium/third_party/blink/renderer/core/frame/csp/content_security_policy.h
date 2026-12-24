@@ -360,8 +360,6 @@ class CORE_EXPORT ContentSecurityPolicy final
     return insecure_request_policy_;
   }
 
-  bool ExperimentalFeaturesEnabled() const;
-
   // CSP can be set from multiple sources; if a directive is set by multiple
   // sources, the strictest one will be used. A CSP can be considered strict
   // if the `base-uri`, `object-src`, and `script-src` directives are all

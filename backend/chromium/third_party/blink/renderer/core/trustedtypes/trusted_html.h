@@ -22,9 +22,6 @@ class CORE_EXPORT TrustedHTML final : public ScriptWrappable {
   // TrustedHTML.idl
   const String& toString() const;
   const String& toJSON() const { return toString(); }
-  static TrustedHTML* fromLiteral(ScriptState* script_state,
-                                  const ScriptValue& templateString,
-                                  ExceptionState& exception_state);
 
  private:
   const String html_;

@@ -18,17 +18,6 @@ MemoryManagedPaintCanvas::MemoryManagedPaintCanvas(
 
 MemoryManagedPaintCanvas::~MemoryManagedPaintCanvas() = default;
 
-std::unique_ptr<MemoryManagedPaintCanvas>
-MemoryManagedPaintCanvas::CreateChildCanvas() {
-  // Using `new` to access a non-public constructor.
-  auto canvas = base::WrapUnique(
-      new MemoryManagedPaintCanvas(CreateChildCanvasTag(), *this));
-  if (!IsDrawLinesAsPathsEnabled()) {
-    canvas->DisableLineDrawingAsPaths();
-  }
-  return canvas;
-}
-
 cc::PaintRecord MemoryManagedPaintCanvas::ReleaseAsRecord() {
   cached_image_ids_.clear();
   image_bytes_used_ = 0;

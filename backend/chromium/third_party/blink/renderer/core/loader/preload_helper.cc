@@ -727,9 +727,7 @@ void PreloadHelper::ModulePreloadIfNeeded(
                          params.referrer_policy,
                          mojom::blink::FetchPriorityHint::kAuto,
                          RenderBlockingBehavior::kNonBlocking),
-      RuntimeEnabledFeatures::ModulePreloadReferrerEnabled()
-          ? Referrer::ClientReferrerString()
-          : Referrer::NoReferrer(),
+      Referrer::NoReferrer(),
       TextPosition::MinimumPosition(), ModuleImportPhase::kEvaluation);
 
   // Step 13. "Fetch a modulepreload module script graph given url, destination,

@@ -69,13 +69,7 @@ bool AllowedToPropagateToParent(
     }
   }
 
-  if (params->type != mojom::blink::ScrollType::kProgrammatic)
-    return true;
-
-  if (!from_frame.GetDocument())
-    return true;
-
-  return !from_frame.GetDocument()->IsVerticalScrollEnforced();
+  return true;
 }
 
 // Helper to return the parent LayoutBox, crossing local frame boundaries, that

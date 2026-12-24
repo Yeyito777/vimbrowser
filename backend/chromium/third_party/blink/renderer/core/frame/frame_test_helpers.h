@@ -208,9 +208,6 @@ class TestWebFrameWidgetHost : public mojom::blink::WidgetHost,
       mojom::blink::TouchEventConsumersPtr consumers) override;
   void IntrinsicSizingInfoChanged(
       mojom::blink::IntrinsicSizingInfoPtr sizing_info) override;
-  void AutoscrollStart(const gfx::PointF& position) override;
-  void AutoscrollFling(const gfx::Vector2dF& position) override;
-  void AutoscrollEnd() override;
 
   void BindWidgetHost(
       mojo::PendingAssociatedReceiver<mojom::blink::WidgetHost>,

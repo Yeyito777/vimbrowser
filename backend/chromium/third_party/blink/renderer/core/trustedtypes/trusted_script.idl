@@ -5,11 +5,8 @@
 // https://github.com/w3c/trusted-types
 
 [
-    IsCodeLike,
     Exposed=(Window, Worker)
 ] interface TrustedScript {
     stringifier;
     DOMString toJSON();
-    [RaisesException, CallWith=ScriptState, RuntimeEnabled=TrustedTypesFromLiteral]
- static TrustedScript fromLiteral(any templateLiteral);
 };

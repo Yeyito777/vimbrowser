@@ -106,7 +106,6 @@ class HTMLToken {
     kComment,
     kCharacter,
     kEndOfFile,
-    kProcessingInstruction,
   };
 
   class Attribute {
@@ -168,7 +167,6 @@ class HTMLToken {
 
     type_ = kUninitialized;
     data_.clear();
-    processing_instruction_target_.reset();
     if (current_attribute_) {
       current_attribute_ = nullptr;
       attributes_.clear();
@@ -185,7 +183,7 @@ class HTMLToken {
 
   const DataVector& Data() const {
     DCHECK(type_ == kCharacter || type_ == kComment || type_ == kStartTag ||
-           type_ == kEndTag || type_ == kProcessingInstruction);
+           type_ == kEndTag);
     return data_;
   }
 
@@ -194,13 +192,8 @@ class HTMLToken {
     return data_;
   }
 
-  const DataVector& GetProcessingInstructionTarget() const {
-    DCHECK(type_ == kProcessingInstruction);
-    return *processing_instruction_target_;
-  }
   ALWAYS_INLINE void AppendToName(UChar character) {
-    DCHECK(type_ == kStartTag || type_ == kEndTag || type_ == DOCTYPE ||
-           type_ == kProcessingInstruction);
+    DCHECK(type_ == kStartTag || type_ == kEndTag || type_ == DOCTYPE);
     DCHECK(character);
     data_.AddChar(character);
   }
@@ -386,12 +379,6 @@ class HTMLToken {
     data_.AppendLiteral(characters);
   }
 
-  ALWAYS_INLINE void AppendToProcessingInstructionTarget(UChar character) {
-    DCHECK_EQ(type_, kProcessingInstruction);
-    DCHECK(processing_instruction_target_);
-    processing_instruction_target_->AddChar(character);
-  }
-
   /* Comment Tokens */
 
   const DataVector& Comment() const {
@@ -410,20 +397,6 @@ class HTMLToken {
     data_.AddChar(character);
   }
 
-  ALWAYS_INLINE void AppendToProcessingInstructionData(UChar character) {
-    DCHECK(character);
-    DCHECK_EQ(type_, kProcessingInstruction);
-    data_.AddChar(character);
-  }
-
-  /* Processing Instruction Tokens */
-
-  ALWAYS_INLINE void BeginProcessingInstruction() {
-    DCHECK_EQ(type_, kUninitialized);
-    type_ = kProcessingInstruction;
-    processing_instruction_target_ = std::make_optional<DataVector>();
-  }
-
  private:
   DataVector data_;
 
@@ -434,8 +407,6 @@ class HTMLToken {
 
   // For DOCTYPE
   std::unique_ptr<DoctypeData> doctype_data_;
-
-  std::optional<DataVector> processing_instruction_target_;
 
   TokenType type_ = kUninitialized;
 

@@ -5,9 +5,6 @@
 typedef (USVString or URLPatternInit) URLPatternInput;
 typedef (USVString or URLPatternInit or URLPattern) URLPatternCompatible;
 
-enum URLPatternComponent { "protocol", "username", "password", "hostname",
-                           "port", "pathname", "search", "hash" };
-
 // https://wicg.github.io/urlpattern/
 [
   Exposed=(Window,Worker,ShadowRealm) // TODO(crbug.com/41480387): This should be Exposed=*
@@ -24,9 +21,6 @@ enum URLPatternComponent { "protocol", "username", "password", "hostname",
   [RaisesException, CallWith=Isolate, Measure]
   URLPatternResult? exec(optional URLPatternInput input = {}, optional USVString baseURL);
 
-  [RuntimeEnabled=URLPatternGenerate, RaisesException, Measure]
-  USVString generate(URLPatternComponent component, record<USVString, USVString> groups);
-
   readonly attribute USVString protocol;
   readonly attribute USVString username;
   readonly attribute USVString password;
@@ -37,8 +31,4 @@ enum URLPatternComponent { "protocol", "username", "password", "hostname",
   readonly attribute USVString hash;
 
   readonly attribute boolean hasRegExpGroups;
-
-  [RuntimeEnabled=URLPatternCompareComponent, Measure]
-  static short compareComponent(URLPatternComponent component,
-                                URLPattern left, URLPattern right);
 };

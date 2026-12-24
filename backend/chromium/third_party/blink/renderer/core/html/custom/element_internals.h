@@ -95,11 +95,8 @@ class CORE_EXPORT ElementInternals : public ScriptWrappable,
   const FrozenArray<Element>* ariaLabelledByElements() const;
   void setAriaLabelledByElements(
       GCedHeapVector<Member<Element>>* given_elements);
-  const FrozenArray<Element>* ariaOwnsElements() const;
-  void setAriaOwnsElements(GCedHeapVector<Member<Element>>* given_elements);
 
   bool HasAttribute(const QualifiedName& attribute) const;
-  bool HasAnyAttribute() const { return !accessibility_semantics_map_.empty(); }
   const HashMap<QualifiedName, AtomicString>& GetAttributes() const;
 
  private:

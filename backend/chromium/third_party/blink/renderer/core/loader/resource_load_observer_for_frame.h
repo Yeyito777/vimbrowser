@@ -66,27 +66,12 @@ class CORE_EXPORT ResourceLoadObserverForFrame final
 
  private:
   CoreProbeSink* GetProbe();
-  void CheckGuardrailsPolicyForSizeLimit(uint64_t identifier, uint64_t bytes);
 
   // There are some overlap between |document_loader_|, |document_| and
   // |fetcher_properties_|. Use |fetcher_properties_| whenever possible.
   const Member<DocumentLoader> document_loader_;
   const Member<Document> document_;
   const Member<const ResourceFetcherProperties> fetcher_properties_;
-
-  // Track resource metrics by identifier for network-efficiency-guardrails
-  // byte limit enforcement.
-  struct ResourceMetrics {
-    uint64_t accumulated_bytes = 0;
-    KURL url;
-
-    ResourceMetrics() = default;
-    explicit ResourceMetrics(const KURL& resource_url) : url(resource_url) {}
-  };
-
-  HashMap<uint64_t, ResourceMetrics> resource_metrics_by_identifier_;
-  std::optional<mojom::blink::PolicyDisposition> guardrails_policy_state_;
-  bool guardrails_policy_state_initialized_ = false;
 };
 
 }  // namespace blink

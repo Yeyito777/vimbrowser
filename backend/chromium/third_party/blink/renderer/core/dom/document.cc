@@ -842,11 +842,6 @@ Document::Document(const DocumentInit& initializer,
     fetcher_ = FrameFetchContext::CreateFetcherForCommittedDocument(
         *frame->Loader().GetDocumentLoader(), *this);
     cookie_jar_ = MakeGarbageCollected<CookieJar>(this);
-    is_vertical_scroll_enforced_ =
-        RuntimeEnabledFeatures::ExperimentalPoliciesEnabled() &&
-        !frame->IsOutermostMainFrame() &&
-        !dom_window_->IsFeatureEnabled(
-            network::mojom::PermissionsPolicyFeature::kVerticalScroll);
     cached_top_frame_site_for_visited_links_ =
         net::SchemefulSite(TopFrameOrigin()->ToUrlOrigin());
     // The WidgetCreationObserver can be only added during initialization
@@ -3406,15 +3401,13 @@ void Document::open(LocalDOMWindow* entered_window,
       // We hope the document.domain deprecation is going to drive this number
       // down quickly:
       // https://developer.chrome.com/blog/document-domain-setter-deprecation/
-      if (!RuntimeEnabledFeatures::DocumentOpenOriginAliasRemovalEnabled()) {
-        dom_window_->GetSecurityContext().SetSecurityOrigin(
-            entered_window->GetMutableSecurityOrigin());
+      dom_window_->GetSecurityContext().SetSecurityOrigin(
+          entered_window->GetMutableSecurityOrigin());
 
-        // The SecurityOrigin is now shared in between two different window. It
-        // means mutating one can have side effect on the other.
-        entered_window->GetMutableSecurityOrigin()
-            ->set_aliased_by_document_open();
-      }
+      // The SecurityOrigin is now shared in between two different window. It
+      // means mutating one can have side effect on the other.
+      entered_window->GetMutableSecurityOrigin()
+          ->set_aliased_by_document_open();
 
       // Question: Should we remove the inheritance of the CookieURL via
       // document.open?
@@ -4730,19 +4723,6 @@ void Document::DidLoadAllPendingParserBlockingStylesheets() {
     parser->DidLoadAllPendingParserBlockingStylesheets();
 }
 
-void Document::NotifyParserPauseByUserTiming() {
-  CHECK(base::FeatureList::IsEnabled(features::kHTMLParserYieldByUserTiming));
-  if (ScriptableDocumentParser* parser = GetScriptableDocumentParser()) {
-    parser->NotifyParserPauseByUserTiming();
-  }
-}
-void Document::NotifyParserResumeByUserTiming() {
-  CHECK(base::FeatureList::IsEnabled(features::kHTMLParserYieldByUserTiming));
-  if (ScriptableDocumentParser* parser = GetScriptableDocumentParser()) {
-    parser->NotifyParserResumeByUserTiming();
-  }
-}
-
 void Document::DidLoadAllScriptBlockingResources() {
   // Use wrapWeakPersistent because the task should not keep this Document alive
   // just for executing scripts.
@@ -5270,9 +5250,7 @@ void Document::RemoveFocusedElementOfSubtree(Node& node,
       // up with the new node's position in the DOM.
       SetShouldUpdateSelectionAfterLayout(true);
     } else {
-      bool omit_blur_events =
-          RuntimeEnabledFeatures::OmitBlurEventOnElementRemovalEnabled();
-      ClearFocusedElement(omit_blur_events);
+      ClearFocusedElement();
     }
   }
 }
@@ -5708,18 +5686,6 @@ void Document::SetSequentialFocusNavigationStartingPoint(Node* node) {
       node, ASSERT_NO_EXCEPTION);
 }
 
-namespace {
-
-bool IsScrollerInTabsMode(const Element& scroller) {
-  std::optional<ScrollMarkerGroup::ScrollMarkerMode> scroller_mode =
-      scroller.ComputedStyleRef().ScrollMarkerGroupMode();
-  return scroller_mode.has_value() &&
-         scroller_mode.value() == ScrollMarkerGroup::ScrollMarkerMode::kTabs &&
-         RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled();
-}
-
-}  // namespace
-
 Element* Document::SequentialFocusNavigationStartingPoint(
     mojom::blink::FocusType type) const {
   if (focused_element_) {
@@ -5738,14 +5704,11 @@ Element* Document::SequentialFocusNavigationStartingPoint(
         sequential_focus_navigation_starting_point_->startContainer() !=
             focused_element_ &&
         type == mojom::blink::FocusType::kForward) {
-      Element* scroller = scroll_marker->ScrollMarkerGroup()->parentElement();
-      if (!IsScrollerInTabsMode(*scroller)) {
-        if (auto* column_pseudo = DynamicTo<ColumnPseudoElement>(
-                scroll_marker->parentElement())) {
-          return column_pseudo;
-        }
-        return &scroll_marker->UltimateOriginatingElement();
+      if (auto* column_pseudo = DynamicTo<ColumnPseudoElement>(
+              scroll_marker->parentElement())) {
+        return column_pseudo;
       }
+      return &scroll_marker->UltimateOriginatingElement();
     }
     return focused_element_.Get();
   }
@@ -6126,16 +6089,6 @@ void Document::EnqueueScrollSnapChangingEvent(Node* target,
       scrollsnapchanging_event);
 }
 
-void Document::EnqueueMoveEvent() {
-  CHECK(
-      RuntimeEnabledFeatures::DesktopPWAsAdditionalWindowingControlsEnabled());
-
-  Event* event = Event::Create(event_type_names::kMove);
-  event->SetTarget(domWindow());
-  // TODO(crbug.com/379542213): This requires spec work.
-  scripted_animation_controller_->EnqueuePerFrameEvent(event);
-}
-
 void Document::EnqueueResizeEvent() {
   Event* event = Event::Create(event_type_names::kResize);
   event->SetTarget(domWindow());
@@ -6166,10 +6119,6 @@ void Document::EnqueueVisualViewportResizeEvent() {
       MakeGarbageCollected<VisualViewportResizeEvent>();
   event->SetTarget(domWindow()->visualViewport());
   scripted_animation_controller_->EnqueuePerFrameEvent(event);
-}
-
-void Document::DispatchMediaQueryListEvents() {
-  scripted_animation_controller_->DispatchMediaQueryListEventsAndCallbacks();
 }
 
 Document::EventFactorySet& Document::EventFactories() {
@@ -7899,7 +7848,6 @@ HTMLElement* Document::TopmostPopoverOrHint() const {
   return nullptr;
 }
 void Document::SetPopoverPointerdownTarget(const HTMLElement* popover) {
-  CHECK(!RuntimeEnabledFeatures::LightDismissFromClickEnabled());
   DCHECK(!popover || popover->IsPopover());
   popover_pointerdown_target_ = popover;
 }
@@ -7909,7 +7857,6 @@ const HTMLDialogElement* Document::DialogPointerdownTarget() const {
 }
 
 void Document::SetDialogPointerdownTarget(const HTMLDialogElement* dialog) {
-  CHECK(!RuntimeEnabledFeatures::LightDismissFromClickEnabled());
   DCHECK(!dialog || dialog->IsOpen());
   dialog_pointerdown_target_ = dialog;
 }
@@ -8765,12 +8712,7 @@ bool Document::IsFocusAllowed(FocusTrigger trigger) const {
            : WebFeature::kFocusWithoutUserActivationNotSandboxedNotAdFrame;
   }
   CountUse(uma_type);
-  if (!RuntimeEnabledFeatures::BlockingFocusWithoutUserActivationEnabled())
-    return true;
-  return trigger == FocusTrigger::kUserGesture ||
-         GetExecutionContext()->IsFeatureEnabled(
-             network::mojom::PermissionsPolicyFeature::
-                 kFocusWithoutUserActivation);
+  return true;
 }
 
 LazyLoadMediaObserver& Document::EnsureLazyLoadMediaObserver() {

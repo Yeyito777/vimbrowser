@@ -97,27 +97,13 @@ WebInputEventResult MouseWheelEventManager::HandleWheelEvent(
     WheelEvent* dom_event =
         WheelEvent::Create(event, *wheel_target_->GetDocument().domWindow());
 
-    // The event handler might remove |wheel_target_| from DOM so we should get
-    // this value now (see https://crbug.com/857013).
-    bool should_enforce_vertical_scroll =
-        wheel_target_->GetDocument().IsVerticalScrollEnforced();
     DispatchEventResult dom_event_result =
         wheel_target_->DispatchEvent(*dom_event);
     if (dom_event_result != DispatchEventResult::kNotCanceled) {
       // Reset the target if the dom event is cancelled to make sure that new
       // targeting happens for the next wheel event.
       UpdateWheelTarget(nullptr);
-
-      bool is_vertical = dom_event->NativeEvent().event_action ==
-                         WebMouseWheelEvent::EventAction::kScrollVertical;
-      // TODO(ekaramad): If the only wheel handlers on the page are from such
-      // disabled frames we should simply start scrolling on CC and the events
-      // must get here as passive (https://crbug.com/853059).
-      // Overwriting the dispatch results ensures that vertical scroll cannot be
-      // blocked by disabled frames.
-      return (should_enforce_vertical_scroll && is_vertical)
-                 ? WebInputEventResult::kNotHandled
-                 : event_handling_util::ToWebInputEventResult(dom_event_result);
+      return event_handling_util::ToWebInputEventResult(dom_event_result);
     }
   }
 

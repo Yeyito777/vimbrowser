@@ -153,10 +153,6 @@ CORE_EXPORT bool AllowFeatureEverywhereIfNotPresent(
 CORE_EXPORT void DisallowFeature(network::mojom::PermissionsPolicyFeature,
                                  network::ParsedPermissionsPolicy&);
 
-// Returns true iff the feature should not be exposed to script.
-CORE_EXPORT bool IsFeatureForMeasurementOnly(
-    network::mojom::PermissionsPolicyFeature);
-
 // Replaces any existing declarations in the policy for the given feature with
 // a declaration which allows the feature in all origins.
 CORE_EXPORT void AllowFeatureEverywhere(

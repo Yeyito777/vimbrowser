@@ -327,23 +327,6 @@ float HTMLMetaElement::ParseViewportValueAsDPI(Document* document,
   return value;
 }
 
-blink::mojom::ViewportFit HTMLMetaElement::ParseViewportFitValueAsEnum(
-    bool& unknown_value,
-    const StringView& value_string) {
-  if (EqualIgnoringAsciiCase(value_string, "auto")) {
-    return mojom::ViewportFit::kAuto;
-  }
-  if (EqualIgnoringAsciiCase(value_string, "contain")) {
-    return mojom::ViewportFit::kContain;
-  }
-  if (EqualIgnoringAsciiCase(value_string, "cover")) {
-    return mojom::ViewportFit::kCover;
-  }
-
-  unknown_value = true;
-  return mojom::ViewportFit::kAuto;
-}
-
 // static
 std::optional<ui::mojom::blink::VirtualKeyboardMode>
 HTMLMetaElement::ParseVirtualKeyboardValueAsEnum(const StringView& value) {
@@ -404,17 +387,6 @@ void HTMLMetaElement::ProcessViewportKeyValuePair(
   } else if (key_string == "minimal-ui") {
     // Ignore vendor-specific argument.
   } else if (key_string == "viewport-fit") {
-    if (RuntimeEnabledFeatures::DisplayCutoutAPIEnabled()) {
-      bool unknown_value = false;
-      description.SetViewportFit(
-          ParseViewportFitValueAsEnum(unknown_value, value_string));
-
-      // If we got an unknown value then report a warning.
-      if (unknown_value) {
-        ReportViewportWarning(document, kViewportFitUnsupported, value_string,
-                              String());
-      }
-    }
   } else if (key_string == "shrink-to-fit") {
     // Ignore vendor-specific argument.
   } else if (key_string == "interactive-widget") {

@@ -98,22 +98,6 @@ LayoutTableSection* LayoutTable::FirstSection() const {
   return nullptr;
 }
 
-LayoutTableSection* LayoutTable::LastSection() const {
-  NOT_DESTROYED();
-  TableGroupedChildren grouped_children(
-      BlockNode(const_cast<LayoutTable*>(this)));
-  auto last_section = --grouped_children.end();
-  if (last_section != grouped_children.end()) {
-    auto* section_object =
-        To<LayoutTableSection>((*last_section).GetLayoutBox());
-    if ((*last_section).IsEmptyTableSection()) {
-      return PreviousSection(section_object);
-    }
-    return section_object;
-  }
-  return nullptr;
-}
-
 LayoutTableSection* LayoutTable::NextSection(
     const LayoutTableSection* current) const {
   NOT_DESTROYED();
@@ -121,25 +105,6 @@ LayoutTableSection* LayoutTable::NextSection(
       BlockNode(const_cast<LayoutTable*>(this)));
   bool found = false;
   for (BlockNode section : grouped_children) {
-    if (found && !section.IsEmptyTableSection()) {
-      return To<LayoutTableSection>(section.GetLayoutBox());
-    }
-    if (current == To<LayoutTableSection>(section.GetLayoutBox())) {
-      found = true;
-    }
-  }
-  return nullptr;
-}
-
-LayoutTableSection* LayoutTable::PreviousSection(
-    const LayoutTableSection* current) const {
-  NOT_DESTROYED();
-  TableGroupedChildren grouped_children(
-      BlockNode(const_cast<LayoutTable*>(this)));
-  auto stop = --grouped_children.begin();
-  bool found = false;
-  for (auto it = --grouped_children.end(); it != stop; --it) {
-    BlockNode section = *it;
     if (found && !section.IsEmptyTableSection()) {
       return To<LayoutTableSection>(section.GetLayoutBox());
     }
