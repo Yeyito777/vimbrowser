@@ -138,6 +138,7 @@ shell_tests=(
   color_scheme
   columns
   endless_layout
+  inline_container
   list_numbers
   tokenizer
   svg_image
