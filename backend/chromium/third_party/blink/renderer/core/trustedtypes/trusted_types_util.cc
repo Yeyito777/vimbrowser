@@ -62,9 +62,6 @@ enum TrustedTypeViolationKind {
   kNavigateToJavascriptURLAndDefaultPolicyCreatedInvalidURL,
   kScriptExecution,
   kScriptExecutionAndDefaultPolicyFailed,
-  kTrustedHTMLParserOptionsTransform,
-  kTrustedHTMLParserOptionsTransformAndNoDefaultPolicyExisted,
-  kTrustedHTMLParserOptionsTransformAndDefaultPolicyFailed,
 };
 
 // Strings to support building a sample, used in:

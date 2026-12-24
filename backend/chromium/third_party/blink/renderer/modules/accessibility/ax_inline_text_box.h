@@ -69,7 +69,6 @@ class AXInlineTextBox final : public AXObject {
   Document* GetDocument() const override;
   AXObject* NextOnLine() const override;
   AXObject* PreviousOnLine() const override;
-  void SerializeMarkerAttributes(ui::AXNodeData* node_data) const override;
   ax::mojom::blink::Role NativeRoleIgnoringAria() const override {
     NOTREACHED();
   }
