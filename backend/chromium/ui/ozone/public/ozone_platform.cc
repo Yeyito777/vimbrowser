@@ -155,10 +155,6 @@ std::unique_ptr<PlatformKeyboardHook> OzonePlatform::CreateKeyboardHook(
   return nullptr;
 }
 
-PlatformSessionManager* OzonePlatform::GetSessionManager() {
-  return nullptr;
-}
-
 bool OzonePlatform::IsNativePixmapConfigSupported(
     viz::SharedImageFormat format,
     gfx::BufferUsage usage) const {
@@ -187,12 +183,6 @@ void OzonePlatform::AfterSandboxEntry() {
   DCHECK(!single_process_);
 }
 
-std::unique_ptr<PlatformUserInputMonitor>
-OzonePlatform::GetPlatformUserInputMonitor(
-    const scoped_refptr<base::SingleThreadTaskRunner>& io_task_runner) {
-  return {};
-}
-
 void OzonePlatform::PostCreateMainMessageLoop(
     base::OnceCallback<void()> shutdown_cb,
     scoped_refptr<base::SingleThreadTaskRunner> input_event_task_runner) {}
@@ -202,11 +192,6 @@ void OzonePlatform::PostMainMessageLoopRun() {}
 // static
 bool OzonePlatform::ShouldFailInitializeUIForTest() {
   return g_fail_initialize_ui_for_test;
-}
-
-// static
-void OzonePlatform::SetFailInitializeUIForTest(bool fail) {
-  g_fail_initialize_ui_for_test = fail;
 }
 
 void OzonePlatform::PreEarlyInitialize() {}

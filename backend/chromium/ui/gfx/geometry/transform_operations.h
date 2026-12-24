@@ -68,9 +68,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) TransformOperations {
                            SkScalar max_progress,
                            BoxF* bounds) const;
 
-  // Returns true if these operations are only translations.
-  bool IsTranslation() const;
-
   // Returns false if the operations affect 2d axis alignment.
   bool PreservesAxisAlignment() const;
 
@@ -102,7 +99,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) TransformOperations {
   void AppendSkew(SkScalar x, SkScalar y);
   void AppendPerspective(std::optional<SkScalar> depth);
   void AppendMatrix(const Transform& matrix);
-  void AppendIdentity();
   void Append(const TransformOperation& operation);
   bool IsIdentity() const;
 

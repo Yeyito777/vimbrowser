@@ -675,7 +675,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // ui::AXActionHandlerBase:
   void PerformAction(const ui::AXActionData& data) override;
-  bool RequiresPerformActionPointInPixels() const override;
 
   // Creates a RenderFrame in the renderer process.
   bool CreateRenderFrame(

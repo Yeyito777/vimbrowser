@@ -28,8 +28,6 @@ class STUB_WINDOW_EXPORT StubWindow : public PlatformWindow {
 
   void InitDelegate(PlatformWindowDelegate* delegate,
                     bool use_default_accelerated_widget = true);
-  void InitDelegateWithWidget(PlatformWindowDelegate* delegate,
-                              gfx::AcceleratedWidget widget);
 
  protected:
   PlatformWindowDelegate* delegate() { return delegate_; }
@@ -66,7 +64,6 @@ class STUB_WINDOW_EXPORT StubWindow : public PlatformWindow {
   bool ShouldUseNativeFrame() const override;
   void SetCursor(scoped_refptr<PlatformCursor> cursor) override;
   void MoveCursorTo(const gfx::Point& location) override;
-  void ConfineCursorToBounds(const gfx::Rect& bounds) override;
   void SetRestoredBoundsInDIP(const gfx::Rect& bounds) override;
   gfx::Rect GetRestoredBoundsInDIP() const override;
   void SetWindowIcons(const gfx::ImageSkia& window_icon,

@@ -17,32 +17,10 @@ StubKeyboardLayoutEngine::StubKeyboardLayoutEngine() = default;
 
 StubKeyboardLayoutEngine::~StubKeyboardLayoutEngine() = default;
 
-std::string_view StubKeyboardLayoutEngine::GetLayoutName() const {
-  return std::string_view();
-}
-
-bool StubKeyboardLayoutEngine::CanSetCurrentLayout() const {
-  return false;
-}
-
 void StubKeyboardLayoutEngine::SetCurrentLayoutByName(
     const std::string& layout_name,
     base::OnceCallback<void(bool success)> callback) {
   std::move(callback).Run(/*success=*/false);
-}
-
-bool StubKeyboardLayoutEngine::SetCurrentLayoutFromBuffer(
-    const char* keymap_str,
-    size_t size) {
-  return false;
-}
-
-bool StubKeyboardLayoutEngine::UsesISOLevel5Shift() const {
-  return false;
-}
-
-bool StubKeyboardLayoutEngine::UsesAltGr() const {
-  return true;
 }
 
 bool StubKeyboardLayoutEngine::Lookup(DomCode dom_code,
@@ -77,11 +55,6 @@ bool StubKeyboardLayoutEngine::Lookup(DomCode dom_code,
 void StubKeyboardLayoutEngine::SetInitCallbackForTest(
     base::OnceClosure closure) {
   std::move(closure).Run();
-}
-
-void StubKeyboardLayoutEngine::SetCustomLookupTableForTesting(
-    const std::vector<CustomLookupEntry>& table) {
-  custom_lookup_ = table;
 }
 
 }  // namespace ui

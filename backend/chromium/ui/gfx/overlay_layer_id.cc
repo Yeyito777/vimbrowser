@@ -35,20 +35,6 @@ OverlayLayerId OverlayLayerId::MakeVizInternal(VizInternalId layer_id) {
   return overlay_layer_id;
 }
 
-// static
-OverlayLayerId OverlayLayerId::MakeVizInternalRenderPass(
-    RenderPassId render_pass_id) {
-  OverlayLayerId overlay_layer_id;
-  overlay_layer_id.impl_ = std::array<uint8_t, sizeof(RenderPassId)>(
-      base::U64ToNativeEndian(render_pass_id.value()));
-  return overlay_layer_id;
-}
-
-// static
-OverlayLayerId OverlayLayerId::MakeForTesting(uint32_t layer_id) {
-  return OverlayLayerId({1, 1}, layer_id);
-}
-
 OverlayLayerId OverlayLayerId::MakeForChildOfSharedQuadStateLayer(
     uint32_t non_zero_z_order) const {
   CHECK_NE(0u, non_zero_z_order);

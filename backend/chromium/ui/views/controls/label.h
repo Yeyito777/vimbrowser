@@ -134,7 +134,6 @@ class VIEWS_EXPORT Label : public View,
   // enabled.
   SkColor GetEnabledColor() const;
   virtual void SetEnabledColor(ui::ColorVariant color);
-  std::optional<ui::ColorVariant> GetRequestedEnabledColor() const;
 
   // Gets/Sets the background color. This won't be explicitly drawn, but the
   // label will force the text color to be readable over it.
@@ -153,24 +152,8 @@ class VIEWS_EXPORT Label : public View,
 
   // Get/Set drop shadows underneath the text.
   const gfx::ShadowValues& GetShadows() const;
-  void SetShadows(const gfx::ShadowValues& shadows);
 
-  // Gets/Sets whether subpixel rendering is used; the default is true, but this
-  // feature also requires an opaque background color.
-  // TODO(mukai): rename this as SetSubpixelRenderingSuppressed() to keep the
-  // consistency with RenderText field name.
-  bool GetSubpixelRenderingEnabled() const;
   void SetSubpixelRenderingEnabled(bool subpixel_rendering_enabled);
-
-  // Gets/Sets whether the DCHECK() checking that subpixel-rendered text is
-  // only drawn onto opaque layers is skipped. Use this to suppress false
-  // positives - for example, if the label is drawn onto an opaque region of a
-  // non-opaque layer. If possible, prefer making the layer opaque or painting
-  // onto an opaque views::Background, as those cases are detected and
-  // excluded by this DCHECK automatically.
-  bool GetSkipSubpixelRenderingOpacityCheck() const;
-  void SetSkipSubpixelRenderingOpacityCheck(
-      bool skip_subpixel_rendering_opacity_check);
 
   // Gets/Sets the horizontal alignment; the argument value is mirrored in RTL
   // UI.
@@ -220,20 +203,11 @@ class VIEWS_EXPORT Label : public View,
   // of eliding or clipping.
   bool IsDisplayTextTruncated() const;
 
-  // Gets/Sets whether multi-line text can wrap mid-word; the default is false.
-  // TODO(mukai): allow specifying WordWrapBehavior.
-  bool GetAllowCharacterBreak() const;
   void SetAllowCharacterBreak(bool allow_character_break);
 
   // For the provided line index, gets the corresponding rendered line and
   // returns the text position of the first character of that line.
   size_t GetTextIndexOfLine(size_t line) const;
-
-  // Set the truncate length of the |full_text_|.
-  // NOTE: This does not affect the |display_text_|, since right now the only
-  // consumer does not need that; if you need this function, you may need to
-  // implement this.
-  void SetTruncateLength(size_t truncate_length);
 
   // Gets/Sets the eliding or fading behavior, applied as necessary. The default
   // is to elide at the end. Eliding is not well-supported for multi-line
@@ -243,7 +217,6 @@ class VIEWS_EXPORT Label : public View,
 
   // Get or set the flags that control display of accelerator characters.
   void SetDrawStringsFlags(int flags);
-  int GetDrawStringsFlags() const { return draw_strings_flags_; }
 
   // Sets the custom local tooltip text.  Default behavior for a label
   // (single-line) is to show the full text if it is wider than its bounds.
@@ -266,30 +239,11 @@ class VIEWS_EXPORT Label : public View,
   bool GetHandlesTooltips() const;
   void SetHandlesTooltips(bool enabled);
 
-  // Resizes the label so its width is set to the fixed width and its height
-  // deduced accordingly. Even if all widths of the lines are shorter than
-  // |fixed_width|, the given value is applied to the element's width.
-  // This is only intended for multi-line labels and is useful when the label's
-  // text contains several lines separated with \n.
-  // |fixed_width| is the fixed width that will be used (longer lines will be
-  // wrapped).  If 0, no fixed width is enforced.
-  int GetFixedWidth() const;
   void SizeToFit(int fixed_width);
 
-  // Like SizeToFit, but uses a smaller width if possible.
-  int GetMaximumWidth() const;
   void SetMaximumWidth(int max_width);
 
-  // Gets/Sets whether the preferred size is empty when the label is not
-  // visible.
-  bool GetCollapseWhenHidden() const;
   void SetCollapseWhenHidden(bool value);
-
-  // Get the text as displayed to the user, respecting the obscured flag.
-  std::u16string_view GetDisplayTextForTesting() const;
-
-  // Get the text direction, as displayed to the user.
-  base::i18n::TextDirection GetTextDirectionForTesting();
 
   // Returns true if the label can be made selectable. For example, links do not
   // support text selection.
@@ -308,9 +262,6 @@ class VIEWS_EXPORT Label : public View,
 
   // Returns true if the label has a selection.
   bool HasSelection() const;
-
-  // Returns true if the label has the whole text selected.
-  bool HasFullSelection() const;
 
   // Selects the entire text. NO-OP if the label is not selectable.
   void SelectAll();
@@ -333,9 +284,6 @@ class VIEWS_EXPORT Label : public View,
   AddAccessibleTextOffsetsChangedCallback(
       views::PropertyChangedCallback callback);
 
-  [[nodiscard]] base::CallbackListSubscription AddTextContextChangedCallback(
-      PropertyChangedCallback callback);
-
   // View:
   int GetBaseline() const override;
   gfx::Size CalculatePreferredSize(
@@ -349,12 +297,6 @@ class VIEWS_EXPORT Label : public View,
   // ui::SimpleMenuModel::Delegate:
   void ExecuteCommand(int command_id, int event_flags) override;
 
-  void AddDisplayTextTruncationCallback(
-      base::RepeatingCallback<void(Label*)> callback);
-
-  void AddLabelTooltipTextChangedCallback(
-      base::RepeatingCallback<void()> callback);
-
  protected:
   // Create a single RenderText instance to actually be painted.
   virtual std::unique_ptr<gfx::RenderText> CreateRenderText() const;
@@ -362,11 +304,6 @@ class VIEWS_EXPORT Label : public View,
   // Returns the preferred size and position of the text in local coordinates,
   // which may exceed the local bounds of the label.
   gfx::Rect GetTextBounds() const;
-
-  // Returns the Y coordinate the font_list() will actually be drawn at, in
-  // local coordinates.  This may differ from GetTextBounds().y() since the font
-  // is positioned inside the display rect.
-  int GetFontListY() const;
 
   void PaintText(gfx::Canvas* canvas);
 
@@ -423,7 +360,6 @@ class VIEWS_EXPORT Label : public View,
   bool SupportsDrag() const override;
   bool HasTextBeingDragged() const override;
   void SetTextBeingDragged(bool value) override;
-  int GetViewHeight() const override;
   int GetViewWidth() const override;
   int GetDragSelectionDelay() const override;
   void OnBeforePointerAction() override;
@@ -565,9 +501,7 @@ VIEW_BUILDER_PROPERTY(ui::ColorVariant, EnabledColor)
 VIEW_BUILDER_PROPERTY(ui::ColorVariant, BackgroundColor)
 VIEW_BUILDER_PROPERTY(SkColor, SelectionTextColor)
 VIEW_BUILDER_PROPERTY(SkColor, SelectionBackgroundColor)
-VIEW_BUILDER_PROPERTY(const gfx::ShadowValues&, Shadows)
 VIEW_BUILDER_PROPERTY(bool, SubpixelRenderingEnabled)
-VIEW_BUILDER_PROPERTY(bool, SkipSubpixelRenderingOpacityCheck)
 VIEW_BUILDER_PROPERTY(gfx::HorizontalAlignment, HorizontalAlignment)
 VIEW_BUILDER_PROPERTY(gfx::VerticalAlignment, VerticalAlignment)
 VIEW_BUILDER_PROPERTY(int, LineHeight)
@@ -575,7 +509,6 @@ VIEW_BUILDER_PROPERTY(bool, MultiLine)
 VIEW_BUILDER_PROPERTY(size_t, MaxLines)
 VIEW_BUILDER_PROPERTY(bool, Obscured)
 VIEW_BUILDER_PROPERTY(bool, AllowCharacterBreak)
-VIEW_BUILDER_PROPERTY(size_t, TruncateLength)
 VIEW_BUILDER_PROPERTY(gfx::ElideBehavior, ElideBehavior)
 VIEW_BUILDER_PROPERTY(std::u16string, TooltipText)
 VIEW_BUILDER_PROPERTY(bool, HandlesTooltips)

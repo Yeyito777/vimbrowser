@@ -434,28 +434,6 @@ views::MdTextButton* DialogDelegate::GetCancelButton() const {
   return client ? client->cancel_button() : nullptr;
 }
 
-views::View* DialogDelegate::GetExtraView() const {
-  DCHECK(GetWidget()) << "Don't call this before OnWidgetInitialized";
-  auto* client = GetDialogClientView();
-  return client ? client->extra_view() : nullptr;
-}
-
-views::View* DialogDelegate::GetFootnoteViewForTesting() const {
-  if (!GetWidget()) {
-    return footnote_view_.get();
-  }
-
-  FrameView* frame = GetWidget()->non_client_view()->frame_view();
-
-  // CreateDialogFrameView above always uses BubbleFrameView. There are
-  // subclasses that override CreateDialogFrameView, but none of them override
-  // it to create anything other than a BubbleFrameView.
-  // TODO(crbug.com/40101916): Make CreateDialogFrameView final, then
-  // remove this DCHECK.
-  DCHECK(IsViewClass<BubbleFrameView>(frame));
-  return static_cast<BubbleFrameView*>(frame)->GetFootnoteView();
-}
-
 void DialogDelegate::AddObserver(DialogObserver* observer) {
   observer_list_.AddObserver(observer);
 }
@@ -524,17 +502,7 @@ void DialogDelegate::SetAcceptCallback(base::OnceClosure callback) {
   accept_callback_ = std::move(callback);
 }
 
-void DialogDelegate::SetAcceptCallbackWithClose(
-    base::RepeatingCallback<bool()> callback) {
-  accept_callback_ = std::move(callback);
-}
-
 void DialogDelegate::SetCancelCallback(base::OnceClosure callback) {
-  cancel_callback_ = std::move(callback);
-}
-
-void DialogDelegate::SetCancelCallbackWithClose(
-    base::RepeatingCallback<bool()> callback) {
   cancel_callback_ = std::move(callback);
 }
 

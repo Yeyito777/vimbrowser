@@ -90,11 +90,6 @@ class VIEWS_EXPORT InkDropHighlight {
   // The root Layer that can be added in to a Layer tree.
   ui::Layer* layer() { return layer_.get(); }
 
-  // Returns a test api to access internals of this. Default implmentations
-  // should return nullptr and test specific subclasses can override to return
-  // an instance.
-  virtual test::InkDropHighlightTestApi* GetTestApi();
-
  private:
   friend class test::InkDropHighlightTestApi;
 

@@ -320,35 +320,6 @@ std::unique_ptr<Layer> Layer::Mirror() {
   return mirror;
 }
 
-void Layer::SetShowReflectedLayerSubtree(Layer* subtree_reflected_layer) {
-  DCHECK(subtree_reflected_layer);
-  DCHECK_EQ(type_, LAYER_SOLID_COLOR);
-
-  if (subtree_reflected_layer_ == subtree_reflected_layer)
-    return;
-
-  // If `FinishAnimationsBeforeSwitchToLayer` returns false, `this` Layer was
-  // destroyed.
-  if (!FinishAnimationsBeforeSwitchToLayer()) {
-    return;
-  }
-
-  scoped_refptr<cc::MirrorLayer> new_layer =
-      cc::MirrorLayer::Create(subtree_reflected_layer->cc_layer_.get());
-  SwitchToLayer(new_layer);
-
-  mirror_layer_ = std::move(new_layer);
-
-  subtree_reflected_layer_ = subtree_reflected_layer;
-  auto insert_pair =
-      subtree_reflected_layer_->subtree_reflecting_layers_.insert(this);
-  DCHECK(insert_pair.second);
-
-  MatchLayerSize(subtree_reflected_layer_);
-
-  RecomputeDrawsContentAndUVRect();
-}
-
 const Compositor* Layer::GetCompositor() const {
   return GetRoot(this)->compositor_;
 }
@@ -634,19 +605,6 @@ void Layer::SetLayerCustomColorMatrix(
     const cc::FilterOperation::Matrix& matrix) {
   layer_custom_color_matrix_ =
       std::make_unique<cc::FilterOperation::Matrix>(matrix);
-  SetLayerFilters();
-}
-
-const cc::FilterOperation::Matrix* Layer::GetLayerCustomColorMatrix() const {
-  return layer_custom_color_matrix_.get();
-}
-
-bool Layer::LayerHasCustomColorMatrix() const {
-  return layer_custom_color_matrix_.get() != nullptr;
-}
-
-void Layer::ClearLayerCustomColorMatrix() {
-  layer_custom_color_matrix_.reset();
   SetLayerFilters();
 }
 
@@ -1013,20 +971,6 @@ void Layer::SwitchToLayer(scoped_refptr<cc::Layer> new_layer) {
   SetLayerBackgroundFilters();
 }
 
-bool Layer::SwitchCCLayerForTest() {
-  // If `FinishAnimationsBeforeSwitchToLayer` returns false, `this` Layer was
-  // destroyed.
-  if (!FinishAnimationsBeforeSwitchToLayer()) {
-    return false;
-  }
-
-  scoped_refptr<cc::PictureLayer> new_layer = cc::PictureLayer::Create(this);
-  SwitchToLayer(new_layer);
-
-  content_layer_ = std::move(new_layer);
-  return true;
-}
-
 // Note: The code that sets this flag would be responsible to unset it on that
 // Layer. We do not want to clone this flag to a cloned layer by accident,
 // which could be a supprise. But we want to preserve it after switching to a
@@ -1093,11 +1037,6 @@ void Layer::RemoveTrilinearFilteringRequest() {
     cc_layer_->SetTrilinearFiltering(false);
 }
 
-bool Layer::StretchContentToFillBounds() const {
-  DCHECK(surface_layer_);
-  return surface_layer_->stretch_content_to_fill_bounds();
-}
-
 void Layer::SetSurfaceSize(gfx::Size surface_size_in_dip) {
   DCHECK(surface_layer_);
   if (frame_size_in_dip_ == surface_size_in_dip)
@@ -1108,10 +1047,6 @@ void Layer::SetSurfaceSize(gfx::Size surface_size_in_dip) {
 
 base::WeakPtr<Layer> Layer::AsWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
-}
-
-bool Layer::ContainsMirrorForTest(Layer* mirror) const {
-  return std::ranges::contains(mirrors_, mirror, &LayerMirror::dest);
 }
 
 void Layer::SetTransferableResource(const viz::TransferableResource& resource,
@@ -1221,35 +1156,6 @@ void Layer::SetOldestAcceptableFallback(const viz::SurfaceId& surface_id) {
 
   for (const auto& mirror : mirrors_)
     mirror->dest()->SetOldestAcceptableFallback(surface_id);
-}
-
-void Layer::SetShowReflectedSurface(const viz::SurfaceId& surface_id,
-                                    const gfx::Size& frame_size_in_pixels) {
-  DCHECK(type_ == LAYER_TEXTURED || type_ == LAYER_SOLID_COLOR);
-
-  if (!surface_layer_) {
-    // If `FinishAnimationsBeforeSwitchToLayer` returns false, `this` Layer was
-    // destroyed.
-    if (!FinishAnimationsBeforeSwitchToLayer()) {
-      return;
-    }
-
-    scoped_refptr<cc::SurfaceLayer> new_layer = cc::SurfaceLayer::Create();
-    SwitchToLayer(new_layer);
-
-    surface_layer_ = new_layer;
-  }
-
-  surface_layer_->SetSurfaceId(surface_id,
-                               cc::DeadlinePolicy::UseInfiniteDeadline());
-  surface_layer_->SetBackgroundColor(SkColors::kBlack);
-  surface_layer_->SetSafeOpaqueBackgroundColor(SkColors::kBlack);
-  surface_layer_->SetStretchContentToFillBounds(true);
-  surface_layer_->SetIsReflection(true);
-
-  // The reflecting surface uses the native size of the reflected display.
-  frame_size_in_dip_ = frame_size_in_pixels;
-  RecomputeDrawsContentAndUVRect();
 }
 
 const viz::SurfaceId* Layer::GetSurfaceId() const {

@@ -94,22 +94,6 @@ GammaCurve GammaCurve::MakeConcat(const GammaCurve& f, const GammaCurve& g) {
 }
 
 // static
-GammaCurve GammaCurve::MakeGamma(float gamma) {
-  GammaCurve result;
-  const size_t kSize = 1024;
-  result.lut_.resize(kSize);
-  for (size_t i = 0; i < kSize; ++i) {
-    float x = i / 1023.f;
-    float y = std::pow(x, gamma);
-    uint16_t y_fixed = static_cast<uint16_t>(std::round(65535.f * y));
-    result.lut_[i].r = y_fixed;
-    result.lut_[i].g = y_fixed;
-    result.lut_[i].b = y_fixed;
-  }
-  return result;
-}
-
-// static
 GammaCurve GammaCurve::MakeScale(float red, float green, float blue) {
   GammaCurve result;
   const size_t kSize = 1024;
@@ -161,28 +145,6 @@ std::string GammaCurve::ToString() const {
     str += ")";
   }
   str += "]";
-  return str;
-}
-
-std::string GammaCurve::ToActionString(const std::string& name) const {
-  if (lut_.empty()) {
-    return "";
-  }
-  std::string str = ",";
-  for (size_t i = 0; i < lut_.size(); ++i) {
-    str += base::StringPrintf("%s[%u]=%04x%04x%04x", name.c_str(),
-                              static_cast<uint32_t>(i), lut_[i].r, lut_[i].g,
-                              lut_[i].b);
-    if (i != lut_.size() - 1) {
-      str += ",";
-    }
-  }
-  if (pre_curve_) {
-    str += ",after(";
-    str += pre_curve_->ToString();
-    str += ")";
-  }
-  str += "";
   return str;
 }
 

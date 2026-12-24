@@ -14,12 +14,6 @@ namespace ui {
 // already granted by the user and `false` if it was not.
 COMPONENT_EXPORT(UI_BASE) bool IsScreenCaptureAllowed();
 
-// Explicitly request from the user permission to capture the screen. Returns
-// `true` if the user granted permission and `false` if the user did not. If the
-// user previously declined to give permission, this will just return `false`
-// immediately without prompting the user.
-COMPONENT_EXPORT(UI_BASE) bool TryPromptUserForScreenCapture();
-
 // Screen sharing will fail if the following conditions are met:
 // * The running instance of Chrome has not yet screen shared this session.
 // * Chrome has updated.

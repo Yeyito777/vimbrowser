@@ -63,10 +63,6 @@
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/scoped_canvas.h"
 
-namespace {
-
-}  // namespace
-
 namespace aura {
 namespace {
 
@@ -346,17 +342,6 @@ gfx::Rect Window::GetBoundsInRootWindow() const {
   return bounds_in_root;
 }
 
-gfx::Rect Window::GetActualBoundsInRootWindow() const {
-  if (!GetRootWindow())
-    return bounds();
-  gfx::Rect bounds_in_root(bounds().size());
-  gfx::PointF origin_f = gfx::PointF(bounds_in_root.origin());
-  ui::Layer::ConvertPointToLayer(layer(), GetRootWindow()->layer(),
-                                 /*use_target_transform=*/false, &origin_f);
-  bounds_in_root.set_origin(gfx::ToFlooredPoint(origin_f));
-  return bounds_in_root;
-}
-
 const gfx::Transform& Window::transform() const {
   CHECK(layer());
   return layer()->transform();
@@ -373,17 +358,6 @@ gfx::Rect Window::GetBoundsInScreen() const {
       screen_position_client->ConvertPointToScreen(root, &origin);
       bounds.set_origin(origin);
     }
-  }
-  return bounds;
-}
-
-gfx::Rect Window::GetActualBoundsInScreen() const {
-  gfx::Rect bounds(GetActualBoundsInRootWindow());
-  const Window* root = GetRootWindow();
-  if (root) {
-    gfx::Point origin_in_screen = root->GetBoundsInScreen().origin();
-    origin_in_screen += bounds.OffsetFromOrigin();
-    bounds.set_origin(origin_in_screen);
   }
   return bounds;
 }
@@ -849,10 +823,6 @@ void Window::UpdateVisualState() {
   if (delegate_)
     delegate_->UpdateVisualState();
 }
-
-#if DCHECK_IS_ON()
-
-#endif
 
 void Window::RemoveOrDestroyChildren() {
   while (!children_.empty()) {
@@ -1320,46 +1290,8 @@ void Window::TrackOcclusionState() {
   Env::GetInstance()->GetWindowOcclusionTracker()->Track(this);
 }
 
-void Window::UntrackOcclusionState() {
-  Env::GetInstance()->GetWindowOcclusionTracker()->Untrack(this);
-}
-
 bool Window::RequiresDoubleTapGestureEvents() const {
   return delegate_ && delegate_->RequiresDoubleTapGestureEvents();
-}
-
-void Window::SetOpaqueRegionsForOcclusion(
-    const std::vector<gfx::Rect>& opaque_regions_for_occlusion) {
-  // Opaque regions for occlusion do not apply to opaque windows, so only
-  // allow opaque regions for occlusion to be set for them if they are the
-  // same as the window bounds size.
-  DCHECK(GetTransparent() || layer()->type() == ui::LAYER_NOT_DRAWN ||
-         opaque_regions_for_occlusion.empty() ||
-         (opaque_regions_for_occlusion.size() == 1 &&
-          opaque_regions_for_occlusion[0] == gfx::Rect(bounds().size())));
-  if (opaque_regions_for_occlusion == opaque_regions_for_occlusion_)
-    return;
-  opaque_regions_for_occlusion_ = opaque_regions_for_occlusion;
-  for (auto& observer : observers_)
-    observer.OnWindowOpaqueRegionsForOcclusionChanged(this);
-}
-
-void Window::NotifyResizeLoopStarted() {
-  for (auto& observer : observers_)
-    observer.OnResizeLoopStarted(this);
-}
-
-void Window::NotifyResizeLoopEnded() {
-  for (auto& observer : observers_)
-    observer.OnResizeLoopEnded(this);
-}
-
-void Window::NotifyMoveLoopStarted() {
-  observers_.Notify(&WindowObserver::OnMoveLoopStarted, this);
-}
-
-void Window::NotifyMoveLoopEnded() {
-  observers_.Notify(&WindowObserver::OnMoveLoopEnded, this);
 }
 
 void Window::OnPaintLayer(const ui::PaintContext& context) {
@@ -1686,10 +1618,6 @@ void Window::SetLayoutManagerImpl(
   for (Windows::const_iterator it = children_.begin(); it != children_.end();
        ++it)
     layout_manager_->OnWindowAddedToLayout(*it);
-}
-
-bool Window::GetCapture() const {
-  return const_cast<Window*>(this)->HasCapture();
 }
 
 bool Window::GetVisible() const {

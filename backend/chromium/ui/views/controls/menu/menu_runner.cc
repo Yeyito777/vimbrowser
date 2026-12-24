@@ -89,9 +89,4 @@ base::TimeTicks MenuRunner::closing_event_time() const {
   return impl_->GetClosingEventTime();
 }
 
-void MenuRunner::SetRunnerHandler(
-    std::unique_ptr<MenuRunnerHandler> runner_handler) {
-  runner_handler_ = std::move(runner_handler);
-}
-
 }  // namespace views

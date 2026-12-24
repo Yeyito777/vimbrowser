@@ -26,10 +26,6 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinux : public SelectFileDialog {
   SelectFileDialogLinux(const SelectFileDialogLinux&) = delete;
   SelectFileDialogLinux& operator=(const SelectFileDialogLinux&) = delete;
 
-  // Returns true if the SelectFileDialog class returned by
-  // NewSelectFileDialogImplKDE will actually work.
-  static bool CheckKDEDialogWorksOnUIThread(std::string& kdialog_version);
-
   // BaseShellDialog implementation.
   void ListenerDestroyed() override;
 

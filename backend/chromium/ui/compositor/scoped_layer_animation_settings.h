@@ -37,25 +37,13 @@ class COMPOSITOR_EXPORT ScopedLayerAnimationSettings {
   void SetTransitionDuration(base::TimeDelta duration);
   base::TimeDelta GetTransitionDuration() const;
 
-  // Locks transition duration in |animator_|. When transition duration
-  // is locked any subsequent changes to it are ignored until the
-  // ScopedLayerAnimationSettings object that has locked the duration goes out
-  // of scope.
-  void LockTransitionDuration();
-
   void SetTweenType(gfx::Tween::Type tween_type);
-  gfx::Tween::Type GetTweenType() const;
 
   void SetPreemptionStrategy(LayerAnimator::PreemptionStrategy strategy);
-  LayerAnimator::PreemptionStrategy GetPreemptionStrategy() const;
 
   // This will request render surface caching on the animating layer. The cache
   // request will be removed at the end of the animation.
   void CacheRenderSurface();
-
-  // This will defer painting on the animating layer. The deferred paint
-  // request will be removed at the end of the animation.
-  void DeferPaint();
 
   // This will request trilinear filtering on the animating layer. The filtering
   // request will be removed at the end of the animation.

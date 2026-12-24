@@ -31,12 +31,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) KeyboardLayoutEngine {
   KeyboardLayoutEngine() {}
   virtual ~KeyboardLayoutEngine() {}
 
-  // Returns the current layout name.
-  virtual std::string_view GetLayoutName() const = 0;
-
-  // Returns true if it is possible to change the current layout.
-  virtual bool CanSetCurrentLayout() const = 0;
-
   // Sets the current layout; returns true on success.
   // Drop-in replacement for ImeKeyboard::SetCurrentKeyboardLayoutByName();
   // the argument string is defined by that interface (crbug.com/362698).
@@ -44,21 +38,6 @@ class COMPONENT_EXPORT(EVENTS_OZONE_LAYOUT) KeyboardLayoutEngine {
   virtual void SetCurrentLayoutByName(
       const std::string& layout_name,
       base::OnceCallback<void(bool success)> callback) = 0;
-
-  // Sets the current layout given a memory location and the buffer size in
-  // bytes, that represent keyboard mapping description; returns true on
-  // success.
-  virtual bool SetCurrentLayoutFromBuffer(const char* keymap_string,
-                                          size_t size) = 0;
-
-  // Returns true if the current layout makes use of the ISO Level 5 Shift key.
-  // Drop-in replacement for ImeKeyboard::IsISOLevel5ShiftAvailable().
-  virtual bool UsesISOLevel5Shift() const = 0;
-
-  // Returns true if the current layout makes use of the AltGr
-  // (ISO Level 3 Shift) key.
-  // Drop-in replacement for ImeKeyboard::IsAltGrAvailable().
-  virtual bool UsesAltGr() const = 0;
 
   // Provides the meaning of a physical key.
   //

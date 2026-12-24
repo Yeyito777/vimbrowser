@@ -87,10 +87,6 @@ SuspendChildWindowVisibilityAnimations::
     window_->ClearProperty(kChildWindowVisibilityChangesAnimatedKey);
 }
 
-void SetWindowVisibilityChangesAnimated(aura::Window* window) {
-  window->SetProperty(kWindowVisibilityChangesAnimatedKey, true);
-}
-
 void SetChildWindowVisibilityChangesAnimated(aura::Window* window) {
   window->SetProperty(kChildWindowVisibilityChangesAnimatedKey, true);
 }

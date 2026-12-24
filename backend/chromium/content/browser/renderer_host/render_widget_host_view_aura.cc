@@ -298,12 +298,9 @@ void RenderWidgetHostViewAura::InitAsChild(gfx::NativeView parent_view) {
   device_scale_factor_ = GetDeviceScaleFactor();
 
   aura::Window* root = window_->GetRootWindow();
-  if (root) {
-    auto* cursor_client = aura::client::GetCursorClient(root);
-    if (cursor_client)
-      UpdateSystemCursorSize(cursor_client->GetSystemCursorSize());
+  if (root && aura::client::GetCursorClient(root)) {
+    UpdateScreenInfo();
   }
-
 }
 
 void RenderWidgetHostViewAura::InitAsPopup(
@@ -375,10 +372,9 @@ void RenderWidgetHostViewAura::InitAsPopup(
   SetScaleOverrideForCapture(
       popup_parent_host_view_->GetScaleOverrideForCapture());
 
-  auto* cursor_client = aura::client::GetCursorClient(root);
-  if (cursor_client)
-    UpdateSystemCursorSize(cursor_client->GetSystemCursorSize());
-
+  if (aura::client::GetCursorClient(root)) {
+    UpdateScreenInfo();
+  }
 }
 
 void RenderWidgetHostViewAura::Hide() {
@@ -1226,16 +1222,6 @@ void RenderWidgetHostViewAura::InsertChar(const ui::KeyEvent& event) {
       *event.latency(), nullptr);
 }
 
-bool RenderWidgetHostViewAura::CanInsertImage() {
-  RenderFrameHostImpl* render_frame_host = GetFocusedFrame();
-
-  if (!render_frame_host) {
-    return false;
-  }
-
-  return render_frame_host->has_focused_richly_editable_element();
-}
-
 void RenderWidgetHostViewAura::InsertImage(const GURL& src) {
   auto* input_handler = GetFrameWidgetInputHandlerForFocusedWidget();
 
@@ -1332,20 +1318,6 @@ gfx::Rect RenderWidgetHostViewAura::GetCaretBounds() const {
                caret_rect.ToString());
   return caret_rect;
 }
-
-gfx::Rect RenderWidgetHostViewAura::GetSelectionBoundingBox() const {
-  auto* focused_view = GetFocusedViewForTextSelection();
-  if (!focused_view)
-    return gfx::Rect();
-
-  const gfx::Rect bounding_box =
-      text_input_manager_->GetSelectionRegion(focused_view)->bounding_box;
-  if (bounding_box.IsEmpty())
-    return gfx::Rect();
-
-  return ConvertRectToScreen(bounding_box);
-}
-
 
 bool RenderWidgetHostViewAura::GetCompositionCharacterBounds(
     size_t index,
@@ -1525,16 +1497,6 @@ bool RenderWidgetHostViewAura::IsTextEditCommandEnabled(
 
 void RenderWidgetHostViewAura::SetTextEditCommandForNextKeyEvent(
     ui::TextEditCommand command) {}
-
-ukm::SourceId RenderWidgetHostViewAura::GetClientSourceForMetrics() const {
-  RenderFrameHostImpl* frame = GetFocusedFrame();
-  // ukm::SourceId is not available while prerendering.
-  if (frame && !frame->IsInLifecycleState(
-                   RenderFrameHost::LifecycleState::kPrerendering)) {
-    return frame->GetPageUkmSourceId();
-  }
-  return ukm::SourceId();
-}
 
 bool RenderWidgetHostViewAura::ShouldDoLearning() {
   return host() && host()->delegate() && host()->delegate()->ShouldDoLearning();
@@ -1829,10 +1791,6 @@ void RenderWidgetHostViewAura::OnGestureEvent(ui::GestureEvent* event) {
   event_handler_->OnGestureEvent(event);
 }
 
-std::string_view RenderWidgetHostViewAura::GetLogContext() const {
-  return "RenderWidgetHostViewAura";
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // RenderWidgetHostViewAura, wm::ActivationDelegate implementation:
 
@@ -1849,11 +1807,6 @@ bool RenderWidgetHostViewAura::ShouldActivate() const {
 
 void RenderWidgetHostViewAura::OnCursorVisibilityChanged(bool is_visible) {
   NotifyRendererOfCursorVisibilityState(is_visible);
-}
-
-void RenderWidgetHostViewAura::OnSystemCursorSizeChanged(
-    const gfx::Size& system_cursor_size) {
-  UpdateSystemCursorSize(system_cursor_size);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

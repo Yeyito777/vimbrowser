@@ -15,15 +15,6 @@ namespace views {
 
 class View;
 
-// Returns the inner most non-HTNOWHERE |kHitTestComponentKey| value at
-// |point_in_widget| within the hierarchy of |view|, otherwise returns
-// HTNOWHERE.
-VIEWS_EXPORT int GetHitTestComponent(View* view,
-                                     const gfx::Point& point_in_widget);
-
-// Sets the |kHitTestComponentKey| property of |view|.
-VIEWS_EXPORT void SetHitTestComponent(View* view, int hit_test_id);
-
 }  // namespace views
 
 #endif  // UI_VIEWS_WINDOW_HIT_TEST_UTILS_H_

@@ -13,12 +13,6 @@ class BoundsAnimator;
 
 class VIEWS_EXPORT BoundsAnimatorObserver {
  public:
-  // Invoked when animations have progressed.
-  virtual void OnBoundsAnimatorProgressed(BoundsAnimator* animator) = 0;
-
-  // Invoked when all animations are complete.
-  virtual void OnBoundsAnimatorDone(BoundsAnimator* animator) = 0;
-
  protected:
   virtual ~BoundsAnimatorObserver() = default;
 };

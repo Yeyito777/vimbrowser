@@ -147,22 +147,9 @@ class ANIMATION_EXPORT Tween {
                                     const gfx::Rect& start,
                                     const gfx::Rect& target);
 
-  static gfx::RectF RectFValueBetween(double value,
-                                      const gfx::RectF& start,
-                                      const gfx::RectF& target);
-
   static gfx::Transform TransformValueBetween(double value,
                                               const gfx::Transform& start,
                                               const gfx::Transform& target);
-
-  static gfx::TransformOperations TransformOperationsValueBetween(
-      double value,
-      const gfx::TransformOperations& start,
-      const gfx::TransformOperations& target);
-
-  static gfx::Size SizeValueBetween(double value,
-                                    const gfx::Size& start,
-                                    const gfx::Size& target);
 
   static gfx::SizeF SizeFValueBetween(double value,
                                       const gfx::SizeF& start,

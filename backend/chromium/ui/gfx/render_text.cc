@@ -652,13 +652,6 @@ void RenderText::SetElideBehavior(ElideBehavior elide_behavior) {
   }
 }
 
-void RenderText::SetWhitespaceElision(std::optional<bool> whitespace_elision) {
-  if (whitespace_elision_ != whitespace_elision) {
-    whitespace_elision_ = whitespace_elision;
-    OnDisplayTextAttributeChanged();
-  }
-}
-
 void RenderText::SetDrawStringsFlags(int flags) {
   if (draw_strings_flags_ == flags)
     return;
@@ -885,23 +878,6 @@ void RenderText::ApplyColor(SkColor value, const Range& range) {
     OnLayoutTextAttributeChanged();
 }
 
-void RenderText::SetBaselineStyle(BaselineStyle value) {
-  if (baselines_.ClearAndSetInitialValue(value)) {
-    OnLayoutTextAttributeChanged();
-  }
-}
-
-void RenderText::ApplyBaselineStyle(BaselineStyle value, const Range& range) {
-  if (baselines_.ApplyValue(value, range))
-    OnLayoutTextAttributeChanged();
-}
-
-void RenderText::ApplyFontSizeOverride(int font_size_override,
-                                       const Range& range) {
-  if (font_size_overrides_.ApplyValue(font_size_override, range))
-    OnLayoutTextAttributeChanged();
-}
-
 void RenderText::SetStyle(TextStyle style, bool value) {
   if (styles_[style].ClearAndSetInitialValue(value)) {
     cached_bounds_and_offset_valid_ = false;
@@ -940,33 +916,10 @@ void RenderText::SetFillStyle(cc::PaintFlags::Style style) {
   }
 }
 
-void RenderText::ApplyFillStyle(cc::PaintFlags::Style style,
-                                const Range& range) {
-  if (fill_styles_.ApplyValue(style, range)) {
-    OnLayoutTextAttributeChanged();
-  }
-}
-
 void RenderText::SetStrokeWidth(SkScalar stroke_width) {
   if (stroke_widths_.ClearAndSetInitialValue(stroke_width)) {
     OnLayoutTextAttributeChanged();
   }
-}
-
-void RenderText::ApplyStrokeWidth(SkScalar stroke_width, const Range& range) {
-  if (stroke_widths_.ApplyValue(stroke_width, range)) {
-    OnLayoutTextAttributeChanged();
-  }
-}
-
-void RenderText::SetEliding(bool value) {
-  elidings_.ClearAndSetInitialValue(value);
-  OnLayoutTextAttributeChanged();
-}
-
-void RenderText::ApplyEliding(bool value, const Range& range) {
-  elidings_.ApplyValue(value, range);
-  OnLayoutTextAttributeChanged();
 }
 
 bool RenderText::GetStyle(TextStyle style) const {

@@ -245,16 +245,6 @@ class AX_EXPORT AXEventGenerator : public AXTreeObserver {
   // same order they were added.
   void AddEvent(AXNode* node, Event event);
 
-  // Registers for events on the node or one of its descendants.
-  // Registration offers a more performant path for event generation.
-  // See the implementation for currently supported events for registration.
-  // Gradually move as many events to registration as possible.
-  void RegisterEventOnNode(Event event_type, AXNodeID node_id);
-  void UnregisterEventOnNode(Event event_type, AXNodeID node_id);
-
-  void AddEventsForTesting(const AXNode& node,
-                           const std::set<EventParams>& events);
-
  protected:
   // AXTreeObserver overrides.
   void OnIgnoredWillChange(
@@ -380,14 +370,6 @@ class AX_EXPORT AXEventGenerator : public AXTreeObserver {
 AX_EXPORT std::ostream& operator<<(std::ostream& os,
                                    AXEventGenerator::Event event);
 AX_EXPORT const char* ToString(AXEventGenerator::Event event);
-
-// Parses the attribute and updates |result| and returns true if a match is
-// found, or returns false if no match is found.
-AX_EXPORT bool MaybeParseGeneratedEvent(const char* attribute,
-                                        AXEventGenerator::Event* result);
-
-// Does a NOTREACHED if no match is found.
-AX_EXPORT AXEventGenerator::Event ParseGeneratedEvent(const char* attribute);
 
 }  // namespace ui
 

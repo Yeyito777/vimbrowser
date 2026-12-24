@@ -107,17 +107,6 @@ class AX_EXPORT AXTree {
       std::map<ax::mojom::IntListAttribute,
                std::map<AXNodeID, std::set<AXNodeID>>>;
 
-  // If called, the focused node in this tree will never be ignored, even if it
-  // has the ignored state set. For now, this boolean will be set to false for
-  // all trees except in test scenarios, in order to thoroughly test the
-  // relevant code without causing any potential regressions. Ultimately, we
-  // want to expose all focused nodes so that a user of an assistive technology
-  // will be able to interact with the application / website, even if there is
-  // an authoring error, e.g. the aria-hidden attribute has been applied to the
-  // focused element.
-  // TODO(nektar): Removed once the feature has been fully tested.
-  static void SetFocusedNodeShouldNeverBeIgnored();
-
   // Determines the ignored state of a node, given information about the node
   // and the tree.
   static bool ComputeNodeIsIgnored(const AXTreeData* optional_tree_data,
@@ -173,10 +162,6 @@ class AX_EXPORT AXTree {
   // should not be trusted any longer.
   virtual bool Unserialize(const AXTreeUpdate& update);
 
-  // Used by tests to update the tree data without changing any of the nodes in
-  // the tree, notifying all tree observers in the process.
-  virtual void UpdateDataForTesting(const AXTreeData& data);
-
   // Convert any rectangle from the local coordinate space of one node in
   // the tree, to bounds in the coordinate space of the tree.
   // If set, updates |offscreen| boolean to be true if the node is offscreen
@@ -221,9 +206,6 @@ class AX_EXPORT AXTree {
   // `kInvalidAXNodeID`.
   std::set<AXNodeID> GetNodeIdsForChildTreeId(AXTreeID child_tree_id) const;
 
-  // Get all of the child tree IDs referenced by any node in this tree.
-  const std::set<AXTreeID> GetAllChildTreeIds() const;
-
   // Map from a relation attribute to a map from a target id to source ids.
   const IntReverseRelationMap& int_reverse_relations() {
     return int_reverse_relations_;
@@ -267,9 +249,6 @@ class AX_EXPORT AXTree {
   AXSelection GetUnignoredSelection() const;
 
   bool GetTreeUpdateInProgressState() const;
-
-  // Returns true if the tree represents a paginated document
-  bool HasPaginationSupport() const;
 
   // Event metadata while applying a tree update during unserialization.
   AXEvent* event_data() const { return event_data_.get(); }
@@ -370,14 +349,6 @@ class AX_EXPORT AXTree {
                                       const AXNodeData& old_data,
                                       const AXTreeData* new_tree_data,
                                       const AXNodeData& new_data);
-
-  // Notify the delegate that `node` will change its its ignored state.
-  void NotifyNodeIgnoredStateWillChange(
-      AXNode* node,
-      const AXTreeData* optional_old_tree_data,
-      const AXNodeData& old_data,
-      const AXTreeData* new_tree_data,
-      const AXNodeData& new_data);
 
   // Notify the delegate that `node` has changed its data attributes, including
   // its ignored state.

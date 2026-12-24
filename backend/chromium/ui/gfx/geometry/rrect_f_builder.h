@@ -97,18 +97,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) RRectFBuilder {
     return std::move(*this);
   }
 
-  RRectFBuilder&& set_corners(const gfx::RoundedCornersF& corners) {
-    upper_left_x_ = corners.upper_left();
-    upper_left_y_ = corners.upper_left();
-    upper_right_x_ = corners.upper_right();
-    upper_right_y_ = corners.upper_right();
-    lower_right_x_ = corners.lower_right();
-    lower_right_y_ = corners.lower_right();
-    lower_left_x_ = corners.lower_left();
-    lower_left_y_ = corners.lower_left();
-    return std::move(*this);
-  }
-
   RRectF Build();
 
  private:

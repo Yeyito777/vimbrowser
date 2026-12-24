@@ -114,21 +114,9 @@ class COMPONENT_EXPORT(AX_PLATFORM) OneShotAccessibilityTreeSearch final {
   // for no limit (default).
   void SetResultLimit(size_t result_limit);
 
-  // Sets the maximum number of nodes to inspect, or kUnlimitedSearchLimit
-  // for no limit (default).
-  // Note: This is different from the result_limit_. Setting a search limit
-  // stops execution once we have checked search_limit_ amount of nodes
-  // within the tree regardless if they match the predicate whereas
-  // setting a result limit stops execution once we have found
-  // result_limit_ amount of nodes within the tree that match the predicate.
-  void SetSearchLimit(size_t search_limit);
-
   // If true, only searches children of |start_node| and doesn't
   // recurse.
   void SetImmediateDescendantsOnly(bool immediate_descendants_only);
-
-  // If true, wraps to the last element.
-  void SetCanWrapToLastElement(bool can_wrap_to_last_element);
 
   // If true, only considers nodes that aren't offscreen.
   // Programmatically hidden elements are always skipped.

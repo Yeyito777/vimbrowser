@@ -19,11 +19,6 @@ class AXPlatformNodeBase;
 class AXPlatformNodeDelegate;
 
 using CocoaActionList = std::vector<std::pair<ax::mojom::Action, NSString*>>;
-
-// Returns  the pairings of accessibility actions to their Cocoa equivalents
-// for testing.
-COMPONENT_EXPORT(AX_PLATFORM)
-const CocoaActionList& GetCocoaActionListForTesting();
 }  // namespace ui
 
 COMPONENT_EXPORT(AX_PLATFORM)

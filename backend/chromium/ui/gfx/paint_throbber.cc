@@ -133,17 +133,4 @@ void PaintThrobberSpinning(Canvas* canvas,
   PaintThrobberSpinningWithState(canvas, bounds, color, state, stroke_width);
 }
 
-void PaintThrobberSpinningWithSweepEasedIn(
-    Canvas* canvas,
-    const Rect& bounds,
-    SkColor color,
-    const base::TimeDelta& elapsed_time,
-    std::optional<SkScalar> stroke_width) {
-  // The second keyframe of the spinning animation is when the arc is
-  // minimized, compared to the first keyframe, where it is at its maximum.
-  const ThrobberSpinningState state =
-      CalculateThrobberSpinningState(elapsed_time, 1);
-  PaintThrobberSpinningWithState(canvas, bounds, color, state, stroke_width);
-}
-
 }  // namespace gfx

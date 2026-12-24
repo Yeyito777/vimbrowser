@@ -44,10 +44,6 @@ class X11WindowManager {
 
   void MouseOnWindow(X11Window* delegate);
 
-  const X11Window* window_mouse_currently_on_for_test() const {
-    return window_mouse_currently_on_;
-  }
-
  private:
   raw_ptr<X11Window> located_events_grabber_ = nullptr;
   raw_ptr<X11Window> window_mouse_currently_on_ = nullptr;

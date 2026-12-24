@@ -128,11 +128,6 @@ std::unique_ptr<AXTree> AXTreeManagerBase::ReleaseTree() {
   return std::move(tree_);
 }
 
-AXTreeUpdate AXTreeManagerBase::SnapshotTree() const {
-  NOTIMPLEMENTED();
-  return {};
-}
-
 bool AXTreeManagerBase::ApplyTreeUpdate(const AXTreeUpdate& update) {
   if (tree_)
     return tree_->Unserialize(update);
@@ -156,15 +151,6 @@ const AXTreeData& AXTreeManagerBase::GetTreeData() const {
   if (tree_)
     return tree_->data();
   return *empty_tree_data;
-}
-
-// static
-AXNode* AXTreeManagerBase::GetNodeFromTree(const AXTreeID& tree_id,
-                                           const AXNodeID& node_id) {
-  const AXTreeManagerBase* manager = GetManager(tree_id);
-  if (manager)
-    return manager->GetNode(node_id);
-  return nullptr;
 }
 
 AXNode* AXTreeManagerBase::GetNode(const AXNodeID& node_id) const {
@@ -196,33 +182,6 @@ AXNode* AXTreeManagerBase::GetRootOfChildTree(const AXNode& host_node) const {
     return nullptr;
   // `AXTree::root()` can be nullptr during `AXTreeObserver` callbacks.
   return child_manager->GetTree()->root();
-}
-
-AXNode* AXTreeManagerBase::GetHostNode() const {
-  const AXTreeID& parent_tree_id = GetParentTreeID();
-  const AXTreeManagerBase* parent_manager = GetManager(parent_tree_id);
-  if (!parent_manager || !parent_manager->GetTree())
-    return nullptr;  // The parent tree is not present or is empty.
-
-  const std::set<AXNodeID>& host_node_ids =
-      parent_manager->GetTree()->GetNodeIdsForChildTreeId(GetTreeID());
-  if (host_node_ids.empty()) {
-    // The parent tree is present but is still not connected. A connection will
-    // be established when it updates one of its nodes, turning it into a host
-    // node pointing to this child tree.
-    return nullptr;
-  }
-
-  DCHECK_EQ(host_node_ids.size(), 1u)
-      << "Multiple nodes claim the same child tree ID.";
-  const AXNodeID& host_node_id = *host_node_ids.begin();
-  AXNode* parent_node = parent_manager->GetNode(host_node_id);
-  DCHECK(parent_node);
-  DCHECK_EQ(GetTreeID(), AXTreeID::FromString(parent_node->GetStringAttribute(
-                             ax::mojom::StringAttribute::kChildTreeId)))
-      << "A node that hosts a child tree should expose its tree ID in its "
-         "`kChildTreeId` attribute.";
-  return parent_node;
 }
 
 bool AXTreeManagerBase::AttachChildTree(const AXNodeID& host_node_id,

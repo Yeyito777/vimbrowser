@@ -40,11 +40,6 @@ gfx::Rect ImageViewBase::GetImageBounds() const {
   return gfx::Rect(image_origin_, GetImageSize());
 }
 
-void ImageViewBase::ResetImageSize() {
-  image_size_.reset();
-  PreferredSizeChanged();
-}
-
 void ImageViewBase::SetHorizontalAlignment(Alignment alignment) {
   if (alignment != horizontal_alignment_) {
     horizontal_alignment_ = alignment;

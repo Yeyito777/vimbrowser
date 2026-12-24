@@ -38,9 +38,6 @@ class VIEWS_EXPORT PrefixSelector : public ui::TextInputClient {
 
   ~PrefixSelector() override;
 
-  // Invoked from the view when it loses focus.
-  void OnViewBlur();
-
   // Returns whether a key typed now would continue the existing search or start
   // a new search.
   bool ShouldContinueSelection() const;
@@ -59,7 +56,6 @@ class VIEWS_EXPORT PrefixSelector : public ui::TextInputClient {
   int GetTextInputFlags() const override;
   bool CanComposeInline() const override;
   gfx::Rect GetCaretBounds() const override;
-  gfx::Rect GetSelectionBoundingBox() const override;
   bool GetCompositionCharacterBounds(size_t index,
                                      gfx::Rect* rect) const override;
   bool HasCompositionText() const override;
@@ -81,7 +77,6 @@ class VIEWS_EXPORT PrefixSelector : public ui::TextInputClient {
 
   bool IsTextEditCommandEnabled(ui::TextEditCommand command) const override;
   void SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) override;
-  ukm::SourceId GetClientSourceForMetrics() const override;
   bool ShouldDoLearning() override;
 
 #if BUILDFLAG(IS_LINUX)

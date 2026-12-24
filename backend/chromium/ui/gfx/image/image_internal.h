@@ -86,11 +86,6 @@ class ImageStorage : public base::RefCounted<ImageStorage> {
                                     bool must_exist) const;
   const ImageRep* AddRepresentation(std::unique_ptr<ImageRep> rep) const;
 
-#if BUILDFLAG(IS_MAC)
-  // TODO(crbug.com/40286491): Remove callers of this function.
-  void set_default_representation_color_space(CGColorSpaceRef color_space) {}
-#endif  // BUILDFLAG(IS_MAC)
-
  private:
   friend class base::RefCounted<ImageStorage>;
 

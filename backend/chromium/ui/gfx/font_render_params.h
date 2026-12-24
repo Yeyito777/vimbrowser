@@ -115,12 +115,6 @@ COMPONENT_EXPORT(GFX)
 FontRenderParams GetFontRenderParams(const FontRenderParamsQuery& query,
                                      std::string* family_out);
 
-#if BUILDFLAG(IS_LINUX)
-// Clears GetFontRenderParams()'s cache. Intended to be called by tests that are
-// changing Fontconfig's configuration.
-COMPONENT_EXPORT(GFX) void ClearFontRenderParamsCacheForTest();
-#endif
-
 // Gets the device scale factor to query the FontRenderParams.
 COMPONENT_EXPORT(GFX) float GetFontRenderParamsDeviceScaleFactor();
 

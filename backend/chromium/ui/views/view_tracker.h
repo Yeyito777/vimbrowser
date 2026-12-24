@@ -26,16 +26,6 @@ class VIEWS_EXPORT ViewTracker : public ViewObserver {
   void SetView(View* view);
   View* view() { return view_; }
   const View* view() const { return view_; }
-  // If `track_entire_view_hierarchy_` is true this will be run before
-  // destruction of the view hierarchy. If `track_entire_view_hierarchy_` is
-  // false the callback will be run right before the view itself will be deleted
-  // (child views will already be destroyed at that point).
-  void SetIsDeletingCallback(base::OnceClosure is_deleting_callback);
-  // If set to true, the view tracker will remove the view it is tracking before
-  // destruction of the view hierarchy, including child views, starts.
-  void SetTrackEntireViewHierarchy(bool track_entire_view_hierarchy) {
-    track_entire_view_hierarchy_ = track_entire_view_hierarchy;
-  }
 
   operator bool() const { return !!view_; }
 

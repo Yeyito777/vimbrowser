@@ -28,24 +28,10 @@ AX_EXPORT size_t FindAccessibleTextBoundary(const std::u16string_view text,
                                             ax::mojom::MoveDirection direction,
                                             ax::mojom::TextAffinity affinity);
 
-// Returns a string ID that corresponds to the name of the given action.
-AX_EXPORT std::u16string ActionVerbToLocalizedString(
-    const ax::mojom::DefaultActionVerb action_verb);
-
-// Returns the non-localized string representation of a supported action.
-// Some APIs on Linux and Windows need to return non-localized action names.
-AX_EXPORT std::u16string ActionVerbToUnlocalizedString(
-    const ax::mojom::DefaultActionVerb action_verb);
-
 // Returns indices of all word starts in |text|.
 AX_EXPORT std::vector<int> GetWordStartOffsets(const std::u16string& text);
 // Returns indices of all word ends in |text|.
 AX_EXPORT std::vector<int> GetWordEndOffsets(const std::u16string& text);
-
-// Returns indices of all sentence starts in |text|.
-AX_EXPORT std::vector<int> GetSentenceStartOffsets(const std::u16string& text);
-// Returns indices of all sentence ends in |text|.
-AX_EXPORT std::vector<int> GetSentenceEndOffsets(const std::u16string& text);
 }  // namespace ui
 
 #endif  // UI_ACCESSIBILITY_AX_TEXT_UTILS_H_

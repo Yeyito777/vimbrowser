@@ -64,11 +64,6 @@ void SetCascadingProperty(
                     static_cast<CascadingProperty<T>*>(property.release()));
 }
 
-VIEWS_EXPORT void SetCascadingColorProviderColor(
-    View* view,
-    const ui::ClassProperty<CascadingProperty<SkColor>*>* property_key,
-    ui::ColorId color_id);
-
 VIEWS_EXPORT void SetCascadingRadioGroupView(
     View* view,
     const ui::ClassProperty<CascadingProperty<View*>*>* property_key);

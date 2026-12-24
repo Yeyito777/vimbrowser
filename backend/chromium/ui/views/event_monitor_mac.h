@@ -27,9 +27,6 @@ class EventMonitorMac : public EventMonitor {
 
   ~EventMonitorMac() override;
 
-  // EventMonitor:
-  gfx::Point GetLastMouseLocation() override;
-
   // Causes EventMonitorMac to use the remote cocoa implementation rather than
   // its normal local event monitoring implementation even if the target window
   // isn't hosted out of process.

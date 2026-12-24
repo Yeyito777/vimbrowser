@@ -42,15 +42,6 @@ class VIEWS_EXPORT RepeatController {
   // Stop repeating.
   void Stop();
 
-  static constexpr base::TimeDelta GetInitialWaitForTesting() {
-    return kInitialWait;
-  }
-  static constexpr base::TimeDelta GetRepeatingWaitForTesting() {
-    return kRepeatingWait;
-  }
-
-  const base::OneShotTimer& timer_for_testing() const { return timer_; }
-
  private:
   // Initial time required before the first callback occurs.
   static constexpr base::TimeDelta kInitialWait = base::Milliseconds(250);

@@ -130,12 +130,6 @@ void StyledLabel::AddStyleRange(const gfx::Range& range,
   PreferredSizeChanged();
 }
 
-void StyledLabel::AddCustomView(std::unique_ptr<View> custom_view) {
-  DCHECK(!custom_view->owned_by_client());
-  custom_view->SetProperty(kStyledLabelCustomViewKey, true);
-  custom_views_.push_back(std::move(custom_view));
-}
-
 int StyledLabel::GetTextContext() const {
   return text_context_;
 }
@@ -152,10 +146,6 @@ void StyledLabel::SetTextContext(int text_context) {
   OnPropertyChanged(&text_context_, PropertyEffects::kPreferredSizeChanged);
 }
 
-int StyledLabel::GetDefaultTextStyle() const {
-  return default_text_style_;
-}
-
 void StyledLabel::SetDefaultTextStyle(int text_style) {
   if (default_text_style_ == text_style) {
     return;
@@ -164,10 +154,6 @@ void StyledLabel::SetDefaultTextStyle(int text_style) {
   default_text_style_ = text_style;
   OnPropertyChanged(&default_text_style_,
                     PropertyEffects::kPreferredSizeChanged);
-}
-
-std::optional<ui::ColorId> StyledLabel::GetDefaultEnabledColorId() const {
-  return default_enabled_color_id_;
 }
 
 void StyledLabel::SetDefaultEnabledColorId(
@@ -194,25 +180,6 @@ void StyledLabel::SetLineHeight(int line_height) {
   OnPropertyChanged(&line_height_, PropertyEffects::kPreferredSizeChanged);
 }
 
-std::optional<ui::ColorVariant> StyledLabel::GetDisplayedOnBackgroundColor()
-    const {
-  return displayed_on_background_color_;
-}
-
-void StyledLabel::SetDisplayedOnBackgroundColor(ui::ColorVariant color) {
-  if (color == displayed_on_background_color_) {
-    return;
-  }
-
-  displayed_on_background_color_ = color;
-
-  if (GetWidget()) {
-    UpdateLabelBackgroundColor();
-  }
-
-  OnPropertyChanged(&displayed_on_background_color_, PropertyEffects::kPaint);
-}
-
 bool StyledLabel::GetAutoColorReadabilityEnabled() const {
   return auto_color_readability_enabled_;
 }
@@ -224,10 +191,6 @@ void StyledLabel::SetAutoColorReadabilityEnabled(bool auto_color_readability) {
 
   auto_color_readability_enabled_ = auto_color_readability;
   OnPropertyChanged(&auto_color_readability_enabled_, PropertyEffects::kPaint);
-}
-
-bool StyledLabel::GetSubpixelRenderingEnabled() const {
-  return subpixel_rendering_enabled_;
 }
 
 void StyledLabel::SetSubpixelRenderingEnabled(bool subpixel_rendering_enabled) {
@@ -320,21 +283,6 @@ void StyledLabel::SetHorizontalAlignment(gfx::HorizontalAlignment alignment) {
   }
   horizontal_alignment_ = alignment;
   PreferredSizeChanged();
-}
-
-void StyledLabel::ClearStyleRanges() {
-  style_ranges_.clear();
-  PreferredSizeChanged();
-}
-
-void StyledLabel::ClickFirstLinkForTesting() {
-  GetFirstLinkForTesting()->OnKeyPressed(  // IN-TEST
-      ui::KeyEvent(ui::EventType::kKeyPressed, ui::VKEY_SPACE, ui::EF_NONE));
-}
-
-views::Link* StyledLabel::GetFirstLinkForTesting() {
-  const auto it = std::ranges::find_if(children(), &IsViewClass<LinkFragment>);
-  return (it == children().cend()) ? nullptr : static_cast<views::Link*>(*it);
 }
 
 int StyledLabel::StartX(int excess_space) const {
@@ -609,19 +557,6 @@ std::unique_ptr<Label> StyledLabel::CreateLabel(
   result->SetAutoColorReadabilityEnabled(auto_color_readability_enabled_);
   result->SetSubpixelRenderingEnabled(subpixel_rendering_enabled_);
   return result;
-}
-
-void StyledLabel::UpdateLabelBackgroundColor() {
-  for (View* child : children()) {
-    if (!child->GetProperty(kStyledLabelCustomViewKey) &&
-        displayed_on_background_color_) {
-      // TODO(kylixrd): Should updating the label background color even be
-      // allowed if there are custom views?
-      DCHECK(IsViewClass<Label>(child) || IsViewClass<LinkFragment>(child));
-      static_cast<Label*>(child)->SetBackgroundColor(
-          *displayed_on_background_color_);
-    }
-  }
 }
 
 void StyledLabel::RemoveOrDeleteAllChildViews() {

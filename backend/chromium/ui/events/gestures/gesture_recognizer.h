@@ -67,21 +67,6 @@ class EVENTS_EXPORT GestureRecognizer {
   virtual void CancelActiveTouchesOn(
       const std::vector<GestureConsumer*>& consumers) = 0;
 
-  // Transfer the gesture stream from the drag source (current_consumer) to the
-  // consumer used for dragging (new_consumer). If |transfer_touches_behavior|
-  // is kCancel, dispatches cancel events to |current_consumer| to ensure that
-  // its touch stream remains valid.
-  virtual void TransferEventsTo(
-      GestureConsumer* current_consumer,
-      GestureConsumer* new_consumer,
-      TransferTouchesBehavior transfer_touches_behavior) = 0;
-
-  // If a gesture is underway for |consumer| |point| is set to the last touch
-  // point and true is returned. If no touch events have been processed for
-  // |consumer| false is returned and |point| is untouched.
-  virtual bool GetLastTouchPointForTarget(GestureConsumer* consumer,
-                                          gfx::PointF* point) = 0;
-
   // Sends a touch cancel event for every active touch. Returns true iff any
   // touch cancels were sent.
   virtual bool CancelActiveTouches(GestureConsumer* consumer) = 0;

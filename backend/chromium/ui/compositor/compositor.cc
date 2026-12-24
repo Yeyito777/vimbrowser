@@ -342,29 +342,8 @@ void Compositor::SetRootLayer(Layer* root_layer) {
     root_layer_->SetCompositor(this, root_cc_layer_);
 }
 
-void Compositor::DisableAnimations() {
-  DCHECK(animations_are_enabled_);
-  animations_are_enabled_ = false;
-  root_layer_->ResetCompositorForAnimatorsInTree(this);
-}
-
-void Compositor::EnableAnimations() {
-  DCHECK(!animations_are_enabled_);
-  animations_are_enabled_ = true;
-  root_layer_->SetCompositorForAnimatorsInTree(this);
-}
-
 cc::AnimationTimeline* Compositor::GetAnimationTimeline() const {
   return animation_timeline_.get();
-}
-
-void Compositor::ScheduleFullRedraw() {
-  // TODO(enne): Some callers (mac) call this function expecting that it
-  // will also commit.  This should probably just redraw the screen
-  // from damage and not commit.  ScheduleDraw/ScheduleRedraw need
-  // better names.
-  host_->SetNeedsRedrawRect(host_->device_viewport_rect());
-  host_->SetNeedsCommit();
 }
 
 void Compositor::ScheduleRedrawRect(const gfx::Rect& damage_rect) {

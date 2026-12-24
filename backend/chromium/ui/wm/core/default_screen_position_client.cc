@@ -40,12 +40,6 @@ void DefaultScreenPositionClient::ConvertPointFromScreen(
   aura::Window::ConvertPointToTarget(root_window, window, point);
 }
 
-void DefaultScreenPositionClient::ConvertHostPointToScreen(aura::Window* window,
-                                                           gfx::Point* point) {
-  aura::Window* root_window = window->GetRootWindow();
-  aura::client::ScreenPositionClient::ConvertPointToScreen(root_window, point);
-}
-
 void DefaultScreenPositionClient::SetBounds(aura::Window* window,
                                             const gfx::Rect& bounds,
                                             const display::Display& display) {

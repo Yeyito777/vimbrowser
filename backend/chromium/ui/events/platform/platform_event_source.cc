@@ -43,10 +43,6 @@ bool PlatformEventSource::ShouldIgnoreNativePlatformEvents() {
   return ignore_native_platform_events_;
 }
 
-void PlatformEventSource::SetIgnoreNativePlatformEvents(bool ignore_events) {
-  ignore_native_platform_events_ = ignore_events;
-}
-
 void PlatformEventSource::AddPlatformEventDispatcher(
     PlatformEventDispatcher* dispatcher) {
   CHECK(dispatcher);

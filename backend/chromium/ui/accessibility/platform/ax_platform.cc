@@ -119,9 +119,4 @@ void AXPlatform::OnActionFromAssistiveTech() {
   delegate_->OnActionFromAssistiveTech();
 }
 
-void AXPlatform::DetachFromThreadForTesting() {
-  DETACH_FROM_THREAD(thread_checker_);
-}
-
-
 }  // namespace ui

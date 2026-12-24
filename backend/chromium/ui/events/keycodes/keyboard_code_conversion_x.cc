@@ -997,14 +997,6 @@ DomCode CodeFromXEvent(const x11::Event& xev) {
   return ui::KeycodeConverter::NativeKeycodeToDomCode(keycode);
 }
 
-uint16_t GetCharacterFromXEvent(const x11::Event& xev) {
-  uint32_t xkeycode = 0;
-  uint32_t modifiers = 0;
-  GetKeycodeAndModifiers(xev, &xkeycode, &modifiers);
-  uint32_t keysym = TranslateKey(xkeycode, modifiers);
-  return GetUnicodeCharacterFromXKeySym(keysym);
-}
-
 DomKey GetDomKeyFromXEvent(const x11::Event& xev) {
   uint32_t xkeycode = 0;
   uint32_t modifiers = 0;

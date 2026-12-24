@@ -31,11 +31,6 @@ class AX_EXPORT AXTreeManagerBase final {
   // Returns the manager of the tree with the given ID, if any.
   static AXTreeManagerBase* GetManager(const AXTreeID& tree_id);
 
-  // Returns the node identified by the given `tree_id` and `node_id`. This
-  // allows for callers to access nodes outside of their own tree.
-  static AXNode* GetNodeFromTree(const AXTreeID& tree_id,
-                                 const AXNodeID& node_id);
-
   // This default constructor does not create an empty accessibility tree. Call
   // `SetTree` if you need to manage a specific tree.
   AXTreeManagerBase();
@@ -60,10 +55,6 @@ class AX_EXPORT AXTreeManagerBase final {
 
   // Detaches the managed tree, if any.
   std::unique_ptr<AXTree> ReleaseTree();
-
-  // Returns a snapshot of the managed tree by serializing it into an
-  // `AXTreeUpdate`.
-  AXTreeUpdate SnapshotTree() const;
 
   // Tries to update the managed tree by unserializing and applying the provided
   // `update`. Returns a boolean value indicating success or failure.
@@ -95,10 +86,6 @@ class AX_EXPORT AXTreeManagerBase final {
   // rootnode could be nullptr during some `AXTreeObserver` callbacks.
   AXNode* GetRootOfChildTree(const AXNodeID& host_node_id) const;
   AXNode* GetRootOfChildTree(const AXNode& host_node) const;
-
-  // If this tree has a parent tree, returns the node in the parent tree that
-  // is hosting the current tree.
-  AXNode* GetHostNode() const;
 
   // Attaches the given child tree to the given host node. Returns a boolean
   // indicating success or failure.

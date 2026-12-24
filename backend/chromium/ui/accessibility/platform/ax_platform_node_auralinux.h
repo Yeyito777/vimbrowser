@@ -217,7 +217,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeAuraLinux
   void RunPostponedEvents();
 
   void ResendFocusSignalsForCurrentlyFocusedNode();
-  void SetAsCurrentlyFocusedNode();
   bool SupportsSelectionWithAtkSelection();
   void SetActiveViewsDialog();
 

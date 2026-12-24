@@ -522,9 +522,6 @@ class COMPONENT_EXPORT(NATIVE_THEME) NativeTheme {
   }
 
   base::TimeDelta caret_blink_interval() const { return caret_blink_interval_; }
-  void set_caret_blink_interval(base::TimeDelta caret_blink_interval) {
-    caret_blink_interval_ = caret_blink_interval;
-  }
 
   // Whether light mode is forced via command-line flag.
   static bool IsForcedLightMode();

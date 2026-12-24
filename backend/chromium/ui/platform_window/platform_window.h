@@ -109,10 +109,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   // Moves the cursor to |location|. Location is in platform window coordinates.
   virtual void MoveCursorTo(const gfx::Point& location) = 0;
 
-  // Confines the cursor to |bounds| when it is in the platform window. |bounds|
-  // is in platform window coordinates.
-  virtual void ConfineCursorToBounds(const gfx::Rect& bounds) = 0;
-
   // Sets and gets the restored bounds of the platform-window.
   virtual void SetRestoredBoundsInDIP(const gfx::Rect& bounds) = 0;
   virtual gfx::Rect GetRestoredBoundsInDIP() const = 0;
@@ -169,10 +165,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   // If |enabled| is set to false, animations are disabled.
   virtual void SetVisibilityChangedAnimationsEnabled(bool enabled);
 
-  // Returns a unique ID for the window. The interpretation of the ID is
-  // platform specific. Overriding this method is optional.
-  virtual std::string GetWindowUniqueId() const;
-
   // Returns true if window shape should be updated in host,
   // otherwise false when platform window or specific frame views updates the
   // window shape.
@@ -182,11 +174,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   // decorations.  This typically requires a compositor and an extension for
   // specifying the decoration insets.
   virtual bool CanSetDecorationInsets() const;
-
-  // Sets a hint for the compositor so it can avoid unnecessarily redrawing
-  // occluded portions of windows.  If |region_px| is nullopt or empty, then any
-  // existing region will be reset.
-  virtual void SetOpaqueRegion(std::optional<std::vector<gfx::Rect>> region_px);
 
   // Sets the clickable region of a window.  This is useful for trimming down a
   // potentially large (24px) hit area for window resizing on the window shadow
@@ -198,10 +185,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   // Wayland, for example, this returns false, unless the required protocol
   // extension is supported by the compositor.
   virtual bool IsClientControlledWindowMovementSupported() const;
-
-  // Notifies the DE that the app is done loading, so that it can dismiss any
-  // loading animations.
-  virtual void NotifyStartupComplete(const std::string& startup_id);
 };
 
 }  // namespace ui

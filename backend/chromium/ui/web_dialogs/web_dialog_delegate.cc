@@ -15,20 +15,12 @@ namespace ui {
 WebDialogDelegate::WebDialogDelegate() = default;
 WebDialogDelegate::~WebDialogDelegate() = default;
 
-mojom::ModalType WebDialogDelegate::GetDialogModalType() const {
-  return modal_type_;
-}
-
 std::u16string WebDialogDelegate::GetDialogTitle() const {
   return title_;
 }
 
 std::u16string WebDialogDelegate::GetAccessibleDialogTitle() const {
   return accessible_title_.value_or(GetDialogTitle());
-}
-
-std::string WebDialogDelegate::GetDialogName() const {
-  return name_;
 }
 
 GURL WebDialogDelegate::GetDialogContentURL() const {
@@ -55,32 +47,8 @@ void WebDialogDelegate::GetDialogSize(gfx::Size* size) const {
   *size = size_;
 }
 
-void WebDialogDelegate::GetMinimumDialogSize(gfx::Size* size) const {
-  if (minimum_size_.has_value()) {
-    *size = minimum_size_.value();
-  } else {
-    GetDialogSize(size);
-  }
-}
-
 std::string WebDialogDelegate::GetDialogArgs() const {
   return args_;
-}
-
-bool WebDialogDelegate::CanMaximizeDialog() const {
-  return can_maximize_;
-}
-
-bool WebDialogDelegate::OnDialogCloseRequested() {
-  return true;
-}
-
-bool WebDialogDelegate::ShouldCenterDialogTitleText() const {
-  return center_title_text_;
-}
-
-bool WebDialogDelegate::ShouldCloseDialogOnEscape() const {
-  return close_on_escape_;
 }
 
 bool WebDialogDelegate::ShouldShowCloseButton() const {
@@ -100,19 +68,9 @@ void WebDialogDelegate::OnDialogClosed(const std::string& json_retval) {
   }
 }
 
-void WebDialogDelegate::RegisterOnDialogClosedCallback(
-    OnDialogClosedCallback callback) {
-  closed_callback_ = std::move(callback);
-}
-
 void WebDialogDelegate::OnDialogCloseFromWebUI(
     const std::string& json_retval) {
   OnDialogClosed(json_retval);
-}
-
-void WebDialogDelegate::OnCloseContents(content::WebContents* source,
-                                        bool* out_close_dialog) {
-  *out_close_dialog = can_close_;
 }
 
 bool WebDialogDelegate::HandleContextMenu(
@@ -124,27 +82,6 @@ bool WebDialogDelegate::HandleContextMenu(
   // Therefore, when allow_default_context_menu_ is false, this function should
   // return true to prevent the default context menu from showing.
   return !allow_default_context_menu_;
-}
-
-bool WebDialogDelegate::HandleOpenURLFromTab(
-    content::WebContents* source,
-    const content::OpenURLParams& params,
-    base::OnceCallback<void(content::NavigationHandle&)>
-        navigation_handle_callback,
-    content::WebContents** out_new_contents) {
-  return false;
-}
-
-bool WebDialogDelegate::HandleShouldOverrideWebContentsCreation() {
-  return !allow_web_contents_creation_;
-}
-
-std::vector<Accelerator> WebDialogDelegate::GetAccelerators() {
-  std::vector<Accelerator> result;
-  for (const auto& entry : accelerators_) {
-    result.push_back(entry.first);
-  }
-  return result;
 }
 
 bool WebDialogDelegate::AcceleratorPressed(const Accelerator& accelerator) {
@@ -167,10 +104,6 @@ bool WebDialogDelegate::CheckMediaAccessPermission(
     const url::Origin& security_origin,
     blink::mojom::MediaStreamType type) {
   return false;
-}
-
-WebDialogDelegate::FrameKind WebDialogDelegate::GetWebDialogFrameKind() const {
-  return frame_kind_;
 }
 
 void WebDialogDelegate::SetTitleChangedCallback(

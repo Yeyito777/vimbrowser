@@ -190,11 +190,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   // Return the id through which the NSView for |root_view_| may be looked up.
   uint64_t GetRootViewNSViewId() const { return root_view_id_; }
 
-  void set_immersive_mode_reveal_client(
-      base::WeakPtr<ImmersiveModeRevealClient> reveal_client) {
-    immersive_mode_reveal_client_ = std::move(reveal_client);
-  }
-
   // Initialize the ui::Compositor and ui::Layer.
   void CreateCompositor(const Widget::InitParams& params);
 
@@ -258,13 +253,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
     return is_visible_on_all_workspaces_;
   }
 
-  // This tracks -[NSWindow isOnActiveSpace].
-  // A screen has one active space and may have several hidden spaces.
-  // For a visible window, this value indicates if the window is on an active
-  // space. For a non-visible window, this value indicates whether it will be on
-  // an active space if made visible.
-  bool IsOnActiveSpace() const { return is_on_active_space_; }
-
   // A window is physically visible on screen if it is visible and on an active
   // space.
   bool IsVisibleOnScreen() const { return is_visible_ && is_on_active_space_; }
@@ -278,7 +266,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   // regardless of whether or not a previous client handled the event.
   std::unique_ptr<NativeWidgetMacEventMonitor> AddEventMonitor(
       NativeWidgetMacEventMonitor::Client* client);
-  void RemoveEventMonitor(NativeWidgetMacEventMonitor*);
 
   // Used by NativeWidgetPrivate::GetGlobalCapture.
   static NSView* GetGlobalCaptureView();

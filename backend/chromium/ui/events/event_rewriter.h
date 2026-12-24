@@ -165,13 +165,6 @@ class EVENTS_EXPORT EventRewriter {
   [[nodiscard]] static EventDispatchDetails DiscardEvent(
       const Continuation continuation);
 
-  // A helper that calls a protected EventSource function, which sends the event
-  // to subsequent event rewriters on the source and onto its event sink.
-  // TODO(kpschoedel): Replace with SendEvent(continuation, event).
-  EventDispatchDetails SendEventToEventSource(EventSource* source,
-                                              Event* event) const;
-
-
   void SetEventTarget(Event& event, EventTarget* target);
 };
 

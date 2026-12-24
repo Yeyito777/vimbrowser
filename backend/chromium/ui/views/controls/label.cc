@@ -272,10 +272,6 @@ void Label::SetEnabledColor(ui::ColorVariant color) {
   OnPropertyChanged(&requested_enabled_color_, PropertyEffects::kPaint);
 }
 
-std::optional<ui::ColorVariant> Label::GetRequestedEnabledColor() const {
-  return requested_enabled_color_;
-}
-
 SkColor Label::GetBackgroundColor() const {
   return actual_background_color_;
 }
@@ -327,21 +323,6 @@ const gfx::ShadowValues& Label::GetShadows() const {
   return full_text_->shadows();
 }
 
-void Label::SetShadows(const gfx::ShadowValues& shadows) {
-  if (full_text_->shadows() == shadows) {
-    return;
-  }
-  full_text_->set_shadows(shadows);
-  ClearDisplayText();
-  OnPropertyChanged(
-      ui::metadata::MakeUniquePropertyKey(&full_text_, kLabelShadows),
-      PropertyEffects::kPreferredSizeChanged);
-}
-
-bool Label::GetSubpixelRenderingEnabled() const {
-  return subpixel_rendering_enabled_;
-}
-
 void Label::SetSubpixelRenderingEnabled(bool subpixel_rendering_enabled) {
   if (subpixel_rendering_enabled_ == subpixel_rendering_enabled) {
     return;
@@ -349,22 +330,6 @@ void Label::SetSubpixelRenderingEnabled(bool subpixel_rendering_enabled) {
   subpixel_rendering_enabled_ = subpixel_rendering_enabled;
   ApplyTextColors();
   OnPropertyChanged(&subpixel_rendering_enabled_, PropertyEffects::kPaint);
-}
-
-bool Label::GetSkipSubpixelRenderingOpacityCheck() const {
-  return skip_subpixel_rendering_opacity_check_;
-}
-
-void Label::SetSkipSubpixelRenderingOpacityCheck(
-    bool skip_subpixel_rendering_opacity_check) {
-  if (skip_subpixel_rendering_opacity_check_ ==
-      skip_subpixel_rendering_opacity_check) {
-    return;
-  }
-  skip_subpixel_rendering_opacity_check_ =
-      skip_subpixel_rendering_opacity_check;
-  OnPropertyChanged(&skip_subpixel_rendering_opacity_check_,
-                    PropertyEffects::kNone);
 }
 
 gfx::HorizontalAlignment Label::GetHorizontalAlignment() const {
@@ -491,10 +456,6 @@ bool Label::IsDisplayTextTruncated() const {
          IsDisplayTextClipped();
 }
 
-bool Label::GetAllowCharacterBreak() const {
-  return full_text_->word_wrap_behavior() == gfx::WRAP_LONG_WORDS;
-}
-
 void Label::SetAllowCharacterBreak(bool allow_character_break) {
   const gfx::WordWrapBehavior behavior =
       allow_character_break ? gfx::WRAP_LONG_WORDS : gfx::TRUNCATE_LONG_WORDS;
@@ -510,10 +471,6 @@ void Label::SetAllowCharacterBreak(bool allow_character_break) {
 
 size_t Label::GetTextIndexOfLine(size_t line) const {
   return full_text_->GetTextIndexOfLine(line);
-}
-
-void Label::SetTruncateLength(size_t truncate_length) {
-  return full_text_->set_truncate_length(truncate_length);
 }
 
 gfx::ElideBehavior Label::GetElideBehavior() const {
@@ -593,19 +550,11 @@ void Label::SetHandlesTooltips(bool enabled) {
   OnPropertyChanged(&handles_tooltips_, PropertyEffects::kNone);
 }
 
-int Label::GetFixedWidth() const {
-  return fixed_width_;
-}
-
 void Label::SizeToFit(int fixed_width) {
   DCHECK(GetMultiLine());
   DCHECK_EQ(0, max_width_);
   fixed_width_ = fixed_width;
   SizeToPreferredSize();
-}
-
-int Label::GetMaximumWidth() const {
-  return max_width_;
 }
 
 void Label::SetMaximumWidth(int max_width) {
@@ -629,10 +578,6 @@ void Label::SetMaximumWidthSingleLine(int max_width) {
                     PropertyEffects::kPreferredSizeChanged);
 }
 
-bool Label::GetCollapseWhenHidden() const {
-  return collapse_when_hidden_;
-}
-
 void Label::SetCollapseWhenHidden(bool value) {
   if (collapse_when_hidden_ == value) {
     return;
@@ -644,16 +589,6 @@ void Label::SetCollapseWhenHidden(bool value) {
 
 size_t Label::GetRequiredLines() const {
   return full_text_->GetNumLines();
-}
-
-std::u16string_view Label::GetDisplayTextForTesting() const {
-  MaybeBuildDisplayText();
-  return display_text_ ? display_text_->GetDisplayText()
-                       : std::u16string_view();
-}
-
-base::i18n::TextDirection Label::GetTextDirectionForTesting() {
-  return full_text_->GetDisplayTextDirection();
 }
 
 bool Label::IsSelectionSupported() const {
@@ -688,13 +623,6 @@ bool Label::SetSelectable(bool value) {
 bool Label::HasSelection() const {
   const gfx::RenderText* render_text = GetRenderTextForSelectionController();
   return render_text ? !render_text->selection().is_empty() : false;
-}
-
-bool Label::HasFullSelection() const {
-  const gfx::RenderText* render_text = GetRenderTextForSelectionController();
-  return render_text
-             ? render_text->selection().length() == render_text->text().length()
-             : false;
 }
 
 void Label::SelectAll() {
@@ -735,11 +663,6 @@ base::CallbackListSubscription Label::AddTextChangedCallback(
   return AddPropertyChangedCallback(
       ui::metadata::MakeUniquePropertyKey(&full_text_, kLabelText),
       std::move(callback));
-}
-
-base::CallbackListSubscription Label::AddTextContextChangedCallback(
-    views::PropertyChangedCallback callback) {
-  return AddPropertyChangedCallback(&text_context_, std::move(callback));
 }
 
 int Label::GetBaseline() const {
@@ -909,17 +832,6 @@ gfx::Rect Label::GetTextBounds() const {
 
   return gfx::Rect(gfx::Point() + display_text_->GetLineOffset(0),
                    display_text_->GetStringSize());
-}
-
-int Label::GetFontListY() const {
-  MaybeBuildDisplayText();
-
-  if (!display_text_) {
-    return 0;
-  }
-
-  return GetInsets().top() + display_text_->GetBaseline() -
-         font_list().GetBaseline();
 }
 
 void Label::PaintText(gfx::Canvas* canvas) {
@@ -1191,10 +1103,6 @@ void Label::SetTextBeingDragged(bool value) {
   NOTREACHED();
 }
 
-int Label::GetViewHeight() const {
-  return height();
-}
-
 int Label::GetViewWidth() const {
   return width();
 }
@@ -1257,16 +1165,6 @@ void Label::ExecuteCommand(int command_id, int event_flags) {
     default:
       NOTREACHED();
   }
-}
-
-void Label::AddDisplayTextTruncationCallback(
-    base::RepeatingCallback<void(Label*)> callback) {
-  on_display_text_truncation_changed_callback_ = callback;
-}
-
-void Label::AddLabelTooltipTextChangedCallback(
-    base::RepeatingCallback<void()> callback) {
-  label_tooltip_text_changed_callback_ = std::move(callback);
 }
 
 bool Label::GetAcceleratorForCommandId(int command_id,

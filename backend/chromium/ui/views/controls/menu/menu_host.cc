@@ -262,18 +262,6 @@ void MenuHost::OnNativeWidgetDestroyed() {
   Widget::OnNativeWidgetDestroyed();
 }
 
-void MenuHost::OnOwnerClosing() {
-  if (destroying_) {
-    return;
-  }
-
-  MenuController* menu_controller =
-      submenu_->GetMenuItem()->GetMenuController();
-  if (menu_controller) {
-    menu_controller->Cancel(MenuController::ExitType::kAll);
-  }
-}
-
 Widget* MenuHost::GetPrimaryWindowWidget() {
   return GetOwner() ? GetOwner()->GetPrimaryWindowWidget()
                     : Widget::GetPrimaryWindowWidget();

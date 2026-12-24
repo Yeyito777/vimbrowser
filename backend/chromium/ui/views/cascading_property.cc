@@ -18,20 +18,6 @@ DEFINE_EXPORTED_UI_CLASS_PROPERTY_TYPE(VIEWS_EXPORT,
 namespace views {
 namespace {
 
-class CascadingColorProviderColor final : public CascadingProperty<SkColor> {
- public:
-  explicit CascadingColorProviderColor(ui::ColorId color_id)
-      : color_id_(color_id) {}
-
-  // CascadingProperty<SkColor>:
-  SkColor GetValue(const View* view) const override {
-    return view->GetColorProvider()->GetColor(color_id_);
-  }
-
- private:
-  const ui::ColorId color_id_;
-};
-
 class CascadingRadioGroupView final : public CascadingProperty<View*> {
  public:
   explicit CascadingRadioGroupView(View* view) : group_view_(view) {}
@@ -50,15 +36,6 @@ DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(CascadingProperty<SkColor>,
 
 DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(CascadingProperty<View*>,
                                    kCascadingRadioGroupView)
-
-void SetCascadingColorProviderColor(
-    views::View* view,
-    const ui::ClassProperty<CascadingProperty<SkColor>*>* property_key,
-    ui::ColorId color_id) {
-  SetCascadingProperty(
-      view, property_key,
-      std::make_unique<views::CascadingColorProviderColor>(color_id));
-}
 
 void SetCascadingRadioGroupView(
     View* view,

@@ -14,9 +14,6 @@ class OzonePlatform;
 // Constructor hook for use in ozone_platform_list.cc
 OzonePlatform* CreateOzonePlatformX11();
 
-// Indicate that CEF is using multi-threaded-message-loop.
-COMPONENT_EXPORT(OZONE) void SetMultiThreadedMessageLoopX11();
-
 }  // namespace ui
 
 #endif  // UI_OZONE_PLATFORM_X11_OZONE_PLATFORM_X11_H_

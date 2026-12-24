@@ -18,27 +18,6 @@
 namespace views {
 
 // static
-Widget* ViewAccessibilityUtils::GetFocusedChildWidgetForAccessibility(
-    const View* view) {
-  const FocusManager* focus_manager = view->GetFocusManager();
-  if (!focus_manager) {
-    return nullptr;
-  }
-  const View* focused_view = view->GetFocusManager()->GetFocusedView();
-  if (!focused_view) {
-    return nullptr;
-  }
-
-  Widget::Widgets child_widgets =
-      Widget::GetAllOwnedWidgets(view->GetWidget()->GetNativeView());
-  const auto i =
-      std::ranges::find_if(child_widgets, [focused_view](Widget* child_widget) {
-        return IsFocusedChildWidget(child_widget, focused_view);
-      });
-  return (i == child_widgets.cend()) ? nullptr : *i;
-}
-
-// static
 bool ViewAccessibilityUtils::IsFocusedChildWidget(Widget* widget,
                                                   const View* focused_view) {
   return widget->IsVisible() &&

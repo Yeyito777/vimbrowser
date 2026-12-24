@@ -30,16 +30,4 @@ void GamepadProviderOzone::DispatchGamepadDevicesUpdated(
 void GamepadProviderOzone::DispatchGamepadEvent(const GamepadEvent& event) {
   observers_.Notify(&GamepadObserver::OnGamepadEvent, event);
 }
-
-void GamepadProviderOzone::AddGamepadObserver(GamepadObserver* observer) {
-  observers_.AddObserver(observer);
-}
-
-void GamepadProviderOzone::RemoveGamepadObserver(GamepadObserver* observer) {
-  observers_.RemoveObserver(observer);
-}
-
-std::vector<GamepadDevice> GamepadProviderOzone::GetGamepadDevices() {
-  return gamepad_devices_;
-}
 }  // namespace ui

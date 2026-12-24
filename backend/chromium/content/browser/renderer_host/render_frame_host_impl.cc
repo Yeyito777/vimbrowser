@@ -3497,10 +3497,6 @@ void RenderFrameHostImpl::PerformAction(const ui::AXActionData& data) {
   AccessibilityPerformAction(data);
 }
 
-bool RenderFrameHostImpl::RequiresPerformActionPointInPixels() const {
-  return true;
-}
-
 bool RenderFrameHostImpl::CreateRenderFrame(
     const std::optional<blink::FrameToken>& previous_frame_token,
     const std::optional<blink::FrameToken>& opener_frame_token,

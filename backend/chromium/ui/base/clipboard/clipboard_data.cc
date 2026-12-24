@@ -159,12 +159,6 @@ std::optional<size_t> ClipboardData::CalculateSize(
   return total_size;
 }
 
-void ClipboardData::SetPngData(std::vector<uint8_t> png) {
-  maybe_bitmap_ = std::nullopt;
-  maybe_png_ = std::move(png);
-  format_ |= static_cast<int>(ClipboardInternalFormat::kPng);
-}
-
 void ClipboardData::SetPngDataAfterEncoding(std::vector<uint8_t> png) const {
   // Bitmap data can be kept around since we know it corresponds to this PNG.
   // The bitmap can be used to compare two ClipboardData instances even if only

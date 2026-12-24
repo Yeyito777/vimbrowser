@@ -125,9 +125,6 @@ class VIEWS_EXPORT DesktopDragDropClientOzone
   // is available for |last_drag_point_| otherwise.
   std::unique_ptr<ui::DropTargetEvent> UpdateTargetAndCreateDropEvent();
 
-  // Updates |drag_drop_delegate_| along with |window|.
-  void UpdateDragDropDelegate(aura::Window* window);
-
   // Resets |drag_drop_delegate_|. |send_exit| controls whether to call
   // delegate's OnDragExited() before resetting.
   void ResetDragDropTarget(bool send_exit = true);

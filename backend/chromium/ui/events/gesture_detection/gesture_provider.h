@@ -105,10 +105,6 @@ class GESTURE_DETECTION_EXPORT GestureProvider {
     return current_down_event_.get();
   }
 
-  const ui::MotionEvent* last_event_without_history() const {
-    return last_event_without_history_.get();
-  }
-
   void OnUnconfirmedTapConvertedToTap();
 
   GestureDetector* GetGestureDetectorForTesting();

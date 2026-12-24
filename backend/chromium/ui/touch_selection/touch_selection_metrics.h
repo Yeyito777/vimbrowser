@@ -45,7 +45,6 @@ UI_TOUCH_SELECTION_EXPORT void RecordTouchSelectionDrag(
 UI_TOUCH_SELECTION_EXPORT void RecordTouchSelectionMenuCommandAction(
     int command_id);
 UI_TOUCH_SELECTION_EXPORT void RecordTouchSelectionMenuEllipsisAction();
-UI_TOUCH_SELECTION_EXPORT void RecordTouchSelectionMenuSmartAction();
 
 }  // namespace ui
 

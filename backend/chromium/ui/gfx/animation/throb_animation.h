@@ -42,10 +42,6 @@ class ANIMATION_EXPORT ThrobAnimation : public SlideAnimation {
   // Overridden to maintain the slide duration.
   void SetSlideDuration(base::TimeDelta duration) override;
 
-  // The number of cycles remaining until the animation stops.
-  void set_cycles_remaining(int value) { cycles_remaining_ = value; }
-  int cycles_remaining() const { return cycles_remaining_; }
-
  protected:
   // Overriden to continually throb (assuming we're throbbing).
   void Step(base::TimeTicks time_now) override;

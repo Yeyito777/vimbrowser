@@ -626,35 +626,6 @@ std::unique_ptr<blink::WebInputEvent> TranslateAndScaleWebInputEvent(
   return scaled_event;
 }
 
-WebInputEvent::Type ToWebMouseEventType(MotionEvent::Action action) {
-  switch (action) {
-    case MotionEvent::Action::DOWN:
-    case MotionEvent::Action::BUTTON_PRESS:
-      return WebInputEvent::Type::kMouseDown;
-    case MotionEvent::Action::MOVE:
-    case MotionEvent::Action::HOVER_MOVE:
-      return WebInputEvent::Type::kMouseMove;
-    case MotionEvent::Action::HOVER_ENTER:
-      return WebInputEvent::Type::kMouseEnter;
-    case MotionEvent::Action::HOVER_EXIT:
-      return WebInputEvent::Type::kMouseLeave;
-    case MotionEvent::Action::UP:
-    case MotionEvent::Action::BUTTON_RELEASE:
-      return WebInputEvent::Type::kMouseUp;
-    case MotionEvent::Action::CANCEL:
-    case MotionEvent::Action::POINTER_DOWN:
-    case MotionEvent::Action::POINTER_UP:
-      // TODO(https://crbug.com/390453017): We occasionally see these apparently
-      // unexpected MotionEvent::Action values in Android native events.
-      // Unfortunately, MotionEvent documentation is not clear what actions are
-      // acceptable.  We are returning kUndefined here so that the caller can
-      // gracefully drop any events it cannot handle.
-      return WebInputEvent::Type::kUndefined;
-    default:
-      NOTREACHED() << "Invalid MotionEvent::Action = " << action;
-  }
-}
-
 void SetWebPointerPropertiesFromMotionEventData(
     WebPointerProperties& webPointerProperties,
     int pointer_id,

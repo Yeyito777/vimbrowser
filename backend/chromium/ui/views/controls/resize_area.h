@@ -38,14 +38,6 @@ class VIEWS_EXPORT ResizeArea : public View {
   bool is_resizing() { return is_resizing_; }
 
  private:
-  // Report the amount the user resized by to the delegate, accounting for
-  // directionality.
-  void ReportResizeAmount(int resize_amount, bool last_update);
-
-  // Converts |event_x| to screen coordinates and sets |initial_position_| to
-  // this value.
-  void SetInitialPosition(int event_x);
-
   // The delegate to notify when we have updates.
   raw_ptr<ResizeAreaDelegate> delegate_;
 

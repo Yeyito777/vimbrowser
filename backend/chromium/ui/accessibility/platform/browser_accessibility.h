@@ -49,11 +49,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
       BrowserAccessibilityManager* manager,
       AXNode* node);
 
-  // Returns |delegate| as a BrowserAccessibility object, if |delegate| is
-  // non-null and an object in the BrowserAccessibility class hierarchy.
-  static BrowserAccessibility* FromAXPlatformNodeDelegate(
-      AXPlatformNodeDelegate* delegate);
-
   ~BrowserAccessibility() override;
   BrowserAccessibility(const BrowserAccessibility&) = delete;
   BrowserAccessibility& operator=(const BrowserAccessibility&) = delete;
@@ -74,8 +69,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   bool IsDescendantOf(const BrowserAccessibility* ancestor) const;
 
   bool IsIgnoredForTextNavigation() const;
-
-  bool IsLineBreakObject() const;
 
   // Returns true if `node` has a default action that can be triggered by
   // DoDefaultAction().
@@ -190,14 +183,7 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   BrowserAccessibility* PlatformGetSelectionContainer() const;
 
   // Returns nullptr if there are no children.
-  BrowserAccessibility* PlatformDeepestFirstChild() const;
-  // Returns nullptr if there are no children.
   BrowserAccessibility* PlatformDeepestLastChild() const;
-
-  // Returns nullptr if there are no children.
-  BrowserAccessibility* InternalDeepestFirstChild() const;
-  // Returns nullptr if there are no children.
-  BrowserAccessibility* InternalDeepestLastChild() const;
 
   // Range implementation for all children traversal see AllChildren().
   class AllChildrenRange final {
@@ -257,23 +243,10 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
         child_tree_root_;
   };
 
-  // Returns a range for all children including ignored children, which can be
-  // used in range-based for loops, for example,
-  // for (const auto& child : AllChildren()) {}.
-  AllChildrenRange AllChildren() const { return AllChildrenRange(this); }
-
   // Derivative utils for AXPlatformNodeDelegate::GetInnerTextRangeBoundsRect
   gfx::Rect GetUnclippedRootFrameInnerTextRangeBoundsRect(
       const int start_offset,
       const int end_offset,
-      AXOffscreenResult* offscreen_result = nullptr) const;
-
-  // DEPRECATED: Prefer using the interfaces provided by AXPlatformNodeDelegate
-  // when writing new code.
-  gfx::Rect GetScreenHypertextRangeBoundsRect(
-      int start,
-      int len,
-      const AXClippingBehavior clipping_behavior,
       AXOffscreenResult* offscreen_result = nullptr) const;
 
   // Returns the bounds of the given range in coordinates relative to the
@@ -348,9 +321,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   // See AXNodeData::IsNonAtomicTextField().
   bool IsNonAtomicTextField() const;
 
-  // Returns true if the accessible name was explicitly set to "" by the author
-  bool HasExplicitlyEmptyName() const;
-
   // |offset| could only be a character offset. Depending on the platform, the
   // character offset could be either in the object's text content (Android and
   // Mac), or an offset in the object's hypertext (Linux ATK and Windows IA2).
@@ -400,14 +370,7 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
                                         int physical_pixel_y) const override;
   gfx::NativeViewAccessible GetFocus() const override;
   AXPlatformNode* GetFromNodeID(int32_t id) override;
-  AXPlatformNode* GetFromTreeIDAndNodeID(const AXTreeID& ax_tree_id,
-                                         int32_t id) override;
   std::optional<size_t> GetIndexInParent() const override;
-  gfx::AcceleratedWidget GetTargetForNativeAccessibilityEvent() override;
-
-  const std::vector<gfx::NativeViewAccessible> GetUIADirectChildrenInRange(
-      AXPlatformNodeDelegate* start,
-      AXPlatformNodeDelegate* end) override;
 
   AXPlatformNode* GetTableCaption() const override;
 
@@ -419,13 +382,10 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   std::u16string GetLocalizedStringForImageAnnotationStatus(
       ax::mojom::ImageAnnotationStatus status) const override;
   std::u16string GetLocalizedRoleDescriptionForUnlabeledImage() const override;
-  std::u16string GetLocalizedStringForLandmarkType() const override;
   std::u16string GetLocalizedStringForRoleDescription() const override;
-  std::u16string GetStyleNameAttributeAsLocalizedString() const override;
 
   TextAttributeMap ComputeTextAttributeMap(
       const TextAttributeList& default_attributes) const override;
-  bool ShouldIgnoreHoveredStateForTesting() override;
   bool IsOffscreen() const override;
   bool IsWebContent() const override;
   bool HasVisibleCaretOrSelection() const override;
@@ -451,11 +411,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   // BrowserAccessibility/platform trees will be aware of them.
   BrowserAccessibility* GetExtraAnnouncementNode(
       ax::mojom::AriaNotificationPriority priority_property) const;
-
-  // Returns true if:
-  // 1. This node is a list, AND
-  // 2. This node has a list ancestor or a list descendant.
-  bool IsHierarchicalList() const;
 
   // Returns a string representation of this object for debugging purposes.
   std::string ToString() const;

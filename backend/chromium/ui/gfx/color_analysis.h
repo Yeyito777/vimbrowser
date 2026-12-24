@@ -169,37 +169,6 @@ struct Swatch {
 // return true if the color should be allowed.
 using ColorSwatchFilter = base::RepeatingCallback<bool(const SkColor&)>;
 
-// The maximum number of pixels to consider when generating swatches.
-COMPONENT_EXPORT(GFX) extern const int kMaxConsideredPixelsForSwatches;
-
-// Returns a vector of |Swatch| that represent the prominent colors of the
-// bitmap within |region|. The |max_swatches| is the maximum number of swatches.
-// For landscapes, good values are in the range 12-16. For images which are
-// largely made up of people's faces then this value should be increased to
-// 24-32. |filter| is an optional filter that can filter out unwanted colors.
-// This is an implementation of the Android Palette API:
-// https://developer.android.com/reference/android/support/v7/graphics/Palette
-COMPONENT_EXPORT(GFX)
-std::vector<Swatch> CalculateColorSwatches(
-    const SkBitmap& bitmap,
-    size_t max_swatches,
-    const gfx::Rect& region,
-    std::optional<ColorSwatchFilter> filter);
-
-// Returns a vector of RGB colors that represents the bitmap based on the
-// |color_profiles| provided. For each value, if a value is succesfully
-// calculated, the calculated value is fully opaque. For failure, the calculated
-// value is transparent. |region| can be provided to select a specific area of
-// the bitmap. |filter| is an optional filter that can filter out unwanted
-// colors. If |filter| is not provided then we will filter out uninteresting
-// colors.
-COMPONENT_EXPORT(GFX)
-std::vector<Swatch> CalculateProminentColorsOfBitmap(
-    const SkBitmap& bitmap,
-    const std::vector<ColorProfile>& color_profiles,
-    gfx::Rect* region,
-    ColorSwatchFilter filter);
-
 }  // namespace color_utils
 
 #endif  // UI_GFX_COLOR_ANALYSIS_H_

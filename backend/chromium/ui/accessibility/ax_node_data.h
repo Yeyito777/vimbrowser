@@ -116,11 +116,6 @@ struct AX_BASE_EXPORT AXNodeData final {
     return stringlist_attributes.Get(attribute);
   }
 
-  bool HasHtmlAttribute(const char* attribute) const;
-  const std::string& GetHtmlAttribute(const char* attribute) const;
-  std::u16string GetHtmlAttributeUTF16(const char* attribute) const;
-  const std::string* FindHtmlAttribute(const char* attribute) const;
-
   //
   // Setting accessibility attributes.
   //
@@ -158,23 +153,11 @@ struct AX_BASE_EXPORT AXNodeData final {
   // Removing accessibility attributes.
   //
 
-  void RemoveBoolAttribute(ax::mojom::BoolAttribute attribute) {
-    bool_attributes.Unset(attribute);
-  }
   void RemoveIntAttribute(ax::mojom::IntAttribute attribute) {
     int_attributes.Remove(attribute);
   }
-  void RemoveFloatAttribute(ax::mojom::FloatAttribute attribute) {
-    float_attributes.Remove(attribute);
-  }
   void RemoveStringAttribute(ax::mojom::StringAttribute attribute) {
     string_attributes.Remove(attribute);
-  }
-  void RemoveIntListAttribute(ax::mojom::IntListAttribute attribute) {
-    intlist_attributes.Remove(attribute);
-  }
-  void RemoveStringListAttribute(ax::mojom::StringListAttribute attribute) {
-    stringlist_attributes.Remove(attribute);
   }
 
   //
@@ -269,7 +252,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   }
   void AddAction(ax::mojom::Action action);
   void RemoveAction(ax::mojom::Action action);
-  void AddTextStyle(ax::mojom::TextStyle text_style);
 
   // Helper functions to get or set some common int attributes with some
   // specific enum types. To remove an attribute, set it to None.
@@ -282,7 +264,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   void SetDefaultActionVerb(ax::mojom::DefaultActionVerb default_action_verb);
   ax::mojom::HasPopup GetHasPopup() const;
   void SetHasPopup(ax::mojom::HasPopup has_popup);
-  ax::mojom::IsPopup GetIsPopup() const;
   void SetIsPopup(ax::mojom::IsPopup is_popup);
   ax::mojom::InvalidState GetInvalidState() const;
   void SetInvalidState(ax::mojom::InvalidState invalid_state);
@@ -290,21 +271,17 @@ struct AX_BASE_EXPORT AXNodeData final {
   void SetNameFrom(ax::mojom::NameFrom name_from);
   ax::mojom::DescriptionFrom GetDescriptionFrom() const;
   void SetDescriptionFrom(ax::mojom::DescriptionFrom description_from);
-  ax::mojom::DetailsFrom GetDetailsFrom() const;
   void SetDetailsFrom(ax::mojom::DetailsFrom details_from);
   ax::mojom::TextPosition GetTextPosition() const;
-  void SetTextPosition(ax::mojom::TextPosition text_position);
   ax::mojom::Restriction GetRestriction() const;
   void SetRestriction(ax::mojom::Restriction restriction);
   ax::mojom::ListStyle GetListStyle() const;
   void SetListStyle(ax::mojom::ListStyle list_style);
-  int GetPaintOrder() const;
   ax::mojom::TextAlign GetTextAlign() const;
   void SetTextAlign(ax::mojom::TextAlign text_align);
   ax::mojom::WritingDirection GetTextDirection() const;
   void SetTextDirection(ax::mojom::WritingDirection text_direction);
   ax::mojom::ImageAnnotationStatus GetImageAnnotationStatus() const;
-  void SetImageAnnotationStatus(ax::mojom::ImageAnnotationStatus status);
 
   // Helper to determine if the data belongs to a node that gains focus when
   // clicked, such as a text field or a native HTML list box.
@@ -314,14 +291,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   // ARIA live region that is active, i.e. its status is not set to "off".
   bool IsActiveLiveRegionRoot() const;
 
-  // Helper to determine if the data belongs to a node that is at the root of an
-  // atomic ARIA live region.
-  bool IsAtomicLiveRegionRoot() const;
-
-  // Helper to determine if the data belongs to a node that is a native button
-  // or ARIA role="button" in a pressed state.
-  bool IsButtonPressed() const;
-
   // Helper to determine if the data belongs to a node that can respond to
   // clicks.
   bool IsClickable() const;
@@ -329,10 +298,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   // Helper to determine if the data belongs to a node that is part of an active
   // ARIA live region, and for which live announcements should be made.
   bool IsContainedInActiveLiveRegion() const;
-
-  // Helper to determine if the data belongs to a node that is part of an atomic
-  // ARIA live region but is not the root node where that atomicity is set.
-  bool IsContainedInAtomicLiveRegion() const;
 
   // Helper to determine if the object is selectable.
   bool IsSelectable() const;
@@ -346,12 +311,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   // Helper to determine if the data has the ignored state, the invisible state
   // or the ignored role.
   bool IsInvisibleOrIgnored() const;
-
-  // Helper to determine if the data belongs to a node that is invocable.
-  bool IsInvocable() const;
-
-  // Helper to determine if the data belongs to a node that is a menu button.
-  bool IsMenuButton() const;
 
   // This data belongs to a text field. This is any widget in which the user
   // should be able to enter and edit text.
@@ -421,11 +380,6 @@ struct AX_BASE_EXPORT AXNodeData final {
     size_t ByteSize() const;
   };
   void AccumulateSize(AXNodeDataSize& node_data_size) const;
-
-  // Return a string representation of |aria-dropeffect| values, for testing
-  // and debugging.
-  // aria-dropeffect is deprecated in WAI-ARIA 1.1.
-  std::string DropeffectBitfieldToString() const;
 
   // As much as possible this should behave as a simple, serializable,
   // copyable struct.

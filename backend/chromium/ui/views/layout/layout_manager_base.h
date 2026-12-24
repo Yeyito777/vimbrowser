@@ -85,40 +85,7 @@ class VIEWS_EXPORT LayoutManagerBase : public LayoutManager,
   std::vector<raw_ptr<View, VectorExperimental>> GetChildViewsInPaintOrder(
       const View* host) const override;
 
-  // Direct cache control for subclasses that want to override default caching
-  // behavior. Use at your own risk.
-  std::optional<gfx::Size> cached_minimum_size() const {
-    return cached_minimum_size_;
-  }
-  void set_cached_minimum_size(
-      const std::optional<gfx::Size>& minimum_size) const {
-    cached_minimum_size_ = minimum_size;
-  }
-  const std::optional<gfx::Size>& cached_preferred_size() const {
-    return cached_preferred_size_;
-  }
-  void set_cached_preferred_size(
-      const std::optional<gfx::Size>& preferred_size) const {
-    cached_preferred_size_ = preferred_size;
-  }
-  const std::optional<gfx::Size>& cached_height_for_width() const {
-    return cached_height_for_width_;
-  }
-  void set_cached_height_for_width(
-      const std::optional<gfx::Size>& height_for_width) const {
-    cached_height_for_width_ = height_for_width;
-  }
-  const std::optional<gfx::Size>& cached_layout_size() const {
-    return cached_layout_size_;
-  }
-  void set_cached_layout_size(
-      const std::optional<gfx::Size>& layout_size) const {
-    cached_layout_size_ = layout_size;
-  }
   const ProposedLayout& cached_layout() const { return cached_layout_; }
-  void set_cached_layout(const ProposedLayout& layout) const {
-    cached_layout_ = layout;
-  }
 
   // Returns the size available to the host view from its parent.
   SizeBounds GetAvailableHostSize() const;
@@ -172,18 +139,6 @@ class VIEWS_EXPORT LayoutManagerBase : public LayoutManager,
   // all cached data.
   virtual void OnLayoutChanged();
 
-  // Adds an owned layout. The primary layout propagates events (installation,
-  // view addition, etc.) to all owned layouts. Subclasses of LayoutManagerBase
-  // that need to compose or transform the output of one or more embedded
-  // layouts should use the |owned_layouts| system.
-  template <class T>
-  T* AddOwnedLayout(std::unique_ptr<T> owned_layout) {
-    T* layout = owned_layout.get();
-    AddOwnedLayoutInternal(std::move(owned_layout));
-    return layout;
-  }
-
-  size_t num_owned_layouts() const { return owned_layouts_.size(); }
   LayoutManagerBase* owned_layout(size_t index) {
     return owned_layouts_[index].get();
   }
@@ -211,8 +166,6 @@ class VIEWS_EXPORT LayoutManagerBase : public LayoutManager,
                          View* view,
                          bool old_visibility,
                          bool new_visibility) final;
-
-  void AddOwnedLayoutInternal(std::unique_ptr<LayoutManagerBase> owned_layout);
 
   // Gets the top layout in the ownership chain that includes this layout.
   LayoutManagerBase* GetRootLayoutManager();
@@ -288,26 +241,6 @@ class VIEWS_EXPORT ManualLayoutUtil {
   ManualLayoutUtil(const ManualLayoutUtil&) = delete;
   void operator=(const ManualLayoutUtil&) = delete;
 
-  // Includes, or excludes and hides, `child_view`.
-  //
-  // Example:
-  // ```
-  //  MyView::Layout(PassKey) {
-  //    // Only include `foo_button_` in the layout if the feature is enabled;
-  //    // otherwise hide it.
-  //    ManualLayoutUtil layout_util(flex_layout_.get());
-  //    layout_util.SetViewHidden(foo_button_, !foo_enabled);
-  //
-  //    // Do the standard Views layout, which invokes the layout manager.
-  //    LayoutSuperclass<View>(this);
-  //  }
-  // ```
-  //
-  // Note that if instead the code had read
-  // `foo_button_.SetVisible(foo_enabled)`, the current view and every view up
-  // the hierarchy would be invalidated, which could result in a layout loop.
-  void SetViewHidden(View* child_view, bool hidden);
-
   // This is implementation for the method below; the exclusion is ended when
   // the TemporaryExclusion goes out of scope.
   using TemporaryExclusionData =
@@ -318,12 +251,6 @@ class VIEWS_EXPORT ManualLayoutUtil {
   using TemporaryExclusion =
       std::unique_ptr<TemporaryExclusionData,
                       ManualLayoutUtil::TemporaryExclusionDeleter>;
-
-  // Temporarily removes `child_view` from the layout. Use during manual layout
-  // to see how the layout would look without the child view. When the return
-  // value goes out of scope, the exclusion is undone.
-  [[nodiscard]] TemporaryExclusion TemporarilyExcludeFromLayout(
-      View* child_view);
 
  private:
   void EndTemporaryExclusion(View* child_view);

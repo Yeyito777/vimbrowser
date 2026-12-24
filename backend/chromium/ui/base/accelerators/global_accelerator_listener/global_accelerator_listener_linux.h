@@ -93,7 +93,6 @@ class GlobalAcceleratorListenerLinux : public GlobalAcceleratorListener {
   bool StartListeningForAccelerator(
       const ui::Accelerator& accelerator) override;
   void StopListeningForAccelerator(const ui::Accelerator& accelerator) override;
-  bool IsRegistrationHandledExternally() const override;
   void OnCommandsChanged(
       const std::string& accelerator_group_id,
       const std::string& profile_id,
@@ -101,7 +100,6 @@ class GlobalAcceleratorListenerLinux : public GlobalAcceleratorListener {
       gfx::AcceleratedWidget widget,
       base::RepeatingCallback<void(const std::string&, const std::string&)>
           execute_command) override;
-  void PruneStaleCommands() override;
 
   void OnCreateSession(
       base::expected<dbus_xdg::Dictionary, dbus_xdg::ResponseError> results);

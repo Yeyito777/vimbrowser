@@ -114,10 +114,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ClipboardData {
   const std::optional<std::vector<uint8_t>>& maybe_png() const {
     return maybe_png_;
   }
-  // Set PNG data. If an existing image is already on the clipboard, its
-  // contents will be overwritten. If setting the PNG after encoding the bitmap
-  // already on the clipboard, use `SetPngDataAfterEncoding()`.
-  void SetPngData(std::vector<uint8_t> png);
 
   // Use this method if the PNG being set was encoded from the bitmap which is
   // already on the clipboard. This allows the operator== method to check

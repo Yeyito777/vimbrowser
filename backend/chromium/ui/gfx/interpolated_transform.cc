@@ -15,42 +15,6 @@ namespace {
 
 static const double EPSILON = 1e-6;
 
-bool IsMultipleOfNinetyDegrees(double degrees) {
-  double remainder = fabs(fmod(degrees, 90.0));
-  return remainder < EPSILON || 90.0 - remainder < EPSILON;
-}
-
-// Returns false if |degrees| is not a multiple of ninety degrees or if
-// |rotation| is NULL. It does not affect |rotation| in this case. Otherwise
-// *rotation is set to be the appropriate sanitized rotation matrix. That is,
-// the rotation matrix corresponding to |degrees| which has entries that are all
-// either 0, 1 or -1.
-bool MassageRotationIfMultipleOfNinetyDegrees(gfx::Transform* rotation,
-                                              float degrees) {
-  if (!IsMultipleOfNinetyDegrees(degrees) || !rotation)
-    return false;
-
-  float degrees_by_ninety = degrees / 90.0f;
-
-  int n = base::ClampRound(degrees_by_ninety);
-
-  n %= 4;
-  if (n < 0)
-    n += 4;
-
-  // n should now be in the range [0, 3]
-  if (n == 0) {
-    rotation->MakeIdentity();
-  } else if (n == 1) {
-    *rotation = gfx::Transform::Make90degRotation();
-  } else if (n == 2) {
-    *rotation = gfx::Transform::Make180degRotation();
-  } else if (n == 3) {
-    *rotation = gfx::Transform::Make270degRotation();
-  }
-  return true;
-}
-
 } // namespace
 
 namespace ui {
@@ -117,33 +81,6 @@ inline float InterpolatedTransform::ValueBetween(float time,
 ///////////////////////////////////////////////////////////////////////////////
 // InterpolatedRotation
 //
-
-InterpolatedRotation::InterpolatedRotation(float start_degrees,
-                                           float end_degrees)
-    : InterpolatedTransform(),
-      start_degrees_(start_degrees),
-      end_degrees_(end_degrees) {
-}
-
-InterpolatedRotation::InterpolatedRotation(float start_degrees,
-                                           float end_degrees,
-                                           float start_time,
-                                           float end_time)
-    : InterpolatedTransform(start_time, end_time),
-      start_degrees_(start_degrees),
-      end_degrees_(end_degrees) {
-}
-
-InterpolatedRotation::~InterpolatedRotation() {}
-
-gfx::Transform InterpolatedRotation::InterpolateButDoNotCompose(float t) const {
-  gfx::Transform result;
-  float interpolated_degrees = ValueBetween(t, start_degrees_, end_degrees_);
-  result.Rotate(interpolated_degrees);
-  if (t == 0.0f || t == 1.0f)
-    MassageRotationIfMultipleOfNinetyDegrees(&result, interpolated_degrees);
-  return result;
-}
 
 ///////////////////////////////////////////////////////////////////////////////
 // InterpolatedAxisAngleRotation
@@ -328,38 +265,6 @@ void InterpolatedTransformAboutPivot::Init(
   xform->SetChild(std::move(post_transform));
   pre_transform->SetChild(std::move(xform));
   transform_ = std::move(pre_transform);
-}
-
-InterpolatedMatrixTransform::InterpolatedMatrixTransform(
-    const gfx::Transform& start_transform,
-    const gfx::Transform& end_transform)
-    : InterpolatedTransform() {
-  Init(start_transform, end_transform);
-}
-
-InterpolatedMatrixTransform::InterpolatedMatrixTransform(
-    const gfx::Transform& start_transform,
-    const gfx::Transform& end_transform,
-    float start_time,
-    float end_time)
-    : InterpolatedTransform() {
-  Init(start_transform, end_transform);
-}
-
-InterpolatedMatrixTransform::~InterpolatedMatrixTransform() {}
-
-gfx::Transform
-InterpolatedMatrixTransform::InterpolateButDoNotCompose(float t) const {
-  gfx::DecomposedTransform blended =
-      gfx::BlendDecomposedTransforms(end_decomp_, start_decomp_, t);
-  return gfx::Transform::Compose(blended);
-}
-
-void InterpolatedMatrixTransform::Init(const gfx::Transform& start_transform,
-                                       const gfx::Transform& end_transform) {
-  // Both transforms should be decomposible.
-  start_decomp_ = *start_transform.Decompose();
-  end_decomp_ = *end_transform.Decompose();
 }
 
 } // namespace ui

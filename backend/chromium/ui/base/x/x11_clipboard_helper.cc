@@ -32,7 +32,6 @@ namespace ui {
 namespace {
 
 const char kClipboard[] = "CLIPBOARD";
-const char kClipboardManager[] = "CLIPBOARD_MANAGER";
 
 // Uses the XFixes API to notify about selection changes.
 class SelectionChangeObserver : public x11::EventObserver {
@@ -290,27 +289,6 @@ void XClipboardHelper::Clear(ClipboardBuffer buffer) {
   }
 }
 
-void XClipboardHelper::StoreCopyPasteDataAndWait() {
-  x11::Atom selection = GetCopyPasteSelection();
-  if (GetSelectionOwner(selection) != x_window_) {
-    return;
-  }
-
-  x11::Atom clipboard_manager_atom = x11::GetAtom(kClipboardManager);
-  if (GetSelectionOwner(clipboard_manager_atom) == x11::Window::None) {
-    return;
-  }
-
-  const SelectionFormatMap& format_map = LookupStorageForAtom(selection);
-  if (format_map.size() == 0) {
-    return;
-  }
-  std::vector<x11::Atom> targets = format_map.GetTypes();
-
-  selection_requestor_->PerformBlockingConvertSelectionWithParameter(
-      x11::GetAtom(kClipboardManager), x11::GetAtom(kSaveTargets), targets);
-}
-
 XClipboardHelper::TargetList XClipboardHelper::GetTargetList(
     ClipboardBuffer buffer) {
   x11::Atom selection_name = LookupSelectionForClipboardBuffer(buffer);
@@ -406,10 +384,6 @@ bool XClipboardHelper::DispatchEvent(const x11::Event& xev) {
     return false;
   }
   return true;
-}
-
-SelectionRequestor* XClipboardHelper::GetSelectionRequestorForTest() {
-  return selection_requestor_.get();
 }
 
 void XClipboardHelper::OnEvent(const x11::Event& xev) {

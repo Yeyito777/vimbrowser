@@ -29,8 +29,6 @@ class VIEWS_EXPORT SelectionControllerDelegate {
   // Sets whether text is being dragged from the associated view. Called only if
   // the delegate supports drag.
   virtual void SetTextBeingDragged(bool value) = 0;
-  // Returns the height of the associated view.
-  virtual int GetViewHeight() const = 0;
   // Returns the width of the associated view.
   virtual int GetViewWidth() const = 0;
   // Returns the drag selection timer delay. This is the duration after which a

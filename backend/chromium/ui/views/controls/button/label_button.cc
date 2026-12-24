@@ -16,7 +16,6 @@
 #include "build/build_config.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/accessibility/ax_node_data.h"
-#include "ui/actions/actions.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/color/color_id.h"
@@ -163,17 +162,6 @@ void LabelButton::SetLabelStyle(views::style::TextStyle text_style) {
   label_->SetTextStyle(text_style);
 }
 
-void LabelButton::ShrinkDownThenClearText() {
-  if (GetText().empty()) {
-    return;
-  }
-  // First, we recalculate preferred size for the new mode (without the label).
-  shrinking_down_label_ = true;
-  PreferredSizeChanged();
-  // Second, we clear the label right away if the button is already small.
-  ClearTextIfShrunkDown();
-}
-
 void LabelButton::SetTextColor(ButtonState for_state, ui::ColorVariant color) {
   button_state_colors_[for_state] = color;
   if (for_state == STATE_DISABLED) {
@@ -229,14 +217,6 @@ void LabelButton::SetEnabledTextColors(std::optional<ui::ColorVariant> color) {
 
 SkColor LabelButton::GetCurrentTextColor() const {
   return static_cast<Label*>(label_)->GetEnabledColor();
-}
-
-void LabelButton::SetTextShadows(const gfx::ShadowValues& shadows) {
-  label_->SetShadows(shadows);
-}
-
-void LabelButton::SetTextSubpixelRenderingEnabled(bool enabled) {
-  label_->SetSubpixelRenderingEnabled(enabled);
 }
 
 void LabelButton::SetElideBehavior(gfx::ElideBehavior elide_behavior) {
@@ -497,10 +477,6 @@ ProposedLayout LabelButton::CalculateProposedLayout(
   return layouts;
 }
 
-ui::NativeTheme::Part LabelButton::GetThemePart() const {
-  return ui::NativeTheme::kPushButton;
-}
-
 gfx::Rect LabelButton::GetThemePaintRect() const {
   return GetLocalBounds();
 }
@@ -557,10 +533,6 @@ void LabelButton::RemoveLayerFromRegions(ui::Layer* old_layer) {
   ink_drop_container()->RemoveLayerFromRegions(old_layer);
   ink_drop_container()->SetVisible(false);
   image_container_view()->DestroyLayer();
-}
-
-std::unique_ptr<ActionViewInterface> LabelButton::GetActionViewInterface() {
-  return std::make_unique<LabelButtonActionViewInterface>(this);
 }
 
 void LabelButton::GetExtraParams(ui::NativeTheme::ExtraParams* params) const {
@@ -758,18 +730,6 @@ Button::ButtonState LabelButton::ImageStateForState(
 void LabelButton::FlipCanvasOnPaintForRTLUIChanged() {
   image_container_view()->SetFlipCanvasOnPaintForRTLUI(
       GetFlipCanvasOnPaintForRTLUI());
-}
-
-LabelButtonActionViewInterface::LabelButtonActionViewInterface(
-    LabelButton* action_view)
-    : ButtonActionViewInterface(action_view), action_view_(action_view) {}
-
-void LabelButtonActionViewInterface::ActionItemChangedImpl(
-    actions::ActionItem* action_item) {
-  ButtonActionViewInterface::ActionItemChangedImpl(action_item);
-  action_view_->SetText(action_item->GetText());
-  action_view_->SetImageModel(action_view_->GetState(),
-                              action_item->GetImage());
 }
 
 BEGIN_METADATA(LabelButton)

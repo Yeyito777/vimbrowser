@@ -102,9 +102,6 @@ class COMPONENT_EXPORT(UI_LOTTIE) Animation final {
   // loop back to the initial timestamp again, or even play in reverse depending
   // on the style described above.
   struct COMPONENT_EXPORT(UI_LOTTIE) CycleBoundaries {
-    // Returns the range [0, animation.GetAnimationDuration()).
-    static CycleBoundaries FullCycle(const Animation& animation);
-
     // The cycle's range is [start_offset, end_offset). |start_offset| must be
     // < |end_offset|, and both must be in the range
     // [0, GetAnimationDuration()]. They represent non-normalized timestamps in
@@ -116,10 +113,6 @@ class COMPONENT_EXPORT(UI_LOTTIE) Animation final {
   struct COMPONENT_EXPORT(UI_LOTTIE) PlaybackConfig {
     // By default, loop from the beginning of the animation to the end.
     static PlaybackConfig CreateDefault(const Animation& animation);
-    // Play from the beginning of the animation to the end with the provided
-    // |style|.
-    static PlaybackConfig CreateWithStyle(Style style,
-                                          const Animation& animation);
 
     PlaybackConfig();
     PlaybackConfig(std::vector<CycleBoundaries> scheduled_cycles,
@@ -196,10 +189,6 @@ class COMPONENT_EXPORT(UI_LOTTIE) Animation final {
   // Pauses the animation.
   void Pause();
 
-  // This is an asynchronous call that would resume playing a paused animation
-  // on the next animation step.
-  void ResumePlaying();
-
   // Resets the animation to the first frame and stops.
   void Stop();
 
@@ -213,19 +202,6 @@ class COMPONENT_EXPORT(UI_LOTTIE) Animation final {
   // * The animation has been Start()ed but a single frame has not been painted
   //   yet.
   std::optional<float> GetCurrentProgress() const;
-
-  // Returns the currently playing cycle within the PlaybackConfig's
-  // |scheduled_cycles|. Returns nullopt under the same circumstances as
-  // GetCurrentProgress().
-  std::optional<CycleBoundaries> GetCurrentCycleBoundaries() const;
-
-  // Returns the number of animation cycles that have been completed since
-  // Play() was called, or nullopt if the animation is currently Stop()ed.
-  std::optional<int> GetNumCompletedCycles() const;
-
-  // Returns the currently active PlaybackConfig, or nullopt if the animation
-  // is currently Stop()ed.
-  std::optional<PlaybackConfig> GetPlaybackConfig() const;
 
   // Paint operations ----------------------------------------------------------
   // Paints the frame of the animation for the given |timestamp| at the given
@@ -295,10 +271,8 @@ class COMPONENT_EXPORT(UI_LOTTIE) Animation final {
     void SetPlaybackSpeed(float playback_speed);
 
     double GetNormalizedCurrentCycleProgress() const;
-    double GetNormalizedStartOffset() const;
     double GetNormalizedEndOffset() const;
     int completed_cycles() const { return completed_cycles_; }
-    CycleBoundaries current_cycle() const { return current_cycle_; }
 
    private:
     friend class AnimationTest;

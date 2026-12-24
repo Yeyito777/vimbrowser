@@ -17,15 +17,6 @@ gfx::ImageSkia X11Utils::GetNativeWindowIcon(intptr_t target_window_id) {
   return ui::GetNativeWindowIcon(target_window_id);
 }
 
-std::string X11Utils::GetWmWindowClass(const std::string& desktop_base_name) {
-  std::string window_class = desktop_base_name;
-  if (!window_class.empty()) {
-    // Capitalize the first character like gtk does.
-    window_class[0] = base::ToUpperASCII(window_class[0]);
-  }
-  return window_class;
-}
-
 void X11Utils::OnUnhandledKeyEvent(const KeyEvent& key_event) {
   // Do nothing.
 }

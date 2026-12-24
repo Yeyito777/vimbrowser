@@ -46,11 +46,6 @@ class VIEWS_EXPORT DropHelper {
 
   ~DropHelper();
 
-  // Sets a callback that is run any time a drag enters |view|.  Only exposed
-  // for testing.
-  static void SetDragEnteredCallbackForTesting(const View* view,
-                                               base::RepeatingClosure callback);
-
   // Current view drop events are targeted at, may be NULL.
   View* target_view() const { return target_view_; }
 
@@ -89,16 +84,6 @@ class VIEWS_EXPORT DropHelper {
   DropCallback GetDropCallback(const OSExchangeData& data,
                                const gfx::Point& root_view_location,
                                int drag_operation);
-
-  bool WillAnimateDragImageForDrop();
-
-  // Calculates the target view for a drop given the specified location in
-  // the coordinate system of the rootview. This tries to avoid continually
-  // querying CanDrop by returning target_view_ if the mouse is still over
-  // target_view_.
-  View* CalculateTargetView(const gfx::Point& root_view_location,
-                            const OSExchangeData& data,
-                            bool check_can_drop);
 
  private:
   // Implementation of CalculateTargetView. If |deepest_view| is non-NULL it is

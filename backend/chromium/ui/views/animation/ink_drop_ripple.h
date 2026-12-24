@@ -79,11 +79,6 @@ class VIEWS_EXPORT InkDropRipple {
   // animates to the target HIDDEN state.
   bool IsVisible();
 
-  // Returns a test api to access internals of this. Default implmentations
-  // should return nullptr and test specific subclasses can override to return
-  // an instance.
-  virtual test::InkDropRippleTestApi* GetTestApi();
-
  protected:
   // Animates the ripple from the |old_ink_drop_state| to the
   // |new_ink_drop_state|. |observer| is added to all LayerAnimationSequence's

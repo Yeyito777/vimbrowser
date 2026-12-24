@@ -254,27 +254,6 @@ std::unique_ptr<ScrollView> TableView::CreateScrollViewWithTable(
   return scroll_view;
 }
 
-// static
-Builder<ScrollView> TableView::CreateScrollViewBuilderWithTable(
-    Builder<TableView>&& table) {
-  auto scroll_view = ScrollView::CreateScrollViewWithBorder();
-  auto* scroll_view_ptr = scroll_view.get();
-  return Builder<ScrollView>(std::move(scroll_view))
-      .SetContents(std::move(table).CustomConfigure(base::BindOnce(
-          [](ScrollView* scroll_view, TableView* table_view) {
-            // Scrolling causes the content under the mouse cursor to change, so
-            // binding this callback makes sure that |hovered_rows_| is updated
-            // based on the new content under the cursor.
-            table_view->on_scroll_view_scrolled_ =
-                scroll_view->AddContentsScrolledCallback(
-                    base::BindRepeating(&TableView::SyncHoverToScroll,
-                                        base::Unretained(table_view)));
-
-            table_view->CreateHeaderIfNecessary(scroll_view);
-          },
-          scroll_view_ptr)));
-}
-
 void TableView::Init(ui::TableModel* model,
                      const std::vector<ui::TableColumn>& columns,
                      TableType table_type,
@@ -339,34 +318,12 @@ void TableView::SetTableType(TableType table_type) {
   OnPropertyChanged(&table_type_, PropertyEffects::kLayout);
 }
 
-TableType TableView::GetTableType() const {
-  return table_type_;
-}
-
 void TableView::SetSingleSelection(bool single_selection) {
   if (single_selection_ == single_selection) {
     return;
   }
   single_selection_ = single_selection;
   OnPropertyChanged(&single_selection_, PropertyEffects::kPaint);
-}
-
-bool TableView::GetSingleSelection() const {
-  return single_selection_;
-}
-
-void TableView::SetGrouper(TableGrouper* grouper) {
-  grouper_ = grouper;
-  SortItemsAndUpdateMapping(/*schedule_paint=*/true);
-}
-
-void TableView::SetGrouperVisibility(bool visible) {
-  if (grouper_visible_ == visible) {
-    return;
-  }
-
-  grouper_visible_ = visible;
-  SchedulePaint();
 }
 
 size_t TableView::GetRowCount() const {
@@ -506,10 +463,6 @@ bool TableView::IsColumnVisible(int id) const {
       [](const VisibleColumn& column) { return column.column.id; });
 }
 
-bool TableView::HasColumn(int id) const {
-  return std::ranges::contains(columns_, id, &ui::TableColumn::id);
-}
-
 bool TableView::GetHasFocusIndicator() const {
   return selection_model_.active().has_value() &&
          active_visible_column_index_.has_value();
@@ -578,27 +531,6 @@ size_t TableView::ViewToModel(size_t view_index) const {
   return view_to_model_[view_index];
 }
 
-void TableView::SetRowPadding(views::DistanceMetric distance_metric) {
-  const int control_height = std::max(
-      TypographyProvider::Get().GetLineHeight(kTextContext, kTextStyle),
-      font_list_.GetHeight());
-  const int padding =
-      LayoutProvider::Get()->GetDistanceMetric(distance_metric) * 2;
-  DCHECK_GE(padding, 0);
-  const int new_row_height = control_height + padding;
-  if (row_height_ == new_row_height) {
-    return;
-  }
-
-  row_height_ = new_row_height;
-  PreferredSizeChanged();
-  SchedulePaint();
-}
-
-bool TableView::GetSelectOnRemove() const {
-  return select_on_remove_;
-}
-
 void TableView::SetSelectOnRemove(bool select_on_remove) {
   if (select_on_remove_ == select_on_remove) {
     return;
@@ -606,43 +538,6 @@ void TableView::SetSelectOnRemove(bool select_on_remove) {
 
   select_on_remove_ = select_on_remove;
   OnPropertyChanged(&select_on_remove_, PropertyEffects::kNone);
-}
-
-bool TableView::GetSortOnPaint() const {
-  return sort_on_paint_;
-}
-
-void TableView::SetSortOnPaint(bool sort_on_paint) {
-  if (sort_on_paint_ == sort_on_paint) {
-    return;
-  }
-
-  sort_on_paint_ = sort_on_paint;
-  OnPropertyChanged(&sort_on_paint_, PropertyEffects::kNone);
-}
-
-void TableView::SetAlternatingRowColorsEnabled(
-    base::PassKey<task_manager::TaskManagerView> passkey,
-    bool enabled) {
-  CHECK(!hovering_enabled_ || !enabled)
-      << "To ensure cross-platform compatibility, mouse hovering and "
-         "alternate row color can not both be enabled.";
-
-  if (alternating_row_colors_ != enabled) {
-    alternating_row_colors_ = enabled;
-    SchedulePaint();
-  }
-}
-
-void TableView::SetAlternatingRowColorsEnabledForTesting(bool enabled) {
-  CHECK(!hovering_enabled_ || !enabled)
-      << "To ensure cross-platform compatibility, mouse hovering and "
-         "alternate row color can not both be enabled.";
-
-  if (alternating_row_colors_ != enabled) {
-    alternating_row_colors_ = enabled;
-    SchedulePaint();
-  }
 }
 
 ax::mojom::SortDirection TableView::GetFirstSortDescriptorDirection() const {
@@ -1630,23 +1525,6 @@ gfx::Rect TableView::GetActiveCellBounds() const {
                        active_visible_column_index_.value());
 }
 
-void TableView::AdjustCellBoundsForText(size_t visible_column_index,
-                                        gfx::Rect* bounds) const {
-  const int cell_margin = GetCellMargin();
-  const int cell_element_spacing = GetCellElementSpacing();
-  int text_x = cell_margin + bounds->x();
-  if (visible_column_index == 0) {
-    if (grouper_) {
-      text_x += kGroupingIndicatorSize + cell_element_spacing;
-    }
-    if (table_type_ == TableType::kIconAndText) {
-      text_x += ui::TableModel::kIconSize + cell_element_spacing;
-    }
-  }
-  bounds->set_x(text_x);
-  bounds->set_width(std::max(0, bounds->right() - cell_margin - text_x));
-}
-
 void TableView::CreateHeaderIfNecessary(ScrollView* scroll_view) {
   // Only create a header if there is more than one column, or the title of the
   // only column is not empty.
@@ -2413,26 +2291,6 @@ std::unique_ptr<AXVirtualView> TableView::CreateHeaderAccessibilityView() {
   return ax_header;
 }
 
-bool TableView::UpdateVirtualAccessibilityRowData(AXVirtualView* ax_row,
-                                                  int view_index,
-                                                  int model_index) {
-  DCHECK_GE(view_index, 0);
-
-  int previous_view_index = ax_row->GetTableRowIndex();
-  if (previous_view_index == view_index) {
-    return false;
-  }
-
-  ax_row->SetTableRowIndex(static_cast<int32_t>(view_index));
-
-  // Update the cell's in the current row to have the new data.
-  for (const auto& ax_cell : ax_row->children()) {
-    ax_cell->SetTableCellRowIndex(static_cast<int32_t>(view_index));
-  }
-
-  return true;
-}
-
 void TableView::UpdateVirtualAccessibilityChildrenBounds() {
   // The virtual children may be empty if the |model_| is in the process of
   // updating (e.g. showing or hiding a column) but the virtual accessibility
@@ -2617,29 +2475,6 @@ AXVirtualView* TableView::GetVirtualAccessibilityCell(
     size_t visible_column_index) const {
   return GetVirtualAccessibilityCellImpl(GetVirtualAccessibilityBodyRow(row),
                                          visible_column_index);
-}
-
-void TableView::SetHeaderStyle(const TableHeaderStyle& style) {
-  header_style_ = style;
-  if (header_) {
-    UpdateVisibleColumnSizes();
-    PreferredSizeChanged();
-    SchedulePaint();
-    header_->SchedulePaint();
-    header_->UpdateFocusState();
-  }
-}
-
-void TableView::SetTableStyle(const TableStyle& style) {
-  table_style_ = style;
-
-  // Reinstall the Focus Ring since TableStyle has influence on its appearance.
-  InstallFocusRing();
-  if (header_) {
-    header_->InstallFocusRing();
-  }
-
-  SchedulePaint();
 }
 
 ui::ColorId TableView::BackgroundColorId() const {

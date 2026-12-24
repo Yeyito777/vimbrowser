@@ -46,22 +46,6 @@ id AXPositionToAXTextMarker(AXPlatformNodeDelegate::AXPosition);
 COMPONENT_EXPORT(AX_PLATFORM)
 id AXRangeToAXTextMarkerRange(AXPlatformNodeDelegate::AXRange);
 
-// Returns the AXTextMarker representing the position within the given node.
-COMPONENT_EXPORT(AX_PLATFORM)
-id AXTextMarkerFrom(AXPlatformNodeCocoa* anchor,
-                    int offset,
-                    ax::mojom::TextAffinity affinity);
-
-// Returns the AXTextMarkerRange representing the given AXTextMarker objects.
-COMPONENT_EXPORT(AX_PLATFORM)
-id AXTextMarkerRangeFrom(id anchor_textmarker, id focus_textmarker);
-
-// Returns the start text marker from the given AXTextMarkerRange.
-COMPONENT_EXPORT(AX_PLATFORM) id AXTextMarkerRangeStart(id text_marker_range);
-
-// Returns the end text marker from the given AXTextMarkerRange.
-COMPONENT_EXPORT(AX_PLATFORM) id AXTextMarkerRangeEnd(id text_marker_range);
-
 }  // namespace ui
 
 #endif  // UI_ACCESSIBILITY_PLATFORM_AX_UTILS_MAC_H_

@@ -24,9 +24,6 @@ class VIEWS_EXPORT SublevelManager : public WidgetObserver {
 
   ~SublevelManager() override;
 
-  // Sets the sublevel of `owner_` and triggers `EnsureOwnerSublevel()`.
-  void SetSublevel(int sublevel);
-
   // Gets the sublevel of `owner_`.
   int GetSublevel() const;
 

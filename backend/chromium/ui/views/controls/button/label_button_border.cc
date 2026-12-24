@@ -50,11 +50,6 @@ void PaintHelper(LabelButtonAssetBorder* border,
 LabelButtonBorder::LabelButtonBorder() = default;
 LabelButtonBorder::~LabelButtonBorder() = default;
 
-bool LabelButtonBorder::PaintsButtonState(bool focused,
-                                          Button::ButtonState state) {
-  return false;
-}
-
 void LabelButtonBorder::Paint(const View& view, gfx::Canvas* canvas) {}
 
 gfx::Insets LabelButtonBorder::GetInsets() const {
@@ -80,13 +75,6 @@ LabelButtonAssetBorder::~LabelButtonAssetBorder() = default;
 gfx::Insets LabelButtonAssetBorder::GetDefaultInsets() {
   return LayoutProvider::Get()->GetInsetsMetric(
       InsetsMetric::INSETS_LABEL_BUTTON);
-}
-
-bool LabelButtonAssetBorder::PaintsButtonState(bool focused,
-                                               Button::ButtonState state) {
-  // PaintHelper() above will paint the unfocused painter for a given state if
-  // the button is focused, but there is no focused painter.
-  return GetPainter(focused, state) || (focused && GetPainter(false, state));
 }
 
 void LabelButtonAssetBorder::Paint(const View& view, gfx::Canvas* canvas) {

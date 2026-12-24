@@ -73,11 +73,6 @@ std::string DisplayMode::ToString() const {
                             vsync_rate_min_.value_or(0));
 }
 
-std::string DisplayMode::ToStringForTest() const {
-  return base::StringPrintf("[size=%s %srate=%f]", size_.ToString().c_str(),
-                            is_interlaced_ ? "interlaced " : "", refresh_rate_);
-}
-
 void PrintTo(const DisplayMode& mode, std::ostream* os) {
   *os << mode.ToString();
 }

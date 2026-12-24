@@ -25,12 +25,6 @@ SNAPSHOT_EXPORT void GrabWindowSnapshotAura(aura::Window* window,
                                             const gfx::Rect& source_rect,
                                             GrabSnapshotImageCallback callback);
 
-// Grabs a snapshot of a |layer| and all its descendants.
-// |source_rect| is the bounds of the snapshot content relative to |layer|.
-SNAPSHOT_EXPORT void GrabLayerSnapshot(Layer* layer,
-                                       const gfx::Rect& source_rect,
-                                       GrabSnapshotImageCallback callback);
-
 }  // namespace ui
 
 #endif  // UI_SNAPSHOT_SNAPSHOT_AURA_H_

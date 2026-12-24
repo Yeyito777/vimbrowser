@@ -73,11 +73,6 @@ class VIEWS_EXPORT ImageView : public ImageViewBase {
   // operation to create one. The resize may be time consuming for a big image.
   gfx::ImageSkia GetPaintImage(float scale);
 
-  // Returns true if |image_model| is the same as the last image we painted.
-  // This is intended to be a quick check, not exhaustive. In other words it's
-  // possible for this to return false even though the images are in fact equal.
-  bool IsImageEqual(const ui::ImageModel& image_model) const;
-
   // The underlying image.
   ui::ImageModel image_model_;
 

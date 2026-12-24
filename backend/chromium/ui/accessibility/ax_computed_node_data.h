@@ -33,30 +33,8 @@ class AX_EXPORT AXComputedNodeData final {
   AXComputedNodeData& operator=(const AXComputedNodeData& other) = delete;
 
   // If the associated node is unignored, i.e. exposed to the platform's
-  // assistive software, its position in the list of unignored children of its
-  // lowest unignored parent. Naturally, this value is not defined when the
-  // associated node is ignored.
-  int GetOrComputeUnignoredIndexInParent() const;
-
-  // The lowest unignored parent. This value should be computed for all
-  // associated nodes, ignored and unignored. Only the rootnode should not have
-  // an unignored parent.
-  AXNodeID GetOrComputeUnignoredParentID() const;
-  AXNode* GetOrComputeUnignoredParent() const;
-
-  // If the associated node is unignored, i.e. exposed to the platform's
-  // assistive software, the number of its children that are also unignored.
-  // Naturally, this value is not defined when the associated node is ignored.
-  int GetOrComputeUnignoredChildCount() const;
-
-  // If the associated node is unignored, i.e. exposed to the platform's
   // assistive software, the IDs of its children that are also unignored.
   const std::vector<AXNodeID>& GetOrComputeUnignoredChildIDs() const;
-
-  // Whether the associated node is a descendant of a platform leaf. The set of
-  // platform leaves are the lowest nodes that are exposed to the platform's
-  // assistive software.
-  bool GetOrComputeIsDescendantOfPlatformLeaf() const;
 
   // Given an accessibility attribute, returns the attribute's value. The
   // attribute is computed if not provided by the tree's source, otherwise it is
@@ -107,15 +85,6 @@ class AX_EXPORT AXComputedNodeData final {
   void ComputeUnignoredValues(AXNodeID unignored_parent_id = kInvalidAXNodeID,
                               int starting_index_in_parent = 0) const;
 
-  // Walks up the accessibility tree from the associated node until it finds the
-  // lowest unignored ancestor.
-  AXNode* SlowGetUnignoredParent() const;
-
-  // Computes and caches (if not already in the cache) whether the associated
-  // node is a descendant of a platform leaf. The set of platform leaves are the
-  // lowest nodes that are exposed to the platform's assistive software.
-  void ComputeIsDescendantOfPlatformLeaf() const;
-
   // Computes and caches (if not already in the cache) the character offsets
   // where each line in the associated node's on-screen text starts and ends.
   void ComputeLineOffsetsIfNeeded() const;
@@ -135,8 +104,6 @@ class AX_EXPORT AXComputedNodeData final {
   // all its descendants.
   std::string ComputeTextContentUTF8() const;
   std::u16string ComputeTextContentUTF16() const;
-
-  bool CanInferNameAttribute() const;
 
   // The node that is associated with this instance. Weak, owns us.
   const raw_ptr<const AXNode> owner_;

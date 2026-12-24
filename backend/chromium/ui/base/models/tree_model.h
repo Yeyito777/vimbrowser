@@ -27,9 +27,6 @@ class TreeModelNode {
   // Returns the title for the node.
   virtual const std::u16string& GetTitle() const = 0;
 
-  // Returns the accessible title for the node.
-  virtual const std::u16string& GetAccessibleTitle() const = 0;
-
  protected:
   virtual ~TreeModelNode() {}
 };
@@ -37,19 +34,6 @@ class TreeModelNode {
 // Observer for the TreeModel. Notified of significant events to the model.
 class COMPONENT_EXPORT(UI_BASE) TreeModelObserver {
  public:
-  // Notification that nodes were added to the specified parent.
-  virtual void TreeNodeAdded(TreeModel* model,
-                             TreeModelNode* parent,
-                             size_t index) {}
-
-  // Notification that nodes were removed from the specified parent.
-  virtual void TreeNodeRemoved(TreeModel* model,
-                               TreeModelNode* parent,
-                               size_t index) {}
-
-  // Notification that the contents of a node has changed.
-  virtual void TreeNodeChanged(TreeModel* model, TreeModelNode* node) {}
-
  protected:
   virtual ~TreeModelObserver() {}
 };
@@ -87,15 +71,6 @@ class COMPONENT_EXPORT(UI_BASE) TreeModel {
   // Sets the title of |node|.
   // This is only invoked if the node is editable and the user edits a node.
   virtual void SetTitle(TreeModelNode* node, const std::u16string& title);
-
-  // Returns the set of icons for the nodes in the tree. You only need override
-  // this if you don't want to use the default folder icons.
-  virtual void GetIcons(std::vector<ui::ImageModel>* icons) {}
-
-  // Returns the index of the icon to use for |node|. Return nullopt to use the
-  // default icon. The index is relative to the list of icons returned from
-  // GetIcons.
-  virtual std::optional<size_t> GetIconIndex(TreeModelNode* node);
 
  protected:
   virtual ~TreeModel() {}

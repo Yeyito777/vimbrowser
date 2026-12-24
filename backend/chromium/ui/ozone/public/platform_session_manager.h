@@ -35,9 +35,6 @@ class COMPONENT_EXPORT(OZONE_BASE) PlatformSessionManager {
   // be used later on in future session restores. If the operation fails for
   // some reason, nullopt is returned.
   virtual std::optional<std::string> CreateSession() = 0;
-  virtual std::optional<std::string> RestoreSession(
-      const std::string& session_name,
-      RestoreReason reason) = 0;
 
   // Requests the platform session manager to stop tracking state of window
   // identified by `window_id`, for a given session whose id is `session_id`.

@@ -39,10 +39,6 @@ class EVENTS_EXPORT PlatformEventSource {
   // test environment.
   static bool ShouldIgnoreNativePlatformEvents();
 
-  // Sets whether to ignore platform events and drop them or to forward them to
-  // the rest of the input pipeline.
-  static void SetIgnoreNativePlatformEvents(bool ignore_events);
-
   // Adds a dispatcher to the dispatcher list. If a dispatcher is added during
   // dispatching an event, then the newly added dispatcher also receives that
   // event.

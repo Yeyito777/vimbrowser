@@ -402,15 +402,4 @@ std::tuple<float, float, float> SRGBToHWB(float r, float g, float b) {
   return std::make_tuple(hue, white, black);
 }
 
-SkColor4f SRGBLinearToSkColor4f(float r, float g, float b, float alpha) {
-  // Several SVG rendering tests expect the inaccurate results from this
-  // formulation and need to be rebaselined.
-  // https://crbug.com/450045076
-  skcms_TransferFunction tf_inv;
-  skcms_TransferFunction_invert(&SkNamedTransferFn::kSRGB, &tf_inv);
-  return SkColor4f{skcms_TransferFunction_eval(&tf_inv, r),
-                   skcms_TransferFunction_eval(&tf_inv, g),
-                   skcms_TransferFunction_eval(&tf_inv, b), alpha};
-}
-
 }  // namespace gfx

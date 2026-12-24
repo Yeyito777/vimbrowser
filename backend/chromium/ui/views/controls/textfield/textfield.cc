@@ -327,15 +327,6 @@ void Textfield::SetTextInputType(ui::TextInputType type) {
   UpdateAfterChange(TextChangeType::kInternal, false);
 }
 
-void Textfield::SetTextInputFlags(int flags) {
-  if (text_input_flags_ == flags) {
-    return;
-  }
-
-  text_input_flags_ = flags;
-  OnPropertyChanged(&text_input_flags_, PropertyEffects::kNone);
-}
-
 std::u16string_view Textfield::GetText() const {
   return model_->text();
 }
@@ -446,10 +437,6 @@ void Textfield::SetBackgroundColor(SkColor color) {
   }
 }
 
-bool Textfield::GetBackgroundEnabled() const {
-  return is_background_enabled_;
-}
-
 void Textfield::SetBackgroundEnabled(bool enabled) {
   is_background_enabled_ = enabled;
 }
@@ -478,10 +465,6 @@ void Textfield::SetSelectionBackgroundColor(SkColor color) {
   UpdateSelectionBackgroundColor();
 }
 
-bool Textfield::GetCursorEnabled() const {
-  return GetRenderText()->cursor_enabled();
-}
-
 void Textfield::SetCursorEnabled(bool enabled) {
   if (GetRenderText()->cursor_enabled() == enabled) {
     return;
@@ -502,16 +485,6 @@ void Textfield::SetFontList(const gfx::FontList& font_list) {
   GetRenderText()->SetFontList(font_list);
   OnCaretBoundsChanged();
   PreferredSizeChanged();
-}
-
-void Textfield::SetDefaultWidthInChars(int default_width) {
-  DCHECK_GE(default_width, 0);
-  default_width_in_chars_ = default_width;
-}
-
-void Textfield::SetMinimumWidthInChars(int minimum_width) {
-  DCHECK_GE(minimum_width, -1);
-  minimum_width_in_chars_ = minimum_width;
 }
 
 std::u16string_view Textfield::GetPlaceholderText() const {
@@ -547,10 +520,6 @@ void Textfield::ShowVirtualKeyboardIfEnabled() {
   }
 }
 
-bool Textfield::IsIMEComposing() const {
-  return model_->HasCompositionText();
-}
-
 const gfx::Range& Textfield::GetSelectedRange() const {
   return GetRenderText()->selection();
 }
@@ -558,14 +527,6 @@ const gfx::Range& Textfield::GetSelectedRange() const {
 void Textfield::SetSelectedRange(const gfx::Range& range) {
   model_->SelectRange(range);
   UpdateAfterChange(TextChangeType::kNone, true);
-  OnPropertyChanged(
-      ui::metadata::MakeUniquePropertyKey(&model_, kTextfieldSelectedRange),
-      PropertyEffects::kPaint);
-  UpdateAccessibleTextSelection();
-}
-
-void Textfield::AddSecondarySelectedRange(const gfx::Range& range) {
-  model_->SelectRange(range, false);
   OnPropertyChanged(
       ui::metadata::MakeUniquePropertyKey(&model_, kTextfieldSelectedRange),
       PropertyEffects::kPaint);
@@ -649,11 +610,6 @@ void Textfield::SetObscuredGlyphSpacing(int spacing) {
   GetRenderText()->SetObscuredGlyphSpacing(spacing);
 }
 
-void Textfield::SetExtraInsets(const gfx::Insets& insets) {
-  extra_insets_ = insets;
-  UpdateDefaultBorder();
-}
-
 void Textfield::FitToLocalBounds() {
   // Textfield insets include a reasonable amount of whitespace on all sides of
   // the default font list. Fallback fonts with larger heights may paint over
@@ -674,13 +630,6 @@ void Textfield::FitToLocalBounds() {
   bounds.set_x(GetMirroredXForRect(bounds));
   GetRenderText()->SetDisplayRect(bounds);
   UpdateAfterChange(TextChangeType::kNone, true);
-}
-
-bool Textfield::GetUseDefaultBorder() const {
-  return use_default_border_;
-}
-void Textfield::SetUseDefaultBorder(bool use_default_border) {
-  use_default_border_ = use_default_border;
 }
 
 void Textfield::RemoveHoverEffect() {
@@ -1567,12 +1516,6 @@ gfx::Rect Textfield::GetCaretBounds() const {
   return rect;
 }
 
-gfx::Rect Textfield::GetSelectionBoundingBox() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return gfx::Rect();
-}
-
-
 bool Textfield::GetCompositionCharacterBounds(size_t index,
                                               gfx::Rect* rect) const {
   DCHECK(rect);
@@ -1834,12 +1777,6 @@ void Textfield::SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) {
   scheduled_text_edit_command_ = command;
 }
 
-ukm::SourceId Textfield::GetClientSourceForMetrics() const {
-  // TODO(shend): Implement this method.
-  NOTIMPLEMENTED_LOG_ONCE();
-  return ukm::SourceId();
-}
-
 bool Textfield::ShouldDoLearning() {
   if (should_do_learning_.has_value()) {
     return should_do_learning_.value();
@@ -1899,10 +1836,6 @@ void Textfield::DoInsertChar(char16_t ch) {
 
 gfx::RenderText* Textfield::GetRenderText() const {
   return model_->render_text();
-}
-
-gfx::Point Textfield::GetLastClickRootLocation() const {
-  return selection_controller_.last_click_root_location();
 }
 
 void Textfield::ExecuteTextEditCommand(ui::TextEditCommand command) {
@@ -2382,10 +2315,6 @@ void Textfield::SetTextBeingDragged(bool value) {
   initiating_drag_ = value;
 }
 
-int Textfield::GetViewHeight() const {
-  return height();
-}
-
 int Textfield::GetViewWidth() const {
   return width();
 }
@@ -2607,10 +2536,6 @@ void Textfield::UpdateCursorVisibility() {
   } else {
     StopBlinkingCursor();
   }
-}
-
-bool Textfield::IsMenuShowing() const {
-  return context_menu_runner_ && context_menu_runner_->IsRunning();
 }
 
 gfx::Rect Textfield::CalculateCursorViewBounds() const {

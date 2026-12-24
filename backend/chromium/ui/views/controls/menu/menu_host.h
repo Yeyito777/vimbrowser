@@ -98,7 +98,6 @@ class MenuHost : public Widget, public WidgetObserver {
   internal::RootView* CreateRootView() override;
   void OnMouseCaptureLost() override;
   void OnNativeWidgetDestroyed() override;
-  void OnOwnerClosing() override;
   Widget* GetPrimaryWindowWidget() override;
   gfx::Insets GetCustomInsetsInDIP() const override;
 

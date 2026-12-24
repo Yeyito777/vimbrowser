@@ -78,15 +78,6 @@ WebGestureCurveImpl::CreateFromDefaultPlatformCurve(
       initial_offset, on_main_thread ? ThreadType::MAIN : ThreadType::IMPL));
 }
 
-// static
-std::unique_ptr<WebGestureCurve>
-WebGestureCurveImpl::CreateFromUICurveForTesting(
-    std::unique_ptr<GestureCurve> curve,
-    const gfx::Vector2dF& initial_offset) {
-  return std::unique_ptr<WebGestureCurve>(new WebGestureCurveImpl(
-      std::move(curve), initial_offset, ThreadType::TEST));
-}
-
 WebGestureCurveImpl::WebGestureCurveImpl(std::unique_ptr<GestureCurve> curve,
                                          const gfx::Vector2dF& initial_offset,
                                          ThreadType animating_thread_type)

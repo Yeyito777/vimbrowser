@@ -40,10 +40,6 @@ class BaseKeyboardHook : public PlatformKeyboardHook {
  protected:
   // Indicates whether |dom_code| should be intercepted by the keyboard hook.
   bool ShouldCaptureKeyEvent(DomCode dom_code) const;
-  // Forwards the key event using |key_event_callback_|.
-  // |event| is owned by the calling method and will live until this method
-  // returns.
-  void ForwardCapturedKeyEvent(KeyEvent* event);
   const std::optional<base::flat_set<DomCode>>& dom_codes() {
     return dom_codes_;
   }

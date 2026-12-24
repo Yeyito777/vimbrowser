@@ -237,10 +237,6 @@ class PreEventDispatchHandler : public ui::EventHandler {
     }
   }
 
-  std::string_view GetLogContext() const override {
-    return "PreEventDispatchHandler";
-  }
-
   raw_ptr<View> owner_;
 };
 
@@ -279,10 +275,6 @@ class PostEventDispatchHandler : public ui::EventHandler {
                               ui::mojom::MenuSourceType::kTouch);
       event->StopPropagation();
     }
-  }
-
-  std::string_view GetLogContext() const override {
-    return "PostEventDispatchHandler";
   }
 };
 
@@ -405,10 +397,6 @@ void RootView::AnnounceTextAs(
   CHECK(GetContentsView());
   GetOrCreateAnnounceView()->AnnounceTextAs(text, announcement_type);
 #endif
-}
-
-View* RootView::GetAnnounceViewForTesting() {
-  return GetOrCreateAnnounceView();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -746,10 +734,6 @@ void RootView::UpdateAccessibleName() {
 #endif
     }
   }
-}
-
-void RootView::UpdateAccessibleURL(const GURL& url) {
-  GetViewAccessibility().SetRootViewURL(url.spec());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

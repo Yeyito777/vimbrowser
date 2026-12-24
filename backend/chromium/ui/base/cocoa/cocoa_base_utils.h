@@ -13,12 +13,6 @@
 namespace ui {
 
 // Retrieves the WindowOpenDisposition used to open a link from a user gesture
-// represented by |event|. For example, a Cmd+Click would mean open the
-// associated link in a background tab.
-COMPONENT_EXPORT(UI_BASE)
-WindowOpenDisposition WindowOpenDispositionFromNSEvent(NSEvent* event);
-
-// Retrieves the WindowOpenDisposition used to open a link from a user gesture
 // represented by |event|, but instead use the modifier flags given by |flags|,
 // which is the same format as |-NSEvent modifierFlags|. This allows
 // substitution of the modifiers without having to create a new event from

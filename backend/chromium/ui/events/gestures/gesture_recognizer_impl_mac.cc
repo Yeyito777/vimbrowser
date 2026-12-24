@@ -45,17 +45,6 @@ void GestureRecognizerImplMac::CancelActiveTouchesExcept(
 void GestureRecognizerImplMac::CancelActiveTouchesOn(
     const std::vector<GestureConsumer*>& consumers) {}
 
-void GestureRecognizerImplMac::TransferEventsTo(
-    GestureConsumer* current_consumer,
-    GestureConsumer* new_consumer,
-    TransferTouchesBehavior transfer_touches_behavior) {}
-
-bool GestureRecognizerImplMac::GetLastTouchPointForTarget(
-    GestureConsumer* consumer,
-    gfx::PointF* point) {
-  return false;
-}
-
 bool GestureRecognizerImplMac::CancelActiveTouches(GestureConsumer* consumer) {
   return false;
 }

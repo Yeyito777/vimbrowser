@@ -129,7 +129,6 @@ class EVENTS_EXPORT Event {
   bool IsAltDown() const { return (flags_ & EF_ALT_DOWN) != 0; }
   bool IsCommandDown() const { return (flags_ & EF_COMMAND_DOWN) != 0; }
   bool IsAltGrDown() const { return (flags_ & EF_ALTGR_DOWN) != 0; }
-  bool IsCapsLockOn() const { return (flags_ & EF_CAPS_LOCK_ON) != 0; }
 
   bool IsSynthesized() const { return (flags_ & EF_IS_SYNTHESIZED) != 0; }
 
@@ -222,12 +221,6 @@ class EVENTS_EXPORT Event {
     return type_ == EventType::kGesturePinchBegin ||
            type_ == EventType::kGesturePinchUpdate ||
            type_ == EventType::kGesturePinchEnd;
-  }
-
-  bool IsScrollGestureEvent() const {
-    return type_ == EventType::kGestureScrollBegin ||
-           type_ == EventType::kGestureScrollUpdate ||
-           type_ == EventType::kGestureScrollEnd;
   }
 
   bool IsFlingScrollEvent() const {
@@ -519,12 +512,6 @@ class EVENTS_EXPORT MouseEvent : public LocatedEvent {
     DispatcherApi(const DispatcherApi&) = delete;
     DispatcherApi& operator=(const DispatcherApi&) = delete;
 
-    // TODO(eirage): convert this to builder pattern.
-    void set_movement(const gfx::Vector2dF& movement) {
-      event_->movement_ = movement;
-      event_->SetFlags(event_->flags() | EF_UNADJUSTED_MOUSE);
-    }
-
    private:
     raw_ptr<MouseEvent> event_;
   };
@@ -581,9 +568,6 @@ class EVENTS_EXPORT MouseEvent : public LocatedEvent {
   // flags. Use this to determine the button that was pressed or released.
   int changed_button_flags() const { return changed_button_flags_; }
 
-  // Updates the button that changed.
-  void set_changed_button_flags(int flags) { changed_button_flags_ = flags; }
-
   const gfx::Vector2dF& movement() const { return movement_; }
 
   const PointerDetails& pointer_details() const { return pointer_details_; }
@@ -591,9 +575,6 @@ class EVENTS_EXPORT MouseEvent : public LocatedEvent {
   // Event:
   std::string ToString() const override;
   std::unique_ptr<Event> Clone() const override;
-
-  // Resets the last_click_event_ for unit tests.
-  static void ResetLastClickForTest();
 
  private:
   FRIEND_TEST_ALL_PREFIXES(EventTest, DoubleClickRequiresUniqueTimestamp);
@@ -729,15 +710,11 @@ class EVENTS_EXPORT TouchEvent : public LocatedEvent {
     return !!(result() & ER_DISABLE_SYNC_HANDLING);
   }
 
-  // Forces to process the gesture recognition even if the event is marked
-  // as `handled` or `stopped_propagation`.
-  void ForceProcessGesture();
   bool force_process_gesture() const {
     return !!(result() & ER_FORCE_PROCESS_GESTURE);
   }
 
   const PointerDetails& pointer_details() const { return pointer_details_; }
-  void SetPointerDetailsForTest(const PointerDetails& pointer_details);
 
   float ComputeRotationAngle() const;
 
@@ -852,12 +829,6 @@ class EVENTS_EXPORT KeyEvent : public Event {
 
   ~KeyEvent() override;
 
-  // Returns true if synthesizing key repeat in InitializeNative is enabled.
-  static bool IsSynthesizeKeyRepeatEnabled();
-
-  // Sets whether to enable synthesizing key repeat in InitializeNative().
-  static void SetSynthesizeKeyRepeatEnabled(bool enabled);
-
   static ui::KeyEvent FromCharacter(
       char16_t character,
       KeyboardCode key_code,
@@ -912,24 +883,12 @@ class EVENTS_EXPORT KeyEvent : public Event {
   void set_scan_code(uint32_t scan_code) { scan_code_ = scan_code; }
 #endif  // BUILDFLAG(IS_OZONE)
 
-  // Returns the same value as key_code(), except that located codes are
-  // returned in place of non-located ones (e.g. VKEY_LSHIFT or VKEY_RSHIFT
-  // instead of VKEY_SHIFT). This is a hybrid of semantic and physical
-  // for legacy DOM reasons.
-  KeyboardCode GetLocatedWindowsKeyboardCode() const;
-
-  // For a keystroke event, returns the same value as key_code().
-  // For a character event, returns the same value as GetCharacter().
-  // This exists for backwards compatibility with Windows key events.
-  uint16_t GetConflatedWindowsKeyCode() const;
-
   // Returns true for [Alt]+<num-pad digit> Unicode alt key codes used by Win.
   // TODO(msw): Additional work may be needed for analogues on other platforms.
   bool IsUnicodeKeyCode() const;
 
   // Returns the DOM .code (physical key identifier) for a keystroke event.
   DomCode code() const { return code_; }
-  std::string GetCodeString() const;
 
   // Returns the DOM .key (layout meaning) for a keystroke event.
   DomKey GetDomKey() const;

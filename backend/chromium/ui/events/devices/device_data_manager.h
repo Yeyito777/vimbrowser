@@ -63,21 +63,11 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
   // Returns all the uncategorized input devices, which means input devices
   // besides keyboards, touchscreens, mice and touchpads.
   const std::vector<InputDevice>& GetUncategorizedDevices() const;
-  bool AreDeviceListsComplete() const;
   bool AreTouchscreensEnabled() const;
-
-  // Returns true if the |target_display_id| of the TouchscreenDevices returned
-  // from GetTouchscreenDevices() is valid.
-  bool AreTouchscreenTargetDisplaysValid() const;
 
   void AddObserver(InputDeviceEventObserver* observer);
   void RemoveObserver(InputDeviceEventObserver* observer);
   bool HasObserver(InputDeviceEventObserver* observer);
-
-  // Resets all device lists and |device_lists_complete_|. This method exists
-  // because the DeviceDataManager instance is created early in test suite setup
-  // and is hard to replace for tests that require a fresh one.
-  void ResetDeviceListsForTest();
 
  protected:
   DeviceDataManager();

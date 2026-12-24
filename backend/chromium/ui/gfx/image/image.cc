@@ -358,12 +358,6 @@ ImageSkia Image::AsImageSkia() const {
   return IsEmpty() ? ImageSkia() : *ToImageSkia();
 }
 
-#if BUILDFLAG(IS_MAC)
-NSImage* Image::AsNSImage() const {
-  return IsEmpty() ? nil : ToNSImage();
-}
-#endif
-
 bool Image::HasRepresentation(RepresentationType type) const {
   return storage() && storage()->HasRepresentation(type);
 }

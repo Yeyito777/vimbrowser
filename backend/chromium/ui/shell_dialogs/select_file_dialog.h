@@ -229,10 +229,6 @@ class SHELL_DIALOGS_EXPORT SelectFileDialog
   static constexpr WidgetType kNullWidget = gfx::kNullAcceleratedWidget;
 #endif
 
-  void set_owning_widget(WidgetType widget) {
-    owning_widget_ = widget;
-  }
-
  protected:
   friend class base::RefCountedThreadSafe<SelectFileDialog>;
 

@@ -19,12 +19,6 @@ AX_BASE_EXPORT extern const char
     kEnableExperimentalAccessibilitySwitchAccessText[];
 AX_BASE_EXPORT extern const char kEnableMacAccessibilityAPIMigration[];
 
-// Returns true if experimental accessibility Switch Access text is enabled.
-AX_BASE_EXPORT bool IsExperimentalAccessibilitySwitchAccessTextEnabled();
-
-// Returns true if Switch Access point scanning is enabled.
-AX_BASE_EXPORT bool IsMagnifierDebugDrawRectEnabled();
-
 // For development / testing only.
 // When enabled the switch generates expectations files upon running an
 // ax_inspect test. For example, when running content_browsertests, it saves

@@ -22,11 +22,6 @@ class WebUIAllowlistProvider : public content_settings::ObservableProvider {
   void operator=(const WebUIAllowlistProvider&) = delete;
   ~WebUIAllowlistProvider() override;
 
-  void NotifyContentSettingChange(
-      const ContentSettingsPattern& primary_pattern,
-      const ContentSettingsPattern& secondary_pattern,
-      ContentSettingsType content_type);
-
   // content_settings::ObservableProvider:
   // The following methods are thread-safe.
   std::unique_ptr<content_settings::RuleIterator> GetRuleIterator(

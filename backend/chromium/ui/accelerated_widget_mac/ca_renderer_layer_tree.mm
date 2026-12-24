@@ -205,7 +205,6 @@ class CARendererLayerTree::SolidColorContents
  public:
   static scoped_refptr<SolidColorContents> Get(SkColor4f color);
   id GetContents() const;
-  IOSurfaceRef GetIOSurfaceRef() const;
 
  private:
   friend class base::RefCounted<SolidColorContents>;
@@ -271,10 +270,6 @@ CARendererLayerTree::SolidColorContents::Get(SkColor4f color) {
 
 id CARendererLayerTree::SolidColorContents::GetContents() const {
   return (__bridge id)io_surface_.get();
-}
-
-IOSurfaceRef CARendererLayerTree::SolidColorContents::GetIOSurfaceRef() const {
-  return io_surface_.get();
 }
 
 CARendererLayerTree::SolidColorContents::SolidColorContents(

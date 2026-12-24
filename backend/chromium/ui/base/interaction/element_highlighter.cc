@@ -19,12 +19,6 @@ ElementHighlighter* ElementHighlighter::GetElementHighlighter() {
   return instance.get();
 }
 
-// static
-std::unique_ptr<ElementHighlighter>
-ElementHighlighter::MakeInstanceForTesting() {
-  return base::WrapUnique(new ElementHighlighter());
-}
-
 bool ElementHighlighter::CanBeHighlighted(TrackedElement* element) const {
   if (!element) {
     return false;

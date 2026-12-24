@@ -74,37 +74,6 @@ void DisplayUtil::GetNativeViewScreenInfo(ScreenInfo* screen_info,
 }
 
 // static
-mojom::ScreenOrientation DisplayUtil::GetOrientationTypeForMobile(
-    const Display& display) {
-  int angle = display.PanelRotationAsDegree();
-  const gfx::Rect& bounds = display.bounds();
-
-  // Whether the device's natural orientation is portrait.
-  bool natural_portrait = false;
-  if (angle == 0 || angle == 180)  // The device is in its natural orientation.
-    natural_portrait = bounds.height() >= bounds.width();
-  else
-    natural_portrait = bounds.height() <= bounds.width();
-
-  switch (angle) {
-    case 0:
-      return natural_portrait ? mojom::ScreenOrientation::kPortraitPrimary
-                              : mojom::ScreenOrientation::kLandscapePrimary;
-    case 90:
-      return natural_portrait ? mojom::ScreenOrientation::kLandscapePrimary
-                              : mojom::ScreenOrientation::kPortraitSecondary;
-    case 180:
-      return natural_portrait ? mojom::ScreenOrientation::kPortraitSecondary
-                              : mojom::ScreenOrientation::kLandscapeSecondary;
-    case 270:
-      return natural_portrait ? mojom::ScreenOrientation::kLandscapeSecondary
-                              : mojom::ScreenOrientation::kPortraitPrimary;
-    default:
-      NOTREACHED();
-  }
-}
-
-// static
 mojom::ScreenOrientation DisplayUtil::GetOrientationTypeForDesktop(
     const Display& display) {
   static int primary_landscape_angle = -1;
@@ -129,20 +98,6 @@ mojom::ScreenOrientation DisplayUtil::GetOrientationTypeForDesktop(
   return primary_landscape_angle == angle
              ? mojom::ScreenOrientation::kLandscapePrimary
              : mojom::ScreenOrientation::kLandscapeSecondary;
-}
-
-// static
-uint32_t DisplayUtil::GetAudioFormats() {
-  // Audio passthrough is only supported with a single display. If multiple
-  // displays are attached, audio passthrough will not be enabled.
-  Screen* screen = Screen::Get();
-  if (screen) {
-    auto display = screen->GetAllDisplays();
-    if (display.size() == 1) {
-      return display.front().audio_formats();
-    }
-  }
-  return 0;
 }
 
 }  // namespace display

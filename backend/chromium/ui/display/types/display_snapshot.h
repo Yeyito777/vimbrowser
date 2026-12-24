@@ -112,9 +112,6 @@ class DISPLAY_TYPES_EXPORT DisplaySnapshot {
   bool has_content_protection_key() const {
     return has_content_protection_key_;
   }
-  bool has_color_correction_matrix() const {
-    return color_info_.supports_color_temperature_adjustment;
-  }
   const ColorInfo& color_info() const { return color_info_; }
   const gfx::ColorSpace& color_space() const { return color_info_.color_space; }
   uint32_t bits_per_channel() const { return color_info_.bits_per_channel; }

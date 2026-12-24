@@ -39,9 +39,6 @@ class VIEWS_EXPORT ScrollAnimator : public gfx::AnimationDelegate {
 
   ~ScrollAnimator() override;
 
-  // Use this if you would prefer different acceleration than the default.
-  void set_acceleration(float acceleration) { acceleration_ = acceleration; }
-
   // Use this if you would prefer different velocity than the default.
   void set_velocity_multiplier(float velocity_multiplier) {
     velocity_multiplier_ = velocity_multiplier;

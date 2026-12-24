@@ -87,27 +87,6 @@ class COMPONENT_EXPORT(GFX) InterpolatedTransform {
 // Represents an animated rotation.
 //
 ///////////////////////////////////////////////////////////////////////////////
-class COMPONENT_EXPORT(GFX) InterpolatedRotation
-    : public InterpolatedTransform {
- public:
-  InterpolatedRotation(float start_degrees, float end_degrees);
-  InterpolatedRotation(float start_degrees,
-                       float end_degrees,
-                       float start_time,
-                       float end_time);
-
-  InterpolatedRotation(const InterpolatedRotation&) = delete;
-  InterpolatedRotation& operator=(const InterpolatedRotation&) = delete;
-
-  ~InterpolatedRotation() override;
-
- protected:
-  gfx::Transform InterpolateButDoNotCompose(float t) const override;
-
- private:
-  const float start_degrees_;
-  const float end_degrees_;
-};
 
 ///////////////////////////////////////////////////////////////////////////////
 // class InterpolatedAxisAngleRotation
@@ -267,30 +246,6 @@ class COMPONENT_EXPORT(GFX) InterpolatedTransformAboutPivot
             std::unique_ptr<InterpolatedTransform> transform);
 
   std::unique_ptr<InterpolatedTransform> transform_;
-};
-
-class COMPONENT_EXPORT(GFX) InterpolatedMatrixTransform
-    : public InterpolatedTransform {
- public:
-  InterpolatedMatrixTransform(const gfx::Transform& start_transform,
-                              const gfx::Transform& end_transform);
-
-  InterpolatedMatrixTransform(const gfx::Transform& start_transform,
-                              const gfx::Transform& end_transform,
-                              float start_time,
-                              float end_time);
-
-  ~InterpolatedMatrixTransform() override;
-
- protected:
-  gfx::Transform InterpolateButDoNotCompose(float t) const override;
-
- private:
-  void Init(const gfx::Transform& start_transform,
-            const gfx::Transform& end_transform);
-
-  gfx::DecomposedTransform start_decomp_;
-  gfx::DecomposedTransform end_decomp_;
 };
 
 } // namespace ui

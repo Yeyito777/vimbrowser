@@ -172,14 +172,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   Layer* root_layer() { return root_layer_; }
   void SetRootLayer(Layer* root_layer);
 
-  // HideHelper temporarily hides the root layer and replaces it with a
-  // temporary layer, without calling SetRootLayer (but doing much of the work
-  // that SetRootLayer does).  During that time we must disable ticking
-  // of animations, since animations that animate layers that are not in
-  // cc's layer tree must not tick.  These methods make those changes
-  // and record/reflect that state.
-  void DisableAnimations();
-  void EnableAnimations();
   bool animations_are_enabled() const { return animations_are_enabled_; }
   bool IsAnimating() const { return animation_started_; }
 
@@ -188,11 +180,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // The scale factor of the device that this compositor is
   // compositing layers on.
   float device_scale_factor() const { return device_scale_factor_; }
-
-  // Where possible, draws are scissored to a damage region calculated from
-  // changes to layer properties.  This bypasses that and indicates that
-  // the whole frame needs to be drawn.
-  void ScheduleFullRedraw();
 
   // Schedule redraw and append damage_rect to the damage region calculated
   // from changes to layer properties.
@@ -398,10 +385,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
   // Most recent complete submission sample, or zero before the first one.
   double submitted_fps() const { return submitted_fps_; }
 
-  void SetAllowLocksToExtendTimeout(bool allowed) {
-    lock_manager_.set_allow_locks_to_extend_timeout(allowed);
-  }
-
   ScrollInputHandler* scroll_input_handler() const {
     return scroll_input_handler_.get();
   }
@@ -410,8 +393,6 @@ class COMPOSITOR_EXPORT Compositor : public base::PowerSuspendObserver,
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer> receiver);
 
   const cc::LayerTreeSettings& GetLayerTreeSettings() const;
-
-  const cc::LayerTreeHost* host_for_testing() const { return host_.get(); }
 
   void AddSimpleBeginFrameObserver(
       ui::HostBeginFrameObserver::SimpleBeginFrameObserver* obs);

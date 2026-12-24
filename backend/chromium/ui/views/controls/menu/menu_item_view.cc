@@ -169,11 +169,6 @@ void MenuItemView::UpdateAccessibleCheckedState() {
   }
 }
 
-void MenuItemView::SetCommand(int command) {
-  command_ = command;
-  UpdateAccessibleCheckedState();
-}
-
 void MenuItemView::ViewHierarchyChanged(
     const ViewHierarchyChangedDetails& details) {
   // Whether the selection is painted may change based on the number of
@@ -406,14 +401,6 @@ MenuItemView* MenuItemView::AddMenuItemAt(
   return added_item;
 }
 
-void MenuItemView::RemoveMenuItem(View* item) {
-  DCHECK(item);
-  DCHECK(submenu_);
-  DCHECK_EQ(submenu_.get(), item->parent());
-  removed_items_.push_back(item);
-  submenu_->RemoveChildView(item);
-}
-
 void MenuItemView::RemoveAllMenuItems() {
   DCHECK(submenu_);
 
@@ -427,38 +414,6 @@ MenuItemView* MenuItemView::AppendMenuItem(int item_id,
                                            const std::u16string& label,
                                            const ui::ImageModel& icon) {
   return AppendMenuItemImpl(item_id, label, icon, Type::kNormal);
-}
-
-MenuItemView* MenuItemView::AppendTitle(const std::u16string& label) {
-  return AppendMenuItemImpl(ui::MenuModel::kTitleId, label, ui::ImageModel(),
-                            Type::kTitle);
-}
-
-MenuItemView* MenuItemView::AddTitleAt(const std::u16string& label,
-                                       size_t index) {
-  return AddMenuItemAt(index, ui::MenuModel::kTitleId, label, std::u16string(),
-                       std::u16string(), ui::ImageModel(), ui::ImageModel(),
-                       Type::kTitle, ui::NORMAL_SEPARATOR);
-}
-
-MenuItemView* MenuItemView::AppendSubMenu(int item_id,
-                                          const std::u16string& label,
-                                          const ui::ImageModel& icon) {
-  return AppendMenuItemImpl(item_id, label, icon, Type::kSubMenu);
-}
-
-void MenuItemView::AppendSeparator() {
-  AppendMenuItemImpl(0, std::u16string(), ui::ImageModel(), Type::kSeparator);
-}
-
-void MenuItemView::AddSeparatorAt(size_t index) {
-  AddMenuItemAt(index, /*item_id=*/0, /*label=*/std::u16string(),
-                /*secondary_label=*/std::u16string(),
-                /*minor_text=*/std::u16string(),
-                /*minor_icon=*/ui::ImageModel(),
-                /*icon=*/ui::ImageModel(),
-                /*type=*/Type::kSeparator,
-                /*separator_style=*/ui::NORMAL_SEPARATOR);
 }
 
 MenuItemView* MenuItemView::AppendMenuItemImpl(int item_id,
@@ -570,11 +525,6 @@ void MenuItemView::SetSelected(bool selected) {
   OnPropertyChanged(&selected_, PropertyEffects::kPaint);
 }
 
-base::CallbackListSubscription MenuItemView::AddSelectedChangedCallback(
-    PropertyChangedCallback callback) {
-  return AddPropertyChangedCallback(&selected_, std::move(callback));
-}
-
 void MenuItemView::SetSelectionOfActionableSubmenu(
     bool submenu_area_of_actionable_submenu_selected) {
   DCHECK_EQ(Type::kActionableSubMenu, type_);
@@ -586,12 +536,6 @@ void MenuItemView::SetSelectionOfActionableSubmenu(
   submenu_area_of_actionable_submenu_selected_ =
       submenu_area_of_actionable_submenu_selected;
   SchedulePaint();
-}
-
-void MenuItemView::SetTooltip(const std::u16string& tooltip, int item_id) {
-  MenuItemView* item = GetMenuItemByID(item_id);
-  DCHECK(item);
-  item->UpdateTooltipText(tooltip);
 }
 
 void MenuItemView::SetIcon(const ui::ImageModel& icon) {
@@ -1478,10 +1422,6 @@ std::u16string MenuItemView::GetMinorText() const {
 
 bool MenuItemView::GetMinorTextIsUrl() const {
   return minor_text_is_url_;
-}
-
-ui::ImageModel MenuItemView::GetMinorIcon() const {
-  return minor_icon_;
 }
 
 bool MenuItemView::IsContainer() const {

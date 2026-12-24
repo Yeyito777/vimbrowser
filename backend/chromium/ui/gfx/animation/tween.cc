@@ -268,18 +268,6 @@ gfx::Rect Tween::RectValueBetween(double value,
 }
 
 // static
-gfx::RectF Tween::RectFValueBetween(double value,
-                                    const gfx::RectF& start,
-                                    const gfx::RectF& target) {
-  const float x = FloatValueBetween(value, start.x(), target.x());
-  const float y = FloatValueBetween(value, start.y(), target.y());
-  const float right = FloatValueBetween(value, start.right(), target.right());
-  const float bottom =
-      FloatValueBetween(value, start.bottom(), target.bottom());
-  return gfx::RectF(x, y, right - x, bottom - y);
-}
-
-// static
 gfx::Transform Tween::TransformValueBetween(double value,
                                             const gfx::Transform& start,
                                             const gfx::Transform& target) {
@@ -291,22 +279,6 @@ gfx::Transform Tween::TransformValueBetween(double value,
   gfx::Transform to_return = target;
   to_return.Blend(start, value);
   return to_return;
-}
-
-// static
-gfx::TransformOperations Tween::TransformOperationsValueBetween(
-    double value,
-    const gfx::TransformOperations& start,
-    const gfx::TransformOperations& target) {
-  return target.Blend(start, value);
-}
-
-gfx::Size Tween::SizeValueBetween(double value,
-                                  const gfx::Size& start,
-                                  const gfx::Size& target) {
-  return gfx::Size(
-      Tween::LinearIntValueBetween(value, start.width(), target.width()),
-      Tween::LinearIntValueBetween(value, start.height(), target.height()));
 }
 
 gfx::SizeF Tween::SizeFValueBetween(double value,

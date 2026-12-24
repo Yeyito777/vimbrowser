@@ -47,8 +47,6 @@ class DISPLAY_EXPORT DisplayList {
   // against `displays().end()` before dereferencing.
   Displays::const_iterator GetPrimaryDisplayIterator() const;
 
-  void AddOrUpdateDisplay(const Display& display, Type type);
-
   // Updates the cached display based on display.id(). This returns a bitmask
   // of the changed values suitable for passing to
   // DisplayObserver::OnDisplayMetricsChanged().

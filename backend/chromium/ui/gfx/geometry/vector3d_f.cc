@@ -101,19 +101,4 @@ float AngleBetweenVectorsInDegrees(const gfx::Vector3dF& base,
       -1.f)));
 }
 
-float ClockwiseAngleBetweenVectorsInDegrees(const gfx::Vector3dF& base,
-                                            const gfx::Vector3dF& other,
-                                            const gfx::Vector3dF& normal) {
-  float angle = AngleBetweenVectorsInDegrees(base, other);
-  gfx::Vector3dF cross(base);
-  cross.Cross(other);
-
-  // If the dot product of this cross product is normal, it means that the
-  // shortest angle between |base| and |other| was counterclockwise with respect
-  // to the surface represented by |normal| and this angle must be reversed.
-  if (gfx::DotProduct(cross, normal) > 0.0f)
-    angle = 360.0f - angle;
-  return angle;
-}
-
 }  // namespace gfx

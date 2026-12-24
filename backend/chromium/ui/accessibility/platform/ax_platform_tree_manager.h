@@ -32,19 +32,9 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformTreeManager
   // Returns an AXPlatformNode that corresponds to the given |node|.
   virtual AXPlatformNode* GetPlatformNodeFromTree(const AXNode& node) const = 0;
 
-  // Returns an AXPlatformNodeDelegate that corresponds to a root node
-  // of the accessibility tree.
-  virtual AXPlatformNodeDelegate* RootDelegate() const = 0;
-
   base::WeakPtr<AXPlatformTreeManager> GetWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
   }
-
-  // Fire a sentinel event and wait until it is received, to ensure all pending
-  // notifications are processed.
-  // Note: not all platforms need this. For example, IA2 can listen to events
-  // synchronously.
-  virtual void FireSentinelEventForTesting();
 
  private:
   base::WeakPtrFactory<AXPlatformTreeManager> weak_ptr_factory_{this};

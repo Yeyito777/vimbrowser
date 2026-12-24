@@ -153,11 +153,6 @@ class EVENTS_DEVICES_X11_EXPORT DeviceDataManagerX11
   // cached one (see the comment above last_seen_valuator_).
   bool GetEventData(const x11::Event& xev, const DataType type, double* value);
 
-  // Check if the event is an XI input event in the strict sense
-  // (i.e. XIDeviceEvent). This rules out things like hierarchy changes,
-  /// device changes, property changes and so on.
-  bool IsXIDeviceEvent(const x11::Event& xev) const;
-
   // Check if the event comes from stylus devices.
   bool IsStylusXInputEvent(const x11::Event& xev) const;
 
@@ -222,13 +217,6 @@ class EVENTS_DEVICES_X11_EXPORT DeviceDataManagerX11
                     float* vy_ordinal,
                     bool* is_cancel);
 
-  // Extract data from a CrOS metrics gesture event. User must first verify
-  // the event type with IsCMTMetricsEvent. Pointers shouldn't be NULL.
-  void GetMetricsData(const x11::Event& xev,
-                      GestureMetricsType* type,
-                      float* data1,
-                      float* data2);
-
   // Returns the mapped button.
   int GetMappedButton(int button);
 
@@ -256,26 +244,6 @@ class EVENTS_DEVICES_X11_EXPORT DeviceDataManagerX11
                     const DataType type,
                     double* min,
                     double* max);
-
-  // Sets up relevant valuator informations for device ids in the device lists.
-  // This function is only for test purpose. It does not query the X server for
-  // the actual device info, but rather inits the relevant valuator structures
-  // to have safe default values for testing.
-  void SetDeviceListForTest(const std::vector<int>& touchscreen,
-                            const std::vector<int>& cmt_devices,
-                            const std::vector<int>& other_devices);
-
-  void SetValuatorDataForTest(x11::Input::DeviceEvent* devev,
-                              DataType type,
-                              double value);
-
-  // Sets the keys which are still allowed on a disabled keyboard device.
-  void SetDisabledKeyboardAllowedKeys(
-      std::unique_ptr<std::set<KeyboardCode>> excepted_keys);
-
-  // Disables and enables events from devices by device id.
-  void DisableDevice(x11::Input::DeviceId deviceid);
-  void EnableDevice(x11::Input::DeviceId deviceid);
 
   // Returns true if |native_event| should be blocked.
   bool IsEventBlocked(const x11::Event& xev);
@@ -319,12 +287,6 @@ class EVENTS_DEVICES_X11_EXPORT DeviceDataManagerX11
 
   DeviceDataManagerX11();
   ~DeviceDataManagerX11() override;
-
-  void InitializeValuatorsForTest(x11::Input::DeviceId deviceid,
-                                  int start_valuator,
-                                  int end_valuator,
-                                  double min_value,
-                                  double max_value);
 
   // Updates a device based on a Valuator class info.
   DataType UpdateValuatorClassDevice(

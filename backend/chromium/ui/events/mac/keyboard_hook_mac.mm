@@ -17,10 +17,4 @@ std::unique_ptr<KeyboardHook> KeyboardHook::CreateModifierKeyboardHook(
   return nullptr;
 }
 
-// static
-std::unique_ptr<KeyboardHook> KeyboardHook::CreateMediaKeyboardHook(
-    KeyEventCallback callback) {
-  return nullptr;
-}
-
 }  // namespace ui

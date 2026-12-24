@@ -484,13 +484,6 @@ class VIEWS_EXPORT WidgetDelegate {
   // Called whenever the widget's position changes.
   virtual void OnWidgetMove();
 
-  // Called when the display changes (color depth or resolution).
-  virtual void OnDisplayChanged();
-
-  // Called when the work area (the desktop area minus task bars,
-  // menu bars, etc.) changes in size.
-  virtual void OnWorkAreaChanged();
-
   // Called when the widget's initialization is complete.
   virtual void OnWidgetInitialized() {}
 
@@ -626,8 +619,6 @@ class VIEWS_EXPORT WidgetDelegate {
   // deleted or a new instance created.
   virtual void WidgetIsZombie(Widget* widget) {}
 
-  // Called when the user begins/ends to change the bounds of the window.
-  virtual void OnWindowBeginUserBoundsChange() {}
   virtual void OnWindowEndUserBoundsChange() {}
 
   // Returns the Widget associated with this delegate.
@@ -705,28 +696,19 @@ class VIEWS_EXPORT WidgetDelegate {
   // Default size is the ContentsView's PreferredSize.
   gfx::Rect GetDesiredWidgetBounds();
 
-  // Setters for data parameters of the WidgetDelegate. If you use these
-  // setters, there is no need to override the corresponding virtual getters.
-  void SetAccessibleWindowRole(ax::mojom::Role role);
   void SetAccessibleTitle(std::u16string title);
   void SetCanFullscreen(bool can_fullscreen);
   void SetCanMaximize(bool can_maximize);
   void SetCanMinimize(bool can_minimize);
   void SetCanResize(bool can_resize);
   void SetFocusTraversesOut(bool focus_traverses_out);
-  void SetEnableArrowKeyTraversal(bool enable_arrow_key_traversal);
   void SetIcon(ui::ImageModel icon);
-  void SetAppIcon(ui::ImageModel icon);
   void SetInitiallyFocusedView(View* initially_focused_view);
   void SetModalType(ui::mojom::ModalType modal_type);
   void SetShowCloseButton(bool show_close_button);
-  void SetShowIcon(bool show_icon);
   void SetShowTitle(bool show_title);
   void SetTitle(const std::u16string& title);
   void SetTitle(int title_message_id);
-#if defined(USE_AURA)
-  void SetCenterTitle(bool center_title);
-#endif
 
   // DEPRECATED: Instead of having the Widget own the Delegate, the client
   // should directly own both (note: this implies the Widget is using the
@@ -746,7 +728,6 @@ class VIEWS_EXPORT WidgetDelegate {
   void SetHasWindowSizeControls(bool has_controls);
 
   void RegisterWidgetInitializedCallback(base::OnceClosure callback);
-  void RegisterWindowClosingCallback(base::OnceClosure callback);
 
   // DEPRECATED: Instead of using this to perform actions just before close, use
   // the CLIENT_OWNS_WIDGET ownership model for the Widget, then call
@@ -763,13 +744,6 @@ class VIEWS_EXPORT WidgetDelegate {
   // `Widget::MakeCloseSynchronous()` is similarly useful.
   void RegisterDeleteDelegateCallback(RegisterDeleteCallbackPassKey,
                                       base::OnceClosure callback);
-
-  void SetClientViewFactory(ClientViewFactory factory);
-  void SetFrameViewFactory(FrameViewFactory factory);
-  void SetOverlayViewFactory(OverlayViewFactory factory);
-
-  // Returns true if the title text should be centered.
-  bool ShouldCenterWindowTitleText() const;
 
   // CEF supports override of min/max size values.
   virtual bool MaybeGetMinimumSize(gfx::Size* size) const { return false; }

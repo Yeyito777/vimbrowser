@@ -88,14 +88,8 @@ class COMPONENT_EXPORT(UI_BASE_X) XClipboardHelper : public x11::EventObserver {
   // Clears a certain clipboard buffer, whether we own it or not.
   void Clear(ClipboardBuffer buffer);
 
-  // If we own the CLIPBOARD selection, requests the clipboard manager to take
-  // ownership of it.
-  void StoreCopyPasteDataAndWait();
-
   // Returns true if the event was handled.
   bool DispatchEvent(const x11::Event& xev);
-
-  SelectionRequestor* GetSelectionRequestorForTest();
 
  private:
   class TargetList;

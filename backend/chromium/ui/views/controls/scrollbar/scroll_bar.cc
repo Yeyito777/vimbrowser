@@ -412,16 +412,6 @@ ScrollAnimator* ScrollBar::GetOrCreateScrollAnimator() {
   return scroll_animator_.get();
 }
 
-void ScrollBar::SetFlingMultiplier(float fling_multiplier) {
-  fling_multiplier_ = fling_multiplier;
-  // `scroll_animator_` is lazily created when needed.
-  if (!scroll_animator_) {
-    return;
-  }
-
-  GetOrCreateScrollAnimator()->set_velocity_multiplier(fling_multiplier_);
-}
-
 ScrollBar::ScrollBar(Orientation orientation)
     : orientation_(orientation),
       repeater_(base::BindRepeating(&ScrollBar::TrackClicked,
@@ -432,18 +422,6 @@ ScrollBar::ScrollBar(Orientation orientation)
 
 ///////////////////////////////////////////////////////////////////////////////
 // ScrollBar, private:
-
-#if !BUILDFLAG(IS_MAC)
-// static
-base::RetainingOneShotTimer* ScrollBar::GetHideTimerForTesting(
-    ScrollBar* scroll_bar) {
-  return nullptr;
-}
-#endif
-
-int ScrollBar::GetThumbLengthForTesting() {
-  return thumb_->GetLength();
-}
 
 void ScrollBar::ProcessPressEvent(const ui::LocatedEvent& event) {
   gfx::Rect thumb_bounds = thumb_->bounds();

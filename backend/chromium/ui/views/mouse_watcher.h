@@ -22,8 +22,6 @@ namespace views {
 // MouseWatcherListener is notified when the mouse moves outside the host.
 class VIEWS_EXPORT MouseWatcherListener {
  public:
-  virtual void MouseMovedOutOfHost() = 0;
-
  protected:
   virtual ~MouseWatcherListener();
 };
@@ -56,12 +54,6 @@ class VIEWS_EXPORT MouseWatcher {
 
   ~MouseWatcher();
 
-  // Sets the amount to delay before notifying the listener when the mouse exits
-  // the host by way of going to another window.
-  void set_notify_on_exit_time(base::TimeDelta time) {
-    notify_on_exit_time_ = time;
-  }
-
   // Starts watching mouse movements. When the mouse moves outside the bounds of
   // the host the listener is notified. |Start| may be invoked any number of
   // times. If the mouse moves outside the bounds of the host the listener is
@@ -75,12 +67,6 @@ class VIEWS_EXPORT MouseWatcher {
 
  private:
   class Observer;
-
-  // Are we currently observing events?
-  bool is_observing() const { return observer_.get() != nullptr; }
-
-  // Notifies the listener and stops watching events.
-  void NotifyListener();
 
   // Host we're listening for events over.
   std::unique_ptr<MouseWatcherHost> host_;

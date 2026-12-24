@@ -56,9 +56,7 @@ class VIEWS_EXPORT ProgressBar : public View, public gfx::AnimationDelegate {
   SkColor GetBackgroundColor() const;
   void SetBackgroundColor(SkColor color);
   std::optional<ui::ColorId> GetBackgroundColorId() const;
-  void SetBackgroundColorId(std::optional<ui::ColorId> color_id);
 
-  int GetPreferredHeight() const;
   void SetPreferredHeight(int preferred_height);
 
   // Calculates the rounded corners of the view based on
@@ -118,7 +116,6 @@ VIEW_BUILDER_PROPERTY(bool, Paused)
 VIEW_BUILDER_PROPERTY(SkColor, ForegroundColor)
 VIEW_BUILDER_PROPERTY(std::optional<ui::ColorId>, ForegroundColorId)
 VIEW_BUILDER_PROPERTY(SkColor, BackgroundColor)
-VIEW_BUILDER_PROPERTY(std::optional<ui::ColorId>, BackgroundColorId)
 VIEW_BUILDER_PROPERTY(int, PreferredHeight)
 VIEW_BUILDER_PROPERTY(std::optional<gfx::RoundedCornersF>, PreferredCornerRadii)
 END_VIEW_BUILDER

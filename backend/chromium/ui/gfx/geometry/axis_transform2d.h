@@ -160,42 +160,6 @@ inline AxisTransform2d PreScaleAxisTransform2d(const AxisTransform2d& t,
   return result;
 }
 
-inline AxisTransform2d PostScaleAxisTransform2d(const AxisTransform2d& t,
-                                                float scale) {
-  AxisTransform2d result(t);
-  result.PostScale(Vector2dF(scale, scale));
-  return result;
-}
-
-inline AxisTransform2d PreTranslateAxisTransform2d(
-    const AxisTransform2d& t,
-    const Vector2dF& translation) {
-  AxisTransform2d result(t);
-  result.PreTranslate(translation);
-  return result;
-}
-
-inline AxisTransform2d PostTranslateAxisTransform2d(
-    const AxisTransform2d& t,
-    const Vector2dF& translation) {
-  AxisTransform2d result(t);
-  result.PostTranslate(translation);
-  return result;
-}
-
-inline AxisTransform2d ConcatAxisTransform2d(const AxisTransform2d& post,
-                                             const AxisTransform2d& pre) {
-  AxisTransform2d result(post);
-  result.PreConcat(pre);
-  return result;
-}
-
-inline AxisTransform2d InvertAxisTransform2d(const AxisTransform2d& t) {
-  AxisTransform2d result = t;
-  result.Invert();
-  return result;
-}
-
 // This is declared here for use in gtest-based unit tests but is defined in
 // the //ui/gfx:test_support target. Depend on that to use this in your unit
 // test. This should not be used in production code - call ToString() instead.

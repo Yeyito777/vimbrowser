@@ -52,12 +52,6 @@ class COMPONENT_EXPORT(UI_BASE_IDLE) IdlePollingService {
 
   const State& GetIdleState();
 
-  void SetProviderForTest(std::unique_ptr<IdleTimeProvider> provider);
-  void SetPollIntervalForTest(base::TimeDelta interval);
-  bool IsPollingForTest();
-  void SetTaskRunnerForTest(
-      scoped_refptr<base::SequencedTaskRunner> task_runner);
-
  private:
   friend class base::NoDestructor<IdlePollingService>;
 

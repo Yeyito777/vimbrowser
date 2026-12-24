@@ -576,27 +576,6 @@ std::unique_ptr<DisplayLayout> DisplayLayout::Copy() const {
   return copy;
 }
 
-void DisplayLayout::SwapPrimaryDisplay(int64_t new_primary_id) {
-  if (primary_id == new_primary_id)
-    return;
-
-  // Build a map of the *original* |display_id| for each placement.
-  std::unordered_map<int64_t, DisplayPlacement*> id_to_placement;
-  for (auto& placement : placement_list)
-    id_to_placement[placement.display_id] = &placement;
-
-  // Swap placements so that |new_primary_id| is the display that placements are
-  // anchored on and set |primary_id|.
-  int64_t swap_display_id = new_primary_id;
-  while (swap_display_id != primary_id) {
-    DisplayPlacement* placement = id_to_placement.at(swap_display_id);
-    swap_display_id = placement->parent_display_id;
-    placement->Swap();
-  }
-  std::sort(placement_list.begin(), placement_list.end(), ComparePlacements);
-  primary_id = new_primary_id;
-}
-
 bool DisplayLayout::HasSamePlacementList(const DisplayLayout& layout) const {
   return placement_list == layout.placement_list;
 }
@@ -626,13 +605,6 @@ std::string DisplayLayout::ToString() const {
   if (added)
     s << ")]";
   return s.str();
-}
-
-DisplayPlacement DisplayLayout::FindPlacementById(int64_t display_id) const {
-  const auto iter = std::ranges::find(placement_list, display_id,
-                                      &DisplayPlacement::display_id);
-  return (iter == placement_list.end()) ? DisplayPlacement()
-                                        : DisplayPlacement(*iter);
 }
 
 // Creates a display::DisplayPlacement value for |rectangle| relative to the
@@ -665,66 +637,6 @@ DisplayPlacement DisplayLayout::FindPlacementById(int64_t display_id) const {
 //
 // The rectangle shares an edge with the reference's bottom edge, but its
 // center point is in the left area.
-
-// static
-DisplayPlacement DisplayLayout::CreatePlacementForRectangles(
-    const gfx::Rect& reference,
-    const gfx::Rect& rectangle) {
-  // Translate coordinate system so origin is in the reference's top left point
-  // (so the reference's down-diagonal vector starts in the (0, 0)) and scale it
-  // up by two (to avoid division when calculating the rectangle's center
-  // point).
-  gfx::Point center(2 * (rectangle.x() - reference.x()) + rectangle.width(),
-                    2 * (rectangle.y() - reference.y()) + rectangle.height());
-  gfx::Point down_diag(2 * reference.width(), 2 * reference.height());
-
-  bool is_top_right = IsPointOverRadiusVector(center, down_diag);
-
-  // Translate the coordinate system again, so the bottom right point of the
-  // reference is origin (so the reference's up-diagonal starts at (0, 0)).
-  // Note that the coordinate system is scaled by 2.
-  center.Offset(0, -2 * reference.height());
-  // Choose the vector orientation so the points on the diagonal are considered
-  // to be left.
-  gfx::Point up_diag(-2 * reference.width(), 2 * reference.height());
-
-  bool is_bottom_right = IsPointOverRadiusVector(center, up_diag);
-
-  DisplayPlacement::Position position;
-  if (is_top_right) {
-    position =
-        is_bottom_right ? DisplayPlacement::RIGHT : DisplayPlacement::TOP;
-  } else {
-    position =
-        is_bottom_right ? DisplayPlacement::BOTTOM : DisplayPlacement::LEFT;
-  }
-
-  // If the rectangle with the calculated position would not have common side
-  // with the reference, try to position it so it shares another edge with the
-  // reference.
-  if (is_top_right == is_bottom_right) {
-    if (rectangle.y() > reference.bottom()) {
-      // The rectangle is left or right, but completely under the reference.
-      position = DisplayPlacement::BOTTOM;
-    } else if (rectangle.bottom() < reference.y()) {
-      // The rectangle is left or right, but completely over the reference.
-      position = DisplayPlacement::TOP;
-    }
-  } else {
-    if (rectangle.x() > reference.right()) {
-      // The rectangle is over or under, but completely right of the reference.
-      position = DisplayPlacement::RIGHT;
-    } else if (rectangle.right() < reference.x()) {
-      // The rectangle is over or under, but completely left of the reference.
-      position = DisplayPlacement::LEFT;
-    }
-  }
-  int offset = (position == DisplayPlacement::LEFT ||
-                position == DisplayPlacement::RIGHT)
-                   ? rectangle.y()
-                   : rectangle.x();
-  return DisplayPlacement(position, offset);
-}
 
 // static
 bool DisplayLayout::ApplyDisplayPlacement(const DisplayPlacement& placement,

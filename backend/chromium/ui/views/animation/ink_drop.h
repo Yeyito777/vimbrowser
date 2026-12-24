@@ -106,13 +106,6 @@ class VIEWS_EXPORT InkDrop {
   // Animates from the current InkDropState to |ink_drop_state|.
   virtual void AnimateToState(InkDropState ink_drop_state) = 0;
 
-  // Sets hover highlight fade animations to last for |duration|.
-  virtual void SetHoverHighlightFadeDuration(base::TimeDelta duration) = 0;
-
-  // Clears any set hover highlight fade durations and uses the default
-  // durations instead.
-  virtual void UseDefaultHoverHighlightFadeDuration() = 0;
-
   // Immediately snaps the InkDropState to ACTIVATED and HIDDEN specifically.
   // These are more specific implementations of the non-existent
   // SnapToState(InkDropState) function are the only ones available because
@@ -169,7 +162,6 @@ class VIEWS_EXPORT InkDropContainerView : public View, public ViewObserver {
   InkDropContainerView(const InkDropContainerView&) = delete;
   InkDropContainerView& operator=(const InkDropContainerView&) = delete;
 
-  bool GetAutoMatchParentBounds() const;
   void SetAutoMatchParentBounds(bool auto_match_parent_bounds);
 
  private:

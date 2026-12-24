@@ -32,7 +32,6 @@ class EVENTS_EXPORT ScopedTargetHandler : public EventHandler {
 
   // EventHandler:
   void OnEvent(Event* event) override;
-  std::string_view GetLogContext() const override;
 
  private:
 

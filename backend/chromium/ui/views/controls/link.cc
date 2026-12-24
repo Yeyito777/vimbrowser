@@ -67,15 +67,6 @@ SkColor Link::GetColor() const {
                                            : ui::kColorLinkForeground);
 }
 
-void Link::SetForceUnderline(bool force_underline) {
-  if (force_underline_ == force_underline) {
-    return;
-  }
-
-  force_underline_ = force_underline;
-  RecalculateFont();
-}
-
 bool Link::GetForceUnderline() const {
   return force_underline_;
 }

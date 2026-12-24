@@ -52,9 +52,6 @@ class WEB_DIALOGS_EXPORT WebDialogUI : public content::WebUIController {
   void WebUIRenderFrameCreated(
       content::RenderFrameHost* render_frame_host) override;
 
-  // Prepares |render_frame_host| to host a dialog.
-  void HandleRenderFrameCreated(content::RenderFrameHost* render_frame_host);
-
  private:
   // Gets the delegate for the WebContent set with SetDelegate.
   static WebDialogDelegate* GetDelegate(content::WebContents* web_contents);

@@ -100,10 +100,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   gfx::NativeViewAccessible GetNativeViewAccessible() override;
   void NotifyAccessibilityEvent(ax::mojom::Event event_type) override;
 
-  // For testing.
-  AXPlatformNodeDelegate* SetDelegateForTesting(
-      AXPlatformNodeDelegate* delegate);
-
   // Returns the top-level URL for the active document. This should generally
   // correspond to what would be shown in the Omnibox.
   std::string GetRootURL() const override;
@@ -168,7 +164,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   bool GetString16Attribute(ax::mojom::StringAttribute attribute,
                             std::u16string* value) const;
 
-  bool HasInheritedStringAttribute(ax::mojom::StringAttribute attribute) const;
   const std::string& GetInheritedStringAttribute(
       ax::mojom::StringAttribute attribute) const;
   bool GetInheritedStringAttribute(ax::mojom::StringAttribute attribute,
@@ -228,11 +223,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // table.
   AXPlatformNodeBase* GetTableCell(int row, int column) const;
 
-  // If inside a table or ARIA grid and given 1-based row and column,
-  // returns the cell in ARIA grid or table that matches the corresponding
-  // 1-based aria-rowindex and aria-colindex values, if one exists.
-  AXPlatformNodeBase* GetAriaTableCell(int aria_row, int aria_column) const;
-
   // If inside a table or ARIA grid, returns the zero-based index of the cell.
   // Indices are in row major order and each cell is counted once regardless of
   // its span. Returns std::nullopt if not a cell or if not inside a table.
@@ -248,10 +238,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // If inside a table or ARIA grid, returns the number of physical columns.
   // Returns std::nullopt if not inside a table.
   std::optional<int> GetTableColumnCount() const;
-
-  // If inside a table or ARIA grid, returns the number of ARIA columns.
-  // Returns std::nullopt if not inside a table.
-  std::optional<int> GetTableAriaColumnCount() const;
 
   // If inside a table or ARIA grid, returns the number of physical columns that
   // this cell spans. Returns std::nullopt if not a cell or if not inside a
@@ -300,16 +286,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // This does more than just use HasState(ax::mojom::State::kFocusable) -- it
   // also checks whether the object is a likely activedescendant.
   bool IsFocusable() const;
-
-  // Returns true if this node can be scrolled either in the horizontal or the
-  // vertical direction.
-  bool IsScrollable() const;
-
-  // Returns true if this node can be scrolled in the horizontal direction.
-  bool IsHorizontallyScrollable() const;
-
-  // Returns true if this node can be scrolled in the vertical direction.
-  bool IsVerticallyScrollable() const;
 
   // See AXNodeData::IsTextField().
   bool IsTextField() const;
@@ -367,16 +343,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // Get a node given its unique id or null in the case that the id is unknown.
   static AXPlatformNode* GetFromUniqueId(int32_t unique_id);
 
-  // Return the number of instances of AXPlatformNodeBase, for leak testing.
-  static size_t GetInstanceCount();
-
-  // Resets the global instance count to zero and returns the previous count.
-  static size_t ResetInstanceCountForTesting();
-
-  static void SetOnNotifyEventCallbackForTesting(
-      ax::mojom::Event event_type,
-      base::RepeatingClosure callback);
-
   // This method finds text boundaries in the text used for platform text APIs.
   // Implementations may use side-channel data such as line or word indices to
   // produce appropriate results.
@@ -396,19 +362,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
     Anywhere,
   };
   bool ScrollToNode(ScrollType scroll_type);
-
-  // This will return the nearest leaf node to the point, the leaf node will not
-  // necessarily be directly under the point. This utilizes
-  // AXPlatformNodeDelegate::HitTestSync, which in the case of
-  // BrowserAccessibility, may not be accurate after a single call. See
-  // BrowserAccessibilityManager::CachingAsyncHitTest
-  AXPlatformNodeBase* NearestLeafToPoint(gfx::Point point) const;
-
-  // Return the nearest text index to a point in screen coordinates for an
-  // accessibility node. If the node is not a text only node, the implicit
-  // nearest index is zero. Note this will only find the index of text on the
-  // input node. Due to perf concerns, this should only be called on leaf nodes.
-  int NearestTextIndexToPoint(gfx::Point point);
 
   TextAttributeList ComputeTextAttributes() const;
 
@@ -448,11 +401,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // AXPlatformNode overrides.
   void Init(AXPlatformNodeDelegate& delegate) override;
 
-  bool IsStructuredAnnotation() const;
-
-  // Get the role description from the node data or from the image annotation
-  // status.
-  std::u16string GetRoleDescription() const;
   std::u16string GetRoleDescriptionFromImageAnnotationStatusOrFromAttribute()
       const;
 
@@ -513,11 +461,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
                                   const char* value,
                                   PlatformAttributeList* attributes);
 
-  // Escapes characters in string attributes as required by the IA2 Spec
-  // and AT-SPI2. It's okay for input to be the same as output.
-  static void SanitizeStringAttribute(const std::string& input,
-                                      std::string* output);
-
   // Escapes characters in text attribute values as required by the platform.
   // It's okay for input to be the same as output. The default implementation
   // does nothing to the input value.
@@ -558,10 +501,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
 
   int GetCaretOffset();
 
-  // Returns the hyperlink at the given text position, or nullptr if no
-  // hyperlink can be found.
-  AXPlatformNodeBase* GetHyperlinkFromHypertextOffset(int offset);
-
   // Functions for retrieving offsets for hyperlinks and hypertext.
   // Return -1 in case of failure.
   int32_t GetHyperlinkIndexFromChild(AXPlatformNodeBase* child);
@@ -579,9 +518,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformNodeBase : public AXPlatformNode {
   // cannot be found in the accessibility tree.
   int GetHypertextOffsetFromEndpoint(AXPlatformNodeBase* endpoint_object,
                                      int endpoint_offset);
-
-  AXPlatformNodeBase::AXPosition HypertextOffsetToEndpoint(
-      int hypertext_offset) const;
 
   bool IsSameHypertextCharacter(const AXLegacyHypertext& old_hypertext,
                                 size_t old_char_index,

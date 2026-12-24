@@ -89,15 +89,7 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   // as by the time we get here |dispatcher_| is NULL.
   virtual void OnDesktopWindowTreeHostDestroyed(aura::WindowTreeHost* host);
 
-  wm::CompoundEventFilter* root_window_event_filter() {
-    return root_window_event_filter_.get();
-  }
-
   aura::WindowTreeHost* host() { return host_.get(); }
-
-  DesktopWindowTreeHost* desktop_window_tree_host_for_testing() {
-    return desktop_window_tree_host_.get();
-  }
 
   aura::Window* content_window() { return content_window_; }
 
@@ -256,7 +248,6 @@ class VIEWS_EXPORT DesktopNativeWidgetAura
   void OnMouseEvent(ui::MouseEvent* event) override;
   void OnScrollEvent(ui::ScrollEvent* event) override;
   void OnGestureEvent(ui::GestureEvent* event) override;
-  std::string_view GetLogContext() const override;
 
   // wm::ActivationDelegate:
   bool ShouldActivate() const override;

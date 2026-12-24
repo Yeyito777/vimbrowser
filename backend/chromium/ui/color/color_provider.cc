@@ -76,15 +76,6 @@ void ColorProvider::SetColorForTesting(ColorId id, SkColor color) {
   color_map_[id] = color;
 }
 
-void ColorProvider::GenerateColorMapForTesting() {
-  for (const auto& mixer : mixers_) {
-    const auto mixer_color_ids = mixer.GetDefinedColorIds();
-    for (const auto color_id : mixer_color_ids) {
-      GetColor(color_id);
-    }
-  }
-}
-
 const ColorMixer* ColorProvider::GetLastNonPostprocessingMixer() const {
   const auto it = std::next(first_postprocessing_mixer_, 1);
   return (it == mixers_.cend()) ? nullptr : &(*it);

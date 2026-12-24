@@ -29,10 +29,6 @@
 #include "ui/views/native_theme_delegate.h"
 #include "ui/views/style/typography.h"
 
-namespace actions {
-class ActionItem;
-}
-
 namespace gfx {
 class ImageSkia;
 }
@@ -86,15 +82,6 @@ class VIEWS_EXPORT LabelButton : public Button,
   // Set the text style of the label.
   void SetLabelStyle(views::style::TextStyle text_style);
 
-  // Makes the button report its preferred size without the label. This lets
-  // AnimatingLayoutManager gradually shrink the button until the text is
-  // invisible, at which point the text gets cleared. Think of this as
-  // transitioning from the current text to SetText("").
-  // Note that the layout manager (or manual SetBounds calls) need to be
-  // configured to eventually hit the the button's preferred size (or smaller)
-  // or the text will never be cleared.
-  void ShrinkDownThenClearText();
-
   // Sets the text color shown for the specified button |for_state| to |color|.
   void SetTextColor(ButtonState for_state, ui::ColorVariant color);
 
@@ -103,12 +90,6 @@ class VIEWS_EXPORT LabelButton : public Button,
 
   // Gets the current state text color.
   SkColor GetCurrentTextColor() const;
-
-  // Sets drop shadows underneath the text.
-  void SetTextShadows(const gfx::ShadowValues& shadows);
-
-  // Sets whether subpixel rendering is used on the label.
-  void SetTextSubpixelRenderingEnabled(bool enabled);
 
   // Sets the elide behavior of this button.
   void SetElideBehavior(gfx::ElideBehavior elide_behavior);
@@ -160,10 +141,7 @@ class VIEWS_EXPORT LabelButton : public Button,
   void AddLayerToRegion(ui::Layer* new_layer,
                         views::LayerRegion region) override;
   void RemoveLayerFromRegions(ui::Layer* old_layer) override;
-  std::unique_ptr<ActionViewInterface> GetActionViewInterface() override;
 
-  // NativeThemeDelegate:
-  ui::NativeTheme::Part GetThemePart() const override;
   gfx::Rect GetThemePaintRect() const override;
   ui::NativeTheme::State GetThemeState(
       ui::NativeTheme::ExtraParams* params) const override;
@@ -181,10 +159,6 @@ class VIEWS_EXPORT LabelButton : public Button,
   // account both the button's underlying state, the state of the containing
   // widget, and the parent of the containing widget.
   ButtonState GetVisualState() const;
-
-  bool has_paint_as_active_subscription_for_testing() {
-    return !!paint_as_active_subscription_;
-  }
 
   // Sets the font list used by this button.
   void SetFontList(const gfx::FontList& font_list);
@@ -339,19 +313,6 @@ class VIEWS_EXPORT LabelButton : public Button,
       AddFlipCanvasOnPaintForRTLUIChangedCallback(
           base::BindRepeating(&LabelButton::FlipCanvasOnPaintForRTLUIChanged,
                               base::Unretained(this)));
-};
-
-class VIEWS_EXPORT LabelButtonActionViewInterface
-    : public ButtonActionViewInterface {
- public:
-  explicit LabelButtonActionViewInterface(LabelButton* action_view);
-  ~LabelButtonActionViewInterface() override = default;
-
-  // ButtonActionViewInterface:
-  void ActionItemChangedImpl(actions::ActionItem* action_item) override;
-
- private:
-  raw_ptr<LabelButton> action_view_;
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, LabelButton, Button)

@@ -71,7 +71,6 @@ class VIEWS_EXPORT ViewAXPlatformNodeDelegate
   size_t GetChildCount() const override;
   gfx::NativeViewAccessible ChildAtIndex(size_t index) const override;
   bool HasModalDialog() const override;
-  std::wstring ComputeListItemNameFromContent() const override;
   // Also in |ViewAccessibility|.
   bool IsChildOfLeaf() const override;
   const ui::AXSelection GetUnignoredSelection() const override;
@@ -105,12 +104,8 @@ class VIEWS_EXPORT ViewAXPlatformNodeDelegate
       int screen_physical_pixel_y) const override;
   gfx::NativeViewAccessible GetFocus() const override;
   ui::AXPlatformNode* GetFromNodeID(int32_t id) override;
-  ui::AXPlatformNode* GetFromTreeIDAndNodeID(const ui::AXTreeID& ax_tree_id,
-                                             int32_t id) override;
   bool AccessibilityPerformAction(const ui::AXActionData& data) override;
-  bool ShouldIgnoreHoveredStateForTesting() override;
   bool IsOffscreen() const override;
-  std::u16string GetAuthorUniqueId() const override;
   bool IsMinimized() const override;
   bool IsReadOnlySupported() const override;
   bool IsReadOnlyOrDisabled() const override;
@@ -125,8 +120,6 @@ class VIEWS_EXPORT ViewAXPlatformNodeDelegate
   std::optional<int> GetPosInSet() const override;
   std::optional<int> GetSetSize() const override;
 
-  bool TableHasColumnOrRowHeaderNodeForTesting() const;
-
   // Return the bounds of inline text in this node's coordinate system.
   gfx::RectF GetInlineTextRect(const int start_offset,
                                const int end_offset) const;
@@ -138,9 +131,6 @@ class VIEWS_EXPORT ViewAXPlatformNodeDelegate
   gfx::RectF RelativeToContainerBounds(
       const gfx::RectF& bounds,
       ui::AXOffscreenResult* offscreen_result) const;
-
-  AtomicViewAXTreeManager* GetAtomicViewAXTreeManagerForTesting()
-      const override;
 
   virtual gfx::Point ScreenToDIPPoint(const gfx::Point& screen_point) const;
 

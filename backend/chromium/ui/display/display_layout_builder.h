@@ -30,8 +30,6 @@ class DISPLAY_EXPORT DisplayLayoutBuilder final {
 
   DisplayLayoutBuilder& SetDefaultUnified(bool default_unified);
 
-  DisplayLayoutBuilder& SetMirrored(bool mirrored);
-
   DisplayLayoutBuilder& ClearPlacements();
 
   // Adds a display placement.

@@ -71,18 +71,6 @@ std::string GetPngDataUrl(base::span<const uint8_t> data) {
   return output;
 }
 
-WindowOpenDisposition GetDispositionFromClick(const base::ListValue& list,
-                                              size_t start_index) {
-  double button = list[start_index].GetDouble();
-  bool alt_key = list[start_index + 1].GetBool();
-  bool ctrl_key = list[start_index + 2].GetBool();
-  bool meta_key = list[start_index + 3].GetBool();
-  bool shift_key = list[start_index + 4].GetBool();
-
-  return ui::DispositionFromClick(
-      button == 1.0, alt_key, ctrl_key, meta_key, shift_key);
-}
-
 bool ParseScaleFactor(std::string_view identifier, float* scale_factor) {
   *scale_factor = 1.0f;
   if (identifier.empty()) {

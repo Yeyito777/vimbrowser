@@ -25,39 +25,6 @@ namespace {
 bool g_use_remote_cocoa_for_testing = false;
 }
 
-// static
-std::unique_ptr<EventMonitor> EventMonitor::CreateApplicationMonitor(
-    ui::EventObserver* event_observer,
-    gfx::NativeWindow context,
-    const std::set<ui::EventType>& types) {
-  // |context| is not needed on Mac.
-  return std::make_unique<EventMonitorMac>(event_observer, gfx::NativeWindow(),
-                                           types);
-}
-
-// static
-std::unique_ptr<EventMonitor> EventMonitor::CreateWindowMonitor(
-    ui::EventObserver* event_observer,
-    gfx::NativeWindow target_window,
-    const std::set<ui::EventType>& types) {
-  CHECK(target_window)
-      << "Use CreateApplicationMonitor to observe events to all windows";
-
-  // For Progressive Web App (PWA) windows, we can't use an in-process NSEvent
-  // monitors, as these windows exist in a different process. So depending on
-  // if the target window is local or remote we use a different EventMonitor
-  // implementation.
-  auto* host =
-      views::NativeWidgetMacNSWindowHost::GetFromNativeWindow(target_window);
-  if (host && (host->application_host() || g_use_remote_cocoa_for_testing)) {
-    return std::make_unique<EventMonitorRemoteCocoa>(event_observer,
-                                                     target_window, types);
-  } else {
-    return std::make_unique<EventMonitorMac>(event_observer, target_window,
-                                             types);
-  }
-}
-
 struct EventMonitorMac::ObjCStorage {
   id __strong monitor = nil;
 };
@@ -97,10 +64,6 @@ EventMonitorMac::EventMonitorMac(ui::EventObserver* event_observer,
 
 EventMonitorMac::~EventMonitorMac() {
   [NSEvent removeMonitor:objc_storage_->monitor];
-}
-
-gfx::Point EventMonitorMac::GetLastMouseLocation() {
-  return display::Screen::Get()->GetCursorScreenPoint();
 }
 
 // static

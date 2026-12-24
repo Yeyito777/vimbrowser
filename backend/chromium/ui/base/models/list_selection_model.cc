@@ -168,34 +168,6 @@ void ListSelectionModel::RemoveIndexFromSelection(size_t index) {
   selected_indices_.erase(index);
 }
 
-void ListSelectionModel::SetSelectionFromAnchorTo(size_t index) {
-  if (!anchor_.has_value()) {
-    SetSelectedIndex(index);
-  } else {
-    SelectedIndices new_selection;
-    for (size_t min = std::min(index, anchor_.value()),
-                delta = std::max(index, anchor_.value()) - min, i = min;
-         i <= min + delta; ++i) {
-      new_selection.insert(i);
-    }
-    selected_indices_.swap(new_selection);
-    set_active(index);
-  }
-}
-
-void ListSelectionModel::AddSelectionFromAnchorTo(size_t index) {
-  if (!anchor_.has_value()) {
-    SetSelectedIndex(index);
-  } else {
-    for (size_t i = std::min(index, anchor_.value()),
-                end = std::max(index, anchor_.value());
-         i <= end; ++i) {
-      selected_indices_.insert(i);
-    }
-    set_active(index);
-  }
-}
-
 void ListSelectionModel::Move(size_t old_index,
                               size_t new_index,
                               size_t length) {

@@ -68,8 +68,6 @@ class VIEWS_EXPORT AnimatingLayoutManager : public LayoutManagerBase {
  public:
   class VIEWS_EXPORT Observer : public base::CheckedObserver {
    public:
-    virtual void OnLayoutIsAnimatingChanged(AnimatingLayoutManager* source,
-                                            bool is_animating) = 0;
   };
 
   // Describes if and how the bounds of the host view can be animated as part of
@@ -125,12 +123,6 @@ class VIEWS_EXPORT AnimatingLayoutManager : public LayoutManagerBase {
 
   ~AnimatingLayoutManager() override;
 
-  BoundsAnimationMode bounds_animation_mode() const {
-    return bounds_animation_mode_;
-  }
-  AnimatingLayoutManager& SetBoundsAnimationMode(
-      BoundsAnimationMode bounds_animation_mode);
-
   base::TimeDelta animation_duration() const { return animation_duration_; }
   AnimatingLayoutManager& SetAnimationDuration(
       base::TimeDelta animation_duration);
@@ -138,43 +130,10 @@ class VIEWS_EXPORT AnimatingLayoutManager : public LayoutManagerBase {
   gfx::Tween::Type tween_type() const { return tween_type_; }
   AnimatingLayoutManager& SetTweenType(gfx::Tween::Type tween_type);
 
-  base::TimeDelta opacity_animation_duration() const {
-    return opacity_animation_duration_;
-  }
-  // Note this is only needed if using kFadeAndSlideFromTrailingEdge. The
-  // duration will not run longer than |animation_duration_| and if shorter than
-  // |animation_duration_| the opacity animation will run during the latter part
-  // of the fade in the the start of the fade out.
-  AnimatingLayoutManager& SetOpacityAnimationDuration(
-      base::TimeDelta animation_duration);
-
-  gfx::Tween::Type opacity_tween_type() const { return opacity_tween_type_; }
-  AnimatingLayoutManager& SetOpacityTweenType(gfx::Tween::Type tween_type);
-
   LayoutOrientation orientation() const { return orientation_; }
   AnimatingLayoutManager& SetOrientation(LayoutOrientation orientation);
 
-  FadeInOutMode default_fade_mode() const { return default_fade_mode_; }
-  AnimatingLayoutManager& SetDefaultFadeMode(FadeInOutMode default_fade_mode);
-
   bool is_animating() const { return is_animating_; }
-
-  // Sets the owned (non-animating) layout manager which defines the target
-  // layout that will be animated to when it changes. This layout manager can
-  // only be set once.
-  template <class T>
-  T* SetTargetLayoutManager(std::unique_ptr<T> layout_manager) {
-    DCHECK_EQ(0U, num_owned_layouts());
-    T* const result = AddOwnedLayout(std::move(layout_manager));
-    ResetLayout();
-    return result;
-  }
-  LayoutManagerBase* target_layout_manager() {
-    return num_owned_layouts() ? owned_layout(0) : nullptr;
-  }
-  const LayoutManagerBase* target_layout_manager() const {
-    return num_owned_layouts() ? owned_layout(0) : nullptr;
-  }
 
   // Clears any previous layout, stops any animation, and re-loads the proposed
   // layout from the embedded layout manager. Also invalidates the host view.
@@ -204,35 +163,11 @@ class VIEWS_EXPORT AnimatingLayoutManager : public LayoutManagerBase {
       const View* host) const override;
   bool OnViewRemoved(View* host, View* view) override;
 
-  // Queues an action to take place after the current animation completes.
-  // If |action| needs access to external resources, views, etc. then it must
-  // check that those resources are still available and valid when it is run. If
-  // the layout is not animating the action is posted immediately.
-  // There is no guarantee that this action runs as the AnimatingLayoutManager
-  // may get torn down before the task runs.
-  void PostOrQueueAction(base::OnceClosure action);
-
   // Returns a flex rule for the host view that will work in the vast majority
   // of cases where the host view is embedded in a FlexLayout.
   FlexRule GetDefaultFlexRule() const;
 
-  // Returns the animation container being used by the layout manager, creating
-  // one if one has not yet been created. Implicitly enables animation on this
-  // layout, so you do not need to also call EnableAnimationForTesting().
-  gfx::AnimationContainer* GetAnimationContainerForTesting();
-
-  // Enables animation of this layout even if the host view does not yet meet
-  // the normal requirements for being able to animate (e.g. being added to a
-  // widget).
-  void EnableAnimationForTesting();
-
-  const ProposedLayout& starting_layout_for_testing() const {
-    return starting_layout_;
-  }
-
   const ProposedLayout& target_layout() const { return target_layout_; }
-
-  void disable_widget_check_for_testing() { check_widget_ = false; }
 
  protected:
   // LayoutManagerBase:
@@ -247,67 +182,6 @@ class VIEWS_EXPORT AnimatingLayoutManager : public LayoutManagerBase {
   struct LayoutFadeInfo;
   class AnimationDelegate;
   friend class AnimationDelegate;
-
-  // Cleans up after an animation and readies actions to be posted.
-  void EndAnimation();
-
-  // Equivalent to calling ResetLayoutToSize(GetAvailableTargetLayoutSize()).
-  // Convenience method.
-  void ResetLayoutToTargetSize();
-
-  // Does the work of ResetLayout(), with the resulting layout snapped to
-  // |target_size|.
-  void ResetLayoutToSize(const gfx::Size& target_size);
-
-  // Calculates the new target layout and returns true if it has changed.
-  bool RecalculateTarget();
-
-  // Called by the animation logic every time a new frame happens.
-  void AnimateTo(double value, double fade_in_opacity, double fade_out_opacity);
-
-  // Notifies all observers that the animation state has changed.
-  void NotifyIsAnimatingChanged();
-
-  // Runs actions from earlier PostTask() calls.
-  void RunQueuedActions();
-
-  // Moves actions from |queued_actions_| to |actions_to_run_| and posts to
-  // RunDelayedTasks.
-  void PostQueuedActions();
-
-  // Updates the current layout to |percent| interpolated between the starting
-  // and target layouts.
-  void UpdateCurrentLayout(double percent,
-                           double fade_in_opacity,
-                           double fade_out_opacity);
-
-  // Updates information about which views are fading in or out during the
-  // current animation.
-  void CalculateFadeInfos();
-
-  // Called when resetting the layout; resolves any in-progress fades so that a
-  // view that should be rendered invisible actually is.
-  void ResolveFades();
-
-  // Calculates a kScaleFrom[Minimum|Zero] fade and returns the resulting child
-  // layout info.
-  ChildLayout CalculateScaleFade(const LayoutFadeInfo& fade_info,
-                                 double scale_percent,
-                                 bool scale_from_zero) const;
-
-  // Calculates a kSlideFrom[Leading|Trailing]Edge fade and returns the
-  // resulting child layout info.
-  ChildLayout CalculateSlideFade(const LayoutFadeInfo& fade_info,
-                                 double scale_percent,
-                                 bool slide_from_leading) const;
-
-  ChildLayout CalculateFadeAndSlideFade(const LayoutFadeInfo& fade_info,
-                                        double scale_percent,
-                                        double opacity_value,
-                                        bool slide_from_leading) const;
-
-  // Returns the space in which to calculate the target layout.
-  gfx::Size GetAvailableTargetLayoutSize();
 
   // Implementation of the default flex rule for animating layout manager.
   // See GetDefaultFlexRule() above.

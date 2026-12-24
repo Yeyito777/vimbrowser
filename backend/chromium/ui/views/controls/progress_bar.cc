@@ -211,20 +211,6 @@ std::optional<ui::ColorId> ProgressBar::GetBackgroundColorId() const {
   return background_color_id_;
 }
 
-void ProgressBar::SetBackgroundColorId(std::optional<ui::ColorId> color_id) {
-  if (background_color_id_ == color_id) {
-    return;
-  }
-
-  background_color_id_ = color_id;
-  background_color_ = std::nullopt;
-  OnPropertyChanged(&background_color_id_, PropertyEffects::kPaint);
-}
-
-int ProgressBar::GetPreferredHeight() const {
-  return preferred_height_;
-}
-
 void ProgressBar::SetPreferredHeight(int preferred_height) {
   if (preferred_height_ == preferred_height) {
     return;

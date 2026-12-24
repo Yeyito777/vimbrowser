@@ -33,11 +33,6 @@ class VIEWS_EXPORT TooltipIcon : public ImageView,
  public:
   class Observer : public base::CheckedObserver {
    public:
-    // Called when tooltip bubble of the TooltipIcon is shown.
-    virtual void OnTooltipBubbleShown(TooltipIcon* icon) = 0;
-
-    // Called when the TooltipIcon is being destroyed.
-    virtual void OnTooltipIconDestroying(TooltipIcon* icon) = 0;
   };
 
   explicit TooltipIcon(const std::u16string& tooltip,
@@ -48,14 +43,6 @@ class VIEWS_EXPORT TooltipIcon : public ImageView,
 
   ~TooltipIcon() override;
 
-  // Sets and gets the bubble preferred width.
-  void SetBubbleWidth(int preferred_width);
-  int GetBubbleWidth() const;
-
-  // Sets and gets the point at which to anchor the tooltip.
-  void SetAnchorPointArrow(BubbleBorder::Arrow arrow);
-  BubbleBorder::Arrow GetAnchorPointArrow() const;
-
   // ImageView:
   void OnMouseEntered(const ui::MouseEvent& event) override;
   void OnMouseExited(const ui::MouseEvent& event) override;
@@ -65,9 +52,6 @@ class VIEWS_EXPORT TooltipIcon : public ImageView,
   void OnGestureEvent(ui::GestureEvent* event) override;
   void OnThemeChanged() override;
 
-  // MouseWatcherListener:
-  void MouseMovedOutOfHost() override;
-
   // WidgetObserver:
   void OnWidgetDestroyed(Widget* widget) override;
 
@@ -75,15 +59,9 @@ class VIEWS_EXPORT TooltipIcon : public ImageView,
   void RemoveObserver(Observer* observer);
 
  private:
-  // Changes the color to reflect the hover node_data.
-  void SetDrawAsHovered(bool hovered);
-
   // Creates and shows |bubble_|. If |bubble_| already exists, just cancels a
   // potential close timer.
   void ShowBubble();
-
-  // Hides |bubble_| if necessary.
-  void HideBubble();
 
   // The text to show in a bubble when hovered.
   std::u16string tooltip_;
@@ -117,8 +95,6 @@ class VIEWS_EXPORT TooltipIcon : public ImageView,
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, TooltipIcon, ImageView)
-VIEW_BUILDER_PROPERTY(int, BubbleWidth)
-VIEW_BUILDER_PROPERTY(BubbleBorder::Arrow, AnchorPointArrow)
 END_VIEW_BUILDER
 
 }  // namespace views

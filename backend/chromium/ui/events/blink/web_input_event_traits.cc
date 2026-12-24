@@ -182,12 +182,4 @@ bool WebInputEventTraits::ShouldBlockEventStream(const WebInputEvent& event) {
   }
 }
 
-uint32_t WebInputEventTraits::GetUniqueTouchEventId(
-    const WebInputEvent& event) {
-  if (WebInputEvent::IsTouchEventType(event.GetType())) {
-    return static_cast<const WebTouchEvent&>(event).unique_touch_event_id;
-  }
-  return 0U;
-}
-
 }  // namespace ui
