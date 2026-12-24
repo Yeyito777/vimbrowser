@@ -658,7 +658,7 @@ MediaSessionDescriptionFactory::CreateOfferOrError(
 
   AudioVideoRtpHeaderExtensions extensions_with_ids =
       GetOfferedRtpHeaderExtensionsWithIds(
-          current_active_contents, session_options.offer_extmap_allow_mixed,
+          current_active_contents, /*extmap_allow_mixed=*/true,
           session_options.media_description_options);
 
   auto offer = std::make_unique<SessionDescription>();
@@ -740,7 +740,7 @@ MediaSessionDescriptionFactory::CreateOfferOrError(
                             kMsidSignalingMediaSection |
                             kMsidSignalingSsrcAttribute);
 
-  offer->set_extmap_allow_mixed(session_options.offer_extmap_allow_mixed);
+  offer->set_extmap_allow_mixed(/*extmap_allow_mixed=*/true);
 
   return offer;
 }

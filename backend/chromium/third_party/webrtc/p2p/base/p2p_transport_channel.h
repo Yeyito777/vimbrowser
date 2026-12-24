@@ -44,18 +44,16 @@
 #include "api/units/timestamp.h"
 #include "logging/rtc_event_log/events/rtc_event_ice_candidate_pair_config.h"
 #include "logging/rtc_event_log/ice_logger.h"
-#include "p2p/base/active_ice_controller_factory_interface.h"
-#include "p2p/base/active_ice_controller_interface.h"
 #include "p2p/base/candidate_pair_interface.h"
 #include "p2p/base/connection.h"
 #include "p2p/base/ice_agent_interface.h"
-#include "p2p/base/ice_controller_factory_interface.h"
 #include "p2p/base/ice_switch_reason.h"
 #include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/port.h"
 #include "p2p/base/port_allocator.h"
 #include "p2p/base/port_interface.h"
 #include "p2p/base/transport_description.h"
+#include "p2p/base/wrapping_active_ice_controller.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/dscp.h"
@@ -68,7 +66,6 @@
 #include "rtc_base/strings/string_builder.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/system/rtc_export.h"
-#include "rtc_base/task_utils/repeating_task.h"
 #include "rtc_base/thread_annotations.h"
 
 namespace webrtc {
@@ -100,13 +97,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
       int component,
       IceTransportInit init);
 
-  // For testing only.
-  // TODO(zstein): Remove once AsyncDnsResolverFactory is required.
-  P2PTransportChannel(const Environment& env,
-                      absl::string_view transport_name,
-                      int component,
-                      PortAllocator* allocator);
-
   ~P2PTransportChannel() override;
 
   P2PTransportChannel(const P2PTransportChannel&) = delete;
@@ -129,15 +119,7 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   IceGatheringState gathering_state() const override;
   void ResolveHostnameCandidate(const Candidate& candidate);
   void AddRemoteCandidate(const Candidate& candidate) override;
-  void RemoveRemoteCandidate(const Candidate& candidate) override;
   void RemoveAllRemoteCandidates() override;
-  // Sets the parameters in IceConfig. We do not set them blindly. Instead, we
-  // only update the parameter if it is considered set in `config`. For example,
-  // a negative value of receiving_timeout will be considered "not set" and we
-  // will not use it to update the respective parameter in `config_`.
-  // TODO(deadbeef): Use std::optional instead of negative values.
-  void SetIceConfig(const IceConfig& config) override;
-  const IceConfig& config() const override;
 
   // From TransportChannel:
   int SendPacket(const char* data,
@@ -160,8 +142,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   void SendPingRequest(const Connection* connection) override;
   void SwitchSelectedConnection(const Connection* connection,
                                 IceSwitchReason reason) override;
-  void ForgetLearnedStateForConnections(
-      ArrayView<const Connection* const> connections) override;
   bool PruneConnections(
       ArrayView<const Connection* const> connections) override;
 
@@ -202,8 +182,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   // Helper method used only in unittest.
   DiffServCodePoint DefaultDscpValue() const;
 
-  // Public for unit tests.
-  Connection* FindNextPingableConnection();
   void MarkConnectionPinged(Connection* conn);
 
   // Public for unit tests.
@@ -267,15 +245,8 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
       absl::string_view transport_name,
       int component,
       PortAllocator* allocator,
-      // DNS resolver factory
       AsyncDnsResolverFactoryInterface* async_dns_resolver_factory,
-      // If the P2PTransportChannel has to delete the DNS resolver factory
-      // on release, this pointer is set.
-      std::unique_ptr<AsyncDnsResolverFactoryInterface>
-          owned_dns_resolver_factory,
-      LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory,
-      IceControllerFactoryInterface* ice_controller_factory,
-      ActiveIceControllerFactoryInterface* active_ice_controller_factory);
+      LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory);
 
   bool IsGettingPorts() {
     RTC_DCHECK_RUN_ON(&network_thread_);
@@ -284,7 +255,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
 
   // Returns true if it's possible to send packets on `connection`.
   bool ReadyToSend(const Connection* connection) const;
-  bool PresumedWritable(const Connection* conn) const;
   void SendPingRequestInternal(Connection* connection);
 
   NetworkRoute ConfigureNetworkRoute(const Connection* conn);
@@ -324,8 +294,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
                          const std::vector<Candidate>& candidates);
   void OnCandidateError(PortAllocatorSession* session,
                         const IceCandidateErrorEvent& event);
-  void OnCandidatesRemoved(PortAllocatorSession* session,
-                           const std::vector<Candidate>& candidates);
   void OnCandidatesAllocationDone(PortAllocatorSession* session);
   void OnUnknownAddress(PortInterface* port,
                         const SocketAddress& addr,
@@ -333,7 +301,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
                         IceMessage* stun_msg,
                         const std::string& remote_username,
                         bool port_muxed);
-  void OnCandidateFilterChanged(uint32_t prev_filter, uint32_t cur_filter);
 
   // When a port is destroyed, remove it from both lists `ports_`
   // and `pruned_ports_`.
@@ -394,7 +361,7 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
 
   // Cast a Connection returned from IceController and verify that it exists.
   // (P2P owns all Connections, and only gives const pointers to IceController,
-  // see IceControllerInterface).
+  // see BasicIceController).
   Connection* FromIceController(const Connection* conn) {
     // Verify that IceController does not return a connection
     // that we have destroyed.
@@ -419,8 +386,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   PortAllocator* const allocator_ RTC_GUARDED_BY(&network_thread_);
   AsyncDnsResolverFactoryInterface* const async_dns_resolver_factory_
       RTC_GUARDED_BY(&network_thread_);
-  const std::unique_ptr<AsyncDnsResolverFactoryInterface>
-      owned_dns_resolver_factory_;
   LocalNetworkAccessPermissionFactoryInterface* const lna_permission_factory_
       RTC_GUARDED_BY(&network_thread_);
   RTC_NO_UNIQUE_ADDRESS SequenceChecker network_thread_;
@@ -452,7 +417,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   IceMode remote_ice_mode_ RTC_GUARDED_BY(&network_thread_);
   IceRole ice_role_ RTC_GUARDED_BY(&network_thread_);
   IceGatheringState gathering_state_ RTC_GUARDED_BY(&network_thread_);
-  RepeatingTaskHandle regathering_task_handle_ RTC_GUARDED_BY(&network_thread_);
   Timestamp last_ping_sent_ RTC_GUARDED_BY(&network_thread_) =
       Timestamp::Zero();
   // TODO(jonasolsson): Remove state_ and rename standardized_state_ once state_
@@ -461,7 +425,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
       IceTransportStateInternal::STATE_INIT;
   IceTransportState standardized_state_ RTC_GUARDED_BY(&network_thread_) =
       IceTransportState::kNew;
-  IceConfig config_ RTC_GUARDED_BY(&network_thread_);
   int last_sent_packet_id_ RTC_GUARDED_BY(&network_thread_) =
       -1;  // -1 indicates no packet was sent before.
   // The value put in the "nomination" attribute for the next nominated
@@ -475,7 +438,7 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   std::optional<NetworkRoute> network_route_ RTC_GUARDED_BY(&network_thread_);
   IceEventLog ice_event_log_ RTC_GUARDED_BY(&network_thread_);
 
-  std::unique_ptr<ActiveIceControllerInterface> ice_controller_
+  std::unique_ptr<WrappingActiveIceController> ice_controller_
       RTC_GUARDED_BY(&network_thread_);
 
   std::vector<CandidateAndResolver> resolvers_ RTC_GUARDED_BY(&network_thread_);

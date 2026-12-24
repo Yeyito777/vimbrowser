@@ -60,7 +60,6 @@
 #include "api/transport/bitrate_settings.h"
 #include "api/transport/data_channel_transport_interface.h"
 #include "api/transport/enums.h"
-#include "api/turn_customizer.h"
 #include "api/uma_metrics.h"
 #include "api/units/time_delta.h"
 #include "api/video/video_codec_constants.h"
@@ -236,26 +235,6 @@ IceCandidatePairType GetIceCandidatePairType(const Candidate& local,
   return kIceCandidatePairMax;
 }
 
-// Check if the changes of IceTransportsType motives an ice restart.
-bool NeedIceRestart(bool surface_ice_candidates_on_ice_transport_type_changed,
-                    PeerConnectionInterface::IceTransportsType current,
-                    PeerConnectionInterface::IceTransportsType modified) {
-  if (current == modified) {
-    return false;
-  }
-
-  if (!surface_ice_candidates_on_ice_transport_type_changed) {
-    return true;
-  }
-
-  auto current_filter = ConvertIceTransportTypeToCandidateFilter(current);
-  auto modified_filter = ConvertIceTransportTypeToCandidateFilter(modified);
-
-  // If surface_ice_candidates_on_ice_transport_type_changed is true and we
-  // extend the filter, then no ice restart is needed.
-  return (current_filter & modified_filter) != current_filter;
-}
-
 // Checks for valid pool size range and if a previous value has already been
 // set, which is done via SetLocalDescription.
 RTCError ValidateIceCandidatePoolSize(
@@ -299,42 +278,15 @@ RTCErrorOr<PeerConnectionInterface::RTCConfiguration> ApplyConfiguration(
       existing_configuration;
   modified_config.type = configuration.type;
   modified_config.crypto_options = configuration.crypto_options;
-  modified_config.always_negotiate_data_channels =
-      configuration.always_negotiate_data_channels;
 
   // ICE configuration.
   modified_config.servers = configuration.servers;
   modified_config.ice_candidate_pool_size =
       configuration.ice_candidate_pool_size;
-  modified_config.prune_turn_ports = configuration.prune_turn_ports;
-  modified_config.turn_port_prune_policy = configuration.turn_port_prune_policy;
-  modified_config.surface_ice_candidates_on_ice_transport_type_changed =
-      configuration.surface_ice_candidates_on_ice_transport_type_changed;
-  modified_config.ice_check_min_interval = configuration.ice_check_min_interval;
-  modified_config.ice_check_interval_strong_connectivity =
-      configuration.ice_check_interval_strong_connectivity;
-  modified_config.ice_check_interval_weak_connectivity =
-      configuration.ice_check_interval_weak_connectivity;
-  modified_config.ice_unwritable_timeout = configuration.ice_unwritable_timeout;
-  modified_config.ice_unwritable_min_checks =
-      configuration.ice_unwritable_min_checks;
-  modified_config.ice_inactive_timeout = configuration.ice_inactive_timeout;
-  modified_config.stun_candidate_keepalive_interval =
-      configuration.stun_candidate_keepalive_interval;
-  modified_config.turn_customizer = configuration.turn_customizer;
-  modified_config.network_preference = configuration.network_preference;
-  modified_config.turn_logging_id = configuration.turn_logging_id;
-  modified_config.stable_writable_connection_ping_interval_ms =
-      configuration.stable_writable_connection_ping_interval_ms;
 
   if (configuration != modified_config) {
     LOG_AND_RETURN_ERROR(RTCErrorType::INVALID_MODIFICATION,
                          "Modifying the configuration in an unsupported way.");
-  }
-
-  RTCError err = IceConfig(modified_config).IsValid();
-  if (!err.ok()) {
-    return err;
   }
 
   return modified_config;
@@ -435,46 +387,13 @@ bool PeerConnectionInterface::RTCConfiguration::operator==(
     RtcpMuxPolicy rtcp_mux_policy;
     std::vector<scoped_refptr<RTCCertificate>> certificates;
     int ice_candidate_pool_size;
-    bool disable_ipv6_on_wifi;
-    int max_ipv6_networks;
-    bool disable_link_local_networks;
-    std::optional<int> screencast_min_bitrate;
-    TcpCandidatePolicy tcp_candidate_policy;
-    CandidateNetworkPolicy candidate_network_policy;
     int audio_jitter_buffer_max_packets;
     bool audio_jitter_buffer_fast_accelerate;
     int audio_jitter_buffer_min_delay_ms;
-    int ice_connection_receiving_timeout;
-    int ice_backup_candidate_pair_ping_interval;
-    ContinualGatheringPolicy continual_gathering_policy;
-    bool prioritize_most_likely_ice_candidate_pairs;
     struct MediaConfig media_config;
-    bool prune_turn_ports;
-    PortPrunePolicy turn_port_prune_policy;
-    bool presume_writable_when_fully_relayed;
-    bool enable_ice_renomination;
-    bool redetermine_role_on_ice_restart;
-    bool surface_ice_candidates_on_ice_transport_type_changed;
-    std::optional<int> ice_check_interval_strong_connectivity;
-    std::optional<int> ice_check_interval_weak_connectivity;
-    std::optional<int> ice_check_min_interval;
-    std::optional<int> ice_unwritable_timeout;
-    std::optional<int> ice_unwritable_min_checks;
-    std::optional<int> ice_inactive_timeout;
-    std::optional<int> stun_candidate_keepalive_interval;
-    TurnCustomizer* turn_customizer;
-    std::optional<AdapterType> network_preference;
     CryptoOptions crypto_options;
-    bool offer_extmap_allow_mixed;
-    std::string turn_logging_id;
     bool enable_implicit_rollback;
-    std::optional<int> report_usage_pattern_delay_ms;
-    std::optional<int> stable_writable_connection_ping_interval_ms;
-    VpnPreference vpn_preference;
-    PortAllocatorConfig port_allocator_config;
     std::optional<TimeDelta> pacer_burst_interval;
-    bool always_negotiate_data_channels;
-    int max_sctp_streams;
   };
   static_assert(sizeof(stuff_being_tested_for_equality) == sizeof(*this),
                 "Did you add something to RTCConfiguration and forget to "
@@ -482,61 +401,16 @@ bool PeerConnectionInterface::RTCConfiguration::operator==(
   return type == o.type && servers == o.servers &&
          bundle_policy == o.bundle_policy &&
          rtcp_mux_policy == o.rtcp_mux_policy &&
-         tcp_candidate_policy == o.tcp_candidate_policy &&
-         candidate_network_policy == o.candidate_network_policy &&
          audio_jitter_buffer_max_packets == o.audio_jitter_buffer_max_packets &&
          audio_jitter_buffer_fast_accelerate ==
              o.audio_jitter_buffer_fast_accelerate &&
          audio_jitter_buffer_min_delay_ms ==
              o.audio_jitter_buffer_min_delay_ms &&
-         ice_connection_receiving_timeout ==
-             o.ice_connection_receiving_timeout &&
-         ice_backup_candidate_pair_ping_interval ==
-             o.ice_backup_candidate_pair_ping_interval &&
-         continual_gathering_policy == o.continual_gathering_policy &&
-         certificates == o.certificates &&
-         prioritize_most_likely_ice_candidate_pairs ==
-             o.prioritize_most_likely_ice_candidate_pairs &&
-         media_config == o.media_config &&
-         disable_ipv6_on_wifi == o.disable_ipv6_on_wifi &&
-         max_ipv6_networks == o.max_ipv6_networks &&
-         disable_link_local_networks == o.disable_link_local_networks &&
-         screencast_min_bitrate == o.screencast_min_bitrate &&
+         certificates == o.certificates && media_config == o.media_config &&
          ice_candidate_pool_size == o.ice_candidate_pool_size &&
-         prune_turn_ports == o.prune_turn_ports &&
-         turn_port_prune_policy == o.turn_port_prune_policy &&
-         presume_writable_when_fully_relayed ==
-             o.presume_writable_when_fully_relayed &&
-         enable_ice_renomination == o.enable_ice_renomination &&
-         redetermine_role_on_ice_restart == o.redetermine_role_on_ice_restart &&
-         surface_ice_candidates_on_ice_transport_type_changed ==
-             o.surface_ice_candidates_on_ice_transport_type_changed &&
-         ice_check_interval_strong_connectivity ==
-             o.ice_check_interval_strong_connectivity &&
-         ice_check_interval_weak_connectivity ==
-             o.ice_check_interval_weak_connectivity &&
-         ice_check_min_interval == o.ice_check_min_interval &&
-         ice_unwritable_timeout == o.ice_unwritable_timeout &&
-         ice_unwritable_min_checks == o.ice_unwritable_min_checks &&
-         ice_inactive_timeout == o.ice_inactive_timeout &&
-         stun_candidate_keepalive_interval ==
-             o.stun_candidate_keepalive_interval &&
-         turn_customizer == o.turn_customizer &&
-         network_preference == o.network_preference &&
          crypto_options == o.crypto_options &&
-         offer_extmap_allow_mixed == o.offer_extmap_allow_mixed &&
-         turn_logging_id == o.turn_logging_id &&
          enable_implicit_rollback == o.enable_implicit_rollback &&
-         report_usage_pattern_delay_ms == o.report_usage_pattern_delay_ms &&
-         stable_writable_connection_ping_interval_ms ==
-             o.stable_writable_connection_ping_interval_ms &&
-         vpn_preference == o.vpn_preference &&
-         port_allocator_config.min_port == o.port_allocator_config.min_port &&
-         port_allocator_config.max_port == o.port_allocator_config.max_port &&
-         port_allocator_config.flags == o.port_allocator_config.flags &&
-         pacer_burst_interval == o.pacer_burst_interval &&
-         always_negotiate_data_channels == o.always_negotiate_data_channels &&
-         max_sctp_streams == o.max_sctp_streams;
+         pacer_burst_interval == o.pacer_burst_interval;
 }
 
 bool PeerConnectionInterface::RTCConfiguration::operator!=(
@@ -553,7 +427,6 @@ scoped_refptr<PeerConnection> PeerConnection::Create(
     PeerConnectionDependencies& dependencies,
     const ServerAddresses& stun_servers,
     const std::vector<RelayServerConfig>& turn_servers) {
-  RTC_DCHECK(IceConfig(configuration).IsValid().ok());
   RTC_DCHECK(dependencies.observer);
   RTC_DCHECK(dependencies.async_dns_resolver_factory);
   RTC_DCHECK(dependencies.allocator);
@@ -636,15 +509,12 @@ PeerConnection::PeerConnection(
         sdp_handler_->UpdateNegotiationNeeded();
       });
 
-  const int delay_ms = configuration_.report_usage_pattern_delay_ms
-                           ? *configuration_.report_usage_pattern_delay_ms
-                           : REPORT_USAGE_PATTERN_DELAY_MS;
   message_handler_.RequestUsagePatternReport(
       [this]() {
         RTC_DCHECK_RUN_ON(signaling_thread());
         ReportUsagePattern();
       },
-      delay_ms);
+      REPORT_USAGE_PATTERN_DELAY_MS);
 }
 
 PeerConnection::~PeerConnection() {
@@ -700,8 +570,6 @@ JsepTransportController* PeerConnection::InitializeNetworkThread(
   NoteServerUsage(usage_pattern_, stun_servers, turn_servers);
 
   JsepTransportController::Config config;
-  config.redetermine_role_on_ice_restart =
-      configuration_.redetermine_role_on_ice_restart;
   config.ssl_max_version = options_.ssl_max_version;
   config.disable_encryption = options_.disable_encryption;
   config.bundle_policy = configuration_.bundle_policy;
@@ -782,16 +650,6 @@ JsepTransportController* PeerConnection::InitializeNetworkThread(
               OnTransportControllerCandidateError(event);
             }));
       };
-  config.signal_ice_candidates_removed =
-      [this](IceTransportInternal* transport, const std::vector<Candidate>& c) {
-        RTC_DCHECK_RUN_ON(network_thread());
-        std::string mid = transport->transport_name();
-        signaling_thread()->PostTask(SafeTask(
-            signaling_thread_safety_.flag(), [this, mid = mid, c = c]() {
-              RTC_DCHECK_RUN_ON(signaling_thread());
-              OnTransportControllerCandidatesRemoved(mid, c);
-            }));
-      };
   config.signal_ice_candidate_pair_changed =
       [this](const CandidatePairChangeEvent& event) {
         RTC_DCHECK_RUN_ON(network_thread());
@@ -812,14 +670,11 @@ JsepTransportController* PeerConnection::InitializeNetworkThread(
                                              transport_controller)]() mutable {
     RTC_DCHECK_RUN_ON(network_thread());
     RTC_DCHECK(network_thread_safety_->alive());
-    InitializePortAllocatorResult pa_result =
-        InitializePortAllocator_n(stun_servers, turn_servers, *config);
-    // Send information about IPv4/IPv6 status.
-    PeerConnectionAddressFamilyCounter address_family =
-        pa_result.enable_ipv6 ? kPeerConnection_IPv6 : kPeerConnection_IPv4;
-    RTC_HISTOGRAM_ENUMERATION("WebRTC.PeerConnection.IPMetrics", address_family,
+    InitializePortAllocator_n(stun_servers, turn_servers, *config);
+    RTC_HISTOGRAM_ENUMERATION("WebRTC.PeerConnection.IPMetrics",
+                              kPeerConnection_IPv6,
                               kPeerConnectionAddressFamilyCounter_Max);
-    return InitializeTransportController_n(std::move(controller), *config);
+    return InitializeTransportController_n(std::move(controller));
   });
 }
 
@@ -856,13 +711,9 @@ void PeerConnection::CloseOnNetworkThread(
 }
 
 JsepTransportController* PeerConnection::InitializeTransportController_n(
-    std::unique_ptr<JsepTransportController> controller,
-    const RTCConfiguration& configuration) {
+    std::unique_ptr<JsepTransportController> controller) {
   transport_controller_ = std::move(controller);
 
-  IceConfig ice_config(configuration);
-
-  transport_controller_->SetIceConfig(ice_config);
   return transport_controller_.get();
 }
 
@@ -1436,38 +1287,22 @@ RTCError PeerConnection::SetConfiguration(
   const RTCConfiguration& modified_config = validated_config.value();
   const bool needs_ice_restart =
       modified_config.servers != configuration_.servers ||
-      NeedIceRestart(
-          configuration_.surface_ice_candidates_on_ice_transport_type_changed,
-          configuration_.type, modified_config.type) ||
-      modified_config.GetTurnPortPrunePolicy() !=
-          configuration_.GetTurnPortPrunePolicy();
-  IceConfig ice_config(modified_config);
+      modified_config.type != configuration_.type;
 
-  // Apply part of the configuration on the network thread.  In theory this
-  // shouldn't fail.
-  if (!network_thread()->BlockingCall(
-          [this, needs_ice_restart, &ice_config, &stun_servers, &turn_servers,
-           &modified_config, has_local_description] {
-            RTC_DCHECK_RUN_ON(network_thread());
-            // As described in JSEP, calling setConfiguration with new ICE
-            // servers or candidate policy must set a "needs-ice-restart" bit so
-            // that the next offer triggers an ICE restart which will pick up
-            // the changes.
-            if (needs_ice_restart)
-              transport_controller_->SetNeedsIceRestartFlag();
+  // Apply part of the configuration on the network thread.
+  network_thread()->BlockingCall([this, needs_ice_restart, &stun_servers,
+                                  &turn_servers, &modified_config] {
+    RTC_DCHECK_RUN_ON(network_thread());
+    // As described in JSEP, calling setConfiguration with new ICE
+    // servers or candidate policy must set a "needs-ice-restart" bit so
+    // that the next offer triggers an ICE restart which will pick up
+    // the changes.
+    if (needs_ice_restart)
+      transport_controller_->SetNeedsIceRestartFlag();
 
-            transport_controller_->SetIceConfig(ice_config);
-            return ReconfigurePortAllocator_n(
-                stun_servers, turn_servers, modified_config.type,
-                modified_config.ice_candidate_pool_size,
-                modified_config.GetTurnPortPrunePolicy(),
-                modified_config.turn_customizer,
-                modified_config.stun_candidate_keepalive_interval,
-                has_local_description);
-          })) {
-    LOG_AND_RETURN_ERROR(RTCErrorType::INTERNAL_ERROR,
-                         "Failed to apply configuration to PortAllocator.");
-  }
+    ReconfigurePortAllocator_n(stun_servers, turn_servers, modified_config.type,
+                               modified_config.ice_candidate_pool_size);
+  });
 
   configuration_ = modified_config;
   return RTCError::OK();
@@ -1487,12 +1322,6 @@ void PeerConnection::AddIceCandidate(std::unique_ptr<IceCandidate> candidate,
                                   ClearStatsCache();
                                   callback(result);
                                 });
-}
-
-bool PeerConnection::RemoveIceCandidate(const IceCandidate* candidate) {
-  TRACE_EVENT0("webrtc", "PeerConnection::RemoveIceCandidate");
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  return sdp_handler_->RemoveIceCandidate(candidate);
 }
 
 RTCError PeerConnection::SetBitrate(const BitrateSettings& bitrate) {
@@ -1981,19 +1810,6 @@ void PeerConnection::OnIceCandidateError(const std::string& address,
   });
 }
 
-void PeerConnection::OnIceCandidatesRemoved(
-    absl::string_view mid,
-    const std::vector<Candidate>& candidates) {
-  if (IsClosed()) {
-    return;
-  }
-
-  for (const Candidate& candidate : candidates) {
-    IceCandidate c(mid, -1, candidate);
-    RunWithObserver([&](auto o) { o->OnIceCandidateRemoved(&c); });
-  }
-}
-
 void PeerConnection::OnSelectedCandidatePairChanged(
     const CandidatePairChangeEvent& event) {
   if (IsClosed()) {
@@ -2053,47 +1869,15 @@ void PeerConnection::OnSctpDataChannelStateChanged(
   stats_collector_.OnSctpDataChannelStateChanged(channel_id, state);
 }
 
-PeerConnection::InitializePortAllocatorResult
-PeerConnection::InitializePortAllocator_n(
+void PeerConnection::InitializePortAllocator_n(
     const ServerAddresses& stun_servers,
     const std::vector<RelayServerConfig>& turn_servers,
     const RTCConfiguration& configuration) {
   RTC_DCHECK_RUN_ON(network_thread());
 
   port_allocator_->Initialize();
-  // To handle both internal and externally created port allocator, we will
-  // enable BUNDLE here.
-  int port_allocator_flags = port_allocator_->flags();
-  port_allocator_flags |= PORTALLOCATOR_ENABLE_SHARED_SOCKET |
-                          PORTALLOCATOR_ENABLE_IPV6 |
-                          PORTALLOCATOR_ENABLE_IPV6_ON_WIFI;
-  if (configuration.disable_ipv6_on_wifi) {
-    port_allocator_flags &= ~(PORTALLOCATOR_ENABLE_IPV6_ON_WIFI);
-    RTC_LOG(LS_INFO) << "IPv6 candidates on Wi-Fi are disabled.";
-  }
-
-  if (configuration.tcp_candidate_policy == kTcpCandidatePolicyDisabled) {
-    port_allocator_flags |= PORTALLOCATOR_DISABLE_TCP;
-    RTC_LOG(LS_INFO) << "TCP candidates are disabled.";
-  }
-
-  if (configuration.candidate_network_policy ==
-      kCandidateNetworkPolicyLowCost) {
-    port_allocator_flags |= PORTALLOCATOR_DISABLE_COSTLY_NETWORKS;
-    RTC_LOG(LS_INFO) << "Do not gather candidates on high-cost networks";
-  }
-
-  if (configuration.disable_link_local_networks) {
-    port_allocator_flags |= PORTALLOCATOR_DISABLE_LINK_LOCAL_NETWORKS;
-    RTC_LOG(LS_INFO) << "Disable candidates on link-local network interfaces.";
-  }
-
-  port_allocator_->set_flags(port_allocator_flags);
-  // No step delay is used while allocating ports.
-  port_allocator_->set_step_delay(kMinimumStepDelay);
   port_allocator_->SetCandidateFilter(
       ConvertIceTransportTypeToCandidateFilter(configuration.type));
-  port_allocator_->set_max_ipv6_networks(configuration.max_ipv6_networks);
 
   auto turn_servers_copy = turn_servers;
   for (auto& turn_server : turn_servers_copy) {
@@ -2101,26 +1885,15 @@ PeerConnection::InitializePortAllocator_n(
   }
   // Call this last since it may create pooled allocator sessions using the
   // properties set above.
-  port_allocator_->SetConfiguration(
-      stun_servers, std::move(turn_servers_copy),
-      configuration.ice_candidate_pool_size,
-      configuration.GetTurnPortPrunePolicy(), configuration.turn_customizer,
-      configuration.stun_candidate_keepalive_interval);
-
-  InitializePortAllocatorResult res;
-  res.enable_ipv6 = port_allocator_flags & PORTALLOCATOR_ENABLE_IPV6;
-  return res;
+  port_allocator_->SetConfiguration(stun_servers, std::move(turn_servers_copy),
+                                    configuration.ice_candidate_pool_size);
 }
 
-bool PeerConnection::ReconfigurePortAllocator_n(
+void PeerConnection::ReconfigurePortAllocator_n(
     const ServerAddresses& stun_servers,
     const std::vector<RelayServerConfig>& turn_servers,
     IceTransportsType type,
-    int candidate_pool_size,
-    PortPrunePolicy turn_port_prune_policy,
-    TurnCustomizer* turn_customizer,
-    std::optional<int> stun_candidate_keepalive_interval,
-    bool have_local_description) {
+    int candidate_pool_size) {
   RTC_DCHECK_RUN_ON(network_thread());
   port_allocator_->SetCandidateFilter(
       ConvertIceTransportTypeToCandidateFilter(type));
@@ -2131,10 +1904,8 @@ bool PeerConnection::ReconfigurePortAllocator_n(
   }
   // Call this last since it may create pooled allocator sessions using the
   // candidate filter set above.
-  return port_allocator_->SetConfiguration(
-      stun_servers, std::move(turn_servers_copy), candidate_pool_size,
-      turn_port_prune_policy, turn_customizer,
-      stun_candidate_keepalive_interval);
+  port_allocator_->SetConfiguration(stun_servers, std::move(turn_servers_copy),
+                                    candidate_pool_size);
 }
 
 bool PeerConnection::StartRtcEventLog_w(
@@ -2356,14 +2127,6 @@ void PeerConnection::OnTransportControllerCandidateError(
     const IceCandidateErrorEvent& event) {
   OnIceCandidateError(event.address, event.port, event.url, event.error_code,
                       event.error_text);
-}
-
-void PeerConnection::OnTransportControllerCandidatesRemoved(
-    absl::string_view mid,
-    const std::vector<Candidate>& candidates) {
-  RTC_DCHECK(!mid.empty());
-  sdp_handler_->RemoveLocalIceCandidates(mid, candidates);
-  OnIceCandidatesRemoved(mid, candidates);
 }
 
 void PeerConnection::OnTransportControllerCandidateChanged(

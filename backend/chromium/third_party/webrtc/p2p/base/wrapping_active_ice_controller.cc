@@ -21,10 +21,7 @@
 #include "p2p/base/basic_ice_controller.h"
 #include "p2p/base/connection.h"
 #include "p2p/base/ice_agent_interface.h"
-#include "p2p/base/ice_controller_factory_interface.h"
-#include "p2p/base/ice_controller_interface.h"
 #include "p2p/base/ice_switch_reason.h"
-#include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/transport_description.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
@@ -34,51 +31,30 @@ namespace webrtc {
 
 WrappingActiveIceController::WrappingActiveIceController(
     IceAgentInterface* ice_agent,
-    std::unique_ptr<IceControllerInterface> wrapped)
-    : network_thread_(TaskQueueBase::Current()),
-      wrapped_(std::move(wrapped)),
-      agent_(*ice_agent) {
+    const BasicIceController::Args& args)
+    : network_thread_(Thread::Current()), wrapped_(args), agent_(*ice_agent) {
   RTC_DCHECK(ice_agent != nullptr);
-}
-
-WrappingActiveIceController::WrappingActiveIceController(
-    IceAgentInterface* ice_agent,
-    IceControllerFactoryInterface* wrapped_factory,
-    const IceControllerFactoryArgs& wrapped_factory_args)
-    : network_thread_(Thread::Current()), agent_(*ice_agent) {
-  RTC_DCHECK(ice_agent != nullptr);
-  if (wrapped_factory) {
-    wrapped_ = wrapped_factory->Create(wrapped_factory_args);
-  } else {
-    wrapped_ = std::make_unique<BasicIceController>(wrapped_factory_args);
-  }
 }
 
 WrappingActiveIceController::~WrappingActiveIceController() {}
 
-void WrappingActiveIceController::SetIceConfig(const IceConfig& config) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  wrapped_->SetIceConfig(config);
-}
-
 bool WrappingActiveIceController::GetUseCandidateAttribute(
     const Connection* connection,
-    NominationMode mode,
     IceMode remote_ice_mode) const {
   RTC_DCHECK_RUN_ON(network_thread_);
-  return wrapped_->GetUseCandidateAttr(connection, mode, remote_ice_mode);
+  return wrapped_.GetUseCandidateAttr(connection, remote_ice_mode);
 }
 
 void WrappingActiveIceController::OnConnectionAdded(
     const Connection* connection) {
   RTC_DCHECK_RUN_ON(network_thread_);
-  wrapped_->AddConnection(connection);
+  wrapped_.AddConnection(connection);
 }
 
 void WrappingActiveIceController::OnConnectionPinged(
     const Connection* connection) {
   RTC_DCHECK_RUN_ON(network_thread_);
-  wrapped_->MarkConnectionPinged(connection);
+  wrapped_.MarkConnectionPinged(connection);
 }
 
 void WrappingActiveIceController::OnConnectionUpdated(
@@ -92,13 +68,13 @@ void WrappingActiveIceController::OnConnectionSwitched(
     const Connection* connection) {
   RTC_DCHECK_RUN_ON(network_thread_);
   selected_connection_ = connection;
-  wrapped_->SetSelectedConnection(connection);
+  wrapped_.SetSelectedConnection(connection);
 }
 
 void WrappingActiveIceController::OnConnectionDestroyed(
     const Connection* connection) {
   RTC_DCHECK_RUN_ON(network_thread_);
-  wrapped_->OnConnectionDestroyed(connection);
+  wrapped_.OnConnectionDestroyed(connection);
 }
 
 void WrappingActiveIceController::MaybeStartPinging() {
@@ -107,7 +83,7 @@ void WrappingActiveIceController::MaybeStartPinging() {
     return;
   }
 
-  if (wrapped_->HasPingableConnection()) {
+  if (wrapped_.HasPingableConnection()) {
     network_thread_->PostTask(
         SafeTask(task_safety_.flag(), [this]() { SelectAndPingConnection(); }));
     agent_.OnStartedPinging();
@@ -119,13 +95,13 @@ void WrappingActiveIceController::SelectAndPingConnection() {
   RTC_DCHECK_RUN_ON(network_thread_);
   agent_.UpdateConnectionStates();
 
-  IceControllerInterface::PingResult result =
-      wrapped_->GetConnectionToPing(agent_.GetLastPingSent());
+  BasicIceController::PingResult result =
+      wrapped_.GetConnectionToPing(agent_.GetLastPingSent());
   HandlePingResult(result);
 }
 
 void WrappingActiveIceController::HandlePingResult(
-    IceControllerInterface::PingResult result) {
+    BasicIceController::PingResult result) {
   RTC_DCHECK_RUN_ON(network_thread_);
 
   if (result.connection.has_value()) {
@@ -165,8 +141,8 @@ void WrappingActiveIceController::SortAndSwitchToBestConnection(
   // Any changes after this point will require a re-sort.
   sort_pending_ = false;
 
-  IceControllerInterface::SwitchResult result =
-      wrapped_->SortAndSwitchConnection(reason);
+  BasicIceController::SwitchResult result =
+      wrapped_.SortAndSwitchConnection(reason);
   HandleSwitchResult(reason, result);
   UpdateStateOnConnectionsResorted();
 }
@@ -175,15 +151,15 @@ bool WrappingActiveIceController::OnImmediateSwitchRequest(
     IceSwitchReason reason,
     const Connection* selected) {
   RTC_DCHECK_RUN_ON(network_thread_);
-  IceControllerInterface::SwitchResult result =
-      wrapped_->ShouldSwitchConnection(reason, selected);
+  BasicIceController::SwitchResult result =
+      wrapped_.ShouldSwitchConnection(reason, selected);
   HandleSwitchResult(reason, result);
   return result.connection.has_value();
 }
 
 void WrappingActiveIceController::HandleSwitchResult(
     IceSwitchReason reason_for_switch,
-    IceControllerInterface::SwitchResult result) {
+    BasicIceController::SwitchResult result) {
   RTC_DCHECK_RUN_ON(network_thread_);
   if (result.connection.has_value()) {
     RTC_LOG(LS_INFO) << "Switching selected connection due to: "
@@ -204,9 +180,6 @@ void WrappingActiveIceController::HandleSwitchResult(
                  }),
         TimeDelta::Millis(result.recheck_event->recheck_delay_ms));
   }
-
-  agent_.ForgetLearnedStateForConnections(
-      result.connections_to_forget_state_on);
 }
 
 void WrappingActiveIceController::UpdateStateOnConnectionsResorted() {
@@ -236,15 +209,9 @@ void WrappingActiveIceController::PruneConnections() {
   if (agent_.GetIceRole() == ICEROLE_CONTROLLING ||
       (selected_connection_ && selected_connection_->nominated())) {
     std::vector<const Connection*> connections_to_prune =
-        wrapped_->PruneConnections();
+        wrapped_.PruneConnections();
     agent_.PruneConnections(connections_to_prune);
   }
-}
-
-// Only for unit tests
-const Connection* WrappingActiveIceController::FindNextPingableConnection() {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  return wrapped_->FindNextPingableConnection();
 }
 
 }  // namespace webrtc

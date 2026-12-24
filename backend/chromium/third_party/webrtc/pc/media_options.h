@@ -82,7 +82,6 @@ struct MediaSessionOptions {
   bool vad_enabled = true;  // When disabled, removes all CN codecs from SDP.
   bool rtcp_mux_enabled = true;
   bool bundle_enabled = false;
-  bool offer_extmap_allow_mixed = false;
   bool raw_packetization_for_video = false;
   std::string rtcp_cname = kDefaultRtcpCname;
   CryptoOptions crypto_options;

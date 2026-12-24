@@ -22,9 +22,7 @@
 
 namespace webrtc {
 
-class ActiveIceControllerFactoryInterface;
 class FieldTrialsView;
-class IceControllerFactoryInterface;
 class IceTransportInternal;
 class PortAllocator;
 
@@ -73,33 +71,6 @@ class IceTransportInit final {
 
   RtcEventLog* event_log() { return &env_.event_log(); }
 
-  void set_ice_controller_factory(
-      IceControllerFactoryInterface* ice_controller_factory) {
-    ice_controller_factory_ = ice_controller_factory;
-  }
-  IceControllerFactoryInterface* ice_controller_factory() {
-    return ice_controller_factory_;
-  }
-
-  // An active ICE controller actively manages the connection used by an ICE
-  // transport, in contrast with a legacy ICE controller that only picks the
-  // best connection to use or ping, and lets the transport decide when and
-  // whether to switch.
-  //
-  // Which ICE controller is used is determined as follows:
-  //
-  //   1. If an active ICE controller factory is supplied, it is used and
-  //      the legacy ICE controller factory is not used.
-  //   2. If not, a default active ICE controller is used, wrapping over the
-  //      supplied or the default legacy ICE controller.
-  void set_active_ice_controller_factory(
-      ActiveIceControllerFactoryInterface* active_ice_controller_factory) {
-    active_ice_controller_factory_ = active_ice_controller_factory;
-  }
-  ActiveIceControllerFactoryInterface* active_ice_controller_factory() {
-    return active_ice_controller_factory_;
-  }
-
   const FieldTrialsView* field_trials() { return &env_.field_trials(); }
 
   const Environment& env() { return env_; }
@@ -110,8 +81,6 @@ class IceTransportInit final {
   AsyncDnsResolverFactoryInterface* async_dns_resolver_factory_ = nullptr;
   LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory_ =
       nullptr;
-  IceControllerFactoryInterface* ice_controller_factory_ = nullptr;
-  ActiveIceControllerFactoryInterface* active_ice_controller_factory_ = nullptr;
   // TODO(https://crbug.com/webrtc/12657): Redesign to have const members.
 };
 

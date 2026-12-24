@@ -105,7 +105,6 @@ JsepTransportController::JsepTransportController(
   RTC_DCHECK(config_.signal_standardized_ice_connection_state);
   RTC_DCHECK(config_.signal_ice_gathering_state);
   RTC_DCHECK(config_.signal_ice_candidate_error);
-  RTC_DCHECK(config_.signal_ice_candidates_removed);
   RTC_DCHECK(config_.signal_ice_candidate_pair_changed);
 }
 
@@ -227,14 +226,6 @@ scoped_refptr<SctpTransport> JsepTransportController::GetSctpTransport(
     return nullptr;
   }
   return jsep_transport->SctpTransport();
-}
-
-void JsepTransportController::SetIceConfig(const IceConfig& config) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  ice_config_ = config;
-  for (auto& dtls : GetDtlsTransports()) {
-    dtls->ice_transport()->SetIceConfig(ice_config_);
-  }
 }
 
 void JsepTransportController::SetNeedsIceRestartFlag() {
@@ -368,37 +359,6 @@ RTCError JsepTransportController::AddRemoteCandidates(
   return jsep_transport->AddRemoteCandidates(candidates);
 }
 
-bool JsepTransportController::RemoveRemoteCandidate(const IceCandidate* c) {
-  RTC_DCHECK_RUN_ON(signaling_thread_);
-  return network_thread_->BlockingCall([&] {
-    RTC_DCHECK_RUN_ON(network_thread_);
-    return RemoveRemoteCandidate_n(c);
-  });
-}
-
-bool JsepTransportController::RemoveRemoteCandidate_n(const IceCandidate* c) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  std::string mid = c->sdp_mid();
-  if (!VerifyCandidate(c->candidate()).ok() || mid.empty()) {
-    RTC_LOG(LS_ERROR) << "Candidate invalid or missing sdp_mid: "
-                      << c->candidate().ToSensitiveString();
-    return false;
-  }
-  JsepTransport* jsep_transport = GetJsepTransportForMid(mid);
-  if (!jsep_transport) {
-    RTC_LOG(LS_WARNING) << "No Transport for mid=" << mid;
-    return false;
-  }
-  DtlsTransportInternal* dtls =
-      c->candidate().component() == ICE_CANDIDATE_COMPONENT_RTP
-          ? jsep_transport->rtp_dtls_transport()
-          : jsep_transport->rtcp_dtls_transport();
-  if (dtls) {
-    dtls->ice_transport()->RemoveRemoteCandidate(c->candidate());
-  }
-  return true;
-}
-
 bool JsepTransportController::GetStats(absl::string_view transport_name,
                                        TransportStats* stats) const {
   RTC_DCHECK_RUN_ON(network_thread_);
@@ -463,11 +423,6 @@ JsepTransportController::CreateIceTransport(absl::string_view transport_name,
         RTC_DCHECK_RUN_ON(network_thread_);
         OnTransportCandidateError_n(transport, error);
       });
-  internal->SetCandidatesRemovedCallback(
-      [this](IceTransportInternal* transport, const Candidates& candidates) {
-        RTC_DCHECK_RUN_ON(network_thread_);
-        OnTransportCandidatesRemoved_n(transport, candidates);
-      });
   internal->SubscribeRoleConflict(this,
                                   [this](IceTransportInternal* transport) {
                                     RTC_DCHECK_RUN_ON(network_thread_);
@@ -485,7 +440,6 @@ JsepTransportController::CreateIceTransport(absl::string_view transport_name,
       });
 
   internal->SetIceRole(ice_role_);
-  internal->SetIceConfig(ice_config_);
 
   return transport;
 }
@@ -1244,11 +1198,6 @@ void JsepTransportController::OnTransportCandidateError_n(
     IceTransportInternal* transport,
     const IceCandidateErrorEvent& event) {
   config_.signal_ice_candidate_error(event);
-}
-void JsepTransportController::OnTransportCandidatesRemoved_n(
-    IceTransportInternal* transport,
-    const Candidates& candidates) {
-  config_.signal_ice_candidates_removed(transport, candidates);
 }
 void JsepTransportController::OnTransportCandidatePairChanged_n(
     const CandidatePairChangeEvent& event) {

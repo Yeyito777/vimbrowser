@@ -45,11 +45,9 @@
 #include "api/units/timestamp.h"
 #include "logging/rtc_event_log/events/rtc_event_ice_candidate_pair_config.h"
 #include "logging/rtc_event_log/ice_logger.h"
-#include "p2p/base/active_ice_controller_factory_interface.h"
 #include "p2p/base/candidate_pair_interface.h"
 #include "p2p/base/connection.h"
 #include "p2p/base/connection_info.h"
-#include "p2p/base/ice_controller_factory_interface.h"
 #include "p2p/base/ice_switch_reason.h"
 #include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/p2p_constants.h"
@@ -126,24 +124,8 @@ std::unique_ptr<P2PTransportChannel> P2PTransportChannel::Create(
     IceTransportInit init) {
   return absl::WrapUnique(new P2PTransportChannel(
       init.env(), transport_name, component, init.port_allocator(),
-      init.async_dns_resolver_factory(), /*owned_dns_resolver_factory=*/nullptr,
-      init.lna_permission_factory(), init.ice_controller_factory(),
-      init.active_ice_controller_factory()));
+      init.async_dns_resolver_factory(), init.lna_permission_factory()));
 }
-
-P2PTransportChannel::P2PTransportChannel(const Environment& env,
-                                         absl::string_view transport_name,
-                                         int component,
-                                         PortAllocator* allocator)
-    : P2PTransportChannel(env,
-                          transport_name,
-                          component,
-                          allocator,
-                          /* async_dns_resolver_factory= */ nullptr,
-                          /* owned_dns_resolver_factory= */ nullptr,
-                          /* lna_permission_factory= */ nullptr,
-                          /* ice_controller_factory= */ nullptr,
-                          /* active_ice_controller_factory= */ nullptr) {}
 
 // Private constructor, called from Create()
 P2PTransportChannel::P2PTransportChannel(
@@ -152,50 +134,24 @@ P2PTransportChannel::P2PTransportChannel(
     int component,
     PortAllocator* allocator,
     AsyncDnsResolverFactoryInterface* async_dns_resolver_factory,
-    std::unique_ptr<AsyncDnsResolverFactoryInterface>
-        owned_dns_resolver_factory,
-    LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory,
-    IceControllerFactoryInterface* ice_controller_factory,
-    ActiveIceControllerFactoryInterface* active_ice_controller_factory)
+    LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory)
     : env_(env),
       transport_name_(transport_name),
       component_(component),
       allocator_(allocator),
-      // If owned_dns_resolver_factory is given, async_dns_resolver_factory is
-      // ignored.
-      async_dns_resolver_factory_(owned_dns_resolver_factory
-                                      ? owned_dns_resolver_factory.get()
-                                      : async_dns_resolver_factory),
-      owned_dns_resolver_factory_(std::move(owned_dns_resolver_factory)),
+      async_dns_resolver_factory_(async_dns_resolver_factory),
       lna_permission_factory_(lna_permission_factory),
       incoming_only_(false),
       error_(0),
       remote_ice_mode_(ICEMODE_FULL),
       ice_role_(ICEROLE_UNKNOWN),
-      gathering_state_(kIceGatheringNew),
-      config_(kReceivingTimeout,
-              kBackupConnectionPingInterval,
-              GATHER_ONCE /* continual_gathering_policy */,
-              false /* prioritize_most_likely_candidate_pairs */,
-              kStrongAndStableWritableConnectionPingInterval,
-              true /* presume_writable_when_fully_relayed */,
-              kRegatherOnFailedNetworksInterval,
-              kReceivingSwitchingDelay) {
+      gathering_state_(kIceGatheringNew) {
   TRACE_EVENT0("webrtc", "P2PTransportChannel::P2PTransportChannel");
   RTC_DCHECK(allocator_ != nullptr);
   RTC_DCHECK(!transport_name_.empty());
-  // Validate IceConfig even for mostly built-in constant default values in case
-  // we change them.
-  RTC_DCHECK(config_.IsValid().ok());
-  // We populate the change in the candidate filter to the session taken by
-  // the transport.
-  allocator_->SubscribeCandidateFilterChanged(
-      this, [this](uint32_t prev_filter, uint32_t cur_filter) {
-        OnCandidateFilterChanged(prev_filter, cur_filter);
-      });
   ice_event_log_.set_event_log(&env_.event_log());
 
-  IceControllerFactoryArgs args{
+  BasicIceController::Args args{
       .env = env_,
       .ice_transport_state_func = [this] { return GetState(); },
       .ice_role_func = [this] { return GetIceRole(); },
@@ -205,27 +161,19 @@ P2PTransportChannel::P2PTransportChannel(
                    IsRemoteCandidatePruned(connection->remote_candidate());
           }};
 
-  if (active_ice_controller_factory) {
-    ActiveIceControllerFactoryArgs active_args{.legacy_args = args,
-                                               .ice_agent = this};
-    ice_controller_ = active_ice_controller_factory->Create(active_args);
-  } else {
-    ice_controller_ = std::make_unique<WrappingActiveIceController>(
-        /* ice_agent= */ this, ice_controller_factory, args);
-  }
+  ice_controller_ = std::make_unique<WrappingActiveIceController>(
+      /* ice_agent= */ this, args);
 }
 
 P2PTransportChannel::~P2PTransportChannel() {
   TRACE_EVENT0("webrtc", "P2PTransportChannel::~P2PTransportChannel");
   RTC_DCHECK_RUN_ON(&network_thread_);
-  regathering_task_handle_.Stop();
   std::vector<Connection*> copy(connections_.begin(), connections_.end());
   for (Connection* connection : copy) {
     connection->UnsubscribeDestroyed(this);
     RemoveConnection(connection);
     connection->Destroy();
   }
-  allocator_->UnsubscribeCandidateFilterChanged(this);
   resolvers_.clear();
 }
 
@@ -257,11 +205,6 @@ void P2PTransportChannel::AddAllocatorSession(
                                           const IceCandidateErrorEvent& event) {
                                      OnCandidateError(session, event);
                                    });
-  session->SubscribeCandidatesRemoved(
-      this, [this](PortAllocatorSession* session,
-                   const std::vector<Candidate>& candidates) {
-        OnCandidatesRemoved(session, candidates);
-      });
   session->SubscribeCandidatesAllocationDone(
       this, [this](PortAllocatorSession* session) {
         OnCandidatesAllocationDone(session);
@@ -279,10 +222,6 @@ void P2PTransportChannel::AddAllocatorSession(
 
 void P2PTransportChannel::AddConnection(Connection* connection) {
   RTC_DCHECK_RUN_ON(&network_thread_);
-  connection->SetReceivingTimeout(config_.receiving_timeout);
-  connection->SetUnwritableTimeout(config_.ice_unwritable_timeout);
-  connection->set_unwritable_min_checks(config_.ice_unwritable_min_checks);
-  connection->SetInactiveTimeout(config_.ice_inactive_timeout);
   connection->RegisterReceivedPacketCallback(
       [&](Connection* connection, const ReceivedIpPacket& packet) {
         OnReadPacket(connection, packet);
@@ -306,13 +245,6 @@ void P2PTransportChannel::AddConnection(Connection* connection) {
 
   connections_.push_back(connection);
   ice_controller_->OnConnectionAdded(connection);
-}
-
-void P2PTransportChannel::ForgetLearnedStateForConnections(
-    ArrayView<const Connection* const> connections) {
-  for (const Connection* con : connections) {
-    FromIceController(con)->ForgetLearnedState();
-  }
 }
 
 void P2PTransportChannel::SetIceRole(IceRole ice_role) {
@@ -511,187 +443,6 @@ void P2PTransportChannel::SetRemoteIceMode(IceMode mode) {
   remote_ice_mode_ = mode;
 }
 
-// TODO(qingsi): We apply the convention that setting a std::optional parameter
-// to null restores its default value in the implementation. However, some
-// std::optional parameters are only processed below if non-null, e.g.,
-// regather_on_failed_networks_interval, and thus there is no way to restore the
-// defaults. Fix this issue later for consistency.
-void P2PTransportChannel::SetIceConfig(const IceConfig& config) {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  if (config_.continual_gathering_policy != config.continual_gathering_policy) {
-    if (!allocator_sessions_.empty()) {
-      RTC_LOG(LS_ERROR) << "Trying to change continual gathering policy "
-                           "when gathering has already started!";
-    } else {
-      config_.continual_gathering_policy = config.continual_gathering_policy;
-      RTC_LOG(LS_INFO) << "Set continual_gathering_policy to "
-                       << config_.continual_gathering_policy;
-    }
-  }
-
-  if (config_.backup_connection_ping_interval !=
-      config.backup_connection_ping_interval) {
-    config_.backup_connection_ping_interval =
-        config.backup_connection_ping_interval;
-    RTC_LOG(LS_INFO) << "Set backup connection ping interval to "
-                     << config_.backup_connection_ping_interval_or_default()
-                     << " milliseconds.";
-  }
-  if (config_.receiving_timeout != config.receiving_timeout) {
-    config_.receiving_timeout = config.receiving_timeout;
-    for (Connection* connection : connections_) {
-      connection->SetReceivingTimeout(config_.receiving_timeout);
-    }
-    RTC_LOG(LS_INFO) << "Set ICE receiving timeout to "
-                     << config_.receiving_timeout_or_default()
-                     << " milliseconds";
-  }
-
-  config_.prioritize_most_likely_candidate_pairs =
-      config.prioritize_most_likely_candidate_pairs;
-  RTC_LOG(LS_INFO) << "Set ping most likely connection to "
-                   << config_.prioritize_most_likely_candidate_pairs;
-
-  if (config_.stable_writable_connection_ping_interval !=
-      config.stable_writable_connection_ping_interval) {
-    config_.stable_writable_connection_ping_interval =
-        config.stable_writable_connection_ping_interval;
-    RTC_LOG(LS_INFO)
-        << "Set stable_writable_connection_ping_interval to "
-        << config_.stable_writable_connection_ping_interval_or_default();
-  }
-
-  if (config_.presume_writable_when_fully_relayed !=
-      config.presume_writable_when_fully_relayed) {
-    if (!connections_.empty()) {
-      RTC_LOG(LS_ERROR) << "Trying to change 'presume writable' "
-                           "while connections already exist!";
-    } else {
-      config_.presume_writable_when_fully_relayed =
-          config.presume_writable_when_fully_relayed;
-      RTC_LOG(LS_INFO) << "Set presume writable when fully relayed to "
-                       << config_.presume_writable_when_fully_relayed;
-    }
-  }
-
-  config_.surface_ice_candidates_on_ice_transport_type_changed =
-      config.surface_ice_candidates_on_ice_transport_type_changed;
-  if (config_.surface_ice_candidates_on_ice_transport_type_changed &&
-      config_.continual_gathering_policy != GATHER_CONTINUALLY) {
-    RTC_LOG(LS_WARNING)
-        << "surface_ice_candidates_on_ice_transport_type_changed is "
-           "ineffective since we do not gather continually.";
-  }
-
-  if (config_.regather_on_failed_networks_interval !=
-      config.regather_on_failed_networks_interval) {
-    config_.regather_on_failed_networks_interval =
-        config.regather_on_failed_networks_interval;
-    RTC_LOG(LS_INFO)
-        << "Set regather_on_failed_networks_interval to "
-        << config_.regather_on_failed_networks_interval_or_default();
-    if (regathering_task_handle_.Running()) {
-      OnStartedPinging();  // Restart the regathering timer.
-    }
-  }
-
-  if (config_.receiving_switching_delay != config.receiving_switching_delay) {
-    config_.receiving_switching_delay = config.receiving_switching_delay;
-    RTC_LOG(LS_INFO) << "Set receiving_switching_delay to "
-                     << config_.receiving_switching_delay_or_default();
-  }
-
-  if (config_.default_nomination_mode != config.default_nomination_mode) {
-    config_.default_nomination_mode = config.default_nomination_mode;
-    RTC_LOG(LS_INFO) << "Set default nomination mode to "
-                     << static_cast<int>(config_.default_nomination_mode);
-  }
-
-  if (config_.ice_check_interval_strong_connectivity !=
-      config.ice_check_interval_strong_connectivity) {
-    config_.ice_check_interval_strong_connectivity =
-        config.ice_check_interval_strong_connectivity;
-    RTC_LOG(LS_INFO)
-        << "Set strong ping interval to "
-        << config_.ice_check_interval_strong_connectivity_or_default();
-  }
-
-  if (config_.ice_check_interval_weak_connectivity !=
-      config.ice_check_interval_weak_connectivity) {
-    config_.ice_check_interval_weak_connectivity =
-        config.ice_check_interval_weak_connectivity;
-    RTC_LOG(LS_INFO)
-        << "Set weak ping interval to "
-        << config_.ice_check_interval_weak_connectivity_or_default();
-  }
-
-  if (config_.ice_check_min_interval != config.ice_check_min_interval) {
-    config_.ice_check_min_interval = config.ice_check_min_interval;
-    RTC_LOG(LS_INFO) << "Set min ping interval to "
-                     << config_.ice_check_min_interval_or_default();
-  }
-
-  if (config_.ice_unwritable_timeout != config.ice_unwritable_timeout) {
-    config_.ice_unwritable_timeout = config.ice_unwritable_timeout;
-    for (Connection* conn : connections_) {
-      conn->SetUnwritableTimeout(config_.ice_unwritable_timeout);
-    }
-    RTC_LOG(LS_INFO) << "Set unwritable timeout to "
-                     << config_.ice_unwritable_timeout_or_default();
-  }
-
-  if (config_.ice_unwritable_min_checks != config.ice_unwritable_min_checks) {
-    config_.ice_unwritable_min_checks = config.ice_unwritable_min_checks;
-    for (Connection* conn : connections_) {
-      conn->set_unwritable_min_checks(config_.ice_unwritable_min_checks);
-    }
-    RTC_LOG(LS_INFO) << "Set unwritable min checks to "
-                     << config_.ice_unwritable_min_checks_or_default();
-  }
-
-  if (config_.ice_inactive_timeout != config.ice_inactive_timeout) {
-    config_.ice_inactive_timeout = config.ice_inactive_timeout;
-    for (Connection* conn : connections_) {
-      conn->SetInactiveTimeout(config_.ice_inactive_timeout);
-    }
-    RTC_LOG(LS_INFO) << "Set inactive timeout to "
-                     << config_.ice_inactive_timeout_or_default();
-  }
-
-  if (config_.network_preference != config.network_preference) {
-    config_.network_preference = config.network_preference;
-    ice_controller_->OnSortAndSwitchRequest(
-        IceSwitchReason::NETWORK_PREFERENCE_CHANGE);
-    RTC_LOG(LS_INFO) << "Set network preference to "
-                     << (config_.network_preference.has_value()
-                             ? config_.network_preference.value()
-                             : -1);  // network_preference cannot be bound to
-                                     // int with value_or.
-  }
-
-  // TODO(qingsi): Resolve the naming conflict of stun_keepalive_delay in
-  // UDPPort and stun_keepalive_interval.
-  if (config_.stun_keepalive_interval != config.stun_keepalive_interval) {
-    config_.stun_keepalive_interval = config.stun_keepalive_interval;
-    allocator_session()->SetStunKeepaliveIntervalForReadyPorts(
-        config_.stun_keepalive_interval);
-    RTC_LOG(LS_INFO) << "Set STUN keepalive interval to "
-                     << config.stun_keepalive_interval_or_default();
-  }
-
-  config_.vpn_preference = config.vpn_preference;
-  allocator_->SetVpnPreference(config_.vpn_preference);
-
-  ice_controller_->SetIceConfig(config_);
-
-  RTC_DCHECK(config_.IsValid().ok());
-}
-
-const IceConfig& P2PTransportChannel::config() const {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  return config_;
-}
-
 const Connection* P2PTransportChannel::selected_connection() const {
   RTC_DCHECK_RUN_ON(&network_thread_);
   return selected_connection_;
@@ -699,8 +450,7 @@ const Connection* P2PTransportChannel::selected_connection() const {
 
 TimeDelta P2PTransportChannel::check_receiving_interval() const {
   RTC_DCHECK_RUN_ON(&network_thread_);
-  return std::max(kMinCheckReceivingInterval,
-                  config_.receiving_timeout_or_default() / 10);
+  return std::max(kMinCheckReceivingInterval, kReceivingTimeout / 10);
 }
 
 void P2PTransportChannel::MaybeStartGathering() {
@@ -829,13 +579,6 @@ void P2PTransportChannel::OnCandidateError(
 void P2PTransportChannel::OnCandidatesAllocationDone(
     PortAllocatorSession* /* session */) {
   RTC_DCHECK_RUN_ON(&network_thread_);
-  if (config_.gather_continually()) {
-    RTC_LOG(LS_INFO) << "P2PTransportChannel: " << transport_name()
-                     << ", component " << component()
-                     << " gathering complete, but using continual "
-                        "gathering so not changing gathering state.";
-    return;
-  }
   gathering_state_ = kIceGatheringComplete;
   RTC_LOG(LS_INFO) << "P2PTransportChannel: " << transport_name()
                    << ", component " << component() << " gathering complete";
@@ -987,17 +730,6 @@ void P2PTransportChannel::OnUnknownAddress(PortInterface* port,
   // connection in question.
   ice_controller_->OnImmediateSortAndSwitchRequest(
       IceSwitchReason::NEW_CONNECTION_FROM_UNKNOWN_REMOTE_ADDRESS);
-}
-
-void P2PTransportChannel::OnCandidateFilterChanged(uint32_t prev_filter,
-                                                   uint32_t cur_filter) {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  if (prev_filter == cur_filter || allocator_session() == nullptr) {
-    return;
-  }
-  if (config_.surface_ice_candidates_on_ice_transport_type_changed) {
-    allocator_session()->SetCandidateFilter(cur_filter);
-  }
 }
 
 void P2PTransportChannel::NotifyRoleConflictInternal() {
@@ -1246,19 +978,6 @@ void P2PTransportChannel::FinishAddingRemoteCandidate(
   // Resort the connections list, which may have new elements.
   ice_controller_->OnImmediateSortAndSwitchRequest(
       IceSwitchReason::NEW_CONNECTION_FROM_REMOTE_CANDIDATE);
-}
-
-void P2PTransportChannel::RemoveRemoteCandidate(
-    const Candidate& cand_to_remove) {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  size_t num_erased = std::erase_if(
-      remote_candidates_, [cand_to_remove](const Candidate& candidate) {
-        return cand_to_remove.MatchesForRemoval(candidate);
-      });
-  if (num_erased > 0) {
-    RTC_LOG(LS_VERBOSE) << "Removed remote candidate "
-                        << cand_to_remove.ToSensitiveString();
-  }
 }
 
 void P2PTransportChannel::RemoveAllRemoteCandidates() {
@@ -1584,20 +1303,6 @@ void P2PTransportChannel::OnStartedPinging() {
   RTC_LOG(LS_INFO) << ToString()
                    << ": Have a pingable connection for the first time; "
                       "starting to ping.";
-  regathering_task_handle_.Stop();
-  regathering_task_handle_ = RepeatingTaskHandle::DelayedStart(
-      TaskQueueBase::Current(),
-      config_.regather_on_failed_networks_interval_or_default(), [this]() {
-        RTC_DCHECK_RUN_ON(&network_thread_);
-        if (allocator_session() && allocator_session()->IsCleared()) {
-          // Only regather when the current session is in the CLEARED state
-          // (i.e., not running or stopped). It is only possible to enter this
-          // state when we gather continually, so there is an implicit check on
-          // continual gathering here.
-          allocator_session()->RegatherOnFailedNetworks();
-        }
-        return config_.regather_on_failed_networks_interval_or_default();
-      });
 }
 
 bool P2PTransportChannel::IsPortPruned(const PortInterface* port) const {
@@ -1608,15 +1313,6 @@ bool P2PTransportChannel::IsPortPruned(const PortInterface* port) const {
 bool P2PTransportChannel::IsRemoteCandidatePruned(const Candidate& cand) const {
   RTC_DCHECK_RUN_ON(&network_thread_);
   return !absl::c_linear_search(remote_candidates_, cand);
-}
-
-bool P2PTransportChannel::PresumedWritable(const Connection* conn) const {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  return (conn->write_state() == Connection::STATE_WRITE_INIT &&
-          config_.presume_writable_when_fully_relayed &&
-          conn->local_candidate().is_relay() &&
-          (conn->remote_candidate().is_relay() ||
-           conn->remote_candidate().is_prflx()));
 }
 
 void P2PTransportChannel::UpdateState() {
@@ -1712,8 +1408,7 @@ void P2PTransportChannel::SwitchSelectedConnectionInternal(
     // channel so that it knows whether the media channel is allowed to
     // send; then it will only signal ready-to-send if the media channel
     // has been disallowed to send.
-    if (selected_connection_->writable() ||
-        PresumedWritable(selected_connection_)) {
+    if (selected_connection_->writable()) {
       NotifyReadyToSend(this);
     }
 
@@ -1762,13 +1457,7 @@ TimeDelta P2PTransportChannel::ComputeEstimatedDisconnectedTime(
 // SortConnectionsAndUpdateState.
 void P2PTransportChannel::UpdateTransportState() {
   RTC_DCHECK_RUN_ON(&network_thread_);
-  // If our selected connection is "presumed writable" (TURN-TURN with no
-  // CreatePermission required), act like we're already writable to the upper
-  // layers, so they can start media quicker.
-  bool writable =
-      selected_connection_ && (selected_connection_->writable() ||
-                               PresumedWritable(selected_connection_));
-  SetWritable(writable);
+  SetWritable(selected_connection_ && selected_connection_->writable());
 
   bool receiving = false;
   for (const Connection* connection : connections_) {
@@ -1837,14 +1526,7 @@ void P2PTransportChannel::MaybeStopPortAllocatorSessions() {
   }
 
   for (const auto& session : allocator_sessions_) {
-    if (session->IsStopped()) {
-      continue;
-    }
-    // If gathering continually, keep the last session running so that
-    // it can gather candidates if the networks change.
-    if (config_.gather_continually() && session == allocator_sessions_.back()) {
-      session->ClearGettingPorts();
-    } else {
+    if (!session->IsStopped()) {
       session->StopGettingPorts();
     }
   }
@@ -1884,19 +1566,7 @@ bool P2PTransportChannel::ReadyToSend(const Connection* connection) const {
   // So this shouldn't prevent attempting to send media.
   return connection != nullptr &&
          (connection->writable() ||
-          connection->write_state() == Connection::STATE_WRITE_UNRELIABLE ||
-          PresumedWritable(connection));
-}
-
-// This method is only for unit testing.
-Connection* P2PTransportChannel::FindNextPingableConnection() {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  const Connection* conn = ice_controller_->FindNextPingableConnection();
-  if (conn) {
-    return FromIceController(conn);
-  } else {
-    return nullptr;
-  }
+          connection->write_state() == Connection::STATE_WRITE_UNRELIABLE);
 }
 
 Timestamp P2PTransportChannel::GetLastPingSent() const {
@@ -1951,11 +1621,9 @@ uint32_t P2PTransportChannel::GetNominationAttr(Connection* conn) const {
   return (conn == selected_connection_) ? nomination_ : 0;
 }
 
-// Nominate a connection based on the NominationMode.
 bool P2PTransportChannel::GetUseCandidateAttr(Connection* conn) const {
   RTC_DCHECK_RUN_ON(&network_thread_);
-  return ice_controller_->GetUseCandidateAttribute(
-      conn, config_.default_nomination_mode, remote_ice_mode_);
+  return ice_controller_->GetUseCandidateAttribute(conn, remote_ice_mode_);
 }
 
 // When a connection's state changes, we need to figure out who to use as
@@ -2043,21 +1711,6 @@ void P2PTransportChannel::OnPortsPruned(
       RTC_LOG(LS_INFO) << "Removed port: " << port->ToString() << " "
                        << ports_.size() << " remaining";
     }
-  }
-}
-
-void P2PTransportChannel::OnCandidatesRemoved(
-    PortAllocatorSession* session,
-    const std::vector<Candidate>& candidates) {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  // Do not signal candidate removals if continual gathering is not enabled,
-  // or if this is not the last session because an ICE restart would have
-  // signaled the remote side to remove all candidates in previous sessions.
-  if (!config_.gather_continually() || session != allocator_session()) {
-    return;
-  }
-  if (candidates_removed_callback_) {
-    candidates_removed_callback_(this, candidates);
   }
 }
 

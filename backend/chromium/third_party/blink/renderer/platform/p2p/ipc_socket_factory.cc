@@ -823,16 +823,6 @@ IpcPacketSocketFactory::CreateUdpSocket(
   return socket;
 }
 
-std::unique_ptr<webrtc::AsyncListenSocket>
-IpcPacketSocketFactory::CreateServerTcpSocket(
-    const webrtc::Environment&,
-    const webrtc::SocketAddress& local_address,
-    uint16_t min_port,
-    uint16_t max_port,
-    int opts) {
-  NOTREACHED();
-}
-
 std::unique_ptr<webrtc::AsyncPacketSocket>
 IpcPacketSocketFactory::CreateClientTcpSocket(
     const webrtc::Environment&,

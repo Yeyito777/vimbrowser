@@ -342,12 +342,11 @@ void Connection::UpdateReceiving(Timestamp now) {
     // one. Otherwise, a backup candidate pair constantly becomes not receiving
     // as a side effect of a long ping interval, since we do not have a separate
     // receiving timeout for backup candidate pairs. See
-    // IceConfig.ice_backup_candidate_pair_ping_interval,
-    // IceConfig.ice_connection_receiving_timeout and their default value.
+    // kBackupConnectionPingInterval and kWeakConnectionReceiveTimeout.
     receiving = true;
   } else {
     receiving = LastReceived() > Timestamp::Zero() &&
-                now <= LastReceived() + ReceivingTimeout();
+                now <= LastReceived() + kWeakConnectionReceiveTimeout;
   }
   if (receiving_ == receiving) {
     return;
@@ -400,47 +399,6 @@ uint32_t Connection::remote_nomination() const {
 bool Connection::nominated() const {
   RTC_DCHECK_RUN_ON(network_thread_);
   return acked_nomination_ || remote_nomination_;
-}
-
-TimeDelta Connection::UnwritableTimeout() const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  return unwritable_timeout_.value_or(kConnectionWriteConnectTimeout);
-}
-
-void Connection::SetUnwritableTimeout(std::optional<TimeDelta> value) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  unwritable_timeout_ = value;
-}
-
-int Connection::unwritable_min_checks() const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  return unwritable_min_checks_.value_or(kConnectionWriteConnectFailures);
-}
-
-void Connection::set_unwritable_min_checks(const std::optional<int>& value) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  unwritable_min_checks_ = value;
-}
-
-TimeDelta Connection::InactiveTimeout() const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  return inactive_timeout_.value_or(kConnectionWriteTimeout);
-}
-
-void Connection::SetInactiveTimeout(std::optional<TimeDelta> value) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  inactive_timeout_ = value;
-}
-
-TimeDelta Connection::ReceivingTimeout() const {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  return receiving_timeout_.value_or(kWeakConnectionReceiveTimeout);
-}
-
-void Connection::SetReceivingTimeout(
-    std::optional<TimeDelta> receiving_timeout) {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  receiving_timeout_ = receiving_timeout;
 }
 
 void Connection::OnSendStunPacket(const void* data,
@@ -906,11 +864,11 @@ void Connection::UpdateState(Timestamp now) {
   // allow for changes in network conditions.
 
   if ((write_state_ == STATE_WRITABLE) &&
-      TooManyFailures(pings_since_last_response_, unwritable_min_checks(), rtt,
-                      now) &&
-      TooLongWithoutResponse(pings_since_last_response_, UnwritableTimeout(),
-                             now)) {
-    uint32_t max_pings = unwritable_min_checks();
+      TooManyFailures(pings_since_last_response_,
+                      kConnectionWriteConnectFailures, rtt, now) &&
+      TooLongWithoutResponse(pings_since_last_response_,
+                             kConnectionWriteConnectTimeout, now)) {
+    uint32_t max_pings = kConnectionWriteConnectFailures;
     RTC_LOG(LS_INFO) << ToString() << ": Unwritable after " << max_pings
                      << " ping failures and "
                      << now - pings_since_last_response_[0].sent_time
@@ -923,8 +881,8 @@ void Connection::UpdateState(Timestamp now) {
   }
   if ((write_state_ == STATE_WRITE_UNRELIABLE ||
        write_state_ == STATE_WRITE_INIT) &&
-      TooLongWithoutResponse(pings_since_last_response_, InactiveTimeout(),
-                             now)) {
+      TooLongWithoutResponse(pings_since_last_response_,
+                             kConnectionWriteTimeout, now)) {
     RTC_LOG(LS_INFO) << ToString() << ": Timed out after "
                      << now - pings_since_last_response_[0].sent_time
                      << " ms without a response, rtt=" << rtt;
@@ -1019,11 +977,6 @@ std::unique_ptr<IceMessage> Connection::BuildPingRequest() {
 
   message->AddAttribute(std::make_unique<StunUInt32Attribute>(
       STUN_ATTR_PRIORITY, prflx_priority()));
-
-  if (port()->send_retransmit_count_attribute()) {
-    message->AddAttribute(std::make_unique<StunUInt32Attribute>(
-        STUN_ATTR_RETRANSMIT_COUNT, pings_since_last_response_.size()));
-  }
 
   message->AddMessageIntegrity(remote_candidate_.password());
   message->AddFingerprint();
@@ -1596,16 +1549,6 @@ void Connection::SetLocalCandidateNetworkCost(uint16_t cost) {
   // Signal the connection state change to force a re-sort in
   // P2PTransportChannel.
   NotifyStateChange(this);
-}
-
-void Connection::ForgetLearnedState() {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  RTC_LOG(LS_INFO) << ToString() << ": Connection forget learned state";
-  requests_.Clear();
-  receiving_ = false;
-  write_state_ = STATE_WRITE_INIT;
-  rtt_estimate_.Reset();
-  pings_since_last_response_.clear();
 }
 
 ProxyConnection::ProxyConnection(const Environment& env,

@@ -229,15 +229,6 @@ class RTC_EXPORT Port : public PortInterface {
     component_ = component;
   }
 
-  bool send_retransmit_count_attribute() const override {
-    RTC_DCHECK_RUN_ON(thread_);
-    return send_retransmit_count_attribute_;
-  }
-  void set_send_retransmit_count_attribute(bool enable) {
-    RTC_DCHECK_RUN_ON(thread_);
-    send_retransmit_count_attribute_ = enable;
-  }
-
   // Identifies the generation that this port was created in.
   uint32_t generation() const override {
     RTC_DCHECK_RUN_ON(thread_);
@@ -386,13 +377,6 @@ class RTC_EXPORT Port : public PortInterface {
   bool MaybeIceRoleConflict(const SocketAddress& addr,
                             IceMessage* stun_msg,
                             absl::string_view remote_ufrag) override;
-
-  // Called when a packet has been sent to the socket.
-  // This is made pure virtual to notify subclasses of Port that they MUST
-  // listen to AsyncPacketSocket::SignalSentPacket and then call
-  // PortInterface::OnSentPacket.
-  virtual void OnSentPacket(AsyncPacketSocket* socket,
-                            const SentPacketInfo& sent_packet) = 0;
 
   // Called when the socket is currently able to send.
   void OnReadyToSend();
@@ -574,7 +558,6 @@ class RTC_EXPORT Port : public PortInterface {
   PacketSocketFactory* const factory_;
   LocalNetworkAccessPermissionFactoryInterface* const lna_permission_factory_;
   const IceCandidateType type_;
-  bool send_retransmit_count_attribute_ RTC_GUARDED_BY(thread_);
   const ::webrtc::Network* network_;
   uint16_t min_port_ RTC_GUARDED_BY(thread_);
   uint16_t max_port_ RTC_GUARDED_BY(thread_);

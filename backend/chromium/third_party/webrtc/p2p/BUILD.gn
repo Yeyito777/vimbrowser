@@ -8,25 +8,6 @@
 
 import("../webrtc.gni")
 
-rtc_source_set("active_ice_controller_factory_interface") {
-  sources = [ "base/active_ice_controller_factory_interface.h" ]
-  deps = [
-    ":active_ice_controller_interface",
-    ":ice_agent_interface",
-    ":ice_controller_factory_interface",
-  ]
-}
-
-rtc_source_set("active_ice_controller_interface") {
-  sources = [ "base/active_ice_controller_interface.h" ]
-  deps = [
-    ":connection",
-    ":ice_switch_reason",
-    ":ice_transport_internal",
-    ":transport_description",
-  ]
-}
-
 rtc_library("basic_ice_controller") {
   sources = [
     "base/basic_ice_controller.cc",
@@ -35,8 +16,6 @@ rtc_library("basic_ice_controller") {
   deps = [
     ":connection",
     ":connection_info",
-    ":ice_controller_factory_interface",
-    ":ice_controller_interface",
     ":ice_switch_reason",
     ":ice_transport_internal",
     ":p2p_constants",
@@ -66,17 +45,14 @@ rtc_library("basic_port_allocator") {
     ":port",
     ":port_allocator",
     ":port_interface",
-    ":relay_port_factory_interface",
     ":stun_port",
     ":tcp_port",
     ":turn_port",
-    ":turn_port_factory",
     "../api:candidate",
     "../api:field_trials_view",
     "../api:local_network_access_permission",
     "../api:packet_socket_factory",
     "../api:sequence_checker",
-    "../api:turn_customizer",
     "../api/environment",
     "../api/task_queue:pending_task_safety_flag",
     "../api/transport:enums",
@@ -180,8 +156,6 @@ rtc_library("default_ice_transport_factory") {
   ]
   deps = [
     ":basic_ice_controller",
-    ":ice_controller_factory_interface",
-    ":ice_controller_interface",
     ":p2p_transport_channel",
     "../api:ice_transport_interface",
     "../api:make_ref_counted",
@@ -284,35 +258,6 @@ rtc_source_set("ice_agent_interface") {
   ]
 }
 
-rtc_library("ice_controller_interface") {
-  sources = [
-    "base/ice_controller_interface.cc",
-    "base/ice_controller_interface.h",
-  ]
-  deps = [
-    ":connection",
-    ":ice_switch_reason",
-    ":ice_transport_internal",
-    ":transport_description",
-    "../api:array_view",
-    "../api/units:time_delta",
-    "../api/units:timestamp",
-    "../rtc_base:checks",
-    "../rtc_base/system:rtc_export",
-  ]
-}
-
-rtc_source_set("ice_controller_factory_interface") {
-  sources = [ "base/ice_controller_factory_interface.h" ]
-  deps = [
-    ":connection",
-    ":ice_controller_interface",
-    ":ice_transport_internal",
-    ":transport_description",
-    "../api/environment",
-  ]
-}
-
 rtc_library("ice_credentials_iterator") {
   sources = [
     "base/ice_credentials_iterator.cc",
@@ -380,13 +325,10 @@ rtc_library("p2p_transport_channel") {
     "base/p2p_transport_channel.h",
   ]
   deps = [
-    ":active_ice_controller_factory_interface",
-    ":active_ice_controller_interface",
     ":candidate_pair_interface",
     ":connection",
     ":connection_info",
     ":ice_agent_interface",
-    ":ice_controller_factory_interface",
     ":ice_switch_reason",
     ":ice_transport_internal",
     ":p2p_constants",
@@ -722,7 +664,6 @@ rtc_library("turn_port") {
     ":port",
     ":port_allocator",
     ":port_interface",
-    ":relay_port_factory_interface",
     ":stun_request",
     "../api:array_view",
     "../api:async_dns_resolver",
@@ -730,7 +671,6 @@ rtc_library("turn_port") {
     "../api:local_network_access_permission",
     "../api:packet_socket_factory",
     "../api:scoped_refptr",
-    "../api:turn_customizer",
     "../api/task_queue",
     "../api/task_queue:pending_task_safety_flag",
     "../api/transport:stun_types",
@@ -759,46 +699,15 @@ rtc_library("turn_port") {
   ]
 }
 
-rtc_library("turn_port_factory") {
-  sources = [
-    "client/turn_port_factory.cc",
-    "client/turn_port_factory.h",
-  ]
-  deps = [
-    ":port",
-    ":port_allocator",
-    ":relay_port_factory_interface",
-    ":turn_port",
-    "../rtc_base:async_packet_socket",
-  ]
-}
-
-rtc_source_set("relay_port_factory_interface") {
-  sources = [ "client/relay_port_factory_interface.h" ]
-  deps = [
-    ":port",
-    ":port_allocator",
-    "../api:local_network_access_permission",
-    "../api:packet_socket_factory",
-    "../api/environment",
-    "../rtc_base:async_packet_socket",
-    "../rtc_base:network",
-    "../rtc_base:threading",
-  ]
-}
-
 rtc_library("wrapping_active_ice_controller") {
   sources = [
     "base/wrapping_active_ice_controller.cc",
     "base/wrapping_active_ice_controller.h",
   ]
   deps = [
-    ":active_ice_controller_interface",
     ":basic_ice_controller",
     ":connection",
     ":ice_agent_interface",
-    ":ice_controller_factory_interface",
-    ":ice_controller_interface",
     ":ice_switch_reason",
     ":ice_transport_internal",
     ":transport_description",
@@ -913,15 +822,11 @@ if (rtc_include_tests) {
       "test/test_turn_server.h",
     ]
     deps = [
-      ":active_ice_controller_factory_interface",
-      ":active_ice_controller_interface",
       ":candidate_pair_interface",
       ":connection",
       ":dtls_transport_internal",
       ":fake_ice_transport",
       ":ice_agent_interface",
-      ":ice_controller_factory_interface",
-      ":ice_controller_interface",
       ":ice_switch_reason",
       ":ice_transport_internal",
       ":p2p_server_utils",
@@ -937,8 +842,7 @@ if (rtc_include_tests) {
       "../api:rtc_error",
       "../api:scoped_refptr",
       "../api:sequence_checker",
-      "../api:turn_customizer",
-      "../api/environment",
+        "../api/environment",
       "../api/task_queue",
       "../api/task_queue:pending_task_safety_flag",
       "../api/transport:ecn_marking",
@@ -1008,8 +912,6 @@ if (rtc_include_tests) {
       "test/turn_server_unittest.cc",
     ]
     deps = [
-      ":active_ice_controller_factory_interface",
-      ":active_ice_controller_interface",
       ":basic_ice_controller",
       ":basic_port_allocator",
       ":candidate_pair_interface",
@@ -1020,8 +922,6 @@ if (rtc_include_tests) {
       ":dtls_utils",
       ":fake_ice_transport",
       ":fake_port_allocator",
-      ":ice_controller_factory_interface",
-      ":ice_controller_interface",
       ":ice_credentials_iterator",
       ":ice_switch_reason",
       ":ice_transport_internal",
@@ -1033,7 +933,6 @@ if (rtc_include_tests) {
       ":port",
       ":port_allocator",
       ":port_interface",
-      ":relay_port_factory_interface",
       ":stun_port",
       ":stun_request",
       ":tcp_port",
@@ -1134,8 +1033,6 @@ if (rtc_include_tests) {
       "test/fake_ice_lite_agent.h",
     ]
     deps = [
-      ":active_ice_controller_factory_interface",
-      ":active_ice_controller_interface",
       ":basic_port_allocator",
       ":connection",
       ":dtls_transport",

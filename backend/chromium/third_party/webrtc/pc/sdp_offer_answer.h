@@ -162,11 +162,8 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   bool AddIceCandidate(const IceCandidate* candidate);
   void AddIceCandidate(std::unique_ptr<IceCandidate> candidate,
                        std::function<void(RTCError)> callback);
-  bool RemoveIceCandidate(const IceCandidate* candidate);
   // Adds a locally generated candidate to the local description.
   void AddLocalIceCandidate(const IceCandidate* candidate);
-  void RemoveLocalIceCandidates(absl::string_view mid,
-                                const std::vector<Candidate>& candidates);
   bool ShouldFireNegotiationNeededEvent(uint32_t event_id);
 
   std::optional<bool> is_caller() const;
@@ -623,8 +620,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   CodecLookupHelper* codec_lookup_helper_ = nullptr;
 
   SdpPayloadTypeSuggester pt_suggester_;
-
-  int max_sctp_streams_;
 
   WeakPtrFactory<SdpOfferAnswerHandler> weak_ptr_factory_
       RTC_GUARDED_BY(signaling_thread());

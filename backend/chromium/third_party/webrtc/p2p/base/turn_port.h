@@ -31,7 +31,6 @@
 #include "p2p/base/port_allocator.h"
 #include "p2p/base/port_interface.h"
 #include "p2p/base/stun_request.h"
-#include "p2p/client/relay_port_factory_interface.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/dscp.h"
 #include "rtc_base/ip_address.h"
@@ -42,15 +41,31 @@
 #include "rtc_base/socket.h"
 #include "rtc_base/socket_address.h"
 #include "rtc_base/ssl_certificate.h"
+#include "rtc_base/thread.h"
 
 namespace webrtc {
 
-class TurnCustomizer;
-
-extern const int STUN_ATTR_TURN_LOGGING_ID;
 extern const char TURN_PORT_TYPE[];
 class TurnAllocateRequest;
 class TurnEntry;
+
+struct CreateRelayPortArgs {
+  Environment env;
+  Thread* network_thread;
+  PacketSocketFactory* socket_factory;
+  const Network* network;
+  const ProtocolAddress* server_address;
+  const RelayServerConfig* config;
+  std::string username;
+  std::string password;
+  std::string content_name;
+  // Relative priority of candidates from this TURN server in relation
+  // to the candidates from other servers. Required because ICE priorities
+  // need to be unique.
+  int relative_priority = 0;
+  LocalNetworkAccessPermissionFactoryInterface* lna_permission_factory =
+      nullptr;
+};
 
 class TurnPort : public Port {
  public:
@@ -87,19 +102,18 @@ class TurnPort : public Port {
       return nullptr;
     }
     // Using `new` to access a non-public constructor.
-    return absl::WrapUnique(
-        new TurnPort({.env = args.env,
-                      .network_thread = args.network_thread,
-                      .socket_factory = args.socket_factory,
-                      .network = args.network,
-                      .ice_username_fragment = args.username,
-                      .ice_password = args.password,
-                      .content_name = args.content_name,
-                      .lna_permission_factory = args.lna_permission_factory},
-                     socket, *args.server_address, args.config->credentials,
-                     args.relative_priority, args.config->tls_alpn_protocols,
-                     args.config->tls_elliptic_curves, args.turn_customizer,
-                     args.config->tls_cert_verifier));
+    return absl::WrapUnique(new TurnPort(
+        {.env = args.env,
+         .network_thread = args.network_thread,
+         .socket_factory = args.socket_factory,
+         .network = args.network,
+         .ice_username_fragment = args.username,
+         .ice_password = args.password,
+         .content_name = args.content_name,
+         .lna_permission_factory = args.lna_permission_factory},
+        socket, *args.server_address, args.config->credentials,
+        args.relative_priority, args.config->tls_alpn_protocols,
+        args.config->tls_elliptic_curves, args.config->tls_cert_verifier));
   }
 
   // Create a TURN port that will use a new socket, bound to `network` and
@@ -122,8 +136,7 @@ class TurnPort : public Port {
          .lna_permission_factory = args.lna_permission_factory},
         min_port, max_port, *args.server_address, args.config->credentials,
         args.relative_priority, args.config->tls_alpn_protocols,
-        args.config->tls_elliptic_curves, args.turn_customizer,
-        args.config->tls_cert_verifier));
+        args.config->tls_elliptic_curves, args.config->tls_cert_verifier));
   }
 
   ~TurnPort() override;
@@ -142,8 +155,6 @@ class TurnPort : public Port {
 
   virtual TlsCertPolicy GetTlsCertPolicy() const;
   virtual void SetTlsCertPolicy(TlsCertPolicy tls_cert_policy);
-
-  void SetTurnLoggingId(absl::string_view turn_logging_id);
 
   virtual std::vector<std::string> GetTlsAlpnProtocols() const;
   virtual std::vector<std::string> GetTlsEllipticCurves() const;
@@ -179,7 +190,7 @@ class TurnPort : public Port {
                             const ReceivedIpPacket& packet);
 
   void OnSentPacket(AsyncPacketSocket* socket,
-                    const SentPacketInfo& sent_packet) override;
+                    const SentPacketInfo& sent_packet);
   virtual void OnReadyToSend(AsyncPacketSocket* socket);
   bool SupportsProtocol(absl::string_view protocol) const override;
 
@@ -223,7 +234,6 @@ class TurnPort : public Port {
            int server_priority,
            const std::vector<std::string>& tls_alpn_protocols,
            const std::vector<std::string>& tls_elliptic_curves,
-           TurnCustomizer* customizer,
            SSLCertificateVerifier* tls_cert_verifier = nullptr);
 
   TurnPort(const PortParametersRef& args,
@@ -234,7 +244,6 @@ class TurnPort : public Port {
            int server_priority,
            const std::vector<std::string>& tls_alpn_protocols,
            const std::vector<std::string>& tls_elliptic_curves,
-           TurnCustomizer* customizer,
            SSLCertificateVerifier* tls_cert_verifier = nullptr);
 
   // NOTE: This method needs to be accessible for StunPort
@@ -296,13 +305,6 @@ class TurnPort : public Port {
   // pruned (a.k.a. write-timed-out). Returns true if a connection is found.
   bool FailAndPruneConnection(const SocketAddress& address);
 
-  void MaybeAddTurnLoggingId(StunMessage* message);
-
-  void TurnCustomizerMaybeModifyOutgoingStunMessage(StunMessage* message);
-  bool TurnCustomizerAllowChannelData(const void* data,
-                                      size_t size,
-                                      bool payload);
-
   ProtocolAddress server_address_;
   // Reconstruct the URL of the server which the candidate is gathered from.
   // A copy needs to be stored as server_address_ will resolve and clear its
@@ -340,17 +342,12 @@ class TurnPort : public Port {
   // The number of retries made due to allocate mismatch error.
   size_t allocate_mismatch_retries_;
 
-  // Optional TurnCustomizer that can modify outgoing messages. Once set, this
-  // must outlive the TurnPort's lifetime.
-  TurnCustomizer* turn_customizer_ = nullptr;
-
   // Optional TurnLoggingId.
   // An identifier set by application that is added to TURN_ALLOCATE_REQUEST
   // and can be used to match client/backend logs.
   // TODO(jonaso): This should really be initialized in constructor,
   // but that is currently so terrible. Fix once constructor is changed
   // to be more easy to work with.
-  std::string turn_logging_id_;
 
   ScopedTaskSafety task_safety_;
 

@@ -177,16 +177,10 @@ PeerConnectionFactory::CreatePeerConnectionOrError(
     PeerConnectionDependencies dependencies) {
   RTC_DCHECK_RUN_ON(signaling_thread());
 
-  RTCError err = IceConfig(configuration).IsValid();
-  if (!err.ok()) {
-    RTC_LOG(LS_ERROR) << "Invalid ICE configuration: " << err.message();
-    return err;
-  }
-
   ServerAddresses stun_servers;
   std::vector<RelayServerConfig> turn_servers;
-  err = ParseAndValidateIceServersFromConfiguration(configuration, stun_servers,
-                                                    turn_servers);
+  RTCError err = ParseAndValidateIceServersFromConfiguration(
+      configuration, stun_servers, turn_servers);
   if (!err.ok()) {
     return err;
   }

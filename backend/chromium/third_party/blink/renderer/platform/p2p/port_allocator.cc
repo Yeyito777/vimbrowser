@@ -25,8 +25,6 @@ P2PPortAllocator::P2PPortAllocator(
     : webrtc::BasicPortAllocator(WebRtcEnvironment(),
                                  network_manager.get(),
                                  socket_factory,
-                                 /*turn_customizer=*/nullptr,
-                                 /*relay_port_factory=*/nullptr,
                                  std::move(lna_permission_factory)),
       network_manager_(std::move(network_manager)),
       config_(config) {
@@ -45,7 +43,6 @@ P2PPortAllocator::P2PPortAllocator(
              webrtc::PORTALLOCATOR_DISABLE_UDP_RELAY;
   }
   set_flags(flags);
-  set_allow_tcp_listen(false);
 }
 
 P2PPortAllocator::~P2PPortAllocator() {}

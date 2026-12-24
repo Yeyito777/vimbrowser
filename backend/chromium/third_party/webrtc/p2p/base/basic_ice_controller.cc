@@ -26,8 +26,6 @@
 #include "api/units/timestamp.h"
 #include "p2p/base/connection.h"
 #include "p2p/base/connection_info.h"
-#include "p2p/base/ice_controller_factory_interface.h"
-#include "p2p/base/ice_controller_interface.h"
 #include "p2p/base/ice_switch_reason.h"
 #include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/p2p_constants.h"
@@ -35,9 +33,7 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/ip_address.h"
 #include "rtc_base/logging.h"
-#include "rtc_base/net_helper.h"
 #include "rtc_base/network.h"
-#include "rtc_base/network_constants.h"
 
 namespace webrtc {
 namespace {
@@ -45,57 +41,21 @@ namespace {
 // The minimum improvement in RTT that justifies a switch.
 constexpr TimeDelta kMinImprovement = TimeDelta::Millis(10);
 
-bool IsRelayRelay(const Connection* conn) {
-  return conn->local_candidate().is_relay() &&
-         conn->remote_candidate().is_relay();
-}
-
-bool IsUdp(const Connection* conn) {
-  return conn->local_candidate().relay_protocol() == UDP_PROTOCOL_NAME;
-}
-
 // TODO(qingsi) Use an enum to replace the following constants for all
 // comparision results.
 constexpr int a_is_better = 1;
 constexpr int b_is_better = -1;
 constexpr int a_and_b_equal = 0;
 
-bool LocalCandidateUsesPreferredNetwork(
-    const Connection* conn,
-    std::optional<AdapterType> network_preference) {
-  AdapterType network_type = conn->network()->type();
-  return network_preference.has_value() && (network_type == network_preference);
-}
-
-int CompareCandidatePairsByNetworkPreference(
-    const Connection* a,
-    const Connection* b,
-    std::optional<AdapterType> network_preference) {
-  bool a_uses_preferred_network =
-      LocalCandidateUsesPreferredNetwork(a, network_preference);
-  bool b_uses_preferred_network =
-      LocalCandidateUsesPreferredNetwork(b, network_preference);
-  if (a_uses_preferred_network && !b_uses_preferred_network) {
-    return a_is_better;
-  } else if (!a_uses_preferred_network && b_uses_preferred_network) {
-    return b_is_better;
-  }
-  return a_and_b_equal;
-}
-
 }  // namespace
 
-BasicIceController::BasicIceController(const IceControllerFactoryArgs& args)
+BasicIceController::BasicIceController(const Args& args)
     : env_(args.env),
       ice_transport_state_func_(args.ice_transport_state_func),
       ice_role_func_(args.ice_role_func),
       is_connection_pruned_func_(args.is_connection_pruned_func) {}
 
 BasicIceController::~BasicIceController() {}
-
-void BasicIceController::SetIceConfig(const IceConfig& config) {
-  config_ = config;
-}
 
 void BasicIceController::SetSelectedConnection(
     const Connection* selected_connection) {
@@ -122,7 +82,7 @@ bool BasicIceController::HasPingableConnection() const {
   });
 }
 
-IceControllerInterface::PingResult BasicIceController::GetConnectionToPing(
+BasicIceController::PingResult BasicIceController::GetConnectionToPing(
     Timestamp last_ping_sent) {
   // When the selected connection is not receiving or not writable, or any
   // active connection has not been pinged enough times, use the weak ping
@@ -133,14 +93,16 @@ IceControllerInterface::PingResult BasicIceController::GetConnectionToPing(
                conn->num_pings_sent() < kMinPingsAtWeakPingInterval;
       });
   TimeDelta ping_interval = (weak() || need_more_pings_at_weak_interval)
-                                ? weak_ping_interval()
-                                : strong_ping_interval();
+                                ? kWeakPingInterval
+                                : kStrongPingInterval;
 
   const Connection* conn = nullptr;
   if (env_.clock().CurrentTime() >= last_ping_sent + ping_interval) {
     conn = FindNextPingableConnection();
   }
-  return PingResult(conn, std::min(ping_interval, check_receiving_interval()));
+  return PingResult(conn,
+                    std::min(ping_interval, std::max(kMinCheckReceivingInterval,
+                                                     kReceivingTimeout / 10)));
 }
 
 void BasicIceController::MarkConnectionPinged(const Connection* conn) {
@@ -273,17 +235,14 @@ TimeDelta BasicIceController::CalculateActiveWritablePingInterval(
   // Ping each connection at a higher rate at least
   // kMinPingsAtWeakPingInterval times.
   if (conn->num_pings_sent() < kMinPingsAtWeakPingInterval) {
-    return weak_ping_interval();
+    return kWeakPingInterval;
   }
 
-  TimeDelta stable_interval =
-      config_.stable_writable_connection_ping_interval_or_default();
-  TimeDelta weak_or_stablizing_interval = std::min(
-      stable_interval, kWeakOrStabilizingWritableConnectionPingInterval);
   // If the channel is weak or the connection is not stable yet, use the
-  // weak_or_stablizing_interval.
-  return (!weak() && conn->stable(now)) ? stable_interval
-                                        : weak_or_stablizing_interval;
+  // shorter interval.
+  return (!weak() && conn->stable(now))
+             ? kStrongAndStableWritableConnectionPingInterval
+             : kWeakOrStabilizingWritableConnectionPingInterval;
 }
 
 // Is the connection in a state for us to even consider pinging the other side?
@@ -320,8 +279,8 @@ bool BasicIceController::IsPingable(const Connection* conn,
   // or not, but backup connections are pinged at a slower rate.
   if (IsBackupConnection(conn)) {
     return conn->rtt_samples() == 0 ||
-           (now >= conn->LastPingResponseReceived() +
-                       config_.backup_connection_ping_interval_or_default());
+           (now >=
+            conn->LastPingResponseReceived() + kBackupConnectionPingInterval);
   }
   // Don't ping inactive non-backup connections.
   if (!conn->active()) {
@@ -349,12 +308,6 @@ bool BasicIceController::IsBackupConnection(const Connection* conn) const {
 const Connection* BasicIceController::MorePingable(const Connection* conn1,
                                                    const Connection* conn2) {
   RTC_DCHECK(conn1 != conn2);
-  if (config_.prioritize_most_likely_candidate_pairs) {
-    const Connection* most_likely_to_work_conn = MostLikelyToWork(conn1, conn2);
-    if (most_likely_to_work_conn) {
-      return most_likely_to_work_conn;
-    }
-  }
 
   const Connection* least_recently_pinged_conn =
       LeastRecentlyPinged(conn1, conn2);
@@ -369,27 +322,6 @@ const Connection* BasicIceController::MorePingable(const Connection* conn1,
                         [conn1, conn2](const Connection* conn) {
                           return conn == conn1 || conn == conn2;
                         }));
-}
-
-const Connection* BasicIceController::MostLikelyToWork(
-    const Connection* conn1,
-    const Connection* conn2) {
-  bool rr1 = IsRelayRelay(conn1);
-  bool rr2 = IsRelayRelay(conn2);
-  if (rr1 && !rr2) {
-    return conn1;
-  } else if (rr2 && !rr1) {
-    return conn2;
-  } else if (rr1 && rr2) {
-    bool udp1 = IsUdp(conn1);
-    bool udp2 = IsUdp(conn2);
-    if (udp1 && !udp2) {
-      return conn1;
-    } else if (udp2 && udp1) {
-      return conn2;
-    }
-  }
-  return nullptr;
 }
 
 const Connection* BasicIceController::LeastRecentlyPinged(
@@ -435,7 +367,7 @@ BasicIceController::GetBestWritableConnectionPerNetwork() const {
   return connections;
 }
 
-IceControllerInterface::SwitchResult BasicIceController::ShouldSwitchConnection(
+BasicIceController::SwitchResult BasicIceController::ShouldSwitchConnection(
     IceSwitchReason reason,
     const Connection* new_connection) {
   if (!ReadyToSend(new_connection) || selected_connection_ == new_connection) {
@@ -446,11 +378,10 @@ IceControllerInterface::SwitchResult BasicIceController::ShouldSwitchConnection(
     return {.connection = new_connection};
   }
 
-  // Do not switch to a connection that is not receiving if it is not on a
-  // preferred network or it has higher cost because it may be just spuriously
-  // better.
-  int compare_a_b_by_networks = CompareCandidatePairNetworks(
-      new_connection, selected_connection_, config_.network_preference);
+  // Do not switch to a connection that is not receiving if it has higher cost
+  // because it may be just spuriously better.
+  int compare_a_b_by_networks =
+      CompareCandidatePairNetworks(new_connection, selected_connection_);
   if (compare_a_b_by_networks == b_is_better && !new_connection->receiving()) {
     return {};
   }
@@ -460,21 +391,18 @@ IceControllerInterface::SwitchResult BasicIceController::ShouldSwitchConnection(
   // Timestamp type, but beware of subtracting that may lead to negative
   // Timestamp that DCHECKs
   int64_t receiving_unchanged_threshold_ms =
-      env_.clock().CurrentTime().ms() -
-      config_.receiving_switching_delay_or_default().ms();
+      env_.clock().CurrentTime().ms() - kReceivingSwitchingDelay.ms();
   int cmp = CompareConnections(selected_connection_, new_connection,
                                receiving_unchanged_threshold_ms,
                                &missed_receiving_unchanged_threshold);
 
   std::optional<IceRecheckEvent> recheck_event;
-  if (missed_receiving_unchanged_threshold &&
-      config_.receiving_switching_delay_or_default() > TimeDelta::Zero()) {
+  if (missed_receiving_unchanged_threshold) {
     // If we do not switch to the connection because it missed the receiving
     // threshold, the new connection is in a better receiving state than the
     // currently selected connection. So we need to re-check whether it needs
     // to be switched at a later time.
-    recheck_event.emplace(reason,
-                          config_.receiving_switching_delay_or_default().ms());
+    recheck_event.emplace(reason, kReceivingSwitchingDelay.ms());
   }
 
   if (cmp < 0) {
@@ -492,8 +420,8 @@ IceControllerInterface::SwitchResult BasicIceController::ShouldSwitchConnection(
   return {.recheck_event = recheck_event};
 }
 
-IceControllerInterface::SwitchResult
-BasicIceController::SortAndSwitchConnection(IceSwitchReason reason) {
+BasicIceController::SwitchResult BasicIceController::SortAndSwitchConnection(
+    IceSwitchReason reason) {
   // Find the best alternative connection by sorting.  It is important to note
   // that amongst equal preference, writable connections, this will choose the
   // one whose estimated latency is lowest.  So it is the only one that we
@@ -528,16 +456,7 @@ bool BasicIceController::ReadyToSend(const Connection* connection) const {
   // So this shouldn't prevent attempting to send media.
   return connection != nullptr &&
          (connection->writable() ||
-          connection->write_state() == Connection::STATE_WRITE_UNRELIABLE ||
-          PresumedWritable(connection));
-}
-
-bool BasicIceController::PresumedWritable(const Connection* conn) const {
-  return (conn->write_state() == Connection::STATE_WRITE_INIT &&
-          config_.presume_writable_when_fully_relayed &&
-          conn->local_candidate().is_relay() &&
-          (conn->remote_candidate().is_relay() ||
-           conn->remote_candidate().is_prflx()));
+          connection->write_state() == Connection::STATE_WRITE_UNRELIABLE);
 }
 
 // Compare two connections based on their writing, receiving, and connected
@@ -547,10 +466,9 @@ int BasicIceController::CompareConnectionStates(
     const Connection* b,
     std::optional<int64_t> receiving_unchanged_threshold,
     bool* missed_receiving_unchanged_threshold) const {
-  // First, prefer a connection that's writable or presumed writable over
-  // one that's not writable.
-  bool a_writable = a->writable() || PresumedWritable(a);
-  bool b_writable = b->writable() || PresumedWritable(b);
+  // First, prefer a connection that's writable over one that's not writable.
+  bool a_writable = a->writable();
+  bool b_writable = b->writable();
   if (a_writable && !b_writable) {
     return a_is_better;
   }
@@ -620,8 +538,7 @@ int BasicIceController::CompareConnectionStates(
 // Returns positive if `a` is better than `b`.
 int BasicIceController::CompareConnectionCandidates(const Connection* a,
                                                     const Connection* b) const {
-  int compare_a_b_by_networks =
-      CompareCandidatePairNetworks(a, b, config_.network_preference);
+  int compare_a_b_by_networks = CompareCandidatePairNetworks(a, b);
   if (compare_a_b_by_networks != a_and_b_equal) {
     return compare_a_b_by_networks;
   }
@@ -701,41 +618,7 @@ int BasicIceController::CompareConnections(
 
 int BasicIceController::CompareCandidatePairNetworks(
     const Connection* a,
-    const Connection* b,
-    std::optional<AdapterType> /* network_preference */) const {
-  int compare_a_b_by_network_preference =
-      CompareCandidatePairsByNetworkPreference(a, b,
-                                               config_.network_preference);
-  // The network preference has a higher precedence than the network cost.
-  if (compare_a_b_by_network_preference != a_and_b_equal) {
-    return compare_a_b_by_network_preference;
-  }
-
-  bool a_vpn = a->network()->IsVpn();
-  bool b_vpn = b->network()->IsVpn();
-  switch (config_.vpn_preference) {
-    case VpnPreference::kDefault:
-      break;
-    case VpnPreference::kOnlyUseVpn:
-    case VpnPreference::kPreferVpn:
-      if (a_vpn && !b_vpn) {
-        return a_is_better;
-      } else if (!a_vpn && b_vpn) {
-        return b_is_better;
-      }
-      break;
-    case VpnPreference::kNeverUseVpn:
-    case VpnPreference::kAvoidVpn:
-      if (a_vpn && !b_vpn) {
-        return b_is_better;
-      } else if (!a_vpn && b_vpn) {
-        return a_is_better;
-      }
-      break;
-    default:
-      break;
-  }
-
+    const Connection* b) const {
   uint32_t a_cost = a->ComputeNetworkCost();
   uint32_t b_cost = b->ComputeNetworkCost();
   // Prefer lower network cost.
@@ -786,41 +669,24 @@ std::vector<const Connection*> BasicIceController::PruneConnections() {
 }
 
 bool BasicIceController::GetUseCandidateAttr(const Connection* conn,
-                                             NominationMode mode,
                                              IceMode remote_ice_mode) const {
-  switch (mode) {
-    case NominationMode::REGULAR:
-      // TODO(honghaiz): Implement regular nomination.
-      return false;
-    case NominationMode::AGGRESSIVE:
-      if (remote_ice_mode == ICEMODE_LITE) {
-        return GetUseCandidateAttr(conn, NominationMode::REGULAR,
-                                   remote_ice_mode);
-      }
-      return true;
-    case NominationMode::SEMI_AGGRESSIVE: {
-      // Nominate if
-      // a) Remote is in FULL ICE AND
-      //    a.1) `conn` is the selected connection OR
-      //    a.2) there is no selected connection OR
-      //    a.3) the selected connection is unwritable OR
-      //    a.4) `conn` has higher priority than selected_connection.
-      // b) Remote is in LITE ICE AND
-      //    b.1) `conn` is the selected_connection AND
-      //    b.2) `conn` is writable.
-      bool selected = conn == selected_connection_;
-      if (remote_ice_mode == ICEMODE_LITE) {
-        return selected && conn->writable();
-      }
-      bool better_than_selected =
-          !selected_connection_ || !selected_connection_->writable() ||
-          CompareConnectionCandidates(selected_connection_, conn) < 0;
-      return selected || better_than_selected;
-    }
-    default:
-      RTC_DCHECK_NOTREACHED();
-      return false;
+  // Nominate if
+  // a) Remote is in FULL ICE AND
+  //    a.1) `conn` is the selected connection OR
+  //    a.2) there is no selected connection OR
+  //    a.3) the selected connection is unwritable OR
+  //    a.4) `conn` has higher priority than selected_connection.
+  // b) Remote is in LITE ICE AND
+  //    b.1) `conn` is the selected_connection AND
+  //    b.2) `conn` is writable.
+  bool selected = conn == selected_connection_;
+  if (remote_ice_mode == ICEMODE_LITE) {
+    return selected && conn->writable();
   }
+  bool better_than_selected =
+      !selected_connection_ || !selected_connection_->writable() ||
+      CompareConnectionCandidates(selected_connection_, conn) < 0;
+  return selected || better_than_selected;
 }
 
 }  // namespace webrtc

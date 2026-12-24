@@ -48,32 +48,26 @@ inline constexpr TimeDelta kHighCostPortKeepaliveLifetime =
 // Communicates using the address on the outside of a NAT.
 class RTC_EXPORT UDPPort : public Port {
  public:
-  static std::unique_ptr<UDPPort> Create(
-      const PortParametersRef& args,
-      AsyncPacketSocket* socket,
-      bool emit_local_for_anyaddress,
-      std::optional<TimeDelta> stun_keepalive_interval) {
+  static std::unique_ptr<UDPPort> Create(const PortParametersRef& args,
+                                         AsyncPacketSocket* socket,
+                                         bool emit_local_for_anyaddress) {
     // Using `new` to access a non-public constructor.
     auto port = absl::WrapUnique(new UDPPort(
         args, IceCandidateType::kHost, socket, emit_local_for_anyaddress));
-    port->set_stun_keepalive_delay(stun_keepalive_interval);
     if (!port->Init()) {
       return nullptr;
     }
     return port;
   }
 
-  static std::unique_ptr<UDPPort> Create(
-      const PortParametersRef& args,
-      uint16_t min_port,
-      uint16_t max_port,
-      bool emit_local_for_anyaddress,
-      std::optional<TimeDelta> stun_keepalive_interval) {
+  static std::unique_ptr<UDPPort> Create(const PortParametersRef& args,
+                                         uint16_t min_port,
+                                         uint16_t max_port,
+                                         bool emit_local_for_anyaddress) {
     // Using `new` to access a non-public constructor.
     auto port =
         absl::WrapUnique(new UDPPort(args, IceCandidateType::kHost, min_port,
                                      max_port, emit_local_for_anyaddress));
-    port->set_stun_keepalive_delay(stun_keepalive_interval);
     if (!port->Init()) {
       return nullptr;
     }
@@ -104,9 +98,6 @@ class RTC_EXPORT UDPPort : public Port {
   ProtocolType GetProtocol() const override;
 
   void GetStunStats(std::optional<StunStats>* stats) override;
-
-  void set_stun_keepalive_delay(const std::optional<TimeDelta>& delay);
-  TimeDelta stun_keepalive_delay() const { return stun_keepalive_delay_; }
 
   // Visible for testing.
   TimeDelta stun_keepalive_lifetime() const { return stun_keepalive_lifetime_; }
@@ -146,7 +137,7 @@ class RTC_EXPORT UDPPort : public Port {
   void OnReadPacket(AsyncPacketSocket* socket, const ReceivedIpPacket& packet);
 
   void OnSentPacket(AsyncPacketSocket* socket,
-                    const SentPacketInfo& sent_packet) override;
+                    const SentPacketInfo& sent_packet);
 
   void OnReadyToSend(AsyncPacketSocket* socket);
 
@@ -238,7 +229,6 @@ class RTC_EXPORT UDPPort : public Port {
   int send_error_count_ = 0;
   std::unique_ptr<AddressResolver> resolver_;
   bool ready_;
-  TimeDelta stun_keepalive_delay_;
   TimeDelta stun_keepalive_lifetime_ = TimeDelta::PlusInfinity();
   DiffServCodePoint dscp_;
 
@@ -249,24 +239,6 @@ class RTC_EXPORT UDPPort : public Port {
   bool emit_local_for_anyaddress_;
 
   friend class StunBindingRequest;
-};
-
-class StunPort : public UDPPort {
- public:
-  static std::unique_ptr<StunPort> Create(
-      const PortParametersRef& args,
-      uint16_t min_port,
-      uint16_t max_port,
-      const ServerAddresses& servers,
-      std::optional<TimeDelta> stun_keepalive_interval);
-
-  void PrepareAddress() override;
-
- protected:
-  StunPort(const PortParametersRef& args,
-           uint16_t min_port,
-           uint16_t max_port,
-           const ServerAddresses& servers);
 };
 
 }  //  namespace webrtc
