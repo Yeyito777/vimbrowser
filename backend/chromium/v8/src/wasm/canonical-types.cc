@@ -442,14 +442,6 @@ TypeCanonicalizer::CanonicalType TypeCanonicalizer::CanonicalizeTypeDef(
       return CanonicalType(array_type, supertype, type.is_final,
                            type.is_shared);
     }
-    case TypeDefinition::kCont: {
-      CanonicalTypeIndex canonical_index =
-          CanonicalizeTypeIndex(type.cont_type->contfun_typeindex());
-      CanonicalContType* canonical_cont =
-          zone_.New<CanonicalContType>(canonical_index);
-      return CanonicalType(canonical_cont, supertype, type.is_final,
-                           type.is_shared);
-    }
   }
 }
 

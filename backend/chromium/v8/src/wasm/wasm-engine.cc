@@ -38,7 +38,6 @@
 #include "src/wasm/wasm-debug.h"
 #include "src/wasm/wasm-limits.h"
 #include "src/wasm/wasm-objects-inl.h"
-#include "src/wasm/wasm-stack-wrapper-cache.h"
 
 #if V8_ENABLE_DRUMBRAKE
 #include "src/wasm/interpreter/wasm-interpreter-inl.h"
@@ -1250,7 +1249,6 @@ void WasmEngine::AddIsolate(Isolate* isolate) {
   if (log_code) {
     // Log existing wrappers (which are shared across isolates).
     GetWasmImportWrapperCache()->LogForIsolate(isolate);
-    GetWasmStackEntryWrapperCache()->LogForIsolate(isolate);
   }
 
   // Install sampling GC callback.
@@ -1772,9 +1770,6 @@ void ReportLiveCodeFromFrameForGC(
 #endif
   } else if (frame->type() == StackFrame::WASM_TO_JS) {
     live_wasm_code.insert(static_cast<WasmToJsFrame*>(frame)->wasm_code());
-  } else if (frame->type() == StackFrame::WASM_STACK_ENTRY) {
-    live_wasm_code.insert(
-        static_cast<WasmStackEntryFrame*>(frame)->wasm_code());
   }
 }
 }  // namespace
@@ -1865,15 +1860,14 @@ void WasmEngine::TriggerCodeGCForTesting() {
 }
 
 void WasmEngine::FreeDeadCode(const DeadCodeMap& dead_code,
-                              std::vector<WasmCode*>& dead_import_wrappers,
-                              std::vector<WasmCode*>& dead_stack_wrappers) {
+                              std::vector<WasmCode*>& dead_import_wrappers) {
   base::MutexGuard guard(&mutex_);
-  FreeDeadCodeLocked(dead_code, dead_import_wrappers, dead_stack_wrappers);
+  FreeDeadCodeLocked(dead_code, dead_import_wrappers);
 }
 
 void WasmEngine::FreeDeadCodeLocked(
-    const DeadCodeMap& dead_code, std::vector<WasmCode*>& dead_import_wrappers,
-    std::vector<WasmCode*>& dead_stack_wrappers) {
+    const DeadCodeMap& dead_code,
+    std::vector<WasmCode*>& dead_import_wrappers) {
   TRACE_EVENT0("v8.wasm", "wasm.FreeDeadCode");
   mutex_.AssertHeld();
   for (auto& dead_code_entry : dead_code) {
@@ -1888,11 +1882,6 @@ void WasmEngine::FreeDeadCodeLocked(
                   dead_import_wrappers.size(),
                   dead_import_wrappers.size() == 1 ? "" : "s");
     GetWasmImportWrapperCache()->Free(dead_import_wrappers);
-  }
-  if (dead_stack_wrappers.size()) {
-    TRACE_CODE_GC("Freeing %zu stack wrapper%s.\n", dead_stack_wrappers.size(),
-                  dead_stack_wrappers.size() == 1 ? "" : "s");
-    GetWasmStackEntryWrapperCache()->Free(dead_stack_wrappers);
   }
 }
 
@@ -1986,7 +1975,6 @@ void WasmEngine::PotentiallyFinishCurrentGC() {
   size_t num_freed = 0;
   DeadCodeMap dead_code;
   std::vector<WasmCode*> dead_import_wrappers;
-  std::vector<WasmCode*> dead_stack_wrappers;
   for (WasmCode* code : current_gc_info_->dead_code) {
     DCHECK(potentially_dead_code_.contains(code));
     DCHECK(code->is_dying());
@@ -1995,8 +1983,6 @@ void WasmEngine::PotentiallyFinishCurrentGC() {
       NativeModule* native_module = code->native_module();
       if (native_module) {
         dead_code[native_module].push_back(code);
-      } else if (code->kind() == WasmCode::kWasmStackEntryWrapper) {
-        dead_stack_wrappers.push_back(code);
       } else {
         dead_import_wrappers.push_back(code);
       }
@@ -2004,7 +1990,7 @@ void WasmEngine::PotentiallyFinishCurrentGC() {
     }
   }
 
-  FreeDeadCodeLocked(dead_code, dead_import_wrappers, dead_stack_wrappers);
+  FreeDeadCodeLocked(dead_code, dead_import_wrappers);
 
   TRACE_CODE_GC("Found %zu dead code objects, freed %zu.\n",
                 current_gc_info_->dead_code.size(), num_freed);
@@ -2093,7 +2079,6 @@ struct GlobalWasmState {
   // finished, and that has to happen before the WasmCodeManager gets destroyed.
   WasmCodeManager code_manager;
   WasmImportWrapperCache import_wrapper_cache;
-  WasmStackEntryWrapperCache stack_wrapper_cache;
   WasmEngine engine;
   CanonicalTypeNamesProvider type_names_provider;
 };
@@ -2146,11 +2131,6 @@ WasmCodeManager* GetWasmCodeManager() {
 WasmImportWrapperCache* GetWasmImportWrapperCache() {
   DCHECK_NOT_NULL(global_wasm_state);
   return &global_wasm_state->import_wrapper_cache;
-}
-
-WasmStackEntryWrapperCache* GetWasmStackEntryWrapperCache() {
-  DCHECK_NOT_NULL(global_wasm_state);
-  return &global_wasm_state->stack_wrapper_cache;
 }
 
 CanonicalTypeNamesProvider* GetCanonicalTypeNamesProvider() {

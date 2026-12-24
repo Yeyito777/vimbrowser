@@ -153,11 +153,6 @@ namespace internal {
   V(UnaryOp_WithFeedback)                                       \
   V(Void)                                                       \
   IF_WASM(V, WasmAllocateShared)                                \
-  IF_WASM(V, WasmFXResume)                                      \
-  IF_WASM(V, WasmFXResumeThrow)                                 \
-  IF_WASM(V, WasmFXResumeThrowRef)                              \
-  IF_WASM(V, WasmFXSuspend)                                     \
-  IF_WASM(V, WasmFXReturn)                                      \
   V(WasmDummy)                                                  \
   V(WasmFloat32ToNumber)                                        \
   V(WasmFloat64ToTagged)                                        \
@@ -909,88 +904,6 @@ class WasmAllocateSharedDescriptor
                                     MachineType::IntPtr(),  // kRequestedSize
                                     MachineType::TaggedSigned())  // kAlignment
   DECLARE_DESCRIPTOR(WasmAllocateSharedDescriptor)
-};
-
-class WasmFXResumeDescriptor final
-    : public StaticCallInterfaceDescriptor<WasmFXResumeDescriptor> {
- public:
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_RESULT_AND_PARAMETERS_NO_CONTEXT(1, kTargetStack, kArgBuffer)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(
-      MachineType::IntPtr(),  // Return: result buffer.
-      MachineType::IntPtr(),  // Param 0: target stack.
-      MachineType::IntPtr())  // Param 1: arg buffer.
-  DECLARE_DESCRIPTOR(WasmFXResumeDescriptor)
-
-  static constexpr int kMaxRegisterParams = 2;
-  static constexpr inline auto registers();
-};
-
-class WasmFXResumeThrowDescriptor final
-    : public StaticCallInterfaceDescriptor<WasmFXResumeThrowDescriptor> {
- public:
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_RESULT_AND_PARAMETERS_NO_CONTEXT(1, kTargetStack, kTag, kException,
-                                          kInstance)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(
-      MachineType::IntPtr(),         // Return: result buffer.
-      MachineType::IntPtr(),         // Param 0: target stack.
-      MachineType::TaggedPointer(),  // Param 1: tag.
-      MachineType::TaggedPointer(),  // Param 2: array.
-      MachineType::TaggedPointer())  // Param 3: instance.
-  DECLARE_DESCRIPTOR(WasmFXResumeThrowDescriptor)
-
-  static constexpr int kMaxRegisterParams = 4;
-  static constexpr inline auto registers();
-};
-
-class WasmFXResumeThrowRefDescriptor final
-    : public StaticCallInterfaceDescriptor<WasmFXResumeThrowRefDescriptor> {
- public:
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_RESULT_AND_PARAMETERS_NO_CONTEXT(1, kTargetStack, kExnRef)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(
-      MachineType::IntPtr(),         // Return: result buffer.
-      MachineType::IntPtr(),         // Param 0: target stack.
-      MachineType::TaggedPointer())  // Param 1: exnref.
-  DECLARE_DESCRIPTOR(WasmFXResumeThrowRefDescriptor)
-
-  static constexpr int kMaxRegisterParams = 2;
-  static constexpr inline auto registers();
-};
-
-class WasmFXSuspendDescriptor final
-    : public StaticCallInterfaceDescriptor<WasmFXSuspendDescriptor> {
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_RESULT_AND_PARAMETERS(1, kTag, kContinuation, kArgBuffer, kSig)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(
-      MachineType::IntPtr(),         // Result: arg buffer
-      MachineType::TaggedPointer(),  // Param 0: tag.
-      MachineType::TaggedPointer(),  // Param 1: continuation.
-      MachineType::IntPtr(),         // Param 2: arg buffer.
-      MachineType::IntPtr())         // Param 3: sig.
-  DECLARE_DESCRIPTOR(WasmFXSuspendDescriptor)
-
-  static constexpr bool kNoStackScan = true;
-  static constexpr int kMaxRegisterParams = 3;
-  static constexpr inline auto registers();
-};
-
-class WasmFXReturnDescriptor final
-    : public StaticCallInterfaceDescriptor<WasmFXReturnDescriptor> {
- public:
-  INTERNAL_DESCRIPTOR()
-  SANDBOXING_MODE(kSandboxed)
-  DEFINE_RESULT_AND_PARAMETERS_NO_CONTEXT(0, kArgBuffer)
-  DEFINE_RESULT_AND_PARAMETER_TYPES(MachineType::IntPtr())
-  DECLARE_DESCRIPTOR(WasmFXReturnDescriptor)
-
-  static constexpr int kMaxRegisterParams = 1;
-  static constexpr inline auto registers();
 };
 
 #endif

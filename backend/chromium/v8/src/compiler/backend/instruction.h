@@ -1089,8 +1089,7 @@ class V8_EXPORT_PRIVATE Instruction final {
     switch (arch_opcode()) {
       case kArchCallWasmFunctionIndirect:
         return InputCount() - 1 -
-               HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler) -
-               2 * HasCallDescriptorFlag(CallDescriptor::kHasEffectHandler);
+               HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler);
       case kArchTailCallWasmIndirect:
         return InputCount() - 3;
       default:
@@ -1105,8 +1104,7 @@ class V8_EXPORT_PRIVATE Instruction final {
     switch (arch_opcode()) {
       case kArchCallCodeObject:
         return InputCount() - 1 -
-               HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler) -
-               2 * HasCallDescriptorFlag(CallDescriptor::kHasEffectHandler);
+               HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler);
       case kArchTailCallCodeObject:
         return InputCount() - 3;
       default:
@@ -1118,8 +1116,7 @@ class V8_EXPORT_PRIVATE Instruction final {
   size_t JSCallArgumentCountInputIndex() const {
     // Keep in sync with instruction-selector.cc where the inputs are assembled.
     return InputCount() - 1 -
-           HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler) -
-           2 * HasCallDescriptorFlag(CallDescriptor::kHasEffectHandler);
+           HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler);
   }
 
   enum GapPosition {

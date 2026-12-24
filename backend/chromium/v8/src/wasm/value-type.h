@@ -164,14 +164,12 @@ using HasIndexOrSentinelField = IsRefField::Next<bool, 1>;
 #define FUNC value_type_impl::RefTypeKindField::encode(RefTypeKind::kFunction)
 #define STRUCT value_type_impl::RefTypeKindField::encode(RefTypeKind::kStruct)
 #define ARRAY value_type_impl::RefTypeKindField::encode(RefTypeKind::kArray)
-#define CONT value_type_impl::RefTypeKindField::encode(RefTypeKind::kCont)
 #define REF value_type_impl::IsRefField::encode(true)
 #define SENTINEL value_type_impl::HasIndexOrSentinelField::encode(true)
 
 // Abstract ref types that can occur in wire bytes.
 // Format: kName, ValueTypeCode, extra_bits, printable_name
 #define FOREACH_NONE_TYPE(V) /*                               force 80 cols */ \
-  V(NoCont, NoCont, REF | CONT, "nocont")                                      \
   V(NoExn, NoExn, REF, "noexn")                                                \
   V(NoExtern, NoExtern, REF, "noextern")                                       \
   V(NoFunc, NoFunc, REF | FUNC, "nofunc")                                      \
@@ -181,9 +179,7 @@ using HasIndexOrSentinelField = IsRefField::Next<bool, 1>;
   V(Func, FuncRef, REF | FUNC, "func")                                         \
   V(Any, AnyRef, REF, "any")                                                   \
   V(Extern, ExternRef, REF, "extern")                                          \
-  V(Exn, ExnRef, REF, "exn")                                                   \
-  /* WasmFX aka Core Stack Switching. */                                       \
-  V(Cont, ContRef, REF | CONT, "cont")
+  V(Exn, ExnRef, REF, "exn")
 
 #define FOREACH_ABSTRACT_TYPE(V) /*                           force 80 cols */ \
   FOREACH_NONE_TYPE(V)                                                         \
@@ -222,9 +218,8 @@ enum class RefTypeKind : uint8_t {
   kFunction = 1,
   kStruct = 2,
   kArray = 3,
-  kCont = 4,
 
-  kLastValue = kCont,
+  kLastValue = kArray,
 };
 
 namespace value_type_impl {
@@ -301,7 +296,6 @@ enum class NumericKind : uint32_t {
 #undef FUNC
 #undef STRUCT
 #undef ARRAY
-#undef CONT
 #undef REF
 #undef SENTINEL
 
@@ -1184,8 +1178,6 @@ constexpr IndependentHeapType kWasmRefNone{GenericKind::kNone, kNonNullable};
 constexpr IndependentHeapType kWasmNullExternRef{GenericKind::kNoExtern};
 constexpr IndependentHeapType kWasmNullExnRef{GenericKind::kNoExn};
 constexpr IndependentHeapType kWasmNullFuncRef{GenericKind::kNoFunc};
-constexpr IndependentHeapType kWasmContRef{GenericKind::kCont};
-constexpr IndependentHeapType kWasmNullContRef{GenericKind::kNoCont};
 
 #define FOREACH_WASMVALUE_CTYPES(V) \
   V(kI32, int32_t)                  \

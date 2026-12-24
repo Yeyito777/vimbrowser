@@ -501,7 +501,6 @@ class ModuleDecoderImpl : public Decoder {
       case kWasmFunctionTypeCode:    return "func";
       case kWasmStructTypeCode:      return "struct";
       case kWasmArrayTypeCode:       return "array";
-      case kWasmContTypeCode:        return "cont";
       default:                       return "unknown";
         // clang-format on
     }
@@ -541,26 +540,6 @@ class ModuleDecoderImpl : public Decoder {
           CHECK(!ok());
           return {};
         }
-        return {type, kNoSuperType, is_final, is_shared};
-      }
-      case kWasmContTypeCode: {
-        if (!enabled_features_.has_wasmfx()) {
-          error(pc() - 1,
-                "core stack switching not enabled (enable with "
-                "--experimental-wasm-wasmfx)");
-          return {};
-        }
-
-        const uint8_t* pos = pc();
-        HeapType hp = consume_heap_type();
-
-        if (!hp.has_index()) {
-          error(pos, "cont type must refer to a signature index");
-          return {};
-        }
-
-        ContType* type =
-            module_->signature_storage.New<ContType>(hp.ref_index());
         return {type, kNoSuperType, is_final, is_shared};
       }
       default:
@@ -645,10 +624,9 @@ class ModuleDecoderImpl : public Decoder {
       consume_bytes(1, " shared", tracer_);
       TypeDefinition type = consume_describing_type(current_type_index, true);
       DCHECK(type.is_shared || failed());
-      if (type.kind == TypeDefinition::kFunction ||
-          type.kind == TypeDefinition::kCont) {
-        // TODO(42204563): Support shared functions/continuations.
-        error(pc() - 1, "shared functions/continuations are not supported yet");
+      if (type.kind == TypeDefinition::kFunction) {
+        // TODO(42204563): Support shared functions.
+        error(pc() - 1, "shared functions are not supported yet");
         return {};
       }
       return type;
@@ -823,27 +801,6 @@ class ModuleDecoderImpl : public Decoder {
                    "Type %u: shared array must have shared element type, "
                    "actual element type is %s",
                    i, type.name().c_str());
-            return;
-          }
-          break;
-        }
-        case TypeDefinition::kCont: {
-          ModuleTypeIndex contfun_typeid =
-              type_def.cont_type->contfun_typeindex();
-          const TypeDefinition contfun_type =
-              module_->types[contfun_typeid.index];
-          if (contfun_type.kind != TypeDefinition::kFunction) {
-            errorf(pc_,
-                   "Type %u: cont type must refer to a signature index, "
-                   "actual type is %s",
-                   i, module_->heap_type(contfun_typeid).name().c_str());
-            return;
-          }
-          if (is_shared && !contfun_type.is_shared) {
-            errorf(pc_,
-                   "Type %u: shared cont type must refer to a shared signature,"
-                   " actual type is %s",
-                   module_->heap_type(contfun_typeid).name().c_str());
             return;
           }
           break;
@@ -1858,8 +1815,7 @@ class ModuleDecoderImpl : public Decoder {
     const uint8_t* pos = pc_;
     ModuleTypeIndex sig_index = consume_sig_index(module, sig);
 
-    if (!enabled_features_.has_wasmfx() && *sig &&
-        (*sig)->return_count() != 0) {
+    if (*sig && (*sig)->return_count() != 0) {
       errorf(pos, "tag signature %u has non-void return", sig_index);
       *sig = nullptr;
       return {};

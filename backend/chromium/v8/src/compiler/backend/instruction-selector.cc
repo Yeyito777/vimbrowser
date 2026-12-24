@@ -1156,7 +1156,6 @@ void InstructionSelector::InitializeCallBuffer(
               ? g.UseFixed(callee, kJavaScriptCallCodeStartRegister)
               : g.UseRegister(callee));
       break;
-    case CallDescriptor::kResumeWasmContinuation:
       DCHECK(!call_use_fixed_target_reg);
       buffer->instruction_args.push_back(g.UseRegister(callee));
       break;
@@ -1561,12 +1560,6 @@ void InstructionSelector::VisitLoadStackPointer(OpIndex node) {
   Emit(kArchStackPointer, g.DefineAsRegister(node));
 }
 
-void InstructionSelector::VisitWasmFXArgBuffer(OpIndex node) {
-  OperandGenerator g(this);
-  LinkageLocation arg_buffer = LinkageLocation::ForRegister(
-      WasmFXSuspendDescriptor::GetRegisterParameter(2).code());
-  Emit(kArchNop, g.DefineAsLocation(node, arg_buffer));
-}
 #endif  // V8_ENABLE_WEBASSEMBLY
 
 void InstructionSelector::VisitLoadParentFramePointer(OpIndex node) {
@@ -2111,9 +2104,7 @@ void InstructionSelector::UpdateMaxPushedArgumentCount(size_t count) {
   *max_pushed_argument_count_ = std::max(count, *max_pushed_argument_count_);
 }
 
-void InstructionSelector::VisitCall(
-    OpIndex node, Block* exception_handler,
-    base::Vector<EffectHandler> effect_handlers) {
+void InstructionSelector::VisitCall(OpIndex node, Block* exception_handler) {
   OperandGenerator g(this);
   const CallOp& call_op = Cast<CallOp>(node);
   const CallDescriptor* call_descriptor = call_op.descriptor->descriptor;
@@ -2177,25 +2168,6 @@ void InstructionSelector::VisitCall(
     flags |= CallDescriptor::kHasExceptionHandler;
     buffer.instruction_args.push_back(g.Label(exception_handler));
   }
-  if (!effect_handlers.empty()) {
-    flags |= CallDescriptor::kHasEffectHandler;
-    for (auto& handler : effect_handlers) {
-      if (!handler.is_switch()) {
-        buffer.instruction_args.push_back(g.Label(handler.block));
-      } else {
-        buffer.instruction_args.push_back(g.UseImmediate(0));
-      }
-
-      buffer.instruction_args.push_back(
-          g.UseImmediate(handler.tag_and_kind.raw_value()));
-    }
-    buffer.instruction_args.push_back(
-        g.UseImmediate(static_cast<int>(effect_handlers.size())));
-  } else {
-    // This bit had a different meaning before isel, so ensure that it is
-    // cleared:
-    flags &= ~CallDescriptor::kHasEffectHandler;
-  }
 
   // Select the appropriate opcode based on the call type.
   InstructionCode opcode;
@@ -2238,9 +2210,6 @@ void InstructionSelector::VisitCall(
       DCHECK(!this->IsRelocatableWasmConstant(call_op.callee()));
       opcode = EncodeCallDescriptorFlags(kArchCallWasmFunctionIndirect, flags);
       break;
-    case CallDescriptor::kResumeWasmContinuation:
-      // Should be called via Builtin::kWasmFXResume.
-      UNREACHABLE();
 #endif  // V8_ENABLE_WEBASSEMBLY
     case CallDescriptor::kCallBuiltinPointer:
       opcode = EncodeCallDescriptorFlags(kArchCallBuiltinPointer, flags);
@@ -2664,8 +2633,7 @@ void InstructionSelector::VisitControl(const Block* block) {
     }
     case Opcode::kCheckException: {
       const CheckExceptionOp& check = op.Cast<CheckExceptionOp>();
-      VisitCall(check.throwing_operation(), check.catch_block,
-                check.effect_handlers);
+      VisitCall(check.throwing_operation(), check.catch_block);
       VisitGoto(check.didnt_throw_block);
       return;
     }
@@ -3429,8 +3397,6 @@ void InstructionSelector::VisitNode(OpIndex node) {
 #if V8_ENABLE_WEBASSEMBLY
     case Opcode::kTrapIf:
       return VisitTrapIf(node);
-    case Opcode::kWasmFXArgBuffer:
-      return VisitWasmFXArgBuffer(node);
 #endif  // V8_ENABLE_WEBASSEMBLY
     case Opcode::kCatchBlockBegin:
       MarkAsTagged(node);

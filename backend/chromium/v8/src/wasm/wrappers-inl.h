@@ -338,20 +338,6 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildWasmToJSWrapper(
                          {}, native_context);
       __ Unreachable();
     }
-    if (v8_flags.experimental_wasm_wasmfx) {
-      // Also check that potential inactive WasmFX stacks don't contain host
-      // frames.
-      OpIndex isolate = __ IsolateField(IsolateFieldId::kIsolateAddress);
-      auto sig = FixedSizeSignature<MachineType>::Returns(MachineType::Int32())
-                     .Params(MachineType::Pointer());
-      OpIndex has_js_frames = this->CallC(
-          &sig, ExternalReference::wasm_suspender_has_js_frames(), {isolate});
-      IF (has_js_frames) {
-        __ WasmCallRuntime(__ phase_zone(), Runtime::kThrowWasmJSPISuspendError,
-                           {}, native_context);
-        __ Unreachable();
-      }
-    }
   }
 
   OpIndex call = OpIndex::Invalid();
@@ -448,64 +434,6 @@ void WasmWrapperTSGraphBuilder<Assembler>::BuildWasmToJSWrapper(
   } else {
     __ Return(__ Word32Constant(0), base::VectorOf(wasm_values));
   }
-}
-
-template <typename Assembler>
-void WasmWrapperTSGraphBuilder<Assembler>::BuildWasmStackEntryWrapper() {
-  __ Bind(__ NewBlock());
-  V<WordPtr> stack_metadata =
-      __ Parameter(0, RegisterRepresentation::WordPtr());
-  V<WordPtr> arg_buffer = __ Parameter(1, RegisterRepresentation::WordPtr());
-  V<WasmFuncRef> func_ref =
-      __ Load(stack_metadata, LoadOp::Kind::RawAligned(),
-              MemoryRepresentation::UncompressedTaggedPointer(),
-              StackMemory::func_ref_offset());
-  AbortIfNot(__ HasInstanceType(func_ref, WASM_FUNC_REF_TYPE),
-             AbortReason::kUnexpectedInstanceType);
-  V<WasmInternalFunction> internal_function = V<WasmInternalFunction>::Cast(
-      __ LoadTrustedPointer(func_ref, LoadOp::Kind::TaggedBase().Immutable(),
-                            kWasmInternalFunctionIndirectPointerTag,
-                            WasmFuncRef::kTrustedInternalOffset));
-  auto [target, instance] =
-      this->BuildFunctionTargetAndImplicitArg(internal_function);
-
-  base::Vector<OpIndex> args =
-      __ phase_zone()
-          -> template AllocateVector<OpIndex>(1 + sig_->parameter_count());
-  args[0] = instance;
-  // Unpack continuation params.
-  IterateWasmFXArgBuffer(sig_->parameters(), [&](size_t index, int offset) {
-    CanonicalValueType type = sig_->GetParam(index);
-    // On-stack refs are uncompressed.
-    MemoryRepresentation rep =
-        type.is_ref()
-            ? MemoryRepresentation::AnyUncompressedTagged()
-            : MemoryRepresentation::FromMachineType(type.machine_type());
-    args[index + 1] = __ LoadOffHeap(arg_buffer, offset, rep);
-  });
-
-  base::Vector<OpIndex> returns =
-      __ phase_zone() -> template AllocateVector<OpIndex>(sig_->return_count());
-  BuildCallWasmFromWrapper(target, args, returns);
-
-  auto [size, alignment] = GetBufferSizeAndAlignmentFor(sig_->returns());
-  // The stack is not freed immediately on return, so the pointer stays valid
-  // until its use in the parent stack.
-  OpIndex result_buffer =
-      __ StackSlot(size, std::max(2 * kSystemPointerSize, alignment));
-  IterateWasmFXArgBuffer(sig_->returns(), [&](size_t index, int offset) {
-    CanonicalValueType type = sig_->GetReturn(index);
-    // On-stack refs are uncompressed.
-    MemoryRepresentation rep =
-        type.is_ref()
-            ? MemoryRepresentation::AnyUncompressedTagged()
-            : MemoryRepresentation::FromMachineType(type.machine_type());
-    __ StoreOffHeap(result_buffer, returns[index], rep, offset);
-  });
-
-  CallBuiltin<WasmFXReturnDescriptor>(Builtin::kWasmFXReturn,
-                                      Operator::kNoProperties, result_buffer);
-  __ Unreachable();
 }
 
 template <typename Assembler>

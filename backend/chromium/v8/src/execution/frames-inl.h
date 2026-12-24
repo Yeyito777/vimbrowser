@@ -373,13 +373,6 @@ inline JsToWasmFrame::JsToWasmFrame(StackFrameIteratorBase* iterator)
 inline WasmJspiFrame::WasmJspiFrame(StackFrameIteratorBase* iterator)
     : ExitFrame(iterator) {}
 
-inline WasmStackEntryFrame::WasmStackEntryFrame(
-    StackFrameIteratorBase* iterator)
-    : TypedFrame(iterator) {}
-
-inline WasmStackExitFrame::WasmStackExitFrame(StackFrameIteratorBase* iterator)
-    : TypedFrame(iterator) {}
-
 inline CWasmEntryFrame::CWasmEntryFrame(StackFrameIteratorBase* iterator)
     : StubFrame(iterator) {}
 

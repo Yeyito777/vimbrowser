@@ -66,7 +66,6 @@ struct WasmCompilationResult {
   enum Kind : int8_t {
     kFunction,
     kWasmToJsWrapper,
-    kStackEntryWrapper,
 #if V8_ENABLE_DRUMBRAKE
     kInterpreterEntry,
 #endif  // V8_ENABLE_DRUMBRAKE
@@ -85,7 +84,6 @@ struct WasmCompilationResult {
   base::OwnedVector<uint8_t> inlining_positions;
   base::OwnedVector<uint8_t> protected_instructions_data;
   base::OwnedVector<uint8_t> deopt_data;
-  base::OwnedVector<uint8_t> effect_handlers;
   std::unique_ptr<AssumptionsJournal> assumptions;
   std::unique_ptr<LiftoffFrameDescriptionForDeopt> liftoff_frame_descriptions;
   int func_index = kAnonymousFuncIndex;

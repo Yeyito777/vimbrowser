@@ -294,25 +294,6 @@ std::pair<HeapType, uint32_t> read_heap_type(Decoder* decoder,
           return {kWasmBottom, 0};
         }
         return {HeapType::from_code(code, is_shared), length};
-      case kNoContCode:
-      case kContRefCode:
-        if (!VALIDATE(enabled.has_wasmfx())) {
-          DecodeError<ValidationTag>(
-              decoder, pc,
-              "invalid heap type '%s', enable with "
-              "--experimental-wasm-wasmfx",
-              HeapType::from_code(code, is_shared).name().c_str());
-          return {kWasmBottom, 0};
-        }
-        if (!VALIDATE(!is_shared)) {
-          DecodeError<ValidationTag>(
-              decoder, pc,
-              "invalid heap type '%s', shared continuation references are not "
-              "supported",
-              HeapType::from_code(code, is_shared).name().c_str());
-          return {kWasmBottom, 0};
-        }
-        return {HeapType::from_code(code, is_shared), length};
       case kExactCode: {
         if (!VALIDATE(enabled.has_custom_descriptors())) {
           DecodeError<ValidationTag>(decoder, pc,
@@ -406,16 +387,6 @@ std::pair<ValueType, uint32_t> read_value_type(Decoder* decoder,
                            : ValueType::Ref(HeapType::from_code(code, false));
       return {type, 1};
     }
-    case kContRefCode:
-    case kNoContCode:
-      if (!VALIDATE(enabled.has_wasmfx())) {
-        DecodeError<ValidationTag>(
-            decoder, pc,
-            "invalid value type '%s', enable with --experimental-wasm-wasmfx",
-            HeapType::from_code(code, false).name().c_str());
-        return {kWasmBottom, 0};
-      }
-      return {code == kContRefCode ? kWasmContRef : kWasmNullContRef, 1};
     case kI32Code:
       return {kWasmI32, 1};
     case kI64Code:
@@ -667,20 +638,6 @@ struct SigIndexImmediate : public TypeIndexImmediate {
 
   HeapType heap_type() const {
     return HeapType::Index(index, shared, RefTypeKind::kFunction);
-  }
-};
-
-struct ContIndexImmediate : public TypeIndexImmediate {
-  const ContType* cont_type = nullptr;
-  bool shared = false;
-
-  template <typename ValidationTag>
-  ContIndexImmediate(Decoder* decoder, const uint8_t* pc,
-                     ValidationTag validate = {})
-      : TypeIndexImmediate(decoder, pc, "cont index", validate) {}
-
-  HeapType heap_type() const {
-    return HeapType::Index(index, shared, RefTypeKind::kCont);
   }
 };
 
@@ -982,68 +939,6 @@ class TryTableIterator {
   const uint32_t table_count_;  // the count of entries, not including default.
 };
 
-using EffectHandlerTableImmediate = BranchTableImmediate;
-
-struct HandlerCase {
-  SwitchKind kind;        // Regular handler or a switch site.
-  TagIndexImmediate tag;  // Tag defining this handler site.
-  union MaybeHandlerDepth {
-    uint8_t empty;
-    BranchDepthImmediate br;
-  } maybe_depth;
-};
-
-// A helper to iterate over a handler table.
-template <typename ValidationTag>
-class EffectHandlerTableIterator {
- public:
-  uint32_t cur_index() const { return index_; }
-  // Returns false if we are at the end of the table or if the decoder is in a
-  // `failed()` state, e.g., because the decoder interface bailed out.
-  bool has_next() const { return decoder_->ok() && index_ < table_count_; }
-
-  HandlerCase next() {
-    DCHECK(has_next());
-    SwitchKind kind =
-        static_cast<SwitchKind>(decoder_->read_u8<ValidationTag>(pc_));
-    pc_ += 1;
-    TagIndexImmediate tag = TagIndexImmediate(decoder_, pc_, ValidationTag{});
-    pc_ += tag.length;
-
-    HandlerCase::MaybeHandlerDepth maybe_depth{0};
-
-    if (kind == kOnSuspend) {
-      maybe_depth.br = BranchDepthImmediate(decoder_, pc_, ValidationTag{});
-      pc_ += maybe_depth.br.length;
-    }
-    index_++;
-
-    return HandlerCase{kind, tag, maybe_depth};
-  }
-
-  // Length, including the length of the {EffectHandlerTableImmediate}, but not
-  // the opcode. Must be called after consuming the table entries and before the
-  // interface call (in case that leaves the decoder in failed state).
-  uint32_t length() const {
-    DCHECK(!has_next());
-    return static_cast<uint32_t>(pc_ - start_);
-  }
-  const uint8_t* pc() const { return pc_; }
-
-  EffectHandlerTableIterator(Decoder* decoder,
-                             const EffectHandlerTableImmediate& imm)
-      : decoder_(decoder),
-        start_(imm.start),
-        pc_(imm.table),
-        table_count_(imm.table_count) {}
-
- private:
-  Decoder* const decoder_;
-  const uint8_t* const start_;
-  const uint8_t* pc_;
-  uint32_t index_ = 0;  // the current index.
-  const uint32_t table_count_;
-};
 
 struct MemoryAccessImmediate {
   uint32_t alignment;
@@ -1450,27 +1345,6 @@ struct ControlBase : public PcForErrors<ValidationTag::validate> {
     base::Vector<Value> caught_values)                                         \
   F(Delegate, uint32_t depth, Control* block)                                  \
   F(CatchAll, Control* block)                                                  \
-  F(ContNew, const ContIndexImmediate& imm, const Value& func_ref,             \
-    Value* result)                                                             \
-  F(ContBind, const ContIndexImmediate& orig_imm, Value input_cont,            \
-    const Value args[], const ContIndexImmediate& new_imm, Value* result)      \
-  F(Resume, const ContIndexImmediate& imm, base::Vector<HandlerCase> handlers, \
-    const Value& cont_ref, const Value args[], const Value returns[])          \
-  F(ResumeHandler, const wasm::HandlerCase& handler, size_t handler_index,     \
-    const Value* cont_ref, Value* tag_params)                                  \
-  F(ResumeThrow, const ContIndexImmediate& cont_imm,                           \
-    const TagIndexImmediate& exc_imm, base::Vector<HandlerCase> handlers,      \
-    const Value& cont, const Value args[], const Value returns[])              \
-  F(ResumeThrowRef, const ContIndexImmediate& cont_imm,                        \
-    base::Vector<HandlerCase> handlers, const Value& cont, const Value& exn,   \
-    const Value returns[])                                                     \
-  F(Suspend, const TagIndexImmediate& imm, const Value args[],                 \
-    const Value returns[])                                                     \
-  F(Switch, const TagIndexImmediate& tag_imm,                                  \
-    const ContIndexImmediate& con_imm, const Value& cont_ref,                  \
-    const Value args[], Value returns[])                                       \
-  F(BeginEffectHandlers)                                                       \
-  F(EndEffectHandlers)                                                         \
   F(AtomicOp, WasmOpcode opcode, const Value args[], const size_t argc,        \
     const MemoryAccessImmediate& imm, Value* result)                           \
   F(AtomicFence)                                                               \
@@ -2294,16 +2168,6 @@ class WasmDecoder : public Decoder {
     return true;
   }
 
-  bool ValidateCont(const uint8_t* pc, ContIndexImmediate& imm) {
-    if (!VALIDATE(module_->has_cont_type(imm.index))) {
-      DecodeError(pc, "invalid cont index: %u", imm.index.index);
-      return false;
-    }
-    imm.cont_type = module_->cont_type(imm.index);
-    imm.shared = module_->type(imm.index).is_shared;
-
-    return true;
-  }
 
   bool ValidateDataSegment(const uint8_t* pc, IndexImmediate& imm) {
     if (!VALIDATE(imm.index < module_->num_declared_data_segments)) {
@@ -2411,67 +2275,6 @@ class WasmDecoder : public Decoder {
       case kExprI64SExtendI16:
       case kExprI64SExtendI32:
         return 1;
-
-      /********** Core stack switching ********/
-      case kExprContNew: {
-        ContIndexImmediate imm(decoder, pc + 1, validate);
-        (ios.TypeIndex(imm), ...);
-        return 1 + imm.length;
-      }
-      case kExprContBind: {
-        ContIndexImmediate src(decoder, pc + 1, validate);
-        (ios.TypeIndex(src), ...);
-        ContIndexImmediate dst(decoder, pc + 1 + src.length, validate);
-        (ios.TypeIndex(dst), ...);
-        return 1 + src.length + dst.length;
-      }
-      case kExprSuspend: {
-        TagIndexImmediate imm(decoder, pc + 1, validate);
-        (ios.TagIndex(imm), ...);
-        return 1 + imm.length;
-      }
-      case kExprResume: {
-        ContIndexImmediate src(decoder, pc + 1, validate);
-        (ios.TypeIndex(src), ...);
-        EffectHandlerTableImmediate handler_table(decoder, pc + 1 + src.length,
-                                                  validate);
-        (ios.EffectHandlerTable(handler_table), ...);
-        EffectHandlerTableIterator<ValidationTag> iterator(decoder,
-                                                           handler_table);
-        while (iterator.has_next()) iterator.next();
-        return 1 + src.length + iterator.length();
-      }
-      case kExprResumeThrow: {
-        ContIndexImmediate src(decoder, pc + 1, validate);
-        (ios.TypeIndex(src), ...);
-        TagIndexImmediate event(decoder, pc + src.length + 1, validate);
-        (ios.TagIndex(event), ...);
-        EffectHandlerTableImmediate handler_table(
-            decoder, pc + 1 + src.length + event.length, validate);
-        (ios.EffectHandlerTable(handler_table), ...);
-        EffectHandlerTableIterator<ValidationTag> iterator(decoder,
-                                                           handler_table);
-        while (iterator.has_next()) iterator.next();
-        return 1 + src.length + event.length + iterator.length();
-      }
-      case kExprResumeThrowRef: {
-        ContIndexImmediate src(decoder, pc + 1, validate);
-        (ios.TypeIndex(src), ...);
-        EffectHandlerTableImmediate handler_table(decoder, pc + 1 + src.length,
-                                                  validate);
-        (ios.EffectHandlerTable(handler_table), ...);
-        EffectHandlerTableIterator<ValidationTag> iterator(decoder,
-                                                           handler_table);
-        while (iterator.has_next()) iterator.next();
-        return 1 + src.length + iterator.length();
-      }
-      case kExprSwitch: {
-        ContIndexImmediate src(decoder, pc + 1, validate);
-        (ios.TypeIndex(src), ...);
-        TagIndexImmediate tag(decoder, pc + src.length + 1, validate);
-        (ios.TagIndex(tag), ...);
-        return 1 + src.length + tag.length;
-      }
 
       /********** Misc opcodes **********/
       case kExprCallFunction:
@@ -4476,402 +4279,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     return 1;
   }
 
-  bool IsSubtypeVec(base::Vector<const ValueType> subtypes,
-                    base::Vector<const ValueType> supertypes) {
-    if (subtypes.size() != supertypes.size()) return false;
-
-    auto super_it = supertypes.begin();
-    for (ValueType subtype : subtypes) {
-      if (!IsSubtypeOf(subtype, *super_it++, this->module_)) return false;
-    }
-    return true;
-  }
-
-  DECODE(ContNew) {
-    CHECK_PROTOTYPE_OPCODE(wasmfx);
-    ContIndexImmediate imm(this, this->pc_ + 1, validate);
-    if (!this->ValidateCont(this->pc_ + 1, imm)) return 0;
-
-    // Pop a function type.
-    Value func_ref =
-        Pop(ValueType::RefNull(imm.cont_type->contfun_typeindex(), imm.shared,
-                               RefTypeKind::kFunction));
-
-    // Push a continuation type.
-    Value* value = Push(ValueType::Ref(imm.heap_type()));
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(ContNew, imm, func_ref, value);
-    return 1 + imm.length;
-  }
-
-  DECODE(ContBind) {
-    CHECK_PROTOTYPE_OPCODE(wasmfx);
-
-    ContIndexImmediate orig_cont_imm(this, this->pc_ + 1, validate);
-    if (!this->ValidateCont(this->pc_ + 1, orig_cont_imm)) return 0;
-    ContIndexImmediate new_cont_imm(this, this->pc_ + orig_cont_imm.length + 1,
-                                    validate);
-    if (!this->ValidateCont(this->pc_ + 1, new_cont_imm)) return 0;
-
-    const FunctionSig* orig_cont_sig =
-        this->module_->signature(orig_cont_imm.cont_type->contfun_typeindex());
-    const FunctionSig* new_cont_sig =
-        this->module_->signature(new_cont_imm.cont_type->contfun_typeindex());
-
-    if (!VALIDATE(
-            IsSubtypeVec(orig_cont_sig->returns(), new_cont_sig->returns()))) {
-      this->DecodeError("expecting returns of %d to match returns of %d",
-                        orig_cont_imm.index.index, new_cont_imm.index.index);
-      return 0;
-    }
-
-    int delta = static_cast<int>(orig_cont_sig->parameters().size()) -
-                static_cast<int>(new_cont_sig->parameters().size());
-    if (!VALIDATE(delta >= 0)) {
-      this->DecodeError(
-          "source cont type %d has fewer parameters than target %d",
-          orig_cont_imm.index.index, new_cont_imm.index.index);
-      return 0;
-    }
-
-    const base::Vector<const ValueType> sig_parameters =
-        orig_cont_sig->parameters();
-    const base::Vector<const ValueType> new_sig_parameters =
-        new_cont_sig->parameters();
-
-    if (!VALIDATE(IsSubtypeVec(new_sig_parameters,
-                               sig_parameters + static_cast<size_t>(delta)))) {
-      this->DecodeError(
-          "parameters of new continuation %d should be subtypes of parameters "
-          "of input continuation %d",
-          new_cont_imm.index.index, orig_cont_imm.index.index);
-    }
-
-    Value orig_cont = Pop(ValueType::RefNull(orig_cont_imm.heap_type()));
-    PoppedArgVector args = PopSomeArgs(orig_cont_sig, delta);
-    Value* new_cont = Push(ValueType::Ref(new_cont_imm.heap_type()));
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(ContBind, orig_cont_imm, orig_cont,
-                                       args.data(), new_cont_imm, new_cont);
-    return 1 + orig_cont_imm.length + new_cont_imm.length;
-  }
-
-  V8_INLINE int DecodeEffectHandlerTable(
-      ContIndexImmediate cont_imm,
-      EffectHandlerTableImmediate& handler_table_imm,
-      base::Vector<HandlerCase>& handlers) {
-    EffectHandlerTableIterator<ValidationTag> handler_iterator(
-        this, handler_table_imm);
-    int i = 0;
-    while (handler_iterator.has_next()) {
-      HandlerCase handler = handler_iterator.next();
-
-      if (!this->Validate(this->pc_, handler.tag)) {
-        return -1;
-      }
-      handlers[i] = handler;
-
-      uint32_t stack_size = stack_.size();
-      uint32_t push_count = 0;
-      if (handler.kind == kOnSuspend) {
-        const WasmTagSig* tag_sig = handler.tag.tag->sig;
-        stack_.EnsureMoreCapacity(
-            static_cast<int>(tag_sig->parameter_count() + 1), this->zone_);
-        if (!VALIDATE((this->Validate(this->pc_, handler.maybe_depth.br,
-                                      control_depth())))) {
-          return -1;
-        }
-        Control* target = control_at(handler.maybe_depth.br.depth);
-        int merge_arity = target->br_merge()->arity;
-        for (ValueType type : tag_sig->parameters()) Push(type);
-        push_count += tag_sig->parameter_count();
-
-        // The target block's last return type must be a continuation type
-        // index.
-        if (!VALIDATE(merge_arity > 0)) {
-          this->DecodeError(
-              "expected (ref null? cont) as last return type "
-              "of target block for handler %u"
-              ", no return type found",
-              handler_iterator.cur_index() - 1);
-          return -1;
-        }
-        Value& val = (*target->br_merge())[target->br_merge()->arity - 1];
-        ValueType type = val.type;
-        if (!VALIDATE(type.has_index() &&
-                      this->module_->has_cont_type(type.ref_index()))) {
-          this->DecodeError(
-              "expected (ref null? cont) as last return type "
-              "of target block for handler %u, got %s",
-              handler_iterator.cur_index() - 1, val.type.name().c_str());
-          return -1;
-        }
-        base::Vector<const ValueType> old_cont_returns =
-            this->module_->signature(cont_imm.cont_type->contfun_typeindex())
-                ->returns();
-        const ContType* cont_type = this->module_->cont_type(type.ref_index());
-        ModuleTypeIndex sig_index = cont_type->contfun_typeindex();
-        const FunctionSig* cont_sig = this->module_->signature(sig_index);
-
-        // The function type [t2*] -> [t*] must be a subtype of the continuation
-        // type, where t2* is the return type of the tag, and t* is the return
-        // type of the resumed continuation.
-        // This is contravariant in the parameters, so the continuation params
-        // should be a subtype of the tag returns t2*.
-        if (!VALIDATE(
-                IsSubtypeVec(cont_sig->parameters(), tag_sig->returns()))) {
-          this->DecodeError(
-              "Type mismatch between cont parameters and tag returns for "
-              "handler %u",
-              handler_iterator.cur_index() - 1);
-          return -1;
-        }
-        // And the old returns should be a subtype of the new ones.
-        if (!VALIDATE(IsSubtypeVec(old_cont_returns, cont_sig->returns()))) {
-          this->DecodeError(
-              "Type mismatch between old and new cont returns for handler %u",
-              handler_iterator.cur_index() - 1);
-          return -1;
-        }
-        Push(type);
-        push_count += 1;
-
-        // Finally, type check the branch itself.
-        if (!VALIDATE(push_count == target->br_merge()->arity)) {
-          this->DecodeError(
-              "handler generates %d operand%s, target block returns %d",
-              push_count, push_count != 1 ? "s" : "",
-              target->br_merge()->arity);
-          return -1;
-        }
-        if (!VALIDATE((
-                TypeCheckBranch<PushBranchValues::kYes, RewriteStackTypes::kNo>(
-                    target)))) {
-          return -1;
-        }
-        stack_.shrink_to(stack_size);
-        DCHECK_LT(i, handler_table_imm.table_count);
-      } else if (handler.kind != kSwitch) {
-        this->DecodeError("invalid handler kind %d", handler.kind);
-        return -1;
-      }
-      i++;
-    }
-    return handler_iterator.length();
-  }
-
-  void HandleEffects(base::Vector<HandlerCase> handlers,
-                     ContIndexImmediate imm) {
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(BeginEffectHandlers);
-    for (int i = 0; i < handlers.length(); ++i) {
-      if (handlers[i].kind == kOnSuspend) {
-        Value* tag_params =
-            PushValueTypes(handlers[i].tag.tag->sig->parameters());
-        Value* suspend_cont =
-            Push(ValueType::Ref(imm.index, false, RefTypeKind::kCont));
-        const HandlerCase& handler = handlers[i];
-        CALL_INTERFACE_IF_OK_AND_REACHABLE(ResumeHandler, handler, i,
-                                           suspend_cont, tag_params);
-        Drop(1 + static_cast<int>(handlers[i].tag.tag->sig->parameter_count()));
-        Control* target = control_at(handlers[i].maybe_depth.br.depth);
-        target->br_merge()->reached = true;
-      }
-    }
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(EndEffectHandlers);
-  }
-
-  DECODE(Resume) {
-    CHECK_PROTOTYPE_OPCODE(wasmfx);
-    ContIndexImmediate imm(this, this->pc_ + 1, validate);
-    if (!this->ValidateCont(this->pc_ + 1, imm)) return 0;
-
-    Value cont_ref = Pop(ValueType::RefNull(imm.heap_type()));
-
-    EffectHandlerTableImmediate handler_table_imm(
-        this, this->pc_ + 1 + imm.length, validate);
-    if (!this->Validate(this->pc_ + imm.length + 1, handler_table_imm))
-      return 0;
-
-    base::Vector<HandlerCase> handlers =
-        this->zone_->template AllocateVector<HandlerCase>(
-            handler_table_imm.table_count);
-
-    int table_length =
-        DecodeEffectHandlerTable(imm, handler_table_imm, handlers);
-    if (table_length < 0) return 0;
-
-    // Continuations are function-like values; check the args and returns.
-    const FunctionSig* contFunSig =
-        this->module_->signature(imm.cont_type->contfun_typeindex());
-    PoppedArgVector args = PopArgs(contFunSig);
-    Value* returns = PushReturns(contFunSig);
-
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(Resume, imm, handlers, cont_ref,
-                                       args.data(), returns);
-    if (V8_LIKELY(current_code_reachable_and_ok_)) {
-      MarkMightThrow();
-      HandleEffects(handlers, imm);
-    }
-    return 1 + imm.length + table_length;
-  }
-
-  DECODE(ResumeThrow) {
-    CHECK_PROTOTYPE_OPCODE(wasmfx);
-    ContIndexImmediate cont_imm(this, this->pc_ + 1, validate);
-    if (!this->ValidateCont(this->pc_ + 1, cont_imm)) return 0;
-
-    Value cont = Pop(ValueType::RefNull(cont_imm.heap_type()));
-
-    TagIndexImmediate exc_imm(this, this->pc_ + cont_imm.length + 1, validate);
-    if (!this->Validate(this->pc_ + cont_imm.length + 1, exc_imm)) return 0;
-    if (exc_imm.tag->sig->return_count() != 0) {
-      this->DecodeError("tag signature %u has non-void return", exc_imm.index);
-      return 0;
-    }
-    PoppedArgVector args = PopArgs(exc_imm.tag->ToFunctionSig());
-
-    EffectHandlerTableImmediate handler_table_imm(
-        this, this->pc_ + cont_imm.length + exc_imm.length + 1, validate);
-    if (!this->Validate(this->pc_ + cont_imm.length + exc_imm.length + 1,
-                        handler_table_imm))
-      return 0;
-
-    base::Vector<HandlerCase> handlers =
-        this->zone_->template AllocateVector<HandlerCase>(
-            handler_table_imm.table_count);
-
-    int table_length =
-        DecodeEffectHandlerTable(cont_imm, handler_table_imm, handlers);
-    if (table_length < 0) return 0;
-
-    // The continuation might return, check the return type.
-    const FunctionSig* contFunSig =
-        this->module_->signature(cont_imm.cont_type->contfun_typeindex());
-    Value* returns = PushReturns(contFunSig);
-
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(ResumeThrow, cont_imm, exc_imm, handlers,
-                                       cont, args.data(), returns);
-    if (V8_LIKELY(current_code_reachable_and_ok_)) {
-      MarkMightThrow();
-      HandleEffects(handlers, cont_imm);
-    }
-    return 1 + exc_imm.length + cont_imm.length + table_length;
-  }
-
-  DECODE(ResumeThrowRef) {
-    CHECK_PROTOTYPE_OPCODE(wasmfx);
-    ContIndexImmediate cont_imm(this, this->pc_ + 1, validate);
-    if (!this->ValidateCont(this->pc_ + 1, cont_imm)) return 0;
-
-    Value cont = Pop(ValueType::RefNull(cont_imm.heap_type()));
-
-    Value exn = Pop(kWasmExnRef);  // The exception to forward
-
-    EffectHandlerTableImmediate handler_table_imm(
-        this, this->pc_ + cont_imm.length + 1, validate);
-    if (!this->Validate(this->pc_ + cont_imm.length + 1, handler_table_imm)) {
-      return 0;
-    }
-
-    base::Vector<HandlerCase> handlers =
-        this->zone_->template AllocateVector<HandlerCase>(
-            handler_table_imm.table_count);
-
-    int table_length =
-        DecodeEffectHandlerTable(cont_imm, handler_table_imm, handlers);
-    if (table_length < 0) return 0;
-
-    const FunctionSig* contFunSig =
-        this->module_->signature(cont_imm.cont_type->contfun_typeindex());
-    Value* returns = PushReturns(contFunSig);
-
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(ResumeThrowRef, cont_imm, handlers, cont,
-                                       exn, returns);
-
-    if (V8_LIKELY(current_code_reachable_and_ok_)) {
-      MarkMightThrow();
-      HandleEffects(handlers, cont_imm);
-    }
-    return 1 + cont_imm.length + table_length;
-  }
-
-  DECODE(Suspend) {
-    CHECK_PROTOTYPE_OPCODE(wasmfx);
-    TagIndexImmediate imm(this, this->pc_ + 1, validate);
-    if (!this->Validate(this->pc_ + 1, imm)) return 0;
-
-    const FunctionSig* sig = imm.tag->ToFunctionSig();
-
-    PoppedArgVector args = PopArgs(sig);
-
-    Value* returns = PushReturns(sig);
-
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(Suspend, imm, args.data(), returns);
-    MarkMightThrow();
-
-    return 1 + imm.length;
-  }
-
-  DECODE(Switch) {
-    CHECK_PROTOTYPE_OPCODE(wasmfx);
-    ContIndexImmediate contimm(this, this->pc_ + 1, validate);
-    if (!this->ValidateCont(this->pc_ + 1, contimm)) return 0;
-
-    TagIndexImmediate tagimm(this, this->pc_ + contimm.length + 1, validate);
-    if (!this->Validate(this->pc_ + contimm.length + 1, tagimm)) return 0;
-
-    const FunctionSig* tag_sig = tagimm.tag->ToFunctionSig();
-    const FunctionSig* cont_sig =
-        this->module_->signature(contimm.cont_type->contfun_typeindex());
-
-    if (!VALIDATE(IsSubtypeVec(cont_sig->returns(), tag_sig->returns()))) {
-      this->DecodeError("return(s) from continuation %d do not match tag %d",
-                        contimm.index.index, tagimm.index);
-      return 0;
-    }
-
-    const base::Vector<const ValueType> cont_args = cont_sig->parameters();
-
-    if (!VALIDATE(cont_args.size() >= 1 &&
-                  IsSubtypeOf(cont_args.last(), kWasmContRef, this->module_))) {
-      this->DecodeError(
-          "expecting a (ref null? cont) as last parameter of type %d",
-          contimm.index.index);
-      return 0;
-    }
-
-    const ValueType return_type = cont_args.last();
-
-    if (!VALIDATE(return_type.has_index() &&
-                  this->module_->has_cont_type(return_type.ref_index()))) {
-      this->DecodeError(
-          "expecting a defined cont type as last parameter of type %d",
-          contimm.index.index);
-      return 0;
-    }
-    const ContType* return_cont =
-        this->module_->cont_type(return_type.ref_index());
-    const FunctionSig* return_sig =
-        this->module_->signature(return_cont->contfun_typeindex());
-
-    if (!VALIDATE(IsSubtypeVec(tag_sig->returns(), return_sig->returns()))) {
-      this->DecodeError(
-          "tag %d's return types should be a subtype of return continuation "
-          "%d's return types",
-          tagimm.index, cont_args.last().ref_index().index);
-      return 0;
-    }
-
-    Value cont_ref = Pop(ValueType::RefNull(contimm.heap_type()));
-    PoppedArgVector args =
-        PopSomeArgs(cont_sig, static_cast<int>(cont_args.size()) - 1);
-
-    Value* returns = PushParameters(return_sig);
-
-    CALL_INTERFACE_IF_OK_AND_REACHABLE(Switch, tagimm, contimm, cont_ref,
-                                       args.data(), returns);
-
-    return 1 + contimm.length + tagimm.length;
-  }
-
   DECODE(Numeric) {
     auto [full_opcode, opcode_length] =
         this->template read_prefixed_opcode<ValidationTag>(this->pc_,
@@ -4999,13 +4406,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
     DECODE_IMPL(Catch);
     DECODE_IMPL(Delegate);
     DECODE_IMPL(CatchAll);
-    DECODE_IMPL(ContNew);
-    DECODE_IMPL(ContBind);
-    DECODE_IMPL(Resume);
-    DECODE_IMPL(ResumeThrow);
-    DECODE_IMPL(ResumeThrowRef);
-    DECODE_IMPL(Suspend);
-    DECODE_IMPL(Switch);
     DECODE_IMPL(BrOnNull);
     DECODE_IMPL(BrOnNonNull);
     DECODE_IMPL(Loop);
@@ -6170,13 +5570,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
               WasmOpcodes::OpcodeName(opcode));
           return 0;
         }
-        if (!VALIDATE(!IsSubtypeOf(ValueType::Ref(target_type), kWasmContRef,
-                                   this->module_))) {
-          this->DecodeError(
-              "Invalid type for %s: may not cast %s to continuation type",
-              WasmOpcodes::OpcodeName(opcode), target_type.name().c_str());
-          return 0;
-        }
 
         bool null_succeeds = opcode == kExprRefCastNull;
         Value* value = Push(ValueType::RefMaybeNull(
@@ -6248,13 +5641,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
               this->pc_,
               "Invalid type for %s: string views are not classifiable",
               WasmOpcodes::OpcodeName(opcode));
-          return 0;
-        }
-        if (!VALIDATE(!IsSubtypeOf(ValueType::Ref(target_type), kWasmContRef,
-                                   this->module_))) {
-          this->DecodeError(
-              "Invalid type for %s: may not cast %s to continuation type",
-              WasmOpcodes::OpcodeName(opcode), target_type.name().c_str());
           return 0;
         }
         bool null_succeeds = opcode == kExprRefTestNull;
@@ -6405,18 +5791,6 @@ class WasmFullDecoder : public WasmDecoder<ValidationTag, decoding_mode> {
                           target_type.name().c_str(), src_type.name().c_str());
         return 0;
       }
-    }
-    if (!VALIDATE(!IsSubtypeOf(src_type, kWasmContRef, this->module_))) {
-      this->DecodeError(
-          "Invalid type for %s: may not cast %s continuation type",
-          WasmOpcodes::OpcodeName(opcode), src_type.name().c_str());
-      return 0;
-    }
-    if (!VALIDATE(!IsSubtypeOf(target_type, kWasmContRef, this->module_))) {
-      this->DecodeError(
-          "Invalid type for %s: may not cast %s to continuation type",
-          WasmOpcodes::OpcodeName(opcode), src_type.name().c_str());
-      return 0;
     }
 
     Value descriptor{nullptr, kWasmVoid};

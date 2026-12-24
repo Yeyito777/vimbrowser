@@ -825,7 +825,6 @@ CodeEntrypointTag Code::entrypoint_tag() const {
       return kJSEntrypointTag;
     case CodeKind::C_WASM_ENTRY:
       return kInvalidEntrypointTag;
-    case CodeKind::WASM_STACK_ENTRY:
       // TODO(thibaudm): assign proper entrypoint tag.
       UNREACHABLE();
     case CodeKind::BASELINE:

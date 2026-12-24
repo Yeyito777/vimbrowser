@@ -175,7 +175,6 @@ bool Runtime::IsNonReturning(FunctionId id) {
     case Runtime::kThrowWasmError:
     case Runtime::kThrowWasmStackOverflow:
     case Runtime::kThrowWasmJSPISuspendError:
-    case Runtime::kThrowWasmFXSuspendError:
 #endif  // V8_ENABLE_WEBASSEMBLY
       return true;
     default:

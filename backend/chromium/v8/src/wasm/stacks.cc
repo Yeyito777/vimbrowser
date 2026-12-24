@@ -109,23 +109,6 @@ void StackMemory::Iterate(v8::internal::RootVisitor* v, Isolate* isolate,
   for (; !it.done(); it.Advance()) {
     it.frame()->Iterate(v);
   }
-  if (v8_flags.experimental_wasm_wasmfx) {
-    v->VisitRootPointer(
-        Root::kStackRoots, nullptr,
-        FullObjectSlot(reinterpret_cast<Address>(&current_cont_)));
-    v->VisitRootPointer(Root::kStackRoots, nullptr,
-                        FullObjectSlot(reinterpret_cast<Address>(&func_ref_)));
-    v->VisitRootPointer(Root::kStackRoots, nullptr,
-                        FullObjectSlot(reinterpret_cast<Address>(&stack_obj_)));
-    IterateWasmFXArgBuffer(param_types_, [this, v](size_t index, int offset) {
-      if (static_cast<int>(index) < num_bound_args_ &&
-          param_types_[index].is_ref()) {
-        v->VisitRootPointer(Root::kStackRoots, "wasm cont ref bound argument",
-                            FullObjectSlot(reinterpret_cast<Address>(
-                                this->arg_buffer_ + offset)));
-      }
-    });
-  }
 }
 
 bool StackMemory::Grow(Address current_fp, size_t min_size) {
@@ -205,16 +188,6 @@ void StackMemory::Reset() {
   active_segment_ = first_segment_;
   size_ = active_segment_->size_;
   clear_stack_switch_info();
-  current_cont_ = {};
-  stack_obj_ = {};
-  func_ref_ = {};
-  arg_buffer_ = kNullAddress;
-  num_bound_args_ = 0;
-  param_types_ = {};
-}
-
-bool StackMemory::IsValidContinuation(Tagged<WasmContinuationObject> cont) {
-  return current_cont_ == cont;
 }
 
 std::unique_ptr<StackMemory> StackPool::GetOrAllocate() {

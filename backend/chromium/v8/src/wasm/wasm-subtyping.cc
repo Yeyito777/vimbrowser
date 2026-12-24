@@ -111,17 +111,6 @@ bool ValidFunctionSubtypeDefinition(ModuleTypeIndex subtype_index,
   return true;
 }
 
-bool ValidContinuationSubtypeDefinition(ModuleTypeIndex subtype_index,
-                                        ModuleTypeIndex supertype_index,
-                                        const WasmModule* module) {
-  const ContType* sub_cont = module->type(subtype_index).cont_type;
-  const ContType* super_cont = module->type(supertype_index).cont_type;
-
-  return IsHeapSubtypeOf(module->heap_type(sub_cont->contfun_typeindex()),
-                         module->heap_type(super_cont->contfun_typeindex()),
-                         module);
-}
-
 // For some purposes, we can treat all custom structs like the generic
 // "structref", etc.
 StandardType UpcastToStandardType(ValueTypeBase type) {
@@ -133,8 +122,6 @@ StandardType UpcastToStandardType(ValueTypeBase type) {
       return StandardType::kArray;
     case RefTypeKind::kFunction:
       return StandardType::kFunc;
-    case RefTypeKind::kCont:
-      return StandardType::kCont;
     case RefTypeKind::kOther:
       UNREACHABLE();
   }
@@ -158,9 +145,7 @@ StandardType UpcastToStandardType(ValueTypeBase type) {
   V(ExternString, Extern)                                                      \
   V(NoExtern, ExternString)                                                    \
   /* exnref hierarchy */                                                       \
-  V(NoExn, Exn)                                                                \
-  /* cont hierarchy */                                                         \
-  V(NoCont, Cont)
+  V(NoExn, Exn)
 
 static constexpr uint32_t kNumStandardTypes =
     value_type_impl::kNumberOfStandardTypes;
@@ -387,9 +372,6 @@ bool ValidSubtypeDefinition(ModuleTypeIndex subtype_index,
     case TypeDefinition::kArray:
       return ValidArraySubtypeDefinition(subtype_index, supertype_index,
                                          module);
-    case TypeDefinition::kCont:
-      return ValidContinuationSubtypeDefinition(subtype_index, supertype_index,
-                                                module);
   }
 }
 

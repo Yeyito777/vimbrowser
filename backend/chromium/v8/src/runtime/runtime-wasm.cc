@@ -33,7 +33,6 @@
 #include "src/wasm/wasm-export-wrapper-cache.h"
 #include "src/wasm/wasm-objects.h"
 #include "src/wasm/wasm-opcodes-inl.h"
-#include "src/wasm/wasm-stack-wrapper-cache.h"
 #include "src/wasm/wasm-subtyping.h"
 #include "src/wasm/wasm-value.h"
 
@@ -267,15 +266,6 @@ RUNTIME_FUNCTION(Runtime_ThrowWasmJSPISuspendError) {
     // Throw with a more precise error message.
     message = MessageTemplate::kWasmSuspendError;
   }
-  DirectHandle<JSObject> error_obj =
-      isolate->factory()->NewWasmSuspendError(message);
-  return isolate->Throw(*error_obj);
-}
-
-RUNTIME_FUNCTION(Runtime_ThrowWasmFXSuspendError) {
-  HandleScope scope(isolate);
-  DCHECK_EQ(0, args.length());
-  MessageTemplate message = MessageTemplate::kWasmFXSuspendError;
   DirectHandle<JSObject> error_obj =
       isolate->factory()->NewWasmSuspendError(message);
   return isolate->Throw(*error_obj);
@@ -1316,7 +1306,7 @@ RUNTIME_FUNCTION(Runtime_WasmArrayInitSegment) {
 }
 
 // Allocate a new suspender, and prepare for stack switching by updating the
-// active continuation, active suspender and stack limit.
+// active suspender and stack limit.
 RUNTIME_FUNCTION(Runtime_WasmAllocateSuspender) {
   HandleScope scope(isolate);
   DirectHandle<WasmSuspenderObject> suspender =
@@ -1331,19 +1321,6 @@ RUNTIME_FUNCTION(Runtime_WasmAllocateSuspender) {
   target_stack->jmpbuf()->fp = kNullAddress;
   target_stack->jmpbuf()->state = wasm::JumpBuffer::Suspended;
   target_stack->jmpbuf()->is_on_central_stack = false;
-  // For now JSPI does not use the WasmStackObject, and it is only set here
-  // because it is expected by WasmFX.
-  // TODO(thibaudm): We could consider using this object for JSPI too as an
-  // indirection between the WasmSuspenderObjects and the StackMemory. This
-  // would have roughly the same benefits as for WasmFX:
-  // - We would only need to allocate and manage a single EPT entry per
-  // StackMemory,
-  // - It would be easier to track ownership of the StackMemory and ensure that
-  // there is no UAF. In particular the StackMemory could track its (unique) EPT
-  // entry via {EPT::ManagedResource} and zap it when the resource is freed.
-  target_stack->set_stack_obj(
-      *isolate->factory()->NewWasmStackObject(target_stack.get()));
-
   // Update the suspender state.
   suspender->set_parent(isolate->isolate_data()->active_suspender());
   suspender->set_stack(isolate, target_stack.get());
@@ -2800,72 +2777,6 @@ RUNTIME_FUNCTION(Runtime_WasmStringHash) {
   Tagged<String> string(Cast<String>(args[0]));
   uint32_t hash = string->EnsureHash();
   return Smi::FromInt(static_cast<int>(hash));
-}
-
-// For cont.new: this initializes the continuation with a new stack and with the
-// given function reference, such that calling "resume" on it will call the
-// function on the new stack.
-RUNTIME_FUNCTION(Runtime_WasmAllocateContinuation) {
-  DCHECK_EQ(2, args.length());
-  HandleScope scope(isolate);
-  DirectHandle<WasmTrustedInstanceData> trusted_instance_data(
-      TrustedCast<WasmTrustedInstanceData>(args[0]), isolate);
-  DirectHandle<WasmFuncRef> func_ref(Cast<WasmFuncRef>(args[1]), isolate);
-  std::unique_ptr<wasm::StackMemory> stack =
-      isolate->stack_pool().GetOrAllocate();
-  DirectHandle<WasmStackObject> stack_obj =
-      isolate->factory()->NewWasmStackObject(stack.get());
-  const wasm::CanonicalSig* sig = func_ref->internal(isolate)->sig();
-  auto [arg_buffer_size, alignment] =
-      GetBufferSizeAndAlignmentFor(sig->parameters());
-#if V8_TARGET_ARCH_ARM64
-  // For stack alignment.
-  alignment = RoundUp(alignment, 2 * kSystemPointerSize);
-#endif
-  stack->jmpbuf()->fp = kNullAddress;
-  stack->jmpbuf()->sp = RoundDown(stack->base() - arg_buffer_size, alignment);
-  Address arg_buffer = stack->jmpbuf()->sp;
-  stack->set_arg_buffer(arg_buffer);
-  stack->jmpbuf()->state = wasm::JumpBuffer::Suspended;
-  stack->jmpbuf()->stack_limit = stack->jslimit();
-  stack->jmpbuf()->is_on_central_stack = false;
-  stack->jmpbuf()->parent = nullptr;
-  stack->set_index(isolate->wasm_stacks().size());
-  // TODO(thibaudm): Store the WasmCodePointer instead.
-  wasm::StackEntryWrapperCacheKey key{sig};
-  std::shared_ptr<wasm::WasmWrapperHandle> wrapper =
-      wasm::GetWasmStackEntryWrapperCache()->GetCompiled(isolate, key);
-  stack->jmpbuf()->pc = wrapper->code()->instruction_start();
-  trusted_instance_data->native_module()->RegisterStackEntryWrapper(
-      std::move(wrapper));
-  stack->set_func_ref(*func_ref);
-  stack->set_param_types(func_ref->internal(isolate)->sig()->parameters());
-  wasm::StackMemory* stack_ptr = stack.get();
-  isolate->wasm_stacks().emplace_back(std::move(stack));
-  DirectHandle<WasmContinuationObject> cont =
-      isolate->factory()->NewWasmContinuationObject(stack_obj);
-  stack_ptr->set_current_continuation(*cont);
-  stack_ptr->set_stack_obj(*stack_obj);
-  return *cont;
-}
-
-// For cont.bind: invalidate the given continuation and create a new one for the
-// same stack.
-RUNTIME_FUNCTION(Runtime_WasmAllocateBoundContinuation) {
-  DCHECK_EQ(2, args.length());
-  HandleScope scope(isolate);
-  DirectHandle<WasmContinuationObject> old_cont(
-      Cast<WasmContinuationObject>(args[0]), isolate);
-  int num_bound_args = args.smi_value_at(1);
-  wasm::StackMemory* stack = old_cont->stack_obj()->stack();
-  DirectHandle<WasmStackObject> old_stack_obj(old_cont->stack_obj(), isolate);
-  // Order matters: bound arguments must be adjusted first so that they are
-  // visible to the GC potentially triggered by the allocation below.
-  stack->bind_arguments(num_bound_args);
-  DirectHandle<WasmContinuationObject> cont =
-      isolate->factory()->NewWasmContinuationObject(old_stack_obj);
-  stack->set_current_continuation(*cont);
-  return *cont;
 }
 
 RUNTIME_FUNCTION(Runtime_WasmTypeAssertionFailed) {

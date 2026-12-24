@@ -154,13 +154,12 @@ class TypeCanonicalizer {
 
  private:
   struct CanonicalType {
-    enum Kind : int8_t { kFunction, kStruct, kArray, kCont };
+    enum Kind : int8_t { kFunction, kStruct, kArray };
 
     union {
       const CanonicalSig* function_sig = nullptr;
       const CanonicalStructType* struct_type;
       const CanonicalArrayType* array_type;
-      const CanonicalContType* cont_type;
     };
     CanonicalTypeIndex supertype{kNoSuperType};
     CanonicalTypeIndex descriptor{kNoType};
@@ -198,15 +197,6 @@ class TypeCanonicalizer {
         : array_type(type),
           supertype(supertype),
           kind(kArray),
-          is_final(is_final),
-          is_shared(is_shared) {}
-
-    constexpr CanonicalType(const CanonicalContType* type,
-                            CanonicalTypeIndex supertype, bool is_final,
-                            bool is_shared)
-        : cont_type(type),
-          supertype(supertype),
-          kind(kCont),
           is_final(is_final),
           is_shared(is_shared) {}
 
@@ -266,9 +256,6 @@ class TypeCanonicalizer {
         case CanonicalType::kArray:
           Add(*type.array_type);
           break;
-        case CanonicalType::kCont:
-          Add(*type.cont_type);
-          break;
       }
     }
 
@@ -303,17 +290,6 @@ class TypeCanonicalizer {
     void Add(const CanonicalArrayType& array_type) {
       hasher.Add(array_type.mutability());
       Add(array_type.element_type());
-    }
-
-    void Add(const CanonicalContType& cont_type) {
-      CanonicalTypeIndex cont_index = cont_type.contfun_typeindex();
-
-      if (recgroup.Contains(cont_index)) {
-        hasher.Add(cont_index.index - recgroup.first.index +
-                   kMaxCanonicalTypes);
-      } else {
-        hasher.Add(cont_index.index);  // Not relative to this rec group
-      }
     }
 
     size_t hash() const {
@@ -367,9 +343,6 @@ class TypeCanonicalizer {
         case CanonicalType::kArray:
           return type2.kind == CanonicalType::kArray &&
                  EqualArrayType(*type1.array_type, *type2.array_type);
-        case CanonicalType::kCont:
-          return type2.kind == CanonicalType::kCont &&
-                 EqualContType(*type1.cont_type, *type2.cont_type);
       }
     }
 
@@ -416,12 +389,6 @@ class TypeCanonicalizer {
                         const CanonicalArrayType& type2) const {
       return type1.mutability() == type2.mutability() &&
              EqualValueType(type1.element_type(), type2.element_type());
-    }
-
-    bool EqualContType(const CanonicalContType& type1,
-                       const CanonicalContType& type2) const {
-      return EqualTypeIndex(type1.contfun_typeindex(),
-                            type2.contfun_typeindex());
     }
   };
 

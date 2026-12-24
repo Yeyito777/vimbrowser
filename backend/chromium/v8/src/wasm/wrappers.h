@@ -135,7 +135,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
   void BuildWasmToJSWrapper(ImportCallKind kind, int expected_arity,
                             Suspend suspend);
 
-  void BuildWasmStackEntryWrapper();
 
   void BuildCapiCallWrapper();
 
@@ -380,8 +379,6 @@ class WasmWrapperTSGraphBuilder : public WasmGraphBuilderBase<Assembler> {
         case GenericKind::kExternString:
         case GenericKind::kExn:
         case GenericKind::kNoExn:
-        case GenericKind::kNoCont:
-        case GenericKind::kCont:
         case GenericKind::kStringViewWtf8:
         case GenericKind::kStringViewWtf16:
         case GenericKind::kStringViewIter:

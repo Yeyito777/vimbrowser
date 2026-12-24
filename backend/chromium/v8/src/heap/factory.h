@@ -92,7 +92,6 @@ class WasmInterpreterRuntime;
 
 class ArrayType;
 class StructType;
-class ContType;
 struct WasmElemSegment;
 class WasmWrapperHandle;
 class WasmValue;
@@ -795,9 +794,6 @@ class V8_EXPORT_PRIVATE Factory : public FactoryBase<Factory> {
       DirectHandle<WasmSuspenderObject> suspender, wasm::OnResume on_resume);
   DirectHandle<WasmSuspenderObject> NewWasmSuspenderObject();
   DirectHandle<WasmSuspenderObject> NewWasmSuspenderObjectInitialized();
-  DirectHandle<WasmContinuationObject> NewWasmContinuationObject(
-      DirectHandle<WasmStackObject> stack_obj);
-  DirectHandle<WasmStackObject> NewWasmStackObject(wasm::StackMemory* stack);
   DirectHandle<WasmStruct> NewWasmStruct(const wasm::StructType* type,
                                          wasm::WasmValue* args,
                                          DirectHandle<Map> map);

@@ -26,7 +26,6 @@
 #include "src/objects/smi.h"
 #include "src/utils/address-map.h"
 #include "src/utils/utils.h"
-#include "src/wasm/effect-handler.h"
 
 #if V8_ENABLE_WEBASSEMBLY
 #include "src/wasm/leb-helper.h"
@@ -79,7 +78,6 @@ CodeGenerator::CodeGenerator(Zone* codegen_zone, Frame* frame, Linkage* linkage,
       resolver_(this),
       safepoints_(codegen_zone),
       handlers_(codegen_zone),
-      effect_handlers_(codegen_zone),
       deoptimization_exits_(codegen_zone),
       protected_deoptimization_literals_(codegen_zone),
       deoptimization_literals_(codegen_zone),
@@ -1124,29 +1122,6 @@ base::OwnedVector<uint8_t> CodeGenerator::GenerateWasmDeoptimizationData() {
   return result;
 }
 
-base::OwnedVector<uint8_t> CodeGenerator::GenerateWasmEffectHandlers() {
-  size_t size = 0;
-  for (size_t i = 0; i < effect_handlers_.size(); ++i) {
-    size += wasm::LEBHelper::sizeof_u32v(effect_handlers_[i].pc_offset);
-    size += wasm::LEBHelper::sizeof_u32v(
-        effect_handlers_[i].tag_and_kind.raw_value());
-    if (!effect_handlers_[i].tag_and_kind.is_switch()) {
-      size += wasm::LEBHelper::sizeof_u32v(effect_handlers_[i].handler->pos());
-    }
-  }
-  auto bytes = base::OwnedVector<uint8_t>::New(size);
-  uint8_t* ptr = bytes.data();
-  for (size_t i = 0; i < effect_handlers_.size(); ++i) {
-    wasm::LEBHelper::write_u32v(&ptr, effect_handlers_[i].pc_offset);
-    wasm::LEBHelper::write_u32v(&ptr,
-                                effect_handlers_[i].tag_and_kind.raw_value());
-    if (!effect_handlers_[i].tag_and_kind.is_switch()) {
-      wasm::LEBHelper::write_u32v(&ptr, effect_handlers_[i].handler->pos());
-    }
-  }
-  DCHECK_EQ(ptr, bytes.end());
-  return bytes;
-}
 #endif  // V8_ENABLE_WEBASSEMBLY
 
 Label* CodeGenerator::AddJumpTable(base::Vector<Label*> targets) {
@@ -1167,25 +1142,6 @@ void CodeGenerator::RecordCallPosition(Instruction* instr) {
 
   InstructionOperandConverter i(this, instr);
   int index = static_cast<int>(instr->InputCount()) - 1;
-  if (instr->HasCallDescriptorFlag(CallDescriptor::kHasEffectHandler)) {
-    int num_handlers = i.ToConstant(instr->InputAt(index)).ToInt32();
-    // Start from the first handler, order matters.
-    for (int handler_idx = index - 2 * num_handlers; handler_idx < index;
-         handler_idx += 2) {
-      wasm::EffectHandlerTagIndex tag_index = wasm::EffectHandlerTagIndex(
-          i.ToConstant(instr->InputAt(handler_idx + 1)).ToInt32());
-
-      if (!tag_index.is_switch()) {
-        RpoNumber handler_rpo =
-            i.ToConstant(instr->InputAt(handler_idx)).ToRpoNumber();
-        effect_handlers_.emplace_back(tag_index, GetLabel(handler_rpo),
-                                      masm()->pc_offset());
-      } else {
-        effect_handlers_.emplace_back(tag_index, nullptr, masm()->pc_offset());
-      }
-    }
-    index = index - 2 * num_handlers - 1;
-  }
   if (instr->HasCallDescriptorFlag(CallDescriptor::kHasExceptionHandler)) {
     RpoNumber handler_rpo = i.ToConstant(instr->InputAt(index--)).ToRpoNumber();
     DCHECK(instructions()->InstructionBlockAt(handler_rpo)->IsHandler());

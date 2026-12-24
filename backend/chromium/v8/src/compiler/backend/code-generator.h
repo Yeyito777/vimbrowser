@@ -19,7 +19,6 @@
 #include "src/deoptimizer/deoptimizer.h"
 #include "src/objects/code-kind.h"
 #include "src/objects/deoptimization-data.h"
-#include "src/wasm/effect-handler.h"
 #include "src/zone/zone-chunk-list.h"
 #include "src/zone/zone-containers.h"
 
@@ -80,7 +79,6 @@ class V8_EXPORT_PRIVATE CodeGenerator final : public GapResolver::Assembler {
 
 #if V8_ENABLE_WEBASSEMBLY
   base::OwnedVector<uint8_t> GenerateWasmDeoptimizationData();
-  base::OwnedVector<uint8_t> GenerateWasmEffectHandlers();
 #endif
 
   base::OwnedVector<uint8_t> GetSourcePositionTable();
@@ -371,18 +369,6 @@ class V8_EXPORT_PRIVATE CodeGenerator final : public GapResolver::Assembler {
     int pc_offset;
   };
 
-  struct EffectHandlerInfo {
-    wasm::EffectHandlerTagIndex tag_and_kind;
-    Label* handler;
-    int pc_offset;
-
-    bool is_switch() const { return tag_and_kind.is_switch(); }
-
-    EffectHandlerInfo(wasm::EffectHandlerTagIndex tag_index, Label* handler,
-                      int pc_offset)
-        : tag_and_kind(tag_index), handler(handler), pc_offset(pc_offset) {}
-  };
-
   friend class OutOfLineCode;
   friend class CodeGeneratorTester;
 
@@ -402,7 +388,6 @@ class V8_EXPORT_PRIVATE CodeGenerator final : public GapResolver::Assembler {
   GapResolver resolver_;
   SafepointTableBuilder safepoints_;
   ZoneVector<HandlerInfo> handlers_;
-  ZoneVector<EffectHandlerInfo> effect_handlers_;
   int next_deoptimization_id_ = 0;
   int deopt_exit_start_offset_ = 0;
   int eager_deopt_count_ = 0;

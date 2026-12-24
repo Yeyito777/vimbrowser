@@ -29,11 +29,6 @@
   /* V8 side owner: manoskouk */                                               \
   V(shared, "shared-everything threads", false)                                \
                                                                                \
-  /* Core stack switching, main proposal */                                    \
-  /* https://github.com/WebAssembly/stack-switching */                         \
-  /* V8 side owner: fgm */                                                     \
-  V(wasmfx, "core stack switching", false)                                     \
-                                                                               \
   /* V8 side owner: thibaudm */                                                \
   V(growable_stacks, "growable stacks for jspi", false)
 

@@ -2010,64 +2010,6 @@ class LiftoffCompiler {
     EmitLandingPad(decoder, pc_offset);
   }
 
-  void ContNew(FullDecoder* decoder, const ContIndexImmediate& imm,
-               const Value& func_ref, Value* result) {
-    unsupported(decoder, kWasmfx,
-                "unimplemented Liftoff instruction: cont.new");
-  }
-
-  void ContBind(FullDecoder* decoder, const ContIndexImmediate& orig_imm,
-                Value input_cont, const Value args[],
-                const ContIndexImmediate& new_imm, Value* result) {
-    unsupported(decoder, kWasmfx,
-                "unimplemented Liftoff instruction: cont.bind");
-  }
-
-  void Resume(FullDecoder* decoder, const ContIndexImmediate& imm,
-              base::Vector<HandlerCase> handlers, const Value& cont_ref,
-              const Value args[], const Value returns[]) {
-    unsupported(decoder, kWasmfx, "unimplemented Liftoff instruction: resume");
-  }
-
-  void ResumeHandler(FullDecoder* decoder, const HandlerCase& handler,
-                     size_t handler_index, Value* cont, Value* tag_params) {
-    // "Resume" bails out before this can be reached.
-    UNREACHABLE();
-  }
-
-  void ResumeThrow(FullDecoder* decoder,
-                   const wasm::ContIndexImmediate& cont_imm,
-                   const TagIndexImmediate& exc_imm,
-                   base::Vector<wasm::HandlerCase> handlers, const Value& cont,
-                   const Value args[], const Value returns[]) {
-    unsupported(decoder, kWasmfx,
-                "unimplemented Liftoff instruction: resume_throw");
-  }
-
-  void ResumeThrowRef(FullDecoder* decoder,
-                      const wasm::ContIndexImmediate& cont_imm,
-                      base::Vector<wasm::HandlerCase> handlers,
-                      const Value& cont, const Value& exn,
-                      const Value returns[]) {
-    unsupported(decoder, kWasmfx,
-                "unimplemented Liftoff instruction: resume_throw_ref");
-  }
-
-  void Switch(FullDecoder* decoder, const TagIndexImmediate& tag_imm,
-              const ContIndexImmediate& con_imm, const Value& cont_ref,
-              const Value args[], Value returns[]) {
-    unsupported(decoder, kWasmfx, "unimplemented Liftoff instruction: switch");
-  }
-
-  void BeginEffectHandlers(FullDecoder* decoder) { UNREACHABLE(); }
-
-  void EndEffectHandlers(FullDecoder* decoder) { UNREACHABLE(); }
-
-  void Suspend(FullDecoder* decoder, const TagIndexImmediate& imm,
-               const Value args[], const Value returns[]) {
-    unsupported(decoder, kWasmfx, "unimplemented Liftoff instruction: suspend");
-  }
-
   // Before emitting the conditional branch, {will_freeze} will be initialized
   // to prevent cache state changes in conditionally executed code.
   void JumpIfFalse(FullDecoder* decoder, Label* false_dst,
@@ -8240,7 +8182,6 @@ class LiftoffCompiler {
       case GenericKind::kNoExtern:
       case GenericKind::kNoFunc:
       case GenericKind::kNoExn:
-      case GenericKind::kNoCont:
         DCHECK(null_succeeds);
         return EmitIsNull(kExprRefIsNull, obj.type);
       case GenericKind::kAny:
@@ -8254,7 +8195,6 @@ class LiftoffCompiler {
       case GenericKind::kFunc:
       case GenericKind::kExtern:
       case GenericKind::kExn:
-      case GenericKind::kCont:
       case GenericKind::kStringViewWtf8:
       case GenericKind::kStringViewWtf16:
       case GenericKind::kStringViewIter:
@@ -8356,7 +8296,6 @@ class LiftoffCompiler {
       case GenericKind::kNoExtern:
       case GenericKind::kNoFunc:
       case GenericKind::kNoExn:
-      case GenericKind::kNoCont:
         DCHECK(null_succeeds);
         return AssertNullTypecheck(decoder, obj, result_val);
       case GenericKind::kAny:
@@ -8370,7 +8309,6 @@ class LiftoffCompiler {
       case GenericKind::kFunc:
       case GenericKind::kExtern:
       case GenericKind::kExn:
-      case GenericKind::kCont:
       case GenericKind::kStringViewWtf8:
       case GenericKind::kStringViewWtf16:
       case GenericKind::kStringViewIter:
@@ -8542,7 +8480,6 @@ class LiftoffCompiler {
       case GenericKind::kNoExtern:
       case GenericKind::kNoFunc:
       case GenericKind::kNoExn:
-      case GenericKind::kNoCont:
         DCHECK(null_succeeds);
         return BrOnNull(decoder, obj, depth, /*pass_null_along_branch*/ true,
                         nullptr);
@@ -8557,7 +8494,6 @@ class LiftoffCompiler {
       case GenericKind::kFunc:
       case GenericKind::kExtern:
       case GenericKind::kExn:
-      case GenericKind::kCont:
       case GenericKind::kStringViewWtf8:
       case GenericKind::kStringViewWtf16:
       case GenericKind::kStringViewIter:
@@ -8607,7 +8543,6 @@ class LiftoffCompiler {
       case GenericKind::kNoExtern:
       case GenericKind::kNoFunc:
       case GenericKind::kNoExn:
-      case GenericKind::kNoCont:
         DCHECK(null_succeeds);
         return BrOnNonNull(decoder, obj, nullptr, depth,
                            /*drop_null_on_fallthrough*/ false);
@@ -8622,7 +8557,6 @@ class LiftoffCompiler {
       case GenericKind::kFunc:
       case GenericKind::kExtern:
       case GenericKind::kExn:
-      case GenericKind::kCont:
       case GenericKind::kStringViewWtf8:
       case GenericKind::kStringViewWtf16:
       case GenericKind::kStringViewIter:
