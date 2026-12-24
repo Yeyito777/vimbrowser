@@ -22,8 +22,6 @@ broken CommandHandlerFactory linux
 broken CommandHandlerFactory mac
 broken ConnectionChangeObserverClient linux
 broken ConnectionChangeObserverClient mac
-broken CustomProxyConnectionObserver linux  # the browser no longer sends proxies; the network side goes next
-broken CustomProxyConnectionObserver mac
 broken CustomizeColorSchemeModeHandlerFactory linux
 broken CustomizeColorSchemeModeHandlerFactory mac
 broken DCOMPSurfaceRegistry linux  # never compiled here; only unbuilt files name it

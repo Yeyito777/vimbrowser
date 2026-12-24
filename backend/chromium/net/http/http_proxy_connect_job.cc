@@ -415,9 +415,7 @@ int HttpProxyConnectJob::DoHttpProxyConnect() {
   // Add a HttpProxy connection on top of the tcp socket.
   transport_socket_ = std::make_unique<HttpProxyClientSocket>(
       nested_connect_job_->PassSocket(), GetUserAgent(), params_->endpoint(),
-      params_->proxy_chain(), http_auth_controller_,
-      common_connect_job_params()->proxy_delegate,
-      params_->traffic_annotation());
+      http_auth_controller_, params_->traffic_annotation());
   nested_connect_job_.reset();
   return transport_socket_->Connect(base::BindOnce(
       &HttpProxyConnectJob::OnIOComplete, base::Unretained(this)));
@@ -515,9 +513,8 @@ int HttpProxyConnectJob::DoSpdyProxyCreateStreamComplete(int result) {
   DCHECK(stream.get());
   // |transport_socket_| will set itself as |stream|'s delegate.
   transport_socket_ = std::make_unique<SpdyProxyClientSocket>(
-      stream, params_->proxy_chain(), GetUserAgent(), params_->endpoint(),
-      net_log(), http_auth_controller_,
-      common_connect_job_params()->proxy_delegate);
+      stream, GetUserAgent(), params_->endpoint(), net_log(),
+      http_auth_controller_);
   return transport_socket_->Connect(base::BindOnce(
       &HttpProxyConnectJob::OnIOComplete, base::Unretained(this)));
 }

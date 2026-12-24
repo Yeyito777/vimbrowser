@@ -33,7 +33,6 @@
 #include "build/buildflag.h"
 #include "net/base/net_export.h"
 #include "net/base/network_delegate.h"
-#include "net/base/proxy_delegate.h"
 #include "net/disk_cache/disk_cache.h"
 #include "net/dns/host_resolver.h"
 #include "net/http/http_network_session.h"
@@ -245,8 +244,6 @@ class NET_EXPORT URLRequestContextBuilder {
     return static_cast<T*>(network_delegate_.get());
   }
 
-  // Sets the ProxyDelegate.
-  void set_proxy_delegate(std::unique_ptr<ProxyDelegate> proxy_delegate);
 
   // Sets a specific HttpAuthHandlerFactory to be used by the URLRequestContext
   // rather than the default |HttpAuthHandlerRegistryFactory|. The builder
@@ -431,7 +428,6 @@ class NET_EXPORT URLRequestContextBuilder {
   std::unique_ptr<ProxyResolutionService> proxy_resolution_service_;
   std::unique_ptr<SSLConfigService> ssl_config_service_;
   std::unique_ptr<NetworkDelegate> network_delegate_;
-  std::unique_ptr<ProxyDelegate> proxy_delegate_;
   std::unique_ptr<CookieStore> cookie_store_;
   std::unique_ptr<HttpAuthHandlerFactory> http_auth_handler_factory_;
   std::unique_ptr<CertVerifier> cert_verifier_;

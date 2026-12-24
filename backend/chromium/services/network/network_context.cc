@@ -115,7 +115,6 @@
 #include "services/network/net_log_exporter.h"
 #include "services/network/network_service.h"
 #include "services/network/network_service_network_delegate.h"
-#include "services/network/network_service_proxy_delegate.h"
 #include "services/network/proxy_config_service_mojo.h"
 #include "services/network/proxy_lookup_request.h"
 #include "services/network/public/cpp/cert_verifier/mojo_cert_verifier.h"
@@ -1826,14 +1825,6 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
                                                       this);
   network_delegate_ = network_delegate.get();
   builder.set_network_delegate(std::move(network_delegate));
-
-  if (params_->initial_custom_proxy_config ||
-      params_->custom_proxy_config_client_receiver) {
-    builder.set_proxy_delegate(std::make_unique<NetworkServiceProxyDelegate>(
-        std::move(params_->initial_custom_proxy_config),
-        std::move(params_->custom_proxy_config_client_receiver),
-        std::move(params_->custom_proxy_connection_observer_remote)));
-  }
 
   net::NetLog* net_log = nullptr;
   if (network_service_) {
