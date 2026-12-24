@@ -2,97 +2,37 @@
 # scripts/check-mojo-endpoints.py --known sees them on Dec 24, 2026. A reason
 # means the source was read; the rest are leftovers of removed features or
 # optional observers and were not traced one by one.
-broken AccessibilityServiceClient linux
-broken AccessibilityServiceClient mac
-broken AppServiceInternalsPageHandler linux
-broken AppServiceInternalsPageHandler mac
-broken AttributionHost linux  # the browser drops it on purpose; attribution reporting is gone
-broken AttributionHost mac
-broken AuctionNetworkEventsHandler linux
-broken AuctionNetworkEventsHandler mac
-broken AutomationClient linux
-broken AutomationClient mac
 broken CacheEncryptionProvider linux
 broken CacheEncryptionProvider mac
 broken ColorChooser linux  # used on Android and iOS only
 broken ColorChooser mac
-broken CommandHandler linux
-broken CommandHandler mac
-broken CommandHandlerFactory linux
-broken CommandHandlerFactory mac
 broken ConnectionChangeObserverClient linux
 broken ConnectionChangeObserverClient mac
-broken CustomizeColorSchemeModeHandlerFactory linux
-broken CustomizeColorSchemeModeHandlerFactory mac
-broken DCOMPSurfaceRegistry linux  # never compiled here; only unbuilt files name it
-broken DCOMPSurfaceRegistry mac  # never compiled here; only unbuilt files name it
-broken DataHost linux
-broken DataHost mac
+broken DateTimeChooser linux  # the browser answers on Android and iOS only; the desktop uses the page popup
+broken DateTimeChooser mac
 broken DhcpWpadUrlClient linux
 broken DhcpWpadUrlClient mac
-broken DiscoveryObserver linux
-broken DiscoveryObserver mac
 broken HeapProfiler linux
 broken HeapProfiler mac
 broken HidConnectionClient linux  # optional; gamepads and security keys pass null
 broken HidConnectionClient mac
 broken HidConnectionWatcher linux  # optional; gamepads and security keys pass null
 broken HidConnectionWatcher mac
-broken MediaEngagementScoreDetailsProvider linux
-broken MediaEngagementScoreDetailsProvider mac
-broken MtpManagerClient linux
-broken MtpManagerClient mac
-broken Producer linux
-broken Producer mac
 broken ProxyErrorClient linux
 broken ProxyErrorClient mac
-broken ReceiveObserver linux
-broken ReceiveObserver mac
 broken ResetOnLoadObserver linux
 broken ResetOnLoadObserver mac
-broken ServiceManagerListener linux
-broken ServiceManagerListener mac
-broken ShareTargetListener linux
-broken ShareTargetListener mac
-broken SharedStorageEntriesListener linux
-broken SharedStorageEntriesListener mac
-broken SmartCardContext linux  # never compiled here; only unbuilt files name it
-broken SmartCardContext mac  # never compiled here; only unbuilt files name it
-broken SmartCardContextFactory linux  # never compiled here; only unbuilt files name it
-broken SmartCardContextFactory mac  # never compiled here; only unbuilt files name it
 broken SocketObserver linux
 broken SocketObserver mac
 broken SystemProxyResolver linux
-broken TabStripService linux
-broken TabStripService mac
-broken TextSuggestionHost linux  # the browser drops it on purpose; Android only
-broken TextSuggestionHost mac
 broken ThreadTypeSwitcher mac
-broken ThreatReporter linux
-broken ThreatReporter mac
 broken TrackedPreferenceValidationDelegate linux
 broken TrackedPreferenceValidationDelegate mac
-broken TransferUpdateListener linux
-broken TransferUpdateListener mac
-broken VRServiceClient linux
-broken VRServiceClient mac
 broken VSyncParameterObserver linux
 broken VSyncParameterObserver mac
-broken VibrationManagerListener linux
-broken VibrationManagerListener mac
 broken WakeLockObserver linux
 broken WakeLockObserver mac
-broken WebAppInternalsHandler linux
-broken WebAppInternalsHandler mac
-broken WebPressureManager linux  # never compiled here; only unbuilt files name it
-broken WebPressureManager mac  # never compiled here; only unbuilt files name it
 broken WebSocketAuthenticationHandler linux  # optional; websocket.cc checks for it
 broken WebSocketAuthenticationHandler mac
-broken XRPresentationClient linux
-broken XRPresentationClient mac
-broken XRRuntimeEventListener linux  # never compiled here; only unbuilt files name it
-broken XRRuntimeEventListener mac  # never compiled here; only unbuilt files name it
-broken XRSessionClient linux
-broken XRSessionClient mac
 stubbed DelegatedInkPointRenderer both
 stubbed WakeLockProvider both  # download delegate default; the real one overrides it

@@ -1,8 +1,0 @@
-include_rules = [
-]
-
-specific_include_rules = {
-  ".*_unittest\.cc": [
-    "+third_party/libwebp",
-  ],
-}

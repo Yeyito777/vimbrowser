@@ -330,6 +330,11 @@ tests and optional live-site checks.
 
 ## Maintain the Linux build
 
+`backend/chromium` holds only the files that our Linux, ASan and macOS builds,
+our tests and our scripts use. After an update of Chromium, or if a build asks
+for a file that is missing, see `scripts/unused-engine-files.py`. A file that
+is needed but that no build reads goes in `scripts/engine-files-keep.txt`.
+
 For a package change, `cmake --build build-source --target vimbrowser-runtime`
 updates the runtime on its own. The same check runs when building the shell.
 The distribution supplies the library and resource lists. The direct

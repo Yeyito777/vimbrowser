@@ -1,6 +1,0 @@
-include_rules = [
-  "+components/profile_metrics",
-  "+device/fido/cros/credential_store.h",
-  "+device/fido/mac/credential_store.h",
-  "+device/fido/platform_credential_store.h",
-]
