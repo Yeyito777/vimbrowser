@@ -96,6 +96,17 @@ is_asan=true
 symbol_level=1
 v8_enable_test_features=true
 """,
+    # The build itself is the test: mksnapshot lays out the builtins after the
+    # profile, as in the shipping build, under AddressSanitizer. Upstream's
+    # fails, so use --side ours.
+    "asan-pgo": """
+dcheck_always_on=false
+is_asan=true
+symbol_level=1
+v8_enable_builtins_optimization=true
+v8_enable_maglev_graph_printer=false
+v8_enable_regexp_diagnostics=false
+""",
 }
 TARGETS = ["//:d8", "//test/inspector:inspector-test"]
 NATIVE_TARGETS = ["//test/unittests:v8_unittests", "//test/cctest:cctest"]
