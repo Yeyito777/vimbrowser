@@ -84,7 +84,6 @@
 #include "ui/base/dragdrop/mojom/drag_drop_types.mojom-shared.h"
 #include "ui/base/mojom/menu_source_type.mojom-blink-forward.h"
 #include "ui/base/mojom/window_show_state.mojom-blink-forward.h"
-#include "ui/gfx/ca_layer_result.h"
 
 namespace gfx {
 class Point;
@@ -118,20 +117,9 @@ class CORE_EXPORT WebFrameWidgetImpl
       public WidgetEventHandler {
  public:
   struct PromiseCallbacks {
-    base::OnceCallback<void(base::TimeTicks)> swap_time_callback;
     base::OnceCallback<void(const viz::FrameTimingDetails&)>
         presentation_time_callback;
-#if BUILDFLAG(IS_APPLE)
-    base::OnceCallback<void(gfx::CALayerResult)>
-        core_animation_error_code_callback;
-#endif
-    bool IsEmpty() {
-      return (!swap_time_callback &&
-#if BUILDFLAG(IS_APPLE)
-              !core_animation_error_code_callback &&
-#endif
-              !presentation_time_callback);
-    }
+    bool IsEmpty() { return !presentation_time_callback; }
   };
 
   WebFrameWidgetImpl(
@@ -192,7 +180,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // is fired with the submission (aka swap) timestamp when the frame is
   // submitted to Viz; `presentation_callback` is fired with the presentation
   // timestamp after the frame is presented to the user.
-  void NotifySwapAndPresentationTimeForTesting(PromiseCallbacks callbacks);
 
   // Process the input event, invoking the callback when complete. This
   // method will call the callback synchronously.
@@ -325,35 +312,21 @@ class CORE_EXPORT WebFrameWidgetImpl
   void DisableDragAndDrop() override;
   WebLocalFrameImpl* FocusedWebLocalFrameInWidget() const override;
   bool ScrollFocusedEditableElementIntoView() override;
-  void ApplyViewportChangesForTesting(
-      const ApplyViewportChangesArgs& args) override;
   void ApplyViewportIntersectionForTesting(
       mojom::blink::ViewportIntersectionStatePtr intersection_state);
   void NotifyPresentationTime(
       base::OnceCallback<void(const viz::FrameTimingDetails&)>
           presentation_callback) override;
-#if BUILDFLAG(IS_APPLE)
-  void NotifyCoreAnimationErrorCode(
-      base::OnceCallback<void(gfx::CALayerResult)> callback) override;
-#endif
   void WaitForDebuggerWhenShown() override;
   void SetTextZoomFactor(float text_zoom_factor) override;
   float TextZoomFactor() override;
-  void AddEditCommandForNextKeyEvent(const WebString& name,
-                                     const WebString& value) override;
   void ClearEditCommands() override;
   bool IsPasting() override;
   bool HandlingSelectRange() override;
   void CalculateSelectionBounds(gfx::Rect& anchor_in_root_frame,
                                 gfx::Rect& focus_in_root_frame) override;
-  void ReleaseMouseLockAndPointerCaptureForTesting() override;
   const viz::FrameSinkId& GetFrameSinkId() override;
   WebHitTestResult HitTestResultAt(const gfx::PointF&) override;
-  void SetZoomLevelForTesting(double zoom_level) override;
-  void ResetZoomLevelForTesting() override;
-  void SetDeviceScaleFactorForTesting(float factor) override;
-  FrameWidgetTestHelper* GetFrameWidgetTestHelperForTesting() override;
-  void PrepareForFinalLifecyclUpdateForTesting() override;
   void ApplyLocalSurfaceIdUpdate(const viz::LocalSurfaceId& id) override;
 
   // Called when a drag-n-drop operation should begin.
@@ -374,10 +347,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   // WebWidget overrides.
   void InitializeCompositing(const display::ScreenInfos& screen_infos,
                              const cc::LayerTreeSettings* settings) override;
-  void InitializeCompositingFromPreviousWidget(
-      const display::ScreenInfos& screen_infos,
-      const cc::LayerTreeSettings* settings,
-      WebFrameWidget& previous_widget) override;
   void SetCompositorVisible(bool visible) override;
   gfx::Size Size() override;
   void Resize(const gfx::Size& size_with_dsf) override;
@@ -386,8 +355,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   void SetHandlingInputEvent(bool handling) override;
   void ProcessInputEventSynchronouslyForTesting(
       const WebCoalescedInputEvent&) override;
-  void DispatchNonBlockingEventForTesting(
-      std::unique_ptr<WebCoalescedInputEvent> event) override;
   WebInputEventResult DispatchBufferedTouchEvents() override;
   WebInputEventResult HandleInputEvent(const WebCoalescedInputEvent&) override;
   void UpdateTextInputState() override;
@@ -731,7 +698,6 @@ class CORE_EXPORT WebFrameWidgetImpl
   ScreenOrientationOverride() override;
   void WasHidden() override;
   KURL GetURLForDebugTrace() override;
-  float GetTestingDeviceScaleFactorOverride() override;
   void CountDroppedPointerDownForEventTiming(unsigned count) override;
   // mojom::blink::FrameWidget overrides.
   void DragTargetDragEnter(const WebDragData&,
@@ -1067,25 +1033,6 @@ class CORE_EXPORT WebFrameWidgetImpl
     DCHECK(ForSubframe());
     return child_local_root_data_;
   }
-
-  // Web tests override the zoom factor in the renderer with this. We store it
-  // to keep the override if the browser passes along VisualProperties with the
-  // real device scale factor. A value of -INFINITY means this is ignored.
-  // It is always valid to read this variable but it can only be set for main
-  // frame widgets.
-  double zoom_level_for_testing_ = -INFINITY;
-
-  // Web tests override the device scale factor in the renderer with this. We
-  // store it to keep the override if the browser passes along VisualProperties
-  // with the real device scale factor. A value of 0.f means this is ignored.
-  // It is always valid to read this variable but it can only be set for main
-  // frame widgets.
-  float device_scale_factor_for_testing_ = 0;
-
-  // When device_scale_factor_for_testing_ is set (i.e. nonzero), this
-  // stores the device scale factor before the testing override was set.
-  // Otherwise it is set to zero.
-  float non_testing_device_scale_factor_ = 0;
 
   // This struct contains data that is only valid for main frame widgets.
   // You should use `main_data()` to access it.

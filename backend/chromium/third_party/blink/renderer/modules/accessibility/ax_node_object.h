@@ -128,7 +128,6 @@ class MODULES_EXPORT AXNodeObject : public AXObject {
   bool IsLoaded() const override;
   bool IsMultiSelectable() const override;
   bool IsNativeImage() const final;
-  bool IsProgressIndicator() const override;
   bool IsSlider() const override;
   bool IsSpinButton() const override;
   bool IsNativeSlider() const override;
@@ -169,7 +168,6 @@ class MODULES_EXPORT AXNodeObject : public AXObject {
   const AtomicString& EffectiveTarget() const override;
   AccessibilityOrientation Orientation() const override;
 
-  AXObject* GetChildFigcaption() const override;
   bool IsDescendantOfLandmarkDisallowedElement() const override;
 
   // Is a redundant label of a radio button or checkbox.

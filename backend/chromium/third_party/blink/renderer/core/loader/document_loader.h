@@ -158,8 +158,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   const AtomicString& MimeType() const;
 
-  // WebDocumentLoader overrides:
-  WebString OriginalReferrer() const override;
   WebURL GetUrl() const override { return Url(); }
   WebString HttpMethod() const override;
   WebString Referrer() const override { return GetReferrer(); }
@@ -180,7 +178,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   ExtraData* GetExtraData() const override;
   std::unique_ptr<ExtraData> CloneExtraData() override;
   void SetExtraData(std::unique_ptr<ExtraData>) override;
-  void SetSubresourceFilter(WebDocumentSubresourceFilter*) override;
   void SetServiceWorkerNetworkProvider(
       std::unique_ptr<WebServiceWorkerNetworkProvider>) override;
   // May return null before the first HTML tag is inserted by the

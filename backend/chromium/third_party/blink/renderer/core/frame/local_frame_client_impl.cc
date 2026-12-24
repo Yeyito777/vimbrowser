@@ -913,15 +913,6 @@ base::UnguessableToken LocalFrameClientImpl::GetDevToolsFrameToken() const {
   return web_frame_->Client()->GetDevToolsFrameToken();
 }
 
-String LocalFrameClientImpl::evaluateInInspectorOverlayForTesting(
-    const String& script) {
-  if (WebDevToolsAgentImpl* devtools =
-          DevToolsAgent(/*create_if_necessary=*/true)) {
-    return devtools->EvaluateInOverlayForTesting(script);
-  }
-  return g_empty_string;
-}
-
 bool LocalFrameClientImpl::HandleCurrentKeyboardEvent() {
   return web_frame_->LocalRoot()
       ->FrameWidgetImpl()

@@ -183,7 +183,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   bool Paused() const override;
   bool Seeking() const override;
   double Duration() const override;
-  virtual double timelineOffset() const;
   bool IsEnded() const override;
 
   // Shared between the WebMediaPlayer and DemuxerManager::Client interfaces.
@@ -236,12 +235,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void OnFrameShown() override;
   void OnIdleTimeout() override;
 
-  // Test helper methods for exercising media suspension. Once called, when
-  // |target_state| is reached or exceeded the stale flag will be set when
-  // computing the play state, which will trigger suspend if the player is
-  // paused; see UpdatePlayState_ComputePlayState() for the exact details.
-  void ForceStaleStateForTesting(ReadyState target_state) override;
-  bool IsSuspendedForTesting() override;
   bool DidLazyLoad() const override;
   void OnBecameVisible() override;
   bool IsOpaque() const override;
@@ -251,7 +244,6 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
   void RequestVideoFrameCallback() override;
   std::unique_ptr<WebMediaPlayer::VideoFramePresentationMetadata>
   GetVideoFramePresentationMetadata() override;
-  void UpdateFrameIfStale() override;
 
   base::WeakPtr<WebMediaPlayer> AsWeakPtr() override;
   void RegisterFrameSinkHierarchy() override;

@@ -138,7 +138,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   HTMLCanvasElement* canvas() const;
 
-  virtual String ContextName() const = 0;
   virtual void RegisterContextExtensions() = 0;
 
   virtual void InitializeNewContext();
@@ -951,9 +950,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
     virtual const char* ExtensionName() const = 0;
     virtual void LoseExtension(bool) = 0;
 
-    // This is only used for keeping the JS wrappers of extensions alive.
-    virtual WebGLExtension* GetExtensionObjectIfAlreadyEnabled() = 0;
-
     virtual void Trace(Visitor* visitor) const {}
     const char* GetHumanReadableName() const override {
       return "ExtensionTracker";
@@ -991,10 +987,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
         if (extension_->IsLost())
           extension_ = nullptr;
       }
-    }
-
-    WebGLExtension* GetExtensionObjectIfAlreadyEnabled() override {
-      return extension_.Get();
     }
 
     void Trace(Visitor* visitor) const override {

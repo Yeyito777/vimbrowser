@@ -260,8 +260,6 @@ class MODULES_EXPORT AXObjectCacheImpl : public AXObjectCacheBase {
   // this child, if one exists.
   void ChildrenChangedOnAncestorOf(AXObject*);
 
-  const Element* RootAXEditableElement(const Node*) override;
-
   // Called when aspects of the style (e.g. color, alignment) change.
   void StyleChanged(const LayoutObject*,
                     bool visibility_or_inertness_changed) override;

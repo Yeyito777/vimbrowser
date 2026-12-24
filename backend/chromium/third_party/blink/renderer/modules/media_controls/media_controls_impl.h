@@ -100,14 +100,9 @@ class MODULES_EXPORT MediaControlsImpl final : public HTMLDivElement,
   void OnTrackElementFailedToLoad() override { OnTextTracksAddedOrRemoved(); }
   // Notify us that the media element's network state has changed.
   void NetworkStateChanged() override;
-  LayoutObject* PanelLayoutObject() override;
   LayoutObject* TimelineLayoutObject() override;
   LayoutObject* ButtonPanelLayoutObject() override;
   LayoutObject* ContainerLayoutObject() override;
-  void SetTestMode(bool) override;
-  // Return the internal elements, which is used by registering clicking
-  // EventHandlers from MediaControlsWindowEventListener.
-  HTMLDivElement* PanelElement() override;
   HTMLDivElement* ButtonPanelElement();
   // Called by the fullscreen buttons to toggle fulllscreen on/off.
   void EnterFullscreen();

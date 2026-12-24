@@ -2817,10 +2817,6 @@ bool AXNodeObject::IsVisited() const {
              EInsideLink::kInsideVisitedLink;
 }
 
-bool AXNodeObject::IsProgressIndicator() const {
-  return RoleValue() == ax::mojom::blink::Role::kProgressIndicator;
-}
-
 bool AXNodeObject::IsSlider() const {
   return RoleValue() == ax::mojom::blink::Role::kSlider;
 }
@@ -3581,22 +3577,6 @@ AccessibilityOrientation AXNodeObject::Orientation() const {
   }
 
   return AXObject::Orientation();
-}
-
-// According to the standard, the figcaption should only be the first or
-// last child: https://html.spec.whatwg.org/#the-figcaption-element
-AXObject* AXNodeObject::GetChildFigcaption() const {
-  AXObject* child = FirstChildIncludingIgnored();
-  if (!child)
-    return nullptr;
-  if (child->RoleValue() == ax::mojom::blink::Role::kFigcaption)
-    return child;
-
-  child = LastChildIncludingIgnored();
-  if (child->RoleValue() == ax::mojom::blink::Role::kFigcaption)
-    return child;
-
-  return nullptr;
 }
 
 AXObject::AXObjectVector AXNodeObject::RadioButtonsInGroup() const {

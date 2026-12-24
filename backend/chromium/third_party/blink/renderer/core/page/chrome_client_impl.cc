@@ -737,10 +737,6 @@ void ChromeClientImpl::DidCompleteFileChooser(FileChooser& chooser) {
   DidCompleteFileChooser(*next_chooser);
 }
 
-ui::Cursor ChromeClientImpl::LastSetCursorForTesting() const {
-  return last_set_mouse_cursor_for_testing_;
-}
-
 void ChromeClientImpl::SetCursor(const ui::Cursor& cursor,
                                  LocalFrame* local_frame) {
   last_set_mouse_cursor_for_testing_ = cursor;
@@ -860,26 +856,8 @@ void ChromeClientImpl::ClosePagePopup(PagePopup* popup) {
   web_view_->ClosePagePopup(popup);
 }
 
-DOMWindow* ChromeClientImpl::PagePopupWindowForTesting() const {
-  DCHECK(web_view_);
-  return web_view_->PagePopupWindow();
-}
-
 void ChromeClientImpl::SetUseExternalPopupMenus(bool value) {
   use_external_popup_menus_ = value;
-}
-
-void ChromeClientImpl::SetBrowserControlsState(float top_height,
-                                               float bottom_height,
-                                               bool shrinks_layout) {
-  DCHECK(web_view_);
-  DCHECK(web_view_->MainFrameWidget());
-  gfx::Size size = web_view_->MainFrameWidget()->Size();
-  if (shrinks_layout)
-    size -= gfx::Size(0, top_height + bottom_height);
-
-  web_view_->ResizeWithBrowserControls(size, top_height, bottom_height,
-                                       shrinks_layout);
 }
 
 void ChromeClientImpl::SetBrowserControlsShownRatio(float top_ratio,

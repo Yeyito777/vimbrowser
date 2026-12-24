@@ -37,7 +37,6 @@
 #include "ui/base/ime/text_input_mode.h"
 #include "ui/base/ime/text_input_type.h"
 #include "ui/base/mojom/menu_source_type.mojom-blink-forward.h"
-#include "ui/gfx/ca_layer_result.h"
 
 namespace cc {
 class AnimationHost;
@@ -127,12 +126,6 @@ class PLATFORM_EXPORT WidgetBase : public mojom::blink::Widget,
   void AddPresentationCallback(
       uint32_t frame_token,
       base::OnceCallback<void(const viz::FrameTimingDetails&)> callback);
-
-#if BUILDFLAG(IS_APPLE)
-  void AddCoreAnimationErrorCodeCallback(
-      uint32_t frame_token,
-      base::OnceCallback<void(gfx::CALayerResult)> callback);
-#endif
 
   // mojom::blink::RenderInputRouterClient overrides;
   void GetWidgetInputHandler(

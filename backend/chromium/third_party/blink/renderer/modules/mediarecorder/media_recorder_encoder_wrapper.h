@@ -38,8 +38,6 @@ class MODULES_EXPORT MediaRecorderEncoderWrapper final
   MediaRecorderEncoderWrapper& operator=(const MediaRecorderEncoderWrapper&) =
       delete;
 
-  bool IsScreenContentEncodingForTesting() const override;
-
  private:
   friend class MediaRecorderEncoderWrapperTest;
 

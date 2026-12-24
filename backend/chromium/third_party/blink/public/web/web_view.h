@@ -206,11 +206,6 @@ class BLINK_EXPORT WebView {
   virtual WebLocalFrame* FocusedFrame() = 0;
   virtual void SetFocusedFrame(WebFrame*) = 0;
 
-  // Smooth scroll the root layer to |targetX|, |targetY| in |duration|.
-  virtual void SmoothScroll(int target_x,
-                            int target_y,
-                            base::TimeDelta duration) {}
-
   // Advance the focus of the WebView forward to the next element or to the
   // previous element in the tab sequence (if reverse is true).
   virtual void AdvanceFocus(bool reverse) {}
@@ -236,20 +231,9 @@ class BLINK_EXPORT WebView {
   // in fractional CSS pixels.
   virtual gfx::PointF VisualViewportOffset() const = 0;
 
-  // Get the visual viewport's size in CSS pixels.
-  virtual gfx::SizeF VisualViewportSize() const = 0;
-
   // Sets the default minimum, and maximum page scale. These will be overridden
   // by the page or by the overrides below if they are set.
   virtual void SetDefaultPageScaleLimits(float min_scale, float max_scale) = 0;
-
-  // Sets the initial page scale to the given factor. This scale setting
-  // overrides
-  // page scale set in the page's viewport meta tag.
-  virtual void SetInitialPageScaleOverride(float) = 0;
-
-  // Reset any saved values for the scroll and scale state.
-  virtual void ResetScrollAndScaleState() = 0;
 
   // Returns the "preferred" contents size, defined as the preferred minimum
   // width of the main document's contents and the minimum height required to
@@ -278,10 +262,6 @@ class BLINK_EXPORT WebView {
   // width.
   virtual float ZoomFactorForViewportLayout() = 0;
 
-  // Override the screen orientation override.
-  virtual void SetScreenOrientationOverrideForTesting(
-      std::optional<display::mojom::ScreenOrientation> orientation) = 0;
-
   // Set the window rect synchronously for testing. The normal flow is an
   // asynchronous request to the browser.
   virtual void SetWindowRectSynchronouslyForTesting(
@@ -292,13 +272,6 @@ class BLINK_EXPORT WebView {
   // Return the state of the auto resize mode.
   virtual bool AutoResizeMode() = 0;
 
-  // Enable auto resize.
-  virtual void EnableAutoResizeForTesting(const gfx::Size& min_size,
-                                          const gfx::Size& max_size) = 0;
-
-  // Disable auto resize.
-  virtual void DisableAutoResizeForTesting(const gfx::Size& new_size) = 0;
-
   // Developer tools -----------------------------------------------------
 
   // Enables device emulation as specified in params.
@@ -308,11 +281,6 @@ class BLINK_EXPORT WebView {
   virtual void DisableDeviceEmulation() = 0;
 
   // Context menu --------------------------------------------------------
-
-  virtual void PerformCustomContextMenuAction(unsigned action) = 0;
-
-  // Notify that context menu has been closed.
-  virtual void DidCloseContextMenu() = 0;
 
   // Popup menu ----------------------------------------------------------
 
@@ -377,8 +345,6 @@ class BLINK_EXPORT WebView {
   // third_party/blink/public/platform/autoplay.mojom
   virtual void AddAutoplayFlags(int32_t flags) = 0;
   virtual void ClearAutoplayFlags() = 0;
-  virtual int32_t AutoplayFlagsForTest() const = 0;
-  virtual gfx::Size GetPreferredSizeForTest() = 0;
 
   // Non-composited support -----------------------------------------------
 

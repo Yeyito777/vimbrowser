@@ -82,9 +82,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
   bool MaybeAnimated() override;
 
   void SetAnimationPolicy(mojom::blink::ImageAnimationPolicy) override;
-  mojom::blink::ImageAnimationPolicy AnimationPolicy() override {
-    return animation_policy_;
-  }
 
   scoped_refptr<Image> ImageForDefaultFrame() override;
 
@@ -96,9 +93,6 @@ class PLATFORM_EXPORT BitmapImage final : public Image {
   ImageOrientation Orientation() const override;
 
   PaintImage PaintImageForTesting();
-  void AdvanceAnimationForTesting() override {
-    NOTREACHED() << "Supported only with svgs";
-  }
   void SetDecoderForTesting(std::unique_ptr<DeferredImageDecoder> decoder) {
     decoder_ = std::move(decoder);
   }

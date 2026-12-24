@@ -21,7 +21,6 @@ class MODULES_EXPORT DigitalCredential final : public Credential {
   explicit DigitalCredential(const String& protocol, ScriptObject data);
 
   // Credential:
-  bool IsDigitalCredential() const override;
   void Trace(Visitor* visitor) const override;
 
   // DigitalCredential.idl

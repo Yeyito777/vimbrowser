@@ -466,11 +466,6 @@ void WidgetBase::UpdateVisualProperties(
   VisualProperties visual_properties = visual_properties_from_browser;
   auto& screen_info = visual_properties.screen_infos.mutable_current();
 
-  // Web tests can override the device scale factor in the renderer.
-  if (auto scale_factor = client_->GetTestingDeviceScaleFactorOverride()) {
-    screen_info.device_scale_factor = scale_factor;
-  }
-
   // Inform the rendering thread of the color space indicating the presence of
   // HDR capabilities. The HDR bit happens to be globally true/false for all
   // browser windows (on Windows OS) and thus would be the same for all
@@ -899,15 +894,6 @@ void WidgetBase::AddPresentationCallback(
     base::OnceCallback<void(const viz::FrameTimingDetails&)> callback) {
   layer_tree_view_->AddPresentationCallback(frame_token, std::move(callback));
 }
-
-#if BUILDFLAG(IS_APPLE)
-void WidgetBase::AddCoreAnimationErrorCodeCallback(
-    uint32_t frame_token,
-    base::OnceCallback<void(gfx::CALayerResult)> callback) {
-  layer_tree_view_->AddCoreAnimationErrorCodeCallback(frame_token,
-                                                      std::move(callback));
-}
-#endif
 
 void WidgetBase::SetCursor(const ui::Cursor& cursor) {
   if (input_handler_.DidChangeCursor(cursor)) {

@@ -64,7 +64,6 @@ class CORE_EXPORT DocumentParser : public GarbageCollected<DocumentParser>,
   virtual void AppendBytes(base::span<const uint8_t> bytes) = 0;
   virtual bool NeedsDecoder() const { return false; }
   virtual void SetDecoder(std::unique_ptr<TextResourceDecoder>);
-  virtual void SetHasAppendedData() {}
   virtual void AppendDecodedData(const String& data,
                                  const DocumentEncodingData& encoding_data) {}
   // FIXME: append() should be private, but DocumentLoader and DOMPatchSupport

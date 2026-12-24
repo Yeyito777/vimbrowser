@@ -25,7 +25,6 @@ class WebGL2RenderingContext : public WebGL2RenderingContextBase {
       const CanvasContextCreationAttributesCore& requested_attributes);
 
   ImageBitmap* TransferToImageBitmap(ScriptState*, ExceptionState&) final;
-  String ContextName() const override { return "WebGL2RenderingContext"; }
   void RegisterContextExtensions() override;
   V8RenderingContext* AsV8RenderingContext() final;
   V8OffscreenRenderingContext* AsV8OffscreenRenderingContext() final;

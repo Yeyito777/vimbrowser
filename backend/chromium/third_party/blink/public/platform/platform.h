@@ -204,9 +204,6 @@ class BLINK_PLATFORM_EXPORT Platform {
 
   // Audio --------------------------------------------------------------
 
-  virtual double AudioHardwareSampleRate() { return 0; }
-  virtual size_t AudioHardwareBufferSize() { return 0; }
-  virtual unsigned AudioHardwareOutputChannels() { return 0; }
   virtual base::TimeDelta GetHungRendererDelay() { return base::TimeDelta(); }
 
   // Creates an audio output device platform interface for Web Audio API.
@@ -350,12 +347,6 @@ class BLINK_PLATFORM_EXPORT Platform {
   virtual scoped_refptr<base::SingleThreadTaskRunner>
   VideoFrameCompositorTaskRunner() {
     return CompositorThreadTaskRunner();
-  }
-
-  // Returns the task runner of the media thread.
-  // This method should only be called on the main thread, or it crashes.
-  virtual scoped_refptr<base::SequencedTaskRunner> MediaThreadTaskRunner() {
-    return nullptr;
   }
 
 #if BUILDFLAG(IS_LINUX)
@@ -727,12 +718,6 @@ class BLINK_PLATFORM_EXPORT Platform {
   virtual gfx::ColorSpace GetRenderingColorSpace() const;
 
   // V8 Metrics -----------------------------------------------------------
-
-  // Called when adding a histogram entry. Allows customizing the name the
-  // histogram is logged as.
-  virtual std::string GetNameForHistogram(const char* name) {
-    return std::string{name};
-  }
 
   // V8 Context Snapshot --------------------------------------------------
 

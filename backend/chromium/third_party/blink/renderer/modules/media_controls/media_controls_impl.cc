@@ -838,10 +838,6 @@ void MediaControlsImpl::OnControlsListUpdated() {
       ShouldShowPlaybackSpeedButton(MediaElement()));
 }
 
-LayoutObject* MediaControlsImpl::PanelLayoutObject() {
-  return panel_->GetLayoutObject();
-}
-
 LayoutObject* MediaControlsImpl::TimelineLayoutObject() {
   return timeline_->GetLayoutObject();
 }
@@ -852,11 +848,6 @@ LayoutObject* MediaControlsImpl::ButtonPanelLayoutObject() {
 
 LayoutObject* MediaControlsImpl::ContainerLayoutObject() {
   return GetLayoutObject();
-}
-
-void MediaControlsImpl::SetTestMode(bool enable) {
-  is_test_mode_ = enable;
-  SetClass(kTestModeCSSClass, enable);
 }
 
 void MediaControlsImpl::MaybeShow() {
@@ -1051,10 +1042,6 @@ void MediaControlsImpl::UpdatePlayState() {
   if (overlay_play_button_)
     overlay_play_button_->UpdateDisplayType();
   play_button_->UpdateDisplayType();
-}
-
-HTMLDivElement* MediaControlsImpl::PanelElement() {
-  return panel_;
 }
 
 HTMLDivElement* MediaControlsImpl::ButtonPanelElement() {

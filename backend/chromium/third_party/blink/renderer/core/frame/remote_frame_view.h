@@ -90,7 +90,6 @@ class CORE_EXPORT RemoteFrameView final
   void Trace(Visitor*) const override;
 
  protected:
-  bool NeedsViewportOffset() const override { return true; }
   // This is used to service IntersectionObservers in an OOPIF child document.
   void SetViewportIntersection(const mojom::blink::ViewportIntersectionState&
                                    intersection_state) override;
