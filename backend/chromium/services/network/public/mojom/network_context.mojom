@@ -50,10 +50,8 @@ import "services/network/public/mojom/parsed_headers.mojom";
 import "services/network/public/mojom/proxy_config.mojom";
 import "services/network/public/mojom/proxy_config_with_annotation.mojom";
 import "services/network/public/mojom/proxy_lookup_client.mojom";
-import "services/network/public/mojom/proxy_resolving_socket.mojom";
 import "services/network/public/mojom/reporting_service.mojom";
 import "services/network/public/mojom/restricted_cookie_manager.mojom";
-import "services/network/public/mojom/restricted_udp_socket.mojom";
 import "services/network/public/mojom/schemeful_site.mojom";
 import "services/network/public/mojom/shared_dictionary_access_observer.mojom";
 import "services/network/public/mojom/shared_dictionary_isolation_key.mojom";
@@ -66,7 +64,6 @@ import "services/network/public/mojom/tcp_socket.mojom";
 import "services/network/public/mojom/transferable_directory.mojom";
 import "services/network/public/mojom/trust_token_access_observer.mojom";
 import "services/network/public/mojom/trust_tokens.mojom";
-import "services/network/public/mojom/udp_socket.mojom";
 import "services/network/public/mojom/url_loader.mojom";
 import "services/network/public/mojom/url_loader_factory.mojom";
 import "services/network/public/mojom/url_loader_network_service_observer.mojom";
@@ -1268,58 +1265,6 @@ interface NetworkContext {
   [EnableIf=is_ct_supported]
   SetCTPolicy(CTPolicy ct_policy);
 
-  // Creates a UDP socket. Caller can supply a |listener| interface pointer
-  // to listen for incoming datagrams. A null |listener| is acceptable if caller
-  // is not interested in incoming data.
-  // Any sockets that are created but are yet to be destroyed will be destroyed
-  // when NetworkContext goes away.
-  CreateUDPSocket(pending_receiver<UDPSocket> receiver,
-                  pending_remote<UDPSocketListener>? listener);
-
-  // Creates a Restricted UDP socket that wraps an internal UDP Socket connected
-  // or bound to |addr| with |params| depending on the provided |mode|.
-  //
-  // if |allow_multicast| is false, then using joinGroup or leaveGroup
-  // on RestrictedUDPSocket will report mojo bad message.
-  //
-  // The socket created can only be used for the purpose specified in
-  // |traffic_annotation|, and cannot be re-used for other purposes.
-  //
-  // Caller can supply a |listener| interface pointer to listen for incoming
-  // datagrams. A null |listener| is acceptable if caller is not interested in
-  // incoming data.
-  //
-  // On success, the resulting local address will be written to |local_addr_out|
-  // and |result| is net::OK. On failure, |result| is a network error code.
-  //
-  // Any sockets that are created but are yet to be destroyed will be destroyed
-  // when NetworkContext goes away.
-  CreateRestrictedUDPSocket(
-      IPEndPoint addr,
-      RestrictedUDPSocketMode mode,
-      MutableNetworkTrafficAnnotationTag traffic_annotation,
-      RestrictedUDPSocketParams? params,
-      pending_receiver<RestrictedUDPSocket> receiver,
-      pending_remote<UDPSocketListener>? listener,
-      bool allow_multicast) => (int32 result, IPEndPoint? local_addr_out);
-
-  // Creates a TCP server socket that listens on |local_addr|. The socket
-  // created can only be used for the purpose specified in |traffic_annotation|,
-  // and cannot be re-used for other purposes. Caller must specify an address
-  // family in |local_addr| to be either IPv4 or IPv6. If port in |local_addr|
-  // is 0, the OS will pick an available port. If address bytes are 0, the OS
-  // will pick a local address of the specified address family.
-  // On success, the resulting local address will be written to |local_addr_out|
-  // and |result| is net::OK. On failure, |result| is a network error code.
-  //
-  // Any sockets that are created but are yet to be destroyed will be destroyed
-  // when NetworkContext goes away.
-  CreateTCPServerSocket(IPEndPoint local_addr,
-                        TCPServerSocketOptions options,
-                        MutableNetworkTrafficAnnotationTag traffic_annotation,
-                        pending_receiver<TCPServerSocket> socket)
-      => (int32 result, IPEndPoint? local_addr_out);
-
   // Creates a TCP socket connected to |remote_addr|. |observer| if non-null
   // will be used to listen for any network connection error on the newly
   // established connection. The socket created can only be used for the purpose
@@ -1347,30 +1292,6 @@ interface NetworkContext {
           IPEndPoint? peer_addr,
           handle<data_pipe_consumer>? receive_stream,
           handle<data_pipe_producer>? send_stream);
-
-  // Creates a TCPSocket bound to |local_addr|. The socket created can only be
-  // used for the purpose specified in |traffic_annotation|, and cannot be
-  // re-used for other purposes. |local_addr| is treated the same as in
-  // CreateTCPServerSocket().
-  //
-  // On success, the resulting local address will be written to |local_addr_out|
-  // and |result| is net::OK. On failure, |result| is a network error code.
-  //
-  // It's recommended consumers use CreateTCPServerSocket() or
-  // CreateTCPConnectedSocket(). This method is just provided so legacy
-  // consumers can mimic Berkeley sockets semantics.
-  CreateTCPBoundSocket(IPEndPoint local_addr,
-                       MutableNetworkTrafficAnnotationTag traffic_annotation,
-                       pending_receiver<TCPBoundSocket> socket)
-      => (int32 result, IPEndPoint? local_addr);
-
-  // Creates a ProxyResolvingSocketFactory that shares some configuration params
-  // with this NetworkContext, but uses separate socket pools.
-  //
-  // Any sockets that are created but are yet to be destroyed will be destroyed
-  // when NetworkContext goes away.
-  CreateProxyResolvingSocketFactory(
-      pending_receiver<ProxyResolvingSocketFactory> factory);
 
   // Looks up what proxy to use for a particular URL.
   // `network_anonymization_key` is used to partition the DNS cache in the case

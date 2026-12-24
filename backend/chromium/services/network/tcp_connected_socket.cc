@@ -89,23 +89,6 @@ TCPConnectedSocket::TCPConnectedSocket(
       tls_socket_factory_(tls_socket_factory),
       traffic_annotation_(traffic_annotation) {}
 
-TCPConnectedSocket::TCPConnectedSocket(
-    mojo::PendingRemote<mojom::SocketObserver> observer,
-    std::unique_ptr<net::TransportClientSocket> socket,
-    mojo::ScopedDataPipeProducerHandle receive_pipe_handle,
-    mojo::ScopedDataPipeConsumerHandle send_pipe_handle,
-    const net::NetworkTrafficAnnotationTag& traffic_annotation)
-    : observer_(std::move(observer)),
-      net_log_(nullptr),
-      client_socket_factory_(nullptr),
-      tls_socket_factory_(nullptr),
-      socket_(std::move(socket)),
-      traffic_annotation_(traffic_annotation) {
-  socket_data_pump_ = std::make_unique<SocketDataPump>(
-      socket_.get(), this /*delegate*/, std::move(receive_pipe_handle),
-      std::move(send_pipe_handle), traffic_annotation);
-}
-
 TCPConnectedSocket::~TCPConnectedSocket() {
   if (connect_callback_) {
     // If |this| is destroyed when connect hasn't completed, tell the consumer
@@ -141,15 +124,6 @@ void TCPConnectedSocket::Connect(
     }
   }
 
-  return ConnectWithSocket(std::move(socket),
-                           std::move(tcp_connected_socket_options),
-                           std::move(callback));
-}
-
-void TCPConnectedSocket::ConnectWithSocket(
-    std::unique_ptr<net::TransportClientSocket> socket,
-    mojom::TCPConnectedSocketOptionsPtr tcp_connected_socket_options,
-    mojom::NetworkContext::CreateTCPConnectedSocketCallback callback) {
   socket_ = std::move(socket);
   connect_callback_ = std::move(callback);
 

@@ -41,19 +41,11 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) TCPConnectedSocket
   // testing.
   static const int kMaxBufferSize;
 
-  // If |client_socket_factory| is nullptr, consumers must use
-  // ConnectWithSocket() instead of Connect().
   TCPConnectedSocket(
       mojo::PendingRemote<mojom::SocketObserver> observer,
       net::NetLog* net_log,
       TLSSocketFactory* tls_socket_factory,
       net::ClientSocketFactory* client_socket_factory,
-      const net::NetworkTrafficAnnotationTag& traffic_annotation);
-  TCPConnectedSocket(
-      mojo::PendingRemote<mojom::SocketObserver> observer,
-      std::unique_ptr<net::TransportClientSocket> socket,
-      mojo::ScopedDataPipeProducerHandle receive_pipe_handle,
-      mojo::ScopedDataPipeConsumerHandle send_pipe_handle,
       const net::NetworkTrafficAnnotationTag& traffic_annotation);
 
   TCPConnectedSocket(const TCPConnectedSocket&) = delete;
@@ -64,14 +56,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) TCPConnectedSocket
   void Connect(
       const std::optional<net::IPEndPoint>& local_addr,
       const net::AddressList& remote_addr_list,
-      mojom::TCPConnectedSocketOptionsPtr tcp_connected_socket_options,
-      mojom::NetworkContext::CreateTCPConnectedSocketCallback callback);
-
-  // Tries to connects using the provided TCPClientSocket. |socket| owns the
-  // list of addresses to try to connect to, so this method doesn't need any
-  // addresses as input.
-  void ConnectWithSocket(
-      std::unique_ptr<net::TransportClientSocket> socket,
       mojom::TCPConnectedSocketOptionsPtr tcp_connected_socket_options,
       mojom::NetworkContext::CreateTCPConnectedSocketCallback callback);
 

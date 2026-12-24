@@ -1615,18 +1615,14 @@ mojom("mojom") {
     "oblivious_http_request.mojom",
     "originating_process_id.mojom",
     "proxy_lookup_client.mojom",
-    "proxy_resolving_socket.mojom",
     "reporting_service.mojom",
-    "restricted_udp_socket.mojom",
     "socket_broker.mojom",
-    "socket_connection_tracker.mojom",
     "ssl_config.mojom",
     "system_dns_resolution.mojom",
     "tcp_socket.mojom",
     "tls_socket.mojom",
     "transferable_directory.mojom",
     "transferable_socket.mojom",
-    "udp_socket.mojom",
     "url_loader_factory.mojom",
   ]
 
