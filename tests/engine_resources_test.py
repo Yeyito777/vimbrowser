@@ -44,7 +44,7 @@ PAGES = {
         document.querySelector('#player-list')""",
     "process-internals": """Number(document.querySelector(
         '#process-count-total').textContent) > 0""",
-    "serviceworker-internals": "document.querySelector('#serviceworker-options input')",
+    "serviceworker-internals": "document.querySelector('#serviceworker-options cr-checkbox')?.shadowRoot",
     "webrtc-internals": "document.querySelector('#dump-click-target')",
 }
 if not MAC:
@@ -187,7 +187,7 @@ class Page:
         def probe():
             nonlocal last
             try:
-                return self.eval(code)
+                return self.eval(f"!!({code})")  # An element can't be returned.
             except RuntimeError as error:  # Not there yet, or between documents.
                 last = error
                 return None
@@ -273,7 +273,7 @@ def check_pages(page, root, pages):
         ready = ready.replace("FIXTURE", json.dumps(root.split("//")[1]))
         try:
             page.wait(f"location.host === '{host}' && document.readyState === 'complete'"
-                      f" && !!({ready})", f"chrome://{host}")
+                      f" && ({ready})", f"chrome://{host}")
             failures += [f"chrome://{host}: {p}" for p in page.problems()]
         except AssertionError as error:
             failures.append(str(error))
@@ -334,13 +334,16 @@ def check_urls(page):
 def check_errors(page, secure, directory):
     page.open(f"http://127.0.0.1:{unused_port()}/")
     page.wait("location.protocol === 'chrome-error:' &&"
-              " document.body.innerText.includes('ERR_CONNECTION_REFUSED')", "refused page")
+              " document.body?.innerText.includes('ERR_CONNECTION_REFUSED')", "refused page")
     text = page.eval("document.body.innerText")
     assert "This site can’t be reached" in text and "refused to connect" in text, text
     assert "$i18n" not in text, text
 
-    page.open("chrome://network-error/-105")
-    page.wait("document.body.innerText.includes('ERR_NAME_NOT_RESOLVED')", "listed error")
+    # Not a DNS error: the page replaces that code with its own diagnosis.
+    page.open("chrome://network-error/-109")
+    page.wait("document.body?.innerText.includes('ERR_ADDRESS_UNREACHABLE')", "listed error")
+    text = page.eval("document.body.innerText")
+    assert "is unreachable" in text, text
 
     page.open(f"https://{secure}/")
     page.wait("location.protocol === 'chrome-error:' && document.querySelector("
@@ -356,7 +359,7 @@ def check_errors(page, secure, directory):
     page.wait("document.querySelector('#details').offsetHeight > 0", "warning details")
 
     page.open(Path(directory).as_uri() + "/")
-    page.wait("document.body.innerText.includes('smoke entry.txt')", "directory listing")
+    page.wait("document.body?.innerText.includes('smoke entry.txt')", "directory listing")
     heading = page.eval("document.querySelector('h1').innerText")
     assert heading.startswith("Index of "), heading
     print("PASS network errors, certificate warning and directory listing")
