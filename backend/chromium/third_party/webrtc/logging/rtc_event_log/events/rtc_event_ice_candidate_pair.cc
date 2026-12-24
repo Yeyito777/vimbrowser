@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-
 namespace webrtc {
 
 RtcEventIceCandidatePair::RtcEventIceCandidatePair(

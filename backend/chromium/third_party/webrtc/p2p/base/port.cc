@@ -107,7 +107,7 @@ Port::Port(const PortParametersRef& args,
       ice_role_(ICEROLE_UNKNOWN),
       tiebreaker_(0),
       shared_socket_(shared_socket),
-      network_cost_(args.network->GetCost(env_.field_trials())),
+      network_cost_(args.network->GetCost()),
       role_conflict_callback_(nullptr),
       weak_factory_(this) {
   RTC_DCHECK_RUN_ON(thread_);
@@ -227,9 +227,7 @@ void Port::AddAddress(const SocketAddress& address,
   c.ComputeFoundation(base_address, tiebreaker_);
 
   c.set_priority(
-      c.GetPriority(type_preference, network_->preference(), relay_preference,
-                    env().field_trials().IsEnabled(
-                        "WebRTC-IncreaseIceCandidatePriorityHostSrflx")));
+      c.GetPriority(type_preference, network_->preference(), relay_preference));
 #if RTC_DCHECK_IS_ON
   if (protocol == TCP_PROTOCOL_NAME && c.is_local()) {
     RTC_DCHECK(!tcptype.empty());
@@ -923,7 +921,7 @@ std::string Port::ToString() const {
 // TODO(honghaiz): Make the network cost configurable from user setting.
 void Port::UpdateNetworkCost() {
   RTC_DCHECK_RUN_ON(thread_);
-  uint16_t new_cost = network_->GetCost(env().field_trials());
+  uint16_t new_cost = network_->GetCost();
   if (network_cost_ == new_cost) {
     return;
   }

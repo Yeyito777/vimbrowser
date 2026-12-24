@@ -155,7 +155,6 @@ class AgcManagerDirect final {
 
   const bool analog_controller_enabled_;
 
-  const std::optional<int> min_mic_level_override_;
   std::unique_ptr<ApmDataDumper> data_dumper_;
   static std::atomic<int> instance_counter_;
   const int num_capture_channels_;

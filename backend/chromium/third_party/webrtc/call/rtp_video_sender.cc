@@ -72,10 +72,9 @@ namespace webrtc {
 
 namespace webrtc_internal_rtp_video_sender {
 
-RtpStreamSender::RtpStreamSender(
-    std::unique_ptr<ModuleRtpRtcpImpl2> rtp_rtcp,
-    std::unique_ptr<RTPSenderVideo> sender_video,
-    std::unique_ptr<UlpfecGenerator> fec_generator)
+RtpStreamSender::RtpStreamSender(std::unique_ptr<ModuleRtpRtcpImpl2> rtp_rtcp,
+                                 std::unique_ptr<RTPSenderVideo> sender_video,
+                                 std::unique_ptr<UlpfecGenerator> fec_generator)
     : rtp_rtcp(std::move(rtp_rtcp)),
       sender_video(std::move(sender_video)),
       fec_generator(std::move(fec_generator)) {}
@@ -131,9 +130,8 @@ bool ShouldDisableRedAndUlpfec(const RtpConfig& rtp_config) {
   return should_disable_red_and_ulpfec;
 }
 
-std::unique_ptr<UlpfecGenerator> MaybeCreateFecGenerator(
-    const Environment& env,
-    const RtpConfig& rtp) {
+std::unique_ptr<UlpfecGenerator> MaybeCreateFecGenerator(const Environment& env,
+                                                         const RtpConfig& rtp) {
   if (rtp.ulpfec.red_payload_type < 0 || rtp.ulpfec.ulpfec_payload_type < 0 ||
       ShouldDisableRedAndUlpfec(rtp)) {
     return nullptr;

@@ -54,8 +54,7 @@ const TimeDelta PacingController::kMaxPaddingReplayDuration =
 const TimeDelta PacingController::kMaxEarlyProbeProcessing =
     TimeDelta::Millis(1);
 
-PacingController::PacingController(Clock* clock,
-                                   PacketSender* packet_sender)
+PacingController::PacingController(Clock* clock, PacketSender* packet_sender)
     : clock_(clock),
       packet_sender_(packet_sender),
       transport_overhead_per_packet_(DataSize::Zero()),

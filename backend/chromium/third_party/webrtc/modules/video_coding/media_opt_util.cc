@@ -17,12 +17,10 @@
 #include <memory>
 
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "modules/video_coding/fec_rate_table.h"
 #include "modules/video_coding/internal_defines.h"
 #include "modules/video_coding/utility/simulcast_rate_allocator.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "system_wrappers/include/clock.h"
 
@@ -85,11 +83,9 @@ int VCMProtectionMethod::MaxFramesFec() const {
   return 1;
 }
 
-VCMNackFecMethod::VCMNackFecMethod(const FieldTrialsView& field_trials,
-                                   int64_t lowRttNackThresholdMs,
+VCMNackFecMethod::VCMNackFecMethod(int64_t lowRttNackThresholdMs,
                                    int64_t highRttNackThresholdMs)
-    : VCMFecMethod(field_trials),
-      _lowRttNackMs(lowRttNackThresholdMs),
+    : _lowRttNackMs(lowRttNackThresholdMs),
       _highRttNackMs(highRttNackThresholdMs),
       _maxFramesFec(1) {
   RTC_DCHECK(lowRttNackThresholdMs >= -1 && highRttNackThresholdMs >= -1);
@@ -250,8 +246,7 @@ bool VCMNackMethod::UpdateParameters(
   return true;
 }
 
-VCMFecMethod::VCMFecMethod(const FieldTrialsView& field_trials)
-    : rate_control_settings_(field_trials) {
+VCMFecMethod::VCMFecMethod() {
   _type = kFec;
 }
 
@@ -447,8 +442,7 @@ int VCMFecMethod::BitsPerFrame(const VCMProtectionParameters* parameters) {
   // When temporal layers are available FEC will only be applied on the base
   // layer.
   const float bitRateRatio = SimulcastRateAllocator::GetTemporalRateAllocation(
-      parameters->numLayers, 0,
-      rate_control_settings_.Vp8BaseHeavyTl3RateAllocation());
+      parameters->numLayers, 0);
   float frameRateRatio = powf(1 / 2.0, parameters->numLayers - 1);
   float bitRate = parameters->bitRate * bitRateRatio;
   float frameRate = parameters->frameRate * frameRateRatio;
@@ -528,11 +522,10 @@ void VCMLossProtectionLogic::SetMethod(
       _selectedMethod.reset(new VCMNackMethod());
       break;
     case kFec:
-      _selectedMethod = std::make_unique<VCMFecMethod>(env_.field_trials());
+      _selectedMethod = std::make_unique<VCMFecMethod>();
       break;
     case kNackFec:
-      _selectedMethod = std::make_unique<VCMNackFecMethod>(env_.field_trials(),
-                                                           kLowRttNackMs, -1);
+      _selectedMethod = std::make_unique<VCMNackFecMethod>(kLowRttNackMs, -1);
       break;
     case kNone:
       _selectedMethod.reset();

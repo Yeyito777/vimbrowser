@@ -19,7 +19,6 @@
 #include <utility>
 
 #include "absl/algorithm/container.h"
-#include "api/field_trials_view.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "api/video/color_space.h"
@@ -54,7 +53,6 @@ constexpr size_t kDecoderFrameMemoryLength = 10;
 VCMDecodedFrameCallback::VCMDecodedFrameCallback(
     VCMTiming* timing,
     Clock* clock,
-    const FieldTrialsView& /* field_trials */,
     CorruptionScoreCalculator* corruption_score_calculator)
     : clock_(clock),
       ntp_offset_(clock_->CurrentNtpInMilliseconds() -

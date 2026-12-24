@@ -146,7 +146,6 @@ class BasicIceController : public IceControllerInterface {
                          std::optional<int64_t> receiving_unchanged_threshold,
                          bool* missed_receiving_unchanged_threshold) const;
 
-
   const Environment env_;
   std::function<IceTransportStateInternal()> ice_transport_state_func_;
   std::function<IceRole()> ice_role_func_;
@@ -163,7 +162,6 @@ class BasicIceController : public IceControllerInterface {
   std::vector<const Connection*> connections_;
   std::set<const Connection*> pinged_connections_;
   std::set<const Connection*> unpinged_connections_;
-
 };
 
 }  //  namespace webrtc

@@ -25,7 +25,6 @@
 #include "api/adaptation/resource.h"
 #include "api/environment/environment.h"
 #include "api/fec_controller_override.h"
-#include "api/field_trials_view.h"
 #include "api/make_ref_counted.h"
 #include "api/rtc_error.h"
 #include "api/rtp_parameters.h"
@@ -62,7 +61,6 @@
 #include "api/video_codecs/video_encoder.h"
 #include "api/video_codecs/video_encoder_factory.h"
 #include "call/adaptation/adaptation_constraint.h"
-#include "call/adaptation/degradation_preference_provider.h"
 #include "call/adaptation/encoder_settings.h"
 #include "call/adaptation/resource_adaptation_processor.h"
 #include "call/adaptation/video_source_restrictions.h"
@@ -76,8 +74,6 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/event.h"
 #include "rtc_base/experiments/encoder_info_settings.h"
-#include "rtc_base/experiments/field_trial_parser.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "rtc_base/strings/string_builder.h"
@@ -105,17 +101,6 @@ const int64_t kFrameLogIntervalMs = 60000;
 // Time to keep a single cached pending frame in paused state.
 const int64_t kPendingFrameTimeoutMs = 1000;
 
-constexpr char kFrameDropperFieldTrial[] = "WebRTC-FrameDropper";
-
-// TODO(bugs.webrtc.org/13572): Remove this kill switch after deploying the
-// feature.
-constexpr char kSwitchEncoderOnInitializationFailuresFieldTrial[] =
-    "WebRTC-SwitchEncoderOnInitializationFailures";
-
-// TODO(crbugs.com/378566918): Remove this kill switch after rollout.
-constexpr char kSwitchEncoderFollowCodecPreferenceOrderFieldTrial[] =
-    "WebRTC-SwitchEncoderFollowCodecPreferenceOrder";
-
 const size_t kDefaultPayloadSize = 1440;
 
 const int64_t kParameterUpdateIntervalMs = 1000;
@@ -123,6 +108,9 @@ const int64_t kParameterUpdateIntervalMs = 1000;
 constexpr int kDefaultMinScreenSharebps = 1200000;
 
 constexpr int kMaxFramesInPreparation = 10;
+
+// VP9 is encoded with low complexity on machines with this few cores.
+constexpr int kVp9LowComplexityMaxCores = 2;
 
 int GetNumSpatialLayers(const VideoCodec& codec) {
   if (codec.codecType == kVideoCodecVP9) {
@@ -418,8 +406,7 @@ VideoLayersAllocation CreateVideoLayersAllocation(
 
 VideoEncoder::EncoderInfo GetEncoderInfoWithBitrateLimitUpdate(
     const VideoEncoder::EncoderInfo& info,
-    const VideoEncoderConfig& encoder_config,
-    bool default_limits_allowed) {
+    const VideoEncoderConfig& encoder_config) {
   bool are_all_bitrate_limits_zero = true;
   // Hardware encoders commonly only report resolution limits, while reporting
   // the bitrate limits as 0. In such case, we should not use them for setting
@@ -433,7 +420,7 @@ VideoEncoder::EncoderInfo GetEncoderInfoWithBitrateLimitUpdate(
         });
   }
 
-  if (!default_limits_allowed || !are_all_bitrate_limits_zero ||
+  if (!are_all_bitrate_limits_zero ||
       encoder_config.simulcast_layers.size() <= 1) {
     return info;
   }
@@ -583,25 +570,6 @@ void ApplyEncoderBitrateLimitsIfSingleActiveStream(
       (*streams)[index].target_bitrate_bps, min_bitrate_bps, max_bitrate_bps);
 }
 
-std::optional<int> ParseVp9LowTierCoreCountThreshold(
-    const FieldTrialsView& trials) {
-  FieldTrialFlag disable_low_tier("Disabled");
-  FieldTrialParameter<int> max_core_count("max_core_count", 2);
-  ParseFieldTrial({&disable_low_tier, &max_core_count},
-                  trials.Lookup("WebRTC-VP9-LowTierOptimizations"));
-  if (disable_low_tier.Get()) {
-    return std::nullopt;
-  }
-  return max_core_count.Get();
-}
-
-std::optional<int> ParseEncoderThreadLimit(const FieldTrialsView& trials) {
-  FieldTrialOptional<int> encoder_thread_limit("encoder_thread_limit");
-  ParseFieldTrial({&encoder_thread_limit},
-                  trials.Lookup("WebRTC-VideoEncoderSettings"));
-  return encoder_thread_limit.GetOptional();
-}
-
 }  //  namespace
 
 VideoStreamEncoder::PreparedFramesProcessor::PreparedFramesProcessor(
@@ -643,8 +611,7 @@ bool VideoStreamEncoder::EncoderRateSettings::operator!=(
   return !(*this == rhs);
 }
 
-class VideoStreamEncoder::DegradationPreferenceManager
-    : public DegradationPreferenceProvider {
+class VideoStreamEncoder::DegradationPreferenceManager {
  public:
   explicit DegradationPreferenceManager(
       VideoStreamAdapter* video_stream_adapter)
@@ -656,13 +623,6 @@ class VideoStreamEncoder::DegradationPreferenceManager
         video_stream_adapter_(video_stream_adapter) {
     RTC_DCHECK(video_stream_adapter_);
     sequence_checker_.Detach();
-  }
-
-  ~DegradationPreferenceManager() override = default;
-
-  DegradationPreference degradation_preference() const override {
-    RTC_DCHECK_RUN_ON(&sequence_checker_);
-    return effective_degradation_preference_;
   }
 
   void SetDegradationPreference(DegradationPreference degradation_preference) {
@@ -717,7 +677,6 @@ VideoStreamEncoder::VideoStreamEncoder(
       number_of_cores_(number_of_cores),
       settings_(settings),
       allocation_cb_type_(allocation_cb_type),
-      rate_control_settings_(env_.field_trials()),
       encoder_selector_from_constructor_(encoder_selector),
       encoder_selector_from_factory_(
           encoder_selector_from_constructor_
@@ -734,32 +693,14 @@ VideoStreamEncoder::VideoStreamEncoder(
       next_frame_types_(1, VideoFrameType::kVideoFrameDelta),
       input_state_provider_(encoder_stats_observer),
       video_stream_adapter_(
-          std::make_unique<VideoStreamAdapter>(&input_state_provider_,
-                                               encoder_stats_observer,
-                                               env_.field_trials())),
+          std::make_unique<VideoStreamAdapter>(&input_state_provider_)),
       degradation_preference_manager_(
           std::make_unique<DegradationPreferenceManager>(
               video_stream_adapter_.get())),
-      stream_resource_manager_(&input_state_provider_,
-                               encoder_stats_observer,
-                               &env_.clock(),
-                               settings_.experiment_cpu_load_estimator,
-                               std::move(overuse_detector),
-                               degradation_preference_manager_.get(),
-                               env_.field_trials()),
+      stream_resource_manager_(encoder_stats_observer,
+                               std::move(overuse_detector)),
       video_source_sink_controller_(/*sink=*/frame_cadence_adapter_.get(),
                                     /*source=*/nullptr),
-      default_limits_allowed_(!env_.field_trials().IsEnabled(
-          "WebRTC-DefaultBitrateLimitsKillSwitch")),
-      qp_parsing_allowed_(
-          !env_.field_trials().IsEnabled("WebRTC-QpParsingKillSwitch")),
-      switch_encoder_on_init_failures_(!env_.field_trials().IsDisabled(
-          kSwitchEncoderOnInitializationFailuresFieldTrial)),
-      vp9_low_tier_core_threshold_(
-          ParseVp9LowTierCoreCountThreshold(env_.field_trials())),
-      experimental_encoder_thread_limit_(
-          ParseEncoderThreadLimit(env_.field_trials())),
-      speed_experiment_(env_.field_trials()),
       encoder_queue_(std::move(encoder_queue)),
       prepared_frames_processor_(
           make_ref_counted<PreparedFramesProcessor>(this)) {
@@ -784,7 +725,6 @@ VideoStreamEncoder::VideoStreamEncoder(
         &stream_resource_manager_);
     video_stream_adapter_->AddRestrictionsListener(&stream_resource_manager_);
     video_stream_adapter_->AddRestrictionsListener(this);
-    stream_resource_manager_.MaybeInitializePixelLimitResource();
 
     // Add the stream resource manager's resources to the processor.
     adaptation_constraints_ = stream_resource_manager_.AdaptationConstraints();
@@ -1103,20 +1043,10 @@ void VideoStreamEncoder::ReconfigureEncoder() {
   AlignmentAdjuster::GetAlignmentAndMaybeAdjustScaleFactors(
       encoder_->GetEncoderInfo(), &encoder_config_, std::nullopt);
 
-  std::vector<VideoStream> streams;
-  if (encoder_config_.video_stream_factory) {
-    // Note: only tests set their own EncoderStreamFactory...
-    streams = encoder_config_.video_stream_factory->CreateEncoderStreams(
-        env_.field_trials(), last_frame_info_->width, last_frame_info_->height,
-        encoder_config_);
-  } else {
-    auto factory = make_ref_counted<EncoderStreamFactory>(
-        encoder_->GetEncoderInfo(), latest_restrictions_);
-
-    streams = factory->CreateEncoderStreams(
-        env_.field_trials(), last_frame_info_->width, last_frame_info_->height,
-        encoder_config_);
-  }
+  std::vector<VideoStream> streams =
+      EncoderStreamFactory(encoder_->GetEncoderInfo(), latest_restrictions_)
+          .CreateEncoderStreams(last_frame_info_->width,
+                                last_frame_info_->height, encoder_config_);
 
   // TODO(webrtc:14451) : Move AlignmentAdjuster into EncoderStreamFactory
   // Get alignment when actual number of layers are known.
@@ -1259,12 +1189,12 @@ void VideoStreamEncoder::ReconfigureEncoder() {
   }
 
   ApplyEncoderBitrateLimitsIfSingleActiveStream(
-      GetEncoderInfoWithBitrateLimitUpdate(
-          encoder_->GetEncoderInfo(), encoder_config_, default_limits_allowed_),
+      GetEncoderInfoWithBitrateLimitUpdate(encoder_->GetEncoderInfo(),
+                                           encoder_config_),
       encoder_config_.simulcast_layers, &streams);
 
-  VideoCodec codec = VideoCodecInitializer::SetupCodec(
-      env_.field_trials(), encoder_config_, streams);
+  VideoCodec codec =
+      VideoCodecInitializer::SetupCodec(encoder_config_, streams);
 
   if (encoder_config_.codec_type == kVideoCodecVP9 ||
       encoder_config_.codec_type == kVideoCodecAV1
@@ -1280,8 +1210,7 @@ void VideoStreamEncoder::ReconfigureEncoder() {
     crop_height_ = last_frame_info_->height - codec.height;
     ApplySpatialLayerBitrateLimits(
         GetEncoderInfoWithBitrateLimitUpdate(encoder_->GetEncoderInfo(),
-                                             encoder_config_,
-                                             default_limits_allowed_),
+                                             encoder_config_),
         encoder_config_, &codec);
   }
 
@@ -1369,24 +1298,15 @@ void VideoStreamEncoder::ReconfigureEncoder() {
         send_codec_, codec, was_encode_called_since_last_initialization_);
   }
 
-  // GetComplexity() will return kComplexityNormal if nothing configured via
-  // field trials.
-  VideoCodecComplexity complexity = speed_experiment_.GetComplexity(
-      codec.codecType, codec.mode == VideoCodecMode::kScreensharing);
-  if (!speed_experiment_.IsDynamicSpeedEnabled() &&
+  codec.SetVideoEncoderComplexity(
       codec.codecType == VideoCodecType::kVideoCodecVP9 &&
-      number_of_cores_ <= vp9_low_tier_core_threshold_.value_or(0) &&
-      complexity == VideoCodecComplexity::kComplexityNormal) {
-    // Default "normal" speed with no dynamic speed control, and the "low
-    // complexity vp9 on low tier" flag present => use low complexity.
-    codec.SetVideoEncoderComplexity(VideoCodecComplexity::kComplexityLow);
-  } else {
-    codec.SetVideoEncoderComplexity(complexity);
-  }
+              number_of_cores_ <= kVp9LowComplexityMaxCores
+          ? VideoCodecComplexity::kComplexityLow
+          : VideoCodecComplexity::kComplexityNormal);
 
-  quality_convergence_controller_.Initialize(
-      codec.numberOfSimulcastStreams, encoder_->GetEncoderInfo().min_qp,
-      codec.codecType, env_.field_trials());
+  quality_convergence_controller_.Initialize(codec.numberOfSimulcastStreams,
+                                             encoder_->GetEncoderInfo().min_qp,
+                                             codec.codecType);
 
   send_codec_ = codec;
 
@@ -1401,7 +1321,6 @@ void VideoStreamEncoder::ReconfigureEncoder() {
                                                : kDefaultPayloadSize;
     VideoEncoder::Settings settings = VideoEncoder::Settings(
         settings_.capabilities, number_of_cores_, max_data_payload_length);
-    settings.encoder_thread_limit = experimental_encoder_thread_limit_;
     int error = encoder_->InitEncode(&send_codec_, settings);
     if (error != 0) {
       RTC_LOG(LS_ERROR) << "Failed to initialize the encoder associated with "
@@ -1421,8 +1340,7 @@ void VideoStreamEncoder::ReconfigureEncoder() {
       if (settings_.enable_frame_instrumentation_generator) {
         frame_instrumentation_generator_ =
             FrameInstrumentationGeneratorFactory::Create(
-                env_, encoder_config_.codec_type,
-                GetScalabilityModeFromVideoCodec(send_codec_));
+                encoder_config_.codec_type);
       }
     }
 
@@ -1473,19 +1391,14 @@ void VideoStreamEncoder::ReconfigureEncoder() {
 
   frame_dropper_.Reset();
   frame_dropper_.SetRates(codec.startBitrate, max_framerate_);
-  // Force-disable frame dropper if either:
-  //  * We have screensharing with layers.
-  //  * "WebRTC-FrameDropper" field trial is "Disabled".
+  // Force-disable frame dropper if we have screensharing with layers.
   force_disable_frame_dropper_ =
-      env_.field_trials().IsDisabled(kFrameDropperFieldTrial) ||
-      (num_layers > 1 && codec.mode == VideoCodecMode::kScreensharing);
+      num_layers > 1 && codec.mode == VideoCodecMode::kScreensharing;
 
   const VideoEncoder::EncoderInfo info = encoder_->GetEncoderInfo();
-  if (rate_control_settings_.UseEncoderBitrateAdjuster()) {
-    bitrate_adjuster_ = std::make_unique<EncoderBitrateAdjuster>(
-        codec, env_.field_trials(), env_.clock());
-    bitrate_adjuster_->OnEncoderInfo(info);
-  }
+  bitrate_adjuster_ =
+      std::make_unique<EncoderBitrateAdjuster>(codec, env_.clock());
+  bitrate_adjuster_->OnEncoderInfo(info);
 
   if (rate_allocator_ && last_encoder_rate_settings_) {
     // We have a new rate allocator instance and already configured target
@@ -1542,25 +1455,16 @@ void VideoStreamEncoder::ReconfigureEncoder() {
   stream_resource_manager_.ConfigureQualityScaler(info);
   stream_resource_manager_.ConfigureBandwidthQualityScaler(info);
 
-  RTCError encoder_configuration_result = RTCError::OK();
-
   if (!encoder_initialized_) {
     RTC_LOG(LS_WARNING) << "Failed to initialize "
                         << CodecTypeToPayloadString(codec.codecType)
-                        << " encoder." << "switch_encoder_on_init_failures: "
-                        << switch_encoder_on_init_failures_;
-
-    if (switch_encoder_on_init_failures_) {
-      RequestEncoderSwitch();
-    } else {
-      encoder_configuration_result =
-          RTCError(RTCErrorType::UNSUPPORTED_OPERATION);
-    }
+                        << " encoder.";
+    RequestEncoderSwitch();
   }
 
   if (!encoder_configuration_callbacks_.empty()) {
     for (auto& callback : encoder_configuration_callbacks_) {
-      InvokeSetParametersCallback(callback, encoder_configuration_result);
+      InvokeSetParametersCallback(callback, RTCError::OK());
     }
     encoder_configuration_callbacks_.clear();
   }
@@ -1588,15 +1492,9 @@ void VideoStreamEncoder::RequestEncoderSwitch() {
   }
 
   if (!preferred_fallback_encoder) {
-    if (!env_.field_trials().IsDisabled(
-            kSwitchEncoderFollowCodecPreferenceOrderFieldTrial)) {
-      encoder_fallback_requested_ = true;
-      settings_.encoder_switch_request_callback->RequestEncoderFallback();
-      return;
-    } else {
-      preferred_fallback_encoder =
-          SdpVideoFormat(CodecTypeToPayloadString(kVideoCodecVP8));
-    }
+    encoder_fallback_requested_ = true;
+    settings_.encoder_switch_request_callback->RequestEncoderFallback();
+    return;
   }
 
   settings_.encoder_switch_request_callback->RequestEncoderSwitch(
@@ -1605,8 +1503,8 @@ void VideoStreamEncoder::RequestEncoderSwitch() {
 
 void VideoStreamEncoder::OnEncoderSettingsChanged() {
   EncoderSettings encoder_settings(
-      GetEncoderInfoWithBitrateLimitUpdate(
-          encoder_->GetEncoderInfo(), encoder_config_, default_limits_allowed_),
+      GetEncoderInfoWithBitrateLimitUpdate(encoder_->GetEncoderInfo(),
+                                           encoder_config_),
       encoder_config_.Copy(), send_codec_);
   stream_resource_manager_.SetEncoderSettings(encoder_settings);
   input_state_provider_.OnEncoderSettingsChanged(encoder_settings);
@@ -1855,12 +1753,10 @@ void VideoStreamEncoder::SetEncoderRates(
           send_codec_, rate_settings.rate_control, encoder_->GetEncoderInfo()));
     }
   }
-  if ((allocation_cb_type_ ==
-       BitrateAllocationCallbackType::kVideoBitrateAllocation) ||
-      (encoder_config_.content_type ==
-           VideoEncoderConfig::ContentType::kScreen &&
-       allocation_cb_type_ == BitrateAllocationCallbackType::
-                                  kVideoBitrateAllocationWhenScreenSharing)) {
+  if (encoder_config_.content_type ==
+          VideoEncoderConfig::ContentType::kScreen &&
+      allocation_cb_type_ == BitrateAllocationCallbackType::
+                                 kVideoBitrateAllocationWhenScreenSharing) {
     sink_->OnBitrateAllocationUpdated(
         // Update allocation according to info from encoder. An encoder may
         // choose to not use all layers due to for example HW.
@@ -2306,7 +2202,7 @@ EncodedImage VideoStreamEncoder::AugmentEncodedImage(
   VideoCodecType codec_type = codec_specific_info
                                   ? codec_specific_info->codecType
                                   : VideoCodecType::kVideoCodecGeneric;
-  if (image_copy.qp_ < 0 && qp_parsing_allowed_) {
+  if (image_copy.qp_ < 0) {
     // Parse encoded frame QP if that was not provided by encoder.
     image_copy.qp_ =
         qp_parser_
@@ -2597,8 +2493,8 @@ bool VideoStreamEncoder::DropDueToSize(uint32_t source_pixel_count) const {
           encoder_target_bitrate_bps_.value());
 
   std::optional<VideoEncoder::ResolutionBitrateLimits> encoder_bitrate_limits =
-      GetEncoderInfoWithBitrateLimitUpdate(
-          encoder_->GetEncoderInfo(), encoder_config_, default_limits_allowed_)
+      GetEncoderInfoWithBitrateLimitUpdate(encoder_->GetEncoderInfo(),
+                                           encoder_config_)
           .GetEncoderBitrateLimitsForResolution(pixel_count);
 
   if (encoder_bitrate_limits.has_value()) {

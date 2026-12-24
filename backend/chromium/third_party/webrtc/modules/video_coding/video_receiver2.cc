@@ -15,7 +15,6 @@
 #include <memory>
 #include <utility>
 
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/video/encoded_frame.h"
 #include "api/video_codecs/video_decoder.h"
@@ -33,13 +32,9 @@ namespace webrtc {
 VideoReceiver2::VideoReceiver2(
     Clock* clock,
     VCMTiming* timing,
-    const FieldTrialsView& field_trials,
     CorruptionScoreCalculator* corruption_score_calculator)
     : clock_(clock),
-      decoded_frame_callback_(timing,
-                              clock_,
-                              field_trials,
-                              corruption_score_calculator),
+      decoded_frame_callback_(timing, clock_, corruption_score_calculator),
       codec_database_() {
   decoder_sequence_checker_.Detach();
 }

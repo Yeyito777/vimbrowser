@@ -11,33 +11,16 @@
 #include "rtc_base/experiments/encoder_info_settings.h"
 
 #include <algorithm>
-#include <cstdint>
-#include <cstdio>
 #include <optional>
-#include <string>
 #include <vector>
 
-#include "absl/strings/string_view.h"
-#include "api/field_trials_view.h"
 #include "api/video/video_codec_type.h"
 #include "api/video_codecs/video_encoder.h"
-#include "rtc_base/experiments/field_trial_list.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 
 namespace webrtc {
 namespace {
 
-std::vector<VideoEncoder::ResolutionBitrateLimits> ToResolutionBitrateLimits(
-    const std::vector<EncoderInfoSettings::BitrateLimit>& limits) {
-  std::vector<VideoEncoder::ResolutionBitrateLimits> result;
-  for (const auto& limit : limits) {
-    result.push_back(VideoEncoder::ResolutionBitrateLimits(
-        limit.frame_size_pixels, limit.min_start_bitrate_bps,
-        limit.min_bitrate_bps, limit.max_bitrate_bps));
-  }
-  return result;
-}
 constexpr float kDefaultMinBitratebps = 30000;
 }  // namespace
 
@@ -201,69 +184,5 @@ EncoderInfoSettings::GetSinglecastBitrateLimitForResolutionWhenQpIsUntrusted(
     return std::nullopt;
   }
 }
-
-EncoderInfoSettings::EncoderInfoSettings(const FieldTrialsView& field_trials,
-                                         absl::string_view name)
-    : requested_resolution_alignment_("requested_resolution_alignment"),
-      apply_alignment_to_all_simulcast_layers_(
-          "apply_alignment_to_all_simulcast_layers") {
-  FieldTrialStructList<BitrateLimit> bitrate_limits(
-      {FieldTrialStructMember(
-           "frame_size_pixels",
-           [](BitrateLimit* b) { return &b->frame_size_pixels; }),
-       FieldTrialStructMember(
-           "min_start_bitrate_bps",
-           [](BitrateLimit* b) { return &b->min_start_bitrate_bps; }),
-       FieldTrialStructMember(
-           "min_bitrate_bps",
-           [](BitrateLimit* b) { return &b->min_bitrate_bps; }),
-       FieldTrialStructMember(
-           "max_bitrate_bps",
-           [](BitrateLimit* b) { return &b->max_bitrate_bps; })},
-      {});
-
-  std::string experiment_string = field_trials.Lookup(name);
-  if (experiment_string.empty()) {
-    // Encoder name not found, use common string applying to all encoders.
-    experiment_string = field_trials.Lookup("WebRTC-GetEncoderInfoOverride");
-  }
-
-  ParseFieldTrial({&bitrate_limits, &requested_resolution_alignment_,
-                   &apply_alignment_to_all_simulcast_layers_},
-                  experiment_string);
-
-  resolution_bitrate_limits_ = ToResolutionBitrateLimits(bitrate_limits.Get());
-}
-
-std::optional<uint32_t> EncoderInfoSettings::requested_resolution_alignment()
-    const {
-  if (requested_resolution_alignment_ &&
-      requested_resolution_alignment_.Value() < 1) {
-    RTC_LOG(LS_WARNING) << "Unsupported alignment value, ignored.";
-    return std::nullopt;
-  }
-  return requested_resolution_alignment_.GetOptional();
-}
-
-EncoderInfoSettings::~EncoderInfoSettings() {}
-
-SimulcastEncoderAdapterEncoderInfoSettings::
-    SimulcastEncoderAdapterEncoderInfoSettings(
-        const FieldTrialsView& field_trials)
-    : EncoderInfoSettings(
-          field_trials,
-          "WebRTC-SimulcastEncoderAdapter-GetEncoderInfoOverride") {}
-
-LibvpxVp8EncoderInfoSettings::LibvpxVp8EncoderInfoSettings(
-    const FieldTrialsView& field_trials)
-    : EncoderInfoSettings(field_trials, "WebRTC-VP8-GetEncoderInfoOverride") {}
-
-LibvpxVp9EncoderInfoSettings::LibvpxVp9EncoderInfoSettings(
-    const FieldTrialsView& field_trials)
-    : EncoderInfoSettings(field_trials, "WebRTC-VP9-GetEncoderInfoOverride") {}
-
-LibaomAv1EncoderInfoSettings::LibaomAv1EncoderInfoSettings(
-    const FieldTrialsView& field_trials)
-    : EncoderInfoSettings(field_trials, "WebRTC-Av1-GetEncoderInfoOverride") {}
 
 }  // namespace webrtc

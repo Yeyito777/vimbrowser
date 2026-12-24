@@ -19,7 +19,6 @@
 
 #include "absl/container/inlined_vector.h"
 #include "absl/functional/bind_front.h"
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/units/data_size.h"
@@ -35,7 +34,6 @@
 #include "modules/video_coding/timing/jitter_estimator.h"
 #include "modules/video_coding/timing/timing.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 #include "video/frame_decode_scheduler.h"
 #include "video/frame_decode_timing.h"
@@ -52,7 +50,7 @@ constexpr int kMaxFramesHistory = 1 << 13;
 
 // Default value for the maximum decode queue size that is used when the
 // low-latency renderer is used.
-constexpr size_t kZeroPlayoutDelayDefaultMaxDecodeQueueSize = 8;
+constexpr size_t kZeroPlayoutDelayMaxDecodeQueueSize = 8;
 
 struct FrameMetadata {
   explicit FrameMetadata(const EncodedFrame& frame)
@@ -99,17 +97,15 @@ VideoStreamBufferController::VideoStreamBufferController(
     FrameSchedulingReceiver* receiver,
     TimeDelta max_wait_for_keyframe,
     TimeDelta max_wait_for_frame,
-    std::unique_ptr<FrameDecodeScheduler> frame_decode_scheduler,
-    const FieldTrialsView& field_trials)
-    : field_trials_(field_trials),
-      clock_(clock),
+    std::unique_ptr<FrameDecodeScheduler> frame_decode_scheduler)
+    : clock_(clock),
       stats_proxy_(stats_proxy),
       receiver_(receiver),
       timing_(timing),
       frame_decode_scheduler_(std::move(frame_decode_scheduler)),
-      jitter_estimator_(clock_, field_trials),
-      buffer_(std::make_unique<FrameBuffer>(kMaxFramesBuffered,
-                                            kMaxFramesHistory)),
+      jitter_estimator_(clock_),
+      buffer_(
+          std::make_unique<FrameBuffer>(kMaxFramesBuffered, kMaxFramesHistory)),
       decode_timing_(clock_, timing_),
       timeout_tracker_(
           clock_,
@@ -117,18 +113,12 @@ VideoStreamBufferController::VideoStreamBufferController(
           VideoReceiveStreamTimeoutTracker::Timeouts{
               .max_wait_for_keyframe = max_wait_for_keyframe,
               .max_wait_for_frame = max_wait_for_frame},
-          absl::bind_front(&VideoStreamBufferController::OnTimeout, this)),
-      zero_playout_delay_max_decode_queue_size_(
-          "max_decode_queue_size",
-          kZeroPlayoutDelayDefaultMaxDecodeQueueSize) {
+          absl::bind_front(&VideoStreamBufferController::OnTimeout, this)) {
   RTC_DCHECK(stats_proxy_);
   RTC_DCHECK(receiver_);
   RTC_DCHECK(timing_);
   RTC_DCHECK(clock_);
   RTC_DCHECK(frame_decode_scheduler_);
-
-  ParseFieldTrial({&zero_playout_delay_max_decode_queue_size_},
-                  field_trials.Lookup("WebRTC-ZeroPlayoutDelay"));
 }
 
 void VideoStreamBufferController::Stop() {
@@ -160,8 +150,7 @@ std::optional<int64_t> VideoStreamBufferController::InsertFrame(
   if (buffer_->InsertFrame(std::move(frame))) {
     RTC_DCHECK(metadata.receive_time) << "Frame receive time must be set!";
     if (!metadata.delayed_by_retransmission && metadata.receive_time &&
-        (field_trials_.IsDisabled("WebRTC-IncomingTimestampOnMarkerBitOnly") ||
-         metadata.is_last_spatial_layer)) {
+        metadata.is_last_spatial_layer) {
       timing_->IncomingTimestamp(metadata.rtp_timestamp,
                                  *metadata.receive_time);
     }
@@ -363,7 +352,7 @@ void VideoStreamBufferController::UpdateTimingFrameInfo() {
 
 bool VideoStreamBufferController::IsTooManyFramesQueued() const
     RTC_RUN_ON(&worker_sequence_checker_) {
-  return buffer_->CurrentSize() > zero_playout_delay_max_decode_queue_size_;
+  return buffer_->CurrentSize() > kZeroPlayoutDelayMaxDecodeQueueSize;
 }
 
 void VideoStreamBufferController::ForceKeyFrameReleaseImmediately()

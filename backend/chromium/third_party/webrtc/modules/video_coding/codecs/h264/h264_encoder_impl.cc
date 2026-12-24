@@ -51,7 +51,6 @@
 #include "modules/video_coding/utility/simulcast_rate_allocator.h"
 #include "modules/video_coding/utility/simulcast_utility.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/psnr_experiment.h"
 #include "rtc_base/logging.h"
 #include "system_wrappers/include/metrics.h"
 #include "third_party/libyuv/include/libyuv/scale.h"
@@ -76,34 +75,6 @@ enum H264EncoderImplEvent {
   kH264EncoderEventError = 1,
   kH264EncoderEventMax = 16,
 };
-
-int NumberOfThreads(std::optional<int> encoder_thread_limit,
-                    int width,
-                    int height,
-                    int number_of_cores) {
-  // TODO(hbos): In Chromium, multiple threads do not work with sandbox on Mac,
-  // see crbug.com/583348. Until further investigated, only use one thread.
-  // While this limitation is gone, this changes the bitstream format (see
-  // bugs.webrtc.org/14368) so still guarded by field trial to allow for
-  // experimentation using th experimental
-  // WebRTC-VideoEncoderSettings/encoder_thread_limit trial.
-  if (encoder_thread_limit.has_value()) {
-    int limit = encoder_thread_limit.value();
-    RTC_DCHECK_GE(limit, 1);
-    if (width * height >= 1920 * 1080 && number_of_cores > 8) {
-      return std::min(limit, 8);  // 8 threads for 1080p on high perf machines.
-    } else if (width * height > 1280 * 960 && number_of_cores >= 6) {
-      return std::min(limit, 3);  // 3 threads for 1080p.
-    } else if (width * height > 640 * 480 && number_of_cores >= 3) {
-      return std::min(limit, 2);  // 2 threads for qHD/HD.
-    } else {
-      return 1;  // 1 thread for VGA or less.
-    }
-  }
-  // TODO(sprang): Also check sSliceArgument.uiSliceNum on GetEncoderParams(),
-  //               before enabling multithreading here.
-  return 1;
-}
 
 VideoFrameType ConvertToVideoFrameType(EVideoFrameType type) {
   switch (type) {
@@ -196,12 +167,9 @@ H264EncoderImpl::H264EncoderImpl(const Environment& env,
     : env_(env),
       packetization_mode_(settings.packetization_mode),
       max_payload_size_(0),
-      number_of_cores_(0),
       encoded_image_callback_(nullptr),
       has_reported_init_(false),
-      has_reported_error_(false),
-      psnr_experiment_(env.field_trials()),
-      psnr_frame_sampler_(psnr_experiment_.SamplingInterval()) {
+      has_reported_error_(false) {
   downscaled_buffers_.reserve(kMaxSimulcastStreams - 1);
   encoded_images_.reserve(kMaxSimulcastStreams);
   encoders_.reserve(kMaxSimulcastStreams);
@@ -253,8 +221,6 @@ int32_t H264EncoderImpl::InitEncode(const VideoCodec* inst,
   tl0sync_limit_.resize(number_of_streams);
 
   max_payload_size_ = settings.max_payload_size;
-  number_of_cores_ = settings.number_of_cores;
-  encoder_thread_limit_ = settings.encoder_thread_limit;
   codec_ = *inst;
 
   // Code expects simulcastStream resolutions to be correct, make sure they are
@@ -348,7 +314,7 @@ int32_t H264EncoderImpl::InitEncode(const VideoCodec* inst,
     }
   }
 
-  SimulcastRateAllocator init_allocator(env_, codec_);
+  SimulcastRateAllocator init_allocator(codec_);
   VideoBitrateAllocation allocation =
       init_allocator.Allocate(VideoBitrateAllocationParameters(
           DataRate::KilobitsPerSec(codec_.startBitrate), codec_.maxFramerate));
@@ -472,11 +438,6 @@ int32_t H264EncoderImpl::Encode(
   RTC_DCHECK_EQ(configurations_[0].width, frame_buffer->width());
   RTC_DCHECK_EQ(configurations_[0].height, frame_buffer->height());
 
-#ifdef WEBRTC_ENCODER_PSNR_STATS
-  bool calculate_psnr = psnr_experiment_.IsEnabled() &&
-                        psnr_frame_sampler_.ShouldBeSampled(input_frame);
-#endif
-
   int num_layers_to_send = 0;
   std::vector<VideoFrameType> frame_types_to_send(
       configurations_.size(), VideoFrameType::kVideoFrameDelta);
@@ -504,11 +465,6 @@ int32_t H264EncoderImpl::Encode(
     pictures_[i].iPicHeight = configurations_[i].height;
     pictures_[i].iColorFormat = EVideoFormatType::videoFormatI420;
     pictures_[i].uiTimeStamp = input_frame.ntp_time_ms();
-#ifdef WEBRTC_ENCODER_PSNR_STATS
-    pictures_[i].bPsnrY = calculate_psnr;
-    pictures_[i].bPsnrU = calculate_psnr;
-    pictures_[i].bPsnrV = calculate_psnr;
-#endif
     // Downscale images on second and ongoing layers.
     if (i == 0) {
       pictures_[i].iStride[0] = frame_buffer->StrideY();
@@ -596,17 +552,6 @@ int32_t H264EncoderImpl::Encode(
       // Parse QP.
       h264_bitstream_parser_.ParseBitstream(encoded_image);
       encoded_image.qp_ = h264_bitstream_parser_.GetLastSliceQp().value_or(-1);
-#ifdef WEBRTC_ENCODER_PSNR_STATS
-      if (calculate_psnr) {
-        encoded_image.set_psnr(EncodedImage::Psnr({
-            .y = info.sLayerInfo[info.iLayerNum - 1].rPsnr[0],
-            .u = info.sLayerInfo[info.iLayerNum - 1].rPsnr[1],
-            .v = info.sLayerInfo[info.iLayerNum - 1].rPsnr[2],
-        }));
-      } else {
-        encoded_image.set_psnr(std::nullopt);
-      }
-#endif
 
       // Deliver encoded image.
       CodecSpecificInfo codec_specific;
@@ -707,13 +652,9 @@ SEncParamExt H264EncoderImpl::CreateEncoderParams(size_t i) const {
   // equivalent to CONSTANT_ID.
   encoder_params.eSpsPpsIdStrategy = SPS_LISTING;
   encoder_params.uiMaxNalSize = 0;
-  // Threading model: use auto.
-  //  0: auto (dynamic imp. internal encoder)
-  //  1: single thread (default value)
-  // >1: number of threads
-  encoder_params.iMultipleThreadIdc =
-      NumberOfThreads(encoder_thread_limit_, encoder_params.iPicWidth,
-                      encoder_params.iPicHeight, number_of_cores_);
+  // In Chromium, multiple threads do not work with the sandbox on Mac, see
+  // crbug.com/583348, and they change the bitstream format.
+  encoder_params.iMultipleThreadIdc = 1;
   // The base spatial layer 0 is the only one we use.
   encoder_params.sSpatialLayers[0].iVideoWidth = encoder_params.iPicWidth;
   encoder_params.sSpatialLayers[0].iVideoHeight = encoder_params.iPicHeight;

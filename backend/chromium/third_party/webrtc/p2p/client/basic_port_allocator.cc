@@ -579,9 +579,8 @@ void BasicPortAllocatorSession::UpdateIceParametersInternal() {
 void BasicPortAllocatorSession::GetPortConfigurations() {
   RTC_DCHECK_RUN_ON(network_thread_);
 
-  auto config = std::make_unique<PortConfiguration>(
-      allocator_->stun_servers(), username(), password(),
-      &allocator()->env().field_trials());
+  auto config = std::make_unique<PortConfiguration>(allocator_->stun_servers(),
+                                                    username(), password());
 
   for (const RelayServerConfig& turn_server : allocator_->turn_servers()) {
     config->AddRelay(turn_server);
@@ -724,13 +723,11 @@ std::vector<const Network*> BasicPortAllocatorSession::GetNetworks() {
       if (IPIsLinkLocal(network->GetBestIP())) {
         continue;
       }
-      lowest_cost = std::min<uint16_t>(
-          lowest_cost, network->GetCost(allocator()->env().field_trials()));
+      lowest_cost = std::min<uint16_t>(lowest_cost, network->GetCost());
     }
     NetworkFilter costly_filter(
         [lowest_cost, this](const Network* network) {
-          return network->GetCost(allocator()->env().field_trials()) >
-                 lowest_cost + kNetworkCostLow;
+          return network->GetCost() > lowest_cost + kNetworkCostLow;
         },
         "costly");
     FilterNetworks(&networks, costly_filter);
@@ -1714,16 +1711,10 @@ void AllocationSequence::OnPortDestroyed(PortInterface* port) {
 
 PortConfiguration::PortConfiguration(const ServerAddresses& stun_servers,
                                      absl::string_view username,
-                                     absl::string_view password,
-                                     const FieldTrialsView* field_trials)
+                                     absl::string_view password)
     : stun_servers(stun_servers), username(username), password(password) {
   if (!stun_servers.empty())
     stun_address = *(stun_servers.begin());
-  // Note that this won't change once the config is initialized.
-  if (field_trials) {
-    use_turn_server_as_stun_server_disabled =
-        field_trials->IsDisabled("WebRTC-UseTurnServerAsStunServer");
-  }
 }
 
 ServerAddresses PortConfiguration::StunServers() {
@@ -1732,19 +1723,8 @@ ServerAddresses PortConfiguration::StunServers() {
     stun_servers.insert(stun_address);
   }
 
-  if (!stun_servers.empty() && use_turn_server_as_stun_server_disabled) {
-    return stun_servers;
-  }
-
-  // Every UDP TURN server should also be used as a STUN server if
-  // use_turn_server_as_stun_server is not disabled or the stun servers are
-  // empty.
-
+  // Every UDP and DTLS TURN server should also be used as a STUN server.
   InsertStunServersForProtocol(PROTO_UDP);
-
-  // Every DTLS TURN server should also be used as a STUN server if
-  // use_turn_server_as_stun_server is not disabled or the stun servers are
-  // empty.
   InsertStunServersForProtocol(PROTO_DTLS);
   return stun_servers;
 }

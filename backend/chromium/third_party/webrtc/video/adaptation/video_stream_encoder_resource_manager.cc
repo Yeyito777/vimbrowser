@@ -22,7 +22,6 @@
 #include <vector>
 
 #include "api/adaptation/resource.h"
-#include "api/field_trials_view.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -37,35 +36,25 @@
 #include "api/video_codecs/video_codec.h"
 #include "api/video_codecs/video_encoder.h"
 #include "call/adaptation/adaptation_constraint.h"
-#include "call/adaptation/degradation_preference_provider.h"
 #include "call/adaptation/encoder_settings.h"
 #include "call/adaptation/resource_adaptation_processor_interface.h"
 #include "call/adaptation/video_source_restrictions.h"
 #include "call/adaptation/video_stream_adapter.h"
-#include "call/adaptation/video_stream_input_state_provider.h"
 #include "modules/video_coding/svc/scalability_mode_util.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/quality_scaler_settings.h"
-#include "rtc_base/experiments/quality_scaling_experiment.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/strings/string_builder.h"
 #include "rtc_base/time_utils.h"
 #include "rtc_base/trace_event.h"
-#include "system_wrappers/include/clock.h"
-#include "video/adaptation/balanced_constraint.h"
 #include "video/adaptation/bandwidth_quality_scaler_resource.h"
 #include "video/adaptation/bitrate_constraint.h"
 #include "video/adaptation/encode_usage_resource.h"
 #include "video/adaptation/overuse_frame_detector.h"
-#include "video/adaptation/pixel_limit_resource.h"
 #include "video/adaptation/quality_scaler_resource.h"
 #include "video/config/video_encoder_config.h"
 #include "video/video_stream_encoder_observer.h"
 
 namespace webrtc {
-
-const int kDefaultInputPixelsWidth = 176;
-const int kDefaultInputPixelsHeight = 144;
 
 namespace {
 
@@ -111,18 +100,33 @@ bool EqualFlags(const std::vector<bool>& a, const std::vector<bool>& b) {
   return std::equal(a.begin(), a.end(), b.begin());
 }
 
+// QP thresholds of the quality scaler, for codecs where they differ from what
+// the encoder asks for.
+std::optional<VideoEncoder::QpThresholds> GetQpThresholds(
+    VideoCodecType codec_type) {
+  switch (codec_type) {
+    case kVideoCodecVP8:
+      return VideoEncoder::QpThresholds(29, 95);
+    case kVideoCodecVP9:
+      return VideoEncoder::QpThresholds(149, 205);
+    case kVideoCodecH264:
+      return VideoEncoder::QpThresholds(24, 37);
+    case kVideoCodecGeneric:
+      return VideoEncoder::QpThresholds(26, 36);
+    case kVideoCodecAV1:
+    case kVideoCodecH265:
+      return std::nullopt;
+  }
+  RTC_CHECK_NOTREACHED();
+}
+
 }  // namespace
 
 class VideoStreamEncoderResourceManager::InitialFrameDropper {
  public:
   explicit InitialFrameDropper(
-      scoped_refptr<QualityScalerResource> quality_scaler_resource,
-      const FieldTrialsView& field_trials)
+      scoped_refptr<QualityScalerResource> quality_scaler_resource)
       : quality_scaler_resource_(quality_scaler_resource),
-        quality_scaler_settings_(field_trials),
-        has_seen_first_bwe_drop_(false),
-        set_start_bitrate_(DataRate::Zero()),
-        set_start_bitrate_time_ms_(0),
         initial_framedrop_(0),
         use_bandwidth_allocation_(false),
         bandwidth_allocation_(DataRate::Zero()),
@@ -153,33 +157,8 @@ class VideoStreamEncoderResourceManager::InitialFrameDropper {
   }
 
   // Input signals.
-  void SetStartBitrate(DataRate start_bitrate, int64_t now_ms) {
-    set_start_bitrate_ = start_bitrate;
-    set_start_bitrate_time_ms_ = now_ms;
-  }
-
   void SetBandwidthAllocation(DataRate bandwidth_allocation) {
     bandwidth_allocation_ = bandwidth_allocation;
-  }
-
-  void SetTargetBitrate(DataRate target_bitrate, int64_t now_ms) {
-    if (set_start_bitrate_ > DataRate::Zero() && !has_seen_first_bwe_drop_ &&
-        quality_scaler_resource_->is_started() &&
-        quality_scaler_settings_.InitialBitrateIntervalMs() &&
-        quality_scaler_settings_.InitialBitrateFactor()) {
-      int64_t diff_ms = now_ms - set_start_bitrate_time_ms_;
-      if (diff_ms <
-              quality_scaler_settings_.InitialBitrateIntervalMs().value() &&
-          (target_bitrate <
-           (set_start_bitrate_ *
-            quality_scaler_settings_.InitialBitrateFactor().value()))) {
-        RTC_LOG(LS_INFO) << "Reset initial_framedrop_. Start bitrate: "
-                         << set_start_bitrate_.bps()
-                         << ", target bitrate: " << target_bitrate.bps();
-        initial_framedrop_ = 0;
-        has_seen_first_bwe_drop_ = true;
-      }
-    }
   }
 
   void OnEncoderSettingsUpdated(
@@ -243,10 +222,6 @@ class VideoStreamEncoderResourceManager::InitialFrameDropper {
   static const int kMaxInitialFramedrop = 4;
 
   const scoped_refptr<QualityScalerResource> quality_scaler_resource_;
-  const QualityScalerSettings quality_scaler_settings_;
-  bool has_seen_first_bwe_drop_;
-  DataRate set_start_bitrate_;
-  int64_t set_start_bitrate_time_ms_;
   // Counts how many frames we've dropped in the initial framedrop phase.
   int initial_framedrop_;
   std::optional<uint32_t> single_active_stream_pixels_;
@@ -261,46 +236,25 @@ class VideoStreamEncoderResourceManager::InitialFrameDropper {
 };
 
 VideoStreamEncoderResourceManager::VideoStreamEncoderResourceManager(
-    VideoStreamInputStateProvider* input_state_provider,
     VideoStreamEncoderObserver* encoder_stats_observer,
-    Clock* clock,
-    bool experiment_cpu_load_estimator,
-    std::unique_ptr<OveruseFrameDetector> overuse_detector,
-    DegradationPreferenceProvider* degradation_preference_provider,
-    const FieldTrialsView& field_trials)
-    : field_trials_(field_trials),
-      degradation_preference_provider_(degradation_preference_provider),
-      bitrate_constraint_(std::make_unique<BitrateConstraint>()),
-      balanced_constraint_(
-          std::make_unique<BalancedConstraint>(degradation_preference_provider_,
-                                               field_trials)),
+    std::unique_ptr<OveruseFrameDetector> overuse_detector)
+    : bitrate_constraint_(std::make_unique<BitrateConstraint>()),
       encode_usage_resource_(
           EncodeUsageResource::Create(std::move(overuse_detector))),
       quality_scaler_resource_(QualityScalerResource::Create()),
-      pixel_limit_resource_(nullptr),
       bandwidth_quality_scaler_resource_(
           BandwidthQualityScalerResource::Create()),
       encoder_queue_(nullptr),
-      input_state_provider_(input_state_provider),
       adaptation_processor_(nullptr),
       encoder_stats_observer_(encoder_stats_observer),
       degradation_preference_(
           DegradationPreference::MAINTAIN_FRAMERATE_AND_RESOLUTION),
-      video_source_restrictions_(),
-      balanced_settings_(field_trials),
-      clock_(clock),
-      experiment_cpu_load_estimator_(experiment_cpu_load_estimator),
       initial_frame_dropper_(
-          std::make_unique<InitialFrameDropper>(quality_scaler_resource_,
-                                                field_trials)),
-      quality_scaling_experiment_enabled_(
-          QualityScalingExperiment::Enabled(field_trials_)),
-      encoder_target_bitrate_bps_(std::nullopt),
+          std::make_unique<InitialFrameDropper>(quality_scaler_resource_)),
       encoder_settings_(std::nullopt) {
   TRACE_EVENT0(
       "webrtc",
       "VideoStreamEncoderResourceManager::VideoStreamEncoderResourceManager");
-  RTC_CHECK(degradation_preference_provider_);
   RTC_CHECK(encoder_stats_observer_);
 }
 
@@ -359,18 +313,6 @@ void VideoStreamEncoderResourceManager::ConfigureEncodeUsageResource() {
   encode_usage_resource_->StartCheckForOveruse(GetCpuOveruseOptions());
 }
 
-void VideoStreamEncoderResourceManager::MaybeInitializePixelLimitResource() {
-  RTC_DCHECK_RUN_ON(encoder_queue_);
-  RTC_DCHECK(adaptation_processor_);
-  RTC_DCHECK(!pixel_limit_resource_);
-  pixel_limit_resource_ = PixelLimitResource::CreateIfFieldTrialEnabled(
-      field_trials_, encoder_queue_, input_state_provider_);
-  if (pixel_limit_resource_) {
-    AddResource(pixel_limit_resource_,
-                pixel_limit_resource_->adaptation_reason());
-  }
-}
-
 void VideoStreamEncoderResourceManager::StopManagedResources() {
   RTC_DCHECK_RUN_ON(encoder_queue_);
   RTC_DCHECK(adaptation_processor_);
@@ -381,10 +323,6 @@ void VideoStreamEncoderResourceManager::StopManagedResources() {
   if (quality_scaler_resource_->is_started()) {
     quality_scaler_resource_->StopCheckForOveruse();
     RemoveResource(quality_scaler_resource_);
-  }
-  if (pixel_limit_resource_) {
-    RemoveResource(pixel_limit_resource_);
-    pixel_limit_resource_ = nullptr;
   }
   if (bandwidth_quality_scaler_resource_->is_started()) {
     bandwidth_quality_scaler_resource_->StopCheckForOveruse();
@@ -420,7 +358,7 @@ void VideoStreamEncoderResourceManager::RemoveResource(
 std::vector<AdaptationConstraint*>
 VideoStreamEncoderResourceManager::AdaptationConstraints() const {
   RTC_DCHECK_RUN_ON(encoder_queue_);
-  return {bitrate_constraint_.get(), balanced_constraint_.get()};
+  return {bitrate_constraint_.get()};
 }
 
 void VideoStreamEncoderResourceManager::SetEncoderSettings(
@@ -430,41 +368,27 @@ void VideoStreamEncoderResourceManager::SetEncoderSettings(
   bitrate_constraint_->OnEncoderSettingsUpdated(encoder_settings_);
   initial_frame_dropper_->OnEncoderSettingsUpdated(
       encoder_settings_->video_codec(), current_adaptation_counters_);
-  MaybeUpdateTargetFrameRate();
 }
 
 void VideoStreamEncoderResourceManager::SetStartBitrate(
     DataRate start_bitrate) {
   RTC_DCHECK_RUN_ON(encoder_queue_);
   if (!start_bitrate.IsZero()) {
-    encoder_target_bitrate_bps_ = start_bitrate.bps();
-    bitrate_constraint_->OnEncoderTargetBitrateUpdated(
-        encoder_target_bitrate_bps_);
-    balanced_constraint_->OnEncoderTargetBitrateUpdated(
-        encoder_target_bitrate_bps_);
+    bitrate_constraint_->OnEncoderTargetBitrateUpdated(start_bitrate.bps());
   }
-  initial_frame_dropper_->SetStartBitrate(start_bitrate,
-                                          clock_->TimeInMicroseconds());
 }
 
 void VideoStreamEncoderResourceManager::SetTargetBitrate(
     DataRate target_bitrate) {
   RTC_DCHECK_RUN_ON(encoder_queue_);
   if (!target_bitrate.IsZero()) {
-    encoder_target_bitrate_bps_ = target_bitrate.bps();
-    bitrate_constraint_->OnEncoderTargetBitrateUpdated(
-        encoder_target_bitrate_bps_);
-    balanced_constraint_->OnEncoderTargetBitrateUpdated(
-        encoder_target_bitrate_bps_);
+    bitrate_constraint_->OnEncoderTargetBitrateUpdated(target_bitrate.bps());
   }
-  initial_frame_dropper_->SetTargetBitrate(target_bitrate,
-                                           clock_->TimeInMilliseconds());
 }
 
 void VideoStreamEncoderResourceManager::SetEncoderRates(
     const VideoEncoder::RateControlParameters& encoder_rates) {
   RTC_DCHECK_RUN_ON(encoder_queue_);
-  encoder_rates_ = encoder_rates;
   initial_frame_dropper_->SetBandwidthAllocation(
       encoder_rates.bandwidth_allocation);
 }
@@ -494,11 +418,10 @@ void VideoStreamEncoderResourceManager::OnEncodeCompleted(
     DataSize frame_size) {
   RTC_DCHECK_RUN_ON(encoder_queue_);
   // Inform `encode_usage_resource_` of the encode completed event.
-  uint32_t timestamp = encoded_image.RtpTimestamp();
   int64_t capture_time_us =
       encoded_image.capture_time_ms_ * kNumMicrosecsPerMillisec;
-  encode_usage_resource_->OnEncodeCompleted(
-      timestamp, time_sent_in_us, capture_time_us, encode_duration_us);
+  encode_usage_resource_->OnEncodeCompleted(capture_time_us,
+                                            encode_duration_us);
   quality_scaler_resource_->OnEncodeCompleted(encoded_image, time_sent_in_us);
   bandwidth_quality_scaler_resource_->OnEncodeCompleted(
       encoded_image, time_sent_in_us, frame_size.bytes());
@@ -539,8 +462,7 @@ void VideoStreamEncoderResourceManager::UpdateQualityScalerSettings(
     if (quality_scaler_resource_->is_started()) {
       quality_scaler_resource_->SetQpThresholds(qp_thresholds.value());
     } else {
-      quality_scaler_resource_->StartCheckForOveruse(qp_thresholds.value(),
-                                                     field_trials_);
+      quality_scaler_resource_->StartCheckForOveruse(qp_thresholds.value());
       AddResource(quality_scaler_resource_, VideoAdaptationReason::kQuality);
     }
   } else if (quality_scaler_resource_->is_started()) {
@@ -591,31 +513,16 @@ void VideoStreamEncoderResourceManager::ConfigureQualityScaler(
     if (!quality_scaler_resource_->is_started()) {
       // Quality scaler has not already been configured.
 
-      // Use experimental thresholds if available.
-      std::optional<VideoEncoder::QpThresholds> experimental_thresholds;
-      if (quality_scaling_experiment_enabled_) {
-        experimental_thresholds = QualityScalingExperiment::GetQpThresholds(
-            GetVideoCodecTypeOrGeneric(encoder_settings_), field_trials_);
-      }
-      UpdateQualityScalerSettings(experimental_thresholds.has_value()
-                                      ? experimental_thresholds
+      std::optional<VideoEncoder::QpThresholds> codec_thresholds =
+          GetQpThresholds(GetVideoCodecTypeOrGeneric(encoder_settings_));
+      UpdateQualityScalerSettings(codec_thresholds.has_value()
+                                      ? codec_thresholds
                                       : scaling_settings.thresholds);
     }
   } else {
     UpdateQualityScalerSettings(std::nullopt);
   }
 
-  // Set the qp-thresholds to the balanced settings if balanced mode.
-  if (degradation_preference_ == DegradationPreference::BALANCED &&
-      quality_scaler_resource_->is_started()) {
-    std::optional<VideoEncoder::QpThresholds> thresholds =
-        balanced_settings_.GetQpThresholds(
-            GetVideoCodecTypeOrGeneric(encoder_settings_),
-            LastFrameSizeOrDefault());
-    if (thresholds) {
-      quality_scaler_resource_->SetQpThresholds(*thresholds);
-    }
-  }
   UpdateStatsAdaptationSettings();
 }
 
@@ -660,19 +567,7 @@ CpuOveruseOptions VideoStreamEncoderResourceManager::GetCpuOveruseOptions()
     options.low_encode_usage_threshold_percent = 150;
     options.high_encode_usage_threshold_percent = 200;
   }
-  if (experiment_cpu_load_estimator_) {
-    options.filter_time_ms = 5 * kNumMillisecsPerSec;
-  }
   return options;
-}
-
-int VideoStreamEncoderResourceManager::LastFrameSizeOrDefault() const {
-  RTC_DCHECK_RUN_ON(encoder_queue_);
-  return input_state_provider_->InputState()
-      .single_active_stream_pixels()
-      .value_or(
-          input_state_provider_->InputState().frame_size_pixels().value_or(
-              kDefaultInputPixelsWidth * kDefaultInputPixelsHeight));
 }
 
 void VideoStreamEncoderResourceManager::OnVideoSourceRestrictionsUpdated(
@@ -688,10 +583,6 @@ void VideoStreamEncoderResourceManager::OnVideoSourceRestrictionsUpdated(
     // Adaptation was manually reset - clear the per-reason counters too.
     encoder_stats_observer_->ClearAdaptationStats();
   }
-
-  video_source_restrictions_ = FilterRestrictionsByDegradationPreference(
-      restrictions, degradation_preference_);
-  MaybeUpdateTargetFrameRate();
 }
 
 void VideoStreamEncoderResourceManager::OnResourceLimitationChanged(
@@ -721,26 +612,6 @@ void VideoStreamEncoderResourceManager::OnResourceLimitationChanged(
       limitations[VideoAdaptationReason::kQuality]);
 
   RTC_LOG(LS_INFO) << ActiveCountsToString(limitations);
-}
-
-void VideoStreamEncoderResourceManager::MaybeUpdateTargetFrameRate() {
-  RTC_DCHECK_RUN_ON(encoder_queue_);
-  std::optional<double> codec_max_frame_rate =
-      encoder_settings_.has_value()
-          ? std::optional<double>(encoder_settings_->video_codec().maxFramerate)
-          : std::nullopt;
-  // The current target framerate is the maximum frame rate as specified by
-  // the current codec configuration or any limit imposed by the adaptation
-  // module. This is used to make sure overuse detection doesn't needlessly
-  // trigger in low and/or variable framerate scenarios.
-  std::optional<double> target_frame_rate =
-      video_source_restrictions_.max_frame_rate();
-  if (!target_frame_rate.has_value() ||
-      (codec_max_frame_rate.has_value() &&
-       codec_max_frame_rate.value() < target_frame_rate.value())) {
-    target_frame_rate = codec_max_frame_rate;
-  }
-  encode_usage_resource_->SetTargetFrameRate(target_frame_rate);
 }
 
 void VideoStreamEncoderResourceManager::UpdateStatsAdaptationSettings() const {

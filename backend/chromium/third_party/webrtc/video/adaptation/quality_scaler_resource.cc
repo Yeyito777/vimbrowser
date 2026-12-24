@@ -15,7 +15,6 @@
 #include <utility>
 
 #include "api/adaptation/resource.h"
-#include "api/field_trials_view.h"
 #include "api/make_ref_counted.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -47,12 +46,11 @@ bool QualityScalerResource::is_started() const {
 }
 
 void QualityScalerResource::StartCheckForOveruse(
-    VideoEncoder::QpThresholds qp_thresholds,
-    const FieldTrialsView& field_trials) {
+    VideoEncoder::QpThresholds qp_thresholds) {
   RTC_DCHECK_RUN_ON(encoder_queue());
   RTC_DCHECK(!is_started());
-  quality_scaler_ = std::make_unique<QualityScaler>(
-      this, std::move(qp_thresholds), field_trials);
+  quality_scaler_ =
+      std::make_unique<QualityScaler>(this, std::move(qp_thresholds));
 }
 
 void QualityScalerResource::StopCheckForOveruse() {
@@ -81,13 +79,10 @@ void QualityScalerResource::OnEncodeCompleted(const EncodedImage& encoded_image,
 void QualityScalerResource::OnFrameDropped(
     VideoStreamEncoderObserver::DropReason reason) {
   RTC_DCHECK_RUN_ON(encoder_queue());
-  if (quality_scaler_) {
-    if (reason == VideoStreamEncoderObserver::DropReason::kEncoder) {
-      quality_scaler_->ReportDroppedFrameByEncoder();
-    } else if (reason ==
-               VideoStreamEncoderObserver::DropReason::kMediaOptimization) {
-      quality_scaler_->ReportDroppedFrameByMediaOpt();
-    }
+  if (quality_scaler_ &&
+      (reason == VideoStreamEncoderObserver::DropReason::kEncoder ||
+       reason == VideoStreamEncoderObserver::DropReason::kMediaOptimization)) {
+    quality_scaler_->ReportDroppedFrame();
   }
 }
 

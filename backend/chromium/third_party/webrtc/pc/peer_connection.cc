@@ -2273,9 +2273,6 @@ PeerConnection::InitializePortAllocator_n(
   port_allocator_flags |= PORTALLOCATOR_ENABLE_SHARED_SOCKET |
                           PORTALLOCATOR_ENABLE_IPV6 |
                           PORTALLOCATOR_ENABLE_IPV6_ON_WIFI;
-  if (trials().IsDisabled("WebRTC-IPv6Default")) {
-    port_allocator_flags &= ~(PORTALLOCATOR_ENABLE_IPV6);
-  }
   if (configuration.disable_ipv6_on_wifi) {
     port_allocator_flags &= ~(PORTALLOCATOR_ENABLE_IPV6_ON_WIFI);
     RTC_LOG(LS_INFO) << "IPv6 candidates on Wi-Fi are disabled.";

@@ -120,8 +120,7 @@ std::optional<PacedPacketInfo> BitrateProber::CurrentCluster(Timestamp now) {
     return std::nullopt;
   }
 
-  if (next_probe_time_.IsFinite() &&
-      now - next_probe_time_ > kMaxProbeDelay) {
+  if (next_probe_time_.IsFinite() && now - next_probe_time_ > kMaxProbeDelay) {
     RTC_DLOG(LS_WARNING) << "Probe delay too high"
                             " (next_ms:"
                          << next_probe_time_.ms() << ", now_ms: " << now.ms()

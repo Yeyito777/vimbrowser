@@ -26,8 +26,7 @@ DefaultNetEqControllerFactory::~DefaultNetEqControllerFactory() = default;
 std::unique_ptr<NetEqController> DefaultNetEqControllerFactory::Create(
     const Environment& env,
     const NetEqController::Config& config) const {
-  auto delay_manager = std::make_unique<DelayManager>(
-      DelayManager::Config(env.field_trials()), config.tick_timer);
+  auto delay_manager = std::make_unique<DelayManager>(config.tick_timer);
   return std::make_unique<DecisionLogic>(env, config, std::move(delay_manager));
 }
 

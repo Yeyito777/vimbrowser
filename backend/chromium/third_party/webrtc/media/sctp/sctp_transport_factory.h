@@ -30,7 +30,6 @@ class SctpTransportFactory : public SctpTransportFactoryInterface {
       const Environment& env,
       DtlsTransportInternal* transport) override;
 
-
  private:
   Thread* network_thread_;
 };

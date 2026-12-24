@@ -618,7 +618,6 @@ class PeerConnection : public PeerConnectionInternal,
   absl::AnyInvocable<void(const RtpPacketReceived& parsed_packet) const>
   InitializeUnDemuxablePacketHandler();
 
-
   // Runs a task on the signaling thread. If the current thread is the signaling
   // thread, the task will run immediately. Otherwise it will be posted to the
   // signaling thread and run asynchronously behind the

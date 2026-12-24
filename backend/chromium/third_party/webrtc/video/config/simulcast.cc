@@ -12,22 +12,15 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdio>
-#include <optional>
 #include <span>
-#include <string>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/units/data_rate.h"
 #include "api/video/resolution.h"
 #include "api/video/video_codec_type.h"
 #include "media/base/media_constants.h"
 #include "modules/video_coding/utility/simulcast_rate_allocator.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
-#include "rtc_base/experiments/min_video_bitrate_experiment.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "rtc_base/logging.h"
 #include "video/config/video_encoder_config.h"
 
@@ -35,11 +28,7 @@ namespace webrtc {
 
 namespace {
 
-
-constexpr char kUseLegacySimulcastLayerLimitFieldTrial[] =
-    "WebRTC-LegacySimulcastLayerLimit";
-
-constexpr double kDefaultMaxRoundupRate = 0.1;
+constexpr double kMaxRoundupRate = 0.1;
 
 // Limits for legacy conference screensharing mode. Currently used for the
 // lower of the two simulcast streams.
@@ -116,14 +105,12 @@ constexpr const SimulcastFormat kSimulcastFormatsVP8[] = {
      .max_bitrate = DataRate::KilobitsPerSec(200),
      .target_bitrate = DataRate::KilobitsPerSec(150),
      .min_bitrate = DataRate::KilobitsPerSec(30)},
-    // As the resolution goes down, interpolate the target and max bitrates down
-    // towards zero. The min bitrate is still limited at 30 kbps and the target
-    // and the max will be capped from below accordingly.
+    // Anything smaller gets the same.
     {.width = 0,
      .height = 0,
      .max_layers = 1,
-     .max_bitrate = DataRate::KilobitsPerSec(0),
-     .target_bitrate = DataRate::KilobitsPerSec(0),
+     .max_bitrate = DataRate::KilobitsPerSec(200),
+     .target_bitrate = DataRate::KilobitsPerSec(150),
      .min_bitrate = DataRate::KilobitsPerSec(30)}};
 
 // These tables describe from which resolution we can use how many
@@ -172,25 +159,18 @@ constexpr const SimulcastFormat kSimulcastFormatsVP9[] = {
      .max_bitrate = DataRate::KilobitsPerSec(101),
      .target_bitrate = DataRate::KilobitsPerSec(101),
      .min_bitrate = DataRate::KilobitsPerSec(30)},
-    // As the resolution goes down, interpolate the target and max bitrates down
-    // towards zero. The min bitrate is still limited at 30 kbps and the target
-    // and the max will be capped from below accordingly.
+    // Anything smaller gets the same.
     {.width = 0,
      .height = 0,
      .max_layers = 1,
-     .max_bitrate = DataRate::KilobitsPerSec(0),
-     .target_bitrate = DataRate::KilobitsPerSec(0),
+     .max_bitrate = DataRate::KilobitsPerSec(101),
+     .target_bitrate = DataRate::KilobitsPerSec(101),
      .min_bitrate = DataRate::KilobitsPerSec(30)}};
 
 constexpr DataRate Interpolate(const DataRate& a,
                                const DataRate& b,
                                float rate) {
   return a * (1.0 - rate) + b * rate;
-}
-
-// TODO(webrtc:12415): Flip this to a kill switch when this feature launches.
-bool EnableLowresBitrateInterpolation(const FieldTrialsView& trials) {
-  return trials.IsEnabled("WebRTC-LowresSimulcastBitrateInterpolation");
 }
 
 int GetDefaultSimulcastTemporalLayers(VideoCodecType codec) {
@@ -211,43 +191,25 @@ int GetDefaultSimulcastTemporalLayers(VideoCodecType codec) {
   return 1;
 }
 
-std::vector<SimulcastFormat> GetSimulcastFormats(
-    bool enable_lowres_bitrate_interpolation,
-    VideoCodecType codec) {
-  std::vector<SimulcastFormat> formats;
+std::span<const SimulcastFormat> GetSimulcastFormats(VideoCodecType codec) {
   switch (codec) {
     case kVideoCodecGeneric:
     case kVideoCodecVP8:
     case kVideoCodecH264:
-      formats.insert(formats.begin(), std::begin(kSimulcastFormatsVP8),
-                     std::end(kSimulcastFormatsVP8));
-      break;
+      return kSimulcastFormatsVP8;
     case kVideoCodecVP9:
     case kVideoCodecAV1:
     case kVideoCodecH265:
-      formats.insert(formats.begin(), std::begin(kSimulcastFormatsVP9),
-                     std::end(kSimulcastFormatsVP9));
-      break;
+      return kSimulcastFormatsVP9;
   }
-  if (!enable_lowres_bitrate_interpolation) {
-    RTC_CHECK_GE(formats.size(), 2u);
-    SimulcastFormat& format0x0 = formats[formats.size() - 1];
-    const SimulcastFormat& format_prev = formats[formats.size() - 2];
-    format0x0.max_bitrate = format_prev.max_bitrate;
-    format0x0.target_bitrate = format_prev.target_bitrate;
-    format0x0.min_bitrate = format_prev.min_bitrate;
-  }
-  return formats;
+  RTC_CHECK_NOTREACHED();
 }
 
 int FindSimulcastFormatIndex(int width,
                              int height,
-                             bool enable_lowres_bitrate_interpolation,
-                             VideoCodecType codec) {
+                             std::span<const SimulcastFormat> formats) {
   RTC_DCHECK_GE(width, 0);
   RTC_DCHECK_GE(height, 0);
-  const auto formats =
-      GetSimulcastFormats(enable_lowres_bitrate_interpolation, codec);
   for (uint32_t i = 0; i < formats.size(); ++i) {
     if (width * height >= formats[i].width * formats[i].height) {
       return i;
@@ -257,16 +219,11 @@ int FindSimulcastFormatIndex(int width,
   return -1;
 }
 
-SimulcastFormat InterpolateSimulcastFormat(
-    int width,
-    int height,
-    std::optional<double> max_roundup_rate,
-    bool enable_lowres_bitrate_interpolation,
-    VideoCodecType codec) {
-  const auto formats =
-      GetSimulcastFormats(enable_lowres_bitrate_interpolation, codec);
-  const int index = FindSimulcastFormatIndex(
-      width, height, enable_lowres_bitrate_interpolation, codec);
+SimulcastFormat InterpolateSimulcastFormat(int width,
+                                           int height,
+                                           VideoCodecType codec) {
+  const std::span<const SimulcastFormat> formats = GetSimulcastFormats(codec);
+  const int index = FindSimulcastFormatIndex(width, height, formats);
   if (index == 0)
     return formats[index];
   const int total_pixels_up =
@@ -277,9 +234,8 @@ SimulcastFormat InterpolateSimulcastFormat(
                      static_cast<float>(total_pixels_up - total_pixels_down);
 
   // Use upper resolution if `rate` is below the configured threshold.
-  size_t max_layers = (rate < max_roundup_rate.value_or(kDefaultMaxRoundupRate))
-                          ? formats[index - 1].max_layers
-                          : formats[index].max_layers;
+  size_t max_layers = rate < kMaxRoundupRate ? formats[index - 1].max_layers
+                                             : formats[index].max_layers;
   DataRate max_bitrate = Interpolate(formats[index - 1].max_bitrate,
                                      formats[index].max_bitrate, rate);
   DataRate target_bitrate = Interpolate(formats[index - 1].target_bitrate,
@@ -298,11 +254,7 @@ SimulcastFormat InterpolateSimulcastFormat(
 std::vector<VideoStream> GetNormalSimulcastLayers(
     std::span<const Resolution> resolutions,
     bool temporal_layers_supported,
-    bool base_heavy_tl3_rate_alloc,
-    const FieldTrialsView& trials,
     VideoCodecType codec) {
-  const bool enable_lowres_bitrate_interpolation =
-      EnableLowresBitrateInterpolation(trials);
   const int num_temporal_layers =
       temporal_layers_supported ? GetDefaultSimulcastTemporalLayers(codec) : 1;
   // Add simulcast streams, from highest resolution (`s` = num_simulcast_layers
@@ -313,33 +265,12 @@ std::vector<VideoStream> GetNormalSimulcastLayers(
     layers[s].height = resolutions[s].height;
     layers[s].num_temporal_layers = num_temporal_layers;
 
-    SimulcastFormat interpolated_format = InterpolateSimulcastFormat(
-        layers[s].width, layers[s].height, /*max_roundup_rate=*/std::nullopt,
-        enable_lowres_bitrate_interpolation, codec);
+    SimulcastFormat interpolated_format =
+        InterpolateSimulcastFormat(layers[s].width, layers[s].height, codec);
 
     layers[s].max_bitrate_bps = interpolated_format.max_bitrate.bps();
     layers[s].target_bitrate_bps = interpolated_format.target_bitrate.bps();
     layers[s].min_bitrate_bps = interpolated_format.min_bitrate.bps();
-
-    if (s == 0) {
-      // If alternative temporal rate allocation is selected, adjust the
-      // bitrate of the lowest simulcast stream so that absolute bitrate for
-      // the base temporal layer matches the bitrate for the base temporal
-      // layer with the default 3 simulcast streams. Otherwise we risk a
-      // higher threshold for receiving a feed at all.
-      float rate_factor = 1.0;
-      if (num_temporal_layers == 3) {
-        if (base_heavy_tl3_rate_alloc) {
-          // Base heavy allocation increases TL0 bitrate from 40% to 60%.
-          rate_factor = 0.4 / 0.6;
-        }
-      }
-
-      layers[s].max_bitrate_bps =
-          static_cast<int>(layers[s].max_bitrate_bps * rate_factor);
-      layers[s].target_bitrate_bps =
-          static_cast<int>(layers[s].target_bitrate_bps * rate_factor);
-    }
 
     // Ensure consistency.
     layers[s].max_bitrate_bps =
@@ -356,9 +287,7 @@ std::vector<VideoStream> GetNormalSimulcastLayers(
 std::vector<VideoStream> GetScreenshareLayers(size_t max_layers,
                                               int width,
                                               int height,
-                                              bool temporal_layers_supported,
-                                              bool base_heavy_tl3_rate_alloc,
-                                              const FieldTrialsView& trials) {
+                                              bool temporal_layers_supported) {
   size_t num_simulcast_layers =
       std::min<int>(max_layers, kScreenshareMaxSimulcastLayers);
 
@@ -384,10 +313,10 @@ std::vector<VideoStream> GetScreenshareLayers(size_t max_layers,
     if (!temporal_layers_supported) {
       // Set the max bitrate to where the base layer would have been if temporal
       // layers were enabled.
-      max_bitrate_bps = static_cast<int>(
-          kScreenshareHighStreamMaxBitrate.bps() *
-          SimulcastRateAllocator::GetTemporalRateAllocation(
-              kScreenshareTemporalLayers, 0, base_heavy_tl3_rate_alloc));
+      max_bitrate_bps =
+          static_cast<int>(kScreenshareHighStreamMaxBitrate.bps() *
+                           SimulcastRateAllocator::GetTemporalRateAllocation(
+                               kScreenshareTemporalLayers, 0));
     } else {
       // Experimental temporal layer mode used, use increased max bitrate.
       max_bitrate_bps = kScreenshareHighStreamMaxBitrate.bps();
@@ -415,28 +344,18 @@ size_t LimitSimulcastLayerCount(size_t min_num_layers,
                                 size_t max_num_layers,
                                 int width,
                                 int height,
-                                const FieldTrialsView& trials,
                                 VideoCodecType codec) {
-  if (!trials.IsDisabled(kUseLegacySimulcastLayerLimitFieldTrial)) {
-    // Max layers from one higher resolution in kSimulcastFormats will be used
-    // if the ratio (pixels_up - pixels) / (pixels_up - pixels_down) is less
-    // than configured `max_ratio`. pixels_down is the selected index in
-    // kSimulcastFormats based on pixels.
-    FieldTrialOptional<double> max_ratio("max_ratio");
-    ParseFieldTrial({&max_ratio},
-                    trials.Lookup("WebRTC-SimulcastLayerLimitRoundUp"));
-
-    size_t reduced_num_layers =
-        std::max(min_num_layers,
-                 InterpolateSimulcastFormat(
-                     width, height, max_ratio.GetOptional(),
-                     /*enable_lowres_bitrate_interpolation=*/false, codec)
-                     .max_layers);
-    if (max_num_layers > reduced_num_layers) {
-      RTC_LOG(LS_WARNING) << "Reducing simulcast layer count from "
-                          << max_num_layers << " to " << reduced_num_layers;
-      return reduced_num_layers;
-    }
+  // Max layers from one higher resolution in kSimulcastFormats will be used
+  // if the ratio (pixels_up - pixels) / (pixels_up - pixels_down) is less
+  // than kMaxRoundupRate. pixels_down is the selected index in
+  // kSimulcastFormats based on pixels.
+  size_t reduced_num_layers =
+      std::max(min_num_layers,
+               InterpolateSimulcastFormat(width, height, codec).max_layers);
+  if (max_num_layers > reduced_num_layers) {
+    RTC_LOG(LS_WARNING) << "Reducing simulcast layer count from "
+                        << max_num_layers << " to " << reduced_num_layers;
+    return reduced_num_layers;
   }
   return max_num_layers;
 }
@@ -472,19 +391,16 @@ std::vector<VideoStream> GetSimulcastConfig(
     std::span<const Resolution> resolutions,
     bool is_screenshare_with_conference_mode,
     bool temporal_layers_supported,
-    const FieldTrialsView& trials,
     VideoCodecType codec) {
   RTC_DCHECK(!resolutions.empty());
 
-  const bool base_heavy_tl3_rate_alloc =
-      RateControlSettings(trials).Vp8BaseHeavyTl3RateAllocation();
   if (is_screenshare_with_conference_mode) {
-    return GetScreenshareLayers(
-        resolutions.size(), resolutions[0].width, resolutions[0].height,
-        temporal_layers_supported, base_heavy_tl3_rate_alloc, trials);
+    return GetScreenshareLayers(resolutions.size(), resolutions[0].width,
+                                resolutions[0].height,
+                                temporal_layers_supported);
   } else {
     return GetNormalSimulcastLayers(resolutions, temporal_layers_supported,
-                                    base_heavy_tl3_rate_alloc, trials, codec);
+                                    codec);
   }
 }
 

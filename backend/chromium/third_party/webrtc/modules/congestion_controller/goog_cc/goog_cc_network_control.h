@@ -36,9 +36,9 @@
 
 namespace webrtc {
 
-// Uses information about network state and traffic to estimate network parameters
-// such as round trip time and bandwidth. Must be used in a non-concurrent
-// fashion.
+// Uses information about network state and traffic to estimate network
+// parameters such as round trip time and bandwidth. Must be used in a
+// non-concurrent fashion.
 class GoogCcNetworkController {
  public:
   explicit GoogCcNetworkController(NetworkControllerConfig config);
@@ -58,13 +58,10 @@ class GoogCcNetworkController {
   NetworkControlUpdate OnRoundTripTimeUpdate(RoundTripTimeUpdate msg);
   NetworkControlUpdate OnSentPacket(SentPacket msg);
   NetworkControlUpdate OnStreamsConfig(StreamsConfig msg);
-  NetworkControlUpdate OnTargetRateConstraints(
-      TargetRateConstraints msg);
+  NetworkControlUpdate OnTargetRateConstraints(TargetRateConstraints msg);
   NetworkControlUpdate OnTransportLossReport(TransportLossReport msg);
-  NetworkControlUpdate OnTransportPacketsFeedback(
-      TransportPacketsFeedback msg);
-  NetworkControlUpdate OnNetworkStateEstimate(
-      NetworkStateEstimate msg);
+  NetworkControlUpdate OnTransportPacketsFeedback(TransportPacketsFeedback msg);
+  NetworkControlUpdate OnNetworkStateEstimate(NetworkStateEstimate msg);
 
  private:
   std::vector<ProbeClusterConfig> ResetConstraints(

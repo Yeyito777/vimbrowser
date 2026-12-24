@@ -18,11 +18,9 @@
 
 #include "api/environment/environment.h"
 #include "api/fec_controller.h"
-#include "api/field_trials_view.h"
 #include "api/video/video_frame_type.h"
 #include "modules/include/module_fec_types.h"
 #include "modules/video_coding/media_opt_util.h"
-#include "rtc_base/logging.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "system_wrappers/include/clock.h"
 
@@ -36,8 +34,7 @@ FecControllerDefault::FecControllerDefault(
     : env_(env),
       protection_callback_(protection_callback),
       loss_prot_logic_(new media_optimization::VCMLossProtectionLogic(env_)),
-      max_payload_size_(1460),
-      overhead_threshold_(GetProtectionOverheadRateThreshold()) {}
+      max_payload_size_(1460) {}
 
 FecControllerDefault::FecControllerDefault(const Environment& env)
     : FecControllerDefault(env, nullptr) {}
@@ -59,26 +56,6 @@ void FecControllerDefault::SetEncodingData(size_t width,
   loss_prot_logic_->UpdateFrameSize(width, height);
   loss_prot_logic_->UpdateNumLayers(num_temporal_layers);
   max_payload_size_ = max_payload_size;
-}
-
-float FecControllerDefault::GetProtectionOverheadRateThreshold() {
-  float overhead_threshold =
-      strtof(env_.field_trials()
-                 .Lookup("WebRTC-ProtectionOverheadRateThreshold")
-                 .c_str(),
-             nullptr);
-  if (overhead_threshold > 0 && overhead_threshold <= 1) {
-    RTC_LOG(LS_INFO) << "ProtectionOverheadRateThreshold is set to "
-                     << overhead_threshold;
-    return overhead_threshold;
-  } else if (overhead_threshold < 0 || overhead_threshold > 1) {
-    RTC_LOG(LS_WARNING)
-        << "ProtectionOverheadRateThreshold field trial is set to "
-           "an invalid value, expecting a value between (0, 1].";
-  }
-  // WebRTC-ProtectionOverheadRateThreshold field trial string is not found, use
-  // the default value.
-  return kProtectionOverheadRateThreshold;
 }
 
 uint32_t FecControllerDefault::UpdateFecRates(
@@ -162,7 +139,7 @@ uint32_t FecControllerDefault::UpdateFecRates(
   }
   // Cap the overhead estimate to a threshold, default is 50%.
   protection_overhead_rate =
-      std::min(protection_overhead_rate, overhead_threshold_);
+      std::min(protection_overhead_rate, kProtectionOverheadRateThreshold);
   // Source coding rate: total rate - protection overhead.
   return estimated_bitrate_bps * (1.0 - protection_overhead_rate);
 }

@@ -22,7 +22,6 @@
 
 #include "absl/algorithm/container.h"
 #include "absl/cleanup/cleanup.h"
-#include "api/field_trials_view.h"
 #include "api/metronome/metronome.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -343,8 +342,7 @@ class FrameCadenceAdapterImpl : public FrameCadenceAdapterInterface {
   FrameCadenceAdapterImpl(Clock* clock,
                           TaskQueueBase* queue,
                           Metronome* metronome,
-                          TaskQueueBase* worker_queue,
-                          const FieldTrialsView& field_trials);
+                          TaskQueueBase* worker_queue);
   ~FrameCadenceAdapterImpl() override;
 
   // FrameCadenceAdapterInterface overrides.
@@ -832,12 +830,10 @@ void VSyncEncodeAdapterMode::EncodeAllEnqueuedFrames() {
   input_queue_.clear();
 }
 
-FrameCadenceAdapterImpl::FrameCadenceAdapterImpl(
-    Clock* clock,
-    TaskQueueBase* queue,
-    Metronome* metronome,
-    TaskQueueBase* worker_queue,
-    const FieldTrialsView& field_trials)
+FrameCadenceAdapterImpl::FrameCadenceAdapterImpl(Clock* clock,
+                                                 TaskQueueBase* queue,
+                                                 Metronome* metronome,
+                                                 TaskQueueBase* worker_queue)
     : clock_(clock),
       queue_(queue),
       metronome_(metronome),
@@ -1039,10 +1035,9 @@ std::unique_ptr<FrameCadenceAdapterInterface>
 FrameCadenceAdapterInterface::Create(Clock* clock,
                                      TaskQueueBase* queue,
                                      Metronome* metronome,
-                                     TaskQueueBase* worker_queue,
-                                     const FieldTrialsView& field_trials) {
+                                     TaskQueueBase* worker_queue) {
   return std::make_unique<FrameCadenceAdapterImpl>(clock, queue, metronome,
-                                                   worker_queue, field_trials);
+                                                   worker_queue);
 }
 
 }  // namespace webrtc

@@ -16,14 +16,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <memory>
-#include <optional>
 
 #include "api/array_view.h"
 #include "api/audio/audio_processing.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "common_audio/include/audio_util.h"
 #include "modules/audio_processing/agc/agc.h"
 #include "modules/audio_processing/agc/gain_control.h"
@@ -75,29 +72,6 @@ constexpr int kOverrideWaitFrames = 0;
 
 using AnalogAgcConfig =
     AudioProcessing::Config::GainController1::AnalogGainController;
-
-// If the "WebRTC-Audio-2ndAgcMinMicLevelExperiment" field trial is specified,
-// parses it and returns a value between 0 and 255 depending on the field-trial
-// string. Returns an unspecified value if the field trial is not specified, if
-// disabled or if it cannot be parsed. Example:
-// 'WebRTC-Audio-2ndAgcMinMicLevelExperiment/Enabled-80' => returns 80.
-std::optional<int> GetMinMicLevelOverride(const FieldTrialsView& field_trials) {
-  constexpr char kMinMicLevelFieldTrial[] =
-      "WebRTC-Audio-2ndAgcMinMicLevelExperiment";
-  if (!field_trials.IsEnabled(kMinMicLevelFieldTrial)) {
-    return std::nullopt;
-  }
-  const auto field_trial_string = field_trials.Lookup(kMinMicLevelFieldTrial);
-  int min_mic_level = -1;
-  sscanf(field_trial_string.c_str(), "Enabled-%d", &min_mic_level);
-  if (min_mic_level >= 0 && min_mic_level <= 255) {
-    return min_mic_level;
-  } else {
-    RTC_LOG(LS_WARNING) << "[agc] Invalid parameter for "
-                        << kMinMicLevelFieldTrial << ", ignored.";
-    return std::nullopt;
-  }
-}
 
 int LevelFromGainError(int gain_error, int level, int min_mic_level) {
   RTC_DCHECK_GE(level, 0);
@@ -472,7 +446,6 @@ AgcManagerDirect::AgcManagerDirect(const Environment& env,
                                    int num_capture_channels,
                                    const AnalogAgcConfig& analog_config)
     : analog_controller_enabled_(analog_config.enabled),
-      min_mic_level_override_(GetMinMicLevelOverride(env.field_trials())),
       data_dumper_(new ApmDataDumper(instance_counter_.fetch_add(1) + 1)),
       num_capture_channels_(num_capture_channels),
       disable_digital_adaptive_(!analog_config.enable_digital_adaptive),
@@ -493,17 +466,12 @@ AgcManagerDirect::AgcManagerDirect(const Environment& env,
       clipping_rate_log_counter_(0) {
   RTC_LOG(LS_INFO) << "[agc] analog controller enabled: "
                    << (analog_controller_enabled_ ? "yes" : "no");
-  const int min_mic_level = min_mic_level_override_.value_or(kMinMicLevel);
-  RTC_LOG(LS_INFO) << "[agc] Min mic level: " << min_mic_level
-                   << " (overridden: "
-                   << (min_mic_level_override_.has_value() ? "yes" : "no")
-                   << ")";
   for (size_t ch = 0; ch < channel_agcs_.size(); ++ch) {
     ApmDataDumper* data_dumper_ch = ch == 0 ? data_dumper_.get() : nullptr;
 
     channel_agcs_[ch] = std::make_unique<MonoAgc>(
         data_dumper_ch, analog_config.clipped_level_min,
-        disable_digital_adaptive_, min_mic_level);
+        disable_digital_adaptive_, kMinMicLevel);
   }
   RTC_DCHECK(!channel_agcs_.empty());
   RTC_DCHECK_GT(clipped_level_step_, 0);
@@ -703,11 +671,6 @@ void AgcManagerDirect::AggregateChannelLevels() {
       new_recommended_input_volume = level;
       channel_controlling_gain_ = static_cast<int>(ch);
     }
-  }
-
-  if (min_mic_level_override_.has_value() && new_recommended_input_volume > 0) {
-    new_recommended_input_volume =
-        std::max(new_recommended_input_volume, *min_mic_level_override_);
   }
 
   if (analog_controller_enabled_) {

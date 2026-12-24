@@ -72,8 +72,7 @@ void AlrDetector::OnBytesSent(DataSize bytes_sent, Timestamp send_time) {
 
 void AlrDetector::SetEstimatedBitrate(DataRate bitrate) {
   RTC_DCHECK_GT(bitrate, DataRate::Zero());
-  alr_budget_.set_target_rate_kbps(
-      (bitrate * kBandwidthUsageRatio).kbps());
+  alr_budget_.set_target_rate_kbps((bitrate * kBandwidthUsageRatio).kbps());
 }
 
 std::optional<Timestamp> AlrDetector::GetApplicationLimitedRegionStartTime()

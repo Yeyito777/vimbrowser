@@ -55,7 +55,6 @@
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_header_extensions.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/struct_parameters_parser.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/race_checker.h"
 #include "rtc_base/synchronization/mutex.h"
@@ -771,14 +770,13 @@ void AudioSendStream::ConfigureBitrateObserver() {
       DataSize::Bytes(overhead_per_packet_) / frame_length_range_->second;
 
   bitrate_allocator_->AddObserver(
-      this,
-      MediaStreamAllocationConfig{
-          .min_bitrate_bps = constraints->min.bps<uint32_t>(),
-          .max_bitrate_bps = constraints->max.bps<uint32_t>(),
-          .pad_up_bitrate_bps = 0,
-          .priority_bitrate_bps = priority_bitrate.bps(),
-          .enforce_min_bitrate = true,
-          .bitrate_priority = config_.bitrate_priority});
+      this, MediaStreamAllocationConfig{
+                .min_bitrate_bps = constraints->min.bps<uint32_t>(),
+                .max_bitrate_bps = constraints->max.bps<uint32_t>(),
+                .pad_up_bitrate_bps = 0,
+                .priority_bitrate_bps = priority_bitrate.bps(),
+                .enforce_min_bitrate = true,
+                .bitrate_priority = config_.bitrate_priority});
 
   registered_with_allocator_ = true;
 }

@@ -209,10 +209,9 @@ RTCErrorOr<Codec> AddRtx(const Codec& primary_codec,
 // TODO(kron): Perhaps it is better to move the implicit knowledge to the place
 // where codecs are negotiated.
 template <class T>
-std::vector<Codec> GetPayloadTypesAndDefaultCodecs(
-    const T* factory,
-    bool is_decoder_factory,
-    bool include_rtx) {
+std::vector<Codec> GetPayloadTypesAndDefaultCodecs(const T* factory,
+                                                   bool is_decoder_factory,
+                                                   bool include_rtx) {
   auto supported_formats =
       GetDefaultSupportedFormats(factory, is_decoder_factory);
 
@@ -900,9 +899,9 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::ConfigureVideoEncoderSettings(
   RTC_DCHECK_RUN_ON(&thread_checker_);
   bool is_screencast = parameters_.options.is_screencast.value_or(false);
   // No automatic resizing when using simulcast or screencast.
-  bool automatic_resize = !is_screencast &&
-                          (parameters_.config.rtp.ssrcs.size() == 1 ||
-                           NumActiveStreams(rtp_parameters_) == 1);
+  bool automatic_resize =
+      !is_screencast && (parameters_.config.rtp.ssrcs.size() == 1 ||
+                         NumActiveStreams(rtp_parameters_) == 1);
 
   bool denoising;
   bool codec_default_denoising = false;
@@ -1511,8 +1510,6 @@ bool WebRtcVideoSendChannel::AddSendStream(const StreamParams& sp) {
   config.suspend_below_min_bitrate = video_config_.suspend_below_min_bitrate;
   config.periodic_alr_bandwidth_probing =
       video_config_.periodic_alr_bandwidth_probing;
-  config.encoder_settings.experiment_cpu_load_estimator =
-      video_config_.experiment_cpu_load_estimator;
   config.encoder_settings.encoder_factory = encoder_factory_;
   config.encoder_settings.bitrate_allocator_factory =
       bitrate_allocator_factory_;
@@ -2280,9 +2277,8 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::CreateVideoEncoderConfig(
   encoder_config.legacy_conference_mode = parameters_.conference_mode;
 
   encoder_config.is_quality_scaling_allowed =
-      !is_screencast &&
-      (parameters_.config.rtp.ssrcs.size() == 1 ||
-       NumActiveStreams(rtp_parameters_) == 1);
+      !is_screencast && (parameters_.config.rtp.ssrcs.size() == 1 ||
+                         NumActiveStreams(rtp_parameters_) == 1);
 
   // Ensure frame dropping is always enabled.
   encoder_config.frame_drop_enabled = true;
@@ -2377,7 +2373,6 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::GetPerLayerVideoSenderInfos(
     common_info.adapt_changes = stats.number_of_cpu_adapt_changes;
     common_info.adapt_reason =
         stats.cpu_limited_resolution ? ADAPTREASON_CPU : ADAPTREASON_NONE;
-    common_info.has_entered_low_resolution = stats.has_entered_low_resolution;
 
     // Get bandwidth limitation info from stream_->GetStats().
     // Input resolution (output from video_adapter) can be further scaled down

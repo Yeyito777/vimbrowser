@@ -18,7 +18,6 @@
 #include <vector>
 
 #include "absl/algorithm/container.h"
-#include "api/field_trials_view.h"
 #include "api/units/data_rate.h"
 #include "api/video/resolution.h"
 #include "api/video/video_codec_type.h"
@@ -32,8 +31,6 @@
 #include "modules/video_coding/codecs/vp9/svc_config.h"
 #include "modules/video_coding/utility/simulcast_utility.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/min_video_bitrate_experiment.h"
-#include "rtc_base/experiments/normalize_simulcast_size_experiment.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
 #include "video/config/simulcast.h"
@@ -128,42 +125,31 @@ int GetDefaultMaxQp(VideoCodecType codec_type) {
 
 Resolution NormalizeResolution(const Resolution& resolution,
                                const VideoEncoderConfig& encoder_config,
-                               int max_num_layers,
-                               const FieldTrialsView& trials) {
+                               int max_num_layers) {
   if (resolution.width < kMinLayerSize || resolution.height < kMinLayerSize) {
     // Resolution is already too low. Avoid further adjustments.
     return resolution;
   }
 
-  std::optional<int> log2_scale_factor =
-      NormalizeSimulcastSizeExperiment::GetBase2Exponent(trials);
-  if (log2_scale_factor && (resolution.width < (1 << *log2_scale_factor) ||
-                            resolution.height < (1 << *log2_scale_factor))) {
-    // The experimental scale factor is too large for the given input
-    // resolution. Fall back to the default logic.
-    log2_scale_factor = std::nullopt;
-  }
+  // If `scale_resolution_down_by` is not set, default to 1/2 scaling. If
+  // `scale_resolution_down_by` is set for one or more simulcast layers,
+  // normalize the resolution to be a multiple of the maximum scale factor if
+  // both of the following conditions are true:
+  // 1. All configured scale factors are power of two.
+  // 2. The maximum scale factor is greater than one.
+  // Otherwise, keep the resolution unchanged.
+  std::optional<int> log2_scale_factor;
+  if (!encoder_config.HasScaleResolutionDownBy()) {
+    log2_scale_factor = max_num_layers - 1;
+  } else if (IsScaleFactorsPowerOfTwo(encoder_config)) {
+    auto smallest_layer = absl::c_max_element(
+        encoder_config.simulcast_layers, [](const auto& a, const auto& b) {
+          return a.scale_resolution_down_by < b.scale_resolution_down_by;
+        });
 
-  if (!log2_scale_factor) {
-    // If `scale_resolution_down_by` is not set, default to 1/2 scaling. If
-    // `scale_resolution_down_by` is set for one or more simulcast layers,
-    // normalize the resolution to be a multiple of the maximum scale factor if
-    // both of the following conditions are true:
-    // 1. All configured scale factors are power of two.
-    // 2. The maximum scale factor is greater than one.
-    // Otherwise, keep the resolution unchanged.
-    if (!encoder_config.HasScaleResolutionDownBy()) {
-      log2_scale_factor = max_num_layers - 1;
-    } else if (IsScaleFactorsPowerOfTwo(encoder_config)) {
-      auto smallest_layer = absl::c_max_element(
-          encoder_config.simulcast_layers, [](const auto& a, const auto& b) {
-            return a.scale_resolution_down_by < b.scale_resolution_down_by;
-          });
-
-      double max_scale_factor = smallest_layer->scale_resolution_down_by;
-      if (max_scale_factor > 1.0) {
-        log2_scale_factor = static_cast<int>(std::log2(max_scale_factor));
-      }
+    double max_scale_factor = smallest_layer->scale_resolution_down_by;
+    if (max_scale_factor > 1.0) {
+      log2_scale_factor = static_cast<int>(std::log2(max_scale_factor));
     }
   }
 
@@ -181,18 +167,11 @@ Resolution NormalizeResolution(const Resolution& resolution,
 
 // Override bitrate limits and other stream settings with values from
 // `encoder_config.simulcast_layers` which come from `RtpEncodingParameters`.
-void OverrideStreamSettings(
-    const VideoEncoderConfig& encoder_config,
-    const std::optional<DataRate>& experimental_min_bitrate,
-    std::vector<VideoStream>& layers) {
+void OverrideStreamSettings(const VideoEncoderConfig& encoder_config,
+                            std::vector<VideoStream>& layers) {
   RTC_DCHECK_LE(layers.size(), encoder_config.simulcast_layers.size());
 
-  // Allow an experiment to override the minimum bitrate for the lowest
-  // spatial layer. The experiment's configuration has the lowest priority.
-  layers[0].min_bitrate_bps =
-      experimental_min_bitrate
-          .value_or(DataRate::BitsPerSec(kDefaultMinVideoBitrateBps))
-          .bps<int>();
+  layers[0].min_bitrate_bps = kDefaultMinVideoBitrateBps;
 
   const bool temporal_layers_supported =
       IsTemporalLayersSupported(encoder_config.codec_type);
@@ -307,16 +286,12 @@ EncoderStreamFactory::EncoderStreamFactory(
       restrictions_(restrictions) {}
 
 std::vector<VideoStream> EncoderStreamFactory::CreateEncoderStreams(
-    const FieldTrialsView& trials,
     int frame_width,
     int frame_height,
     const VideoEncoderConfig& encoder_config) {
   RTC_DCHECK_GT(encoder_config.number_of_streams, 0);
   RTC_DCHECK_GE(encoder_config.simulcast_layers.size(),
                 encoder_config.number_of_streams);
-
-  const std::optional<DataRate> experimental_min_bitrate =
-      GetExperimentalMinVideoBitrate(trials, encoder_config.codec_type);
 
   bool is_simulcast = (encoder_config.number_of_streams > 1);
   // If scalability mode was specified, don't treat {active,inactive,inactive}
@@ -339,11 +314,10 @@ std::vector<VideoStream> EncoderStreamFactory::CreateEncoderStreams(
   if (is_simulcast ||
       SimulcastUtility::IsConferenceModeScreenshare(encoder_config)) {
     streams = CreateSimulcastOrConferenceModeScreenshareStreams(
-        trials, frame_width, frame_height, encoder_config,
-        experimental_min_bitrate);
+        frame_width, frame_height, encoder_config);
   } else {
-    streams = CreateDefaultVideoStreams(
-        frame_width, frame_height, encoder_config, experimental_min_bitrate);
+    streams =
+        CreateDefaultVideoStreams(frame_width, frame_height, encoder_config);
   }
 
   // The bitrate priority currently implemented on a per-sender level, so we
@@ -357,8 +331,7 @@ std::vector<VideoStream> EncoderStreamFactory::CreateEncoderStreams(
 std::vector<VideoStream> EncoderStreamFactory::CreateDefaultVideoStreams(
     int width,
     int height,
-    const VideoEncoderConfig& encoder_config,
-    const std::optional<DataRate>& experimental_min_bitrate) const {
+    const VideoEncoderConfig& encoder_config) const {
   bool is_screencast =
       encoder_config.content_type == VideoEncoderConfig::ContentType::kScreen;
 
@@ -385,10 +358,7 @@ std::vector<VideoStream> EncoderStreamFactory::CreateDefaultVideoStreams(
           ? *api_max_bitrate_bps
           : GetMaxDefaultVideoBitrateKbps(width, height, is_screencast) * 1000;
 
-  int min_bitrate_bps =
-      experimental_min_bitrate
-          ? saturated_cast<int>(experimental_min_bitrate->bps())
-          : kDefaultMinVideoBitrateBps;
+  int min_bitrate_bps = kDefaultMinVideoBitrateBps;
   if (encoder_config.simulcast_layers[0].min_bitrate_bps > 0) {
     // Use set min bitrate.
     min_bitrate_bps = encoder_config.simulcast_layers[0].min_bitrate_bps;
@@ -499,23 +469,21 @@ std::vector<VideoStream> EncoderStreamFactory::CreateDefaultVideoStreams(
 
 std::vector<VideoStream>
 EncoderStreamFactory::CreateSimulcastOrConferenceModeScreenshareStreams(
-    const FieldTrialsView& trials,
     int width,
     int height,
-    const VideoEncoderConfig& encoder_config,
-    const std::optional<DataRate>& experimental_min_bitrate) const {
+    const VideoEncoderConfig& encoder_config) const {
   std::vector<Resolution> resolutions =
-      GetStreamResolutions(trials, width, height, encoder_config);
+      GetStreamResolutions(width, height, encoder_config);
 
   // Use legacy simulcast screenshare if conference mode is explicitly enabled
   // or use the regular simulcast configuration path which is generic.
   std::vector<VideoStream> layers = GetSimulcastConfig(
       resolutions,
       SimulcastUtility::IsConferenceModeScreenshare(encoder_config),
-      IsTemporalLayersSupported(encoder_config.codec_type), trials,
+      IsTemporalLayersSupported(encoder_config.codec_type),
       encoder_config.codec_type);
 
-  OverrideStreamSettings(encoder_config, experimental_min_bitrate, layers);
+  OverrideStreamSettings(encoder_config, layers);
 
   return layers;
 }
@@ -568,7 +536,6 @@ Resolution EncoderStreamFactory::GetLayerResolutionFromScaleResolutionDownTo(
 }
 
 std::vector<Resolution> EncoderStreamFactory::GetStreamResolutions(
-    const FieldTrialsView& trials,
     int width,
     int height,
     const VideoEncoderConfig& encoder_config) const {
@@ -583,9 +550,9 @@ std::vector<Resolution> EncoderStreamFactory::GetStreamResolutions(
     size_t min_num_layers = FindRequiredActiveLayers(encoder_config);
     size_t max_num_layers =
         !has_scale_resolution_down_to
-            ? LimitSimulcastLayerCount(
-                  min_num_layers, encoder_config.number_of_streams, width,
-                  height, trials, encoder_config.codec_type)
+            ? LimitSimulcastLayerCount(min_num_layers,
+                                       encoder_config.number_of_streams, width,
+                                       height, encoder_config.codec_type)
             : encoder_config.number_of_streams;
     RTC_DCHECK_LE(max_num_layers, encoder_config.number_of_streams);
 
@@ -623,9 +590,8 @@ std::vector<Resolution> EncoderStreamFactory::GetStreamResolutions(
       max_num_layers = restricted_num_layers.value_or(max_num_layers);
     }
 
-    Resolution norm_resolution =
-        NormalizeResolution({.width = width, .height = height}, encoder_config,
-                            max_num_layers, trials);
+    Resolution norm_resolution = NormalizeResolution(
+        {.width = width, .height = height}, encoder_config, max_num_layers);
 
     const bool has_scale_resolution_down_by =
         encoder_config.HasScaleResolutionDownBy();

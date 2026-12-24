@@ -19,7 +19,6 @@
 #include <variant>
 
 #include "api/adaptation/resource.h"
-#include "api/field_trials_view.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -34,7 +33,6 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/safe_conversions.h"
-#include "video/video_stream_encoder_observer.h"
 
 namespace webrtc {
 
@@ -52,6 +50,31 @@ int GetHigherFrameRateThan(int fps) {
   return fps != std::numeric_limits<int>::max()
              ? (fps * 3) / 2
              : std::numeric_limits<int>::max();
+}
+
+// Frame rates of DegradationPreference::BALANCED.
+int BalancedMinFps(int pixels) {
+  if (pixels <= 320 * 240)
+    return 7;
+  if (pixels <= 480 * 360)
+    return 10;
+  if (pixels <= 640 * 480)
+    return 15;
+  return std::numeric_limits<int>::max();
+}
+
+int BalancedMaxFps(int pixels) {
+  if (pixels <= 320 * 240)
+    return 10;
+  if (pixels <= 480 * 360)
+    return 15;
+  return std::numeric_limits<int>::max();
+}
+
+std::optional<int> BalancedMinFpsDiff(int pixels) {
+  if (pixels > 320 * 240 && pixels <= 640 * 480)
+    return 1;
+  return std::nullopt;
 }
 
 int GetIncreasedMaxPixelsWanted(int target_pixels) {
@@ -102,17 +125,6 @@ bool CanIncreaseFrameRateTo(int max_frame_rate,
   return max_frame_rate >
          dchecked_cast<int>(restrictions.max_frame_rate().value_or(
              std::numeric_limits<int>::max()));
-}
-
-bool MinPixelLimitReached(const VideoStreamInputState& input_state) {
-  if (input_state.single_active_stream_pixels().has_value()) {
-    return GetLowerResolutionThan(
-               input_state.single_active_stream_pixels().value()) <
-           input_state.min_pixels_per_frame();
-  }
-  return input_state.frame_size_pixels().has_value() &&
-         GetLowerResolutionThan(input_state.frame_size_pixels().value()) <
-             input_state.min_pixels_per_frame();
 }
 
 }  // namespace
@@ -211,19 +223,14 @@ const VideoAdaptationCounters& Adaptation::counters() const {
 }
 
 VideoStreamAdapter::VideoStreamAdapter(
-    VideoStreamInputStateProvider* input_state_provider,
-    VideoStreamEncoderObserver* encoder_stats_observer,
-    const FieldTrialsView& field_trials)
+    VideoStreamInputStateProvider* input_state_provider)
     : input_state_provider_(input_state_provider),
-      encoder_stats_observer_(encoder_stats_observer),
-      balanced_settings_(field_trials),
       adaptation_validation_id_(0),
       degradation_preference_(
           DegradationPreference::MAINTAIN_FRAMERATE_AND_RESOLUTION),
       awaiting_frame_size_change_(std::nullopt) {
   sequence_checker_.Detach();
   RTC_DCHECK(input_state_provider_);
-  RTC_DCHECK(encoder_stats_observer_);
 }
 
 VideoStreamAdapter::~VideoStreamAdapter() {
@@ -409,9 +416,6 @@ Adaptation VideoStreamAdapter::GetAdaptationDown() {
   ++adaptation_validation_id_;
   RestrictionsOrState restrictions_or_state =
       GetAdaptationDownStep(input_state, current_restrictions_);
-  if (MinPixelLimitReached(input_state)) {
-    encoder_stats_observer_->OnMinPixelLimitReached();
-  }
   // Check for min_fps
   if (degradation_preference_ == DegradationPreference::BALANCED &&
       std::holds_alternative<RestrictionsWithCounters>(restrictions_or_state)) {
@@ -428,8 +432,7 @@ VideoStreamAdapter::AdaptIfFpsDiffInsufficient(
   RTC_DCHECK_EQ(degradation_preference_, DegradationPreference::BALANCED);
   int frame_size_pixels = input_state.single_active_stream_pixels().value_or(
       input_state.frame_size_pixels().value());
-  std::optional<int> min_fps_diff =
-      balanced_settings_.MinFpsDiff(frame_size_pixels);
+  std::optional<int> min_fps_diff = BalancedMinFpsDiff(frame_size_pixels);
   if (current_restrictions_.counters.fps_adaptations <
           restrictions.counters.fps_adaptations &&
       min_fps_diff && input_state.frames_per_second() > 0) {
@@ -516,8 +519,7 @@ VideoStreamAdapter::RestrictionsOrState VideoStreamAdapter::DecreaseFramerate(
   } else if (degradation_preference_ == DegradationPreference::BALANCED) {
     int frame_size_pixels = input_state.single_active_stream_pixels().value_or(
         input_state.frame_size_pixels().value());
-    max_frame_rate = balanced_settings_.MinFps(input_state.video_codec_type(),
-                                               frame_size_pixels);
+    max_frame_rate = BalancedMinFps(frame_size_pixels);
   } else {
     RTC_DCHECK_NOTREACHED();
     max_frame_rate = GetLowerFrameRateThan(input_state.frames_per_second());
@@ -576,8 +578,7 @@ VideoStreamAdapter::RestrictionsOrState VideoStreamAdapter::IncreaseFramerate(
   } else if (degradation_preference_ == DegradationPreference::BALANCED) {
     int frame_size_pixels = input_state.single_active_stream_pixels().value_or(
         input_state.frame_size_pixels().value());
-    max_frame_rate = balanced_settings_.MaxFps(input_state.video_codec_type(),
-                                               frame_size_pixels);
+    max_frame_rate = BalancedMaxFps(frame_size_pixels);
     // Temporary fix for cases when there are fewer framerate adaptation steps
     // up than down. Make number of down/up steps equal.
     if (max_frame_rate == std::numeric_limits<int>::max() &&

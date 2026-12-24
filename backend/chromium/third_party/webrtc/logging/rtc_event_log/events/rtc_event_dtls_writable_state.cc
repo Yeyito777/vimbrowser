@@ -12,7 +12,6 @@
 
 #include <memory>
 
-
 namespace webrtc {
 
 RtcEventDtlsWritableState::RtcEventDtlsWritableState(bool writable)

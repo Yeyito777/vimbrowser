@@ -83,8 +83,6 @@ rtc_library("frame_instrumentation_generator_factory") {
     ":frame_instrumentation_generator_header",
     "../:video_frame",
     "../../../video/corruption_detection:frame_instrumentation_generator_impl",
-    "../../environment",
-    "../../video_codecs:scalability_mode",
     "../../video_codecs:video_codecs_api",
   ]
 }
@@ -94,24 +92,6 @@ rtc_library("frame_instrumentation_generator_header") {
   sources = [ "frame_instrumentation_generator.h" ]
   deps = [
     ":frame_instrumentation_data",
-    "../:encoded_image",
-    "../:video_frame",
-    "../../video_codecs:video_codecs_api",
-  ]
-}
-
-# Legacy target including both header and implementation.
-# TODO: bugs.webrtc.org/358039777 - Remove once downstream usage is gone.
-rtc_library("frame_instrumentation_generator") {
-  visibility = [ "*" ]
-  sources = [
-    "frame_instrumentation_generator.cc",
-    "frame_instrumentation_generator.h",
-  ]
-  deps = [
-    ":frame_instrumentation_data",
-    ":frame_instrumentation_generator_factory",
-    ":frame_instrumentation_generator_header",
     "../:encoded_image",
     "../:video_frame",
     "../../video_codecs:video_codecs_api",

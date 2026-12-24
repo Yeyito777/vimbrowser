@@ -18,7 +18,6 @@ rtc_library("streams_config") {
 
   deps = [
     ":encoder_config",
-    "../../api:field_trials_view",
     "../../api/units:data_rate",
     "../../api/video:resolution",
     "../../api/video:video_frame",
@@ -31,10 +30,6 @@ rtc_library("streams_config") {
     "../../rtc_base:checks",
     "../../rtc_base:logging",
     "../../rtc_base:safe_conversions",
-    "../../rtc_base/experiments:field_trial_parser",
-    "../../rtc_base/experiments:min_video_bitrate_experiment",
-    "../../rtc_base/experiments:normalize_simulcast_size_experiment",
-    "../../rtc_base/experiments:rate_control_settings",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings",
   ]
@@ -47,7 +42,6 @@ rtc_library("encoder_config") {
   ]
 
   deps = [
-    "../../api:field_trials_view",
     "../../api:ref_count",
     "../../api:scoped_refptr",
     "../../api/video:resolution",
@@ -82,7 +76,6 @@ if (rtc_include_tests) {
       "../../call/adaptation:resource_adaptation",
       "../../media:media_constants",
       "../../rtc_base:safe_conversions",
-      "../../rtc_base/experiments:min_video_bitrate_experiment",
       "../../test:create_test_field_trials",
       "../../test:test_support",
       "//third_party/abseil-cpp/absl/strings:string_view",

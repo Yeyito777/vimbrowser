@@ -13,7 +13,6 @@
 
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/video_codecs/video_codec.h"
 #include "video/config/video_encoder_config.h"
 
@@ -23,8 +22,7 @@ class VideoCodecInitializer {
  public:
   // Takes a VideoEncoderConfig and the VideoStream configuration and
   // translates them into the old school VideoCodec type.
-  static VideoCodec SetupCodec(const FieldTrialsView& field_trials,
-                               const VideoEncoderConfig& config,
+  static VideoCodec SetupCodec(const VideoEncoderConfig& config,
                                const std::vector<VideoStream>& streams);
 };
 

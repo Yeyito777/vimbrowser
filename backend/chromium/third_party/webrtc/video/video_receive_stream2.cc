@@ -76,7 +76,6 @@
 #include "modules/video_coding/utility/vp8_header_parser.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/event.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/race_checker.h"
 #include "rtc_base/strings/string_builder.h"
@@ -158,18 +157,6 @@ class WebRtcRecordableEncodedFrame : public RecordableEncodedFrame {
   std::optional<VideoRotation> video_rotation_;
 };
 
-RenderResolution InitialDecoderResolution(const FieldTrialsView& field_trials) {
-  FieldTrialOptional<int> width("w");
-  FieldTrialOptional<int> height("h");
-  ParseFieldTrial({&width, &height},
-                  field_trials.Lookup("WebRTC-Video-InitialDecoderResolution"));
-  if (width && height) {
-    return RenderResolution(width.Value(), height.Value());
-  }
-
-  return RenderResolution(320, 180);
-}
-
 // Video decoder class to be used for unknown codecs. Doesn't support decoding
 // but logs messages to LS_ERROR.
 class NullVideoDecoder : public VideoDecoder {
@@ -243,7 +230,7 @@ VideoReceiveStream2::VideoReceiveStream2(
       stats_proxy_(remote_ssrc(), &env_.clock(), call->worker_thread()),
       rtp_receive_statistics_(ReceiveStatistics::Create(&env_.clock())),
       timing_(std::move(timing)),
-      video_receiver_(&env_.clock(), timing_.get(), env_.field_trials(), this),
+      video_receiver_(&env_.clock(), timing_.get(), this),
       rtp_video_stream_receiver_(env_,
                                  call->worker_thread(),
                                  &transport_adapter_,
@@ -293,8 +280,7 @@ VideoReceiveStream2::VideoReceiveStream2(
                         &env_.clock(), call_->worker_thread());
   buffer_ = std::make_unique<VideoStreamBufferController>(
       &env_.clock(), call_->worker_thread(), timing_.get(), &stats_proxy_, this,
-      max_wait_for_keyframe_, max_wait_for_frame_, std::move(scheduler),
-      env_.field_trials());
+      max_wait_for_keyframe_, max_wait_for_frame_, std::move(scheduler));
 
   if (!config_.rtp.rtx_associated_payload_types.empty()) {
     rtx_receive_stream_ = std::make_unique<RtxReceiveStream>(
@@ -386,8 +372,7 @@ void VideoReceiveStream2::Start() {
     VideoDecoder::Settings settings;
     settings.set_codec_type(
         PayloadStringToCodecType(decoder.video_format.name));
-    settings.set_max_render_resolution(
-        InitialDecoderResolution(env_.field_trials()));
+    settings.set_max_render_resolution(RenderResolution(320, 180));
     settings.set_number_of_cores(num_cpu_cores_);
 
     const bool raw_payload =

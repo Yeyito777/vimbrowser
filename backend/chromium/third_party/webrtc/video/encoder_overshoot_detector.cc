@@ -22,24 +22,15 @@
 #include "system_wrappers/include/metrics.h"
 
 namespace webrtc {
-namespace {
-// The buffer level for media-rate utilization is allowed to go below zero,
-// down to
-// -(`kMaxMediaUnderrunFrames` / `target_framerate_fps_`) * `target_bitrate_`.
-constexpr double kMaxMediaUnderrunFrames = 5.0;
-}  // namespace
-
 EncoderOvershootDetector::EncoderOvershootDetector(int64_t window_size_ms,
                                                    VideoCodecType codec,
                                                    bool is_screenshare)
     : window_size_ms_(window_size_ms),
       time_last_update_ms_(-1),
       sum_network_utilization_factors_(0.0),
-      sum_media_utilization_factors_(0.0),
       target_bitrate_(DataRate::Zero()),
       target_framerate_fps_(0),
       network_buffer_level_bits_(0),
-      media_buffer_level_bits_(0),
       codec_(codec),
       is_screenshare_(is_screenshare),
       frame_count_(0),
@@ -61,9 +52,7 @@ void EncoderOvershootDetector::SetTargetRate(DataRate target_bitrate,
     time_last_update_ms_ = time_ms;
     utilization_factors_.clear();
     sum_network_utilization_factors_ = 0.0;
-    sum_media_utilization_factors_ = 0.0;
     network_buffer_level_bits_ = 0;
-    media_buffer_level_bits_ = 0;
   }
 
   target_bitrate_ = target_bitrate;
@@ -86,12 +75,8 @@ void EncoderOvershootDetector::OnEncodedFrame(size_t bytes, int64_t time_ms) {
   const double network_utilization_factor =
       HandleEncodedFrame(frame_size_bits, ideal_frame_size_bits, time_ms,
                          &network_buffer_level_bits_);
-  const double media_utilization_factor =
-      HandleEncodedFrame(frame_size_bits, ideal_frame_size_bits, time_ms,
-                         &media_buffer_level_bits_);
 
   sum_network_utilization_factors_ += network_utilization_factor;
-  sum_media_utilization_factors_ += media_utilization_factor;
 
   // Calculate the bitrate diff in kbps
   int64_t diff_kbits = (frame_size_bits - ideal_frame_size_bits) / 1000;
@@ -99,8 +84,7 @@ void EncoderOvershootDetector::OnEncodedFrame(size_t bytes, int64_t time_ms) {
   sum_overshoot_percent_ += diff_kbits * 100 * 1000 / ideal_frame_size_bits;
   ++frame_count_;
 
-  utilization_factors_.emplace_back(network_utilization_factor,
-                                    media_utilization_factor, time_ms);
+  utilization_factors_.emplace_back(network_utilization_factor, time_ms);
 }
 
 double EncoderOvershootDetector::HandleEncodedFrame(
@@ -156,18 +140,6 @@ std::optional<double> EncoderOvershootDetector::GetNetworkRateUtilizationFactor(
   return sum_network_utilization_factors_ / utilization_factors_.size();
 }
 
-std::optional<double> EncoderOvershootDetector::GetMediaRateUtilizationFactor(
-    int64_t time_ms) {
-  CullOldUpdates(time_ms);
-
-  // No data points within window, return.
-  if (utilization_factors_.empty()) {
-    return std::nullopt;
-  }
-
-  return sum_media_utilization_factors_ / utilization_factors_.size();
-}
-
 void EncoderOvershootDetector::Reset() {
   UpdateHistograms();
   sum_diff_kbps_squared_ = 0;
@@ -177,10 +149,8 @@ void EncoderOvershootDetector::Reset() {
   utilization_factors_.clear();
   target_bitrate_ = DataRate::Zero();
   sum_network_utilization_factors_ = 0.0;
-  sum_media_utilization_factors_ = 0.0;
   target_framerate_fps_ = 0.0;
   network_buffer_level_bits_ = 0;
-  media_buffer_level_bits_ = 0;
 }
 
 int64_t EncoderOvershootDetector::IdealFrameSizeBits() const {
@@ -203,15 +173,6 @@ void EncoderOvershootDetector::LeakBits(int64_t time_ms) {
     // Network buffer may not go below zero.
     network_buffer_level_bits_ =
         std::max<int64_t>(0, network_buffer_level_bits_ - leaked_bits);
-
-    // Media buffer my go down to minus `kMaxMediaUnderrunFrames` frames worth
-    // of data.
-    const double max_underrun_seconds =
-        std::min(kMaxMediaUnderrunFrames, target_framerate_fps_) /
-        target_framerate_fps_;
-    media_buffer_level_bits_ = std::max<int64_t>(
-        -max_underrun_seconds * target_bitrate_.bps<int64_t>(),
-        media_buffer_level_bits_ - leaked_bits);
   }
   time_last_update_ms_ = time_ms;
 }
@@ -225,9 +186,6 @@ void EncoderOvershootDetector::CullOldUpdates(int64_t time_ms) {
     sum_network_utilization_factors_ = std::max(
         0.0, sum_network_utilization_factors_ -
                  utilization_factors_.front().network_utilization_factor);
-    sum_media_utilization_factors_ = std::max(
-        0.0, sum_media_utilization_factors_ -
-                 utilization_factors_.front().media_utilization_factor);
     utilization_factors_.pop_front();
   }
 }

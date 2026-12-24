@@ -52,7 +52,6 @@ class FecControllerDefault : public FecController {
   void UpdateWithEncodedData(size_t encoded_image_length,
                              VideoFrameType encoded_image_frametype) override;
   bool UseLossVectorMask() override;
-  float GetProtectionOverheadRateThreshold();
 
  private:
   enum { kBitrateAverageWinMs = 1000 };
@@ -62,8 +61,6 @@ class FecControllerDefault : public FecController {
   std::unique_ptr<media_optimization::VCMLossProtectionLogic> loss_prot_logic_
       RTC_GUARDED_BY(mutex_);
   size_t max_payload_size_ RTC_GUARDED_BY(mutex_);
-
-  const float overhead_threshold_;
 };
 
 }  // namespace webrtc

@@ -12,14 +12,10 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <memory>
-#include <optional>
-#include <string>
 
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "api/units/timestamp.h"
 #include "api/video/color_space.h"
@@ -46,46 +42,19 @@ namespace {
 // a mode with 0 meaning allow delay and 1 not allowing it.
 constexpr long kDecodeDeadlineRealtime = 1;  // NOLINT
 
-const char kVp8PostProcArmFieldTrial[] = "WebRTC-VP8-Postproc-Config-Arm";
-const char kVp8PostProcFieldTrial[] = "WebRTC-VP8-Postproc-Config";
-
-#if defined(WEBRTC_ARCH_ARM) || defined(WEBRTC_ARCH_ARM64) || \
-    defined(WEBRTC_ANDROID)
-constexpr bool kIsArm = true;
+// Postprocessing costs too much on ARM.
+#if defined(WEBRTC_ARCH_ARM64)
+constexpr bool kUsePostproc = false;
 #else
-constexpr bool kIsArm = false;
+constexpr bool kUsePostproc = true;
 #endif
 
-std::optional<LibvpxVp8Decoder::DeblockParams> DefaultDeblockParams() {
-  return LibvpxVp8Decoder::DeblockParams(/*max_level=*/8,
-                                         /*degrade_qp=*/60,
-                                         /*min_qp=*/30);
-}
-
-std::optional<LibvpxVp8Decoder::DeblockParams>
-GetPostProcParamsFromFieldTrialGroup(const FieldTrialsView& field_trials) {
-  std::string group = field_trials.Lookup(kIsArm ? kVp8PostProcArmFieldTrial
-                                                 : kVp8PostProcFieldTrial);
-  if (group.empty()) {
-    return DefaultDeblockParams();
-  }
-
-  LibvpxVp8Decoder::DeblockParams params;
-  if (sscanf(group.c_str(), "Enabled-%d,%d,%d", &params.max_level,
-             &params.min_qp, &params.degrade_qp) != 3) {
-    return DefaultDeblockParams();
-  }
-
-  if (params.max_level < 0 || params.max_level > 16) {
-    return DefaultDeblockParams();
-  }
-
-  if (params.min_qp < 0 || params.degrade_qp <= params.min_qp) {
-    return DefaultDeblockParams();
-  }
-
-  return params;
-}
+// Deblocking strength: [0, 16].
+constexpr int kDeblockMaxLevel = 8;
+// If QP value is below, start lowering the level.
+constexpr int kDeblockDegradeQp = 60;
+// If QP value is below, turn off deblocking.
+constexpr int kDeblockMinQp = 30;
 
 }  // namespace
 
@@ -122,21 +91,15 @@ class LibvpxVp8Decoder::QpSmoother {
 };
 
 LibvpxVp8Decoder::LibvpxVp8Decoder(const Environment& env)
-    : use_postproc_(
-          kIsArm ? env.field_trials().IsEnabled(kVp8PostProcArmFieldTrial)
-                 : true),
-      buffer_pool_(false, 300 /* max_number_of_buffers*/),
+    : buffer_pool_(false, 300 /* max_number_of_buffers*/),
       decode_complete_callback_(nullptr),
       inited_(false),
       decoder_(nullptr),
       last_frame_width_(0),
       last_frame_height_(0),
       key_frame_required_(true),
-      deblock_params_(use_postproc_ ? GetPostProcParamsFromFieldTrialGroup(
-                                          env.field_trials())
-                                    : std::nullopt),
-      qp_smoother_(use_postproc_ ? std::make_unique<QpSmoother>(env)
-                                 : nullptr) {}
+      qp_smoother_(kUsePostproc ? std::make_unique<QpSmoother>(env) : nullptr) {
+}
 
 LibvpxVp8Decoder::~LibvpxVp8Decoder() {
   inited_ = true;  // in order to do the actual release
@@ -156,7 +119,7 @@ bool LibvpxVp8Decoder::Configure(const Settings& settings) {
   cfg.threads = 1;
   cfg.h = cfg.w = 0;  // set after decode
 
-  vpx_codec_flags_t flags = use_postproc_ ? VPX_CODEC_USE_POSTPROC : 0;
+  vpx_codec_flags_t flags = kUsePostproc ? VPX_CODEC_USE_POSTPROC : 0;
 
   if (vpx_codec_dec_init(decoder_, vpx_codec_vp8_dx(), &cfg, flags)) {
     delete decoder_;
@@ -195,43 +158,28 @@ int LibvpxVp8Decoder::Decode(const EncodedImage& input_image,
   }
 
   // Post process configurations.
-  if (use_postproc_) {
+  if (kUsePostproc) {
     vp8_postproc_cfg_t ppcfg;
     // MFQE enabled to reduce key frame popping.
     ppcfg.post_proc_flag = VP8_MFQE;
 
-    if (kIsArm) {
-      RTC_DCHECK(deblock_params_.has_value());
-    }
-    if (deblock_params_.has_value()) {
-      // For low resolutions, use stronger deblocking filter.
-      int last_width_x_height = last_frame_width_ * last_frame_height_;
-      if (last_width_x_height > 0 && last_width_x_height <= 320 * 240) {
-        // Enable the deblock and demacroblocker based on qp thresholds.
-        RTC_DCHECK(qp_smoother_);
-        int qp = qp_smoother_->GetAvg();
-        if (qp > deblock_params_->min_qp) {
-          int level = deblock_params_->max_level;
-          if (qp < deblock_params_->degrade_qp) {
-            // Use lower level.
-            level = deblock_params_->max_level *
-                    (qp - deblock_params_->min_qp) /
-                    (deblock_params_->degrade_qp - deblock_params_->min_qp);
-          }
-          // Deblocking level only affects VP8_DEMACROBLOCK.
-          ppcfg.deblocking_level = std::max(level, 1);
-          ppcfg.post_proc_flag |= VP8_DEBLOCK | VP8_DEMACROBLOCK;
+    // For low resolutions, use stronger deblocking filter.
+    int last_width_x_height = last_frame_width_ * last_frame_height_;
+    if (last_width_x_height > 0 && last_width_x_height <= 320 * 240) {
+      // Enable the deblock and demacroblocker based on qp thresholds.
+      RTC_DCHECK(qp_smoother_);
+      int qp = qp_smoother_->GetAvg();
+      if (qp > kDeblockMinQp) {
+        int level = kDeblockMaxLevel;
+        if (qp < kDeblockDegradeQp) {
+          // Use lower level.
+          level = kDeblockMaxLevel * (qp - kDeblockMinQp) /
+                  (kDeblockDegradeQp - kDeblockMinQp);
         }
+        // Deblocking level only affects VP8_DEMACROBLOCK.
+        ppcfg.deblocking_level = std::max(level, 1);
+        ppcfg.post_proc_flag |= VP8_DEBLOCK | VP8_DEMACROBLOCK;
       }
-    } else {
-      // Non-arm with no explicit deblock params set.
-      ppcfg.post_proc_flag |= VP8_DEBLOCK;
-      // For VGA resolutions and lower, enable the demacroblocker postproc.
-      if (last_frame_width_ * last_frame_height_ <= 640 * 360) {
-        ppcfg.post_proc_flag |= VP8_DEMACROBLOCK;
-      }
-      // Strength of deblocking filter. Valid range:[0,16]
-      ppcfg.deblocking_level = 3;
     }
 
     vpx_codec_control(decoder_, VP8_SET_POSTPROC, &ppcfg);

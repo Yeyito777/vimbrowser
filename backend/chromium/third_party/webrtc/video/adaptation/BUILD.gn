@@ -10,8 +10,6 @@ import("../../webrtc.gni")
 
 rtc_library("video_adaptation") {
   sources = [
-    "balanced_constraint.cc",
-    "balanced_constraint.h",
     "bandwidth_quality_scaler_resource.cc",
     "bandwidth_quality_scaler_resource.h",
     "bitrate_constraint.cc",
@@ -20,8 +18,6 @@ rtc_library("video_adaptation") {
     "encode_usage_resource.h",
     "overuse_frame_detector.cc",
     "overuse_frame_detector.h",
-    "pixel_limit_resource.cc",
-    "pixel_limit_resource.h",
     "quality_scaler_resource.cc",
     "quality_scaler_resource.h",
     "video_stream_encoder_resource.cc",
@@ -32,7 +28,6 @@ rtc_library("video_adaptation") {
 
   deps = [
     "..:video_stream_encoder_interface",
-    "../../api:field_trials_view",
     "../../api:make_ref_counted",
     "../../api:rtp_parameters",
     "../../api:scoped_refptr",
@@ -57,10 +52,6 @@ rtc_library("video_adaptation") {
     "../../rtc_base:rtc_numerics",
     "../../rtc_base:stringutils",
     "../../rtc_base:timeutils",
-    "../../rtc_base/experiments:balanced_degradation_settings",
-    "../../rtc_base/experiments:field_trial_parser",
-    "../../rtc_base/experiments:quality_scaler_settings",
-    "../../rtc_base/experiments:quality_scaling_experiment",
     "../../rtc_base/synchronization:mutex",
     "../../rtc_base/system:no_unique_address",
     "../../rtc_base/task_utils:repeating_task",

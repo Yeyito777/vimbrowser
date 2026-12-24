@@ -34,11 +34,7 @@
 #include "modules/video_coding/codecs/interface/libvpx_interface.h"
 #include "modules/video_coding/codecs/vp8/include/vp8.h"
 #include "modules/video_coding/include/video_codec_interface.h"
-#include "modules/video_coding/utility/frame_sampler.h"
 #include "modules/video_coding/utility/framerate_controller_deprecated.h"
-#include "rtc_base/experiments/encoder_info_settings.h"
-#include "rtc_base/experiments/psnr_experiment.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_encoder.h"
 #include "third_party/libvpx/source/libvpx/vpx/vpx_image.h"
 
@@ -119,15 +115,12 @@ class LibvpxVp8Encoder : public VideoEncoder {
   const Environment env_;
   const std::unique_ptr<LibvpxInterface> libvpx_;
 
-  const RateControlSettings rate_control_settings_;
-
   EncodedImageCallback* encoded_complete_callback_ = nullptr;
   VideoCodec codec_;
   bool inited_ = false;
   int64_t timestamp_ = 0;
   int qp_max_ = 56;
   int cpu_speed_default_ = -6;
-  int number_of_cores_ = 0;
   uint32_t rc_max_intra_target_ = 0;
   int num_active_streams_ = 0;
   std::unique_ptr<Vp8FrameBufferController> frame_buffer_controller_;
@@ -149,19 +142,8 @@ class LibvpxVp8Encoder : public VideoEncoder {
 
   FecControllerOverride* fec_controller_override_ = nullptr;
 
-  const LibvpxVp8EncoderInfoSettings encoder_info_override_;
-
-  std::optional<TimeDelta> max_frame_drop_interval_;
-
-  bool android_specific_threading_settings_;
-
   std::unique_ptr<CorruptionDetectionSettingsGenerator>
       corruption_detection_settings_generator_;
-
-  // Determine whether the frame should be sampled for PSNR.
-  // TODO(webrtc:388070060): Remove after rollout.
-  const PsnrExperiment psnr_experiment_;
-  FrameSampler psnr_frame_sampler_;
 };
 
 }  // namespace webrtc

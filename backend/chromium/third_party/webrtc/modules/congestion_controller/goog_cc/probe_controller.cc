@@ -268,8 +268,8 @@ std::vector<ProbeClusterConfig> ProbeController::SetEstimatedBitrate(
                      << min_bitrate_to_probe_further_;
 
     if (bitrate > min_bitrate_to_probe_further_) {
-      return InitiateProbing(at_time,
-                             {kFurtherExponentialProbeScale * bitrate}, true);
+      return InitiateProbing(at_time, {kFurtherExponentialProbeScale * bitrate},
+                             true);
     }
   }
   return {};
@@ -376,8 +376,7 @@ std::vector<ProbeClusterConfig> ProbeController::Process(Timestamp at_time) {
   }
   if (TimeForNextRepeatedInitialProbe(at_time)) {
     return InitiateProbing(
-        at_time, {estimated_bitrate_ * kFirstExponentialProbeScale},
-        true);
+        at_time, {estimated_bitrate_ * kFirstExponentialProbeScale}, true);
   }
   if (TimeForAlrProbe(at_time)) {
     return InitiateProbing(at_time, {estimated_bitrate_ * kAlrProbeScale},

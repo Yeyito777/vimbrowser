@@ -15,8 +15,6 @@
 #include <cstring>
 #include <optional>
 
-#include "absl/strings/string_view.h"
-#include "api/field_trials_view.h"
 #include "api/units/data_size.h"
 #include "api/units/frequency.h"
 #include "api/units/time_delta.h"
@@ -24,7 +22,6 @@
 #include "modules/video_coding/timing/frame_delay_variation_kalman_filter.h"
 #include "modules/video_coding/timing/rtt_filter.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/logging.h"
 #include "system_wrappers/include/clock.h"
 
 namespace webrtc {
@@ -44,9 +41,6 @@ constexpr double kInitialAvgAndMaxFrameSizeBytes = 500.0;
 constexpr double kPhi = 0.97;
 // Time constant for max frame size filter.
 constexpr double kPsi = 0.9999;
-// Default constants for percentile frame size filter.
-constexpr double kDefaultMaxFrameSizePercentile = 0.95;
-constexpr int kDefaultFrameSizeWindow = 30 * 10;
 
 // Outlier rejection constants.
 constexpr double kNumStdDevDelayClamp = 3.5;
@@ -83,73 +77,8 @@ constexpr Frequency kMaxFramerateEstimate = Frequency::Hertz(200);
 
 }  // namespace
 
-JitterEstimator::Config JitterEstimator::Config::ParseAndValidate(
-    absl::string_view field_trial) {
-  Config config;
-  config.Parser()->Parse(field_trial);
-
-  // The `MovingPercentileFilter` RTC_CHECKs on the validity of the
-  // percentile and window length, so we'd better validate the field trial
-  // provided values here.
-  if (config.max_frame_size_percentile) {
-    double original = *config.max_frame_size_percentile;
-    config.max_frame_size_percentile = std::min(std::max(0.0, original), 1.0);
-    if (config.max_frame_size_percentile != original) {
-      RTC_LOG(LS_ERROR) << "Skipping invalid max_frame_size_percentile="
-                        << original;
-    }
-  }
-  if (config.frame_size_window && config.frame_size_window < 1) {
-    RTC_LOG(LS_ERROR) << "Skipping invalid frame_size_window="
-                      << *config.frame_size_window;
-    config.frame_size_window = 1;
-  }
-
-  // General validation checks.
-  // TODO(brandtr): We should probably unset the fields here rather than setting
-  // them to zero.
-  if (config.num_stddev_delay_clamp && config.num_stddev_delay_clamp < 0.0) {
-    RTC_LOG(LS_ERROR) << "Skipping invalid num_stddev_delay_clamp="
-                      << *config.num_stddev_delay_clamp;
-    config.num_stddev_delay_clamp = 0.0;
-  }
-  if (config.num_stddev_delay_outlier &&
-      config.num_stddev_delay_outlier < 0.0) {
-    RTC_LOG(LS_ERROR) << "Skipping invalid num_stddev_delay_outlier="
-                      << *config.num_stddev_delay_outlier;
-    config.num_stddev_delay_outlier = 0.0;
-  }
-  if (config.num_stddev_size_outlier && config.num_stddev_size_outlier < 0.0) {
-    RTC_LOG(LS_ERROR) << "Skipping invalid num_stddev_size_outlier="
-                      << *config.num_stddev_size_outlier;
-    config.num_stddev_size_outlier = 0.0;
-  }
-  if (config.nack_limit && *config.nack_limit < 0) {
-    RTC_LOG(LS_ERROR) << "Skipping invalid nack_limit=" << *config.nack_limit;
-    config.nack_limit = std::nullopt;
-  }
-  if (config.nack_count_timeout &&
-      *config.nack_count_timeout <= TimeDelta::Zero()) {
-    RTC_LOG(LS_ERROR) << "Skipping invalid nack_count_timeout="
-                      << *config.nack_count_timeout;
-    config.nack_count_timeout = std::nullopt;
-  }
-
-  return config;
-}
-
-JitterEstimator::JitterEstimator(Clock* clock,
-                                 const FieldTrialsView& field_trials)
-    : config_(Config::ParseAndValidate(
-          field_trials.Lookup(Config::kFieldTrialsKey))),
-      avg_frame_size_median_bytes_(static_cast<size_t>(
-          config_.frame_size_window.value_or(kDefaultFrameSizeWindow))),
-      max_frame_size_bytes_percentile_(
-          config_.max_frame_size_percentile.value_or(
-              kDefaultMaxFrameSizePercentile),
-          static_cast<size_t>(
-              config_.frame_size_window.value_or(kDefaultFrameSizeWindow))),
-      fps_counter_(30),  // TODO(sprang): Use an estimator with limit based
+JitterEstimator::JitterEstimator(Clock* clock)
+    : fps_counter_(30),  // TODO(sprang): Use an estimator with limit based
                          // on time, rather than number of samples.
       clock_(clock) {
   Reset();
@@ -162,8 +91,6 @@ void JitterEstimator::Reset() {
   avg_frame_size_bytes_ = kInitialAvgAndMaxFrameSizeBytes;
   max_frame_size_bytes_ = kInitialAvgAndMaxFrameSizeBytes;
   var_frame_size_bytes2_ = 100;
-  avg_frame_size_median_bytes_.Reset();
-  max_frame_size_bytes_percentile_.Reset();
   last_update_time_ = std::nullopt;
   prev_estimate_ = std::nullopt;
   prev_frame_size_ = std::nullopt;
@@ -218,14 +145,6 @@ void JitterEstimator::UpdateEstimate(TimeDelta frame_delay,
   max_frame_size_bytes_ =
       std::max<double>(kPsi * max_frame_size_bytes_, frame_size.bytes());
 
-  // Maybe update percentile estimates of frame sizes.
-  if (config_.avg_frame_size_median) {
-    avg_frame_size_median_bytes_.Insert(frame_size.bytes());
-  }
-  if (config_.MaxFrameSizePercentileEnabled()) {
-    max_frame_size_bytes_percentile_.Insert(frame_size.bytes());
-  }
-
   if (!prev_frame_size_) {
     prev_frame_size_ = frame_size;
     return;
@@ -233,10 +152,8 @@ void JitterEstimator::UpdateEstimate(TimeDelta frame_delay,
   prev_frame_size_ = frame_size;
 
   // Cap frame_delay based on the current time deviation noise.
-  double num_stddev_delay_clamp =
-      config_.num_stddev_delay_clamp.value_or(kNumStdDevDelayClamp);
   TimeDelta max_time_deviation =
-      TimeDelta::Millis(num_stddev_delay_clamp * sqrt(var_noise_ms2_) + 0.5);
+      TimeDelta::Millis(kNumStdDevDelayClamp * sqrt(var_noise_ms2_) + 0.5);
   frame_delay =
       std::clamp(frame_delay, -max_time_deviation, max_time_deviation);
 
@@ -245,7 +162,7 @@ void JitterEstimator::UpdateEstimate(TimeDelta frame_delay,
       kalman_filter_.GetFrameDelayVariationEstimateTotal(delta_frame_bytes);
 
   // Outlier rejection: these conditions depend on filtered versions of the
-  // delay and frame size _means_, respectively, together with a configurable
+  // delay and frame size _means_, respectively, together with a fixed
   // number of standard deviations. If a sample is large with respect to the
   // corresponding mean and dispersion (defined by the number of
   // standard deviations and the sample standard deviation), it is deemed an
@@ -253,23 +170,14 @@ void JitterEstimator::UpdateEstimate(TimeDelta frame_delay,
   // https://en.wikipedia.org/wiki/68-95-99.7_rule. Note that neither of the
   // estimated means are true sample means, which implies that they are possibly
   // not normally distributed. Hence, this rejection method is just a heuristic.
-  double num_stddev_delay_outlier =
-      config_.num_stddev_delay_outlier.value_or(kNumStdDevDelayOutlier);
   // Delay outlier rejection is two-sided.
   bool abs_delay_is_not_outlier =
-      fabs(delay_deviation_ms) <
-      num_stddev_delay_outlier * sqrt(var_noise_ms2_);
-  // The reasoning above means, in particular, that we should use the sample
-  // mean-style `avg_frame_size_bytes_` estimate, as opposed to the
-  // median-filtered version, even if configured to use latter for the
-  // calculation in `CalculateEstimate()`.
+      fabs(delay_deviation_ms) < kNumStdDevDelayOutlier * sqrt(var_noise_ms2_);
   // Size outlier rejection is one-sided.
-  double num_stddev_size_outlier =
-      config_.num_stddev_size_outlier.value_or(kNumStdDevSizeOutlier);
   bool size_is_positive_outlier =
       frame_size.bytes() >
       avg_frame_size_bytes_ +
-          num_stddev_size_outlier * sqrt(var_frame_size_bytes2_);
+          kNumStdDevSizeOutlier * sqrt(var_frame_size_bytes2_);
 
   // Only update the Kalman filter if the sample is not considered an extreme
   // outlier. Even if it is an extreme outlier from a delay point of view, if
@@ -282,34 +190,23 @@ void JitterEstimator::UpdateEstimate(TimeDelta frame_delay,
     // delayed. The next frame is of normal size (delta frame), and thus deltaFS
     // will be << 0. This removes all frame samples which arrives after a key
     // frame.
-    double congestion_rejection_factor =
-        config_.congestion_rejection_factor.value_or(
-            kCongestionRejectionFactor);
-    double filtered_max_frame_size_bytes =
-        config_.MaxFrameSizePercentileEnabled()
-            ? max_frame_size_bytes_percentile_.GetFilteredValue()
-            : max_frame_size_bytes_;
     bool is_not_congested =
-        delta_frame_bytes >
-        congestion_rejection_factor * filtered_max_frame_size_bytes;
+        delta_frame_bytes > kCongestionRejectionFactor * max_frame_size_bytes_;
 
-    if (is_not_congested || config_.estimate_noise_when_congested) {
-      // Update the variance of the deviation from the line given by the Kalman
-      // filter.
-      EstimateRandomJitter(delay_deviation_ms);
-    }
+    // Update the variance of the deviation from the line given by the Kalman
+    // filter.
+    EstimateRandomJitter(delay_deviation_ms);
     if (is_not_congested) {
       // Neither a delay outlier nor a congested frame, so we can safely update
       // the Kalman filter with the sample.
       kalman_filter_.PredictAndUpdate(frame_delay.ms(), delta_frame_bytes,
-                                      filtered_max_frame_size_bytes,
-                                      var_noise_ms2_);
+                                      max_frame_size_bytes_, var_noise_ms2_);
     }
   } else {
     // Delay outliers affect the noise estimate through a value equal to the
     // outlier rejection threshold.
-    double num_stddev = (delay_deviation_ms >= 0) ? num_stddev_delay_outlier
-                                                  : -num_stddev_delay_outlier;
+    double num_stddev = (delay_deviation_ms >= 0) ? kNumStdDevDelayOutlier
+                                                  : -kNumStdDevDelayOutlier;
     EstimateRandomJitter(num_stddev * sqrt(var_noise_ms2_));
   }
   // Post process the total estimated jitter
@@ -330,10 +227,6 @@ void JitterEstimator::FrameNacked() {
 
 void JitterEstimator::UpdateRtt(TimeDelta rtt) {
   rtt_filter_.Update(rtt);
-}
-
-JitterEstimator::Config JitterEstimator::GetConfigForTest() const {
-  return config_;
 }
 
 // Estimates the random jitter by calculating the variance of the sample
@@ -396,18 +289,8 @@ double JitterEstimator::NoiseThreshold() const {
 
 // Calculates the current jitter estimate from the filtered estimates.
 TimeDelta JitterEstimator::CalculateEstimate() {
-  // Using median- and percentile-filtered versions of the frame sizes may be
-  // more robust than using sample mean-style estimates.
-  double filtered_avg_frame_size_bytes =
-      config_.avg_frame_size_median
-          ? avg_frame_size_median_bytes_.GetFilteredValue()
-          : avg_frame_size_bytes_;
-  double filtered_max_frame_size_bytes =
-      config_.MaxFrameSizePercentileEnabled()
-          ? max_frame_size_bytes_percentile_.GetFilteredValue()
-          : max_frame_size_bytes_;
   double worst_case_frame_size_deviation_bytes =
-      filtered_max_frame_size_bytes - filtered_avg_frame_size_bytes;
+      max_frame_size_bytes_ - avg_frame_size_bytes_;
   double ret_ms = kalman_filter_.GetFrameDelayVariationEstimateSizeBased(
                       worst_case_frame_size_deviation_bytes) +
                   NoiseThreshold();
@@ -438,14 +321,13 @@ TimeDelta JitterEstimator::GetJitterEstimate(
   TimeDelta jitter = CalculateEstimate() + OPERATING_SYSTEM_JITTER;
   Timestamp now = clock_->CurrentTime();
 
-  if (now - latest_nack_ >
-      config_.nack_count_timeout.value_or(kNackCountTimeout)) {
+  if (now - latest_nack_ > kNackCountTimeout) {
     nack_count_ = 0;
   }
 
   if (filter_jitter_estimate_ > jitter)
     jitter = filter_jitter_estimate_;
-  if (nack_count_ >= config_.nack_limit.value_or(kNackLimit)) {
+  if (nack_count_ >= kNackLimit) {
     if (rtt_mult_add_cap.has_value()) {
       jitter += std::min(rtt_filter_.Rtt() * rtt_multiplier,
                          rtt_mult_add_cap.value());

@@ -88,26 +88,6 @@ rtc_library("halton_sequence") {
   deps = [ "../../rtc_base:checks" ]
 }
 
-rtc_library("frame_selector") {
-  sources = [
-    "frame_selector.cc",
-    "frame_selector.h",
-  ]
-  deps = [
-    "../../api/environment",
-    "../../api/units:time_delta",
-    "../../api/units:timestamp",
-    "../../api/video:encoded_image",
-    "../../api/video:video_frame",
-    "../../api/video_codecs:scalability_mode",
-    "../../api/video_codecs:video_codecs_api",
-    "../../modules/rtp_rtcp:rtp_rtcp_format",
-    "../../modules/video_coding/svc:scalability_mode_util",
-    "../../rtc_base:checks",
-    "../../rtc_base:random",
-  ]
-}
-
 rtc_library("utils") {
   sources = [
     "utils.cc",
@@ -129,26 +109,21 @@ rtc_library("frame_instrumentation_generator_impl") {
     "frame_instrumentation_generator_impl.h",
   ]
   deps = [
-    ":frame_selector",
     ":generic_mapping_functions",
     ":halton_frame_sampler",
     ":utils",
-    "../../api/environment",
-    "../../api/units:time_delta",
     "../../api/video:encoded_image",
     "../../api/video:video_frame",
     "../../api/video:video_frame_type",
     "../../api/video/corruption_detection:filter_settings",
     "../../api/video/corruption_detection:frame_instrumentation_data",
     "../../api/video/corruption_detection:frame_instrumentation_generator_header",
-    "../../api/video_codecs:scalability_mode",
     "../../api/video_codecs:video_codecs_api",
     "../../modules:module_api_public",
     "../../modules/video_coding:video_coding_utility",
     "../../rtc_base:checks",
     "../../rtc_base:logging",
     "../../rtc_base:macromagic",
-    "../../rtc_base/experiments:corruption_detection_frame_selector_settings",
     "../../rtc_base/synchronization:mutex",
     "//third_party/abseil-cpp/absl/algorithm:container",
   ]

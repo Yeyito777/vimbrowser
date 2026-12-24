@@ -278,9 +278,10 @@ DataRate AimdRateControl::ClampBitrate(DataRate new_bitrate) const {
   }
   if (network_estimate_ && network_estimate_->link_capacity_lower.IsFinite() &&
       new_bitrate < current_bitrate_) {
-    new_bitrate = std::min(
-        current_bitrate_,
-        std::max(new_bitrate, network_estimate_->link_capacity_lower * kBackoffFactor));
+    new_bitrate =
+        std::min(current_bitrate_,
+                 std::max(new_bitrate, network_estimate_->link_capacity_lower *
+                                           kBackoffFactor));
   }
   new_bitrate = std::max(new_bitrate, min_configured_bitrate_);
   return new_bitrate;

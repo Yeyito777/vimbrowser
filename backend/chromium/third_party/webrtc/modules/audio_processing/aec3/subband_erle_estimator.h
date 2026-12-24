@@ -19,7 +19,6 @@
 
 #include "api/array_view.h"
 #include "api/audio/echo_canceller3_config.h"
-#include "api/environment/environment.h"
 #include "modules/audio_processing/aec3/aec3_common.h"
 #include "modules/audio_processing/logging/apm_data_dumper.h"
 
@@ -28,8 +27,7 @@ namespace webrtc {
 // Estimates the echo return loss enhancement for each frequency subband.
 class SubbandErleEstimator {
  public:
-  SubbandErleEstimator(const Environment& env,
-                       const EchoCanceller3Config& config,
+  SubbandErleEstimator(const EchoCanceller3Config& config,
                        size_t num_capture_channels);
   ~SubbandErleEstimator();
 
@@ -89,7 +87,6 @@ class SubbandErleEstimator {
   const bool use_onset_detection_;
   const float min_erle_;
   const std::array<float, kFftLengthBy2Plus1> max_erle_;
-  const bool use_min_erle_during_onsets_;
   AccumulatedSpectra accum_spectra_;
   // ERLE without special handling of render onsets.
   std::vector<std::array<float, kFftLengthBy2Plus1>> erle_;

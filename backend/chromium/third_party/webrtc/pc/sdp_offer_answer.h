@@ -718,9 +718,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   bool disable_sdp_munging_checks_ = false;
   CodecLookupHelper* codec_lookup_helper_ = nullptr;
 
-  // Whether the username fragment or the password of the SDP was munged.
-  bool has_sdp_munged_ufrag_ = false;
-
   SdpPayloadTypeSuggester pt_suggester_;
 
   int max_sctp_streams_;

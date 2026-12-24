@@ -24,7 +24,6 @@
 #include "absl/algorithm/container.h"
 #include "api/crypto/frame_decryptor_interface.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/frame_transformer_interface.h"
 #include "api/make_ref_counted.h"
 #include "api/rtp_headers.h"
@@ -84,7 +83,6 @@
 #include "modules/video_coding/rtp_frame_reference_finder.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/copy_on_write_buffer.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/sequence_number_util.h"
 #include "rtc_base/strings/string_builder.h"
@@ -101,23 +99,6 @@ constexpr int kPacketBufferStartSize = 512;
 constexpr int kPacketBufferMaxSize = 2048;
 
 constexpr int kMaxPacketAgeToNack = 450;
-
-int PacketBufferMaxSize(const FieldTrialsView& field_trials) {
-  // The group here must be a positive power of 2, in which case that is used as
-  // size. All other values shall result in the default value being used.
-  const std::string group_name =
-      field_trials.Lookup("WebRTC-PacketBufferMaxSize");
-  int packet_buffer_max_size = kPacketBufferMaxSize;
-  if (!group_name.empty() &&
-      (sscanf(group_name.c_str(), "%d", &packet_buffer_max_size) != 1 ||
-       packet_buffer_max_size <= 0 ||
-       // Verify that the number is a positive power of 2.
-       (packet_buffer_max_size & (packet_buffer_max_size - 1)) != 0)) {
-    RTC_LOG(LS_WARNING) << "Invalid packet buffer max size: " << group_name;
-    packet_buffer_max_size = kPacketBufferMaxSize;
-  }
-  return packet_buffer_max_size;
-}
 
 std::unique_ptr<ModuleRtpRtcpImpl2> CreateRtpRtcpModule(
     const Environment& env,
@@ -164,9 +145,9 @@ std::unique_ptr<NackRequester> MaybeConstructNackModule(
     return nullptr;
 
   // TODO(bugs.webrtc.org/12420): pass rtp_history_ms to the nack module.
-  return std::make_unique<NackRequester>(
-      current_queue, nack_periodic_processor, &env.clock(), nack_sender,
-      keyframe_request_sender, env.field_trials());
+  return std::make_unique<NackRequester>(current_queue, nack_periodic_processor,
+                                         &env.clock(), nack_sender,
+                                         keyframe_request_sender);
 }
 
 std::unique_ptr<UlpfecReceiver> MaybeConstructUlpfecReceiver(
@@ -297,8 +278,6 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
       config_(*config),
       packet_router_(packet_router),
       ntp_estimator_(&env_.clock()),
-      forced_playout_delay_max_ms_("max_ms", std::nullopt),
-      forced_playout_delay_min_ms_("min_ms", std::nullopt),
       rtp_receive_statistics_(rtp_receive_statistics),
       ulpfec_receiver_(
           MaybeConstructUlpfecReceiver(config->rtp.remote_ssrc,
@@ -331,8 +310,7 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
                                             config_.rtp.nack,
                                             &rtcp_feedback_buffer_,
                                             &rtcp_feedback_buffer_)),
-      packet_buffer_(kPacketBufferStartSize,
-                     PacketBufferMaxSize(env_.field_trials())),
+      packet_buffer_(kPacketBufferStartSize, kPacketBufferMaxSize),
       reference_finder_(std::make_unique<RtpFrameReferenceFinder>()),
       has_received_frame_(false),
       frames_decryptable_(false),
@@ -356,9 +334,6 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
     rtp_receive_statistics_->SetMaxReorderingThreshold(config_.rtp.remote_ssrc,
                                                        kMaxPacketAgeToNack);
   }
-  ParseFieldTrial(
-      {&forced_playout_delay_max_ms_, &forced_playout_delay_min_ms_},
-      env_.field_trials().Lookup("WebRTC-ForcePlayoutDelay"));
 
   if (config_.rtp.lntf.enabled) {
     loss_notification_controller_ =
@@ -368,8 +343,8 @@ RtpVideoStreamReceiver2::RtpVideoStreamReceiver2(
 
   // Only construct the encrypted receiver if frame encryption is enabled.
   if (config_.crypto_options.sframe.require_frame_encryption) {
-    buffered_frame_decryptor_ = std::make_unique<BufferedFrameDecryptor>(
-        this, this);
+    buffered_frame_decryptor_ =
+        std::make_unique<BufferedFrameDecryptor>(this, this);
     if (frame_decryptor != nullptr) {
       buffered_frame_decryptor_->SetFrameDecryptor(std::move(frame_decryptor));
     }
@@ -398,10 +373,8 @@ void RtpVideoStreamReceiver2::AddReceiveCodec(
     const CodecParameterMap& codec_params,
     bool raw_payload) {
   RTC_DCHECK_RUN_ON(&packet_sequence_checker_);
-  if (codec_params.count(kH264FmtpSpsPpsIdrInKeyframe) > 0 ||
-      env_.field_trials().IsEnabled("WebRTC-SpsPpsIdrIsH264Keyframe")) {
+  if (codec_params.count(kH264FmtpSpsPpsIdrInKeyframe) > 0) {
     packet_buffer_.ForceSpsPpsIdrIsH264Keyframe();
-    sps_pps_idr_is_h264_keyframe_ = true;
   }
   payload_type_map_.emplace(
       payload_type, raw_payload ? std::make_unique<VideoRtpDepacketizerRaw>()
@@ -595,15 +568,7 @@ bool RtpVideoStreamReceiver2::OnReceivedPayloadData(
   rtp_packet.GetExtension<VideoContentTypeExtension>(
       &video_header.content_type);
   rtp_packet.GetExtension<VideoTimingExtension>(&video_header.video_timing);
-  if (forced_playout_delay_max_ms_ && forced_playout_delay_min_ms_) {
-    if (!video_header.playout_delay.emplace().Set(
-            TimeDelta::Millis(*forced_playout_delay_min_ms_),
-            TimeDelta::Millis(*forced_playout_delay_max_ms_))) {
-      video_header.playout_delay = std::nullopt;
-    }
-  } else {
-    video_header.playout_delay = rtp_packet.GetExtension<PlayoutDelayLimits>();
-  }
+  video_header.playout_delay = rtp_packet.GetExtension<PlayoutDelayLimits>();
 
   if (!rtp_packet.recovered()) {
     UpdatePacketReceiveTimestamps(
@@ -713,10 +678,7 @@ bool RtpVideoStreamReceiver2::OnReceivedPayloadData(
       last_payload_type_ = packet->payload_type;
       InsertSpsPpsIntoTracker(packet->payload_type);
     }
-  }
 
-  if (packet->codec() == kVideoCodecH264 &&
-      !UseH26xPacketBuffer(packet->codec())) {
     video_coding::H264SpsPpsTracker::FixedBitstream fixed =
         tracker_.CopyAndFixBitstream(
             std::span(codec_payload.cdata(), codec_payload.size()),
@@ -741,7 +703,7 @@ bool RtpVideoStreamReceiver2::OnReceivedPayloadData(
   rtcp_feedback_buffer_.SendBufferedRtcpFeedback();
   frame_counter_.Add(packet->timestamp);
 
-  if (h26x_packet_buffer_ && UseH26xPacketBuffer(packet->codec())) {
+  if (h26x_packet_buffer_ && packet->codec() == kVideoCodecH265) {
     OnInsertedPacket(h26x_packet_buffer_->InsertPacket(std::move(packet)));
   } else {
     OnInsertedPacket(packet_buffer_.InsertPacket(std::move(packet)));
@@ -827,7 +789,6 @@ void RtpVideoStreamReceiver2::OnInsertedPacket(
   int max_nack_count;
   int64_t min_recv_time;
   int64_t max_recv_time;
-  std::optional<int64_t> absolute_capture_time_ms;
   std::vector<std::span<const uint8_t>> payloads;
   RtpPacketInfos::vector_type packet_infos;
 
@@ -858,15 +819,6 @@ void RtpVideoStreamReceiver2::OnInsertedPacket(
       max_nack_count = packet->times_nacked;
       min_recv_time = packet_info.receive_time().ms();
       max_recv_time = packet_info.receive_time().ms();
-      if (env_.field_trials().IsEnabled("WebRTC-UseAbsCapTimeForG2gMetric") &&
-          packet_info.absolute_capture_time().has_value() &&
-          packet_info.local_capture_clock_offset().has_value()) {
-        absolute_capture_time_ms =
-            NtpTime(
-                packet_info.absolute_capture_time()->absolute_capture_timestamp)
-                .ToMs() +
-            packet_info.local_capture_clock_offset()->ms();
-      }
     } else {
       max_nack_count = std::max(max_nack_count, packet->times_nacked);
       min_recv_time = std::min(min_recv_time, packet_info.receive_time().ms());
@@ -891,25 +843,23 @@ void RtpVideoStreamReceiver2::OnInsertedPacket(
 
       const video_coding::PacketBuffer::Packet& last_packet = *packet;
       OnAssembledFrame(std::make_unique<RtpFrameObject>(
-          first_packet->seq_num(),  //
-          last_packet.seq_num(),    //
-          last_packet.marker_bit,   //
-          max_nack_count,           //
-          min_recv_time,            //
-          max_recv_time,            //
-          first_packet->timestamp,  //
-          absolute_capture_time_ms.has_value()
-              ? *absolute_capture_time_ms
-              : ntp_estimator_.Estimate(first_packet->timestamp),  //
-          last_packet.video_header.video_timing,                   //
-          first_packet->payload_type,                              //
-          first_packet->codec(),                                   //
-          last_packet.video_header.rotation,                       //
-          last_packet.video_header.content_type,                   //
-          first_packet->video_header,                              //
-          last_packet.video_header.color_space,                    //
-          last_packet.video_header.frame_instrumentation_data,     //
-          RtpPacketInfos(std::move(packet_infos)),                 //
+          first_packet->seq_num(),                              //
+          last_packet.seq_num(),                                //
+          last_packet.marker_bit,                               //
+          max_nack_count,                                       //
+          min_recv_time,                                        //
+          max_recv_time,                                        //
+          first_packet->timestamp,                              //
+          ntp_estimator_.Estimate(first_packet->timestamp),     //
+          last_packet.video_header.video_timing,                //
+          first_packet->payload_type,                           //
+          first_packet->codec(),                                //
+          last_packet.video_header.rotation,                    //
+          last_packet.video_header.content_type,                //
+          first_packet->video_header,                           //
+          last_packet.video_header.color_space,                 //
+          last_packet.video_header.frame_instrumentation_data,  //
+          RtpPacketInfos(std::move(packet_infos)),              //
           std::move(bitstream)));
       packet_infos.clear();
     }
@@ -1023,8 +973,8 @@ void RtpVideoStreamReceiver2::SetFrameDecryptor(
   // the network thread.
   RTC_DCHECK_RUN_ON(&packet_sequence_checker_);
   if (buffered_frame_decryptor_ == nullptr) {
-    buffered_frame_decryptor_ = std::make_unique<BufferedFrameDecryptor>(
-        this, this);
+    buffered_frame_decryptor_ =
+        std::make_unique<BufferedFrameDecryptor>(this, this);
   }
   buffered_frame_decryptor_->SetFrameDecryptor(std::move(frame_decryptor));
 }
@@ -1080,7 +1030,7 @@ void RtpVideoStreamReceiver2::SetNackHistory(TimeDelta history) {
   } else if (!nack_module_) {
     nack_module_ = std::make_unique<NackRequester>(
         worker_queue_, nack_periodic_processor_, &env_.clock(),
-        &rtcp_feedback_buffer_, &rtcp_feedback_buffer_, env_.field_trials());
+        &rtcp_feedback_buffer_, &rtcp_feedback_buffer_);
   }
 
   rtp_receive_statistics_->SetMaxReorderingThreshold(
@@ -1148,18 +1098,6 @@ std::optional<VideoCodecType> RtpVideoStreamReceiver2::GetCodecFromPayloadType(
     return std::nullopt;
   }
   return it->second;
-}
-
-bool RtpVideoStreamReceiver2::UseH26xPacketBuffer(
-    std::optional<VideoCodecType> codec) const {
-  RTC_DCHECK_RUN_ON(&packet_sequence_checker_);
-  if (codec == kVideoCodecH265) {
-    return true;
-  }
-  if (codec == kVideoCodecH264) {
-    return env_.field_trials().IsEnabled("WebRTC-Video-H26xPacketBuffer");
-  }
-  return false;
 }
 
 void RtpVideoStreamReceiver2::ManageFrame(
@@ -1267,7 +1205,7 @@ void RtpVideoStreamReceiver2::NotifyReceiverOfEmptyPacket(
 
   OnCompleteFrames(reference_finder_->PaddingReceived(seq_num));
 
-  if (h26x_packet_buffer_ && UseH26xPacketBuffer(codec)) {
+  if (h26x_packet_buffer_ && codec == kVideoCodecH265) {
     OnInsertedPacket(h26x_packet_buffer_->InsertPadding(seq_num));
   } else {
     OnInsertedPacket(packet_buffer_.InsertPadding(seq_num));
@@ -1361,11 +1299,8 @@ void RtpVideoStreamReceiver2::SignalNetworkState(NetworkState state) {
 
 void RtpVideoStreamReceiver2::StartReceive() {
   RTC_DCHECK_RUN_ON(&packet_sequence_checker_);
-  // |h26x_packet_buffer_| is created here instead of in the ctor because we
-  // need to know the value of |sps_pps_id_is_h264_keyframe_|.
   if (!h26x_packet_buffer_) {
-    h26x_packet_buffer_ =
-        std::make_unique<H26xPacketBuffer>(!sps_pps_idr_is_h264_keyframe_);
+    h26x_packet_buffer_ = std::make_unique<H26xPacketBuffer>();
   }
   if (!receiving_ && packet_router_) {
     // Change REMB candidate egibility.
@@ -1411,11 +1346,6 @@ void RtpVideoStreamReceiver2::InsertSpsPpsIntoTracker(uint8_t payload_type) {
 
   tracker_.InsertSpsPpsNalus(sprop_decoder.sps_nalu(),
                              sprop_decoder.pps_nalu());
-
-  if (h26x_packet_buffer_ &&
-      UseH26xPacketBuffer(GetCodecFromPayloadType(payload_type))) {
-    h26x_packet_buffer_->SetSpropParameterSets(sprop_base64_it->second);
-  }
 }
 
 void RtpVideoStreamReceiver2::UpdatePacketReceiveTimestamps(

@@ -98,7 +98,6 @@ RtpConfig::RtpConfig() = default;
 RtpConfig::RtpConfig(const RtpConfig&) = default;
 RtpConfig::~RtpConfig() = default;
 
-
 std::string RtpConfig::ToString() const {
   char buf[2 * 1024];
   SimpleStringBuilder ss(buf);

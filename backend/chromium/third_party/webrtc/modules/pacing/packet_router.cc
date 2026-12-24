@@ -181,9 +181,10 @@ void PacketRouter::SendPacket(std::unique_ptr<RtpPacketToSend> packet,
   // Transport sequence numbers are used if send side bandwidth estimation is
   // used. Send side BWE relies on RTCP feedback using the format described in
   // https://datatracker.ietf.org/doc/html/draft-holmer-rmcat-transport-wide-cc-extensions-01.
-  // The transport sequence number is only created if the TransportSequenceNumber header extension is negotiated for the
-  // specific media type. Historically, webrtc only used TransportSequenceNumber
-  // on video packets.
+  // The transport sequence number is only created if the
+  // TransportSequenceNumber header extension is negotiated for the specific
+  // media type. Historically, webrtc only used TransportSequenceNumber on video
+  // packets.
   if (packet->HasExtension<TransportSequenceNumber>()) {
     packet->set_transport_sequence_number(transport_seq_++);
   }

@@ -26,7 +26,6 @@ rtc_library("encoded_frame") {
     "../../modules:module_api_public",
     "../../modules/rtp_rtcp:rtp_video_header",
     "../../rtc_base:checks",
-    "../../rtc_base/experiments:alr_experiment",
     "../../rtc_base/system:rtc_export",
     "../../system_wrappers",
   ]
@@ -82,7 +81,6 @@ rtc_library("nack_requester") {
     "../../rtc_base:macromagic",
     "../../rtc_base:mod_ops",
     "../../rtc_base:rtc_numerics",
-    "../../rtc_base/experiments:field_trial_parser",
     "../../rtc_base/system:no_unique_address",
     "../../rtc_base/task_utils:repeating_task",
     "../../system_wrappers",
@@ -120,8 +118,6 @@ rtc_library("h26x_packet_buffer") {
     "h26x_packet_buffer.h",
   ]
   deps = [
-    ":codec_globals_headers",
-    ":h264_sprop_parameter_sets",
     ":packet_buffer",
     "../../api:array_view",
     "../../api:rtp_packet_info",
@@ -131,11 +127,8 @@ rtc_library("h26x_packet_buffer") {
     "../../api/video:video_frame_type",
     "../../common_video",
     "../../rtc_base:checks",
-    "../../rtc_base:copy_on_write_buffer",
-    "../../rtc_base:logging",
     "../../rtc_base:rtc_numerics",
     "../rtp_rtcp:rtp_rtcp_format",
-    "../rtp_rtcp:rtp_video_header",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/base:core_headers",
   ]
@@ -217,7 +210,6 @@ rtc_library("video_coding") {
     "..:module_fec_api",
     "../../api:array_view",
     "../../api:fec_controller_api",
-    "../../api:field_trials_view",
     "../../api:rtp_headers",
     "../../api:rtp_packet_info",
     "../../api:scoped_refptr",
@@ -262,10 +254,6 @@ rtc_library("video_coding") {
     "../../rtc_base:stringutils",
     "../../rtc_base:threading",
     "../../rtc_base:timeutils",
-    "../../rtc_base/experiments:alr_experiment",
-    "../../rtc_base/experiments:field_trial_parser",
-    "../../rtc_base/experiments:min_video_bitrate_experiment",
-    "../../rtc_base/experiments:rate_control_settings",
     "../../rtc_base/synchronization:mutex",
     "../../rtc_base/system:no_unique_address",
     "../../rtc_base/task_utils:repeating_task",
@@ -332,20 +320,6 @@ if (rtc_use_h264 && rtc_system_openh264) {
   }
 }
 
-rtc_library("frame_sampler") {
-  visibility = [ "*" ]
-  sources = [
-    "utility/frame_sampler.cc",
-    "utility/frame_sampler.h",
-  ]
-  deps = [
-    "..:module_api_public",
-    "../../api/units:time_delta",
-    "../../api/video:video_frame",
-    "../../rtc_base:timeutils",
-  ]
-}
-
 rtc_library("video_coding_utility") {
   visibility = [ "*" ]
   sources = [
@@ -381,10 +355,8 @@ rtc_library("video_coding_utility") {
   deps = [
     ":video_codec_interface",
     "../../api:array_view",
-    "../../api:field_trials_view",
     "../../api:scoped_refptr",
     "../../api:sequence_checker",
-    "../../api/environment",
     "../../api/task_queue",
     "../../api/units:data_rate",
     "../../api/units:time_delta",
@@ -412,9 +384,6 @@ rtc_library("video_coding_utility") {
     "../../rtc_base:timeutils",
     "../../rtc_base:weak_ptr",
     "../../rtc_base/experiments:encoder_info_settings",
-    "../../rtc_base/experiments:quality_scaler_settings",
-    "../../rtc_base/experiments:quality_scaling_experiment",
-    "../../rtc_base/experiments:rate_control_settings",
     "../../rtc_base/synchronization:mutex",
     "../../rtc_base/system:arch",
     "../../rtc_base/system:file_wrapper",
@@ -461,7 +430,6 @@ rtc_library("webrtc_h264") {
   defines = []
   deps = [
     ":codec_globals_headers",
-    ":frame_sampler",
     ":video_codec_interface",
     ":video_coding_utility",
     "../../api:scoped_refptr",
@@ -486,7 +454,6 @@ rtc_library("webrtc_h264") {
     "../../rtc_base:event_tracer",
     "../../rtc_base:logging",
     "../../rtc_base:timeutils",
-    "../../rtc_base/experiments:psnr_experiment",
     "../../rtc_base/system:rtc_export",
     "../../system_wrappers:metrics",
     "../rtp_rtcp:rtp_rtcp_format",
@@ -539,14 +506,12 @@ rtc_library("webrtc_vp8") {
 
   deps = [
     ":codec_globals_headers",
-    ":frame_sampler",
     ":video_codec_interface",
     ":video_coding_utility",
     ":webrtc_libvpx_interface",
     ":webrtc_vp8_scalability",
     ":webrtc_vp8_temporal_layers",
     "../../api:fec_controller_api",
-    "../../api:field_trials_view",
     "../../api:scoped_refptr",
     "../../api/environment",
     "../../api/units:time_delta",
@@ -570,10 +535,6 @@ rtc_library("webrtc_vp8") {
     "../../rtc_base:logging",
     "../../rtc_base:rtc_numerics",
     "../../rtc_base:safe_conversions",
-    "../../rtc_base/experiments:encoder_info_settings",
-    "../../rtc_base/experiments:field_trial_parser",
-    "../../rtc_base/experiments:psnr_experiment",
-    "../../rtc_base/experiments:rate_control_settings",
     "../../system_wrappers:metrics",
     "../rtp_rtcp:rtp_rtcp_format",
     "svc:scalability_mode_util",
@@ -669,13 +630,11 @@ rtc_library("webrtc_vp9") {
 
   deps = [
     ":codec_globals_headers",
-    ":frame_sampler",
     ":video_codec_interface",
     ":video_coding_utility",
     ":webrtc_libvpx_interface",
     "../../api:array_view",
     "../../api:fec_controller_api",
-    "../../api:field_trials_view",
     "../../api:refcountedbase",
     "../../api:scoped_refptr",
     "../../api/environment",
@@ -700,10 +659,6 @@ rtc_library("webrtc_vp9") {
     "../../rtc_base:safe_conversions",
     "../../rtc_base:stringutils",
     "../../rtc_base/containers:flat_map",
-    "../../rtc_base/experiments:encoder_info_settings",
-    "../../rtc_base/experiments:field_trial_parser",
-    "../../rtc_base/experiments:psnr_experiment",
-    "../../rtc_base/experiments:rate_control_settings",
     "../../rtc_base/synchronization:mutex",
     "../rtp_rtcp:rtp_rtcp_format",
     "svc:scalability_mode_util",

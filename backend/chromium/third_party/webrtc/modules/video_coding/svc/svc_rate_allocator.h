@@ -16,7 +16,6 @@
 #include <vector>
 
 #include "absl/container/inlined_vector.h"
-#include "api/field_trials_view.h"
 #include "api/units/data_rate.h"
 #include "api/video/video_bitrate_allocation.h"
 #include "api/video/video_bitrate_allocator.h"
@@ -27,8 +26,7 @@ namespace webrtc {
 
 class SvcRateAllocator : public VideoBitrateAllocator {
  public:
-  SvcRateAllocator(const VideoCodec& codec,
-                   const FieldTrialsView& field_trials);
+  explicit SvcRateAllocator(const VideoCodec& codec);
 
   VideoBitrateAllocation Allocate(
       VideoBitrateAllocationParameters parameters) override;

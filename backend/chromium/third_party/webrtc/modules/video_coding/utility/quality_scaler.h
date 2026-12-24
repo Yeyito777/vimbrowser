@@ -15,19 +15,15 @@
 #include <stdint.h>
 
 #include <memory>
-#include <optional>
 
-#include "api/field_trials_view.h"
 #include "api/sequence_checker.h"
 #include "api/video_codecs/video_encoder.h"
-#include "rtc_base/experiments/quality_scaling_experiment.h"
 #include "rtc_base/numerics/moving_average.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/thread_annotations.h"
 
 namespace webrtc {
 
-class QualityScalerQpUsageHandlerCallbackInterface;
 class QualityScalerQpUsageHandlerInterface;
 
 // QualityScaler runs asynchronously and monitors QP values of encoded frames.
@@ -40,28 +36,18 @@ class QualityScaler {
   // This starts the quality scaler periodically checking what the average QP
   // has been recently.
   QualityScaler(QualityScalerQpUsageHandlerInterface* handler,
-                VideoEncoder::QpThresholds thresholds,
-                const FieldTrialsView& field_trials);
-  virtual ~QualityScaler();
+                VideoEncoder::QpThresholds thresholds);
+  ~QualityScaler();
   // Should be called each time a frame is dropped at encoding.
-  void ReportDroppedFrameByMediaOpt();
-  void ReportDroppedFrameByEncoder();
+  void ReportDroppedFrame();
   // Inform the QualityScaler of the last seen QP.
   void ReportQp(int qp, int64_t time_sent_us);
 
   void SetQpThresholds(VideoEncoder::QpThresholds thresholds);
 
-  // The following members declared protected for testing purposes.
- protected:
-  QualityScaler(QualityScalerQpUsageHandlerInterface* handler,
-                VideoEncoder::QpThresholds thresholds,
-                const FieldTrialsView& field_trials,
-                int64_t sampling_period_ms);
-
  private:
   class QpSmoother;
   class CheckQpTask;
-  class CheckQpTaskHandlerCallback;
 
   enum class CheckQpResult {
     kInsufficientSamples,
@@ -85,21 +71,12 @@ class QualityScaler {
   RTC_NO_UNIQUE_ADDRESS SequenceChecker task_checker_;
 
   VideoEncoder::QpThresholds thresholds_ RTC_GUARDED_BY(&task_checker_);
-  const int64_t sampling_period_ms_;
   bool fast_rampup_ RTC_GUARDED_BY(&task_checker_);
-  MovingAverage average_qp_ RTC_GUARDED_BY(&task_checker_);
-  MovingAverage framedrop_percent_media_opt_ RTC_GUARDED_BY(&task_checker_);
-  MovingAverage framedrop_percent_all_ RTC_GUARDED_BY(&task_checker_);
-
-  // Used by QualityScalingExperiment.
-  const bool experiment_enabled_;
-  QualityScalingExperiment::Config config_ RTC_GUARDED_BY(&task_checker_);
-  std::unique_ptr<QpSmoother> qp_smoother_high_ RTC_GUARDED_BY(&task_checker_);
-  std::unique_ptr<QpSmoother> qp_smoother_low_ RTC_GUARDED_BY(&task_checker_);
-
-  const size_t min_frames_needed_;
-  const double initial_scale_factor_;
-  const std::optional<double> scale_factor_;
+  MovingAverage framedrop_percent_ RTC_GUARDED_BY(&task_checker_);
+  const std::unique_ptr<QpSmoother> qp_smoother_high_
+      RTC_GUARDED_BY(&task_checker_);
+  const std::unique_ptr<QpSmoother> qp_smoother_low_
+      RTC_GUARDED_BY(&task_checker_);
 };
 
 // Reacts to QP being too high or too low. For best quality, when QP is high it

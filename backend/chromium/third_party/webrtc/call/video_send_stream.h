@@ -70,9 +70,9 @@ class VideoSendStream {
     std::string ToString() const;
 
     StreamType type = StreamType::kMedia;
-    // If `type` is kRtx this value is present. The referenced SSRC is the kMedia
-    // stream that this stream is performing retransmissions for. If `type` is
-    // kMedia, this value is null.
+    // If `type` is kRtx this value is present. The referenced SSRC is the
+    // kMedia stream that this stream is performing retransmissions for. If
+    // `type` is kMedia, this value is null.
     std::optional<uint32_t> referenced_media_ssrc;
     FrameCounts frame_counts;
     int width = 0;
@@ -148,7 +148,6 @@ class VideoSendStream {
     // CPU/quality adaptation.
     int number_of_cpu_adapt_changes = 0;
     int number_of_quality_adapt_changes = 0;
-    bool has_entered_low_resolution = false;
     std::map<uint32_t, StreamStats> substreams;
     webrtc::VideoContentType content_type =
         webrtc::VideoContentType::UNSPECIFIED;

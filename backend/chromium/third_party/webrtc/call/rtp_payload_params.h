@@ -131,7 +131,6 @@ class RtpPayloadParams final {
 
   const uint32_t ssrc_;
   RtpPayloadState state_;
-
 };
 }  // namespace webrtc
 #endif  // CALL_RTP_PAYLOAD_PARAMS_H_

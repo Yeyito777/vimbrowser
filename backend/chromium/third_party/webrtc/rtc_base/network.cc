@@ -54,7 +54,6 @@
 #if defined(WEBRTC_WIN)
 #include <iphlpapi.h>
 
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/string_utils.h"
 #include "rtc_base/win32.h"
 #else
@@ -109,42 +108,19 @@ bool SortNetworks(const Network* a, const Network* b) {
   return a->key() < b->key();
 }
 
-uint16_t ComputeNetworkCostByType(int type,
-                                  bool is_vpn,
-                                  bool use_differentiated_cellular_costs,
-                                  bool add_network_cost_to_vpn,
-                                  NetworkSlice network_slice,
-                                  bool add_network_cost_for_slice) {
-  int vpnCost = (is_vpn && add_network_cost_to_vpn) ? kNetworkCostVpn : 0;
-  uint16_t slice_cost =
-      (add_network_cost_for_slice && network_slice != NetworkSlice::NO_SLICE)
-          ? kNetworkCostSlice
-          : 0;
-
+uint16_t ComputeNetworkCostByType(int type) {
   switch (type) {
     case ADAPTER_TYPE_ETHERNET:
     case ADAPTER_TYPE_LOOPBACK:
-      return kNetworkCostMin + vpnCost;
+      return kNetworkCostMin;
     case ADAPTER_TYPE_WIFI:
-      return kNetworkCostLow + vpnCost;
+      return kNetworkCostLow;
     case ADAPTER_TYPE_CELLULAR:
-      return kNetworkCostCellular + vpnCost + slice_cost;
     case ADAPTER_TYPE_CELLULAR_2G:
-      return (use_differentiated_cellular_costs ? kNetworkCostCellular2G
-                                                : kNetworkCostCellular) +
-             vpnCost;
     case ADAPTER_TYPE_CELLULAR_3G:
-      return (use_differentiated_cellular_costs ? kNetworkCostCellular3G
-                                                : kNetworkCostCellular) +
-             vpnCost;
     case ADAPTER_TYPE_CELLULAR_4G:
-      return (use_differentiated_cellular_costs ? kNetworkCostCellular4G
-                                                : kNetworkCostCellular) +
-             vpnCost;
     case ADAPTER_TYPE_CELLULAR_5G:
-      return (use_differentiated_cellular_costs ? kNetworkCostCellular5G
-                                                : kNetworkCostCellular) +
-             vpnCost + slice_cost;
+      return kNetworkCostCellular;
     case ADAPTER_TYPE_ANY:
       // Candidates gathered from the any-address/wildcard ports, as backups,
       // are given the maximum cost so that if there are other candidates with
@@ -155,17 +131,17 @@ uint16_t ComputeNetworkCostByType(int type,
       // ADAPTER_TYPE_CELLULAR would then have a higher cost. See
       // P2PTransportChannel::SortConnectionsAndUpdateState for how we rank and
       // select candidate pairs, where the network cost is among the criteria.
-      return kNetworkCostMax + vpnCost;
+      return kNetworkCostMax;
     case ADAPTER_TYPE_VPN:
       // The cost of a VPN should be computed using its underlying network type.
       RTC_DCHECK_NOTREACHED();
       return kNetworkCostUnknown;
     default:
-      return kNetworkCostUnknown + vpnCost;
+      return kNetworkCostUnknown;
   }
 }
 
-bool IsIgnoredIPv6(bool allow_mac_based_ipv6, const InterfaceAddress& ip) {
+bool IsIgnoredIPv6(const InterfaceAddress& ip) {
   if (ip.family() != AF_INET6) {
     return false;
   }
@@ -179,7 +155,7 @@ bool IsIgnoredIPv6(bool allow_mac_based_ipv6, const InterfaceAddress& ip) {
   }
 
   // Any MAC based IPv6 should be avoided to prevent the MAC tracking.
-  if (IPIsMacBased(ip) && !allow_mac_based_ipv6) {
+  if (IPIsMacBased(ip)) {
     RTC_LOG(LS_INFO) << "Ignore Mac based IP:" << ip.ToSensitiveString();
     return true;
   }
@@ -204,21 +180,6 @@ bool ShouldAdapterChangeTriggerNetworkChange(AdapterType old_type,
     return false;
   return true;
 }
-
-#if defined(WEBRTC_WIN)
-bool IpAddressAttributesEnabled(const FieldTrialsView* field_trials) {
-  // Field trial key reserved in bugs.webrtc.org/14334
-  if (field_trials &&
-      field_trials->IsEnabled("WebRTC-IPv6NetworkResolutionFixes")) {
-    FieldTrialParameter<bool> ip_address_attributes_enabled(
-        "IpAddressAttributesEnabled", false);
-    ParseFieldTrial({&ip_address_attributes_enabled},
-                    field_trials->Lookup("WebRTC-IPv6NetworkResolutionFixes"));
-    return ip_address_attributes_enabled;
-  }
-  return false;
-}
-#endif  // WEBRTC_WIN
 
 }  // namespace
 
@@ -586,11 +547,7 @@ BasicNetworkManager::BasicNetworkManager(
     NetworkMonitorFactory* absl_nullable network_monitor_factory)
     : env_(env),
       network_monitor_factory_(network_monitor_factory),
-      socket_factory_(socket_factory),
-      allow_mac_based_ipv6_(
-          env_.field_trials().IsEnabled("WebRTC-AllowMACBasedIPv6")),
-      bind_using_ifname_(
-          !env_.field_trials().IsDisabled("WebRTC-BindUsingInterfaceName")) {
+      socket_factory_(socket_factory) {
   RTC_DCHECK(socket_factory_);
 }
 
@@ -663,7 +620,7 @@ void BasicNetworkManager::ConvertIfAddrs(
 
     // Special case for IPv6 address.
     if (cursor->ifa_addr->sa_family == AF_INET6) {
-      if (IsIgnoredIPv6(allow_mac_based_ipv6_, ip)) {
+      if (IsIgnoredIPv6(ip)) {
         continue;
       }
       scope_id =
@@ -851,17 +808,7 @@ bool BasicNetworkManager::CreateNetworks(
             // PrefixOrigin is equal to IpPrefixOriginRouterAdvertisement and
             // SuffixOrigin equal to IpSuffixOriginRandom.
             int ip_address_attributes = IPV6_ADDRESS_FLAG_NONE;
-            if (IpAddressAttributesEnabled(&env_.field_trials())) {
-              if (address->PrefixOrigin == IpPrefixOriginRouterAdvertisement &&
-                  address->SuffixOrigin == IpSuffixOriginRandom) {
-                ip_address_attributes |= IPV6_ADDRESS_FLAG_TEMPORARY;
-              }
-              if (address->PreferredLifetime == 0) {
-                ip_address_attributes |= IPV6_ADDRESS_FLAG_DEPRECATED;
-              }
-            }
-            if (IsIgnoredIPv6(allow_mac_based_ipv6_,
-                              InterfaceAddress(v6_addr->sin6_addr,
+            if (IsIgnoredIPv6(InterfaceAddress(v6_addr->sin6_addr,
                                                ip_address_attributes))) {
               continue;
             }
@@ -1129,11 +1076,8 @@ NetworkBindingResult BasicNetworkManager::BindSocketToNetwork(
     const IPAddress& address) {
   RTC_DCHECK_RUN_ON(thread_);
   std::string if_name;
-  if (bind_using_ifname_) {
-    Network* net = GetNetworkFromAddress(address);
-    if (net != nullptr) {
-      if_name = net->name();
-    }
+  if (Network* net = GetNetworkFromAddress(address)) {
+    if_name = net->name();
   }
   return network_monitor_->BindSocketToNetwork(socket_fd, address, if_name);
 }
@@ -1244,17 +1188,8 @@ MdnsResponderInterface* Network::GetMdnsResponder() const {
   return mdns_responder_provider_->GetMdnsResponder();
 }
 
-uint16_t Network::GetCost(const FieldTrialsView& field_trials) const {
-  AdapterType type = IsVpn() ? underlying_type_for_vpn_ : type_;
-  const bool use_differentiated_cellular_costs =
-      field_trials.IsEnabled("WebRTC-UseDifferentiatedCellularCosts");
-  const bool add_network_cost_to_vpn =
-      field_trials.IsEnabled("WebRTC-AddNetworkCostToVpn");
-  const bool add_network_cost_for_slice =
-      field_trials.IsEnabled("WebRTC-UnifiedCommunications");
-  return ComputeNetworkCostByType(
-      type, IsVpn(), use_differentiated_cellular_costs, add_network_cost_to_vpn,
-      network_slice(), add_network_cost_for_slice);
+uint16_t Network::GetCost() const {
+  return ComputeNetworkCostByType(IsVpn() ? underlying_type_for_vpn_ : type_);
 }
 
 // This is the inverse of ComputeNetworkCostByType().

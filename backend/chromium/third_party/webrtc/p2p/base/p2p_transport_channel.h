@@ -404,7 +404,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
 
   TimeDelta ComputeEstimatedDisconnectedTime(Connection* old_connection);
 
-
   void FinishAddingRemoteCandidate(const Candidate& new_remote_candidate);
   void OnCandidateResolved(AsyncDnsResolverInterface* resolver);
   void CheckLocalNetworkAccessPermission(const Candidate& new_remote_candidate);
@@ -413,7 +412,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
       LocalNetworkAccessPermissionStatus status);
   void AddRemoteCandidateWithResult(Candidate candidate,
                                     const AsyncDnsResolverResult& result);
-
 
   const Environment env_;
   const std::string transport_name_ RTC_GUARDED_BY(&network_thread_);

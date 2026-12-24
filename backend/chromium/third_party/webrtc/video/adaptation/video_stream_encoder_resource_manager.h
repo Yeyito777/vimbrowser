@@ -19,7 +19,6 @@
 #include <vector>
 
 #include "api/adaptation/resource.h"
-#include "api/field_trials_view.h"
 #include "api/rtp_parameters.h"
 #include "api/scoped_refptr.h"
 #include "api/task_queue/task_queue_base.h"
@@ -32,32 +31,20 @@
 #include "api/video_codecs/video_codec.h"
 #include "api/video_codecs/video_encoder.h"
 #include "call/adaptation/adaptation_constraint.h"
-#include "call/adaptation/degradation_preference_provider.h"
 #include "call/adaptation/encoder_settings.h"
 #include "call/adaptation/resource_adaptation_processor_interface.h"
 #include "call/adaptation/video_source_restrictions.h"
 #include "call/adaptation/video_stream_adapter.h"
-#include "call/adaptation/video_stream_input_state_provider.h"
-#include "rtc_base/experiments/balanced_degradation_settings.h"
 #include "rtc_base/thread_annotations.h"
-#include "system_wrappers/include/clock.h"
-#include "video/adaptation/balanced_constraint.h"
 #include "video/adaptation/bandwidth_quality_scaler_resource.h"
 #include "video/adaptation/bitrate_constraint.h"
 #include "video/adaptation/encode_usage_resource.h"
 #include "video/adaptation/overuse_frame_detector.h"
-#include "video/adaptation/pixel_limit_resource.h"
 #include "video/adaptation/quality_scaler_resource.h"
 #include "video/config/video_encoder_config.h"
 #include "video/video_stream_encoder_observer.h"
 
 namespace webrtc {
-
-// The assumed input frame size if we have not yet received a frame.
-// TODO(hbos): This is 144p - why are we assuming super low quality? Seems like
-// a bad heuristic.
-extern const int kDefaultInputPixelsWidth;
-extern const int kDefaultInputPixelsHeight;
 
 // Owns adaptation-related Resources pertaining to a single VideoStreamEncoder
 // and passes on the relevant input from the encoder to the resources. The
@@ -72,13 +59,8 @@ class VideoStreamEncoderResourceManager
       public ResourceLimitationsListener {
  public:
   VideoStreamEncoderResourceManager(
-      VideoStreamInputStateProvider* input_state_provider,
       VideoStreamEncoderObserver* encoder_stats_observer,
-      Clock* clock,
-      bool experiment_cpu_load_estimator,
-      std::unique_ptr<OveruseFrameDetector> overuse_detector,
-      DegradationPreferenceProvider* degradation_preference_provider,
-      const FieldTrialsView& field_trials);
+      std::unique_ptr<OveruseFrameDetector> overuse_detector);
   ~VideoStreamEncoderResourceManager() override;
 
   void Initialize(TaskQueueBase* encoder_queue);
@@ -93,11 +75,7 @@ class VideoStreamEncoderResourceManager
   DegradationPreference degradation_preference() const;
 
   void ConfigureEncodeUsageResource();
-  // Initializes the pixel limit resource if the "WebRTC-PixelLimitResource"
-  // field trial is enabled. This can be used for testing.
-  void MaybeInitializePixelLimitResource();
   // Stops the encode usage and quality scaler resources if not already stopped.
-  // If the pixel limit resource was created it is also stopped and nulled.
   void StopManagedResources();
 
   // Settings that affect the VideoStreamEncoder-specific resources.
@@ -136,7 +114,6 @@ class VideoStreamEncoderResourceManager
   std::optional<uint32_t> UseBandwidthAllocationBps() const;
 
   // VideoSourceRestrictionsListener implementation.
-  // Updates `video_source_restrictions_`.
   void OnVideoSourceRestrictionsUpdated(
       VideoSourceRestrictions restrictions,
       const VideoAdaptationCounters& adaptation_counters,
@@ -158,11 +135,6 @@ class VideoStreamEncoderResourceManager
       scoped_refptr<Resource> resource) const;
 
   CpuOveruseOptions GetCpuOveruseOptions() const;
-  int LastFrameSizeOrDefault() const;
-
-  // Calculates an up-to-date value of the target frame rate and informs the
-  // `encode_usage_resource_` of the new value.
-  void MaybeUpdateTargetFrameRate();
 
   // Use nullopt to disable quality scaling.
   void UpdateQualityScalerSettings(
@@ -180,42 +152,25 @@ class VideoStreamEncoderResourceManager
       const std::map<VideoAdaptationReason, VideoAdaptationCounters>&
           active_counts);
 
-  const FieldTrialsView& field_trials_;
-  DegradationPreferenceProvider* const degradation_preference_provider_;
   std::unique_ptr<BitrateConstraint> bitrate_constraint_
-      RTC_GUARDED_BY(encoder_queue_);
-  const std::unique_ptr<BalancedConstraint> balanced_constraint_
       RTC_GUARDED_BY(encoder_queue_);
   const scoped_refptr<EncodeUsageResource> encode_usage_resource_;
   const scoped_refptr<QualityScalerResource> quality_scaler_resource_;
-  scoped_refptr<PixelLimitResource> pixel_limit_resource_;
   const scoped_refptr<BandwidthQualityScalerResource>
       bandwidth_quality_scaler_resource_;
 
   TaskQueueBase* encoder_queue_;
-  VideoStreamInputStateProvider* const input_state_provider_
-      RTC_GUARDED_BY(encoder_queue_);
   ResourceAdaptationProcessorInterface* adaptation_processor_;
   VideoStreamAdapter* stream_adapter_ RTC_GUARDED_BY(encoder_queue_);
   // Thread-safe.
   VideoStreamEncoderObserver* const encoder_stats_observer_;
 
   DegradationPreference degradation_preference_ RTC_GUARDED_BY(encoder_queue_);
-  VideoSourceRestrictions video_source_restrictions_
-      RTC_GUARDED_BY(encoder_queue_);
 
   VideoAdaptationCounters current_adaptation_counters_
       RTC_GUARDED_BY(encoder_queue_);
 
-  const BalancedDegradationSettings balanced_settings_;
-  Clock* clock_ RTC_GUARDED_BY(encoder_queue_);
-  const bool experiment_cpu_load_estimator_ RTC_GUARDED_BY(encoder_queue_);
   const std::unique_ptr<InitialFrameDropper> initial_frame_dropper_
-      RTC_GUARDED_BY(encoder_queue_);
-  const bool quality_scaling_experiment_enabled_ RTC_GUARDED_BY(encoder_queue_);
-  std::optional<uint32_t> encoder_target_bitrate_bps_
-      RTC_GUARDED_BY(encoder_queue_);
-  std::optional<VideoEncoder::RateControlParameters> encoder_rates_
       RTC_GUARDED_BY(encoder_queue_);
   std::optional<EncoderSettings> encoder_settings_
       RTC_GUARDED_BY(encoder_queue_);

@@ -200,7 +200,6 @@ class RTPSender {
   // Mapping rtx_payload_type_map_[associated] = rtx.
   std::map<int8_t, int8_t> rtx_payload_type_map_ RTC_GUARDED_BY(send_mutex_);
   bool supports_bwe_extension_ RTC_GUARDED_BY(send_mutex_);
-
 };
 
 }  // namespace webrtc

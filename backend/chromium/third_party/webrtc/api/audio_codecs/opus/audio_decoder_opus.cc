@@ -72,9 +72,8 @@ std::unique_ptr<AudioDecoder> AudioDecoderOpus::MakeAudioDecoder(
     RTC_DCHECK_NOTREACHED();
     return nullptr;
   }
-  return std::make_unique<AudioDecoderOpusImpl>(
-      config.num_channels.value_or(1),
-      config.sample_rate_hz);
+  return std::make_unique<AudioDecoderOpusImpl>(config.num_channels.value_or(1),
+                                                config.sample_rate_hz);
 }
 
 }  // namespace webrtc

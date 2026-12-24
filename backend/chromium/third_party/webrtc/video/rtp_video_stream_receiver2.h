@@ -62,7 +62,6 @@
 #include "modules/video_coding/packet_buffer.h"
 #include "modules/video_coding/rtp_frame_reference_finder.h"
 #include "rtc_base/copy_on_write_buffer.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/numerics/sequence_number_unwrapper.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/thread_annotations.h"
@@ -334,8 +333,6 @@ class RtpVideoStreamReceiver2 : public LossNotificationSender,
 
   std::optional<VideoCodecType> GetCodecFromPayloadType(
       uint8_t payload_type) const RTC_RUN_ON(packet_sequence_checker_);
-  bool UseH26xPacketBuffer(std::optional<VideoCodecType> codec) const
-      RTC_RUN_ON(packet_sequence_checker_);
 
   const Environment env_;
   TaskQueueBase* const worker_queue_;
@@ -347,10 +344,6 @@ class RtpVideoStreamReceiver2 : public LossNotificationSender,
 
   RemoteNtpTimeEstimator ntp_estimator_;
 
-  // Set by the field trial WebRTC-ForcePlayoutDelay to override any playout
-  // delay that is specified in the received packets.
-  FieldTrialOptional<int> forced_playout_delay_max_ms_;
-  FieldTrialOptional<int> forced_playout_delay_min_ms_;
   ReceiveStatistics* const rtp_receive_statistics_;
   std::unique_ptr<UlpfecReceiver> ulpfec_receiver_
       RTC_GUARDED_BY(packet_sequence_checker_);
@@ -385,9 +378,7 @@ class RtpVideoStreamReceiver2 : public LossNotificationSender,
 
   video_coding::PacketBuffer packet_buffer_
       RTC_GUARDED_BY(packet_sequence_checker_);
-  // h26x_packet_buffer_ is applicable to H.264 and H.265. For H.265 it is
-  // always used but for H.264 it is only used if WebRTC-Video-H26xPacketBuffer
-  // is enabled, see condition inside UseH26xPacketBuffer().
+  // Only used for H.265.
   std::unique_ptr<H26xPacketBuffer> h26x_packet_buffer_
       RTC_GUARDED_BY(packet_sequence_checker_);
   UniqueTimestampCounter frame_counter_
@@ -473,8 +464,6 @@ class RtpVideoStreamReceiver2 : public LossNotificationSender,
 
   Timestamp next_keyframe_request_for_missing_video_structure_ =
       Timestamp::MinusInfinity();
-  bool sps_pps_idr_is_h264_keyframe_ = false;
-
   // TODO: bugs.webrtc.org/358039777 - Move this to after the frame assembler.
   std::array<FrameInstrumentationDataReader, kMaxSpatialLayers>
       last_corruption_detection_state_by_layer_;

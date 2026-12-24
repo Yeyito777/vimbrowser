@@ -27,14 +27,13 @@
 #include "api/video_codecs/video_encoder.h"
 #include "modules/rtp_rtcp/source/rtp_sequence_number_map.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/keyframe_interval_settings.h"
 #include "rtc_base/logging.h"
 #include "system_wrappers/include/clock.h"
 
 namespace webrtc {
 
 namespace {
-constexpr int kMinKeyframeSendIntervalMs = 300;
+constexpr TimeDelta kMinKeyframeSendInterval = TimeDelta::Millis(300);
 }  // namespace
 
 EncoderRtcpFeedback::EncoderRtcpFeedback(
@@ -51,11 +50,7 @@ EncoderRtcpFeedback::EncoderRtcpFeedback(
       get_packet_infos_(std::move(get_packet_infos)),
       video_stream_encoder_(encoder),
       time_last_packet_delivery_queue_(per_layer_keyframes ? ssrcs.size() : 1,
-                                       Timestamp::Zero()),
-      min_keyframe_send_interval_(
-          TimeDelta::Millis(KeyframeIntervalSettings(env_.field_trials())
-                                .MinKeyframeSendIntervalMs()
-                                .value_or(kMinKeyframeSendIntervalMs))) {
+                                       Timestamp::Zero()) {
   RTC_DCHECK(!ssrcs.empty());
   packet_delivery_queue_.Detach();
 }
@@ -74,8 +69,7 @@ void EncoderRtcpFeedback::OnReceivedIntraFrameRequest(uint32_t ssrc) {
       per_layer_keyframes_ ? std::distance(ssrcs_.begin(), it) : 0;
   RTC_CHECK_LE(ssrc_index, time_last_packet_delivery_queue_.size());
   const Timestamp now = env_.clock().CurrentTime();
-  if (time_last_packet_delivery_queue_[ssrc_index] +
-          min_keyframe_send_interval_ >
+  if (time_last_packet_delivery_queue_[ssrc_index] + kMinKeyframeSendInterval >
       now)
     return;
 

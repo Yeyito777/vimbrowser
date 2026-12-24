@@ -118,10 +118,10 @@ void DelayBasedBwe::IncomingPacketFeedback(const PacketResult& packet_feedback,
   TimeDelta recv_delta = TimeDelta::Zero();
   int size_delta = 0;
 
-  if (inter_arrival_delta_->ComputeDeltas(
-          packet_feedback.sent_packet.send_time, packet_feedback.receive_time,
-          at_time, packet_size.bytes(), &send_delta, &recv_delta,
-          &size_delta)) {
+  if (inter_arrival_delta_->ComputeDeltas(packet_feedback.sent_packet.send_time,
+                                          packet_feedback.receive_time, at_time,
+                                          packet_size.bytes(), &send_delta,
+                                          &recv_delta, &size_delta)) {
     delay_detector_->Update(recv_delta.ms<double>(), send_delta.ms<double>(),
                             packet_feedback.receive_time.ms());
   }

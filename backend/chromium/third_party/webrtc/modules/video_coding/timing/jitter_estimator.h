@@ -13,19 +13,14 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <optional>
 
-#include "absl/strings/string_view.h"
-#include "api/field_trials_view.h"
 #include "api/units/data_size.h"
 #include "api/units/frequency.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "modules/video_coding/timing/frame_delay_variation_kalman_filter.h"
 #include "modules/video_coding/timing/rtt_filter.h"
-#include "rtc_base/experiments/struct_parameters_parser.h"
-#include "rtc_base/numerics/moving_percentile_filter.h"
 #include "rtc_base/rolling_accumulator.h"
 
 namespace webrtc {
@@ -34,88 +29,7 @@ class Clock;
 
 class JitterEstimator {
  public:
-  // Configuration struct for statically overriding some constants and
-  // behaviour, configurable through field trials.
-  struct Config {
-    static constexpr char kFieldTrialsKey[] = "WebRTC-JitterEstimatorConfig";
-
-    // Parses a field trial string and validates the values.
-    static Config ParseAndValidate(absl::string_view field_trial);
-
-    std::unique_ptr<StructParametersParser> Parser() {
-      // clang-format off
-      return StructParametersParser::Create(
-          "avg_frame_size_median", &avg_frame_size_median,
-          "max_frame_size_percentile", &max_frame_size_percentile,
-          "frame_size_window", &frame_size_window,
-          "num_stddev_delay_clamp", &num_stddev_delay_clamp,
-          "num_stddev_delay_outlier", &num_stddev_delay_outlier,
-          "num_stddev_size_outlier", &num_stddev_size_outlier,
-          "congestion_rejection_factor", &congestion_rejection_factor,
-          "estimate_noise_when_congested", &estimate_noise_when_congested,
-          "nack_limit", &nack_limit,
-          "nack_count_timeout", &nack_count_timeout);
-      // clang-format on
-    }
-
-    bool MaxFrameSizePercentileEnabled() const {
-      return max_frame_size_percentile.has_value();
-    }
-
-    // If true, the "avg" frame size is calculated as the median over a window
-    // of recent frame sizes.
-    bool avg_frame_size_median = false;
-
-    // If set, the "max" frame size is calculated as this percentile over a
-    // window of recent frame sizes.
-    std::optional<double> max_frame_size_percentile = std::nullopt;
-
-    // The length of the percentile filters' window, in number of frames.
-    std::optional<int> frame_size_window = std::nullopt;
-
-    // The incoming frame delay variation samples are clamped to be at most
-    // this number of standard deviations away from zero.
-    //
-    // Increasing this value clamps fewer samples.
-    std::optional<double> num_stddev_delay_clamp = std::nullopt;
-
-    // A (relative) frame delay variation sample is an outlier if its absolute
-    // deviation from the Kalman filter model falls outside this number of
-    // sample standard deviations.
-    //
-    // Increasing this value rejects fewer samples.
-    std::optional<double> num_stddev_delay_outlier = std::nullopt;
-
-    // An (absolute) frame size sample is an outlier if its positive deviation
-    // from the estimated average frame size falls outside this number of sample
-    // standard deviations.
-    //
-    // Increasing this value rejects fewer samples.
-    std::optional<double> num_stddev_size_outlier = std::nullopt;
-
-    // A (relative) frame size variation sample is deemed "congested", and is
-    // thus rejected, if its value is less than this factor times the estimated
-    // max frame size.
-    //
-    // Decreasing this value rejects fewer samples.
-    std::optional<double> congestion_rejection_factor = std::nullopt;
-
-    // If true, the noise estimate will be updated for congestion rejected
-    // frames. This is currently enabled by default, but that may not be optimal
-    // since congested frames typically are not spread around the line with
-    // Gaussian noise. (This is the whole reason for the congestion rejection!)
-    bool estimate_noise_when_congested = true;
-
-    // The number of frames required to be NACKed within `nack_count_timeout`
-    // in order for RttMult to be enabled.
-    std::optional<int> nack_limit = std::nullopt;
-
-    // The time period in which `nack_limit` number of frames required to be
-    // NACKed in order for RttMult to be enabled.
-    std::optional<TimeDelta> nack_count_timeout = std::nullopt;
-  };
-
-  JitterEstimator(Clock* clock, const FieldTrialsView& field_trials);
+  explicit JitterEstimator(Clock* clock);
   JitterEstimator(const JitterEstimator&) = delete;
   JitterEstimator& operator=(const JitterEstimator&) = delete;
   ~JitterEstimator();
@@ -149,9 +63,6 @@ class JitterEstimator {
   //          - rtt          : Round trip time.
   void UpdateRtt(TimeDelta rtt);
 
-  // Returns the configuration. Only to be used by unit tests.
-  Config GetConfigForTest() const;
-
  private:
   // Updates the random jitter estimate, i.e. the variance of the time
   // deviations from the line given by the Kalman filter.
@@ -173,9 +84,6 @@ class JitterEstimator {
   // Returns the estimated incoming frame rate.
   Frequency GetFrameRate() const;
 
-  // Configuration that may override some internals.
-  const Config config_;
-
   // Filters the {frame_delay_delta, frame_size_delta} measurements through
   // a linear Kalman filter.
   FrameDelayVariationKalmanFilter kalman_filter_;
@@ -185,13 +93,9 @@ class JitterEstimator {
   double avg_frame_size_bytes_;   // Average frame size
   double var_frame_size_bytes2_;  // Frame size variance. Unit is bytes^2.
   // Largest frame size received (descending with a factor kPsi).
-  // Used by default.
   // TODO(bugs.webrtc.org/14381): Update `max_frame_size_bytes_` to DataSize
   // when api/units have sufficient precision.
   double max_frame_size_bytes_;
-  // Percentile frame sized received (over a window). Only used if configured.
-  MovingMedianFilter<int64_t> avg_frame_size_median_bytes_;
-  MovingPercentileFilter<int64_t> max_frame_size_bytes_percentile_;
   // TODO(bugs.webrtc.org/14381): Update `startup_frame_size_sum_bytes_` to
   // DataSize when api/units have sufficient precision.
   double startup_frame_size_sum_bytes_;
