@@ -49,8 +49,8 @@ V8_INLINE Address PointerAuthentication::SignAndCheckPC(Isolate*, Address pc,
 V8_INLINE Address PointerAuthentication::MoveSignedPC(Isolate*, Address pc,
                                                       Address, Address) {
 #if V8_ENABLE_WEBASSEMBLY
-  // Only used by wasm deoptimizations and growable stacks.
-  CHECK(v8_flags.wasm_deopt || v8_flags.experimental_wasm_growable_stacks);
+  // Only used by wasm deoptimizations.
+  CHECK(v8_flags.wasm_deopt);
   return pc;
 #else
   UNREACHABLE();

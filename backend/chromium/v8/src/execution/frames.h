@@ -146,8 +146,7 @@ class StackHandler {
   IF_WASM(V, C_WASM_ENTRY, CWasmEntryFrame)                               \
   /* Can only appear as the first frame of a wasm stack: */               \
   IF_WASM(V, WASM_EXIT, WasmExitFrame)                                    \
-  IF_WASM(V, WASM_LIFTOFF_SETUP, WasmLiftoffSetupFrame)                   \
-  IF_WASM(V, WASM_SEGMENT_START, WasmSegmentStartFrame)
+  IF_WASM(V, WASM_LIFTOFF_SETUP, WasmLiftoffSetupFrame)
 
 // Abstract base class for all stack frames.
 class StackFrame {
@@ -249,7 +248,7 @@ class StackFrame {
   bool is_turbofan_js() const { return type() == TURBOFAN_JS; }
 #if V8_ENABLE_WEBASSEMBLY
   bool is_wasm() const {
-    return this->type() == WASM || this->type() == WASM_SEGMENT_START
+    return this->type() == WASM
 #ifdef V8_ENABLE_DRUMBRAKE
            || this->type() == WASM_INTERPRETER_ENTRY
 #endif  // V8_ENABLE_DRUMBRAKE
@@ -1392,23 +1391,6 @@ class WasmFrame : public TypedFrame {
  private:
   friend class StackFrameIteratorBase;
   Tagged<WasmModuleObject> module_object() const;
-};
-
-// WasmSegmentStartFrame is a regular Wasm frame moved to the
-// beginning of a new stack segment allocated for growable stack.
-// It requires special handling on return. To indicate that, the WASM frame type
-// is replaced by WASM_SEGMENT_START.
-class WasmSegmentStartFrame : public WasmFrame {
- public:
-  // type() intentionally returns WASM frame type because WasmSegmentStartFrame
-  // behaves exactly like regular WasmFrame in all scenarios.
-  Type type() const override { return WASM; }
-
- protected:
-  inline explicit WasmSegmentStartFrame(StackFrameIteratorBase* iterator);
-
- private:
-  friend class StackFrameIteratorBase;
 };
 
 // Wasm to C-API exit frame.

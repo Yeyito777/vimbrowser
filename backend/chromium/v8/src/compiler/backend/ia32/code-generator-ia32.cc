@@ -4221,55 +4221,13 @@ void CodeGenerator::AssembleConstructFrame() {
         __ j(above_equal, &done, Label::kNear);
       }
 
-      if (v8_flags.experimental_wasm_growable_stacks) {
-        RegList regs_to_save;
-        regs_to_save.set(WasmHandleStackOverflowDescriptor::GapRegister());
-        regs_to_save.set(
-            WasmHandleStackOverflowDescriptor::FrameBaseRegister());
-        for (auto reg : wasm::kGpParamRegisters) regs_to_save.set(reg);
-        for (Register reg : base::Reversed(regs_to_save)) {
-          __ push(reg);
-        }
-        __ sub(esp,
-               Immediate(arraysize(wasm::kFpParamRegisters) * kSimd128Size));
-        for (size_t i = 0; i < arraysize(wasm::kFpParamRegisters); i++) {
-          __ Movdqu(Operand(esp, kSimd128Size * i), wasm::kFpParamRegisters[i]);
-        }
-        __ mov(WasmHandleStackOverflowDescriptor::GapRegister(),
-               Immediate(required_slots * kSystemPointerSize));
-        __ mov(WasmHandleStackOverflowDescriptor::FrameBaseRegister(), ebp);
-        __ add(WasmHandleStackOverflowDescriptor::FrameBaseRegister(),
-               Immediate(static_cast<int32_t>(
-                   call_descriptor->ParameterSlotCount() * kSystemPointerSize +
-                   CommonFrameConstants::kFixedFrameSizeAboveFp)));
-        __ wasm_call(static_cast<Address>(Builtin::kWasmHandleStackOverflow),
-                     RelocInfo::WASM_STUB_CALL);
-        // If the call successfully grew the stack, we don't expect it to have
-        // allocated any heap objects or otherwise triggered any GC.
-        // If it was not able to grow the stack, it may have triggered a GC when
-        // allocating the stack overflow exception object, but the call did not
-        // return in this case.
-        // So either way, we can just ignore any references and record an empty
-        // safepoint here.
-        ReferenceMap* reference_map = zone()->New<ReferenceMap>(zone());
-        RecordSafepoint(reference_map);
-        for (size_t i = 0; i < arraysize(wasm::kFpParamRegisters); i++) {
-          __ Movdqu(wasm::kFpParamRegisters[i], Operand(esp, kSimd128Size * i));
-        }
-        __ add(esp,
-               Immediate(arraysize(wasm::kFpParamRegisters) * kSimd128Size));
-        for (Register reg : regs_to_save) {
-          __ pop(reg);
-        }
-      } else {
-        __ wasm_call(static_cast<Address>(Builtin::kWasmStackOverflow),
-                     RelocInfo::WASM_STUB_CALL);
-        // The call does not return, hence we can ignore any references and just
-        // define an empty safepoint.
-        ReferenceMap* reference_map = zone()->New<ReferenceMap>(zone());
-        RecordSafepoint(reference_map);
-        __ AssertUnreachable(AbortReason::kUnexpectedReturnFromWasmTrap);
-      }
+      __ wasm_call(static_cast<Address>(Builtin::kWasmStackOverflow),
+                   RelocInfo::WASM_STUB_CALL);
+      // The call does not return, hence we can ignore any references and just
+      // define an empty safepoint.
+      ReferenceMap* reference_map = zone()->New<ReferenceMap>(zone());
+      RecordSafepoint(reference_map);
+      __ AssertUnreachable(AbortReason::kUnexpectedReturnFromWasmTrap);
       __ bind(&done);
     }
 #endif  // V8_ENABLE_WEBASSEMBLY
@@ -4331,35 +4289,6 @@ void CodeGenerator::AssembleReturn(InstructionOperand* additional_pop_count) {
   }
 
 #if V8_ENABLE_WEBASSEMBLY
-  if (call_descriptor->IsAnyWasmFunctionCall() &&
-      v8_flags.experimental_wasm_growable_stacks) {
-    __ cmp(MemOperand(ebp, TypedFrameConstants::kFrameTypeOffset),
-           Immediate(StackFrame::TypeToMarker(StackFrame::WASM_SEGMENT_START)));
-    Label done;
-    __ j(not_equal, &done);
-    for (Register reg : base::Reversed(wasm::kGpReturnRegisters)) {
-      __ push(reg);
-    }
-    __ sub(esp, Immediate(arraysize(wasm::kFpReturnRegisters) * kSimd128Size));
-    for (size_t i = 0; i < arraysize(wasm::kFpReturnRegisters); i++) {
-      __ Movdqu(Operand(esp, kSimd128Size * i), wasm::kFpReturnRegisters[i]);
-    }
-    __ PrepareCallCFunction(1, kReturnRegister0);
-    __ Move(Operand(esp, 0 * kSystemPointerSize),
-            Immediate(ExternalReference::isolate_address()));
-    __ CallCFunction(ExternalReference::wasm_shrink_stack(), 1);
-    // Restore old ebp. We don't need to restore old esp explicitly, because
-    // it will be restored from ebp in LeaveFrame before return.
-    __ mov(ebp, kReturnRegister0);
-    for (size_t i = 0; i < arraysize(wasm::kFpReturnRegisters); i++) {
-      __ Movdqu(wasm::kFpReturnRegisters[i], Operand(esp, kSimd128Size * i));
-    }
-    __ add(esp, Immediate(arraysize(wasm::kFpReturnRegisters) * kSimd128Size));
-    for (Register reg : wasm::kGpReturnRegisters) {
-      __ pop(reg);
-    }
-    __ bind(&done);
-  }
 #endif  // V8_ENABLE_WEBASSEMBLY
 
   Register argc_reg = ecx;

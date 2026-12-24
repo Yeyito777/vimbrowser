@@ -50,14 +50,12 @@ namespace v8::internal::wasm {
   V(WasmFunctionTableGet)                                                      \
   V(WasmStackGuard)                                                            \
   V(WasmStackGuardLoop)                                                        \
-  V(WasmGrowableStackGuard)                                                    \
   V(WasmStackOverflow)                                                         \
   V(WasmAllocateFixedArray)                                                    \
   V(WasmThrow)                                                                 \
   V(WasmRethrow)                                                               \
   V(WasmThrowRef)                                                              \
   V(WasmRethrowExplicitContext)                                                \
-  V(WasmHandleStackOverflow)                                                   \
   V(WasmTraceEnter)                                                            \
   V(WasmTraceExit)                                                             \
   V(WasmTraceMemory)                                                           \

@@ -99,11 +99,6 @@ class StackCheckLoweringReducer : public Next {
       // their callers checking the stack height instead.
       if (__ IsLeafFunction()) return V<None>::Invalid();
 
-      if (v8_flags.experimental_wasm_growable_stacks) {
-        // WasmStackCheck should be lowered by GrowableStacksReducer
-        // in a special way.
-        return Next::ReduceWasmStackCheck(kind);
-      }
 
       // Loads of the stack limit should not be load-eliminated as it can be
       // modified by another thread.

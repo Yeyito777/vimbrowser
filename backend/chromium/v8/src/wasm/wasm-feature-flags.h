@@ -27,10 +27,7 @@
   /* Shared-Everything Threads proposal. */                                    \
   /* https://github.com/WebAssembly/shared-everything-threads */               \
   /* V8 side owner: manoskouk */                                               \
-  V(shared, "shared-everything threads", false)                                \
-                                                                               \
-  /* V8 side owner: thibaudm */                                                \
-  V(growable_stacks, "growable stacks for jspi", false)
+  V(shared, "shared-everything threads", false)
 
 // #############################################################################
 // Pre-staged features (disabled by default, but enabled via
