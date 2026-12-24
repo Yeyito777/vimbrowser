@@ -148,9 +148,6 @@ class CC_PAINT_EXPORT ServiceImageTransferCacheEntry final
 
   // Ensures the cached image has mips.
   void EnsureMips();
-
-  // Used in tests and for registering each texture for memory dumps.
-  bool has_mips() const;
   const std::vector<sk_sp<SkImage>>& plane_images() const {
     return plane_images_;
   }

@@ -56,19 +56,6 @@ void UIResourceBitmap::Create(sk_sp<SkPixelRef> pixel_ref,
   pixel_ref_ = std::move(pixel_ref);
 }
 
-void UIResourceBitmap::DrawToCanvas(SkCanvas* canvas, SkPaint* paint) {
-  DCHECK_NE(info_.colorType(), kUnknown_SkColorType);
-
-  SkBitmap bitmap;
-  bitmap.setInfo(info_, pixel_ref_.get()->rowBytes());
-  bitmap.setPixelRef(pixel_ref_, 0, 0);
-  canvas->drawImage(bitmap.asImage(), 0, 0, SkSamplingOptions(), paint);
-  if (GrDirectContext* direct_context =
-          GrAsDirectContext(canvas->recordingContext())) {
-    direct_context->flushAndSubmit();
-  }
-}
-
 base::span<const uint8_t> UIResourceBitmap::GetPixels() const {
   if (!pixel_ref_) {
     return {};
@@ -122,12 +109,5 @@ UIResourceBitmap::UIResourceBitmap(sk_sp<SkPixelRef> pixel_ref,
 UIResourceBitmap::UIResourceBitmap(const UIResourceBitmap& other) = default;
 
 UIResourceBitmap::~UIResourceBitmap() = default;
-
-SkBitmap UIResourceBitmap::GetBitmapForTesting() const {
-  SkBitmap bitmap;
-  bitmap.setInfo(info_);
-  bitmap.setPixelRef(pixel_ref_, 0, 0);
-  return bitmap;
-}
 
 }  // namespace cc

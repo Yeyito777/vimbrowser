@@ -67,11 +67,6 @@ void AnimationTrigger::SetNeedsPushProperties() {
   }
 }
 
-const std::vector<AnimationTrigger::AnimationData>&
-AnimationTrigger::GetAnimationDataForTest() {
-  return animation_data_.Read(*this);
-}
-
 void AnimationTrigger::SetAnimationData(std::vector<AnimationData>& data) {
   if (animation_data_.Read(*this) != data) {
     SetNeedsPushProperties();

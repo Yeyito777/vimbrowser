@@ -359,10 +359,6 @@ void AnimationHost::SetNeedsPushProperties() {
     mutator_host_client()->SetMutatorsNeedCommit();
 }
 
-void AnimationHost::ResetNeedsPushProperties() {
-  needs_push_properties_.Write(*this) = false;
-}
-
 void AnimationHost::PushPropertiesTo(MutatorHost* mutator_host_impl,
                                      const PropertyTrees& property_trees) {
   auto* host_impl = static_cast<AnimationHost*>(mutator_host_impl);
@@ -532,12 +528,6 @@ AnimationHost::GetElementAnimationsForElementId(ElementId element_id) {
   auto iter = element_to_animations_map_.Write(*this).find(element_id);
   return iter == element_to_animations_map_.Write(*this).end() ? nullptr
                                                                : iter->second;
-}
-
-scoped_refptr<const ElementAnimations>
-AnimationHost::GetElementAnimationsForElementIdForTesting(
-    ElementId element_id) const {
-  return GetElementAnimationsForElementId(element_id);
 }
 
 gfx::PointF AnimationHost::GetScrollOffsetForAnimation(
@@ -729,12 +719,6 @@ bool AnimationHost::IsElementAnimating(ElementId element_id) const {
   return element_animations && element_animations->HasAnyKeyframeModel();
 }
 
-bool AnimationHost::HasTickingKeyframeModelForTesting(
-    ElementId element_id) const {
-  const auto* element_animations = GetElementAnimationsForElementId(element_id);
-  return element_animations && element_animations->HasTickingKeyframeEffect();
-}
-
 void AnimationHost::ImplOnlyAutoScrollAnimationCreate(
     ElementId element_id,
     const gfx::PointF& target_offset,
@@ -823,16 +807,6 @@ void AnimationHost::RemoveFromTicking(scoped_refptr<Animation> animation) {
   if (to_erase != ticking_animations_.Write(*this).end()) {
     ticking_animations_.Write(*this).erase(to_erase);
   }
-}
-
-const AnimationHost::AnimationsList&
-AnimationHost::ticking_animations_for_testing() const {
-  return ticking_animations_.Read(*this);
-}
-
-const AnimationHost::ElementToAnimationsMap&
-AnimationHost::element_animations_for_testing() const {
-  return element_to_animations_map_.Read(*this);
 }
 
 void AnimationHost::SetAnimationCounts(size_t total_animations_count) {

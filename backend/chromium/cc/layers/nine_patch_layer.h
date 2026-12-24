@@ -36,7 +36,6 @@ class CC_EXPORT NinePatchLayer : public UIResourceLayer {
   // rects are x-stretched to fit, and the left and right rects are
   // y-stretched to fit.
   void SetAperture(const gfx::Rect& aperture);
-  void SetFillCenter(bool fill_center);
 
   // |rect| is the space completely occluded by another layer in layer
   // space. This can be used for example to occlude the entire window's

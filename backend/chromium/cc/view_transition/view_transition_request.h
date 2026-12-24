@@ -91,11 +91,6 @@ class CC_EXPORT ViewTransitionRequest {
 
   bool maybe_cross_frame_sink() const { return maybe_cross_frame_sink_; }
 
-  const std::vector<viz::ViewTransitionElementResourceId>&
-  capture_resource_ids() const {
-    return capture_resource_ids_;
-  }
-
   bool delay_layer_tree_view_deletion() const {
     return delay_layer_tree_view_deletion_;
   }

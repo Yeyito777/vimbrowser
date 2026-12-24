@@ -281,8 +281,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   // the HDR headroom of the display that the content is rendering to changing.
   virtual bool RequiresSetNeedsDisplayOnHdrHeadroomChange() const;
 
-  void ResetUpdateRectForTesting() { update_rect_.Write(*this) = gfx::Rect(); }
-
   // For layer tree mode only.
   // Set or get the rounded corner radii which is applied to the layer and its
   // subtree (as if they are together as a single composited entity) when
@@ -711,8 +709,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   // display.
   virtual sk_sp<const SkPicture> GetPicture() const;
 
-  virtual bool IsSolidColorLayerForTesting() const;
-
   const LayerDebugInfo* debug_info() const { return debug_info_.Read(*this); }
   LayerDebugInfo& EnsureDebugInfo();
   void ClearDebugInfo();
@@ -765,11 +761,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   // was called before it.
   void SetNeedsPushProperties(uint8_t changed_props = kChangedGeneralProperty);
 
-  // Clear cached properties
-  void ClearChangedPushPropertiesForTesting() {
-    changed_properties_.Write(*this) = 0u;
-  }
-
   // Internal to property tree construction. A generation number for the
   // property trees, to verify the layer's indices are pointers into the trees
   // currently held by the LayerTreeHost. The number is updated when property
@@ -801,9 +792,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   // layer's subtree, including itself. This causes the layer's subtree to be
   // considered damaged and re-displayed to the user.
   void SetSubtreePropertyChanged();
-  void ClearSubtreePropertyChangedForTesting() {
-    subtree_property_changed_.Write(*this) = false;
-  }
   bool subtree_property_changed() const {
     return subtree_property_changed_.Read(*this);
   }
@@ -919,11 +907,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
       ++debug_info_.Write(*this)->paint_count;
   }
 
-  base::AutoReset<bool> IgnoreSetNeedsCommitForTest() {
-    return base::AutoReset<bool>(
-        &ignore_set_needs_commit_for_test_.Write(*this), true);
-  }
-
   enum : uint8_t {
     kChangedPropertyTreeIndex = 1 << 0,
     kChangedGeneralProperty = 1 << 1,
@@ -952,9 +935,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   void OnBackdropFilterAnimated(const FilterOperations& backdrop_filters);
   void OnOpacityAnimated(float opacity);
   void OnTransformAnimated(const gfx::Transform& transform);
-
-  void AddClipChild(Layer* child);
-  void RemoveClipChild(Layer* child);
 
   // For functions that do or (as SetParent) might remove a child layer,
   // passing kForReadd causes the removal to *not* call SetLayerTreeHost.

@@ -146,8 +146,6 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
   const PaintImageIdFlatSet& TakeImagesToInvalidateOnSyncTree();
   void DidActivateSyncTree();
   void ClearCheckerImageTracking(bool can_clear_decode_policy_tracking);
-  void SetCheckerImagingForceDisabled(bool force_disable);
-
   std::unique_ptr<base::trace_event::ConvertableToTraceFormat>
   BasicStateAsValue() const;
   void BasicStateAsValueInto(base::trace_event::TracedValue* dict) const;
@@ -155,51 +153,7 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
     return memory_stats_from_last_assign_;
   }
 
-  // Public methods for testing.
-  void InitializeTilesWithResourcesForTesting(const std::vector<Tile*>& tiles);
-  void ReleaseTileResourcesForTesting(const std::vector<Tile*>& tiles);
-
-  void SetGlobalStateForTesting(
-      const GlobalStateThatImpactsTilePriority& state) {
-    global_state_ = state;
-  }
-
-  void SetTileTaskManagerForTesting(
-      std::unique_ptr<TileTaskManager> tile_task_manager);
-
-  void SetRasterBufferProviderForTesting(
-      RasterBufferProvider* raster_buffer_provider) {
-    raster_buffer_provider_ = raster_buffer_provider;
-  }
-
-  void SetPendingRasterQueriesForTesting(
-      RasterQueryQueue* pending_raster_queries) {
-    pending_raster_queries_ = pending_raster_queries;
-  }
-
-  std::vector<Tile*> AllTilesForTesting() const;
-
-  void SetScheduledRasterTaskLimitForTesting(size_t limit) {
-    scheduled_raster_task_limit_ = limit;
-  }
-
-  void CheckIfMoreTilesNeedToBePreparedForTesting() {
-    CheckIfMoreTilesNeedToBePrepared();
-  }
-
-  void SetMoreTilesNeedToBeRasterizedForTesting() {
-    all_tiles_that_need_to_be_rasterized_are_scheduled_ = false;
-  }
-
-  void ResetSignalsForTesting();
-
-  bool HasScheduledTileTasksForTesting() const {
-    return has_scheduled_tile_tasks_;
-  }
-
   void FlushImageControllerTasksForTesting();
-
-  void DisbleMetricsSubsamplingForTesting() { metrics_sampling_rate_ = 1.; }
 
   void OnRasterTaskCompleted(Tile::Id tile_id,
                              ResourcePool::InUsePoolResource resource,
@@ -208,25 +162,13 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
   // CheckerImageTrackerClient implementation.
   void NeedsInvalidationForCheckerImagedTiles() override;
 
-  // This method can only be used for debugging information, since it performs a
-  // non trivial amount of work.
-  std::unique_ptr<base::trace_event::ConvertableToTraceFormat>
-  ActivationStateAsValue();
-
   void ActivationStateAsValueInto(base::trace_event::TracedValue* state) const;
-  int num_of_tiles_with_checker_images() const {
-    return num_of_tiles_with_checker_images_;
-  }
 
   CheckerImageTracker& checker_image_tracker() {
     return checker_image_tracker_;
   }
   DecodedImageTracker& decoded_image_tracker() {
     return decoded_image_tracker_;
-  }
-
-  const std::vector<DrawImage>& decode_tasks_for_testing(Tile::Id id) {
-    return scheduled_draw_images_[id];
   }
 
   void set_active_url(const GURL& url) { active_url_ = url; }

@@ -110,30 +110,6 @@ sk_sp<PaintShader> PaintShader::MakeLinearGradient(
   return shader;
 }
 
-sk_sp<PaintShader> PaintShader::MakeRadialGradient(
-    const SkPoint& center,
-    SkScalar radius,
-    const SkColor4f colors[],
-    const SkScalar pos[],
-    int count,
-    SkTileMode mode,
-    SkGradient::Interpolation interpolation,
-    uint32_t flags,
-    const SkMatrix* local_matrix,
-    SkColor4f fallback_color) {
-  sk_sp<PaintShader> shader(new PaintShader(Type::kRadialGradient));
-
-  shader->center_ = center;
-  shader->start_radius_ = shader->end_radius_ = radius;
-  shader->SetColorsAndPositions(colors, pos, count);
-  shader->SetMatrixAndTiling(local_matrix, mode, mode);
-  shader->SetFlagsAndFallback(flags, fallback_color);
-  shader->SetGradientInterpolation(interpolation);
-
-  shader->ResolveSkObjects();
-  return shader;
-}
-
 sk_sp<PaintShader> PaintShader::MakeTwoPointConicalGradient(
     const SkPoint& start,
     SkScalar start_radius,
@@ -777,11 +753,6 @@ bool PaintShader::EqualsForTesting(const PaintShader& other) const {
   }
 
   return true;
-}
-
-bool PaintShader::MatchingCachedRuntimeEffectForTesting(
-    const PaintShader& other) const {
-  return cached_sk_runtime_effect_ == other.cached_sk_runtime_effect_;
 }
 
 }  // namespace cc

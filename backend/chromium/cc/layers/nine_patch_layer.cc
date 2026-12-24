@@ -40,14 +40,6 @@ void NinePatchLayer::SetAperture(const gfx::Rect& aperture) {
   SetNeedsCommit();
 }
 
-void NinePatchLayer::SetFillCenter(bool fill_center) {
-  if (fill_center_.Read(*this) == fill_center)
-    return;
-
-  fill_center_.Write(*this) = fill_center;
-  SetNeedsCommit();
-}
-
 void NinePatchLayer::SetLayerOcclusion(const gfx::Rect& occlusion) {
   if (layer_occlusion_.Read(*this) == occlusion)
     return;

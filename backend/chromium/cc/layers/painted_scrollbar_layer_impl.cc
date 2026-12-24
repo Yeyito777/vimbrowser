@@ -478,10 +478,6 @@ float PaintedScrollbarLayerImpl::TrackLength() const {
   }
 }
 
-bool PaintedScrollbarLayerImpl::IsThumbResizable() const {
-  return false;
-}
-
 LayerTreeSettings::ScrollbarAnimator
 PaintedScrollbarLayerImpl::GetScrollbarAnimator() const {
   return LayerTreeSettings::NO_ANIMATOR;

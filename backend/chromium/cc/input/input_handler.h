@@ -436,29 +436,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
     return pinch_gesture_active_ || external_pinch_gesture_active_;
   }
 
-  void set_force_smooth_wheel_scrolling_for_testing(bool enabled) {
-    force_smooth_wheel_scrolling_for_testing_ = enabled;
-  }
-
-  gfx::Vector2dF accumulated_root_overscroll_for_testing() const {
-    return accumulated_root_overscroll_;
-  }
-
-  bool animating_for_snap_for_testing(
-      ElementId element_id = ElementId()) const {
-    return IsAnimatingForSnap(element_id);
-  }
-
-  base::flat_map<ElementId, SnapAnimationData>&
-  get_snap_animation_data_map_for_testing() {
-    return snap_animation_data_map_;
-  }
-
-  const std::unique_ptr<SnapSelectionStrategy>& snap_strategy_for_testing()
-      const {
-    return snap_strategy_;
-  }
-
   // Detects whether or not the scroll generating the |result| affected the
   // inner or outer viewports.
   void SetViewportConsumedDelta(const ViewportScrollResult& result);
@@ -632,10 +609,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   FrameSequenceTrackerType GetTrackerTypeForScroll(
       ui::ScrollInputType input_type) const;
 
-  ScrollbarController* scrollbar_controller_for_testing() const {
-    return scrollbar_controller_.get();
-  }
-
   std::optional<gfx::PointF> ConstrainFling(gfx::PointF original);
 
   // Estimate how to adjust the height of the snapport rect based on the state
@@ -712,14 +685,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   std::optional<ScrollState> last_scroll_begin_state_;
   std::optional<ScrollState> last_scroll_update_state_;
 
-  // If a scroll snap is being animated, then the value of this will be the
-  // element id(s) of the target(s). Otherwise, the ids will be invalid.
-  // At the end of a scroll animation, the target should be set as the scroll
-  // node's snap target.
-  // TODO(crbug.com/372627916): Delete when cleaning up
-  // MultipleImplOnlyScrollAnimations flag.
-  TargetSnapAreaElementIds scroll_animating_snap_target_ids_;
-
   enum SnapFlingState {
     kNoFling,
     kNativeFling,
@@ -775,11 +740,6 @@ class CC_EXPORT InputHandler : public InputDelegateForCompositor {
   // True if any of the non-zero deltas in a begin/update/end sequence was
   // applied to the visual viewport.
   bool inner_viewport_consumed_delta_ = false;
-
-  // TODO(bokan): Mac doesn't yet have smooth scrolling for wheel; however, to
-  // allow consistency in tests we use this bit to override that decision.
-  // https://crbug.com/574283.
-  bool force_smooth_wheel_scrolling_for_testing_ = false;
 
   // This value is used to allow the compositor to throttle re-rastering during
   // pinch gestures, when the page scale factor may be changing frequently. It

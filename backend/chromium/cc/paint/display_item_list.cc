@@ -110,26 +110,6 @@ void DisplayItemList::SearchOpsByRect(
   });
 }
 
-double DisplayItemList::AreaOfDrawText(const gfx::Rect& rect) const {
-  if (!paint_op_buffer_.has_draw_text_ops())
-    return 0;
-  std::vector<size_t> offsets;
-  std::vector<gfx::Rect> rects;
-  SearchOpsByRect(rect, &offsets, &rects);
-  DCHECK_EQ(offsets.size(), rects.size());
-
-  double area = 0;
-  size_t index = 0;
-  for (const PaintOp& op :
-       PaintOpBuffer::OffsetIterator(paint_op_buffer_, offsets)) {
-    if (PaintOp::OpHasDrawTextOps(op)) {
-      area += rects[index].size().Area64();
-    }
-    ++index;
-  }
-  return area;
-}
-
 void DisplayItemList::EndPaintOfPairedEnd() {
 #if DCHECK_IS_ON()
   DCHECK(IsPainting());
@@ -183,11 +163,6 @@ void DisplayItemList::Finalize() {
   offsets_.shrink_to_fit();
   paired_begin_stack_.shrink_to_fit();
   paint_op_buffer_.ShrinkToFit();
-}
-
-PaintRecord DisplayItemList::FinalizeAndReleaseAsRecordForTesting() {
-  Finalize();
-  return paint_op_buffer_.ReleaseAsRecord();
 }
 
 void DisplayItemList::EmitTraceSnapshot() const {

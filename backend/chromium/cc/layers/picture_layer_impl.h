@@ -98,8 +98,6 @@ class CC_EXPORT PictureLayerImpl
 
   void UpdateRasterSource(scoped_refptr<RasterSource> raster_source,
                           Region* new_invalidation);
-  void SetRasterSourceForTesting(scoped_refptr<RasterSource> raster_source,
-                                 const Region& invalidation = Region());
   void RegenerateDiscardableImageMap();
   bool UpdateTiles();
 
@@ -144,7 +142,6 @@ class CC_EXPORT PictureLayerImpl
   LCDTextDisallowedReason lcd_text_disallowed_reason() const {
     return lcd_text_disallowed_reason_;
   }
-  LCDTextDisallowedReason ComputeLCDTextDisallowedReasonForTesting() const;
 
   const Region& InvalidationForTesting() const { return invalidation_; }
 
@@ -174,13 +171,6 @@ class CC_EXPORT PictureLayerImpl
   gfx::Rect RecordedBounds() const override;
   bool nearest_neighbor() const { return nearest_neighbor_; }
 
-  // For testing.
-  void SetRasterContentsScaleForTesting(float scale) {
-    raster_contents_scale_ = gfx::Vector2dF(scale, scale);
-  }
-
-  void ClearLastAppendsQuadsScalesForTesting() { ClearLastAppendQuadsScales(); }
-
  protected:
   friend class RasterizeAndRecordBenchmarkImpl;
 
@@ -201,7 +191,6 @@ class CC_EXPORT PictureLayerImpl
   float MinimumContentsScale() const;
   float MaximumContentsScale() const;
   void UpdateViewportRectForTilePriorityInContentSpace();
-  PictureLayerImpl* GetRecycledTwinLayer() const;
   bool ShouldDirectlyCompositeImage(float raster_scale) const;
 
   // Returns the raster scale that should be used for a directly composited
@@ -307,8 +296,6 @@ class CC_EXPORT PictureLayerImpl
       LCDTextDisallowedReason::kNoText;
 
  public:
-  void CleanUpTilings(const std::vector<float>& tiling_scales_to_clean_up);
-
  protected:
   // If this scale is not zero, it indicates that this layer is a directly
   // composited image layer (i.e. the only thing drawn into this layer is an

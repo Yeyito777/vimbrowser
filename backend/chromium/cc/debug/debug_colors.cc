@@ -130,29 +130,11 @@ DebugColors::TintCompositedContentColorTransformMatrix() {
   return base::span<const float>(kColorTransform);
 }
 
-// Compressed tile borders are blue.
-SkColor4f DebugColors::CompressedTileBorderColor() {
-  return {20.0f / 255.0f, 20.0f / 255.0f, 240.0f / 255.0f, 100.0f / 255.0f};
-}
-int DebugColors::CompressedTileBorderWidth(float device_scale_factor) {
-  return Scale(2, device_scale_factor);
-}
-
 // ======= Checkerboard colors =======
 
 // Non-debug checkerboards are grey.
 SkColor4f DebugColors::DefaultCheckerboardColor() {
   return {241.0f / 255.0f, 241.0f / 255.0f, 241.0f / 255.0f, 1.0f};
-}
-
-// Invalidated tiles get sky blue checkerboards.
-SkColor4f DebugColors::InvalidatedTileCheckerboardColor() {
-  return {0.5f, 200.0f / 255.0f, 245.0f / 255.0f, 1.0f};
-}
-
-// Evicted tiles get pale red checkerboards.
-SkColor4f DebugColors::EvictedTileCheckerboardColor() {
-  return {1.0f, 200.0f / 255.0f, 200.0f / 255.0f, 1.0f};
 }
 
 // ======= Debug rect colors =======
@@ -315,11 +297,6 @@ SkColor4f DebugColors::LayerAnimationBoundsFillColor() {
   return {112.0f / 255.0f, 229.0f / 255.0f, 0.0f, 30.0f / 255.0f};
 }
 
-// Picture borders in transparent blue.
-SkColor4f DebugColors::PictureBorderColor() {
-  return {0.0f, 0.0f, 200.0f / 255.0f, 100.0f / 255.0f};
-}
-
 // ======= HUD widget colors =======
 
 SkColor4f DebugColors::HUDBackgroundColor() {
@@ -328,15 +305,8 @@ SkColor4f DebugColors::HUDBackgroundColor() {
 SkColor4f DebugColors::HUDSeparatorLineColor() {
   return {0.0f, 1.0f, 0.0f, 0.25f};
 }
-SkColor4f DebugColors::HUDIndicatorLineColor() {
-  return SkColors::kYellow;
-}
 SkColor4f DebugColors::HUDTitleColor() {
   return {232.0f / 255.0f, 232.0f / 255.0f, 232.0f / 255.0f, 1.0f};
-}
-
-SkColor4f DebugColors::PlatformLayerTreeTextColor() {
-  return SkColors::kRed;
 }
 SkColor4f DebugColors::FPSDisplayTextAndGraphColor() {
   return SkColors::kGreen;
@@ -358,11 +328,6 @@ SkColor4f DebugColors::FPSDisplaySuccessfulFrame() {
 
 SkColor4f DebugColors::MemoryDisplayTextColor() {
   return SkColors::kCyan;
-}
-
-// Paint time display in green (similar to paint times in the WebInspector)
-SkColor4f DebugColors::PaintTimeDisplayTextAndGraphColor() {
-  return {75.0f / 255.0f, 155.0f / 255.0f, 55.0f / 255.0f, 1.0f};
 }
 
 }  // namespace cc

@@ -55,11 +55,6 @@ base::TimeTicks CompositorFrameReportingController::Now() const {
   return tick_clock_->NowTicks();
 }
 
-bool CompositorFrameReportingController::HasReporterAt(
-    PipelineStage stage) const {
-  return !!reporters_[stage].get();
-}
-
 void CompositorFrameReportingController::ProcessSkippedFramesIfNecessary(
     const viz::BeginFrameArgs& args) {
   const auto& previous_frame = last_started_compositor_frame_.args;

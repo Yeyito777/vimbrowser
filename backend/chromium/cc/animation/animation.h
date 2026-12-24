@@ -100,12 +100,6 @@ class CC_ANIMATION_EXPORT Animation final
   void RemoveKeyframeModel(int keyframe_model_id);
   void AbortKeyframeModel(int keyframe_model_id);
 
-  void NotifyKeyframeModelFinishedForTesting(
-      int timeline_id,
-      int keyframe_model_id,
-      TargetProperty::Type target_property,
-      int group_id);
-
   void AbortKeyframeModelsWithProperty(TargetProperty::Type target_property,
                                        bool needs_completion);
 
@@ -149,8 +143,6 @@ class CC_ANIMATION_EXPORT Animation final
   void set_is_replacement() { is_replacement_ = true; }
 
   std::optional<base::TimeTicks> GetStartTime() const;
-
-  void SetKeyframeEffectForTesting(std::unique_ptr<KeyframeEffect>);
 
   // ProtectedSequenceSynchronizer implementation
   bool IsOwnerThread() const override;

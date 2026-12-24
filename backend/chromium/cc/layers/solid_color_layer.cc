@@ -41,8 +41,4 @@ sk_sp<const SkPicture> SolidColorLayer::GetPicture() const {
   return recorder.finishRecordingAsPicture();
 }
 
-bool SolidColorLayer::IsSolidColorLayerForTesting() const {
-  return true;
-}
-
 }  // namespace cc

@@ -1993,11 +1993,6 @@ bool PaintOp::EqualsForTesting(const PaintOp& other) const {
   return g_equal_for_testing_functions[type](*this, other);
 }
 
-// static
-bool PaintOp::TypeHasFlags(PaintOpType type) {
-  return g_has_paint_flags[static_cast<uint8_t>(type)];
-}
-
 void PaintOp::Raster(SkCanvas* canvas, const PlaybackParams& params) const {
   g_raster_functions[type](this, canvas, params);
 }
@@ -2281,11 +2276,6 @@ bool PaintOp::QuickRejectDraw(const PaintOp& op, const SkCanvas* canvas) {
 // static
 bool PaintOp::OpHasDiscardableImages(const PaintOp& op) {
   return OpHasDiscardableImagesImpl(op);
-}
-
-// static
-bool PaintOp::OpHasDrawTextOps(const PaintOp& op) {
-  return OpHasDrawTextOpsImpl(op);
 }
 
 // static

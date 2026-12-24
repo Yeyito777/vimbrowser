@@ -68,10 +68,6 @@ class CC_EXPORT NinePatchThumbScrollbarLayerImpl
 
   UIResourceId thumb_ui_resource_id() const { return thumb_ui_resource_id_; }
 
-  UIResourceId track_and_buttons_ui_resource_id() const {
-    return track_and_buttons_ui_resource_id_;
-  }
-
  protected:
   NinePatchThumbScrollbarLayerImpl(LayerTreeImpl* tree_impl,
                                    int id,
@@ -83,7 +79,6 @@ class CC_EXPORT NinePatchThumbScrollbarLayerImpl
   int32_t MinimumThumbLength() const override;
   float TrackLength() const override;
   int32_t TrackStart() const override;
-  bool IsThumbResizable() const override;
 
  private:
   void AppendThumbQuads(viz::CompositorRenderPass* render_pass,

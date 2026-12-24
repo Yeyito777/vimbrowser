@@ -89,10 +89,6 @@ class CC_EXPORT LayerTreeFrameSink : public viz::ContextLostObserver,
 
   bool HasClient() { return !!client_; }
 
-  void set_source_frame_number(int64_t frame_number) {
-    source_frame_number_ = frame_number;
-  }
-
   // The viz::RasterContextProviders may be null if frames should be submitted
   // with software SharedMemory resources.
   viz::RasterContextProvider* context_provider() const {
@@ -148,7 +144,6 @@ class CC_EXPORT LayerTreeFrameSink : public viz::ContextLostObserver,
 
   std::unique_ptr<ContextLostForwarder> worker_context_lost_forwarder_;
 
-  int64_t source_frame_number_;
 
  private:
   // Forward the gpu channel lost task from the IO thread to the client thread.

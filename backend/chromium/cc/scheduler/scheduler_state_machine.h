@@ -326,19 +326,12 @@ class CC_EXPORT SchedulerStateMachine {
   bool draw_succeeded_in_last_frame() const {
     return draw_succeeded_in_last_frame_;
   }
-
-  bool needs_impl_side_invalidation() const {
-    return needs_impl_side_invalidation_;
-  }
   bool previous_pending_tree_was_impl_side() const {
     return previous_pending_tree_was_impl_side_;
   }
 
   void set_should_defer_invalidation_for_fast_main_frame(bool defer) {
     should_defer_invalidation_for_fast_main_frame_ = defer;
-  }
-  bool should_defer_invalidation_for_fast_main_frame() const {
-    return should_defer_invalidation_for_fast_main_frame_;
   }
 
   bool pending_tree_is_ready_for_activation() const {

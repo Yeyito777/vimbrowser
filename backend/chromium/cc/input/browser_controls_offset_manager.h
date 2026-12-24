@@ -55,7 +55,6 @@ class CC_EXPORT BrowserControlsOffsetManager {
   float TopControlsShownRatio() const;
   float TopControlsHeight() const;
   float TopControlsMinHeight() const;
-  int TopControlsAdditionalHeight() const;
 
   // The minimum shown ratio top controls can have.
   float TopControlsMinShownRatio() const;
@@ -78,7 +77,6 @@ class CC_EXPORT BrowserControlsOffsetManager {
   float BottomControlsHeight() const;
   float BottomControlsMinHeight() const;
   float BottomControlsShownRatio() const;
-  int BottomControlsAdditionalHeight() const;
 
   // The minimum shown ratio bottom controls can have.
   float BottomControlsMinShownRatio() const;

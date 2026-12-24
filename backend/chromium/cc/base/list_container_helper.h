@@ -176,8 +176,6 @@ class CC_BASE_EXPORT ListContainerHelper final {
   size_t size() const;
   bool empty() const;
 
-  size_t MaxSizeForDerivedClass() const;
-
   size_t GetCapacityInBytes() const;
 
   // Unlike the ListContainer method, this one does not invoke element

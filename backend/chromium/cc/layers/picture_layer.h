@@ -46,13 +46,6 @@ class CC_EXPORT PictureLayer : public Layer {
   // Forces an update of recording source even without invalidation.
   void SetForceUpdateRecordingSource();
 
-  RecordingSource& GetRecordingSourceForTesting() {
-    return recording_source_.Write(*this);
-  }
-  const RecordingSource& GetRecordingSourceForTesting() const {
-    return recording_source_.Read(*this);
-  }
-
  protected:
   explicit PictureLayer(ContentLayerClient* client);
   ~PictureLayer() override;

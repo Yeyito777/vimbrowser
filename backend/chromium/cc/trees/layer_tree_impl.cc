@@ -615,12 +615,6 @@ OwnedLayerImplList LayerTreeImpl::DetachLayers() {
   return result;
 }
 
-OwnedLayerImplList LayerTreeImpl::DetachLayersKeepingRootLayerForTesting() {
-  auto layers = DetachLayers();
-  SetRootLayerForTesting(std::move(layers[0]));
-  return layers;
-}
-
 void LayerTreeImpl::SetPropertyTrees(PropertyTrees& property_trees,
                                      bool preserve_change_tracking) {
   PropertyTreesChangeState change_state;
@@ -1482,8 +1476,7 @@ void LayerTreeImpl::DidUpdatePageScale() {
     if (host_impl_->recycle_tree())
       host_impl_->recycle_tree()->DidUpdatePageScale();
 
-    if (settings().scrollbar_flash_once_after_scroll_update ||
-        settings().scrollbar_flash_after_any_scroll_update) {
+    if (settings().scrollbar_flash_once_after_scroll_update) {
       host_impl_->OnPageScaleUpdated();
     } else if (auto* scroll_node = host_impl_->OuterViewportScrollNode()) {
       if (ScrollbarAnimationController* controller =
@@ -1593,18 +1586,6 @@ gfx::SizeF LayerTreeImpl::ScrollableViewportSize() const {
                         1.0f / page_scale_factor_for_scroll());
 }
 
-gfx::Rect LayerTreeImpl::RootScrollLayerDeviceViewportBounds() const {
-  const ScrollNode* root_scroll_node = OuterViewportScrollNode();
-  if (!root_scroll_node) {
-    DCHECK(!InnerViewportScrollNode());
-    return gfx::Rect();
-  }
-  return MathUtil::MapEnclosingClippedRect(
-      property_trees()->transform_tree().ToScreen(
-          root_scroll_node->transform_id),
-      gfx::Rect(root_scroll_node->bounds));
-}
-
 void LayerTreeImpl::ApplySentScrollAndScaleDeltasFromAbortedCommit(
     bool next_bmf,
     bool main_frame_applied_deltas) {
@@ -1659,14 +1640,6 @@ const ClipNode* LayerTreeImpl::OuterViewportClipNode() const {
 const ScrollNode* LayerTreeImpl::OuterViewportScrollNode() const {
   return property_trees()->scroll_tree().Node(
       viewport_property_ids_.outer_scroll);
-}
-
-// For unit tests, we use the layer's id as its element id.
-void LayerTreeImpl::SetElementIdsForTesting() {
-  for (auto* layer : *this) {
-    if (!layer->element_id())
-      layer->SetElementId(LayerIdToElementIdForTesting(layer->id()));
-  }
 }
 
 bool LayerTreeImpl::UpdateDrawProperties(
@@ -2016,10 +1989,6 @@ bool LayerTreeImpl::PinchGestureActive() const {
 
 const viz::BeginFrameArgs& LayerTreeImpl::CurrentBeginFrameArgs() const {
   return host_impl_->CurrentBeginFrameArgs();
-}
-
-const viz::BeginFrameArgs& LayerTreeImpl::CreatedBeginFrameArgs() const {
-  return created_begin_frame_args_;
 }
 
 void LayerTreeImpl::SetCreatedBeginFrameArgs(viz::BeginFrameArgs new_args) {

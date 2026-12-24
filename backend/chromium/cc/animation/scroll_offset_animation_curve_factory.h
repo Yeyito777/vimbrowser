@@ -16,15 +16,6 @@ class CC_ANIMATION_EXPORT ScrollOffsetAnimationCurveFactory {
       const gfx::PointF& target_value,
       ScrollOffsetAnimationCurve::ScrollType scroll_type);
 
-  static std::unique_ptr<ScrollOffsetAnimationCurve>
-  CreateEaseInOutAnimationForTesting(
-      const gfx::PointF& target_value,
-      ScrollOffsetAnimationCurve::DurationBehavior duration_behavior =
-          ScrollOffsetAnimationCurve::DurationBehavior::kDeltaBased);
-
-  static std::unique_ptr<ScrollOffsetAnimationCurve>
-  CreateLinearAnimationForTesting(const gfx::PointF& target_value);
-
  private:
   static std::unique_ptr<ScrollOffsetAnimationCurve> CreateEaseInOutAnimation(
       const gfx::PointF& target_value,

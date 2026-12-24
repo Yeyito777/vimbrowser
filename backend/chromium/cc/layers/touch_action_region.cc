@@ -29,15 +29,6 @@ void TouchActionRegion::Union(TouchAction touch_action, const gfx::Rect& rect) {
   map_[touch_action].Union(rect);
 }
 
-const Region& TouchActionRegion::GetRegionForTouchAction(
-    TouchAction touch_action) const {
-  static const Region* empty_region = new Region;
-  auto it = map_.find(touch_action);
-  if (it == map_.end())
-    return *empty_region;
-  return it->second;
-}
-
 TouchAction TouchActionRegion::GetAllowedTouchAction(
     const gfx::Rect& touch_rect) const {
   TouchAction allowed_touch_action = TouchAction::kAuto;

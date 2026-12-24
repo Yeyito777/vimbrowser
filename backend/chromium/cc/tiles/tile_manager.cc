@@ -610,51 +610,6 @@ void TileManager::BasicStateAsValueInto(
   state->EndDictionary();
 }
 
-void TileManager::InitializeTilesWithResourcesForTesting(
-    const std::vector<Tile*>& tiles) {
-  for (size_t i = 0; i < tiles.size(); ++i) {
-    TileDrawInfo& draw_info = tiles[i]->draw_info();
-    ResourcePool::InUsePoolResource resource = resource_pool_->AcquireResource(
-        tiles[i]->desired_texture_size(), client_->GetTileFormat(),
-        client_->GetTargetColorParams(gfx::ContentColorUsage::kSRGB)
-            .color_space);
-    raster_buffer_provider_->AcquireBufferForRaster(resource, 0, 0);
-    // The raster here never really happened, cuz tests. So just add an
-    // arbitrary sync token.
-    if (resource.backing()) {
-      resource.backing()->CreateSharedImageForTesting();  // IN-TEST
-      resource.backing()->mailbox_sync_token.Set(
-          gpu::GPU_IO, gpu::CommandBufferId::FromUnsafeValue(1), 1);
-    }
-    bool exported = resource_pool_->PrepareForExport(
-        resource, viz::TransferableResource::ResourceSource::kTest);
-    DCHECK(exported);
-    draw_info.SetResource(std::move(resource), false);
-    draw_info.set_resource_ready_for_draw();
-  }
-}
-
-void TileManager::ReleaseTileResourcesForTesting(
-    const std::vector<Tile*>& tiles) {
-  for (size_t i = 0; i < tiles.size(); ++i) {
-    Tile* tile = tiles[i];
-    FreeResourcesForTile(tile);
-  }
-}
-
-void TileManager::SetTileTaskManagerForTesting(
-    std::unique_ptr<TileTaskManager> tile_task_manager) {
-  tile_task_manager_ = std::move(tile_task_manager);
-}
-
-std::vector<Tile*> TileManager::AllTilesForTesting() const {
-  std::vector<Tile*> tiles;
-  for (auto& tile_pair : tiles_) {
-    tiles.push_back(tile_pair.second);
-  }
-  return tiles;
-}
-
 std::unique_ptr<EvictionTilePriorityQueue>
 TileManager::FreeTileResourcesUntilUsageIsWithinLimit(
     std::unique_ptr<EvictionTilePriorityQueue> eviction_priority_queue,
@@ -1493,10 +1448,6 @@ void TileManager::InsertNodesForRasterTask(TileTask* raster_task,
       dependencies);
 }
 
-void TileManager::ResetSignalsForTesting() {
-  signals_ = Signals();
-}
-
 void TileManager::OnRasterTaskCompleted(
     Tile::Id tile_id,
     ResourcePool::InUsePoolResource resource,
@@ -1858,10 +1809,6 @@ void TileManager::ClearCheckerImageTracking(
   checker_image_tracker_.ClearTracker(can_clear_decode_policy_tracking);
 }
 
-void TileManager::SetCheckerImagingForceDisabled(bool force_disable) {
-  checker_image_tracker_.set_force_disabled(force_disable);
-}
-
 void TileManager::NeedsInvalidationForCheckerImagedTiles() {
   client_->RequestImplSideInvalidationForCheckerImagedTiles();
 }
@@ -1975,13 +1922,6 @@ scoped_refptr<TileTask> TileManager::CreateTaskSetFinishedTask(
       task_runner_,
       base::BindOnce(callback,
                      task_set_finished_weak_ptr_factory_.GetWeakPtr()));
-}
-
-std::unique_ptr<base::trace_event::ConvertableToTraceFormat>
-TileManager::ActivationStateAsValue() {
-  auto state = std::make_unique<base::trace_event::TracedValue>();
-  ActivationStateAsValueInto(state.get());
-  return std::move(state);
 }
 
 void TileManager::ActivationStateAsValueInto(

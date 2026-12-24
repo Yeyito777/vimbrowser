@@ -237,10 +237,6 @@ class CC_EXPORT CompositorFrameReporter {
                          base::TimeTicks begin_main_start);
   void SetVizBreakdown(const viz::FrameTimingDetails& viz_breakdown);
 
-  size_t stage_history_size_for_testing() const {
-    return stage_history_.size();
-  }
-
   void OnFinishImplFrame(base::TimeTicks timestamp);
   void OnAbortBeginMainFrame(base::TimeTicks timestamp);
   void OnDidNotProduceFrame(FrameSkippedReason skip_reason);
@@ -279,14 +275,6 @@ class CC_EXPORT CompositorFrameReporter {
   }
 
   void SetPartialUpdateDecider(CompositorFrameReporter* decider);
-
-  size_t partial_update_dependents_size_for_testing() const {
-    return partial_update_dependents_.size();
-  }
-
-  size_t owned_partial_update_dependents_size_for_testing() const {
-    return owned_partial_update_dependents_.size();
-  }
 
   void set_is_accompanied_by_main_thread_update(
       bool is_accompanied_by_main_thread_update) {

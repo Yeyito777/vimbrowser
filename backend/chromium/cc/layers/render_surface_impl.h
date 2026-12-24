@@ -170,7 +170,6 @@ class CC_EXPORT RenderSurfaceImpl {
 
   void CalculateContentRectFromAccumulatedContentRect(int max_texture_size);
   void SetContentRectToViewport();
-  void SetContentRectForTesting(const gfx::Rect& rect);
   gfx::Rect content_rect() const { return draw_properties_.content_rect; }
   gfx::Rect view_transition_capture_content_rect() const {
     return view_transition_capture_content_rect_;
@@ -284,7 +283,6 @@ class CC_EXPORT RenderSurfaceImpl {
   int EffectTreeIndex() const;
 
   const EffectNode* OwningEffectNode() const;
-  EffectNode* OwningEffectNodeMutableForTest() const;
 
   // Returns true if the owning effect node has a view transition resource.
   bool IsViewTransitionElement() const;
@@ -309,9 +307,6 @@ class CC_EXPORT RenderSurfaceImpl {
   gfx::Rect CalculateClippedAccumulatedContentRect();
   gfx::Rect CalculateExpandedClipForFilters(
       const gfx::Transform& target_to_surface);
-  void TileMaskLayer(viz::CompositorRenderPass* render_pass,
-                     viz::SharedQuadState* shared_quad_state,
-                     const gfx::Rect& unoccluded_content_rect);
   std::unique_ptr<viz::CompositorRenderPass> CreateRenderPassCommon(
       viz::CompositorRenderPassId id,
       const gfx::Rect& output_rect);

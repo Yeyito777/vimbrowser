@@ -31,10 +31,6 @@ class COMPONENT_EXPORT(CC_SLIM) TextureLayer : public Layer {
  public:
   static scoped_refptr<TextureLayer> Create(TextureLayerClient* client);
 
-  // The client must call this method when there is a new resource available for
-  // the layer to pull.
-  void NotifyUpdatedResource();
-
   // Layer overrides.
   void SetLayerTree(LayerTree* layer_tree) override;
 

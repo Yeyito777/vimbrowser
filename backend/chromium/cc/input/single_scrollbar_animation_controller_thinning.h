@@ -45,9 +45,6 @@ class CC_EXPORT SingleScrollbarAnimationControllerThinning {
   bool mouse_is_near_scrollbar() const { return mouse_is_near_scrollbar_; }
 
   bool captured() const { return captured_; }
-  gfx::PointF device_viewport_last_pointer_location() const {
-    return device_viewport_last_pointer_location_;
-  }
 
   bool Animate(base::TimeTicks now);
   void StartAnimation();

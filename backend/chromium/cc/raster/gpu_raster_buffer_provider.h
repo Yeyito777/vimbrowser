@@ -41,7 +41,6 @@ class CC_EXPORT GpuRasterBufferProvider : public RasterBufferProvider {
       viz::RasterContextProvider* compositor_context_provider,
       viz::RasterContextProvider* worker_context_provider,
       bool is_overlay_candidate,
-      const gfx::Size& max_tile_size,
       RasterQueryQueue* const pending_raster_queries,
       float raster_metric_probability = kRasterMetricProbability);
   GpuRasterBufferProvider(const GpuRasterBufferProvider&) = delete;
@@ -126,7 +125,6 @@ class CC_EXPORT GpuRasterBufferProvider : public RasterBufferProvider {
   const raw_ptr<viz::RasterContextProvider> compositor_context_provider_;
   const raw_ptr<viz::RasterContextProvider> worker_context_provider_;
   const bool tile_overlay_candidate_;
-  const gfx::Size max_tile_size_;
 
   const raw_ptr<RasterQueryQueue> pending_raster_queries_;
 

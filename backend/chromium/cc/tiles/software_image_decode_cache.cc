@@ -708,14 +708,6 @@ SoftwareImageDecodeCache::CacheEntry* SoftwareImageDecodeCache::AddCacheEntry(
   return it->second.get();
 }
 
-size_t SoftwareImageDecodeCache::GetNumCacheEntriesForTesting() {
-  base::AutoLock lock(lock_);
-  return decoded_images_.size();
-}
-size_t SoftwareImageDecodeCache::GetMaxNumCacheEntriesForTesting() {
-  return kNormalMaxItemsInCacheForSoftware;
-}
-
 SkColorType SoftwareImageDecodeCache::GetColorTypeForPaintImage(
     const TargetColorParams& target_color_params,
     const PaintImage& paint_image) {

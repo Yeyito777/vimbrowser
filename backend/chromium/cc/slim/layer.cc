@@ -279,15 +279,6 @@ void Layer::SetOpacity(float opacity) {
   NotifySubtreeChanged();
 }
 
-void Layer::SetOffsetTag(const viz::OffsetTag& offset_tag) {
-  if (offset_tag_ == offset_tag) {
-    return;
-  }
-  offset_tag_ = offset_tag;
-  DCHECK(VerifyOffsetTagTree(this));
-  NotifySubtreeChanged();
-}
-
 int Layer::NumDescendantsThatDrawContent() const {
   return num_descendants_that_draw_content_;
 }

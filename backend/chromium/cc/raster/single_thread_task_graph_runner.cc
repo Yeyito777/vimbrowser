@@ -113,15 +113,6 @@ void SingleThreadTaskGraphRunner::CollectCompletedTasks(
   }
 }
 
-void SingleThreadTaskGraphRunner::RunTasksUntilIdleForTest() {
-  base::AutoLock lock(lock_);
-
-  while (work_queue_.HasReadyToRunTasks() ||
-         work_queue_.NumRunningTasks() > 0) {
-    is_idle_cv_.Wait();
-  }
-}
-
 void SingleThreadTaskGraphRunner::Run() {
   base::AutoLock lock(lock_);
 

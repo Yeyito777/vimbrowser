@@ -160,18 +160,6 @@ class COMPONENT_EXPORT(CC_SLIM) Layer : public base::RefCounted<Layer> {
   // opacity is cumulative since it applies to the layer's subtree.
   virtual void SetOpacity(float opacity);
   float opacity() const { return opacity_; }
-
-  // Sets or gets the OffsetTag for the layer. The tag allows the display
-  // compositor to move the layer contents based on an OffsetTagValue provided
-  // by another viz client.
-  //
-  // This property applies to the layer and its subtree. The translation will be
-  // in the render pass coordinate space that this layer is drawn in. It is an
-  // error for any layers in subtree to have non-empty tag.
-  //
-  // NOTE: Non-empty `offset_tag` must be registered with a SurfaceLayer before
-  // any layers that are tagged with it are drawn.
-  void SetOffsetTag(const viz::OffsetTag& offset_tag);
   viz::OffsetTag offset_tag() const { return offset_tag_; }
 
   // Is true if the layer will contribute content to the compositor's output.
@@ -291,7 +279,6 @@ class COMPONENT_EXPORT(CC_SLIM) Layer : public base::RefCounted<Layer> {
   void RemoveFromParentSlim();
   void SetParentSlim(Layer* parent);
   void ChangeDrawableDescendantsBySlim(int num);
-  void ChangeOffsetTagDescendants(int num);
 
   const int id_;
   raw_ptr<Layer> parent_ = nullptr;

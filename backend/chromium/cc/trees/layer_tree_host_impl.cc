@@ -161,13 +161,6 @@ constexpr float kScrollDeltaThreshold = 25.f;
 // flash of scrollbars. The value is chosen after testing different values.
 constexpr float kIntersectionThresholdAreaPercentage = 5.f / 100.f;
 
-// gfx::DisplayColorSpaces stores up to 3 different color spaces. This should be
-// updated to match any size changes in DisplayColorSpaces.
-constexpr size_t kContainsSrgbCacheSize = 3;
-static_assert(kContainsSrgbCacheSize ==
-                  gfx::DisplayColorSpaces::kConfigCount / 2,
-              "sRGB cache must match the size of DisplayColorSpaces");
-
 bool IsMobileOptimized(LayerTreeImpl* active_tree) {
   return util::IsMobileOptimized(active_tree->min_page_scale_factor(),
                                  active_tree->max_page_scale_factor(),
@@ -335,13 +328,6 @@ void LayerTreeHostImpl::DidMouseLeave() {
   }
 }
 
-void LayerTreeHostImpl::SetNeedsFullViewportRedraw() {
-  // TODO(bokan): Do these really need to be manually called? (Rather than
-  // damage/redraw being set from scroll offset changes).
-  SetFullViewportDamage();
-  SetNeedsRedraw(/*animation_only=*/false, /*skip_if_inside_draw=*/false);
-}
-
 void LayerTreeHostImpl::SetDeferBeginMainFrame(
     bool defer_begin_main_frame) const {
   client_->SetDeferBeginMainFrameFromImpl(defer_begin_main_frame);
@@ -393,12 +379,11 @@ std::unique_ptr<LayerTreeHostImpl> LayerTreeHostImpl::Create(
     std::unique_ptr<MutatorHost> mutator_host,
     RasterDarkModeFilter* dark_mode_filter,
     int id,
-    scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-    LayerTreeHostSchedulingClient* scheduling_client) {
+    scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner) {
   return base::WrapUnique(new LayerTreeHostImpl(
       settings, client, task_runner_provider, rendering_stats_instrumentation,
       task_graph_runner, std::move(mutator_host), dark_mode_filter, id,
-      std::move(image_worker_task_runner), scheduling_client));
+      std::move(image_worker_task_runner)));
 }
 
 LayerTreeHostImpl::LayerTreeHostImpl(
@@ -410,10 +395,8 @@ LayerTreeHostImpl::LayerTreeHostImpl(
     std::unique_ptr<MutatorHost> mutator_host,
     RasterDarkModeFilter* dark_mode_filter,
     int id,
-    scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
-    LayerTreeHostSchedulingClient* scheduling_client)
+    scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner)
     : client_(client),
-      scheduling_client_(scheduling_client),
       task_runner_provider_(task_runner_provider),
       current_begin_frame_tracker_(FROM_HERE),
       settings_(settings),
@@ -447,16 +430,7 @@ LayerTreeHostImpl::LayerTreeHostImpl(
           GetTaskRunner(),
           base::BindRepeating(&LayerTreeHostImpl::ResetHasInputForFrameInterval,
                               base::Unretained(this)),
-          kHasInputResetDelay),
-      contains_srgb_cache_(kContainsSrgbCacheSize) {
-  CHECK(!(settings.scrollbar_flash_once_after_scroll_update &&
-          settings.scrollbar_flash_after_any_scroll_update))
-      << "Only one of "
-      << "scrollbar_flash_once_after_scroll_update "
-      << "or "
-      << "scrollbar_flash_after_any_scroll_update "
-      << "can be enabled";
-
+          kHasInputResetDelay) {
   compositor_frame_reporting_controller_ =
       std::make_unique<CompositorFrameReportingController>(id, &frame_sorter_,
                                                            &frame_trackers_);
@@ -1080,12 +1054,6 @@ void LayerTreeHostImpl::NotifyInputEvent(bool is_fling) {
   has_non_fling_input_since_last_frame_ |= (!is_fling);
 }
 
-void LayerTreeHostImpl::QueueSwapPromiseForMainThreadScrollUpdate(
-    std::unique_ptr<SwapPromise> swap_promise) {
-  swap_promises_for_main_thread_scroll_update_.push_back(
-      std::move(swap_promise));
-}
-
 DrawMode LayerTreeHostImpl::GetDrawMode() const {
   if (layer_tree_frame_sink_->context_provider()) {
     return DRAW_MODE_HARDWARE;
@@ -1648,45 +1616,6 @@ void LayerTreeHostImpl::RemoveRenderPasses(FrameData* frame) {
   }
 }
 
-void LayerTreeHostImpl::EvictTexturesForTesting() {
-  UpdateTileManagerMemoryPolicy(ManagedMemoryPolicy(0));
-}
-
-void LayerTreeHostImpl::BlockNotifyReadyToActivateForTesting(
-    bool block,
-    bool notify_if_blocked) {
-  NOTREACHED();
-}
-
-void LayerTreeHostImpl::BlockImplSideInvalidationRequestsForTesting(
-    bool block) {
-  NOTREACHED();
-}
-
-void LayerTreeHostImpl::ResetTreesForTesting() {
-  if (active_tree_) {
-    active_tree_->DetachLayers();
-  }
-  active_tree_ = std::make_unique<LayerTreeImpl>(
-      *this, CurrentBeginFrameArgs(), active_tree()->page_scale_factor(),
-      active_tree()->top_controls_shown_ratio(),
-      active_tree()->bottom_controls_shown_ratio());
-  active_tree_->property_trees()->set_is_active(true);
-  active_tree_->property_trees()->clear();
-  if (pending_tree_) {
-    pending_tree_->DetachLayers();
-  }
-  pending_tree_ = nullptr;
-  if (recycle_tree_) {
-    recycle_tree_->DetachLayers();
-  }
-  recycle_tree_ = nullptr;
-}
-
-size_t LayerTreeHostImpl::SourceAnimationFrameNumberForTesting() const {
-  return next_frame_token();
-}
-
 void LayerTreeHostImpl::UpdateTileManagerMemoryPolicy(
     const ManagedMemoryPolicy& policy) {
   if (!resource_pool_) {
@@ -1699,9 +1628,7 @@ void LayerTreeHostImpl::UpdateTileManagerMemoryPolicy(
     global_tile_state_.hard_memory_limit_in_bytes =
         policy.bytes_limit_when_visible;
     global_tile_state_.soft_memory_limit_in_bytes =
-        (static_cast<int64_t>(global_tile_state_.hard_memory_limit_in_bytes) *
-         settings_.max_memory_for_prepaint_percentage) /
-        100;
+        global_tile_state_.hard_memory_limit_in_bytes;
   }
   global_tile_state_.memory_limit_policy =
       ManagedMemoryPolicy::PriorityCutoffToTileMemoryLimitPolicy(
@@ -1842,26 +1769,6 @@ TargetColorParams LayerTreeHostImpl::GetTargetColorParams(
   return params;
 }
 
-bool LayerTreeHostImpl::CheckColorSpaceContainsSrgb(
-    const gfx::ColorSpace& color_space) const {
-  constexpr gfx::ColorSpace srgb = gfx::ColorSpace::CreateSRGB();
-
-  // Color spaces without a custom primary matrix are cheap to compute, so the
-  // cache can be bypassed.
-  if (color_space.GetPrimaryID() != gfx::ColorSpace::PrimaryID::CUSTOM) {
-    return color_space.Contains(srgb);
-  }
-
-  auto it = contains_srgb_cache_.Get(color_space);
-  if (it != contains_srgb_cache_.end()) {
-    return it->second;
-  }
-
-  bool result = color_space.Contains(srgb);
-  contains_srgb_cache_.Put(color_space, result);
-  return result;
-}
-
 void LayerTreeHostImpl::RequestImplSideInvalidationForCheckerImagedTiles() {
   // When using impl-side invalidation for checker-imaging, a pending tree does
   // not need to be flushed as an independent update through the pipeline.
@@ -1960,45 +1867,6 @@ void LayerTreeHostImpl::NotifyTileStateChanged(const Tile* tile,
     // The LayerImpl::NotifyTileStateChanged() should damage the layer, so this
     // redraw will make those tiles be displayed.
     SetNeedsRedraw(/*animation_only=*/false, /*skip_if_inside_draw=*/false);
-  }
-}
-
-void LayerTreeHostImpl::SetTreeActivationCallback(
-    base::RepeatingClosure callback) {
-  DCHECK(task_runner_provider_->IsImplThread());
-  tree_activation_callback_ = std::move(callback);
-}
-
-void LayerTreeHostImpl::SetMemoryPolicyImpl(const ManagedMemoryPolicy& policy) {
-  if (cached_managed_memory_policy_ == policy) {
-    return;
-  }
-
-  ManagedMemoryPolicy old_policy = ActualManagedMemoryPolicy();
-  cached_managed_memory_policy_ = policy;
-  ManagedMemoryPolicy actual_policy = ActualManagedMemoryPolicy();
-
-  if (old_policy == actual_policy) {
-    return;
-  }
-
-  UpdateTileManagerMemoryPolicy(actual_policy);
-
-  // If there is already enough memory to draw everything imaginable and the
-  // new memory limit does not change this, then do not re-commit. Don't bother
-  // skipping commits if this is not visible (commits don't happen when not
-  // visible, there will almost always be a commit when this becomes visible).
-  bool needs_commit = true;
-  if (visible() &&
-      actual_policy.bytes_limit_when_visible >= max_memory_needed_bytes_ &&
-      old_policy.bytes_limit_when_visible >= max_memory_needed_bytes_ &&
-      actual_policy.priority_cutoff_when_visible ==
-          old_policy.priority_cutoff_when_visible) {
-    needs_commit = false;
-  }
-
-  if (needs_commit) {
-    SetNeedsCommit();
   }
 }
 
@@ -2384,9 +2252,6 @@ std::optional<SubmitInfo> LayerTreeHostImpl::DrawLayers(FrameData* frame) {
 
     return std::nullopt;
   }
-
-  layer_tree_frame_sink_->set_source_frame_number(
-      active_tree_->source_frame_number());
 
   auto compositor_frame = GenerateCompositorFrame(frame);
   const auto frame_token = compositor_frame.metadata.frame_token;
@@ -2837,10 +2702,9 @@ void LayerTreeHostImpl::UpdateRasterCapabilities() {
       settings_.use_gpu_memory_buffer_resources &&
       shared_image_caps.supports_scanout_shared_images;
 
-  if (settings_.gpu_rasterization_disabled ||
-      gpu_feature_info
-              .status_values[gpu::GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] !=
-          gpu::kGpuFeatureStatusEnabled) {
+  if (gpu_feature_info
+          .status_values[gpu::GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] !=
+      gpu::kGpuFeatureStatusEnabled) {
     // This is the GPU compositing but software rasterization path. Pick the
     // best format for GPU textures to be uploaded to.
     raster_caps_.tile_format =
@@ -2869,15 +2733,6 @@ ImageDecodeCache* LayerTreeHostImpl::GetImageDecodeCache() const {
 
 uint32_t LayerTreeHostImpl::next_frame_token() const {
   return *next_frame_token_;
-}
-
-void LayerTreeHostImpl::RegisterMainThreadPresentationTimeCallbackForTesting(
-    uint32_t frame_token,
-    PresentationTimeCallbackBuffer::Callback callback) {
-  std::vector<PresentationTimeCallbackBuffer::Callback> as_vector;
-  as_vector.push_back(std::move(callback));
-  presentation_time_callbacks_.RegisterMainThreadCallbacks(
-      frame_token, std::move(as_vector));
 }
 
 void LayerTreeHostImpl::
@@ -3534,9 +3389,6 @@ void LayerTreeHostImpl::CreateTileManagerResources() {
                              task_graph_runner, raster_buffer_provider_.get(),
                              raster_caps().use_gpu_rasterization,
                              pending_raster_queries_.get());
-  tile_manager_.SetCheckerImagingForceDisabled(
-      settings_.only_checker_images_with_gpu_raster &&
-      !raster_caps().use_gpu_rasterization);
   UpdateTileManagerMemoryPolicy(ActualManagedMemoryPolicy());
 }
 
@@ -3561,8 +3413,7 @@ LayerTreeHostImpl::CreateRasterBufferProvider() {
     return std::make_unique<GpuRasterBufferProvider>(
         worker_context_provider->SharedImageInterface(),
         compositor_context_provider, worker_context_provider,
-        raster_caps_.tile_overlay_candidate, settings_.max_gpu_raster_tile_size,
-        pending_raster_queries_.get());
+        raster_caps_.tile_overlay_candidate, pending_raster_queries_.get());
   }
 
   bool use_zero_copy = settings_.use_zero_copy;
@@ -4989,12 +4840,6 @@ void LayerTreeHostImpl::OnCustomPropertyMutated(
                                                  std::move(property_value));
 }
 
-bool LayerTreeHostImpl::RunsOnCurrentThread() const {
-  // If there is no impl thread, then we assume the current thread is ok.
-  return !task_runner_provider_->HasImplThread() ||
-         task_runner_provider_->IsImplThread();
-}
-
 void LayerTreeHostImpl::SetElementBackdropFilterMutated(
     ElementId element_id,
     ElementListType list_type,
@@ -5252,29 +5097,13 @@ void LayerTreeHostImpl::ResetHasInputForFrameInterval() {
 bool LayerTreeHostImpl::MaybeFlashAllScrollbars(ElementId tracking_element_id,
                                                 bool did_scroll) {
   bool has_tracking_element_id_flashed = false;
-  if (settings_.scrollbar_flash_after_any_scroll_update) {
-    FlashAllScrollbars(did_scroll);
-    // Always assume that the given |element_id| was flashed (along with the
-    // other scrollbars) since we are flashing all scrollbars.
-    has_tracking_element_id_flashed = true;
-  } else if (settings_.scrollbar_flash_once_after_scroll_update) {
+  if (settings_.scrollbar_flash_once_after_scroll_update) {
     // This call will flash all the scrollbars including the given |element_id|
     // if it has not flashed them before.
     has_tracking_element_id_flashed =
         MaybeFlashAllScrollbarsOnce(tracking_element_id, did_scroll);
   }
   return has_tracking_element_id_flashed;
-}
-
-void LayerTreeHostImpl::FlashAllScrollbars(bool did_scroll) {
-  CHECK(settings().scrollbar_flash_after_any_scroll_update);
-  for (auto& pair : scrollbar_animation_controllers_) {
-    if (did_scroll) {
-      pair.second->DidScrollUpdate();
-    } else {
-      pair.second->WillUpdateScroll();
-    }
-  }
 }
 
 void LayerTreeHostImpl::EraseFlashedScrollbars() {

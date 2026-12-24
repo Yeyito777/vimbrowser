@@ -244,79 +244,10 @@ gfx::Rect TilingData::TileBoundsWithBorder(int i, int j) const {
   return gfx::Rect(x + tiling_rect_.x(), y + tiling_rect_.y(), width, height);
 }
 
-int TilingData::TilePositionX(int x_index) const {
-  DCHECK_GE(x_index, 0);
-  DCHECK_LT(x_index, num_tiles_x_);
-
-  int pos = (max_texture_size_.width() - 2 * border_texels_) * x_index;
-  if (x_index != 0)
-    pos += border_texels_;
-
-  return pos + tiling_rect_.x();
-}
-
-int TilingData::TilePositionY(int y_index) const {
-  DCHECK_GE(y_index, 0);
-  DCHECK_LT(y_index, num_tiles_y_);
-
-  int pos = (max_texture_size_.height() - 2 * border_texels_) * y_index;
-  if (y_index != 0)
-    pos += border_texels_;
-
-  return pos + tiling_rect_.y();
-}
-
-int TilingData::TileSizeX(int x_index) const {
-  DCHECK_GE(x_index, 0);
-  DCHECK_LT(x_index, num_tiles_x_);
-
-  if (!x_index && num_tiles_x_ == 1) {
-    return tiling_rect_.width();
-  }
-  if (!x_index && num_tiles_x_ > 1) {
-    return max_texture_size_.width() - border_texels_;
-  }
-  if (x_index < num_tiles_x_ - 1) {
-    return max_texture_size_.width() - 2 * border_texels_;
-  }
-  if (x_index == num_tiles_x_ - 1) {
-    return tiling_rect_.right() - TilePositionX(x_index);
-  }
-
-  NOTREACHED();
-}
-
-int TilingData::TileSizeY(int y_index) const {
-  DCHECK_GE(y_index, 0);
-  DCHECK_LT(y_index, num_tiles_y_);
-
-  if (!y_index && num_tiles_y_ == 1) {
-    return tiling_rect_.height();
-  }
-  if (!y_index && num_tiles_y_ > 1) {
-    return max_texture_size_.height() - border_texels_;
-  }
-  if (y_index < num_tiles_y_ - 1) {
-    return max_texture_size_.height() - 2 * border_texels_;
-  }
-  if (y_index == num_tiles_y_ - 1) {
-    return tiling_rect_.bottom() - TilePositionY(y_index);
-  }
-
-  NOTREACHED();
-}
-
 gfx::RectF TilingData::TexelExtent(int i, int j) const {
   gfx::RectF result(TileBoundsWithBorder(i, j));
   result.Inset(0.5f);
   return result;
-}
-
-gfx::Vector2d TilingData::TextureOffset(int x_index, int y_index) const {
-  int left = (!x_index || num_tiles_x_ == 1) ? 0 : border_texels_;
-  int top = (!y_index || num_tiles_y_ == 1) ? 0 : border_texels_;
-
-  return gfx::Vector2d(left, top);
 }
 
 void TilingData::RecomputeNumTiles() {

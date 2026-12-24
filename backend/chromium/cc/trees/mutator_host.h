@@ -99,8 +99,6 @@ class MutatorHost {
                              ElementListType list_type) const = 0;
 
   virtual bool IsElementAnimating(ElementId element_id) const = 0;
-  virtual bool HasTickingKeyframeModelForTesting(
-      ElementId element_id) const = 0;
 
   virtual void ImplOnlyAutoScrollAnimationCreate(
       ElementId element_id,

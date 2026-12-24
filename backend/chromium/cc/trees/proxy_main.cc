@@ -47,7 +47,6 @@ ProxyMain::ProxyMain(LayerTreeHost* layer_tree_host,
                      TaskRunnerProvider* task_runner_provider)
     : layer_tree_host_(layer_tree_host),
       task_runner_provider_(task_runner_provider),
-      layer_tree_host_id_(layer_tree_host->GetId()),
       max_requested_pipeline_stage_(NO_PIPELINE_STAGE),
       current_pipeline_stage_(NO_PIPELINE_STAGE),
       final_pipeline_stage_(NO_PIPELINE_STAGE),
@@ -567,10 +566,9 @@ bool ProxyMain::IsStarted() const {
 void ProxyMain::SetLayerTreeFrameSink(
     LayerTreeFrameSink* layer_tree_frame_sink) {
   ImplThreadTaskRunner()->PostTask(
-      FROM_HERE,
-      base::BindOnce(&ProxyImpl::InitializeLayerTreeFrameSinkOnImpl,
-                     base::Unretained(proxy_impl_.get()), layer_tree_frame_sink,
-                     frame_sink_bound_weak_factory_.GetWeakPtr()));
+      FROM_HERE, base::BindOnce(&ProxyImpl::InitializeLayerTreeFrameSinkOnImpl,
+                                base::Unretained(proxy_impl_.get()),
+                                layer_tree_frame_sink));
 }
 
 void ProxyMain::SetVisible(bool visible) {
@@ -831,27 +829,11 @@ void ProxyMain::SetPaintWorkletLayerPainter(
                      base::Unretained(proxy_impl_.get()), std::move(painter)));
 }
 
-bool ProxyMain::MainFrameWillHappenForTesting() {
-  DCHECK(IsMainThread());
-  bool main_frame_will_happen = false;
-  if (layer_tree_host_)
-    layer_tree_host_->WaitForProtectedSequenceCompletion();
-  DebugScopedSetMainThreadBlocked main_thread_blocked(task_runner_provider_);
-  CompletionEvent completion;
-  ImplThreadTaskRunner()->PostTask(
-      FROM_HERE, base::BindOnce(&ProxyImpl::MainFrameWillHappenOnImplForTesting,
-                                base::Unretained(proxy_impl_.get()),
-                                &completion, &main_frame_will_happen));
-  completion.Wait();
-  return main_frame_will_happen;
-}
-
 void ProxyMain::ReleaseLayerTreeFrameSink() {
   TRACE_EVENT0("cc", "ProxyMain::ReleaseLayerTreeFrameSink");
   base::ScopedUmaHistogramTimer histogram_timer(
       "Navigation.ProxyMain.ReleaseLayerTreeFrameSink");
   DCHECK(IsMainThread());
-  frame_sink_bound_weak_factory_.InvalidateWeakPtrs();
   DebugScopedSetMainThreadBlocked main_thread_blocked(task_runner_provider_);
   CompletionEvent completion;
   ImplThreadTaskRunner()->PostTask(

@@ -101,12 +101,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
   const viz::LocalSurfaceId& local_surface_id() const {
     return local_surface_id_;
   }
-  float last_submitted_device_scale_factor() const {
-    return last_submitted_device_scale_factor_;
-  }
-  const gfx::Size& last_submitted_size_in_pixels() const {
-    return last_submitted_size_in_pixels_;
-  }
 
   bool needs_begin_frames() const { return needs_begin_frames_; }
 
@@ -118,10 +112,6 @@ class CC_MOJO_EMBEDDER_EXPORT AsyncLayerTreeFrameSink
                              bool hit_test_data_changed) override;
   void DidNotProduceFrame(const viz::BeginFrameAck& ack,
                           FrameSkippedReason reason) override;
-
-  const viz::HitTestRegionList& get_last_hit_test_data_for_testing() const {
-    return last_hit_test_data_;
-  }
 
  private:
   friend class AsyncLayerTreeFrameSinkSimpleTest;

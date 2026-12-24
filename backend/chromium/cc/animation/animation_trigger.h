@@ -95,7 +95,6 @@ class CC_ANIMATION_EXPORT AnimationTrigger
   void WaitForProtectedSequenceCompletion() const override;
 
   void SetAnimationData(std::vector<AnimationData>& data);
-  const std::vector<AnimationData>& GetAnimationDataForTest();
 
   void PushPropertiesTo(AnimationTrigger* trigger_impl);
   void SetNeedsPushProperties();

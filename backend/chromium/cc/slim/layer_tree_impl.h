@@ -71,17 +71,13 @@ class COMPONENT_EXPORT(CC_SLIM) LayerTreeImpl : public LayerTree,
   void set_display_transform_hint(gfx::OverlayTransform hint) override;
   void RequestCopyOfOutput(
       std::unique_ptr<viz::CopyOutputRequest> request) override;
-  base::OnceClosure DeferBeginFrame() override;
   void SetNeedsAnimate() override;
   void MaybeCompositeNow() override;
   const scoped_refptr<Layer>& root() const override;
   void SetRoot(scoped_refptr<Layer> root) override;
-  void SetFrameSink(std::unique_ptr<FrameSink> sink) override;
   void ReleaseLayerTreeFrameSink() override;
   std::unique_ptr<ScopedKeepSurfaceAlive> CreateScopedKeepSurfaceAlive(
       const viz::SurfaceId& surface_id) override;
-  const SurfaceRangesAndCounts& GetSurfaceRangesForTesting() const override;
-  void SetNeedsRedrawForTesting() override;
 
   // FrameSinkImplClient.
   bool BeginFrame(const viz::BeginFrameArgs& args,
@@ -135,9 +131,6 @@ class COMPONENT_EXPORT(CC_SLIM) LayerTreeImpl : public LayerTree,
   // Request a new frame sink from the client if a new frame sink is needed and
   // there isn't already a pending request.
   void MaybeRequestFrameSink();
-  // Matches `DeferBeginFrame` that reduces number of outstanding requests to
-  // defer (ie stop) BeginFrames to the client.
-  void ReleaseDeferBeginFrame();
   void UpdateNeedsBeginFrame();
   void SetClientNeedsOneBeginFrame();
   // Call this whenever there are tree or layer changes that needs to be

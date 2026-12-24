@@ -281,19 +281,6 @@ class CC_EXPORT ResourcePool : public base::trace_event::MemoryDumpProvider {
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;
 
-  size_t GetTotalMemoryUsageForTesting() const {
-    return total_memory_usage_bytes_;
-  }
-  size_t GetTotalResourceCountForTesting() const {
-    return total_resource_count_;
-  }
-  size_t GetBusyResourceCountForTesting() const {
-    return busy_resources_.size();
-  }
-  bool AllowsNonExactReUseForTesting() const {
-    return !disallow_non_exact_reuse_;
-  }
-
   // Overrides internal clock for testing purposes.
   void SetClockForTesting(const base::TickClock* clock) { clock_ = clock; }
   int tracing_id() const { return tracing_id_; }
@@ -438,7 +425,6 @@ class CC_EXPORT ResourcePool : public base::trace_event::MemoryDumpProvider {
   void ScheduleEvictExpiredResourcesIn(base::TimeDelta time_from_now);
   void EvictExpiredResources();
   void EvictResourcesNotUsedSince(base::TimeTicks time_limit);
-  bool HasEvictableResources() const;
   base::TimeTicks GetUsageTimeForLRUResource() const;
   void FlushEvictedResources();
 

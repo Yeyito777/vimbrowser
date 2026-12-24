@@ -209,13 +209,7 @@ class CC_PAINT_EXPORT PaintOp {
   // generated images.
   static bool OpHasDiscardableImages(const PaintOp& op);
 
-  // Returns true if the op contains any draw text operations.
-  static bool OpHasDrawTextOps(const PaintOp& op);
-
   static size_t OpAdditionalOpCount(const PaintOp& op);
-
-  // Returns true if the given op type has PaintFlags.
-  static bool TypeHasFlags(PaintOpType type);
 
   // kDrawColor is more restrictive on the blend modes that can be used.
   static bool IsValidDrawColorSkBlendMode(SkBlendMode mode) {

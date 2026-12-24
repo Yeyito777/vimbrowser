@@ -436,15 +436,6 @@ SnapContainerData::GetTargetSnapAreaSearchResult(
   return std::nullopt;
 }
 
-void SnapContainerData::UpdateSnapAreaForTesting(ElementId element_id,
-                                                 SnapAreaData snap_area_data) {
-  for (SnapAreaData& area : snap_area_list_) {
-    if (area.element_id == element_id) {
-      area = snap_area_data;
-    }
-  }
-}
-
 const TargetSnapAreaElementIds& SnapContainerData::GetTargetSnapAreaElementIds()
     const {
   return target_snap_area_element_ids_;
@@ -822,81 +813,10 @@ std::optional<SnapSearchResult> SnapContainerData::FindCoveringCandidate(
                                               : forward_candidate;
 }
 
-constexpr float kSnapportCoveredTolerance = 0.5;
-bool SnapContainerData::IsSnapportCoveredOnAxis(
-    SearchAxis axis,
-    float current_offset,
-    const gfx::RectF& area_rect) const {
-  // We expand the range that SnapContainerData considers covering the snapport
-  // by kSnapportCoveredTolerance to handle offsets at the boundaries of
-  // the snap container. At the boundaries, |current_offset| might be a rounded
-  // int coming from ScrollTree::ClampScrollOffsetToLimits which uses
-  // ScrollNode::bounds which is a gfx::Size which stores ints.
-  // See crbug.com/1468412.
-  gfx::RectF rect = snapport();
-  if (axis == SearchAxis::kX) {
-    if (area_rect.width() < rect.width()) {
-      return false;
-    }
-    float left = area_rect.x() - rect.x();
-    float right = area_rect.right() - rect.right();
-    return current_offset >= left - kSnapportCoveredTolerance &&
-           current_offset <= right + kSnapportCoveredTolerance;
-  } else {
-    if (area_rect.height() < rect.height()) {
-      return false;
-    }
-    float top = area_rect.y() - rect.y();
-    float bottom = area_rect.bottom() - rect.bottom();
-    return current_offset >= top - kSnapportCoveredTolerance &&
-           current_offset <= bottom + kSnapportCoveredTolerance;
-  }
-}
-
 // TODO(crbug.com/40941354): Use tolerance value less than 1.
 // It is currently set to 1 because of differences in the way Blink and cc
 // currently handle fractional offsets when snapping.
 constexpr float kSnappedToTolerance = 1.0;
-bool SnapContainerData::IsSnappedToArea(
-    const SnapAreaData& area,
-    const gfx::PointF& scroll_offset) const {
-  bool covered_on_y =
-      IsSnapportCoveredOnAxis(SearchAxis::kY, scroll_offset.y(), area.rect);
-  bool covered_on_x =
-      IsSnapportCoveredOnAxis(SearchAxis::kX, scroll_offset.x(), area.rect);
-  bool snaps_on_x = scroll_snap_type_.axis == SnapAxis::kX ||
-                    scroll_snap_type_.axis == SnapAxis::kBoth;
-  bool snaps_on_y = scroll_snap_type_.axis == SnapAxis::kY ||
-                    scroll_snap_type_.axis == SnapAxis::kBoth;
-  if ((snaps_on_x && covered_on_x) && (snaps_on_y && covered_on_y)) {
-    return true;
-  }
-
-  if (snaps_on_y &&
-      area.scroll_snap_align.alignment_block != SnapAlignment::kNone) {
-    SnapSearchResult snap_result_y = GetSnapSearchResult(SearchAxis::kY, area);
-    if (((std::abs(snap_result_y.snap_offset() - scroll_offset.y()) <=
-          kSnappedToTolerance) ||
-         covered_on_y) &&
-        gfx::RangeF(scroll_offset.x())
-            .IsBoundedBy(snap_result_y.visible_range())) {
-      return true;
-    }
-  }
-  if (snaps_on_x &&
-      area.scroll_snap_align.alignment_inline != SnapAlignment::kNone) {
-    SnapSearchResult snap_result_x = GetSnapSearchResult(SearchAxis::kX, area);
-    if (((std::abs(snap_result_x.snap_offset() - scroll_offset.x()) <=
-          kSnappedToTolerance) ||
-         covered_on_x) &&
-        gfx::RangeF(scroll_offset.y())
-            .IsBoundedBy(snap_result_x.visible_range())) {
-      return true;
-    }
-  }
-
-  return false;
-}
 
 gfx::RectF SnapContainerData::snapport() const {
   if (!snapport_height_adjustment_) {

@@ -55,7 +55,6 @@ class CC_EXPORT CategorizedWorkerPool : public base::TaskRunner,
   void WaitForTasksToFinishRunning(NamespaceToken token) override;
   void CollectCompletedTasks(NamespaceToken token,
                              Task::Vector* completed_tasks) override;
-  void RunTasksUntilIdleForTest() override;
 
   virtual void FlushForTesting() = 0;
 

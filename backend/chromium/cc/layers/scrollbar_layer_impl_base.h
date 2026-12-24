@@ -108,9 +108,6 @@ class CC_EXPORT ScrollbarLayerImplBase : public LayerImpl {
   ~ScrollbarLayerImplBase() override;
 
   virtual int32_t TrackStart() const = 0;
-  // Indicates whether the thumb length can be changed without going back to the
-  // main thread.
-  virtual bool IsThumbResizable() const = 0;
 
  private:
   bool IsScrollbarLayer() const final;

@@ -247,10 +247,6 @@ class CC_PAINT_EXPORT PaintFlags final : public CorePaintFlags {
   // Returns true if the shader has been set on the flags.
   ALWAYS_INLINE bool HasShader() const { return !!shader_; }
 
-  // Returns whether the shader is opaque. Note that it is only valid to call
-  // this function if HasShader() returns true.
-  bool ShaderIsOpaque() const;
-
   void setShader(sk_sp<PaintShader> shader);
 
   ALWAYS_INLINE const sk_sp<PathEffect>& getPathEffect() const {

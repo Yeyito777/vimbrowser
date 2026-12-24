@@ -82,11 +82,6 @@ class CC_PAINT_EXPORT PaintFilter : public SkRefCnt {
   static std::string TypeToString(Type type);
 
   Type type() const { return type_; }
-  int count_inputs() const {
-    if (!cached_sk_filter_)
-      return 0;
-    return cached_sk_filter_->countInputs();
-  }
 
   // Maps "forward" (to determine which pixels in a destination rect are
   // affected by pixels in the source rect) or "backward" (to determine which
@@ -139,10 +134,6 @@ class CC_PAINT_EXPORT PaintFilter : public SkRefCnt {
   PaintFilter(Type type,
               const CropRect* crop_rect,
               bool has_discardable_images);
-
-  const sk_sp<SkImageFilter>& cached_sk_filter() const {
-    return cached_sk_filter_;
-  }
 
   virtual base::CheckedNumeric<size_t> BaseSerializedSize() const;
   virtual sk_sp<PaintFilter> SnapshotWithImagesInternal(

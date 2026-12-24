@@ -129,14 +129,6 @@ class CC_BASE_EXPORT MathUtil {
     return RoundUpInternal(n, mul);
   }
 
-  // Returns true if rounded down value does not underflow, false otherwise.
-  template <typename T>
-    requires std::integral<T>
-  static constexpr bool VerifyRoundDown(T n, T mul) {
-    return mul && (n >= (std::numeric_limits<T>::min() -
-                         (std::numeric_limits<T>::min() % mul)));
-  }
-
   // Rounds down a given |n| to be a multiple of |mul|, but may underflow.
   // Examples:
   //    - RoundDown(123, 50) returns 100.
@@ -144,15 +136,6 @@ class CC_BASE_EXPORT MathUtil {
   template <typename T>
     requires std::integral<T>
   static constexpr T UncheckedRoundDown(T n, T mul) {
-    return RoundDownInternal(n, mul);
-  }
-
-  // Similar to UncheckedRoundDown(), but dies with a CRASH() if rounding down a
-  // given |n| underflows T.
-  template <typename T>
-    requires std::integral<T>
-  static constexpr T CheckedRoundDown(T n, T mul) {
-    CHECK(VerifyRoundDown(n, mul));
     return RoundDownInternal(n, mul);
   }
 
@@ -182,13 +165,6 @@ class CC_BASE_EXPORT MathUtil {
   static gfx::RectF ProjectClippedRect(const gfx::Transform& transform,
                                        const gfx::RectF& rect);
 
-  // Map device space quad to local space. Device_transform has no 3d
-  // component since it was flattened, so we don't need to project.  We should
-  // have already checked that the transform was invertible before this call.
-  static gfx::QuadF InverseMapQuadToLocalSpace(
-      const gfx::Transform& device_transform,
-      const gfx::QuadF& device_quad);
-
   // This function is only valid when the transform preserves 2d axis
   // alignment and the resulting rect will not be clipped.
   static gfx::Rect MapEnclosedRectWith2dAxisAlignedTransform(
@@ -204,9 +180,6 @@ class CC_BASE_EXPORT MathUtil {
                                const gfx::QuadF& src_quad,
                                base::span<gfx::Point3F, 6> clipped_quad,
                                int* num_vertices_in_clipped_quad);
-
-  static gfx::RectF ComputeEnclosingRectOfVertices(
-      base::span<const gfx::PointF> vertices);
   static gfx::RectF ComputeEnclosingClippedRect(
       const HomogeneousCoordinate& h1,
       const HomogeneousCoordinate& h2,
@@ -307,19 +280,8 @@ class CC_BASE_EXPORT MathUtil {
   // Returns a base::Value representation of the floating point value.
   // If the value is inf, returns max double/float representation.
   static double AsDoubleSafely(double value);
-  static float AsFloatSafely(float value);
-
-  // Returns vector that x axis (1,0,0) transforms to under given transform.
-  static gfx::Vector3dF GetXAxis(const gfx::Transform& transform);
-
-  // Returns vector that y axis (0,1,0) transforms to under given transform.
-  static gfx::Vector3dF GetYAxis(const gfx::Transform& transform);
 
   static bool IsFloatNearlyTheSame(float left, float right);
-  static bool IsNearlyTheSameForTesting(const gfx::PointF& l,
-                                        const gfx::PointF& r);
-  static bool IsNearlyTheSameForTesting(const gfx::Point3F& l,
-                                        const gfx::Point3F& r);
 
   // Helper functions for migration from SkMatrix->SkM44. It may make sense to
   // move these to skia itself at some point.

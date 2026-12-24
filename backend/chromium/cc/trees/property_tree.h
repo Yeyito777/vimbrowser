@@ -238,8 +238,6 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
 
   void AddNodeAffectedByOuterViewportBoundsDelta(int node_id);
 
-  bool HasNodesAffectedByOuterViewportBoundsDelta() const;
-
   const std::vector<int>& nodes_affected_by_outer_viewport_bounds_delta()
       const {
     return nodes_affected_by_outer_viewport_bounds_delta_;
@@ -248,15 +246,6 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
   void NeedTransformUpdateForSafeAreaInsetBottom();
 
   void AddNodeAffectedBySafeAreaInsetBottom(int node_id);
-
-  bool HasNodesAffectedBySafeAreaBottom() const;
-
-  const std::vector<StickyPositionNodeData>& sticky_position_data() const {
-    return sticky_position_data_;
-  }
-  std::vector<StickyPositionNodeData>& sticky_position_data() {
-    return sticky_position_data_;
-  }
 
   const std::vector<AnchorPositionScrollData>& anchor_position_scroll_data()
       const {
@@ -271,12 +260,7 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
 
   const gfx::Transform& ToScreen(int node_id) const;
   void SetToScreen(int node_id, const gfx::Transform& transform);
-
-  int TargetId(int node_id) const;
   void SetTargetId(int node_id, int target_id);
-
-  int ContentTargetId(int node_id) const;
-  void SetContentTargetId(int node_id, int content_target_id);
 
   const std::vector<TransformCachedNodeData>& cached_data() const {
     return cached_data_;
@@ -319,8 +303,6 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
   bool SetDrawnElasticOverscroll(ElementId id,
                                  const gfx::Vector2dF& elastic_overscroll);
 
-  gfx::Vector2dF GetDrawnElasticOverscroll(ElementId id) const;
-
   std::pair<ElementId, gfx::Vector2dF>
   FindDrawnElasticOverscrollFromTransformId(
       int transform_id,
@@ -346,9 +328,6 @@ class CC_EXPORT TransformTree final : public PropertyTree<TransformNode> {
                                  TransformNode* parent_node);
   void UndoSnapping(TransformNode* node);
   void UpdateSnapping(TransformNode* node);
-  void UpdateNodeAndAncestorsHaveIntegerTranslations(
-      TransformNode* node,
-      TransformNode* parent_node);
 
   // When to_screen transform has perspective, the transform node's sublayer
   // scale is calculated using page scale factor and device scale factor. So we
@@ -458,7 +437,6 @@ class CC_EXPORT EffectTree final : public PropertyTree<EffectNode> {
   void AddCopyRequest(int node_id,
                       std::unique_ptr<viz::CopyOutputRequest> request);
   void PullCopyRequestsFrom(CopyRequestMap& new_copy_requests);
-  void PushCopyRequestsTo(EffectTree* other_tree);
   void TakeCopyRequestsAndTransformToSurface(
       int node_id,
       std::vector<std::unique_ptr<viz::CopyOutputRequest>>* requests);
@@ -568,9 +546,6 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
   gfx::SizeF scroll_bounds(int scroll_node_id) const;
   ScrollNode* CurrentlyScrollingNode();
   const ScrollNode* CurrentlyScrollingNode() const;
-#if DCHECK_IS_ON()
-  int CurrentlyScrollingNodeId() const;
-#endif
   void set_currently_scrolling_node(int scroll_node_id);
   int currently_scrolling_node() const { return currently_scrolling_node_id_; }
   gfx::Transform ScreenSpaceTransform(int scroll_node_id) const;
@@ -635,9 +610,6 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
                             const gfx::Vector2dF& elastic_overscroll);
   gfx::Vector2dF GetElasticOverscroll(const ScrollNode& scroll_node) const;
   gfx::Vector2dF GetElasticOverscrollFromElementId(ElementId id) const;
-  std::pair<ElementId, gfx::Vector2dF> FindElasticOverscrollFromTransformId(
-      int transform_id,
-      const ViewportPropertyIds* viewport_property_ids) const;
 
   // Sets the painting cull rect of scrolling contents of a scroll. If set, the
   // painting of scrolling contents in this cull rect is guaranteed to be
@@ -649,13 +621,8 @@ class CC_EXPORT ScrollTree final : public PropertyTree<ScrollNode> {
   const gfx::Rect* ScrollingContentsCullRect(ElementId id) const;
 
   SyncedScrollOffset* GetOrCreateSyncedScrollOffsetForTesting(ElementId id);
-  bool UpdateScrollOffsetBaseForTesting(ElementId id,
-                                        const gfx::PointF& offset);
   bool SetScrollOffsetDeltaForTesting(ElementId id,
                                       const gfx::Vector2dF& delta);
-  const gfx::PointF GetScrollOffsetBaseForTesting(ElementId id) const;
-  const gfx::Vector2dF GetScrollOffsetDeltaForTesting(ElementId id) const;
-  void CollectScrollDeltasForTesting(bool use_fractional_deltas = false);
 
   gfx::Vector2dF ScrollBy(const ScrollNode& scroll_node,
                           const gfx::Vector2dF& scroll,
@@ -914,11 +881,6 @@ class CC_EXPORT PropertyTrees final {
   bool AnimationScaleCacheIsInvalid(int transform_id) const;
   float MaximumAnimationToScreenScale(int transform_id);
   bool AnimationAffectedByInvalidScale(int transform_id);
-
-  void SetMaximumAnimationToScreenScaleForTesting(
-      int transform_id,
-      float maximum_scale,
-      bool affected_by_invalid_scale);
 
   bool GetToTarget(int transform_id,
                    int effect_id,

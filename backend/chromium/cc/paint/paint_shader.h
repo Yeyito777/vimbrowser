@@ -69,18 +69,6 @@ class CC_PAINT_EXPORT PaintShader : public SkRefCnt {
       const SkMatrix* local_matrix = nullptr,
       SkColor4f fallback_color = SkColors::kTransparent);
 
-  static sk_sp<PaintShader> MakeRadialGradient(
-      const SkPoint& center,
-      SkScalar radius,
-      const SkColor4f colors[],
-      const SkScalar pos[],
-      int color_count,
-      SkTileMode mode,
-      SkGradient::Interpolation interpolation = DefaultInterpolation(),
-      uint32_t flags = 0,
-      const SkMatrix* local_matrix = nullptr,
-      SkColor4f fallback_color = SkColors::kTransparent);
-
   static sk_sp<PaintShader> MakeTwoPointConicalGradient(
       const SkPoint& start,
       SkScalar start_radius,
@@ -205,12 +193,6 @@ class CC_PAINT_EXPORT PaintShader : public SkRefCnt {
   bool IsValid() const;
 
   bool EqualsForTesting(const PaintShader& other) const;
-  bool MatchingCachedRuntimeEffectForTesting(const PaintShader& other) const;
-
-  RecordShaderId paint_record_shader_id() const {
-    DCHECK(id_ == kInvalidRecordShaderId || shader_type_ == Type::kPaintRecord);
-    return id_;
-  }
 
   uint32_t sk_runtime_effect_id() const { return sk_runtime_effect_id_; }
 
@@ -307,10 +289,6 @@ class CC_PAINT_EXPORT PaintShader : public SkRefCnt {
   PaintImage image_;
   std::optional<PaintRecord> record_;
   RecordShaderId id_ = kInvalidRecordShaderId;
-
-  // For decoded PaintRecord shaders, specifies the scale at which the record
-  // will be rasterized.
-  std::optional<gfx::SizeF> tile_scale_;
 
   std::vector<SkColor4f> colors_;
   std::vector<SkScalar> positions_;

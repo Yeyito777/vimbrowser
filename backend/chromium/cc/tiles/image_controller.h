@@ -75,12 +75,6 @@ class CC_EXPORT ImageController {
     return image_cache_max_limit_bytes_;
   }
 
-  void SetMaxImageCacheLimitBytesForTesting(size_t bytes) {
-    image_cache_max_limit_bytes_ = bytes;
-  }
-
-  bool HasReadyToRunTaskForTesting() const;
-
   void FlushDecodeTasksForTesting();
 
   ImageDecodeCache* cache() const { return cache_; }

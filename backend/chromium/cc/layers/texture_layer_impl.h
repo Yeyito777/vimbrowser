@@ -47,11 +47,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
   void ReleaseResources() override;
   void OnPurgeMemory() override;
   gfx::ContentColorUsage GetContentColorUsage() const override;
-
-  // These setter methods don't cause any implicit damage, so the texture client
-  // must explicitly invalidate if they intend to cause a visible change in the
-  // layer's output.
-  void SetTextureId(unsigned id);
   void SetBlendBackgroundColor(bool blend);
   void SetForceTextureToOpaque(bool opaque);
   void SetUVTopLeft(const gfx::PointF& top_left);
@@ -60,7 +55,6 @@ class CC_EXPORT TextureLayerImpl : public LayerImpl {
 
   void SetTransferableResource(const viz::TransferableResource& resource,
                                viz::ReleaseCallback release_callback);
-  bool NeedSetTransferableResource() const;
 
   bool blend_background_color() const { return blend_background_color_; }
   bool force_texture_to_opaque() const { return force_texture_to_opaque_; }

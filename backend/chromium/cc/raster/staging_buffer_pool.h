@@ -117,11 +117,6 @@ class CC_EXPORT StagingBufferPool final
   void ReleaseBuffersNotUsedSince(base::TimeTicks time)
       EXCLUSIVE_LOCKS_REQUIRED(lock_);
 
-  std::unique_ptr<base::trace_event::ConvertableToTraceFormat> StateAsValue()
-      const;
-  void StagingStateAsValueInto(
-      base::trace_event::TracedValue* staging_state) const;
-
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
   const raw_ptr<viz::RasterContextProvider> worker_context_provider_;
   const bool use_partial_raster_;

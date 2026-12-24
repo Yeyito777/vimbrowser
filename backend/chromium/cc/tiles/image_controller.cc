@@ -146,11 +146,6 @@ bool ImageController::HasReadyToRunTask() const {
   return !worker_state_->image_decode_queue.empty();
 }
 
-bool ImageController::HasReadyToRunTaskForTesting() const {
-  base::AutoLock hold(worker_state_->lock);
-  return HasReadyToRunTask();
-}
-
 void ImageController::FlushDecodeTasksForTesting() {
   std::vector<base::OnceClosure> callbacks;
   {

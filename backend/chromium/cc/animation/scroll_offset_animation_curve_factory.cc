@@ -40,23 +40,6 @@ ScrollOffsetAnimationCurveFactory::CreateAnimation(
 
 // static
 std::unique_ptr<ScrollOffsetAnimationCurve>
-ScrollOffsetAnimationCurveFactory::CreateEaseInOutAnimationForTesting(
-    const gfx::PointF& target_value,
-    ScrollOffsetAnimationCurve::DurationBehavior duration_behavior) {
-  return CreateEaseInOutAnimation(
-      target_value, ScrollOffsetAnimationCurve::ScrollType::kProgrammatic,
-      duration_behavior);
-}
-
-// static
-std::unique_ptr<ScrollOffsetAnimationCurve>
-ScrollOffsetAnimationCurveFactory::CreateLinearAnimationForTesting(
-    const gfx::PointF& target_value) {
-  return CreateLinearAnimation(target_value);
-}
-
-// static
-std::unique_ptr<ScrollOffsetAnimationCurve>
 ScrollOffsetAnimationCurveFactory::CreateEaseInOutAnimation(
     const gfx::PointF& target_value,
     ScrollOffsetAnimationCurve::ScrollType scroll_type,

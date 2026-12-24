@@ -94,8 +94,6 @@ struct CC_EXPORT MainThreadScrollingReason {
     return (reasons & ~kHitTestReasons) == 0;
   }
 
-  static int BucketIndexForTesting(uint32_t reason);
-
   static std::string AsText(uint32_t reasons);
   static void AddToTracedValue(uint32_t reasons,
                                base::trace_event::TracedValue&);

@@ -129,15 +129,6 @@ class SyncedProperty : public base::RefCounted<SyncedProperty<T>> {
       reflected_delta_in_main_tree_ = T::IdentityDelta();
     }
   }
-
-  // Values sent to the main thread and not yet resolved in the pending or
-  // active tree.
-  DeltaT reflected_delta_in_main_tree() const {
-    return reflected_delta_in_main_tree_;
-  }
-  DeltaT next_reflected_delta_in_main_tree() const {
-    return next_reflected_delta_in_main_tree_;
-  }
   // Values as last pushed to the pending or active tree respectively, with no
   // impl-thread delta applied.
   BaseT PendingBase() const { return pending_base_; }

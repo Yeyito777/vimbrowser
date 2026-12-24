@@ -184,12 +184,9 @@ void ProxyImpl::UpdateBrowserControlsStateOnImpl(
 }
 
 void ProxyImpl::InitializeLayerTreeFrameSinkOnImpl(
-    LayerTreeFrameSink* layer_tree_frame_sink,
-    base::WeakPtr<ProxyMain> proxy_main_frame_sink_bound_weak_ptr) {
+    LayerTreeFrameSink* layer_tree_frame_sink) {
   TRACE_EVENT0("cc", "ProxyImpl::InitializeLayerTreeFrameSinkOnImplThread");
   DCHECK(IsImplThread());
-
-  proxy_main_frame_sink_bound_weak_ptr_ = proxy_main_frame_sink_bound_weak_ptr;
 
   LayerTreeHostImpl* host_impl = host_impl_.get();
   bool success = host_impl->InitializeFrameSink(layer_tree_frame_sink);
@@ -299,18 +296,6 @@ void ProxyImpl::FinishGLOnImpl(CompletionEvent* completion) {
     if (context_provider) {
       context_provider->RasterInterface()->Finish();
     }
-  }
-  completion->Signal();
-}
-
-void ProxyImpl::MainFrameWillHappenOnImplForTesting(
-    CompletionEvent* completion,
-    bool* main_frame_will_happen) {
-  DCHECK(IsImplThread());
-  if (host_impl_->layer_tree_frame_sink()) {
-    *main_frame_will_happen = scheduler_->MainFrameForTestingWillHappen();
-  } else {
-    *main_frame_will_happen = false;
   }
   completion->Signal();
 }

@@ -31,13 +31,6 @@ class COMPONENT_EXPORT(CC_SLIM) Filter {
   static Filter CreateBrightness(float amount) { return {kBrightness, amount}; }
   static Filter CreateSaturation(float amount) { return {kSaturation, amount}; }
 
-  // `amount` is the blur sigma, it exceeds 1.f.
-  static Filter CreateBlur(float amount, SkTileMode tile_mode) {
-    Filter filter(kBlur, amount);
-    filter.tile_mode_ = tile_mode;
-    return filter;
-  }
-
   bool operator==(const Filter& other) const;
   bool operator!=(const Filter& other) const { return !(*this == other); }
 

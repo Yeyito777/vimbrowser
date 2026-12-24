@@ -95,30 +95,6 @@ inline bool operator!=(const SimpleEnclosedRegion& a,
   return !(a == b);
 }
 
-inline SimpleEnclosedRegion SubtractSimpleEnclosedRegions(
-    const SimpleEnclosedRegion& a,
-    const SimpleEnclosedRegion& b) {
-  SimpleEnclosedRegion result = a;
-  result.Subtract(b);
-  return result;
-}
-
-inline SimpleEnclosedRegion IntersectSimpleEnclosedRegions(
-    const SimpleEnclosedRegion& a,
-    const SimpleEnclosedRegion& b) {
-  SimpleEnclosedRegion result = a;
-  result.Intersect(b);
-  return result;
-}
-
-inline SimpleEnclosedRegion UnionSimpleEnclosedRegions(
-    const SimpleEnclosedRegion& a,
-    const SimpleEnclosedRegion& b) {
-  SimpleEnclosedRegion result = a;
-  result.Union(b);
-  return result;
-}
-
 }  // namespace cc
 
 #endif  // CC_BASE_SIMPLE_ENCLOSED_REGION_H_

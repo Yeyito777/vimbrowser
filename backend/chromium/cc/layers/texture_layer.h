@@ -122,10 +122,6 @@ class CC_EXPORT TextureLayer : public Layer {
     return viz::TransferableResource();
   }
 
-  bool needs_set_resource_for_testing() const {
-    return needs_set_resource_.Read(*this);
-  }
-
  protected:
   explicit TextureLayer(TextureLayerClient* client);
   ~TextureLayer() override;
@@ -156,8 +152,6 @@ class CC_EXPORT TextureLayer : public Layer {
   ProtectedSequenceWritable<scoped_refptr<TransferableResourceHolder>>
       resource_holder_;
   ProtectedSequenceWritable<bool> needs_set_resource_;
-
-  const base::WeakPtrFactory<TextureLayer> weak_ptr_factory_{this};
 };
 
 }  // namespace cc

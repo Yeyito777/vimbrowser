@@ -411,14 +411,6 @@ bool TransformTree::SetDrawnElasticOverscroll(
   return changed;
 }
 
-gfx::Vector2dF TransformTree::GetDrawnElasticOverscroll(ElementId id) const {
-  auto it = drawn_elastic_overscroll_.find(id);
-  if (it == drawn_elastic_overscroll_.end()) {
-    return gfx::Vector2dF();
-  }
-  return it->second;
-}
-
 std::pair<ElementId, gfx::Vector2dF>
 TransformTree::FindDrawnElasticOverscrollFromTransformId(
     int transform_id,
@@ -971,10 +963,6 @@ void TransformTree::AddNodeAffectedByOuterViewportBoundsDelta(int node_id) {
   nodes_affected_by_outer_viewport_bounds_delta_.push_back(node_id);
 }
 
-bool TransformTree::HasNodesAffectedByOuterViewportBoundsDelta() const {
-  return !nodes_affected_by_outer_viewport_bounds_delta_.empty();
-}
-
 void TransformTree::NeedTransformUpdateForSafeAreaInsetBottom() {
   if (nodes_affected_by_safe_area_inset_bottom_.empty()) {
     return;
@@ -988,10 +976,6 @@ void TransformTree::NeedTransformUpdateForSafeAreaInsetBottom() {
 
 void TransformTree::AddNodeAffectedBySafeAreaInsetBottom(int node_id) {
   nodes_affected_by_safe_area_inset_bottom_.push_back(node_id);
-}
-
-bool TransformTree::HasNodesAffectedBySafeAreaBottom() const {
-  return !nodes_affected_by_safe_area_inset_bottom_.empty();
 }
 
 const gfx::Transform& TransformTree::FromScreen(int node_id) const {
@@ -1811,12 +1795,6 @@ const ScrollNode* ScrollTree::CurrentlyScrollingNode() const {
   return scroll_node;
 }
 
-#if DCHECK_IS_ON()
-int ScrollTree::CurrentlyScrollingNodeId() const {
-  return currently_scrolling_node_id_;
-}
-#endif
-
 void ScrollTree::set_currently_scrolling_node(int scroll_node_id) {
   currently_scrolling_node_id_ = scroll_node_id;
 }
@@ -1989,13 +1967,6 @@ void ScrollTree::CollectScrollDeltas(
   }
 }
 
-void ScrollTree::CollectScrollDeltasForTesting(bool use_fractional_deltas) {
-  for (auto map_entry : synced_scroll_offset_map_) {
-    PullDeltaForMainThread(map_entry.second.get(), use_fractional_deltas,
-                           /* next_bmf */ false);
-  }
-}
-
 void ScrollTree::PushScrollUpdatesFromMainThread(
     const PropertyTrees& main_property_trees,
     LayerTreeImpl* sync_tree,
@@ -2149,40 +2120,6 @@ gfx::Vector2dF ScrollTree::GetElasticOverscrollFromElementId(
   return it->second;
 }
 
-std::pair<ElementId, gfx::Vector2dF>
-ScrollTree::FindElasticOverscrollFromTransformId(
-    int transform_id,
-    const ViewportPropertyIds* viewport_property_ids) const {
-  // TODO(crbug.com/465422599): Optimize this to use the `ElementId` directly
-  // from the `TransformNode` to do a direct lookup instead of doing a search.
-  // This will require updating the scroll translation transform node to use the
-  // same compositor element id as the scroll node.
-  const auto& scroll_tree = property_trees()->scroll_tree();
-  if (viewport_property_ids &&
-      transform_id == viewport_property_ids->overscroll_elasticity_transform) {
-    if (const ScrollNode* scroll_node =
-            scroll_tree.Node(viewport_property_ids->inner_scroll)) {
-      if (auto it = elastic_overscroll_.find(scroll_node->element_id);
-          it != elastic_overscroll_.end()) {
-        return {it->first, it->second};
-      }
-    }
-  } else {
-    // Iterate over the small set of elastic overscroll elements instead of all
-    // scroll nodes.
-    for (const auto& [element_id, stretch_amount] : elastic_overscroll_) {
-      if (const ScrollNode* scroll_node =
-              scroll_tree.FindNodeFromElementId(element_id)) {
-        if (scroll_node->transform_id == transform_id) {
-          return {element_id, stretch_amount};
-        }
-      }
-    }
-  }
-
-  return {ElementId{}, gfx::Vector2dF{}};
-}
-
 void ScrollTree::SetScrollingContentsCullRect(ElementId id,
                                               const gfx::Rect& cull_rect) {
   scrolling_contents_cull_rects_[id] = cull_rect;
@@ -2210,45 +2147,12 @@ SyncedScrollOffset* ScrollTree::GetOrCreateSyncedScrollOffsetForTesting(
   return it->second.get();
 }
 
-bool ScrollTree::UpdateScrollOffsetBaseForTesting(ElementId id,
-                                                  const gfx::PointF& offset) {
-  DCHECK(!property_trees()->is_main_thread());
-  SyncedScrollOffset* synced_scroll_offset =
-      GetOrCreateSyncedScrollOffsetForTesting(id);  // IN-TEST
-  bool changed = synced_scroll_offset->PushMainToPending(offset);
-  if (property_trees()->is_active())
-    changed |= synced_scroll_offset->PushPendingToActive();
-  return changed;
-}
-
 bool ScrollTree::SetScrollOffsetDeltaForTesting(ElementId id,
                                                 const gfx::Vector2dF& delta) {
   auto* synced_scroll_offset =
       GetOrCreateSyncedScrollOffsetForTesting(id);  // IN-TEST
   return synced_scroll_offset->SetCurrent(synced_scroll_offset->ActiveBase() +
                                           delta);
-}
-
-const gfx::PointF ScrollTree::GetScrollOffsetBaseForTesting(
-    ElementId id) const {
-  DCHECK(!property_trees()->is_main_thread());
-  if (GetSyncedScrollOffset(id)) {
-    return property_trees()->is_active()
-               ? GetSyncedScrollOffset(id)->ActiveBase()
-               : GetSyncedScrollOffset(id)->PendingBase();
-  }
-  return gfx::PointF();
-}
-
-const gfx::Vector2dF ScrollTree::GetScrollOffsetDeltaForTesting(
-    ElementId id) const {
-  DCHECK(!property_trees()->is_main_thread());
-  if (GetSyncedScrollOffset(id)) {
-    return property_trees()->is_active()
-               ? GetSyncedScrollOffset(id)->Delta()
-               : GetSyncedScrollOffset(id)->PendingDelta();
-  }
-  return gfx::Vector2dF();
 }
 
 gfx::Vector2dF ScrollTree::ScrollBy(const ScrollNode& scroll_node,
@@ -2731,16 +2635,6 @@ const AnimationScaleData& PropertyTrees::GetAnimationScaleData(
   }
 
   return animation_scale;
-}
-
-void PropertyTrees::SetMaximumAnimationToScreenScaleForTesting(
-    int transform_id,
-    float maximum_scale,
-    bool affected_by_invalid_scale) {
-  auto& animation_scale = cached_data_.animation_scales[transform_id];
-  animation_scale.maximum_to_screen_scale = maximum_scale;
-  animation_scale.affected_by_invalid_scale = affected_by_invalid_scale;
-  animation_scale.update_number = cached_data_.transform_tree_update_number;
 }
 
 bool PropertyTrees::GetToTarget(int transform_id,

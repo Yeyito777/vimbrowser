@@ -128,20 +128,6 @@ class CC_ANIMATION_EXPORT ScrollTimeline : public AnimationTimeline {
   std::optional<ElementId> GetActiveIdForTest() const { return active_id(); }
   std::optional<ElementId> GetPendingIdForTest() const { return pending_id(); }
   ScrollDirection GetDirectionForTest() const { return direction(); }
-  std::optional<double> GetStartScrollOffsetForTest() const {
-    std::optional<ScrollOffsets> offsets = pending_offsets();
-    if (offsets) {
-      return offsets->start;
-    }
-    return std::nullopt;
-  }
-  std::optional<double> GetEndScrollOffsetForTest() const {
-    std::optional<ScrollOffsets> offsets = pending_offsets();
-    if (offsets) {
-      return offsets->end;
-    }
-    return std::nullopt;
-  }
 
   bool IsScrollTimeline() const override;
   bool IsLinkedToScroller(ElementId scroller) const override;

@@ -92,9 +92,6 @@ class CC_EXPORT ZeroCopyRasterBufferProvider : public RasterBufferProvider {
   void Flush() override;
 
  private:
-  std::unique_ptr<base::trace_event::ConvertableToTraceFormat> StateAsValue()
-      const;
-
   bool is_software_ = false;
   scoped_refptr<gpu::SharedImageInterface> shared_image_interface_;
 };

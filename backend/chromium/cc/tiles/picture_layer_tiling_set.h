@@ -40,13 +40,12 @@ class CC_EXPORT PictureLayerTilingSet {
     size_t end;
   };
 
+  static constexpr int kSkewportExtrapolationLimitInScreenPixels = 2000;
+
   static std::unique_ptr<PictureLayerTilingSet> Create(
       WhichTree tree,
       PictureLayerTilingClient* client,
-      int tiling_interest_area_padding,
-      float skewport_target_time_in_seconds,
-      int skewport_extrapolation_limit_in_screen_pixels,
-      float max_preraster_distance);
+      float skewport_target_time_in_seconds);
 
   PictureLayerTilingSet(const PictureLayerTilingSet&) = delete;
   ~PictureLayerTilingSet();
@@ -125,9 +124,6 @@ class CC_EXPORT PictureLayerTilingSet {
   // Remove all tilings.
   void RemoveAllTilings();
 
-  // Remove all tiles; keep all tilings.
-  void RemoveAllTiles();
-
   // Update the rects and priorities for tiles based on the given information.
   // Returns true if PrepareTiles is required.
   bool UpdateTilePriorities(const gfx::Rect& required_rect_in_layer_space,
@@ -181,13 +177,9 @@ class CC_EXPORT PictureLayerTilingSet {
     bool tiling_needs_update = false;
   };
 
-  explicit PictureLayerTilingSet(
-      WhichTree tree,
-      PictureLayerTilingClient* client,
-      int tiling_interest_area_padding,
-      float skewport_target_time_in_seconds,
-      int skewport_extrapolation_limit_in_screen_pixels,
-      float max_preraster_distance);
+  explicit PictureLayerTilingSet(WhichTree tree,
+                                 PictureLayerTilingClient* client,
+                                 float skewport_target_time_in_seconds);
 
   void CopyTilingsAndPropertiesFromPendingTwin(
       const PictureLayerTilingSet* pending_twin_set,
@@ -211,12 +203,9 @@ class CC_EXPORT PictureLayerTilingSet {
 
   bool all_tiles_done_ : 1 = true;
 
-  const int tiling_interest_area_padding_;
   const float skewport_target_time_in_seconds_;
-  const int skewport_extrapolation_limit_in_screen_pixels_;
   WhichTree tree_;
   raw_ptr<PictureLayerTilingClient> client_;
-  const float max_preraster_distance_;
   // State saved for computing velocities based on finite differences.
   // .back() of the vector refers to the most recent FrameVisibleRect.
   std::vector<FrameVisibleRect> visible_rect_history_;

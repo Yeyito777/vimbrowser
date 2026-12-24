@@ -143,23 +143,8 @@ class CC_EXPORT TaskGraphWorkQueue {
 
   bool HasAnyNamespaces() const { return !namespaces_.empty(); }
 
-  bool HasFinishedRunningTasksInAllNamespaces() {
-    return std::ranges::all_of(
-        namespaces_, [](const TaskNamespaceMap::value_type& entry) {
-          return HasFinishedRunningTasksInNamespace(&entry.second);
-        });
-  }
-
   const ReadyNamespaces& ready_to_run_namespaces() const {
     return ready_to_run_namespaces_;
-  }
-
-  size_t NumRunningTasks() const {
-    size_t count = 0;
-    for (const auto& task_namespace_entry : namespaces_) {
-      count += task_namespace_entry.second.running_tasks.size();
-    }
-    return count;
   }
 
   size_t NumRunningTasksForCategory(uint16_t category) const {

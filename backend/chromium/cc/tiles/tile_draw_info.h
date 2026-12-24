@@ -82,8 +82,6 @@ class CC_EXPORT TileDrawInfo {
     return resource_is_checker_imaged_;
   }
 
-  void SetSolidColorForTesting(SkColor4f color) { set_solid_color(color); }
-
   void AsValueInto(base::trace_event::TracedValue* state) const;
 
  private:

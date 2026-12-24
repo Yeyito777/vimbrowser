@@ -62,10 +62,6 @@ class CC_EXPORT UIResourceManager {
   // reference to the SkBitmap
   UIResourceId GetOrCreateUIResource(const SkBitmap& bitmap);
 
-  size_t owned_shared_resources_size_for_test() const {
-    return owned_shared_resources_.size();
-  }
-
  private:
   struct UIResourceClientData {
     raw_ptr<UIResourceClient> client;
