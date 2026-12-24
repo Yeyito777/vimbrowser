@@ -387,10 +387,7 @@ gpu::ContextResult InProcessCommandBuffer::InitializeOnGpuThread(
       }
 
       decoder_ = std::move(gles2_decoder);
-      if (!context_group_->has_program_cache() &&
-          !context_group_->feature_info()
-               ->workarounds()
-               .disable_program_cache) {
+      if (!context_group_->has_program_cache()) {
         context_group_->set_program_cache(task_executor_->program_cache());
       }
       DCHECK(context_->default_surface());

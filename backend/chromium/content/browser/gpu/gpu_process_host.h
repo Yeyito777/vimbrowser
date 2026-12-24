@@ -60,7 +60,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   // associated GPU host ID.  This could return NULL if GPU access is not
   // allowed (blocklisted).
   CONTENT_EXPORT static GpuProcessHost* Get(
-      GpuProcessKind kind = GPU_PROCESS_KIND_SANDBOXED,
       bool force_create = true);
 
   GpuProcessHost(const GpuProcessHost&) = delete;
@@ -75,7 +74,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   // GpuProcessHost instance exists).
   CONTENT_EXPORT static void CallOnUI(
       const base::Location& location,
-      GpuProcessKind kind,
       bool force_create,
       base::OnceCallback<void(GpuProcessHost*)> callback);
 
@@ -84,9 +82,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   static GpuProcessHost* FromID(int host_id);
   int host_id() const { return host_id_; }
   base::ProcessId process_id() const { return process_id_; }
-
-  // What kind of GPU process, e.g. sandboxed or unsandboxed.
-  GpuProcessKind kind();
 
   // Forcefully terminates the GPU process.
   void ForceShutdown();
@@ -133,7 +128,7 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   // crash count.
   static void IncrementCrashCount(gpu::GpuMode gpu_mode);
 
-  GpuProcessHost(int host_id, GpuProcessKind kind);
+  explicit GpuProcessHost(int host_id);
   ~GpuProcessHost() override;
 
   bool Init();
@@ -204,8 +199,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   // Whether we are running a GPU thread inside the browser process instead
   // of a separate GPU process.
   bool in_process_;
-
-  GpuProcessKind kind_;
 
   gpu::GpuMode mode_ = gpu::GpuMode::UNKNOWN;
 

@@ -16,7 +16,6 @@ class CommandLine;
 
 namespace gpu {
 
-struct DevicePerfInfo;
 struct GPUInfo;
 struct GpuPreferences;
 enum class IntelGpuSeriesType;
@@ -59,13 +58,6 @@ GPU_CONFIG_EXPORT IntelGpuGeneration GetIntelGpuGeneration(uint32_t vendor_id,
 GPU_CONFIG_EXPORT IntelGpuGeneration
 GetIntelGpuGeneration(const GPUInfo& gpu_info);
 
-// If this function is called in browser process (|in_browser_process| is set
-// to true), don't collect total disk space (which may block) and D3D related
-// info.
-GPU_CONFIG_EXPORT void CollectDevicePerfInfo(DevicePerfInfo* device_perf_info,
-                                             bool in_browser_process);
-GPU_CONFIG_EXPORT void RecordDevicePerfInfoHistograms();
-
 // In a multi-gpu device, record the discrete gpu device id.
 // Currently only record for AMD/Nvidia GPUs.
 GPU_CONFIG_EXPORT void RecordDiscreteGpuHistograms(const GPUInfo& gpu_info);
@@ -74,11 +66,6 @@ GPU_CONFIG_EXPORT void RecordDiscreteGpuHistograms(const GPUInfo& gpu_info);
 // Currently only record for Intel NPUs.
 GPU_CONFIG_EXPORT void RecordNpuHistograms(const GPUInfo& gpu_info);
 
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-GPU_CONFIG_EXPORT void TrySetNonSoftwareDevicePreferenceForTesting(
-    gl::GpuPreference gpu_preference);
-#endif
 
 }  // namespace gpu
 

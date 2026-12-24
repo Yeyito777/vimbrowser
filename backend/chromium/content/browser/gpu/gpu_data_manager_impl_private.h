@@ -54,7 +54,6 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
   bool GpuAccessAllowedForHardwareGpu(std::string* reason) const;
   void RequestMojoMediaVideoCapabilities();
   bool IsEssentialGpuInfoAvailable() const;
-  bool IsDx12VulkanVersionAvailable() const;
   bool IsGpuFeatureInfoAvailable() const;
   gpu::GpuFeatureStatus GetFeatureStatus(gpu::GpuFeatureType feature) const;
   void RequestVideoMemoryUsageStatsUpdate(
@@ -89,11 +88,9 @@ class CONTENT_EXPORT GpuDataManagerImplPrivate {
 
   void SetGpuCompositingDisabled();
 
-  void AppendGpuCommandLine(base::CommandLine* command_line,
-                            GpuProcessKind kind) const;
+  void AppendGpuCommandLine(base::CommandLine* command_line) const;
 
-  void UpdateGpuPreferences(gpu::GpuPreferences* gpu_preferences,
-                            GpuProcessKind kind) const;
+  void UpdateGpuPreferences(gpu::GpuPreferences* gpu_preferences) const;
 
   void AddLogMessage(int level,
                      const std::string& header,

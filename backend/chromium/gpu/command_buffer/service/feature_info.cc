@@ -12,7 +12,6 @@
 #include <string_view>
 #include <vector>
 
-#include "base/command_line.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/strings/string_number_conversions.h"
@@ -187,36 +186,12 @@ size_t GetNumAttachments(GLenum attachment) {
 FeatureInfo::FeatureFlags::FeatureFlags() = default;
 FeatureInfo::FeatureFlags::~FeatureFlags() = default;
 
-FeatureInfo::FeatureInfo() {
-  InitializeBasicState(base::CommandLine::InitializedForCurrentProcess()
-                           ? base::CommandLine::ForCurrentProcess()
-                           : nullptr);
-}
+FeatureInfo::FeatureInfo() = default;
 
 FeatureInfo::FeatureInfo(
     const GpuDriverBugWorkarounds& gpu_driver_bug_workarounds,
     const GpuFeatureInfo& gpu_feature_info)
-    : workarounds_(gpu_driver_bug_workarounds) {
-  InitializeBasicState(base::CommandLine::InitializedForCurrentProcess()
-                           ? base::CommandLine::ForCurrentProcess()
-                           : nullptr);
-}
-
-void FeatureInfo::InitializeBasicState(const base::CommandLine* command_line) {
-  if (!command_line)
-    return;
-
-  feature_flags_.enable_shader_name_hashing =
-      !command_line->HasSwitch(switches::kDisableShaderNameHashing);
-
-  // The shader translator is needed to translate from WebGL-conformant GLES SL
-  // to normal GLES SL, enforce WebGL conformance, translate from GLES SL 1.0 to
-  // target context GLSL, implement emulation of OpenGL ES features on OpenGL,
-  // etc.
-  // The flag here is for testing only.
-  disable_shader_translator_ =
-      command_line->HasSwitch(switches::kDisableGLSLTranslator);
-}
+    : workarounds_(gpu_driver_bug_workarounds) {}
 
 void FeatureInfo::Initialize(ContextType context_type,
                              const DisallowedFeatures& disallowed_features) {
@@ -743,13 +718,6 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     feature_flags_.native_vertex_array_object = true;
   }
 
-  // If we're using client_side_arrays we have to emulate
-  // vertex array objects since vertex array objects do not work
-  // with client side arrays.
-  if (workarounds_.use_client_side_arrays_for_stream_buffers) {
-    feature_flags_.native_vertex_array_object = false;
-  }
-
   if (gl_version_info_->is_es3 ||
       gfx::HasExtension(extensions, "GL_OES_element_index_uint")) {
     AddExtensionString("GL_OES_element_index_uint");
@@ -1256,8 +1224,7 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
       gfx::HasExtension(extensions, "GL_EXT_map_buffer_range");
 
   // We will use either glMapBuffer() or glMapBufferRange() for async readbacks.
-  if (has_pixel_buffers && ui_gl_fence_works &&
-      !workarounds_.disable_async_readpixels) {
+  if (has_pixel_buffers && ui_gl_fence_works) {
     feature_flags_.use_async_readpixels = true;
   }
 
@@ -1280,31 +1247,29 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     feature_flags_.chromium_sync_query = true;
   }
 
-  if (!workarounds_.disable_blend_equation_advanced) {
-    bool blend_equation_advanced_coherent =
-        gfx::HasExtension(extensions,
-                          "GL_NV_blend_equation_advanced_coherent") ||
-        gfx::HasExtension(extensions,
-                          "GL_KHR_blend_equation_advanced_coherent");
+  bool blend_equation_advanced_coherent =
+      gfx::HasExtension(extensions, "GL_NV_blend_equation_advanced_coherent") ||
+      gfx::HasExtension(extensions, "GL_KHR_blend_equation_advanced_coherent");
 
-    if (blend_equation_advanced_coherent ||
-        gfx::HasExtension(extensions, "GL_NV_blend_equation_advanced") ||
-        gfx::HasExtension(extensions, "GL_KHR_blend_equation_advanced")) {
-      const GLenum equations[] = {
-          GL_MULTIPLY_KHR,       GL_SCREEN_KHR,    GL_OVERLAY_KHR,
-          GL_DARKEN_KHR,         GL_LIGHTEN_KHR,   GL_COLORDODGE_KHR,
-          GL_COLORBURN_KHR,      GL_HARDLIGHT_KHR, GL_SOFTLIGHT_KHR,
-          GL_DIFFERENCE_KHR,     GL_EXCLUSION_KHR, GL_HSL_HUE_KHR,
-          GL_HSL_SATURATION_KHR, GL_HSL_COLOR_KHR, GL_HSL_LUMINOSITY_KHR};
+  if (blend_equation_advanced_coherent ||
+      gfx::HasExtension(extensions, "GL_NV_blend_equation_advanced") ||
+      gfx::HasExtension(extensions, "GL_KHR_blend_equation_advanced")) {
+    const GLenum equations[] = {
+        GL_MULTIPLY_KHR,       GL_SCREEN_KHR,    GL_OVERLAY_KHR,
+        GL_DARKEN_KHR,         GL_LIGHTEN_KHR,   GL_COLORDODGE_KHR,
+        GL_COLORBURN_KHR,      GL_HARDLIGHT_KHR, GL_SOFTLIGHT_KHR,
+        GL_DIFFERENCE_KHR,     GL_EXCLUSION_KHR, GL_HSL_HUE_KHR,
+        GL_HSL_SATURATION_KHR, GL_HSL_COLOR_KHR, GL_HSL_LUMINOSITY_KHR};
 
-      for (GLenum equation : equations)
-        validators_.equation.AddValue(equation);
-      if (blend_equation_advanced_coherent)
-        AddExtensionString("GL_KHR_blend_equation_advanced_coherent");
-
-      AddExtensionString("GL_KHR_blend_equation_advanced");
-      feature_flags_.blend_equation_advanced = true;
+    for (GLenum equation : equations) {
+      validators_.equation.AddValue(equation);
     }
+    if (blend_equation_advanced_coherent) {
+      AddExtensionString("GL_KHR_blend_equation_advanced_coherent");
+    }
+
+    AddExtensionString("GL_KHR_blend_equation_advanced");
+    feature_flags_.blend_equation_advanced = true;
   }
 
   if ((gl_version_info_->is_es3 ||
@@ -1398,7 +1363,7 @@ void FeatureInfo::InitializeFeatures(uint32_t complete_fbo_for_workarounds) {
     validators_.indexed_g_l_state.AddValue(GL_WINDOW_RECTANGLE_EXT);
   }
 
-  if (!disable_shader_translator_ && gl_version_info_->IsAtLeastGLES(3, 0) &&
+  if (gl_version_info_->IsAtLeastGLES(3, 0) &&
       gfx::HasExtension(extensions, "GL_EXT_blend_func_extended")) {
     // Note: to simplify the code, we do not expose EXT_blend_func_extended
     // unless the service context supports ES 3.0. This means the theoretical ES
@@ -1698,117 +1663,105 @@ void FeatureInfo::InitializeFloatAndHalfFloatFeatures(
 
   if (may_enable_chromium_color_buffer_float &&
       !had_native_chromium_color_buffer_float_ext) {
-    if (workarounds_.force_enable_color_buffer_float ||
-        workarounds_.force_enable_color_buffer_float_except_rgb32f) {
-      if (enable_es3)
-        enable_ext_color_buffer_float = true;
-      feature_flags_.chromium_color_buffer_float_rgba = true;
-      if (!disallowed_features_.chromium_color_buffer_float_rgba)
-        EnableCHROMIUMColorBufferFloatRGBA();
-      if (!workarounds_.force_enable_color_buffer_float_except_rgb32f) {
-        feature_flags_.chromium_color_buffer_float_rgb = true;
-        if (!disallowed_features_.chromium_color_buffer_float_rgb)
-          EnableCHROMIUMColorBufferFloatRGB();
-      }
-    } else {
-      static_assert(GL_RGBA32F_EXT == GL_RGBA32F && GL_RGB32F_EXT == GL_RGB32F,
-                    "sized float internal format variations must match");
-      // We don't check extension support beyond ARB_texture_float on desktop
-      // GL, and format support varies between GL configurations. For example,
-      // spec prior to OpenGL 3.0 mandates framebuffer support only for one
-      // implementation-chosen format, and ES3.0 EXT_color_buffer_float does not
-      // support rendering to RGB32F. Check for framebuffer completeness with
-      // formats that the extensions expose, and only enable an extension when a
-      // framebuffer created with its texture format is reported as complete.
-      GLint fb_binding = 0;
-      GLint tex_binding = 0;
-      glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb_binding);
-      glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex_binding);
+    static_assert(GL_RGBA32F_EXT == GL_RGBA32F && GL_RGB32F_EXT == GL_RGB32F,
+                  "sized float internal format variations must match");
+    // We don't check extension support beyond ARB_texture_float on desktop
+    // GL, and format support varies between GL configurations. For example,
+    // spec prior to OpenGL 3.0 mandates framebuffer support only for one
+    // implementation-chosen format, and ES3.0 EXT_color_buffer_float does not
+    // support rendering to RGB32F. Check for framebuffer completeness with
+    // formats that the extensions expose, and only enable an extension when a
+    // framebuffer created with its texture format is reported as complete.
+    GLint fb_binding = 0;
+    GLint tex_binding = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &fb_binding);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex_binding);
 
-      GLuint tex_id = 0;
-      GLuint fb_id = 0;
-      GLsizei width = 16;
+    GLuint tex_id = 0;
+    GLuint fb_id = 0;
+    GLsizei width = 16;
 
-      glGenTextures(1, &tex_id);
-      glGenFramebuffersEXT(1, &fb_id);
-      glBindTexture(GL_TEXTURE_2D, tex_id);
-      // Nearest filter needed for framebuffer completeness on some drivers.
-      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, width, width, 0, GL_RGBA,
-                   GL_FLOAT, nullptr);
-      glBindFramebufferEXT(GL_FRAMEBUFFER, fb_id);
-      glFramebufferTexture2DEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-                                GL_TEXTURE_2D, tex_id, 0);
-      GLenum status_rgba = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER);
-      glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB32F, width, width, 0, GL_RGB,
-                   GL_FLOAT, nullptr);
-      GLenum status_rgb = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER);
+    glGenTextures(1, &tex_id);
+    glGenFramebuffersEXT(1, &fb_id);
+    glBindTexture(GL_TEXTURE_2D, tex_id);
+    // Nearest filter needed for framebuffer completeness on some drivers.
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, width, width, 0, GL_RGBA,
+                 GL_FLOAT, nullptr);
+    glBindFramebufferEXT(GL_FRAMEBUFFER, fb_id);
+    glFramebufferTexture2DEXT(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                              GL_TEXTURE_2D, tex_id, 0);
+    GLenum status_rgba = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB32F, width, width, 0, GL_RGB, GL_FLOAT,
+                 nullptr);
+    GLenum status_rgb = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER);
 
-      // For desktop systems, check to see if we support rendering to the full
-      // range of formats supported by EXT_color_buffer_float
-      if (status_rgba == GL_FRAMEBUFFER_COMPLETE && enable_es3) {
-        bool full_float_support = true;
-        const auto kInternalFormats = std::to_array<GLenum>({
-            GL_R16F,
-            GL_RG16F,
-            GL_RGBA16F,
-            GL_R32F,
-            GL_RG32F,
-            GL_R11F_G11F_B10F,
-        });
-        const auto kFormats = std::to_array<GLenum>({
-            GL_RED,
-            GL_RG,
-            GL_RGBA,
-            GL_RED,
-            GL_RG,
-            GL_RGB,
-        });
-        DCHECK_EQ(std::size(kInternalFormats), std::size(kFormats));
-        for (size_t i = 0; i < std::size(kFormats); ++i) {
-          glTexImage2D(GL_TEXTURE_2D, 0, kInternalFormats[i], width, width, 0,
-                       kFormats[i], GL_FLOAT, nullptr);
-          bool supported = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER) ==
-                           GL_FRAMEBUFFER_COMPLETE;
-          full_float_support &= supported;
-        }
-        enable_ext_color_buffer_float = full_float_support;
-      }
-      // Likewise for EXT_color_buffer_half_float on ES2 contexts. On desktop,
-      // require at least GL 3.0, to ensure that all formats are defined.
-      if (IsWebGL1OrES2Context() && !enable_ext_color_buffer_half_float &&
-          gl_version_info_->IsAtLeastGLES(3, 0)) {
-        // EXT_color_buffer_half_float requires at least one of the formats is
-        // supported to be color-renderable. WebGL's extension requires RGBA16F
-        // to be the supported effective format. Here we only expose the
-        // extension if RGBA16F is color-renderable.
-        GLenum internal_format = GL_RGBA16F;
-        GLenum format = GL_RGBA;
-        GLenum data_type = GL_HALF_FLOAT;
-        glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, width, 0, format,
-                     data_type, nullptr);
+    // For desktop systems, check to see if we support rendering to the full
+    // range of formats supported by EXT_color_buffer_float
+    if (status_rgba == GL_FRAMEBUFFER_COMPLETE && enable_es3) {
+      bool full_float_support = true;
+      const auto kInternalFormats = std::to_array<GLenum>({
+          GL_R16F,
+          GL_RG16F,
+          GL_RGBA16F,
+          GL_R32F,
+          GL_RG32F,
+          GL_R11F_G11F_B10F,
+      });
+      const auto kFormats = std::to_array<GLenum>({
+          GL_RED,
+          GL_RG,
+          GL_RGBA,
+          GL_RED,
+          GL_RG,
+          GL_RGB,
+      });
+      DCHECK_EQ(std::size(kInternalFormats), std::size(kFormats));
+      for (size_t i = 0; i < std::size(kFormats); ++i) {
+        glTexImage2D(GL_TEXTURE_2D, 0, kInternalFormats[i], width, width, 0,
+                     kFormats[i], GL_FLOAT, nullptr);
         bool supported = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER) ==
                          GL_FRAMEBUFFER_COMPLETE;
-        enable_ext_color_buffer_half_float = supported;
+        full_float_support &= supported;
       }
+      enable_ext_color_buffer_float = full_float_support;
+    }
+    // Likewise for EXT_color_buffer_half_float on ES2 contexts. On desktop,
+    // require at least GL 3.0, to ensure that all formats are defined.
+    if (IsWebGL1OrES2Context() && !enable_ext_color_buffer_half_float &&
+        gl_version_info_->IsAtLeastGLES(3, 0)) {
+      // EXT_color_buffer_half_float requires at least one of the formats is
+      // supported to be color-renderable. WebGL's extension requires RGBA16F
+      // to be the supported effective format. Here we only expose the
+      // extension if RGBA16F is color-renderable.
+      GLenum internal_format = GL_RGBA16F;
+      GLenum format = GL_RGBA;
+      GLenum data_type = GL_HALF_FLOAT;
+      glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, width, 0, format,
+                   data_type, nullptr);
+      bool supported = glCheckFramebufferStatusEXT(GL_FRAMEBUFFER) ==
+                       GL_FRAMEBUFFER_COMPLETE;
+      enable_ext_color_buffer_half_float = supported;
+    }
 
-      glDeleteFramebuffersEXT(1, &fb_id);
-      glDeleteTextures(1, &tex_id);
+    glDeleteFramebuffersEXT(1, &fb_id);
+    glDeleteTextures(1, &tex_id);
 
-      glBindFramebufferEXT(GL_FRAMEBUFFER, static_cast<GLuint>(fb_binding));
-      glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(tex_binding));
+    glBindFramebufferEXT(GL_FRAMEBUFFER, static_cast<GLuint>(fb_binding));
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(tex_binding));
 
-      DCHECK_EQ(glGetError(), static_cast<GLuint>(GL_NO_ERROR));
+    DCHECK_EQ(glGetError(), static_cast<GLuint>(GL_NO_ERROR));
 
-      if (status_rgba == GL_FRAMEBUFFER_COMPLETE) {
-        feature_flags_.chromium_color_buffer_float_rgba = true;
-        if (!disallowed_features_.chromium_color_buffer_float_rgba)
-          EnableCHROMIUMColorBufferFloatRGBA();
+    if (status_rgba == GL_FRAMEBUFFER_COMPLETE) {
+      feature_flags_.chromium_color_buffer_float_rgba = true;
+      if (!disallowed_features_.chromium_color_buffer_float_rgba) {
+        EnableCHROMIUMColorBufferFloatRGBA();
       }
-      if (status_rgb == GL_FRAMEBUFFER_COMPLETE) {
-        feature_flags_.chromium_color_buffer_float_rgb = true;
-        if (!disallowed_features_.chromium_color_buffer_float_rgb)
-          EnableCHROMIUMColorBufferFloatRGB();
+    }
+    if (status_rgb == GL_FRAMEBUFFER_COMPLETE) {
+      feature_flags_.chromium_color_buffer_float_rgb = true;
+      if (!disallowed_features_.chromium_color_buffer_float_rgb) {
+        EnableCHROMIUMColorBufferFloatRGB();
       }
     }
   }

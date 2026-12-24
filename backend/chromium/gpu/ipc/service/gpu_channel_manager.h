@@ -116,7 +116,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
                      const std::string& key,
                      const std::string& program);
 #if BUILDFLAG(IS_ANDROID)
-  void WakeUpGpu();
 #endif
   void DestroyAllChannels();
 
@@ -192,8 +191,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
   friend class GpuChannelManagerTest;
 
 #if BUILDFLAG(IS_ANDROID)
-  void ScheduleWakeUpGpu();
-  void DoWakeUpGpu();
 #endif
 
   void OnMemoryPressure(
@@ -225,8 +222,6 @@ class GPU_IPC_SERVICE_EXPORT GpuChannelManager
 #if BUILDFLAG(IS_ANDROID)
   // Last time we know the GPU was powered on. Global for tracking across all
   // transport surfaces.
-  base::TimeTicks last_gpu_access_time_;
-  base::TimeTicks begin_wake_up_time_;
 #endif
 
   // A count in shared memory that's non-zero for the duration of loading

@@ -191,8 +191,7 @@ gpu::ContextResult GLES2CommandBufferStub::Initialize(
     return gpu::ContextResult::kTransientFailure;
   }
 
-  if (!context_group_->has_program_cache() &&
-      !context_group_->feature_info()->workarounds().disable_program_cache) {
+  if (!context_group_->has_program_cache()) {
     context_group_->set_program_cache(manager->program_cache());
   }
 

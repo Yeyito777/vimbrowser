@@ -31,8 +31,7 @@ namespace {
 std::optional<viz::SharedImageFormat> GetFallbackFormatIfNotSupported(
     viz::SharedImageFormat plane_format,
     const GLFormatCaps& caps) {
-  if (plane_format == viz::SinglePlaneFormat::kR_8 &&
-      (!caps.ext_texture_rg() || caps.disable_r8_shared_images())) {
+  if (plane_format == viz::SinglePlaneFormat::kR_8 && !caps.ext_texture_rg()) {
     // Fallback to ALPHA_8 for R_8 format.
     return viz::SinglePlaneFormat::kALPHA_8;
   }
@@ -101,7 +100,6 @@ GLCommonImageBackingFactory::GLCommonImageBackingFactory(
     : SharedImageBackingFactory(supported_usages),
       workarounds_(workarounds),
       gl_format_caps_(GLFormatCaps(feature_info)),
-      use_webgpu_adapter_(gpu_preferences.use_webgpu_adapter),
       enable_webgpu_on_vk_via_gl_interop_(
           gpu_preferences.enable_webgpu_on_vk_via_gl_interop),
       progress_reporter_(progress_reporter) {

@@ -66,7 +66,6 @@ ContextGroup::ContextGroup(
     SharedImageManager* shared_image_manager)
     : gpu_preferences_(gpu_preferences),
       memory_tracker_(std::move(memory_tracker)),
-      enforce_gl_minimums_(gpu_preferences_.enforce_gl_minimums),
       max_vertex_attribs_(0u),
       max_texture_units_(0u),
       max_texture_image_units_(0u),
@@ -413,10 +412,6 @@ ContextGroup::InitializeWithCompleteFramebufferForWorkarounds(
                       : gpu::ContextResult::kFatalFailure;
     }
     glGetIntegerv(GL_MIN_PROGRAM_TEXEL_OFFSET, &min_program_texel_offset_);
-    if (enforce_gl_minimums_) {
-      min_program_texel_offset_ =
-          std::max(min_program_texel_offset_, kMax_MinProgramTexelOffset);
-    }
     if (min_program_texel_offset_ > kMax_MinProgramTexelOffset) {
       bool was_lost = decoder->CheckResetStatus();
       LOG(ERROR) << (was_lost ? "ContextResult::kTransientFailure: "
@@ -505,21 +500,11 @@ ContextGroup::~ContextGroup() {
 }
 
 bool ContextGroup::CheckGLFeature(GLint min_required, GLint* v) {
-  GLint value = *v;
-  if (enforce_gl_minimums_) {
-    value = std::min(min_required, value);
-  }
-  *v = value;
-  return value >= min_required;
+  return *v >= min_required;
 }
 
 bool ContextGroup::CheckGLFeatureU(GLint min_required, uint32_t* v) {
-  GLint value = *v;
-  if (enforce_gl_minimums_) {
-    value = std::min(min_required, value);
-  }
-  *v = value;
-  return value >= min_required;
+  return static_cast<GLint>(*v) >= min_required;
 }
 
 bool ContextGroup::QueryGLFeature(

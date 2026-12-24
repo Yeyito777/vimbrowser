@@ -32,7 +32,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
 #include "base/trace_event/trace_event.h"
-#include "gpu/config/device_perf_info.h"
 #include "gpu/config/gpu_blocklist.h"
 #include "gpu/config/gpu_crash_keys.h"
 #include "gpu/config/gpu_driver_bug_list.h"
@@ -219,66 +218,6 @@ GpuFeatureStatus GetSkiaGraphiteFeatureStatus(
   return kGpuFeatureStatusDisabled;
 }
 
-void SetProcessGlWorkaroundsFromGpuFeatures(
-    const GpuFeatureInfo& gpu_feature_info) {
-  const auto is_enabled =
-      [&gpu_feature_info](const gpu::GpuDriverBugWorkaroundType& type) {
-        return gpu_feature_info.IsWorkaroundEnabled(type);
-      };
-
-  gl::GlWorkarounds workarounds = {
-      .disable_d3d11 = is_enabled(DISABLE_D3D11),
-      .disable_metal = is_enabled(DISABLE_METAL),
-  };
-
-  gl::SetGlWorkarounds(workarounds);
-}
-
-// Adjust gpu feature status based on enabled gpu driver bug workarounds.
-void AdjustGpuFeatureStatusToWorkarounds(GpuFeatureInfo* gpu_feature_info) {
-  if (gpu_feature_info->IsWorkaroundEnabled(DISABLE_D3D11)) {
-    gpu_feature_info->status_values[GPU_FEATURE_TYPE_ACCELERATED_WEBGL2] =
-        kGpuFeatureStatusBlocklisted;
-  }
-}
-
-// Estimates roughly user total disk space by counting in the drives where
-// the exe is, where the temporary space is, where the user home is.
-// If total space and free space are of the same size, they are considered
-// the same drive. There could be corner cases this estimation is far from
-// the actual total disk space, but for histogram purpose, limited numbers
-// of outliers do not matter.
-uint32_t EstimateAmountOfTotalDiskSpaceMB() {
-  const base::BasePathKey kPathKeys[] = {base::DIR_EXE, base::DIR_TEMP,
-                                         base::DIR_HOME};
-  std::vector<uint32_t> total_space_vector, free_space_vector;
-  uint32_t sum = 0;
-  for (const auto& path_key : kPathKeys) {
-    base::FilePath path;
-    if (base::PathService::Get(path_key, &path)) {
-      uint32_t total_space = static_cast<uint32_t>(
-          base::SysInfo::AmountOfTotalDiskSpace(path).value_or(0) / 1024 /
-          1024);
-      uint32_t free_space = static_cast<uint32_t>(
-          base::SysInfo::AmountOfFreeDiskSpace(path).value_or(0) / 1024 / 1024);
-      bool duplicated = false;
-      for (size_t ii = 0; ii < total_space_vector.size(); ++ii) {
-        if (total_space == total_space_vector[ii] &&
-            free_space == free_space_vector[ii]) {
-          duplicated = true;
-          break;
-        }
-      }
-      if (!duplicated) {
-        total_space_vector.push_back(total_space);
-        free_space_vector.push_back(free_space);
-        sum += total_space;
-      }
-    }
-  }
-  return sum;
-}
-
 // Only record Nvidia and AMD GPUs.
 void RecordGpuHistogram(uint32_t vendor_id, uint32_t device_id) {
   switch (vendor_id) {
@@ -437,15 +376,8 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
     std::unique_ptr<GpuBlocklist> list(GpuBlocklist::Create());
     if (gpu_preferences.log_gpu_control_list_decisions)
       list->EnableControlListLogging("gpu_blocklist");
-    unsigned target_test_group = 0u;
-    if (command_line->HasSwitch(switches::kGpuBlocklistTestGroup)) {
-      std::string test_group_string =
-          command_line->GetSwitchValueASCII(switches::kGpuBlocklistTestGroup);
-      if (!base::StringToUint(test_group_string, &target_test_group))
-        target_test_group = 0u;
-    }
-    blocklisted_features = list->MakeDecision(
-        GpuControlList::kOsAny, std::string(), gpu_info, target_test_group);
+    blocklisted_features =
+        list->MakeDecision(GpuControlList::kOsAny, std::string(), gpu_info);
     gpu_feature_info.applied_gpu_blocklist_entries = list->GetActiveEntries();
     blocklist_needs_more_info = list->needs_more_info();
   }
@@ -505,31 +437,14 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
   std::vector<std::string> driver_bug_disabled_extensions;
   if (!command_line->HasSwitch(switches::kDisableGpuDriverBugWorkarounds)) {
     std::unique_ptr<gpu::GpuDriverBugList> list(GpuDriverBugList::Create());
-    unsigned target_test_group = 0u;
-    if (command_line->HasSwitch(switches::kGpuDriverBugListTestGroup)) {
-      std::string test_group_string = command_line->GetSwitchValueASCII(
-          switches::kGpuDriverBugListTestGroup);
-      if (!base::StringToUint(test_group_string, &target_test_group))
-        target_test_group = 0u;
-    }
-    enabled_driver_bug_workarounds = list->MakeDecision(
-        GpuControlList::kOsAny, std::string(), gpu_info, target_test_group);
+    enabled_driver_bug_workarounds =
+        list->MakeDecision(GpuControlList::kOsAny, std::string(), gpu_info);
     gpu_feature_info.applied_gpu_driver_bug_list_entries =
         list->GetActiveEntries();
 
     driver_bug_disabled_extensions = list->GetDisabledExtensions();
     all_disabled_extensions.insert(driver_bug_disabled_extensions.begin(),
                                    driver_bug_disabled_extensions.end());
-
-    // Disabling WebGL extensions only occurs via the blocklist, so
-    // the logic is simpler.
-    gfx::ExtensionSet disabled_webgl_extensions;
-    std::vector<std::string> disabled_webgl_extension_list =
-        list->GetDisabledWebGLExtensions();
-    disabled_webgl_extensions.insert(disabled_webgl_extension_list.begin(),
-                                     disabled_webgl_extension_list.end());
-    gpu_feature_info.disabled_webgl_extensions =
-        gfx::MakeExtensionString(disabled_webgl_extensions);
   }
   gpu::GpuDriverBugList::AppendWorkaroundsFromCommandLine(
       &enabled_driver_bug_workarounds, *command_line);
@@ -543,10 +458,6 @@ GpuFeatureInfo ComputeGpuFeatureInfo(const GPUInfo& gpu_info,
     gpu_feature_info.disabled_extensions =
         gfx::MakeExtensionString(all_disabled_extensions);
   }
-
-  AdjustGpuFeatureStatusToWorkarounds(&gpu_feature_info);
-
-  SetProcessGlWorkaroundsFromGpuFeatures(gpu_feature_info);
 
   return gpu_feature_info;
 }
@@ -585,12 +496,6 @@ bool EnableSwiftShaderIfNeeded(base::CommandLine* command_line,
                                const GpuFeatureInfo& gpu_feature_info,
                                bool disable_software_rasterizer,
                                bool blocklist_needs_more_info) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-  if (gpu_feature_info.IsWorkaroundEnabled(FORCE_PHYSICAL_GPU_FOR_TESTING)) {
-    return false;
-  }
-#endif  // IS_WIN || IS_MAC
-
 #if BUILDFLAG(ENABLE_SWIFTSHADER)
   if (disable_software_rasterizer || blocklist_needs_more_info)
     return false;
@@ -800,30 +705,6 @@ IntelGpuGeneration GetIntelGpuGeneration(const GPUInfo& gpu_info) {
   return latest;
 }
 
-void CollectDevicePerfInfo(DevicePerfInfo* device_perf_info,
-                           bool in_browser_process) {
-  DCHECK(device_perf_info);
-  device_perf_info->total_physical_memory_mb =
-      static_cast<uint32_t>(base::SysInfo::AmountOfPhysicalMemory().InMiB());
-  if (!in_browser_process)
-    device_perf_info->total_disk_space_mb = EstimateAmountOfTotalDiskSpaceMB();
-  device_perf_info->hardware_concurrency =
-      static_cast<uint32_t>(std::thread::hardware_concurrency());
-
-}
-
-void RecordDevicePerfInfoHistograms() {
-  std::optional<DevicePerfInfo> device_perf_info = GetDevicePerfInfo();
-  if (!device_perf_info.has_value())
-    return;
-  UMA_HISTOGRAM_COUNTS_1000("Hardware.TotalDiskSpace",
-                            device_perf_info->total_disk_space_mb / 1024);
-  UMA_HISTOGRAM_ENUMERATION("GPU.IntelGpuGeneration",
-                            device_perf_info->intel_gpu_generation);
-  UMA_HISTOGRAM_BOOLEAN("GPU.SoftwareRendering",
-                        device_perf_info->software_rendering);
-}
-
 void RecordDiscreteGpuHistograms(const GPUInfo& gpu_info) {
   if (gpu_info.GpuCount() < 2)
     return;
@@ -839,40 +720,5 @@ void RecordNpuHistograms(const GPUInfo& gpu_info) {
     RecordNpuHistogram(npu.vendor_id, npu.device_id);
   }
 }
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-// GPU picking is only effective with ANGLE/Metal backend on Mac and
-// on Windows with EGL.
-void TrySetNonSoftwareDevicePreferenceForTesting(
-    gl::GpuPreference gpu_preference) {
-  // `SetGpuPreferenceEGL` fails when a preference was previously already set.
-  if (GetSystemDeviceIdEGLForTesting(gpu_preference) != 0) {  // IN-TEST
-    return;
-  }
-
-  GPUInfo gpu_info;
-  CHECK(CollectBasicGraphicsInfo(&gpu_info));
-
-  uint64_t non_software_renderer_device_id = 0;
-  if (!gpu_info.active_gpu().IsSoftwareRenderer()) {
-    non_software_renderer_device_id = gpu_info.active_gpu().system_device_id;
-  } else if (auto it =
-                 std::ranges::find_if(gpu_info.secondary_gpus,
-                                      [](const GPUInfo::GPUDevice& device) {
-                                        return !device.IsSoftwareRenderer();
-                                      });
-             it != gpu_info.secondary_gpus.end()) {
-    non_software_renderer_device_id = it->system_device_id;
-  }
-
-  if (non_software_renderer_device_id != 0) {
-    SetGpuPreferenceEGL(gpu_preference, non_software_renderer_device_id);
-  } else {
-    LOG(WARNING) << "No hardware renderer device available. Tests that require "
-                    "one may fail.";
-  }
-}
-#endif
 
 }  // namespace gpu

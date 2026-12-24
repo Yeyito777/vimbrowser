@@ -1105,7 +1105,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   std::array<bool, kWebGLExtensionNameCount> extension_enabled_;
   HeapVector<Member<ExtensionTracker>> extensions_;
-  HashSet<String> disabled_extensions_;
 
   template <typename T>
   void RegisterExtension(ExtensionFlags flags = kApprovedExtension) {

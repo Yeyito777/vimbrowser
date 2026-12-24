@@ -19,9 +19,6 @@
 namespace gl {
 namespace {
 
-// The global set of workarounds.
-GlWorkarounds g_workarounds;
-
 int GetIntegerv(unsigned int name) {
   int value = 0;
   glGetIntegerv(name, &value);
@@ -55,14 +52,6 @@ void Hang() {
 
     __asm__ volatile("");
   }
-}
-
-const GlWorkarounds& GetGlWorkarounds() {
-  return g_workarounds;
-}
-
-void SetGlWorkarounds(const GlWorkarounds& workarounds) {
-  g_workarounds = workarounds;
 }
 
 GLDisplay* GetDisplay(GpuPreference gpu_preference) {

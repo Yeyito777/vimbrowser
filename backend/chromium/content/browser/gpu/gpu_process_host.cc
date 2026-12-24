@@ -7,7 +7,6 @@
 #include <stddef.h>
 
 #include <algorithm>
-#include <array>
 #include <list>
 #include <memory>
 #include <utility>
@@ -229,7 +228,6 @@ static const char* const kSwitchNames[] = {
     switches::kDisableGpuRasterization,
     switches::kDisableGLExtensions,
     switches::kDisableMipmapGeneration,
-    switches::kDisableShaderNameHashing,
     switches::kDisableSkiaRuntimeOpts,
     switches::kDRMVirtualConnectorIsExternal,
     switches::kEnableGpuMainTimeKeeperMetrics,
@@ -269,8 +267,6 @@ static const char* const kSwitchNames[] = {
     switches::kX11Display,
     switches::kNoXshm,
 #endif
-    switches::kGpuBlocklistTestGroup,
-    switches::kGpuDriverBugListTestGroup,
     switches::kGpuWatchdogTimeoutSeconds,
     switches::kForceVideoOverlays,
     switches::kSkiaGraphiteDawnBackend,
@@ -301,16 +297,14 @@ enum GPUProcessLifetimeEvent {
   GPU_PROCESS_LIFETIME_EVENT_MAX = 100,
 };
 
-// Indexed by GpuProcessKind. There is one of each kind maximum. This array may
-// only be accessed from the UI thread.
-std::array<GpuProcessHost*, GPU_PROCESS_KIND_COUNT> g_gpu_process_hosts;
+// There is one maximum. This may only be accessed from the UI thread.
+GpuProcessHost* g_gpu_process_host = nullptr;
 
 static void RunCallbackOnUI(
-    GpuProcessKind kind,
     bool force_create,
     base::OnceCallback<void(GpuProcessHost*)> callback) {
   // |GpuProcessHost::Get| asserts that we are on the UI thread.
-  GpuProcessHost* host = GpuProcessHost::Get(kind, force_create);
+  GpuProcessHost* host = GpuProcessHost::Get(force_create);
   std::move(callback).Run(host);
 }
 
@@ -400,21 +394,12 @@ bool GpuProcessHost::ValidateHost(GpuProcessHost* host) {
 }
 
 // static
-GpuProcessHost* GpuProcessHost::Get(GpuProcessKind kind, bool force_create) {
+GpuProcessHost* GpuProcessHost::Get(bool force_create) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  // Do not launch the unsandboxed GPU info collection process if GPU is
-  // disabled
-  if (kind == GPU_PROCESS_KIND_INFO_COLLECTION) {
-    auto* command_line = base::CommandLine::ForCurrentProcess();
-    if (command_line->HasSwitch(switches::kDisableGpu) ||
-        command_line->HasSwitch(switches::kSingleProcess) ||
-        command_line->HasSwitch(switches::kInProcessGPU))
-      return nullptr;
+  if (g_gpu_process_host && ValidateHost(g_gpu_process_host)) {
+    return g_gpu_process_host;
   }
-
-  if (g_gpu_process_hosts[kind] && ValidateHost(g_gpu_process_hosts[kind]))
-    return g_gpu_process_hosts[kind];
 
   if (!force_create)
     return nullptr;
@@ -429,7 +414,7 @@ GpuProcessHost* GpuProcessHost::Get(GpuProcessKind kind, bool force_create) {
   int host_id;
   host_id = ++last_host_id;
 
-  GpuProcessHost* host = new GpuProcessHost(host_id, kind);
+  GpuProcessHost* host = new GpuProcessHost(host_id);
   if (host->Init())
     return host;
 
@@ -450,27 +435,18 @@ void GpuProcessHost::GetHasGpuProcess(base::OnceCallback<void(bool)> callback) {
         base::BindOnce(&GpuProcessHost::GetHasGpuProcess, std::move(callback)));
     return;
   }
-  bool has_gpu = false;
-  for (size_t i = 0; i < std::size(g_gpu_process_hosts); ++i) {
-    GpuProcessHost* host = g_gpu_process_hosts[i];
-    if (host && ValidateHost(host)) {
-      has_gpu = true;
-      break;
-    }
-  }
-  std::move(callback).Run(has_gpu);
+  std::move(callback).Run(g_gpu_process_host &&
+                          ValidateHost(g_gpu_process_host));
 }
 
 // static
 void GpuProcessHost::CallOnUI(
     const base::Location& location,
-    GpuProcessKind kind,
     bool force_create,
     base::OnceCallback<void(GpuProcessHost*)> callback) {
-  DCHECK_NE(kind, GPU_PROCESS_KIND_INFO_COLLECTION);
   GetUIThreadTaskRunner({})->PostTask(
-      location, base::BindOnce(&RunCallbackOnUI, kind, force_create,
-                               std::move(callback)));
+      location,
+      base::BindOnce(&RunCallbackOnUI, force_create, std::move(callback)));
 }
 
 void GpuProcessHost::BindInterface(
@@ -502,10 +478,9 @@ void GpuProcessHost::TerminateGpuProcess(const std::string& message) {
 GpuProcessHost* GpuProcessHost::FromID(int host_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
-  for (int i = 0; i < GPU_PROCESS_KIND_COUNT; ++i) {
-    GpuProcessHost* host = g_gpu_process_hosts[i];
-    if (host && host->host_id_ == host_id && ValidateHost(host))
-      return host;
+  GpuProcessHost* host = g_gpu_process_host;
+  if (host && host->host_id_ == host_id && ValidateHost(host)) {
+    return host;
   }
 
   return nullptr;
@@ -545,11 +520,10 @@ void GpuProcessHost::IncrementCrashCount(gpu::GpuMode gpu_mode) {
   last_crash_time = current_time;
 }
 
-GpuProcessHost::GpuProcessHost(int host_id, GpuProcessKind kind)
+GpuProcessHost::GpuProcessHost(int host_id)
     : host_id_(host_id),
       valid_(true),
       in_process_(false),
-      kind_(kind),
       process_launched_(false) {
   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
           switches::kSingleProcess) ||
@@ -560,9 +534,9 @@ GpuProcessHost::GpuProcessHost(int host_id, GpuProcessKind kind)
 
   // If the 'single GPU process' policy ever changes, we still want to maintain
   // it for 'gpu thread' mode and only create one instance of host and thread.
-  DCHECK(!in_process_ || g_gpu_process_hosts[kind] == nullptr);
+  DCHECK(!in_process_ || !g_gpu_process_host);
 
-  g_gpu_process_hosts[kind] = this;
+  g_gpu_process_host = this;
 
   process_ =
       std::make_unique<BrowserChildProcessHostImpl>(PROCESS_TYPE_GPU, this);
@@ -573,8 +547,7 @@ GpuProcessHost::~GpuProcessHost() {
   if (in_process_gpu_thread_)
     DCHECK(process_);
 
-  if (!process_start_time_.is_null() &&
-      kind_ != GPU_PROCESS_KIND_INFO_COLLECTION) {
+  if (!process_start_time_.is_null()) {
     base::TimeDelta process_lifetime =
         base::TimeTicks::Now() - process_start_time_;
 
@@ -600,31 +573,28 @@ GpuProcessHost::~GpuProcessHost() {
 
   // This is only called on the UI thread so no race against the constructor
   // for another GpuProcessHost.
-  if (g_gpu_process_hosts[kind_] == this)
-    g_gpu_process_hosts[kind_] = nullptr;
+  if (g_gpu_process_host == this) {
+    g_gpu_process_host = nullptr;
+  }
 
   bool block_offscreen_contexts = true;
   if (!in_process_ && process_launched_) {
     ChildProcessTerminationInfo info =
         process_->GetTerminationInfo(/*known_dead=*/false);
     std::string message;
-    if (kind_ == GPU_PROCESS_KIND_SANDBOXED) {
-      UMA_HISTOGRAM_ENUMERATION("GPU.GPUProcessTerminationStatus2",
-                                ConvertToGpuTerminationStatus(info.status),
-                                GpuTerminationStatus::MAX_ENUM);
-      int exit_code = std::clamp(info.exit_code, 0, 100);
-      if (info.status == base::TERMINATION_STATUS_NORMAL_TERMINATION ||
-          info.status == base::TERMINATION_STATUS_ABNORMAL_TERMINATION ||
-          info.status == base::TERMINATION_STATUS_PROCESS_CRASHED) {
-        // Windows always returns PROCESS_CRASHED on abnormal termination, as it
-        // doesn't have a way to distinguish the two.
-        base::UmaHistogramSparse("GPU.GPUProcessExitCode", exit_code);
-      }
-
-      message = "The GPU process ";
-    } else {
-      message = "The info collection GPU process ";
+    UMA_HISTOGRAM_ENUMERATION("GPU.GPUProcessTerminationStatus2",
+                              ConvertToGpuTerminationStatus(info.status),
+                              GpuTerminationStatus::MAX_ENUM);
+    int exit_code = std::clamp(info.exit_code, 0, 100);
+    if (info.status == base::TERMINATION_STATUS_NORMAL_TERMINATION ||
+        info.status == base::TERMINATION_STATUS_ABNORMAL_TERMINATION ||
+        info.status == base::TERMINATION_STATUS_PROCESS_CRASHED) {
+      // Windows always returns PROCESS_CRASHED on abnormal termination, as it
+      // doesn't have a way to distinguish the two.
+      base::UmaHistogramSparse("GPU.GPUProcessExitCode", exit_code);
     }
+
+    message = "The GPU process ";
 
     bool unexpected_exit = false;
     switch (info.status) {
@@ -700,8 +670,7 @@ bool GpuProcessHost::Init() {
     DCHECK_CURRENTLY_ON(BrowserThread::UI);
     DCHECK(GetGpuMainThreadFactory());
     gpu::GpuPreferences gpu_preferences = GetGpuPreferencesFromCommandLine();
-    GpuDataManagerImpl::GetInstance()->UpdateGpuPreferences(
-        &gpu_preferences, GPU_PROCESS_KIND_SANDBOXED);
+    GpuDataManagerImpl::GetInstance()->UpdateGpuPreferences(&gpu_preferences);
     in_process_gpu_thread_.reset(GetGpuMainThreadFactory()(
         InProcessChildThreadParams(
             base::SingleThreadTaskRunner::GetCurrentDefault(),
@@ -729,8 +698,6 @@ bool GpuProcessHost::Init() {
   params.deadline_to_synchronize_surfaces =
       switches::GetDeadlineToSynchronizeSurfaces();
   params.main_thread_task_runner = GetUIThreadTaskRunner({});
-  params.info_collection_gpu_process =
-      kind_ == GPU_PROCESS_KIND_INFO_COLLECTION;
   params.gpu_service_running_in_process = in_process_;
   gpu_host_ = std::make_unique<viz::GpuHostImpl>(
       this, std::move(viz_main_pending_remote), std::move(params));
@@ -795,25 +762,20 @@ void GpuProcessHost::DidInitialize(
                     "initialization time was "
                  << gpu_info.initialization_time.InMilliseconds() << " ms";
   }
-  if (kind_ != GPU_PROCESS_KIND_INFO_COLLECTION) {
-    auto* gpu_data_manager = GpuDataManagerImpl::GetInstance();
-    // Update GpuFeatureInfo first, because UpdateGpuInfo() will notify all
-    // listeners.
-    gpu_data_manager->UpdateGpuFeatureInfo(gpu_feature_info,
-                                           gpu_feature_info_for_hardware_gpu);
-    gpu_data_manager->UpdateGpuInfo(gpu_info, gpu_info_for_hardware_gpu);
-    gpu_data_manager->UpdateGpuExtraInfo(gpu_extra_info);
-  }
-
+  auto* gpu_data_manager = GpuDataManagerImpl::GetInstance();
+  // Update GpuFeatureInfo first, because UpdateGpuInfo() will notify all
+  // listeners.
+  gpu_data_manager->UpdateGpuFeatureInfo(gpu_feature_info,
+                                         gpu_feature_info_for_hardware_gpu);
+  gpu_data_manager->UpdateGpuInfo(gpu_info, gpu_info_for_hardware_gpu);
+  gpu_data_manager->UpdateGpuExtraInfo(gpu_extra_info);
 }
 
 void GpuProcessHost::DidFailInitialize() {
   did_fail_initialize_ = true;
-  if (kind_ == GPU_PROCESS_KIND_SANDBOXED) {
-    base::UmaHistogramEnumeration(kFallbackEventCause,
-                                  GPUFallbackEventCauseType::kFailureToInit);
-    GpuDataManagerImpl::GetInstance()->FallBackToNextGpuMode();
-  }
+  base::UmaHistogramEnumeration(kFallbackEventCause,
+                                GPUFallbackEventCauseType::kFailureToInit);
+  GpuDataManagerImpl::GetInstance()->FallBackToNextGpuMode();
 }
 
 void GpuProcessHost::DidCreateContextSuccessfully() {
@@ -977,18 +939,15 @@ void GpuProcessHost::BindDiscardableMemoryReceiver(
     BindDiscardableMemoryReceiverOnUI(std::move(receiver));
 }
 
-GpuProcessKind GpuProcessHost::kind() {
-  return kind_;
-}
-
 // Atomically shut down the GPU process with a normal termination status.
 void GpuProcessHost::ForceShutdown() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
 
   // This is only called on the UI thread so no race against the constructor
   // for another GpuProcessHost.
-  if (g_gpu_process_hosts[kind_] == this)
-    g_gpu_process_hosts[kind_] = nullptr;
+  if (g_gpu_process_host == this) {
+    g_gpu_process_host = nullptr;
+  }
 
   process_->ForceShutdown();
 }
@@ -1028,26 +987,6 @@ bool GpuProcessHost::LaunchGpuProcess() {
 
   cmd_line->AppendSwitchASCII(switches::kProcessType, switches::kGpuProcess);
 
-  if (kind_ == GPU_PROCESS_KIND_INFO_COLLECTION) {
-    cmd_line->AppendSwitch(sandbox::policy::switches::kDisableGpuSandbox);
-    cmd_line->AppendSwitchASCII(switches::kUseGL,
-                                gl::kGLImplementationDisabledName);
-
-    // Pass the current device info to the info-collection GPU process for
-    // crash key logging.
-    const gpu::GPUInfo::GPUDevice device_info = GetGPUInfo().active_gpu();
-    cmd_line->AppendSwitchASCII(
-        switches::kGpuVendorId,
-        base::StringPrintf("%u", device_info.vendor_id));
-    cmd_line->AppendSwitchASCII(
-        switches::kGpuDeviceId,
-        base::StringPrintf("%u", device_info.device_id));
-    if (device_info.driver_version.length()) {
-      cmd_line->AppendSwitchASCII(switches::kGpuDriverVersion,
-                                  device_info.driver_version);
-    }
-  }
-
   // TODO(penghuang): Replace all GPU related switches with GpuPreferences.
   // https://crbug.com/590825
   // If you want a browser command-line switch passed to the GPU process
@@ -1076,8 +1015,7 @@ bool GpuProcessHost::LaunchGpuProcess() {
 
   // TODO(kylechar): The command line flags added here should be based on
   // |mode_|.
-  GpuDataManagerImpl::GetInstance()->AppendGpuCommandLine(cmd_line.get(),
-                                                          kind_);
+  GpuDataManagerImpl::GetInstance()->AppendGpuCommandLine(cmd_line.get());
 
   // If specified, prepend a launcher program to the command line.
   if (!gpu_launcher.empty())
@@ -1096,12 +1034,10 @@ bool GpuProcessHost::LaunchGpuProcess() {
       std::make_unique<ChildProcessLauncherFileData>());
   process_launched_ = true;
 
-  if (kind_ == GPU_PROCESS_KIND_SANDBOXED) {
-    auto* const histogram = GetProcessLifetimeUmaName(mode_);
-    if (histogram) {
-      base::UmaHistogramEnumeration(histogram, LAUNCHED,
-                                    GPU_PROCESS_LIFETIME_EVENT_MAX);
-    }
+  auto* const histogram = GetProcessLifetimeUmaName(mode_);
+  if (histogram) {
+    base::UmaHistogramEnumeration(histogram, LAUNCHED,
+                                  GPU_PROCESS_LIFETIME_EVENT_MAX);
   }
 
   return true;
@@ -1124,8 +1060,9 @@ void GpuProcessHost::RecordProcessCrash() {
   // Ending only acts as a failure if the GPU process was actually started and
   // was intended for actual rendering (and not just checking caps or other
   // options).
-  if (!process_launched_ || kind_ != GPU_PROCESS_KIND_SANDBOXED)
+  if (!process_launched_) {
     return;
+  }
 
   // Keep track of the total number of GPU crashes.
   base::subtle::NoBarrier_AtomicIncrement(&gpu_crash_count_, 1);

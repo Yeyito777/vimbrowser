@@ -438,11 +438,6 @@ bool SharedContextState::InitializeGanesh(
 
     options.fDriverBugWorkarounds =
         GrDriverBugWorkarounds(workarounds.ToIntSet());
-    options.fAvoidStencilBuffers = workarounds.avoid_stencil_buffers;
-    if (workarounds.disable_program_disk_cache) {
-      options.fShaderCacheStrategy =
-          GrContextOptions::ShaderCacheStrategy::kBackendSource;
-    }
     options.fPreferExternalImagesOverES3 = true;
 
     if (gl::GetGLImplementation() == gl::kGLImplementationStubGL) {

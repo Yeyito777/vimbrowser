@@ -110,8 +110,7 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
 }
 
 void KillGpuProcess() {
-  GpuProcessHost::CallOnUI(FROM_HERE, GPU_PROCESS_KIND_SANDBOXED,
-                           false /* force_create */,
+  GpuProcessHost::CallOnUI(FROM_HERE, false /* force_create */,
                            base::BindOnce(&KillGpuProcessImpl));
 }
 
@@ -122,7 +121,7 @@ gpu::GpuChannelEstablishFactory* GetGpuChannelEstablishFactory() {
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
 void DumpGpuProfilingData(base::OnceClosure callback) {
   content::GpuProcessHost::CallOnUI(
-      FROM_HERE, content::GPU_PROCESS_KIND_SANDBOXED, false /* force_create */,
+      FROM_HERE, false /* force_create */,
       base::BindOnce(
           [](base::OnceClosure callback, content::GpuProcessHost* host) {
             if (host) {

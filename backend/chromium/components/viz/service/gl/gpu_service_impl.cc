@@ -638,22 +638,6 @@ void GpuServiceImpl::CloseChannel(int32_t client_id) {
   gpu_channel_manager_->RemoveChannel(client_id);
 }
 
-void GpuServiceImpl::WakeUpGpu() {
-  if (main_runner_->BelongsToCurrentThread()) {
-    WakeUpGpuOnMainThread();
-    return;
-  }
-  main_runner_->PostTask(
-      FROM_HERE,
-      base::BindOnce(&GpuServiceImpl::WakeUpGpuOnMainThread, weak_ptr_));
-}
-
-void GpuServiceImpl::WakeUpGpuOnMainThread() {
-  if (gpu_feature_info_.IsWorkaroundEnabled(gpu::WAKE_UP_GPU_BEFORE_DRAWING)) {
-    NOTREACHED() << "WakeUpGpu() not supported on this platform.";
-  }
-}
-
 void GpuServiceImpl::GpuSwitched() {
   if (!main_runner_->BelongsToCurrentThread()) {
     main_runner_->PostTask(

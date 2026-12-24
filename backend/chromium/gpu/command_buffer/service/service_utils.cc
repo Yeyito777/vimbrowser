@@ -168,14 +168,8 @@ gl::GLContextAttribs GenerateGLContextAttribsForCompositor() {
 
 GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
   GpuPreferences gpu_preferences;
-  gpu_preferences.compile_shader_always_succeeds =
-      command_line->HasSwitch(switches::kCompileShaderAlwaysSucceeds);
   gpu_preferences.disable_gl_error_limit =
       command_line->HasSwitch(switches::kDisableGLErrorLimit);
-  gpu_preferences.disable_glsl_translator =
-      command_line->HasSwitch(switches::kDisableGLSLTranslator);
-  gpu_preferences.disable_shader_name_hashing =
-      command_line->HasSwitch(switches::kDisableShaderNameHashing);
   gpu_preferences.enable_gpu_command_logging =
       command_line->HasSwitch(switches::kEnableGPUCommandLogging);
   gpu_preferences.enable_gpu_debugging =
@@ -186,8 +180,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
       command_line->HasSwitch(switches::kEnableGPUDriverDebugLogging);
   gpu_preferences.disable_gpu_program_cache =
       !features::IsShaderDiskCacheEnabled(command_line);
-  gpu_preferences.enforce_gl_minimums =
-      command_line->HasSwitch(switches::kEnforceGLMinimums);
   if (GetUintFromSwitch(
           command_line, switches::kForceGpuMemDiscardableLimitMb,
           &gpu_preferences.force_gpu_mem_discardable_limit_bytes)) {
@@ -201,10 +193,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
   }
   gpu_preferences.disable_gpu_shader_disk_cache =
       command_line->HasSwitch(switches::kDisableGpuShaderDiskCache);
-  gpu_preferences.enable_threaded_texture_mailboxes =
-      command_line->HasSwitch(switches::kEnableThreadedTextureMailboxes);
-  gpu_preferences.gl_shader_interm_output =
-      command_line->HasSwitch(switches::kGLShaderIntermOutput);
   gpu_preferences.enable_gpu_service_logging =
       command_line->HasSwitch(switches::kEnableGPUServiceLogging);
   gpu_preferences.ignore_gpu_blocklist =
@@ -253,8 +241,6 @@ GpuPreferences ParseGpuPreferences(const base::CommandLine* command_line) {
   gpu_preferences.disable_vulkan_surface =
       command_line->HasSwitch(switches::kDisableVulkanSurface);
 
-  gpu_preferences.enable_gpu_blocked_time_metric =
-      command_line->HasSwitch(switches::kEnableGpuBlockedTime);
 
   return gpu_preferences;
 }

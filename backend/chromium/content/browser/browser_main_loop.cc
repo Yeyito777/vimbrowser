@@ -1161,7 +1161,7 @@ void BrowserMainLoop::PostCreateThreadsImpl() {
   if (should_post_task_to_launch_gpu_process) {
     TRACE_EVENT_INSTANT0("gpu", "Post task to launch GPU process",
                          TRACE_EVENT_SCOPE_THREAD);
-    GpuProcessHost::Get(GPU_PROCESS_KIND_SANDBOXED, true /* force_create */);
+    GpuProcessHost::Get();
   }
 
   if (MediaKeysListenerManager::IsMediaKeysListenerManagerEnabled()) {

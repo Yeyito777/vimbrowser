@@ -903,9 +903,7 @@ RasterDecoderImpl::RasterDecoderImpl(
                                            std::move(memory_tracker)),
       gpu_decoder_category_(TRACE_EVENT_API_GET_CATEGORY_GROUP_ENABLED(
           TRACE_DISABLED_BY_DEFAULT("gpu.decoder"))),
-      font_manager_(base::MakeRefCounted<ServiceFontManager>(
-          this,
-          gpu_preferences_.disable_oopr_debug_crash_dump)),
+      font_manager_(base::MakeRefCounted<ServiceFontManager>(this)),
       is_privileged_(is_privileged) {
   DCHECK(shared_context_state_);
   shared_context_state_->AddContextLostObserver(this);
@@ -1025,8 +1023,7 @@ Capabilities RasterDecoderImpl::GetCapabilities() {
       shared_context_state_->GrContextIsVulkan() ? true : false;
 
   caps.texture_format_etc1_npot =
-      feature_info()->feature_flags().oes_compressed_etc1_rgb8_texture &&
-      !feature_info()->workarounds().etc1_power_of_two_only;
+      feature_info()->feature_flags().oes_compressed_etc1_rgb8_texture;
   caps.image_ar30 = feature_info()->feature_flags().chromium_image_ar30;
   caps.image_ab30 = feature_info()->feature_flags().chromium_image_ab30;
   caps.render_buffer_format_bgra8888 =
@@ -1042,8 +1039,6 @@ Capabilities RasterDecoderImpl::GetCapabilities() {
   }
   caps.sync_query = feature_info()->feature_flags().chromium_sync_query;
   caps.msaa_is_slow = gles2::MSAAIsSlow(feature_info()->workarounds());
-  caps.avoid_stencil_buffers =
-      feature_info()->workarounds().avoid_stencil_buffers;
 
   if (gr_context()) {
     caps.context_supports_distance_field_text =
@@ -2632,7 +2627,7 @@ error::Error RasterDecoderImpl::DoRasterCHROMIUM(GLuint raster_shm_id,
       .strike_client = font_manager_->strike_client(),
       .scratch_buffer =
           *shared_context_state_->scratch_deserialization_buffer(),
-      .crash_dump_on_failure = !gpu_preferences_.disable_oopr_debug_crash_dump,
+      .crash_dump_on_failure = true,
       .is_privileged = is_privileged_,
       .shared_image_provider = paint_op_shared_image_provider_.get()};
 

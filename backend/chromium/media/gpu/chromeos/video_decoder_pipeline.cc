@@ -120,15 +120,6 @@ scoped_refptr<base::SequencedTaskRunner> CreateDecoderTaskRunner() {
       base::SingleThreadTaskRunnerThreadMode::DEDICATED);
 }
 
-int GetMaxNumDecoderInstances(const gpu::GpuDriverBugWorkarounds& workarounds) {
-  constexpr int kDefaultMaxNumDecoderInstances =
-      std::numeric_limits<int>::max();
-  if (workarounds.max_num_hw_video_decoders_10) {
-    return 10;
-  }
-  return kDefaultMaxNumDecoderInstances;
-}
-
 }  //  namespace
 
 VideoDecoderMixin::VideoDecoderMixin(
@@ -231,7 +222,7 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::Create(
 #endif
 
   std::unique_ptr<DecoderReservation> decoder_reservation =
-      DecoderReservation::Take(GetMaxNumDecoderInstances(workarounds));
+      DecoderReservation::Take(std::numeric_limits<int>::max());
   if (!decoder_reservation) {
     return nullptr;
   }
@@ -266,7 +257,7 @@ std::unique_ptr<VideoDecoder> VideoDecoderPipeline::CreateForARC(
 #endif
 
   std::unique_ptr<DecoderReservation> decoder_reservation =
-      DecoderReservation::Take(GetMaxNumDecoderInstances(workarounds));
+      DecoderReservation::Take(std::numeric_limits<int>::max());
   if (!decoder_reservation) {
     return nullptr;
   }
@@ -348,51 +339,6 @@ VideoDecoderPipeline::GetSupportedConfigs(
 #endif
     default:
       configs = std::nullopt;
-  }
-
-  if (!configs)
-    return std::nullopt;
-
-  if (workarounds.disable_accelerated_vp8_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= VP8PROFILE_MIN &&
-             config.profile_max <= VP8PROFILE_MAX;
-    });
-  }
-
-  if (workarounds.disable_accelerated_vp9_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= VP9PROFILE_PROFILE0 &&
-             config.profile_max <= VP9PROFILE_PROFILE0;
-    });
-  }
-
-  if (workarounds.disable_accelerated_vp9_profile2_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= VP9PROFILE_PROFILE2 &&
-             config.profile_max <= VP9PROFILE_PROFILE2;
-    });
-  }
-
-  if (workarounds.disable_accelerated_h264_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= H264PROFILE_MIN &&
-             config.profile_max <= H264PROFILE_MAX;
-    });
-  }
-
-  if (workarounds.disable_accelerated_hevc_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= HEVCPROFILE_MIN &&
-             config.profile_max <= HEVCPROFILE_MAX;
-    });
-  }
-
-  if (workarounds.disable_accelerated_av1_decode) {
-    std::erase_if(configs.value(), [](const auto& config) {
-      return config.profile_min >= AV1PROFILE_MIN &&
-             config.profile_max <= AV1PROFILE_MAX;
-    });
   }
 
   return configs;

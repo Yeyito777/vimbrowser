@@ -50,7 +50,6 @@ struct GPU_COMMAND_BUFFER_COMMON_EXPORT Capabilities {
   bool image_ab30 = false;
   bool render_buffer_format_bgra8888 = false;
   bool msaa_is_slow = false;
-  bool avoid_stencil_buffers = false;
 
   bool supports_rgb_to_yuv_conversion = false;
   bool supports_yuv_readback = false;

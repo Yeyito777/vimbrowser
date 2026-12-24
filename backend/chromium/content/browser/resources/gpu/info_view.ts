@@ -312,7 +312,6 @@ const kSections = {
   displayInfo: ['Display(s) Information', 'div'],
   videoAccelerationInfo: ['Video Acceleration Information', 'div'],
   vulkanInfo: ['Vulkan Information', 'div'],
-  devicePerfInfo: ['Device Performance Information', 'div'],
   diagnostics: ['Diagnostics', 'div'],
   basicInfoForHardwareGpu: ['Driver Information for Hardware GPU', 'div'],
   featureStatusForHardwareGpu:
@@ -593,7 +592,6 @@ export class InfoViewElement extends CustomElement {
           }] :
                                []);
       // </if>
-      this.setTable_(sections.devicePerfInfo, gpuInfo.devicePerfInfo);
     } else {
       sections.basicInfo.list.textContent = '... loading ...';
       sections.diagnostics.div.hidden = true;

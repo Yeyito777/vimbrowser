@@ -186,28 +186,6 @@ bool MatchGLInfo(const std::string& field, const std::string& patterns) {
 #endif  // BUILDFLAG(ENABLE_VULKAN)
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-const GPUInfo::GPUDevice* GetDefaultGPU(
-    const GPUInfo& gpu_info,
-    const GpuFeatureInfo& gpu_feature_info) {
-  if (!gpu_feature_info.IsWorkaroundEnabled(FORCE_PHYSICAL_GPU_FOR_TESTING)) {
-    // If no preference is set, return the default GPU.
-    return &(gpu_info.gpu);
-  }
-
-  // Ensure default GPU is not a software renderer.
-  if (!gpu_info.gpu.IsSoftwareRenderer()) {
-    return &(gpu_info.gpu);
-  } else if (auto it =
-                 std::ranges::find_if(gpu_info.secondary_gpus,
-                                      [](const GPUInfo::GPUDevice& device) {
-                                        return !device.IsSoftwareRenderer();
-                                      });
-             it != gpu_info.secondary_gpus.end()) {
-    return &(*it);
-  } else {
-    LOG(FATAL) << "No non-software renderer device available.";
-  }
-}
 
 // GPU picking is only effective with ANGLE/Metal backend on Mac and
 // on Windows with EGL.
@@ -220,22 +198,14 @@ void SetupGLDisplayManagerEGL(const GPUInfo& gpu_info,
   const GPUInfo::GPUDevice* gpu_low_power =
       gpu_info.GetGpuByPreference(gl::GpuPreference::kLowPower);
   const GPUInfo::GPUDevice* gpu_default =
-      gpu_low_power ? gpu_low_power : GetDefaultGPU(gpu_info, gpu_feature_info);
+      gpu_low_power ? gpu_low_power : &gpu_info.gpu;
   uint64_t system_device_id_high_perf =
       gpu_high_perf ? gpu_high_perf->system_device_id : 0;
-  uint64_t system_device_id_low_power =
-      gpu_low_power ? gpu_low_power->system_device_id : 0;
   uint64_t system_device_id_default = gpu_default->system_device_id;
 
   if (gpu_info.GpuCount() <= 1) {
     gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
                             system_device_id_default);
-    return;
-  }
-  if (gpu_feature_info.IsWorkaroundEnabled(FORCE_LOW_POWER_GPU) &&
-      system_device_id_low_power) {
-    gl::SetGpuPreferenceEGL(gl::GpuPreference::kDefault,
-                            system_device_id_low_power);
     return;
   }
   if (gpu_feature_info.IsWorkaroundEnabled(FORCE_HIGH_PERFORMANCE_GPU) &&
@@ -295,13 +265,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
 #else
   gpu_info_.subpixel_font_rendering = true;
 #endif  // defined(SUBPIXEL_FONT_RENDERING_DISABLED)
-
-  if (gpu_preferences_.enable_perf_data_collection) {
-    // This is only enabled on the info collection GPU process.
-    DevicePerfInfo device_perf_info;
-    CollectDevicePerfInfo(&device_perf_info, /*in_browser_process=*/false);
-    device_perf_info_ = device_perf_info;
-  }
 
   if (!CanAccessDeviceFile(gpu_info_))
     return false;
@@ -769,16 +732,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     watchdog_init.SetGpuWatchdogPtr(nullptr);
   }
 
-#if !BUILDFLAG(IS_MAC)
-  if (gpu_feature_info_.IsWorkaroundEnabled(CHECK_EGL_FENCE_BEFORE_WAIT)) {
-    gl::GLFenceEGL::CheckEGLFenceBeforeWait();
-  }
-
-  if (gpu_feature_info_.IsWorkaroundEnabled(FLUSH_BEFORE_CREATE_FENCE)) {
-    gl::GLFenceEGL::FlushBeforeCreateFence();
-  }
-#endif  // !BUILDFLAG(IS_MAC)
-
   return true;
 }
 
@@ -944,11 +897,6 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
 }
 
 void GpuInit::RecordUMA() {
-  // Don't record UMA from the GPU info collection process as it's not
-  // represenative of a real GPU process launch.
-  if (gpu_preferences_.enable_perf_data_collection) {
-    return;
-  }
 
 #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CASTOS)
   IntelGpuSeriesType intel_gpu_series_type = GetIntelGpuSeriesType(

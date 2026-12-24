@@ -4,7 +4,6 @@
 
 module viz.mojom;
 
-import "gpu/ipc/common/device_perf_info.mojom";
 import "gpu/ipc/common/gpu_disk_cache_type.mojom";
 import "gpu/ipc/common/gpu_feature_info.mojom";
 import "gpu/ipc/common/gpu_info.mojom";
@@ -126,9 +125,6 @@ interface GpuService {
   LoadedBlob(gpu.mojom.GpuDiskCacheHandle cache_handle,
              mojo_base.mojom.ByteString key,
              mojo_base.mojom.ByteString data);
-
-  // Tells GPU to wake up the GPU because we're about to draw.
-  WakeUpGpu();
 
   // Tells GPU that host has seen a GPU switch. This can happen when the display
   // is reconfigured, for example.

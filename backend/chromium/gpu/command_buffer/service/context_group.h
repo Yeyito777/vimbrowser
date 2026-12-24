@@ -193,8 +193,6 @@ class GPU_GLES2_EXPORT ContextGroup : public base::RefCounted<ContextGroup> {
   const GpuPreferences gpu_preferences_;
   scoped_refptr<MemoryTracker> memory_tracker_;
 
-  bool enforce_gl_minimums_;
-
   uint32_t max_vertex_attribs_;
   uint32_t max_texture_units_;
   uint32_t max_texture_image_units_;

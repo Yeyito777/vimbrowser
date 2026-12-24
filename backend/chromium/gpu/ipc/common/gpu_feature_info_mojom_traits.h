@@ -85,11 +85,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuFeatureInfoDataView,
     return info.disabled_extensions;
   }
 
-  static const std::string& disabled_webgl_extensions(
-      const gpu::GpuFeatureInfo& info) {
-    return info.disabled_webgl_extensions;
-  }
-
   static const std::vector<uint32_t>& applied_gpu_blocklist_entries(
       const gpu::GpuFeatureInfo& info) {
     return info.applied_gpu_blocklist_entries;

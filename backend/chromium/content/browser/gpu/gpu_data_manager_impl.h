@@ -20,7 +20,6 @@
 #include "content/common/content_export.h"
 #include "content/public/browser/gpu_data_manager.h"
 #include "content/public/common/three_d_api_types.h"
-#include "gpu/config/device_perf_info.h"
 #include "gpu/config/gpu_control_list.h"
 #include "gpu/config/gpu_domain_guilt.h"
 #include "gpu/config/gpu_feature_info.h"
@@ -73,8 +72,7 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   void DisableHardwareAcceleration() override;
   bool HardwareAccelerationEnabled() override;
   bool IsGpuRasterizationForUIEnabled() override;
-  void AppendGpuCommandLine(base::CommandLine* command_line,
-                            GpuProcessKind kind) override;
+  void AppendGpuCommandLine(base::CommandLine* command_line) override;
   void BlocklistWebGLForTesting() override;
   void SetSkiaGraphiteEnabledForTesting(bool enabled) override;
 
@@ -86,7 +84,6 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
 
   void RequestVideoCapabilities();
 
-  bool IsDx12VulkanVersionAvailable() const;
   bool IsGpuFeatureInfoAvailable() const;
 
   void UpdateGpuInfo(
@@ -124,8 +121,7 @@ class CONTENT_EXPORT GpuDataManagerImpl : public GpuDataManager,
   void SetGpuCompositingDisabled();
 
   // Update GpuPreferences based on blocklisting decisions.
-  void UpdateGpuPreferences(gpu::GpuPreferences* gpu_preferences,
-                            GpuProcessKind kind) const;
+  void UpdateGpuPreferences(gpu::GpuPreferences* gpu_preferences) const;
 
   void AddLogMessage(int level,
                      const std::string& header,
