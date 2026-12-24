@@ -3323,12 +3323,10 @@ cargo_crate("std") {
     ":miniz_oxide",
     ":object",
   ]
-  features = [
-    "addr2line",
-    "backtrace",
-    "miniz_oxide",
-    "object",
-  ]
+
+  # Vimbrowser: without the "backtrace" feature (and "addr2line", "miniz_oxide"
+  # and "object", which it turns on), std does not read debug information to put
+  # function names in a backtrace. Leave them out again after running gnrt.
   build_root =
       "//third_party/rust-toolchain/lib/rustlib/src/rust/library/std/build.rs"
   build_sources = [
