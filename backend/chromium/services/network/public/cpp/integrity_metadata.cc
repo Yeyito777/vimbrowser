@@ -24,16 +24,4 @@ IntegrityMetadata& IntegrityMetadata::operator=(const IntegrityMetadata&) =
 IntegrityMetadata::IntegrityMetadata(IntegrityMetadata&&) = default;
 IntegrityMetadata& IntegrityMetadata::operator=(IntegrityMetadata&&) = default;
 
-// static
-std::optional<IntegrityMetadata> IntegrityMetadata::CreateFromBase64(
-    mojom::IntegrityAlgorithm algorithm,
-    std::string_view base64_encoded_value) {
-  std::optional<std::vector<uint8_t>> decoded =
-      base::Base64Decode(base64_encoded_value);
-  if (!decoded) {
-    return std::nullopt;
-  }
-  return IntegrityMetadata(algorithm, std::move(*decoded));
-}
-
 }  // namespace network

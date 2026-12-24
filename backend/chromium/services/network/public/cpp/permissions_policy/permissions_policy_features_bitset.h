@@ -57,9 +57,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM)
   // returns false.
   bool Deserialize(std::string_view data);
 
-  // Size of the bitset as number of bits.
-  size_t bitset_size() const;
-
  private:
   FRIEND_TEST_ALL_PREFIXES(PermissionsPolicyFeaturesBitsetTest,
                            PermissionsPolicyFeaturesBitset);

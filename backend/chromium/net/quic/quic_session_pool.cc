@@ -398,27 +398,6 @@ void QuicSessionRequest::OnHostResolutionComplete(
   }
 }
 
-bool QuicSessionRequest::WaitForQuicSessionCreation(
-    CompletionOnceCallback callback) {
-  DCHECK(create_session_callback_.is_null());
-  if (expect_on_quic_session_creation_) {
-    create_session_callback_ = std::move(callback);
-  }
-  return expect_on_quic_session_creation_;
-}
-
-void QuicSessionRequest::ExpectQuicSessionCreation() {
-  expect_on_quic_session_creation_ = true;
-}
-
-void QuicSessionRequest::OnQuicSessionCreationComplete(int rv) {
-  // DCHECK(expect_on_quic_session_creation_);
-  expect_on_quic_session_creation_ = false;
-  if (!create_session_callback_.is_null()) {
-    std::move(create_session_callback_).Run(rv);
-  }
-}
-
 void QuicSessionRequest::OnRequestComplete(int rv) {
   pool_ = nullptr;
   std::move(callback_).Run(rv);

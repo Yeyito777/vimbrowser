@@ -380,11 +380,6 @@ class NET_EXPORT HttpResponseHeaders
   // See section 13.3.3 of RFC 2616.
   bool HasStrongValidators() const;
 
-  // Returns true if this response has any validator (either a Last-Modified or
-  // an ETag) regardless of whether it is strong or weak.  See section 13.3.3 of
-  // RFC 2616.
-  bool HasValidators() const;
-
   // Returns the value of the Content-Length header or nullopt if there is no
   // such header in the response.
   std::optional<base::ByteCount> GetContentLength() const;
@@ -424,11 +419,6 @@ class NET_EXPORT HttpResponseHeaders
 
   // Write a representation of this object into tracing proto.
   void WriteIntoTrace(perfetto::TracedValue context) const;
-
-  // Returns true if this instance precises matches another. This is stronger
-  // than semantic equality as it is intended for verification that the new
-  // Builder implementation works correctly.
-  bool StrictlyEquals(const HttpResponseHeaders& other) const;
 
  private:
   friend class base::RefCountedThreadSafe<HttpResponseHeaders>;

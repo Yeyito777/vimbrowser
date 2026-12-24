@@ -319,10 +319,6 @@ class COMPONENT_EXPORT(URL) Origin {
   // |d|, and |d| is cross-origin to |a| and |c|.
   Origin DeriveNewOpaqueOrigin() const;
 
-  // Returns the nonce associated with the origin, if it is opaque, or nullptr
-  // otherwise. This is only for use in tests.
-  const base::UnguessableToken* GetNonceForTesting() const;
-
   // Creates a string representation of the object that can be used for logging
   // and debugging. It serializes the internal state, such as the nonce value
   // and precursor information.

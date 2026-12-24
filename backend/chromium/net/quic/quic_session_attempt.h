@@ -45,9 +45,6 @@ class NET_EXPORT_PRIVATE QuicSessionAttempt {
 
     // Returns the NetLogWithSource that the attempt should use.
     virtual const NetLogWithSource& GetNetLog() = 0;
-
-    // Called when the attempt completed creating the session.
-    virtual void OnQuicSessionCreationComplete(int rv) {}
   };
 
   // The `crypto_client_config_handle` is retained to keep the corresponding

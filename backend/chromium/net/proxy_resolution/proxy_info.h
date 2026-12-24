@@ -95,9 +95,6 @@ class NET_EXPORT ProxyInfo {
   // Returns the full list of proxies to use.
   const ProxyList& proxy_list() const { return proxy_list_; }
 
-  // See description in ProxyList::ToPacString().
-  std::string ToPacString() const;
-
   // See description in ProxyList::ToDebugString().
   std::string ToDebugString() const;
 

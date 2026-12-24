@@ -389,14 +389,6 @@ std::unique_ptr<NetworkService> NetworkService::Create(
   return std::make_unique<NetworkService>(nullptr, std::move(receiver));
 }
 
-// static
-std::unique_ptr<NetworkService> NetworkService::CreateForTesting() {
-  auto network_service =
-      std::make_unique<NetworkService>(nullptr /* binder_registry */);
-  network_service->InitMockNetworkChangeNotifierForTesting();  // IN-TEST
-  return network_service;
-}
-
 void NetworkService::RegisterNetworkContext(NetworkContext* network_context) {
   DCHECK_EQ(0u, network_contexts_.count(network_context));
   network_contexts_.insert(network_context);
@@ -809,11 +801,6 @@ void NetworkService::OnBeforeGssapiLibraryLoad() {
   }
 }
 #endif  // BUILDFLAG(IS_LINUX)
-
-void NetworkService::InitMockNetworkChangeNotifierForTesting() {
-  mock_network_change_notifier_ =
-      net::NetworkChangeNotifier::CreateMockIfNeeded();
-}
 
 void NetworkService::DestroyNetworkContexts() {
   owned_network_contexts_.clear();

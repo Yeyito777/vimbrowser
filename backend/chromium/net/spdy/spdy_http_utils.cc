@@ -157,28 +157,6 @@ void CreateSpdyHeadersFromHttpRequest(const HttpRequestInfo& info,
   }
 }
 
-void CreateSpdyHeadersFromHttpRequestForExtendedConnect(
-    const HttpRequestInfo& info,
-    std::optional<RequestPriority> priority,
-    const std::string& ext_connect_protocol,
-    const HttpRequestHeaders& request_headers,
-    quiche::HttpHeaderBlock* headers) {
-  CHECK_EQ(info.method, "CONNECT");
-
-  // Extended CONNECT, unlike CONNECT, requires scheme and path, and uses the
-  // default port in the authority header.
-  headers->insert({spdy::kHttp2SchemeHeader, info.url.GetScheme()});
-  headers->insert({spdy::kHttp2PathHeader, info.url.PathForRequest()});
-  headers->insert({spdy::kHttp2ProtocolHeader, ext_connect_protocol});
-
-  CreateSpdyHeadersFromHttpRequest(info, priority, request_headers, headers);
-
-  // Replace the existing `:authority` header. This will still be ordered
-  // correctly, since the header was first added before any regular headers.
-  headers->insert(
-      {spdy::kHttp2AuthorityHeader, GetHostAndOptionalPort(info.url)});
-}
-
 void CreateSpdyHeadersFromHttpRequestForWebSocket(
     const GURL& url,
     const HttpRequestHeaders& request_headers,

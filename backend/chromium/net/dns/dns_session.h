@@ -54,8 +54,6 @@ class NET_EXPORT_PRIVATE DnsSession : public base::RefCounted<DnsSession> {
     return weak_ptr_factory_.GetWeakPtr();
   }
 
-  void InvalidateWeakPtrsForTesting();
-
  private:
   friend class base::RefCounted<DnsSession>;
 

@@ -103,10 +103,6 @@ bool PermissionsPolicy::Allowlist::MatchesAll() const {
   return matches_all_origins_;
 }
 
-void PermissionsPolicy::Allowlist::RemoveMatchesAll() {
-  matches_all_origins_ = false;
-}
-
 bool PermissionsPolicy::Allowlist::MatchesOpaqueSrc() const {
   return matches_opaque_src_;
 }
@@ -689,11 +685,6 @@ bool PermissionsPolicy::InheritedValueForFeature(
   }
   // 9.7 8: Otherwise return "Disabled".
   return false;
-}
-
-const network::PermissionsPolicyFeatureList& PermissionsPolicy::GetFeatureList()
-    const {
-  return *feature_list_;
 }
 
 }  // namespace network

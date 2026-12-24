@@ -761,13 +761,6 @@ bool HttpCache::IsSplitCacheEnabled() {
   return g_enable_split_cache;
 }
 
-// static
-void HttpCache::ClearGlobalsForTesting() {
-  // Reset these so that unit tests can work.
-  g_init_cache = false;
-  g_enable_split_cache = false;
-}
-
 //-----------------------------------------------------------------------------
 
 Error HttpCache::CreateAndSetWorkItem(scoped_refptr<ActiveEntry>* entry,

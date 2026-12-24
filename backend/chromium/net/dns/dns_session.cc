@@ -31,8 +31,4 @@ uint16_t DnsSession::NextQueryId() const {
   return static_cast<uint16_t>(rand_callback_.Run());
 }
 
-void DnsSession::InvalidateWeakPtrsForTesting() {
-  weak_ptr_factory_.InvalidateWeakPtrs();
-}
-
 }  // namespace net

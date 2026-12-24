@@ -541,16 +541,6 @@ int QuicChromiumClientSession::Handle::GetPeerAddress(
   return OK;
 }
 
-int QuicChromiumClientSession::Handle::GetSelfAddress(
-    IPEndPoint* address) const {
-  if (!session_) {
-    return ERR_CONNECTION_CLOSED;
-  }
-
-  *address = ToIPEndPoint(session_->self_address());
-  return OK;
-}
-
 bool QuicChromiumClientSession::Handle::WasEverUsed() const {
   if (!session_) {
     return was_ever_used_;

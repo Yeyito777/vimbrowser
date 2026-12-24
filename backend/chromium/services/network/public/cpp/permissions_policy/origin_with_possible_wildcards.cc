@@ -34,21 +34,6 @@ OriginWithPossibleWildcards::FromOrigin(const url::Origin& origin) {
 }
 
 // static
-std::optional<OriginWithPossibleWildcards>
-OriginWithPossibleWildcards::FromOriginAndWildcardsForTest(
-    const url::Origin& origin,
-    bool has_subdomain_wildcard) {
-  std::optional<OriginWithPossibleWildcards> origin_with_possible_wildcards =
-      FromOrigin(origin);
-  if (origin_with_possible_wildcards.has_value()) {
-    // Overwrite wildcard settings.
-    origin_with_possible_wildcards->csp_source.is_host_wildcard =
-        has_subdomain_wildcard;
-  }
-  return origin_with_possible_wildcards;
-}
-
-// static
 std::optional<OriginWithPossibleWildcards> OriginWithPossibleWildcards::Parse(
     const std::string& allowlist_entry,
     const NodeType type) {

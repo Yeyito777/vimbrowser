@@ -133,8 +133,6 @@ struct SchemeRegistry {
 
   // Schemes with a predefined default custom handler.
   std::vector<SchemeWithHandler> predefined_handler_schemes;
-
-  bool allow_non_standard_schemes = false;
 };
 
 // See the LockSchemeRegistries declaration in the header.
@@ -577,15 +575,6 @@ ScopedSchemeRegistryForTests::ScopedSchemeRegistryForTests()
 
 ScopedSchemeRegistryForTests::~ScopedSchemeRegistryForTests() = default;
 
-void EnableNonStandardSchemesForAndroidWebView() {
-  DoSchemeModificationPreamble();
-  GetSchemeRegistryWithoutLocking()->allow_non_standard_schemes = true;
-}
-
-bool AllowNonStandardSchemesForAndroidWebView() {
-  return GetSchemeRegistry().allow_non_standard_schemes;
-}
-
 void AddStandardScheme(std::string_view new_scheme, SchemeType type) {
   DoAddSchemeWithType(new_scheme, type,
                       &GetSchemeRegistryWithoutLocking()->standard_schemes);
@@ -926,10 +915,6 @@ std::string EncodeUriComponent(std::string_view input) {
   return std::string(UriComponentEncoder(input).view());
 }
 
-bool IsUriComponentChar(char c) {
-  return IsComponentChar(c);
-}
-
 bool CompareSchemeComponent(std::string_view spec,
                             const Component& component,
                             const char* compare_to) {
@@ -952,11 +937,6 @@ bool HasInvalidUrlEscapeSequences(std::string_view input) {
     }
   }
   return false;
-}
-
-bool IsAndroidWebViewHackEnabledScheme(std::string_view scheme) {
-  return AllowNonStandardSchemesForAndroidWebView() &&
-         !IsStandardScheme(scheme);
 }
 
 }  // namespace url

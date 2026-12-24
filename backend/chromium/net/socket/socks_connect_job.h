@@ -99,9 +99,6 @@ class NET_EXPORT_PRIVATE SOCKSConnectJob : public ConnectJob,
   bool HasEstablishedConnection() const override;
   ResolveErrorInfo GetResolveErrorInfo() const override;
 
-  // Returns the handshake timeout used by SOCKSConnectJobs.
-  static base::TimeDelta HandshakeTimeoutForTesting();
-
  private:
   enum State {
     STATE_TRANSPORT_CONNECT,

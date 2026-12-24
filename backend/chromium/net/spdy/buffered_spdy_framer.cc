@@ -317,10 +317,6 @@ void BufferedSpdyFramer::UpdateHeaderEncoderTableSize(uint32_t value) {
   spdy_framer_.UpdateHeaderEncoderTableSize(value);
 }
 
-uint32_t BufferedSpdyFramer::header_encoder_table_size() const {
-  return spdy_framer_.header_encoder_table_size();
-}
-
 BufferedSpdyFramer::ControlFrameFields::ControlFrameFields() = default;
 
 }  // namespace net

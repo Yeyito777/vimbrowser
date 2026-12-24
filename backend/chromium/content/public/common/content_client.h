@@ -143,11 +143,6 @@ class CONTENT_EXPORT ContentClient {
     std::vector<std::pair<std::string, std::string>> predefined_handler_schemes;
     // Registers a URL scheme as an Isolated Web App scheme.
     std::vector<std::string> isolated_app_schemes;
-#if BUILDFLAG(IS_ANDROID)
-    // Normally, non-standard schemes canonicalize to opaque origins. However,
-    // Android WebView requires non-standard schemes to still be preserved.
-    bool allow_non_standard_schemes_in_origins = false;
-#endif
   };
 
   virtual void AddAdditionalSchemes(Schemes* schemes) {}

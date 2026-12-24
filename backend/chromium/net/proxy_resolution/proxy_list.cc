@@ -140,19 +140,6 @@ void ProxyList::SetFromPacString(const std::string& pac_string) {
   }
 }
 
-std::string ProxyList::ToPacString() const {
-  std::string proxy_list;
-  for (const ProxyChain& proxy_chain : proxy_chains_) {
-    if (!proxy_list.empty()) {
-      proxy_list += ";";
-    }
-    proxy_list += proxy_chain.is_direct()
-                      ? "DIRECT"
-                      : ProxyServerToPacResultElement(proxy_chain.First());
-  }
-  return proxy_list;
-}
-
 std::string ProxyList::ToDebugString() const {
   std::string proxy_list;
 

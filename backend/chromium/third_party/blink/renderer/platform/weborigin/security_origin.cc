@@ -131,11 +131,8 @@ static bool ShouldTreatAsOpaqueOrigin(const KURL& url) {
                               relevant_url.Protocol().Ascii()))
       return false;
 
-    // Otherwise, treat non-standard origins as opaque, unless the Android
-    // WebView workaround is enabled. If the workaround is enabled, return false
-    // so that the scheme is retained, to avoid breaking XHRs on custom schemes,
-    // et cetera.
-    return !url::AllowNonStandardSchemesForAndroidWebView();
+    // Otherwise, treat non-standard origins as opaque.
+    return true;
   }
 
   // This is the common case.
@@ -143,11 +140,6 @@ static bool ShouldTreatAsOpaqueOrigin(const KURL& url) {
 }
 
 scoped_refptr<SecurityOrigin> SecurityOrigin::CreateInternal(const KURL& url) {
-  if (url::SchemeHostPort::ShouldDiscardHostAndPort(url.Protocol().Ascii())) {
-    return base::AdoptRef(
-        new SecurityOrigin(url.Protocol(), g_empty_string, 0));
-  }
-
   // This mimics the logic in url::SchemeHostPort(const GURL&). In
   // particular, it ensures a URL with a port of 0 will translate into
   // an origin with an effective port of 0.

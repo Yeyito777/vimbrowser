@@ -103,12 +103,6 @@ const NetLogWithSource& QuicSessionPool::Job::GetNetLog() {
   return net_log();
 }
 
-void QuicSessionPool::Job::OnQuicSessionCreationComplete(int rv) {
-  for (QuicSessionRequest* request : requests()) {
-    request->OnQuicSessionCreationComplete(rv);
-  }
-}
-
 void QuicSessionPool::Job::UpdatePriority(RequestPriority old_priority,
                                           RequestPriority new_priority) {}
 

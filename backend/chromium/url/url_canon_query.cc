@@ -134,10 +134,4 @@ void CanonicalizeQuery(std::optional<std::u16string_view> input,
   DoCanonicalizeQuery<char16_t, char16_t>(input, converter, output, out_query);
 }
 
-void ConvertUTF16ToQueryEncoding(std::u16string_view input,
-                                 CharsetConverter* converter,
-                                 CanonOutput* output) {
-  DoConvertToQueryEncoding<char16_t, char16_t>(input, converter, output);
-}
-
 }  // namespace url

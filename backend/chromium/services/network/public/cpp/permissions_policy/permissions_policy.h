@@ -141,11 +141,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) PermissionsPolicy {
     // Returns true if the allowlist matches all origins.
     bool MatchesAll() const;
 
-    // Sets matches_all_origins_ to false for Isolated Apps that have a more
-    // restrictive Permissions-Policy HTTP header than the permissions policy
-    // declared in its Web App Manifest.
-    void RemoveMatchesAll();
-
     // Returns true if the allowlist should match the opaque origin implied by
     // the 'src' keyword.
     bool MatchesOpaqueSrc() const;
@@ -279,9 +274,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) PermissionsPolicy {
   allowlists() const {
     return allowlists_;
   }
-
-  // Returns the list of features which can be controlled by Permissions Policy.
-  const network::PermissionsPolicyFeatureList& GetFeatureList() const;
 
   bool IsFeatureEnabledByInheritedPolicy(
       network::mojom::PermissionsPolicyFeature feature) const;

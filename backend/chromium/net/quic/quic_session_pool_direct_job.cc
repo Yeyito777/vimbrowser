@@ -67,8 +67,6 @@ void QuicSessionPool::DirectJob::SetRequestExpectations(
   if (!host_resolution_finished_) {
     request->ExpectOnHostResolution();
   }
-  // Callers do not need to wait for OnQuicSessionCreationComplete because session
-  // creation is fully synchronous, so no need to call ExpectQuicSessionCreation.
 }
 
 void QuicSessionPool::DirectJob::UpdatePriority(RequestPriority old_priority,

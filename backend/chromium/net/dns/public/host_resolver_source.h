@@ -44,10 +44,6 @@ enum class HostResolverSource {
 
 base::Value ToValue(HostResolverSource source);
 
-// std::nullopt if `value` is malformed for deserialization.
-std::optional<HostResolverSource> HostResolverSourceFromValue(
-    const base::Value& value);
-
 inline const HostResolverSource kHostResolverSources[] = {
     HostResolverSource::ANY, HostResolverSource::SYSTEM,
     HostResolverSource::DNS, HostResolverSource::MULTICAST_DNS,

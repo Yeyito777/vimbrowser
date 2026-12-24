@@ -92,10 +92,6 @@ ResolveErrorInfo SOCKSConnectJob::GetResolveErrorInfo() const {
   return resolve_error_info_;
 }
 
-base::TimeDelta SOCKSConnectJob::HandshakeTimeoutForTesting() {
-  return kSOCKSConnectJobTimeout;
-}
-
 void SOCKSConnectJob::OnIOComplete(int result) {
   int rv = DoLoop(result);
   if (rv != ERR_IO_PENDING)

@@ -54,8 +54,7 @@ Origin Origin::Create(const GURL& url) {
     // It's SchemeHostPort's responsibility to filter out unrecognized schemes;
     // sanity check that this is happening.
     DCHECK(!tuple.IsValid() || url.IsStandard() ||
-           std::ranges::contains(GetLocalSchemes(), url.scheme()) ||
-           AllowNonStandardSchemesForAndroidWebView());
+           std::ranges::contains(GetLocalSchemes(), url.scheme()));
   }
 
   if (!tuple.IsValid())
@@ -256,10 +255,6 @@ bool Origin::DomainIs(std::string_view canonical_domain) const {
 
 Origin Origin::DeriveNewOpaqueOrigin() const {
   return Origin(Nonce(), tuple_);
-}
-
-const base::UnguessableToken* Origin::GetNonceForTesting() const {
-  return GetNonceForSerialization();
 }
 
 std::string Origin::GetDebugString(bool include_nonce) const {
