@@ -9,7 +9,6 @@
 #include "base/check.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "components/content_settings/core/common/content_settings_utils.h"
-#include "components/content_settings/core/common/features.h"
 #include "components/content_settings/core/common/host_indexed_content_settings.h"
 #include "components/tpcd/metadata/common/manager_base.h"
 #include "net/base/features.h"
