@@ -29,13 +29,6 @@ void MakeEglMockFunctionUnique(const char* func_name) {
 
 namespace gl {
 
-void GL_BINDING_CALL
-MockEGLInterface::Mock_eglAcquireExternalContextANGLE(EGLDisplay dpy,
-                                                      EGLSurface readAndDraw) {
-  MakeEglMockFunctionUnique("eglAcquireExternalContextANGLE");
-  interface_->AcquireExternalContextANGLE(dpy, readAndDraw);
-}
-
 EGLBoolean GL_BINDING_CALL MockEGLInterface::Mock_eglBindAPI(EGLenum api) {
   MakeEglMockFunctionUnique("eglBindAPI");
   return interface_->BindAPI(api);
@@ -61,29 +54,12 @@ MockEGLInterface::Mock_eglChooseConfig(EGLDisplay dpy,
 }
 
 EGLint GL_BINDING_CALL
-MockEGLInterface::Mock_eglClientWaitSync(EGLDisplay dpy,
-                                         EGLSync sync,
-                                         EGLint flags,
-                                         EGLTime timeout) {
-  MakeEglMockFunctionUnique("eglClientWaitSync");
-  return interface_->ClientWaitSync(dpy, sync, flags, timeout);
-}
-
-EGLint GL_BINDING_CALL
 MockEGLInterface::Mock_eglClientWaitSyncKHR(EGLDisplay dpy,
                                             EGLSyncKHR sync,
                                             EGLint flags,
                                             EGLTimeKHR timeout) {
   MakeEglMockFunctionUnique("eglClientWaitSyncKHR");
   return interface_->ClientWaitSyncKHR(dpy, sync, flags, timeout);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglCopyBuffers(EGLDisplay dpy,
-                                      EGLSurface surface,
-                                      EGLNativePixmapType target) {
-  MakeEglMockFunctionUnique("eglCopyBuffers");
-  return interface_->CopyBuffers(dpy, surface, target);
 }
 
 void* GL_BINDING_CALL
@@ -100,16 +76,6 @@ MockEGLInterface::Mock_eglCreateContext(EGLDisplay dpy,
                                         const EGLint* attrib_list) {
   MakeEglMockFunctionUnique("eglCreateContext");
   return interface_->CreateContext(dpy, config, share_context, attrib_list);
-}
-
-EGLImage GL_BINDING_CALL
-MockEGLInterface::Mock_eglCreateImage(EGLDisplay dpy,
-                                      EGLContext ctx,
-                                      EGLenum target,
-                                      EGLClientBuffer buffer,
-                                      const EGLAttrib* attrib_list) {
-  MakeEglMockFunctionUnique("eglCreateImage");
-  return interface_->CreateImage(dpy, ctx, target, buffer, attrib_list);
 }
 
 EGLImageKHR GL_BINDING_CALL
@@ -151,45 +117,6 @@ MockEGLInterface::Mock_eglCreatePixmapSurface(EGLDisplay dpy,
   return interface_->CreatePixmapSurface(dpy, config, pixmap, attrib_list);
 }
 
-EGLSurface GL_BINDING_CALL
-MockEGLInterface::Mock_eglCreatePlatformPixmapSurface(
-    EGLDisplay dpy,
-    EGLConfig config,
-    void* native_pixmap,
-    const EGLAttrib* attrib_list) {
-  MakeEglMockFunctionUnique("eglCreatePlatformPixmapSurface");
-  return interface_->CreatePlatformPixmapSurface(dpy, config, native_pixmap,
-                                                 attrib_list);
-}
-
-EGLSurface GL_BINDING_CALL
-MockEGLInterface::Mock_eglCreatePlatformWindowSurface(
-    EGLDisplay dpy,
-    EGLConfig config,
-    void* native_window,
-    const EGLAttrib* attrib_list) {
-  MakeEglMockFunctionUnique("eglCreatePlatformWindowSurface");
-  return interface_->CreatePlatformWindowSurface(dpy, config, native_window,
-                                                 attrib_list);
-}
-
-EGLStreamKHR GL_BINDING_CALL
-MockEGLInterface::Mock_eglCreateStreamKHR(EGLDisplay dpy,
-                                          const EGLint* attrib_list) {
-  MakeEglMockFunctionUnique("eglCreateStreamKHR");
-  return interface_->CreateStreamKHR(dpy, attrib_list);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglCreateStreamProducerD3DTextureANGLE(
-    EGLDisplay dpy,
-    EGLStreamKHR stream,
-    EGLAttrib* attrib_list) {
-  MakeEglMockFunctionUnique("eglCreateStreamProducerD3DTextureANGLE");
-  return interface_->CreateStreamProducerD3DTextureANGLE(dpy, stream,
-                                                         attrib_list);
-}
-
 EGLSync GL_BINDING_CALL
 MockEGLInterface::Mock_eglCreateSync(EGLDisplay dpy,
                                      EGLenum type,
@@ -229,22 +156,9 @@ MockEGLInterface::Mock_eglDestroyContext(EGLDisplay dpy, EGLContext ctx) {
 }
 
 EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglDestroyImage(EGLDisplay dpy, EGLImage image) {
-  MakeEglMockFunctionUnique("eglDestroyImage");
-  return interface_->DestroyImage(dpy, image);
-}
-
-EGLBoolean GL_BINDING_CALL
 MockEGLInterface::Mock_eglDestroyImageKHR(EGLDisplay dpy, EGLImageKHR image) {
   MakeEglMockFunctionUnique("eglDestroyImageKHR");
   return interface_->DestroyImageKHR(dpy, image);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglDestroyStreamKHR(EGLDisplay dpy,
-                                           EGLStreamKHR stream) {
-  MakeEglMockFunctionUnique("eglDestroyStreamKHR");
-  return interface_->DestroyStreamKHR(dpy, stream);
 }
 
 EGLBoolean GL_BINDING_CALL
@@ -270,37 +184,6 @@ MockEGLInterface::Mock_eglDupNativeFenceFDANDROID(EGLDisplay dpy,
                                                   EGLSyncKHR sync) {
   MakeEglMockFunctionUnique("eglDupNativeFenceFDANDROID");
   return interface_->DupNativeFenceFDANDROID(dpy, sync);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglExportDMABUFImageMESA(EGLDisplay dpy,
-                                                EGLImageKHR image,
-                                                int* fds,
-                                                EGLint* strides,
-                                                EGLint* offsets) {
-  MakeEglMockFunctionUnique("eglExportDMABUFImageMESA");
-  return interface_->ExportDMABUFImageMESA(dpy, image, fds, strides, offsets);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglExportDMABUFImageQueryMESA(EGLDisplay dpy,
-                                                     EGLImageKHR image,
-                                                     int* fourcc,
-                                                     int* num_planes,
-                                                     EGLuint64KHR* modifiers) {
-  MakeEglMockFunctionUnique("eglExportDMABUFImageQueryMESA");
-  return interface_->ExportDMABUFImageQueryMESA(dpy, image, fourcc, num_planes,
-                                                modifiers);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglExportVkImageANGLE(EGLDisplay dpy,
-                                             EGLImageKHR image,
-                                             void* vk_image,
-                                             void* vk_image_create_info) {
-  MakeEglMockFunctionUnique("eglExportVkImageANGLE");
-  return interface_->ExportVkImageANGLE(dpy, image, vk_image,
-                                        vk_image_create_info);
 }
 
 EGLBoolean GL_BINDING_CALL
@@ -331,15 +214,6 @@ MockEGLInterface::Mock_eglGetConfigAttrib(EGLDisplay dpy,
                                           EGLint* value) {
   MakeEglMockFunctionUnique("eglGetConfigAttrib");
   return interface_->GetConfigAttrib(dpy, config, attribute, value);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglGetConfigs(EGLDisplay dpy,
-                                     EGLConfig* configs,
-                                     EGLint config_size,
-                                     EGLint* num_config) {
-  MakeEglMockFunctionUnique("eglGetConfigs");
-  return interface_->GetConfigs(dpy, configs, config_size, num_config);
 }
 
 EGLContext GL_BINDING_CALL MockEGLInterface::Mock_eglGetCurrentContext(void) {
@@ -398,13 +272,6 @@ MockEGLInterface::Mock_eglGetMscRateANGLE(EGLDisplay dpy,
   return interface_->GetMscRateANGLE(dpy, surface, numerator, denominator);
 }
 
-EGLClientBuffer GL_BINDING_CALL
-MockEGLInterface::Mock_eglGetNativeClientBufferANDROID(
-    const struct AHardwareBuffer* ahardwarebuffer) {
-  MakeEglMockFunctionUnique("eglGetNativeClientBufferANDROID");
-  return interface_->GetNativeClientBufferANDROID(ahardwarebuffer);
-}
-
 EGLBoolean GL_BINDING_CALL
 MockEGLInterface::Mock_eglGetNextFrameIdANDROID(EGLDisplay dpy,
                                                 EGLSurface surface,
@@ -425,15 +292,6 @@ __eglMustCastToProperFunctionPointerType GL_BINDING_CALL
 MockEGLInterface::Mock_eglGetProcAddress(const char* procname) {
   MakeEglMockFunctionUnique("eglGetProcAddress");
   return interface_->GetProcAddress(procname);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglGetSyncAttrib(EGLDisplay dpy,
-                                        EGLSync sync,
-                                        EGLint attribute,
-                                        EGLAttrib* value) {
-  MakeEglMockFunctionUnique("eglGetSyncAttrib");
-  return interface_->GetSyncAttrib(dpy, sync, attribute, value);
 }
 
 EGLBoolean GL_BINDING_CALL
@@ -461,28 +319,11 @@ MockEGLInterface::Mock_eglHandleGPUSwitchANGLE(EGLDisplay dpy) {
   interface_->HandleGPUSwitchANGLE(dpy);
 }
 
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglImageFlushExternalEXT(EGLDisplay dpy,
-                                                EGLImageKHR image,
-                                                const EGLAttrib* attrib_list) {
-  MakeEglMockFunctionUnique("eglImageFlushExternalEXT");
-  return interface_->ImageFlushExternalEXT(dpy, image, attrib_list);
-}
-
 EGLBoolean GL_BINDING_CALL MockEGLInterface::Mock_eglInitialize(EGLDisplay dpy,
                                                                 EGLint* major,
                                                                 EGLint* minor) {
   MakeEglMockFunctionUnique("eglInitialize");
   return interface_->Initialize(dpy, major, minor);
-}
-
-EGLint GL_BINDING_CALL
-MockEGLInterface::Mock_eglLabelObjectKHR(EGLDisplay display,
-                                         EGLenum objectType,
-                                         EGLObjectKHR object,
-                                         EGLLabelKHR label) {
-  MakeEglMockFunctionUnique("eglLabelObjectKHR");
-  return interface_->LabelObjectKHR(display, objectType, object, label);
 }
 
 void GL_BINDING_CALL
@@ -509,34 +350,6 @@ MockEGLInterface::Mock_eglPostSubBufferNV(EGLDisplay dpy,
                                           EGLint height) {
   MakeEglMockFunctionUnique("eglPostSubBufferNV");
   return interface_->PostSubBufferNV(dpy, surface, x, y, width, height);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglPresentationTimeANDROID(EGLDisplay dpy,
-                                                  EGLSurface surface,
-                                                  EGLnsecsANDROID time) {
-  MakeEglMockFunctionUnique("eglPresentationTimeANDROID");
-  return interface_->PresentationTimeANDROID(dpy, surface, time);
-}
-
-EGLenum GL_BINDING_CALL MockEGLInterface::Mock_eglQueryAPI(void) {
-  MakeEglMockFunctionUnique("eglQueryAPI");
-  return interface_->QueryAPI();
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglQueryContext(EGLDisplay dpy,
-                                       EGLContext ctx,
-                                       EGLint attribute,
-                                       EGLint* value) {
-  MakeEglMockFunctionUnique("eglQueryContext");
-  return interface_->QueryContext(dpy, ctx, attribute, value);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglQueryDebugKHR(EGLint attribute, EGLAttrib* value) {
-  MakeEglMockFunctionUnique("eglQueryDebugKHR");
-  return interface_->QueryDebugKHR(attribute, value);
 }
 
 EGLBoolean GL_BINDING_CALL
@@ -576,46 +389,6 @@ MockEGLInterface::Mock_eglQueryDisplayAttribEXT(EGLDisplay dpy,
                                                 EGLAttrib* value) {
   MakeEglMockFunctionUnique("eglQueryDisplayAttribEXT");
   return interface_->QueryDisplayAttribEXT(dpy, attribute, value);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglQueryDmaBufFormatsEXT(EGLDisplay dpy,
-                                                EGLint max_formats,
-                                                EGLint* formats,
-                                                EGLint* num_formats) {
-  MakeEglMockFunctionUnique("eglQueryDmaBufFormatsEXT");
-  return interface_->QueryDmaBufFormatsEXT(dpy, max_formats, formats,
-                                           num_formats);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglQueryDmaBufModifiersEXT(EGLDisplay dpy,
-                                                  EGLint format,
-                                                  EGLint max_modifiers,
-                                                  EGLuint64KHR* modifiers,
-                                                  EGLBoolean* external_only,
-                                                  EGLint* num_modifiers) {
-  MakeEglMockFunctionUnique("eglQueryDmaBufModifiersEXT");
-  return interface_->QueryDmaBufModifiersEXT(
-      dpy, format, max_modifiers, modifiers, external_only, num_modifiers);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglQueryStreamKHR(EGLDisplay dpy,
-                                         EGLStreamKHR stream,
-                                         EGLenum attribute,
-                                         EGLint* value) {
-  MakeEglMockFunctionUnique("eglQueryStreamKHR");
-  return interface_->QueryStreamKHR(dpy, stream, attribute, value);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglQueryStreamu64KHR(EGLDisplay dpy,
-                                            EGLStreamKHR stream,
-                                            EGLenum attribute,
-                                            EGLuint64KHR* value) {
-  MakeEglMockFunctionUnique("eglQueryStreamu64KHR");
-  return interface_->QueryStreamu64KHR(dpy, stream, attribute, value);
 }
 
 const char* GL_BINDING_CALL
@@ -658,12 +431,6 @@ MockEGLInterface::Mock_eglReacquireHighPowerGPUANGLE(EGLDisplay dpy,
 }
 
 void GL_BINDING_CALL
-MockEGLInterface::Mock_eglReleaseExternalContextANGLE(EGLDisplay dpy) {
-  MakeEglMockFunctionUnique("eglReleaseExternalContextANGLE");
-  interface_->ReleaseExternalContextANGLE(dpy);
-}
-
-void GL_BINDING_CALL
 MockEGLInterface::Mock_eglReleaseHighPowerGPUANGLE(EGLDisplay dpy,
                                                    EGLContext ctx) {
   MakeEglMockFunctionUnique("eglReleaseHighPowerGPUANGLE");
@@ -678,11 +445,6 @@ MockEGLInterface::Mock_eglReleaseTexImage(EGLDisplay dpy,
   return interface_->ReleaseTexImage(dpy, surface, buffer);
 }
 
-EGLBoolean GL_BINDING_CALL MockEGLInterface::Mock_eglReleaseThread(void) {
-  MakeEglMockFunctionUnique("eglReleaseThread");
-  return interface_->ReleaseThread();
-}
-
 void GL_BINDING_CALL
 MockEGLInterface::Mock_eglSetBlobCacheFuncsANDROID(EGLDisplay dpy,
                                                    EGLSetBlobFuncANDROID set,
@@ -695,57 +457,6 @@ void GL_BINDING_CALL MockEGLInterface::Mock_eglSetValidationEnabledANGLE(
     EGLBoolean validationState) {
   MakeEglMockFunctionUnique("eglSetValidationEnabledANGLE");
   interface_->SetValidationEnabledANGLE(validationState);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglStreamAttribKHR(EGLDisplay dpy,
-                                          EGLStreamKHR stream,
-                                          EGLenum attribute,
-                                          EGLint value) {
-  MakeEglMockFunctionUnique("eglStreamAttribKHR");
-  return interface_->StreamAttribKHR(dpy, stream, attribute, value);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglStreamConsumerAcquireKHR(EGLDisplay dpy,
-                                                   EGLStreamKHR stream) {
-  MakeEglMockFunctionUnique("eglStreamConsumerAcquireKHR");
-  return interface_->StreamConsumerAcquireKHR(dpy, stream);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglStreamConsumerGLTextureExternalAttribsNV(
-    EGLDisplay dpy,
-    EGLStreamKHR stream,
-    EGLAttrib* attrib_list) {
-  MakeEglMockFunctionUnique("eglStreamConsumerGLTextureExternalAttribsNV");
-  return interface_->StreamConsumerGLTextureExternalAttribsNV(dpy, stream,
-                                                              attrib_list);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglStreamConsumerGLTextureExternalKHR(
-    EGLDisplay dpy,
-    EGLStreamKHR stream) {
-  MakeEglMockFunctionUnique("eglStreamConsumerGLTextureExternalKHR");
-  return interface_->StreamConsumerGLTextureExternalKHR(dpy, stream);
-}
-
-EGLBoolean GL_BINDING_CALL
-MockEGLInterface::Mock_eglStreamConsumerReleaseKHR(EGLDisplay dpy,
-                                                   EGLStreamKHR stream) {
-  MakeEglMockFunctionUnique("eglStreamConsumerReleaseKHR");
-  return interface_->StreamConsumerReleaseKHR(dpy, stream);
-}
-
-EGLBoolean GL_BINDING_CALL MockEGLInterface::Mock_eglStreamPostD3DTextureANGLE(
-    EGLDisplay dpy,
-    EGLStreamKHR stream,
-    void* texture,
-    const EGLAttrib* attrib_list) {
-  MakeEglMockFunctionUnique("eglStreamPostD3DTextureANGLE");
-  return interface_->StreamPostD3DTextureANGLE(dpy, stream, texture,
-                                               attrib_list);
 }
 
 EGLBoolean GL_BINDING_CALL
@@ -789,11 +500,6 @@ MockEGLInterface::Mock_eglUnlockVulkanQueueANGLE(EGLDisplay dpy) {
   interface_->UnlockVulkanQueueANGLE(dpy);
 }
 
-EGLBoolean GL_BINDING_CALL MockEGLInterface::Mock_eglWaitClient(void) {
-  MakeEglMockFunctionUnique("eglWaitClient");
-  return interface_->WaitClient();
-}
-
 EGLBoolean GL_BINDING_CALL MockEGLInterface::Mock_eglWaitGL(void) {
   MakeEglMockFunctionUnique("eglWaitGL");
   return interface_->WaitGL();
@@ -830,28 +536,19 @@ static void MockEglInvalidFunction() {
 
 GLFunctionPointerType GL_BINDING_CALL
 MockEGLInterface::GetGLProcAddress(const char* name) {
-  if (strcmp(name, "eglAcquireExternalContextANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglAcquireExternalContextANGLE);
   if (strcmp(name, "eglBindAPI") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglBindAPI);
   if (strcmp(name, "eglBindTexImage") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglBindTexImage);
   if (strcmp(name, "eglChooseConfig") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglChooseConfig);
-  if (strcmp(name, "eglClientWaitSync") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglClientWaitSync);
   if (strcmp(name, "eglClientWaitSyncKHR") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglClientWaitSyncKHR);
-  if (strcmp(name, "eglCopyBuffers") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglCopyBuffers);
   if (strcmp(name, "eglCopyMetalSharedEventANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglCopyMetalSharedEventANGLE);
   if (strcmp(name, "eglCreateContext") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglCreateContext);
-  if (strcmp(name, "eglCreateImage") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglCreateImage);
   if (strcmp(name, "eglCreateImageKHR") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglCreateImageKHR);
   if (strcmp(name, "eglCreatePbufferFromClientBuffer") == 0)
@@ -862,17 +559,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
         Mock_eglCreatePbufferSurface);
   if (strcmp(name, "eglCreatePixmapSurface") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglCreatePixmapSurface);
-  if (strcmp(name, "eglCreatePlatformPixmapSurface") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglCreatePlatformPixmapSurface);
-  if (strcmp(name, "eglCreatePlatformWindowSurface") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglCreatePlatformWindowSurface);
-  if (strcmp(name, "eglCreateStreamKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglCreateStreamKHR);
-  if (strcmp(name, "eglCreateStreamProducerD3DTextureANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglCreateStreamProducerD3DTextureANGLE);
   if (strcmp(name, "eglCreateSync") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglCreateSync);
   if (strcmp(name, "eglCreateSyncKHR") == 0)
@@ -884,12 +570,8 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
         Mock_eglDebugMessageControlKHR);
   if (strcmp(name, "eglDestroyContext") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglDestroyContext);
-  if (strcmp(name, "eglDestroyImage") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglDestroyImage);
   if (strcmp(name, "eglDestroyImageKHR") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglDestroyImageKHR);
-  if (strcmp(name, "eglDestroyStreamKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglDestroyStreamKHR);
   if (strcmp(name, "eglDestroySurface") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglDestroySurface);
   if (strcmp(name, "eglDestroySync") == 0)
@@ -899,14 +581,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "eglDupNativeFenceFDANDROID") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglDupNativeFenceFDANDROID);
-  if (strcmp(name, "eglExportDMABUFImageMESA") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglExportDMABUFImageMESA);
-  if (strcmp(name, "eglExportDMABUFImageQueryMESA") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglExportDMABUFImageQueryMESA);
-  if (strcmp(name, "eglExportVkImageANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglExportVkImageANGLE);
   if (strcmp(name, "eglGetCompositorTimingANDROID") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglGetCompositorTimingANDROID);
@@ -915,8 +589,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
         Mock_eglGetCompositorTimingSupportedANDROID);
   if (strcmp(name, "eglGetConfigAttrib") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetConfigAttrib);
-  if (strcmp(name, "eglGetConfigs") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetConfigs);
   if (strcmp(name, "eglGetCurrentContext") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetCurrentContext);
   if (strcmp(name, "eglGetCurrentDisplay") == 0)
@@ -935,9 +607,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
         Mock_eglGetFrameTimestampsANDROID);
   if (strcmp(name, "eglGetMscRateANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetMscRateANGLE);
-  if (strcmp(name, "eglGetNativeClientBufferANDROID") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglGetNativeClientBufferANDROID);
   if (strcmp(name, "eglGetNextFrameIdANDROID") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglGetNextFrameIdANDROID);
@@ -945,8 +614,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetPlatformDisplay);
   if (strcmp(name, "eglGetProcAddress") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetProcAddress);
-  if (strcmp(name, "eglGetSyncAttrib") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetSyncAttrib);
   if (strcmp(name, "eglGetSyncAttribKHR") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglGetSyncAttribKHR);
   if (strcmp(name, "eglGetSyncValuesCHROMIUM") == 0)
@@ -955,13 +622,8 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "eglHandleGPUSwitchANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglHandleGPUSwitchANGLE);
-  if (strcmp(name, "eglImageFlushExternalEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglImageFlushExternalEXT);
   if (strcmp(name, "eglInitialize") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglInitialize);
-  if (strcmp(name, "eglLabelObjectKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglLabelObjectKHR);
   if (strcmp(name, "eglLockVulkanQueueANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglLockVulkanQueueANGLE);
@@ -969,15 +631,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglMakeCurrent);
   if (strcmp(name, "eglPostSubBufferNV") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglPostSubBufferNV);
-  if (strcmp(name, "eglPresentationTimeANDROID") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglPresentationTimeANDROID);
-  if (strcmp(name, "eglQueryAPI") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglQueryAPI);
-  if (strcmp(name, "eglQueryContext") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglQueryContext);
-  if (strcmp(name, "eglQueryDebugKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglQueryDebugKHR);
   if (strcmp(name, "eglQueryDeviceAttribEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglQueryDeviceAttribEXT);
@@ -992,16 +645,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "eglQueryDisplayAttribEXT") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglQueryDisplayAttribEXT);
-  if (strcmp(name, "eglQueryDmaBufFormatsEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglQueryDmaBufFormatsEXT);
-  if (strcmp(name, "eglQueryDmaBufModifiersEXT") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglQueryDmaBufModifiersEXT);
-  if (strcmp(name, "eglQueryStreamKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglQueryStreamKHR);
-  if (strcmp(name, "eglQueryStreamu64KHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglQueryStreamu64KHR);
   if (strcmp(name, "eglQueryString") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglQueryString);
   if (strcmp(name, "eglQueryStringiANGLE") == 0)
@@ -1014,39 +657,17 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "eglReacquireHighPowerGPUANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglReacquireHighPowerGPUANGLE);
-  if (strcmp(name, "eglReleaseExternalContextANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglReleaseExternalContextANGLE);
   if (strcmp(name, "eglReleaseHighPowerGPUANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglReleaseHighPowerGPUANGLE);
   if (strcmp(name, "eglReleaseTexImage") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglReleaseTexImage);
-  if (strcmp(name, "eglReleaseThread") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglReleaseThread);
   if (strcmp(name, "eglSetBlobCacheFuncsANDROID") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglSetBlobCacheFuncsANDROID);
   if (strcmp(name, "eglSetValidationEnabledANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglSetValidationEnabledANGLE);
-  if (strcmp(name, "eglStreamAttribKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglStreamAttribKHR);
-  if (strcmp(name, "eglStreamConsumerAcquireKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglStreamConsumerAcquireKHR);
-  if (strcmp(name, "eglStreamConsumerGLTextureExternalAttribsNV") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglStreamConsumerGLTextureExternalAttribsNV);
-  if (strcmp(name, "eglStreamConsumerGLTextureExternalKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglStreamConsumerGLTextureExternalKHR);
-  if (strcmp(name, "eglStreamConsumerReleaseKHR") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglStreamConsumerReleaseKHR);
-  if (strcmp(name, "eglStreamPostD3DTextureANGLE") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(
-        Mock_eglStreamPostD3DTextureANGLE);
   if (strcmp(name, "eglSurfaceAttrib") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglSurfaceAttrib);
   if (strcmp(name, "eglSwapBuffers") == 0)
@@ -1061,8 +682,6 @@ MockEGLInterface::GetGLProcAddress(const char* name) {
   if (strcmp(name, "eglUnlockVulkanQueueANGLE") == 0)
     return reinterpret_cast<GLFunctionPointerType>(
         Mock_eglUnlockVulkanQueueANGLE);
-  if (strcmp(name, "eglWaitClient") == 0)
-    return reinterpret_cast<GLFunctionPointerType>(Mock_eglWaitClient);
   if (strcmp(name, "eglWaitGL") == 0)
     return reinterpret_cast<GLFunctionPointerType>(Mock_eglWaitGL);
   if (strcmp(name, "eglWaitNative") == 0)

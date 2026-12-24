@@ -58,10 +58,6 @@ GLenum GLStubApiBase::glGetErrorFn() {
   return 0;
 }
 
-GLint GLStubApiBase::glGetFragDataIndexFn(GLuint program, const char* name) {
-  return 0;
-}
-
 GLint GLStubApiBase::glGetFragDataLocationFn(GLuint program, const char* name) {
   return 0;
 }
@@ -95,10 +91,6 @@ GLboolean GLStubApiBase::glIsEnabledFn(GLenum cap) {
   return 0;
 }
 
-GLboolean GLStubApiBase::glIsEnablediOESFn(GLenum target, GLuint index) {
-  return 0;
-}
-
 GLboolean GLStubApiBase::glIsFenceNVFn(GLuint fence) {
   return 0;
 }
@@ -108,10 +100,6 @@ GLboolean GLStubApiBase::glIsFramebufferEXTFn(GLuint framebuffer) {
 }
 
 GLboolean GLStubApiBase::glIsProgramFn(GLuint program) {
-  return 0;
-}
-
-GLboolean GLStubApiBase::glIsQueryFn(GLuint query) {
   return 0;
 }
 

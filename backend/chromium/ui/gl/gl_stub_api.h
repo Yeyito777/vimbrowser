@@ -48,7 +48,6 @@ class GL_EXPORT GLStubApi: public GLStubApiBase {
   void glGetQueryObjecti64vFn(GLuint id,
                               GLenum pname,
                               GLint64* params) override;
-  void glGetQueryObjectivFn(GLuint id, GLenum pname, GLint* params) override;
   void glGetQueryObjectui64vFn(GLuint id,
                                GLenum pname,
                                GLuint64* params) override;
@@ -60,7 +59,6 @@ class GL_EXPORT GLStubApi: public GLStubApiBase {
   GLboolean glIsFenceNVFn(GLuint fence) override;
   GLboolean glIsFramebufferEXTFn(GLuint framebuffer) override;
   GLboolean glIsProgramFn(GLuint program) override;
-  GLboolean glIsQueryFn(GLuint query) override;
   GLboolean glIsRenderbufferEXTFn(GLuint renderbuffer) override;
   GLboolean glIsSamplerFn(GLuint sampler) override;
   GLboolean glIsShaderFn(GLuint shader) override;

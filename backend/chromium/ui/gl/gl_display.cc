@@ -506,10 +506,6 @@ bool GLDisplayEGL::IsAndroidNativeFenceSyncSupported() {
   return egl_android_native_fence_sync_supported_;
 }
 
-bool GLDisplayEGL::IsANGLEExternalContextAndSurfaceSupported() {
-  return this->ext->b_EGL_ANGLE_external_context_and_surface;
-}
-
 bool GLDisplayEGL::Initialize(bool supports_angle,
                               std::vector<DisplayType> init_displays,
                               EGLDisplayPlatform native_display) {

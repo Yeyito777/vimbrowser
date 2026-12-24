@@ -284,13 +284,6 @@ bool GLContextEGL::InitializeImpl(GLSurface* compatible_surface,
     }
   }
 
-  if (gl_display_->ext->b_EGL_ANGLE_external_context_and_surface) {
-    if (attribs.angle_create_from_external_context) {
-      context_attributes.push_back(EGL_EXTERNAL_CONTEXT_ANGLE);
-      context_attributes.push_back(EGL_TRUE);
-    }
-  }
-
   angle_context_virtualization_group_number_ =
       attribs.angle_context_virtualization_group_number;
   if (gl_display_->ext->b_EGL_ANGLE_context_virtualization) {
