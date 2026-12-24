@@ -8733,15 +8733,6 @@ void RenderFrameHostImpl::CreateNewWindow(
       blink::mojom::UserActivationUpdateType::kConsumeTransientActivation,
       blink::mojom::UserActivationNotificationType::kNone);
 
-  // For Android WebView, we support a pop-up like behavior for window.open()
-  // even if the embedding app doesn't support multiple windows. In this case,
-  // window.open() will return "window" and navigate it to whatever URL was
-  // passed.
-  if (!GetOrCreateWebPreferences().supports_multiple_windows) {
-    std::move(callback).Run(mojom::CreateNewWindowStatus::kReuse, nullptr);
-    return;
-  }
-
   // This will clone the sessionStorage for namespace_id_to_clone.
   StoragePartition* storage_partition = GetStoragePartition();
   DOMStorageContextWrapper* dom_storage_context =

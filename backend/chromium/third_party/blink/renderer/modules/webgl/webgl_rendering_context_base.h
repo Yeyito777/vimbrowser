@@ -1011,7 +1011,6 @@ class MODULES_EXPORT WebGLRenderingContextBase
 
   bool is_depth_stencil_supported_;
 
-  bool synthesized_errors_to_console_ = true;
   int num_gl_errors_to_console_allowed_;
 
   wtf_size_t one_plus_max_non_default_texture_unit_ = 0;

@@ -64,7 +64,6 @@ class CORE_EXPORT PictureInPictureController
     kFrameDetached,
     kMetadataNotLoaded,
     kVideoTrackNotAvailable,
-    kDisabledBySystem,
     kDisabledByPermissionsPolicy,
     kDisabledByAttribute,
     kAutoPipAndroid,

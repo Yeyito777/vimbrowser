@@ -7,7 +7,6 @@
 #include <algorithm>  // for std::min and std::max
 
 #include "third_party/blink/renderer/core/frame/frame.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
 
@@ -102,16 +101,6 @@ float BrowserControls::BottomMinShownRatio() {
 
 void BrowserControls::DidUpdateBrowserControls(bool update_safe_area_inset) {
   page_->GetChromeClient().DidUpdateBrowserControls();
-
-  Frame* main_frame = page_->MainFrame();
-  if (!main_frame || !main_frame->IsLocalFrame() ||
-      !main_frame->IsOutermostMainFrame()) {
-    return;
-  }
-
-  if (page_->GetSettings().GetDynamicSafeAreaInsetsEnabled()) {
-    page_->UpdateSafeAreaInsetWithBrowserControls(*this);
-  }
 }
 
 }  // namespace blink

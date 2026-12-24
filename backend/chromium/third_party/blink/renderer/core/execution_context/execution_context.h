@@ -487,10 +487,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
   ExecutionContext(v8::Isolate* isolate, Agent* agent, bool is_window = false);
   ~ExecutionContext() override;
 
-  // Resetting the Agent is only necessary for a special case related to the
-  // GetShouldReuseGlobalForUnownedMainFrame() Setting.
-  void ResetAgent(Agent* agent) { agent_ = agent; }
-
  private:
   // ConsoleLogger implementation.
   void AddConsoleMessageImpl(

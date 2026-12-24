@@ -519,7 +519,6 @@ blink_core_sources_html = [
   "track/text_track_cue.h",
   "track/text_track_cue_list.cc",
   "track/text_track_cue_list.h",
-  "track/text_track_kind_user_preference.h",
   "track/text_track_list.cc",
   "track/text_track_list.h",
   "track/track_base.cc",

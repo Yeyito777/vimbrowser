@@ -65,13 +65,6 @@ class CORE_EXPORT PageScaleConstraintsSet
   void UpdatePageDefinedConstraints(
       const ViewportDescription&,
       const ViewportLength& legacy_fallback_width);
-  void AdjustForAndroidWebViewQuirks(const ViewportDescription&,
-                                     int layout_fallback_width,
-                                     bool support_target_density_dpi,
-                                     bool wide_viewport_quirk_enabled,
-                                     bool use_wide_viewport,
-                                     bool load_with_overview_mode,
-                                     bool non_user_scalable_quirk_enabled);
   void ClearPageDefinedConstraints();
 
   // Constraints may also be set from Chromium -- this overrides any

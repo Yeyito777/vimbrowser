@@ -46,7 +46,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen_request_type.h"
 #include "third_party/blink/renderer/core/fullscreen/scoped_allow_fullscreen.h"
@@ -315,10 +314,7 @@ bool FullscreenIsSupported(const Document& document) {
     return false;
   }
 
-  // Fullscreen is supported if there is no previously-established user
-  // preference, security risk, or platform limitation.
-  return !document.GetSettings() ||
-         document.GetSettings()->GetFullscreenSupported();
+  return true;
 }
 
 // https://fullscreen.spec.whatwg.org/#fullscreen-element-ready-check

@@ -2318,16 +2318,7 @@ scoped_refptr<SecurityOrigin> DocumentLoader::CalculateOrigin(
     CHECK(!sandbox_origin_token_);
   }
 
-  if (commit_reason_ == CommitReason::kInitialization &&
-      frame_->GetSettings()->GetShouldReuseGlobalForUnownedMainFrame() &&
-      !frame_->Parent() && !frame_->Opener()) {
-    // For legacy reasons, grant universal access to a top-level initial empty
-    // Document in Android WebView. This allows the WebView embedder to inject
-    // arbitrary script into about:blank and have it persist when the frame is
-    // navigated.
-    CHECK(origin->IsOpaque());
-    origin->GrantUniversalAccess();
-  } else if (!frame_->GetSettings()->GetWebSecurityEnabled()) {
+  if (!frame_->GetSettings()->GetWebSecurityEnabled()) {
     // Web security is turned off. We should let this document access
     // every other document. This is used primary by testing harnesses for
     // web sites.
@@ -2597,15 +2588,6 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
       NOTREACHED();
     }();
   } else {
-    if (frame_->GetSettings()->GetShouldReuseGlobalForUnownedMainFrame() &&
-        frame_->IsMainFrame()) {
-      // When GetShouldReuseGlobalForUnownedMainFrame() causes a main frame's
-      // window to be reused, we should not inherit the initial empty document's
-      // Agent, which was a universal access Agent.
-      // This happens only in android webview.
-      frame_->DomWindow()->ResetWindowAgent(
-          GetWindowAgentForAgentClusterKey(frame_.Get(), agent_cluster_key));
-    }
     frame_->DomWindow()->ClearForReuse();
 
     // If one of the two following things is true:

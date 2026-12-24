@@ -75,8 +75,6 @@ class CONTENT_EXPORT SlowWebPreferenceCache
   blink::mojom::HoverType primary_hover_type_ =
       blink::mojom::HoverType::kHoverNone;
   int pointer_events_max_touch_points_ = 0;
-  int number_of_cpu_cores_ = 1;
-
 
   SEQUENCE_CHECKER(sequence_checker_);
 };

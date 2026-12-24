@@ -304,16 +304,7 @@ void PreloadHelper::DnsPrefetchIfNeeded(
     // FIXME: The href attribute of the link element can be in "//hostname"
     // form, and we shouldn't attempt to complete that as URL
     // <https://bugs.webkit.org/show_bug.cgi?id=48857>.
-    if (settings && settings->GetDNSPrefetchingEnabled() &&
-        params.href.IsValid() && !params.href.IsEmpty()) {
-      if (settings->GetLogDnsPrefetchAndPreconnect()) {
-        SendMessageToConsoleForPossiblyNullDocument(
-            MakeGarbageCollected<ConsoleMessage>(
-                mojom::blink::ConsoleMessageSource::kOther,
-                mojom::blink::ConsoleMessageLevel::kVerbose,
-                StrCat({"DNS prefetch triggered for ", params.href.Host()})),
-            document, frame);
-      }
+    if (settings && params.href.IsValid() && !params.href.IsEmpty()) {
       WebPrescientNetworking* web_prescient_networking =
           frame ? frame->PrescientNetworking() : nullptr;
       if (web_prescient_networking) {
@@ -336,26 +327,6 @@ void PreloadHelper::PreconnectIfNeeded(
     UseCounter::Count(document, WebFeature::kLinkRelPreconnect);
     if (caller == kLinkCalledFromHeader)
       UseCounter::Count(document, WebFeature::kLinkHeaderPreconnect);
-    Settings* settings = frame ? frame->GetSettings() : nullptr;
-    if (settings && settings->GetLogDnsPrefetchAndPreconnect()) {
-      SendMessageToConsoleForPossiblyNullDocument(
-          MakeGarbageCollected<ConsoleMessage>(
-              mojom::blink::ConsoleMessageSource::kOther,
-              mojom::blink::ConsoleMessageLevel::kVerbose,
-              StrCat({"Preconnect triggered for ", params.href.GetString()})),
-          document, frame);
-      if (params.cross_origin != kCrossOriginAttributeNotSet) {
-        SendMessageToConsoleForPossiblyNullDocument(
-            MakeGarbageCollected<ConsoleMessage>(
-                mojom::blink::ConsoleMessageSource::kOther,
-                mojom::blink::ConsoleMessageLevel::kVerbose,
-                StrCat({"Preconnect CORS setting is ",
-                        (params.cross_origin == kCrossOriginAttributeAnonymous)
-                            ? "anonymous"
-                            : "use-credentials"})),
-            document, frame);
-      }
-    }
     WebPrescientNetworking* web_prescient_networking =
         frame ? frame->PrescientNetworking() : nullptr;
     if (web_prescient_networking) {
@@ -528,33 +499,6 @@ void PreloadHelper::PreloadIfNeeded(
   }
 
   link_fetch_params.SetContentSecurityPolicyNonce(params.nonce);
-  Settings* settings = document.GetSettings();
-  if (settings && settings->GetLogPreload()) {
-    String message =
-        StrCat({"Preload triggered for ", url.Host(), url.GetPath()});
-    String fetch_priority_message;
-    if (!params.fetch_priority_hint.empty()) {
-      mojom::blink::FetchPriorityHint hint =
-          GetFetchPriorityAttributeValue(params.fetch_priority_hint);
-      switch (hint) {
-        case mojom::blink::FetchPriorityHint::kLow:
-          fetch_priority_message = " with fetchpriority hint 'low'";
-          break;
-        case mojom::blink::FetchPriorityHint::kHigh:
-          fetch_priority_message = " with fetchpriority hint 'high'";
-          break;
-        case mojom::blink::FetchPriorityHint::kAuto:
-          fetch_priority_message = " with fetchpriority hint 'auto'";
-          break;
-        default:
-          NOTREACHED();
-      }
-    }
-    document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-        mojom::blink::ConsoleMessageSource::kOther,
-        mojom::blink::ConsoleMessageLevel::kVerbose,
-        StrCat({message, fetch_priority_message})));
-  }
   link_fetch_params.SetLinkPreload(true);
   link_fetch_params.SetRenderBlockingBehavior(
       RenderBlockingBehavior::kNonBlocking);
@@ -742,15 +686,6 @@ void PreloadHelper::ModulePreloadIfNeeded(
   modulator->FetchSingle(request, window->Fetcher(),
                          ModuleGraphLevel::kDependentModuleFetch,
                          ModuleScriptCustomFetchType::kNone, client);
-
-  Settings* settings = document.GetSettings();
-  if (settings && settings->GetLogPreload()) {
-    document.AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-        mojom::blink::ConsoleMessageSource::kOther,
-        mojom::blink::ConsoleMessageLevel::kVerbose,
-        StrCat({"Module preload triggered for ", params.href.Host(),
-                params.href.GetPath()})));
-  }
 
   // Asynchronously continue processing after
   // client->NotifyModuleLoadFinished() is called.

@@ -58,9 +58,6 @@ const char kChangeStackGuardOnFork[] = "change-stack-guard-on-fork";
 const char kChangeStackGuardOnForkEnabled[] = "enable";
 const char kChangeStackGuardOnForkDisabled[] = "disable";
 
-// Disable antialiasing on 2d canvas.
-const char kDisable2dCanvasAntialiasing[]   = "disable-canvas-aa";
-
 // Disables client-visible 3D APIs, in particular WebGL.
 // This is controlled by policy and is kept separate from the other
 // enable/disable switches to avoid accidentally regressing the policy

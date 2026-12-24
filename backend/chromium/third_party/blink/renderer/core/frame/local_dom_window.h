@@ -159,8 +159,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
   void Initialize();
   void ClearForReuse();
 
-  void ResetWindowAgent(WindowAgent*);
-
   mojom::blink::V8CacheOptions GetV8CacheOptions() const override;
 
   // Bind Content Security Policy to this window. This will cause the

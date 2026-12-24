@@ -2501,17 +2501,12 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
   prefs.canvas_2d_layers_enabled =
       command_line.HasSwitch(switches::kEnableCanvas2DLayers) ||
       base::FeatureList::IsEnabled(features::kEnableCanvas2DLayers);
-  prefs.antialiased_2d_canvas_disabled =
-      command_line.HasSwitch(switches::kDisable2dCanvasAntialiasing);
   prefs.antialiased_clips_2d_canvas_enabled =
       !command_line.HasSwitch(switches::kDisable2dCanvasClipAntialiasing);
 
   prefs.disable_ipc_flooding_protection =
       command_line.HasSwitch(switches::kDisableIpcFloodingProtection) ||
       command_line.HasSwitch(switches::kDisablePushStateThrottle);
-
-  prefs.accelerated_video_decode_enabled =
-      !command_line.HasSwitch(switches::kDisableAcceleratedVideoDecode);
 
   std::string autoplay_policy = media::GetEffectiveAutoplayPolicy(command_line);
   if (autoplay_policy == switches::autoplay::kNoUserGestureRequiredPolicy) {
@@ -4021,9 +4016,8 @@ WebContents* WebContentsImpl::ShowCreatedWindow(
   std::optional<CreatedWindow> owned_created = GetCreatedWindow(
       opener->GetProcess()->GetDeprecatedID(), main_frame_widget_route_id);
 
-  // The browser may have rejected the request to make a new window, or the
-  // renderer could be requesting to show a previously shown window (occurs when
-  // mojom::CreateNewWindowStatus::kReuse is used). Ignore the request then.
+  // The browser may have rejected the request to make a new window. Ignore the
+  // request then.
   if (!owned_created || !owned_created->contents) {
     return nullptr;
   }

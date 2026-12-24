@@ -45,9 +45,7 @@ void ViewPainter::PaintRootGroup(const PaintInfo& paint_info,
 
   Color base_background_color =
       layout_view.GetFrameView()->BaseBackgroundColor();
-  bool should_clear_canvas =
-      document.GetSettings() &&
-      document.GetSettings()->GetShouldClearDocumentBackground();
+  bool should_clear_canvas = document.GetSettings();
 
   ScopedPaintChunkProperties frame_view_background_state(
       paint_info.context.GetPaintController(), state, client,
@@ -313,10 +311,7 @@ void ViewPainter::PaintRootElementGroup(
     }
   }
 
-  bool should_clear_canvas =
-      paints_base_background &&
-      (document.GetSettings() &&
-       document.GetSettings()->GetShouldClearDocumentBackground());
+  bool should_clear_canvas = paints_base_background && document.GetSettings();
 
   if (!background_renderable) {
     if (!painted_separate_backdrop) {

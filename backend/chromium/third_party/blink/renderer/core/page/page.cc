@@ -929,44 +929,6 @@ int Page::SubframeCount() const {
   return subframe_count_;
 }
 
-void Page::UpdateSafeAreaInsetWithBrowserControls(
-    const BrowserControls& browser_controls,
-    bool force_update) {
-  DCHECK(GetSettings().GetDynamicSafeAreaInsetsEnabled());
-
-  if (!DeprecatedLocalMainFrame()) {
-    return;
-  }
-
-  if (Fullscreen::HasFullscreenElements() && !force_update) {
-    LOG(WARNING) << "Attempt to set SAI with browser controls in fullscreen.";
-    return;
-  }
-
-  gfx::InsetsF new_scaled_safe_area(scaled_max_safe_area_insets_);
-
-  // The calculation is done in the unit of physical pixel.
-  if (scaled_max_safe_area_insets_.bottom() > 0) {
-    // Adjust the top / left / right is not needed, since they are set when
-    // display insets was received at |SetSafeArea()|.
-    float inset_bottom = scaled_max_safe_area_insets_.bottom();
-    int bottom_controls_full_height = browser_controls.BottomHeight();
-    float control_ratio = browser_controls.BottomShownRatio();
-
-    // As control_ratio decrease, safe_area_inset_bottom will be added to the
-    // web page to keep the bottom element out from the display cutout area.
-    float safe_area_inset_bottom = std::max(
-        0.f, inset_bottom - control_ratio * bottom_controls_full_height);
-
-    new_scaled_safe_area.set_bottom(safe_area_inset_bottom);
-  }
-
-  if (new_scaled_safe_area != applied_safe_area_insets_ || force_update) {
-    applied_safe_area_insets_ = new_scaled_safe_area;
-    SetSafeAreaEnvVariables(DeprecatedLocalMainFrame(), new_scaled_safe_area);
-  }
-}
-
 void Page::SetMaxSafeAreaInsets(LocalFrame* setter, gfx::Insets max_safe_area) {
   // Update |scaled_max_safe_area_insets_| first.
   float dsf = chrome_client_->GetScreenInfo(*setter).device_scale_factor;
@@ -980,17 +942,7 @@ void Page::SetMaxSafeAreaInsets(LocalFrame* setter, gfx::Insets max_safe_area) {
     GetChromeClient().DidUpdateMaxSafeAreaInsets(scaled_max_safe_area_insets);
   }
 
-  // When the SAI is changed when DynamicSafeAreaInsetsEnabled, the SAI for the
-  // main frame needs to be set per browser controls state.
-  if (GetSettings().GetDynamicSafeAreaInsetsEnabled() &&
-      setter->IsMainFrame()) {
-    // |scaled_max_safe_area_insets_| should be updated before
-    // UpdateSafeAreaInsetWithBrowserControls() is called.
-    UpdateSafeAreaInsetWithBrowserControls(GetBrowserControls(), true);
-  } else {
-    applied_safe_area_insets_ = scaled_max_safe_area_insets_;
-    SetSafeAreaEnvVariables(setter, scaled_max_safe_area_insets_);
-  }
+  SetSafeAreaEnvVariables(setter, scaled_max_safe_area_insets_);
   SetSafeAreaMaxEnvVariables(setter, scaled_max_safe_area_insets_);
 }
 
@@ -1020,13 +972,6 @@ void Page::SettingsChanged(ChangeType change_type) {
       if (auto* local_frame = DynamicTo<LocalFrame>(MainFrame())) {
         if (LocalFrameView* view = local_frame->View())
           view->SetNeedsPaintPropertyUpdate();
-      }
-      break;
-    case ChangeType::kDNSPrefetching:
-      for (Frame* frame = MainFrame(); frame;
-           frame = frame->Tree().TraverseNext()) {
-        if (auto* local_frame = DynamicTo<LocalFrame>(frame))
-          local_frame->GetDocument()->InitDNSPrefetch();
       }
       break;
     case ChangeType::kImageLoading:
@@ -1099,12 +1044,6 @@ void Page::SettingsChanged(ChangeType change_type) {
         }
       }
       break;
-    case ChangeType::kAccessibilityState:
-      if (!MainFrame() || !MainFrame()->IsLocalFrame()) {
-        break;
-      }
-      DeprecatedLocalMainFrame()->GetDocument()->RefreshAccessibilityTree();
-      break;
     case ChangeType::kViewportStyle: {
       auto* main_local_frame = DynamicTo<LocalFrame>(MainFrame());
       if (!main_local_frame)
@@ -1113,17 +1052,6 @@ void Page::SettingsChanged(ChangeType change_type) {
         doc->GetStyleEngine().ViewportStyleSettingChanged();
       break;
     }
-    case ChangeType::kTextTrackKindUserPreference:
-      for (Frame* frame = MainFrame(); frame;
-           frame = frame->Tree().TraverseNext()) {
-        if (auto* local_frame = DynamicTo<LocalFrame>(frame)) {
-          Document* doc = local_frame->GetDocument();
-          if (doc)
-            HTMLMediaElement::SetTextTrackKindUserPreferenceForAllMediaElements(
-                doc);
-        }
-      }
-      break;
     case ChangeType::kDOMWorlds: {
       if (!GetSettings().GetForceMainWorldInitialization())
         break;

@@ -37,7 +37,6 @@
 #include "third_party/blink/renderer/core/editing/markers/document_marker_controller.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/visual_viewport.h"
 #include "third_party/blink/renderer/core/html/html_iframe_element.h"
 #include "third_party/blink/renderer/core/html/plugin_document.h"
@@ -292,12 +291,9 @@ bool LayoutView::CanHaveChildren() const {
 
 bool LayoutView::ShouldPlaceBlockDirectionScrollbarOnLogicalLeft() const {
   NOT_DESTROYED();
-  LocalFrame& frame = GetFrameView()->GetFrame();
   // See crbug.com/249860
-  if (frame.IsOutermostMainFrame()) {
-    Settings* settings = GetDocument().GetSettings();
-    if (!settings || !settings->GetPlaceRTLScrollbarsOnLeftSideInMainFrame())
-      return false;
+  if (GetFrameView()->GetFrame().IsOutermostMainFrame()) {
+    return false;
   }
   // <body> inherits 'direction' from <html>, so checking style on the body is
   // sufficient.
@@ -727,17 +723,11 @@ void LayoutView::CalculateScrollbarModes(
 
   h_mode = v_mode = mojom::blink::ScrollbarMode::kAuto;
 
-  bool should_ignore_overflow_hidden = false;
-  if (Settings* settings = document.GetSettings()) {
-    if (settings->GetIgnoreMainFrameOverflowHiddenQuirk() &&
-        frame->IsMainFrame())
-      should_ignore_overflow_hidden = true;
+  if (overflow_x == EOverflow::kHidden || overflow_x == EOverflow::kClip) {
+    h_mode = mojom::blink::ScrollbarMode::kAlwaysOff;
   }
-  if (!should_ignore_overflow_hidden) {
-    if (overflow_x == EOverflow::kHidden || overflow_x == EOverflow::kClip)
-      h_mode = mojom::blink::ScrollbarMode::kAlwaysOff;
-    if (overflow_y == EOverflow::kHidden || overflow_y == EOverflow::kClip)
-      v_mode = mojom::blink::ScrollbarMode::kAlwaysOff;
+  if (overflow_y == EOverflow::kHidden || overflow_y == EOverflow::kClip) {
+    v_mode = mojom::blink::ScrollbarMode::kAlwaysOff;
   }
 
   if (overflow_x == EOverflow::kScroll)

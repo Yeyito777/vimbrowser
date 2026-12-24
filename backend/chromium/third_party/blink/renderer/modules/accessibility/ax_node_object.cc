@@ -72,7 +72,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/highlight/highlight.h"
 #include "third_party/blink/renderer/core/html/canvas/html_canvas_element.h"
 #include "third_party/blink/renderer/core/html/canvas/image_data.h"
@@ -991,14 +990,6 @@ AXObjectInclusion AXNodeObject::ShouldIncludeBasedOnSemantics(
                      element.HasTagName(svg_names::kDescTag);
             })) {
       return kIncludeObject;
-    }
-
-    // If setting enabled, do not ignore SVG grouping (<g>) elements.
-    if (IsA<SVGGElement>(node)) {
-      Settings* settings = GetDocument()->GetSettings();
-      if (settings->GetAccessibilityIncludeSvgGElement()) {
-        return kIncludeObject;
-      }
     }
 
     // If we return kDefaultBehavior here, the logic related to inclusion of

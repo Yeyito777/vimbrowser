@@ -144,8 +144,7 @@ void AnchorElementUtils::HandleRelAttribute(FrameLoadRequest& frame_request,
   }
   if (HasRel(link_relations, kRelationNoOpener) ||
       (EqualIgnoringAsciiCase(target, "_blank") &&
-       !HasRel(link_relations, kRelationOpener) &&
-       settings->GetTargetBlankImpliesNoOpenerEnabledWillBeRemoved())) {
+       !HasRel(link_relations, kRelationOpener))) {
     frame_request.SetNoOpener();
   }
   if (RuntimeEnabledFeatures::RelOpenerBcgDependencyHintEnabled(

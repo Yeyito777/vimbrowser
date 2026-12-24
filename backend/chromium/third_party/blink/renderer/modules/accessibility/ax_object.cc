@@ -3250,8 +3250,7 @@ bool AXObject::IsPasswordField() const {
 bool AXObject::IsPasswordFieldAndShouldHideValue() const {
   if (!IsPasswordField())
     return false;
-  const Settings* settings = GetDocument()->GetSettings();
-  return settings && !settings->GetAccessibilityPasswordValuesEnabled();
+  return GetDocument()->GetSettings();
 }
 
 bool AXObject::IsPresentational() const {

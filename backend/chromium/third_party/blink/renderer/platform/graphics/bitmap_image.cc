@@ -71,12 +71,6 @@ int GetRepetitionCountWithPolicyOverride(
     return kAnimationNone;
   }
 
-  if (actual_count == kAnimationLoopOnce ||
-      policy == mojom::blink::ImageAnimationPolicy::
-                    kImageAnimationPolicyAnimateOnce) {
-    return kAnimationLoopOnce;
-  }
-
   return actual_count;
 }
 

@@ -372,7 +372,6 @@
 #include "chrome/common/request_header_integrity/request_header_integrity_url_loader_throttle.h"  // nogncheck crbug.com/1125897
 #endif
 
-using blink::mojom::EffectiveConnectionType;
 using blink::web_pref::WebPreferences;
 using content::BrowserThread;
 using content::BrowserURLHandler;
@@ -1447,62 +1446,6 @@ bool ChromeContentBrowserClient::IsFileAccessAllowed(
                                                 profile_path);
 }
 
-namespace {
-
-void MaybeAppendBlinkSettingsSwitchForFieldTrial(
-    const base::CommandLine& browser_command_line,
-    base::CommandLine* command_line) {
-  // List of field trials that modify the blink-settings command line flag. No
-  // two field trials in the list should specify the same keys, otherwise one
-  // field trial may overwrite another. See Source/core/frame/Settings.in in
-  // Blink for the list of valid keys.
-  static const char* const kBlinkSettingsFieldTrials[] = {
-      // Keys: disallowFetchForDocWrittenScriptsInMainFrame
-      //       disallowFetchForDocWrittenScriptsInMainFrameOnSlowConnections
-      //       disallowFetchForDocWrittenScriptsInMainFrameIfEffectively2G
-      "DisallowFetchForDocWrittenScriptsInMainFrame",
-  };
-
-  std::vector<std::string> blink_settings;
-  for (const char* field_trial_name : kBlinkSettingsFieldTrials) {
-    // Each blink-settings field trial should include a forcing_flag group,
-    // to make sure that clients that specify the blink-settings flag on the
-    // command line are excluded from the experiment groups. To make
-    // sure we assign clients that specify this flag to the forcing_flag
-    // group, we must call GetFieldTrialParams for each field trial first
-    // (for example, before checking HasSwitch() and returning), since
-    // GetFieldTrialParams has the side-effect of assigning the client to
-    // a field trial group.
-    std::map<std::string, std::string> params;
-    if (base::GetFieldTrialParams(field_trial_name, &params)) {
-      for (const auto& param : params) {
-        blink_settings.push_back(base::StringPrintf(
-            "%s=%s", param.first.c_str(), param.second.c_str()));
-      }
-    }
-  }
-
-  if (blink_settings.empty()) {
-    return;
-  }
-
-  if (browser_command_line.HasSwitch(blink::switches::kBlinkSettings) ||
-      command_line->HasSwitch(blink::switches::kBlinkSettings)) {
-    // The field trials should be configured to force users that specify the
-    // blink-settings flag into a group with no params, and we return
-    // above if no params were specified, so it's an error if we reach
-    // this point.
-    LOG(WARNING) << "Received field trial params, "
-                    "but blink-settings switch already specified.";
-    return;
-  }
-
-  command_line->AppendSwitchASCII(blink::switches::kBlinkSettings,
-                                  base::JoinString(blink_settings, ","));
-}
-
-}  // namespace
-
 void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
     base::CommandLine* command_line,
     int child_process_id) {
@@ -1670,9 +1613,6 @@ void ChromeContentBrowserClient::AppendExtraCommandLineSwitches(
       }
 
     }
-
-    MaybeAppendBlinkSettingsSwitchForFieldTrial(browser_command_line,
-                                                command_line);
 
     // Please keep this in alphabetical order.
     static const char* const kSwitchNames[] = {
@@ -2482,9 +2422,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
   web_prefs->always_show_focus =
       prefs->GetBoolean(prefs::kAccessibilityFocusHighlightEnabled);
 
-  web_prefs->password_echo_enabled_physical = false;
-  web_prefs->password_echo_enabled_touch = false;
-
   web_prefs->text_areas_are_resizable =
       prefs->GetBoolean(prefs::kWebKitTextAreasAreResizable);
   web_prefs->hyperlink_auditing_enabled =
@@ -2518,26 +2455,6 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
     web_prefs->lazy_load_enabled =
         !web_contents || !web_contents->GetDelegate() ||
         web_contents->GetDelegate()->ShouldAllowLazyLoad();
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kNetworkQualityEstimatorWebHoldback)) {
-    std::string effective_connection_type_param =
-        base::GetFieldTrialParamValueByFeature(
-            features::kNetworkQualityEstimatorWebHoldback,
-            "web_effective_connection_type_override");
-
-    std::optional<net::EffectiveConnectionType> effective_connection_type =
-        net::GetEffectiveConnectionTypeForName(effective_connection_type_param);
-    DCHECK(effective_connection_type_param.empty() ||
-           effective_connection_type);
-    if (effective_connection_type) {
-      DCHECK_NE(net::EFFECTIVE_CONNECTION_TYPE_UNKNOWN,
-                effective_connection_type.value());
-      web_prefs->network_quality_estimator_web_holdback =
-          static_cast<EffectiveConnectionType>(
-              effective_connection_type.value());
-    }
   }
 
   web_prefs->autoplay_policy = GetAutoplayPolicyForWebContents(web_contents);

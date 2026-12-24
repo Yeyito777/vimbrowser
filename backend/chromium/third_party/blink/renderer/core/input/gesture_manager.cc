@@ -38,11 +38,6 @@ namespace {
 // This allows firing touch dragend contextmenu events for shaky fingers.
 const int kTouchDragSlop = 8;
 
-bool TouchDragAndContextMenuEnabled(const LocalFrame* frame) {
-  return RuntimeEnabledFeatures::TouchDragAndContextMenuEnabled() &&
-         frame->GetSettings() && !frame->GetSettings()->GetModalContextMenu();
-}
-
 }  // namespace
 
 GestureManager::GestureManager(LocalFrame& frame,
@@ -454,8 +449,6 @@ WebInputEventResult GestureManager::HandleGestureLongPress(
       gesture_context_menu_deferred_ = true;
       return WebInputEventResult::kNotHandled;
     }
-  } else if (TouchDragAndContextMenuEnabled(frame_)) {
-    HandleDragDropIfPossible(targeted_event);
   } else if (frame_->GetSettings() &&
              frame_->GetSettings()->GetTouchDragDropEnabled() &&
              frame_->View()) {
@@ -476,18 +469,9 @@ WebInputEventResult GestureManager::HandleGestureLongPress(
   }
 
   Node* inner_node = hit_test_result.InnerNode();
-  if (!(drag_in_progress_ && TouchDragAndContextMenuEnabled(frame_)) &&
-      inner_node && inner_node->GetLayoutObject() &&
+  if (inner_node && inner_node->GetLayoutObject() &&
       selection_controller_->HandleGestureLongPress(hit_test_result)) {
     mouse_event_manager_->FocusDocumentView();
-  }
-
-  if (frame_->GetSettings() &&
-      frame_->GetSettings()->GetShowContextMenuOnMouseUp()) {
-    // TODO(https://crbug.com/1290905): Prevent a contextmenu after a
-    // finger-drag when TouchDragAndContextMenu is enabled.
-    gesture_context_menu_deferred_ = true;
-    return WebInputEventResult::kNotHandled;
   }
 
   LocalFrame::NotifyUserActivation(
@@ -586,13 +570,9 @@ WebInputEventResult GestureManager::SendContextMenuEventForGesture(
         event_type_names::kMousemove, fake_mouse_move);
   }
 
-  WebInputEvent::Type event_type = WebInputEvent::Type::kMouseDown;
-  if (frame_->GetSettings() &&
-      frame_->GetSettings()->GetShowContextMenuOnMouseUp())
-    event_type = WebInputEvent::Type::kMouseUp;
-
   WebMouseEvent mouse_event(
-      event_type, gesture_event, WebPointerProperties::Button::kNoButton,
+      WebInputEvent::Type::kMouseDown, gesture_event,
+      WebPointerProperties::Button::kNoButton,
       /* clickCount */ 0,
       static_cast<WebInputEvent::Modifiers>(
           modifiers | WebInputEvent::kIsCompatibilityEventForTouch),

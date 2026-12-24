@@ -75,9 +75,6 @@ void MediaControlsMediaEventListener::Attach() {
 
   // Picture-in-Picture events.
   if (media_controls_->GetDocument().GetSettings() &&
-      media_controls_->GetDocument()
-          .GetSettings()
-          ->GetPictureInPictureEnabled() &&
       IsA<HTMLVideoElement>(GetMediaElement())) {
     GetMediaElement().addEventListener(event_type_names::kEnterpictureinpicture,
                                        this, /*use_capture=*/false);

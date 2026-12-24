@@ -42,7 +42,6 @@
 #include "third_party/blink/renderer/core/exported/web_view_impl.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/web_frame_widget_impl.h"
 #include "third_party/blink/renderer/core/frame/web_local_frame_impl.h"
 #include "third_party/blink/renderer/core/layout/inline/fragment_item.h"
@@ -294,10 +293,7 @@ void LinkHighlightImpl::Paint(GraphicsContext& context) {
   // otherwise we may sometimes get a chain of adjacent boxes (e.g. for text
   // nodes) which end up looking like sausage links: these should ideally be
   // merged into a single rect before creating the path.
-  bool use_rounded_rects = !node_->GetDocument()
-                                .GetSettings()
-                                ->GetMockGestureTapHighlightsEnabled() &&
-                           !object->IsFragmented();
+  bool use_rounded_rects = !object->IsFragmented();
 
   wtf_size_t index = 0;
   for (AccompaniedFragmentIterator iterator(*object); !iterator.IsDone();

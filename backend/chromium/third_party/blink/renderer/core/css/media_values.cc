@@ -166,24 +166,14 @@ int MediaValues::CalculateDeviceWidth(LocalFrame* frame) {
   DCHECK(frame && frame->View() && frame->GetSettings() && frame->GetPage());
   const display::ScreenInfo& screen_info =
       frame->GetPage()->GetChromeClient().GetScreenInfo(*frame);
-  int device_width = screen_info.rect.width();
-  if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk()) {
-    device_width = static_cast<int>(
-        lroundf(device_width * screen_info.device_scale_factor));
-  }
-  return device_width;
+  return screen_info.rect.width();
 }
 
 int MediaValues::CalculateDeviceHeight(LocalFrame* frame) {
   DCHECK(frame && frame->View() && frame->GetSettings() && frame->GetPage());
   const display::ScreenInfo& screen_info =
       frame->GetPage()->GetChromeClient().GetScreenInfo(*frame);
-  int device_height = screen_info.rect.height();
-  if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk()) {
-    device_height = static_cast<int>(
-        lroundf(device_height * screen_info.device_scale_factor));
-  }
-  return device_height;
+  return screen_info.rect.height();
 }
 
 bool MediaValues::CalculateStrictMode(LocalFrame* frame) {
@@ -290,12 +280,6 @@ const String MediaValues::CalculateMediaType(LocalFrame* frame) {
 
 mojom::blink::DisplayMode MediaValues::CalculateDisplayMode(LocalFrame* frame) {
   DCHECK(frame);
-
-  blink::mojom::DisplayMode mode =
-      frame->GetPage()->GetSettings().GetDisplayModeOverride();
-  if (mode != mojom::blink::DisplayMode::kUndefined) {
-    return mode;
-  }
 
   FrameWidget* widget = frame->GetWidgetForLocalRoot();
   if (!widget) {  // Is null in non-ordinary Pages.

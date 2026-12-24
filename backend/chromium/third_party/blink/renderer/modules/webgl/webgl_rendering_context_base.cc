@@ -1333,11 +1333,6 @@ void WebGLRenderingContextBase::InitializeNewContext() {
 
 void WebGLRenderingContextBase::SetupFlags() {
   DCHECK(GetDrawingBuffer());
-  if (canvas()) {
-    synthesized_errors_to_console_ =
-        canvas()->GetSettings()->GetWebGLErrorsToConsoleEnabled();
-  }
-
   is_depth_stencil_supported_ =
       ExtensionsUtil()->IsExtensionEnabled("GL_OES_packed_depth_stencil");
 }
@@ -1523,8 +1518,7 @@ bool WebGLRenderingContextBase::PushFrameWithCopy() {
 
 void WebGLRenderingContextBase::OnErrorMessage(const char* message,
                                                int32_t id) {
-  if (synthesized_errors_to_console_)
-    PrintGLErrorToConsole(message);
+  PrintGLErrorToConsole(message);
   NotifyWebGLErrorOrWarning(message);
 }
 
@@ -8794,7 +8788,7 @@ void WebGLRenderingContextBase::SynthesizeGLError(
     const char* description,
     ConsoleDisplayPreference display) {
   String error_type = GetErrorString(error);
-  if (synthesized_errors_to_console_ && display == kDisplayInConsole) {
+  if (display == kDisplayInConsole) {
     String message =
         StrCat({"WebGL: ", error_type, ": ", function_name, ": ", description});
     PrintGLErrorToConsole(message);
@@ -8811,10 +8805,7 @@ void WebGLRenderingContextBase::SynthesizeGLError(
 
 void WebGLRenderingContextBase::EmitGLWarning(const char* function_name,
                                               const char* description) {
-  if (synthesized_errors_to_console_) {
-    String message = StrCat({"WebGL: ", function_name, ": ", description});
-    PrintGLErrorToConsole(message);
-  }
+  PrintGLErrorToConsole(StrCat({"WebGL: ", function_name, ": ", description}));
   NotifyWebGLWarning();
 }
 

@@ -28,23 +28,23 @@ namespace blink {
 namespace {
 
 int GetLazyLoadingFrameMarginPx(const Document& document) {
-  const Settings* settings = document.GetSettings();
-  if (!settings)
+  if (!document.GetSettings()) {
     return 0;
+  }
 
   switch (GetNetworkStateNotifier().EffectiveType()) {
     case WebEffectiveConnectionType::kTypeUnknown:
-      return settings->GetLazyLoadingFrameMarginPxUnknown();
+      return 4000;
     case WebEffectiveConnectionType::kTypeOffline:
-      return settings->GetLazyLoadingFrameMarginPxOffline();
+      return 8000;
     case WebEffectiveConnectionType::kTypeSlow2G:
-      return settings->GetLazyLoadingFrameMarginPxSlow2G();
+      return 8000;
     case WebEffectiveConnectionType::kType2G:
-      return settings->GetLazyLoadingFrameMarginPx2G();
+      return 6000;
     case WebEffectiveConnectionType::kType3G:
-      return settings->GetLazyLoadingFrameMarginPx3G();
+      return 3500;
     case WebEffectiveConnectionType::kType4G:
-      return settings->GetLazyLoadingFrameMarginPx4G();
+      return 2500;
   }
   NOTREACHED();
 }

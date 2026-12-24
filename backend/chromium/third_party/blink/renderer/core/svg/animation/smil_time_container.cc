@@ -327,20 +327,10 @@ void SMILTimeContainer::Unpause() {
 }
 
 void SMILTimeContainer::SetPresentationTime(SMILTime new_presentation_time) {
-  // Start by resetting the max presentation time, because if the
-  // animation-policy is "once" we'll set a new limit below regardless, and for
-  // the other cases it's the right thing to do.
-  //
   // We can't seek beyond this time, because at Latest() any additions will
   // yield the same value.
   max_presentation_time_ = SMILTime::Latest() - SMILTime::Epsilon();
   presentation_time_ = ClampPresentationTime(new_presentation_time);
-  if (AnimationPolicy() !=
-      mojom::blink::ImageAnimationPolicy::kImageAnimationPolicyAnimateOnce)
-    return;
-  const SMILTime kAnimationPolicyOnceDuration = SMILTime::FromSecondsD(3);
-  max_presentation_time_ =
-      ClampPresentationTime(presentation_time_ + kAnimationPolicyOnceDuration);
 }
 
 SMILTime SMILTimeContainer::ClampPresentationTime(
@@ -429,17 +419,12 @@ void SMILTimeContainer::WakeupTimerFired(TimerBase*) {
   }
 }
 
-mojom::blink::ImageAnimationPolicy SMILTimeContainer::AnimationPolicy() const {
-  const Settings* settings = GetDocument().GetSettings();
-  return settings
-             ? settings->GetImageAnimationPolicy()
-             : mojom::blink::ImageAnimationPolicy::kImageAnimationPolicyAllowed;
-}
-
 bool SMILTimeContainer::AnimationsDisabled() const {
-  return !GetDocument().IsActive() || AnimationPolicy() ==
-                                          mojom::blink::ImageAnimationPolicy::
-                                              kImageAnimationPolicyNoAnimation;
+  const Settings* settings = GetDocument().GetSettings();
+  return !GetDocument().IsActive() ||
+         (settings && settings->GetImageAnimationPolicy() ==
+                          mojom::blink::ImageAnimationPolicy::
+                              kImageAnimationPolicyNoAnimation);
 }
 
 void SMILTimeContainer::UpdateDocumentOrderIndexes() {

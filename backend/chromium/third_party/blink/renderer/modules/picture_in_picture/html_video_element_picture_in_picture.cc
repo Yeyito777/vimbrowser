@@ -29,7 +29,6 @@ const char kVideoTrackNotAvailableError[] =
 const char kFeaturePolicyBlocked[] =
     "Access to the feature \"picture-in-picture\" is disallowed by permissions "
     "policy.";
-const char kNotAvailable[] = "Picture-in-Picture is not available.";
 const char kUserGestureRequired[] =
     "Must be handling a user gesture if there isn't already an element in "
     "Picture-in-Picture.";
@@ -115,10 +114,6 @@ void HTMLVideoElementPictureInPicture::CheckIfPictureInPictureIsAllowed(
     case Status::kDisabledByAttribute:
       exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,
                                         kDisablePictureInPicturePresent);
-      return;
-    case Status::kDisabledBySystem:
-      exception_state.ThrowDOMException(DOMExceptionCode::kNotSupportedError,
-                                        kNotAvailable);
       return;
     case Status::kAutoPipAndroid:
       exception_state.ThrowDOMException(DOMExceptionCode::kInvalidStateError,

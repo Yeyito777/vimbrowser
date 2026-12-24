@@ -2897,12 +2897,6 @@
       },
     },
     {
-      // This flag uses the original DOM text for input when the password
-      // echo is enabled to create the offset_map.
-      name: "UseOriginalDomOffsetsForOffsetMap",
-      status: "test",
-    },
-    {
       name: "UserDefinedEntryPointTiming",
       status: "experimental",
     },
@@ -2947,12 +2941,6 @@
       origin_trial_os: ["win", "mac", "linux", "chromeos"],
       base_feature_status: "enabled",
       copied_from_base_feature_if: "overridden",
-    },
-    {
-      // If enabled, form controls will only render the OS accent color in a
-      // web app context.
-      name: "WebAppScopeSystemAccentColor",
-      status: "experimental",
     },
     {
       name: "WebAppTabStrip",

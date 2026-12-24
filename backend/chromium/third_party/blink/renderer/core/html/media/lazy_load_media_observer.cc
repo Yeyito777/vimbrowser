@@ -112,24 +112,23 @@ void LazyLoadMediaObserver::Trace(Visitor* visitor) const {
 }
 
 int LazyLoadMediaObserver::GetLazyLoadingMarginPx(const Document& document) {
-  const Settings* settings = document.GetSettings();
-  if (!settings) {
+  if (!document.GetSettings()) {
     return 0;
   }
 
   switch (GetNetworkStateNotifier().EffectiveType()) {
     case WebEffectiveConnectionType::kTypeUnknown:
-      return settings->GetLazyLoadingImageMarginPxUnknown();
+      return 3000;
     case WebEffectiveConnectionType::kTypeOffline:
-      return settings->GetLazyLoadingImageMarginPxOffline();
+      return 8000;
     case WebEffectiveConnectionType::kTypeSlow2G:
-      return settings->GetLazyLoadingImageMarginPxSlow2G();
+      return 8000;
     case WebEffectiveConnectionType::kType2G:
-      return settings->GetLazyLoadingImageMarginPx2G();
+      return 6000;
     case WebEffectiveConnectionType::kType3G:
-      return settings->GetLazyLoadingImageMarginPx3G();
+      return 2500;
     case WebEffectiveConnectionType::kType4G:
-      return settings->GetLazyLoadingImageMarginPx4G();
+      return 1250;
     default:
       NOTREACHED();
   }

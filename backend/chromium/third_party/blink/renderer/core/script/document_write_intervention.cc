@@ -75,36 +75,6 @@ void AddHeader(FetchParameters* params) {
       AtomicString("<https://www.chromestatus.com/feature/5718547946799104>"));
 }
 
-bool IsConnectionEffectively2G(WebEffectiveConnectionType effective_type) {
-  switch (effective_type) {
-    case WebEffectiveConnectionType::kTypeSlow2G:
-    case WebEffectiveConnectionType::kType2G:
-      return true;
-    case WebEffectiveConnectionType::kType3G:
-    case WebEffectiveConnectionType::kType4G:
-    case WebEffectiveConnectionType::kTypeUnknown:
-    case WebEffectiveConnectionType::kTypeOffline:
-      return false;
-  }
-  NOTREACHED();
-}
-
-bool ShouldDisallowFetch(Settings* settings,
-                         WebConnectionType connection_type,
-                         WebEffectiveConnectionType effective_connection) {
-  if (settings->GetDisallowFetchForDocWrittenScriptsInMainFrame())
-    return true;
-  if (settings
-          ->GetDisallowFetchForDocWrittenScriptsInMainFrameOnSlowConnections() &&
-      connection_type == kWebConnectionTypeCellular2G)
-    return true;
-  if (settings
-          ->GetDisallowFetchForDocWrittenScriptsInMainFrameIfEffectively2G() &&
-      IsConnectionEffectively2G(effective_connection))
-    return true;
-  return false;
-}
-
 }  // namespace
 
 bool MaybeDisallowFetchForDocWrittenScript(FetchParameters& params,
@@ -114,9 +84,9 @@ bool MaybeDisallowFetchForDocWrittenScript(FetchParameters& params,
   if (!document.IsInDocumentWrite())
     return false;
 
-  Settings* settings = document.GetSettings();
-  if (!settings)
+  if (!document.GetSettings()) {
     return false;
+  }
 
   if (!document.IsInOutermostMainFrame())
     return false;
@@ -166,8 +136,8 @@ bool MaybeDisallowFetchForDocWrittenScript(FetchParameters& params,
     return false;
   }
 
-  if (!ShouldDisallowFetch(settings, GetNetworkStateNotifier().ConnectionType(),
-                           GetNetworkStateNotifier().EffectiveType())) {
+  if (GetNetworkStateNotifier().ConnectionType() !=
+      kWebConnectionTypeCellular2G) {
     AddWarningHeader(&params);
     return false;
   }

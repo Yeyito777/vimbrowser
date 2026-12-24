@@ -169,8 +169,6 @@ ResourceLoadPriority ComputeFetchLaterLoadPriority(
       ResourceLoadPriority::kHigh, kFetchLaterResourceType,
       params.GetResourceRequest().GetFetchPriorityHint(),
       params.GetRenderBlockingBehavior());
-  // TODO(crbug.com/40276121): Apply kLow when
-  // IsSubframeDeprioritizationEnabled.
 }
 
 // static

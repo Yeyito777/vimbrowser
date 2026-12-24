@@ -222,9 +222,6 @@ static const float viewportAnchorCoordY = 0;
 // Constants for zooming in on a focused text field.
 static constexpr base::TimeDelta kScrollAndScaleAnimationDuration =
     base::Milliseconds(200);
-static const int minReadableCaretHeight = 16;
-static const int minReadableCaretHeightForTextArea = 13;
-static const float minScaleChangeToTriggerZoom = 1.5f;
 static const float leftBoxRatio = 0.3f;
 static const int caretPadding = 10;
 
@@ -234,8 +231,6 @@ static constexpr base::TimeDelta kWindowingControlsChangeTimeout =
 #endif
 
 namespace blink {
-
-using mojom::blink::EffectiveConnectionType;
 
 // Historically, these values came from Webkit in
 // WebKitLegacy/mac/WebView/WebView.mm (named MinimumZoomMultiplier and
@@ -340,18 +335,6 @@ void ApplyCommandLineToSettings(WebSettings* settings) {
   const base::CommandLine& command_line =
       *base::CommandLine::ForCurrentProcess();
 
-  std::string touch_text_selection_strategy =
-      command_line.GetSwitchValueASCII(switches::kTouchTextSelectionStrategy);
-  if (touch_text_selection_strategy ==
-      switches::kTouchTextSelectionStrategy_Character) {
-    settings->SetSelectionStrategy(
-        WebSettings::SelectionStrategyType::kCharacter);
-  } else if (touch_text_selection_strategy ==
-             switches::kTouchTextSelectionStrategy_Direction) {
-    settings->SetSelectionStrategy(
-        WebSettings::SelectionStrategyType::kDirection);
-  }
-
   WebString network_quiet_timeout = WebString::FromUTF8(
       command_line.GetSwitchValueASCII(switches::kNetworkQuietTimeout));
   if (!network_quiet_timeout.IsEmpty()) {
@@ -359,20 +342,6 @@ void ApplyCommandLineToSettings(WebSettings* settings) {
         StringToDouble(String(network_quiet_timeout));
     if (network_quiet_timeout_seconds) {
       settings->SetNetworkQuietTimeout(*network_quiet_timeout_seconds);
-    }
-  }
-
-  if (command_line.HasSwitch(switches::kBlinkSettings)) {
-    String command_line_settings =
-        command_line.GetSwitchValueASCII(switches::kBlinkSettings).c_str();
-    Vector<StringView> blink_settings =
-        StringView(command_line_settings).SplitSkippingEmpty(',');
-    for (const StringView& setting : blink_settings) {
-      wtf_size_t pos = setting.find('=');
-      settings->SetFromStrings(
-          WebString(setting.substr(0, pos).ToString()),
-          WebString(pos == kNotFound ? ""
-                                     : setting.substr(pos + 1).ToString()));
     }
   }
 }
@@ -735,33 +704,7 @@ float WebViewImpl::MaximumLegiblePageScale() const {
     return maximum_legible_scale_;
   }
 
-  // For compat, the following code determines the circumstances under which the
-  // user's OS-level font size preferences affects how far they can zoom in.
-  // Chrome currently only sets a non-default AccessibilityFontScaleFactor on
-  // mobile.
-
-  // Allow the user to always zoom more on Chrome Android.. Allow on WebView if
-  // the Java developer has enabled autosizing.
-  const bool is_webview = settings.GetWideViewportQuirkEnabled();
-  if (!is_webview || settings.GetTextAutosizingEnabled()) {
-    return maximum_legible_scale_ * settings.GetAccessibilityFontScaleFactor();
-  }
-
-  // Getting here means we are in Android WebView, which has already enlarged
-  // the text so we don't need to allow further zooming. Unless the page has a
-  // meta text-scale tag, which means WebView has NOT enlarged the text, so we
-  // allow further zooming in that case.
-  if (WebLocalFrameImpl* main_frame = MainFrameImpl()) {
-    if (Document* document = main_frame->GetFrame()->GetDocument()) {
-      if (document->TextScaleMetaTagPresent()) {
-        return maximum_legible_scale_ *
-               settings.GetAccessibilityFontScaleFactor();
-      }
-    }
-  }
-
-  // In WebView, without a meta tag, we use the default.
-  return maximum_legible_scale_;
+  return maximum_legible_scale_ * settings.GetAccessibilityFontScaleFactor();
 }
 
 void WebViewImpl::ComputeScaleAndScrollForBlockRect(
@@ -1295,11 +1238,6 @@ void WebViewImpl::ResizeViewWhileAnchored(
   if (old_viewport_shrink != GetBrowserControls().ShrinkViewport())
     MainFrameImpl()->GetFrameView()->DynamicViewportUnitsChanged();
 
-  if (GetPage()->GetSettings().GetDynamicSafeAreaInsetsEnabled()) {
-    GetPage()->UpdateSafeAreaInsetWithBrowserControls(GetBrowserControls(),
-                                                      /* force_update= */ true);
-  }
-
   {
     // Avoids unnecessary invalidations while various bits of state in
     // TextAutosizer are updated.
@@ -1530,24 +1468,15 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetJavaScriptEnabled(prefs.javascript_enabled);
   settings->SetWebSecurityEnabled(prefs.web_security_enabled);
   settings->SetLoadsImagesAutomatically(prefs.loads_images_automatically);
-  settings->SetImagesEnabled(prefs.images_enabled);
   settings->SetPluginsEnabled(prefs.plugins_enabled);
   settings->SetDOMPasteAllowed(prefs.dom_paste_enabled);
   settings->SetTextAreasAreResizable(prefs.text_areas_are_resizable);
   settings->SetAllowScriptsToCloseWindows(prefs.allow_scripts_to_close_windows);
-  settings->SetAllowWindowFocusWithoutUserGesture(
-      prefs.allow_window_focus_without_user_gesture);
   settings->SetDownloadableBinaryFontsEnabled(prefs.remote_fonts_enabled);
   settings->SetJavaScriptCanAccessClipboard(
       prefs.javascript_can_access_clipboard);
-  settings->SetDNSPrefetchingEnabled(prefs.dns_prefetching_enabled);
   blink::WebNetworkStateNotifier::SetSaveDataEnabled(prefs.data_saver_enabled);
   settings->SetLocalStorageEnabled(prefs.local_storage_enabled);
-  settings->SetSyncXHRInDocumentsEnabled(prefs.sync_xhr_in_documents_enabled);
-  settings->SetTargetBlankImpliesNoOpenerEnabledWillBeRemoved(
-      prefs.target_blank_implies_no_opener_enabled_will_be_removed);
-  settings->SetIgnorePermissionForDeviceChangedEvent(
-      prefs.ignore_permission_for_device_changed_event);
   settings->SetShouldProtectAgainstIpcFlooding(
       !prefs.disable_ipc_flooding_protection);
   settings->SetHyperlinkAuditingEnabled(prefs.hyperlink_auditing_enabled);
@@ -1564,10 +1493,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetWebGL1Enabled(prefs.webgl1_enabled);
   settings->SetWebGL2Enabled(prefs.webgl2_enabled);
 
-  // Enable WebGL errors to the JS console if requested.
-  settings->SetWebGLErrorsToConsoleEnabled(
-      prefs.webgl_errors_to_console_enabled);
-
   settings->SetHideScrollbars(prefs.hide_scrollbars);
 
   settings->SetPrefersDefaultScrollbarStyles(
@@ -1579,10 +1504,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   RuntimeEnabledFeatures::SetCanvas2dLayersEnabled(
       prefs.canvas_2d_layers_enabled);
-
-  // Disable antialiasing for 2d canvas if requested on the command line.
-  settings->SetAntialiased2dCanvasEnabled(
-      !prefs.antialiased_2d_canvas_disabled);
 
   // Disable antialiasing of clips for 2d canvas if requested on the command
   // line.
@@ -1606,13 +1527,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetStrictMixedContentCheckingForPlugin(
       prefs.block_mixed_plugin_content);
 
-  settings->SetAllowGeolocationOnInsecureOrigins(
-      prefs.allow_geolocation_on_insecure_origins);
-  settings->SetPasswordEchoEnabledPhysical(
-      prefs.password_echo_enabled_physical);
-  settings->SetPasswordEchoEnabledTouch(prefs.password_echo_enabled_touch);
-  settings->SetShouldClearDocumentBackground(
-      prefs.should_clear_document_background);
   settings->SetEnableScrollAnimator(prefs.enable_scroll_animator);
   settings->SetPrefersReducedMotion(prefs.prefers_reduced_motion);
   settings->SetPrefersReducedTransparency(prefs.prefers_reduced_transparency);
@@ -1627,11 +1541,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetPrimaryHoverType(prefs.primary_hover_type);
   settings->SetOutputDeviceUpdateAbilityType(
       prefs.output_device_update_ability_type);
-  settings->SetBarrelButtonForDragEnabled(prefs.barrel_button_for_drag_enabled);
-
-  settings->SetEditingBehavior(prefs.editing_behavior);
-
-  settings->SetSupportsMultipleWindows(prefs.supports_multiple_windows);
 
   settings->SetMainFrameClipsContent(!prefs.record_whole_document);
 
@@ -1642,19 +1551,8 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetSpatialNavigationEnabled(prefs.spatial_navigation_enabled);
 
-  settings->SetSelectionIncludesAltImageText(true);
-
   settings->SetV8CacheOptions(prefs.v8_cache_options);
 
-  settings->SetImageAnimationPolicy(prefs.animation_policy);
-
-  if (prefs.text_tracks_enabled) {
-    settings->SetTextTrackKindUserPreference(
-        WebSettings::TextTrackKindUserPreference::kCaptions);
-  } else {
-    settings->SetTextTrackKindUserPreference(
-        WebSettings::TextTrackKindUserPreference::kDefault);
-  }
   settings->SetTextTrackBackgroundColor(
       WebString::FromASCII(prefs.text_track_background_color));
   settings->SetTextTrackTextColor(
@@ -1665,11 +1563,8 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
       WebString::FromASCII(prefs.text_track_text_shadow));
   settings->SetTextTrackFontFamily(
       WebString::FromASCII(prefs.text_track_font_family));
-  settings->SetTextTrackFontStyle(
-      WebString::FromASCII(prefs.text_track_font_style));
   settings->SetTextTrackFontVariant(
       WebString::FromASCII(prefs.text_track_font_variant));
-  settings->SetTextTrackMarginPercentage(prefs.text_track_margin_percentage);
   settings->SetTextTrackWindowColor(
       WebString::FromASCII(prefs.text_track_window_color));
   settings->SetTextTrackWindowRadius(
@@ -1684,19 +1579,11 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   web_view->SetDefaultPageScaleLimits(prefs.default_minimum_page_scale_factor,
                                       prefs.default_maximum_page_scale_factor);
 
-  settings->SetFullscreenSupported(prefs.fullscreen_supported);
   settings->SetTextAutosizingEnabled(prefs.text_autosizing_enabled);
   settings->SetDoubleTapToZoomEnabled(prefs.double_tap_to_zoom_enabled);
-  blink::WebNetworkStateNotifier::SetNetworkQualityWebHoldback(
-      static_cast<blink::WebEffectiveConnectionType>(
-          prefs.network_quality_estimator_web_holdback));
 
   settings->SetDontSendKeyEventsToJavascript(
       prefs.dont_send_key_events_to_javascript);
-  settings->SetWebAppScope(WebString::FromASCII(prefs.web_app_scope.spec()));
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_FUCHSIA)
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_FUCHSIA)
 
   settings->SetForceDarkModeEnabled(prefs.force_dark_mode_enabled);
 
@@ -1711,32 +1598,17 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetViewportEnabled(prefs.viewport_enabled);
   settings->SetViewportMetaEnabled(prefs.viewport_meta_enabled);
   settings->SetViewportStyle(prefs.viewport_style);
-  settings->SetAutoZoomFocusedEditableToLegibleScale(
-      prefs.auto_zoom_focused_editable_to_legible_scale);
 
-  settings->SetLoadWithOverviewMode(prefs.initialize_at_minimum_page_scale);
   settings->SetMainFrameResizesAreOrientationChanges(
       prefs.main_frame_resizes_are_orientation_changes);
-
-  settings->SetShowContextMenuOnMouseUp(prefs.context_menu_on_mouse_up);
-  settings->SetAlwaysShowContextMenuOnTouch(
-      prefs.always_show_context_menu_on_touch);
-  settings->SetSmoothScrollForFindEnabled(prefs.smooth_scroll_for_find_enabled);
 
   settings->SetHideDownloadUI(prefs.hide_download_ui);
 
   settings->SetMediaControlsEnabled(prefs.media_controls_enabled);
 
-  settings->SetLowPriorityIframesThreshold(
-      static_cast<blink::WebEffectiveConnectionType>(
-          prefs.low_priority_iframes_threshold));
-
-  settings->SetPictureInPictureEnabled(prefs.picture_in_picture_enabled);
-
   settings->SetRootScrollbarThemeColor(prefs.root_scrollbar_theme_color);
   settings->SetLazyLoadEnabled(prefs.lazy_load_enabled);
   settings->SetInForcedColors(prefs.in_forced_colors);
-  settings->SetIsForcedColorsDisabled(prefs.is_forced_colors_disabled);
   settings->SetPreferredRootScrollbarColorScheme(
       prefs.preferred_root_scrollbar_color_scheme);
   settings->SetPreferredColorScheme(prefs.preferred_color_scheme);
@@ -1744,9 +1616,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
 
   settings->SetTouchDragDropEnabled(prefs.touch_drag_drop_enabled);
   settings->SetTouchDragEndContextMenu(prefs.touch_dragend_context_menu);
-  settings->SetModalContextMenu(prefs.modal_context_menu);
-  settings->SetRequireTransientActivationAndAuthorizationForSubAppsAPIs(
-      prefs.subapps_apis_require_user_gesture_and_authorization);
 
 #if BUILDFLAG(IS_MAC)
   web_view_impl->SetMaximumLegibleScale(
@@ -2038,16 +1907,6 @@ void WebViewImpl::FinishScrollFocusedEditableIntoView(
   DCHECK(!caret_rect_in_root_frame.IsEmpty());
   DCHECK(params->for_focused_editable);
 
-  // Zoom if:
-  // (1) Zoom to legible scale is enabled (i.e. Android)
-  // (2) We're on a non-mobile-friendly page
-  // (3) The element doesn't explicitly block pinch-zoom gestures so the user
-  //     can zoom back out.
-  bool zoom_into_legible_scale =
-      web_settings_->AutoZoomFocusedEditableToLegibleScale() &&
-      !GetPage()->GetVisualViewport().ShouldDisableDesktopWorkarounds() &&
-      params->for_focused_editable->can_zoom;
-
   // Reconstruct the editable element's absolute rect from the caret-relative
   // location.
   gfx::RectF editable_rect_in_root_frame =
@@ -2056,16 +1915,11 @@ void WebViewImpl::FinishScrollFocusedEditableIntoView(
 
   DCHECK(!editable_rect_in_root_frame.IsEmpty());
 
-  float scale;
   gfx::Point scroll;
-  bool need_animation = false;
-  ComputeScaleAndScrollForEditableElementRects(
-      gfx::ToEnclosedRect(editable_rect_in_root_frame),
-      gfx::ToEnclosedRect(caret_rect_in_root_frame), zoom_into_legible_scale,
-      scale, scroll, need_animation);
-
-  if (need_animation) {
-    StartPageScaleAnimation(scroll, false, scale,
+  if (ComputeScrollForEditableElementRects(
+          gfx::ToEnclosedRect(editable_rect_in_root_frame),
+          gfx::ToEnclosedRect(caret_rect_in_root_frame), scroll)) {
+    StartPageScaleAnimation(scroll, false, PageScaleFactor(),
                             kScrollAndScaleAnimationDuration);
   }
 }
@@ -2077,13 +1931,10 @@ void WebViewImpl::SmoothScroll(int target_x,
   StartPageScaleAnimation(target_position, false, PageScaleFactor(), duration);
 }
 
-void WebViewImpl::ComputeScaleAndScrollForEditableElementRects(
+bool WebViewImpl::ComputeScrollForEditableElementRects(
     const gfx::Rect& element_bounds_in_root_frame,
     const gfx::Rect& caret_bounds_in_root_frame,
-    bool zoom_into_legible_scale,
-    float& new_scale,
-    gfx::Point& new_scroll_position,
-    bool& need_animation) {
+    gfx::Point& new_scroll_position) {
   VisualViewport& visual_viewport = GetPage()->GetVisualViewport();
 
   TopDocumentRootScrollerController& controller =
@@ -2114,32 +1965,7 @@ void WebViewImpl::ComputeScaleAndScrollForEditableElementRects(
             caret_bounds_in_root_frame);
   }
 
-  if (!zoom_into_legible_scale) {
-    new_scale = PageScaleFactor();
-  } else {
-    // Pick a scale which is reasonably readable. This is the scale at which
-    // the caret height will become minReadableCaretHeightForNode (adjusted
-    // for dpi and font scale factor).
-    const int min_readable_caret_height_for_node =
-        (element_bounds_in_content.height() >=
-                 2 * caret_bounds_in_content.height()
-             ? minReadableCaretHeightForTextArea
-             : minReadableCaretHeight) *
-        MainFrameImpl()->GetFrame()->LayoutZoomFactor();
-    new_scale = ClampPageScaleFactorToLimits(
-        MaximumLegiblePageScale() * min_readable_caret_height_for_node /
-        caret_bounds_in_content.height());
-    new_scale = std::max(new_scale, PageScaleFactor());
-  }
-  const float delta_scale = new_scale / PageScaleFactor();
-
-  need_animation = false;
-
-  // If we are at less than the target zoom level, zoom in.
-  if (delta_scale > minScaleChangeToTriggerZoom)
-    need_animation = true;
-  else
-    new_scale = PageScaleFactor();
+  bool need_animation = false;
 
   ScrollableArea* root_viewport =
       MainFrameImpl()->GetFrame()->View()->GetScrollableArea();
@@ -2158,10 +1984,10 @@ void WebViewImpl::ComputeScaleAndScrollForEditableElementRects(
     need_animation = true;
 
   if (!need_animation)
-    return;
+    return false;
 
   gfx::SizeF target_viewport_size(visual_viewport.Size());
-  target_viewport_size.Scale(1 / new_scale);
+  target_viewport_size.Scale(1 / PageScaleFactor());
 
   // TODO(bokan): The logic below is all tailored assuming LTR writing mode.
   // Ideally, it'd perform its computations based on writing mode.
@@ -2204,6 +2030,7 @@ void WebViewImpl::ComputeScaleAndScrollForEditableElementRects(
   // top-left relative scroll position.
   new_scroll_position =
       ToFlooredPoint(root_viewport->ScrollOffsetToPosition(scroll_offset));
+  return true;
 }
 
 void WebViewImpl::AdvanceFocus(bool reverse) {
@@ -2844,27 +2671,6 @@ void WebViewImpl::UpdatePageDefinedViewportConstraints(
   GetPageScaleConstraintsSet().UpdatePageDefinedConstraints(description,
                                                             default_min_width);
 
-  if (SettingsImpl()->ClobberUserAgentInitialScaleQuirk() &&
-      GetPageScaleConstraintsSet().UserAgentConstraints().initial_scale != -1 &&
-      GetPageScaleConstraintsSet().UserAgentConstraints().initial_scale <= 1) {
-    if (description.max_width.IsDeviceWidth() ||
-        (description.max_width.IsAuto() &&
-         GetPageScaleConstraintsSet().PageDefinedConstraints().initial_scale ==
-             1.0f)) {
-      SetInitialPageScaleOverride(-1);
-    }
-  }
-
-  Settings& page_settings = GetPage()->GetSettings();
-  GetPageScaleConstraintsSet().AdjustForAndroidWebViewQuirks(
-      description,
-      default_min_width.IsFixed() ? static_cast<int>(default_min_width.Pixels())
-                                  : 0,
-      SettingsImpl()->SupportDeprecatedTargetDensityDPI(),
-      page_settings.GetWideViewportQuirkEnabled(),
-      page_settings.GetUseWideViewport(),
-      page_settings.GetLoadWithOverviewMode(),
-      SettingsImpl()->ViewportMetaNonUserScalableQuirk());
   float new_initial_scale =
       GetPageScaleConstraintsSet().PageDefinedConstraints().initial_scale;
   if (old_initial_scale != new_initial_scale && new_initial_scale != -1) {
@@ -2894,9 +2700,6 @@ void WebViewImpl::UpdateMainFrameLayoutSize() {
 
   if (GetSettings()->ViewportEnabled())
     layout_size = GetPageScaleConstraintsSet().GetLayoutSize();
-
-  if (GetPage()->GetSettings().GetForceZeroLayoutHeight())
-    layout_size.set_height(0);
 
   view->SetLayoutSize(layout_size);
 }

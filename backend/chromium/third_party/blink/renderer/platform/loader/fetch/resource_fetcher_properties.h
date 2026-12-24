@@ -82,11 +82,6 @@ class PLATFORM_EXPORT ResourceFetcherProperties
   // Returns whether we should disallow a sub resource loading.
   virtual bool ShouldBlockLoadingSubResource() const = 0;
 
-  // Returns whether we should de-prioritize requests in sub frames.
-  // TODO(yhirano): Make this ShouldDepriotizeRequest once the related
-  // histograms get deprecated. See https://crbug.com/800035.
-  virtual bool IsSubframeDeprioritizationEnabled() const = 0;
-
   // Returns the scheduling status of the associated frame. Returns |kNone|
   // if there is no such a frame.
   virtual scheduler::FrameStatus GetFrameStatus() const = 0;
@@ -145,11 +140,6 @@ class PLATFORM_EXPORT DetachableResourceFetcherProperties final
     // Returns true when detached in order to preserve the existing behavior.
     return properties_ ? properties_->ShouldBlockLoadingSubResource() : true;
   }
-  bool IsSubframeDeprioritizationEnabled() const override {
-    return properties_ ? properties_->IsSubframeDeprioritizationEnabled()
-                       : is_subframe_deprioritization_enabled_;
-  }
-
   scheduler::FrameStatus GetFrameStatus() const override {
     return properties_ ? properties_->GetFrameStatus()
                        : scheduler::FrameStatus::kNone;
@@ -170,7 +160,6 @@ class PLATFORM_EXPORT DetachableResourceFetcherProperties final
   bool paused_ = false;
   LoaderFreezeMode freeze_mode_;
   bool load_complete_ = false;
-  bool is_subframe_deprioritization_enabled_ = false;
   int outstanding_throttled_limit_ = 0;
 };
 

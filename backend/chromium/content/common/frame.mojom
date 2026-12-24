@@ -614,8 +614,6 @@ enum CreateNewWindowStatus {
   kBlocked,
   // Ignore creation of the new window, e.g. because noopener is in effect.
   kIgnore,
-  // Reuse the current window rather than creating a new window.
-  kReuse,
   // Create a new window using the corresponding params in |reply|.
   kSuccess,
 };

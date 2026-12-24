@@ -67,35 +67,6 @@
     // Do not hide chars typed in password fields immediately, but let the last char stay
     // visible for N seconds, configured by the passwordEchoDurationInSeconds setting.
 
-    // Controls password echoing when input is received from physical devices (like a hardware keyboard).
-    {
-      name: "passwordEchoEnabledPhysical",
-      initial: false,
-    },
-
-    // Controls password echoing when input is received from touch-based sources (like an on-screen soft keyboard).
-    {
-      name: "passwordEchoEnabledTouch",
-      initial: false,
-    },
-
-    // Configure how long the last char should say visible in seconds.
-    {
-      name: "passwordEchoDurationInSeconds",
-      initial: 1,
-      type: "double",
-    },
-
-    // Sets the magnification value for validation message timer.  If the
-    // magnification value is N, a validation message disappears automatically after
-    // <message length> * N / 1000 seconds.  If N is equal to or less than 0, a
-    // validation message doesn't disappears automaticaly.
-    {
-      name: "validationMessageTimerMagnification",
-      initial: 50,
-      type: "int",
-    },
-
     // Sets the minimum font-size in CSS px. That means the minimum font-size is
     // applied before applying the device scale factor or page zoom.
     {
@@ -127,28 +98,6 @@
     },
 
     {
-      name: "editingBehaviorType",
-      // NOTEs
-      //  1) EditingMacBehavior comprises builds on Mac;
-      //  2) EditingWindowsBehavior comprises builds on Windows;
-      //  3) EditingUnixBehavior comprises all unix-based systems, but
-      //     Darwin/MacOS/Android (and then abusing the terminology);
-      //  4) EditingAndroidBehavior comprises Android builds.
-      // 99) MacEditingBehavior is used a fallback.
-      initial: {
-        "Mac": "mojom::blink::EditingBehavior::kEditingMacBehavior",
-        "Win": "mojom::blink::EditingBehavior::kEditingWindowsBehavior",
-        "Android": "mojom::blink::EditingBehavior::kEditingAndroidBehavior",
-        "ChromeOS": "mojom::blink::EditingBehavior::kEditingChromeOSBehavior",
-        "default": "mojom::blink::EditingBehavior::kEditingUnixBehavior",
-      },
-      type: "mojom::EditingBehavior",
-      include_paths: [
-        "third_party/blink/public/mojom/webpreferences/web_preferences.mojom-blink.h"
-      ],
-    },
-
-    {
       name: "localStorageEnabled",
       initial: false,
     },
@@ -162,16 +111,8 @@
       initial: true,
     },
     {
-      name: "supportsMultipleWindows",
-      initial: true,
-    },
-    {
       name: "javaScriptCanAccessClipboard",
       initial: false,
-    },
-    {
-      name: "shouldClearDocumentBackground",
-      initial: true,
     },
     {
       name: "HighlightAds",
@@ -191,10 +132,6 @@
 
     {
       name: "allowScriptsToCloseWindows",
-      initial: false,
-    },
-    {
-      name: "allowWindowFocusWithoutUserGesture",
       initial: false,
     },
 
@@ -227,21 +164,8 @@
     },
 
     {
-      name: "webGLErrorsToConsoleEnabled",
-      initial: true,
-    },
-    {
-      name: "antialiased2dCanvasEnabled",
-      initial: true,
-    },
-    {
       name: "antialiasedClips2dCanvasEnabled",
       initial: true,
-    },
-    {
-      name: "accelerated2dCanvasMSAASampleCount",
-      initial: 0,
-      type: "int",
     },
 
     {
@@ -253,32 +177,10 @@
       initial: true,
     },
 
-    {
-      name: "pictureInPictureEnabled",
-      initial: true,
-    },
-
-    {
-      name: "webAppScope",
-      type: "String",
-    },
-
-    {
-      name: "embeddedMediaExperienceEnabled",
-      initial: false,
-    },
-
     // Only affects main thread scrolling
     {
       name: "scrollAnimatorEnabled",
       initial: true,
-    },
-
-    // Used in web tests for gesture tap highlights. Makes the highlights square
-    // (rather than rounded) to make it possible to reftest the results.
-    {
-      name: "mockGestureTapHighlightsEnabled",
-      initial: false,
     },
 
     // This value indicates the number of simultaneous multi-touch points supported
@@ -291,38 +193,8 @@
       type: "int",
     },
 
-    // Determines whether WebViewClient::didTapMultipleTargets will be used for
-    // touch disambiguation.
-    {
-      name: "multiTargetTapNotificationEnabled",
-      initial: true,
-    },
-
-    // Determines whether the barrel on stylus input should be used for selecting
-    // text and dragging.
-    {
-      name: "barrelButtonForDragEnabled",
-      initial: false,
-    },
-
-    {
-      name: "syncXHRInDocumentsEnabled",
-      initial: true,
-    },
-    {
-      name: "targetBlankImpliesNoOpenerEnabledWillBeRemoved",
-      initial: true,
-    },
-    {
-      name: "ignorePermissionForDeviceChangedEvent",
-      initial: false,
-    },
     {
       name: "cookieEnabled",
-      initial: true,
-    },
-    {
-      name: "navigateOnDragDrop",
       initial: true,
     },
     {
@@ -330,15 +202,6 @@
       initial: false,
     },
 
-    {
-      name: "allowCustomScrollbarInMainFrame",
-      initial: true,
-    },
-    {
-      name: "placeRTLScrollbarsOnLeftSideInMainFrame",
-      initial: false,
-      invalidate: ["ScrollbarLayout"],
-    },
     {
       name: "webSecurityEnabled",
       initial: true,
@@ -367,88 +230,12 @@
       initial: false,
     },
 
-    // Some apps could have a default video poster if it is not set.
-    {
-      name: "defaultVideoPosterURL",
-      type: "String",
-    },
-
     {
       name: "smartInsertDeleteEnabled",
       initial: false,
     },
-    {
-      name: "selectTrailingWhitespaceEnabled",
-      initial: {"Win": true, "default": false},
-    },
-
-    {
-      name: "selectionIncludesAltImageText",
-      initial: false,
-    },
-
-    {
-      name: "selectionStrategy",
-      initial: "SelectionStrategy::kCharacter",
-      type: "SelectionStrategy",
-      include_paths: [
-        "third_party/blink/renderer/core/editing/selection_strategy.h"
-      ],
-    },
 
     //////////////// Settings used by Android WebView below ////////////////
-
-    // This quirk is to maintain compatibility with Android apps built on
-    // the Android SDK prior to and including version 18.
-    // Presumably, this can be removed any time after 2015.
-    // See http://crbug.com/282130.
-    {
-      name: "viewportMetaZeroValuesQuirk",
-      initial: false,
-    },
-
-    // Another Android SDK <= 18 quirk, removable 2015.
-    // See http://crbug.com/295287
-    {
-      name: "ignoreMainFrameOverflowHiddenQuirk",
-      initial: false,
-    },
-
-    // Yet another Android SDK <= 18 quirk, removable 2015.
-    // See http://crbug.com/305236
-    {
-      name: "reportScreenSizeInPhysicalPixelsQuirk",
-      initial: false,
-    },
-
-    // One more Android SDK <= 18 quirk, removable 2015.
-    // See http://crbug.com/306548
-    {
-      name: "viewportMetaMergeContentQuirk",
-      initial: false,
-    },
-
-    // This quirk is to maintain compatibility with Android apps.
-    // It will be possible to remove it once WebSettings.{get|set}UseWideViewPort
-    // API function will be removed.
-    // See http://crbug.com/288037.
-    {
-      name: "wideViewportQuirkEnabled",
-      initial: false,
-    },
-
-    // Used by the android_webview to support a horizontal height auto-sizing
-    // mode.
-    {
-      name: "forceZeroLayoutHeight",
-      initial: false,
-      invalidate: ["ViewportDescription"],
-    },
-
-    {
-      name: "scaleAllFontsIfNoMetaTextScaleTag",
-      initial: false,
-    },
 
     {
       name: "mainFrameClipsContent",
@@ -456,48 +243,8 @@
       invalidate: ["ViewportPaintProperties"],
     },
 
-    // For android.webkit.WebSettings.setUseWideViewport()
-    // http://developer.android.com/reference/android/webkit/WebSettings.html//setUseWideViewPort(boolean)
-    {
-      name: "useWideViewport",
-      initial: true,
-      invalidate: ["ViewportDescription"],
-    },
-
-    // For android.webkit.WebSettings.setLoadWithOverviewMode()
-    // http://developer.android.com/reference/android/webkit/WebSettings.html//setLoadWithOverviewMode(boolean)
-    {
-      name: "loadWithOverviewMode",
-      initial: true,
-      invalidate: ["ViewportDescription"],
-    },
-
-    // Used by android_webview to support legacy apps that inject script into a top-level initial empty
-    // document and expect it to persist on navigation, even though the origin is unique. Note that this
-    // behavior violates the requirements described by [Initialising a new Document object] in
-    // https://html.spec.whatwg.org/multipage/browsers.html//navigating-across-documents.
-    {
-      name: "shouldReuseGlobalForUnownedMainFrame",
-      initial: false,
-    },
-
     //////////////// End of settings used by Android WebView ////////////////
 
-
-    // Touch based text selection and editing on desktop.
-    // crbug.com/304873 tracks removal once it's been enabled on all platforms.
-    {
-      name: "touchEditingEnabled",
-      initial: false,
-    },
-
-    // The rubber-band overscroll effect is implemented in Blink and is being moved
-    // to the compositor thread. This will be set to true and eventually removed.
-    // crbug.com/133097
-    {
-      name: "rubberBandingOnCompositorThread",
-      initial: false,
-    },
 
     // The current state of caret browsing mode.
     {
@@ -514,35 +261,12 @@
       type: "double",
     },
 
-    // Font weight adjustment for accessibility, set at OS-level.
-    {
-      name: "accessibilityFontWeightAdjustment",
-      initial: "0",
-      type: "int",
-    },
-
-    // Text size contrast factor for accessibility, applied as part of page zoom.
-    {
-      name: "accessibilityTextSizeContrastFactor",
-      initial: "0",
-      type: "int",
-    },
-
     // Only used by web tests and inspector emulation.
     {
       name: "mediaTypeOverride",
       initial: "\"\"",
       invalidate: ["MediaQuery"],
       type: "String",
-    },
-    {
-      name: "displayModeOverride",
-      initial: "blink::mojom::DisplayMode::kUndefined",
-      invalidate: ["MediaQuery"],
-      type: "blink::mojom::DisplayMode",
-      include_paths: [
-        "third_party/blink/public/mojom/manifest/display_mode.mojom-shared.h"
-      ],
     },
 
     // Only used by web tests.
@@ -569,11 +293,7 @@
       initial: false,
       invalidate: ["ImageLoading"],
     },
-    {
-      name: "imagesEnabled",
-      initial: true,
-      invalidate: ["ImageLoading"],
-    },
+    // Set to "no animation" for SVG resource documents ("secure static mode").
     {
       name: "imageAnimationPolicy",
       initial: "mojom::blink::ImageAnimationPolicy::kImageAnimationPolicyAllowed",
@@ -581,14 +301,6 @@
       include_paths: [
         "third_party/blink/public/mojom/webpreferences/web_preferences.mojom-blink.h"
       ],
-    },
-
-    // Html preload scanning is a fast, early scan of HTML documents to find loadable
-    // resources before the parser advances to them. If it is disabled, resources will
-    // be loaded later.
-    {
-      name: "doHtmlPreloadScanning",
-      initial: true,
     },
 
     {
@@ -614,12 +326,6 @@
     {
       name: "shrinksViewportContentToFit",
       initial: false,
-    },
-
-    {
-      name: "dnsPrefetchingEnabled",
-      initial: false,
-      invalidate: ["DNSPrefetching"],
     },
 
     // Clients that execute script should call ExecutionContext::canExecuteScripts()
@@ -680,15 +386,6 @@
       initial: "1.0",
       invalidate: ["TextAutosizing"],
       type: "double",
-    },
-
-    // This value is set to false if the platform does not support fullscreen.
-    // When set to false all the requests to enter fullscreen will return an error
-    // (fullscreenerror or webkitfullscreenerror) as specified in the standard:
-    // http://fullscreen.spec.whatwg.org///dom-element-requestfullscreen
-    {
-      name: "fullscreenSupported",
-      initial: true,
     },
 
     // V8 supports different types of caching. Used by V8 bindings.
@@ -753,27 +450,6 @@
       ],
     },
 
-    // If true, the value in password fields is exposed to assistive technologies.
-    {
-      name: "accessibilityPasswordValuesEnabled",
-      initial: false,
-    },
-
-    // If true, context menu will be shown on mouse up instead of mouse down.
-    // Typically enabled on Windows to match platform convention.
-    {
-      name: "showContextMenuOnMouseUp",
-      initial: false,
-    },
-
-    // If true, context menu will be shown on any long press event.
-    // Used on Android to prevent a context menu from being shown in certain situations
-    // (i.e. long pressing an empty div)
-    {
-      name: "alwaysShowContextMenuOnTouch",
-      initial: true,
-    },
-
     {
       name: "disableReadingFromCanvas",
       initial: false,
@@ -787,27 +463,7 @@
       initial: false,
     },
     {
-      name: "strictPowerfulFeatureRestrictions",
-      initial: false,
-    },
-    {
       name: "strictlyBlockBlockableMixedContent",
-      initial: false,
-    },
-    {
-      name: "allowGeolocationOnInsecureOrigins",
-      initial: false,
-    },
-    {
-      name: "logDnsPrefetchAndPreconnect",
-      initial: false,
-    },
-    {
-      name: "logPreload",
-      initial: false,
-    },
-    {
-      name: "smoothScrollForFindEnabled",
       initial: false,
     },
 
@@ -824,18 +480,6 @@
       ],
     },
 
-    // Automatic track selection is performed based on user preference for track kind specified
-    // by this setting.
-    {
-      name: "textTrackKindUserPreference",
-      initial: "TextTrackKindUserPreference::kDefault",
-      invalidate: ["TextTrackKindUserPreference"],
-      type: "TextTrackKindUserPreference",
-      include_paths: [
-        "third_party/blink/renderer/core/html/track/text_track_kind_user_preference.h"
-      ],
-    },
-
     // User style overrides for captions and subtitles
     {
       name: "textTrackBackgroundColor",
@@ -843,10 +487,6 @@
     },
     {
       name: "textTrackFontFamily",
-      type: "String",
-    },
-    {
-      name: "textTrackFontStyle",
       type: "String",
     },
     {
@@ -874,43 +514,6 @@
       type: "String",
     },
 
-    // Margin for title-safe placement of cues with overscan, gives top and bottom margin size as
-    // percentage of video element height (for horizontal text) into which cues will not be placed.
-    {
-      name: "textTrackMarginPercentage",
-      initial: 0,
-      type: "double",
-    },
-
-    // Do we want to try to save screen real estate in the media player by hiding
-    // the volume slider / mute button?
-    {
-      name: "preferHiddenVolumeControls",
-      initial: false,
-    },
-
-    // Whether to disallow network fetches for parser blocking scripts in the main
-    // frame inserted via document.write, for users on 2G or connections that are
-    // effectively 2G.
-    {
-      name: "disallowFetchForDocWrittenScriptsInMainFrameIfEffectively2G",
-      initial: false,
-    },
-
-    // Whether to disallow network fetches for parser blocking scripts in the main
-    // frame inserted via document.write, for users on slow connections.
-    {
-      name: "disallowFetchForDocWrittenScriptsInMainFrameOnSlowConnections",
-      initial: true,
-    },
-
-    // Whether to disallow network fetches for parser blocking scripts in the main
-    // frame inserted via document.write, regardless of connection type.
-    {
-      name: "disallowFetchForDocWrittenScriptsInMainFrame",
-      initial: false,
-    },
-
     // Whether to invalidate device-dependent media queries and restore scroll positions
     // on frame resize assuming device rotation.
     {
@@ -924,13 +527,6 @@
       invalidate: ["ViewportPaintProperties"],
     },
 
-    // Spellchecking is enabled by default for elements that do not specify it explicitly
-    // using the "spellcheck" attribute.
-    {
-      name: "spellCheckEnabledByDefault",
-      initial: true,
-    },
-
     // Whether download UI should be hidden for the current page content.
     {
       name: "hideDownloadUI",
@@ -942,13 +538,6 @@
       name: "mediaControlsEnabled",
       initial: true,
       invalidate: ["MediaControls"],
-    },
-
-    // Whether we should not update selection attributes when mutating selection range.
-    // TODO(changwan): remove this flag when we no longer support Android M.
-    {
-      name: "doNotUpdateSelectionOnMutatingSelectionRange",
-      initial: false,
     },
 
     // Defines the autoplay policy to use.
@@ -988,14 +577,6 @@
       type: "String",
     },
     {
-      name: "lowPriorityIframesThreshold",
-      initial: "WebEffectiveConnectionType::kTypeUnknown",
-      type: "WebEffectiveConnectionType",
-      include_paths: [
-        "third_party/blink/public/platform/web_effective_connection_type.h"
-      ],
-    },
-    {
       name: "shouldProtectAgainstIpcFlooding",
       initial: true,
     },
@@ -1004,73 +585,6 @@
       name: "lazyLoadEnabled",
       initial: true,
     },
-    //
-    // Lazy loading frame margins (distance from viewport) for different effective connection types.
-    //
-    {
-      name: "lazyLoadingFrameMarginPxUnknown",
-      initial: 4000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingFrameMarginPxOffline",
-      initial: 8000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingFrameMarginPxSlow2G",
-      initial: 8000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingFrameMarginPx2G",
-      initial: 6000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingFrameMarginPx3G",
-      initial: 3500,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingFrameMarginPx4G",
-      initial: 2500,
-      type: "int",
-    },
-
-    //
-    // Lazy loading image margins for different effective connection types.
-    //
-    {
-      name: "lazyLoadingImageMarginPxUnknown",
-      initial: 3000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingImageMarginPxOffline",
-      initial: 8000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingImageMarginPxSlow2G",
-      initial: 8000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingImageMarginPx2G",
-      initial: 6000,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingImageMarginPx3G",
-      initial: 2500,
-      type: "int",
-    },
-    {
-      name: "lazyLoadingImageMarginPx4G",
-      initial: 1250,
-      type: "int",
-    },
 
     // The forced colors state for the web content. The forced colors state
     // is used to evaluate the forced-colors media query, as well as determining
@@ -1078,13 +592,6 @@
     {
       name: "inForcedColors",
       initial: false,
-      type: "bool",
-    },
-
-    {
-      name: "isForcedColorsDisabled",
-      initial: false,
-      invalidate: ["ForcedColors"],
       type: "bool",
     },
 
@@ -1187,15 +694,6 @@
       name: "ariaModalPrunesAXTree",
       initial: false,
     },
-    // The AXMenuList class provides a fake implementation of the
-    // select element pop-up menu, which is required on platforms like
-    // Mac and Android that use a native pop-up. On other platforms you
-    // can set this flag to false and expose the actual pop-up menu
-    // instead of letting AXMenuList handle it.
-    {
-      name: "useAXMenuList",
-      initial: true,
-    },
     {
       name: "selectionClipboardBufferAvailable",
       initial: false,
@@ -1203,10 +701,6 @@
     {
       name: "middleClickPasteAllowed",
       initial: true
-    },
-    {
-      name: "accessibilityIncludeSvgGElement",
-      initial: false,
     },
     {
       name: "accessibilityViewportCollapse",
@@ -1223,18 +717,6 @@
       initial: false,
       invalidate: ["TextAutosizing"],
     },
-    // Only set by web tests, and only used if textAutosizingEnabled is true.
-    {
-      name: "textAutosizingWindowSizeOverride",
-      invalidate: ["TextAutosizing"],
-      type: "gfx::Size",
-      include_paths: ["ui/gfx/geometry/size.h"],
-    },
-    {
-      name: "modalContextMenu",
-      initial: true,
-      type: "bool",
-    },
     {
       // This number determines how small we are willing to reduce the page
       // content in order to accommodate the widest piece of content. If the
@@ -1249,19 +731,6 @@
       initial: false,
       invalidate: ["Style"],
       type: "bool",
-    },
-    // SubApps APIs transient activation requirement can be bypassed via
-    // `SubAppsAPIsAllowedWithoutGestureAndAuthorizationForOrigins` policy.
-    {
-      name: "requireTransientActivationAndAuthorizationForSubAppsAPI",
-      initial: true,
-    },
-    // Enable the features to change the safe-area-inset* CSS environment
-    // variables based on the browser controls's shown ration.
-    {
-      name: "dynamicSafeAreaInsetsEnabled",
-      initial: false,
-      type: "bool"
     },
   ],
 }

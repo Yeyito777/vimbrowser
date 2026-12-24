@@ -23,8 +23,6 @@ void DetachableResourceFetcherProperties::Detach() {
   paused_ = properties_->IsPaused();
   freeze_mode_ = properties_->FreezeMode();
   load_complete_ = properties_->IsLoadComplete();
-  is_subframe_deprioritization_enabled_ =
-      properties_->IsSubframeDeprioritizationEnabled();
   outstanding_throttled_limit_ = properties_->GetOutstandingThrottledLimit();
 
   properties_ = nullptr;

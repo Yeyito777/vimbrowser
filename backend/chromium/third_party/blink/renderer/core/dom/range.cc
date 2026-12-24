@@ -48,7 +48,6 @@
 #include "third_party/blink/renderer/core/editing/visible_units.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/geometry/dom_rect.h"
 #include "third_party/blink/renderer/core/geometry/dom_rect_list.h"
 #include "third_party/blink/renderer/core/highlight/highlight_registry.h"
@@ -94,14 +93,8 @@ class RangeUpdateScope {
     DCHECK_GE(scope_count_, 1);
     if (--scope_count_ > 0)
       return;
-    Settings* settings = old_document_->GetFrame()
-                             ? old_document_->GetFrame()->GetSettings()
-                             : nullptr;
-    if (!settings ||
-        !settings->GetDoNotUpdateSelectionOnMutatingSelectionRange()) {
-      range_->RemoveFromSelectionIfInDifferentRoot(*old_document_);
-      range_->UpdateSelectionIfAddedToSelection();
-    }
+    range_->RemoveFromSelectionIfInDifferentRoot(*old_document_);
+    range_->UpdateSelectionIfAddedToSelection();
     range_->ResetUpdateSelectionBehavior();
 
     range_->ScheduleVisualUpdateIfInRegisteredHighlight(

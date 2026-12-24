@@ -240,8 +240,6 @@ class CORE_EXPORT HTMLVideoElement final
 
   Member<PictureInPictureInterstitial> picture_in_picture_interstitial_;
 
-  AtomicString default_poster_url_;
-
   // Tracks visibility of playing videos, taking into account both: viewport
   // intersection and occluding elements.
   Member<MediaVideoVisibilityTracker> visibility_tracker_;

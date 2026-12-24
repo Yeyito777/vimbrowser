@@ -6112,24 +6112,6 @@ WebView* RenderFrameImpl::CreateNewWindow(
   if (status == mojom::CreateNewWindowStatus::kBlocked)
     return nullptr;
 
-  // For Android WebView, we support a pop-up like behavior for window.open()
-  // even if the embedding app doesn't support multiple windows. In this case,
-  // window.open() will return "window" and navigate it to whatever URL was
-  // passed. We also don't need to consume user gestures to protect against
-  // multiple windows being opened, because, well, the app doesn't support
-  // multiple windows.
-  // TODO(dcheng): It's awkward that this is plumbed into Blink but not really
-  // used much in Blink, except to enable web testing... perhaps this should
-  // be checked directly in the browser side.
-  if (status == mojom::CreateNewWindowStatus::kReuse) {
-    // In this case, treat javascript: URLs as blocked rather than running them
-    // in a reused main frame in Android WebView. See https://crbug.com/1083819.
-    if (!request.IsNull() && request.Url().ProtocolIs(url::kJavaScriptScheme)) {
-      return nullptr;
-    }
-    return GetWebView();
-  }
-
   // Consume the transient user activation in the current renderer.
   consumed_user_gesture = GetWebFrame()->ConsumeTransientUserActivation(
       blink::UserActivationUpdateSource::kBrowser);

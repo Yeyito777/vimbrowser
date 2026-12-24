@@ -46,7 +46,6 @@
 #include "third_party/blink/renderer/core/execution_context/agent.h"
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/picture_in_picture_controller.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/fullscreen/fullscreen.h"
 #include "third_party/blink/renderer/core/html/media/media_custom_controls_fullscreen_detector.h"
 #include "third_party/blink/renderer/core/html/media/media_video_visibility_tracker.h"
@@ -100,11 +99,6 @@ HTMLVideoElement::HTMLVideoElement(Document& document)
           GetDocument().GetTaskRunner(TaskType::kInternalMedia),
           this,
           &HTMLVideoElement::ResetCache) {
-  if (document.GetSettings()) {
-    default_poster_url_ =
-        AtomicString(document.GetSettings()->GetDefaultVideoPosterURL());
-  }
-
   custom_controls_fullscreen_detector_ =
       MakeGarbageCollected<MediaCustomControlsFullscreenDetector>(*this);
 
@@ -202,11 +196,6 @@ LayoutObject* HTMLVideoElement::CreateLayoutObject(const ComputedStyle& style) {
 
 void HTMLVideoElement::AttachLayoutTree(AttachContext& context) {
   HTMLMediaElement::AttachLayoutTree(context);
-  // Initiate loading of the poster image if a default poster image is
-  // specified and no poster has been loaded (=> no ImageLoader created).
-  if (!default_poster_url_.empty() && !image_loader_) {
-    UpdatePosterImage();
-  }
   if (image_loader_ && GetLayoutObject()) {
     image_loader_->OnAttachLayoutTree();
   }
@@ -345,7 +334,7 @@ const AtomicString HTMLVideoElement::ImageSourceURL() const {
   if (!StripLeadingAndTrailingHtmlSpaces(url).empty()) {
     return url;
   }
-  return default_poster_url_;
+  return g_null_atom;
 }
 
 void HTMLVideoElement::UpdatePictureInPictureAvailability() {
@@ -627,7 +616,7 @@ KURL HTMLVideoElement::PosterImageURL() const {
 }
 
 bool HTMLVideoElement::IsDefaultPosterImageURL() const {
-  return ImageSourceURL() == default_poster_url_;
+  return ImageSourceURL().IsNull();
 }
 
 // Killswitch guarding HTMLVideoElement not caching the SkSurface used for

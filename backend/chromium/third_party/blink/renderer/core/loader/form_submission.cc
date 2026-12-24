@@ -41,7 +41,6 @@
 #include "third_party/blink/renderer/core/frame/local_dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/policy_container.h"
-#include "third_party/blink/renderer/core/frame/settings.h"
 #include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/html/forms/form_data.h"
 #include "third_party/blink/renderer/core/html/forms/html_form_control_element.h"
@@ -354,12 +353,7 @@ FormSubmission* FormSubmission::Create(HTMLFormElement* form,
   }
   if (form->HasRel(HTMLFormElement::kNoOpener) ||
       (EqualIgnoringAsciiCase(target_or_base_target, "_blank") &&
-       !form->HasRel(HTMLFormElement::kOpener) &&
-       form->GetDocument()
-           .domWindow()
-           ->GetFrame()
-           ->GetSettings()
-           ->GetTargetBlankImpliesNoOpenerEnabledWillBeRemoved())) {
+       !form->HasRel(HTMLFormElement::kOpener))) {
     frame_request.SetNoOpener();
   }
   if (RuntimeEnabledFeatures::RelOpenerBcgDependencyHintEnabled(

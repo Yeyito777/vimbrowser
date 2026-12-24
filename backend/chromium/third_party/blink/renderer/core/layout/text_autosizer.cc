@@ -674,10 +674,7 @@ void TextAutosizer::UpdatePageInfo() {
       page_info_.shared_info_ = document_->GetPage()->TextAutosizerPageInfo();
     } else {
       LocalFrame& main_frame = To<LocalFrame>(frame);
-      gfx::Size frame_size =
-          document_->GetSettings()->GetTextAutosizingWindowSizeOverride();
-      if (frame_size.IsEmpty())
-        frame_size = WindowSize();
+      gfx::Size frame_size = WindowSize();
 
       page_info_.shared_info_.main_frame_width =
           horizontal_writing_mode ? frame_size.width() : frame_size.height();

@@ -198,11 +198,6 @@ bool ShouldShowPictureInPictureButton(HTMLMediaElement& media_element) {
   return media_element.SupportsPictureInPicture();
 }
 
-bool PreferHiddenVolumeControls(const Document& document) {
-  return !document.GetSettings() ||
-         document.GetSettings()->GetPreferHiddenVolumeControls();
-}
-
 // If you change this value, then also update the corresponding value in
 // web_tests/media/media-controls.js.
 constexpr base::TimeDelta kTimeWithoutMouseMovementBeforeHidingMediaControls =
@@ -526,12 +521,11 @@ void MediaControlsImpl::InitializeControls() {
       MakeGarbageCollected<MediaControlVolumeControlContainerElement>(*this);
   volume_slider_ = MakeGarbageCollected<MediaControlVolumeSliderElement>(
       *this, volume_control_container_.Get());
-  if (PreferHiddenVolumeControls(GetDocument()))
+  if (!GetDocument().GetSettings()) {
     volume_slider_->SetIsWanted(false);
+  }
 
-  if (GetDocument().GetSettings() &&
-      GetDocument().GetSettings()->GetPictureInPictureEnabled() &&
-      IsA<HTMLVideoElement>(MediaElement())) {
+  if (GetDocument().GetSettings() && IsA<HTMLVideoElement>(MediaElement())) {
     picture_in_picture_button_ =
         MakeGarbageCollected<MediaControlPictureInPictureButtonElement>(*this);
     picture_in_picture_button_->SetIsWanted(
@@ -1761,7 +1755,7 @@ void MediaControlsImpl::OnVolumeChange() {
     volume_slider_->SetVolume(MediaElement().muted() ? 0
                                                      : MediaElement().volume());
     volume_slider_->SetIsWanted(MediaElement().HasAudio() &&
-                                !PreferHiddenVolumeControls(GetDocument()));
+                                GetDocument().GetSettings());
   }
 
   mute_button_->SetIsWanted(true);
@@ -2165,7 +2159,7 @@ bool MediaControlsImpl::ShouldOpenVolumeSlider() const {
     return false;
   }
 
-  return !PreferHiddenVolumeControls(GetDocument());
+  return GetDocument().GetSettings();
 }
 
 bool MediaControlsImpl::ShouldCloseVolumeSlider() const {

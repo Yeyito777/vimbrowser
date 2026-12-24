@@ -16,8 +16,6 @@ namespace blink {
 
 namespace web_pref {
 
-using blink::mojom::EffectiveConnectionType;
-
 // "Zyyy" is the ISO 15924 script code for undetermined script aka Common.
 const char kCommonScript[] = "Zyyy";
 
