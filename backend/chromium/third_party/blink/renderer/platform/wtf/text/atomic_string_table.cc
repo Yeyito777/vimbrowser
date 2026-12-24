@@ -188,32 +188,6 @@ struct UCharBufferTranslator {
   }
 };
 
-struct StringViewLookupTranslator {
-  static unsigned GetHash(const StringView& buf) {
-    StringImpl* shared_impl = buf.SharedImpl();
-    if (shared_impl) [[likely]] {
-      return shared_impl->GetHash();
-    }
-
-    base::span<const char> bytes = base::as_chars(buf.RawByteSpan());
-    if (buf.Is8Bit()) {
-      return StringHasher::ComputeHashAndMaskTop8Bits(bytes.data(),
-                                                      bytes.size());
-    } else if (IsOnly8Bit(buf.Span16())) {
-      using Reader = ConvertTo8BitHashReader;
-      return StringHasher::ComputeHashAndMaskTop8Bits<Reader>(
-          bytes.data(), bytes.size() / Reader::kCompressionFactor);
-    } else {
-      return StringHasher::ComputeHashAndMaskTop8Bits(bytes.data(),
-                                                      bytes.size());
-    }
-  }
-
-  static bool Equal(StringImpl* const& str, const StringView& buf) {
-    return *str == buf;
-  }
-};
-
 // Allows lookups of the ASCII-lowercase version of a string without actually
 // allocating memory to store it. Instead, the translator computes the results
 // of hash and equality computations as if we had done so. Strings reaching

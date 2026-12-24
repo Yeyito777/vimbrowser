@@ -224,43 +224,6 @@ class CORE_EXPORT Performance : public EventTarget {
   void clearMarks(const AtomicString& mark_name);
   void clearMarks() { return clearMarks(AtomicString()); }
 
-  // This enum is used to index different possible strings for for UMA enum
-  // histogram. New enum values can be added, but existing enums must never be
-  // renumbered or deleted and reused.
-  // This enum should be consistent with MeasureParameterType
-  // in tools/metrics/histograms/enums.xml.
-  enum class MeasureParameterType {
-    kObjectObject = 0,
-    // 1 to 8, 13 to 25 are navigation-timing types.
-    kUnloadEventStart = 1,
-    kUnloadEventEnd = 2,
-    kDomInteractive = 3,
-    kDomContentLoadedEventStart = 4,
-    kDomContentLoadedEventEnd = 5,
-    kDomComplete = 6,
-    kLoadEventStart = 7,
-    kLoadEventEnd = 8,
-    kOther = 9,
-    kUndefinedOrNull = 10,
-    // Intentionally leaves out kNumber = 11 since number has been casted to
-    // string when users pass number into the API.
-    kUnprovided = 12,
-    kNavigationStart = 13,
-    kRedirectStart = 14,
-    kRedirectEnd = 15,
-    kFetchStart = 16,
-    kDomainLookupStart = 17,
-    kDomainLookupEnd = 18,
-    kConnectStart = 19,
-    kConnectEnd = 20,
-    kSecureConnectionStart = 21,
-    kRequestStart = 22,
-    kResponseStart = 23,
-    kResponseEnd = 24,
-    kDomLoading = 25,
-    kMaxValue = kDomLoading
-  };
-
   UserTiming& GetUserTiming();
   PerformanceMeasure* measure(ScriptState*,
                               const AtomicString& measure_name,

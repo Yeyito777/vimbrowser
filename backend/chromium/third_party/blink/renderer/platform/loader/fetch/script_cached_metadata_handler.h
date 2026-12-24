@@ -143,20 +143,6 @@ struct CachedMetadataHeaderWithHash {
   uint8_t hash[ScriptCachedMetadataHandlerWithHashing::kSha256Bytes] = {0};
 };
 
-// Describes a few interesting states of the ScriptCachedMetadataHandler when
-// GetCachedMetadata() is called. These values are written to logs. New enum
-// values can be added, but existing enums must never be renumbered or deleted
-// and reused.
-enum class StateOnGet : int {
-  kPresent = 0,
-  kDataTypeMismatch = 1,
-  kWasNeverPresent = 2,
-  kWasDiscarded = 3,
-
-  // Must be equal to the greatest among enumeraiton values.
-  kMaxValue = kWasDiscarded
-};
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_LOADER_FETCH_SCRIPT_CACHED_METADATA_HANDLER_H_

@@ -355,11 +355,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
       main_thread_scheduler_impl_unittest::MainThreadSchedulerImplTest,
       CanExceedIdleDeadlineIfRequired);
 
-  enum class TimeDomainType {
-    kReal,
-    kVirtual,
-  };
-
   // WebThreadScheduler private implementation:
   WebThreadScheduler* ToWebMainThreadScheduler() override;
 

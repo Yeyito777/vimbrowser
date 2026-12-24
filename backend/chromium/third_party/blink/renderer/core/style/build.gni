@@ -105,7 +105,6 @@ blink_core_sources_style = [
   "style_mask_source_image.cc",
   "style_mask_source_image.h",
   "style_name.h",
-  "style_name_or_keyword.h",
   "style_name_scope.h",
   "style_non_inherited_variables.h",
   "style_offset_rotation.h",

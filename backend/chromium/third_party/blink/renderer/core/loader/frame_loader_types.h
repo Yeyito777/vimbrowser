@@ -36,12 +36,6 @@ enum LoadStartType {
   kNavigationWithinSameDocument
 };
 
-enum class SavePreviousDocumentResources {
-  kNever,
-  kUntilOnDOMContentLoaded,
-  kUntilOnLoad
-};
-
 enum class ClientNavigationReason {
   kFormSubmissionGet,
   kFormSubmissionPost,
