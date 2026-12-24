@@ -638,7 +638,6 @@ mojom::URLResponseHeadPtr BuildResponseHead(
     int32_t url_load_options,
     bool load_with_storage_access,
     bool is_load_timing_enabled,
-    bool include_load_timing_internal_info_with_response,
     base::TimeTicks response_start,
     const raw_ptr<mojom::DevToolsObserver> devtools_observer,
     const std::string& devtools_request_id) {
@@ -686,13 +685,6 @@ mojom::URLResponseHeadPtr BuildResponseHead(
   if (is_load_timing_enabled) {
     url_request.GetLoadTimingInfo(&response->load_timing);
   }
-
-  if (include_load_timing_internal_info_with_response) {
-    response->load_timing_internal_info =
-        url_request.GetLoadTimingInternalInfo();
-  }
-  CHECK(include_load_timing_internal_info_with_response ||
-        !response->load_timing_internal_info);
 
   if (url_request.ssl_info().cert.get()) {
     response->cert_status = url_request.ssl_info().cert_status;

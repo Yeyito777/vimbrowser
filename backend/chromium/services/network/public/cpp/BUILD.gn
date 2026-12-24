@@ -543,8 +543,6 @@ component("cpp_base") {
     "isolation_info_mojom_traits.h",
     "load_timing_info_mojom_traits.cc",
     "load_timing_info_mojom_traits.h",
-    "load_timing_internal_info_mojom_traits.cc",
-    "load_timing_internal_info_mojom_traits.h",
     "network_anonymization_key_mojom_traits.cc",
     "network_anonymization_key_mojom_traits.h",
     "network_interface_mojom_traits.cc",

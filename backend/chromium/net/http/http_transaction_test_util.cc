@@ -485,9 +485,7 @@ bool MockNetworkTransaction::GetLoadTimingInfo(
 }
 
 void MockNetworkTransaction::PopulateLoadTimingInternalInfo(
-    LoadTimingInternalInfo* load_timing_internal_info) const {
-  load_timing_internal_info->initialize_stream_delay = base::TimeDelta();
-}
+    LoadTimingInternalInfo* load_timing_internal_info) const {}
 
 bool MockNetworkTransaction::GetRemoteEndpoint(IPEndPoint* endpoint) const {
   *endpoint = IPEndPoint(IPAddress(127, 0, 0, 1), 80);

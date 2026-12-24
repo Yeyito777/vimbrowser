@@ -728,34 +728,10 @@ bool HttpNetworkTransaction::GetLoadTimingInfo(
 
 void HttpNetworkTransaction::PopulateLoadTimingInternalInfo(
     LoadTimingInternalInfo* load_timing_internal_info) const {
-  if (!create_stream_start_time_.is_null() &&
-      !create_stream_end_time_.is_null()) {
-    CHECK_LE(create_stream_start_time_, create_stream_end_time_);
-    load_timing_internal_info->create_stream_delay =
-        create_stream_end_time_ - create_stream_start_time_;
-  }
-  if (!connected_callback_start_time_.is_null() &&
-      !connected_callback_end_time_.is_null()) {
-    CHECK_LE(connected_callback_start_time_, connected_callback_end_time_);
-    load_timing_internal_info->connected_callback_delay =
-        connected_callback_end_time_ - connected_callback_start_time_;
-  }
-  if (!initialize_stream_start_time_.is_null() &&
-      !initialize_stream_end_time_.is_null()) {
-    CHECK_LE(initialize_stream_start_time_, initialize_stream_end_time_);
-    load_timing_internal_info->initialize_stream_delay =
-        initialize_stream_end_time_ - initialize_stream_start_time_;
-  }
-
   if (stream_request_completion_details_.has_value()) {
     load_timing_internal_info->session_source =
         stream_request_completion_details_->session_source;
-    load_timing_internal_info->advertised_alt_svc_state =
-        stream_request_completion_details_->advertised_alt_svc_state;
   }
-
-  load_timing_internal_info->http_network_session_quic_enabled =
-      session_->IsQuicEnabled();
 }
 
 bool HttpNetworkTransaction::GetRemoteEndpoint(IPEndPoint* endpoint) const {
