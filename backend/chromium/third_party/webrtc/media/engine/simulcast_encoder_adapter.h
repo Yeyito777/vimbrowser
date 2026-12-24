@@ -37,7 +37,6 @@
 #include "api/video_codecs/video_encoder_factory.h"
 #include "common_video/framerate_controller.h"
 #include "modules/video_coding/include/video_codec_interface.h"
-#include "rtc_base/experiments/encoder_info_settings.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/system/rtc_export.h"
@@ -84,14 +83,12 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
   class EncoderContext {
    public:
     EncoderContext(std::unique_ptr<VideoEncoder> encoder,
-                   bool prefer_temporal_support,
                    VideoEncoder::EncoderInfo primary_info,
                    VideoEncoder::EncoderInfo fallback_info,
                    SdpVideoFormat video_format);
     EncoderContext& operator=(EncoderContext&&) = delete;
 
     VideoEncoder& encoder() { return *encoder_; }
-    bool prefer_temporal_support() { return prefer_temporal_support_; }
     void Release();
 
     const VideoEncoder::EncoderInfo& PrimaryInfo() { return primary_info_; }
@@ -102,7 +99,6 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
 
    private:
     std::unique_ptr<VideoEncoder> encoder_;
-    bool prefer_temporal_support_;
     const VideoEncoder::EncoderInfo primary_info_;
     const VideoEncoder::EncoderInfo fallback_info_;
     const SdpVideoFormat video_format_;
@@ -179,13 +175,11 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
   // `cached_encoder_contexts_`. It's const because it's used from
   // const GetEncoderInfo().
   std::unique_ptr<EncoderContext> FetchOrCreateEncoderContext(
-      bool is_lowest_quality_stream,
       std::optional<int> stream_idx) const;
 
   VideoCodec MakeStreamCodec(const VideoCodec& codec,
                              int stream_idx,
                              uint32_t start_bitrate_kbps,
-                             bool is_lowest_quality_stream,
                              bool is_highest_quality_stream);
 
   EncodedImageCallback::Result OnEncodedImage(
@@ -194,8 +188,6 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
       const CodecSpecificInfo* codec_specific_info);
 
   void OnFrameDropped(uint32_t rtp_timestamp, int spatial_id);
-
-  void OverrideFromFieldTrial(VideoEncoder::EncoderInfo* info) const;
 
   const Environment env_;
   std::atomic<int> inited_;
@@ -227,12 +219,7 @@ class RTC_EXPORT SimulcastEncoderAdapter : public VideoEncoder {
   // GetEncoderInfo(), which is const.
   mutable std::list<std::unique_ptr<EncoderContext>> cached_encoder_contexts_;
 
-  const bool boost_base_layer_quality_;
-  const bool prefer_temporal_support_on_base_layer_;
   const bool per_layer_pli_;
-  const bool drop_unaligned_resolution_;
-
-  const SimulcastEncoderAdapterEncoderInfoSettings encoder_info_override_;
 };
 
 }  // namespace webrtc

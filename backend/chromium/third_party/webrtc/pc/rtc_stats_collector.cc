@@ -440,20 +440,6 @@ void SetInboundRTPStreamStatsFromMediaReceiverInfo(
       media_receiver_info.total_processing_delay_seconds;
 }
 
-void AppendCallStats(const Call::Stats& call_stats,
-                     RTCInboundRtpStreamStats& rtp_stats) {
-  if (!rtp_stats.ssrc.has_value()) {
-    return;
-  }
-  auto it = call_stats.sent_ccfb_stats_per_ssrc.find(*rtp_stats.ssrc);
-  if (it == call_stats.sent_ccfb_stats_per_ssrc.end()) {
-    return;
-  }
-  rtp_stats.packets_reported_as_lost = it->second.num_packets_reported_lost;
-  rtp_stats.packets_reported_as_lost_but_recovered =
-      it->second.num_packets_reported_recovered;
-}
-
 std::unique_ptr<RTCInboundRtpStreamStats> CreateInboundAudioStreamStats(
     const VoiceMediaInfo& voice_media_info,
     const VoiceReceiverInfo& voice_receiver_info,
@@ -925,20 +911,6 @@ ProduceRemoteInboundRtpStreamStats(
   remote_inbound->total_round_trip_time =
       report_block.sum_rtts().seconds<double>();
   remote_inbound->round_trip_time_measurements = report_block.num_rtts();
-
-  if (auto it = call_stats.received_ccfb_stats_per_ssrc.find(ssrc);
-      it != call_stats.received_ccfb_stats_per_ssrc.end()) {
-    remote_inbound->packets_received_with_ect1 =
-        it->second.num_packets_received_with_ect1;
-    remote_inbound->packets_received_with_ce =
-        it->second.num_packets_received_with_ce;
-    remote_inbound->packets_reported_as_lost =
-        it->second.num_packets_reported_as_lost;
-    remote_inbound->packets_reported_as_lost_but_recovered =
-        it->second.num_packets_reported_as_lost_but_recovered;
-    remote_inbound->packets_with_bleached_ect1_marking =
-        it->second.num_packets_with_bleached_ect1_marking;
-  }
 
   std::string local_id = RTCOutboundRtpStreamStatsIDFromSSRC(
       transport_id, media_type, report_block.source_ssrc());
@@ -1910,7 +1882,6 @@ void RTCStatsCollector::ProduceAudioRTPStreamStats_s(
         CreateInboundAudioStreamStats(
             *stats.track_media_info_map->voice_media_info(),
             voice_receiver_info, transport_id, mid, timestamp, report);
-    AppendCallStats(call_stats, *inbound_audio);
     // TODO(hta): This lookup should look for the sender, not the track.
     auto track_id = stats.track_media_info_map->GetReceiverTrackIdBySsrc(
         voice_receiver_info.ssrc(), MediaType::AUDIO);
@@ -2029,7 +2000,6 @@ void RTCStatsCollector::ProduceVideoRTPStreamStats_s(
         CreateInboundRTPStreamStatsFromVideoReceiverInfo(
             transport_id, mid, *stats.track_media_info_map->video_media_info(),
             video_receiver_info, timestamp, report);
-    AppendCallStats(call_stats, *inbound_video);
     auto track_id = stats.track_media_info_map->GetReceiverTrackIdBySsrc(
         video_receiver_info.ssrc(), MediaType::VIDEO);
     if (track_id.has_value()) {
@@ -2214,8 +2184,6 @@ void RTCStatsCollector::ProduceTransportStats_s(
         channel_transport_stats->srtp_cipher =
             SrtpCryptoSuiteToName(channel_stats.srtp_crypto_suite);
       }
-      channel_transport_stats->ccfb_messages_received =
-          call_stats.ccfb_messages_received;
       report->AddStats(std::move(channel_transport_stats));
     }
   }

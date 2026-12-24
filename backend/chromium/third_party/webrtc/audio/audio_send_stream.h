@@ -21,7 +21,6 @@
 #include "api/array_view.h"
 #include "api/call/bitrate_allocation.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/rtp_parameters.h"
 #include "api/rtp_sender_interface.h"
 #include "api/scoped_refptr.h"
@@ -35,7 +34,6 @@
 #include "call/bitrate_allocator.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_rtcp_interface.h"
-#include "rtc_base/experiments/struct_parameters_parser.h"
 #include "rtc_base/race_checker.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/thread_annotations.h"
@@ -44,21 +42,6 @@ namespace webrtc {
 class RtcpRttStats;
 class RtpTransportControllerSendInterface;
 
-struct AudioAllocationConfig {
-  static constexpr char kKey[] = "WebRTC-Audio-Allocation";
-  // Field Trial configured bitrates to use as overrides over default/user
-  // configured bitrate range when audio bitrate allocation is enabled.
-  std::optional<DataRate> min_bitrate;
-  std::optional<DataRate> max_bitrate;
-  DataRate priority_bitrate = DataRate::Zero();
-  // By default the priority_bitrate is compensated for packet overhead.
-  // Use this flag to configure a raw value instead.
-  std::optional<DataRate> priority_bitrate_raw;
-  std::optional<double> bitrate_priority;
-
-  std::unique_ptr<StructParametersParser> Parser();
-  explicit AudioAllocationConfig(const FieldTrialsView& field_trials);
-};
 namespace internal {
 class AudioState;
 
@@ -107,7 +90,6 @@ class AudioSendStream final : public webrtc::AudioSendStream,
 
   // Implements BitrateAllocatorObserver.
   uint32_t OnBitrateUpdated(BitrateAllocationUpdate update) override;
-  std::optional<DataRate> GetUsedRate() const override;
 
   void SetTransportOverhead(int transport_overhead_per_packet_bytes);
 
@@ -149,8 +131,7 @@ class AudioSendStream final : public webrtc::AudioSendStream,
   void ConfigureBitrateObserver() RTC_RUN_ON(worker_thread_checker_);
   void RemoveBitrateObserver() RTC_RUN_ON(worker_thread_checker_);
 
-  // Returns bitrate constraints, maybe including overhead when enabled by
-  // field trial.
+  // Returns bitrate constraints, including overhead.
   std::optional<TargetAudioBitrateConstraints> GetMinMaxBitrateConstraints()
       const RTC_RUN_ON(worker_thread_checker_);
 
@@ -166,17 +147,10 @@ class AudioSendStream final : public webrtc::AudioSendStream,
   SequenceChecker worker_thread_checker_;
   RaceChecker audio_capture_race_checker_;
 
-  const bool allocate_audio_without_feedback_;
-  const bool force_no_audio_feedback_ = allocate_audio_without_feedback_;
-  const bool enable_audio_alr_probing_;
-  const AudioAllocationConfig allocation_settings_;
-
   webrtc::AudioSendStream::Config config_
       RTC_GUARDED_BY(worker_thread_checker_);
   scoped_refptr<webrtc::AudioState> audio_state_;
   const std::unique_ptr<voe::ChannelSendInterface> channel_send_;
-  const bool use_legacy_overhead_calculation_;
-  const bool enable_priority_bitrate_;
 
   int encoder_sample_rate_hz_ RTC_GUARDED_BY(worker_thread_checker_) = 0;
   size_t encoder_num_channels_ RTC_GUARDED_BY(worker_thread_checker_) = 0;

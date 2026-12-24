@@ -19,62 +19,54 @@
 #include <vector>
 
 #include "api/environment/environment.h"
-#include "api/network_state_predictor.h"
 #include "api/transport/network_control.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/data_size.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
-#include "modules/congestion_controller/goog_cc/acknowledged_bitrate_estimator_interface.h"
 #include "modules/congestion_controller/goog_cc/alr_detector.h"
 #include "modules/congestion_controller/goog_cc/congestion_window_pushback_controller.h"
 #include "modules/congestion_controller/goog_cc/delay_based_bwe.h"
 #include "modules/congestion_controller/goog_cc/loss_based_bwe_v2.h"
 #include "modules/congestion_controller/goog_cc/probe_bitrate_estimator.h"
 #include "modules/congestion_controller/goog_cc/probe_controller.h"
+#include "modules/congestion_controller/goog_cc/robust_throughput_estimator.h"
 #include "modules/congestion_controller/goog_cc/send_side_bandwidth_estimation.h"
-#include "rtc_base/experiments/field_trial_parser.h"
-#include "rtc_base/experiments/rate_control_settings.h"
 
 namespace webrtc {
-struct GoogCcConfig {
-  std::unique_ptr<NetworkStateEstimator> network_state_estimator = nullptr;
-  std::unique_ptr<NetworkStatePredictor> network_state_predictor = nullptr;
-};
 
-class GoogCcNetworkController : public NetworkControllerInterface {
+// Uses information about network state and traffic to estimate network parameters
+// such as round trip time and bandwidth. Must be used in a non-concurrent
+// fashion.
+class GoogCcNetworkController {
  public:
-  GoogCcNetworkController(NetworkControllerConfig config,
-                          GoogCcConfig goog_cc_config);
+  explicit GoogCcNetworkController(NetworkControllerConfig config);
 
-  GoogCcNetworkController() = delete;
   GoogCcNetworkController(const GoogCcNetworkController&) = delete;
   GoogCcNetworkController& operator=(const GoogCcNetworkController&) = delete;
 
-  ~GoogCcNetworkController() override;
+  ~GoogCcNetworkController();
 
-  // NetworkControllerInterface
-  NetworkControlUpdate OnNetworkAvailability(NetworkAvailability msg) override;
-  NetworkControlUpdate OnNetworkRouteChange(NetworkRouteChange msg) override;
-  NetworkControlUpdate OnProcessInterval(ProcessInterval msg) override;
-  NetworkControlUpdate OnRemoteBitrateReport(RemoteBitrateReport msg) override;
-  NetworkControlUpdate OnRoundTripTimeUpdate(RoundTripTimeUpdate msg) override;
-  NetworkControlUpdate OnSentPacket(SentPacket msg) override;
-  NetworkControlUpdate OnReceivedPacket(ReceivedPacket msg) override;
-  NetworkControlUpdate OnStreamsConfig(StreamsConfig msg) override;
+  // How often OnProcessInterval() should be called.
+  static constexpr TimeDelta kProcessInterval = TimeDelta::Millis(25);
+
+  NetworkControlUpdate OnNetworkAvailability(NetworkAvailability msg);
+  NetworkControlUpdate OnNetworkRouteChange(NetworkRouteChange msg);
+  NetworkControlUpdate OnProcessInterval(ProcessInterval msg);
+  NetworkControlUpdate OnRemoteBitrateReport(RemoteBitrateReport msg);
+  NetworkControlUpdate OnRoundTripTimeUpdate(RoundTripTimeUpdate msg);
+  NetworkControlUpdate OnSentPacket(SentPacket msg);
+  NetworkControlUpdate OnStreamsConfig(StreamsConfig msg);
   NetworkControlUpdate OnTargetRateConstraints(
-      TargetRateConstraints msg) override;
-  NetworkControlUpdate OnTransportLossReport(TransportLossReport msg) override;
+      TargetRateConstraints msg);
+  NetworkControlUpdate OnTransportLossReport(TransportLossReport msg);
   NetworkControlUpdate OnTransportPacketsFeedback(
-      TransportPacketsFeedback msg) override;
+      TransportPacketsFeedback msg);
   NetworkControlUpdate OnNetworkStateEstimate(
-      NetworkStateEstimate msg) override;
-
-  NetworkControlUpdate GetNetworkState(Timestamp at_time) const;
+      NetworkStateEstimate msg);
 
  private:
-  friend class GoogCcStatePrinter;
   std::vector<ProbeClusterConfig> ResetConstraints(
       TargetRateConstraints new_constraints);
   void ClampConstraints();
@@ -82,29 +74,16 @@ class GoogCcNetworkController : public NetworkControllerInterface {
                                     Timestamp at_time);
   void UpdateCongestionWindowSize();
   PacerConfig GetPacingRates(Timestamp at_time) const;
-  void SetNetworkStateEstimate(std::optional<NetworkStateEstimate> estimate);
 
   const Environment env_;
-  FieldTrialFlag safe_reset_on_route_change_;
-  FieldTrialFlag safe_reset_acknowledged_rate_;
-  const bool use_min_allocatable_as_lower_bound_;
-  const bool ignore_probes_lower_than_network_estimate_;
-  const bool limit_probes_lower_than_throughput_estimate_;
-  const RateControlSettings rate_control_settings_;
-  const bool limit_pacingfactor_by_upper_link_capacity_estimate_;
-
   const std::unique_ptr<ProbeController> probe_controller_;
-  const std::unique_ptr<CongestionWindowPushbackController>
-      congestion_window_pushback_controller_;
+  CongestionWindowPushbackController congestion_window_pushback_controller_;
 
   SendSideBandwidthEstimation bandwidth_estimation_;
   AlrDetector alr_detector_;
   std::unique_ptr<ProbeBitrateEstimator> probe_bitrate_estimator_;
-  std::unique_ptr<NetworkStateEstimator> network_estimator_;
-  std::unique_ptr<NetworkStatePredictor> network_state_predictor_;
   std::unique_ptr<DelayBasedBwe> delay_based_bwe_;
-  std::unique_ptr<AcknowledgedBitrateEstimatorInterface>
-      acknowledged_bitrate_estimator_;
+  std::unique_ptr<RobustThroughputEstimator> throughput_estimator_;
 
   std::optional<NetworkControllerConfig> initial_config_;
 

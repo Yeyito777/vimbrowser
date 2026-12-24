@@ -31,7 +31,6 @@
 #include "api/units/timestamp.h"
 #include "call/rtp_config.h"
 #include "common_video/frame_counts.h"
-#include "modules/congestion_controller/rtp/congestion_controller_feedback_stats.h"
 #include "modules/rtp_rtcp/include/report_block_data.h"
 #include "modules/rtp_rtcp/include/rtcp_statistics.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
@@ -146,8 +145,6 @@ class RtpTransportControllerSendInterface {
   // the calling thread or make assumptions about the thread context.
   virtual void OnSentPacket(const SentPacketInfo& sent_packet) = 0;
 
-  virtual void OnReceivedPacket(const ReceivedPacket& received_packet) = 0;
-
   virtual void SetSdpBitrateParameters(
       const BitrateConstraints& constraints) = 0;
   virtual void SetClientBitratePreferences(
@@ -160,15 +157,7 @@ class RtpTransportControllerSendInterface {
   virtual void IncludeOverheadInPacedSender() = 0;
 
   virtual void EnsureStarted() = 0;
-  virtual NetworkControllerInterface* GetNetworkController() = 0;
 
-  // Called once it's known that the remote end supports RFC 8888.
-  virtual void SetPreferredRtcpCcAckType(
-      RtcpFeedbackType preferred_rtcp_cc_ack_type) = 0;
-  // Count of RFC8888 feedback reports received
-  virtual std::optional<int> ReceivedCongestionControlFeedbackCount() const = 0;
-  virtual flat_map<uint32_t, ReceivedCongestionControlFeedbackStats>
-  GetCongestionControlFeedbackStatsPerSsrc() const = 0;
   // Count of transport-cc feedback reports received
   virtual std::optional<int> ReceivedTransportCcFeedbackCount() const = 0;
 };

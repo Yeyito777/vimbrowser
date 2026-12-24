@@ -35,11 +35,9 @@
 #include "logging/rtc_event_log/ice_logger.h"
 #include "p2p/base/candidate_pair_interface.h"
 #include "p2p/base/connection_info.h"
-#include "p2p/base/p2p_transport_channel_ice_field_trials.h"
 #include "p2p/base/port_interface.h"
 #include "p2p/base/stun_request.h"
 #include "p2p/base/transport_description.h"
-#include "p2p/dtls/dtls_stun_piggyback_callbacks.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/bitrate_tracker.h"
 #include "rtc_base/callback_list.h"
@@ -243,32 +241,23 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   Timestamp LastPingSent() const;
 
   void Ping();
-  void Ping(Timestamp now,
-            std::unique_ptr<StunByteStringAttribute> delta = nullptr);
+  void Ping(Timestamp now);
   void ReceivedPingResponse(
       TimeDelta rtt,
       absl::string_view request_id,
       const std::optional<uint32_t>& nomination = std::nullopt);
-  std::unique_ptr<IceMessage> BuildPingRequest(
-      std::unique_ptr<StunByteStringAttribute> delta)
-      RTC_RUN_ON(network_thread_);
+  std::unique_ptr<IceMessage> BuildPingRequest() RTC_RUN_ON(network_thread_);
 
   Timestamp LastPingResponseReceived() const;
-  const std::optional<std::string>& last_ping_id_received() const;
 
   // Used to check if any STUN ping response has been received.
   int rtt_samples() const;
 
   Timestamp LastPingReceived() const;
 
-  void ReceivedPing(
-      const std::optional<std::string>& request_id = std::nullopt);
+  void ReceivedPing();
   // Handles the binding request; sends a response if this is a valid request.
   void HandleStunBindingOrGoogPingRequest(IceMessage* msg);
-  // Handles the piggyback acknowledgement of the lastest connectivity check
-  // that the remote peer has received, if it is indicated in the incoming
-  // connectivity check from the peer.
-  void HandlePiggybackCheckAcknowledgementIfAny(StunMessage* msg);
   // Timestamp when data was last sent (or attempted to be sent).
   Timestamp LastSendData() const;
   Timestamp LastDataReceived() const;
@@ -333,13 +322,9 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
 
   bool stable(Timestamp now) const;
 
-  // Check if we sent `val` pings without receving a response.
-  bool TooManyOutstandingPings(const std::optional<int>& val) const;
-
   // Called by Port when the network cost changes.
   void SetLocalCandidateNetworkCost(uint16_t cost);
 
-  void SetIceFieldTrials(const IceFieldTrials* field_trials);
   const EventBasedExponentialMovingAverage& GetRttEstimate() const {
     return rtt_estimate_;
   }
@@ -374,7 +359,7 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
 
   std::unique_ptr<IceMessage> BuildPingRequestForTest() {
     RTC_DCHECK_RUN_ON(network_thread_);
-    return BuildPingRequest(nullptr);
+    return BuildPingRequest();
   }
 
   // Public for unit tests.
@@ -387,26 +372,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   void set_remote_password_for_test(absl::string_view pwd) {
     remote_candidate_.set_password(pwd);
   }
-
-  void SetStunDictConsumer(
-      std::function<std::unique_ptr<StunAttribute>(
-          const StunByteStringAttribute*)> goog_delta_consumer,
-      std::function<void(RTCErrorOr<const StunUInt64Attribute*>)>
-          goog_delta_ack_consumer) {
-    goog_delta_consumer_ = std::move(goog_delta_consumer);
-    goog_delta_ack_consumer_ = std::move(goog_delta_ack_consumer);
-  }
-
-  void ClearStunDictConsumer() {
-    goog_delta_consumer_ = std::nullopt;
-    goog_delta_ack_consumer_ = std::nullopt;
-  }
-
-  void RegisterDtlsPiggyback(DtlsStunPiggybackCallbacks&& callbacks) {
-    dtls_stun_piggyback_callbacks_ = std::move(callbacks);
-  }
-
-  void DeregisterDtlsPiggyback() { dtls_stun_piggyback_callbacks_.reset(); }
 
   void NotifyNominatedForTesting(Connection* connection) {
     NotifyNominated(connection);
@@ -477,10 +442,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
                              uint32_t transaction_id)
       RTC_RUN_ON(network_thread_);
 
-  // Check if this IceMessage is identical
-  // to last message ack:ed STUN_BINDING_REQUEST.
-  bool ShouldSendGoogPing(const StunMessage* message)
-      RTC_RUN_ON(network_thread_);
   // Firing of callbacks.
   void NotifyStateChange(Connection* connection) {
     state_change_callbacks_.Send(connection);
@@ -553,10 +514,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   Timestamp receiving_unchanged_since_ RTC_GUARDED_BY(network_thread_);
   std::vector<SentPing> pings_since_last_response_
       RTC_GUARDED_BY(network_thread_);
-  // Transaction ID of the last connectivity check received. Null if having not
-  // received a ping yet.
-  std::optional<std::string> last_ping_id_received_
-      RTC_GUARDED_BY(network_thread_);
 
   std::optional<TimeDelta> unwritable_timeout_ RTC_GUARDED_BY(network_thread_);
   std::optional<int> unwritable_min_checks_ RTC_GUARDED_BY(network_thread_);
@@ -573,31 +530,11 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
       RTC_GUARDED_BY(network_thread_);
   IceEventLog* ice_event_log_ RTC_GUARDED_BY(network_thread_) = nullptr;
 
-  // GOOG_PING_REQUEST is sent in place of STUN_BINDING_REQUEST
-  // if configured via field trial, the remote peer supports it (signaled
-  // in STUN_BINDING) and if the last STUN BINDING is identical to the one
-  // that is about to be sent.
-  std::optional<bool> remote_support_goog_ping_ RTC_GUARDED_BY(network_thread_);
-  std::unique_ptr<StunMessage> cached_stun_binding_
-      RTC_GUARDED_BY(network_thread_);
-
-  const IceFieldTrials* field_trials_;
   EventBasedExponentialMovingAverage rtt_estimate_
       RTC_GUARDED_BY(network_thread_);
 
-  std::optional<std::function<std::unique_ptr<StunAttribute>(
-      const StunByteStringAttribute*)>>
-      goog_delta_consumer_;
-  std::optional<std::function<void(RTCErrorOr<const StunUInt64Attribute*>)>>
-      goog_delta_ack_consumer_;
   absl::AnyInvocable<void(Connection*, const ReceivedIpPacket&)>
       received_packet_callback_;
-
-  void MaybeAddDtlsPiggybackingAttributes(StunMessage* msg);
-  void MaybeHandleDtlsPiggybackingAttributes(
-      const StunMessage* msg,
-      const StunRequest* original_request);
-  DtlsStunPiggybackCallbacks dtls_stun_piggyback_callbacks_;
 
   CallbackList<Connection*> state_change_callbacks_;
   CallbackList<Connection*> destroyed_callbacks_;

@@ -11,9 +11,7 @@
 #include "logging/rtc_event_log/events/rtc_event_frame_decoded.h"
 
 #include <cstdint>
-#include <memory>
 
-#include "absl/memory/memory.h"
 #include "api/video/video_codec_type.h"
 
 namespace webrtc {
@@ -30,9 +28,5 @@ RtcEventFrameDecoded::RtcEventFrameDecoded(int64_t render_time_ms,
       height_(height),
       codec_(codec),
       qp_(qp) {}
-
-std::unique_ptr<RtcEventFrameDecoded> RtcEventFrameDecoded::Copy() const {
-  return absl::WrapUnique(new RtcEventFrameDecoded(*this));
-}
 
 }  // namespace webrtc

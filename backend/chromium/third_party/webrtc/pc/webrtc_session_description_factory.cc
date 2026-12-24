@@ -117,12 +117,8 @@ WebRtcSessionDescriptionFactory::WebRtcSessionDescriptionFactory(
     const Environment& env)
     : signaling_thread_(context->signaling_thread()),
       transport_desc_factory_(env.field_trials()),
-      session_desc_factory_(env,
-                            context->media_engine(),
-                            context->use_rtx(),
-                            context->ssrc_generator(),
+      session_desc_factory_(context->ssrc_generator(),
                             &transport_desc_factory_,
-                            context->sctp_transport_factory(),
                             codec_lookup_helper),
       // RFC 4566 suggested a Network Time Protocol (NTP) format timestamp
       // as the session id and session version. To simplify, it should be fine

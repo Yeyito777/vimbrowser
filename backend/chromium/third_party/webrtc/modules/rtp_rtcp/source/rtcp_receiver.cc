@@ -41,7 +41,6 @@
 #include "modules/rtp_rtcp/source/rtcp_packet/app.h"
 #include "modules/rtp_rtcp/source/rtcp_packet/bye.h"
 #include "modules/rtp_rtcp/source/rtcp_packet/common_header.h"
-#include "modules/rtp_rtcp/source/rtcp_packet/congestion_control_feedback.h"
 #include "modules/rtp_rtcp/source/rtcp_packet/dlrr.h"
 #include "modules/rtp_rtcp/source/rtcp_packet/extended_reports.h"
 #include "modules/rtp_rtcp/source/rtcp_packet/fir.h"
@@ -112,12 +111,6 @@ RTCPReceiver::RegisteredSsrcs::RegisteredSsrcs(
   if (config.rtx_send_ssrc) {
     ssrcs_.push_back(*config.rtx_send_ssrc);
   }
-  if (config.fec_generator) {
-    std::optional<uint32_t> flexfec_ssrc = config.fec_generator->FecSsrc();
-    if (flexfec_ssrc) {
-      ssrcs_.push_back(*flexfec_ssrc);
-    }
-  }
   // Ensure that the RegisteredSsrcs can inline the SSRCs.
   RTC_DCHECK_LE(ssrcs_.size(), kMaxSimulcastStreams);
 }
@@ -146,7 +139,6 @@ struct RTCPReceiver::PacketInformation {
   std::optional<TimeDelta> rtt;
   uint32_t receiver_estimated_max_bitrate_bps = 0;
   std::unique_ptr<rtcp::TransportFeedback> transport_feedback;
-  std::optional<rtcp::CongestionControlFeedback> congestion_control_feedback;
   std::optional<VideoBitrateAllocation> target_bitrate_allocation;
   std::optional<NetworkStateEstimate> network_state_estimate;
   std::unique_ptr<rtcp::LossNotification> loss_notification;
@@ -157,8 +149,6 @@ RTCPReceiver::RTCPReceiver(const Environment& env,
                            ModuleRtpRtcp* owner)
     : env_(env),
       receiver_only_(config.receiver_only),
-      enable_congestion_controller_feedback_(env_.field_trials().IsEnabled(
-          "WebRTC-RFC8888CongestionControlFeedback")),
       rtp_rtcp_(owner),
       registered_ssrcs_(config),
       network_link_rtcp_observer_(config.network_link_rtcp_observer),
@@ -417,13 +407,6 @@ bool RTCPReceiver::ParseCompoundPacket(std::span<const uint8_t> packet,
           case rtcp::TransportFeedback::kFeedbackMessageType:
             HandleTransportFeedback(rtcp_block, packet_information);
             break;
-          case rtcp::CongestionControlFeedback::kFeedbackMessageType:
-            if (enable_congestion_controller_feedback_) {
-              valid = HandleCongestionControlFeedback(rtcp_block,
-                                                      packet_information);
-              break;
-            }
-            ABSL_FALLTHROUGH_INTENDED;
           default:
             ++num_skipped_packets_;
             break;
@@ -1035,22 +1018,6 @@ void RTCPReceiver::HandleTransportFeedback(
   }
 }
 
-bool RTCPReceiver::HandleCongestionControlFeedback(
-    const CommonHeader& rtcp_block,
-    PacketInformation* packet_information) {
-  rtcp::CongestionControlFeedback feedback;
-  if (!feedback.Parse(rtcp_block) || feedback.packets().empty()) {
-    return false;
-  }
-  uint32_t first_media_source_ssrc = feedback.packets()[0].ssrc;
-  if (first_media_source_ssrc == local_media_ssrc() ||
-      registered_ssrcs_.contains(first_media_source_ssrc)) {
-    packet_information->congestion_control_feedback.emplace(
-        std::move(feedback));
-  }
-  return true;
-}
-
 void RTCPReceiver::NotifyTmmbrUpdated() {
   // Find bounding set.
   std::vector<rtcp::TmmbItem> bounding =
@@ -1146,10 +1113,6 @@ void RTCPReceiver::TriggerCallbacksFromRtcpPacket(
     if (packet_information.transport_feedback != nullptr) {
       network_link_rtcp_observer_->OnTransportFeedback(
           now, *packet_information.transport_feedback);
-    }
-    if (packet_information.congestion_control_feedback) {
-      network_link_rtcp_observer_->OnCongestionControlFeedback(
-          now, *packet_information.congestion_control_feedback);
     }
   }
 

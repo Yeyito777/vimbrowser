@@ -21,14 +21,11 @@
 #include <utility>
 #include <vector>
 
-#include "api/field_trials_view.h"
-#include "api/transport/bandwidth_usage.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "modules/congestion_controller/goog_cc/loss_based_bwe_v2.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 
 namespace webrtc {
 
@@ -36,19 +33,11 @@ class RtcEventLog;
 
 class RttBasedBackoff {
  public:
-  explicit RttBasedBackoff(const FieldTrialsView& key_value_config);
+  RttBasedBackoff();
   ~RttBasedBackoff();
   void UpdatePropagationRtt(Timestamp at_time, TimeDelta propagation_rtt);
   bool IsRttAboveLimit() const;
 
-  FieldTrialFlag disabled_;
-  FieldTrialParameter<TimeDelta> configured_limit_;
-  FieldTrialParameter<double> drop_fraction_;
-  FieldTrialParameter<TimeDelta> drop_interval_;
-  FieldTrialParameter<DataRate> bandwidth_floor_;
-
- public:
-  TimeDelta rtt_limit_;
   Timestamp last_propagation_rtt_update_;
   TimeDelta last_propagation_rtt_;
   Timestamp last_packet_sent_;
@@ -60,8 +49,7 @@ class RttBasedBackoff {
 class SendSideBandwidthEstimation {
  public:
   SendSideBandwidthEstimation() = delete;
-  SendSideBandwidthEstimation(const FieldTrialsView* key_value_config,
-                              RtcEventLog* event_log);
+  explicit SendSideBandwidthEstimation(RtcEventLog* event_log);
   ~SendSideBandwidthEstimation();
 
   void OnRouteChange();
@@ -100,16 +88,11 @@ class SendSideBandwidthEstimation {
   void SetSendBitrate(DataRate bitrate, Timestamp at_time);
   void SetMinMaxBitrate(DataRate min_bitrate, DataRate max_bitrate);
   int GetMinBitrate() const;
-  void SetAcknowledgedRate(std::optional<DataRate> acknowledged_rate,
-                           Timestamp at_time);
+  void SetAcknowledgedRate(std::optional<DataRate> acknowledged_rate);
   void UpdateLossBasedEstimator(const TransportPacketsFeedback& report,
-                                BandwidthUsage delay_detector_state,
-                                std::optional<DataRate> probe_bitrate,
                                 bool in_alr);
 
  private:
-  friend class GoogCcStatePrinter;
-
   enum UmaState { kNoUpdate, kFirstDone, kDone };
 
   bool IsInStartPhase(Timestamp at_time) const;
@@ -139,10 +122,6 @@ class SendSideBandwidthEstimation {
   // should be cleaned up.
   void ApplyTargetLimits(Timestamp at_time);
 
-  bool LossBasedBandwidthEstimatorV2Enabled() const;
-  bool LossBasedBandwidthEstimatorV2ReadyForUse() const;
-
-  const FieldTrialsView* key_value_config_;
   RttBasedBackoff rtt_backoff_;
 
   std::deque<std::pair<Timestamp, DataRate> > min_bitrate_history_;
@@ -151,7 +130,6 @@ class SendSideBandwidthEstimation {
   int lost_packets_since_last_loss_update_;
   int expected_packets_since_last_loss_update_;
 
-  std::optional<DataRate> acknowledged_rate_;
   DataRate current_target_;
   DataRate last_logged_target_;
   DataRate min_bitrate_configured_;
@@ -179,12 +157,8 @@ class SendSideBandwidthEstimation {
   std::vector<bool> rampup_uma_stats_updated_;
   RtcEventLog* const event_log_;
   Timestamp last_rtc_event_log_;
-  float low_loss_threshold_;
-  float high_loss_threshold_;
-  DataRate bitrate_threshold_;
   std::unique_ptr<LossBasedBweV2> loss_based_bandwidth_estimator_v2_;
   LossBasedState loss_based_state_;
-  FieldTrialFlag disable_receiver_limit_caps_only_;
 };
 }  // namespace webrtc
 #endif  // MODULES_CONGESTION_CONTROLLER_GOOG_CC_SEND_SIDE_BANDWIDTH_ESTIMATION_H_

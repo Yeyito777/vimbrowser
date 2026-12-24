@@ -36,9 +36,7 @@ IncomingVideoStream::IncomingVideoStream(
       callback_(callback),
       incoming_render_queue_(env.task_queue_factory().CreateTaskQueue(
           "IncomingVideoStreamQueue",
-          env.field_trials().IsEnabled("WebRTC-MediaTaskQueuePriorities")
-              ? TaskQueueFactory::Priority::kVideo
-              : TaskQueueFactory::Priority::kHigh)) {}
+          TaskQueueFactory::Priority::kHigh)) {}
 
 IncomingVideoStream::~IncomingVideoStream() {
   RTC_DCHECK(main_thread_checker_.IsCurrent());

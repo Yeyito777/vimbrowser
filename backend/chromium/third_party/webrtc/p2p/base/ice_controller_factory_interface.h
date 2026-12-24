@@ -19,7 +19,6 @@
 #include "p2p/base/connection.h"
 #include "p2p/base/ice_controller_interface.h"
 #include "p2p/base/ice_transport_internal.h"
-#include "p2p/base/p2p_transport_channel_ice_field_trials.h"
 #include "p2p/base/transport_description.h"
 
 namespace webrtc {
@@ -30,8 +29,6 @@ struct IceControllerFactoryArgs {
   std::function<IceTransportStateInternal()> ice_transport_state_func;
   std::function<IceRole()> ice_role_func;
   std::function<bool(const Connection*)> is_connection_pruned_func;
-  const IceFieldTrials* ice_field_trials;
-  std::string ice_controller_field_trials;
 };
 
 class IceControllerFactoryInterface {

@@ -132,8 +132,6 @@ class RtpPayloadParams final {
   const uint32_t ssrc_;
   RtpPayloadState state_;
 
-  const bool generic_picture_id_experiment_;
-  const bool simulate_generic_structure_;
 };
 }  // namespace webrtc
 #endif  // CALL_RTP_PAYLOAD_PARAMS_H_

@@ -14,7 +14,6 @@
 #include <memory>
 #include <optional>
 
-#include "absl/memory/memory.h"
 #include "modules/rtp_rtcp/source/rtp_packet_to_send.h"
 
 namespace webrtc {
@@ -28,10 +27,5 @@ RtcEventRtpPacketOutgoing::RtcEventRtpPacketOutgoing(
       rtx_original_sequence_number_(rtx_original_sequence_number) {}
 
 RtcEventRtpPacketOutgoing::~RtcEventRtpPacketOutgoing() = default;
-
-std::unique_ptr<RtcEventRtpPacketOutgoing> RtcEventRtpPacketOutgoing::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventRtpPacketOutgoing(*this));
-}
 
 }  // namespace webrtc

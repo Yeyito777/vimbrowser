@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/memory/memory.h"
 #include "api/candidate.h"
 
 namespace webrtc {
@@ -52,10 +51,5 @@ RtcEventIceCandidatePairConfig::RtcEventIceCandidatePairConfig(
       candidate_pair_desc_(candidate_pair_desc) {}
 
 RtcEventIceCandidatePairConfig::~RtcEventIceCandidatePairConfig() = default;
-
-std::unique_ptr<RtcEventIceCandidatePairConfig>
-RtcEventIceCandidatePairConfig::Copy() const {
-  return absl::WrapUnique(new RtcEventIceCandidatePairConfig(*this));
-}
 
 }  // namespace webrtc

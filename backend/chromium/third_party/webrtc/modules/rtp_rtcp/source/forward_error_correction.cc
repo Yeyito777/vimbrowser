@@ -87,7 +87,8 @@ ForwardErrorCorrection::ForwardErrorCorrection(
       protected_media_ssrc_(protected_media_ssrc),
       fec_header_reader_(std::move(fec_header_reader)),
       fec_header_writer_(std::move(fec_header_writer)),
-      generated_fec_packets_(fec_header_writer_->MaxFecPackets()),
+      generated_fec_packets_(
+          fec_header_writer_ ? fec_header_writer_->MaxFecPackets() : 0),
       packet_mask_size_(0) {}
 
 ForwardErrorCorrection::~ForwardErrorCorrection() = default;
@@ -105,10 +106,9 @@ std::unique_ptr<ForwardErrorCorrection> ForwardErrorCorrection::CreateFlexfec(
     uint32_t protected_media_ssrc) {
   std::unique_ptr<FecHeaderReader> fec_header_reader(
       new Flexfec03HeaderReader());
-  std::unique_ptr<FecHeaderWriter> fec_header_writer(
-      new Flexfec03HeaderWriter());
+  // FlexFEC is only received, never sent.
   return std::unique_ptr<ForwardErrorCorrection>(new ForwardErrorCorrection(
-      std::move(fec_header_reader), std::move(fec_header_writer), ssrc,
+      std::move(fec_header_reader), /*fec_header_writer=*/nullptr, ssrc,
       protected_media_ssrc));
 }
 

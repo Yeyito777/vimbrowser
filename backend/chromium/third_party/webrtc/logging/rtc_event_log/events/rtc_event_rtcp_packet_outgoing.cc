@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/memory/memory.h"
 #include "api/array_view.h"
 #include "api/rtc_event_log/rtc_event.h"
 
@@ -28,10 +27,5 @@ RtcEventRtcpPacketOutgoing::RtcEventRtcpPacketOutgoing(
     : RtcEvent(other), packet_(other.packet_.data(), other.packet_.size()) {}
 
 RtcEventRtcpPacketOutgoing::~RtcEventRtcpPacketOutgoing() = default;
-
-std::unique_ptr<RtcEventRtcpPacketOutgoing> RtcEventRtcpPacketOutgoing::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventRtcpPacketOutgoing(*this));
-}
 
 }  // namespace webrtc

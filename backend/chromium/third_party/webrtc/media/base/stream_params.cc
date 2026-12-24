@@ -146,7 +146,6 @@ std::string StreamParams::ToString() const {
 
 void StreamParams::GenerateSsrcs(int num_layers,
                                  bool generate_fid,
-                                 bool generate_fec_fr,
                                  UniqueRandomIdGenerator* ssrc_generator) {
   RTC_DCHECK_GE(num_layers, 0);
   RTC_DCHECK(ssrc_generator);
@@ -165,12 +164,6 @@ void StreamParams::GenerateSsrcs(int num_layers,
   if (generate_fid) {
     for (uint32_t ssrc : primary_ssrcs) {
       AddFidSsrc(ssrc, ssrc_generator->GenerateId());
-    }
-  }
-
-  if (generate_fec_fr) {
-    for (uint32_t ssrc : primary_ssrcs) {
-      AddFecFrSsrc(ssrc, ssrc_generator->GenerateId());
     }
   }
 }

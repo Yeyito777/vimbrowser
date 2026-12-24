@@ -116,8 +116,6 @@ struct MediaSessionOptions {
   // this internal interface.
   bool use_obsolete_sctp_sdp = true;
 
-  // Parse and serialize the draft-hancke-tsvwg-snap sctp-init.
-  bool use_sctp_snap = false;
 };
 
 }  //  namespace webrtc

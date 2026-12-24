@@ -21,14 +21,11 @@
 #include "absl/algorithm/container.h"
 #include "absl/strings/match.h"
 #include "absl/strings/string_view.h"
-#include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/media_types.h"
 #include "api/rtc_error.h"
 #include "api/rtp_parameters.h"
 #include "api/rtp_transceiver_direction.h"
 #include "api/sctp_transport_interface.h"
-#include "api/transport/sctp_transport_factory_interface.h"
 #include "media/base/codec.h"
 #include "media/base/media_constants.h"
 #include "media/base/media_engine.h"
@@ -47,7 +44,6 @@
 #include "pc/simulcast_description.h"
 #include "pc/used_ids.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/unique_id_generator.h"
@@ -108,12 +104,6 @@ bool ContainsRtxCodec(const std::vector<Codec>& codecs) {
          }) != codecs.end();
 }
 
-bool ContainsFlexfecCodec(const std::vector<Codec>& codecs) {
-  return absl::c_find_if(codecs, [](const Codec& c) {
-           return c.GetResiliencyType() == Codec::ResiliencyType::kFlexfec;
-         }) != codecs.end();
-}
-
 bool IsComfortNoiseCodec(const Codec& codec) {
   return absl::EqualsIgnoreCase(codec.name, kComfortNoiseCodecName);
 }
@@ -152,28 +142,12 @@ StreamParams CreateStreamParamsForNewSenderWithSsrcs(
     const SenderOptions& sender,
     const std::string& rtcp_cname,
     bool include_rtx_streams,
-    bool include_flexfec_stream,
-    UniqueRandomIdGenerator* ssrc_generator,
-    const FieldTrialsView& field_trials) {
+    UniqueRandomIdGenerator* ssrc_generator) {
   StreamParams result;
   result.id = sender.track_id;
 
-  // TODO(brandtr): Update when we support multistream protection.
-  if (include_flexfec_stream && sender.num_sim_layers > 1) {
-    include_flexfec_stream = false;
-    RTC_LOG(LS_WARNING)
-        << "Our FlexFEC implementation only supports protecting "
-           "a single media streams. This session has multiple "
-           "media streams however, so no FlexFEC SSRC will be generated.";
-  }
-  if (include_flexfec_stream && !field_trials.IsEnabled("WebRTC-FlexFEC-03")) {
-    include_flexfec_stream = false;
-    RTC_LOG(LS_WARNING)
-        << "WebRTC-FlexFEC trial is not enabled, not sending FlexFEC";
-  }
-
   result.GenerateSsrcs(sender.num_sim_layers, include_rtx_streams,
-                       include_flexfec_stream, ssrc_generator);
+                       ssrc_generator);
 
   result.cname = rtcp_cname;
   result.set_stream_ids(sender.stream_ids);
@@ -250,8 +224,7 @@ bool AddStreamParams(const std::vector<SenderOptions>& sender_options,
                      const std::string& rtcp_cname,
                      UniqueRandomIdGenerator* ssrc_generator,
                      StreamParamsVec* current_streams,
-                     MediaContentDescription* content_description,
-                     const FieldTrialsView& field_trials) {
+                     MediaContentDescription* content_description) {
   // SCTP streams are not negotiated using SDP/ContentDescriptions.
   if (IsSctpProtocol(content_description->protocol())) {
     return true;
@@ -259,9 +232,6 @@ bool AddStreamParams(const std::vector<SenderOptions>& sender_options,
 
   const bool include_rtx_streams =
       ContainsRtxCodec(content_description->codecs());
-
-  const bool include_flexfec_stream =
-      ContainsFlexfecCodec(content_description->codecs());
 
   for (const SenderOptions& sender : sender_options) {
     StreamParams* param = GetStreamByIds(*current_streams, sender.track_id);
@@ -272,8 +242,7 @@ bool AddStreamParams(const std::vector<SenderOptions>& sender_options,
               ?
               // Signal SSRCs and legacy simulcast (if requested).
               CreateStreamParamsForNewSenderWithSsrcs(
-                  sender, rtcp_cname, include_rtx_streams,
-                  include_flexfec_stream, ssrc_generator, field_trials)
+                  sender, rtcp_cname, include_rtx_streams, ssrc_generator)
               :
               // Signal RIDs and spec-compliant simulcast (if requested).
               CreateStreamParamsForNewSenderWithRids(sender, rtcp_cname);
@@ -394,12 +363,11 @@ RTCError CreateMediaContentOffer(
     const RtpHeaderExtensions& rtp_extensions,
     UniqueRandomIdGenerator* ssrc_generator,
     StreamParamsVec* current_streams,
-    MediaContentDescription* offer,
-    const FieldTrialsView& field_trials) {
+    MediaContentDescription* offer) {
   offer->AddCodecs(codecs);
   if (!AddStreamParams(media_description_options.sender_options,
                        session_options.rtcp_cname, ssrc_generator,
-                       current_streams, offer, field_trials)) {
+                       current_streams, offer)) {
     LOG_AND_RETURN_ERROR(RTCErrorType::INTERNAL_ERROR,
                          "Failed to add stream parameters");
   }
@@ -530,15 +498,14 @@ bool SetCodecsInAnswer(const MediaContentDescription* offer,
                        const MediaSessionOptions& session_options,
                        UniqueRandomIdGenerator* ssrc_generator,
                        StreamParamsVec* current_streams,
-                       MediaContentDescription* answer,
-                       const FieldTrialsView& field_trials) {
+                       MediaContentDescription* answer) {
   RTC_DCHECK(offer->type() == MediaType::AUDIO ||
              offer->type() == MediaType::VIDEO);
   answer->AddCodecs(local_codecs);
   answer->set_protocol(offer->protocol());
   if (!AddStreamParams(media_description_options.sender_options,
                        session_options.rtcp_cname, ssrc_generator,
-                       current_streams, answer, field_trials)) {
+                       current_streams, answer)) {
     return false;  // Something went seriously wrong.
   }
   return true;
@@ -654,41 +621,15 @@ const TransportDescription* GetTransportDescription(
   return desc;
 }
 
-bool OfferRfc8888(const FieldTrialsView& field_trials) {
-  if (field_trials.IsEnabled("WebRTC-RFC8888CongestionControlFeedback")) {
-    FieldTrialParameter<bool> offer_rfc_8888("offer", false);
-    ParseFieldTrial(
-        {&offer_rfc_8888},
-        field_trials.Lookup("WebRTC-RFC8888CongestionControlFeedback"));
-    return offer_rfc_8888;
-  }
-  return false;
-}
-
-bool AcceptOfferWithRfc8888(const FieldTrialsView& field_trials) {
-  return field_trials.IsEnabled("WebRTC-RFC8888CongestionControlFeedback");
-}
-
 }  // namespace
 
 MediaSessionDescriptionFactory::MediaSessionDescriptionFactory(
-    const Environment& env,
-    const MediaEngineInterface* media_engine,
-    bool rtx_enabled,
     UniqueRandomIdGenerator* ssrc_generator,
     const TransportDescriptionFactory* transport_desc_factory,
-    SctpTransportFactoryInterface* sctp_factory,
     CodecLookupHelper* codec_lookup_helper)
-    : offer_rfc_8888_(OfferRfc8888(transport_desc_factory->trials())),
-      accept_offer_with_rfc_8888_(
-          AcceptOfferWithRfc8888(transport_desc_factory->trials())),
-      ssrc_generator_(ssrc_generator),
+    : ssrc_generator_(ssrc_generator),
       transport_desc_factory_(transport_desc_factory),
-      sctp_factory_(sctp_factory),
-      codec_lookup_helper_(codec_lookup_helper),
-      payload_types_in_transport_trial_enabled_(
-          env.field_trials().IsEnabled("WebRTC-PayloadTypesInTransport")),
-      env_(env) {
+      codec_lookup_helper_(codec_lookup_helper) {
   RTC_CHECK(transport_desc_factory_);
   RTC_CHECK(codec_lookup_helper_);
 }
@@ -849,31 +790,6 @@ MediaSessionDescriptionFactory::CreateAnswerOrError(
   StreamParamsVec current_streams =
       GetCurrentStreamParams(current_active_contents);
 
-  // Decide what congestion control feedback format we're using.
-  bool has_ack_ccfb = false;
-  if (accept_offer_with_rfc_8888_) {
-    bool all_rtp_have_ccfb = true;
-    bool any_rtp_has_ccfb = false;
-    for (const auto& content : offer->contents()) {
-      if (content.type != MediaProtocolType::kRtp) {
-        continue;
-      }
-      if (content.media_description()->rtcp_fb_ack_ccfb()) {
-        any_rtp_has_ccfb = true;
-      } else {
-        all_rtp_have_ccfb = false;
-      }
-    }
-    if (any_rtp_has_ccfb) {
-      if (all_rtp_have_ccfb) {
-        has_ack_ccfb = true;
-      } else {
-        RTC_LOG(LS_ERROR)
-            << "Inconsistent rtcp_fb_ack_ccfb marking, ignoring all";
-      }
-    }
-  }
-
   auto answer = std::make_unique<SessionDescription>();
 
   // If the offer supports BUNDLE, and we want to use it too, create a BUNDLE
@@ -922,17 +838,9 @@ MediaSessionDescriptionFactory::CreateAnswerOrError(
         msection_index < current_description->contents().size()) {
       current_content = &current_description->contents()[msection_index];
     }
-    // Don't offer the transport-cc header extension if "ack ccfb" is in use.
-    auto header_extensions_in = media_description_options.header_extensions;
-    if (has_ack_ccfb) {
-      for (auto& option : header_extensions_in) {
-        if (option.uri == RtpExtension::kTransportSequenceNumberUri) {
-          option.direction = RtpTransceiverDirection::kStopped;
-        }
-      }
-    }
     RtpHeaderExtensions header_extensions = RtpHeaderExtensionsFromCapabilities(
-        UnstoppedRtpHeaderExtensionCapabilities(header_extensions_in));
+        UnstoppedRtpHeaderExtensionCapabilities(
+            media_description_options.header_extensions));
     RTCError error;
     switch (media_description_options.type) {
       case MediaType::AUDIO:
@@ -940,7 +848,7 @@ MediaSessionDescriptionFactory::CreateAnswerOrError(
         error = AddRtpContentForAnswer(
             media_description_options, session_options, offer_content, offer,
             current_content, current_description, bundle_transport,
-            header_extensions, &current_streams, answer.get(), has_ack_ccfb,
+            header_extensions, &current_streams, answer.get(),
             &ice_credentials);
         break;
       case MediaType::DATA:
@@ -1190,12 +1098,10 @@ RTCError MediaSessionDescriptionFactory::AddRtpContentForOffer(
   } else {
     content_description = std::make_unique<VideoContentDescription>();
   }
-  // RFC 8888 support.
-  content_description->set_rtcp_fb_ack_ccfb(offer_rfc_8888_);
   auto error = CreateMediaContentOffer(
       media_description_options, session_options, codecs_to_include,
       header_extensions, ssrc_generator(), current_streams,
-      content_description.get(), transport_desc_factory_->trials());
+      content_description.get());
   if (!error.ok()) {
     return error;
   }
@@ -1238,19 +1144,6 @@ RTCError MediaSessionDescriptionFactory::AddDataContentForOffer(
                                       : kMediaProtocolSctp);
   data->set_use_sctpmap(session_options.use_obsolete_sctp_sdp);
   data->set_max_message_size(kSctpSendBufferSize);
-  if (session_options.use_sctp_snap) {
-    if (current_content && current_content->media_description()) {
-      auto current_data_description =
-          current_content->media_description()->as_sctp();
-      RTC_DCHECK(current_data_description);
-      data->set_sctp_init(current_data_description->sctp_init());
-    }
-    if (!data->sctp_init().has_value()) {
-      // Create a sctp-init on subsequent offers even if the remote side
-      // has not negotiated one previously.
-      data->set_sctp_init(sctp_factory_->GenerateConnectionToken(env_));
-    }
-  }
 
   auto error = CreateContentOffer(media_description_options, session_options,
                                   RtpHeaderExtensions(), ssrc_generator(),
@@ -1311,7 +1204,6 @@ RTCError MediaSessionDescriptionFactory::AddRtpContentForAnswer(
     const RtpHeaderExtensions& header_extensions,
     StreamParamsVec* current_streams,
     SessionDescription* answer,
-    bool include_ccfb_in_answer,
     IceCredentialsIterator* ice_credentials) const {
   RTC_DCHECK(media_description_options.type == MediaType::AUDIO ||
              media_description_options.type == MediaType::VIDEO);
@@ -1372,21 +1264,10 @@ RTCError MediaSessionDescriptionFactory::AddRtpContentForAnswer(
   } else {
     answer_content = std::make_unique<VideoContentDescription>();
   }
-  // RFC 8888 support. Only answer with "ack ccfb" if offer has it and
-  // experiment is enabled.
-  if (offer_content_description->rtcp_fb_ack_ccfb()) {
-    if (accept_offer_with_rfc_8888_ && include_ccfb_in_answer) {
-      answer_content->set_rtcp_fb_ack_ccfb(true);
-      for (auto& codec : codecs_to_include) {
-        codec.feedback_params.Remove(FeedbackParam(kRtcpFbParamTransportCc));
-      }
-    }
-  }
   if (!SetCodecsInAnswer(offer_content_description, codecs_to_include,
                          media_description_options, session_options,
                          ssrc_generator(), current_streams,
-                         answer_content.get(),
-                         transport_desc_factory_->trials())) {
+                         answer_content.get())) {
     LOG_AND_RETURN_ERROR(RTCErrorType::INTERNAL_ERROR,
                          "Failed to set codecs in answer");
   }
@@ -1475,23 +1356,6 @@ RTCError MediaSessionDescriptionFactory::AddDataContentForAnswer(
     // Respond with sctpmap if the offer uses sctpmap.
     bool offer_uses_sctpmap = offer_data_description->use_sctpmap();
     data_answer->as_sctp()->set_use_sctpmap(offer_uses_sctpmap);
-
-    // Respond with sctp-init if the offer had sctp-init.
-    if (session_options.use_sctp_snap) {
-      if (offer_data_description->sctp_init().has_value()) {
-        if (current_content && current_content->media_description()) {
-          auto current_data_description =
-              current_content->media_description()->as_sctp();
-          RTC_DCHECK(current_data_description);
-          data_answer->as_sctp()->set_sctp_init(
-              current_data_description->sctp_init());
-        }
-        if (!data_answer->as_sctp()->sctp_init().has_value()) {
-          data_answer->as_sctp()->set_sctp_init(
-              sctp_factory_->GenerateConnectionToken(env_));
-        }
-      }
-    }
   } else {
     RTC_DCHECK_NOTREACHED() << "Non-SCTP data content found";
   }

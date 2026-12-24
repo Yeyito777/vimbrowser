@@ -58,7 +58,6 @@
 #include "p2p/base/port_interface.h"
 #include "p2p/base/transport_description.h"
 #include "p2p/base/wrapping_active_ice_controller.h"
-#include "p2p/dtls/dtls_stun_piggyback_callbacks.h"
 #include "rtc_base/async_packet_socket.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/dscp.h"
@@ -197,8 +196,6 @@ P2PTransportChannel::P2PTransportChannel(
       });
   ice_event_log_.set_event_log(&env_.event_log());
 
-  ParseFieldTrials(env_.field_trials());
-
   IceControllerFactoryArgs args{
       .env = env_,
       .ice_transport_state_func = [this] { return GetState(); },
@@ -207,10 +204,7 @@ P2PTransportChannel::P2PTransportChannel(
           [this](const Connection* connection) {
             return IsPortPruned(connection->port()) ||
                    IsRemoteCandidatePruned(connection->remote_candidate());
-          },
-      .ice_field_trials = &ice_field_trials_,
-      .ice_controller_field_trials =
-          env_.field_trials().Lookup("WebRTC-IceControllerFieldTrials")};
+          }};
 
   if (active_ice_controller_factory) {
     ActiveIceControllerFactoryArgs active_args{.legacy_args = args,
@@ -308,23 +302,6 @@ void P2PTransportChannel::AddConnection(Connection* connection) {
   had_connection_ = true;
 
   connection->set_ice_event_log(&ice_event_log_);
-  connection->SetIceFieldTrials(&ice_field_trials_);
-  connection->SetStunDictConsumer(
-      [this](const StunByteStringAttribute* delta) {
-        return GoogDeltaReceived(delta);
-      },
-      [this](RTCErrorOr<const StunUInt64Attribute*> delta_ack) {
-        GoogDeltaAckReceived(std::move(delta_ack));
-      });
-  if (!dtls_stun_piggyback_callbacks_.empty()) {
-    connection->RegisterDtlsPiggyback(DtlsStunPiggybackCallbacks(
-        [&](auto request) {
-          return dtls_stun_piggyback_callbacks_.send_data(request);
-        },
-        [&](auto data, auto ack) {
-          dtls_stun_piggyback_callbacks_.recv_data(data, ack);
-        }));
-  }
 
   LogCandidatePairConfig(connection, IceCandidatePairConfigType::kAdded);
 
@@ -707,121 +684,8 @@ void P2PTransportChannel::SetIceConfig(const IceConfig& config) {
   allocator_->SetVpnPreference(config_.vpn_preference);
 
   ice_controller_->SetIceConfig(config_);
-  if (config_.dtls_handshake_in_stun != config.dtls_handshake_in_stun) {
-    config_.dtls_handshake_in_stun = config.dtls_handshake_in_stun;
-    RTC_LOG(LS_INFO) << "Set DTLS handshake in STUN to "
-                     << config.dtls_handshake_in_stun;
-  }
 
   RTC_DCHECK(config_.IsValid().ok());
-}
-
-void P2PTransportChannel::ParseFieldTrials(
-    const FieldTrialsView& field_trials) {
-  if (field_trials.IsEnabled("WebRTC-ExtraICEPing")) {
-    RTC_LOG(LS_INFO) << "Set WebRTC-ExtraICEPing: Enabled";
-  }
-
-  StructParametersParser::Create(
-      // go/skylift-light
-      "skip_relay_to_non_relay_connections",
-      &ice_field_trials_.skip_relay_to_non_relay_connections,
-      // Limiting pings sent.
-      "max_outstanding_pings", &ice_field_trials_.max_outstanding_pings,
-      // Delay initial selection of connection.
-      "initial_select_dampening", &ice_field_trials_.initial_select_dampening,
-      // Delay initial selection of connections, that are receiving.
-      "initial_select_dampening_ping_received",
-      &ice_field_trials_.initial_select_dampening_ping_received,
-      // Reply that we support goog ping.
-      "announce_goog_ping", &ice_field_trials_.announce_goog_ping,
-      // Use goog ping if remote support it.
-      "enable_goog_ping", &ice_field_trials_.enable_goog_ping,
-      // How fast does a RTT sample decay.
-      "rtt_estimate_halftime_ms", &ice_field_trials_.rtt_estimate_halftime_ms,
-      // Make sure that nomination reaching ICE controlled asap.
-      "send_ping_on_switch_ice_controlling",
-      &ice_field_trials_.send_ping_on_switch_ice_controlling,
-      // Make sure that nomination reaching ICE controlled asap.
-      "send_ping_on_selected_ice_controlling",
-      &ice_field_trials_.send_ping_on_selected_ice_controlling,
-      // Reply to nomination ASAP.
-      "send_ping_on_nomination_ice_controlled",
-      &ice_field_trials_.send_ping_on_nomination_ice_controlled,
-      // Allow connections to live untouched longer that 30s.
-      "dead_connection_timeout_ms",
-      &ice_field_trials_.dead_connection_timeout_ms,
-      // Stop gathering on strongly connected.
-      "stop_gather_on_strongly_connected",
-      &ice_field_trials_.stop_gather_on_strongly_connected,
-      // GOOG_DELTA
-      "enable_goog_delta", &ice_field_trials_.enable_goog_delta,
-      "answer_goog_delta", &ice_field_trials_.answer_goog_delta)
-      ->Parse(field_trials.Lookup("WebRTC-IceFieldTrials"));
-
-  if (ice_field_trials_.dead_connection_timeout_ms < 30000) {
-    RTC_LOG(LS_WARNING) << "dead_connection_timeout_ms set to "
-                        << ice_field_trials_.dead_connection_timeout_ms
-                        << " increasing it to 30000";
-    ice_field_trials_.dead_connection_timeout_ms = 30000;
-  }
-
-  if (ice_field_trials_.skip_relay_to_non_relay_connections) {
-    RTC_LOG(LS_INFO) << "Set skip_relay_to_non_relay_connections";
-  }
-
-  if (ice_field_trials_.max_outstanding_pings.has_value()) {
-    RTC_LOG(LS_INFO) << "Set max_outstanding_pings: "
-                     << *ice_field_trials_.max_outstanding_pings;
-  }
-
-  if (ice_field_trials_.initial_select_dampening.has_value()) {
-    RTC_LOG(LS_INFO) << "Set initial_select_dampening: "
-                     << *ice_field_trials_.initial_select_dampening;
-  }
-
-  if (ice_field_trials_.initial_select_dampening_ping_received.has_value()) {
-    RTC_LOG(LS_INFO)
-        << "Set initial_select_dampening_ping_received: "
-        << *ice_field_trials_.initial_select_dampening_ping_received;
-  }
-
-  // DSCP override, allow user to specify (any) int value
-  // that will be used for tagging all packets.
-  StructParametersParser::Create("override_dscp",
-                                 &ice_field_trials_.override_dscp)
-      ->Parse(field_trials.Lookup("WebRTC-DscpFieldTrial"));
-
-  if (ice_field_trials_.override_dscp) {
-    SetOption(Socket::OPT_DSCP, *ice_field_trials_.override_dscp);
-  }
-
-  std::string field_trial_string =
-      field_trials.Lookup("WebRTC-SetSocketReceiveBuffer");
-  int receive_buffer_size_kb = 0;
-  sscanf(field_trial_string.c_str(), "Enabled-%d", &receive_buffer_size_kb);
-  if (receive_buffer_size_kb > 0) {
-    RTC_LOG(LS_INFO) << "Set WebRTC-SetSocketReceiveBuffer: Enabled and set to "
-                     << receive_buffer_size_kb << "kb";
-    SetOption(Socket::OPT_RCVBUF, receive_buffer_size_kb * 1024);
-  }
-
-  ice_field_trials_.piggyback_ice_check_acknowledgement =
-      field_trials.IsEnabled("WebRTC-PiggybackIceCheckAcknowledgement");
-
-  ice_field_trials_.extra_ice_ping =
-      field_trials.IsEnabled("WebRTC-ExtraICEPing");
-
-  if (!ice_field_trials_.enable_goog_delta) {
-    stun_dict_writer_.Disable();
-  }
-
-  if (field_trials.IsEnabled("WebRTC-RFC8888CongestionControlFeedback")) {
-    int desired_recv_esn = 1;
-    RTC_LOG(LS_INFO) << "Set WebRTC-RFC8888CongestionControlFeedback: Enable "
-                        "and set ECN recving mode";
-    SetOption(Socket::OPT_RECV_ECN, desired_recv_esn);
-  }
 }
 
 const IceConfig& P2PTransportChannel::config() const {
@@ -1166,11 +1030,6 @@ void P2PTransportChannel::OnNominated(Connection* conn) {
     return;
   }
 
-  if (ice_field_trials_.send_ping_on_nomination_ice_controlled &&
-      conn != nullptr) {
-    SendPingRequestInternal(conn);
-  }
-
   // TODO(qingsi): RequestSortAndStateUpdate will eventually call
   // MaybeSwitchSelectedConnection again. Rewrite this logic.
   if (ice_controller_->OnImmediateSwitchRequest(
@@ -1463,18 +1322,6 @@ bool P2PTransportChannel::CreateConnection(PortInterface* port,
     return false;
   }
 
-  if (ice_field_trials_.skip_relay_to_non_relay_connections) {
-    IceCandidateType port_type = port->Type();
-    if ((port_type != remote_candidate.type()) &&
-        (port_type == IceCandidateType::kRelay ||
-         remote_candidate.is_relay())) {
-      RTC_LOG(LS_INFO) << ToString() << ": skip creating connection "
-                       << IceCandidateTypeToString(port_type) << " to "
-                       << remote_candidate.type_name();
-      return false;
-    }
-  }
-
   // Look for an existing connection with this remote address.  If one is not
   // found or it is found but the existing remote candidate has an older
   // generation, then we can create a new connection for this address.
@@ -1582,10 +1429,6 @@ void P2PTransportChannel::RememberRemoteCandidate(
 // port objects.
 int P2PTransportChannel::SetOption(Socket::Option opt, int value) {
   RTC_DCHECK_RUN_ON(&network_thread_);
-  if (ice_field_trials_.override_dscp && opt == Socket::OPT_DSCP) {
-    value = *ice_field_trials_.override_dscp;
-  }
-
   OptionMap::iterator it = options_.find(opt);
   if (it == options_.end()) {
     options_.insert(std::make_pair(opt, value));
@@ -1880,13 +1723,6 @@ void P2PTransportChannel::SwitchSelectedConnectionInternal(
     RTC_LOG(LS_INFO) << ToString() << ": No selected connection";
   }
 
-  if (conn != nullptr && ice_role_ == ICEROLE_CONTROLLING &&
-      ((ice_field_trials_.send_ping_on_switch_ice_controlling &&
-        old_selected_connection != nullptr) ||
-       ice_field_trials_.send_ping_on_selected_ice_controlling)) {
-    SendPingRequestInternal(conn);
-  }
-
   NotifyNetworkRouteChanged(network_route_);
 
   // Create event for candidate pair change.
@@ -2108,7 +1944,7 @@ void P2PTransportChannel::PingConnection(Connection* conn) {
   conn->set_nomination(nomination);
   conn->set_use_candidate_attr(use_candidate_attr);
   last_ping_sent_ = env_.clock().CurrentTime();
-  conn->Ping(last_ping_sent_, stun_dict_writer_.CreateDelta());
+  conn->Ping(last_ping_sent_);
 }
 
 uint32_t P2PTransportChannel::GetNominationAttr(Connection* conn) const {
@@ -2134,13 +1970,11 @@ void P2PTransportChannel::OnConnectionStateChange(Connection* connection) {
   // the connection is at the latest generation. It is not enough to check
   // that the connection becomes weakly connected because the connection may
   // be changing from (writable, receiving) to (writable, not receiving).
-  if (ice_field_trials_.stop_gather_on_strongly_connected) {
-    bool strongly_connected = !connection->weak();
-    bool latest_generation = connection->local_candidate().generation() >=
-                             allocator_session()->generation();
-    if (strongly_connected && latest_generation) {
-      MaybeStopPortAllocatorSessions();
-    }
+  bool strongly_connected = !connection->weak();
+  bool latest_generation = connection->local_candidate().generation() >=
+                           allocator_session()->generation();
+  if (strongly_connected && latest_generation) {
+    MaybeStopPortAllocatorSessions();
   }
   // We have to unroll the stack before doing this because we may be changing
   // the state of connections while sorting.
@@ -2187,8 +2021,6 @@ void P2PTransportChannel::RemoveConnection(Connection* connection) {
   RTC_DCHECK(it != connections_.end());
   connection->DeregisterReceivedPacketCallback();
   connections_.erase(it);
-  connection->ClearStunDictConsumer();
-  connection->DeregisterDtlsPiggyback();
   ice_controller_->OnConnectionDestroyed(connection);
 }
 
@@ -2348,52 +2180,6 @@ void P2PTransportChannel::LogCandidatePairConfig(
   }
   ice_event_log_.LogCandidatePairConfig(type, conn->id(),
                                         conn->ToLogDescription());
-}
-
-std::unique_ptr<StunAttribute> P2PTransportChannel::GoogDeltaReceived(
-    const StunByteStringAttribute* delta) {
-  auto error = stun_dict_view_.ApplyDelta(*delta);
-  if (error.ok()) {
-    auto& result = error.value();
-    RTC_LOG(LS_INFO) << "Applied GOOG_DELTA";
-    dictionary_view_updated_callback_list_.Send(this, stun_dict_view_,
-                                                result.second);
-    return std::move(result.first);
-  } else {
-    RTC_LOG(LS_ERROR) << "Failed to apply GOOG_DELTA: "
-                      << error.error().message();
-  }
-  return nullptr;
-}
-
-void P2PTransportChannel::GoogDeltaAckReceived(
-    RTCErrorOr<const StunUInt64Attribute*> error_or_ack) {
-  if (error_or_ack.ok()) {
-    RTC_LOG(LS_ERROR) << "Applied GOOG_DELTA_ACK";
-    auto ack = error_or_ack.value();
-    stun_dict_writer_.ApplyDeltaAck(*ack);
-    dictionary_writer_synced_callback_list_.Send(this, stun_dict_writer_);
-  } else {
-    stun_dict_writer_.Disable();
-    RTC_LOG(LS_ERROR) << "Failed GOOG_DELTA_ACK: "
-                      << error_or_ack.error().message();
-  }
-}
-
-void P2PTransportChannel::SetDtlsStunPiggybackCallbacks(
-    DtlsStunPiggybackCallbacks&& callbacks) {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  RTC_DCHECK(connections_.empty());
-  RTC_DCHECK(!callbacks.empty());
-  dtls_stun_piggyback_callbacks_ = std::move(callbacks);
-}
-
-void P2PTransportChannel::ResetDtlsStunPiggybackCallbacks() {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  dtls_stun_piggyback_callbacks_.reset();
-  for (auto& connection : connections_) {
-    connection->DeregisterDtlsPiggyback();
-  }
 }
 
 size_t P2PTransportChannel::PermissionQueriesOutstandingForTesting() const {

@@ -18,7 +18,6 @@
 #include <vector>
 
 #include "api/crypto/frame_decryptor_interface.h"
-#include "api/field_trials_view.h"
 #include "api/media_types.h"
 #include "api/scoped_refptr.h"
 #include "modules/rtp_rtcp/source/frame_object.h"
@@ -30,11 +29,8 @@ namespace webrtc {
 
 BufferedFrameDecryptor::BufferedFrameDecryptor(
     OnDecryptedFrameCallback* decrypted_frame_callback,
-    OnDecryptionStatusChangeCallback* decryption_status_change_callback,
-    const FieldTrialsView& field_trials)
-    : generic_descriptor_auth_experiment_(
-          !field_trials.IsDisabled("WebRTC-GenericDescriptorAuth")),
-      decrypted_frame_callback_(decrypted_frame_callback),
+    OnDecryptionStatusChangeCallback* decryption_status_change_callback)
+    : decrypted_frame_callback_(decrypted_frame_callback),
       decryption_status_change_callback_(decryption_status_change_callback) {}
 
 BufferedFrameDecryptor::~BufferedFrameDecryptor() {}
@@ -80,11 +76,8 @@ BufferedFrameDecryptor::FrameDecision BufferedFrameDecryptor::DecryptFrame(
   std::span<uint8_t> inline_decrypted_bitstream(frame->mutable_data(),
                                                 max_plaintext_byte_size);
 
-  // Enable authenticating the header if the field trial isn't disabled.
-  std::vector<uint8_t> additional_data;
-  if (generic_descriptor_auth_experiment_) {
-    additional_data = RtpDescriptorAuthentication(frame->GetRtpVideoHeader());
-  }
+  std::vector<uint8_t> additional_data =
+      RtpDescriptorAuthentication(frame->GetRtpVideoHeader());
 
   // Attempt to decrypt the video frame.
   const FrameDecryptorInterface::Result decrypt_result =

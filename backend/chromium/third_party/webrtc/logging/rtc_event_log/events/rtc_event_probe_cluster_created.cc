@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/memory/memory.h"
 
 namespace webrtc {
 
@@ -25,10 +24,5 @@ RtcEventProbeClusterCreated::RtcEventProbeClusterCreated(int32_t id,
       bitrate_bps_(bitrate_bps),
       min_probes_(min_probes),
       min_bytes_(min_bytes) {}
-
-std::unique_ptr<RtcEventProbeClusterCreated> RtcEventProbeClusterCreated::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventProbeClusterCreated(*this));
-}
 
 }  // namespace webrtc

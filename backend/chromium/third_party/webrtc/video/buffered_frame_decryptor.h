@@ -16,7 +16,6 @@
 #include <memory>
 
 #include "api/crypto/frame_decryptor_interface.h"
-#include "api/field_trials_view.h"
 #include "api/scoped_refptr.h"
 #include "modules/rtp_rtcp/source/frame_object.h"
 
@@ -59,8 +58,7 @@ class BufferedFrameDecryptor final {
   // Constructs a new BufferedFrameDecryptor that can hold
   explicit BufferedFrameDecryptor(
       OnDecryptedFrameCallback* decrypted_frame_callback,
-      OnDecryptionStatusChangeCallback* decryption_status_change_callback,
-      const FieldTrialsView& field_trials);
+      OnDecryptionStatusChangeCallback* decryption_status_change_callback);
 
   ~BufferedFrameDecryptor();
   // This object cannot be copied.
@@ -91,7 +89,6 @@ class BufferedFrameDecryptor final {
 
   static const size_t kMaxStashedFrames = 24;
 
-  const bool generic_descriptor_auth_experiment_;
   bool first_frame_decrypted_ = false;
   FrameDecryptorInterface::Status last_status_ =
       FrameDecryptorInterface::Status::kUnknown;

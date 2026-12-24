@@ -109,8 +109,7 @@ VideoStreamBufferController::VideoStreamBufferController(
       frame_decode_scheduler_(std::move(frame_decode_scheduler)),
       jitter_estimator_(clock_, field_trials),
       buffer_(std::make_unique<FrameBuffer>(kMaxFramesBuffered,
-                                            kMaxFramesHistory,
-                                            field_trials)),
+                                            kMaxFramesHistory)),
       decode_timing_(clock_, timing_),
       timeout_tracker_(
           clock_,
@@ -148,8 +147,8 @@ void VideoStreamBufferController::SetProtectionMode(
 void VideoStreamBufferController::Clear() {
   RTC_DCHECK_RUN_ON(&worker_sequence_checker_);
   stats_proxy_->OnDroppedFrames(buffer_->CurrentSize());
-  buffer_ = std::make_unique<FrameBuffer>(kMaxFramesBuffered, kMaxFramesHistory,
-                                          field_trials_);
+  buffer_ =
+      std::make_unique<FrameBuffer>(kMaxFramesBuffered, kMaxFramesHistory);
   frame_decode_scheduler_->CancelOutstanding();
 }
 

@@ -62,12 +62,11 @@ std::unique_ptr<webrtc::VideoDecoder> CreateDecoder(
 }
 
 std::unique_ptr<webrtc::VideoDecoder> Wrap(
-    const webrtc::Environment& env,
     std::unique_ptr<webrtc::VideoDecoder> software_decoder,
     std::unique_ptr<webrtc::VideoDecoder> hardware_decoder) {
   if (software_decoder && hardware_decoder) {
     return webrtc::CreateVideoDecoderSoftwareFallbackWrapper(
-        env, std::move(software_decoder), std::move(hardware_decoder));
+        std::move(software_decoder), std::move(hardware_decoder));
   }
   return hardware_decoder ? std::move(hardware_decoder)
                           : std::move(software_decoder);
@@ -183,7 +182,7 @@ class DecoderAdapter : public webrtc::VideoDecoderFactory {
 
     return std::make_unique<StatsCollectingDecoder>(
         format,
-        Wrap(env, std::move(software_decoder), std::move(hardware_decoder)),
+        Wrap(std::move(software_decoder), std::move(hardware_decoder)),
         stats_callback_);
   }
 

@@ -146,25 +146,6 @@ struct RtpConfig {
   // See UlpfecConfig for description.
   UlpfecConfig ulpfec;
 
-  struct Flexfec {
-    Flexfec();
-    Flexfec(const Flexfec&);
-    ~Flexfec();
-    // Payload type of FlexFEC. Set to -1 to disable sending FlexFEC.
-    int payload_type = -1;
-
-    // SSRC of FlexFEC stream.
-    uint32_t ssrc = 0;
-
-    // Vector containing a single element, corresponding to the SSRC of the
-    // media stream being protected by this FlexFEC stream.
-    // The vector MUST have size 1.
-    //
-    // TODO(brandtr): Update comment above when we support
-    // multistream protection.
-    std::vector<uint32_t> protected_media_ssrcs;
-  } flexfec;
-
   // Settings for RTP retransmission payload format, see RFC 4588 for
   // details.
   struct Rtx {
@@ -187,11 +168,9 @@ struct RtpConfig {
 
   bool IsMediaSsrc(uint32_t ssrc) const;
   bool IsRtxSsrc(uint32_t ssrc) const;
-  bool IsFlexfecSsrc(uint32_t ssrc) const;
   std::optional<uint32_t> GetRtxSsrcAssociatedWithMediaSsrc(
       uint32_t media_ssrc) const;
   uint32_t GetMediaSsrcAssociatedWithRtxSsrc(uint32_t rtx_ssrc) const;
-  uint32_t GetMediaSsrcAssociatedWithFlexfecSsrc(uint32_t flexfec_ssrc) const;
   std::optional<std::string> GetRidForSsrc(uint32_t ssrc) const;
 
   // Returns send config for RTP stream by provided simulcast `index`.

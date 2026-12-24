@@ -36,10 +36,6 @@ class SctpTransportFactoryInterface {
   virtual std::unique_ptr<SctpTransportInternal> CreateSctpTransport(
       const Environment& env,
       DtlsTransportInternal* channel) = 0;
-
-  // Generate sctp-init token.
-  virtual std::vector<uint8_t> GenerateConnectionToken(
-      const Environment& env) = 0;
 };
 
 }  // namespace webrtc

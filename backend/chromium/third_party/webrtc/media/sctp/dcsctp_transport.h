@@ -23,7 +23,6 @@
 #include "api/array_view.h"
 #include "api/dtls_transport_interface.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/priority.h"
 #include "api/rtc_error.h"
 #include "api/sctp_transport_interface.h"
@@ -78,7 +77,6 @@ class DcSctpTransport : public SctpTransportInternal,
   size_t buffered_amount_low_threshold(int sid) const override;
   void SetBufferedAmountLowThreshold(int sid, size_t bytes) override;
 
-  static std::vector<uint8_t> GenerateConnectionToken(const Environment& env);
 
  private:
   // dcsctp::DcSctpSocketCallbacks
@@ -153,8 +151,7 @@ class DcSctpTransport : public SctpTransportInternal,
   std::optional<std::vector<uint8_t>> remote_init_;
 
   static dcsctp::DcSctpOptions CreateDcSctpOptions(
-      const SctpOptions& options,
-      const FieldTrialsView& field_trials);
+      const SctpOptions& options);
 };
 
 }  // namespace webrtc

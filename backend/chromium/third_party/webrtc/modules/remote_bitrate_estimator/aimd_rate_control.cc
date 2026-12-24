@@ -12,11 +12,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <optional>
-#include <string>
 
-#include "api/field_trials_view.h"
 #include "api/transport/bandwidth_usage.h"
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
@@ -25,68 +22,25 @@
 #include "api/units/timestamp.h"
 #include "modules/remote_bitrate_estimator/include/bwe_defines.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
-#include "rtc_base/logging.h"
 
 namespace webrtc {
 namespace {
 
 constexpr TimeDelta kDefaultRtt = TimeDelta::Millis(200);
-constexpr double kDefaultBackoffFactor = 0.85;
-
-constexpr char kBweBackOffFactorExperiment[] = "WebRTC-BweBackOffFactor";
-
-double ReadBackoffFactor(const FieldTrialsView& key_value_config) {
-  std::string experiment_string =
-      key_value_config.Lookup(kBweBackOffFactorExperiment);
-  double backoff_factor;
-  int parsed_values =
-      sscanf(experiment_string.c_str(), "Enabled-%lf", &backoff_factor);
-  if (parsed_values == 1) {
-    if (backoff_factor >= 1.0) {
-      RTC_LOG(LS_WARNING) << "Back-off factor must be less than 1.";
-    } else if (backoff_factor <= 0.0) {
-      RTC_LOG(LS_WARNING) << "Back-off factor must be greater than 0.";
-    } else {
-      return backoff_factor;
-    }
-  }
-  RTC_LOG(LS_WARNING) << "Failed to parse parameters for AimdRateControl "
-                         "experiment from field trial string. Using default.";
-  return kDefaultBackoffFactor;
-}
+constexpr double kBackoffFactor = 0.85;
 
 }  // namespace
 
-AimdRateControl::AimdRateControl(const FieldTrialsView& key_value_config)
-    : AimdRateControl(key_value_config, /* send_side =*/false) {}
-
-AimdRateControl::AimdRateControl(const FieldTrialsView& key_value_config,
-                                 bool send_side)
+AimdRateControl::AimdRateControl()
     : min_configured_bitrate_(kCongestionControllerMinBitrate),
-      max_configured_bitrate_(DataRate::KilobitsPerSec(30000)),
-      current_bitrate_(max_configured_bitrate_),
+      current_bitrate_(DataRate::KilobitsPerSec(30000)),
       latest_estimated_throughput_(current_bitrate_),
       link_capacity_(),
       rate_control_state_(RateControlState::kRcHold),
       time_last_bitrate_change_(Timestamp::MinusInfinity()),
-      time_last_bitrate_decrease_(Timestamp::MinusInfinity()),
       time_first_throughput_estimate_(Timestamp::MinusInfinity()),
       bitrate_is_initialized_(false),
-      beta_(key_value_config.IsEnabled(kBweBackOffFactorExperiment)
-                ? ReadBackoffFactor(key_value_config)
-                : kDefaultBackoffFactor),
-      in_alr_(false),
-      rtt_(kDefaultRtt),
-      send_side_(send_side),
-      no_bitrate_increase_in_alr_(
-          key_value_config.IsEnabled("WebRTC-DontIncreaseDelayBasedBweInAlr")) {
-  ParseFieldTrial(
-      {&disable_estimate_bounded_increase_,
-       &use_current_estimate_as_min_upper_bound_},
-      key_value_config.Lookup("WebRTC-Bwe-EstimateBoundedIncrease"));
-  RTC_LOG(LS_INFO) << "Using aimd rate control with back off factor " << beta_;
-}
+      rtt_(kDefaultRtt) {}
 
 AimdRateControl::~AimdRateControl() {}
 
@@ -169,18 +123,10 @@ DataRate AimdRateControl::Update(const RateControlInput& input,
   return current_bitrate_;
 }
 
-void AimdRateControl::SetInApplicationLimitedRegion(bool in_alr) {
-  in_alr_ = in_alr;
-}
-
 void AimdRateControl::SetEstimate(DataRate bitrate, Timestamp at_time) {
   bitrate_is_initialized_ = true;
-  DataRate prev_bitrate = current_bitrate_;
   current_bitrate_ = ClampBitrate(bitrate);
   time_last_bitrate_change_ = at_time;
-  if (current_bitrate_ < prev_bitrate) {
-    time_last_bitrate_decrease_ = at_time;
-  }
 }
 
 void AimdRateControl::SetNetworkStateEstimate(
@@ -250,14 +196,6 @@ void AimdRateControl::ChangeBitrate(const RateControlInput& input,
       // easily get stuck if the encoder produces uneven outputs.
       DataRate increase_limit =
           1.5 * estimated_throughput + DataRate::KilobitsPerSec(10);
-      if (send_side_ && in_alr_ && no_bitrate_increase_in_alr_) {
-        // Do not increase the delay based estimate in alr since the estimator
-        // will not be able to get transport feedback necessary to detect if
-        // the new estimate is correct.
-        // If we have previously increased above the limit (for instance due to
-        // probing), we don't allow further changes.
-        increase_limit = current_bitrate_;
-      }
 
       if (current_bitrate_ < increase_limit) {
         DataRate increased_bitrate = DataRate::MinusInfinity();
@@ -287,7 +225,7 @@ void AimdRateControl::ChangeBitrate(const RateControlInput& input,
 
       // Set bit rate to something slightly lower than the measured throughput
       // to get rid of any self-induced delay.
-      decreased_bitrate = estimated_throughput * beta_;
+      decreased_bitrate = estimated_throughput * kBackoffFactor;
       if (decreased_bitrate > DataRate::KilobitsPerSec(5)) {
         decreased_bitrate -= DataRate::KilobitsPerSec(5);
       }
@@ -297,7 +235,7 @@ void AimdRateControl::ChangeBitrate(const RateControlInput& input,
         // throughput measurements. Relying on them may lead to unnecessary
         // BWE drops.
         if (link_capacity_.has_estimate()) {
-          decreased_bitrate = beta_ * link_capacity_.estimate();
+          decreased_bitrate = kBackoffFactor * link_capacity_.estimate();
         }
       }
       // Avoid increasing the rate when over-using.
@@ -323,7 +261,6 @@ void AimdRateControl::ChangeBitrate(const RateControlInput& input,
       // Stay on hold until the pipes are cleared.
       rate_control_state_ = RateControlState::kRcHold;
       time_last_bitrate_change_ = at_time;
-      time_last_bitrate_decrease_ = at_time;
       break;
     }
     default:
@@ -334,19 +271,16 @@ void AimdRateControl::ChangeBitrate(const RateControlInput& input,
 }
 
 DataRate AimdRateControl::ClampBitrate(DataRate new_bitrate) const {
-  if (!disable_estimate_bounded_increase_ && network_estimate_ &&
-      network_estimate_->link_capacity_upper.IsFinite()) {
+  if (network_estimate_ && network_estimate_->link_capacity_upper.IsFinite()) {
     DataRate upper_bound =
-        use_current_estimate_as_min_upper_bound_
-            ? std::max(network_estimate_->link_capacity_upper, current_bitrate_)
-            : network_estimate_->link_capacity_upper;
+        std::max(network_estimate_->link_capacity_upper, current_bitrate_);
     new_bitrate = std::min(upper_bound, new_bitrate);
   }
   if (network_estimate_ && network_estimate_->link_capacity_lower.IsFinite() &&
       new_bitrate < current_bitrate_) {
     new_bitrate = std::min(
         current_bitrate_,
-        std::max(new_bitrate, network_estimate_->link_capacity_lower * beta_));
+        std::max(new_bitrate, network_estimate_->link_capacity_lower * kBackoffFactor));
   }
   new_bitrate = std::max(new_bitrate, min_configured_bitrate_);
   return new_bitrate;

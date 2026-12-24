@@ -12,7 +12,6 @@
 
 #include <memory>
 
-#include "absl/memory/memory.h"
 
 namespace webrtc {
 
@@ -20,10 +19,5 @@ RtcEventDtlsWritableState::RtcEventDtlsWritableState(bool writable)
     : writable_(writable) {}
 
 RtcEventDtlsWritableState::~RtcEventDtlsWritableState() = default;
-
-std::unique_ptr<RtcEventDtlsWritableState> RtcEventDtlsWritableState::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventDtlsWritableState(*this));
-}
 
 }  // namespace webrtc

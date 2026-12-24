@@ -126,12 +126,6 @@ struct RTC_EXPORT SentPacket {
   DataSize data_in_flight = DataSize::Zero();
 };
 
-struct RTC_EXPORT ReceivedPacket {
-  Timestamp send_time = Timestamp::MinusInfinity();
-  Timestamp receive_time = Timestamp::PlusInfinity();
-  DataSize size = DataSize::Zero();
-};
-
 // Transport level feedback
 
 struct RTC_EXPORT RemoteBitrateReport {
@@ -174,22 +168,6 @@ struct RTC_EXPORT PacketResult {
 
   SentPacket sent_packet;
   Timestamp receive_time = Timestamp::PlusInfinity();
-  // Delta from when feedback was sent and the packet was received. Can be used
-  // for calculating round trip time per packet.
-  std::optional<TimeDelta> arrival_time_offset;
-  // Ecn marking from the feedback report how this packet was received.
-  EcnMarking ecn = EcnMarking::kNotEct;
-
-  // Indicates if packet was sent with ECN marking 'ect1'.
-  bool sent_with_ect1 = false;
-
-  // Indicates if packet was reported lost for the first time.
-  bool reported_lost_for_the_first_time = false;
-
-  // Indicates if packet was recovered, i.e., previously feedback report marked
-  // this packet as lost, but current report marks it as received.
-  bool reported_recovered_for_the_first_time = false;
-
   // `rtp_packet_info` is only set if the feedback is related to a RTP packet.
   std::optional<RtpPacketInfo> rtp_packet_info;
 };
@@ -202,19 +180,13 @@ struct RTC_EXPORT TransportPacketsFeedback {
   Timestamp feedback_time = Timestamp::PlusInfinity();
   DataSize data_in_flight = DataSize::Zero();
 
-  bool transport_supports_ecn = false;
   std::vector<PacketResult> packet_feedbacks;
 
   // Arrival times for messages without send time information.
   std::vector<Timestamp> sendless_arrival_times;
 
   std::vector<PacketResult> ReceivedWithSendInfo() const;
-  std::vector<PacketResult> LostWithSendInfo() const;
-  std::vector<PacketResult> PacketsWithFeedback() const;
   std::vector<PacketResult> SortedByReceiveTime() const;
-
-  // True if at least one packet is CE marked.
-  bool HasPacketWithEcnCe() const;
 };
 
 // Network estimation
@@ -282,11 +254,10 @@ struct RTC_EXPORT NetworkControlUpdate {
   ~NetworkControlUpdate();
 
   bool has_updates() const {
-    return congestion_window.has_value() || pacer_config.has_value() ||
+    return pacer_config.has_value() ||
            !probe_cluster_configs.empty() || target_rate.has_value();
   }
 
-  std::optional<DataSize> congestion_window;
   std::optional<PacerConfig> pacer_config;
   std::vector<ProbeClusterConfig> probe_cluster_configs;
   std::optional<TargetTransferRate> target_rate;
@@ -295,7 +266,6 @@ struct RTC_EXPORT NetworkControlUpdate {
 // Process control
 struct RTC_EXPORT ProcessInterval {
   Timestamp at_time = Timestamp::PlusInfinity();
-  std::optional<DataSize> pacer_queue;
 };
 
 // Under development, subject to change without notice.

@@ -61,21 +61,6 @@ std::vector<PacketResult> TransportPacketsFeedback::ReceivedWithSendInfo()
   return res;
 }
 
-std::vector<PacketResult> TransportPacketsFeedback::LostWithSendInfo() const {
-  std::vector<PacketResult> res;
-  for (const PacketResult& fb : packet_feedbacks) {
-    if (!fb.IsReceived()) {
-      res.push_back(fb);
-    }
-  }
-  return res;
-}
-
-std::vector<PacketResult> TransportPacketsFeedback::PacketsWithFeedback()
-    const {
-  return packet_feedbacks;
-}
-
 std::vector<PacketResult> TransportPacketsFeedback::SortedByReceiveTime()
     const {
   std::vector<PacketResult> res;
@@ -120,15 +105,6 @@ PacerConfig PacerConfig::Create(Timestamp at_time,
   pacer_config.data_window = send_rate * pacer_config.rate_window();
   pacer_config.pad_window = pad_rate * pacer_config.rate_window();
   return pacer_config;
-}
-
-bool TransportPacketsFeedback::HasPacketWithEcnCe() const {
-  for (const PacketResult& fb : packet_feedbacks) {
-    if (fb.ecn == EcnMarking::kCe) {
-      return true;
-    }
-  }
-  return false;
 }
 
 }  // namespace webrtc

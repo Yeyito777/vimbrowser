@@ -57,9 +57,6 @@ void PacketRouter::AddSendRtpModule(RtpRtcpInterface* rtp_module,
   if (std::optional<uint32_t> rtx_ssrc = rtp_module->RtxSsrc()) {
     AddSendRtpModuleToMap(rtp_module, *rtx_ssrc);
   }
-  if (std::optional<uint32_t> flexfec_ssrc = rtp_module->FlexfecSsrc()) {
-    AddSendRtpModuleToMap(rtp_module, *flexfec_ssrc);
-  }
 
   if (rtp_module->SupportsRtxPayloadPadding()) {
     last_send_module_ = rtp_module;
@@ -85,13 +82,6 @@ void PacketRouter::RegisterNotifyBweCallback(
                             const PacedPacketInfo& pacing_info)> callback) {
   RTC_DCHECK_RUN_ON(&thread_checker_);
   notify_bwe_callback_ = std::move(callback);
-}
-
-void PacketRouter::ConfigureForRtcpFeedback(bool set_transport_seq,
-                                            bool send_rtp_packets_as_ect1) {
-  RTC_DCHECK_RUN_ON(&thread_checker_);
-  set_transport_seq_ = set_transport_seq;
-  send_rtp_packets_as_ect1_ = send_rtp_packets_as_ect1;
 }
 
 void PacketRouter::AddSendRtpModuleToMap(RtpRtcpInterface* rtp_module,
@@ -133,9 +123,6 @@ void PacketRouter::RemoveSendRtpModule(RtpRtcpInterface* rtp_module) {
   RemoveSendRtpModuleFromMap(rtp_module->SSRC());
   if (std::optional<uint32_t> rtx_ssrc = rtp_module->RtxSsrc()) {
     RemoveSendRtpModuleFromMap(*rtx_ssrc);
-  }
-  if (std::optional<uint32_t> flexfec_ssrc = rtp_module->FlexfecSsrc()) {
-    RemoveSendRtpModuleFromMap(*flexfec_ssrc);
   }
 
   if (last_send_module_ == rtp_module) {
@@ -192,20 +179,13 @@ void PacketRouter::SendPacket(std::unique_ptr<RtpPacketToSend> packet,
   }
 
   // Transport sequence numbers are used if send side bandwidth estimation is
-  // used. Send side BWE relies on RTCP feedback either using format described
-  // in RFC 8888 or
+  // used. Send side BWE relies on RTCP feedback using the format described in
   // https://datatracker.ietf.org/doc/html/draft-holmer-rmcat-transport-wide-cc-extensions-01.
-  // If RFC 8888 feedback is used, a transport
-  // sequence number is created for all RTP packets, but not sent in the RTP
-  // packet. Otherwise, the transport sequence number is only created
-  // if the TransportSequenceNumber header extension is negotiated for the
+  // The transport sequence number is only created if the TransportSequenceNumber header extension is negotiated for the
   // specific media type. Historically, webrtc only used TransportSequenceNumber
   // on video packets.
-  if (set_transport_seq_ || packet->HasExtension<TransportSequenceNumber>()) {
+  if (packet->HasExtension<TransportSequenceNumber>()) {
     packet->set_transport_sequence_number(transport_seq_++);
-  }
-  if (send_rtp_packets_as_ect1_) {
-    packet->set_send_as_ect1();
   }
   rtp_module->AssignSequenceNumber(*packet);
   if (notify_bwe_callback_) {
@@ -287,27 +267,6 @@ std::vector<std::unique_ptr<RtpPacketToSend>> PacketRouter::GeneratePadding(
   }
 
   return padding_packets;
-}
-
-void PacketRouter::OnAbortedRetransmissions(
-    uint32_t ssrc,
-    ArrayView<const uint16_t> sequence_numbers) {
-  RTC_DCHECK_RUN_ON(&thread_checker_);
-  auto it = send_modules_map_.find(ssrc);
-  if (it != send_modules_map_.end()) {
-    it->second->OnAbortedRetransmissions(sequence_numbers);
-  }
-}
-
-std::optional<uint32_t> PacketRouter::GetRtxSsrcForMedia(uint32_t ssrc) const {
-  RTC_DCHECK_RUN_ON(&thread_checker_);
-  auto it = send_modules_map_.find(ssrc);
-  if (it != send_modules_map_.end() && it->second->SSRC() == ssrc) {
-    // A module is registered with the given SSRC, and that SSRC is the main
-    // media SSRC for that RTP module.
-    return it->second->RtxSsrc();
-  }
-  return std::nullopt;
 }
 
 void PacketRouter::SendRemb(int64_t bitrate_bps, std::vector<uint32_t> ssrcs) {

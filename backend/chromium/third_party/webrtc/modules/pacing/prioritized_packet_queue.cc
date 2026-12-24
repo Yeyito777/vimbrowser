@@ -10,87 +10,59 @@
 
 #include "modules/pacing/prioritized_packet_queue.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <memory>
-#include <optional>
 #include <utility>
 
-#include "absl/container/inlined_vector.h"
 #include "api/units/data_size.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_packet_to_send.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/logging.h"
 
 namespace webrtc {
 namespace {
 
 constexpr int kAudioPrioLevel = 0;
 
-int GetPriorityForType(
-    RtpPacketMediaType type,
-    std::optional<RtpPacketToSend::OriginalType> original_type) {
+int GetPriorityForType(RtpPacketMediaType type) {
   // Lower number takes priority over higher.
   switch (type) {
     case RtpPacketMediaType::kAudio:
       // Audio is always prioritized over other packet types.
       return kAudioPrioLevel;
     case RtpPacketMediaType::kRetransmission:
-      // Send retransmissions before new media. If original_type is set, audio
-      // retransmission is prioritized more than video retransmission.
-      if (original_type == RtpPacketToSend::OriginalType::kVideo) {
-        return kAudioPrioLevel + 2;
-      }
+      // Send retransmissions before new media.
       return kAudioPrioLevel + 1;
     case RtpPacketMediaType::kVideo:
     case RtpPacketMediaType::kForwardErrorCorrection:
       // Video has "normal" priority, in the old speak.
       // Send redundancy concurrently to video. If it is delayed it might have a
       // lower chance of being useful.
-      return kAudioPrioLevel + 3;
+      return kAudioPrioLevel + 2;
     case RtpPacketMediaType::kPadding:
       // Packets that are in themselves likely useless, only sent to keep the
       // BWE high.
-      return kAudioPrioLevel + 4;
+      return kAudioPrioLevel + 3;
   }
   RTC_CHECK_NOTREACHED();
 }
 
 }  // namespace
 
-absl::InlinedVector<TimeDelta, PrioritizedPacketQueue::kNumPriorityLevels>
-PrioritizedPacketQueue::ToTtlPerPrio(PacketQueueTTL packet_queue_ttl) {
-  absl::InlinedVector<TimeDelta, PrioritizedPacketQueue::kNumPriorityLevels>
-      ttl_per_prio(kNumPriorityLevels, TimeDelta::PlusInfinity());
-  ttl_per_prio[GetPriorityForType(RtpPacketMediaType::kRetransmission,
-                                  RtpPacketToSend::OriginalType::kAudio)] =
-      packet_queue_ttl.audio_retransmission;
-  ttl_per_prio[GetPriorityForType(RtpPacketMediaType::kRetransmission,
-                                  RtpPacketToSend::OriginalType::kVideo)] =
-      packet_queue_ttl.video_retransmission;
-  ttl_per_prio[GetPriorityForType(RtpPacketMediaType::kVideo, std::nullopt)] =
-      packet_queue_ttl.video;
-  return ttl_per_prio;
-}
-
 DataSize PrioritizedPacketQueue::QueuedPacket::PacketSize() const {
   return DataSize::Bytes(packet->payload_size() + packet->padding_size());
 }
 
 PrioritizedPacketQueue::StreamQueue::StreamQueue(Timestamp creation_time)
-    : last_enqueue_time_(creation_time), num_keyframe_packets_(0) {}
+    : last_enqueue_time_(creation_time) {}
 
 bool PrioritizedPacketQueue::StreamQueue::EnqueuePacket(QueuedPacket packet,
                                                         int priority_level) {
-  if (packet.packet->is_key_frame()) {
-    ++num_keyframe_packets_;
-  }
   bool first_packet_at_level = packets_[priority_level].empty();
   packets_[priority_level].push_back(std::move(packet));
   return first_packet_at_level;
@@ -101,10 +73,6 @@ PrioritizedPacketQueue::StreamQueue::DequeuePacket(int priority_level) {
   RTC_DCHECK(!packets_[priority_level].empty());
   QueuedPacket packet = std::move(packets_[priority_level].front());
   packets_[priority_level].pop_front();
-  if (packet.packet->is_key_frame()) {
-    RTC_DCHECK_GT(num_keyframe_packets_, 0);
-    --num_keyframe_packets_;
-  }
   return packet;
 }
 
@@ -139,20 +107,13 @@ PrioritizedPacketQueue::StreamQueue::DequeueAll() {
   for (int i = 0; i < kNumPriorityLevels; ++i) {
     packets_by_prio[i].swap(packets_[i]);
   }
-  num_keyframe_packets_ = 0;
   return packets_by_prio;
 }
 
-PrioritizedPacketQueue::PrioritizedPacketQueue(
-    Timestamp creation_time,
-    bool prioritize_audio_retransmission,
-    PacketQueueTTL packet_queue_ttl)
-    : prioritize_audio_retransmission_(prioritize_audio_retransmission),
-      time_to_live_per_prio_(ToTtlPerPrio(packet_queue_ttl)),
-      queue_time_sum_(TimeDelta::Zero()),
+PrioritizedPacketQueue::PrioritizedPacketQueue(Timestamp creation_time)
+    : queue_time_sum_(TimeDelta::Zero()),
       pause_time_sum_(TimeDelta::Zero()),
       size_packets_(0),
-      size_packets_per_media_type_({}),
       size_payload_(DataSize::Zero()),
       last_update_time_(creation_time),
       paused_(false),
@@ -171,12 +132,7 @@ void PrioritizedPacketQueue::Push(Timestamp enqueue_time,
   auto enqueue_time_iterator =
       enqueue_times_.insert(enqueue_times_.end(), enqueue_time);
   RTC_DCHECK(packet->packet_type().has_value());
-  RtpPacketMediaType packet_type = packet->packet_type().value();
-  int prio_level =
-      GetPriorityForType(packet_type, prioritize_audio_retransmission_
-                                          ? packet->original_packet_type()
-                                          : std::nullopt);
-  PurgeOldPacketsAtPriorityLevel(prio_level, enqueue_time);
+  int prio_level = GetPriorityForType(packet->packet_type().value());
   RTC_DCHECK_GE(prio_level, 0);
   RTC_DCHECK_LT(prio_level, kNumPriorityLevels);
   QueuedPacket queued_packed = {.packet = std::move(packet),
@@ -191,7 +147,6 @@ void PrioritizedPacketQueue::Push(Timestamp enqueue_time,
   UpdateAverageQueueTime(enqueue_time);
   queued_packed.enqueue_time -= pause_time_sum_;
   ++size_packets_;
-  ++size_packets_per_media_type_[static_cast<size_t>(packet_type)];
   size_payload_ += queued_packed.PacketSize();
 
   if (stream_queue->EnqueuePacket(std::move(queued_packed), prio_level)) {
@@ -250,53 +205,14 @@ bool PrioritizedPacketQueue::Empty() const {
   return size_packets_ == 0;
 }
 
-const std::array<int, kNumMediaTypes>&
-PrioritizedPacketQueue::SizeInPacketsPerRtpPacketMediaType() const {
-  return size_packets_per_media_type_;
-}
-
 Timestamp PrioritizedPacketQueue::LeadingPacketEnqueueTime(
     RtpPacketMediaType type) const {
-  RTC_DCHECK(type != RtpPacketMediaType::kRetransmission);
-  const int priority_level = GetPriorityForType(type, std::nullopt);
+  const int priority_level = GetPriorityForType(type);
   if (streams_by_prio_[priority_level].empty()) {
     return Timestamp::MinusInfinity();
   }
   return streams_by_prio_[priority_level].front()->LeadingPacketEnqueueTime(
       priority_level);
-}
-
-Timestamp PrioritizedPacketQueue::LeadingPacketEnqueueTimeForRetransmission()
-    const {
-  if (!prioritize_audio_retransmission_) {
-    const int priority_level =
-        GetPriorityForType(RtpPacketMediaType::kRetransmission, std::nullopt);
-    if (streams_by_prio_[priority_level].empty()) {
-      return Timestamp::PlusInfinity();
-    }
-    return streams_by_prio_[priority_level].front()->LeadingPacketEnqueueTime(
-        priority_level);
-  }
-  const int audio_priority_level =
-      GetPriorityForType(RtpPacketMediaType::kRetransmission,
-                         RtpPacketToSend::OriginalType::kAudio);
-  const int video_priority_level =
-      GetPriorityForType(RtpPacketMediaType::kRetransmission,
-                         RtpPacketToSend::OriginalType::kVideo);
-
-  Timestamp next_audio =
-      streams_by_prio_[audio_priority_level].empty()
-          ? Timestamp::PlusInfinity()
-          : streams_by_prio_[audio_priority_level]
-                .front()
-                ->LeadingPacketEnqueueTime(audio_priority_level);
-  Timestamp next_video =
-      streams_by_prio_[video_priority_level].empty()
-          ? Timestamp::PlusInfinity()
-          : streams_by_prio_[video_priority_level]
-                .front()
-                ->LeadingPacketEnqueueTime(video_priority_level);
-  return std::min(next_audio, next_video);
 }
 
 Timestamp PrioritizedPacketQueue::OldestEnqueueTime() const {
@@ -375,21 +291,8 @@ void PrioritizedPacketQueue::RemovePacketsForSsrc(uint32_t ssrc) {
   MaybeUpdateTopPrioLevel();
 }
 
-bool PrioritizedPacketQueue::HasKeyframePackets(uint32_t ssrc) const {
-  auto it = streams_.find(ssrc);
-  if (it != streams_.end()) {
-    return it->second->has_keyframe_packets();
-  }
-  return false;
-}
-
 void PrioritizedPacketQueue::DequeuePacketInternal(QueuedPacket& packet) {
   --size_packets_;
-  RTC_DCHECK(packet.packet->packet_type().has_value());
-  RtpPacketMediaType packet_type = packet.packet->packet_type().value();
-  --size_packets_per_media_type_[static_cast<size_t>(packet_type)];
-  RTC_DCHECK_GE(size_packets_per_media_type_[static_cast<size_t>(packet_type)],
-                0);
   size_payload_ -= packet.PacketSize();
 
   // Calculate the total amount of time spent by this packet in the queue
@@ -422,47 +325,15 @@ void PrioritizedPacketQueue::MaybeUpdateTopPrioLevel() {
   // No stream queues have packets at top_active_prio_level_, find top priority
   // that is not empty.
   for (int i = 0; i < kNumPriorityLevels; ++i) {
-    PurgeOldPacketsAtPriorityLevel(i, last_update_time_);
     if (!streams_by_prio_[i].empty()) {
       top_active_prio_level_ = i;
       break;
     }
   }
   if (size_packets_ == 0) {
-    // There are no packets left to send. Last packet may have been purged. Prio
-    // will change when a new packet is pushed.
+    // There are no packets left to send. Prio will change when a new packet is
+    // pushed.
     top_active_prio_level_ = -1;
-  }
-}
-
-void PrioritizedPacketQueue::PurgeOldPacketsAtPriorityLevel(int prio_level,
-                                                            Timestamp now) {
-  RTC_DCHECK(prio_level >= 0 && prio_level < kNumPriorityLevels);
-  TimeDelta time_to_live = time_to_live_per_prio_[prio_level];
-  if (time_to_live.IsInfinite()) {
-    return;
-  }
-
-  std::deque<StreamQueue*>& queues = streams_by_prio_[prio_level];
-  auto iter = queues.begin();
-  while (iter != queues.end()) {
-    StreamQueue* queue_ptr = *iter;
-    while (queue_ptr->HasPacketsAtPrio(prio_level) &&
-           (now - queue_ptr->LeadingPacketEnqueueTime(prio_level)) >
-               time_to_live) {
-      QueuedPacket packet = queue_ptr->DequeuePacket(prio_level);
-      RTC_LOG(LS_INFO) << "Dropping old packet on SSRC: "
-                       << packet.packet->Ssrc()
-                       << " seq:" << packet.packet->SequenceNumber()
-                       << " time in queue:" << (now - packet.enqueue_time).ms()
-                       << " ms";
-      DequeuePacketInternal(packet);
-    }
-    if (!queue_ptr->HasPacketsAtPrio(prio_level)) {
-      iter = queues.erase(iter);
-    } else {
-      ++iter;
-    }
   }
 }
 

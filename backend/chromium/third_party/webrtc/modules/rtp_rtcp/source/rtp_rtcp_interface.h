@@ -35,16 +35,15 @@
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_packet_to_send.h"
 #include "modules/rtp_rtcp/source/rtp_sequence_number_map.h"
-#include "modules/rtp_rtcp/source/video_fec_generator.h"
 #include "system_wrappers/include/ntp_time.h"
 
 namespace webrtc {
 
 // Forward declarations.
 class FrameEncryptorInterface;
-class RateLimiter;
 class RTPSender;
 class Transport;
+class UlpfecGenerator;
 class VideoBitrateAllocationObserver;
 
 class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
@@ -89,11 +88,10 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
 
     // Generates FEC packets.
     // TODO(sprang): Wire up to RtpSenderEgress.
-    VideoFecGenerator* fec_generator = nullptr;
+    UlpfecGenerator* fec_generator = nullptr;
 
     BitrateStatisticsObserver* send_bitrate_observer = nullptr;
     SendPacketObserver* send_packet_observer = nullptr;
-    RateLimiter* retransmission_rate_limiter = nullptr;
     StreamDataCountersCallback* rtp_stats_callback = nullptr;
 
     int rtcp_report_interval_ms = 0;
@@ -119,7 +117,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
     bool always_send_mid_and_rid = false;
 
     // SSRCs for media and retransmission, respectively.
-    // FlexFec SSRC is fetched from `flexfec_sender`.
     uint32_t local_media_ssrc = 0;
     std::optional<uint32_t> rtx_send_ssrc;
 
@@ -267,9 +264,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
   virtual void SetRtxSendPayloadType(int payload_type,
                                      int associated_payload_type) = 0;
 
-  // Returns the FlexFEC SSRC, if there is one.
-  virtual std::optional<uint32_t> FlexfecSsrc() const = 0;
-
   // Sets sending status.
   // Returns -1 on failure else 0.
   virtual int32_t SetSendingStatus(bool sending) = 0;
@@ -338,9 +332,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
   // calling TrySendPacket(). Any generated FEC packets will be removed and
   // returned from the FEC generator.
   virtual std::vector<std::unique_ptr<RtpPacketToSend>> FetchFecPackets() = 0;
-
-  virtual void OnAbortedRetransmissions(
-      std::span<const uint16_t> sequence_numbers) = 0;
 
   virtual void OnPacketsAcknowledged(
       std::span<const uint16_t> sequence_numbers) = 0;

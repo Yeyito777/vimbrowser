@@ -21,7 +21,6 @@
 #include "absl/algorithm/container.h"
 #include "absl/container/inlined_vector.h"
 #include "api/array_view.h"
-#include "api/field_trials_view.h"
 #include "api/video/encoded_frame.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/numerics/sequence_number_util.h"
@@ -69,11 +68,8 @@ bool IsLastFrameInTemporalUnit(const FrameIteratorT& it) {
 }  // namespace
 
 FrameBuffer::FrameBuffer(int max_size,
-                         int max_decode_history,
-                         const FieldTrialsView& field_trials)
-    : legacy_frame_id_jump_behavior_(
-          !field_trials.IsDisabled("WebRTC-LegacyFrameIdJumpBehavior")),
-      max_size_(max_size),
+                         int max_decode_history)
+    : max_size_(max_size),
       decoded_frame_history_(max_decode_history) {}
 
 bool FrameBuffer::InsertFrame(std::unique_ptr<EncodedFrame> frame) {
@@ -84,7 +80,7 @@ bool FrameBuffer::InsertFrame(std::unique_ptr<EncodedFrame> frame) {
   }
 
   if (frame->Id() <= decoded_frame_history_.GetLastDecodedFrameId()) {
-    if (legacy_frame_id_jump_behavior_ && frame->is_keyframe() &&
+    if (frame->is_keyframe() &&
         AheadOf(frame->RtpTimestamp(),
                 *decoded_frame_history_.GetLastDecodedFrameTimestamp())) {
       RTC_DLOG(LS_WARNING)

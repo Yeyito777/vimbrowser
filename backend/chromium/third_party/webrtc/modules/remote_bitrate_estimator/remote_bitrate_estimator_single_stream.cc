@@ -53,7 +53,6 @@ RemoteBitrateEstimatorSingleStream::RemoteBitrateEstimatorSingleStream(
       observer_(observer),
       incoming_bitrate_(kBitrateWindow),
       last_valid_incoming_bitrate_(DataRate::Zero()),
-      remote_rate_(env_.field_trials()),
       process_interval_(kProcessInterval),
       uma_recorded_(false) {
   RTC_LOG(LS_INFO) << "RemoteBitrateEstimatorSingleStream: Instantiating.";

@@ -45,8 +45,7 @@
 #include "modules/rtp_rtcp/source/rtp_sender.h"
 #include "modules/rtp_rtcp/source/rtp_sender_video.h"
 #include "modules/rtp_rtcp/source/rtp_sequence_number_map.h"
-#include "modules/rtp_rtcp/source/video_fec_generator.h"
-#include "rtc_base/rate_limiter.h"
+#include "modules/rtp_rtcp/source/ulpfec_generator.h"
 #include "rtc_base/synchronization/mutex.h"
 #include "rtc_base/system/no_unique_address.h"
 #include "rtc_base/thread_annotations.h"
@@ -62,7 +61,7 @@ namespace webrtc_internal_rtp_video_sender {
 struct RtpStreamSender {
   RtpStreamSender(std::unique_ptr<ModuleRtpRtcpImpl2> rtp_rtcp,
                   std::unique_ptr<RTPSenderVideo> sender_video,
-                  std::unique_ptr<VideoFecGenerator> fec_generator);
+                  std::unique_ptr<UlpfecGenerator> fec_generator);
   ~RtpStreamSender();
 
   RtpStreamSender(RtpStreamSender&&) = default;
@@ -71,7 +70,7 @@ struct RtpStreamSender {
   // Note: Needs pointer stability.
   std::unique_ptr<ModuleRtpRtcpImpl2> rtp_rtcp;
   std::unique_ptr<RTPSenderVideo> sender_video;
-  std::unique_ptr<VideoFecGenerator> fec_generator;
+  std::unique_ptr<UlpfecGenerator> fec_generator;
 };
 
 }  // namespace webrtc_internal_rtp_video_sender
@@ -93,7 +92,6 @@ class RtpVideoSender : public RtpVideoSenderInterface,
       Transport* send_transport,
       const RtpSenderObservers& observers,
       RtpTransportControllerSendInterface* transport,
-      RateLimiter* retransmission_limiter,  // move inside RtpTransport
       std::unique_ptr<FecController> fec_controller,
       FrameEncryptorInterface* frame_encryptor,
       const CryptoOptions& crypto_options,  // move inside RtpTransport
@@ -121,11 +119,6 @@ class RtpVideoSender : public RtpVideoSenderInterface,
                         uint32_t* sent_video_rate_bps,
                         uint32_t* sent_nack_rate_bps,
                         uint32_t* sent_fec_rate_bps)
-      RTC_LOCKS_EXCLUDED(mutex_) override;
-
-  // 'retransmission_mode' is either a value of enum RetransmissionMode, or
-  // computed with bitwise operators on values of enum RetransmissionMode.
-  void SetRetransmissionMode(int retransmission_mode)
       RTC_LOCKS_EXCLUDED(mutex_) override;
 
   // Implements FecControllerOverride.
@@ -188,7 +181,6 @@ class RtpVideoSender : public RtpVideoSenderInterface,
       RTC_RUN_ON(transport_checker_);
 
   const Environment env_;
-  const bool use_frame_rate_for_overhead_;
   const bool has_packet_feedback_;
 
   // Semantically equivalent to checking for `transport_->GetWorkerQueue()`
@@ -218,7 +210,6 @@ class RtpVideoSender : public RtpVideoSenderInterface,
   // rewrite the frame id), therefore `shared_frame_id` has to live in a place
   // where we are aware of all the different streams.
   int64_t shared_frame_id_ = 0;
-  const bool independent_frame_ids_;
   std::vector<RtpPayloadParams> params_ RTC_GUARDED_BY(mutex_);
 
   size_t transport_overhead_bytes_per_packet_ RTC_GUARDED_BY(mutex_);

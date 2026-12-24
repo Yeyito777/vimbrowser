@@ -23,14 +23,12 @@
 #include "absl/algorithm/container.h"
 #include "absl/memory/memory.h"
 #include "api/crypto/frame_encryptor_interface.h"
-#include "api/field_trials_view.h"
 #include "api/make_ref_counted.h"
 #include "api/media_types.h"
 #include "api/task_queue/task_queue_factory.h"
 #include "api/transport/rtp/corruption_detection_message.h"
 #include "api/transport/rtp/dependency_descriptor.h"
 #include "api/units/data_rate.h"
-#include "api/units/frequency.h"
 #include "api/units/time_delta.h"
 #include "api/units/timestamp.h"
 #include "api/video/encoded_image.h"
@@ -53,14 +51,12 @@
 #include "modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.h"
 #include "modules/rtp_rtcp/source/rtp_video_header.h"
 #include "modules/rtp_rtcp/source/rtp_video_layers_allocation_extension.h"
-#include "modules/rtp_rtcp/source/video_fec_generator.h"
 #include "modules/video_coding/codecs/h264/include/h264_globals.h"
 #include "modules/video_coding/codecs/interface/common_constants.h"
 #include "modules/video_coding/codecs/vp8/include/vp8_globals.h"
 #include "modules/video_coding/codecs/vp9/include/vp9_globals.h"
 #include "rtc_base/buffer.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/race_checker.h"
 #include "rtc_base/synchronization/mutex.h"
@@ -72,8 +68,6 @@ namespace {
 using PacketizationFormat = RtpPacketizer::PacketizationFormat;
 
 constexpr size_t kRedForFecHeaderLength = 1;
-constexpr TimeDelta kMaxUnretransmittableFrameInterval =
-    TimeDelta::Millis(33 * 4);
 
 void BuildRedPayload(const RtpPacketToSend& media_packet,
                      RtpPacketToSend* red_packet) {
@@ -132,18 +126,19 @@ bool IsBaseLayer(const RTPVideoHeader& video_header) {
   return true;
 }
 
-std::optional<VideoPlayoutDelay> LoadVideoPlayoutDelayOverride(
-    const FieldTrialsView* key_value_config) {
-  RTC_DCHECK(key_value_config);
-  FieldTrialOptional<int> playout_delay_min_ms("min_ms", std::nullopt);
-  FieldTrialOptional<int> playout_delay_max_ms("max_ms", std::nullopt);
-  ParseFieldTrial({&playout_delay_max_ms, &playout_delay_min_ms},
-                  key_value_config->Lookup("WebRTC-ForceSendPlayoutDelay"));
-  return playout_delay_max_ms && playout_delay_min_ms
-             ? std::make_optional<VideoPlayoutDelay>(
-                   TimeDelta::Millis(*playout_delay_min_ms),
-                   TimeDelta::Millis(*playout_delay_max_ms))
-             : std::nullopt;
+uint8_t GetTemporalId(const RTPVideoHeader& header) {
+  struct TemporalIdGetter {
+    uint8_t operator()(const RTPVideoHeaderVP8& vp8) { return vp8.temporalIdx; }
+    uint8_t operator()(const RTPVideoHeaderVP9& vp9) {
+      return vp9.temporal_idx;
+    }
+    uint8_t operator()(const RTPVideoHeaderH264&) { return kNoTemporalIdx; }
+    uint8_t operator()(const RTPVideoHeaderLegacyGeneric&) {
+      return kNoTemporalIdx;
+    }
+    uint8_t operator()(const std::monostate&) { return kNoTemporalIdx; }
+  };
+  return std::visit(TemporalIdGetter(), header.video_type_header);
 }
 
 // Some packets can be skipped and the stream can still be decoded. Those
@@ -185,23 +180,16 @@ PacketizationFormat GetPacketizationFormat(const VideoCodecType codec_type,
 RTPSenderVideo::RTPSenderVideo(const Config& config)
     : rtp_sender_(config.rtp_sender),
       clock_(config.clock),
-      retransmission_settings_(
-          config.enable_retransmit_all_layers
-              ? kRetransmitAllLayers
-              : (kRetransmitBaseLayer | kConditionallyRetransmitHigherLayers)),
       last_rotation_(kVideoRotation_0),
       transmit_color_space_next_frame_(false),
       send_allocation_(SendVideoLayersAllocation::kDontSend),
       playout_delay_pending_(false),
-      forced_playout_delay_(LoadVideoPlayoutDelayOverride(config.field_trials)),
       red_payload_type_(config.red_payload_type),
-      fec_type_(config.fec_type),
+      ulpfec_enabled_(config.ulpfec_enabled),
       fec_overhead_bytes_(config.fec_overhead_bytes),
       post_encode_overhead_bitrate_(/*max_window_size=*/TimeDelta::Seconds(1)),
       frame_encryptor_(config.frame_encryptor),
       require_frame_encryption_(config.require_frame_encryption),
-      generic_descriptor_auth_experiment_(
-          !config.field_trials->IsDisabled("WebRTC-GenericDescriptorAuth")),
       raw_packetization_(config.raw_packetization),
       absolute_capture_time_sender_(config.clock),
       frame_transformer_delegate_(
@@ -211,11 +199,7 @@ RTPSenderVideo::RTPSenderVideo(const Config& config)
                     config.frame_transformer,
                     rtp_sender_->SSRC(),
                     rtp_sender_->Rid(),
-                    config.task_queue_factory,
-                    config.field_trials->IsEnabled(
-                        "WebRTC-MediaTaskQueuePriorities")
-                        ? TaskQueueFactory::Priority::kVideo
-                        : TaskQueueFactory::Priority::kNormal)
+                    config.task_queue_factory)
               : nullptr) {
   if (frame_transformer_delegate_)
     frame_transformer_delegate_->Init();
@@ -254,7 +238,7 @@ size_t RTPSenderVideo::FecPacketOverhead() const {
     // The RED overhead is due to a small header.
     overhead += kRedForFecHeaderLength;
 
-    if (fec_type_ == VideoFecGenerator::FecType::kUlpFec) {
+    if (ulpfec_enabled_) {
       // For ULPFEC, the overhead is the FEC headers plus RED for FEC header
       // (see above) plus anything in RTP header beyond the 12 bytes base header
       // (CSRC list, extensions...)
@@ -266,11 +250,6 @@ size_t RTPSenderVideo::FecPacketOverhead() const {
     }
   }
   return overhead;
-}
-
-void RTPSenderVideo::SetRetransmissionSetting(int32_t retransmission_settings) {
-  RTC_DCHECK_RUNS_SERIALIZED(&send_checker_);
-  retransmission_settings_ = retransmission_settings;
 }
 
 void RTPSenderVideo::SetVideoStructure(
@@ -539,18 +518,7 @@ bool RTPSenderVideo::SendVideo(int payload_type,
     return false;
   }
 
-  int32_t retransmission_settings = retransmission_settings_;
-  if (codec_type == VideoCodecType::kVideoCodecH264) {
-    // Backward compatibility for older receivers without temporal layer logic.
-    retransmission_settings = kRetransmitBaseLayer | kRetransmitHigherLayers;
-  }
-  const uint8_t temporal_id = GetTemporalId(video_header);
-  // TODO(bugs.webrtc.org/10714): retransmission_settings_ should generally be
-  // replaced by expected_retransmission_time.IsFinite().
-  const bool allow_retransmission =
-      expected_retransmission_time.IsFinite() &&
-      AllowRetransmission(temporal_id, retransmission_settings,
-                          expected_retransmission_time);
+  const bool allow_retransmission = expected_retransmission_time.IsFinite();
 
   MaybeUpdateCurrentPlayoutDelay(video_header);
   if (video_header.frame_type == VideoFrameType::kVideoFrameKey) {
@@ -573,8 +541,9 @@ bool RTPSenderVideo::SendVideo(int payload_type,
   }
 
   // No FEC protection for upper temporal layers, if used.
-  const bool use_fec = fec_type_.has_value() &&
-                       (temporal_id == 0 || temporal_id == kNoTemporalIdx);
+  const uint8_t temporal_id = GetTemporalId(video_header);
+  const bool use_fec =
+      ulpfec_enabled_ && (temporal_id == 0 || temporal_id == kNoTemporalIdx);
 
   // Maximum size of packet including rtp headers.
   // Extra space left in case packet will be resent using fec or rtx.
@@ -684,11 +653,8 @@ bool RTPSenderVideo::SendVideo(int payload_type,
 
     size_t bytes_written = 0;
 
-    // Enable header authentication if the field trial isn't disabled.
-    std::vector<uint8_t> additional_data;
-    if (generic_descriptor_auth_experiment_) {
-      additional_data = RtpDescriptorAuthentication(video_header);
-    }
+    std::vector<uint8_t> additional_data =
+        RtpDescriptorAuthentication(video_header);
 
     if (frame_encryptor_->Encrypt(
             MediaType::VIDEO, first_packet->Ssrc(), additional_data, payload,
@@ -834,102 +800,13 @@ DataRate RTPSenderVideo::PostEncodeOverhead() const {
       .value_or(DataRate::Zero());
 }
 
-bool RTPSenderVideo::AllowRetransmission(
-    uint8_t temporal_id,
-    int32_t retransmission_settings,
-    TimeDelta expected_retransmission_time) {
-  if (retransmission_settings == kRetransmitOff)
-    return false;
-
-  MutexLock lock(&stats_mutex_);
-  // Media packet storage.
-  if ((retransmission_settings & kConditionallyRetransmitHigherLayers) &&
-      UpdateConditionalRetransmit(temporal_id, expected_retransmission_time)) {
-    retransmission_settings |= kRetransmitHigherLayers;
-  }
-
-  if (temporal_id == kNoTemporalIdx)
-    return true;
-
-  if ((retransmission_settings & kRetransmitBaseLayer) && temporal_id == 0)
-    return true;
-
-  if ((retransmission_settings & kRetransmitHigherLayers) && temporal_id > 0)
-    return true;
-
-  return false;
-}
-
-uint8_t RTPSenderVideo::GetTemporalId(const RTPVideoHeader& header) {
-  struct TemporalIdGetter {
-    uint8_t operator()(const RTPVideoHeaderVP8& vp8) { return vp8.temporalIdx; }
-    uint8_t operator()(const RTPVideoHeaderVP9& vp9) {
-      return vp9.temporal_idx;
-    }
-    uint8_t operator()(const RTPVideoHeaderH264&) { return kNoTemporalIdx; }
-    uint8_t operator()(const RTPVideoHeaderLegacyGeneric&) {
-      return kNoTemporalIdx;
-    }
-    uint8_t operator()(const std::monostate&) { return kNoTemporalIdx; }
-  };
-  return std::visit(TemporalIdGetter(), header.video_type_header);
-}
-
-bool RTPSenderVideo::UpdateConditionalRetransmit(
-    uint8_t temporal_id,
-    TimeDelta expected_retransmission_time) {
-  Timestamp now = clock_->CurrentTime();
-  // Update stats for any temporal layer.
-  TemporalLayerStats* current_layer_stats =
-      &frame_stats_by_temporal_layer_[temporal_id];
-  current_layer_stats->frame_rate.Update(now);
-  TimeDelta tl_frame_interval = now - current_layer_stats->last_frame_time;
-  current_layer_stats->last_frame_time = now;
-
-  // Conditional retransmit only applies to upper layers.
-  if (temporal_id != kNoTemporalIdx && temporal_id > 0) {
-    if (tl_frame_interval >= kMaxUnretransmittableFrameInterval) {
-      // Too long since a retransmittable frame in this layer, enable NACK
-      // protection.
-      return true;
-    } else {
-      // Estimate when the next frame of any lower layer will be sent.
-      Timestamp expected_next_frame_time = Timestamp::PlusInfinity();
-      for (int i = temporal_id - 1; i >= 0; --i) {
-        TemporalLayerStats* stats = &frame_stats_by_temporal_layer_[i];
-        std::optional<Frequency> rate = stats->frame_rate.Rate(now);
-        if (rate > Frequency::Zero()) {
-          Timestamp tl_next = stats->last_frame_time + 1 / *rate;
-          if (tl_next - now > -expected_retransmission_time &&
-              tl_next < expected_next_frame_time) {
-            expected_next_frame_time = tl_next;
-          }
-        }
-      }
-
-      if (expected_next_frame_time - now > expected_retransmission_time) {
-        // The next frame in a lower layer is expected at a later time (or
-        // unable to tell due to lack of data) than a retransmission is
-        // estimated to be able to arrive, so allow this packet to be nacked.
-        return true;
-      }
-    }
-  }
-
-  return false;
-}
-
 void RTPSenderVideo::MaybeUpdateCurrentPlayoutDelay(
     const RTPVideoHeader& header) {
-  std::optional<VideoPlayoutDelay> requested_delay =
-      forced_playout_delay_.has_value() ? forced_playout_delay_
-                                        : header.playout_delay;
-
-  if (!requested_delay.has_value()) {
+  if (!header.playout_delay.has_value()) {
     return;
   }
 
-  current_playout_delay_ = requested_delay;
+  current_playout_delay_ = header.playout_delay;
   playout_delay_pending_ = true;
 }
 

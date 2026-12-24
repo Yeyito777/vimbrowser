@@ -34,7 +34,6 @@
 #include "api/units/timestamp.h"
 #include "p2p/base/ice_transport_internal.h"
 #include "p2p/base/packet_transport_internal.h"
-#include "p2p/dtls/dtls_stun_piggyback_controller.h"
 #include "p2p/dtls/dtls_transport_internal.h"
 #include "p2p/dtls/dtls_utils.h"
 #include "rtc_base/async_packet_socket.h"
@@ -69,9 +68,6 @@ class StreamInterfaceChannel : public StreamInterface {
  public:
   explicit StreamInterfaceChannel(IceTransportInternal* ice_transport);
 
-  void SetDtlsStunPiggybackController(
-      DtlsStunPiggybackController* dtls_stun_piggyback_controller);
-
   StreamInterfaceChannel(const StreamInterfaceChannel&) = delete;
   StreamInterfaceChannel& operator=(const StreamInterfaceChannel&) = delete;
 
@@ -99,8 +95,6 @@ class StreamInterfaceChannel : public StreamInterface {
 
  private:
   IceTransportInternal* const ice_transport_;  // owned by DtlsTransport
-  DtlsStunPiggybackController* dtls_stun_piggyback_controller_ =
-      nullptr;  // owned by DtlsTransport
   StreamState state_ RTC_GUARDED_BY(callback_sequence_);
   BufferQueue packets_ RTC_GUARDED_BY(callback_sequence_);
   std::optional<AsyncSocketPacketOptions> next_packet_options_
@@ -270,12 +264,7 @@ class DtlsTransportInternalImpl : public DtlsTransportInternal {
   // Currently used for testing but maybe put into stats in the future?
   int GetRetransmissionCount() const;
 
-  // Number of times data has been received from a STUN BINDING.
-  int GetStunDataCount() const;
-
-  // Two methods for testing.
-  bool IsDtlsPiggybackSupportedByPeer();
-  bool WasDtlsCompletedByPiggybacking();
+  // For testing.
   void SetFakeIceLite() { fake_ice_lite_ = true; }
 
  private:
@@ -283,8 +272,7 @@ class DtlsTransportInternalImpl : public DtlsTransportInternal {
 
   void OnWritableState(PacketTransportInternal* transport);
   void OnReadPacket(PacketTransportInternal* transport,
-                    const ReceivedIpPacket& packet,
-                    bool piggybacked);
+                    const ReceivedIpPacket& packet);
   void OnSentPacket(PacketTransportInternal* transport,
                     const SentPacketInfo& sent_packet);
   void OnReadyToSend(PacketTransportInternal* transport);
@@ -296,18 +284,11 @@ class DtlsTransportInternalImpl : public DtlsTransportInternal {
   bool HandleDtlsPacket(ArrayView<const uint8_t> payload);
   void OnDtlsHandshakeError(SSLHandshakeError error);
   void ConfigureHandshakeTimeout();
-  void UpdateHandshakeTimeout();
 
   void set_receiving(bool receiving);
   void set_writable(bool writable);
   // Sets the DTLS state, signaling if necessary.
   void set_dtls_state(DtlsTransportState state);
-
-  void CompleteDtlsInStun(bool success);
-  void SetPiggybackDtlsDataCallback(
-      absl::AnyInvocable<void(PacketTransportInternal* transport,
-                              const ReceivedIpPacket& packet)> callback);
-  void PeriodicRetransmitDtlsPacketUntilDtlsConnected();
 
   // SetRemoteFingerprint must be called after SetLocalCertificate, and any
   // other methods like SetDtlsRole. It's what triggers the actual DTLS setup.
@@ -347,35 +328,10 @@ class DtlsTransportInternalImpl : public DtlsTransportInternal {
   bool receiving_ = false;
   bool writable_ = false;
 
-  // Keep track if ICE has ever been writable.
-  // This is used to prevent "spurious" Dtls::Writable with DTLS-in-STUN,
-  // where DTLS can become writable before ICE. This can confuse other parts
-  // of the stack.
-  bool ice_has_been_writable_ = false;
-
-  // Initialized in constructor based on WebRTC-IceHandshakeDtls,
-  // (so that we return PIGGYBACK_ACK to client if we get STUN_BINDING_REQUEST
-  // directly). Maybe disabled in SetupDtls has been called.
-  bool dtls_in_stun_ = false;
-  // Has DtlsInStun Complete been run?
-  // This variable is used to prevent reinitializing after dtls-restart.
-  bool dtls_in_stun_complete_ = false;
-
-  // A controller for piggybacking DTLS in STUN.
-  DtlsStunPiggybackController dtls_stun_piggyback_controller_;
-
-  absl::AnyInvocable<void(PacketTransportInternal*, const ReceivedIpPacket&)>
-      piggybacked_dtls_callback_;
-
-  // When ICE get writable during dtls piggybacked handshake
-  // there is currently no safe way of updating the timeout
-  // in boringssl (that is work in progress). Therefore
-  // DtlsTransportInternalImpl has a "hack" to periodically retransmit.
-  bool pending_periodic_retransmit_dtls_packet_ = false;
-  ScopedTaskSafetyDetached safety_flag_;
-
   // We reuse this class also in tests that pretend to be ice-lite.
   bool fake_ice_lite_ = false;
+
+  ScopedTaskSafetyDetached safety_flag_;
 };
 
 }  // namespace webrtc

@@ -22,8 +22,6 @@ rtc_library("goog_cc") {
     ":probe_controller",
     ":pushback_controller",
     ":send_side_bwe",
-    "../../../api:field_trials_view",
-    "../../../api:network_state_predictor_api",
     "../../../api/environment",
     "../../../api/transport:bandwidth_usage",
     "../../../api/transport:network_control",
@@ -34,8 +32,6 @@ rtc_library("goog_cc") {
     "../../../logging:rtc_event_bwe",
     "../../../rtc_base:checks",
     "../../../rtc_base:logging",
-    "../../../rtc_base/experiments:field_trial_parser",
-    "../../../rtc_base/experiments:rate_control_settings",
     "../../remote_bitrate_estimator",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
@@ -58,11 +54,9 @@ rtc_library("pushback_controller") {
     "congestion_window_pushback_controller.h",
   ]
   deps = [
-    "../../../api:field_trials_view",
     "../../../api/transport:network_control",
     "../../../api/units:data_size",
     "../../../rtc_base:checks",
-    "../../../rtc_base/experiments:rate_control_settings",
   ]
 }
 
@@ -72,7 +66,6 @@ rtc_library("alr_detector") {
     "alr_detector.h",
   ]
   deps = [
-    "../../../api:field_trials_view",
     "../../../api/environment",
     "../../../api/rtc_event_log",
     "../../../api/units:data_rate",
@@ -81,20 +74,11 @@ rtc_library("alr_detector") {
     "../../../api/units:timestamp",
     "../../../logging:rtc_event_pacing",
     "../../../rtc_base:checks",
-    "../../../rtc_base/experiments:alr_experiment",
-    "../../../rtc_base/experiments:field_trial_parser",
     "../../pacing:interval_budget",
   ]
 }
 rtc_library("estimators") {
   sources = [
-    "acknowledged_bitrate_estimator.cc",
-    "acknowledged_bitrate_estimator.h",
-    "acknowledged_bitrate_estimator_interface.cc",
-    "acknowledged_bitrate_estimator_interface.h",
-    "bitrate_estimator.cc",
-    "bitrate_estimator.h",
-    "delay_increase_detector_interface.h",
     "probe_bitrate_estimator.cc",
     "probe_bitrate_estimator.h",
     "robust_throughput_estimator.cc",
@@ -104,8 +88,6 @@ rtc_library("estimators") {
   ]
 
   deps = [
-    "../../../api:field_trials_view",
-    "../../../api:network_state_predictor_api",
     "../../../api/rtc_event_log",
     "../../../api/transport:bandwidth_usage",
     "../../../api/transport:network_control",
@@ -117,7 +99,6 @@ rtc_library("estimators") {
     "../../../rtc_base:checks",
     "../../../rtc_base:logging",
     "../../../rtc_base:safe_minmax",
-    "../../../rtc_base/experiments:field_trial_parser",
   ]
 }
 
@@ -128,14 +109,12 @@ rtc_library("loss_based_bwe_v2") {
   ]
   deps = [
     "../../../api:array_view",
-    "../../../api:field_trials_view",
     "../../../api/transport:network_control",
     "../../../api/units:data_rate",
     "../../../api/units:data_size",
     "../../../api/units:time_delta",
     "../../../api/units:timestamp",
     "../../../rtc_base:logging",
-    "../../../rtc_base/experiments:field_trial_parser",
     "../../remote_bitrate_estimator",
     "//third_party/abseil-cpp/absl/algorithm:container",
   ]
@@ -148,7 +127,6 @@ rtc_library("send_side_bwe") {
   ]
   deps = [
     ":loss_based_bwe_v2",
-    "../../../api:field_trials_view",
     "../../../api/rtc_event_log",
     "../../../api/transport:bandwidth_usage",
     "../../../api/transport:network_control",
@@ -158,7 +136,6 @@ rtc_library("send_side_bwe") {
     "../../../logging:rtc_event_bwe",
     "../../../rtc_base:checks",
     "../../../rtc_base:logging",
-    "../../../rtc_base/experiments:field_trial_parser",
     "../../../system_wrappers:metrics",
     "../../remote_bitrate_estimator",
     "//third_party/abseil-cpp/absl/strings",
@@ -176,8 +153,6 @@ rtc_library("delay_based_bwe") {
   deps = [
     ":estimators",
     ":link_capacity_estimator",
-    "../../../api:field_trials_view",
-    "../../../api:network_state_predictor_api",
     "../../../api/rtc_event_log",
     "../../../api/transport:bandwidth_usage",
     "../../../api/transport:network_control",
@@ -189,7 +164,6 @@ rtc_library("delay_based_bwe") {
     "../../../rtc_base:checks",
     "../../../rtc_base:logging",
     "../../../rtc_base:race_checker",
-    "../../../rtc_base/experiments:field_trial_parser",
     "../../../system_wrappers:metrics",
     "../../pacing",
     "../../remote_bitrate_estimator",
@@ -203,7 +177,6 @@ rtc_library("probe_controller") {
   ]
 
   deps = [
-    "../../../api:field_trials_view",
     "../../../api/rtc_event_log",
     "../../../api/transport:network_control",
     "../../../api/units:data_rate",
@@ -216,7 +189,6 @@ rtc_library("probe_controller") {
     "../../../rtc_base:logging",
     "../../../rtc_base:macromagic",
     "../../../rtc_base:safe_conversions",
-    "../../../rtc_base/experiments:field_trial_parser",
     "../../../system_wrappers:metrics",
     "//third_party/abseil-cpp/absl/base:core_headers",
     "//third_party/abseil-cpp/absl/strings",

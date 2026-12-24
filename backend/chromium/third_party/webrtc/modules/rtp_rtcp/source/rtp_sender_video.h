@@ -13,13 +13,11 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <map>
 #include <memory>
 #include <optional>
 #include <span>
 #include <vector>
 
-#include "api/field_trials_view.h"
 #include "api/frame_transformer_interface.h"
 #include "api/scoped_refptr.h"
 #include "api/task_queue/task_queue_factory.h"
@@ -39,9 +37,7 @@
 #include "modules/rtp_rtcp/source/rtp_sender.h"
 #include "modules/rtp_rtcp/source/rtp_sender_video_frame_transformer_delegate.h"
 #include "modules/rtp_rtcp/source/rtp_video_header.h"
-#include "modules/rtp_rtcp/source/video_fec_generator.h"
 #include "rtc_base/bitrate_tracker.h"
-#include "rtc_base/frequency_tracker.h"
 #include "rtc_base/one_time_event.h"
 #include "rtc_base/race_checker.h"
 #include "rtc_base/synchronization/mutex.h"
@@ -54,40 +50,23 @@ class FrameEncryptorInterface;
 class RtpPacketizer;
 class RtpPacketToSend;
 
-// kConditionallyRetransmitHigherLayers allows retransmission of video frames
-// in higher layers if either the last frame in that layer was too far back in
-// time, or if we estimate that a new frame will be available in a lower layer
-// in a shorter time than it would take to request and receive a retransmission.
-enum RetransmissionMode : uint8_t {
-  kRetransmitOff = 0x0,
-  kRetransmitBaseLayer = 0x2,
-  kRetransmitHigherLayers = 0x4,
-  kRetransmitAllLayers = 0x6,
-  kConditionallyRetransmitHigherLayers = 0x8
-};
-
 class RTPSenderVideo : public RTPVideoFrameSenderInterface {
  public:
-  static constexpr TimeDelta kTLRateWindowSize = TimeDelta::Millis(2'500);
-
   struct Config {
     Config() = default;
     Config(const Config&) = delete;
     Config(Config&&) = default;
 
-    // All members of this struct, with the exception of `field_trials`, are
-    // expected to outlive the RTPSenderVideo object they are passed to.
+    // All members of this struct are expected to outlive the RTPSenderVideo object they are passed to.
     Clock* clock = nullptr;
     RTPSender* rtp_sender = nullptr;
     // Some FEC data is duplicated here in preparation of moving FEC to
     // the egress stage.
-    std::optional<VideoFecGenerator::FecType> fec_type;
+    bool ulpfec_enabled = false;
     size_t fec_overhead_bytes = 0;  // Per packet max FEC overhead.
     FrameEncryptorInterface* frame_encryptor = nullptr;
     bool require_frame_encryption = false;
-    bool enable_retransmit_all_layers = false;
     std::optional<int> red_payload_type;
-    const FieldTrialsView* field_trials = nullptr;
     scoped_refptr<FrameTransformerInterface> frame_transformer;
     TaskQueueFactory* task_queue_factory = nullptr;
     bool raw_packetization = false;
@@ -150,22 +129,7 @@ class RTPSenderVideo : public RTPVideoFrameSenderInterface {
   // place as the other rate stats.
   DataRate PostEncodeOverhead() const;
 
-  // 'retransmission_mode' is either a value of enum RetransmissionMode, or
-  // computed with bitwise operators on values of enum RetransmissionMode.
-  void SetRetransmissionSetting(int32_t retransmission_settings);
-
- protected:
-  static uint8_t GetTemporalId(const RTPVideoHeader& header);
-  bool AllowRetransmission(uint8_t temporal_id,
-                           int32_t retransmission_settings,
-                           TimeDelta expected_retransmission_time);
-
  private:
-  struct TemporalLayerStats {
-    FrequencyTracker frame_rate{kTLRateWindowSize};
-    Timestamp last_frame_time = Timestamp::Zero();
-  };
-
   enum class SendVideoLayersAllocation {
     kSendWithResolution,
     kSendWithoutResolution,
@@ -190,10 +154,6 @@ class RTPSenderVideo : public RTPVideoFrameSenderInterface {
 
   bool red_enabled() const { return red_payload_type_.has_value(); }
 
-  bool UpdateConditionalRetransmit(uint8_t temporal_id,
-                                   TimeDelta expected_retransmission_time)
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(stats_mutex_);
-
   void MaybeUpdateCurrentPlayoutDelay(const RTPVideoHeader& header)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(send_checker_);
 
@@ -203,7 +163,6 @@ class RTPSenderVideo : public RTPVideoFrameSenderInterface {
   // These members should only be accessed from within SendVideo() to avoid
   // potential race conditions.
   RaceChecker send_checker_;
-  int32_t retransmission_settings_ RTC_GUARDED_BY(send_checker_);
   VideoRotation last_rotation_ RTC_GUARDED_BY(send_checker_);
   std::optional<ColorSpace> last_color_space_ RTC_GUARDED_BY(send_checker_);
   bool transmit_color_space_next_frame_ RTC_GUARDED_BY(send_checker_);
@@ -222,22 +181,16 @@ class RTPSenderVideo : public RTPVideoFrameSenderInterface {
   // Flag indicating if we need to send `current_playout_delay_` in order
   // to guarantee it gets delivered.
   bool playout_delay_pending_;
-  // Set by the field trial WebRTC-ForceSendPlayoutDelay to override the playout
-  // delay of outgoing video frames.
-  const std::optional<VideoPlayoutDelay> forced_playout_delay_;
 
   // Should never be held when calling out of this class.
   Mutex mutex_;
 
   const std::optional<int> red_payload_type_;
-  std::optional<VideoFecGenerator::FecType> fec_type_;
+  const bool ulpfec_enabled_;
   const size_t fec_overhead_bytes_;  // Per packet max FEC overhead.
 
   mutable Mutex stats_mutex_;
   BitrateTracker post_encode_overhead_bitrate_ RTC_GUARDED_BY(stats_mutex_);
-
-  std::map<int, TemporalLayerStats> frame_stats_by_temporal_layer_
-      RTC_GUARDED_BY(stats_mutex_);
 
   OneTimeEvent first_frame_sent_;
 
@@ -247,8 +200,6 @@ class RTPSenderVideo : public RTPVideoFrameSenderInterface {
   // initialized frame_encryptor_ before being sent out of the network.
   // Otherwise these payloads will be dropped.
   const bool require_frame_encryption_;
-  // Set to true if the generic descriptor should be authenticated.
-  const bool generic_descriptor_auth_experiment_;
 
   const bool raw_packetization_;
 

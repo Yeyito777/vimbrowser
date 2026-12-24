@@ -134,8 +134,7 @@ class CodecLookupHelperForPeerConnection : public CodecLookupHelper {
   explicit CodecLookupHelperForPeerConnection(PeerConnection* self)
       : self_(self),
         codec_vendor_(self_->context()->media_engine(),
-                      self_->context()->use_rtx(),
-                      self_->trials()) {}
+                      self_->context()->use_rtx()) {}
 
   webrtc::PayloadTypeSuggester* PayloadTypeSuggester() override {
     return self_->pt_suggester();
@@ -887,7 +886,6 @@ JsepTransportController* PeerConnection::InitializeTransportController_n(
   transport_controller_ = std::move(controller);
 
   IceConfig ice_config(configuration);
-  ice_config.dtls_handshake_in_stun = CanAttemptDtlsStunPiggybacking();
 
   transport_controller_->SetIceConfig(ice_config);
   return transport_controller_.get();
@@ -1191,7 +1189,7 @@ PeerConnection::AddTransceiver(MediaType media_type,
   std::vector<Codec> codecs;
   // Gather the current codec capabilities to allow checking scalabilityMode and
   // codec selection against supported values.
-  CodecVendor codec_vendor(context_->media_engine(), false, trials());
+  CodecVendor codec_vendor(context_->media_engine(), false);
   if (media_type == MediaType::VIDEO) {
     codecs = codec_vendor.video_send_codecs().codecs();
   } else {
@@ -1624,7 +1622,6 @@ RTCError PeerConnection::SetConfiguration(
       modified_config.GetTurnPortPrunePolicy() !=
           configuration_.GetTurnPortPrunePolicy();
   IceConfig ice_config(modified_config);
-  ice_config.dtls_handshake_in_stun = CanAttemptDtlsStunPiggybacking();
 
   // Apply part of the configuration on the network thread.  In theory this
   // shouldn't fail.
@@ -3103,13 +3100,6 @@ void PeerConnection::RequestUsagePatternReportForTesting() {
       /* delay_ms= */ 0);
 }
 
-int PeerConnection::FeedbackAccordingToRfc8888CountForTesting() const {
-  return worker_thread()->BlockingCall([this]() {
-    RTC_DCHECK_RUN_ON(worker_thread());
-    return call_->FeedbackAccordingToRfc8888Count().value_or(0);
-  });
-}
-
 int PeerConnection::FeedbackAccordingToTransportCcCountForTesting() const {
   return worker_thread()->BlockingCall([this]() {
     RTC_DCHECK_RUN_ON(worker_thread());
@@ -3141,11 +3131,6 @@ PeerConnection::InitializeUnDemuxablePacketHandler() {
               [](const RtpPacketReceived& packet) { return false; });
         }));
   };
-}
-
-bool PeerConnection::CanAttemptDtlsStunPiggybacking() {
-  return dtls_enabled_ &&
-         env_.field_trials().IsEnabled("WebRTC-IceHandshakeDtls");
 }
 
 void PeerConnection::RunOnSignalingThread(absl::AnyInvocable<void() &&> task) {

@@ -276,18 +276,13 @@ size_t CalculateMaxHeaderSize(const RtpConfig& config) {
         RtpHeaderExtensionSize(RTPSender::FecExtensionSizes(), extensions_map);
   }
   header_size += extensions_size;
-  if (config.flexfec.payload_type >= 0) {
-    // All FEC extensions again plus maximum FlexFec overhead.
-    header_size += fec_extensions_size + 32;
-  } else {
-    if (config.ulpfec.ulpfec_payload_type >= 0) {
-      // Header with all the FEC extensions will be repeated plus maximum
-      // UlpFec overhead.
-      header_size += fec_extensions_size + 18;
-    }
-    if (config.ulpfec.red_payload_type >= 0) {
-      header_size += 1;  // RED header.
-    }
+  if (config.ulpfec.ulpfec_payload_type >= 0) {
+    // Header with all the FEC extensions will be repeated plus maximum
+    // UlpFec overhead.
+    header_size += fec_extensions_size + 18;
+  }
+  if (config.ulpfec.red_payload_type >= 0) {
+    header_size += 1;  // RED header.
   }
   // Additional room for Rtx.
   if (config.rtx.payload_type >= 0)
@@ -351,9 +346,7 @@ std::unique_ptr<VideoStreamEncoderInterface> CreateVideoStreamEncoder(
   std::unique_ptr<TaskQueueBase, TaskQueueDeleter> encoder_queue =
       env.task_queue_factory().CreateTaskQueue(
           "VideoEncoderQueue",
-          env.field_trials().IsEnabled("WebRTC-MediaTaskQueuePriorities")
-              ? TaskQueueFactory::Priority::kVideo
-              : TaskQueueFactory::Priority::kNormal);
+          TaskQueueFactory::Priority::kNormal);
   TaskQueueBase* encoder_queue_ptr = encoder_queue.get();
   return std::make_unique<VideoStreamEncoder>(
       env, num_cpu_cores, stats_proxy, encoder_settings,
@@ -794,11 +787,7 @@ MediaStreamAllocationConfig VideoSendStreamImpl::GetAllocationConfig() const {
           static_cast<uint32_t>(disable_padding_ ? 0 : max_padding_bitrate_),
       .priority_bitrate_bps = encoder_av1_priority_bitrate_override_bps_,
       .enforce_min_bitrate = !config_.suspend_below_min_bitrate,
-      .bitrate_priority = encoder_bitrate_priority_,
-      .rate_elasticity =
-          (content_type_ == VideoEncoderConfig::ContentType::kRealtimeVideo)
-              ? std::optional(TrackRateElasticity::kCanConsumeExtraRate)
-              : std::nullopt};
+      .bitrate_priority = encoder_bitrate_priority_};
 }
 
 void VideoSendStreamImpl::OnEncoderConfigurationChanged(
@@ -946,12 +935,6 @@ uint32_t VideoSendStreamImpl::OnBitrateUpdated(BitrateAllocationUpdate update) {
       update.round_trip_time.ms(), update.cwnd_reduce_ratio);
   stats_proxy_.OnSetEncoderTargetRate(encoder_target_rate_bps_);
   return protection_bitrate_bps;
-}
-
-std::optional<DataRate> VideoSendStreamImpl::GetUsedRate() const {
-  // This value is for real-time video. Screenshare may have unused bandwidth
-  // that can be shared, and this needs to be changed to support that.
-  return std::nullopt;
 }
 
 }  // namespace internal

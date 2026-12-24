@@ -21,20 +21,10 @@
 #include "api/audio_codecs/audio_decoder.h"
 #include "api/audio_codecs/audio_format.h"
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "modules/audio_coding/codecs/opus/audio_decoder_opus.h"
 #include "rtc_base/checks.h"
 
 namespace webrtc {
-namespace {
-
-int GetDefaultNumChannels(const FieldTrialsView& field_trials) {
-  return field_trials.IsEnabled("WebRTC-Audio-OpusDecodeStereoByDefault") ? 2
-                                                                          : 1;
-}
-
-}  // namespace
-
 std::optional<AudioDecoderOpus::Config> AudioDecoderOpus::SdpToConfig(
     const SdpAudioFormat& format) {
   if (!absl::EqualsIgnoreCase(format.name, "opus") ||
@@ -83,8 +73,7 @@ std::unique_ptr<AudioDecoder> AudioDecoderOpus::MakeAudioDecoder(
     return nullptr;
   }
   return std::make_unique<AudioDecoderOpusImpl>(
-      env.field_trials(),
-      config.num_channels.value_or(GetDefaultNumChannels(env.field_trials())),
+      config.num_channels.value_or(1),
       config.sample_rate_hz);
 }
 

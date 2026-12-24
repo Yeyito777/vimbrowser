@@ -13,7 +13,6 @@
 #include <memory>
 #include <utility>
 
-#include "absl/memory/memory.h"
 #include "api/rtc_event_log/rtc_event.h"
 #include "logging/rtc_event_log/rtc_stream_config.h"
 
@@ -29,10 +28,5 @@ RtcEventVideoSendStreamConfig::RtcEventVideoSendStreamConfig(
       config_(std::make_unique<rtclog::StreamConfig>(*other.config_)) {}
 
 RtcEventVideoSendStreamConfig::~RtcEventVideoSendStreamConfig() = default;
-
-std::unique_ptr<RtcEventVideoSendStreamConfig>
-RtcEventVideoSendStreamConfig::Copy() const {
-  return absl::WrapUnique(new RtcEventVideoSendStreamConfig(*this));
-}
 
 }  // namespace webrtc

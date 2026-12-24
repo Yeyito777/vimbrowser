@@ -71,9 +71,6 @@ class DcSctpSocket : public DcSctpSocketInterface {
   std::optional<DcSctpMessage> GetNextMessage() override;
   void HandleTimeout(TimeoutID timeout_id) override;
   void Connect() override;
-  static std::vector<uint8_t> GenerateConnectionToken(
-      const DcSctpOptions& options,
-      std::function<uint32_t(uint32_t low, uint32_t high)> get_random_uint32);
   bool ConnectWithConnectionToken(
       webrtc::ArrayView<const uint8_t> my_data,
       webrtc::ArrayView<const uint8_t> peer_data) override;

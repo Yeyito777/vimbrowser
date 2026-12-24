@@ -44,40 +44,4 @@ std::string EncodeVarInt(uint64_t input) {
   return output;
 }
 
-// There is some code duplication between the flavors of this function.
-// For performance's sake, it's best to just keep it.
-std::pair<bool, absl::string_view> DecodeVarInt(absl::string_view input,
-                                                uint64_t* output) {
-  RTC_DCHECK(output);
-
-  uint64_t decoded = 0;
-  for (size_t i = 0; i < input.length() && i < kMaxVarIntLengthBytes; ++i) {
-    decoded += (static_cast<uint64_t>(input[i] & 0x7f)
-                << static_cast<uint64_t>(7 * i));
-    if (!(input[i] & 0x80)) {
-      *output = decoded;
-      return {true, input.substr(i + 1)};
-    }
-  }
-
-  return {false, input};
-}
-
-// There is some code duplication between the flavors of this function.
-// For performance's sake, it's best to just keep it.
-uint64_t DecodeVarInt(BitstreamReader& input) {
-  uint64_t decoded = 0;
-  for (size_t i = 0; i < kMaxVarIntLengthBytes; ++i) {
-    uint8_t byte = input.Read<uint8_t>();
-    decoded +=
-        (static_cast<uint64_t>(byte & 0x7f) << static_cast<uint64_t>(7 * i));
-    if (!(byte & 0x80)) {
-      return decoded;
-    }
-  }
-
-  input.Invalidate();
-  return 0;
-}
-
 }  // namespace webrtc

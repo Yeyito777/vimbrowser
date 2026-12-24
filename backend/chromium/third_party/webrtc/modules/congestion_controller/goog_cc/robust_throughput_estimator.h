@@ -18,29 +18,23 @@
 #include "api/transport/network_types.h"
 #include "api/units/data_rate.h"
 #include "api/units/timestamp.h"
-#include "modules/congestion_controller/goog_cc/acknowledged_bitrate_estimator_interface.h"
 
 namespace webrtc {
 
-class RobustThroughputEstimator : public AcknowledgedBitrateEstimatorInterface {
+// Estimates the throughput that the feedback says went through.
+class RobustThroughputEstimator {
  public:
-  explicit RobustThroughputEstimator(
-      const RobustThroughputEstimatorSettings& settings);
-  ~RobustThroughputEstimator() override;
+  RobustThroughputEstimator();
+  ~RobustThroughputEstimator();
 
   void IncomingPacketFeedbackVector(
-      const std::vector<PacketResult>& packet_feedback_vector) override;
+      const std::vector<PacketResult>& packet_feedback_vector);
 
-  std::optional<DataRate> bitrate() const override;
-
-  std::optional<DataRate> PeekRate() const override { return bitrate(); }
-  void SetAlr(bool /*in_alr*/) override {}
-  void SetAlrEndedTime(Timestamp /*alr_ended_time*/) override {}
+  std::optional<DataRate> bitrate() const;
 
  private:
   bool FirstPacketOutsideWindow();
 
-  const RobustThroughputEstimatorSettings settings_;
   std::deque<PacketResult> window_;
   Timestamp latest_discarded_send_time_ = Timestamp::MinusInfinity();
 };

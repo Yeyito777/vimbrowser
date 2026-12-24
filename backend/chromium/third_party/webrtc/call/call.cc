@@ -53,7 +53,6 @@
 #include "call/flexfec_receive_stream_impl.h"
 #include "call/packet_receiver.h"
 #include "call/receive_stream.h"
-#include "call/receive_time_calculator.h"
 #include "call/rtp_config.h"
 #include "call/rtp_stream_receiver_controller.h"
 #include "call/rtp_transport_controller_send.h"
@@ -248,9 +247,6 @@ class Call final : public webrtc::Call,
 
   Stats GetStats() const override;
 
-  void SetPreferredRtcpCcAckType(
-      RtcpFeedbackType preferred_rtcp_cc_ack_type) override;
-  std::optional<int> FeedbackAccordingToRfc8888Count() override;
   std::optional<int> FeedbackAccordingToTransportCcCount() override;
 
   TaskQueueBase* network_thread() const override;
@@ -437,9 +433,6 @@ class Call final : public webrtc::Call,
 
   ReceiveSideCongestionController receive_side_cc_;
   RepeatingTaskHandle receive_side_cc_periodic_task_;
-  RepeatingTaskHandle elastic_bandwidth_allocation_task_;
-
-  const std::unique_ptr<ReceiveTimeCalculator> receive_time_calculator_;
 
   const std::unique_ptr<SendDelayStats> video_send_delay_stats_;
   const Timestamp start_of_call_;
@@ -672,9 +665,7 @@ Call::Call(CallConfig config,
               : nullptr),
       num_cpu_cores_(cpu_info::DetectNumberOfCores()),
       call_stats_(new CallStats(&env_.clock(), worker_thread_)),
-      bitrate_allocator_(new BitrateAllocator(
-          this,
-          GetElasticRateAllocationFieldTrialParameter(env_.field_trials()))),
+      bitrate_allocator_(new BitrateAllocator(this)),
       config_(std::move(config)),
       audio_network_state_(kNetworkDown),
       video_network_state_(kNetworkDown),
@@ -686,8 +677,6 @@ Call::Call(CallConfig config,
                                         transport_send->packet_router()),
                        absl::bind_front(&PacketRouter::SendRemb,
                                         transport_send->packet_router())),
-      receive_time_calculator_(
-          ReceiveTimeCalculator::CreateFromFieldTrial(env_.field_trials())),
       video_send_delay_stats_(new SendDelayStats(&env_.clock())),
       start_of_call_(env_.clock().CurrentTime()),
       transport_send_ptr_(transport_send.get()),
@@ -710,22 +699,6 @@ Call::Call(CallConfig config,
       worker_thread_,
       [receive_side_cc] { return receive_side_cc->MaybeProcess(); },
       TaskQueueBase::DelayPrecision::kLow, &env_.clock());
-
-  // TODO(b/350555527): Remove after experiment
-  if (GetElasticRateAllocationFieldTrialParameter(env_.field_trials()) !=
-      DataRate::Zero()) {
-    elastic_bandwidth_allocation_task_ = RepeatingTaskHandle::Start(
-        worker_thread_,
-        [this] {
-          TimeDelta next_schedule_interval = TimeDelta::Millis(25);
-          if (bitrate_allocator_) {
-            if (!bitrate_allocator_->RecomputeAllocationIfNeeded())
-              next_schedule_interval = TimeDelta::Millis(300);
-          }
-          return next_schedule_interval;
-        },
-        TaskQueueBase::DelayPrecision::kLow, &env_.clock());
-  }
 }
 
 Call::~Call() {
@@ -738,7 +711,6 @@ Call::~Call() {
   RTC_CHECK(video_receive_streams_.empty());
 
   receive_side_cc_periodic_task_.Stop();
-  elastic_bandwidth_allocation_task_.Stop();
   call_stats_->DeregisterStatsObserver(&receive_side_cc_);
   send_stats_.SetFirstPacketTime(transport_send_->GetFirstPacketTime());
 
@@ -1102,26 +1074,7 @@ Call::Stats Call::GetStats() const {
   stats.max_padding_bitrate_bps =
       configured_max_padding_bitrate_bps_.load(std::memory_order_relaxed);
 
-  // Congestion control feedback messages received.
-  stats.ccfb_messages_received =
-      transport_send_->ReceivedCongestionControlFeedbackCount();
-
-  stats.sent_ccfb_stats_per_ssrc =
-      receive_side_cc_.GetCongestionControllerStatsPerSsrc();
-  stats.received_ccfb_stats_per_ssrc =
-      transport_send_->GetCongestionControlFeedbackStatsPerSsrc();
-
   return stats;
-}
-
-void Call::SetPreferredRtcpCcAckType(
-    RtcpFeedbackType preferred_rtcp_cc_ack_type) {
-  receive_side_cc_.SetPreferredRtcpCcAckType(preferred_rtcp_cc_ack_type);
-  transport_send_->SetPreferredRtcpCcAckType(preferred_rtcp_cc_ack_type);
-}
-
-std::optional<int> Call::FeedbackAccordingToRfc8888Count() {
-  return transport_send_->ReceivedCongestionControlFeedbackCount();
 }
 
 std::optional<int> Call::FeedbackAccordingToTransportCcCount() {
@@ -1370,15 +1323,6 @@ void Call::DeliverRtpPacket(
   RTC_DCHECK_RUN_ON(worker_thread_);
   RTC_DCHECK(packet.arrival_time().IsFinite());
 
-  if (receive_time_calculator_) {
-    int64_t packet_time_us = packet.arrival_time().us();
-    // Repair packet_time_us for clock resets by comparing a new read of
-    // the same clock (TimeUTCMicros) to a monotonic clock reading.
-    packet_time_us = receive_time_calculator_->ReconcileReceiveTimes(
-        packet_time_us, TimeUTCMicros(), env_.clock().TimeInMicroseconds());
-    packet.set_arrival_time(Timestamp::Micros(packet_time_us));
-  }
-
   NotifyBweOfReceivedPacket(packet, media_type);
 
   // Packets that are successfully demuxed are logged by their respective
@@ -1422,15 +1366,6 @@ void Call::DeliverRtpPacket(
 void Call::NotifyBweOfReceivedPacket(const RtpPacketReceived& packet,
                                      MediaType media_type) {
   RTC_DCHECK_RUN_ON(worker_thread_);
-
-  ReceivedPacket packet_msg;
-  packet_msg.size = DataSize::Bytes(packet.payload_size());
-  packet_msg.receive_time = packet.arrival_time();
-  uint32_t time_24;
-  if (packet.GetExtension<AbsoluteSendTime>(&time_24)) {
-    packet_msg.send_time = AbsoluteSendTime::ToTimestamp(time_24);
-  }
-  transport_send_->OnReceivedPacket(packet_msg);
 
   receive_side_cc_.OnReceivedPacket(packet, media_type);
 }

@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/memory/memory.h"
 
 namespace webrtc {
 
@@ -21,10 +20,5 @@ RtcEventProbeResultFailure::RtcEventProbeResultFailure(
     int32_t id,
     ProbeFailureReason failure_reason)
     : id_(id), failure_reason_(failure_reason) {}
-
-std::unique_ptr<RtcEventProbeResultFailure> RtcEventProbeResultFailure::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventProbeResultFailure(*this));
-}
 
 }  // namespace webrtc

@@ -13,31 +13,9 @@
 
 #include <stdint.h>
 
-#include <memory>
-
-#include "absl/memory/memory.h"
 #include "api/rtc_event_log/rtc_event.h"
-#include "api/units/timestamp.h"
 
 namespace webrtc {
-
-struct LoggedNetEqSetMinimumDelayEvent {
-  LoggedNetEqSetMinimumDelayEvent() = default;
-  LoggedNetEqSetMinimumDelayEvent(Timestamp timestamp,
-                                  uint32_t remote_ssrc,
-                                  int minimum_delay_ms)
-      : timestamp(timestamp),
-        remote_ssrc(remote_ssrc),
-        minimum_delay_ms(minimum_delay_ms) {}
-
-  int64_t log_time_us() const { return timestamp.us(); }
-  int64_t log_time_ms() const { return timestamp.ms(); }
-  Timestamp log_time() const { return timestamp; }
-
-  Timestamp timestamp = Timestamp::MinusInfinity();
-  uint32_t remote_ssrc;
-  int minimum_delay_ms;
-};
 
 class RtcEventNetEqSetMinimumDelay final : public RtcEvent {
  public:
@@ -50,10 +28,6 @@ class RtcEventNetEqSetMinimumDelay final : public RtcEvent {
   bool IsConfigEvent() const override { return false; }
   uint32_t remote_ssrc() const { return remote_ssrc_; }
   int minimum_delay_ms() const { return minimum_delay_ms_; }
-
-  std::unique_ptr<RtcEventNetEqSetMinimumDelay> Copy() const {
-    return absl::WrapUnique(new RtcEventNetEqSetMinimumDelay(*this));
-  }
 
  private:
   uint32_t remote_ssrc_;

@@ -24,7 +24,6 @@
 #include "api/array_view.h"
 #include "api/candidate.h"
 #include "api/dtls_transport_interface.h"
-#include "api/field_trials_view.h"
 #include "api/rtc_event_log/rtc_event.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_parameters.h"
@@ -464,23 +463,18 @@ void RtcEventLogEncoderNewFormat::EncodeRtpPacket(const Batch& batch,
   }
 
   {
-    // TODO(webrtc:14975) Remove this kill switch after DD in RTC event log has
-    //                    been rolled out.
-    if (encode_dependency_descriptor_) {
-      std::vector<ArrayView<const uint8_t>> raw_dds(batch.size());
-      bool has_dd = false;
-      for (size_t i = 0; i < batch.size(); ++i) {
-        raw_dds[i] =
-            batch[i]
-                ->template GetRawExtension<RtpDependencyDescriptorExtension>();
-        has_dd |= !raw_dds[i].empty();
-      }
-      if (has_dd) {
-        if (auto dd_encoded =
-                RtcEventLogDependencyDescriptorEncoderDecoder::Encode(
-                    raw_dds)) {
-          *proto_batch->mutable_dependency_descriptor() = *dd_encoded;
-        }
+    std::vector<ArrayView<const uint8_t>> raw_dds(batch.size());
+    bool has_dd = false;
+    for (size_t i = 0; i < batch.size(); ++i) {
+      raw_dds[i] =
+          batch[i]
+              ->template GetRawExtension<RtpDependencyDescriptorExtension>();
+      has_dd |= !raw_dds[i].empty();
+    }
+    if (has_dd) {
+      if (auto dd_encoded =
+              RtcEventLogDependencyDescriptorEncoderDecoder::Encode(raw_dds)) {
+        *proto_batch->mutable_dependency_descriptor() = *dd_encoded;
       }
     }
   }
@@ -700,13 +694,6 @@ void RtcEventLogEncoderNewFormat::EncodeRtpPacket(const Batch& batch,
   }
 }
 
-RtcEventLogEncoderNewFormat::RtcEventLogEncoderNewFormat(
-    const FieldTrialsView& field_trials)
-    : encode_neteq_set_minimum_delay_kill_switch_(field_trials.IsEnabled(
-          "WebRTC-RtcEventLogEncodeNetEqSetMinimumDelayKillSwitch")),
-      encode_dependency_descriptor_(!field_trials.IsDisabled(
-          "WebRTC-RtcEventLogEncodeDependencyDescriptor")) {}
-
 std::string RtcEventLogEncoderNewFormat::EncodeLogStart(int64_t timestamp_us,
                                                         int64_t utc_time_us) {
   rtclog2::EventStream event_stream;
@@ -918,12 +905,6 @@ std::string RtcEventLogEncoderNewFormat::EncodeBatch(
           neteq_set_minimum_delay_events.push_back(rtc_event);
           break;
         }
-        case RtcEvent::Type::BeginV3Log:
-        case RtcEvent::Type::EndV3Log:
-          // These special events are written as part of starting
-          // and stopping the log, and only as part of version 3 of the format.
-          RTC_DCHECK_NOTREACHED();
-          break;
         case RtcEvent::Type::FakeEvent:
           // Fake event used for unit test.
           RTC_DCHECK_NOTREACHED();
@@ -1170,9 +1151,6 @@ void RtcEventLogEncoderNewFormat::EncodeAudioPlayout(
 void RtcEventLogEncoderNewFormat::EncodeNetEqSetMinimumDelay(
     ArrayView<const RtcEventNetEqSetMinimumDelay*> batch,
     rtclog2::EventStream* event_stream) {
-  if (encode_neteq_set_minimum_delay_kill_switch_) {
-    return;
-  }
   if (batch.empty()) {
     return;
   }

@@ -212,13 +212,11 @@ RTCError CheckRtpParametersValues(const RtpParameters& rtp_parameters,
       }
     }
 
-    if (!field_trials.IsEnabled("WebRTC-MixedCodecSimulcast")) {
-      if (i > 0 && rtp_parameters.encodings[i - 1].codec !=
-                       rtp_parameters.encodings[i].codec) {
-        LOG_AND_RETURN_ERROR(RTCErrorType::UNSUPPORTED_OPERATION,
-                             "Attempted to use different codec values for "
-                             "different encodings.");
-      }
+    if (i > 0 && rtp_parameters.encodings[i - 1].codec !=
+                     rtp_parameters.encodings[i].codec) {
+      LOG_AND_RETURN_ERROR(RTCErrorType::UNSUPPORTED_OPERATION,
+                           "Attempted to use different codec values for "
+                           "different encodings.");
     }
 
     if (rtp_parameters.encodings[i].csrcs.has_value() &&

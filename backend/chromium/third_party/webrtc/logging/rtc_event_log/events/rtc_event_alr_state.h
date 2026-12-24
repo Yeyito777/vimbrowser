@@ -12,32 +12,10 @@
 #define LOGGING_RTC_EVENT_LOG_EVENTS_RTC_EVENT_ALR_STATE_H_
 
 #include <cstdint>
-#include <memory>
-#include <string>
-#include <vector>
 
-#include "absl/strings/string_view.h"
-#include "api/array_view.h"
 #include "api/rtc_event_log/rtc_event.h"
-#include "api/units/timestamp.h"
-#include "logging/rtc_event_log/events/rtc_event_definition.h"
-#include "logging/rtc_event_log/events/rtc_event_field_encoding.h"
-#include "logging/rtc_event_log/events/rtc_event_log_parse_status.h"
 
 namespace webrtc {
-
-struct LoggedAlrStateEvent {
-  LoggedAlrStateEvent() = default;
-  LoggedAlrStateEvent(Timestamp timestamp, bool in_alr)
-      : timestamp(timestamp), in_alr(in_alr) {}
-
-  int64_t log_time_us() const { return timestamp.us(); }
-  int64_t log_time_ms() const { return timestamp.ms(); }
-  Timestamp log_time() const { return timestamp; }
-
-  Timestamp timestamp = Timestamp::MinusInfinity();
-  bool in_alr;
-};
 
 class RtcEventAlrState final : public RtcEvent {
  public:
@@ -49,33 +27,10 @@ class RtcEventAlrState final : public RtcEvent {
   Type GetType() const override { return kType; }
   bool IsConfigEvent() const override { return false; }
 
-  std::unique_ptr<RtcEventAlrState> Copy() const;
-
   bool in_alr() const { return in_alr_; }
 
-  static std::string Encode(ArrayView<const RtcEvent*> batch) {
-    return RtcEventAlrState::definition_.EncodeBatch(batch);
-  }
-
-  static RtcEventLogParseStatus Parse(absl::string_view s,
-                                      bool batched,
-                                      std::vector<LoggedAlrStateEvent>& output);
-
  private:
-  RtcEventAlrState(const RtcEventAlrState&) = default;
-
   const bool in_alr_;
-
-  static constexpr RtcEventDefinition<RtcEventAlrState,
-                                      LoggedAlrStateEvent,
-                                      bool>
-      definition_{{.name = "AlrState", .id = RtcEventAlrState::kType},
-                  {.event_member = &RtcEventAlrState::in_alr_,
-                   .logged_member = &LoggedAlrStateEvent::in_alr,
-                   .params = {.name = "in_alr",
-                              /*id=*/.field_id = 1,
-                              .field_type = FieldType::kFixed8,
-                              /*width=*/.value_width = 1}}};
 };
 
 }  // namespace webrtc

@@ -13,7 +13,6 @@
 #include <cstdint>
 #include <memory>
 
-#include "absl/memory/memory.h"
 #include "api/transport/bandwidth_usage.h"
 
 namespace webrtc {
@@ -24,10 +23,5 @@ RtcEventBweUpdateDelayBased::RtcEventBweUpdateDelayBased(
     : bitrate_bps_(bitrate_bps), detector_state_(detector_state) {}
 
 RtcEventBweUpdateDelayBased::~RtcEventBweUpdateDelayBased() = default;
-
-std::unique_ptr<RtcEventBweUpdateDelayBased> RtcEventBweUpdateDelayBased::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventBweUpdateDelayBased(*this));
-}
 
 }  // namespace webrtc

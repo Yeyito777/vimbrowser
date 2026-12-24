@@ -16,7 +16,6 @@
 
 #include "absl/base/nullability.h"
 #include "absl/strings/string_view.h"
-#include "api/field_trials_view.h"
 #include "api/rtc_error.h"
 #include "api/rtp_transceiver_direction.h"
 #include "api/sequence_checker.h"
@@ -59,8 +58,7 @@ class CodecVendor {
   // Update the tests instead to supply a valid MediaEngineInterface object
   // and rather test how CodecVendor works regularly.
   CodecVendor(const MediaEngineInterface* absl_nullable media_engine,
-              bool rtx_enabled,
-              const FieldTrialsView& trials);
+              bool rtx_enabled);
 
   RTCErrorOr<std::vector<Codec>> GetNegotiatedCodecsForOffer(
       const MediaDescriptionOptions& media_description_options,

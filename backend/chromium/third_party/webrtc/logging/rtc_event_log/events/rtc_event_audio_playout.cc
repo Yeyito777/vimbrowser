@@ -11,16 +11,9 @@
 #include "logging/rtc_event_log/events/rtc_event_audio_playout.h"
 
 #include <cstdint>
-#include <memory>
-
-#include "absl/memory/memory.h"
 
 namespace webrtc {
 
 RtcEventAudioPlayout::RtcEventAudioPlayout(uint32_t ssrc) : ssrc_(ssrc) {}
-
-std::unique_ptr<RtcEventAudioPlayout> RtcEventAudioPlayout::Copy() const {
-  return absl::WrapUnique(new RtcEventAudioPlayout(*this));
-}
 
 }  // namespace webrtc

@@ -92,7 +92,6 @@
 #include "modules/video_coding/svc/scalability_mode_util.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/dscp.h"
-#include "rtc_base/experiments/field_trial_parser.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/network_route.h"
 #include "rtc_base/socket.h"
@@ -121,13 +120,11 @@ const char* StreamTypeToString(VideoSendStream::StreamStats::StreamType type) {
       return "kMedia";
     case VideoSendStream::StreamStats::StreamType::kRtx:
       return "kRtx";
-    case VideoSendStream::StreamStats::StreamType::kFlexfec:
-      return "kFlexfec";
   }
   return nullptr;
 }
 
-void AddDefaultFeedbackParams(Codec* codec, const FieldTrialsView& trials) {
+void AddDefaultFeedbackParams(Codec* codec) {
   // Don't add any feedback params for RED and ULPFEC.
   if (codec->name == kRedCodecName || codec->name == kUlpfecCodecName)
     return;
@@ -140,10 +137,6 @@ void AddDefaultFeedbackParams(Codec* codec, const FieldTrialsView& trials) {
   codec->AddFeedbackParam(FeedbackParam(kRtcpFbParamCcm, kRtcpFbCcmParamFir));
   codec->AddFeedbackParam(FeedbackParam(kRtcpFbParamNack, kParamValueEmpty));
   codec->AddFeedbackParam(FeedbackParam(kRtcpFbParamNack, kRtcpFbNackParamPli));
-  if (codec->name == kVp8CodecName &&
-      trials.IsEnabled("WebRTC-RtcpLossNotification")) {
-    codec->AddFeedbackParam(FeedbackParam(kRtcpFbParamLntf, kParamValueEmpty));
-  }
 }
 
 // Get the default set of supported codecs.
@@ -154,8 +147,7 @@ void AddDefaultFeedbackParams(Codec* codec, const FieldTrialsView& trials) {
 template <class T>
 std::vector<SdpVideoFormat> GetDefaultSupportedFormats(
     const T* factory,
-    bool is_decoder_factory,
-    const FieldTrialsView& trials) {
+    bool is_decoder_factory) {
   if (!factory) {
     return {};
   }
@@ -171,9 +163,8 @@ std::vector<SdpVideoFormat> GetDefaultSupportedFormats(
 
   supported_formats.push_back(SdpVideoFormat(kRedCodecName));
   supported_formats.push_back(SdpVideoFormat(kUlpfecCodecName));
-  // flexfec-03 is always supported as receive codec and as send codec
-  // only if WebRTC-FlexFEC-03-Advertised is enabled
-  if (is_decoder_factory || trials.IsEnabled("WebRTC-FlexFEC-03-Advertised")) {
+  // flexfec-03 is supported as receive codec only.
+  if (is_decoder_factory) {
     SdpVideoFormat flexfec_format(kFlexfecCodecName);
     // This value is currently arbitrarily set to 10 seconds. (The unit
     // is microseconds.) This parameter MUST be present in the SDP, but
@@ -189,8 +180,7 @@ std::vector<SdpVideoFormat> GetDefaultSupportedFormats(
 // and then [35, 63]) to the input codecs, and also add ULPFEC, RED, FlexFEC,
 // It will also add default feedback params to the codecs.
 RTCErrorOr<Codec> AssignPayloadType(const SdpVideoFormat& format,
-                                    PayloadTypePicker& pt_mapper,
-                                    const FieldTrialsView& trials) {
+                                    PayloadTypePicker& pt_mapper) {
   Codec codec = CreateVideoCodec(format);
   RTCErrorOr<PayloadType> result =
       pt_mapper.SuggestMapping(codec, /* excluder= */ nullptr);
@@ -198,7 +188,7 @@ RTCErrorOr<Codec> AssignPayloadType(const SdpVideoFormat& format,
     return result.MoveError();
   }
   codec.id = result.value();
-  AddDefaultFeedbackParams(&codec, trials);
+  AddDefaultFeedbackParams(&codec);
   return codec;
 }
 
@@ -222,17 +212,15 @@ template <class T>
 std::vector<Codec> GetPayloadTypesAndDefaultCodecs(
     const T* factory,
     bool is_decoder_factory,
-    bool include_rtx,
-    const FieldTrialsView& trials) {
+    bool include_rtx) {
   auto supported_formats =
-      GetDefaultSupportedFormats(factory, is_decoder_factory, trials);
+      GetDefaultSupportedFormats(factory, is_decoder_factory);
 
   PayloadTypePicker pt_mapper;
   std::unordered_set<int> used_payload_types;
   std::vector<Codec> output_codecs;
   for (const auto& supported_format : supported_formats) {
-    RTCErrorOr<Codec> result =
-        AssignPayloadType(supported_format, pt_mapper, trials);
+    RTCErrorOr<Codec> result = AssignPayloadType(supported_format, pt_mapper);
     if (!result.ok()) {
       // TODO: https://issues.webrtc.org/360058654 - stop assigning PTs here.
       // TODO: https://issues.webrtc.org/360058654 - Handle running out of IDs.
@@ -429,23 +417,21 @@ MergeInfoAboutOutboundRtpSubstreams(
       case VideoSendStream::StreamStats::StreamType::kMedia:
         break;
       case VideoSendStream::StreamStats::StreamType::kRtx:
-      case VideoSendStream::StreamStats::StreamType::kFlexfec:
         continue;
     }
     rtp_substreams.insert(std::make_pair(ssrc, substream));
   }
-  // Complement the kMedia substream stats with the associated kRtx and kFlexfec
-  // substream stats.
+  // Complement the kMedia substream stats with the associated kRtx substream
+  // stats.
   for (const auto& pair : substreams) {
     switch (pair.second.type) {
       case VideoSendStream::StreamStats::StreamType::kMedia:
         continue;
       case VideoSendStream::StreamStats::StreamType::kRtx:
-      case VideoSendStream::StreamStats::StreamType::kFlexfec:
         break;
     }
-    // The associated substream is an RTX or FlexFEC substream that is
-    // referencing an RTP media substream.
+    // The associated substream is an RTX substream that is referencing
+    // an RTP media substream.
     const VideoSendStream::StreamStats& associated_substream = pair.second;
     RTC_DCHECK(associated_substream.referenced_media_ssrc.has_value());
     uint32_t media_ssrc = associated_substream.referenced_media_ssrc.value();
@@ -459,9 +445,8 @@ MergeInfoAboutOutboundRtpSubstreams(
     }
     VideoSendStream::StreamStats& rtp_substream = rtp_substreams[media_ssrc];
 
-    // We only merge `rtp_stats`. All other metrics are not applicable for RTX
-    // and FlexFEC.
-    // TODO(hbos): kRtx and kFlexfec stats should use a separate struct to make
+    // We only merge `rtp_stats`. All other metrics are not applicable for RTX.
+    // TODO(hbos): kRtx stats should use a separate struct to make
     // it clear what is or is not applicable.
     rtp_substream.rtp_stats.Add(associated_substream.rtp_stats);
   }
@@ -755,17 +740,6 @@ void ExtractCodecInformation(
   }
 }
 
-int ParseReceiveBufferSize(const FieldTrialsView& trials) {
-  FieldTrialParameter<int> size_bytes("size_bytes", kVideoRtpRecvBufferSize);
-  ParseFieldTrial({&size_bytes}, trials.Lookup("WebRTC-ReceiveBufferSize"));
-  if (size_bytes.Get() < 10'000 || size_bytes.Get() > 10'000'000) {
-    RTC_LOG(LS_WARNING) << "WebRTC-ReceiveBufferSize out of bounds: "
-                        << size_bytes.Get();
-    return kVideoRtpRecvBufferSize;
-  }
-  return size_bytes.Get();
-}
-
 RTCError ResolveSendCodecs(
     const VideoCodecSettings& current_codec,
     const std::vector<VideoCodecSettings>& current_codecs,
@@ -810,11 +784,9 @@ RTCError ResolveSendCodecs(
 
 WebRtcVideoEngine::WebRtcVideoEngine(
     std::unique_ptr<VideoEncoderFactory> video_encoder_factory,
-    std::unique_ptr<VideoDecoderFactory> video_decoder_factory,
-    const FieldTrialsView& trials)
+    std::unique_ptr<VideoDecoderFactory> video_decoder_factory)
     : decoder_factory_(std::move(video_decoder_factory)),
-      encoder_factory_(std::move(video_encoder_factory)),
-      trials_(trials) {
+      encoder_factory_(std::move(video_encoder_factory)) {
   RTC_DLOG(LS_INFO) << "WebRtcVideoEngine::WebRtcVideoEngine()";
 }
 
@@ -847,23 +819,18 @@ WebRtcVideoEngine::CreateReceiveChannel(const Environment& env,
 std::vector<Codec> WebRtcVideoEngine::LegacySendCodecs(bool include_rtx) const {
   return GetPayloadTypesAndDefaultCodecs(encoder_factory_.get(),
                                          /*is_decoder_factory=*/false,
-                                         include_rtx, trials_);
+                                         include_rtx);
 }
 
 std::vector<Codec> WebRtcVideoEngine::LegacyRecvCodecs(bool include_rtx) const {
   return GetPayloadTypesAndDefaultCodecs(decoder_factory_.get(),
                                          /*is_decoder_factory=*/true,
-                                         include_rtx, trials_);
+                                         include_rtx);
 }
 
 std::vector<RtpHeaderExtensionCapability>
 WebRtcVideoEngine::GetRtpHeaderExtensions(
     const FieldTrialsView* field_trials) const {
-  // Use field trials from PeerConnection `field_trials` or from
-  // PeerConnectionFactory `trials_`.
-  const FieldTrialsView& trials =
-      (field_trials != nullptr ? *field_trials : trials_);
-
   std::vector<RtpHeaderExtensionCapability> result;
   // id is *not* incremented for non-default extensions, UsedIds needs to
   // resolve conflicts.
@@ -884,23 +851,10 @@ WebRtcVideoEngine::GetRtpHeaderExtensions(
   for (const auto& uri : {RtpExtension::kAbsoluteCaptureTimeUri}) {
     result.emplace_back(uri, id, RtpTransceiverDirection::kStopped);
   }
-  result.emplace_back(RtpExtension::kGenericFrameDescriptorUri00, id,
-                      trials.IsEnabled("WebRTC-GenericDescriptorAdvertised")
-                          ? RtpTransceiverDirection::kSendRecv
-                          : RtpTransceiverDirection::kStopped);
-  result.emplace_back(RtpExtension::kDependencyDescriptorUri, id,
-                      trials.IsEnabled("WebRTC-DependencyDescriptorAdvertised")
-                          ? RtpTransceiverDirection::kSendRecv
-                          : RtpTransceiverDirection::kStopped);
-  result.emplace_back(RtpExtension::kVideoLayersAllocationUri, id,
-                      trials.IsEnabled("WebRTC-VideoLayersAllocationAdvertised")
-                          ? RtpTransceiverDirection::kSendRecv
-                          : RtpTransceiverDirection::kStopped);
-
-  // VideoFrameTrackingId is a test-only extension.
-  if (trials.IsEnabled("WebRTC-VideoFrameTrackingIdAdvertised")) {
-    result.emplace_back(RtpExtension::kVideoFrameTrackingIdUri, id,
-                        RtpTransceiverDirection::kSendRecv);
+  for (const auto& uri : {RtpExtension::kGenericFrameDescriptorUri00,
+                          RtpExtension::kDependencyDescriptorUri,
+                          RtpExtension::kVideoLayersAllocationUri}) {
+    result.emplace_back(uri, id, RtpTransceiverDirection::kStopped);
   }
   return result;
 }
@@ -945,9 +899,8 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::ConfigureVideoEncoderSettings(
     const Codec& codec) {
   RTC_DCHECK_RUN_ON(&thread_checker_);
   bool is_screencast = parameters_.options.is_screencast.value_or(false);
-  // No automatic resizing when using simulcast or screencast, or when
-  // disabled by field trial flag.
-  bool automatic_resize = !disable_automatic_resize_ && !is_screencast &&
+  // No automatic resizing when using simulcast or screencast.
+  bool automatic_resize = !is_screencast &&
                           (parameters_.config.rtp.ssrcs.size() == 1 ||
                            NumActiveStreams(rtp_parameters_) == 1);
 
@@ -994,25 +947,9 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::ConfigureVideoEncoderSettings(
     }
     vp9_settings.automaticResizeOn = vp9_automatic_resize;
     if (!is_screencast) {
-      FieldTrialFlag interlayer_pred_experiment_enabled("Enabled");
-      FieldTrialEnum<InterLayerPredMode> inter_layer_pred_mode(
-          "inter_layer_pred_mode", InterLayerPredMode::kOnKeyPic,
-          {{"off", InterLayerPredMode::kOff},
-           {"on", InterLayerPredMode::kOn},
-           {"onkeypic", InterLayerPredMode::kOnKeyPic}});
-      ParseFieldTrial(
-          {&interlayer_pred_experiment_enabled, &inter_layer_pred_mode},
-          env_.field_trials().Lookup("WebRTC-Vp9InterLayerPred"));
-      if (interlayer_pred_experiment_enabled) {
-        vp9_settings.interLayerPred = inter_layer_pred_mode;
-      } else {
-        // Limit inter-layer prediction to key pictures by default.
-        vp9_settings.interLayerPred = InterLayerPredMode::kOnKeyPic;
-      }
-
-      // TODO(webrtc:329396373): Remove after flexible mode is fully deployed.
-      vp9_settings.flexibleMode =
-          !env_.field_trials().IsDisabled("WebRTC-Video-Vp9FlexibleMode");
+      // Limit inter-layer prediction to key pictures by default.
+      vp9_settings.interLayerPred = InterLayerPredMode::kOnKeyPic;
+      vp9_settings.flexibleMode = true;
     } else {
       // Multiple spatial layers vp9 screenshare needs flexible mode.
       vp9_settings.flexibleMode = vp9_settings.numberOfSpatialLayers > 1;
@@ -1094,11 +1031,9 @@ bool WebRtcVideoSendChannel::GetChangedSenderParameters(
     return true;
   }
 
-  // Never enable sending FlexFEC, unless we are in the experiment.
-  if (!env_.field_trials().IsEnabled("WebRTC-FlexFEC-03")) {
-    for (VideoCodecSettings& codec : negotiated_codecs)
-      codec.flexfec_payload_type = -1;
-  }
+  // FlexFEC is only received, never sent.
+  for (VideoCodecSettings& codec : negotiated_codecs)
+    codec.flexfec_payload_type = -1;
 
   std::optional<VideoCodecSettings> force_codec;
   if (!send_streams_.empty()) {
@@ -1760,19 +1695,8 @@ void WebRtcVideoSendChannel::SetInterface(MediaChannelNetworkInterface* iface) {
   // In b/15152257, we are seeing a significant number of packets discarded
   // due to lack of socket buffer space, although it's not yet clear what the
   // ideal value should be.
-  const std::string group_name_send_buf_size =
-      env_.field_trials().Lookup("WebRTC-SendBufferSizeBytes");
-  int send_buffer_size = kVideoRtpSendBufferSize;
-  if (!group_name_send_buf_size.empty() &&
-      (sscanf(group_name_send_buf_size.c_str(), "%d", &send_buffer_size) != 1 ||
-       send_buffer_size <= 0)) {
-    RTC_LOG(LS_WARNING) << "Invalid send buffer size: "
-                        << group_name_send_buf_size;
-    send_buffer_size = kVideoRtpSendBufferSize;
-  }
-
   MediaChannelUtil::SetOption(MediaChannelNetworkInterface::ST_RTP,
-                              Socket::OPT_SNDBUF, send_buffer_size);
+                              Socket::OPT_SNDBUF, kVideoRtpSendBufferSize);
 }
 
 void WebRtcVideoSendChannel::SetFrameEncryptor(
@@ -1841,9 +1765,7 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::WebRtcVideoSendStream(
                   codec_settings,
                   codec_settings_list),
       rtp_parameters_(CreateRtpParametersWithEncodings(sp)),
-      sending_(false),
-      disable_automatic_resize_(env_.field_trials().IsEnabled(
-          "WebRTC-Video-DisableAutomaticResize")) {
+      sending_(false) {
   // Maximum packet size may come in RtpConfig from external transport, for
   // example from QuicTransportInterface implementation, so do not exceed
   // given max_packet_size.
@@ -1860,31 +1782,6 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::WebRtcVideoSendStream(
   // RTX.
   sp.GetFidSsrcs(parameters_.config.rtp.ssrcs,
                  &parameters_.config.rtp.rtx.ssrcs);
-
-  // FlexFEC SSRCs.
-  // TODO(brandtr): This code needs to be generalized when we add support for
-  // multistream protection.
-  if (env_.field_trials().IsEnabled("WebRTC-FlexFEC-03")) {
-    uint32_t flexfec_ssrc;
-    bool flexfec_enabled = false;
-    for (uint32_t primary_ssrc : parameters_.config.rtp.ssrcs) {
-      if (sp.GetFecFrSsrc(primary_ssrc, &flexfec_ssrc)) {
-        if (flexfec_enabled) {
-          RTC_LOG(LS_INFO)
-              << "Multiple FlexFEC streams in local SDP, but "
-                 "our implementation only supports a single FlexFEC "
-                 "stream. Will not enable FlexFEC for proposed "
-                 "stream with SSRC: "
-              << flexfec_ssrc << ".";
-          continue;
-        }
-
-        flexfec_enabled = true;
-        parameters_.config.rtp.flexfec.ssrc = flexfec_ssrc;
-        parameters_.config.rtp.flexfec.protected_media_ssrcs = {primary_ssrc};
-      }
-    }
-  }
 
   parameters_.config.rtp.c_name = sp.cname;
   if (rtp_extensions) {
@@ -1978,10 +1875,6 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::GetDegradationPreference()
                parameters_.options.content_hint ==
                    VideoTrackInterface::ContentHint::kText) {
       degradation_preference = DegradationPreference::MAINTAIN_RESOLUTION;
-    } else if (env_.field_trials().IsEnabled(
-                   "WebRTC-Video-BalancedDegradation")) {
-      // Standard wants balanced by default, but it needs to be tuned first.
-      degradation_preference = DegradationPreference::BALANCED;
     } else {
       // Keep MAINTAIN_FRAMERATE by default until BALANCED has been tuned for
       // all codecs and launched.
@@ -2012,8 +1905,6 @@ void WebRtcVideoSendChannel::WebRtcVideoSendStream::SetCodec(
   parameters_.config.rtp.raw_payload =
       codec_settings.codec.packetization == kPacketizationParamRaw;
   parameters_.config.rtp.ulpfec = codec_settings.ulpfec;
-  parameters_.config.rtp.flexfec.payload_type =
-      codec_settings.flexfec_payload_type;
 
   // Set RTX payload type if RTX is enabled.
   if (!parameters_.config.rtp.rtx.ssrcs.empty()) {
@@ -2389,7 +2280,7 @@ WebRtcVideoSendChannel::WebRtcVideoSendStream::CreateVideoEncoderConfig(
   encoder_config.legacy_conference_mode = parameters_.conference_mode;
 
   encoder_config.is_quality_scaling_allowed =
-      !disable_automatic_resize_ && !is_screencast &&
+      !is_screencast &&
       (parameters_.config.rtp.ssrcs.size() == 1 ||
        NumActiveStreams(rtp_parameters_) == 1);
 
@@ -2818,15 +2709,12 @@ WebRtcVideoReceiveChannel::WebRtcVideoReceiveChannel(
       video_config_(config.video),
       decoder_factory_(decoder_factory),
       last_receive_stats_log_ms_(-1),
-      discard_unknown_ssrc_packets_(env_.field_trials().IsEnabled(
-          "WebRTC-Video-DiscardPacketsWithUnknownSsrc")),
-      crypto_options_(crypto_options),
-      receive_buffer_size_(ParseReceiveBufferSize(env_.field_trials())) {
+      crypto_options_(crypto_options) {
   RTC_DCHECK_RUN_ON(&thread_checker_);
   // Crash if MapCodecs fails.
   recv_codecs_ = MapCodecs(GetPayloadTypesAndDefaultCodecs(
                                decoder_factory_, /*is_decoder_factory=*/true,
-                               /*include_rtx=*/true, env_.field_trials()))
+                               /*include_rtx=*/true))
                      .value();
   recv_flexfec_payload_type_ =
       recv_codecs_.empty() ? 0 : recv_codecs_.front().flexfec_payload_type;
@@ -2905,8 +2793,7 @@ bool WebRtcVideoReceiveChannel::GetChangedReceiverParameters(
     const std::vector<Codec> local_supported_codecs =
         GetPayloadTypesAndDefaultCodecs(decoder_factory_,
                                         /*is_decoder_factory=*/true,
-                                        /*include_rtx=*/true,
-                                        env_.field_trials());
+                                        /*include_rtx=*/true);
     for (const VideoCodecSettings& mapped_codec : mapped_codecs) {
       if (!FindMatchingVideoCodec(local_supported_codecs, mapped_codec.codec)) {
         RTC_LOG(LS_ERROR) << "GetChangedReceiverParameters called with "
@@ -3079,8 +2966,7 @@ void WebRtcVideoReceiveChannel::ConfigureReceiverRtp(
 
   // TODO(brandtr): Generalize when we add support for multistream protection.
   flexfec_config->payload_type = recv_flexfec_payload_type_;
-  if (!env_.field_trials().IsDisabled("WebRTC-FlexFEC-03-Advertised") &&
-      sp.GetFecFrSsrc(ssrc, &flexfec_config->remote_ssrc)) {
+  if (sp.GetFecFrSsrc(ssrc, &flexfec_config->remote_ssrc)) {
     flexfec_config->protected_media_ssrcs = {ssrc};
     flexfec_config->rtcp_mode = config->rtp.rtcp_mode;
   }
@@ -3233,10 +3119,6 @@ void WebRtcVideoReceiveChannel::OnPacketReceived(RtpPacketReceived packet) {
 
 bool WebRtcVideoReceiveChannel::MaybeCreateDefaultReceiveStream(
     const RtpPacketReceived& packet) {
-  if (discard_unknown_ssrc_packets_) {
-    return false;
-  }
-
   if (packet.PayloadType() == recv_flexfec_payload_type_) {
     return false;
   }
@@ -3343,7 +3225,7 @@ void WebRtcVideoReceiveChannel::SetInterface(
   MediaChannelUtil::SetInterface(iface);
   // Set the RTP recv/send buffer to a bigger size.
   MediaChannelUtil::SetOption(MediaChannelNetworkInterface::ST_RTP,
-                              Socket::OPT_RCVBUF, receive_buffer_size_);
+                              Socket::OPT_RCVBUF, kVideoRtpRecvBufferSize);
 }
 
 void WebRtcVideoReceiveChannel::SetFrameDecryptor(

@@ -78,7 +78,7 @@ class VideoEncoderFactory;
 namespace webrtc {
 
 // Public for testing.
-// Inputs StreamStats for all types of substreams (kMedia, kRtx, kFlexfec) and
+// Inputs StreamStats for all types of substreams (kMedia, kRtx) and
 // merges any non-kMedia substream stats object into its referenced kMedia-type
 // substream. The resulting substreams are all kMedia. This means, for example,
 // that packet and byte counters of RTX and FlexFEC streams are accounted for in
@@ -96,8 +96,7 @@ class WebRtcVideoEngine : public VideoEngineInterface {
   // These video codec factories represents all video codecs, i.e. both software
   // and external hardware codecs.
   WebRtcVideoEngine(std::unique_ptr<VideoEncoderFactory> video_encoder_factory,
-                    std::unique_ptr<VideoDecoderFactory> video_decoder_factory,
-                    const FieldTrialsView& trials);
+                    std::unique_ptr<VideoDecoderFactory> video_decoder_factory);
 
   ~WebRtcVideoEngine() override;
 
@@ -135,7 +134,6 @@ class WebRtcVideoEngine : public VideoEngineInterface {
   const std::unique_ptr<VideoEncoderFactory> encoder_factory_;
   const std::unique_ptr<VideoBitrateAllocatorFactory>
       bitrate_allocator_factory_;
-  const FieldTrialsView& trials_;  // from PeerConnectionFactory
 };
 
 struct VideoCodecSettings {
@@ -425,11 +423,6 @@ class WebRtcVideoSendChannel : public MediaChannelUtil,
     RtpParameters rtp_parameters_ RTC_GUARDED_BY(&thread_checker_);
 
     bool sending_ RTC_GUARDED_BY(&thread_checker_);
-
-    // TODO(asapersson): investigate why setting
-    // DegrationPreferences::MAINTAIN_RESOLUTION isn't sufficient to disable
-    // downscaling everywhere in the pipeline.
-    const bool disable_automatic_resize_;
   };
 
   void Construct(Call* call, WebRtcVideoEngine* engine);
@@ -771,7 +764,6 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
   // send_params/recv_params, rtp_extensions, options, etc.
   VideoReceiverParameters recv_params_ RTC_GUARDED_BY(thread_checker_);
   int64_t last_receive_stats_log_ms_ RTC_GUARDED_BY(thread_checker_);
-  const bool discard_unknown_ssrc_packets_ RTC_GUARDED_BY(thread_checker_);
   // This is a stream param that comes from the remote description, but wasn't
   // signaled with any a=ssrc lines. It holds information that was signaled
   // before the unsignaled receive stream is created when the first packet is
@@ -789,8 +781,6 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
   // Only used in Receiver mode - in Both mode, it reads those things from the
   // codec.
   VideoReceiveStreamInterface::Config::Rtp rtp_config_;
-
-  const int receive_buffer_size_;
 };
 
 // Keeping the old name "WebRtcVideoChannel" around because some external

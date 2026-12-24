@@ -14,7 +14,6 @@
 #include <optional>
 
 #include "api/environment/environment.h"
-#include "api/field_trials_view.h"
 #include "api/units/data_rate.h"
 #include "api/units/data_size.h"
 #include "api/units/timestamp.h"
@@ -48,22 +47,7 @@ class AlrDetector {
   std::optional<Timestamp> GetApplicationLimitedRegionStartTime() const;
 
  private:
-  friend class GoogCcStatePrinter;
-  struct AlrDetectorConfig {
-    explicit AlrDetectorConfig(const FieldTrialsView& key_value_config);
-
-    // Sent traffic ratio as a function of network capacity used to determine
-    // application-limited region. ALR region start when bandwidth usage drops
-    // below kAlrStartUsageRatio and ends when it raises above
-    // kAlrEndUsageRatio. NOTE: This is intentionally conservative at the moment
-    // until BW adjustments of application limited region is fine tuned.
-    double bandwidth_usage_ratio = 0.65;
-    double start_budget_level_ratio = 0.80;
-    double stop_budget_level_ratio = 0.50;
-  };
-
   const Environment env_;
-  const AlrDetectorConfig conf_;
 
   std::optional<Timestamp> last_send_time_;
 

@@ -4498,8 +4498,6 @@ void SdpOfferAnswerHandler::GetOptionsForOffer(
   // the default in `options` is false.
   session_options->use_obsolete_sctp_sdp =
       offer_answer_options.use_obsolete_sctp_sdp;
-  // draft-hancke-tsvwg-snap.
-  session_options->use_sctp_snap = pc_->trials().IsEnabled("WebRTC-Sctp-Snap");
 }
 
 void SdpOfferAnswerHandler::GetOptionsForPlanBOffer(
@@ -4785,8 +4783,6 @@ void SdpOfferAnswerHandler::GetOptionsForAnswer(
   session_options->pooled_ice_credentials =
       context_->network_thread()->BlockingCall(
           [this] { return port_allocator()->GetPooledIceCredentials(); });
-  // draft-hancke-tsvwg-snap.
-  session_options->use_sctp_snap = pc_->trials().IsEnabled("WebRTC-Sctp-Snap");
 }
 
 void SdpOfferAnswerHandler::GetOptionsForPlanBAnswer(
@@ -5224,10 +5220,6 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
     auto rtp_transceivers = transceivers()->ListInternal();
     std::vector<std::pair<RtpTransceiver*, const MediaContentDescription*>>
         channels;
-    std::optional<RtcpFeedbackType> preferred_rtcp_cc_ack_type;
-    bool all_rtp_have_same_cc_ack_type = true;
-    bool any_rtp_has_cc_ack_type = false;
-    std::optional<RtcpFeedbackType> first_rtp_cc_ack_type;
 
     for (const auto& transceiver : rtp_transceivers) {
       const ContentInfo* content_info =
@@ -5242,27 +5234,8 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
         continue;
       }
 
-      if (!first_rtp_cc_ack_type.has_value()) {
-        first_rtp_cc_ack_type = content_desc->preferred_rtcp_cc_ack_type();
-      }
-
-      if (content_desc->preferred_rtcp_cc_ack_type().has_value()) {
-        any_rtp_has_cc_ack_type = true;
-      }
-
-      if (first_rtp_cc_ack_type != content_desc->preferred_rtcp_cc_ack_type()) {
-        all_rtp_have_same_cc_ack_type = false;
-      }
-
       transceiver->OnNegotiationUpdate(type, content_desc);
       channels.push_back(std::make_pair(transceiver, content_desc));
-    }
-
-    if (any_rtp_has_cc_ack_type && all_rtp_have_same_cc_ack_type) {
-      preferred_rtcp_cc_ack_type = first_rtp_cc_ack_type;
-    } else if (any_rtp_has_cc_ack_type && !all_rtp_have_same_cc_ack_type) {
-      RTC_LOG(LS_ERROR) << "Warning: Inconsistent congestion control feedback "
-                           "types, ignoring all.";
     }
 
     // This for-loop of invokes helps audio impairment during re-negotiations.
@@ -5283,66 +5256,6 @@ RTCError SdpOfferAnswerHandler::PushdownMediaDescription(
               : transceiver->SetChannelRemoteContent(content, type, error);
       if (!success) {
         return LOG_ERROR(RTCError::InvalidParameter() << error);
-      }
-    }
-    // If local and remote are both set, we assume that it's safe to trigger
-    // CCFB.
-    if (pc_->trials().IsEnabled("WebRTC-RFC8888CongestionControlFeedback")) {
-      if ((type == SdpType::kAnswer || type == SdpType::kPrAnswer) &&
-          local_description() && remote_description()) {
-        std::optional<RtcpFeedbackType> remote_preferred_rtcp_cc_ack_type;
-        bool remote_all_rtp_have_same_cc_ack_type = true;
-        bool remote_any_rtp_has_cc_ack_type = false;
-        std::optional<RtcpFeedbackType> remote_first_rtp_cc_ack_type;
-        // Verify that the remote agrees on congestion control feedback format.
-        for (const auto& content :
-             remote_description()->description()->contents()) {
-          if (content.type != MediaProtocolType::kRtp || content.rejected ||
-              content.media_description() == nullptr) {
-            continue;
-          }
-
-          if (!remote_first_rtp_cc_ack_type.has_value()) {
-            remote_first_rtp_cc_ack_type =
-                content.media_description()->preferred_rtcp_cc_ack_type();
-          }
-
-          if (content.media_description()
-                  ->preferred_rtcp_cc_ack_type()
-                  .has_value()) {
-            remote_any_rtp_has_cc_ack_type = true;
-          }
-
-          if (remote_first_rtp_cc_ack_type !=
-              content.media_description()->preferred_rtcp_cc_ack_type()) {
-            remote_all_rtp_have_same_cc_ack_type = false;
-          }
-        }
-
-        if (remote_any_rtp_has_cc_ack_type &&
-            remote_all_rtp_have_same_cc_ack_type) {
-          remote_preferred_rtcp_cc_ack_type = remote_first_rtp_cc_ack_type;
-        } else if (remote_any_rtp_has_cc_ack_type &&
-                   !remote_all_rtp_have_same_cc_ack_type) {
-          RTC_LOG(LS_ERROR) << "Warning: Inconsistent remote congestion "
-                               "control feedback types, ignoring all.";
-        }
-
-        if (preferred_rtcp_cc_ack_type.has_value()) {
-          if (preferred_rtcp_cc_ack_type == remote_preferred_rtcp_cc_ack_type) {
-            // The call and the congestion controller live on the worker thread.
-            context_->worker_thread()->PostTask(
-                [call = pc_->call_ptr(),
-                 preferred_rtcp_cc_ack_type = *preferred_rtcp_cc_ack_type] {
-                  call->SetPreferredRtcpCcAckType(preferred_rtcp_cc_ack_type);
-                });
-          } else {
-            RTC_LOG(LS_WARNING)
-                << "Inconsistent Congestion Control feedback types: "
-                << preferred_rtcp_cc_ack_type << " vs "
-                << remote_preferred_rtcp_cc_ack_type << " Using default.";
-          }
-        }
       }
     }
   }

@@ -15,10 +15,7 @@
 #include <stdint.h>
 
 #include <string>
-#include <utility>
 
-#include "absl/strings/string_view.h"
-#include "rtc_base/bitstream_reader.h"
 
 namespace webrtc {
 
@@ -32,18 +29,6 @@ extern const size_t kMaxVarIntLengthBytes;
 // Notes: If input == 0, one byte is used. If input is uint64_t::max, exactly
 // kMaxVarIntLengthBytes are used.
 std::string EncodeVarInt(uint64_t input);
-
-// Inverse of EncodeVarInt().
-// Returns true and the remaining (unread) slice of the input if decoding
-// succeeds. Returns false otherwise and `output` is not modified.
-std::pair<bool, absl::string_view> DecodeVarInt(absl::string_view input,
-                                                uint64_t* output);
-
-// Same as other version, but uses a BitstreamReader for input.
-// If decoding is successful returns the decoded varint.
-// If not successful, `input` reader is set into the failure state, return value
-// is unspecified.
-uint64_t DecodeVarInt(BitstreamReader& input);
 
 }  // namespace webrtc
 

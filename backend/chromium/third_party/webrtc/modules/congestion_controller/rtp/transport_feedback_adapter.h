@@ -22,7 +22,6 @@
 #include "api/units/data_size.h"
 #include "api/units/timestamp.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
-#include "modules/rtp_rtcp/source/rtcp_packet/congestion_control_feedback.h"
 #include "modules/rtp_rtcp/source/rtp_packet_to_send.h"
 #include "rtc_base/network/sent_packet.h"
 #include "rtc_base/network_route.h"
@@ -42,8 +41,6 @@ struct PacketFeedback {
   uint32_t ssrc = 0;
   uint16_t rtp_sequence_number = 0;
   bool is_retransmission = false;
-  bool sent_with_ect1 = false;
-  bool previously_reported_lost = false;
 };
 
 class InFlightBytesTracker {
@@ -61,8 +58,7 @@ class InFlightBytesTracker {
 
 // TransportFeedbackAdapter converts RTCP feedback packets to RTCP agnostic per
 // packet send/receive information.
-// It supports rtcp::CongestionControlFeedback according to RFC 8888 and
-// rtcp::TransportFeedback according to
+// It supports rtcp::TransportFeedback according to
 // https://datatracker.ietf.org/doc/html/draft-holmer-rmcat-transport-wide-cc-extensions-01
 class TransportFeedbackAdapter {
  public:
@@ -80,10 +76,6 @@ class TransportFeedbackAdapter {
       const rtcp::TransportFeedback& feedback,
       Timestamp feedback_receive_time);
 
-  std::optional<TransportPacketsFeedback> ProcessCongestionControlFeedback(
-      const rtcp::CongestionControlFeedback& feedback,
-      Timestamp feedback_receive_time);
-
   void SetNetworkRoute(const NetworkRoute& network_route);
 
   DataSize GetOutstandingData() const;
@@ -91,26 +83,12 @@ class TransportFeedbackAdapter {
  private:
   enum class SendTimeHistoryStatus { kNotAdded, kOk, kDuplicate };
 
-  struct SsrcAndRtpSequencenumber {
-    uint32_t ssrc;
-    uint16_t rtp_sequence_number;
-
-    bool operator<(const SsrcAndRtpSequencenumber& other) const {
-      return std::tie(ssrc, rtp_sequence_number) <
-             std::tie(other.ssrc, other.rtp_sequence_number);
-    }
-  };
-
   std::optional<PacketFeedback> RetrievePacketFeedback(
       int64_t transport_seq_num,
       bool received);
-  std::optional<PacketFeedback> RetrievePacketFeedback(
-      const SsrcAndRtpSequencenumber& key,
-      bool received);
   std::optional<TransportPacketsFeedback> ToTransportFeedback(
       std::vector<PacketResult> packet_results,
-      Timestamp feedback_receive_time,
-      bool supports_ecn);
+      Timestamp feedback_receive_time);
 
   DataSize pending_untracked_size_ = DataSize::Zero();
   Timestamp last_send_time_ = Timestamp::MinusInfinity();
@@ -128,12 +106,6 @@ class TransportFeedbackAdapter {
   // `last_transport_feedback_base_time` is only used for transport feedback to
 
   Timestamp last_transport_feedback_base_time_ = Timestamp::MinusInfinity();
-  // Used by RFC 8888 congestion control feedback to track base time.
-  std::optional<uint32_t> last_feedback_compact_ntp_time_;
-
-  // Map SSRC and RTP sequence number to transport sequence number.
-  std::map<SsrcAndRtpSequencenumber, int64_t /*transport_sequence_number*/>
-      rtp_to_transport_sequence_number_;
   std::map<int64_t, PacketFeedback> history_;
 };
 

@@ -61,9 +61,6 @@ RtpPacketCounter::RtpPacketCounter(const RtpPacketToSend& packet_to_send)
     : RtpPacketCounter(static_cast<const RtpPacket&>(packet_to_send)) {
   total_packet_delay =
       packet_to_send.time_in_send_queue().value_or(TimeDelta::Zero());
-  if (packet_to_send.send_as_ect1()) {
-    ++packets_with_ect1;
-  }
 }
 
 RtpPacketCounter::RtpPacketCounter(const RtpPacketReceived& packet_received)
@@ -87,9 +84,6 @@ void RtpPacketCounter::AddPacket(const RtpPacketToSend& packet_to_send) {
   AddPacket(static_cast<const RtpPacket&>(packet_to_send));
   total_packet_delay +=
       packet_to_send.time_in_send_queue().value_or(TimeDelta::Zero());
-  if (packet_to_send.send_as_ect1()) {
-    ++packets_with_ect1;
-  }
 }
 
 void RtpPacketCounter::AddPacket(const RtpPacketReceived& packet_received) {

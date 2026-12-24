@@ -17,7 +17,6 @@
 #include "api/fec_controller.h"
 #include "api/metronome/metronome.h"
 #include "api/neteq/neteq_factory.h"
-#include "api/network_state_predictor.h"
 #include "api/scoped_refptr.h"
 #include "api/task_queue/task_queue_base.h"
 #include "api/transport/bitrate_settings.h"
@@ -59,18 +58,6 @@ struct CallConfig {
 
   // FecController to use for this call.
   FecControllerFactoryInterface* fec_controller_factory = nullptr;
-
-  // NetworkStatePredictor to use for this call.
-  NetworkStatePredictorFactoryInterface* network_state_predictor_factory =
-      nullptr;
-
-  // Call-specific Network controller factory to use. If this is set, it
-  // takes precedence over network_controller_factory.
-  std::unique_ptr<NetworkControllerFactoryInterface>
-      per_call_network_controller_factory;
-  // Network controller factory to use for this call if
-  // per_call_network_controller_factory is null.
-  NetworkControllerFactoryInterface* network_controller_factory = nullptr;
 
   // NetEq factory to use for this call.
   NetEqFactory* neteq_factory = nullptr;

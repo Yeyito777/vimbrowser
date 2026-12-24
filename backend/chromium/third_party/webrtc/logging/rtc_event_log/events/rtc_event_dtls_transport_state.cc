@@ -12,7 +12,6 @@
 
 #include <memory>
 
-#include "absl/memory/memory.h"
 #include "api/dtls_transport_interface.h"
 
 namespace webrtc {
@@ -21,10 +20,5 @@ RtcEventDtlsTransportState::RtcEventDtlsTransportState(DtlsTransportState state)
     : dtls_transport_state_(state) {}
 
 RtcEventDtlsTransportState::~RtcEventDtlsTransportState() = default;
-
-std::unique_ptr<RtcEventDtlsTransportState> RtcEventDtlsTransportState::Copy()
-    const {
-  return absl::WrapUnique(new RtcEventDtlsTransportState(*this));
-}
 
 }  // namespace webrtc

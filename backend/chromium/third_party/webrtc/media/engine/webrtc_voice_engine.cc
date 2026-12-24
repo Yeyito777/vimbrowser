@@ -308,9 +308,8 @@ SdpAudioFormat AudioCodecToSdpAudioFormat(const Codec& ac) {
 // This is a "preliminary" pass, done to prime the
 // payload type picker with a normal set of PTs.
 // TODO: https://issues.webrtc.org/360058654 - remove.
-std::vector<Codec> LegacyCollectCodecs(const std::vector<AudioCodecSpec>& specs,
-                                       bool allocate_pt) {
-  // Only used for the legacy "allocate_pt = true" case.
+std::vector<Codec> LegacyCollectCodecs(
+    const std::vector<AudioCodecSpec>& specs) {
   PayloadTypePicker pt_mapper;
   std::vector<Codec> out;
 
@@ -322,14 +321,12 @@ std::vector<Codec> LegacyCollectCodecs(const std::vector<AudioCodecSpec>& specs,
 
   for (const auto& spec : specs) {
     Codec codec = CreateAudioCodec(spec.format);
-    if (allocate_pt) {
-      auto pt_or_error = pt_mapper.SuggestMapping(codec, nullptr);
-      // We need to do some extra stuff before adding the main codecs to out.
-      if (!pt_or_error.ok()) {
-        continue;
-      }
-      codec.id = pt_or_error.value();
+    auto pt_or_error = pt_mapper.SuggestMapping(codec, nullptr);
+    // We need to do some extra stuff before adding the main codecs to out.
+    if (!pt_or_error.ok()) {
+      continue;
     }
+    codec.id = pt_or_error.value();
     if (spec.info.supports_network_adaption) {
       codec.AddFeedbackParam(
           FeedbackParam(kRtcpFbParamTransportCc, kParamValueEmpty));
@@ -355,19 +352,12 @@ std::vector<Codec> LegacyCollectCodecs(const std::vector<AudioCodecSpec>& specs,
     // TODO(hta):  Don't assign RED codecs until we know that the PT for Opus
     // is final
     if (codec.name == kOpusCodecName) {
-      if (allocate_pt) {
-        std::string red_fmtp =
-            absl::StrCat(codec.id) + "/" + absl::StrCat(codec.id);
-        Codec red_codec = CreateAudioCodec(
-            {kRedCodecName, codec.clockrate, codec.channels, {{"", red_fmtp}}});
-        red_codec.id = pt_mapper.SuggestMapping(red_codec, nullptr).value();
-        out.push_back(red_codec);
-      } else {
-        // We don't know the PT to put into the RED fmtp parameter yet.
-        // Leave it out.
-        Codec red_codec = CreateAudioCodec({kRedCodecName, 48000, 2});
-        out.push_back(red_codec);
-      }
+      std::string red_fmtp =
+          absl::StrCat(codec.id) + "/" + absl::StrCat(codec.id);
+      Codec red_codec = CreateAudioCodec(
+          {kRedCodecName, codec.clockrate, codec.channels, {{"", red_fmtp}}});
+      red_codec.id = pt_mapper.SuggestMapping(red_codec, nullptr).value();
+      out.push_back(red_codec);
     }
   }
 
@@ -375,9 +365,7 @@ std::vector<Codec> LegacyCollectCodecs(const std::vector<AudioCodecSpec>& specs,
   for (const auto& cn : generate_cn) {
     if (cn.second) {
       Codec cn_codec = CreateAudioCodec({kCnCodecName, cn.first, 1});
-      if (allocate_pt) {
-        cn_codec.id = pt_mapper.SuggestMapping(cn_codec, nullptr).value();
-      }
+      cn_codec.id = pt_mapper.SuggestMapping(cn_codec, nullptr).value();
       out.push_back(cn_codec);
     }
   }
@@ -386,9 +374,7 @@ std::vector<Codec> LegacyCollectCodecs(const std::vector<AudioCodecSpec>& specs,
   for (const auto& dtmf : generate_dtmf) {
     if (dtmf.second) {
       Codec dtmf_codec = CreateAudioCodec({kDtmfCodecName, dtmf.first, 1});
-      if (allocate_pt) {
-        dtmf_codec.id = pt_mapper.SuggestMapping(dtmf_codec, nullptr).value();
-      }
+      dtmf_codec.id = pt_mapper.SuggestMapping(dtmf_codec, nullptr).value();
       out.push_back(dtmf_codec);
     }
   }
@@ -419,21 +405,14 @@ WebRtcVoiceEngine::WebRtcVoiceEngine(
     scoped_refptr<AudioProcessing> audio_processing,
     std::unique_ptr<AudioFrameProcessor> audio_frame_processor)
     : env_(env),
-      minimized_resampling_on_mobile_trial_enabled_(
-          env_.field_trials().IsEnabled(
-              "WebRTC-Audio-MinimizeResamplingOnMobile")),
-      payload_types_in_transport_trial_enabled_(
-          env_.field_trials().IsEnabled("WebRTC-PayloadTypesInTransport")),
       adm_(EnsureAudioDeviceModule(env, adm)),
       encoder_factory_(std::move(encoder_factory)),
       decoder_factory_(std::move(decoder_factory)),
       apm_(std::move(audio_processing)),
       legacy_send_codecs_(
-          LegacyCollectCodecs(encoder_factory_->GetSupportedEncoders(),
-                              !payload_types_in_transport_trial_enabled_)),
+          LegacyCollectCodecs(encoder_factory_->GetSupportedEncoders())),
       legacy_recv_codecs_(
-          LegacyCollectCodecs(decoder_factory_->GetSupportedDecoders(),
-                              !payload_types_in_transport_trial_enabled_)) {
+          LegacyCollectCodecs(decoder_factory_->GetSupportedDecoders())) {
   RTC_LOG(LS_INFO) << "WebRtcVoiceEngine::WebRtcVoiceEngine";
   RTC_CHECK(adm_);
   RTC_DCHECK(decoder_factory_);
@@ -576,25 +555,6 @@ void WebRtcVoiceEngine::ApplyOptions(const AudioOptions& options_in) {
   // On iOS, VPIO provides built-in AGC.
   options.auto_gain_control = false;
   RTC_LOG(LS_INFO) << "Always disable AGC on iOS. Use built-in instead.";
-#endif
-
-#if defined(WEBRTC_IOS) || defined(WEBRTC_ANDROID)
-  // Turn off the gain control if specified by the field trial.
-  // The purpose of the field trial is to reduce the amount of resampling
-  // performed inside the audio processing module on mobile platforms by
-  // whenever possible turning off the fixed AGC mode and the high-pass filter.
-  // (https://bugs.chromium.org/p/webrtc/issues/detail?id=6181).
-  if (minimized_resampling_on_mobile_trial_enabled_) {
-    options.auto_gain_control = false;
-    RTC_LOG(LS_INFO) << "Disable AGC according to field trial.";
-    if (!(options.noise_suppression.value_or(false) ||
-          options.echo_cancellation.value_or(false))) {
-      // If possible, turn off the high-pass filter.
-      RTC_LOG(LS_INFO)
-          << "Disable high-pass filter in response to field trial.";
-      options.highpass_filter = false;
-    }
-  }
 #endif
 
   if (options.echo_cancellation) {

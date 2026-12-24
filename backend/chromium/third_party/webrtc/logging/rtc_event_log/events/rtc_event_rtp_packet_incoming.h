@@ -13,18 +13,11 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <map>
-#include <memory>
 #include <optional>
-#include <string>
 #include <utility>
-#include <vector>
 
-#include "absl/strings/string_view.h"
 #include "api/array_view.h"
 #include "api/rtc_event_log/rtc_event.h"
-#include "logging/rtc_event_log/events/logged_rtp_rtcp.h"
-#include "logging/rtc_event_log/events/rtc_event_log_parse_status.h"
 #include "logging/rtc_event_log/events/rtp_header_snapshot.h"
 
 namespace webrtc {
@@ -42,8 +35,6 @@ class RtcEventRtpPacketIncoming final : public RtcEvent {
 
   Type GetType() const override { return kType; }
   bool IsConfigEvent() const override { return false; }
-
-  std::unique_ptr<RtcEventRtpPacketIncoming> Copy() const;
 
   size_t packet_length() const { return packet_.size(); }
 
@@ -75,22 +66,7 @@ class RtcEventRtpPacketIncoming final : public RtcEvent {
     return rtx_original_sequence_number_;
   }
 
-  static std::string Encode(ArrayView<const RtcEvent*> /* batch */) {
-    // TODO(terelius): Implement
-    return "";
-  }
-
-  static RtcEventLogParseStatus Parse(
-      absl::string_view /* encoded_bytes */,
-      bool /* batched */,
-      std::map<uint32_t, std::vector<LoggedRtpPacketIncoming>>& /* output */) {
-    // TODO(terelius): Implement
-    return RtcEventLogParseStatus::Error("Not Implemented", __FILE__, __LINE__);
-  }
-
  private:
-  RtcEventRtpPacketIncoming(const RtcEventRtpPacketIncoming&) = default;
-
   const RtpHeaderSnapshot packet_;
   const std::optional<uint16_t> rtx_original_sequence_number_;
 };
