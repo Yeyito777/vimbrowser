@@ -157,6 +157,7 @@ shell_tests=(
   tracing
   tab_switch
   pointer_lock
+  screen_share
 )
 for name in "${shell_tests[@]}"; do
   shell_test "$name"
