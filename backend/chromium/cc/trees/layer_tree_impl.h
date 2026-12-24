@@ -270,7 +270,6 @@ class CC_EXPORT LayerTreeImpl {
     kBackdropFilter = 3,
     kMaxValue = kBackdropFilter
   };
-  void ValidateEffectTreeMapping(ElementId, PropertyMutation);
   void RequestCommitForPropertyMutationIfNeeded(PropertyMutation);
 
   void SetTransformMutated(ElementId element_id,

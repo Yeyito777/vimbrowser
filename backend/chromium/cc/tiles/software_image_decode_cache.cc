@@ -15,7 +15,6 @@
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/raw_ref.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/numerics/ostream_operators.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
@@ -82,32 +81,14 @@ class SoftwareImageDecodeTaskImpl : public TileTask {
                  "software", "source_prepare_tiles_id",
                  tracing_info_.prepare_tiles_id);
 
-    const auto* image_metadata = paint_image_.GetImageHeaderMetadata();
-    const ImageType image_type =
-        image_metadata ? image_metadata->image_type : ImageType::kInvalid;
     devtools_instrumentation::ScopedImageDecodeTask image_decode_task(
-        paint_image_.GetSwSkImage().get(),
-        devtools_instrumentation::ScopedImageDecodeTask::DecodeType::kSoftware,
-        ImageDecodeCache::ToScopedTaskType(task_type_),
-        ImageDecodeCache::ToScopedImageType(image_type));
-    SoftwareImageDecodeCache::TaskProcessingResult result =
-        cache_->DecodeImageInTask(image_key_, paint_image_, task_type_);
-
-    // Do not log timing UMAs if we did not perform a full decode.
-    if (result != SoftwareImageDecodeCache::TaskProcessingResult::kFullDecode)
-      image_decode_task.SuppressMetrics();
+        paint_image_.GetSwSkImage().get());
+    cache_->DecodeImageInTask(image_key_, paint_image_, task_type_);
   }
 
   // Overridden from TileTask:
   void OnTaskCompleted() override {
     cache_->OnImageDecodeTaskCompleted(image_key_, task_type_);
-  }
-
-  // Overridden from TileTask:
-  bool TaskContainsLCPCandidateImages() const override {
-    if (!HasCompleted() && paint_image_.may_be_lcp_candidate())
-      return true;
-    return TileTask::TaskContainsLCPCandidateImages();
   }
 
  protected:
@@ -647,8 +628,6 @@ void SoftwareImageDecodeCache::OnImageDecodeTaskCompleted(const CacheKey& key,
   auto image_it = decoded_images_.Peek(key);
   CHECK(image_it != decoded_images_.end());
   CacheEntry* cache_entry = image_it->second.get();
-  UMA_HISTOGRAM_BOOLEAN("Compositing.DecodeLCPCandidateImage.Software",
-                        key.may_be_lcp_candidate());
   auto& task = task_type == TaskType::kInRaster
                    ? cache_entry->in_raster_task
                    : cache_entry->out_of_raster_task;
@@ -704,7 +683,6 @@ SoftwareImageDecodeCache::CacheEntry* SoftwareImageDecodeCache::AddCacheEntry(
     const CacheKey& key) {
   frame_key_to_image_keys_[key.frame_key()].push_back(key);
   auto it = decoded_images_.Put(key, std::make_unique<CacheEntry>());
-  it->second.get()->mark_cached();
   return it->second.get();
 }
 

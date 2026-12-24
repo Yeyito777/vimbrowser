@@ -11,10 +11,7 @@
 #include <vector>
 
 #include "base/feature_list.h"
-#include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "base/rand_util.h"
 #include "base/types/optional_ref.h"
 #include "build/build_config.h"
 #include "cc/base/features.h"
@@ -45,22 +42,6 @@
 namespace cc {
 
 namespace {
-
-enum SlowScrollMetricThread { MAIN_THREAD, CC_THREAD };
-
-std::string GetScrollInputTypeSuffix(ui::ScrollInputType input_type) {
-  switch (input_type) {
-    case ui::ScrollInputType::kTouchscreen:
-      return "Touchscreen";
-    case ui::ScrollInputType::kWheel:
-      return "Wheel";
-    case ui::ScrollInputType::kAutoscroll:
-      return "Autoscroll";
-    case ui::ScrollInputType::kScrollbar:
-      return "Scrollbar";
-  }
-  NOTREACHED();
-}
 
 }  // namespace
 
@@ -416,13 +397,6 @@ InputHandlerScrollResult InputHandler::ScrollUpdate(
           ? OverscrollBehavior(OverscrollBehavior::Type::kNone)
           : ActiveTree().overscroll_behavior();
 
-  if (!has_received_scroll_update_for_sequence_ && scroll_result.did_scroll &&
-      base::ShouldRecordSubsampledMetric(0.01)) {
-    UMA_HISTOGRAM_COUNTS("Input.FirstGestureScrollUpdate.DeltaY",
-                         resolvedScrollDelta.y());
-  }
-  has_received_scroll_update_for_sequence_ = true;
-
   scroll_result.current_visual_offset = GetVisualScrollOffset(scroll_node);
   float scale_factor = ActiveTree().page_scale_factor_for_scroll();
   scroll_result.current_visual_offset.Scale(scale_factor);
@@ -510,7 +484,6 @@ void InputHandler::ScrollEnd(ScrollNode* scroll_node, bool should_snap) {
     deferred_scroll_ends_.erase(current_scroller_id);
     snap_fling_state_ = kNoFling;
     snap_strategy_.reset();
-    has_received_scroll_update_for_sequence_ = false;
   };
 
   // If |scroll_node| exists, it, and not |CurrentlyScrollingNode()|, is the
@@ -590,8 +563,6 @@ void InputHandler::ScrollEnd(ScrollNode* scroll_node, bool should_snap) {
 void InputHandler::RecordScrollBegin(
     ui::ScrollInputType input_type,
     ScrollBeginThreadState scroll_start_state) {
-  last_scroll_begin_time_ = base::TimeTicks::Now();
-
   auto tracker_type = GetTrackerTypeForScroll(input_type);
   DCHECK_NE(tracker_type, FrameSequenceTrackerType::kMaxType);
 
@@ -621,9 +592,6 @@ void InputHandler::RecordScrollBegin(
 
 void InputHandler::RecordScrollEnd(ui::ScrollInputType input_type) {
   compositor_delegate_->StopSequence(GetTrackerTypeForScroll(input_type));
-  base::UmaHistogramTimes(
-      "Event.Scroll." + GetScrollInputTypeSuffix(input_type),
-      base::TimeTicks::Now() - last_scroll_begin_time_);
 }
 
 InputHandlerPointerResult InputHandler::MouseMoveAt(
