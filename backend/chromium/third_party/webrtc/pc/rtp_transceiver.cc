@@ -66,7 +66,6 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/crypto_random.h"
 #include "rtc_base/logging.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/thread.h"
 
 namespace webrtc {
@@ -261,79 +260,7 @@ std::unique_ptr<ChannelInterface> CreateMediaChannel(
       srtp_required, crypto_options, context->ssrc_generator());
 }
 
-std::vector<absl::AnyInvocable<void() &&>> DetachAndGetStopTasksForSenders(
-    std::vector<scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>>&
-        senders) {
-  std::vector<absl::AnyInvocable<void() &&>> tasks;
-  for (const auto& sender : senders) {
-    auto task = sender->internal()->DetachTrackAndGetStopTask();
-    if (task)
-      tasks.push_back(std::move(task));
-  }
-  return tasks;
-}
-
 }  // namespace
-
-RtpTransceiver::RtpTransceiver(const Environment& env,
-                               MediaType media_type,
-                               ConnectionContext* context,
-                               CodecLookupHelper* codec_lookup_helper)
-    : env_(env),
-      thread_(context->signaling_thread()),
-      unified_plan_(false),
-      media_type_(media_type),
-      network_thread_safety_(PendingTaskSafetyFlag::CreateAttachedToTaskQueue(
-          true,
-          context->network_thread())),
-      context_(context),
-      codec_lookup_helper_(codec_lookup_helper) {
-  RTC_DCHECK(media_type == MediaType::AUDIO || media_type == MediaType::VIDEO);
-  RTC_DCHECK(context_);
-  RTC_DCHECK(context_->is_configured_for_media());
-  RTC_DCHECK(codec_lookup_helper_);
-}
-
-RtpTransceiver::RtpTransceiver(
-    const Environment& env,
-    scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> sender,
-    scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>> receiver,
-    ConnectionContext* context,
-    CodecLookupHelper* codec_lookup_helper,
-    std::vector<RtpHeaderExtensionCapability> header_extensions_to_negotiate,
-    absl::AnyInvocable<void()> on_negotiation_needed)
-    : env_(env),
-      thread_(context->signaling_thread()),
-      unified_plan_(true),
-      media_type_(sender->media_type()),
-      network_thread_safety_(PendingTaskSafetyFlag::CreateAttachedToTaskQueue(
-          true,
-          context->network_thread())),
-      context_(context),
-      codec_lookup_helper_(codec_lookup_helper),
-      header_extensions_to_negotiate_(
-          std::move(header_extensions_to_negotiate)),
-      on_negotiation_needed_(std::move(on_negotiation_needed)) {
-  RTC_DCHECK(context_);
-  RTC_DCHECK(context_->is_configured_for_media());
-  RTC_DCHECK(media_type_ == MediaType::AUDIO ||
-             media_type_ == MediaType::VIDEO);
-  RTC_DCHECK(codec_lookup_helper_);
-  RTC_DCHECK_EQ(sender->media_type(), receiver->media_type());
-  RTC_DCHECK_EQ(media_type_, sender->media_type());
-  auto* sender_internal = sender->internal();
-  senders_.push_back(std::move(sender));
-  receivers_.push_back(std::move(receiver));
-  if (media_type_ == MediaType::VIDEO) {
-    ConfigureExtraVideoHeaderExtensions(
-        sender_internal
-            ->GetParametersInternal(/*may_use_cache*/ true,
-                                    /*with_all_layers=*/false)
-            .encodings,
-        header_extensions_to_negotiate_);
-  }
-  ConfigureSendCodecs(codec_vendor(), media_type_, sender_internal);
-}
 
 RtpTransceiver::RtpTransceiver(
     const Environment& env,
@@ -356,7 +283,6 @@ RtpTransceiver::RtpTransceiver(
     absl::AnyInvocable<void()> on_negotiation_needed)
     : env_(env),
       thread_(context->signaling_thread()),
-      unified_plan_(true),
       media_type_(media_type),
       network_thread_safety_(PendingTaskSafetyFlag::CreateAttachedToTaskQueue(
           true,
@@ -387,18 +313,17 @@ RtpTransceiver::RtpTransceiver(
         video_options, crypto_options, video_bitrate_allocator_factory);
     owned_send_channel_ = std::move(channels.first);
     owned_receive_channel_ = std::move(channels.second);
-    senders_.push_back(CreateSender(media_type_, env_, context_,
-                                    set_streams_observer_, sender_id,
-                                    owned_send_channel_.get()));
+    sender_ = CreateSender(media_type_, env_, context_, set_streams_observer_,
+                           sender_id, owned_send_channel_.get());
   });
 
-  ConfigureSender(senders_.back(), track.get(), stream_ids, init_send_encodings,
+  ConfigureSender(sender_, track.get(), stream_ids, init_send_encodings,
                   codec_vendor());
 
-  receivers_.push_back(CreateReceiver(
+  receiver_ = CreateReceiver(
       media_type_, context_->signaling_thread(), context_->worker_thread(),
       receiver_id.empty() ? CreateRandomUuid() : receiver_id,
-      owned_receive_channel_.get()));
+      owned_receive_channel_.get());
 }
 
 RtpTransceiver::~RtpTransceiver() {
@@ -591,21 +516,21 @@ absl::AnyInvocable<void() &&> RtpTransceiver::GetDeleteChannelWorkerTask(
     return nullptr;
   }
 
-  std::vector<absl::AnyInvocable<void() &&>> stop_sender_actions;
+  absl::AnyInvocable<void() &&> stop_sender_task;
   if (stop_senders) {
-    stop_sender_actions = DetachAndGetStopTasksForSenders(senders_);
+    stop_sender_task = sender_->internal()->DetachTrackAndGetStopTask();
   }
 
   transport_name_ = std::nullopt;
 
   // Ensure that channel_ is not reachable via the transceiver, but is deleted
-  // only after clearing the references in senders_ and receivers_.
-  return [this, channel = std::move(channel_), senders = senders_,
-          receivers = receivers_,
-          stop_sender_actions = std::move(stop_sender_actions)]() mutable {
+  // only after clearing the references in sender_ and receiver_.
+  return [this, channel = std::move(channel_), sender = sender_,
+          receiver = receiver_,
+          stop_sender_task = std::move(stop_sender_task)]() mutable {
     RTC_DCHECK_RUN_ON(context()->worker_thread());
-    for (auto& task : stop_sender_actions) {
-      std::move(task)();
+    if (stop_sender_task) {
+      std::move(stop_sender_task)();
     }
     ClearMediaChannelReferences();
     channel.reset();
@@ -634,9 +559,6 @@ void RtpTransceiver::ClearChannel() {
 void RtpTransceiver::PushNewMediaChannel() {
   RTC_DCHECK_RUN_ON(thread_);
   RTC_DCHECK(channel_);
-  if (senders_.empty() && receivers_.empty()) {
-    return;
-  }
   context()->worker_thread()->BlockingCall([&, channel = channel_.get()]() {
     RTC_DCHECK_RUN_ON(context()->worker_thread());
     SetMediaChannels(channel->media_send_channel(),
@@ -647,12 +569,8 @@ void RtpTransceiver::PushNewMediaChannel() {
 // RTC_RUN_ON(context()->worker_thread());
 void RtpTransceiver::SetMediaChannels(MediaSendChannelInterface* send,
                                       MediaReceiveChannelInterface* receive) {
-  for (const auto& sender : senders_) {
-    sender->internal()->SetMediaChannel(send);
-  }
-  for (const auto& receiver : receivers_) {
-    receiver->internal()->SetMediaChannel(receive);
-  }
+  sender_->internal()->SetMediaChannel(send);
+  receiver_->internal()->SetMediaChannel(receive);
 }
 
 // RTC_RUN_ON(context()->worker_thread());
@@ -663,92 +581,12 @@ void RtpTransceiver::ClearMediaChannelReferences() {
   media_engine_ref_ = nullptr;
 }
 
-PLAN_B_ONLY void RtpTransceiver::AddSenderPlanB(
-    scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> sender) {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK(!stopped_);
-  RTC_DCHECK(!unified_plan_);
-  RTC_DCHECK(sender);
-  RTC_DCHECK_EQ(media_type(), sender->media_type());
-  RTC_DCHECK(!absl::c_linear_search(senders_, sender));
-  ConfigureSendCodecs(codec_vendor(), media_type(), sender->internal());
-  senders_.push_back(sender);
-}
-
-PLAN_B_ONLY scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>
-RtpTransceiver::AddSenderPlanB(
-    scoped_refptr<MediaStreamTrackInterface> track,
-    absl::string_view sender_id,
-    const std::vector<std::string>& stream_ids,
-    const std::vector<RtpEncodingParameters>& send_encodings) {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK(!stopped_);
-  RTC_DCHECK(!unified_plan_);
-  RTC_DCHECK(media_type_ == MediaType::AUDIO ||
-             media_type_ == MediaType::VIDEO);
-  context_->worker_thread()->BlockingCall([&]() mutable {
-    RTC_DCHECK_RUN_ON(context()->worker_thread());
-    senders_.push_back(CreateSender(
-        media_type_, env_, context_, set_streams_observer_,
-        sender_id, channel_ ? channel_->media_send_channel() : nullptr));
-  });
-  ConfigureSender(senders_.back(), track.get(), stream_ids, send_encodings,
-                  codec_vendor());
-  return senders_.back();
-}
-
-PLAN_B_ONLY bool RtpTransceiver::RemoveSenderPlanB(RtpSenderInterface* sender) {
-  RTC_DCHECK(!unified_plan_);
-  RTC_DCHECK_EQ(media_type(), sender->media_type());
-  auto it = absl::c_find(senders_, sender);
-  if (it == senders_.end()) {
-    return false;
-  }
-  (*it)->internal()->Stop();
-  senders_.erase(it);
-  return true;
-}
-
-PLAN_B_ONLY void RtpTransceiver::AddReceiverPlanB(
-    scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>> receiver) {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK(!stopped_);
-  RTC_DCHECK(!unified_plan_);
-  RTC_DCHECK(receiver);
-  RTC_DCHECK_EQ(media_type(), receiver->media_type());
-  RTC_DCHECK(!absl::c_linear_search(receivers_, receiver));
-  receivers_.push_back(receiver);
-}
-
-PLAN_B_ONLY bool RtpTransceiver::RemoveReceiverPlanB(
-    RtpReceiverInterface* receiver) {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK(!unified_plan_);
-  RTC_DCHECK_EQ(media_type(), receiver->media_type());
-  auto it = absl::c_find(receivers_, receiver);
-  if (it == receivers_.end()) {
-    return false;
-  }
-
-  (*it)->internal()->Stop();
-  context()->worker_thread()->BlockingCall([&]() {
-    (*it)->internal()->SetMediaChannel(nullptr);
-  });
-
-  receivers_.erase(it);
-  return true;
-}
-
 scoped_refptr<RtpSenderInternal> RtpTransceiver::sender_internal() const {
-  RTC_DCHECK(unified_plan_);
-  RTC_CHECK_EQ(1u, senders_.size());
-  return scoped_refptr<RtpSenderInternal>(senders_[0]->internal());
+  return scoped_refptr<RtpSenderInternal>(sender_->internal());
 }
 
 scoped_refptr<RtpReceiverInternal> RtpTransceiver::receiver_internal() const {
-  RTC_DCHECK(unified_plan_);
-  RTC_CHECK_EQ(1u, receivers_.size());
-  return scoped_refptr<RtpReceiverInternal>(receivers_[0]->internal());
+  return scoped_refptr<RtpReceiverInternal>(receiver_->internal());
 }
 
 MediaType RtpTransceiver::media_type() const {
@@ -770,9 +608,7 @@ MediaEngineInterface* RtpTransceiver::media_engine() {
 }
 
 void RtpTransceiver::OnFirstPacketReceived(uint32_t ssrc) {
-  for (const auto& receiver : receivers_) {
-    receiver->internal()->NotifyFirstPacketReceived(ssrc);
-  }
+  receiver_->internal()->NotifyFirstPacketReceived(ssrc);
 }
 
 // RTC_RUN_ON(context()->network_thread())
@@ -791,28 +627,20 @@ void RtpTransceiver::OnPacketReceived(
     if (stopping() || stopped() || !receptive_) {
       return;
     }
-    for (const auto& receiver : receivers_) {
-      receiver->internal()->NotifyFirstPacketReceivedAfterReceptiveChange(ssrc);
-    }
+    receiver_->internal()->NotifyFirstPacketReceivedAfterReceptiveChange(ssrc);
   }));
 }
 
 void RtpTransceiver::OnFirstPacketSent() {
-  for (const auto& sender : senders_) {
-    sender->internal()->NotifyFirstPacketSent();
-  }
+  sender_->internal()->NotifyFirstPacketSent();
 }
 
 scoped_refptr<RtpSenderInterface> RtpTransceiver::sender() const {
-  RTC_DCHECK(unified_plan_);
-  RTC_CHECK_EQ(1u, senders_.size());
-  return senders_[0];
+  return sender_;
 }
 
 scoped_refptr<RtpReceiverInterface> RtpTransceiver::receiver() const {
-  RTC_DCHECK(unified_plan_);
-  RTC_CHECK_EQ(1u, receivers_.size());
-  return receivers_[0];
+  return receiver_;
 }
 
 void RtpTransceiver::set_current_direction(RtpTransceiverDirection direction) {
@@ -846,7 +674,7 @@ bool RtpTransceiver::stopping() const {
 }
 
 RtpTransceiverDirection RtpTransceiver::direction() const {
-  if (unified_plan_ && stopping())
+  if (stopping())
     return RtpTransceiverDirection::kStopped;
 
   return direction_;
@@ -854,7 +682,7 @@ RtpTransceiverDirection RtpTransceiver::direction() const {
 
 RTCError RtpTransceiver::SetDirectionWithError(
     RtpTransceiverDirection new_direction) {
-  if (unified_plan_ && stopping()) {
+  if (stopping()) {
     return LOG_ERROR(RTCError::InvalidState()
                      << "Cannot set direction on a stopping transceiver.");
   }
@@ -874,7 +702,7 @@ RTCError RtpTransceiver::SetDirectionWithError(
 
 std::optional<RtpTransceiverDirection> RtpTransceiver::current_direction()
     const {
-  if (unified_plan_ && stopped())
+  if (stopped())
     return RtpTransceiverDirection::kStopped;
 
   return current_direction_;
@@ -911,17 +739,15 @@ RtpTransceiver::GetStopSendingAndReceiving() {
   // 2. Let receiver be transceiver.[[Receiver]].
 
   // Signal to receiver sources that we're stopping.
-  for (const auto& receiver : receivers_) {
-    receiver->internal()->Stop();
-  }
+  receiver_->internal()->Stop();
 
   // 4. Stop sending media with sender.
   // We do this *after* the media channel has been set to nullptr on the
   // worker thread to avoid each sender doing that within `Stop()`.
   // Senders will have already cleared send when the media channel was set to
   // nullptr.
-  std::vector<absl::AnyInvocable<void() &&>> stop_sender_actions =
-      DetachAndGetStopTasksForSenders(senders_);
+  absl::AnyInvocable<void() &&> stop_sender_task =
+      sender_->internal()->DetachTrackAndGetStopTask();
 
   stopping_ = true;
   direction_ = RtpTransceiverDirection::kInactive;
@@ -929,23 +755,17 @@ RtpTransceiver::GetStopSendingAndReceiving() {
   // 3. Send an RTCP BYE for each RTP stream that was being sent by sender, as
   // specified in [RFC3550].
 
-  return
-      [this, stop_sender_actions = std::move(stop_sender_actions)]() mutable {
-        RTC_DCHECK_RUN_ON(context()->worker_thread());
-        for (auto& task : stop_sender_actions) {
-          std::move(task)();
-        }
-        ClearMediaChannelReferences();
-      };
+  return [this, stop_sender_task = std::move(stop_sender_task)]() mutable {
+    RTC_DCHECK_RUN_ON(context()->worker_thread());
+    if (stop_sender_task) {
+      std::move(stop_sender_task)();
+    }
+    ClearMediaChannelReferences();
+  };
 }
 
 RTCError RtpTransceiver::StopStandard() {
   RTC_DCHECK_RUN_ON(thread_);
-  // If we're on Plan B, do what Stop() used to do there.
-  if (!unified_plan_) {
-    StopInternal();
-    return RTCError::OK();
-  }
   // 1. Let transceiver be the RTCRtpTransceiver object on which the method is
   // invoked.
   //
@@ -1005,7 +825,6 @@ RtpTransceiver::GetStopTransceiverProcedure() {
 
 RTCError RtpTransceiver::SetCodecPreferences(
     std::span<RtpCodecCapability> codec_capabilities) {
-  RTC_DCHECK(unified_plan_);
   // 3. If codecs is an empty list, set transceiver's [[PreferredCodecs]] slot
   // to codecs and abort these steps.
   if (codec_capabilities.empty()) {
@@ -1239,38 +1058,23 @@ bool RtpTransceiver::SetChannelContent(
     return false;
   }
 
-  struct SenderParameters {
-    const uint32_t ssrc;
-    RtpSenderInternal* const sender;
-    std::optional<RtpParameters> parameters;
-  };
-
-  std::vector<SenderParameters> sender_parameters;
-  sender_parameters.reserve(senders_.size());
-  for (const auto& sender : senders_) {
-    sender_parameters.push_back(
-        {.ssrc = sender->ssrc(), .sender = sender->internal()});
-  }
+  const uint32_t ssrc = sender_->ssrc();
+  std::optional<RtpParameters> parameters;
 
   // Calls the callback on the worker thread, fetches and returns the
-  // RtpParameters for the senders.
+  // RtpParameters for the sender.
   bool result = context()->worker_thread()->BlockingCall([&]() {
     if (!std::move(set_content)()) {
       return false;
     }
-    for (auto& entry : sender_parameters) {
-      if (entry.ssrc != 0) {
-        entry.parameters =
-            channel_->media_send_channel()->GetRtpSendParameters(entry.ssrc);
-      }
+    if (ssrc != 0) {
+      parameters = channel_->media_send_channel()->GetRtpSendParameters(ssrc);
     }
     return true;
   });
 
-  for (auto& entry : sender_parameters) {
-    if (entry.parameters) {
-      entry.sender->SetCachedParameters(std::move(*entry.parameters));
-    }
+  if (parameters) {
+    sender_->internal()->SetCachedParameters(std::move(*parameters));
   }
 
   return result;
@@ -1362,12 +1166,8 @@ void RtpTransceiver::SetTransport(scoped_refptr<DtlsTransport> transport,
              (!transport && !transport_name));
   RTC_DCHECK(!transport_name.has_value() || !transport_name.value().empty());
   transport_name_ = std::move(transport_name);
-  for (auto& sender : senders_) {
-    sender->internal()->set_transport(transport);
-  }
-  for (auto& receiver : receivers_) {
-    receiver->internal()->set_transport(transport);
-  }
+  sender_->internal()->set_transport(transport);
+  receiver_->internal()->set_transport(transport);
 }
 
 }  // namespace webrtc

@@ -57,19 +57,7 @@ class AudioRtpReceiver : public ObserverInterface,
                    absl::string_view receiver_id,
                    std::vector<std::string> stream_ids,
                    VoiceMediaReceiveChannelInterface* voice_channel = nullptr);
-  // Note: This is a PlanB-only constructor.
   // TODO(https://crbug.com/webrtc/9480): Remove this when streams() is removed.
-  // This should be PLAN_B_ONLY; but this marking is deferred due to templating
-  // issues
-  AudioRtpReceiver(
-      Thread* worker_thread,
-      absl::string_view receiver_id,
-      const std::vector<scoped_refptr<MediaStreamInterface>>& streams,
-      bool is_unified_plan,  // must always be set to false.
-      VoiceMediaReceiveChannelInterface* media_channel = nullptr);
-  // TODO(https://crbug.com/webrtc/9480): Remove this when streams() is removed.
-  // This should be PLAN_B_ONLY; but this marking is deferred due to templating
-  // issues
   AudioRtpReceiver(
       Thread* worker_thread,
       absl::string_view receiver_id,
@@ -131,13 +119,6 @@ class AudioRtpReceiver : public ObserverInterface,
       scoped_refptr<FrameTransformerInterface> frame_transformer) override;
 
  private:
-  AudioRtpReceiver(
-      Thread* worker_thread,
-      absl::string_view receiver_id,
-      const std::vector<scoped_refptr<MediaStreamInterface>>& streams,
-      VoiceMediaReceiveChannelInterface* media_channel,
-      RemoteAudioSource::OnAudioChannelGoneAction source_gone_action);
-
   absl::AnyInvocable<void() &&> GetRestartFunctionForMediaChannel(
       std::optional<uint32_t> ssrc) RTC_RUN_ON(&signaling_thread_checker_);
   void GetRestartFunctionForMediaChannel_w(

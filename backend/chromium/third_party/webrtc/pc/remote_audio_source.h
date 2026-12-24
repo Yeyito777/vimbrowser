@@ -30,21 +30,7 @@ namespace webrtc {
 // engine, then when receiving data will fan out to all added sinks.
 class RemoteAudioSource : public Notifier<AudioSourceInterface> {
  public:
-  // In Unified Plan, receivers map to m= sections and their tracks and sources
-  // survive SSRCs being reconfigured. The life cycle of the remote audio source
-  // is associated with the life cycle of the m= section, and thus even if an
-  // audio channel is destroyed the RemoteAudioSource should kSurvive.
-  //
-  // In Plan B however, remote audio sources map 1:1 with an SSRCs and if an
-  // audio channel is destroyed, the RemoteAudioSource should kEnd.
-  enum class OnAudioChannelGoneAction {
-    kSurvive,
-    kEnd,
-  };
-
-  explicit RemoteAudioSource(
-      TaskQueueBase* worker_thread,
-      OnAudioChannelGoneAction on_audio_channel_gone_action);
+  explicit RemoteAudioSource(TaskQueueBase* worker_thread);
 
   // Register and unregister remote audio source with the underlying media
   // engine.
@@ -74,11 +60,9 @@ class RemoteAudioSource : public Notifier<AudioSourceInterface> {
   class AudioDataProxy;
 
   void OnData(const AudioSinkInterface::Data& audio);
-  void OnAudioChannelGone();
 
   TaskQueueBase* const main_thread_;
   TaskQueueBase* const worker_thread_;
-  const OnAudioChannelGoneAction on_audio_channel_gone_action_;
   std::list<AudioObserver*> audio_observers_;
   Mutex sink_lock_;
   std::list<AudioTrackSinkInterface*> sinks_;

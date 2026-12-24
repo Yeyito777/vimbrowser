@@ -133,7 +133,6 @@
 #include "rtc_base/rtc_certificate_generator.h"
 #include "rtc_base/ssl_certificate.h"
 #include "rtc_base/ssl_stream_adapter.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/system/rtc_export.h"
 #include "rtc_base/thread.h"
 
@@ -156,13 +155,6 @@ class StreamCollectionInterface : public RefCountInterface {
  protected:
   // Dtor protected as objects shouldn't be deleted via this interface.
   ~StreamCollectionInterface() override = default;
-};
-
-enum class SdpSemantics {
-  // TODO(https://crbug.com/webrtc/13528): Remove support for kPlanB.
-  kPlanB_DEPRECATED,
-  kPlanB [[deprecated]] = kPlanB_DEPRECATED,
-  kUnifiedPlan,
 };
 
 class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
@@ -595,27 +587,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     // cost.
     std::optional<AdapterType> network_preference;
 
-    // Configure the SDP semantics used by this PeerConnection. By default, this
-    // is Unified Plan which is compliant to the WebRTC 1.0 specification. It is
-    // possible to overrwite this to the deprecated Plan B SDP format, but note
-    // that kPlanB will be deleted at some future date, see
-    // https://crbug.com/webrtc/13528.
-    //
-    // kUnifiedPlan will cause the PeerConnection to create offers and answers
-    // with multiple m= sections where each m= section maps to one RtpSender and
-    // one RtpReceiver (an RtpTransceiver), either both audio or both video.
-    // This will also cause the PeerConnection to ignore all but the first
-    // a=ssrc lines that form a Plan B streams (if the PeerConnection is given
-    // Plan B SDP to process).
-    //
-    // kPlanB will cause the PeerConnection to create offers and answers with at
-    // most one audio and one video m= section with multiple RtpSenders and
-    // RtpReceivers specified as multiple a=ssrc lines within the section. This
-    // will also cause PeerConnection to ignore all but the first m= section of
-    // the same media type (if the PeerConnection is given Unified Plan SDP to
-    // process).
-    SdpSemantics sdp_semantics = SdpSemantics::kUnifiedPlan;
-
     // Defines advanced optional cryptographic settings related to SRTP and
     // frame encryption for native WebRTC.
     CryptoOptions crypto_options;
@@ -701,9 +672,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     // in the SDP for all video payload and accepted in the answer if offered.
     bool raw_packetization_for_video = false;
 
-    // This will apply to all video tracks with a Plan B SDP offer/answer.
-    int num_simulcast_layers = 1;
-
     // If true: Use SDP format from draft-ietf-mmusic-scdp-sdp-03
     // If false: Use SDP format from draft-ietf-mmusic-sdp-sdp-26 or later
     bool use_obsolete_sctp_sdp = false;
@@ -721,40 +689,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
           ice_restart(ice_restart),
           use_rtp_mux(use_rtp_mux) {}
   };
-
-  // Accessor methods to active local streams.
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // GetSenders() instead.
-  PLAN_B_ONLY virtual scoped_refptr<StreamCollectionInterface>
-  local_streams() = 0;
-
-  // Accessor methods to remote streams.
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // GetReceivers() instead.
-  PLAN_B_ONLY virtual scoped_refptr<StreamCollectionInterface>
-  remote_streams() = 0;
-
-  // Add a new MediaStream to be sent on this PeerConnection.
-  // Note that a SessionDescription negotiation is needed before the
-  // remote peer can receive the stream.
-  //
-  // This has been removed from the standard in favor of a track-based API. So,
-  // this is equivalent to simply calling AddTrack for each track within the
-  // stream, with the one difference that if "stream->AddTrack(...)" is called
-  // later, the PeerConnection will automatically pick up the new track. Though
-  // this functionality will be deprecated in the future.
-  //
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // AddTrack instead.
-  PLAN_B_ONLY virtual bool AddStream(MediaStreamInterface* stream) = 0;
-
-  // Remove a MediaStream from this PeerConnection.
-  // Note that a SessionDescription negotiation is needed before the
-  // remote peer is notified.
-  //
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // RemoveTrack instead.
-  PLAN_B_ONLY virtual void RemoveStream(MediaStreamInterface* stream) = 0;
 
   // Add a new MediaStreamTrack to be sent on this PeerConnection, and return
   // the newly created RtpSender. The RtpSender will be associated with the
@@ -837,24 +771,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   virtual RTCErrorOr<scoped_refptr<RtpTransceiverInterface>> AddTransceiver(
       MediaType media_type,
       const RtpTransceiverInit& init) = 0;
-
-  // Creates a sender without a track. Can be used for "early media"/"warmup"
-  // use cases, where the application may want to negotiate video attributes
-  // before a track is available to send.
-  //
-  // The standard way to do this would be through "addTransceiver", but we
-  // don't support that API yet.
-  //
-  // `kind` must be "audio" or "video".
-  //
-  // `stream_id` is used to populate the msid attribute; if empty, one will
-  // be generated automatically.
-  //
-  // This method is not supported with kUnifiedPlan semantics. Please use
-  // AddTransceiver instead.
-  PLAN_B_ONLY virtual scoped_refptr<RtpSenderInterface> CreateSender(
-      const std::string& kind,
-      const std::string& stream_id) = 0;
 
   // If Plan B semantics are specified, gets all RtpSenders, created either
   // through AddStream, AddTrack, or CreateSender. All senders of a specific

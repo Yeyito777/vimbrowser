@@ -304,7 +304,6 @@ class RTCStatsCollector {
       scoped_refptr<RtpReceiverInternal> receiver_selector);
 
   PeerConnectionInternal* const pc_;
-  const bool is_unified_plan_;
   const Environment env_;
   const bool stats_timestamp_with_environment_clock_;
   TaskQueueBase* const signaling_thread_;

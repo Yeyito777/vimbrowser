@@ -634,20 +634,6 @@ MediaSessionDescriptionFactory::MediaSessionDescriptionFactory(
   RTC_CHECK(codec_lookup_helper_);
 }
 
-RtpHeaderExtensions
-MediaSessionDescriptionFactory::filtered_rtp_header_extensions(
-    RtpHeaderExtensions extensions) const {
-  if (!is_unified_plan_) {
-    // Remove extensions only supported with unified-plan.
-    std::erase_if(extensions, [](const RtpExtension& extension) {
-      return extension.uri == RtpExtension::kMidUri ||
-             extension.uri == RtpExtension::kRidUri ||
-             extension.uri == RtpExtension::kRepairedRidUri;
-    });
-  }
-  return extensions;
-}
-
 RTCErrorOr<std::unique_ptr<SessionDescription>>
 MediaSessionDescriptionFactory::CreateOfferOrError(
     const MediaSessionOptions& session_options,
@@ -747,18 +733,12 @@ MediaSessionDescriptionFactory::CreateOfferOrError(
 
   // The following determines how to signal MSIDs to ensure compatibility with
   // older endpoints (in particular, older Plan B endpoints).
-  if (is_unified_plan_) {
-    // Be conservative and signal using both a=msid and a=ssrc lines. Unified
-    // Plan answerers will look at a=msid and Plan B answerers will look at the
-    // a=ssrc MSID line.
-    offer->set_msid_signaling(kMsidSignalingSemantic |
-                              kMsidSignalingMediaSection |
-                              kMsidSignalingSsrcAttribute);
-  } else {
-    // Plan B always signals MSID using a=ssrc lines.
-    offer->set_msid_signaling(kMsidSignalingSemantic |
-                              kMsidSignalingSsrcAttribute);
-  }
+  // Be conservative and signal using both a=msid and a=ssrc lines. Unified
+  // Plan answerers will look at a=msid and Plan B answerers will look at the
+  // a=ssrc MSID line.
+  offer->set_msid_signaling(kMsidSignalingSemantic |
+                            kMsidSignalingMediaSection |
+                            kMsidSignalingSsrcAttribute);
 
   offer->set_extmap_allow_mixed(session_options.offer_extmap_allow_mixed);
 
@@ -907,43 +887,37 @@ MediaSessionDescriptionFactory::CreateAnswerOrError(
 
   // The following determines how to signal MSIDs to ensure compatibility with
   // older endpoints (in particular, older Plan B endpoints).
-  if (is_unified_plan_) {
-    // Unified Plan needs to look at what the offer included to find the most
-    // compatible answer.
-    int msid_signaling = offer->msid_signaling();
-    if (msid_signaling == (kMsidSignalingSemantic | kMsidSignalingMediaSection |
-                           kMsidSignalingSsrcAttribute)) {
-      // If both a=msid and a=ssrc MSID signaling methods were used, we're
-      // probably talking to a Unified Plan endpoint so respond with just
-      // a=msid.
-      answer->set_msid_signaling(kMsidSignalingSemantic |
-                                 kMsidSignalingMediaSection);
-    } else if (msid_signaling ==
-                   (kMsidSignalingSemantic | kMsidSignalingSsrcAttribute) ||
-               msid_signaling == kMsidSignalingSsrcAttribute) {
-      // If only a=ssrc MSID signaling method was used, we're probably talking
-      // to a Plan B endpoint so respond with just a=ssrc MSID.
-      answer->set_msid_signaling(kMsidSignalingSemantic |
-                                 kMsidSignalingSsrcAttribute);
-    } else {
-      // We end up here in one of three cases:
-      // 1. An empty offer. We'll reply with an empty answer so it doesn't
-      //    matter what we pick here.
-      // 2. A data channel only offer. We won't add any MSIDs to the answer so
-      //    it also doesn't matter what we pick here.
-      // 3. Media that's either recvonly or inactive from the remote point of
-      // view.
-      //    We don't have any information to say whether the endpoint is Plan B
-      //    or Unified Plan. Since plan-b is obsolete, do not respond with it.
-      //    We assume that endpoints not supporting MSID will silently ignore
-      //    the a=msid lines they do not understand.
-      answer->set_msid_signaling(kMsidSignalingSemantic |
-                                 kMsidSignalingMediaSection);
-    }
-  } else {
-    // Plan B always signals MSID using a=ssrc lines.
+  // Unified Plan needs to look at what the offer included to find the most
+  // compatible answer.
+  int msid_signaling = offer->msid_signaling();
+  if (msid_signaling == (kMsidSignalingSemantic | kMsidSignalingMediaSection |
+                         kMsidSignalingSsrcAttribute)) {
+    // If both a=msid and a=ssrc MSID signaling methods were used, we're
+    // probably talking to a Unified Plan endpoint so respond with just
+    // a=msid.
+    answer->set_msid_signaling(kMsidSignalingSemantic |
+                               kMsidSignalingMediaSection);
+  } else if (msid_signaling ==
+                 (kMsidSignalingSemantic | kMsidSignalingSsrcAttribute) ||
+             msid_signaling == kMsidSignalingSsrcAttribute) {
+    // If only a=ssrc MSID signaling method was used, we're probably talking
+    // to a Plan B endpoint so respond with just a=ssrc MSID.
     answer->set_msid_signaling(kMsidSignalingSemantic |
                                kMsidSignalingSsrcAttribute);
+  } else {
+    // We end up here in one of three cases:
+    // 1. An empty offer. We'll reply with an empty answer so it doesn't
+    //    matter what we pick here.
+    // 2. A data channel only offer. We won't add any MSIDs to the answer so
+    //    it also doesn't matter what we pick here.
+    // 3. Media that's either recvonly or inactive from the remote point of
+    // view.
+    //    We don't have any information to say whether the endpoint is Plan B
+    //    or Unified Plan. Since plan-b is obsolete, do not respond with it.
+    //    We assume that endpoints not supporting MSID will silently ignore
+    //    the a=msid lines they do not understand.
+    answer->set_msid_signaling(kMsidSignalingSemantic |
+                               kMsidSignalingMediaSection);
   }
 
   return answer;
@@ -992,8 +966,8 @@ MediaSessionDescriptionFactory::GetOfferedRtpHeaderExtensionsWithIds(
 
   for (const auto& entry : media_description_options) {
     RtpHeaderExtensions filtered_extensions =
-        filtered_rtp_header_extensions(UnstoppedOrPresentRtpHeaderExtensions(
-            entry.header_extensions, all_encountered_extensions));
+        UnstoppedOrPresentRtpHeaderExtensions(entry.header_extensions,
+                                              all_encountered_extensions);
     if (entry.type == MediaType::AUDIO)
       MergeRtpHdrExts(
           filtered_extensions, enable_encrypted_rtp_header_extensions_,
@@ -1269,7 +1243,7 @@ RTCError MediaSessionDescriptionFactory::AddRtpContentForAnswer(
   }
   if (!CreateMediaContentAnswer(
           offer_content_description, media_description_options, session_options,
-          filtered_rtp_header_extensions(header_extensions), ssrc_generator(),
+          header_extensions, ssrc_generator(),
           enable_encrypted_rtp_header_extensions_, current_streams,
           bundle_enabled, answer_content.get())) {
     LOG_AND_RETURN_ERROR(RTCErrorType::INTERNAL_ERROR,
@@ -1445,14 +1419,6 @@ const ContentInfo* GetFirstMediaContent(const ContentInfos& contents,
   return nullptr;
 }
 
-const ContentInfo* GetFirstAudioContent(const ContentInfos& contents) {
-  return GetFirstMediaContent(contents, MediaType::AUDIO);
-}
-
-const ContentInfo* GetFirstVideoContent(const ContentInfos& contents) {
-  return GetFirstMediaContent(contents, MediaType::VIDEO);
-}
-
 const ContentInfo* GetFirstDataContent(const ContentInfos& contents) {
   return GetFirstMediaContent(contents, MediaType::DATA);
 }
@@ -1466,14 +1432,6 @@ const ContentInfo* GetFirstMediaContent(const SessionDescription* sdesc,
   return GetFirstMediaContent(sdesc->contents(), media_type);
 }
 
-const ContentInfo* GetFirstAudioContent(const SessionDescription* sdesc) {
-  return GetFirstMediaContent(sdesc, MediaType::AUDIO);
-}
-
-const ContentInfo* GetFirstVideoContent(const SessionDescription* sdesc) {
-  return GetFirstMediaContent(sdesc, MediaType::VIDEO);
-}
-
 const ContentInfo* GetFirstDataContent(const SessionDescription* sdesc) {
   return GetFirstMediaContent(sdesc, MediaType::DATA);
 }
@@ -1483,18 +1441,6 @@ const MediaContentDescription* GetFirstMediaContentDescription(
     MediaType media_type) {
   const ContentInfo* content = GetFirstMediaContent(sdesc, media_type);
   return (content ? content->media_description() : nullptr);
-}
-
-const AudioContentDescription* GetFirstAudioContentDescription(
-    const SessionDescription* sdesc) {
-  auto desc = GetFirstMediaContentDescription(sdesc, MediaType::AUDIO);
-  return desc ? desc->as_audio() : nullptr;
-}
-
-const VideoContentDescription* GetFirstVideoContentDescription(
-    const SessionDescription* sdesc) {
-  auto desc = GetFirstMediaContentDescription(sdesc, MediaType::VIDEO);
-  return desc ? desc->as_video() : nullptr;
 }
 
 const SctpDataContentDescription* GetFirstSctpDataContentDescription(
@@ -1517,14 +1463,6 @@ ContentInfo* GetFirstMediaContent(ContentInfos* contents,
   return nullptr;
 }
 
-ContentInfo* GetFirstAudioContent(ContentInfos* contents) {
-  return GetFirstMediaContent(contents, MediaType::AUDIO);
-}
-
-ContentInfo* GetFirstVideoContent(ContentInfos* contents) {
-  return GetFirstMediaContent(contents, MediaType::VIDEO);
-}
-
 ContentInfo* GetFirstDataContent(ContentInfos* contents) {
   return GetFirstMediaContent(contents, MediaType::DATA);
 }
@@ -1538,14 +1476,6 @@ ContentInfo* GetFirstMediaContent(SessionDescription* sdesc,
   return GetFirstMediaContent(&sdesc->contents(), media_type);
 }
 
-ContentInfo* GetFirstAudioContent(SessionDescription* sdesc) {
-  return GetFirstMediaContent(sdesc, MediaType::AUDIO);
-}
-
-ContentInfo* GetFirstVideoContent(SessionDescription* sdesc) {
-  return GetFirstMediaContent(sdesc, MediaType::VIDEO);
-}
-
 ContentInfo* GetFirstDataContent(SessionDescription* sdesc) {
   return GetFirstMediaContent(sdesc, MediaType::DATA);
 }
@@ -1555,18 +1485,6 @@ MediaContentDescription* GetFirstMediaContentDescription(
     MediaType media_type) {
   ContentInfo* content = GetFirstMediaContent(sdesc, media_type);
   return (content ? content->media_description() : nullptr);
-}
-
-AudioContentDescription* GetFirstAudioContentDescription(
-    SessionDescription* sdesc) {
-  auto desc = GetFirstMediaContentDescription(sdesc, MediaType::AUDIO);
-  return desc ? desc->as_audio() : nullptr;
-}
-
-VideoContentDescription* GetFirstVideoContentDescription(
-    SessionDescription* sdesc) {
-  auto desc = GetFirstMediaContentDescription(sdesc, MediaType::VIDEO);
-  return desc ? desc->as_video() : nullptr;
 }
 
 SctpDataContentDescription* GetFirstSctpDataContentDescription(

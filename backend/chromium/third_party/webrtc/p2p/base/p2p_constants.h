@@ -15,7 +15,6 @@
 #include <cstdint>
 
 #include "api/units/time_delta.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/system/rtc_export.h"
 
 namespace webrtc {
@@ -26,10 +25,6 @@ namespace webrtc {
 // Jingle call, the content name can be anything, so don't rely on
 // these values being the same as the ones received.
 // Note: these were used in the deprecated "plan-b".
-PLAN_B_ONLY extern const char CN_AUDIO[];
-PLAN_B_ONLY extern const char CN_VIDEO[];
-PLAN_B_ONLY extern const char CN_DATA[];
-PLAN_B_ONLY extern const char CN_OTHER[];
 
 extern const char GROUP_TYPE_BUNDLE[];
 
@@ -137,6 +132,5 @@ enum IcePriorityValue : uint8_t {
 const int kMaxTurnUsernameLength = 509;  // RFC 8489 section 14.3
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_P2P_CONSTANTS_H_

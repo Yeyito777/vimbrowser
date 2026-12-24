@@ -56,7 +56,6 @@
 #include "pc/rtp_transport_internal.h"
 #include "pc/session_description.h"
 #include "rtc_base/checks.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/thread_annotations.h"
 
 namespace webrtc {
@@ -67,20 +66,8 @@ class PeerConnectionSdpMethods;
 
 // Implementation of the public RtpTransceiverInterface.
 //
-// The RtpTransceiverInterface is only intended to be used with a PeerConnection
-// that enables Unified Plan SDP. Thus, the methods that only need to implement
-// public API features and are not used internally can assume exactly one sender
-// and receiver.
-//
-// Since the RtpTransceiver is used internally by PeerConnection for tracking
-// RtpSenders, RtpReceivers, and BaseChannels, and PeerConnection needs to be
-// backwards compatible with Plan B SDP, this implementation is more flexible
-// than that required by the WebRTC specification.
-//
-// With Plan B SDP, an RtpTransceiver can have any number of senders and
-// receivers which map to a=ssrc lines in the m= section.
-// With Unified Plan SDP, an RtpTransceiver will have exactly one sender and one
-// receiver which are encapsulated by the m= section.
+// An RtpTransceiver has exactly one sender and one receiver, which are
+// encapsulated by its m= section.
 //
 // This class manages the RtpSenders, RtpReceivers, and BaseChannel associated
 // with this m= section. Since the transceiver, senders, and receivers are
@@ -95,29 +82,6 @@ class PeerConnectionSdpMethods;
 // will have VideoRtpSenders, VideoRtpReceivers, and a VideoChannel.
 class RtpTransceiver : public RtpTransceiverInterface {
  public:
-  // Construct a Plan B-style RtpTransceiver with no senders, receivers, or
-  // channel set.
-  // `media_type` specifies the type of RtpTransceiver (and, by transitivity,
-  // the type of senders, receivers, and channel). Can either by audio or video.
-  // This should be PLAN_B_ONLY; but this marking is deferred due to templating
-  // issues
-  RtpTransceiver(const Environment& env,
-                 MediaType media_type,
-                 ConnectionContext* context,
-                 CodecLookupHelper* codec_lookup_helper);
-  // Construct a Unified Plan-style RtpTransceiver with the given sender and
-  // receiver. The media type will be derived from the media types of the sender
-  // and receiver. The sender and receiver should have the same media type.
-  // `HeaderExtensionsToNegotiate` is used for initializing the return value of
-  // HeaderExtensionsToNegotiate().
-  RtpTransceiver(
-      const Environment& env,
-      scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> sender,
-      scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>> receiver,
-      ConnectionContext* context,
-      CodecLookupHelper* codec_lookup_helper,
-      std::vector<RtpHeaderExtensionCapability> HeaderExtensionsToNegotiate,
-      absl::AnyInvocable<void()> on_negotiation_needed);
   RtpTransceiver(
       const Environment& env,
       Call* call,
@@ -204,44 +168,13 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // batch worker thread operations.
   absl::AnyInvocable<void() &&> GetDeleteChannelWorkerTask(bool stop_senders);
 
-  // Adds an RtpSender of the appropriate type to be owned by this transceiver.
-  PLAN_B_ONLY scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>
-  AddSenderPlanB(scoped_refptr<MediaStreamTrackInterface> track,
-                 absl::string_view sender_id,
-                 const std::vector<std::string>& stream_ids,
-                 const std::vector<RtpEncodingParameters>& send_encodings);
-
-  // Adds an RtpSender of the appropriate type to be owned by this transceiver.
-  // Must not be null.
-  PLAN_B_ONLY void AddSenderPlanB(
-      scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> sender);
-
-  // Removes the given RtpSender. Returns false if the sender is not owned by
-  // this transceiver.
-  PLAN_B_ONLY bool RemoveSenderPlanB(RtpSenderInterface* sender);
-
-  // Returns a vector of the senders owned by this transceiver.
-  PLAN_B_ONLY const
-      std::vector<scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>>&
-      senders() const {
-    return senders_;
+  const scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>&
+  sender_proxy() const {
+    return sender_;
   }
-
-  // Adds an RtpReceiver of the appropriate type to be owned by this
-  // transceiver. Must not be null.
-  PLAN_B_ONLY void AddReceiverPlanB(
-      scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>>
-          receiver);
-
-  // Removes the given RtpReceiver. Returns false if the receiver is not owned
-  // by this transceiver.
-  PLAN_B_ONLY bool RemoveReceiverPlanB(RtpReceiverInterface* receiver);
-
-  // Returns a vector of the receivers owned by this transceiver.
-  PLAN_B_ONLY const std::vector<
-      scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>>>&
-  receivers() const {
-    return receivers_;
+  const scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>>&
+  receiver_proxy() const {
+    return receiver_;
   }
 
   // Returns the backing object for the transceiver's Unified Plan sender.
@@ -429,15 +362,12 @@ class RtpTransceiver : public RtpTransceiverInterface {
   // Enforce that this object is created, used and destroyed on one thread.
   // This TQ typically represents the signaling thread.
   TaskQueueBase* const thread_;
-  const bool unified_plan_;
   const MediaType media_type_;
   scoped_refptr<PendingTaskSafetyFlag> signaling_thread_safety_
       RTC_GUARDED_BY(thread_);
   scoped_refptr<PendingTaskSafetyFlag> network_thread_safety_;
-  std::vector<scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>>
-      senders_;
-  std::vector<scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>>>
-      receivers_;
+  scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> sender_;
+  scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>> receiver_;
 
   bool stopped_ RTC_GUARDED_BY(thread_) = false;
   bool stopping_ RTC_GUARDED_BY(thread_) = false;

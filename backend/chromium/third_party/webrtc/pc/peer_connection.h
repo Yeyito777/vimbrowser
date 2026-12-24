@@ -92,7 +92,6 @@
 #include "rtc_base/rtc_certificate.h"
 #include "rtc_base/ssl_certificate.h"
 #include "rtc_base/ssl_stream_adapter.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/thread_annotations.h"
 #include "rtc_base/weak_ptr.h"
@@ -132,12 +131,6 @@ class PeerConnection : public PeerConnectionInternal,
       const ServerAddresses& stun_servers,
       const std::vector<RelayServerConfig>& turn_servers);
 
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> local_streams() override;
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> remote_streams()
-      override;
-  PLAN_B_ONLY bool AddStream(MediaStreamInterface* local_stream) override;
-  PLAN_B_ONLY void RemoveStream(MediaStreamInterface* local_stream) override;
-
   RTCErrorOr<scoped_refptr<RtpSenderInterface>> AddTrack(
       scoped_refptr<MediaStreamTrackInterface> track,
       const std::vector<std::string>& stream_ids) override;
@@ -162,10 +155,6 @@ class PeerConnection : public PeerConnectionInternal,
   RTCErrorOr<scoped_refptr<RtpTransceiverInterface>> AddTransceiver(
       webrtc::MediaType media_type,
       const RtpTransceiverInit& init) override;
-
-  PLAN_B_ONLY scoped_refptr<RtpSenderInterface> CreateSender(
-      const std::string& kind,
-      const std::string& stream_id) override;
 
   std::vector<scoped_refptr<RtpSenderInterface>> GetSenders() const override;
   std::vector<scoped_refptr<RtpReceiverInterface>> GetReceivers()
@@ -389,15 +378,6 @@ class PeerConnection : public PeerConnectionInternal,
   // is closed.
   void ReportCloseUsageMetrics() RTC_RUN_ON(signaling_thread());
 
-  // Returns true if the PeerConnection is configured to use Unified Plan
-  // semantics for creating offers/answers and setting local/remote
-  // descriptions. If this is true the RtpTransceiver API will also be available
-  // to the user. If this is false, Plan B semantics are assumed.
-  // TODO(bugs.webrtc.org/8530): Flip the default to be Unified Plan once
-  // sufficient time has passed.
-  bool IsUnifiedPlan() const override {
-    return is_unified_plan_;
-  }
   bool ValidateBundleSettings(const SessionDescription* desc,
                               const flat_map<std::string, const ContentGroup*>&
                                   bundle_groups_by_mid) override;
@@ -459,7 +439,6 @@ class PeerConnection : public PeerConnectionInternal,
                  const Environment& env,
                  scoped_refptr<ConnectionContext> context,
                  const PeerConnectionFactoryInterface::Options& options,
-                 bool is_unified_plan,
                  std::unique_ptr<Call> call,
                  PeerConnectionDependencies& dependencies,
                  const ServerAddresses& stun_servers,
@@ -627,7 +606,6 @@ class PeerConnection : public PeerConnectionInternal,
   PeerConnectionObserver* observer_ RTC_GUARDED_BY(signaling_thread()) =
       nullptr;
 
-  const bool is_unified_plan_;
   const bool dtls_enabled_;
 
   // Did the connectionState ever change to `connected`?
