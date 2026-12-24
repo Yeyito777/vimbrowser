@@ -10046,12 +10046,6 @@ void Isolate::SetHostInitializeImportMetaObjectCallback(
   i_isolate->SetHostInitializeImportMetaObjectCallback(callback);
 }
 
-void Isolate::SetHostCreateShadowRealmContextCallback(
-    HostCreateShadowRealmContextCallback callback) {
-  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
-  i_isolate->SetHostCreateShadowRealmContextCallback(callback);
-}
-
 void Isolate::SetPrepareStackTraceCallback(PrepareStackTraceCallback callback) {
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
   i_isolate->SetPrepareStackTraceCallback(callback);

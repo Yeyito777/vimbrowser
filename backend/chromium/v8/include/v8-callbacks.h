@@ -442,20 +442,6 @@ using HostInitializeImportMetaObjectCallback = void (*)(Local<Context> context,
                                                         Local<Object> meta);
 
 /**
- * HostCreateShadowRealmContextCallback is called each time a ShadowRealm is
- * being constructed in the initiator_context.
- *
- * The method combines Context creation and implementation defined abstract
- * operation HostInitializeShadowRealm into one.
- *
- * The embedder should use v8::Context::New or v8::Context:NewFromSnapshot to
- * create a new context. If the creation fails, the embedder must propagate
- * that exception by returning an empty MaybeLocal.
- */
-using HostCreateShadowRealmContextCallback =
-    MaybeLocal<Context> (*)(Local<Context> initiator_context);
-
-/**
  * IsJSApiWrapperNativeErrorCallback is called on an JSApiWrapper object to
  * determine if Error.isError should return true or false. For instance, in an
  * HTML embedder, DOMExceptions return true when passed to Error.isError.

@@ -295,12 +295,9 @@ DEFINE_BOOL(js_shipping, true, "enable all shipped JavaScript features")
 // features. Use the JAVASCRIPT macros instead.
 //
 // TODO(v8:14214): Remove --harmony flags once transition is complete.
-#define HARMONY_INPROGRESS_BASE(V)                                             \
-  V(harmony_shadow_realm, "harmony ShadowRealm")
+#define HARMONY_INPROGRESS_BASE(V) /* EMPTY */
 
 #define JAVASCRIPT_INPROGRESS_FEATURES_BASE(V)       \
-  V(js_iterator_join, "Iterator.prototype.join")     \
-  V(js_decorators, "decorators")                     \
   V(js_source_phase_imports, "source phase imports") \
   V(js_defer_import_eval, "defer import eval")
 

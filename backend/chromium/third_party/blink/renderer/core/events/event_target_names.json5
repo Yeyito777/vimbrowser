@@ -43,7 +43,6 @@
     },
     "DedicatedWorkerGlobalScope",
     "Screen",
-    "ShadowRealmGlobalScope",
     "SharedWorker",
     "SharedWorkerGlobalScope",
     "WebPrintJob",

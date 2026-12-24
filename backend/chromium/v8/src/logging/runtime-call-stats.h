@@ -431,9 +431,7 @@ namespace v8::internal {
   V(TestCounter1)                              \
   V(TestCounter2)                              \
   V(TestCounter3)                              \
-  V(UpdateProtector)                           \
-  V(WrappedFunctionLengthGetter)               \
-  V(WrappedFunctionNameGetter)
+  V(UpdateProtector)
 
 #define FOR_EACH_HANDLER_COUNTER(V)               \
   V(KeyedLoadIC_KeyedLoadSloppyArgumentsStub)     \

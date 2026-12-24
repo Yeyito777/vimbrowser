@@ -32,10 +32,6 @@ Tagged<Object> PositiveNumberOrNull(int value, Isolate* isolate) {
   return ReadOnlyRoots(isolate).null_value();
 }
 
-bool NativeContextIsForShadowRealm(Tagged<NativeContext> native_context) {
-  return native_context->scope_info()->scope_type() == SHADOW_REALM_SCOPE;
-}
-
 }  // namespace
 
 BUILTIN(CallSitePrototypeGetColumnNumber) {
@@ -71,22 +67,8 @@ BUILTIN(CallSitePrototypeGetFileName) {
 }
 
 BUILTIN(CallSitePrototypeGetFunction) {
-  static const char method_name[] = "getFunction";
   HandleScope scope(isolate);
-  CHECK_CALLSITE(frame, method_name);
-  // ShadowRealms have a boundary: references to outside objects must not exist
-  // in the ShadowRealm, and references to ShadowRealm objects must not exist
-  // outside the ShadowRealm.
-  if (NativeContextIsForShadowRealm(isolate->raw_native_context()) ||
-      (IsJSFunction(frame->function()) &&
-       NativeContextIsForShadowRealm(
-           Cast<JSFunction>(frame->function())->native_context()))) {
-    THROW_NEW_ERROR_RETURN_FAILURE(
-        isolate,
-        NewTypeError(
-            MessageTemplate::kCallSiteMethodUnsupportedInShadowRealm,
-            isolate->factory()->NewStringFromAsciiChecked(method_name)));
-  }
+  CHECK_CALLSITE(frame, "getFunction");
   if (frame->IsStrict() ||
       (IsJSFunction(frame->function()) &&
        Cast<JSFunction>(frame->function())->shared()->is_toplevel())) {
@@ -143,22 +125,8 @@ BUILTIN(CallSitePrototypeGetScriptNameOrSourceURL) {
 }
 
 BUILTIN(CallSitePrototypeGetThis) {
-  static const char method_name[] = "getThis";
   HandleScope scope(isolate);
-  CHECK_CALLSITE(frame, method_name);
-  // ShadowRealms have a boundary: references to outside objects must not exist
-  // in the ShadowRealm, and references to ShadowRealm objects must not exist
-  // outside the ShadowRealm.
-  if (NativeContextIsForShadowRealm(isolate->raw_native_context()) ||
-      (IsJSFunction(frame->function()) &&
-       NativeContextIsForShadowRealm(
-           Cast<JSFunction>(frame->function())->native_context()))) {
-    THROW_NEW_ERROR_RETURN_FAILURE(
-        isolate,
-        NewTypeError(
-            MessageTemplate::kCallSiteMethodUnsupportedInShadowRealm,
-            isolate->factory()->NewStringFromAsciiChecked(method_name)));
-  }
+  CHECK_CALLSITE(frame, "getThis");
   if (frame->IsStrict()) return ReadOnlyRoots(isolate).undefined_value();
   isolate->CountUsage(v8::Isolate::kCallSiteAPIGetThisSloppyCall);
 #if V8_ENABLE_WEBASSEMBLY

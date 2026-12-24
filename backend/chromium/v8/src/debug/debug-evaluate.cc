@@ -1531,7 +1531,6 @@ static bool TransitivelyCalledBuiltinHasNoSideEffect(Builtin caller,
         default:
           return false;
       }
-    case Builtin::kCallWrappedFunction:
     case Builtin::kCallBoundFunction:
     case Builtin::kCallProxy:
     case Builtin::kCallFunction_ReceiverIsAny:

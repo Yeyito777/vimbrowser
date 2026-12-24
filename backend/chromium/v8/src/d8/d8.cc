@@ -1483,8 +1483,7 @@ struct DynamicImportData {
   }
 
   Isolate* isolate;
-  // The initiating context. It can be the Realm created by d8, or the context
-  // created by ShadowRealm built-in.
+  // The initiating context, a Realm created by d8.
   Global<Context> context;
   Global<Value> referrer;
   Global<String> specifier;
@@ -1599,22 +1598,6 @@ void Shell::HostInitializeImportMetaObject(Local<Context> context,
   Local<String> url =
       String::NewFromUtf8(isolate, specifier.c_str()).ToLocalChecked();
   meta->CreateDataProperty(context, url_key, url).ToChecked();
-}
-
-MaybeLocal<Context> Shell::HostCreateShadowRealmContext(
-    Local<Context> initiator_context) {
-  Local<Context> context = v8::Context::New(Isolate::GetCurrent());
-  std::shared_ptr<ModuleEmbedderData> shadow_realm_data =
-      InitializeModuleEmbedderData(context);
-  std::shared_ptr<ModuleEmbedderData> initiator_data =
-      GetModuleDataFromContext(initiator_context);
-
-  // ShadowRealms are synchronously accessible and are always in the same origin
-  // as the initiator context.
-  context->SetSecurityToken(initiator_context->GetSecurityToken());
-  shadow_realm_data->origin = initiator_data->origin;
-
-  return context;
 }
 
 namespace {
@@ -2740,8 +2723,7 @@ void Shell::TestVerifySourcePositions(
   }
   auto arg_handle = Utils::OpenHandle(*info[0]);
   if (!IsHeapObject(*arg_handle) ||
-      !IsJSFunctionOrBoundFunctionOrWrappedFunction(
-          *i::Cast<i::HeapObject>(arg_handle))) {
+      !IsJSFunctionOrBoundFunction(*i::Cast<i::HeapObject>(arg_handle))) {
     ThrowError(isolate, "Expected function as single argument.");
     return;
   }
@@ -2749,20 +2731,18 @@ void Shell::TestVerifySourcePositions(
   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(isolate);
   HandleScope handle_scope(isolate);
 
-  auto callable =
-      i::Cast<i::JSFunctionOrBoundFunctionOrWrappedFunction>(arg_handle);
+  auto callable = i::Cast<i::JSFunctionOrBoundFunction>(arg_handle);
   while (IsJSBoundFunction(*callable)) {
     internal::DisallowGarbageCollection no_gc;
     auto bound_function = i::Cast<i::JSBoundFunction>(callable);
     auto bound_target = bound_function->bound_target_function();
-    if (!IsJSFunctionOrBoundFunctionOrWrappedFunction(bound_target)) {
+    if (!IsJSFunctionOrBoundFunction(bound_target)) {
       internal::AllowGarbageCollection allow_gc;
       ThrowError(isolate, "Expected function as bound target.");
       return;
     }
-    callable = handle(
-        i::Cast<i::JSFunctionOrBoundFunctionOrWrappedFunction>(bound_target),
-        i_isolate);
+    callable =
+        handle(i::Cast<i::JSFunctionOrBoundFunction>(bound_target), i_isolate);
   }
 
   i::DirectHandle<i::JSFunction> function = i::Cast<i::JSFunction>(callable);
@@ -4675,8 +4655,6 @@ void Shell::Initialize(Isolate* isolate, D8Console* console,
       Shell::HostImportModuleWithPhaseDynamically);
   isolate->SetHostInitializeImportMetaObjectCallback(
       Shell::HostInitializeImportMetaObject);
-  isolate->SetHostCreateShadowRealmContextCallback(
-      Shell::HostCreateShadowRealmContext);
 
   debug::SetConsoleDelegate(isolate, console);
 }

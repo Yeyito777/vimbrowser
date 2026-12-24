@@ -819,13 +819,6 @@ class V8_EXPORT Isolate {
       HostInitializeImportMetaObjectCallback callback);
 
   /**
-   * This specifies the callback called by the upcoming ShadowRealm
-   * construction language feature to retrieve host created globals.
-   */
-  void SetHostCreateShadowRealmContextCallback(
-      HostCreateShadowRealmContextCallback callback);
-
-  /**
    * Set the callback that checks whether a Error.isError should return true for
    * a JSApiWrapper object, i.e. whether it represents a native JS error. For
    * example, in an HTML embedder, DOMExceptions are considered native errors.

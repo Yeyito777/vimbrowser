@@ -1995,10 +1995,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
   MaybeHandle<JSObject> RunHostInitializeImportMetaObjectCallback(
       DirectHandle<SourceTextModule> module);
 
-  void SetHostCreateShadowRealmContextCallback(
-      HostCreateShadowRealmContextCallback callback);
-  MaybeDirectHandle<NativeContext> RunHostCreateShadowRealmContextCallback();
-
   bool IsJSApiWrapperNativeError(DirectHandle<JSReceiver> obj);
 
   void RegisterEmbeddedFileWriter(EmbeddedFileWriterInterface* writer) {
@@ -2601,8 +2597,6 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
 
   HostInitializeImportMetaObjectCallback
       host_initialize_import_meta_object_callback_ = nullptr;
-  HostCreateShadowRealmContextCallback
-      host_create_shadow_realm_context_callback_ = nullptr;
 
 #ifdef V8_INTL_SUPPORT
   std::string default_locale_;

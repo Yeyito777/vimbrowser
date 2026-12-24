@@ -21,7 +21,6 @@ _interfaces = [
   "html_media_element",
   "html_video_element",
   "navigator",
-  "shadow_realm_global_scope",
   "window",
   "worker_global_scope",
   "worker_navigator",

@@ -683,7 +683,6 @@ modules_binding_groups = [
     "media_key_status_map",
     "media_key_system_access",
     "media_metadata",
-    "shadow_realm_global_scope",
     "subtle_crypto",
     "websocket_stream",
   ],
