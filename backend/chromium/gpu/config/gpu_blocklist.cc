@@ -4,6 +4,9 @@
 
 #include "gpu/config/gpu_blocklist.h"
 
+#include <array>
+#include <type_traits>
+
 #include "gpu/config/gpu_feature_type.h"
 #include "gpu/config/software_rendering_list_autogen.h"
 
@@ -51,8 +54,11 @@ std::unique_ptr<GpuBlocklist> GpuBlocklist::Create(
 // static
 bool GpuBlocklist::AreEntryIndicesValid(
     const std::vector<uint32_t>& entry_indices) {
+  // Every renderer comes here. Only the GPU process should make the list.
   return GpuControlList::AreEntryIndicesValid(
-      entry_indices, GetSoftwareRenderingListEntries().size());
+      entry_indices,
+      std::tuple_size_v<
+          std::remove_cvref_t<decltype(GetSoftwareRenderingListEntries())>>);
 }
 
 }  // namespace gpu

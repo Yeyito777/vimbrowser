@@ -4,6 +4,9 @@
 
 #include "gpu/config/gpu_driver_bug_list.h"
 
+#include <array>
+#include <type_traits>
+
 #include "base/check_op.h"
 #include "gpu/config/gpu_driver_bug_list_autogen.h"
 #include "gpu/config/gpu_driver_bug_workaround_type.h"
@@ -105,8 +108,11 @@ void GpuDriverBugList::AppendAllWorkarounds(
 // static
 bool GpuDriverBugList::AreEntryIndicesValid(
     const std::vector<uint32_t>& entry_indices) {
+  // Every renderer comes here. Only the GPU process should make the list.
   return GpuControlList::AreEntryIndicesValid(
-      entry_indices, GetGpuDriverBugListEntries().size());
+      entry_indices,
+      std::tuple_size_v<
+          std::remove_cvref_t<decltype(GetGpuDriverBugListEntries())>>);
 }
 
 }  // namespace gpu
