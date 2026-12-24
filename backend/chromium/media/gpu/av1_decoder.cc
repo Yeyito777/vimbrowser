@@ -10,7 +10,6 @@
 
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
-#include "media/base/agtm.h"
 #include "media/base/limits.h"
 #include "media/base/media_switches.h"
 #include "media/gpu/av1_picture.h"
@@ -444,23 +443,6 @@ AcceleratedVideoDecoder::DecodeResult AV1Decoder::DecodeInternal() {
     if (current_frame_->hdr_mdcv_set()) {
       hdr_metadata_.smpte_st_2086 =
           ToGfxSmpteSt2086(current_frame_->hdr_mdcv());
-    }
-    if (current_frame_->itut_t35_count() > 0) {
-      // SAFETY: The best we can do is trust the count provided by libgav1.
-      for (const auto& itut_t35 : UNSAFE_BUFFERS(base::span(
-               current_frame_->itut_t35(),
-               static_cast<size_t>(current_frame_->itut_t35_count())))) {
-        // SAFETY: The best we can do is trust the size provided by libgav1.
-        auto t35_payload_span = UNSAFE_BUFFERS(base::span<const uint8_t>(
-            itut_t35.payload_bytes,
-            static_cast<size_t>(itut_t35.payload_size)));
-        if (auto agtm = GetSerializedAgtmItutT35(itut_t35.country_code,
-                                                 t35_payload_span)) {
-          // Overwrite existing AGTM metadata if any. If there is more than one
-          // metadata associated with this frame, use the last one.
-          hdr_metadata_.setSerializedAgtm(agtm);
-        }
-      }
     }
 
     DCHECK(current_sequence_header_->film_grain_params_present ||

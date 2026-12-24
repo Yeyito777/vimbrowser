@@ -16,7 +16,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
-#include "media/base/agtm.h"
 #include "media/base/decoder_buffer.h"
 #include "media/base/limits.h"
 #include "media/base/media_log.h"
@@ -471,24 +470,6 @@ bool Dav1dVideoDecoder::DecodeBuffer(scoped_refptr<DecoderBuffer> buffer) {
       }
 
       continue;
-    }
-
-    if (p->itut_t35) {
-      // SAFETY: The best we can do is trust the size provided by Dav1d.
-      auto t35s = UNSAFE_BUFFERS(
-          base::span<const Dav1dITUTT35>(p->itut_t35, p->n_itut_t35));
-      for (const auto& t35 : t35s) {
-        // SAFETY: The best we can do is trust the size provided by Dav1d.
-        auto t35_payload_span = UNSAFE_BUFFERS(
-            base::span<const uint8_t>(t35.payload, t35.payload_size));
-        if (auto agtm =
-                GetSerializedAgtmItutT35(t35.country_code, t35_payload_span)) {
-          gfx::HDRMetadata hdr_metadata = config_.hdr_metadata();
-          // Overwrite existing AGTM metadata if any.
-          hdr_metadata.setSerializedAgtm(agtm);
-          config_.set_hdr_metadata(hdr_metadata);
-        }
-      }
     }
 
     auto frame = BindImageToVideoFrame(p.get());

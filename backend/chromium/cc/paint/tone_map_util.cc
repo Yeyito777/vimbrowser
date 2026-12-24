@@ -57,20 +57,7 @@ void ToneMapUtil::AddGlobalToneMapFilterToPaint(
 
   skhdr::Metadata skia_metadata;
 
-  // Parse AGTM only if the feature is enabled.
-  skhdr::AdaptiveGlobalToneMap agtm;
-  bool agtm_valid = false;
-  if (gfx::HdrMetadataAgtm::IsEnabled()) {
-    agtm_valid = agtm.parse(metadata.getSerializedAgtm());
-  }
-
-  // Use NDWL to specify HDR reference white only if AGTM was not present.
-  if (!agtm_valid && metadata.ndwl.has_value() && metadata.ndwl->nits > 0.f) {
-    agtm.fHdrReferenceWhite = metadata.ndwl->nits;
-    agtm_valid = true;
-  }
-
-  // Set the MDCV, CLLI, and AGTM values on `skia_metadata`.
+  // Set the MDCV and CLLI values on `skia_metadata`.
   if (metadata.smpte_st_2086.has_value()) {
     skia_metadata.setMasteringDisplayColorVolume({
         .fDisplayPrimaries = metadata.smpte_st_2086->primaries,
@@ -88,7 +75,10 @@ void ToneMapUtil::AddGlobalToneMapFilterToPaint(
             metadata.cta_861_3->max_frame_average_light_level),
     });
   }
-  if (agtm_valid) {
+  // Use NDWL to specify HDR reference white.
+  if (metadata.ndwl.has_value() && metadata.ndwl->nits > 0.f) {
+    skhdr::AdaptiveGlobalToneMap agtm;
+    agtm.fHdrReferenceWhite = metadata.ndwl->nits;
     skia_metadata.setAdaptiveGlobalToneMap(agtm);
   }
 
