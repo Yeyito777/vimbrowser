@@ -38,7 +38,6 @@
 #include "components/viz/common/surfaces/video_capture_target.h"
 #include "components/viz/common/viz_utils.h"
 #include "components/viz/service/display/display.h"
-#include "components/viz/service/frame_sinks/frame_counter.h"
 #include "components/viz/service/frame_sinks/frame_sink_bundle_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "components/viz/service/surfaces/surface.h"
@@ -785,14 +784,6 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
               &RemoveSurfaceReferenceAndDispatchCopyOutputRequestCallback,
               frame_sink_manager_->GetWeakPtr(), surface_info.id(),
               frame.metadata.screenshot_destination.value()));
-      if (const auto& size_for_testing =
-              frame_sink_manager_
-                  ->copy_output_request_result_size_for_testing();  // IN-TEST
-          !size_for_testing.IsEmpty()) [[unlikely]] {
-        SetCopyOutputRequestResultSize(copy_request.get(), gfx::Rect(),
-                                       size_for_testing,
-                                       prev_surface->size_in_pixels());
-      }
 
       copy_request->set_result_task_runner(
           base::SequencedTaskRunner::GetCurrentDefault());
@@ -951,11 +942,6 @@ void CompositorFrameSinkSupport::DidPresentCompositorFrame(
   // We should only ever get one PresentationFeedback per frame_token.
   CHECK(!frame_timing_details_.contains(frame_token));
   frame_timing_details_.emplace(frame_token, details);
-
-  if (!feedback.failed() && frame_sink_manager_->frame_counter()) {
-    frame_sink_manager_->frame_counter()->AddPresentedFrame(frame_sink_id_,
-                                                            feedback.timestamp);
-  }
 
   UpdateNeedsBeginFramesInternal();
 }
@@ -1455,9 +1441,6 @@ void CompositorFrameSinkSupport::ProcessCompositorFrameTransitionDirective(
                              base::Unretained(this)),
               frame_sink_manager_
                   ->GetViewTransitionResourcesCapturedCallback());
-      if (surface_animation_manager_callback_) {
-        std::move(surface_animation_manager_callback_).Run();
-      }
       break;
     case CompositorFrameTransitionDirective::Type::kAnimateRenderer: {
       if (directive.maybe_cross_frame_sink()) {
@@ -1593,16 +1576,6 @@ void CompositorFrameSinkSupport::ClearAllPendingCopyOutputRequests() {
 void CompositorFrameSinkSupport::SetExternalReservedResourceDelegate(
     ReservedResourceDelegate* delegate) {
   external_reserved_resource_delegate_ = delegate;
-}
-
-void CompositorFrameSinkSupport::RegisterSurfaceAnimationManagerNotification(
-    base::OnceCallback<void()> callback) {
-  if (!view_transition_token_to_animation_manager_.empty()) {
-    std::move(callback).Run();
-  } else {
-    CHECK(!surface_animation_manager_callback_);
-    surface_animation_manager_callback_ = std::move(callback);
-  }
 }
 
 void CompositorFrameSinkSupport::DestroySelf() {

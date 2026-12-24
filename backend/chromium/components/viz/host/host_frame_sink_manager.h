@@ -36,8 +36,6 @@
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/viz/privileged/mojom/compositing/frame_sink_manager.mojom.h"
-#include "services/viz/privileged/mojom/compositing/frame_sink_manager_test_api.mojom.h"
-#include "services/viz/privileged/mojom/compositing/frame_sinks_metrics_recorder.mojom.h"
 #include "services/viz/public/mojom/compositing/frame_sink_bundle.mojom.h"
 
 namespace base {
@@ -279,9 +277,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
 
   void UpdateDebugRendererSettings(const DebugRendererSettings& debug_settings);
 
-  mojom::FrameSinksMetricsRecorder& GetFrameSinksMetricsRecorderForTest();
-  mojom::FrameSinkManagerTestApi& GetFrameSinkManagerTestApi();
-
   void ClearUnclaimedViewTransitionResources(
       const blink::ViewTransitionToken& transition_token);
 
@@ -377,8 +372,6 @@ class VIZ_HOST_EXPORT HostFrameSinkManager
   raw_ptr<mojom::FrameSinkManager> frame_sink_manager_ = nullptr;
   mojo::Receiver<mojom::FrameSinkManagerClient>
       frame_sink_manager_client_receiver_{this};
-  mojo::Remote<mojom::FrameSinksMetricsRecorder> metrics_recorder_remote_;
-  mojo::Remote<mojom::FrameSinkManagerTestApi> test_api_remote_;
 
   // Per CompositorFrameSink data.
   std::unordered_map<FrameSinkId, FrameSinkData, FrameSinkIdHash>
