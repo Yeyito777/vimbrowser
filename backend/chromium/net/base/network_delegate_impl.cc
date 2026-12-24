@@ -52,9 +52,6 @@ void NetworkDelegateImpl::OnCompleted(URLRequest* request,
 void NetworkDelegateImpl::OnURLRequestDestroyed(URLRequest* request) {
 }
 
-void NetworkDelegateImpl::OnPACScriptError(int line_number,
-                                           const std::u16string& error) {}
-
 bool NetworkDelegateImpl::OnAnnotateAndMoveUserBlockedCookies(
     const URLRequest& request,
     const net::FirstPartySetMetadata& first_party_set_metadata,

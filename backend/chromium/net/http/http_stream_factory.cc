@@ -84,7 +84,8 @@ bool HttpStreamFactory::IsGetToProxy(const ProxyChain& proxy_chain,
   // Sending proxied GET requests to the last proxy server in the chain is no
   // longer supported for QUIC.
   return proxy_chain.is_get_to_proxy_allowed() &&
-         proxy_chain.Last().is_https() && origin_url.SchemeIs(url::kHttpScheme);
+         proxy_chain.First().is_https() &&
+         origin_url.SchemeIs(url::kHttpScheme);
 }
 
 HttpStreamFactory::StreamRequestInfo::StreamRequestInfo() = default;

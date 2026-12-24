@@ -71,8 +71,6 @@ class NET_EXPORT NetworkDelegateImpl : public NetworkDelegate {
 
   void OnURLRequestDestroyed(URLRequest* request) override;
 
-  void OnPACScriptError(int line_number, const std::u16string& error) override;
-
   bool OnAnnotateAndMoveUserBlockedCookies(
       const URLRequest& request,
       const net::FirstPartySetMetadata& first_party_set_metadata,

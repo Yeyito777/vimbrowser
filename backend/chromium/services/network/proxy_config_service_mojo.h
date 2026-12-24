@@ -59,7 +59,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ProxyConfigServiceMojo
   // mojom::ProxyConfigClient implementation:
   void OnProxyConfigUpdated(
       const net::ProxyConfigWithAnnotation& proxy_config) override;
-  void FlushProxyConfig(FlushProxyConfigCallback callback) override;
 
   mojo::Remote<mojom::ProxyConfigPollerClient> proxy_poller_client_;
 

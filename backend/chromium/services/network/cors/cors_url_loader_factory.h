@@ -96,10 +96,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   // Drops every Mojo connection to this factory. May delete `this`.
   void ClearBindings();
 
-  // Whether `NetworkContext::ResetURLLoaderFactories()` should leave this
-  // factory alone.
-  bool ShouldIgnoreFactoryReset() const { return ignore_factory_reset_; }
-
   mojom::CrossOriginEmbedderPolicyReporter* coep_reporter() {
     return coep_reporter_ ? coep_reporter_.get() : nullptr;
   }
@@ -164,7 +160,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoaderFactory final
   bool is_trusted_;
 
   // Retained from URLLoaderFactoryParams:
-  const bool ignore_factory_reset_;
   const bool disable_web_security_;
   const OriginatingProcessId process_id_;
   const std::optional<url::Origin> request_initiator_origin_lock_;

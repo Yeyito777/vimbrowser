@@ -160,7 +160,6 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
     const OriginAccessList* origin_access_list)
     : context_(context),
       is_trusted_(params->is_trusted),
-      ignore_factory_reset_(params->ignore_factory_reset),
       disable_web_security_(params->disable_web_security),
       process_id_(params->process_id),
       request_initiator_origin_lock_(params->request_initiator_origin_lock),

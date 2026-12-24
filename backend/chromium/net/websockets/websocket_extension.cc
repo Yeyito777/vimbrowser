@@ -4,7 +4,6 @@
 
 #include "net/websockets/websocket_extension.h"
 
-#include <algorithm>
 #include <map>
 #include <string>
 #include <utility>
@@ -37,26 +36,6 @@ WebSocketExtension::WebSocketExtension(const WebSocketExtension& other) =
     default;
 
 WebSocketExtension::~WebSocketExtension() = default;
-
-bool WebSocketExtension::Equivalent(const WebSocketExtension& other) const {
-  if (name_ != other.name_) return false;
-  if (parameters_.size() != other.parameters_.size()) return false;
-
-  // Take copies in order to sort.
-  std::vector<Parameter> mine_sorted = parameters_;
-  std::vector<Parameter> other_sorted = other.parameters_;
-
-  auto comparator = std::less<std::string>();
-  auto extract_name = [](const Parameter& param) -> const std::string& {
-    return param.name();
-  };
-
-  // Sort by key, preserving order of values.
-  std::ranges::stable_sort(mine_sorted, comparator, extract_name);
-  std::ranges::stable_sort(other_sorted, comparator, extract_name);
-
-  return mine_sorted == other_sorted;
-}
 
 std::string WebSocketExtension::ToString() const {
   if (name_.empty())

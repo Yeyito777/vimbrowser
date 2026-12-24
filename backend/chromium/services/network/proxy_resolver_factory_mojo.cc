@@ -36,7 +36,6 @@
 #include "net/proxy_resolution/proxy_info.h"
 #include "net/proxy_resolution/proxy_resolve_dns_operation.h"
 #include "net/proxy_resolution/proxy_resolver.h"
-#include "net/proxy_resolution/proxy_resolver_error_observer.h"
 #include "services/network/mojo_host_resolver_impl.h"
 #include "services/network/proxy_auto_config_library.h"
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
@@ -55,14 +54,13 @@ base::DictValue NetLogErrorParams(int line_number, const std::string& message) {
       .Set("message", message);
 }
 
-// A mixin that forwards logging to (Bound)NetLog and ProxyResolverErrorObserver
+// A mixin that forwards logging to (Bound)NetLog
 // and DNS requests to a MojoHostResolverImpl, which is implemented in terms of
 // a HostResolver, or myIpAddress[Ex]() which is implemented by MyIpAddressImpl.
 template <typename ClientInterface>
 class ClientMixin : public ClientInterface {
  public:
   ClientMixin(net::HostResolver* host_resolver,
-              net::ProxyResolverErrorObserver* error_observer,
               net::NetLog* net_log,
               const net::NetLogWithSource& net_log_with_source)
       : host_resolver_(host_resolver, net_log_with_source),
@@ -70,7 +68,6 @@ class ClientMixin : public ClientInterface {
             MyIpAddressImpl::Mode::kMyIpAddress)),
         my_ip_address_impl_ex_(std::make_unique<MyIpAddressImpl>(
             MyIpAddressImpl::Mode::kMyIpAddressEx)),
-        error_observer_(error_observer),
         net_log_(net_log),
         net_log_with_source_(net_log_with_source) {}
 
@@ -91,10 +88,6 @@ class ClientMixin : public ClientInterface {
       net_log_->AddGlobalEntry(net::NetLogEventType::PAC_JAVASCRIPT_ERROR, [&] {
         return NetLogErrorParams(line_number, message);
       });
-    if (error_observer_) {
-      error_observer_->OnPACScriptError(line_number,
-                                        base::UTF8ToUTF16(message));
-    }
   }
 
   // TODO(eroman): Split the client interfaces so ResolveDns() does not also
@@ -119,7 +112,6 @@ class ClientMixin : public ClientInterface {
 
  protected:
   void DetachMixin() {
-    error_observer_ = nullptr;
     net_log_ = nullptr;
   }
 
@@ -136,7 +128,6 @@ class ClientMixin : public ClientInterface {
   std::unique_ptr<MyIpAddressImpl> my_ip_address_impl_;
   std::unique_ptr<MyIpAddressImpl> my_ip_address_impl_ex_;
 
-  raw_ptr<net::ProxyResolverErrorObserver> error_observer_;
   raw_ptr<net::NetLog> net_log_;
   const net::NetLogWithSource net_log_with_source_;
 
@@ -159,7 +150,6 @@ class ProxyResolverMojo : public net::ProxyResolver {
   ProxyResolverMojo(
       mojo::PendingRemote<proxy_resolver::mojom::ProxyResolver> resolver_remote,
       net::HostResolver* host_resolver,
-      std::unique_ptr<net::ProxyResolverErrorObserver> error_observer,
       net::NetLog* net_log);
 
   ProxyResolverMojo(const ProxyResolverMojo&) = delete;
@@ -189,8 +179,6 @@ class ProxyResolverMojo : public net::ProxyResolver {
       mojo_proxy_resolver_remote_;
 
   raw_ptr<net::HostResolver> host_resolver_;
-
-  std::unique_ptr<net::ProxyResolverErrorObserver> error_observer_;
 
   raw_ptr<net::NetLog> net_log_;
 };
@@ -242,7 +230,6 @@ ProxyResolverMojo::Job::Job(
     const net::NetLogWithSource& net_log)
     : ClientMixin<proxy_resolver::mojom::ProxyResolverRequestClient>(
           resolver->host_resolver_,
-          resolver->error_observer_.get(),
           resolver->net_log_,
           net_log),
       url_(url),
@@ -293,11 +280,9 @@ void ProxyResolverMojo::Job::ReportResult(int32_t error,
 ProxyResolverMojo::ProxyResolverMojo(
     mojo::PendingRemote<proxy_resolver::mojom::ProxyResolver> resolver_remote,
     net::HostResolver* host_resolver,
-    std::unique_ptr<net::ProxyResolverErrorObserver> error_observer,
     net::NetLog* net_log)
     : mojo_proxy_resolver_remote_(std::move(resolver_remote)),
       host_resolver_(host_resolver),
-      error_observer_(std::move(error_observer)),
       net_log_(net_log) {
   mojo_proxy_resolver_remote_.set_disconnect_handler(base::BindOnce(
       &ProxyResolverMojo::OnMojoDisconnect, base::Unretained(this)));
@@ -348,17 +333,14 @@ class ProxyResolverFactoryMojo::Job
   Job(ProxyResolverFactoryMojo* factory,
       const scoped_refptr<net::PacFileData>& pac_script,
       std::unique_ptr<net::ProxyResolver>* resolver,
-      net::CompletionOnceCallback callback,
-      std::unique_ptr<net::ProxyResolverErrorObserver> error_observer)
+      net::CompletionOnceCallback callback)
       : ClientMixin<proxy_resolver::mojom::ProxyResolverFactoryRequestClient>(
             factory->host_resolver_,
-            error_observer.get(),
             factory->net_log_,
             net::NetLogWithSource()),
         factory_(factory),
         resolver_(resolver),
-        callback_(std::move(callback)),
-        error_observer_(std::move(error_observer)) {
+        callback_(std::move(callback)) {
     factory_->mojo_proxy_factory_->CreateResolver(
         base::UTF16ToUTF8(pac_script->utf16()),
         resolver_remote_.InitWithNewPipeAndPassReceiver(),
@@ -368,10 +350,7 @@ class ProxyResolverFactoryMojo::Job
                        base::Unretained(this)));
   }
 
-  ~Job() override {
-    // Clear pointer to `error_observer_` our base class stores.
-    DetachMixin();
-  }
+  ~Job() override = default;
 
   void OnMojoDisconnect() { ReportResult(net::ERR_PAC_SCRIPT_TERMINATED); }
 
@@ -388,7 +367,7 @@ class ProxyResolverFactoryMojo::Job
     if (error == net::OK) {
       *resolver_ = std::make_unique<ProxyResolverMojo>(
           std::move(resolver_remote_), factory_->host_resolver_,
-          std::move(error_observer_), factory_->net_log_);
+          factory_->net_log_);
     }
     std::move(callback_).Run(error);
   }
@@ -399,21 +378,16 @@ class ProxyResolverFactoryMojo::Job
   mojo::PendingRemote<proxy_resolver::mojom::ProxyResolver> resolver_remote_;
   mojo::Receiver<proxy_resolver::mojom::ProxyResolverFactoryRequestClient>
       receiver_{this};
-  std::unique_ptr<net::ProxyResolverErrorObserver> error_observer_;
 };
 
 ProxyResolverFactoryMojo::ProxyResolverFactoryMojo(
     mojo::PendingRemote<proxy_resolver::mojom::ProxyResolverFactory>
         mojo_proxy_factory,
     net::HostResolver* host_resolver,
-    const base::RepeatingCallback<
-        std::unique_ptr<net::ProxyResolverErrorObserver>()>&
-        error_observer_factory,
     net::NetLog* net_log)
     : ProxyResolverFactory(true),
       mojo_proxy_factory_(std::move(mojo_proxy_factory)),
       host_resolver_(host_resolver),
-      error_observer_factory_(error_observer_factory),
       net_log_(net_log) {}
 
 ProxyResolverFactoryMojo::~ProxyResolverFactoryMojo() = default;
@@ -429,10 +403,8 @@ int ProxyResolverFactoryMojo::CreateProxyResolver(
       pac_script->utf16().empty()) {
     return net::ERR_PAC_SCRIPT_FAILED;
   }
-  *request = std::make_unique<Job>(
-      this, pac_script, resolver, std::move(callback),
-      error_observer_factory_.is_null() ? nullptr
-                                        : error_observer_factory_.Run());
+  *request =
+      std::make_unique<Job>(this, pac_script, resolver, std::move(callback));
   return net::ERR_IO_PENDING;
 }
 

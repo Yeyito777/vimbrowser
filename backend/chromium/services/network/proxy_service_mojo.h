@@ -16,7 +16,6 @@ namespace net {
 class ProxyResolutionService;
 class HostResolver;
 class NetLog;
-class NetworkDelegate;
 class ProxyConfigService;
 class PacFileFetcher;
 }  // namespace net
@@ -47,8 +46,7 @@ CreateProxyResolutionServiceUsingMojoFactory(
     std::unique_ptr<net::DhcpPacFileFetcher> dhcp_pac_file_fetcher,
     net::HostResolver* host_resolver,
     net::NetLog* net_log,
-    bool pac_quick_check_enabled,
-    net::NetworkDelegate* network_delegate);
+    bool pac_quick_check_enabled);
 
 }  // namespace network
 

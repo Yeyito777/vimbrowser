@@ -83,10 +83,6 @@ struct HttpAuthDynamicParams {
   // Whether NTLM V2 is enabled on POSIX platforms. No effect elsewhere.
   bool ntlm_v2_enabled = true;
 
-  // The AccountManager AccountManagerget.AccountsByTypeAndFeatures on Android
-  // when using Negotiate authentication.
-  string android_negotiate_account_type;
-
   // Indicates whether the GSSAPI library should be loaded. Only supported on
   // Chrome OS and Linux.
   bool allow_gssapi_library_load = true;

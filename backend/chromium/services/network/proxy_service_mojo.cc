@@ -8,11 +8,7 @@
 #include <utility>
 
 #include "base/check.h"
-#include "base/functional/bind.h"
-#include "base/task/single_thread_task_runner.h"
-#include "net/base/network_delegate.h"
 #include "net/proxy_resolution/proxy_resolution_service.h"
-#include "net/proxy_resolution/network_delegate_error_observer.h"
 #include "net/proxy_resolution/proxy_resolver_factory.h"
 #include "services/network/proxy_resolver_factory_mojo.h"
 
@@ -27,22 +23,17 @@ CreateProxyResolutionServiceUsingMojoFactory(
     std::unique_ptr<net::DhcpPacFileFetcher> dhcp_pac_file_fetcher,
     net::HostResolver* host_resolver,
     net::NetLog* net_log,
-    bool pac_quick_check_enabled,
-    net::NetworkDelegate* network_delegate) {
+    bool pac_quick_check_enabled) {
   DCHECK(proxy_config_service);
   DCHECK(pac_file_fetcher);
   DCHECK(dhcp_pac_file_fetcher);
   DCHECK(host_resolver);
 
-  std::unique_ptr<net::ProxyResolutionService>
-      proxy_resolution_service(new net::ProxyResolutionService(
+  std::unique_ptr<net::ProxyResolutionService> proxy_resolution_service(
+      new net::ProxyResolutionService(
           std::move(proxy_config_service),
           std::make_unique<ProxyResolverFactoryMojo>(
-              std::move(mojo_proxy_factory), host_resolver,
-              base::BindRepeating(
-                  &net::NetworkDelegateErrorObserver::Create, network_delegate,
-                  base::SingleThreadTaskRunner::GetCurrentDefault()),
-              net_log),
+              std::move(mojo_proxy_factory), host_resolver, net_log),
           host_resolver, net_log, pac_quick_check_enabled));
 
   // Configure fetchers to use for PAC script downloads and auto-detect.

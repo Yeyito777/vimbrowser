@@ -19,7 +19,6 @@
 namespace net {
 class HostResolver;
 class NetLog;
-class ProxyResolverErrorObserver;
 class PacFileData;
 }  // namespace net
 
@@ -34,9 +33,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ProxyResolverFactoryMojo
       mojo::PendingRemote<proxy_resolver::mojom::ProxyResolverFactory>
           mojo_proxy_factory,
       net::HostResolver* host_resolver,
-      const base::RepeatingCallback<
-          std::unique_ptr<net::ProxyResolverErrorObserver>()>&
-          error_observer_factory,
       net::NetLog* net_log);
 
   ProxyResolverFactoryMojo(const ProxyResolverFactoryMojo&) = delete;
@@ -55,9 +51,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ProxyResolverFactoryMojo
 
   mojo::Remote<proxy_resolver::mojom::ProxyResolverFactory> mojo_proxy_factory_;
   const raw_ptr<net::HostResolver> host_resolver_;
-  const base::RepeatingCallback<
-      std::unique_ptr<net::ProxyResolverErrorObserver>()>
-      error_observer_factory_;
   const raw_ptr<net::NetLog> net_log_;
 
   base::WeakPtrFactory<ProxyResolverFactoryMojo> weak_ptr_factory_{this};

@@ -85,7 +85,6 @@ class NET_EXPORT NetworkDelegate {
   void NotifyResponseStarted(URLRequest* request, int net_error);
   void NotifyCompleted(URLRequest* request, bool started, int net_error);
   void NotifyURLRequestDestroyed(URLRequest* request);
-  void NotifyPACScriptError(int line_number, const std::u16string& error);
   bool AnnotateAndMoveUserBlockedCookies(
       const URLRequest& request,
       const net::FirstPartySetMetadata& first_party_set_metadata,
@@ -257,10 +256,6 @@ class NET_EXPORT NetworkDelegate {
   // being deleted, so it's not safe to call any methods that may result in
   // a virtual method call.
   virtual void OnURLRequestDestroyed(URLRequest* request) = 0;
-
-  // Corresponds to ProxyResolverJSBindings::OnError.
-  virtual void OnPACScriptError(int line_number,
-                                const std::u16string& error) = 0;
 
   // Called when reading cookies to allow the network delegate to block access
   // to individual cookies, by adding the appropriate ExclusionReason and moving
