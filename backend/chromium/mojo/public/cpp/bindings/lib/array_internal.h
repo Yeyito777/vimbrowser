@@ -38,6 +38,20 @@ std::string MakeMessageWithExpectedArraySize(const char* message,
                                              size_t size,
                                              size_t expected_size);
 
+// Report an invalid array. Every type of array calls these from its validator,
+// so making the message there would add much more code than the checks.
+// `message` says what is wrong with the element at `index`.
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+void ReportInvalidArrayElement(ValidationContext* validation_context,
+                               ValidationError error,
+                               const char* message,
+                               const ArrayHeader* header,
+                               uint32_t index);
+COMPONENT_EXPORT(MOJO_CPP_BINDINGS_BASE)
+void ReportUnexpectedArraySize(ValidationContext* validation_context,
+                               const ArrayHeader* header,
+                               uint32_t expected_num_elements);
+
 template <typename T>
 struct ArrayDataTraits {
   using StorageType = T;
@@ -372,13 +386,11 @@ struct ArraySerializationHelper<T, false, true> {
                     std::is_same<T, Handle_Data>::value
                 ? VALIDATION_ERROR_UNEXPECTED_INVALID_HANDLE
                 : VALIDATION_ERROR_UNEXPECTED_INVALID_INTERFACE_ID;
-        ReportValidationError(
+        ReportInvalidArrayElement(
             validation_context, kError,
-            MakeMessageWithArrayIndex(
-                "invalid handle or interface ID in array expecting valid "
-                "handles or interface IDs",
-                header->num_elements, i)
-                .c_str());
+            "invalid handle or interface ID in array expecting valid "
+            "handles or interface IDs",
+            header, i);
         return false;
       }
       if (!ValidateHandleOrInterface(UNSAFE_TODO(elements[i]),
@@ -401,11 +413,9 @@ struct ArraySerializationHelper<Pointer<T>, false, false> {
     for (uint32_t i = 0; i < header->num_elements; ++i) {
       if (!validate_params->element_is_nullable &&
           !UNSAFE_TODO(elements[i]).offset) {
-        ReportValidationError(
+        ReportInvalidArrayElement(
             validation_context, VALIDATION_ERROR_UNEXPECTED_NULL_POINTER,
-            MakeMessageWithArrayIndex("null in array expecting valid pointers",
-                                      header->num_elements, i)
-                .c_str());
+            "null in array expecting valid pointers", header, i);
         return false;
       }
       if (!ValidateCaller<T>::Run(UNSAFE_TODO(elements[i]), validation_context,
@@ -452,11 +462,9 @@ struct ArraySerializationHelper<U, true, false> {
     for (uint32_t i = 0; i < header->num_elements; ++i) {
       if (!validate_params->element_is_nullable &&
           UNSAFE_TODO(elements[i]).is_null()) {
-        ReportValidationError(
+        ReportInvalidArrayElement(
             validation_context, VALIDATION_ERROR_UNEXPECTED_NULL_POINTER,
-            MakeMessageWithArrayIndex("null in array expecting valid unions",
-                                      header->num_elements, i)
-                .c_str());
+            "null in array expecting valid unions", header, i);
         return false;
       }
       if (!ValidateInlinedUnion(UNSAFE_TODO(elements[i]), validation_context)) {
@@ -508,12 +516,8 @@ class Array_Data {
     }
     if (validate_params->expected_num_elements != 0 &&
         header->num_elements != validate_params->expected_num_elements) {
-      ReportValidationError(
-          validation_context, VALIDATION_ERROR_UNEXPECTED_ARRAY_HEADER,
-          MakeMessageWithExpectedArraySize(
-              "fixed-size array has wrong number of elements",
-              header->num_elements, validate_params->expected_num_elements)
-              .c_str());
+      ReportUnexpectedArraySize(validation_context, header,
+                                validate_params->expected_num_elements);
       return false;
     }
     if (!validation_context->ClaimMemory(data, header->num_bytes)) {
