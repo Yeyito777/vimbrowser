@@ -54,6 +54,9 @@ static THREADFN thread_encoding_proc(void *p_data) {
 
     if (vp8_sem_wait(&cpi->h_event_start_encoding[ithread]) == 0) {
       const int nsync = cpi->mt_sync_range;
+      /* The rows after the last thread's are the main thread's. */
+      VP8_ROW_WAITER *below =
+          &cpi->mt_row_waiter[(ithread + 2) % (cpi->encoding_thread_count + 1)];
       VP8_COMMON *cm = &cpi->common;
       int mb_row;
       MACROBLOCK *x = &mbri->mb;
@@ -110,11 +113,12 @@ static THREADFN thread_encoding_proc(void *p_data) {
         /* for each macroblock col in image */
         for (mb_col = 0; mb_col < cm->mb_cols; ++mb_col) {
           if (((mb_col - 1) % nsync) == 0) {
-            vpx_atomic_store_release(current_mb_col, mb_col - 1);
+            vp8_row_post(below, current_mb_col, mb_col - 1);
           }
 
           if (mb_row && !(mb_col & (nsync - 1))) {
-            vp8_atomic_spin_wait(mb_col, last_row_current_mb_col, nsync);
+            vp8_row_wait(&cpi->mt_row_waiter[ithread + 1], mb_col,
+                         last_row_current_mb_col, nsync, cm->mb_cols + nsync);
           }
 
 #if CONFIG_REALTIME_ONLY & CONFIG_ONTHEFLY_BITPACKING
@@ -286,7 +290,7 @@ static THREADFN thread_encoding_proc(void *p_data) {
         vp8_extend_mb_row(&cm->yv12_fb[dst_fb_idx], xd->dst.y_buffer + 16,
                           xd->dst.u_buffer + 8, xd->dst.v_buffer + 8);
 
-        vpx_atomic_store_release(current_mb_col, mb_col + nsync);
+        vp8_row_post(below, current_mb_col, mb_col + nsync);
 
         /* this is to account for the border */
         xd->mode_info_context++;
@@ -487,6 +491,15 @@ void vp8cx_init_mbrthread_data(VP8_COMP *cpi, MACROBLOCK *x,
   }
 }
 
+static void free_row_waiters(VP8_COMP *cpi) {
+  int i;
+  for (i = 0; i <= cpi->encoding_thread_count; ++i) {
+    vp8_sem_destroy(&cpi->mt_row_waiter[i].sem);
+  }
+  vpx_free(cpi->mt_row_waiter);
+  cpi->mt_row_waiter = NULL;
+}
+
 int vp8cx_create_encoder_threads(VP8_COMP *cpi) {
   const VP8_COMMON *cm = &cpi->common;
   int th_count = 0;
@@ -523,6 +536,12 @@ int vp8cx_create_encoder_threads(VP8_COMP *cpi) {
     memset(cpi->mb_row_ei, 0, sizeof(MB_ROW_COMP) * th_count);
     CHECK_MEM_ERROR(&cpi->common.error, cpi->en_thread_data,
                     vpx_malloc(sizeof(ENCODETHREAD_DATA) * th_count));
+
+    CHECK_MEM_ERROR(&cpi->common.error, cpi->mt_row_waiter,
+                    vpx_calloc(th_count + 1, sizeof(*cpi->mt_row_waiter)));
+    for (ithread = 0; ithread <= th_count; ++ithread) {
+      vp8_sem_init(&cpi->mt_row_waiter[ithread].sem, 0, 0);
+    }
 
     vpx_atomic_store_release(&cpi->b_multi_threaded, 1);
     cpi->encoding_thread_count = th_count;
@@ -573,6 +592,7 @@ int vp8cx_create_encoder_threads(VP8_COMP *cpi) {
       cpi->mb_row_ei = NULL;
       vpx_free(cpi->en_thread_data);
       cpi->en_thread_data = NULL;
+      free_row_waiters(cpi);
       cpi->encoding_thread_count = 0;
 
       return -1;
@@ -611,6 +631,7 @@ int vp8cx_create_encoder_threads(VP8_COMP *cpi) {
         cpi->mb_row_ei = NULL;
         vpx_free(cpi->en_thread_data);
         cpi->en_thread_data = NULL;
+        free_row_waiters(cpi);
         cpi->encoding_thread_count = 0;
 
         return -2;
@@ -659,6 +680,7 @@ void vp8cx_remove_encoder_threads(VP8_COMP *cpi) {
     cpi->mb_row_ei = NULL;
     vpx_free(cpi->en_thread_data);
     cpi->en_thread_data = NULL;
+    free_row_waiters(cpi);
     cpi->encoding_thread_count = 0;
   }
 }
