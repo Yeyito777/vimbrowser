@@ -100,10 +100,6 @@ void MemoryPurgeManager::SetRendererBackgrounded(bool backgrounded) {
 }
 
 void MemoryPurgeManager::OnRendererBackgrounded() {
-  if (purge_disabled_for_testing_) {
-    return;
-  }
-
   // Do not purge memory on an empty renderer (e.g. spare renderer).
   if (total_page_count_ == 0) {
     return;

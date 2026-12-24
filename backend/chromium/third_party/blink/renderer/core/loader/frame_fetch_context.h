@@ -134,8 +134,6 @@ class CORE_EXPORT FrameFetchContext final : public BaseFetchContext {
   scoped_refptr<const SecurityOrigin> GetTopFrameOrigin() const override;
 
  private:
-  friend class FrameFetchContextTestBase;
-
   struct FrozenState;
 
   // Convenient accessors below can be used to transparently access the

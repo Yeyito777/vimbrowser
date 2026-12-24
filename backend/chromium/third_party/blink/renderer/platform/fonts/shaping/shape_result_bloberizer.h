@@ -36,7 +36,6 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
   struct FillTextEmphasisGlyphsNG;
 
   struct FillGlyphs;
-  struct FillTextEmphasisGlyphs;
 
   explicit ShapeResultBloberizer(const FontDescription&, Type);
   ShapeResultBloberizer(const ShapeResultBloberizer&) = delete;
@@ -54,8 +53,6 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
   float Advance() const { return advance_; }
 
  private:
-  friend class ShapeResultBloberizerTestInfo;
-
   void Add(Glyph glyph,
            const SimpleFontData* font_data,
            CanvasRotationInVertical canvas_rotation,

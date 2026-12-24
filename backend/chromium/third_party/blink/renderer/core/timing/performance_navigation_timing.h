@@ -29,7 +29,6 @@ class CORE_EXPORT PerformanceNavigationTiming final
     : public PerformanceResourceTiming,
       public ExecutionContextClient {
   DEFINE_WRAPPERTYPEINFO();
-  friend class PerformanceNavigationTimingTest;
 
  public:
   PerformanceNavigationTiming(LocalDOMWindow&,

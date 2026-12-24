@@ -61,8 +61,6 @@ class CORE_EXPORT DedicatedWorkerThread : public WorkerThread {
   }
 
  private:
-  friend class DedicatedWorkerThreadForTest;
-
   WorkerOrWorkletGlobalScope* CreateWorkerGlobalScope(
       std::unique_ptr<GlobalScopeCreationParams>) override;
 

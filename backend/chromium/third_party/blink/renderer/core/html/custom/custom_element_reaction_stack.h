@@ -46,8 +46,6 @@ class CORE_EXPORT CustomElementReactionStack final
   static const char kSupplementName[];
 
  private:
-  friend class ResetCustomElementReactionStackForTest;
-
   using ElementReactionQueueMap =
       HeapHashMap<Member<Element>, Member<CustomElementReactionQueue>>;
   ElementReactionQueueMap map_;

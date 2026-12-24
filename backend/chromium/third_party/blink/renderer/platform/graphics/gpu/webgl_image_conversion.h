@@ -226,7 +226,6 @@ class PLATFORM_EXPORT WebGLImageConversion final {
   // End GraphicsContext3DImagePacking.cpp functions
 
  private:
-  friend class WebGLImageConversionTest;
   // Helper for packImageData/extractImageData/extractTextureData, which
   // implement packing of pixel data into the specified OpenGL destination
   // format and type. A sourceUnpackAlignment of zero indicates that the source

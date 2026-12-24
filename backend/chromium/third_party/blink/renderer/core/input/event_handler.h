@@ -436,8 +436,6 @@ class CORE_EXPORT EventHandler final : public GarbageCollected<EventHandler> {
   Member<PointerEventManager> pointer_event_manager_;
   Member<GestureManager> gesture_manager_;
 
-  double max_mouse_moved_duration_;
-
   float cursor_accessibility_scale_factor_ = 1.f;
 
   HeapTaskRunnerTimer<EventHandler> active_interval_timer_;

@@ -116,8 +116,6 @@ class CORE_EXPORT ContextMenuController
   };
 
  private:
-  friend class ContextMenuControllerTest;
-
   // Returns whether a Context Menu was actually shown. Changing this is not
   // recommended.
   bool ShowContextMenu(LocalFrame*, const PhysicalOffset&, WebMenuSourceType);

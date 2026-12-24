@@ -86,8 +86,6 @@ class CORE_EXPORT RenderBlockingResourceManager final
   void Trace(Visitor* visitor) const;
 
  private:
-  friend class RenderBlockingResourceManagerTest;
-
   void OnRenderBlockingElementLinkEmpty(RenderBlockingLevel level);
   void RenderBlockingResourceUnblocked();
 

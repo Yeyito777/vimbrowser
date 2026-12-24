@@ -37,7 +37,6 @@ const int64_t kPositionNotSpecified = -1;
 
 class ResourceFetchContext;
 class UrlData;
-class UrlIndexTest;
 
 // A multibuffer for loading media resources which knows
 // how to create MultiBufferDataProviders to load data
@@ -313,7 +312,6 @@ class PLATFORM_EXPORT UrlIndex {
  protected:
   friend class UrlData;
   friend class ResourceMultiBuffer;
-  friend class UrlIndexTest;
   void RemoveUrlData(const scoped_refptr<UrlData>& url_data);
 
   // Virtual so we can override it in tests.

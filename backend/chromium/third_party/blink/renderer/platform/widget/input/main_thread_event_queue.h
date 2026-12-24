@@ -170,8 +170,6 @@ class PLATFORM_EXPORT MainThreadEventQueue
       mojom::blink::InputEventResultState ack_result);
 
   friend class QueuedWebInputEvent;
-  friend class MainThreadEventQueueTest;
-  friend class MainThreadEventQueueInitializationTest;
   raw_ptr<MainThreadEventQueueClient> client_;
   const bool allow_raf_aligned_input_;
 

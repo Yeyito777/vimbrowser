@@ -21,7 +21,6 @@ class ModuleScriptLoaderClient : public GarbageCollectedMixin {
 
  private:
   friend class ModuleScriptLoader;
-  friend class ModuleMapTestModulator;
 
   virtual void NotifyNewSingleModuleFinished(ModuleScript*) = 0;
 };

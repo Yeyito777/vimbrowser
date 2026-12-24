@@ -191,9 +191,8 @@ class VideoTrackRecorder : public TrackRecorder<MediaStreamVideoSink> {
     void ForceKeyFrameForNextFrameForTesting() {
       request_key_frame_for_testing_ = true;
     }
-   protected:
-    friend class VideoTrackRecorderTest;
 
+   protected:
     // Subclasses ought to call this whenever they learn about the current
     // video encoder details.
     void OnVideoEncoderInfo(const media::VideoEncoderInfo& encoder_info);
@@ -326,8 +325,6 @@ class MODULES_EXPORT VideoTrackRecorderImpl : public VideoTrackRecorder {
   void ForceKeyFrameForNextFrameForTesting();
 
  private:
-  friend class VideoTrackRecorderTest;
-
 #if BUILDFLAG(IS_MAC)
   // Structure to store incoming MediaStream sink calls.
   struct MediaStreamFrame {

@@ -53,7 +53,6 @@ namespace blink {
 
 class ComputedStyle;
 class Element;
-class KeyframeEffectModelTest;
 
 class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
  public:
@@ -393,8 +392,6 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
   std::optional<TimelineRange> last_timeline_range_;
   std::optional<double> last_range_start_;
   std::optional<double> last_range_end_;
-
-  friend class KeyframeEffectModelTest;
 };
 
 // Time independent representation of an Animation's keyframes.

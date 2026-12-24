@@ -107,7 +107,6 @@ InspectorAnimationAgent::InspectorAnimationAgent(
     : inspected_frames_(inspected_frames),
       css_agent_(css_agent),
       v8_session_(v8_session),
-      is_cloning_(false),
       enabled_(&agent_state_, /*default_value=*/false),
       playback_rate_(&agent_state_, /*default_value=*/1.0) {
   DCHECK(css_agent);
@@ -592,8 +591,6 @@ String InspectorAnimationAgent::CreateCSSId(blink::Animation& animation) {
 }
 
 void InspectorAnimationAgent::DidCreateAnimation(unsigned sequence_number) {
-  if (is_cloning_)
-    return;
   GetFrontend()->animationCreated(String::Number(sequence_number));
 }
 

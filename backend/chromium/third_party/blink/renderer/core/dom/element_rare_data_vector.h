@@ -552,7 +552,6 @@ class CORE_EXPORT ElementRareDataVector final
   }
 
  private:
-  friend class ElementRareDataVectorTest;
   enum class FieldId : unsigned {
     kDataset = 0,
     kShadowRoot = 1,

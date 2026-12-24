@@ -161,7 +161,6 @@ class PLATFORM_EXPORT ResourceLoader final
 
  private:
   friend class SubresourceIntegrityTest;
-  friend class ResourceLoaderIsolatedCodeCacheTest;
 
   // ResourceLoadSchedulerClient.
   void Run() override;

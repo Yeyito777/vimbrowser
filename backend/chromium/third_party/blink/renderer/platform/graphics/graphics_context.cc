@@ -215,12 +215,10 @@ GraphicsContext::GraphicsContext(PaintController& paint_controller)
 
 GraphicsContext::~GraphicsContext() {
 #if DCHECK_IS_ON()
-  if (!disable_destruction_checks_) {
-    DCHECK(!paint_state_index_);
-    DCHECK(!paint_state_->SaveCount());
-    DCHECK(!layer_count_);
-    DCHECK(!SaveCount());
-  }
+  DCHECK(!paint_state_index_);
+  DCHECK(!paint_state_->SaveCount());
+  DCHECK(!layer_count_);
+  DCHECK(!SaveCount());
 #endif
 }
 

@@ -933,7 +933,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
   void Trace(Visitor*) const override;
 
  protected:
-  friend class V8WebGL2RenderingContext;
   friend class WebGLSync;
 
   WebGL2RenderingContextBase(

@@ -13,7 +13,6 @@
 
 namespace blink {
 
-class FilteringNetworkManagerTest;
 class IpcNetworkManager;
 
 // A NetworkManager implementation which handles the case where local address
@@ -37,7 +36,6 @@ class EmptyNetworkManager : public webrtc::NetworkManagerBase {
                               webrtc::IPAddress* ipaddress) const override;
 
  private:
-  friend class FilteringNetworkManagerTest;
   // We can't dereference the wrapped network manager from the construction
   // thread, as that would cause it to bind to the wrong sequence. We also can't
   // obtain a `WeakPtr` from an arbitrary `webrtc::NetworkManager`, so we take 2

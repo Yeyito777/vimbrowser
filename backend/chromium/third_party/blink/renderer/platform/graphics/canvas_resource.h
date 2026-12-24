@@ -155,7 +155,6 @@ class PLATFORM_EXPORT CanvasResource
   const scoped_refptr<base::SingleThreadTaskRunner> owning_thread_task_runner_;
 
  private:
-  friend class CanvasResourceProviderTest;
   friend class WebGPUMailboxTexture;
 
   static void OnPlaceholderReleasedResourceOnOwningThread(

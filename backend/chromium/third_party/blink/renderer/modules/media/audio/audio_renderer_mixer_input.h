@@ -83,8 +83,6 @@ class BLINK_MODULES_EXPORT AudioRendererMixerInput
   void StopInternal();
   ~AudioRendererMixerInput() override;
 
-  friend class AudioRendererMixerInputTest;
-
   // Pool to obtain mixers from / return them to.
   const raw_ptr<AudioRendererMixerPool> mixer_pool_;
 

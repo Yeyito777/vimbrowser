@@ -58,7 +58,6 @@ class MODULES_EXPORT MediaStreamVideoRendererSink
   ~MediaStreamVideoRendererSink() override;
 
  private:
-  friend class MediaStreamVideoRendererSinkTest;
   enum State {
     kStarted,
     kPaused,

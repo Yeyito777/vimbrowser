@@ -135,9 +135,6 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   HashMap<base::trace_event::MemoryAllocatorDump*,
           std::unique_ptr<WebMemoryAllocatorDump>>
       memory_allocator_dumps_;
-
-  // Stores SkTraceMemoryDump for the current ProcessMemoryDump.
-  Vector<std::unique_ptr<skia::SkiaTraceMemoryDumpImpl>> sk_trace_dump_list_;
 };
 
 }  // namespace blink

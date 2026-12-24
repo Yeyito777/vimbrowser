@@ -53,8 +53,6 @@ class MODULES_EXPORT HtmlVideoElementCapturerSource final
   void StopCapture() override;
 
  private:
-  friend class HTMLVideoElementCapturerSourceTest;
-
   // This method includes collecting data from the WebMediaPlayer and converting
   // it into a format suitable for MediaStreams.
   void sendNewFrame();

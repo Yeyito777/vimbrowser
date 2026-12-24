@@ -72,8 +72,6 @@ class CORE_EXPORT LayoutProgress : public LayoutBlockFlow {
   base::TimeTicks animation_start_time_;
   bool animating_;
   HeapTaskRunnerTimer<LayoutProgress> animation_timer_;
-
-  friend class LayoutProgressTest;
 };
 
 template <>

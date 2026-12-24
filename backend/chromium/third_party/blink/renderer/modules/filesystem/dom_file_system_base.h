@@ -157,7 +157,6 @@ class MODULES_EXPORT DOMFileSystemBase : public ScriptWrappable {
                     mojom::blink::FileSystemType,
                     const KURL& root_url);
 
-  friend class DOMFileSystemBaseTest;
   friend class DOMFileSystemSync;
 
   Member<ExecutionContext> context_;

@@ -112,8 +112,6 @@ class MODULES_EXPORT CryptoResultImpl final
   // cancellation status object for the purpose, which will outlive the
   // result object and can be safely accessed by multiple threads.
   scoped_refptr<CryptoResultCancel> cancel_;
-
-  WebCryptoWarningType warning_code_;
 };
 
 }  // namespace blink

@@ -28,7 +28,6 @@ class WidgetCompositorPassKeyProvider {
 
  private:
   static PassKey GetPassKey() { return PassKey(); }
-  friend class FakeWidgetCompositor;
   friend class WidgetCompositor;
 };
 

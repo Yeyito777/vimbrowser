@@ -64,7 +64,6 @@ struct WebVideoCaptureImplManager::DeviceEntry {
 
   // This is set to true if this device is being suspended, via
   // WebVideoCaptureImplManager::Suspend().
-  // See also: WebVideoCaptureImplManager::is_suspending_all_.
   bool is_individually_suspended;
 
   DeviceEntry() : client_count(0), is_individually_suspended(false) {}
@@ -76,8 +75,7 @@ struct WebVideoCaptureImplManager::DeviceEntry {
 WebVideoCaptureImplManager::WebVideoCaptureImplManager()
     : next_client_id_(0),
       render_main_task_runner_(
-          base::SingleThreadTaskRunner::GetCurrentDefault()),
-      is_suspending_all_(false) {}
+          base::SingleThreadTaskRunner::GetCurrentDefault()) {}
 
 WebVideoCaptureImplManager::~WebVideoCaptureImplManager() {
   DCHECK(render_main_task_runner_->BelongsToCurrentThread());
@@ -162,8 +160,6 @@ void WebVideoCaptureImplManager::Suspend(
   if (it->client_count > 1)
     return;  // Punt when there is >1 client (see comments in UseDevice()).
   it->is_individually_suspended = true;
-  if (is_suspending_all_)
-    return;  // Device should already be suspended.
   PostCrossThreadTask(
       *Platform::Current()->GetIOTaskRunner(), FROM_HERE,
       blink::CrossThreadBindOnce(&VideoCaptureImpl::SuspendCapture,
@@ -179,8 +175,6 @@ void WebVideoCaptureImplManager::Resume(
   if (!it->is_individually_suspended)
     return;  // Device was not individually suspended.
   it->is_individually_suspended = false;
-  if (is_suspending_all_)
-    return;  // Device must remain suspended until all are resumed.
   PostCrossThreadTask(
       *Platform::Current()->GetIOTaskRunner(), FROM_HERE,
       blink::CrossThreadBindOnce(&VideoCaptureImpl::SuspendCapture,

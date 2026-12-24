@@ -95,7 +95,6 @@ class MODULES_EXPORT PaintWorkletProxyClient
   void UnregisterForNativePaintWorklet();
 
  private:
-  friend class PaintWorkletGlobalScopeTest;
   friend class PaintWorkletProxyClientTest;
   FRIEND_TEST_ALL_PREFIXES(PaintWorkletProxyClientTest,
                            PaintWorkletProxyClientConstruction);

@@ -83,11 +83,8 @@ class CORE_EXPORT CanvasAsyncBlobCreator
 
  protected:
   IdleTaskStatus idle_task_status_;
-  bool fail_encoder_initialization_for_test_;
 
  private:
-  friend class CanvasAsyncBlobCreatorTest;
-
   void Dispose();
 
   scoped_refptr<StaticBitmapImage> image_;

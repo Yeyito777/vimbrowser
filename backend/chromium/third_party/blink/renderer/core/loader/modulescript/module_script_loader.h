@@ -69,8 +69,6 @@ class CORE_EXPORT ModuleScriptLoader final
 
   void Trace(Visitor*) const override;
 
-  friend class WorkletModuleResponsesMapTest;
-
  private:
   void FetchInternal(const ModuleScriptFetchRequest&,
                      ResourceFetcher* fetch_client_settings_object_fetcher,

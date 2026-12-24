@@ -374,10 +374,6 @@ class PLATFORM_EXPORT InputHandlerProxy : public cc::InputHandlerClient,
   uint32_t scroll_begin_main_thread_hit_test_reasons_ =
       cc::MainThreadScrollingReason::kNotScrollingOnMain;
 
-  // This bit can be used to disable event attribution in cases where the
-  // hit test information is unnecessary (e.g. tests).
-  bool event_attribution_enabled_ = true;
-
   // This tracks whether the user has set prefers reduced motion.
   bool prefers_reduced_motion_ = false;
 

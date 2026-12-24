@@ -47,7 +47,6 @@ class CORE_EXPORT PaintTimingDetector
     : public GarbageCollected<PaintTimingDetector>,
       public LargestContentfulPaintCalculator::Delegate {
   friend class ImagePaintTimingDetectorTest;
-  friend class TextPaintTimingDetectorTest;
 
  public:
   PaintTimingDetector(LocalFrameView*);

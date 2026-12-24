@@ -138,9 +138,6 @@ class CORE_EXPORT HTMLCapabilityElementBase
   }
 
  private:
-  // TODO(crbug.com/1315595): remove this friend class once migration
-  // to blink_unittests_v2 completes.
-  friend class DeferredChecker;
   friend class HTMLCapabilityElementBaseIntersectionTest;
   friend class HTMLCapabilityElementBaseLayoutChangeTest;
   friend class HTMLGeolocationElementIntersectionTest;

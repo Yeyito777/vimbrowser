@@ -141,11 +141,6 @@ class BLINK_PLATFORM_EXPORT WebVideoCaptureImplManager {
   // right thread.
   const scoped_refptr<base::SingleThreadTaskRunner> render_main_task_runner_;
 
-  // Set to true if SuspendDevices(true) was called. This, along with
-  // DeviceEntry::is_individually_suspended, is used to determine whether to
-  // take action when suspending/resuming each device.
-  bool is_suspending_all_;
-
   // Bound to the render thread.
   // NOTE: Weak pointers must be invalidated before all other member variables.
   base::WeakPtrFactory<WebVideoCaptureImplManager> weak_factory_{this};

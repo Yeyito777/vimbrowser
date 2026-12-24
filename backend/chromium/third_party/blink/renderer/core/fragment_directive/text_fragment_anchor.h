@@ -139,8 +139,6 @@ class CORE_EXPORT TextFragmentAnchor final
   void WillPerformAttach() override;
 
  private:
-  friend class TextFragmentAnchorTestBase;
-
   // Called after annotation agents attempt attachment to check each
   // agent's state and update this class' state machine.
   void UpdateCurrentState();

@@ -129,7 +129,6 @@ class CORE_EXPORT CustomElementRegistry final : public ScriptWrappable,
   FRIEND_TEST_ALL_PREFIXES(
       CustomElementTest,
       CreateElement_TagNameCaseHandlingCreatingCustomElement);
-  friend class CustomElementRegistryTest;
 };
 
 }  // namespace blink

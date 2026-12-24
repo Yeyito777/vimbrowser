@@ -356,7 +356,6 @@ class PLATFORM_EXPORT DrawingBuffer : public cc::TextureLayerClient,
   Vector<SoftwareResource> recycled_software_resources_;
 
  private:
-  friend class ScopedRGBEmulationForBlitFramebuffer;
   friend class ScopedStateRestorer;
   friend class ColorBuffer;
 

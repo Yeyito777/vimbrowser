@@ -159,12 +159,6 @@ class CORE_EXPORT HTMLVideoElement final
   void OnWebMediaPlayerCleared() final;
 
  private:
-  friend class MediaCustomControlsFullscreenDetectorTest;
-  friend class HTMLMediaElementEventListenersTest;
-  friend class HTMLVideoElementPersistentTest;
-  friend class VideoFillingViewportTest;
-  friend class HTMLVideoElementTest;
-
   // ExecutionContextLifecycleStateObserver functions.
   void ContextDestroyed() final;
 

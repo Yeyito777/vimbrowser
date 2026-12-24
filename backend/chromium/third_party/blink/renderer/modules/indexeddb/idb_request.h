@@ -364,8 +364,6 @@ class MODULES_EXPORT IDBRequest : public EventTarget,
   AsyncTraceState metrics_;
 
  private:
-  friend class IDBRequestTest;
-
   // Calls SendResult().
   friend class IDBRequestQueueItem;
 

@@ -26,8 +26,6 @@ class MODULES_EXPORT MediaControlAnimatedArrowContainerElement final
   void Trace(Visitor*) const override;
 
  private:
-  friend class MediaControlAnimatedArrowContainerElementTest;
-
   // This class is responible for displaying the arrow animation when a jump is
   // triggered by the user.
   class MODULES_EXPORT AnimatedArrow final

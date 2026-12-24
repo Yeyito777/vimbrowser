@@ -30,7 +30,6 @@ namespace blink {
 
 class DOMPointInit;
 class ExceptionState;
-class LineLayoutItem;
 class SVGAnimatedLength;
 class SVGPointTearOff;
 

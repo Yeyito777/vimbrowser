@@ -114,7 +114,6 @@ class PodFreeListArena : public RefCounted<PodFreeListArena<T>> {
                 "PodFreeListArena type should be larger");
 
   friend class RefCounted<PodFreeListArena>;
-  friend class PodFreeListArenaTest;
 };
 
 }  // namespace blink

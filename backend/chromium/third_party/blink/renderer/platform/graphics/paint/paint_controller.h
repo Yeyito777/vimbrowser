@@ -305,8 +305,6 @@ class PLATFORM_EXPORT PaintController {
   };
 
  private:
-  friend class PaintControllerTestBase;
-  friend class PaintControllerPaintTestBase;
   friend class PaintControllerPersistentData;
   friend class PaintUnderInvalidationChecker;
 

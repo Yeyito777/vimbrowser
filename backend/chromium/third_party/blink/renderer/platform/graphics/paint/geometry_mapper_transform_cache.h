@@ -155,8 +155,6 @@ class PLATFORM_EXPORT GeometryMapperTransformCache
   }
 
  private:
-  friend class GeometryMapperTransformCacheTest;
-
   void Update(const TransformPaintPropertyNode&);
 
   static unsigned s_global_generation;

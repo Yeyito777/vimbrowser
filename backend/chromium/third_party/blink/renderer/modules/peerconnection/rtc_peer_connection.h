@@ -317,7 +317,6 @@ class MODULES_EXPORT RTCPeerConnection final
       base::RepeatingCallback<std::unique_ptr<RTCPeerConnectionHandler>()>;
 
  private:
-  friend class InternalsRTCPeerConnection;
   FRIEND_TEST_ALL_PREFIXES(RTCPeerConnectionTest, GetAudioTrack);
   FRIEND_TEST_ALL_PREFIXES(RTCPeerConnectionTest, GetVideoTrack);
   FRIEND_TEST_ALL_PREFIXES(RTCPeerConnectionTest, GetAudioAndVideoTrack);

@@ -431,7 +431,6 @@ class CORE_EXPORT InspectorDOMAgent final
   HeapHashMap<WeakMember<Node>, Member<SourceLocation>>
       node_to_creation_source_location_map_;
   HashSet<int> children_requested_;
-  HashSet<int> distributed_nodes_requested_;
   HashMap<int, int> cached_child_count_;
   HeapHashSet<WeakMember<Node>> forced_popovers_;
   int last_node_id_;

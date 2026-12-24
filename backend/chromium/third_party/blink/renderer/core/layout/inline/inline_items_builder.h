@@ -262,8 +262,6 @@ class InlineItemsBuilderTemplate {
       const ComputedStyle&,
       LayoutText*,
       unsigned* start);
-
-  friend class InlineItemsBuilderTest;
 };
 
 template <>

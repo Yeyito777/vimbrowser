@@ -317,7 +317,6 @@ class CORE_EXPORT RuleInvalidationData {
   bool uses_has_inside_nth = false;
 
   friend class RuleFeatureSet;
-  friend class RuleFeatureSetTest;
   friend class RuleInvalidationDataBuilder;
   template <RuleInvalidationDataVisitorType VisitorType>
   friend class RuleInvalidationDataVisitor;

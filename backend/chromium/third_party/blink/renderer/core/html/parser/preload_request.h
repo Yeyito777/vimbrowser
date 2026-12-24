@@ -178,7 +178,6 @@ class CORE_EXPORT PreloadRequest {
       RenderBlockingBehavior::kUnset;
   bool from_insertion_scanner_ = false;
   const ResourceFetcher::IsImageSet is_image_set_;
-  bool is_lazy_load_image_enabled_ = false;
   base::TimeTicks creation_time_ = base::TimeTicks::Now();
 };
 

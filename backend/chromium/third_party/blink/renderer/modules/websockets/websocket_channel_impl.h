@@ -390,7 +390,6 @@ class MODULES_EXPORT WebSocketChannelImpl final
   bool received_text_is_all_ascii_ = true;
   bool throttle_passed_ = false;
   bool has_initiated_opening_handshake_ = false;
-  size_t sent_size_of_top_message_ = 0;
   FrameScheduler::SchedulingAffectingFeatureHandle
       feature_handle_for_scheduler_;
   String failure_message_;
