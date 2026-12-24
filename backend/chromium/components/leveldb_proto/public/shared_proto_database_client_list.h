@@ -102,6 +102,7 @@ constexpr ProtoDbType kObsoleteSharedProtoDbTypeClients[] = {
     ProtoDbType::FEED_JOURNAL_DATABASE,
     ProtoDbType::VIDEO_TUTORIALS_DATABASE,
     ProtoDbType::VIDEO_TUTORIALS_V2_DATABASE,
+    ProtoDbType::STRIKE_DATABASE,
     ProtoDbType::LAST,  // Marks the end of list.
 };
 

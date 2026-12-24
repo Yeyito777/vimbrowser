@@ -15,7 +15,6 @@
 #include "components/history/core/browser/history_constants.h"
 #include "components/password_manager/core/browser/password_manager_constants.h"
 #include "components/sessions/core/session_constants.h"
-#include "components/strike_database/strike_database.h"
 #include "components/webdata/common/webdata_constants.h"
 #include "content/public/browser/browsing_data_remover.h"
 
@@ -115,7 +114,7 @@ std::vector<SnapshotItemDetails> CollectProfileItems() {
           chrome_browsing_data_remover::DATA_TYPE_PASSWORDS |
               chrome_browsing_data_remover::DATA_TYPE_FORM_DATA),
       SnapshotItemDetails(
-          base::FilePath(strike_database::kStrikeDatabaseFileName),
+          base::FilePath(FILE_PATH_LITERAL("AutofillStrikeDatabase")),
           SnapshotItemDetails::ItemType::kDirectory,
           chrome_browsing_data_remover::DATA_TYPE_PASSWORDS |
               chrome_browsing_data_remover::DATA_TYPE_FORM_DATA),
