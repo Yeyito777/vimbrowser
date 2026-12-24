@@ -28,12 +28,10 @@ static_library("webui") {
 
   public_deps = [
     "//ui/base",
-    "//ui/webui/resources/js/browser_command:mojo_bindings",
   ]
 
   public_deps += [
     "//ui/webui/resources/cr_components/color_change_listener:mojom",
-    "//ui/webui/resources/cr_components/customize_color_scheme_mode:mojom",
   ]
   sources += [
     "color_change_listener/color_change_handler.cc",

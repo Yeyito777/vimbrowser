@@ -845,8 +845,6 @@ static_library("browser") {
     "//chrome/browser/webid",
     "//chrome/browser/webid:impl",
     "//chrome/common:buildflags",
-    "//components/browser_apis/tab_strip:mojom",
-    "//components/browser_apis/ui_controllers/toolbar:mojom",
     "//components/content_settings/browser/ui",
     "//net:buildflags",
     "//pdf:buildflags",
@@ -1021,7 +1019,6 @@ static_library("browser") {
     "//components/safe_browsing/core/common/proto:realtimeapi_proto",
     "//components/safe_search_api",
     "//components/safe_search_api:safe_search_client",
-    "//components/schema_org/common:improved_mojom",
     "//components/search",
     "//components/search_engines",
     "//components/security_interstitials/content:proto",
@@ -2002,10 +1999,6 @@ static_library("browser_generated_files") {
     "//chrome/browser/ui/webui/downloads:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/private_state_tokens:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
-    "//chrome/browser/ui/webui/side_panel/bookmarks:mojo_bindings",
-    "//chrome/browser/ui/webui/side_panel/comments:mojo_bindings",
-    "//chrome/browser/ui/webui/web_app_internals:mojo_bindings",
-    "//components/browser_apis/tab_strip:mojom",
   ]
 
   if (is_win || is_mac || is_linux) {

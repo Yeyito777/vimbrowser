@@ -9,12 +9,3 @@ mojom("mojom") {
 
   public_deps = [ "//url/mojom:url_mojom_gurl" ]
 }
-
-mojom("improved_mojom") {
-  sources = [ "improved_metadata.mojom" ]
-
-  public_deps = [
-    "//mojo/public/mojom/base",
-    "//url/mojom:url_mojom_gurl",
-  ]
-}
