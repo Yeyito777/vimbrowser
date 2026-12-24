@@ -395,10 +395,6 @@ void Display::InitializeRenderer() {
       output_surface_->capabilities().max_render_target_size);
 }
 
-bool Display::IsRootFrameMissing() const {
-  return damage_tracker_->root_frame_missing();
-}
-
 bool Display::HasPendingSurfaces(const BeginFrameArgs& args) const {
   return damage_tracker_->HasPendingSurfaces(args);
 }
@@ -953,11 +949,6 @@ void Display::ForceImmediateDrawAndSwapIfPossible() {
     scheduler_->ForceImmediateSwapIfPossible();
 }
 
-void Display::DisableGPUAccessByDefault() {
-  DCHECK(resource_provider_);
-  resource_provider_->SetAllowAccessToGPUThread(false);
-}
-
 void Display::InitDelegatedInkPointRendererReceiver(
     mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
         pending_receiver) {
@@ -966,11 +957,6 @@ void Display::InitDelegatedInkPointRendererReceiver(
               /*create_if_necessary=*/true)) {
     ink_renderer->InitMessagePipeline(std::move(pending_receiver));
   }
-}
-
-void Display::ResetDisplayClientForTesting(DisplayClient* old_client) {
-  CHECK_EQ(client_, old_client);
-  client_ = nullptr;
 }
 
 }  // namespace viz

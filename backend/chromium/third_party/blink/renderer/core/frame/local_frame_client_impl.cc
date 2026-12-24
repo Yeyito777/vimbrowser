@@ -403,81 +403,23 @@ void LocalFrameClientImpl::DidFinishSameDocumentNavigation(
     mojom::blink::SameDocumentNavigationType same_document_navigation_type,
     bool is_client_redirect,
     bool is_browser_initiated,
-    bool should_skip_screenshot,
     base::UnguessableToken same_document_metrics_token) {
   bool should_create_history_entry = commit_type == kWebStandardCommit;
   // TODO(dglazkov): Does this need to be called for subframes?
   web_frame_->ViewImpl()->DidCommitLoad(should_create_history_entry, true);
   if (web_frame_->Client()) {
-    // This unique token is used to associate the session history entry, and its
-    // viewport screenshot before the navigation finishes in the renderer.
-    base::UnguessableToken screenshot_destination;
-
-    // Exclude `kWebHistoryInertCommit` because these types of navigations does
-    // not originate from nor add entries to the session history (i.e., they are
-    // not history-traversable).
-    // Exclude the WebView not being composited because we won't present any
-    // frame if it is not being actively drawn.
-    // Exclude cases with prefers-reduced-motion. Back forward transitions are
-    // disabled in this case so no screenshots are necessary.
-    // We however always propagate the history sequence number for correctness
-    // in CompositedOuterMainFrame cases.
-    bool navigation_with_screenshot = false;
+    // The history sequence number always goes to the compositor, for
+    // correctness in CompositedOuterMainFrame cases.
     if (IsCompositedOutermostMainFrame(web_frame_)) {
       WebFrameWidgetImpl* frame_widget = web_frame_->FrameWidgetImpl();
       // The outermost mainframe must have a frame widget.
       CHECK(frame_widget);
       frame_widget->PropagateHistorySequenceNumberToCompositor();
-
-      // When the navigation call goes through the browser,
-      // should_skip_screenshot makes the remaining checks redundant. However,
-      // some navigations originate in the renderer and do not involve a commit
-      // IPC from the browser (e.g., navigations to an anchor from an HTML
-      // element)
-      if (!should_skip_screenshot && commit_type != kWebHistoryInertCommit &&
-          !web_frame_->GetFrame()->GetSettings()->GetPrefersReducedMotion()) {
-        navigation_with_screenshot = true;
-#if BUILDFLAG(IS_ANDROID)
-        if (web_frame_->View()
-                ->GetWebPreferences()
-                .should_screenshot_on_mainframe_same_doc_navigation) {
-          frame_widget->RequestNewLocalSurfaceId();
-          screenshot_destination = base::UnguessableToken::Create();
-          frame_widget->RequestViewportScreenshot(screenshot_destination);
-        }
-#endif  // BUILDFLAG(IS_ANDROID)
-
-        if (LocalFrame* frame = web_frame_->GetFrame();
-            frame && frame->View()) {
-          frame->View()->RequestSameDocumentNavigationPresentationTime(
-              blink::BindOnce(
-                  [](base::TimeTicks start,
-                     const viz::FrameTimingDetails& frame_timing_details) {
-                    base::TimeDelta duration =
-                        frame_timing_details.presentation_feedback.timestamp -
-                        start;
-                    base::UmaHistogramTimes(
-                        "Navigation."
-                        "MainframeSameDocumentNavigationCommitToPresentFirstFra"
-                        "me",
-                        duration);
-                  },
-                  base::TimeTicks::Now()));
-        }
-      }
     }
-    base::UmaHistogramBoolean("Navigation.SameDocumentNavigationWithScreenshot",
-                              navigation_with_screenshot);
 
-    std::optional<blink::SameDocNavigationScreenshotDestinationToken> token =
-        std::nullopt;
-    if (!screenshot_destination.is_empty()) {
-      token = blink::SameDocNavigationScreenshotDestinationToken(
-          screenshot_destination);
-    }
     web_frame_->Client()->DidFinishSameDocumentNavigation(
         commit_type, is_synchronously_committed, same_document_navigation_type,
-        is_client_redirect, token, same_document_metrics_token);
+        is_client_redirect, same_document_metrics_token);
   }
 
   // Set the layout shift exclusion window for the browser initiated same

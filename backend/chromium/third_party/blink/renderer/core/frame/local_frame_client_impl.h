@@ -98,7 +98,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
       mojom::blink::SameDocumentNavigationType,
       bool is_client_redirect,
       bool is_browser_initiated,
-      bool should_skip_screenshot,
       base::UnguessableToken same_document_metrics_token) override;
   void DidFailAsyncSameDocumentCommit() override;
   void DispatchDidOpenDocumentInputStream(const KURL& url) override;

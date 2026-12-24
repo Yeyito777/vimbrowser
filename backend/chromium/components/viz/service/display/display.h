@@ -110,10 +110,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   // will fail to draw until SetLocalSurfaceId() is called.
   void InvalidateCurrentSurfaceId();
 
-  // This disallows resource provider to access GPU thread to unlock resources
-  // outside of Initialize, DrawAndSwap and dtor.
-  void DisableGPUAccessByDefault();
-
   // Stop drawing until Resize() is called with a new size. If the display
   // hasn't drawn a frame at the current size *and* it's possible to immediately
   // draw then this will run DrawAndSwap() first.
@@ -160,16 +156,11 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   void ForceImmediateDrawAndSwapIfPossible();
 
-  bool IsRootFrameMissing() const;
   bool HasPendingSurfaces(const BeginFrameArgs& args) const;
 
   void InitDelegatedInkPointRendererReceiver(
       mojo::PendingReceiver<gfx::mojom::DelegatedInkPointRenderer>
           pending_receiver);
-
-  // `old_client` is used to guarantee that the callee is a correct owner of
-  // this Display instance.
-  void ResetDisplayClientForTesting(DisplayClient* old_client);
 
  protected:
   friend class DisplayTest;

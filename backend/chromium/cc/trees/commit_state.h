@@ -168,10 +168,6 @@ struct CC_EXPORT CommitState {
   // is set to a specific value, overriding any compositor updates.
   base::flat_set<ElementId> scrollers_clobbering_active_value;
 
-  // When non-empty, the next compositor frame also informs viz to issue a
-  // screenshot against the previous surface.
-  base::UnguessableToken screenshot_destination_token;
-
   // Indicates the `item_sequence_number` for the primary main frame's
   // `content::FrameNavigationEntry`. This is only set if the primary main frame
   // is rendering to this compositor.

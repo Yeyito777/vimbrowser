@@ -865,7 +865,6 @@ void DocumentLoader::RunURLAndHistoryUpdateSteps(
     scoped_refptr<SerializedScriptValue> data,
     WebFrameLoadType type,
     FirePopstate fire_popstate,
-    bool should_skip_screenshot,
     UserNavigationInvolvement involvement,
     PerformanceTimelineEntryIdInfo interaction_id,
     bool is_browser_initiated,
@@ -880,8 +879,7 @@ void DocumentLoader::RunURLAndHistoryUpdateSteps(
       type, fire_popstate, frame_->DomWindow()->GetSecurityOrigin(),
       is_browser_initiated, is_synchronously_committed,
       LocalFrame::HasTransientUserActivation(frame_), involvement,
-      /*has_ua_visual_transition*/ false, should_skip_screenshot,
-      interaction_id);
+      /*has_ua_visual_transition*/ false, interaction_id);
 }
 
 void DocumentLoader::UpdateForSameDocumentNavigation(
@@ -897,7 +895,6 @@ void DocumentLoader::UpdateForSameDocumentNavigation(
     bool has_transient_user_activation,
     UserNavigationInvolvement involvement,
     bool has_ua_visual_transition,
-    bool should_skip_screenshot,
     PerformanceTimelineEntryIdInfo interaction_id) {
   CHECK_EQ(IsBackForwardOrRestore(type), !!history_item);
   TRACE_EVENT1("blink", "FrameLoader::updateForSameDocumentNavigation", "url",
@@ -985,8 +982,7 @@ void DocumentLoader::UpdateForSameDocumentNavigation(
   auto same_document_metrics_token = base::UnguessableToken::Create();
   GetLocalFrameClient().DidFinishSameDocumentNavigation(
       commit_type, is_synchronously_committed, same_document_navigation_type,
-      is_client_redirect_, is_browser_initiated, should_skip_screenshot,
-      same_document_metrics_token);
+      is_client_redirect_, is_browser_initiated, same_document_metrics_token);
   probe::DidNavigateWithinDocument(frame_, same_document_navigation_type);
 
   // If intercept() was called during this same-document navigation's
@@ -1476,8 +1472,7 @@ mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
     mojom::blink::TriggeringEventInfo triggering_event_info,
     bool is_browser_initiated,
     bool has_ua_visual_transition,
-    std::optional<scheduler::TaskAttributionId> task_state_id,
-    bool should_skip_screenshot) {
+    std::optional<scheduler::TaskAttributionId> task_state_id) {
   DCHECK(!IsReloadLoadType(frame_load_type));
   DCHECK(frame_->GetDocument());
   DCHECK(!is_browser_initiated || !is_synchronously_committed);
@@ -1576,7 +1571,6 @@ mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
     params->has_ua_visual_transition = has_ua_visual_transition;
     params->is_synchronously_committed_same_document =
         is_synchronously_committed;
-    params->should_skip_screenshot = should_skip_screenshot;
     auto dispatch_result =
         frame_->DomWindow()->navigation()->DispatchNavigateEvent(params);
     interaction_id = params->interaction_id;
@@ -1606,15 +1600,13 @@ mojom::CommitResult DocumentLoader::CommitSameDocumentNavigation(
                 client_redirect_policy, has_transient_user_activation,
                 blink::RetainedRef(initiator_origin), is_browser_initiated,
                 is_synchronously_committed, triggering_event_info, involvement,
-                has_ua_visual_transition, should_skip_screenshot,
-                interaction_id));
+                has_ua_visual_transition, interaction_id));
   } else {
     CommitSameDocumentNavigationInternal(
         url, frame_load_type, history_item, same_document_navigation_type,
         client_redirect_policy, has_transient_user_activation, initiator_origin,
         is_browser_initiated, is_synchronously_committed, triggering_event_info,
-        involvement, has_ua_visual_transition, should_skip_screenshot,
-        interaction_id);
+        involvement, has_ua_visual_transition, interaction_id);
   }
   return mojom::CommitResult::Ok;
 }
@@ -1632,7 +1624,6 @@ void DocumentLoader::CommitSameDocumentNavigationInternal(
     mojom::blink::TriggeringEventInfo triggering_event_info,
     UserNavigationInvolvement involvement,
     bool has_ua_visual_transition,
-    bool should_skip_screenshot,
     PerformanceTimelineEntryIdInfo interaction_id) {
   // If this function was scheduled to run asynchronously, this DocumentLoader
   // might have been detached before the task ran.
@@ -1686,7 +1677,7 @@ void DocumentLoader::CommitSameDocumentNavigationInternal(
       frame_load_type, FirePopstate::kYes, initiator_origin,
       is_browser_initiated, is_synchronously_committed,
       has_transient_user_activation, involvement, has_ua_visual_transition,
-      should_skip_screenshot, interaction_id);
+      interaction_id);
   if (!frame_)
     return;
 

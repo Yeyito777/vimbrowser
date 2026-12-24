@@ -2093,13 +2093,6 @@ viz::CompositorFrameMetadata LayerTreeHostImpl::MakeCompositorFrameMetadata() {
 
   metadata.capture_bounds = CollectRegionCaptureBounds();
 
-  if (!screenshot_destination_.is_empty()) {
-    metadata.screenshot_destination =
-        blink::SameDocNavigationScreenshotDestinationToken(
-            screenshot_destination_);
-    screenshot_destination_ = base::UnguessableToken();
-  }
-
   metadata.is_software = GetDrawMode() != DrawMode::DRAW_MODE_HARDWARE;
 
   return metadata;
@@ -3158,17 +3151,6 @@ void LayerTreeHostImpl::ActivateSyncTree() {
   // priorities.
   if (!active_tree_->picture_layers().empty()) {
     DidModifyTilePriorities(/*pending_update_tiles=*/false);
-  }
-
-  auto screenshot_token = active_tree()->TakeScreenshotDestinationToken();
-  if (GetCurrentLocalSurfaceId().is_valid()) {
-    // Since the screenshot will be issued against the previous `viz::Surface`
-    // we need to make sure the renderer has at least embedded a valid surface
-    // previously.
-    screenshot_destination_ = std::move(screenshot_token);
-  } else if (!screenshot_token.is_empty()) {
-    LOG(ERROR)
-        << "Cannot issue a copy because the previous surface is invalid.";
   }
 
   UpdateChildLocalSurfaceId();

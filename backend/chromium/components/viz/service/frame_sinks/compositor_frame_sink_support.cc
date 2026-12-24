@@ -100,25 +100,6 @@ gfx::Rect IntersectInSpace(const gfx::Rect& rect,
   return intersected.value_or(gfx::Rect{});
 }
 
-void RemoveSurfaceReferenceAndDispatchCopyOutputRequestCallback(
-    base::WeakPtr<FrameSinkManagerImpl> frame_sink_manager,
-    const SurfaceId& holds_ref_surface_id,
-    const blink::SameDocNavigationScreenshotDestinationToken& destination_token,
-    std::unique_ptr<CopyOutputResult> result) {
-  if (!frame_sink_manager) {
-    return;
-  }
-  if (auto* surface_holds_ref =
-          frame_sink_manager->surface_manager()->GetSurfaceForId(
-              holds_ref_surface_id)) {
-    surface_holds_ref->ResetPendingCopySurfaceId();
-  }
-  // Send the IPC to the browser process even if `result` is empty. The empty
-  // result will be handled on the browser side.
-  frame_sink_manager->OnScreenshotCaptured(destination_token,
-                                           std::move(result));
-}
-
 }  // namespace
 
 CompositorFrameSinkSupport::CompositorFrameSinkSupport(
@@ -131,8 +112,7 @@ CompositorFrameSinkSupport::CompositorFrameSinkSupport(
       surface_manager_(frame_sink_manager->surface_manager()),
       frame_sink_id_(frame_sink_id),
       surface_resource_holder_(this),
-      is_root_(is_root),
-      allow_copy_output_requests_(is_root) {
+      is_root_(is_root) {
   // This may result in SetBeginFrameSource() being called.
   frame_sink_manager_->RegisterCompositorFrameSinkSupport(frame_sink_id_, this);
 }
@@ -163,12 +143,6 @@ CompositorFrameSinkSupport::~CompositorFrameSinkSupport() {
     surface_manager_->MarkSurfaceForDestruction(last_created_surface_id_);
   }
   frame_sink_manager_->UnregisterCompositorFrameSinkSupport(frame_sink_id_);
-  // When we unregister `this` from `frame_sink_manager_` from above,
-  // `FrameSinkManagerImpl::DiscardPendingCopyOfOutputRequests` clears out all
-  // the outstanding requests.
-  // However there are other destruction code paths that don't exercise
-  // `DiscardPendingCopyOfOutputRequests`. Therefore we explicitly clear the
-  // requests here regardless.
   ClearAllPendingCopyOutputRequests();
 
   // No video capture clients should remain after calling
@@ -186,27 +160,12 @@ CompositorFrameSinkSupport::~CompositorFrameSinkSupport() {
   }
 }
 
-FrameTimingDetailsMap CompositorFrameSinkSupport::TakeFrameTimingDetailsMap() {
-  FrameTimingDetailsMap map;
-  map.swap(frame_timing_details_);
-
-  // As we're clearing `frame_timing_details_`, we might no longer need
-  // BeginFrame if delivering presentation feedback was the only reason.
-  UpdateNeedsBeginFramesInternal();
-  return map;
-}
-
 void CompositorFrameSinkSupport::SetUpHitTest(
     LatestLocalSurfaceIdLookupDelegate* local_surface_id_lookup_delegate) {
   DCHECK(is_root_);
   hit_test_aggregator_ = std::make_unique<HitTestAggregator>(
       frame_sink_manager_->hit_test_manager(), frame_sink_manager_,
       local_surface_id_lookup_delegate, frame_sink_id_);
-}
-
-void CompositorFrameSinkSupport::SetAggregatedDamageCallbackForTesting(
-    AggregatedDamageCallback callback) {
-  aggregated_damage_callback_ = std::move(callback);
 }
 
 void CompositorFrameSinkSupport::SetBeginFrameSource(
@@ -357,11 +316,6 @@ void CompositorFrameSinkSupport::OnSurfaceAggregatedDamage(
   DCHECK(!damage_rect.IsEmpty());
 
   const gfx::Size& frame_size_in_pixels = frame.size_in_pixels();
-  if (aggregated_damage_callback_) {
-    aggregated_damage_callback_.Run(local_surface_id, frame_size_in_pixels,
-                                    damage_rect, expected_display_time);
-  }
-
   current_capture_bounds_ = frame.metadata.capture_bounds;
   for (CapturableFrameSink::Client* client : capture_clients_) {
     client->OnFrameDamaged(frame_size_in_pixels, damage_rect,
@@ -658,7 +612,7 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
                      frame.resource_list, frame.metadata.latency_info));
 
   // Ensure no CopyOutputRequests have been submitted if they are banned.
-  if (!allow_copy_output_requests_ && frame.HasCopyOutputRequests()) {
+  if (!is_root_ && frame.HasCopyOutputRequests()) {
     TRACE_EVENT_INSTANT0("viz", "CopyOutputRequests not allowed",
                          TRACE_EVENT_SCOPE_THREAD);
     return SubmitResult::COPY_OUTPUT_REQUESTS_NOT_ALLOWED;
@@ -755,40 +709,8 @@ SubmitResult CompositorFrameSinkSupport::MaybeSubmitCompositorFrame(
       return SubmitResult::ACCEPTED;
     }
 
-    const bool has_copy_request_against_prev_surface =
-        frame.metadata.screenshot_destination.has_value() && prev_surface;
-
     auto create_surface_return = surface_manager_->CreateSurface(
-        weak_factory_.GetWeakPtr(), surface_info,
-        has_copy_request_against_prev_surface ? last_created_surface_id_
-                                              : SurfaceId());
-
-    // The previous surface needs to be valid to generate a screenshot.
-    //
-    // NOTE: In order for the previous surface to be copied, it needs to be
-    // reachable and kept alive. This is achieved by adding a reference from the
-    // current surface to the previous surface. Normally this reference is
-    // removed when the copy is finished in Viz. However we could run into an
-    // edge case where the frame sink is destroyed before the copy is finished.
-    // If that happens, we will rely on the GC of the current surface to remove
-    // the reference.
-    if (has_copy_request_against_prev_surface) {
-      auto copy_request = std::make_unique<CopyOutputRequest>(
-          CopyOutputRequest::ResultFormat::RGBA,
-          CopyOutputRequest::ResultDestination::kSharedImage,
-          base::BindOnce(
-              &RemoveSurfaceReferenceAndDispatchCopyOutputRequestCallback,
-              frame_sink_manager_->GetWeakPtr(), surface_info.id(),
-              frame.metadata.screenshot_destination.value()));
-
-      copy_request->set_result_task_runner(
-          base::SequencedTaskRunner::GetCurrentDefault());
-
-      RequestCopyOfOutput(std::make_unique<PendingCopyOutputRequest>(
-          last_created_surface_id_.local_surface_id(), SubtreeCaptureId{},
-          std::move(copy_request),
-          /*capture_exact_id=*/true));
-    }
+        weak_factory_.GetWeakPtr(), surface_info);
 
     if (!create_surface_return.has_value()) {
       TRACE_EVENT_INSTANT0("viz", "Surface belongs to another client",
@@ -1249,10 +1171,6 @@ HitTestAggregator* CompositorFrameSinkSupport::GetHitTestAggregator() {
   return hit_test_aggregator_.get();
 }
 
-Surface* CompositorFrameSinkSupport::GetLastCreatedSurfaceForTesting() {
-  return surface_manager_->GetSurfaceForId(last_created_surface_id_);
-}
-
 // static
 const char* CompositorFrameSinkSupport::GetSubmitResultAsString(
     SubmitResult result) {
@@ -1559,11 +1477,6 @@ void CompositorFrameSinkSupport::ClearAllPendingCopyOutputRequests() {
   copy_output_requests_.clear();
 }
 
-void CompositorFrameSinkSupport::SetExternalReservedResourceDelegate(
-    ReservedResourceDelegate* delegate) {
-  external_reserved_resource_delegate_ = delegate;
-}
-
 void CompositorFrameSinkSupport::DestroySelf() {
   // SUBTLE: We explicitly copy `frame_sink_id_` because
   // DestroyCompositorFrameSink takes the FrameSinkId by reference and may
@@ -1581,10 +1494,6 @@ void CompositorFrameSinkSupport::ScheduleSelfDestruction() {
 
 void CompositorFrameSinkSupport::ForAllReservedResourceDelegates(
     base::FunctionRef<void(ReservedResourceDelegate&)> func) {
-  if (external_reserved_resource_delegate_) {
-    func(*external_reserved_resource_delegate_);
-  }
-
   for (auto& it : view_transition_token_to_animation_manager_) {
     func(*it.second);
   }

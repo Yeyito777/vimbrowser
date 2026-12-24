@@ -330,9 +330,6 @@ struct WebPreferences {
   // devtools extension panels.
   bool ai_ot_apis_enabled = false;
 
-  [EnableIf=is_android]
-  bool should_screenshot_on_mainframe_same_doc_navigation = true;
-
   // On macOS, the popup UI for <select> elements is rendered with native
   // (external) popup controls, but these are not visible to
   // RenderWidgetHostView::CopyFromSurface().

@@ -189,16 +189,6 @@ interface FrameSinkManagerClient {
                       uint32 frame_token,
                       mojo_base.mojom.TimeTicks activation_time);
 
-  // Allows the GPU process to send the result of a screenshot back to the host
-  // process. The host stores the screenshot to the destination specified by
-  // `destination_token`.
-  //
-  // This is used to copy a screenshot after same-document navigation committed
-  // in the renderer process.
-  OnScreenshotCaptured(
-      blink.mojom.SameDocNavigationScreenshotDestinationToken destination_token,
-      CopyOutputResult copy_output_result);
-
   // Called by Viz when a view transition requests to allow the browser to
   // shutdown the old renderer process.
   OnViewTransitionResourcesCaptured(

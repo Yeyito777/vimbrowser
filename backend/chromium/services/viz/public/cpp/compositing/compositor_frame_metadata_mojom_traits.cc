@@ -62,10 +62,6 @@ bool StructTraits<viz::mojom::CompositorFrameMetadataDataView,
   out->is_software = data.is_software();
   out->top_controls_visible_height = data.top_controls_visible_height();
 
-  if (!data.ReadScreenshotDestination(&out->screenshot_destination)) {
-    return false;
-  }
-
   if (!(data.ReadLatencyInfo(&out->latency_info) &&
         data.ReadReferencedSurfaces(&out->referenced_surfaces) &&
         data.ReadDeadline(&out->deadline) &&

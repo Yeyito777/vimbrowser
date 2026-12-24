@@ -1071,9 +1071,6 @@ class CC_EXPORT LayerTreeHostImpl : public TileManagerClient,
   bool has_non_fling_input_since_last_frame_ = false;
   bool has_observed_first_scroll_delay_ = false;
 
-  // See `CommitState::screenshot_destination_token`.
-  base::UnguessableToken screenshot_destination_;
-
   // Maximum scroll delta update in x or y direction since last begin impl
   // frame.
   float frame_max_scroll_delta_ = 0.f;
