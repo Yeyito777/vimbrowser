@@ -30,6 +30,7 @@
 #include "third_party/blink/renderer/platform/geometry/physical_size.h"
 #include "third_party/blink/renderer/platform/graphics/touch_action.h"
 #include "third_party/blink/renderer/platform/heap/collection_support/heap_hash_set.h"
+#include "third_party/blink/renderer/platform/heap/layout_spaces.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
@@ -57,6 +58,8 @@ struct PhysicalOofPositionedNode;
 // coordinate system.
 class CORE_EXPORT PhysicalFragment : public GarbageCollected<PhysicalFragment> {
  public:
+  using AllocationSpace = LayoutResultSpace;
+
   enum FragmentType {
     kFragmentBox = 0,
     kFragmentLineBox = 1,

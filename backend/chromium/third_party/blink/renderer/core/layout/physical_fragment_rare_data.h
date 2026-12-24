@@ -12,6 +12,7 @@
 #include "third_party/blink/renderer/core/layout/table/table_fragment_data.h"
 #include "third_party/blink/renderer/platform/geometry/physical_offset.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+#include "third_party/blink/renderer/platform/heap/layout_spaces.h"
 
 namespace blink {
 
@@ -36,6 +37,8 @@ struct MathMLPaintInfo;
 class PhysicalFragmentRareData
     : public GarbageCollected<PhysicalFragmentRareData> {
  public:
+  using AllocationSpace = LayoutResultSpace;
+
   explicit PhysicalFragmentRareData(wtf_size_t num_fields);
   PhysicalFragmentRareData(const PhysicalRect* scrollable_overflow,
                            BoxFragmentBuilder& builder,

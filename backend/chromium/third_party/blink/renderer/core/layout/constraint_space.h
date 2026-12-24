@@ -23,6 +23,7 @@
 #include "third_party/blink/renderer/core/layout/min_max_sizes.h"
 #include "third_party/blink/renderer/core/layout/table/table_constraint_space_data.h"
 #include "third_party/blink/renderer/platform/geometry/physical_size.h"
+#include "third_party/blink/renderer/platform/heap/layout_spaces.h"
 #include "third_party/blink/renderer/platform/text/text_direction.h"
 #include "third_party/blink/renderer/platform/text/writing_mode.h"
 #include "third_party/blink/renderer/platform/wtf/ref_counted.h"
@@ -863,6 +864,8 @@ class CORE_EXPORT ConstraintSpace final {
   // It is garbage-collected to utilize pointer-compression.
   struct RareData : public GarbageCollected<RareData> {
    public:
+    using AllocationSpace = LayoutResultSpace;
+
     // |RareData| unions different types of data which are mutually exclusive.
     // They fall into the following categories:
     enum class DataUnionType {
