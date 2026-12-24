@@ -1114,8 +1114,6 @@ static_library("ui") {
 
   sources += [
     "views/chrome_javascript_app_modal_view_factory_views.cc",
-    "webui/favicon_source.cc",
-    "webui/favicon_source.h",
   ]
 
   if (use_aura) {

@@ -114,7 +114,6 @@ vimbrowser_link_dead_sources = [
   "//chrome/browser/ui/views/accessibility/theme_tracking_non_accessible_image_view.cc",
   "//chrome/browser/ui/views/device_chooser_content_view.cc",
   "//chrome/browser/ui/views/policy/enterprise_startup_dialog_view.cc",
-  "//chrome/browser/ui/webui/favicon_source.cc",
   "//chrome/browser/ui/webui/ntp/new_tab_ui.cc",
   "//chrome/browser/ui/webui/sanitized_image/sanitized_image_source.cc",
   "//chrome/browser/ui/webui/settings/settings_utils.cc",
