@@ -36,6 +36,19 @@ b.addEventListener('click', () => {
       '<h1 style="font-size:60px">Turn ' + turn + ' with enough text to count</h1>';
 });
 </script>"""
+# What the DevTools Performance panel records by default: TimelineController.ts,
+# startRecording(), with JavaScript samples and screenshots on.
+RECORDING = ["-*", "blink.console", "loading", "blink.user_timing", "devtools.timeline",
+             "disabled-by-default-devtools.target-rundown",
+             "disabled-by-default-devtools.timeline.frame",
+             "disabled-by-default-devtools.timeline.stack",
+             "disabled-by-default-devtools.timeline",
+             "disabled-by-default-devtools.v8-source-rundown-sources",
+             "disabled-by-default-devtools.v8-source-rundown",
+             "disabled-by-default-layout_shift.debug", "disabled-by-default-v8.inspector",
+             "disabled-by-default-v8.cpu_profiler.hires", "disabled-by-default-lighthouse",
+             "v8.execute", "v8", "cppgc", "navigation,rail",
+             "disabled-by-default-v8.cpu_profiler", "disabled-by-default-devtools.screenshot"]
 WORKER = """
 addEventListener('install', () => skipWaiting());
 addEventListener('activate', event => event.waitUntil(clients.claim()));
@@ -172,19 +185,32 @@ def check_worker_reports(binary):
         assert page.js("reports") == [name], page.js("reports")
 
 
-def check_soft_navigation_trace(binary):
+def check_soft_navigation_recording(binary):
     with open_page(binary) as page:
         page.click()
         until(lambda: page.js("turn") == 1, "the first click")
-        page.call("Tracing.start", transferMode="ReportEvents", traceConfig={
-            "includedCategories": ["devtools.timeline", "loading"]})
-        page.click()
-        until(lambda: page.js("turn") == 2, "the second click")
+        # Its event is written when its text is painted: let that pass first.
         page.js("new Promise(done => setTimeout(done, 500))")
+        page.call("Tracing.start", transferMode="ReportEvents", categories=",".join(RECORDING))
+        for turn in (2, 3):
+            page.click()
+            until(lambda: page.js("turn") == turn, "a click while recording")
+            page.js("new Promise(done => setTimeout(done, 500))")
         page.call("Tracing.end")
         until(lambda: page.seen("Tracing.tracingComplete"), "the end of the recording")
-        names = [e["name"] for part in page.seen("Tracing.dataCollected") for e in part["value"]]
-        assert "SoftNavigationStart" in names, sorted(set(names))
+        events = [e for part in page.seen("Tracing.dataCollected") for e in part["value"]]
+        found = sorted((e for e in events if e["name"] == "SoftNavigationStart"),
+                       key=lambda e: e["ts"])
+        # The click before the recording is not in it; each later one is, once.
+        contexts = [e["args"]["context"] for e in found]
+        assert [c["URL"].rsplit("/", 1)[1] for c in contexts] == ["soft2", "soft3"], found
+        # DevTools shows the event for the frame it belongs to and reads these fields.
+        frame = page.call("Page.getFrameTree")["frameTree"]["frame"]["id"]
+        for event, context in zip(found, contexts):
+            assert event["ph"] == "n" and event["args"]["frame"] == frame, event
+            assert context["performanceTimelineNavigationId"] > 0, event
+            assert context["domModifications"] > 0 and context["paintedArea"] > 0, event
+            assert context["firstContentfulPaint"] > 0, event
         assert page.js("entries") == [], "soft navigation entries without the feature"
 
 
@@ -200,7 +226,7 @@ def check_soft_navigation_entries(binary):
 def main():
     binary = sys.argv[1]
     failed = 0
-    for check in (check_page_reports, check_worker_reports, check_soft_navigation_trace,
+    for check in (check_page_reports, check_worker_reports, check_soft_navigation_recording,
                   check_soft_navigation_entries):
         start = time.monotonic()
         try:
