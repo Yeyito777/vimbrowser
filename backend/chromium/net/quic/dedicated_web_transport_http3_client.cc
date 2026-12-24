@@ -19,8 +19,8 @@
 #include "net/base/url_util.h"
 #include "net/http/http_network_session.h"
 #include "net/log/net_log_values.h"
-#include "net/proxy_resolution/configured_proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_resolution_request.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/quic/address_utils.h"
 #include "net/quic/crypto/proof_verifier_chromium.h"
 #include "net/quic/quic_chromium_alarm_factory.h"
@@ -589,8 +589,6 @@ int DedicatedWebTransportHttp3Client::DoConnect() {
                 ->client_socket_factory->CreateDatagramClientSocket(
                     DatagramSocket::DEFAULT_BIND, net_log_.net_log(),
                     net_log_.source());
-  if (quic_context_->params()->enable_socket_recv_optimization)
-    socket_->EnableRecvOptimization();
   socket_->UseNonBlockingIO();
 
   IPEndPoint server_address =

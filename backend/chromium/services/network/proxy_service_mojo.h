@@ -13,7 +13,7 @@
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"
 
 namespace net {
-class ConfiguredProxyResolutionService;
+class ProxyResolutionService;
 class HostResolver;
 class NetLog;
 class NetworkDelegate;
@@ -36,10 +36,10 @@ namespace network {
 //
 // |host_resolver| points to the host resolving dependency the PAC script
 // should use for any DNS queries. It must remain valid throughout the
-// lifetime of the ConfiguredProxyResolutionService.
+// lifetime of the ProxyResolutionService.
 COMPONENT_EXPORT(NETWORK_SERVICE)
-std::unique_ptr<net::ConfiguredProxyResolutionService>
-CreateConfiguredProxyResolutionServiceUsingMojoFactory(
+std::unique_ptr<net::ProxyResolutionService>
+CreateProxyResolutionServiceUsingMojoFactory(
     mojo::PendingRemote<proxy_resolver::mojom::ProxyResolverFactory>
         mojo_proxy_factory,
     std::unique_ptr<net::ProxyConfigService> proxy_config_service,

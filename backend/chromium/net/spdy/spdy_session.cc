@@ -804,7 +804,7 @@ SpdySession::~SpdySession() {
 }
 
 void SpdySession::InitializeWithSocketHandle(
-    std::unique_ptr<StreamSocketHandle> stream_socket_handle,
+    std::unique_ptr<ClientSocketHandle> stream_socket_handle,
     SpdySessionPool* pool) {
   DCHECK(!stream_socket_handle_);
   DCHECK(!owned_stream_socket_);
@@ -1367,7 +1367,7 @@ bool SpdySession::IsReused() const {
   // destroyed the socket.
   return owned_stream_socket_ ||
          stream_socket_handle_->reuse_type() ==
-             StreamSocketHandle::SocketReuseType::kUnusedIdle;
+             ClientSocketHandle::SocketReuseType::kUnusedIdle;
 }
 
 bool SpdySession::GetLoadTimingInfo(spdy::SpdyStreamId stream_id,

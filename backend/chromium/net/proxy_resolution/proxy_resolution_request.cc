@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "net/proxy_resolution/configured_proxy_resolution_request.h"
+#include "net/proxy_resolution/proxy_resolution_request.h"
 
 #include <optional>
 #include <utility>
@@ -12,7 +12,7 @@
 #include "net/base/net_errors.h"
 #include "net/log/net_log_event_type.h"
 #include "net/log/net_log_source_type.h"
-#include "net/proxy_resolution/configured_proxy_resolution_service.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_info.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
 
@@ -44,8 +44,8 @@ base::DictValue CreateEndHostResolutionNetLogParams(
 
 }  // namespace
 
-ConfiguredProxyResolutionRequest::ConfiguredProxyResolutionRequest(
-    ConfiguredProxyResolutionService* service,
+ProxyResolutionRequest::ProxyResolutionRequest(
+    ProxyResolutionService* service,
     const GURL& url,
     const std::string& method,
     const NetworkAnonymizationKey& network_anonymization_key,
@@ -65,7 +65,7 @@ ConfiguredProxyResolutionRequest::ConfiguredProxyResolutionRequest(
   CHECK(!user_callback_.is_null());
 }
 
-ConfiguredProxyResolutionRequest::~ConfiguredProxyResolutionRequest() {
+ProxyResolutionRequest::~ProxyResolutionRequest() {
   if (service_) {
     service_->RemovePendingRequest(this);
     Cancel();
@@ -77,7 +77,7 @@ ConfiguredProxyResolutionRequest::~ConfiguredProxyResolutionRequest() {
 }
 
 // Starts the resolve proxy request.
-int ConfiguredProxyResolutionRequest::Start() {
+int ProxyResolutionRequest::Start() {
   CHECK(!was_completed());
   CHECK(!is_started());
 
@@ -134,7 +134,7 @@ int ConfiguredProxyResolutionRequest::Start() {
   return ContinueProxyResolution();
 }
 
-void ConfiguredProxyResolutionRequest::
+void ProxyResolutionRequest::
     StartAndCompleteCheckingForSynchronous() {
   int rv = service_->TryToCompleteSynchronously(
       url_, /*bypass_override_rules=*/false, net_log_, results_);
@@ -147,7 +147,7 @@ void ConfiguredProxyResolutionRequest::
   }
 }
 
-void ConfiguredProxyResolutionRequest::Cancel() {
+void ProxyResolutionRequest::Cancel() {
   net_log_.AddEvent(NetLogEventType::CANCELLED);
 
   if (!applicable_override_rules_.empty()) {
@@ -158,7 +158,7 @@ void ConfiguredProxyResolutionRequest::Cancel() {
   CHECK(!is_started());
 }
 
-int ConfiguredProxyResolutionRequest::QueryDidComplete(int result_code) {
+int ProxyResolutionRequest::QueryDidComplete(int result_code) {
   CHECK(!was_completed());
 
   // Clear state so that `is_started()` returns false while
@@ -195,14 +195,14 @@ int ConfiguredProxyResolutionRequest::QueryDidComplete(int result_code) {
   return rv;
 }
 
-int ConfiguredProxyResolutionRequest::QueryDidCompleteSynchronously(
+int ProxyResolutionRequest::QueryDidCompleteSynchronously(
     int result_code) {
   int rv = QueryDidComplete(result_code);
   service_ = nullptr;
   return rv;
 }
 
-LoadState ConfiguredProxyResolutionRequest::GetLoadState() const {
+LoadState ProxyResolutionRequest::GetLoadState() const {
   LoadState load_state = LOAD_STATE_IDLE;
   if (service_ && service_->GetLoadStateIfAvailable(&load_state))
     return load_state;
@@ -213,7 +213,7 @@ LoadState ConfiguredProxyResolutionRequest::GetLoadState() const {
 }
 
 // Callback for when the ProxyResolver request has completed.
-void ConfiguredProxyResolutionRequest::QueryComplete(int result_code) {
+void ProxyResolutionRequest::QueryComplete(int result_code) {
   result_code = QueryDidComplete(result_code);
 
   CompletionOnceCallback callback = std::move(user_callback_);
@@ -224,7 +224,7 @@ void ConfiguredProxyResolutionRequest::QueryComplete(int result_code) {
   std::move(callback).Run(result_code);
 }
 
-int ConfiguredProxyResolutionRequest::ContinueProxyResolution() {
+int ProxyResolutionRequest::ContinueProxyResolution() {
   if (!applicable_override_rules_.empty()) {
     int rv = EvaluateApplicableOverrideRules();
     if (rv == ERR_IO_PENDING || !results_->is_empty()) {
@@ -247,12 +247,12 @@ int ConfiguredProxyResolutionRequest::ContinueProxyResolution() {
 
   return service_->GetProxyResolver()->GetProxyForURL(
       url_, network_anonymization_key_, results_,
-      base::BindOnce(&ConfiguredProxyResolutionRequest::QueryComplete,
+      base::BindOnce(&ProxyResolutionRequest::QueryComplete,
                      base::Unretained(this)),
       &resolve_job_, net_log_);
 }
 
-void ConfiguredProxyResolutionRequest::OnDnsHostResolved(
+void ProxyResolutionRequest::OnDnsHostResolved(
     const url::SchemeHostPort& host,
     const ResolveHostResult& result) {
   if (applicable_override_rules_.empty()) {
@@ -291,7 +291,7 @@ void ConfiguredProxyResolutionRequest::OnDnsHostResolved(
   QueryComplete(rv);
 }
 
-int ConfiguredProxyResolutionRequest::EvaluateApplicableOverrideRules() {
+int ProxyResolutionRequest::EvaluateApplicableOverrideRules() {
   while (!applicable_override_rules_.empty()) {
     const auto& applicable_rule = applicable_override_rules_.front();
 
@@ -327,7 +327,7 @@ int ConfiguredProxyResolutionRequest::EvaluateApplicableOverrideRules() {
   return OK;
 }
 
-void ConfiguredProxyResolutionRequest::Reset() {
+void ProxyResolutionRequest::Reset() {
   // The request may already be running in the resolver.
   resolve_job_.reset();
   applicable_override_rules_ = base::queue<ProxyConfig::ProxyOverrideRule>();

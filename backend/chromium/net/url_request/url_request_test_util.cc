@@ -25,7 +25,7 @@
 #include "net/http/http_response_headers.h"
 #include "net/http/http_server_properties.h"
 #include "net/http/transport_security_state.h"
-#include "net/proxy_resolution/configured_proxy_resolution_service.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_retry_info.h"
 #include "net/quic/quic_context.h"
 #include "net/url_request/redirect_info.h"
@@ -78,8 +78,7 @@ std::unique_ptr<URLRequestContextBuilder> CreateTestURLRequestContextBuilder() {
       /*cache_invalidation_num=*/0,
       /*default_result=*/MockHostResolverBase::RuleResolver::
           GetLocalhostResult()));
-  builder->set_proxy_resolution_service(
-      ConfiguredProxyResolutionService::CreateDirect());
+  builder->set_proxy_resolution_service(ProxyResolutionService::CreateDirect());
   builder->SetCertVerifier(
       CertVerifier::CreateDefault(/*cert_net_fetcher=*/nullptr));
   builder->set_ssl_config_service(std::make_unique<SSLConfigServiceDefaults>());

@@ -11,15 +11,15 @@
 #include "base/functional/bind.h"
 #include "base/task/single_thread_task_runner.h"
 #include "net/base/network_delegate.h"
-#include "net/proxy_resolution/configured_proxy_resolution_service.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/network_delegate_error_observer.h"
 #include "net/proxy_resolution/proxy_resolver_factory.h"
 #include "services/network/proxy_resolver_factory_mojo.h"
 
 namespace network {
 
-std::unique_ptr<net::ConfiguredProxyResolutionService>
-CreateConfiguredProxyResolutionServiceUsingMojoFactory(
+std::unique_ptr<net::ProxyResolutionService>
+CreateProxyResolutionServiceUsingMojoFactory(
     mojo::PendingRemote<proxy_resolver::mojom::ProxyResolverFactory>
         mojo_proxy_factory,
     std::unique_ptr<net::ProxyConfigService> proxy_config_service,
@@ -34,8 +34,8 @@ CreateConfiguredProxyResolutionServiceUsingMojoFactory(
   DCHECK(dhcp_pac_file_fetcher);
   DCHECK(host_resolver);
 
-  std::unique_ptr<net::ConfiguredProxyResolutionService>
-      proxy_resolution_service(new net::ConfiguredProxyResolutionService(
+  std::unique_ptr<net::ProxyResolutionService>
+      proxy_resolution_service(new net::ProxyResolutionService(
           std::move(proxy_config_service),
           std::make_unique<ProxyResolverFactoryMojo>(
               std::move(mojo_proxy_factory), host_resolver,

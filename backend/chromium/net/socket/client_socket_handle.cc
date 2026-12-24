@@ -28,6 +28,35 @@ ClientSocketHandle::~ClientSocketHandle() {
   Reset();
 }
 
+void ClientSocketHandle::SetSocket(std::unique_ptr<StreamSocket> socket) {
+  socket_ = std::move(socket);
+}
+
+std::unique_ptr<StreamSocket> ClientSocketHandle::PassSocket() {
+  return std::move(socket_);
+}
+
+bool ClientSocketHandle::GetLoadTimingInfo(
+    bool is_reused,
+    LoadTimingInfo* load_timing_info) const {
+  if (socket_) {
+    load_timing_info->socket_log_id = socket_->NetLog().source().id;
+  } else {
+    // Only return load timing information when there's a socket.
+    return false;
+  }
+
+  load_timing_info->socket_reused = is_reused;
+
+  // No times if the socket is reused.
+  if (is_reused) {
+    return true;
+  }
+
+  load_timing_info->connect_timing = connect_timing_;
+  return true;
+}
+
 int ClientSocketHandle::Init(
     const ClientSocketPool::GroupId& group_id,
     scoped_refptr<ClientSocketPool::SocketParams> socket_params,

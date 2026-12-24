@@ -29,7 +29,6 @@
 #include "net/spdy/spdy_stream.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/websockets/websocket_basic_stream.h"
-#include "net/websockets/websocket_deflate_predictor_impl.h"
 #include "net/websockets/websocket_deflate_stream.h"
 #include "net/websockets/websocket_handshake_constants.h"
 #include "net/websockets/websocket_handshake_request_info.h"
@@ -280,8 +279,7 @@ std::unique_ptr<WebSocketStream> WebSocketHttp2HandshakeStream::Upgrade() {
     return basic_stream;
 
   return std::make_unique<WebSocketDeflateStream>(
-      std::move(basic_stream), extension_params_->deflate_parameters,
-      std::make_unique<WebSocketDeflatePredictorImpl>());
+      std::move(basic_stream), extension_params_->deflate_parameters);
 }
 
 bool WebSocketHttp2HandshakeStream::CanReadFromStream() const {

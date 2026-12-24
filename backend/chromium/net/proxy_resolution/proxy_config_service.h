@@ -61,7 +61,7 @@ class NET_EXPORT ProxyConfigService {
   virtual ConfigAvailability GetLatestProxyConfig(
       ProxyConfigWithAnnotation* config) = 0;
 
-  // ConfiguredProxyResolutionService will call this periodically during periods
+  // ProxyResolutionService will call this periodically during periods
   // of activity. It can be used as a signal for polling-based implementations.
   //
   // Note that this is purely used as an optimization -- polling

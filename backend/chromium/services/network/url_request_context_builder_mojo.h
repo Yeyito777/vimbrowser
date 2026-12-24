@@ -28,7 +28,7 @@ class URLRequestContext;
 namespace network {
 // Specialization of URLRequestContextBuilder that can create one or more
 // ProxyResolutionServices that use Mojo. This can be a
-// ConfiguredProxyResolutionService that uses a Mojo ProxyResolver or a
+// ProxyResolutionService that uses a Mojo ProxyResolver or a
 // WindowsSystemProxyResolutionService that may mojo all proxy resolutions to a
 // utility process if enabled. The consumer is responsible for providing either
 // the proxy_resolver::mojom::ProxyResolverFactory or

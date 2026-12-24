@@ -302,7 +302,7 @@ EVENT_TYPE(PAC_FILE_DECIDER_HAS_NO_FETCHER)
 EVENT_TYPE(PAC_FILE_DECIDER_FALLING_BACK_TO_NEXT_PAC_SOURCE)
 
 // ------------------------------------------------------------------------
-// ConfiguredProxyResolutionService
+// ProxyResolutionService
 // ------------------------------------------------------------------------
 
 // The start/end of a proxy resolve request.
@@ -310,7 +310,7 @@ EVENT_TYPE(PROXY_RESOLUTION_SERVICE)
 
 // The time while a request is waiting on InitProxyResolver to configure
 // against either WPAD or custom PAC URL. The specifics on this time
-// are found from ConfiguredProxyResolutionService::init_proxy_resolver_log().
+// are found from ProxyResolutionService::init_proxy_resolver_log().
 EVENT_TYPE(PROXY_RESOLUTION_SERVICE_WAITING_FOR_INIT_PAC)
 
 // This event is emitted to show what the PAC script returned. It can contain
@@ -342,7 +342,7 @@ EVENT_TYPE(PROXY_RESOLUTION_SERVICE_RESOLVED_PROXY_LIST)
 EVENT_TYPE(PROXY_RESOLUTION_SERVICE_DEPRIORITIZED_BAD_PROXIES)
 
 // This event is emitted whenever the proxy settings used by
-// ConfiguredProxyResolutionService change.
+// ProxyResolutionService change.
 //
 // It contains these parameters:
 //  {
@@ -438,13 +438,6 @@ EVENT_TYPE(SOCKET_OPEN)
 //     "net_error": <On failure; net integer error code>
 //   }
 EVENT_TYPE(SOCKET_CONNECT)
-
-// Records BindToNetwork calls to sockets.
-//   {
-//     "network": <Network this socket is being bound to>
-//     "net_error": <On failure; net integer error code>
-//   }
-EVENT_TYPE(SOCKET_BIND_TO_NETWORK)
 
 // ------------------------------------------------------------------------
 // Brokered Socket (Shared by stream and datagram sockets)
@@ -1693,16 +1686,6 @@ EVENT_TYPE(HTTP2_SESSION_INITIAL_WINDOW_SIZE_OUT_OF_RANGE)
 //     "delta_window_size"    : <The delta window size>,
 //   }
 EVENT_TYPE(HTTP2_SESSION_UPDATE_STREAMS_SEND_WINDOW_SIZE)
-
-// Sending a greased frame (a frame of reserved type)
-//   {
-//     "stream_id": <The stream ID for the window update>,
-//     "type"     : <Frame type>,
-//     "flags"    : <Frame flags>,
-//     "length"   : <Frame payload length>,
-//     "priority" : <RequestPriority of the stream>,
-//   }
-EVENT_TYPE(HTTP2_SESSION_SEND_GREASED_FRAME)
 
 // ------------------------------------------------------------------------
 // SpdySessionPool
@@ -2967,58 +2950,6 @@ EVENT_TYPE(NETWORK_MAC_OS_CONFIG_CHANGED)
 //     <other>:                      <See DnsConfig>
 //   }
 EVENT_TYPE(DNS_CONFIG_CHANGED)
-
-// This event is emitted whenever NetworkChangeNotifier determines that a
-// network has connected and network-specific information is available
-// (i.e. the handles::NetworkHandle of the network is known).
-//   {
-//     "changed_network_handle":        <Network handle>
-//     "changed_network_type":          <Type of network>
-//     "default_active_network_handle": <Network handle of default network>
-//     "current_active_networks":       <Mapping from network handle to network
-//                                       type, containing entries for all active
-//                                       networks.>
-//   }
-EVENT_TYPE(SPECIFIC_NETWORK_CONNECTED)
-
-// This event is emitted whenever NetworkChangeNotifier determines that a
-// network has disconnected and network-specific information is available
-// (i.e. the handles::NetworkHandle of the network is known).
-//   {
-//     "changed_network_handle":        <Network handle>
-//     "changed_network_type":          <Type of network>
-//     "default_active_network_handle": <Network handle of default network>
-//     "current_active_networks":       <Mapping from network handle to network
-//                                       type, containing entries for all active
-//                                       networks.>
-//   }
-EVENT_TYPE(SPECIFIC_NETWORK_DISCONNECTED)
-
-// This event is emitted whenever NetworkChangeNotifier determines that a
-// network is soon to disconnect and network-specific information is available
-// (i.e. the handles::NetworkHandle of the network is known).
-//   {
-//     "changed_network_handle":        <Network handle>
-//     "changed_network_type":          <Type of network>
-//     "default_active_network_handle": <Network handle of default network>
-//     "current_active_networks":       <Mapping from network handle to network
-//                                       type, containing entries for all active
-//                                       networks.>
-//   }
-EVENT_TYPE(SPECIFIC_NETWORK_SOON_TO_DISCONNECT)
-
-// This event is emitted whenever NetworkChangeNotifier determines that a
-// network has become the default and network-specific information is available
-// (i.e. the handles::NetworkHandle of the network is known).
-//   {
-//     "changed_network_handle":        <Network handle>
-//     "changed_network_type":          <Type of network>
-//     "default_active_network_handle": <Network handle of default network>
-//     "current_active_networks":       <Mapping from network handle to network
-//                                       type, containing entries for all active
-//                                       networks.>
-//   }
-EVENT_TYPE(SPECIFIC_NETWORK_MADE_DEFAULT)
 
 // This event is emitted whenever CertDatabase determines that the certificate
 // database has changed.

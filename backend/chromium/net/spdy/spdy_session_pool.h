@@ -39,7 +39,7 @@
 
 namespace net {
 
-class StreamSocketHandle;
+class ClientSocketHandle;
 class HostResolver;
 class HttpServerProperties;
 class NetLogWithSource;
@@ -168,7 +168,7 @@ class NET_EXPORT SpdySessionPool
   // if the first read of |stream_socket_handle| fails.
   int CreateAvailableSessionFromSocketHandle(
       const SpdySessionKey& key,
-      std::unique_ptr<StreamSocketHandle> stream_socket_handle,
+      std::unique_ptr<ClientSocketHandle> stream_socket_handle,
       const NetLogWithSource& net_log,
       const MultiplexedSessionCreationInitiator session_creation_initiator,
       base::WeakPtr<SpdySession>* session,
@@ -176,7 +176,7 @@ class NET_EXPORT SpdySessionPool
           SpdySessionInitiator::kUnknown);
 
   // Just like the above method, except it takes a SocketStream instead of a
-  // StreamSocketHandle, and separate connect timing information. When this
+  // ClientSocketHandle, and separate connect timing information. When this
   // constructor is used, there is no socket pool beneath the SpdySession.
   // Instead, the session takes exclusive ownership of the underting socket, and
   // destroying the session will directly destroy the socket, as opposed to

@@ -45,7 +45,7 @@
 #include "net/log/net_log.h"
 #include "net/net_buildflags.h"
 #include "net/nqe/network_quality_estimator.h"
-#include "net/proxy_resolution/configured_proxy_resolution_service.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/quic/quic_context.h"
 #include "net/quic/quic_session_pool.h"
 #include "net/shared_dictionary/shared_dictionary_network_transaction_factory.h"
@@ -525,7 +525,7 @@ URLRequestContextBuilder::CreateProxyResolutionService(
     NetLog* net_log,
     bool pac_quick_check_enabled) {
   DCHECK(host_resolver);
-  return ConfiguredProxyResolutionService::CreateUsingSystemProxyResolver(
+  return ProxyResolutionService::CreateUsingSystemProxyResolver(
       std::move(proxy_config_service), host_resolver, net_log,
       pac_quick_check_enabled);
 }

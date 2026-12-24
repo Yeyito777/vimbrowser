@@ -92,7 +92,7 @@
 #include "net/http/http_transaction_factory.h"
 #include "net/log/net_log_source_type.h"
 #include "net/net_buildflags.h"
-#include "net/proxy_resolution/configured_proxy_resolution_service.h"
+#include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_config.h"
 #include "net/shared_dictionary/shared_dictionary_isolation_key.h"
 #include "net/ssl/ssl_config_service.h"
@@ -1291,18 +1291,7 @@ void NetworkContext::LookUpProxyForURL(
 
 void NetworkContext::ForceReloadProxyConfig(
     ForceReloadProxyConfigCallback callback) {
-  net::ConfiguredProxyResolutionService* configured_proxy_resolution_service =
-      nullptr;
-  if (url_request_context()
-          ->proxy_resolution_service()
-          ->CastToConfiguredProxyResolutionService(
-              &configured_proxy_resolution_service)) {
-    configured_proxy_resolution_service->ForceReloadProxyConfig();
-  } else {
-    LOG(WARNING)
-        << "NetworkContext::ForceReloadProxyConfig() had no effect, as the "
-           "underlying ProxyResolutionService does not support that concept.";
-  }
+  url_request_context()->proxy_resolution_service()->ForceReloadProxyConfig();
   std::move(callback).Run();
 }
 

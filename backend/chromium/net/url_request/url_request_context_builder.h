@@ -162,14 +162,14 @@ class NET_EXPORT URLRequestContextBuilder {
   }
 
   // These functions are mutually exclusive.  The ProxyConfigService, if
-  // set, will be used to construct a ConfiguredProxyResolutionService.
+  // set, will be used to construct a ProxyResolutionService.
   void set_proxy_config_service(
       std::unique_ptr<ProxyConfigService> proxy_config_service) {
     proxy_config_service_ = std::move(proxy_config_service);
   }
 
   // Sets whether quick PAC checks are enabled. Defaults to true. Ignored if
-  // a ConfiguredProxyResolutionService is set directly.
+  // a ProxyResolutionService is set directly.
   void set_pac_quick_check_enabled(bool pac_quick_check_enabled) {
     pac_quick_check_enabled_ = pac_quick_check_enabled;
   }

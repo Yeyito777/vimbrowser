@@ -27,7 +27,6 @@
 #include "net/socket/client_socket_pool.h"
 #include "net/socket/connection_attempts.h"
 #include "net/socket/stream_socket.h"
-#include "net/socket/stream_socket_handle.h"
 #include "net/ssl/ssl_cert_request_info.h"
 
 namespace net {
@@ -42,14 +41,51 @@ class SocketTag;
 // connection.  It is used by the ClientSocketPool to group similar connected
 // client socket objects.
 //
-class NET_EXPORT ClientSocketHandle : public StreamSocketHandle {
+class NET_EXPORT ClientSocketHandle {
  public:
+  enum class SocketReuseType {
+    kUnused = 0,  // unused socket that just finished connecting
+    kUnusedIdle,  // unused socket that has been idle for awhile
+    kReusedIdle,  // previously used socket
+    kNumTypes,
+  };
+
   ClientSocketHandle();
 
   ClientSocketHandle(const ClientSocketHandle&) = delete;
   ClientSocketHandle& operator=(const ClientSocketHandle&) = delete;
 
-  ~ClientSocketHandle() override;
+  ~ClientSocketHandle();
+
+  // Returns true when `this` is initialized successfully.
+  bool is_initialized() const { return is_initialized_; }
+
+  StreamSocket* socket() { return socket_.get(); }
+  StreamSocket* socket() const { return socket_.get(); }
+
+  // Sets `socket` to `this`.
+  void SetSocket(std::unique_ptr<StreamSocket> socket);
+
+  // Releases the ownership of `socket`.
+  std::unique_ptr<StreamSocket> PassSocket();
+
+  // Sets the portion of LoadTimingInfo related to connection establishment, and
+  // the socket id.  `is_reused` is needed because the handle may not have full
+  // reuse information.  `load_timing_info` must have all default values when
+  // called. Returns false and makes no changes to `load_timing_info` when
+  // `socket_` is nullptr.
+  bool GetLoadTimingInfo(bool is_reused,
+                         LoadTimingInfo* load_timing_info) const;
+
+  SocketReuseType reuse_type() const { return reuse_type_; }
+  void set_reuse_type(SocketReuseType reuse_type) { reuse_type_ = reuse_type; }
+
+  const LoadTimingInfo::ConnectTiming& connect_timing() const {
+    return connect_timing_;
+  }
+  void set_connect_timing(const LoadTimingInfo::ConnectTiming& connect_timing) {
+    connect_timing_ = connect_timing;
+  }
 
   // Initializes a ClientSocketHandle object, which involves talking to the
   // ClientSocketPool to obtain a connected socket, possibly reusing one.  This
@@ -106,7 +142,7 @@ class NET_EXPORT ClientSocketHandle : public StreamSocketHandle {
   // NOTE: To prevent the socket from being kept alive, be sure to call its
   // Disconnect method.  This will result in the ClientSocketPool deleting the
   // StreamSocket.
-  void Reset() override;
+  void Reset();
 
   // Like Reset(), but also closes the socket (if there is one) and cancels any
   // pending attempt to establish a connection, if the connection attempt is
@@ -117,17 +153,17 @@ class NET_EXPORT ClientSocketHandle : public StreamSocketHandle {
   // initialized the ClientSocketHandle.
   LoadState GetLoadState() const;
 
-  bool IsPoolStalled() const override;
+  bool IsPoolStalled() const;
 
   // Adds a higher layered pool on top of the socket pool that |socket_| belongs
   // to.  At most one higher layered pool can be added to a
   // ClientSocketHandle at a time.  On destruction or reset, automatically
   // removes the higher pool if RemoveHigherLayeredPool has not been called.
-  void AddHigherLayeredPool(HigherLayeredPool* higher_pool) override;
+  void AddHigherLayeredPool(HigherLayeredPool* higher_pool);
 
   // Removes a higher layered pool from the socket pool that |socket_| belongs
   // to.  |higher_pool| must have been added by the above function.
-  void RemoveHigherLayeredPool(HigherLayeredPool* higher_pool) override;
+  void RemoveHigherLayeredPool(HigherLayeredPool* higher_pool);
 
   // Closes idle sockets that are in the same group with |this|.
   void CloseIdleSocketsInGroup(const char* net_log_reason_utf8);
@@ -180,6 +216,10 @@ class NET_EXPORT ClientSocketHandle : public StreamSocketHandle {
   }
 
  private:
+  void set_is_initialized(bool is_initialized) {
+    is_initialized_ = is_initialized;
+  }
+
   // Called on asynchronous completion of an Init() request.
   void OnIOComplete(int result);
 
@@ -197,6 +237,13 @@ class NET_EXPORT ClientSocketHandle : public StreamSocketHandle {
 
   // Resets the supplemental error state.
   void ResetErrorState();
+
+  bool is_initialized_ = false;
+  std::unique_ptr<StreamSocket> socket_;
+  SocketReuseType reuse_type_ = SocketReuseType::kUnused;
+
+  // Timing information is set when a connection is successfully established.
+  LoadTimingInfo::ConnectTiming connect_timing_;
 
   raw_ptr<ClientSocketPool> pool_ = nullptr;
   raw_ptr<HigherLayeredPool> higher_pool_ = nullptr;

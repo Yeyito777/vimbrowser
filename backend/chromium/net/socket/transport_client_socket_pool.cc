@@ -484,7 +484,7 @@ int TransportClientSocketPool::RequestSocketInternal(
     std::unique_ptr<StreamSocket> socket = connect_job->PassSocket();
     if (socket) {
       HandOutSocket(std::move(socket),
-                    StreamSocketHandle::SocketReuseType::kUnused,
+                    ClientSocketHandle::SocketReuseType::kUnused,
                     connect_job->connect_timing(), handle,
                     /*time_idle=*/base::TimeDelta(), group, request.net_log());
     }
@@ -544,8 +544,8 @@ bool TransportClientSocketPool::AssignIdleSocketToRequest(
     // HttpNetworkTransaction retrying on some errors.
     ClientSocketHandle::SocketReuseType reuse_type =
         socket->WasEverUsed()
-            ? StreamSocketHandle::SocketReuseType::kReusedIdle
-            : StreamSocketHandle::SocketReuseType::kUnusedIdle;
+            ? ClientSocketHandle::SocketReuseType::kReusedIdle
+            : ClientSocketHandle::SocketReuseType::kUnusedIdle;
 
     HandOutSocket(std::move(socket), reuse_type,
                   LoadTimingInfo::ConnectTiming(), request.handle(), idle_time,
@@ -1204,7 +1204,7 @@ void TransportClientSocketPool::HandOutSocket(
   handle->set_group_generation(group->generation());
   handle->set_connect_timing(connect_timing);
 
-  if (reuse_type == StreamSocketHandle::SocketReuseType::kReusedIdle) {
+  if (reuse_type == ClientSocketHandle::SocketReuseType::kReusedIdle) {
     net_log.AddEventWithIntParams(
         NetLogEventType::SOCKET_POOL_REUSED_AN_EXISTING_SOCKET, "idle_ms",
         static_cast<int>(idle_time.InMilliseconds()));
@@ -1370,7 +1370,7 @@ void TransportClientSocketPool::OnConnectJobComplete(Group* group,
     request->handle()->SetAdditionalErrorState(job);
   if (job->socket()) {
     HandOutSocket(job->PassSocket(),
-                  StreamSocketHandle::SocketReuseType::kUnused,
+                  ClientSocketHandle::SocketReuseType::kUnused,
                   job->connect_timing(), request->handle(), base::TimeDelta(),
                   group, request->net_log());
   }

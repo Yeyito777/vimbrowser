@@ -17,7 +17,6 @@
 #include "base/strings/stringprintf.h"
 #include "net/base/net_errors.h"
 #include "net/http/http_network_session.h"
-#include "net/proxy_resolution/configured_proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/socket/socket_test_util.h"
 #include "net/third_party/quiche/src/quiche/http2/core/spdy_protocol.h"
@@ -265,9 +264,8 @@ void WebSocketTestURLRequestContextHost::AddSSLSocketDataProvider(
 void WebSocketTestURLRequestContextHost::SetProxyConfig(
     const std::string& proxy_rules) {
   DCHECK(!url_request_context_);
-  auto proxy_resolution_service =
-      ConfiguredProxyResolutionService::CreateFixedForTest(
-          proxy_rules, TRAFFIC_ANNOTATION_FOR_TESTS);
+  auto proxy_resolution_service = ProxyResolutionService::CreateFixedForTest(
+      proxy_rules, TRAFFIC_ANNOTATION_FOR_TESTS);
   url_request_context_builder_->set_proxy_resolution_service(
       std::move(proxy_resolution_service));
 }

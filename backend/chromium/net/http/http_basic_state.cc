@@ -17,19 +17,19 @@
 #include "net/http/http_response_body_drainer.h"
 #include "net/http/http_stream_parser.h"
 #include "net/http/http_util.h"
+#include "net/socket/client_socket_handle.h"
 #include "net/socket/stream_socket.h"
-#include "net/socket/stream_socket_handle.h"
 #include "net/ssl/ssl_info.h"
 #include "url/gurl.h"
 
 namespace net {
 
-HttpBasicState::HttpBasicState(std::unique_ptr<StreamSocketHandle> connection,
+HttpBasicState::HttpBasicState(std::unique_ptr<ClientSocketHandle> connection,
                                bool is_for_get_to_http_proxy)
     : read_buf_(base::MakeRefCounted<GrowableIOBuffer>()),
       connection_(std::move(connection)),
       is_for_get_to_http_proxy_(is_for_get_to_http_proxy) {
-  CHECK(connection_) << "StreamSocketHandle passed to HttpBasicState must "
+  CHECK(connection_) << "ClientSocketHandle passed to HttpBasicState must "
                         "not be NULL. See crbug.com/790776";
 }
 
@@ -43,7 +43,7 @@ void HttpBasicState::Initialize(const HttpRequestInfo* request_info,
   parser_ = std::make_unique<HttpStreamParser>(
       connection_->socket(),
       connection_->reuse_type() ==
-          StreamSocketHandle::SocketReuseType::kReusedIdle,
+          ClientSocketHandle::SocketReuseType::kReusedIdle,
       request_info->url, request_info->method, request_info->upload_data_stream,
       read_buf_.get(), net_log);
 }
@@ -66,7 +66,7 @@ void HttpBasicState::Close(bool not_reusable) {
   connection_->Reset();
 }
 
-std::unique_ptr<StreamSocketHandle> HttpBasicState::ReleaseConnection() {
+std::unique_ptr<ClientSocketHandle> HttpBasicState::ReleaseConnection() {
   // The HttpStreamParser object still has a pointer to the connection. Just to
   // be extra-sure it doesn't touch the connection again, delete it here rather
   // than leaving it until the destructor is called.
@@ -85,13 +85,13 @@ std::string HttpBasicState::GenerateRequestLine() const {
 
 bool HttpBasicState::IsConnectionReused() const {
   return connection_->reuse_type() ==
-             StreamSocketHandle::SocketReuseType::kReusedIdle ||
+             ClientSocketHandle::SocketReuseType::kReusedIdle ||
          connection_->reuse_type() ==
-             StreamSocketHandle::SocketReuseType::kUnusedIdle;
+             ClientSocketHandle::SocketReuseType::kUnusedIdle;
 }
 
 void HttpBasicState::SetConnectionReused() {
-  connection_->set_reuse_type(StreamSocketHandle::SocketReuseType::kReusedIdle);
+  connection_->set_reuse_type(ClientSocketHandle::SocketReuseType::kReusedIdle);
 }
 
 bool HttpBasicState::CanReuseConnection() const {

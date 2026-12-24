@@ -260,33 +260,6 @@ class NET_EXPORT NetworkChangeNotifier {
         observer_list_;
   };
 
-  class NET_EXPORT ConnectionCostObserver {
-   public:
-    // Not copyable or movable
-    ConnectionCostObserver(const ConnectionCostObserver&) = delete;
-    ConnectionCostObserver& operator=(const ConnectionCostObserver&) = delete;
-
-    // Will be called when the connection cost of the default network connection
-    // of the system has changed. This will only fire if the connection cost
-    // actually changes, regardless of any other network-related changes that
-    // might have occurred (for example, changing from ethernet to wifi won't
-    // update this unless that change also results in a cost change). The cost
-    // is not tied directly to any other network-related states, as you could
-    // simply change the current connection from unmetered to metered. It is
-    // safe to assume that network traffic will default to this cost once this
-    // has fired.
-    virtual void OnConnectionCostChanged(ConnectionCost Cost) = 0;
-
-   protected:
-    ConnectionCostObserver();
-    virtual ~ConnectionCostObserver();
-
-   private:
-    friend NetworkChangeNotifier;
-    scoped_refptr<base::ObserverListThreadSafe<ConnectionCostObserver>>
-        observer_list_;
-  };
-
   static constexpr ConnectionType kDefaultInitialConnectionType =
       CONNECTION_NONE;
   static constexpr ConnectionSubtype kDefaultInitialConnectionSubtype =
@@ -417,7 +390,6 @@ class NET_EXPORT NetworkChangeNotifier {
   static void AddDNSObserver(DNSObserver* observer);
   static void AddNetworkChangeObserver(NetworkChangeObserver* observer);
   static void AddMaxBandwidthObserver(MaxBandwidthObserver* observer);
-  static void AddConnectionCostObserver(ConnectionCostObserver* observer);
 
   // Unregisters |observer| from receiving notifications.  This must be called
   // on the same thread on which AddObserver() was called.  Like AddObserver(),
@@ -436,7 +408,6 @@ class NET_EXPORT NetworkChangeNotifier {
   static void RemoveDNSObserver(DNSObserver* observer);
   static void RemoveNetworkChangeObserver(NetworkChangeObserver* observer);
   static void RemoveMaxBandwidthObserver(MaxBandwidthObserver* observer);
-  static void RemoveConnectionCostObserver(ConnectionCostObserver* observer);
 
   // Called to signify a non-system DNS config change.
   static void TriggerNonSystemDnsChange();

@@ -44,7 +44,6 @@
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "net/websockets/websocket_basic_stream.h"
 #include "net/websockets/websocket_basic_stream_adapters.h"
-#include "net/websockets/websocket_deflate_predictor_impl.h"
 #include "net/websockets/websocket_deflate_stream.h"
 #include "net/websockets/websocket_handshake_challenge.h"
 #include "net/websockets/websocket_handshake_constants.h"
@@ -179,7 +178,7 @@ base::DictValue NetLogFailureParam(int net_error, const std::string& message) {
 }  // namespace
 
 WebSocketBasicHandshakeStream::WebSocketBasicHandshakeStream(
-    std::unique_ptr<StreamSocketHandle> connection,
+    std::unique_ptr<ClientSocketHandle> connection,
     WebSocketStream::ConnectDelegate* connect_delegate,
     bool is_for_get_to_http_proxy,
     std::vector<std::string> requested_sub_protocols,
@@ -416,8 +415,7 @@ std::unique_ptr<WebSocketStream> WebSocketBasicHandshakeStream::Upgrade() {
   DCHECK(extension_params_.get());
   if (extension_params_->deflate_enabled) {
     return std::make_unique<WebSocketDeflateStream>(
-        std::move(basic_stream), extension_params_->deflate_parameters,
-        std::make_unique<WebSocketDeflatePredictorImpl>());
+        std::move(basic_stream), extension_params_->deflate_parameters);
   }
 
   return basic_stream;

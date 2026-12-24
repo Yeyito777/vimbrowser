@@ -23,7 +23,6 @@
 namespace net {
 
 class WebSocketDeflateParameters;
-class WebSocketDeflatePredictor;
 class IOBufferWithSize;
 class NetLogWithSource;
 
@@ -44,8 +43,7 @@ class NetLogWithSource;
 class NET_EXPORT_PRIVATE WebSocketDeflateStream : public WebSocketStream {
  public:
   WebSocketDeflateStream(std::unique_ptr<WebSocketStream> stream,
-                         const WebSocketDeflateParameters& params,
-                         std::unique_ptr<WebSocketDeflatePredictor> predictor);
+                         const WebSocketDeflateParameters& params);
 
   WebSocketDeflateStream(const WebSocketDeflateStream&) = delete;
   WebSocketDeflateStream& operator=(const WebSocketDeflateStream&) = delete;
@@ -69,27 +67,14 @@ class NET_EXPORT_PRIVATE WebSocketDeflateStream : public WebSocketStream {
     NOT_READING,
   };
 
-  enum WritingState {
-    WRITING_COMPRESSED_MESSAGE,
-    WRITING_UNCOMPRESSED_MESSAGE,
-    WRITING_POSSIBLY_COMPRESSED_MESSAGE,
-    NOT_WRITING,
-  };
-
   // Handles asynchronous completion of ReadFrames() call on |stream_|.
   void OnReadComplete(std::vector<std::unique_ptr<WebSocketFrame>>* frames,
                       int result);
 
   // This function deflates |frames| and stores the result to |frames| itself.
   int Deflate(std::vector<std::unique_ptr<WebSocketFrame>>* frames);
-  void OnMessageStart(
-      const std::vector<std::unique_ptr<WebSocketFrame>>& frames,
-      size_t index);
   int AppendCompressedFrame(
       const WebSocketFrameHeader& header,
-      std::vector<std::unique_ptr<WebSocketFrame>>* frames_to_write);
-  int AppendPossiblyCompressedMessage(
-      std::vector<std::unique_ptr<WebSocketFrame>>* frames,
       std::vector<std::unique_ptr<WebSocketFrame>>* frames_to_write);
 
   // This function inflates |frames| and stores the result to |frames| itself.
@@ -102,12 +87,12 @@ class NET_EXPORT_PRIVATE WebSocketDeflateStream : public WebSocketStream {
   WebSocketDeflater deflater_;
   WebSocketInflater inflater_;
   ReadingState reading_state_ = NOT_READING;
-  WritingState writing_state_ = NOT_WRITING;
+  // True between the first and the final frame of a data message.
+  bool writing_message_ = false;
   WebSocketFrameHeader::OpCode current_reading_opcode_ =
       WebSocketFrameHeader::kOpCodeText;
   WebSocketFrameHeader::OpCode current_writing_opcode_ =
       WebSocketFrameHeader::kOpCodeText;
-  std::unique_ptr<WebSocketDeflatePredictor> predictor_;
 
   // User callback saved for asynchronous reads.
   CompletionOnceCallback read_callback_;
