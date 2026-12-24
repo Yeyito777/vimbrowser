@@ -744,7 +744,6 @@ source_set("libcef_static") {
     "//storage/browser",
     "//third_party/blink/public:blink",
     "//third_party/brotli:dec",
-    "//third_party/cld_3/src/src:cld_3",
     "//third_party/icu",
     "//third_party/leveldatabase",
     "//third_party/libxml",

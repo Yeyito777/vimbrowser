@@ -51,7 +51,6 @@ include_rules = [
   "+components/signin/public/base/signin_switches.h",
   "+components/strings/grit/components_strings.h",
   "+components/supervised_user/core/common",
-  "+components/translate/core/common",
   "+components/url_formatter",
   "+components/variations/variations_command_line.h",
   "+components/version_info",
