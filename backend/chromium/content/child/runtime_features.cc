@@ -114,46 +114,20 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
   // in the next list.
   const RuntimeFeatureToChromiumFeatureMap<void (*)(bool)>
       blinkFeatureToBaseFeatureMapping[] = {
-          {wf::EnableAccessibilityAriaVirtualContent,
-           raw_ref(features::kEnableAccessibilityAriaVirtualContent)},
-          {wf::EnableAccessibilityUseAXPositionForDocumentMarkers,
-           raw_ref(features::kUseAXPositionForDocumentMarkers)},
           {wf::EnableDigitalGoods, raw_ref(features::kDigitalGoodsApi),
            kSetOnlyIfOverridden},
           {wf::EnableDocumentPolicyNegotiation,
            raw_ref(features::kDocumentPolicyNegotiation)},
           {wf::EnableEyeDropperAPI, raw_ref(features::kEyeDropper),
            kSetOnlyIfOverridden},
-          {wf::EnableFedCmAutofill, raw_ref(features::kFedCmAutofill),
-           kDefault},
-          {wf::EnableFedCmIdPRegistration,
-           raw_ref(features::kFedCmIdPRegistration), kDefault},
-          {wf::EnableFedCmLightweightMode,
-           raw_ref(features::kFedCmLightweightMode), kDefault},
-          {wf::EnableFedCmNavigationInterception,
-           raw_ref(features::kFedCmNavigationInterception), kDefault},
           {wf::EnableFedCmErrorAttribute,
            raw_ref(features::kFedCmErrorAttribute), kDefault},
-          {wf::EnableFencedFrames,
-           raw_ref(features::kPrivacySandboxAdsAPIsOverride),
-           kSetOnlyIfOverridden},
-          {wf::EnableFencedFrames,
-           raw_ref(features::kPrivacySandboxAdsAPIsM1Override)},
           {wf::EnableFractionalScrollOffsets,
            raw_ref(features::kFractionalScrollOffsets)},
           {wf::EnableMediaEngagementBypassAutoplayPolicies,
            raw_ref(media::kMediaEngagementBypassAutoplayPolicies)},
           {wf::EnableSharedArrayBuffer, raw_ref(features::kSharedArrayBuffer)},
-          {wf::EnableTouchDragAndDrop, raw_ref(features::kTouchDragAndDrop)},
-          {wf::EnableTouchDragAndContextMenu,
-           raw_ref(features::kTouchDragAndContextMenu)},
           {wf::EnableWebBluetooth, raw_ref(features::kWebBluetooth),
-           kSetOnlyIfOverridden},
-          {wf::EnableWebBluetoothGetDevices,
-           raw_ref(features::kWebBluetoothNewPermissionsBackend),
-           kSetOnlyIfOverridden},
-          {wf::EnableWebBluetoothWatchAdvertisements,
-           raw_ref(features::kWebBluetoothNewPermissionsBackend),
            kSetOnlyIfOverridden},
           {wf::EnableWebIdentityDigitalCredentialsCreation,
            raw_ref(features::kWebIdentityDigitalCredentialsCreation),
@@ -170,36 +144,12 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
   // EnableFeatureFromString.
   const RuntimeFeatureToChromiumFeatureMap<const char*>
       runtimeFeatureNameToChromiumFeatureMapping[] = {
-          {"AllowContentInitiatedDataUrlNavigations",
-           raw_ref(features::kAllowContentInitiatedDataUrlNavigations)},
           {"AllowSameSiteNoneCookiesInSandbox",
            raw_ref(net::features::kAllowSameSiteNoneCookiesInSandbox)},
-          {"AllowURNsInIframes", raw_ref(blink::features::kAllowURNsInIframes)},
-          {"AllowURNsInIframes",
-           raw_ref(features::kPrivacySandboxAdsAPIsOverride),
-           kSetOnlyIfOverridden},
-          {"AllowURNsInIframes",
-           raw_ref(features::kPrivacySandboxAdsAPIsM1Override)},
           {"AndroidDownloadableFontsMatching",
            raw_ref(features::kAndroidDownloadableFontsMatching)},
-          {"FencedFramesLocalUnpartitionedDataAccess",
-           raw_ref(blink::features::kFencedFramesLocalUnpartitionedDataAccess)},
-          {"Fledge", raw_ref(blink::features::kFledge)},
-          {"Fledge", raw_ref(features::kPrivacySandboxAdsAPIsOverride),
-           kSetOnlyIfOverridden},
-          {"Fledge", raw_ref(features::kPrivacySandboxAdsAPIsM1Override),
-           kSetOnlyIfOverridden},
           {"FledgeBiddingAndAuctionServerAPI",
            raw_ref(blink::features::kFledgeBiddingAndAuctionServer), kDefault},
-          {"HstsTopLevelNavigationsOnly",
-           raw_ref(net::features::kHstsTopLevelNavigationsOnly)},
-          {"RelatedWebsitePartitionAPI",
-           raw_ref(net::features::kRelatedWebsitePartitionAPI)},
-          {"SerialPortConnected", raw_ref(features::kSerialPortConnected)},
-          {"TouchTextEditingRedesign",
-           raw_ref(features::kTouchTextEditingRedesign)},
-          {"TrustedTypesFromLiteral",
-           raw_ref(features::kTrustedTypesFromLiteral)},
           {"LocalNetworkAccessSplitPermissions",
            raw_ref(
                network::features::kLocalNetworkAccessChecksSplitPermissions)}};
@@ -245,24 +195,11 @@ void SetRuntimeFeaturesFromCommandLine(const base::CommandLine& command_line) {
       {wrf::EnableAutomationControlled, switches::kEnableAutomation, true},
       {wrf::EnableAutomationControlled, switches::kHeadless, true},
       {wrf::EnableAutomationControlled, switches::kRemoteDebuggingPipe, true},
-      {wrf::EnableNetInfoDownlinkMax,
-       switches::kEnableNetworkInformationDownlinkMax, true},
-      {wrf::EnablePreciseMemoryInfo, switches::kEnablePreciseMemoryInfo, true},
       {wrf::EnableSharedWorker, switches::kDisableSharedWorkers, false},
       {wrf::EnableStandardizedBrowserZoom,
        blink::switches::kDisableStandardizedBrowserZoom, false},
       {wrf::EnableTextFragmentIdentifiers,
        switches::kDisableScrollToTextFragment, false},
-      {wrf::EnableWebAuthenticationRemoteDesktopSupport,
-       switches::kWebAuthRemoteDesktopSupport, true},
-      {wrf::EnableWebGLDeveloperExtensions,
-       switches::kEnableWebGLDeveloperExtensions, true},
-      {wrf::EnableWebGLDraftExtensions, switches::kEnableWebGLDraftExtensions,
-       true},
-      {wrf::EnableWebGPUDeveloperFeatures,
-       switches::kEnableWebGPUDeveloperFeatures, true},
-      {wrf::EnableWebGPUExperimentalFeatures, switches::kEnableUnsafeWebGPU,
-       true},
       {wrf::EnableWebAudioBypassOutputBufferingOptOut,
        blink::switches::kWebAudioBypassOutputBufferingOptOut, true},
   };
@@ -317,42 +254,11 @@ void SetCustomizedRuntimeFeaturesFromCombinedArgs(
 
   WebRuntimeFeatures::EnableBackForwardCache(
       content::IsBackForwardCacheEnabled());
-
-  WebRuntimeFeatures::EnableLocalNetworkAccessWebRTC(
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksWebRTC));
 }
 
 // Ensures that the various ways of enabling/disabling features do not produce
 // an invalid configuration.
 void ResolveInvalidConfigurations() {
-  // Fenced frames cannot be enabled without the support of the
-  // browser process.
-  if ((base::FeatureList::IsEnabled(features::kPrivacySandboxAdsAPIsOverride) ||
-       base::FeatureList::IsEnabled(
-           features::kPrivacySandboxAdsAPIsM1Override)) &&
-      !base::FeatureList::IsEnabled(blink::features::kFencedFrames)) {
-    LOG_IF(WARNING, WebRuntimeFeatures::IsFencedFramesEnabled())
-        << "Fenced frames cannot be enabled in this configuration. Use --"
-        << switches::kEnableFeatures << "="
-        << blink::features::kFencedFrames.name << " instead.";
-    WebRuntimeFeatures::EnableFencedFrames(false);
-  }
-
-  if (!base::FeatureList::IsEnabled(blink::features::kFencedFrames) &&
-      base::FeatureList::IsEnabled(
-          blink::features::kFencedFramesLocalUnpartitionedDataAccess)) {
-    LOG_IF(
-        WARNING,
-        WebRuntimeFeatures::IsFencedFramesLocalUnpartitionedDataAccessEnabled())
-        << "Fenced frames must be enabled in order to enable local "
-           "unpartitioned "
-        << "data access. Use --" << switches::kEnableFeatures << "="
-        << blink::features::kFencedFrames.name << " in addition.";
-    WebRuntimeFeatures::EnableFeatureFromString(
-        "FencedFramesLocalUnpartitionedDataAccess", false);
-  }
-
   if (!base::FeatureList::IsEnabled(network::features::kInterestGroupStorage)) {
     LOG_IF(WARNING,
            WebRuntimeFeatures::IsAdInterestGroupAPIEnabledByRuntimeFlag())
@@ -361,7 +267,6 @@ void ResolveInvalidConfigurations() {
         << switches::kEnableFeatures << "="
         << network::features::kInterestGroupStorage.name << " in addition.";
     WebRuntimeFeatures::EnableAdInterestGroupAPI(false);
-    WebRuntimeFeatures::EnableFledge(false);
   }
 
   // UserMediaElement cannot be enabled without the support of the

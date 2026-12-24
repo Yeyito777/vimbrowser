@@ -7116,67 +7116,6 @@ void RenderFrameHostImpl::FullscreenStateChanged(
   delegate_->FullscreenStateChanged(this, is_fullscreen, std::move(options));
 }
 
-bool RenderFrameHostImpl::CanUseWindowingControls(
-    std::string_view js_api_name) {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kDesktopPWAsAdditionalWindowingControls)) {
-    mojo::ReportBadMessage(base::StrCat(
-        {"API called without Additional Windowing Controls feature enabled: ",
-         js_api_name}));
-    return false;
-  }
-  if (!IsInPrimaryMainFrame()) {
-    mojo::ReportBadMessage(base::StrCat(
-        {"API called from a non-primary-main frame: ", js_api_name}));
-    return false;
-  }
-  if (!IsActive()) {
-    mojo::ReportBadMessage(
-        base::StrCat({"API called from a non-active frame: ", js_api_name}));
-    return false;
-  }
-
-  // These checks don't kill RFH, instead they log to the developer console.
-  if (!IsWindowManagementGranted(this)) {
-    AddMessageToConsole(
-        blink::mojom::ConsoleMessageLevel::kWarning,
-        base::StrCat({"API called without `window-management` permission "
-                      "being granted: ",
-                      js_api_name}));
-    return false;
-  }
-  return delegate_->CanUseWindowingControls(this);
-}
-
-void RenderFrameHostImpl::Maximize() {
-  if (!CanUseWindowingControls("window.maximize")) {
-    return;
-  }
-  delegate_->Maximize();
-}
-
-void RenderFrameHostImpl::Minimize() {
-  if (!CanUseWindowingControls("window.minimize")) {
-    return;
-  }
-  delegate_->Minimize();
-}
-
-void RenderFrameHostImpl::Restore() {
-  if (!CanUseWindowingControls("window.restore")) {
-    return;
-  }
-  delegate_->Restore();
-}
-
-void RenderFrameHostImpl::SetResizable(bool resizable) {
-  if (!CanUseWindowingControls("window.setResizable")) {
-    return;
-  }
-
-  delegate_->SetResizable(resizable);
-}
-
 void RenderFrameHostImpl::DraggableRegionsChanged(
     std::vector<blink::mojom::DraggableRegionPtr> regions) {
   if (!IsInPrimaryMainFrame()) {

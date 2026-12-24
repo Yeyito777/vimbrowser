@@ -2425,8 +2425,6 @@ const blink::web_pref::WebPreferences WebContentsImpl::ComputeWebPreferences(
 
   prefs.accelerated_2d_canvas_enabled =
       !command_line.HasSwitch(switches::kDisableAccelerated2dCanvas);
-  prefs.canvas_2d_layers_enabled =
-      command_line.HasSwitch(switches::kEnableCanvas2DLayers);
   prefs.antialiased_2d_canvas_disabled =
       command_line.HasSwitch(switches::kDisable2dCanvasAntialiasing);
   prefs.antialiased_clips_2d_canvas_enabled =
@@ -3231,40 +3229,6 @@ void WebContentsImpl::FullscreenStateChanged(
   if (size_before_deletion != fullscreen_frames_.size()) {
     FullscreenFrameSetUpdated();
   }
-}
-
-bool WebContentsImpl::CanUseWindowingControls(
-    RenderFrameHostImpl* requesting_frame) {
-  return GetDelegate() &&
-         GetDelegate()->CanUseWindowingControls(requesting_frame);
-}
-
-void WebContentsImpl::Maximize() {
-  if (!GetDelegate()) {
-    return;
-  }
-  GetDelegate()->MaximizeFromWebAPI();
-}
-
-void WebContentsImpl::Minimize() {
-  if (!GetDelegate()) {
-    return;
-  }
-  GetDelegate()->MinimizeFromWebAPI();
-}
-
-void WebContentsImpl::Restore() {
-  if (!GetDelegate()) {
-    return;
-  }
-  GetDelegate()->RestoreFromWebAPI();
-}
-
-void WebContentsImpl::SetResizable(bool resizable) {
-  if (!GetDelegate()) {
-    return;
-  }
-  GetDelegate()->SetResizableFromWebAPI(resizable);
 }
 
 // TODO(laurila, crbug.com/1466855): Map into new `ui::DisplayState` enum
@@ -4112,19 +4076,6 @@ void WebContentsImpl::RequestMediaAccessPermission(
       blink::mojom::StreamDevicesSet(),
       blink::mojom::MediaStreamRequestResult::FAILED_DUE_TO_SHUTDOWN,
       std::unique_ptr<MediaStreamUI>());
-}
-
-void WebContentsImpl::ProcessSelectAudioOutput(
-    const SelectAudioOutputRequest& request,
-    SelectAudioOutputCallback callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  if (delegate_) {
-    delegate_->ProcessSelectAudioOutput(request, std::move(callback));
-  } else {
-    std::move(callback).Run(
-        base::unexpected(content::SelectAudioOutputError::kNotSupported));
-  }
 }
 
 bool WebContentsImpl::CheckMediaAccessPermission(

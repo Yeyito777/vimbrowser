@@ -1108,9 +1108,6 @@ MediaSessionImpl::GetMediaSessionInfoSync() {
 
   info->meets_visibility_threshold = HasSufficientlyVisibleVideo();
 
-  info->can_enter_browser_initiated_autopip =
-      CanEnterBrowserInitiatedAutomaticPictureInPicture();
-
   return info;
 }
 
@@ -1250,7 +1247,6 @@ void MediaSessionImpl::ExitPictureInPicture() {
 void MediaSessionImpl::EnterAutoPictureInPicture() {
   if (!ShouldRouteAction(
           media_session::mojom::MediaSessionAction::kEnterPictureInPicture)) {
-    MaybeEnterBrowserInitiatedAutomaticPictureInPicture();
     return;
   }
 
@@ -1756,15 +1752,6 @@ void MediaSessionImpl::RebuildAndNotifyActionsChanged() {
         media_session::mojom::MediaSessionAction::kExitPictureInPicture);
   }
 
-  // If the website could enter browser-initiated automatic picture in picture,
-  // then we should expose EnterAutoPictureInPicture as an available action.
-  if (CanEnterBrowserInitiatedAutomaticPictureInPicture()) {
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kEnterAutoPictureInPicture);
-    actions.insert(
-        media_session::mojom::MediaSessionAction::kExitPictureInPicture);
-  }
-
   if (actions_ == actions)
     return;
 
@@ -2067,96 +2054,6 @@ bool MediaSessionImpl::IsActivelyUsingCameraOrMicrophone() const {
              media_session::mojom::MicrophoneState::kUnmuted ||
          routed_service_->camera_state() ==
              media_session::mojom::CameraState::kTurnedOn;
-}
-
-bool MediaSessionImpl::CanEnterBrowserInitiatedAutomaticPictureInPicture()
-    const {
-  if (!IsBrowserInitiatedPictureInPictureEnabled()) {
-    return false;
-  }
-
-  // If the website has specified an action handler for 'enterpictureinpicture',
-  // then we should not enter browser-initiated automatic picture-in-picture.
-  if (routed_service_ &&
-      routed_service_->actions().contains(
-          media_session::mojom::MediaSessionAction::kEnterPictureInPicture)) {
-    return false;
-  }
-
-  if (!IsPictureInPictureAvailable()) {
-    return false;
-  }
-
-  if (IsActivelyUsingCameraOrMicrophone()) {
-    return false;
-  }
-
-  // There should be one and only one player when we could enter browser
-  // initiated automatic picture-in-picture.
-  CHECK_EQ(normal_players_.size(), 1u);
-
-  auto& first = normal_players_.begin()->first;
-  if (first.observer->IsPaused(first.player_id)) {
-    return false;
-  }
-
-  // Ensure that browser-initiated automatic picture-in-picture is only allowed
-  // for the primary main frame.
-  RenderFrameHost* frame = first.observer->render_frame_host();
-  if (!frame || !frame->IsInPrimaryMainFrame()) {
-    return false;
-  }
-
-  return true;
-}
-
-void MediaSessionImpl::RecordBrowserInitiatedAutomaticPictureInPictureUkm(
-    bool is_dry_run) {
-  ukm::UkmRecorder* ukm_recorder = ukm::UkmRecorder::Get();
-  if (!ukm_recorder) {
-    return;
-  }
-
-  ukm::SourceId source_id = GetRoutedFrame()->GetPageUkmSourceId();
-  if (source_id == ukm::kInvalidSourceId) {
-    return;
-  }
-
-  ukm::builders::
-      Media_AutoPictureInPicture_EnterPictureInPicture_AutomaticReason_BrowserInitiated(
-          source_id)
-          .SetIsDryRun(is_dry_run)
-          .Record(ukm_recorder);
-}
-
-void MediaSessionImpl::MaybeEnterBrowserInitiatedAutomaticPictureInPicture() {
-  if (!IsBrowserInitiatedPictureInPictureEnabled()) {
-    return;
-  }
-
-  ReportAutoPictureInPictureInfoChanged();
-
-  if (!CanEnterBrowserInitiatedAutomaticPictureInPicture()) {
-    return;
-  }
-
-  // There should be one and only one player when we could enter browser
-  // initiated automatic picture-in-picture.
-  CHECK_EQ(normal_players_.size(), 1u);
-
-  if (base::FeatureList::IsEnabled(
-          blink::features::kBrowserInitiatedAutomaticPictureInPicture)) {
-    auto& first = normal_players_.begin()->first;
-    first.observer->OnEnterPictureInPicture(first.player_id);
-    RecordBrowserInitiatedAutomaticPictureInPictureUkm(false);
-  } else {
-    RecordBrowserInitiatedAutomaticPictureInPictureUkm(true);
-  }
-}
-
-bool MediaSessionImpl::IsBrowserInitiatedPictureInPictureEnabled() const {
-  return base::FeatureList::IsEnabled(
-             blink::features::kBrowserInitiatedAutomaticPictureInPicture);
 }
 
 void MediaSessionImpl::NotifyPlayerOfAutoPictureInPictureInfo(

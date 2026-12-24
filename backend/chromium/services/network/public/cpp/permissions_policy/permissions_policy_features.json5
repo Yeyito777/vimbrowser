@@ -55,26 +55,14 @@
     // "visibility" specifies which contexts a feature should be visible to. If
     // a features is not visibile to a document, it cannot be granted, but also
     // will not be exposed in `document.featurePolicy.features()`.
+    // "None" is for features this browser never has: no document can name them.
     visibility: {
       default: "All",
       valid_values: [
         "All",
-        "IsolatedContext"
+        "IsolatedContext",
+        "None"
       ]
-    },
-
-    // "privacy_sensitive" should be true if the feature might expose personal
-    // information about the user beyond the browsing environment they run
-    // within. This should have a relatively high bar. A feature should not
-    // be deemed sensitive simply because it could aid in identifying a user
-    // via fingerprinting. It should be deemed sensitive if the feature
-    // provides significant information about the user, e.g., name, address,
-    // location, pictures, files, etc. and may be used by a third-party
-    // present on the page if available. Features only available in an
-    // IsolatedContext are not considered privacy sensitive.
-    privacy_sensitive: {
-      default: false,
-      valid_type: "bool",
     }
   },
 
@@ -85,15 +73,9 @@
       permissions_policy_name: "accelerometer",
     },
     {
-      name: "AllScreensCapture",
-      permissions_policy_name: "all-screens-capture",
-      depends_on: ["GetAllScreensMedia"],
-      visibility: "IsolatedContext",
-    },
-    {
       name: "AmbientLightSensor",
       permissions_policy_name: "ambient-light-sensor",
-      depends_on: ["SensorExtraClasses"],
+      visibility: "None",
     },
     {
       name: "AriaNotify",
@@ -104,12 +86,7 @@
       name: "AttributionReporting",
       permissions_policy_name: "attribution-reporting",
       feature_default: "EnableForAll",
-      depends_on: ["AttributionReporting"],
-    },
-    {
-      name: "Autofill",
-      permissions_policy_name: "autofill",
-      depends_on: ["Autofill"],
+      visibility: "None",
     },
     {
       name: "Autoplay",
@@ -119,12 +96,10 @@
       name: "Bluetooth",
       permissions_policy_name: "bluetooth",
       depends_on: ["WebBluetooth"],
-      privacy_sensitive: true,
     },
     {
       name: "Camera",
       permissions_policy_name: "camera",
-      privacy_sensitive: true,
     },
     {
       name: "CapturedSurfaceControl",
@@ -234,12 +209,10 @@
     {
       name: "ClipboardRead",
       permissions_policy_name: "clipboard-read",
-      privacy_sensitive: true,
     },
     {
       name: "ClipboardWrite",
       permissions_policy_name: "clipboard-write",
-      privacy_sensitive: true,
     },
     {
       name: "ComputePressure",
@@ -286,35 +259,16 @@
     {
       name: "DisplayCapture",
       permissions_policy_name: "display-capture",
-      privacy_sensitive: true,
     },
     {
       name: "EncryptedMedia",
       permissions_policy_name: "encrypted-media",
     },
     {
-      name: "ExecutionWhileOutOfViewport",
-      permissions_policy_name: "execution-while-out-of-viewport",
-      feature_default: "EnableForAll",
-      depends_on: ["FreezeFramesOnVisibility"],
-    },
-    {
-      name: "ExecutionWhileNotRendered",
-      permissions_policy_name: "execution-while-not-rendered",
-      feature_default: "EnableForAll",
-      depends_on: ["FreezeFramesOnVisibility"],
-    },
-    {
       name: "FencedUnpartitionedStorageRead",
       permissions_policy_name: "fenced-unpartitioned-storage-read",
       feature_default: "EnableForAll",
-      depends_on: ["FencedFramesLocalUnpartitionedDataAccess"],
-    },
-    {
-      name: "FocusWithoutUserActivation",
-      permissions_policy_name: "focus-without-user-activation",
-      feature_default: "EnableForSelf",
-      depends_on: ["BlockingFocusWithoutUserActivation"],
+      visibility: "None",
     },
     {
       name: "Fullscreen",
@@ -333,7 +287,6 @@
     {
       name: "Geolocation",
       permissions_policy_name: "geolocation",
-      privacy_sensitive: true,
     },
     {
       name: "Gyroscope",
@@ -360,11 +313,6 @@
     {
       name: "KeyboardMap",
       permissions_policy_name: "keyboard-map",
-    },
-    {
-      name: "LanguageDetector",
-      permissions_policy_name: "language-detector",
-      depends_on: ["LanguageDetectionAPI"],
     },
     {
       name: "LanguageModel",
@@ -407,11 +355,6 @@
       permissions_policy_name: "magnetometer",
     },
     {
-      name: "ManualText",
-      permissions_policy_name: "manual-text",
-      depends_on: ["ManualText"],
-    },
-    {
       name: "MediaPlaybackWhileNotVisible",
       permissions_policy_name: "media-playback-while-not-visible",
       feature_default: "EnableForAll",
@@ -420,7 +363,6 @@
     {
       name: "Microphone",
       permissions_policy_name: "microphone",
-      privacy_sensitive: true,
     },
     {
       name: "MidiFeature",
@@ -444,7 +386,7 @@
       name: "PrivateAggregation",
       permissions_policy_name: "private-aggregation",
       feature_default: "EnableForAll",
-      depends_on: ["SharedStorageAPI", "Fledge"],
+      visibility: "None",
     },
     {
       name: "PublicKeyCredentialsCreate",
@@ -455,12 +397,6 @@
       permissions_policy_name: "publickey-credentials-get",
     },
     {
-      name: "RecordAdAuctionEvents",
-      permissions_policy_name: "record-ad-auction-events",
-      feature_default: "EnableForAll",
-      depends_on: ["FledgeClickiness"],
-    },
-    {
       name: "Rewriter",
       permissions_policy_name: "rewriter",
       depends_on: ["AIRewriterAPI"],
@@ -469,7 +405,7 @@
       name: "RunAdAuction",
       permissions_policy_name: "run-ad-auction",
       feature_default: "EnableForAll",
-      depends_on: ["Fledge"],
+      visibility: "None",
     },
     {
       name: "ScreenWakeLock",
@@ -478,30 +414,28 @@
     {
       name: "Serial",
       permissions_policy_name: "serial",
-      privacy_sensitive: true,
     },
     {
       name: "SharedStorage",
       permissions_policy_name: "shared-storage",
       feature_default: "EnableForAll",
-      depends_on: ["SharedStorageAPI"],
+      visibility: "None",
     },
     {
       name: "SharedStorageSelectUrl",
       permissions_policy_name: "shared-storage-select-url",
       feature_default: "EnableForAll",
-      depends_on: ["SharedStorageAPI"],
+      visibility: "None",
     },
     {
       name: "SmartCard",
       permissions_policy_name: "smart-card",
-      depends_on: ["SmartCard"],
-      visibility: "IsolatedContext",
+      visibility: "None",
     },
     {
       name: "SpeakerSelection",
       permissions_policy_name: "speaker-selection",
-      depends_on: ["SpeakerSelection"],
+      visibility: "None",
     },
     {
       name: "StorageAccessAPI",
@@ -509,30 +443,13 @@
       permissions_policy_name: "storage-access",
     },
     {
-      name: "SubApps",
-      permissions_policy_name: "sub-apps",
-      depends_on: ["SubApps"],
-      visibility: "IsolatedContext",
-    },
-    {
-      name: "Summarizer",
-      permissions_policy_name: "summarizer",
-      depends_on: ["AISummarizationAPI"],
-    },
-    {
       name: "SyncXHR",
       feature_default: "EnableForAll",
       permissions_policy_name: "sync-xhr",
     },
     {
-      name: "Translator",
-      permissions_policy_name: "translator",
-      depends_on: ["TranslationAPI"],
-    },
-    {
       name: "Usb",
       permissions_policy_name: "usb",
-      privacy_sensitive: true,
     },
     {
       name: "UsbUnrestricted",
@@ -547,12 +464,6 @@
       feature_default: "EnableForAll",
     },
     {
-      name: "VerticalScroll",
-      permissions_policy_name: "vertical-scroll",
-      feature_default: "EnableForAll",
-      depends_on: ["ExperimentalPolicies"],
-    },
-    {
       name: "WebAppInstallation",
       permissions_policy_name: "web-app-installation",
       depends_on: ["WebAppInstallation"],
@@ -560,13 +471,7 @@
     {
       name: "WebPrinting",
       permissions_policy_name: "web-printing",
-      depends_on: ["WebPrinting"],
-      visibility: "IsolatedContext",
-    },
-    {
-      name: "WebShare",
-      permissions_policy_name: "web-share",
-      depends_on: ["WebShare"],
+      visibility: "None",
     },
     {
       name: "WebXr",

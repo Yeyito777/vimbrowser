@@ -54,7 +54,6 @@ class CONTENT_EXPORT FileSystemAccessFileWriterImpl
       const SharedHandleState& handle_state,
       mojo::PendingReceiver<blink::mojom::FileSystemAccessFileWriter> receiver,
       bool has_transient_user_activation,
-      bool auto_close,
       download::QuarantineConnectionCallback quarantine_connection_callback);
   FileSystemAccessFileWriterImpl(const FileSystemAccessFileWriterImpl&) =
       delete;
@@ -138,7 +137,6 @@ class CONTENT_EXPORT FileSystemAccessFileWriterImpl
 
   // Changes will be written to the target file even if the stream isn't
   // explicitly closed.
-  bool auto_close_ GUARDED_BY_CONTEXT(sequence_checker_) = false;
 
   // The writer should not attempt to purge the swap file if the move operation
   // to the target file is successful, since this may incidentally remove the

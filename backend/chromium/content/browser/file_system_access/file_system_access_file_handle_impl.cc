@@ -35,7 +35,6 @@
 #include "storage/common/file_system/file_system_types.h"
 #include "third_party/blink/public/mojom/blob/blob.mojom.h"
 #include "third_party/blink/public/mojom/blob/serialized_blob.mojom.h"
-#include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_file_handle.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_file_modification_host.mojom.h"
@@ -149,7 +148,6 @@ void FileSystemAccessFileHandleImpl::AsBlob(AsBlobCallback callback) {
 
 void FileSystemAccessFileHandleImpl::CreateFileWriter(
     bool keep_existing_data,
-    bool auto_close,
     blink::mojom::FileSystemAccessWritableFileStreamLockMode mode,
     CreateFileWriterCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -157,7 +155,7 @@ void FileSystemAccessFileHandleImpl::CreateFileWriter(
   RunWithPermission(
       FileSystemAccessManagerImpl::GetEffectiveWritePermissionMode(),
       base::BindOnce(&FileSystemAccessFileHandleImpl::CreateFileWriterImpl,
-                     weak_factory_.GetWeakPtr(), keep_existing_data, auto_close,
+                     weak_factory_.GetWeakPtr(), keep_existing_data,
                      mode),
       base::BindOnce([](blink::mojom::FileSystemAccessErrorPtr result,
                         CreateFileWriterCallback callback) {
@@ -492,7 +490,6 @@ void FileSystemAccessFileHandleImpl::DidGetMetaDataForBlob(
 
 void FileSystemAccessFileHandleImpl::CreateFileWriterImpl(
     bool keep_existing_data,
-    bool auto_close,
     blink::mojom::FileSystemAccessWritableFileStreamLockMode mode,
     CreateFileWriterCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -506,18 +503,17 @@ void FileSystemAccessFileHandleImpl::CreateFileWriterImpl(
         FROM_HERE, {base::MayBlock()}, std::move(checks),
         base::BindOnce(
             &FileSystemAccessFileHandleImpl::DidVerifyHasWritePermissions,
-            weak_factory_.GetWeakPtr(), keep_existing_data, auto_close, mode,
+            weak_factory_.GetWeakPtr(), keep_existing_data, mode,
             std::move(callback)));
     return;
   }
 
-  DidVerifyHasWritePermissions(keep_existing_data, auto_close, mode,
+  DidVerifyHasWritePermissions(keep_existing_data, mode,
                                std::move(callback), /*can_write=*/true);
 }
 
 void FileSystemAccessFileHandleImpl::DidVerifyHasWritePermissions(
     bool keep_existing_data,
-    bool auto_close,
     blink::mojom::FileSystemAccessWritableFileStreamLockMode mode,
     CreateFileWriterCallback callback,
     bool can_write) {
@@ -540,13 +536,12 @@ void FileSystemAccessFileHandleImpl::DidVerifyHasWritePermissions(
       context(), url(), lock_type,
       base::BindOnce(&FileSystemAccessFileHandleImpl::StartCreateSwapFile,
                      weak_factory_.GetWeakPtr(), 0, keep_existing_data,
-                     auto_close, std::move(callback)));
+                     std::move(callback)));
 }
 
 void FileSystemAccessFileHandleImpl::StartCreateSwapFile(
     int start_count,
     bool keep_existing_data,
-    bool auto_close,
     CreateFileWriterCallback callback,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -595,7 +590,7 @@ void FileSystemAccessFileHandleImpl::StartCreateSwapFile(
           context(), swap_url, manager()->GetExclusiveLockType(),
           base::BindOnce(&FileSystemAccessFileHandleImpl::DidTakeSwapLock,
                          weak_factory_.GetWeakPtr(), count, swap_url,
-                         keep_existing_data, auto_close, std::move(lock),
+                         keep_existing_data, std::move(lock),
                          std::move(callback)));
       return;
     }
@@ -614,7 +609,6 @@ void FileSystemAccessFileHandleImpl::DidTakeSwapLock(
     int count,
     const storage::FileSystemURL& swap_url,
     bool keep_existing_data,
-    bool auto_close,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
     CreateFileWriterCallback callback,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock) {
@@ -637,7 +631,7 @@ void FileSystemAccessFileHandleImpl::DidTakeSwapLock(
     manager()->DoFileSystemOperation(
         FROM_HERE, &FileSystemOperationRunner::FileExists,
         base::BindOnce(&FileSystemAccessFileHandleImpl::DidCheckSwapFileExists,
-                       weak_factory_.GetWeakPtr(), count, swap_url, auto_close,
+                       weak_factory_.GetWeakPtr(), count, swap_url,
                        std::move(lock), std::move(swap_lock),
                        std::move(callback)),
         swap_url);
@@ -648,7 +642,7 @@ void FileSystemAccessFileHandleImpl::DidTakeSwapLock(
         FROM_HERE, &FileSystemOperationRunner::CreateFile,
         base::BindOnce(&FileSystemAccessFileHandleImpl::DidCreateSwapFile,
                        weak_factory_.GetWeakPtr(), count, swap_url,
-                       /*keep_existing_data=*/false, auto_close,
+                       /*keep_existing_data=*/false,
                        std::move(lock), std::move(swap_lock),
                        std::move(callback)),
         swap_url,
@@ -659,7 +653,6 @@ void FileSystemAccessFileHandleImpl::DidTakeSwapLock(
 void FileSystemAccessFileHandleImpl::DidCheckSwapFileExists(
     int count,
     const storage::FileSystemURL& swap_url,
-    bool auto_close,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
     CreateFileWriterCallback callback,
@@ -670,7 +663,7 @@ void FileSystemAccessFileHandleImpl::DidCheckSwapFileExists(
 
   if (result != base::File::FILE_ERROR_NOT_FOUND) {
     // File already exists. We need to find an unused filename.
-    StartCreateSwapFile(count + 1, /*keep_existing_data=*/true, auto_close,
+    StartCreateSwapFile(count + 1, /*keep_existing_data=*/true,
                         std::move(callback), std::move(lock));
     return;
   }
@@ -679,20 +672,19 @@ void FileSystemAccessFileHandleImpl::DidCheckSwapFileExists(
   // TODO(crbug.com/40255657): Expand use of copy-on-write swap files
   // to other file systems which support it.
   if (CanUseCowSwapFile()) {
-    CreateClonedSwapFile(count, swap_url, auto_close, std::move(lock),
+    CreateClonedSwapFile(count, swap_url, std::move(lock),
                          std::move(swap_lock), std::move(callback));
     return;
   }
 #endif  // BUILDFLAG(IS_MAC)
 
-  CreateSwapFileFromCopy(count, swap_url, auto_close, std::move(lock),
+  CreateSwapFileFromCopy(count, swap_url, std::move(lock),
                          std::move(swap_lock), std::move(callback));
 }
 
 void FileSystemAccessFileHandleImpl::CreateSwapFileFromCopy(
     int count,
     const storage::FileSystemURL& swap_url,
-    bool auto_close,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
     CreateFileWriterCallback callback) {
@@ -704,7 +696,7 @@ void FileSystemAccessFileHandleImpl::CreateSwapFileFromCopy(
       FROM_HERE, &FileSystemOperationRunner::Copy,
       base::BindOnce(&FileSystemAccessFileHandleImpl::DidCreateSwapFile,
                      weak_factory_.GetWeakPtr(), count, swap_url,
-                     /*keep_existing_data=*/true, auto_close, std::move(lock),
+                     /*keep_existing_data=*/true, std::move(lock),
                      std::move(swap_lock), std::move(callback)),
       url(), swap_url,
       storage::FileSystemOperation::CopyOrMoveOptionSet(
@@ -716,7 +708,6 @@ void FileSystemAccessFileHandleImpl::CreateSwapFileFromCopy(
 void FileSystemAccessFileHandleImpl::CreateClonedSwapFile(
     int count,
     const storage::FileSystemURL& swap_url,
-    bool auto_close,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
     CreateFileWriterCallback callback) {
@@ -727,7 +718,7 @@ void FileSystemAccessFileHandleImpl::CreateClonedSwapFile(
 
   auto after_clone_callback = base::BindOnce(
       &FileSystemAccessFileHandleImpl::DidCloneSwapFile,
-      weak_factory_.GetWeakPtr(), count, swap_url, auto_close, std::move(lock),
+      weak_factory_.GetWeakPtr(), count, swap_url, std::move(lock),
       std::move(swap_lock), std::move(callback));
 
   if (swap_file_cloning_will_fail_for_testing_) {
@@ -744,7 +735,6 @@ void FileSystemAccessFileHandleImpl::CreateClonedSwapFile(
 void FileSystemAccessFileHandleImpl::DidCloneSwapFile(
     int count,
     const storage::FileSystemURL& swap_url,
-    bool auto_close,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
     CreateFileWriterCallback callback,
@@ -758,7 +748,7 @@ void FileSystemAccessFileHandleImpl::DidCloneSwapFile(
     // Cloning fails if the destination file exists. The file must have been
     // created between the FileExists check and the clone attempt. Attempt to
     // find another unused filename.
-    StartCreateSwapFile(count + 1, /*keep_existing_data=*/true, auto_close,
+    StartCreateSwapFile(count + 1, /*keep_existing_data=*/true,
                         std::move(callback), std::move(lock));
     return;
   }
@@ -768,7 +758,7 @@ void FileSystemAccessFileHandleImpl::DidCloneSwapFile(
     // copy-on-write, such as when accessing FAT formatted external USB drives
     // (which do not support copy-on-write) from a Mac (which otherwise does).
     // In that case, fall back on the create + copy technique.
-    CreateSwapFileFromCopy(count, swap_url, auto_close, std::move(lock),
+    CreateSwapFileFromCopy(count, swap_url, std::move(lock),
                            std::move(swap_lock), std::move(callback));
     return;
   }
@@ -778,8 +768,7 @@ void FileSystemAccessFileHandleImpl::DidCloneSwapFile(
       manager()->CreateFileWriter(
           context(), url(), swap_url, std::move(lock), std::move(swap_lock),
           FileSystemAccessManagerImpl::SharedHandleState(
-              handle_state().read_grant, handle_state().write_grant),
-          auto_close));
+              handle_state().read_grant, handle_state().write_grant)));
 }
 #endif  // BUILDFLAG(IS_MAC)
 
@@ -787,7 +776,6 @@ void FileSystemAccessFileHandleImpl::DidCreateSwapFile(
     int count,
     const storage::FileSystemURL& swap_url,
     bool keep_existing_data,
-    bool auto_close,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
     CreateFileWriterCallback callback,
@@ -795,7 +783,7 @@ void FileSystemAccessFileHandleImpl::DidCreateSwapFile(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (result == base::File::FILE_ERROR_EXISTS) {
     // Creation attempt failed. We need to find an unused filename.
-    StartCreateSwapFile(count + 1, keep_existing_data, auto_close,
+    StartCreateSwapFile(count + 1, keep_existing_data,
                         std::move(callback), std::move(lock));
     return;
   }
@@ -815,8 +803,7 @@ void FileSystemAccessFileHandleImpl::DidCreateSwapFile(
       manager()->CreateFileWriter(
           context(), url(), swap_url, std::move(lock), std::move(swap_lock),
           FileSystemAccessManagerImpl::SharedHandleState(
-              handle_state().read_grant, handle_state().write_grant),
-          auto_close));
+              handle_state().read_grant, handle_state().write_grant)));
 }
 
 void FileSystemAccessFileHandleImpl::GetUniqueId(GetUniqueIdCallback callback) {
@@ -833,13 +820,6 @@ bool FileSystemAccessFileHandleImpl::CanUseCowSwapFile() const {
   return url().type() == storage::kFileSystemTypeLocal;
 }
 #endif  // BUILDFLAG(IS_MAC)
-
-void FileSystemAccessFileHandleImpl::GetCloudIdentifiers(
-    GetCloudIdentifiersCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DoGetCloudIdentifiers(FileSystemAccessPermissionContext::HandleType::kFile,
-                        std::move(callback));
-}
 
 base::WeakPtr<FileSystemAccessHandleBase>
 FileSystemAccessFileHandleImpl::AsWeakPtr() {

@@ -35,7 +35,7 @@ enum DocumentPolicyFeature {
   // Controls whether or not the JS Self-Profiling API is enabled.
   kJSProfiling = 11,
   // Controls use of synchronous XMLHTTPRequest API.
-  kSyncXHR = 12,
+  // kSyncXHR = 12, // Removed.
   // Slot 13 (kDocumentDomain) was removed. Do not re-use its number.
   // Controls whether or not to include javascript stack traces in crash reports
   // from the Reporting API.
@@ -46,7 +46,7 @@ enum DocumentPolicyFeature {
   // Controls whether network usage constraints are enabled for resources in
   // the document.
   // https://aka.ms/webembeddedperf
-  kNetworkEfficiencyGuardrails = 16,
+  // kNetworkEfficiencyGuardrails = 16, // Removed.
 
   // Don't change assigned numbers of any item, and don't reuse removed slots.
   // Add new features at the end of the enum.

@@ -31,12 +31,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
        std::cref(features::kDocumentPolicyNegotiation),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       {switches::kEnableExperimentalWebPlatformFeatures,
-       std::cref(features::kExperimentalContentSecurityPolicyFeatures),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalWebPlatformFeatures,
-       std::cref(features::kEnableCanvas2DLayers),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
-      {switches::kEnableExperimentalWebPlatformFeatures,
        std::cref(blink::features::kCreateImageBitmapOrientationNone),
        base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       {switches::kEnableExperimentalWebPlatformFeatures,
@@ -56,11 +50,6 @@ GetSwitchDependentFeatureOverrides(const base::CommandLine& command_line) {
       {::switches::kHeadless, std::cref(blink::features::kPaintHolding),
        base::FeatureList::OVERRIDE_DISABLE_FEATURE},
 
-      // Override for --privacy-sandbox-ads-apis. See also chrome layer
-      // overrides.
-      {switches::kEnablePrivacySandboxAdsApis,
-       std::cref(features::kPrivacySandboxAdsAPIsOverride),
-       base::FeatureList::OVERRIDE_ENABLE_FEATURE},
       // vimbrowser: the Privacy Sandbox web APIs are removed, so the switch no
       // longer turns them on.
   };

@@ -98,7 +98,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // CSS properties.
   bool prefers_default_scrollbar_styles = false;
   bool accelerated_2d_canvas_enabled = false;
-  bool canvas_2d_layers_enabled = false;
   bool antialiased_2d_canvas_disabled = false;
   bool antialiased_clips_2d_canvas_enabled = true;
   bool accelerated_filters_enabled = false;
@@ -274,10 +273,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   blink::mojom::AutoplayPolicy autoplay_policy =
       blink::mojom::AutoplayPolicy::kDocumentUserActivationRequired;
 
-  // `getDisplayMedia()`'s transient activation requirement can be bypassed via
-  // `ScreenCaptureWithoutGestureAllowedForOrigins` policy.
-  bool require_transient_activation_for_get_display_media = true;
-
   // `show{OpenFile|SaveFile|Directory}Picker()`'s transient activation
   // requirement can be bypassed via
   // `FileOrDirectoryPickerWithoutGestureAllowedForOrigins` policy.
@@ -365,11 +360,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   // context-menu (depends on how the event is handled). Follows
   // `touch_drag_drop_enabled` in Windows.
   bool touch_dragend_context_menu = false;
-
-
-  // Whether MIME type checking for worker scripts is strict (true) or lax
-  // (false). Used by StrictMimetypeCheckForWorkerScriptsEnabled policy.
-  bool strict_mime_type_check_for_worker_scripts_enabled = true;
 
   // Whether modal context menu is used. A modal context menu meaning it is
   // blocking user's access to the background web content.
