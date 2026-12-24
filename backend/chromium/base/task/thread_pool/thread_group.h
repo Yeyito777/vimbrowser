@@ -65,6 +65,11 @@ class BASE_EXPORT ThreadGroup {
   ThreadGroup& operator=(const ThreadGroup&) = delete;
   virtual ~ThreadGroup();
 
+  // Makes every worker but the first one eligible for reclaim. Without this,
+  // only workers beyond the initial maximum number of tasks are. Must be called
+  // before Start().
+  void ReclaimAllButOneWorker() { reclaim_all_but_one_worker_ = true; }
+
   // Creates threads, allowing existing and future tasks to run. The thread
   // group runs at most `max_tasks` / `max_best_effort_tasks` unblocked task
   // with any / BEST_EFFORT priority concurrently. It reclaims unused threads
@@ -487,6 +492,9 @@ class BASE_EXPORT ThreadGroup {
   // Same as `baseline_max_tasks_`, but including adjustment for blocking tasks.
   size_t max_tasks_ GUARDED_BY(lock_) = 0;
   size_t max_best_effort_tasks_ GUARDED_BY(lock_) = 0;
+
+  // Set before Start() only.
+  bool reclaim_all_but_one_worker_ = false;
 
   // Number of tasks of any priority / BEST_EFFORT priority that are currently
   // running in this thread group.

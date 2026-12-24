@@ -58,11 +58,6 @@ class BASE_EXPORT ThreadGroupImpl : public ThreadGroup {
   // after JoinForTesting() has returned.
   ~ThreadGroupImpl() override;
 
-  // Makes every worker but the first one eligible for reclaim. Without this,
-  // only workers beyond the initial maximum number of tasks are. Must be called
-  // before Start().
-  void ReclaimAllButOneWorker() { reclaim_all_but_one_worker_ = true; }
-
   // ThreadGroup:
   void Start(size_t max_tasks,
              size_t max_best_effort_tasks,
@@ -147,8 +142,6 @@ class BASE_EXPORT ThreadGroupImpl : public ThreadGroup {
   // https://crbug.com/810464. Uses AtomicRefCount to make its only public
   // method thread-safe.
   TrackedRefFactory<ThreadGroupImpl> tracked_ref_factory_;
-
-  bool reclaim_all_but_one_worker_ = false;
 
   // This is used by worker threads to decide if they should be reporting thread
   // priorities to UMA.
