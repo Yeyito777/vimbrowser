@@ -275,11 +275,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
     load_flags |= net::LOAD_CAN_USE_RESTRICTED_PREFETCH_FOR_MAIN_FRAME;
   }
 
-  if (URLLoaderFactoryParamsHelper::IsMainFrameOriginRecentlyAccessed(
-          request_info.isolation_info)) {
-    load_flags |= net::LOAD_IS_MAIN_FRAME_ORIGIN_RECENTLY_ACCESSED;
-  }
-
   // Sync loads should have maximum priority and should be the only
   // requests that have the ignore limits flag set.
   DCHECK(!(load_flags & net::LOAD_IGNORE_LIMITS));
@@ -314,15 +309,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
 
   new_request->skip_service_worker =
       request_info.begin_params->skip_service_worker;
-
-  // TODO(crbug.com/382291442): Remove feature guarding once launched.
-  if (base::FeatureList::IsEnabled(
-          network::features::kPopulatePermissionsPolicyOnRequest) &&
-      frame_tree_node && frame_tree_node->current_frame_host() &&
-      frame_tree_node->current_frame_host()->GetPermissionsPolicy()) {
-    new_request->permissions_policy =
-        *frame_tree_node->current_frame_host()->GetPermissionsPolicy();
-  }
 
   base::UmaHistogramBoolean(
       "Navigation.URLLoader.HasClientHintsControllerDelegate",
@@ -1626,12 +1612,6 @@ void NavigationURLLoaderImpl::OnAcceptCHFrameReceived(
       base::ScopedUmaHistogramTimer::ScopedHistogramTiming::kMicrosecondTimes);
   TRACE_EVENT("navigation", "NavigationURLLoaderImpl::OnAcceptCHFrameReceived");
   const bool is_off_the_record = browser_context_->IsOffTheRecord();
-  if (!base::FeatureList::IsEnabled(network::features::kAcceptCHFrame)) {
-    std::move(callback).Run(net::OK);
-    RecordOnAcceptCHFrameReceivedReturnLocation(
-        OnAcceptCHFrameReceivedReturnLocation::kNotEnabled, is_off_the_record);
-    return;
-  }
 
   LogAcceptCHFrameStatus(AcceptCHFrameRestart::kFramePresent);
 

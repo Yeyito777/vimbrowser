@@ -359,24 +359,20 @@ CorsURLLoader::CorsURLLoader(
 
     // Experiment with limiting the early loading of dictionaries to document
     // requests.
-    if (!base::FeatureList::IsEnabled(
-            features::kCompressionDictionaryLimitEarlyMatching) ||
-        request_.destination == mojom::RequestDestination::kDocument) {
-      // This is intended to load the dictionary as soon as possible. Without
-      // this, the dictionary will be loaded from the disk when
-      // `HttpNetworkTransaction` builds the request header just before sending
-      // it to the server.
-      shared_dictionary_storage_->GetDictionary(
-          request_.url, request_.destination,
-          base::BindOnce(
-              [](base::WeakPtr<CorsURLLoader> loader,
-                 scoped_refptr<net::SharedDictionary> shared_dictionary) {
-                if (loader) {
-                  loader->shared_dictionary_ = std::move(shared_dictionary);
-                }
-              },
-              weak_factory_.GetWeakPtr()));
-    }
+    // This is intended to load the dictionary as soon as possible. Without
+    // this, the dictionary will be loaded from the disk when
+    // `HttpNetworkTransaction` builds the request header just before sending
+    // it to the server.
+    shared_dictionary_storage_->GetDictionary(
+        request_.url, request_.destination,
+        base::BindOnce(
+            [](base::WeakPtr<CorsURLLoader> loader,
+               scoped_refptr<net::SharedDictionary> shared_dictionary) {
+              if (loader) {
+                loader->shared_dictionary_ = std::move(shared_dictionary);
+              }
+            },
+            weak_factory_.GetWeakPtr()));
   }
 }
 
@@ -741,29 +737,27 @@ void CorsURLLoader::OnReceiveRedirect(const net::RedirectInfo& redirect_info,
 
   CheckTainted(redirect_info);
 
-  if (base::FeatureList::IsEnabled(features::kUpdateRequestForCorsRedirect)) {
-    // Completes step 12 of 4.4 HTTP-redirect fetch
-    // (https://fetch.spec.whatwg.org/#http-redirect-fetch). The status code
-    // check and method update to GET is handled earlier in
-    // RedirectInfo::ComputeRedirectInfo. UpdateHttpRequest checks to see if
-    // the method has been updated, and if so, sets clear_body to true so that
-    // the request body can be cleared here (step 12.1) and removes the
-    // "request-body-headers" (step 12.2).
-    bool clear_body = false;
-    net::RedirectUtil::UpdateHttpRequest(
-        request_.url, request_.method, redirect_info,
-        /*removed_headers=*/std::nullopt, /*modified_headers=*/std::nullopt,
-        &request_.headers, &clear_body);
-    if (clear_body) {
-      request_.request_body.reset();
-    }
-
-    // Set request's referrer policy on redirect. The algorithm is invoked
-    // earlier in RedirectInfo::ComputeRedirectInfo, so simply update to the
-    // computed value here. See 4.4. HTTP-redirect fetch
-    // (https://fetch.spec.whatwg.org/#http-redirect-fetch), step 19.
-    request_.referrer_policy = redirect_info.new_referrer_policy;
+  // Completes step 12 of 4.4 HTTP-redirect fetch
+  // (https://fetch.spec.whatwg.org/#http-redirect-fetch). The status code
+  // check and method update to GET is handled earlier in
+  // RedirectInfo::ComputeRedirectInfo. UpdateHttpRequest checks to see if
+  // the method has been updated, and if so, sets clear_body to true so that
+  // the request body can be cleared here (step 12.1) and removes the
+  // "request-body-headers" (step 12.2).
+  bool clear_body = false;
+  net::RedirectUtil::UpdateHttpRequest(
+      request_.url, request_.method, redirect_info,
+      /*removed_headers=*/std::nullopt, /*modified_headers=*/std::nullopt,
+      &request_.headers, &clear_body);
+  if (clear_body) {
+    request_.request_body.reset();
   }
+
+  // Set request's referrer policy on redirect. The algorithm is invoked
+  // earlier in RedirectInfo::ComputeRedirectInfo, so simply update to the
+  // computed value here. See 4.4. HTTP-redirect fetch
+  // (https://fetch.spec.whatwg.org/#http-redirect-fetch), step 19.
+  request_.referrer_policy = redirect_info.new_referrer_policy;
 
   redirect_info_ = redirect_info;
 
@@ -836,8 +830,7 @@ CorsURLLoader::GetStorageAccessStatus() {
       isolation_info_.top_frame_origin(),
       url_loader_util::CalculateCookieSettingOverrides(
           factory_cookie_setting_overrides_, devtools_cookie_setting_overrides_,
-          request_,
-          /*emit_metrics=*/false),
+          request_),
       /*cookie_partition_key=*/std::nullopt, request_.permissions_policy);
 }
 

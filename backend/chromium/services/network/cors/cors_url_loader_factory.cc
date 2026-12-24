@@ -184,8 +184,6 @@ CorsURLLoaderFactory::CorsURLLoaderFactory(
       factory_cookie_setting_overrides_(params->cookie_setting_overrides),
       devtools_cookie_setting_overrides_(
           params->devtools_cookie_setting_overrides),
-      is_main_frame_origin_recently_accessed_(
-          params->is_main_frame_origin_recently_accessed),
       block_trackers_(params->block_trackers),
       origin_access_list_(origin_access_list) {
   TRACE_EVENT("loading", "CorsURLLoaderFactory::CorsURLLoaderFactory",
@@ -344,13 +342,6 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
     return;
   }
 
-  if (base::FeatureList::IsEnabled(
-          net::features::kUpdateIsMainFrameOriginRecentlyAccessed) &&
-      is_main_frame_origin_recently_accessed_) {
-    resource_request.load_flags |=
-        net::LOAD_IS_MAIN_FRAME_ORIGIN_RECENTLY_ACCESSED;
-  }
-
   if (resource_request.destination ==
       network::mojom::RequestDestination::kWebBundle) {
     DCHECK(resource_request.web_bundle_token_params.has_value());
@@ -382,9 +373,7 @@ void CorsURLLoaderFactory::CreateLoaderAndStart(
 
   if (!disable_web_security_) {
     mojo::PendingRemote<mojom::DevToolsObserver> devtools_observer;
-    const bool always_clone = !base::FeatureList::IsEnabled(
-        network::features::kCloneDevToolsConnectionOnlyIfRequested);
-    if (always_clone || resource_request.devtools_request_id.has_value()) {
+    if (resource_request.devtools_request_id.has_value()) {
       devtools_observer = GetDevToolsObserver(resource_request);
     }
 

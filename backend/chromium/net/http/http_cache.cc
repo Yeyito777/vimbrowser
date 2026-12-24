@@ -66,13 +66,6 @@
 
 namespace net {
 
-BASE_FEATURE(kHttpCacheInitializeDiskCacheBackendEarly,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<bool>
-    kHttpCacheInitializeDiskCacheBackendEarlyCheckDisk{
-        &kHttpCacheInitializeDiskCacheBackendEarly, "check_disk", false};
-
 namespace {
 // True if any HTTP cache has been initialized.
 bool g_init_cache = false;
@@ -93,9 +86,6 @@ RequestPriority GetHighestPriority(const T& transactions) {
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerHttpCache.Get()) {
-    return net::GetTaskRunner(priority);
-  }
   return base::SingleThreadTaskRunner::GetCurrentDefault();
 }
 
@@ -113,14 +103,12 @@ HttpCache::DefaultBackend::DefaultBackend(
         file_operations_factory,
     const base::FilePath& path,
     int max_bytes,
-    bool hard_reset,
     net::CacheEncryptionDelegate* cache_encryption_delegate)
     : type_(type),
       backend_type_(backend_type),
       file_operations_factory_(std::move(file_operations_factory)),
       path_(path),
       max_bytes_(max_bytes),
-      hard_reset_(hard_reset),
       cache_encryption_delegate_(std::move(cache_encryption_delegate)) {}
 
 HttpCache::DefaultBackend::~DefaultBackend() = default;
@@ -130,7 +118,7 @@ std::unique_ptr<HttpCache::BackendFactory> HttpCache::DefaultBackend::InMemory(
     int max_bytes) {
   return std::make_unique<DefaultBackend>(MEMORY_CACHE, CACHE_BACKEND_DEFAULT,
                                           /*file_operations_factory=*/nullptr,
-                                          base::FilePath(), max_bytes, false,
+                                          base::FilePath(), max_bytes,
                                           /*cache_encryption_delegate=*/
                                           nullptr);
 }
@@ -433,8 +421,6 @@ HttpCache::HttpCache(
 
       network_layer_(std::move(network_layer)),
       clock_(base::DefaultClock::GetInstance()),
-      keys_marked_no_store_(
-          features::kAvoidEntryCreationForNoStoreCacheSize.Get()),
       file_operations_(std::move(file_operations)) {
   g_init_cache = true;
   size_t max_entries = 1000;
@@ -449,29 +435,6 @@ HttpCache::HttpCache(
     net_log_ = session->net_log();
   }
 
-  if (base::FeatureList::IsEnabled(kHttpCacheInitializeDiskCacheBackendEarly) &&
-      backend_factory_) {
-    if (auto maybe_cache_type = backend_factory_->GetCacheType()) {
-      if (*maybe_cache_type == CacheType::DISK_CACHE) {
-        if (!kHttpCacheInitializeDiskCacheBackendEarlyCheckDisk.Get()) {
-          CreateBackend(CompletionOnceCallback());
-          base::UmaHistogramBoolean("HttpCache.CreateBackendEarly", true);
-        } else {
-          backend_factory_->HasExistingFileToLoad(base::BindOnce(
-              [](base::WeakPtr<HttpCache> self, bool has_file) {
-                bool create_backend = false;
-                if (self && has_file) {
-                  self->CreateBackend(CompletionOnceCallback());
-                  create_backend = true;
-                }
-                base::UmaHistogramBoolean("HttpCache.CreateBackendEarly",
-                                          create_backend);
-              },
-              weak_factory_.GetWeakPtr()));
-        }
-      }
-    }
-  }
 }
 
 HttpCache::~HttpCache() {
@@ -576,13 +539,6 @@ void HttpCache::OnExternalCacheHit(
   request_info.is_subframe_document_resource = false;
   request_info.is_main_frame_navigation = false;
   request_info.initiator = std::nullopt;
-  if (base::FeatureList::IsEnabled(features::kSplitCacheByIncludeCredentials)) {
-    if (!used_credentials) {
-      request_info.load_flags &= LOAD_DO_NOT_SAVE_COOKIES;
-    } else {
-      request_info.load_flags |= ~LOAD_DO_NOT_SAVE_COOKIES;
-    }
-  }
 
   OnExternalCacheHitForRequest(request_info);
 
@@ -726,11 +682,7 @@ std::string HttpCache::GenerateCacheKey(
   // The first character of the key may vary depending on whether or not sending
   // credentials is permitted for this request. This only happens if the
   // SplitCacheByIncludeCredentials feature is enabled.
-  const char credential_key = (base::FeatureList::IsEnabled(
-                                   features::kSplitCacheByIncludeCredentials) &&
-                               (load_flags & LOAD_DO_NOT_SAVE_COOKIES))
-                                  ? '0'
-                                  : '1';
+  const char credential_key = '1';
 
   std::string isolation_key;
   if (IsSplitCacheEnabled()) {
@@ -816,9 +768,7 @@ void HttpCache::SplitCacheFeatureEnableByDefault() {
 
 // static
 bool HttpCache::IsSplitCacheEnabled() {
-  return base::FeatureList::IsEnabled(
-             features::kSplitCacheByNetworkIsolationKey) ||
-         g_enable_split_cache;
+  return g_enable_split_cache;
 }
 
 // static
@@ -1011,35 +961,13 @@ scoped_refptr<HttpCache::ActiveEntry> HttpCache::GetActiveEntry(
     return nullptr;
   }
 
-  scoped_refptr<ActiveEntry> entry = base::WrapRefCounted(&it->second.get());
-
-  // Check if the existing active entry has been logically invalidated.
-  // We only check opened entries because newly created (unopened) entries
-  // are guaranteed to be fresh and should not be invalidated by filters
-  // that were registered before their creation.
-  // This ensures that even if an entry is currently in use, a new request
-  // will treat it as a miss if a clear-data request just occurred.
-  if (entry->opened() && IsInvalidated(entry->GetEntry())) {
-    DoomEntry(key, nullptr);
-    return nullptr;
-  }
-  return entry;
+  return base::WrapRefCounted(&it->second.get());
 }
 
 scoped_refptr<HttpCache::ActiveEntry> HttpCache::ActivateEntry(
     disk_cache::Entry* disk_entry,
     bool opened) {
   DCHECK(!HasActiveEntry(disk_entry->GetKey()));
-
-  // Intercept entries as they are being activated from the disk backend.
-  // We only check 'opened' (existing) entries. Newly 'created' entries
-  // are bypassing the cache due to a miss and should not be invalidated.
-  // If they match an invalidation filter, we doom them immediately and
-  // return nullptr to signal a cache miss to the transaction.
-  if (opened && IsInvalidated(disk_entry)) {
-    disk_entry->Doom();
-    return nullptr;
-  }
 
   return base::MakeRefCounted<ActiveEntry>(weak_factory_.GetWeakPtr(),
                                            disk_entry, opened);
@@ -1529,15 +1457,6 @@ bool HttpCache::RemovePendingTransactionFromPendingOp(
   return false;
 }
 
-void HttpCache::MarkKeyNoStore(const std::string& key) {
-  keys_marked_no_store_.Put(crypto::hash::Sha256(key));
-}
-
-bool HttpCache::DidKeyLeadToNoStoreResponse(const std::string& key) {
-  return keys_marked_no_store_.Get(crypto::hash::Sha256(key)) !=
-         keys_marked_no_store_.end();
-}
-
 void HttpCache::MaybeLoadNoVarySearchCacheFromDisk() {
   if (file_operations_ && no_vary_search_cache_) {
     // This use of base::Unretained() is safe because destroying this object
@@ -1805,47 +1724,6 @@ void HttpCache::OnNoVarySearchCacheLoadComplete(
   if (max_size >= 1) {
     no_vary_search_cache_->SetMaxSize(max_size);
   }
-}
-
-HttpCache::InvalidationFilter::InvalidationFilter() = default;
-HttpCache::InvalidationFilter::~InvalidationFilter() = default;
-HttpCache::InvalidationFilter::InvalidationFilter(const InvalidationFilter&) =
-    default;
-HttpCache::InvalidationFilter& HttpCache::InvalidationFilter::operator=(
-    const InvalidationFilter&) = default;
-
-bool HttpCache::InvalidationFilter::Matches(
-    const GURL& url,
-    const disk_cache::Entry* entry) const {
-  if (entry->GetLastUsed() < begin_time || entry->GetLastUsed() >= end_time) {
-    return false;
-  }
-
-  return DoesUrlMatchFilter(filter_type, origins, domains, url);
-}
-
-void HttpCache::AddInvalidationFilter(InvalidationFilter filter) {
-  invalidation_filters_.push_back(std::move(filter));
-}
-
-bool HttpCache::IsInvalidated(disk_cache::Entry* entry) {
-  if (!base::FeatureList::IsEnabled(features::kLogicalClearHttpCache) ||
-      invalidation_filters_.empty()) {
-    return false;
-  }
-
-  std::string url_str = GetResourceURLFromHttpCacheKey(entry->GetKey());
-  GURL url(url_str);
-  if (!url.is_valid()) {
-    return false;
-  }
-
-  for (const auto& filter : invalidation_filters_) {
-    if (filter.Matches(url, entry)) {
-      return true;
-    }
-  }
-  return false;
 }
 
 }  // namespace net

@@ -136,10 +136,7 @@ GURL MakeProxyUrl(const HttpProxySocketParams& params) {
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerHttpProxyConnectJob.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 
 }  // namespace

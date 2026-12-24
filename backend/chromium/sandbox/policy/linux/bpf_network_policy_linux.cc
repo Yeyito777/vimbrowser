@@ -180,8 +180,7 @@ ResultExpr RestrictSocketForNetworkService() {
   // TODO(crbug.com/40220507): once the kill-switch is removed, this check
   // should be removed along with the DEPS and BUILD.gn modifications to allow
   // depending on net/base/features.h.
-  use_netlink_in_network_service = !base::FeatureList::IsEnabled(
-      net::features::kAddressTrackerLinuxIsProxied);
+  use_netlink_in_network_service = false;
 #else   // !BUILDFLAG(IS_LINUX)
   // TODO(crbug.com/40220507): remove the netlink allowance when
   // AddressTrackerLinux no longer runs in the network service on ChromeOS.

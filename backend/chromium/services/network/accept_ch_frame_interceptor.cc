@@ -56,8 +56,7 @@ std::vector<mojom::WebClientHintsType> ComputeAcceptCHFrameHints(
 std::unique_ptr<AcceptCHFrameInterceptor> AcceptCHFrameInterceptor::MaybeCreate(
     mojo::PendingRemote<mojom::AcceptCHFrameObserver>
         accept_ch_frame_observer) {
-  if (!accept_ch_frame_observer ||
-      !base::FeatureList::IsEnabled(features::kAcceptCHFrame)) {
+  if (!accept_ch_frame_observer) {
     return nullptr;
   }
   return base::WrapUnique(new AcceptCHFrameInterceptor(

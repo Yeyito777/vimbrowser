@@ -53,9 +53,9 @@ void RecordReportingUploadHeaderType(ReportingUploadHeaderType header_type) {
 std::string SerializeReports(const ReportList& reports, base::TimeTicks now) {
   base::ListValue reports_value;
   const bool can_exclude_report_with_large_body =
-      base::FeatureList::IsEnabled(features::kExcludeLargeBodyReports);
+      true;
   const size_t max_body_size_bytes =
-      features::kMaxReportBodySizeKB.Get() * 1024;  // Convert KB to bytes
+      1024 * 1024;  // Convert KB to bytes
   base::UmaHistogramCounts100("Net.Reporting.ReportsCount", reports.size());
 
   for (const ReportingReport* report : reports) {

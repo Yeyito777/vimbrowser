@@ -38,8 +38,7 @@ bool IsDigitalCredentialsCreationEnabled() {
 }
 
 bool IsSameSiteLaxEnabled() {
-  return base::FeatureList::IsEnabled(
-      network::features::kSendSameSiteLaxForFedCM);
+  return false;
 }
 
 bool IsLightweightModeEnabled() {

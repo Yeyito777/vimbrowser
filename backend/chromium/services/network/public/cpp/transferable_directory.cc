@@ -52,11 +52,7 @@ void TransferableDirectory::ClearPath() {
 
 // static
 bool TransferableDirectory::IsOpenForTransferRequired() {
-#if BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
-  return true;
-#else
   return false;
-#endif
 }
 
 bool TransferableDirectory::NeedsMount() const {
@@ -74,8 +70,6 @@ mojo::PlatformHandle TransferableDirectory::TakeHandle() {
   return output;
 }
 
-#if !BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
-
 void TransferableDirectory::OpenForTransfer() {
   NOTREACHED() << "Directory transfer not supported on this platform.";
 }
@@ -83,7 +77,5 @@ void TransferableDirectory::OpenForTransfer() {
 [[nodiscard]] base::OnceClosure TransferableDirectory::Mount() {
   NOTREACHED() << "Directory transfer not supported on this platform.";
 }
-
-#endif  // BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
 
 }  // namespace network

@@ -586,12 +586,6 @@ void WebTransport::OnLocalNetworkAccessCheck(
     const net::IPEndPoint& server_address,
     const net::NetLogWithSource& net_log,
     net::CompletionOnceCallback callback) {
-  if (!base::FeatureList::IsEnabled(
-          features::kLocalNetworkAccessChecksWebTransport)) {
-    std::move(callback).Run(net::OK);
-    return;
-  }
-
   // required_ip_address_space is always kUnknown as WebTransport is always
   // https, so there is no need for mixed content check bypasses.
   //

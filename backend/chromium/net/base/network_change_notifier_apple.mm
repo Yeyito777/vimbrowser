@@ -485,8 +485,7 @@ void NetworkChangeNotifierApple::ReachabilityCallback(
 }
 
 bool NetworkChangeNotifierApple::ShouldUseNetworkPathMonitor() const {
-  return base::FeatureList::IsEnabled(
-      features::kUseNetworkPathMonitorForNetworkChangeNotifier);
+  return true;
 }
 
 bool NetworkChangeNotifierApple::EnsureNetworkPathMonitorStarted() {

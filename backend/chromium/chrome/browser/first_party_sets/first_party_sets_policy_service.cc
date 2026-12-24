@@ -60,10 +60,6 @@ ServiceState GetServiceState(Profile* profile, bool pref_enabled) {
       profile->IsOffTheRecord()) {
     return ServiceState::kPermanentlyDisabled;
   }
-  if (base::FeatureList::IsEnabled(
-          net::features::kForceThirdPartyCookieBlocking)) {
-    return ServiceState::kPermanentlyEnabled;
-  }
   return pref_enabled ? ServiceState::kEnabled : ServiceState::kDisabled;
 }
 

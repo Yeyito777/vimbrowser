@@ -6,7 +6,6 @@
 #define COMPONENTS_NETWORK_SESSION_CONFIGURATOR_BROWSER_NETWORK_SESSION_CONFIGURATOR_H_
 
 #include "net/quic/quic_context.h"
-#include "net/url_request/url_request_context_builder.h"
 
 namespace base {
 class CommandLine;
@@ -24,10 +23,6 @@ void ParseCommandLine(const base::CommandLine& command_line,
                       bool is_quic_force_disabled,
                       net::HttpNetworkSessionParams* params,
                       net::QuicParams* quic_params);
-
-// Returns the URLRequestContextBuilder::HttpCacheParams::Type that the disk
-// cache should use.
-net::URLRequestContextBuilder::HttpCacheParams::Type ChooseCacheType();
 
 }  // namespace network_session_configurator
 

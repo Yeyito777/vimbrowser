@@ -157,12 +157,6 @@ inline constexpr char kCSSCustomStateDeprecatedSyntaxEnabled[] =
 inline constexpr char kSelectParserRelaxationEnabled[] =
     "policy.select_parser_relaxation_enabled";
 
-// A boolean pref indicating whether to allow deprecation of the "unload"
-// event.
-// If false, the deprecation rollout will be ignored.
-inline constexpr char kForcePermissionPolicyUnloadDefaultEnabled[] =
-    "policy.force_permission_policy_unload_default_enabled";
-
 // Prevents certain types of downloads based on integer value, which corresponds
 // to policy::DownloadRestriction.
 // 0 - No special restrictions (default)

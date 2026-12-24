@@ -1608,7 +1608,7 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
 
     third_party_cookie_controls_dict.Set(
         "thirdPartyCookieMetadataEnabled",
-        base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants));
+        true);
     third_party_cookie_controls_dict.Set(
         "thirdPartyCookieHeuristicsEnabled",
         base::FeatureList::IsEnabled(
@@ -1637,10 +1637,10 @@ base::DictValue DevToolsUIBindings::GetHostConfigDictionary(Profile* profile) {
   base::DictValue origin_bound_cookies_dict;
   origin_bound_cookies_dict.Set(
       "portBindingEnabled",
-      base::FeatureList::IsEnabled(net::features::kEnablePortBoundCookies));
+      false);
   origin_bound_cookies_dict.Set(
       "schemeBindingEnabled",
-      base::FeatureList::IsEnabled(net::features::kEnableSchemeBoundCookies));
+      false);
   response_dict.Set("devToolsEnableOriginBoundCookies",
                     std::move(origin_bound_cookies_dict));
 

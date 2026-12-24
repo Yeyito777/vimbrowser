@@ -1753,14 +1753,6 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
     network::mojom::TransportType transport_type,
     network::mojom::IPAddressSpace ip_address_space,
     OnLocalNetworkAccessPermissionRequiredCallback callback) {
-  if (!base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      !network::features::kLocalNetworkAccessChecksWarn.Get()) {
-    // If LNA checks are not enabled, just allow the request by default.
-    std::move(callback).Run(network::mojom::LocalNetworkAccessResult::kGranted);
-    return;
-  }
-
   if (url_loader_network_observers_.empty()) {
     std::move(callback).Run(network::mojom::LocalNetworkAccessResult::kDenied);
     return;
@@ -2868,9 +2860,7 @@ void StoragePartitionImpl::InitNetworkContext() {
       GetCorsExemptRequestedWithHeaderName());
   cors_exempt_header_list_ = context_params->cors_exempt_header_list;
 
-  if (base::FeatureList::IsEnabled(
-          network::features::kCompressionDictionaryTransport) &&
-      GetContentClient()->browser()->AllowCompressionDictionaryTransport(
+  if (GetContentClient()->browser()->AllowCompressionDictionaryTransport(
           browser_context_)) {
     context_params->shared_dictionary_enabled = true;
     if (!is_in_memory()) {

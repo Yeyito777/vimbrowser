@@ -41,9 +41,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_BASE) TransferableSocket {
   // On Windows, a `destination_process` must be supplied which must match the
   // process that the TransferableSocket will be transmitted to using IPC.
   explicit TransferableSocket(net::SocketDescriptor socket);
-#else
-#error "Unsupported Platform"
-#endif
 
   TransferableSocket(TransferableSocket&& other);
   TransferableSocket& operator=(TransferableSocket&& other);

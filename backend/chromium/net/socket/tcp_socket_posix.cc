@@ -282,47 +282,6 @@ int TCPSocketPosix::Connect(const IPEndPoint& address,
   }
 
 #if BUILDFLAG(IS_MAC)
-  if (base::FeatureList::IsEnabled(features::kTcpPortRandomizationMac)) {
-    port_randomization_data_.reset();
-    EphemeralPortRandomizer& randomizer =
-        EphemeralPortRandomizer::GetInstance();
-    constexpr int kMaxBindAttempts = 5;
-    for (int attempt = 0; attempt < kMaxBindAttempts; ++attempt) {
-      std::optional<uint16_t> port = randomizer.PickPort(address);
-      if (!port) {
-        break;
-      }
-
-      IPAddress local_ip = address.address().IsIPv6()
-                               ? IPAddress::IPv6AllZeros()
-                               : IPAddress::IPv4AllZeros();
-      IPEndPoint local_endpoint(local_ip, *port);
-      SockaddrStorage local_storage;
-      if (!local_endpoint.ToSockAddr(local_storage.addr(),
-                                     &local_storage.addr_len)) {
-        break;
-      }
-
-      int bind_result = HANDLE_EINTR(bind(
-          socket_->socket_fd(), local_storage.addr(), local_storage.addr_len));
-      if (bind_result == 0) {
-        port_randomization_data_ = {address, *port};
-        break;
-      }
-
-      int bind_error = errno;
-      if (bind_error == EADDRINUSE || bind_error == EACCES) {
-        // Someone else is using this port. Record it as used so we won't
-        // try it again in the near future.
-        randomizer.RecordPortUse(address, *port);
-        continue;
-      }
-      if (bind_error != EINVAL) {
-        DPLOG(ERROR) << "bind() failed while randomizing source port";
-      }
-      break;
-    }
-  }
 #endif  // BUILDFLAG(IS_MAC)
 
   int rv = socket_->Connect(

@@ -520,14 +520,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::Create(
       parsed_cookie.IsHttpOnly(), samesite, parsed_cookie.Priority(),
       cookie_partition_key, source_scheme, source_port, source_type);
 
-  // Check if name or value contains any non-ascii values, exclude if they do.
-  if (base::FeatureList::IsEnabled(features::kDisallowNonAsciiCookies)) {
-    if (!base::IsStringASCII(cc->Name()) || !base::IsStringASCII(cc->Value())) {
-      status->AddExclusionReason(
-          CookieInclusionStatus::ExclusionReason::EXCLUDE_DISALLOWED_CHARACTER);
-    }
-  }
-
   // TODO(chlily): Log metrics.
   if (!cc->IsCanonical()) {
     status->AddExclusionReason(
@@ -610,14 +602,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::CreateSanitizedCookie(
     // but any other control characters will just get URL-encoded below.
     status->AddExclusionReason(net::CookieInclusionStatus::ExclusionReason::
                                    EXCLUDE_DISALLOWED_CHARACTER);
-  }
-
-  // Check if name or value contains any non-ascii values, exclude if they do.
-  if (base::FeatureList::IsEnabled(features::kDisallowNonAsciiCookies)) {
-    if (!base::IsStringASCII(name) || !base::IsStringASCII(value)) {
-      status->AddExclusionReason(
-          CookieInclusionStatus::ExclusionReason::EXCLUDE_DISALLOWED_CHARACTER);
-    }
   }
 
   // Validate name and value against character set and size limit constraints.
@@ -1005,13 +989,7 @@ void CanonicalCookie::PostIsSetPermittedInContext(
 }
 
 base::TimeDelta CanonicalCookie::GetLaxAllowUnsafeThresholdAge() const {
-  return base::FeatureList::IsEnabled(
-             features::kSameSiteDefaultChecksMethodRigorously)
-             ? base::TimeDelta::Min()
-             : (base::FeatureList::IsEnabled(
-                    features::kShortLaxAllowUnsafeThreshold)
-                    ? kShortLaxAllowUnsafeMaxAge
-                    : kLaxAllowUnsafeMaxAge);
+  return (kLaxAllowUnsafeMaxAge);
 }
 
 std::string CanonicalCookie::DebugString() const {
@@ -1061,12 +1039,6 @@ CanonicalCookie::IsCanonicalForFromStorage() const {
   if (!last_access_date_.is_null() && CreationDate().is_null()) {
     return Fail(
         CanonicalizationFailure::kInconsistentCreationAndLastAccessDate);
-  }
-
-  // Check if name or value contains any non-ascii values, fail if they do.
-  if (base::FeatureList::IsEnabled(features::kDisallowNonAsciiCookies) &&
-      (!base::IsStringASCII(Name()) || !base::IsStringASCII(Value()))) {
-    return Fail(CanonicalizationFailure::kNonAsciiCharactersDisallowed);
   }
 
   url::CanonHostInfo canon_host_info;

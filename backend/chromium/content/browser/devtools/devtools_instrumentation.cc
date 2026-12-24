@@ -1556,20 +1556,6 @@ std::unique_ptr<protocol::Array<protocol::String>> BuildExclusionReasons(
         protocol::Audits::CookieExclusionReasonEnum::ExcludeThirdPartyPhaseout);
   }
 
-  if (base::FeatureList::IsEnabled(net::features::kEnablePortBoundCookies) &&
-      status.HasExclusionReason(
-          net::CookieInclusionStatus::ExclusionReason::EXCLUDE_PORT_MISMATCH)) {
-    exclusion_reasons->push_back(
-        protocol::Audits::CookieExclusionReasonEnum::ExcludePortMismatch);
-  }
-
-  if (base::FeatureList::IsEnabled(net::features::kEnableSchemeBoundCookies) &&
-      status.HasExclusionReason(net::CookieInclusionStatus::ExclusionReason::
-                                    EXCLUDE_SCHEME_MISMATCH)) {
-    exclusion_reasons->push_back(
-        protocol::Audits::CookieExclusionReasonEnum::ExcludeSchemeMismatch);
-  }
-
   return exclusion_reasons;
 }
 
@@ -1645,18 +1631,6 @@ std::unique_ptr<protocol::Array<protocol::String>> BuildWarningReasons(
              net::CookieInclusionStatus::ExemptionReason::k3PCDHeuristics) {
     warning_reasons->push_back(protocol::Audits::CookieWarningReasonEnum::
                                    WarnThirdPartyCookieHeuristic);
-  }
-
-  // This warning only affects cookies when the corresponding feature is
-  // enabled, therefore we should only create an issue for it then.
-  if (base::FeatureList::IsEnabled(
-          net::features::kCookieSameSiteConsidersRedirectChain) &&
-      status.HasWarningReason(
-          net::CookieInclusionStatus::WarningReason::
-              WARN_CROSS_SITE_REDIRECT_DOWNGRADE_CHANGES_INCLUSION)) {
-    warning_reasons->push_back(
-        protocol::Audits::CookieWarningReasonEnum::
-            WarnCrossSiteRedirectDowngradeChangesInclusion);
   }
 
   return warning_reasons;

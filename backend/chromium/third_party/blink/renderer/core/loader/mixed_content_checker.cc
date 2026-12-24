@@ -595,27 +595,24 @@ bool MixedContentChecker::ShouldBlockFetch(
   // This only checks for mixed content subresources; subframe navigation mixed
   // content is checked in
   // content/browser/renderer_host/mixed_content_checker.cc.
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
-    // This request is a possible LNA request if one of the following is true:
-    //
-    // (1) The `targetAddressSpace` fetch option was set.
-    //     `target_address_space` here is private/local only when resource
-    //     request has explicitly set `targetAddressSpace` fetch option.
-    // (2) The url can be determined to be hosted in the local or loopback
-    //      address spaces.
-    //
-    // Loopback addresses shouldn't need to be checked as they are considered
-    // secure and not mixed content, but it can't hurt.
-    //
-    // TODO(crbug.com/395895368): check the IP address space for initiator, only
-    // skip when the initiator is more public.
-    if (target_address_space == network::mojom::blink::IPAddressSpace::kLocal ||
-        target_address_space ==
-            network::mojom::blink::IPAddressSpace::kLoopback ||
-        IsUrlLNARequest(url)) {
-      allowed = true;
-    }
+  // This request is a possible LNA request if one of the following is true:
+  //
+  // (1) The `targetAddressSpace` fetch option was set.
+  //     `target_address_space` here is private/local only when resource
+  //     request has explicitly set `targetAddressSpace` fetch option.
+  // (2) The url can be determined to be hosted in the local or loopback
+  //      address spaces.
+  //
+  // Loopback addresses shouldn't need to be checked as they are considered
+  // secure and not mixed content, but it can't hurt.
+  //
+  // TODO(crbug.com/395895368): check the IP address space for initiator, only
+  // skip when the initiator is more public.
+  if (target_address_space == network::mojom::blink::IPAddressSpace::kLocal ||
+      target_address_space ==
+          network::mojom::blink::IPAddressSpace::kLoopback ||
+      IsUrlLNARequest(url)) {
+    allowed = true;
   }
 
   if (reporting_disposition == ReportingDisposition::kReport) {
@@ -753,11 +750,7 @@ bool MixedContentChecker::IsWebSocketAllowed(
   //
   // Reference:
   // https://wicg.github.io/local-network-access/
-  if (!allowed &&
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksWebSockets)) {
+  if (!allowed) {
     if (IsUrlLNARequest(url)) {
       allowed = true;
     }
@@ -806,11 +799,7 @@ bool MixedContentChecker::IsWebSocketAllowed(
   //
   // Reference:
   // https://wicg.github.io/local-network-access/
-  if (!allowed &&
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksWebSockets)) {
+  if (!allowed) {
     if (IsUrlLNARequest(url)) {
       allowed = true;
     }
@@ -950,31 +939,28 @@ bool MixedContentChecker::ShouldAutoupgrade(
   //
   // TODO(crbug.com/395895368): check the IP address space for initiator, only
   // skip when the initiator is more public.
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
-    if (resource_request.GetTargetAddressSpace() ==
-            network::mojom::blink::IPAddressSpace::kLocal ||
-        resource_request.GetTargetAddressSpace() ==
-            network::mojom::blink::IPAddressSpace::kLoopback ||
-        IsUrlLNARequest(request_url)) {
-      if (!request_url.ProtocolIs("https")) {
-        if (auto* window =
-                DynamicTo<LocalDOMWindow>(execution_context_for_logging)) {
-          window->AddConsoleMessage(
-              MixedContentChecker::
-                  CreateConsoleMessageAboutFetchLocalNetworkNoAutoupgrade(
-                      fetch_client_settings_object->GlobalObjectUrl(),
-                      request_url));
-          AuditsIssue::ReportMixedContentIssue(
-              fetch_client_settings_object->GlobalObjectUrl(),
-              resource_request.Url(), resource_request.GetRequestContext(),
-              window->document()->GetFrame(),
-              MixedContentResolutionStatus::kMixedContentWarning,
-              resource_request.GetDevToolsId());
-        }
+  if (resource_request.GetTargetAddressSpace() ==
+          network::mojom::blink::IPAddressSpace::kLocal ||
+      resource_request.GetTargetAddressSpace() ==
+          network::mojom::blink::IPAddressSpace::kLoopback ||
+      IsUrlLNARequest(request_url)) {
+    if (!request_url.ProtocolIs("https")) {
+      if (auto* window =
+              DynamicTo<LocalDOMWindow>(execution_context_for_logging)) {
+        window->AddConsoleMessage(
+            MixedContentChecker::
+                CreateConsoleMessageAboutFetchLocalNetworkNoAutoupgrade(
+                    fetch_client_settings_object->GlobalObjectUrl(),
+                    request_url));
+        AuditsIssue::ReportMixedContentIssue(
+            fetch_client_settings_object->GlobalObjectUrl(),
+            resource_request.Url(), resource_request.GetRequestContext(),
+            window->document()->GetFrame(),
+            MixedContentResolutionStatus::kMixedContentWarning,
+            resource_request.GetDevToolsId());
       }
-      return false;
     }
+    return false;
   }
   return true;
 }

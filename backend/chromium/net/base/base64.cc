@@ -10,7 +10,6 @@
 #include <utility>
 
 #include "base/strings/string_util.h"
-#include "net/base/features.h"
 #include "third_party/simdutf/simdutf.h"
 
 namespace net {
@@ -48,6 +47,5 @@ bool SimdutfBase64Decode(std::string_view input,
   *output = std::move(decode_buf);
   return true;
 }
-
 
 }  // namespace net

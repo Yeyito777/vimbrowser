@@ -243,8 +243,7 @@ bool IsNoCorsAllowedContext(mojom::blink::RequestContextType context) {
 }
 
 bool IsBypassRequestForbiddenHeadersCheckEnabled() {
-  return base::FeatureList::IsEnabled(
-      network::features::kBypassRequestForbiddenHeadersCheck);
+  return false;
 }
 
 }  // namespace cors

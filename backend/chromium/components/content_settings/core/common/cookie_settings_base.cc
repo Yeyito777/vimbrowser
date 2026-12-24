@@ -135,20 +135,7 @@ bool IsStorageAccessAllowedByPermissionsPolicy(
   // TODO(crbug.com/382291442): Remove feature guarding once launched.
   // If these features are not enabled, return true to maintain the existing
   // behavior.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kPopulatePermissionsPolicyOnRequest) ||
-      !base::FeatureList::IsEnabled(
-          network::features::kStorageAccessHeadersRespectPermissionsPolicy)) {
-    return true;
-  }
-
-  // TODO(crbug.com/382291442): Once the feature guarding is removed, change the
-  // function argument to a required `network::PermissionsPolicy` and move the
-  // `CHECK` to the caller.
-  CHECK(permissions_policy.has_value());
-
-  return permissions_policy->IsFeatureEnabledForOrigin(
-      network::mojom::PermissionsPolicyFeature::kStorageAccessAPI, origin);
+  return true;
 }
 
 }  // namespace
@@ -509,8 +496,7 @@ std::optional<bool> CookieSettingsBase::MaybeBlockThirdPartyCookiesPerModifiers(
 bool CookieSettingsBase::ShouldConsider3pcdMetadataGrantsSettings(
     const GURL& first_party_url,
     net::CookieSettingOverrides overrides) const {
-  return base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants) &&
-         !overrides.Has(net::CookieSettingOverride::kSkipTPCDMetadataGrant) &&
+  return !overrides.Has(net::CookieSettingOverride::kSkipTPCDMetadataGrant) &&
          ShouldConsiderMitigationsFor3pcd(overrides);
 }
 

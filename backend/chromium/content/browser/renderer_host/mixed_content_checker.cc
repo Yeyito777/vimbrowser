@@ -314,24 +314,21 @@ bool MixedContentChecker::ShouldBlockInternal(
   // This only checks for mixed content subframe navigations; subresource mixed
   // content is checked in
   // third_party/blink/renderer/core/loader/mixed_content_checker.cc.
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks)) {
-    // This request is a possible LNA request if we can determine from the URL
-    // that the ip address space is definitively in the local or loopback
-    // address spaces.
-    //
-    // Loopback addresses shouldn't need to be checked as they are considered
-    // secure and not mixed content, but it can't hurt.
-    //
-    // TODO(crbug.com/395895368): check the IP address space for initiator, only
-    // skip when the initiator is more public.
-    std::optional<network::mojom::IPAddressSpace> ip_address_space =
-        network::GetAddressSpaceFromUrl(url);
-    if (ip_address_space &&
-        (ip_address_space == network::mojom::IPAddressSpace::kLocal ||
-         ip_address_space == network::mojom::IPAddressSpace::kLoopback)) {
-      allowed = true;
-    }
+  // This request is a possible LNA request if we can determine from the URL
+  // that the ip address space is definitively in the local or loopback
+  // address spaces.
+  //
+  // Loopback addresses shouldn't need to be checked as they are considered
+  // secure and not mixed content, but it can't hurt.
+  //
+  // TODO(crbug.com/395895368): check the IP address space for initiator, only
+  // skip when the initiator is more public.
+  std::optional<network::mojom::IPAddressSpace> ip_address_space =
+      network::GetAddressSpaceFromUrl(url);
+  if (ip_address_space &&
+      (ip_address_space == network::mojom::IPAddressSpace::kLocal ||
+       ip_address_space == network::mojom::IPAddressSpace::kLoopback)) {
+    allowed = true;
   }
 
   if (should_report_to_renderer) {

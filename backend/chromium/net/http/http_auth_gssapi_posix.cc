@@ -364,9 +364,6 @@ base::NativeLibrary GSSAPISharedLibrary::LoadSharedLibrary(
   } else {
 #if BUILDFLAG(IS_APPLE)
     library_names.emplace_back("/System/Library/Frameworks/GSS.framework/GSS");
-#elif BUILDFLAG(IS_OPENBSD)
-    // Heimdal - OpenBSD
-    library_names.emplace_back("libgssapi.so");
 #else
     // MIT Kerberos - FC, Suse10, Debian
     library_names.emplace_back("libgssapi_krb5.so.2");

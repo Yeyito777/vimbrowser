@@ -59,18 +59,9 @@ namespace net {
 
 namespace {
 
-// Experiment to preconnect only one connection if HttpServerProperties is
-// not supported or initialized.
-BASE_FEATURE(kLimitEarlyPreconnectsExperiment,
-             "LimitEarlyPreconnects",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerHttpStreamFactoryJob.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 
 }  // namespace
@@ -254,7 +245,6 @@ int HttpStreamFactory::Job::Preconnect(int num_streams) {
   //   HttpServerProperties is not initialized, and url scheme is cryptographic.
   //   (2) The server supports H2 or QUIC.
   bool connect_one_stream =
-      base::FeatureList::IsEnabled(kLimitEarlyPreconnectsExperiment) &&
       !http_server_properties->IsInitialized() &&
       request_info_.url.SchemeIsCryptographic();
   if (connect_one_stream || http_server_properties->SupportsRequestPriority(

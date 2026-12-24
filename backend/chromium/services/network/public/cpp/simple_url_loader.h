@@ -46,9 +46,6 @@ struct ResourceRequest;
 
 namespace network {
 
-COMPONENT_EXPORT(NETWORK_CPP)
-BASE_DECLARE_FEATURE(kSimpleURLLoaderUseReadAndDiscardBodyOption);
-
 class SimpleURLLoaderStreamConsumer;
 
 // Wraps a URLLoader and runs it to completion. It's recommended

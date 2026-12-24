@@ -86,10 +86,7 @@ const char* RequestStartTriggerString(RequestStartTrigger trigger) {
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetworkServiceTaskSchedulerResourceScheduler.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 
 // Limits that depend on the network quality.

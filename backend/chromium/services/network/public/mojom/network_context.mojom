@@ -427,23 +427,12 @@ struct NetworkContextParams {
   // HttpAuthPreference.
   HttpAuthStaticNetworkContextParams? http_auth_static_network_context_params;
 
-  // Indicates that the HttpCache back-end should be reset (e.g. when a Finch
-  // experiment changes the cache key representation via NetworkIsolationKey).
-  // A reset throws out all existing cache content when loading the cache,
-  // effectively starting with an empty cache.
-  bool reset_http_cache_backend = false;
-
   // See comments on NetworkContext.SetSplitAuthCacheByNetworkAnonymizationKey.
   bool split_auth_cache_by_network_anonymization_key = false;
 
   // If true, all requests that can take a NetworkAnonymizationKey
   // or IsolationInfo must be given a non-empty one.
   bool require_network_anonymization_key = false;
-
-  // If true, then the correct permissions have been set on the network service
-  // files and sandbox can be enabled for this network context.
-  [EnableIf=win_permissions_validation]
-  bool win_permissions_set = false;
 
   // The paths to data files used by this network context, except for the disk
   // cache which is specified by the `http_cache_directory` parameter.
@@ -735,9 +724,6 @@ struct URLLoaderFactoryParams {
   // If this is true, this URLLoaderFactory should not be reset when
   // calling `ResetURLLoaderFactories()`.
   bool ignore_factory_reset = false;
-
-  // If this is true, the request's main frame origin is recently accessed.
-  bool is_main_frame_origin_recently_accessed = false;
 
   // If this is true, requests and redirects to tracker hosts are aborted.
   // See services/network/public/cpp/tracker_list.h.

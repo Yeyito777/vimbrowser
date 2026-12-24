@@ -37,27 +37,6 @@
        ]
     },
 
-    // "default_value_behind_flag" specifies default_value override values
-    // based on different runtime flags set.
-    //
-    // When multiple flags are set, default_value correspond to the first
-    // flag in the list will be used, e.g.
-    //   default_value_behind_flag: [
-    //    ["A", "EnableForSelf"],
-    //    ["B", "EnableForAll"],
-    //   ]
-    // "EnableForSelf" will be used as default value when both flag A and B are set.
-    //
-    // Note: the runtime flags here refer to features defined in
-    // "third_party/blink/public/common/features.h", instead of those defined in
-    // "runtime_enabled_features.json5" because the latter is only available
-    // on renderer side, while default_value is needed from browser side as
-    // well.
-    default_value_behind_flag: {
-      default: [],
-      valid_type: "list",
-    },
-
     // "default_value_behind_switch" specifies default_value override values
     // based on different command-line switches set.
     //
@@ -68,9 +47,6 @@
     //    ["B", "EnableForAll"],
     //   ]
     // "EnableForSelf" will be used as default value when both switch A and B are set.
-    //
-    // Note: If a feature also has a default_value_behind_flag specified, that will
-    // take precedence, regardless of whether the flag is enabled.
     default_value_behind_switch: {
       default: [],
       valid_type: "list",
@@ -392,9 +368,6 @@
       permissions_policy_name: "join-ad-interest-group",
       feature_default: "EnableForAll",
       depends_on: ["AdInterestGroupAPI"],
-      default_value_behind_flag: [
-        ["AdInterestGroupAPIRestrictedPolicyByDefault", "EnableForSelf"],
-      ],
     },
     {
       name: "KeyboardMap",
@@ -511,9 +484,6 @@
       permissions_policy_name: "run-ad-auction",
       feature_default: "EnableForAll",
       depends_on: ["Fledge"],
-      default_value_behind_flag: [
-        ["AdInterestGroupAPIRestrictedPolicyByDefault", "EnableForSelf"],
-      ],
     },
     {
       name: "ScreenWakeLock",
