@@ -69,11 +69,9 @@ class VIEWS_EXPORT PrefixSelector : public ui::TextInputClient {
 #endif
   bool GetTextFromRange(const gfx::Range& range,
                         std::u16string* text) const override;
-  void OnInputMethodChanged() override;
   bool ChangeTextDirectionAndLayoutAlignment(
       base::i18n::TextDirection direction) override;
   void ExtendSelectionAndDelete(size_t before, size_t after) override;
-  void EnsureCaretNotInRect(const gfx::Rect& rect) override;
 
   bool IsTextEditCommandEnabled(ui::TextEditCommand command) const override;
   void SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) override;

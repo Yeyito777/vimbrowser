@@ -238,11 +238,9 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   bool SetEditableSelectionRange(const gfx::Range& range) override;
   bool GetTextFromRange(const gfx::Range& range,
                         std::u16string* text) const override;
-  void OnInputMethodChanged() override;
   bool ChangeTextDirectionAndLayoutAlignment(
       base::i18n::TextDirection direction) override;
   void ExtendSelectionAndDelete(size_t before, size_t after) override;
-  void EnsureCaretNotInRect(const gfx::Rect& rect) override;
   bool IsTextEditCommandEnabled(ui::TextEditCommand command) const override;
   void SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) override;
   bool ShouldDoLearning() override;
@@ -402,7 +400,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   friend class RenderWidgetHostViewAuraBrowserTest;
   friend class RenderWidgetHostViewAuraDevtoolsBrowserTest;
   friend class RenderWidgetHostViewAuraCopyRequestTest;
-  friend class TestInputMethodObserver;
   FRIEND_TEST_ALL_PREFIXES(InputMethodResultAuraTest,
                            FinishImeCompositionSession);
   FRIEND_TEST_ALL_PREFIXES(PaintHoldingRenderWidgetHostViewBrowserTest,
@@ -516,10 +513,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   // has already adjusted the origin of |rect| to conform to whatever coordinate
   // space is required by the aura::Window.
   void InternalSetBounds(const gfx::Rect& rect);
-
-  // Update the insets for bounds change when the virtual keyboard is shown.
-  void UpdateInsetsWithVirtualKeyboardEnabled();
-
 
   ui::InputMethod* GetInputMethod() const;
 
@@ -667,9 +660,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   // The insets for the window bounds (not for screen) when the window is
   // partially occluded.
   gfx::Insets insets_;
-
-  // Cache the occluded bounds in screen coordinate of the virtual keyboard.
-  gfx::Rect keyboard_occluded_bounds_;
 
   std::unique_ptr<wm::ScopedTooltipDisabler> tooltip_disabler_;
 

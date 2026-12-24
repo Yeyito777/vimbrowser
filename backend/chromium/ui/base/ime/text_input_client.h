@@ -195,10 +195,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
 
   // Miscellaneous ------------------------------------------------------------
 
-  // Called whenever current keyboard layout or input method is changed,
-  // especially the change of input locale and text direction.
-  virtual void OnInputMethodChanged() = 0;
-
   // Called whenever the user requests to change the text direction and layout
   // alignment of the current text box. It's for supporting ctrl-shift on
   // Windows.
@@ -212,12 +208,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   // GetEditableSelectionRange may not be the latest value due to asynchronous
   // of IPC between browser and renderer.
   virtual void ExtendSelectionAndDelete(size_t before, size_t after) = 0;
-
-
-  // Ensure the caret is not in |rect|.  |rect| is in screen coordinates in
-  // DIP (Density Independent Pixel) and may extend beyond the bounds of this
-  // TextInputClient.
-  virtual void EnsureCaretNotInRect(const gfx::Rect& rect) = 0;
 
   // Returns true if |command| is currently allowed to be executed.
   virtual bool IsTextEditCommandEnabled(TextEditCommand command) const = 0;
@@ -252,11 +242,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   virtual void GetActiveTextInputControlLayoutBounds(
       std::optional<gfx::Rect>* control_bounds,
       std::optional<gfx::Rect>* selection_bounds) = 0;
-
-  // Called before ui::InputMethod dispatches a not-consumed event to PostIME
-  // phase. This method gives TextInputClient a chance to intercept event
-  // dispatching.
-  virtual void OnDispatchingKeyEventPostIME(ui::KeyEvent* event) {}
 };
 
 

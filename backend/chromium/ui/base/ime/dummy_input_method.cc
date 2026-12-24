@@ -47,17 +47,4 @@ TextInputType DummyInputMethod::GetTextInputType() const {
   return TEXT_INPUT_TYPE_NONE;
 }
 
-void DummyInputMethod::SetVirtualKeyboardVisibilityIfEnabled(bool should_show) {
-}
-
-void DummyInputMethod::AddObserver(InputMethodObserver* observer) {
-}
-
-void DummyInputMethod::RemoveObserver(InputMethodObserver* observer) {
-}
-
-VirtualKeyboardController* DummyInputMethod::GetVirtualKeyboardController() {
-  return nullptr;
-}
-
 }  // namespace ui

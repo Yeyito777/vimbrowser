@@ -29,7 +29,6 @@ namespace ui {
 struct CompositionText;
 class KeyEvent;
 struct ImeTextSpan;
-class VirtualKeyboardController;
 
 // An interface of input method context for input method frameworks on
 // GNU/Linux and likes.
@@ -66,20 +65,12 @@ class COMPONENT_EXPORT(UI_BASE_IME_LINUX) LinuxInputMethodContext {
   // before calling DispatchKeyEvent().
   virtual void Reset() = 0;
 
-  // Called when the text input focus is about to change.
-  virtual void WillUpdateFocus(TextInputClient* old_client,
-                               TextInputClient* new_client) {}
-
   // Called when text input focus is changed.
   virtual void UpdateFocus(
       bool has_client,
       TextInputType old_type,
       const TextInputClientAttributes& new_client_attributes,
       TextInputClient::FocusReason reason) = 0;
-
-  // Returns the corresponding VirtualKeyboardController instance.
-  // Or nullptr, if not supported.
-  virtual VirtualKeyboardController* GetVirtualKeyboardController() = 0;
 };
 
 // An interface of callback functions called from LinuxInputMethodContext.
