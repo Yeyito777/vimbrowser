@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/modules/file_system_access/file_system_file_handle.h"
 
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom-blink.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom-blink.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_file_writer.mojom-blink.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_transfer_token.mojom-blink.h"
@@ -69,7 +68,7 @@ FileSystemFileHandle::createWritable(
   }
 
   mojo_ptr_->CreateFileWriter(
-      options->keepExistingData(), options->autoClose(), lock_mode,
+      options->keepExistingData(), lock_mode,
       BindOnce(
           [](FileSystemFileHandle*,
              ScriptPromiseResolver<FileSystemWritableFileStream>* resolver,
@@ -349,35 +348,6 @@ void FileSystemFileHandle::IsSameEntryImpl(
   }
 
   mojo_ptr_->IsSameEntry(std::move(other), std::move(callback));
-}
-
-void FileSystemFileHandle::GetUniqueIdImpl(
-    base::OnceCallback<void(mojom::blink::FileSystemAccessErrorPtr,
-                            const String&)> callback) {
-  if (!mojo_ptr_.is_bound()) {
-    std::move(callback).Run(
-        mojom::blink::FileSystemAccessError::New(
-            mojom::blink::FileSystemAccessStatus::kInvalidState,
-            base::File::Error::FILE_ERROR_FAILED, "Context Destroyed"),
-        "");
-    return;
-  }
-  mojo_ptr_->GetUniqueId(std::move(callback));
-}
-
-void FileSystemFileHandle::GetCloudIdentifiersImpl(
-    base::OnceCallback<void(
-        mojom::blink::FileSystemAccessErrorPtr,
-        Vector<mojom::blink::FileSystemAccessCloudIdentifierPtr>)> callback) {
-  if (!mojo_ptr_.is_bound()) {
-    std::move(callback).Run(
-        mojom::blink::FileSystemAccessError::New(
-            mojom::blink::FileSystemAccessStatus::kInvalidState,
-            base::File::Error::FILE_ERROR_FAILED, "Context Destroyed"),
-        {});
-    return;
-  }
-  mojo_ptr_->GetCloudIdentifiers(std::move(callback));
 }
 
 void FileSystemFileHandle::OnGotFileSystemStorageAccessStatus(

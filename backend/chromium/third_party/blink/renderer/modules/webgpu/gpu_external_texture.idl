@@ -8,6 +8,5 @@
     Exposed=(Window, Worker),
     SecureContext
 ] interface GPUExternalTexture {
-    [RuntimeEnabled=WebGPUDeveloperFeatures] readonly attribute boolean isZeroCopy;
 };
 GPUExternalTexture includes GPUObjectBase;

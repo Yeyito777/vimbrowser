@@ -39,7 +39,6 @@
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/bindings/v8_binding.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -206,13 +205,8 @@ void WebSocketStream::UnderlyingSource::DidReceiveBinaryMessage(
 
   DCHECK(!closed_);
 
-  if (RuntimeEnabledFeatures::WebSocketStreamStandardBinaryChunkTypeEnabled()) {
-    auto* uint8Array = DOMUint8Array::Create(data);
-    Controller()->Enqueue(uint8Array);
-  } else {
-    auto* buffer = DOMArrayBuffer::Create(data);
-    Controller()->Enqueue(buffer);
-  }
+  auto* buffer = DOMArrayBuffer::Create(data);
+  Controller()->Enqueue(buffer);
 
   creator_->channel_->ApplyBackpressure();
 }

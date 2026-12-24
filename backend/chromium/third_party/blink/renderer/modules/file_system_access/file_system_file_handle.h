@@ -77,13 +77,6 @@ class FileSystemFileHandle final : public FileSystemHandle {
       mojo::PendingRemote<mojom::blink::FileSystemAccessTransferToken> other,
       base::OnceCallback<void(mojom::blink::FileSystemAccessErrorPtr, bool)>)
       override;
-  void GetUniqueIdImpl(
-      base::OnceCallback<void(mojom::blink::FileSystemAccessErrorPtr,
-                              const String&)>) override;
-  void GetCloudIdentifiersImpl(
-      base::OnceCallback<void(
-          mojom::blink::FileSystemAccessErrorPtr,
-          Vector<mojom::blink::FileSystemAccessCloudIdentifierPtr>)>) override;
 
   void CreateSyncAccessHandleImpl(
       const FileSystemCreateSyncAccessHandleOptions* options,

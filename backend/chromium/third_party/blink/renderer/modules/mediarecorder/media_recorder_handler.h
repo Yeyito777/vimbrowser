@@ -45,8 +45,6 @@ namespace blink {
 
 class MediaRecorder;
 class MediaStreamDescriptor;
-struct WebMediaCapabilitiesInfo;
-struct WebMediaConfiguration;
 
 // Helper function to parse a codec string to codec/profile/level.
 MODULES_EXPORT VideoTrackRecorder::CodecProfile VideoStringToCodecProfile(
@@ -69,7 +67,6 @@ class MODULES_EXPORT MediaRecorderHandler final
   enum class CanSupportMimeTypeCaller {
     kIsTypeSupported,
     kMediaRecorderCtor,
-    kEncodingInfo,
     kTest,
   };
 
@@ -113,12 +110,6 @@ class MODULES_EXPORT MediaRecorderHandler final
   // at the front of the muxed media.
   void MaybeFlush();
 
-  // Implements WICG Media Capabilities encodingInfo() call for local encoding.
-  // https://wicg.github.io/media-capabilities/#media-capabilities-interface
-  using OnMediaCapabilitiesEncodingInfoCallback =
-      base::OnceCallback<void(std::unique_ptr<WebMediaCapabilitiesInfo>)>;
-  void EncodingInfo(const WebMediaConfiguration& configuration,
-                    OnMediaCapabilitiesEncodingInfoCallback cb);
   String ActualMimeType();
 
   void Trace(Visitor*) const override;

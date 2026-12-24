@@ -38,7 +38,6 @@ class FileSystemObserver : public ScriptWrappable {
                                       FileSystemHandle* handle,
                                       FileSystemObserverObserveOptions* options,
                                       ExceptionState&);
-  void unobserve(FileSystemHandle* handle);
   void disconnect();
 
   void OnFileChanges(

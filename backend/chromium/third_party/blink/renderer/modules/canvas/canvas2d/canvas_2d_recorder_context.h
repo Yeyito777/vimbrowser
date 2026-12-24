@@ -72,7 +72,6 @@ class String;
 
 namespace blink {
 
-class BeginLayerOptions;
 class CanvasGradient;
 class CanvasImageSource;
 class CanvasPattern;
@@ -93,7 +92,6 @@ class OffscreenCanvas;
 class Path;
 class Path2D;
 class ScriptState;
-class V8UnionCanvasFilterOrString;
 enum class ColorParseResult;
 enum RespectImageOrientationEnum : uint8_t;
 template <typename T>
@@ -153,28 +151,11 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
   String globalCompositeOperation() const;
   void setGlobalCompositeOperation(const String&);
 
-  double globalHDRHeadroom() const;
-  void setGlobalHDRHeadroom(double);
-
-  const V8UnionCanvasFilterOrString* filter() const;
-  void setFilter(ScriptState*, const V8UnionCanvasFilterOrString* input);
+  String filter() const;
+  void setFilter(ScriptState*, const String& filter_string);
 
   void save();
   void restore(ExceptionState& exception_state);
-  // Push state on state stack and creates bitmap for subsequent draw ops.
-  void beginLayer(ScriptState* script_state) {
-    beginLayerImpl(script_state, /*options=*/nullptr,
-                   /*exception_state=*/nullptr);
-  }
-  void beginLayer(ScriptState* script_state,
-                  const BeginLayerOptions* options,
-                  ExceptionState& exception_state) {
-    beginLayerImpl(script_state, options, &exception_state);
-  }
-  // Pop state stack if top state was pushed by beginLayer, restore state and
-  // draw the bitmap.
-  void endLayer(ExceptionState& exception_state);
-  int LayerCount() const { return layer_count_; }
   virtual void reset();          // Called by the javascript interface
   virtual void ResetInternal();  // Called from within blink
 
@@ -458,8 +439,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   HeapVector<Member<CanvasRenderingContext2DState>> state_stack_;
   unsigned max_state_stack_depth_ = 1;
-  // Counts how many states have been pushed with BeginLayer.
-  int layer_count_ = 0;
   AntiAliasingMode clip_antialiasing_ = kNotAntiAliased;
   // The paint worklet canvas operates on CSS pixels, and that's different than
   // the HTML canvas which operates on physical pixels. In other words, the
@@ -539,16 +518,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
                                               v8::Local<v8::String> v8_string,
                                               ExceptionState& exception_state,
                                               Color& color);
-
-  CanvasRenderingContext2DState::SaveType SaveLayerForState(
-      const CanvasRenderingContext2DState& state,
-      sk_sp<PaintFilter> layer_filter,
-      cc::PaintCanvas& canvas);
-
-  void beginLayerImpl(ScriptState* script_state,
-                      const BeginLayerOptions* options,
-                      ExceptionState* exception_state);
-  void AddLayerFilterUserCount(const V8CanvasFilterInput*);
 
   // Pops from the top of the state stack, inverts transform, and validates the
   // state stack. Helper for Restore and EndLayer.
@@ -764,12 +733,6 @@ ALWAYS_INLINE void Canvas2DRecorderContext::CheckOverdraw(
 
   cc::PaintCanvas* c = GetPaintCanvas();
   if (!c) [[unlikely]] {
-    return;
-  }
-
-  // Overdraw in layers is not currently supported. We would need to be able to
-  // drop draw ops in the current layer only, which is not currently possible.
-  if (layer_count_ != 0) {
     return;
   }
 

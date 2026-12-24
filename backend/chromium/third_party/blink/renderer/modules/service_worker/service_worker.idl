@@ -42,10 +42,7 @@ enum ServiceWorkerState {
 [
     ActiveScriptWrappable,
     SecureContext,
-    // TODO(https://crbug.com/422940475): Expose this to Worker
-    // after Service Worker APIs are supported on dedicated
-    // workers and shared workers.
-    Exposed(Window StableBlinkFeatures,ServiceWorker StableBlinkFeatures,DedicatedWorker ServiceWorkerInDedicatedWorker)
+    Exposed(Window StableBlinkFeatures,ServiceWorker StableBlinkFeatures)
 ] interface ServiceWorker : EventTarget {
 
     [CallWith=ScriptState, RaisesException] void postMessage(any message, sequence<object> transfer);

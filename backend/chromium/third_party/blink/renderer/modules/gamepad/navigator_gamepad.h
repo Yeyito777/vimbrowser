@@ -40,7 +40,6 @@
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/supplementable.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
-#include "third_party/blink/renderer/platform/wtf/hash_map.h"
 
 namespace device {
 template <class T>
@@ -94,9 +93,6 @@ class MODULES_EXPORT NavigatorGamepad final
       uint32_t index,
       const GamepadStateCompareResult& compare_result);
   void DispatchGamepadConnectionChangedEvent(const AtomicString&, Gamepad*);
-  void DispatchGamepadRawInputChangedEvent(
-      uint32_t index,
-      const GamepadStateCompareResult& compare_result);
 
   // PageVisibilityObserver
   void PageVisibilityChanged() override;
@@ -115,9 +111,6 @@ class MODULES_EXPORT NavigatorGamepad final
   // Gamepad::Client
   GamepadHapticActuator* GetVibrationActuatorForGamepad(
       const Gamepad&) override;
-  void SetTouchEvents(const Gamepad&,
-                      GamepadTouchVector&,
-                      base::span<const device::GamepadTouch>) override;
 
   // A reference to the buffer containing the last-received gamepad state. May
   // be nullptr if no data has been received yet. Do not overwrite this buffer
@@ -139,13 +132,6 @@ class MODULES_EXPORT NavigatorGamepad final
 
   HeapVector<Member<GamepadHapticActuator>> vibration_actuators_;
 
-  // Together the following keep track of the nextTouchId per Gamepad
-  using TouchIdMap =
-      HashMap<uint32_t, uint32_t, IntWithZeroKeyHashTraits<uint32_t>>;
-
-  std::array<TouchIdMap, device::Gamepads::kItemsLengthCap> touch_id_map_;
-  std::array<uint32_t, device::Gamepads::kItemsLengthCap> next_touch_id_;
-
   // The timestamp for the navigationStart attribute. Gamepad timestamps are
   // reported relative to this value.
   base::TimeTicks navigation_start_;
@@ -158,10 +144,6 @@ class MODULES_EXPORT NavigatorGamepad final
   // True if there is at least one listener for gamepad connection or
   // disconnection events.
   bool has_connection_event_listener_ = false;
-
-  // True if there is at least one listener for gamepad raw input changed
-  // events.
-  bool has_input_changed_event_listener_ = false;
 
   // True while processing gamepad events.
   bool processing_events_ = false;

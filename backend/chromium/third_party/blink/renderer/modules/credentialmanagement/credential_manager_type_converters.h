@@ -11,19 +11,15 @@
 #include "third_party/blink/public/mojom/webid/digital_identity_request.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-blink-forward.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom-blink.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_resolve_redirect_request_method.h"
 #include "third_party/blink/renderer/modules/modules_export.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 
 namespace blink {
 class IdentityCredentialDisconnectOptions;
-class IdentityProviderAccount;
 class IdentityProviderConfig;
 class IdentityProviderRequestOptions;
-class LoginStatusOptions;
 class IdentityUserInfo;
-class LoginStatusOptions;
 class V8IdentityCredentialRequestOptionsContext;
 class V8IdentityCredentialRequestOptionsMode;
 }  // namespace blink
@@ -76,27 +72,6 @@ struct TypeConverter<
     blink::IdentityCredentialDisconnectOptions> {
   static blink::mojom::blink::IdentityCredentialDisconnectOptionsPtr Convert(
       const blink::IdentityCredentialDisconnectOptions&);
-};
-
-template <>
-struct MODULES_EXPORT TypeConverter<blink::mojom::blink::LoginStatusAccountPtr,
-                                    blink::IdentityProviderAccount> {
-  static blink::mojom::blink::LoginStatusAccountPtr Convert(
-      const blink::IdentityProviderAccount&);
-};
-
-template <>
-struct MODULES_EXPORT TypeConverter<blink::mojom::blink::LoginStatusOptionsPtr,
-                                    blink::LoginStatusOptions> {
-  static blink::mojom::blink::LoginStatusOptionsPtr Convert(
-      const blink::LoginStatusOptions&);
-};
-
-template <>
-struct MODULES_EXPORT TypeConverter<blink::mojom::blink::FedCmRedirectMethod,
-                                    blink::V8ResolveRedirectRequestMethod> {
-  static blink::mojom::blink::FedCmRedirectMethod Convert(
-      const blink::V8ResolveRedirectRequestMethod&);
 };
 
 }  // namespace mojo

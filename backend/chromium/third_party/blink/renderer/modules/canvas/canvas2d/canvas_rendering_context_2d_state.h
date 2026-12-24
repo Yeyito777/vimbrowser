@@ -59,7 +59,6 @@ namespace blink {
 
 class Canvas2DRecorderContext;
 class CSSValue;
-class CanvasFilter;
 class CanvasGradient;
 class CanvasRenderingContext2D;
 class Element;
@@ -78,23 +77,9 @@ class MODULES_EXPORT CanvasRenderingContext2DState final
       public FontSelectorClient {
  public:
   enum ClipListCopyMode { kCopyClipList, kDontCopyClipList };
-  // SaveType indicates whether the state was pushed to the state stack by Save
-  // or by BeginLayer. The first state on the state stack, which is created in
-  // the canvas constructor and not by Save or BeginLayer, has SaveType
-  // kInitial. In some circumpstances we have to split an endlayer into two
-  // 'states', we use the kExtraState for that.
-  enum class SaveType {
-    kSaveRestore,
-    kBeginEndLayerOneSave,
-    kBeginEndLayerTwoSaves,
-    kBeginEndLayerThreeSaves,
-    kInitial
-  };
-
   CanvasRenderingContext2DState();
   CanvasRenderingContext2DState(const CanvasRenderingContext2DState&,
-                                ClipListCopyMode,
-                                SaveType);
+                                ClipListCopyMode);
 
   CanvasRenderingContext2DState(const CanvasRenderingContext2DState&) = delete;
   CanvasRenderingContext2DState& operator=(
@@ -156,8 +141,6 @@ class MODULES_EXPORT CanvasRenderingContext2DState final
     unparsed_css_filter_ = filter_string;
   }
   const String& UnparsedCSSFilter() const { return unparsed_css_filter_; }
-  void SetCanvasFilter(CanvasFilter* filter_value);
-  CanvasFilter* GetCanvasFilter() const { return canvas_filter_.Get(); }
   sk_sp<PaintFilter> GetFilter(Element*,
                                gfx::Size canvas_size,
                                CanvasRenderingContext2D*);
@@ -302,9 +285,6 @@ class MODULES_EXPORT CanvasRenderingContext2DState final
   void SetGlobalAlpha(double);
   double GlobalAlpha() const { return global_alpha_; }
 
-  void SetGlobalHDRHeadroom(double);
-  double GlobalHDRHeadroom() const { return global_hdr_headroom_; }
-
   void SetGlobalComposite(SkBlendMode);
   SkBlendMode GlobalComposite() const;
 
@@ -337,28 +317,6 @@ class MODULES_EXPORT CanvasRenderingContext2DState final
   const cc::PaintFlags* GetFlags(PaintType,
                                  ShadowMode,
                                  ImageType = kNoImage) const;
-
-  static_assert(static_cast<int>(SaveType::kBeginEndLayerOneSave) + 1 ==
-                static_cast<int>(SaveType::kBeginEndLayerTwoSaves));
-  static_assert(static_cast<int>(SaveType::kBeginEndLayerTwoSaves) + 1 ==
-                static_cast<int>(SaveType::kBeginEndLayerThreeSaves));
-  SaveType GetSaveType() const { return save_type_; }
-  bool IsLayerSaveType() const {
-    return save_type_ >= SaveType::kBeginEndLayerOneSave &&
-           save_type_ <= SaveType::kBeginEndLayerThreeSaves;
-  }
-  int LayerSaveCount() {
-    if (!IsLayerSaveType()) {
-      return 0;
-    }
-    return static_cast<int>(save_type_) -
-           static_cast<int>(SaveType::kBeginEndLayerOneSave) + 1;
-  }
-  static SaveType LayerSaveCountToSaveType(int save_count) {
-    CHECK(1 <= save_count && save_count <= 3);
-    return static_cast<SaveType>(
-        static_cast<int>(SaveType::kBeginEndLayerOneSave) + save_count - 1);
-  }
 
   sk_sp<PaintFilter>& ShadowOnlyImageFilter() const;
   sk_sp<PaintFilter>& ShadowAndForegroundImageFilter() const;
@@ -411,7 +369,6 @@ class MODULES_EXPORT CanvasRenderingContext2DState final
     kInvalid,
   };
   FilterState filter_state_ = FilterState::kNone;
-  Member<CanvasFilter> canvas_filter_;
   String unparsed_css_filter_;
   Member<const CSSValue> css_filter_value_;
   sk_sp<PaintFilter> resolved_filter_;
@@ -452,7 +409,6 @@ class MODULES_EXPORT CanvasRenderingContext2DState final
 
   ClipList clip_list_;
 
-  const SaveType save_type_ = SaveType::kInitial;
 };
 
 ALWAYS_INLINE bool CanvasRenderingContext2DState::ShouldDrawShadows() const {

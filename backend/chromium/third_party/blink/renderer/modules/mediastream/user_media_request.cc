@@ -419,9 +419,6 @@ UserMediaRequest* UserMediaRequest::Create(
           &video_basic.tilt,
           &video_basic.zoom,
           &video_basic.background_blur,
-          &video_basic.background_segmentation_mask,
-          &video_basic.eye_gaze_correction,
-          &video_basic.face_framing,
       };
       for (const BaseConstraint* constraint : constraints) {
         if (constraint->HasMandatory()) {
@@ -452,31 +449,7 @@ UserMediaRequest* UserMediaRequest::Create(
         }
       }
     }
-  } else if (media_type == UserMediaRequestType::kDisplayMedia ||
-             media_type == UserMediaRequestType::kAllScreensMedia) {
-    // https://w3c.github.io/mediacapture-screen-share/#mediadevices-additions
-    // MediaDevices Additions
-    // The user agent MUST reject audio-only requests.
-    // 1. Let constraints be the method's first argument.
-    // 2. For each member present in constraints whose value, value, is a
-    // dictionary, run the following steps:
-    //   1. If value contains a member named advanced, return a promise rejected
-    //   with a newly created TypeError.
-    //   2. If value contains a member which in turn is a dictionary containing
-    //   a member named either min or exact, return a promise rejected with a
-    //   newly created TypeError.
-    // 3. Let requestedMediaTypes be the set of media types in constraints with
-    // either a dictionary value or a value of true.
-    if (media_type == UserMediaRequestType::kAllScreensMedia) {
-      if (!audio.IsNull()) {
-        exception_state.ThrowTypeError("Audio requests are not supported");
-        return nullptr;
-      } else if (options->preferCurrentTab()) {
-        exception_state.ThrowTypeError("preferCurrentTab is not supported");
-        return nullptr;
-      }
-    }
-
+  } else if (media_type == UserMediaRequestType::kDisplayMedia) {
     if (audio.IsNull() && video.IsNull()) {
       exception_state.ThrowTypeError("either audio or video must be requested");
       return nullptr;
@@ -765,10 +738,6 @@ MediaStreamType UserMediaRequest::VideoMediaStreamType() const {
                ? MediaStreamType::DISPLAY_VIDEO_CAPTURE_THIS_TAB
                : MediaStreamType::DISPLAY_VIDEO_CAPTURE;
   }
-  if (media_type == UserMediaRequestType::kAllScreensMedia) {
-    DCHECK(!should_prefer_current_tab());
-    return MediaStreamType::DISPLAY_VIDEO_CAPTURE_SET;
-  }
   if (media_type != UserMediaRequestType::kUserMedia) {
     return MediaStreamType::NO_SERVICE;
   }
@@ -846,7 +815,6 @@ void UserMediaRequest::Succeed(
     return;
 
   MediaStreamSet::Create(GetExecutionContext(), streams_descriptors,
-                         media_type_,
                          BindOnce(&UserMediaRequest::OnMediaStreamsInitialized,
                                   WrapPersistent(this)));
 }
@@ -867,8 +835,7 @@ void UserMediaRequest::OnMediaStreamsInitialized(MediaStreamVector streams) {
       if (media_type_ == UserMediaRequestType::kUserMedia) {
         PeerConnectionTracker::From(*window).TrackGetUserMediaSuccess(this,
                                                                       stream);
-      } else if (media_type_ == UserMediaRequestType::kDisplayMedia ||
-                 media_type_ == UserMediaRequestType::kAllScreensMedia) {
+      } else if (media_type_ == UserMediaRequestType::kDisplayMedia) {
         PeerConnectionTracker::From(*window).TrackGetDisplayMediaSuccess(
             this, stream);
       } else {
@@ -891,8 +858,7 @@ void UserMediaRequest::FailConstraint(const String& constraint_name,
     if (media_type_ == UserMediaRequestType::kUserMedia) {
       PeerConnectionTracker::From(*window).TrackGetUserMediaFailure(
           this, "OverConstrainedError", message);
-    } else if (media_type_ == UserMediaRequestType::kDisplayMedia ||
-               media_type_ == UserMediaRequestType::kAllScreensMedia) {
+    } else if (media_type_ == UserMediaRequestType::kDisplayMedia) {
       PeerConnectionTracker::From(*window).TrackGetDisplayMediaFailure(
           this, "OverConstrainedError", message);
     } else {
@@ -992,8 +958,7 @@ void UserMediaRequest::Fail(Result error, const String& message) {
     if (media_type_ == UserMediaRequestType::kUserMedia) {
       PeerConnectionTracker::From(*window).TrackGetUserMediaFailure(
           this, DOMException::GetErrorName(*exception_code), message);
-    } else if (media_type_ == UserMediaRequestType::kDisplayMedia ||
-               media_type_ == UserMediaRequestType::kAllScreensMedia) {
+    } else if (media_type_ == UserMediaRequestType::kDisplayMedia) {
       PeerConnectionTracker::From(*window).TrackGetDisplayMediaFailure(
           this, DOMException::GetErrorName(*exception_code), message);
     } else {

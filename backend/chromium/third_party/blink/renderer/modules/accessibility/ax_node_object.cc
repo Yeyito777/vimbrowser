@@ -208,86 +208,6 @@
 namespace blink {
 namespace {
 
-bool IsIgnoredAsInsideInactiveColumnTab(Node* node) {
-  if (!node || !RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled() ||
-      node->IsCarouselPseudoElement()) {
-    return false;
-  }
-  // Check if we are inside a ::column with inactive ::scroll-marker.
-  // The IsInsideInactiveColumnTab bit is set by ScrollMarkerGroupData when
-  // the active column changes.
-  if (const LayoutObject* layout_object = node->GetLayoutObject()) {
-    return layout_object->EnclosingBox()->InsideInactiveColumnTab();
-  }
-  return false;
-}
-
-const ScrollMarkerPseudoElement* GetScrollMarker(const Node* node) {
-  auto* element = DynamicTo<Element>(node);
-  if (!element) {
-    return nullptr;
-  }
-  // Don't try to get scroll marker for the locked elements,
-  // as their style might not have been updated.
-  if (DisplayLockUtilities::IsDisplayLockedPreventingPaint(
-          element, /*inclusive_check=*/true)) {
-    return nullptr;
-  }
-  return DynamicTo<ScrollMarkerPseudoElement>(
-      element->GetPseudoElement(kPseudoIdScrollMarker));
-}
-
-// Returns the ::column::scroll-marker pseudo-element for the first column of
-// `node`, or nullptr if not found.
-const ScrollMarkerPseudoElement* GetColumnScrollMarker(const Node* node) {
-  auto* element = DynamicTo<Element>(node);
-  if (!element) {
-    return nullptr;
-  }
-  const ColumnPseudoElementsVector* column_pseudo_elements =
-      element->GetColumnPseudoElements();
-  if (!column_pseudo_elements || column_pseudo_elements->empty()) {
-    return nullptr;
-  }
-  return DynamicTo<ScrollMarkerPseudoElement>(
-      column_pseudo_elements->front()->GetPseudoElement(kPseudoIdScrollMarker));
-}
-
-bool IsTabsModeScrollMarker(const ScrollMarkerPseudoElement& scroll_marker) {
-  ScrollMarkerGroupPseudoElement* scroll_marker_group =
-      scroll_marker.ScrollMarkerGroup();
-  // ::scroll-marker can be without a ::scroll-marker-group when
-  // it's inside e.g. <select>.
-  if (!scroll_marker_group) {
-    return false;
-  }
-  return scroll_marker_group->ScrollMarkerGroupMode() ==
-         ScrollMarkerGroup::ScrollMarkerMode::kTabs;
-}
-
-// Returns `true` if `node` has ::scroll-marker or ::column::scroll-marker, and
-// the originating element of its ::scroll-marker-group has scroll-marker-group
-// property set to `tabs` mode.
-bool IsUltimateOriginatingElementForScrollMarkerInTabsMode(const Node* node) {
-  const ScrollMarkerPseudoElement* scroll_marker = GetScrollMarker(node);
-  // Check ::column::scroll-marker if no regular ::scroll-marker found, as
-  // if the originating element is ::column the tabpanel role is given to the
-  // originating element of the ::column.
-  if (!scroll_marker) {
-    scroll_marker = GetColumnScrollMarker(node);
-  }
-  return scroll_marker && IsTabsModeScrollMarker(*scroll_marker);
-}
-
-// Returns `true` if `node` has inactive ::scroll-marker and the originating
-// element of its ::scroll-marker-group has scroll-marker-group property
-// set to `tabs` mode.
-bool IsOriginatingElementForInactiveScrollMarkerInTabsMode(const Node* node) {
-  const ScrollMarkerPseudoElement* scroll_marker = GetScrollMarker(node);
-  return scroll_marker && !scroll_marker->IsSelected() &&
-         IsTabsModeScrollMarker(*scroll_marker);
-}
-
 bool ShouldUseLayoutNG(const blink::LayoutObject& layout_object) {
   return layout_object.IsInline() &&
          layout_object.IsInLayoutNGInlineFormattingContext();
@@ -591,28 +511,6 @@ const LayoutObject* GetListMarker(const LayoutObject& layout_object,
   return nullptr;
 }
 
-bool ElementHasAnyAriaRelation(Element& element) {
-  if (element.HasAnyExplicitlySetAttrAssociatedElements()) {
-    return true;
-  }
-
-  const auto& idref_attrs = GetAriaIdrefAttributes();
-  for (const QualifiedName* attr : idref_attrs) {
-    if (AXObject::HasAriaAttribute(element, *attr)) {
-      return true;
-    }
-  }
-
-  const auto& idref_list_attrs = GetAriaIdrefListAttributes();
-  for (const QualifiedName* attr : idref_list_attrs) {
-    if (AXObject::HasAriaAttribute(element, *attr)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 bool IsAddedOnlyViaSpecialTraversal(const Node* node) {
   // Terminology:
   // * Scroll button pseudo-element: these are the left/right buttons
@@ -712,34 +610,31 @@ void AXNodeObject::AlterSliderOrSpinButtonValue(bool increase) {
   if (!ValueForRange(&value))
     return;
 
-  if (!RuntimeEnabledFeatures::
-          SynthesizedKeyboardEventsForAccessibilityActionsEnabled()) {
-    // If synthesized keyboard events are disabled, we need to set the value
-    // directly here.
+  // If synthesized keyboard events are disabled, we need to set the value
+  // directly here.
 
-    // If no step was provided on the element, use a default value.
-    float step;
-    if (!StepValueForRange(&step)) {
-      if (IsNativeSlider() || IsNativeSpinButton()) {
-        step = StringToFloat(StepRange().Step().ToString()).value_or(0);
-      } else {
-        return;
-      }
-    }
-
-    value += increase ? step : -step;
-
-    if (native_role_ == ax::mojom::blink::Role::kSlider ||
-        native_role_ == ax::mojom::blink::Role::kSpinButton) {
-      OnNativeSetValueAction(String::Number(value));
-      // Dispatching an event could result in changes to the document, like
-      // this AXObject becoming detached.
-      if (IsDetached())
-        return;
-
-      AXObjectCache().HandleValueChanged(GetNode());
+  // If no step was provided on the element, use a default value.
+  float step;
+  if (!StepValueForRange(&step)) {
+    if (IsNativeSlider() || IsNativeSpinButton()) {
+      step = StringToFloat(StepRange().Step().ToString()).value_or(0);
+    } else {
       return;
     }
+  }
+
+  value += increase ? step : -step;
+
+  if (native_role_ == ax::mojom::blink::Role::kSlider ||
+      native_role_ == ax::mojom::blink::Role::kSpinButton) {
+    OnNativeSetValueAction(String::Number(value));
+    // Dispatching an event could result in changes to the document, like
+    // this AXObject becoming detached.
+    if (IsDetached())
+      return;
+
+    AXObjectCache().HandleValueChanged(GetNode());
+    return;
   }
 
   // If we have synthesized keyboard events enabled, we generate a keydown
@@ -829,76 +724,6 @@ bool IsExemptFromInlineBlockCheck(ax::mojom::blink::Role role) {
   return role == ax::mojom::blink::Role::kSvgRoot ||
          role == ax::mojom::blink::Role::kCanvas ||
          role == ax::mojom::blink::Role::kEmbeddedObject;
-}
-
-bool AXNodeObject::HasCustomElementTreeProcessing() const {
-  if (!RuntimeEnabledFeatures::AccessibilityCustomElementRoleNoneEnabled()) {
-    return false;
-  }
-  if (!GetElement()) {
-    return false;
-  }
-  if (!GetElement()->IsCustomElement()) {
-    return false;
-  }
-
-  return true;
-}
-
-bool AXNodeObject::ShouldIncludeCustomElement() const {
-  Element* element = GetElement();
-  DCHECK(element);
-  DCHECK(element->IsCustomElement()) << element;
-
-  // Check whether author has forced it to be ignored via role="none".
-  if (RoleValue() == ax::mojom::blink::Role::kNone) {
-    return false;
-  }
-
-  // Custom elements are ignored in the tree by default, with some exceptions:
-
-  // * Has implicit or explicit (role attribute) role.
-  if (RoleValue() != ax::mojom::blink::Role::kGenericContainer) {
-    return true;
-  }
-
-  //* No shadow root attached.
-  if (!element->GetShadowRoot()) {
-    return true;
-  }
-
-  // * Has aria-live. This is a legitimate use case for ARIA semantics on
-  // a custom element.
-  if (HasAriaAttribute(html_names::kAriaLiveAttr)) {
-    return true;
-  }
-
-  // * Uses element internals with an accessibility attribute set.
-  // As element internals are not a convenient way to declare semantics, this
-  // indicates that it is more about hiding an implementation of semantics on
-  // the custom element, they are not likely to be used for semantics that
-  // are to be passed down into the shadow subtree by copying.
-  if (element->GetElementInternals() &&
-      element->GetElementInternals()->HasAnyAttribute()) {
-    return true;
-  }
-
-  // * Focusable.
-  if (element->IsKeyboardFocusableSlow(
-          Element::UpdateBehavior::kNoneForAccessibility)) {
-    return true;
-  }
-
-  // * <webview> (special deprecated element used in ChromeOS WebUI apps, and
-  //   kept in tree to pass AutomationApiTest.LocationInWebView).
-  //   Custom elements in actual web content always have a hyphenated name,
-  //   and therefore <webview> in real web content cannot be a custom element.
-  DEFINE_STATIC_LOCAL(const AtomicString, web_view_tag, ("webview"));
-  if (element->HasLocalName(web_view_tag)) {
-    return true;
-  }
-
-  return false;
 }
 
 AXObjectInclusion AXNodeObject::ShouldIncludeBasedOnSemantics(
@@ -1062,11 +887,6 @@ AXObjectInclusion AXNodeObject::ShouldIncludeBasedOnSemantics(
   // exposed.
   if (IsEditableRoot())
     return kIncludeObject;
-
-  // Custom elements are generally ignored in the tree, with some exceptions.
-  if (HasCustomElementTreeProcessing()) {
-    return ShouldIncludeCustomElement() ? kIncludeObject : kIgnoreObject;
-  }
 
   // Don't ignored legends, because JAWS uses them to determine redundant text.
   if (IsA<HTMLLegendElement>(node)) {
@@ -1280,41 +1100,8 @@ AXObjectInclusion AXNodeObject::ShouldIncludeBasedOnSemantics(
   return kDefaultBehavior;
 }
 
-bool AXNodeObject::ComputeIsIgnoredAsInsideInactiveScrollMarkerTab() const {
-  if (!RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled()) {
-    return false;
-  }
-  if (Node* node = GetNode()) {
-    if (node->IsCarouselPseudoElement()) {
-      // The carousel pseudo-elements should never be ignored.
-      return false;
-    }
-    // Check if this node is the originating element for inactive
-    // ::scroll-marker in tabs mode.
-    if (IsOriginatingElementForInactiveScrollMarkerInTabsMode(node)) {
-      return true;
-    }
-  }
-  // As soon as one of the ancestors is the originating element for
-  // ::scroll-marker in tabs mode, we know this node is inside the originating
-  // element for ::scroll-marker in tabs mode, so we just propagate this info
-  // down to the children.
-  return ParentObject() && ParentObject()->InsideInactiveScrollMarkerTab();
-}
-
 bool AXNodeObject::ComputeIsIgnored(IgnoredReasons* ignored_reasons) const {
   Node* node = GetNode();
-
-  // Everything (besides carousel pseudo-elements) inside and including the
-  // originating element of the ::scroll-marker is in tabs mode should be
-  // ignored in AX tree.
-  if (InsideInactiveScrollMarkerTab() ||
-      IsIgnoredAsInsideInactiveColumnTab(node)) {
-    if (ignored_reasons) {
-      ignored_reasons->push_back(IgnoredReason(kAXInactiveCarouselTabContent));
-    }
-    return true;
-  }
 
   if (ShouldIgnoreForHiddenOrInert(ignored_reasons)) {
     if (IsAriaHidden()) {
@@ -2287,15 +2074,6 @@ ax::mojom::blink::Role AXNodeObject::RoleFromLayoutObjectOrNode() const {
     return ax::mojom::blink::Role::kSplitter;
   }
 
-  // If the originating element (the scroller) of ::scroll-marker-group to
-  // which ::scroll-marker belongs has scroll-marker-group set to `tabs` mode,
-  // the originating element of ::scroll-marker is given an implicit
-  // role of tabpanel.
-  if (RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled() &&
-      IsUltimateOriginatingElementForScrollMarkerInTabsMode(node)) {
-    return ax::mojom::blink::Role::kTabPanel;
-  }
-
   // Minimum role:
   // TODO(accessibility) if (AXObjectCache().IsInternalUICheckerOn()) assert,
   // because it is a bad code smell and usually points to other problems.
@@ -2303,19 +2081,6 @@ ax::mojom::blink::Role AXNodeObject::RoleFromLayoutObjectOrNode() const {
     if (IsPopup() != ax::mojom::blink::IsPopup::kNone ||
         GetElement()->FastHasAttribute(html_names::kAutofocusAttr) ||
         GetElement()->FastHasAttribute(html_names::kDraggableAttr)) {
-      return ax::mojom::blink::Role::kGroup;
-    }
-    if (RuntimeEnabledFeatures::AccessibilityMinRoleTabbableEnabled()) {
-      if (GetElement()->tabIndex() >= 0) {
-        return ax::mojom::blink::Role::kGroup;
-      }
-    }
-  }
-
-  // Custom elements have additional minimum role rules.
-  if (HasCustomElementTreeProcessing()) {
-    if (ElementHasAnyAriaRelation(*GetElement()) ||
-        GetElement()->tabIndex() >= 0) {
       return ax::mojom::blink::Role::kGroup;
     }
   }
@@ -2359,38 +2124,14 @@ ax::mojom::blink::Role AXNodeObject::NativeRoleIgnoringAria() const {
       return ax::mojom::blink::Role::kButton;
     }
 
-    if (RuntimeEnabledFeatures::CSSScrollMarkerGroupModesEnabled()) {
-      // Carousel ::scroll-marker-group is either a kTabList or a kNavigation,
-      // based on the scroll-marker-group property of its originating element.
-      if (const auto* scroll_marker_group =
-              DynamicTo<ScrollMarkerGroupPseudoElement>(GetNode())) {
-        return scroll_marker_group->ScrollMarkerGroupMode() ==
-                       ScrollMarkerGroup::ScrollMarkerMode::kTabs
-                   ? ax::mojom::blink::Role::kTabList
-                   : ax::mojom::blink::Role::kNavigation;
-      }
+    // Carousel ::scroll-marker-group is a kTabList.
+    if (GetNode()->IsScrollMarkerGroupPseudoElement()) {
+      return ax::mojom::blink::Role::kTabList;
+    }
 
-      // Carousel ::scroll-marker within a group is either a kTab or a kLink,
-      // based on the scroll-marker-group property of its
-      // ::scroll-marker-group's originating element.
-      if (const auto* scroll_marker =
-              DynamicTo<ScrollMarkerPseudoElement>(GetNode())) {
-        CHECK(scroll_marker->ScrollMarkerGroup());
-        return scroll_marker->ScrollMarkerGroup()->ScrollMarkerGroupMode() ==
-                       ScrollMarkerGroup::ScrollMarkerMode::kTabs
-                   ? ax::mojom::blink::Role::kTab
-                   : ax::mojom::blink::Role::kLink;
-      }
-    } else {
-      // Carousel ::scroll-marker-group is a kTabList.
-      if (GetNode()->IsScrollMarkerGroupPseudoElement()) {
-        return ax::mojom::blink::Role::kTabList;
-      }
-
-      // Carousel ::scroll-marker within a group is a kTab.
-      if (GetNode()->IsScrollMarkerPseudoElement()) {
-        return ax::mojom::blink::Role::kTab;
-      }
+    // Carousel ::scroll-marker within a group is a kTab.
+    if (GetNode()->IsScrollMarkerPseudoElement()) {
+      return ax::mojom::blink::Role::kTab;
     }
 
     if (GetCSSAltText(GetElement())) {
@@ -3524,22 +3265,22 @@ int AXNodeObject::HeadingLevel() const {
     return 0;
 
   if (element->HasTagName(html_names::kH1Tag))
-    return 1 + element->GetComputedHeadingOffset(/*max_offset=*/8);
+    return 1;
 
   if (element->HasTagName(html_names::kH2Tag))
-    return 2 + element->GetComputedHeadingOffset(/*max_offset=*/7);
+    return 2;
 
   if (element->HasTagName(html_names::kH3Tag))
-    return 3 + element->GetComputedHeadingOffset(/*max_offset=*/6);
+    return 3;
 
   if (element->HasTagName(html_names::kH4Tag))
-    return 4 + element->GetComputedHeadingOffset(/*max_offset=*/5);
+    return 4;
 
   if (element->HasTagName(html_names::kH5Tag))
-    return 5 + element->GetComputedHeadingOffset(/*max_offset=*/4);
+    return 5;
 
   if (element->HasTagName(html_names::kH6Tag))
-    return 6 + element->GetComputedHeadingOffset(/*max_offset=*/3);
+    return 6;
 
   if (RoleValue() == ax::mojom::blink::Role::kHeading) {
     const String& implicit_value = GetImplicitAriaLevel(RoleValue());
@@ -4358,19 +4099,6 @@ ax::mojom::blink::AriaCurrentState AXNodeObject::GetAriaCurrentState() const {
   const AtomicString& attribute_value =
       AriaTokenAttribute(html_names::kAriaCurrentAttr);
   if (attribute_value.IsNull()) {
-    if (RuntimeEnabledFeatures::CSSScrollTargetGroupAriaCurrentEnabled()) {
-      // If aria-current is not set, check if the anchor element is selected
-      // in a scroll marker group (it's now a :target-current). If so, set
-      // aria-current="true" on the element.
-      if (auto* anchor_element = DynamicTo<HTMLAnchorElement>(GetNode())) {
-        if (ScrollMarkerGroupData* data =
-                anchor_element->GetScrollTargetGroupContainerData()) {
-          if (data->Selected() == anchor_element) {
-            return ax::mojom::blink::AriaCurrentState::kTrue;
-          }
-        }
-      }
-    }
     return ax::mojom::blink::AriaCurrentState::kNone;
   }
   if (EqualIgnoringAsciiCase(attribute_value, "false")) {
@@ -6159,14 +5887,6 @@ void AXNodeObject::AddChildrenImpl() {
 #define CHECK_ATTACHED()                                  \
   if (IsDetached()) {                                     \
     NOTREACHED() << "Detached adding children: " << this; \
-  }
-
-  // Don't add children if inside an inactive scroll marker tab or
-  // inside an inactive column scroll marker tab.
-  if (InsideInactiveScrollMarkerTab() ||
-      IsIgnoredAsInsideInactiveColumnTab(GetNode())) {
-    CHECK_ATTACHED();
-    return;
   }
 
   CHECK(NeedsToUpdateChildren());

@@ -175,12 +175,6 @@ RTCEncodedVideoFrameMetadata* RTCEncodedVideoFrame::getMetadata(
     metadata->setMimeType(String::FromUTF8(*delegate_->MimeType()));
   }
 
-  if (RuntimeEnabledFeatures::RTCEncodedVideoFrameAdditionalMetadataEnabled()) {
-    if (delegate_->PresentationTimestamp()) {
-      metadata->setTimestamp(delegate_->PresentationTimestamp()->us());
-    }
-  }
-
   const std::optional<webrtc::VideoFrameMetadata> webrtc_metadata =
       delegate_->GetMetadata();
   if (!webrtc_metadata) {

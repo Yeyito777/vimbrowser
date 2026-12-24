@@ -26,7 +26,6 @@ class IDBFactory;
 class LockManager;
 class ScriptState;
 class StorageEstimate;
-class V8StorageBucketDurability;
 
 class StorageBucket final : public ScriptWrappable,
                             public ExecutionContextClient {
@@ -43,7 +42,6 @@ class StorageBucket final : public ScriptWrappable,
   ScriptPromise<IDLBoolean> persist(ScriptState*);
   ScriptPromise<IDLBoolean> persisted(ScriptState*);
   ScriptPromise<StorageEstimate> estimate(ScriptState*);
-  ScriptPromise<V8StorageBucketDurability> durability(ScriptState*);
   ScriptPromise<IDLUndefined> setExpires(ScriptState*,
                                          const DOMHighResTimeStamp&);
   ScriptPromise<IDLNullable<IDLDOMHighResTimeStamp>> expires(ScriptState*);
@@ -77,10 +75,6 @@ class StorageBucket final : public ScriptWrappable,
                       int64_t current_usage,
                       int64_t current_quota,
                       bool success);
-  void DidGetDurability(
-      ScriptPromiseResolver<V8StorageBucketDurability>* resolver,
-      mojom::blink::BucketDurability durability,
-      bool success);
   void DidSetExpires(ScriptPromiseResolver<IDLUndefined>*, bool success);
   void DidGetExpires(
       ScriptPromiseResolver<IDLNullable<IDLDOMHighResTimeStamp>>* resolver,

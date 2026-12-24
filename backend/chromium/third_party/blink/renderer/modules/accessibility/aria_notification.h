@@ -15,7 +15,6 @@ class AriaNotification {
   DISALLOW_NEW();
 
  public:
-  using AriaNotificationInterrupt = ax::mojom::blink::AriaNotificationInterrupt;
   using AriaNotificationPriority = ax::mojom::blink::AriaNotificationPriority;
 
   AriaNotification(const String& announcement,
@@ -23,14 +22,10 @@ class AriaNotification {
 
   const String& Announcement() const { return announcement_; }
   AriaNotificationPriority Priority() const { return priority_; }
-  AriaNotificationInterrupt Interrupt() const { return interrupt_; }
-  const String& Type() const { return type_; }
 
  private:
   String announcement_;
   AriaNotificationPriority priority_;
-  AriaNotificationInterrupt interrupt_;
-  String type_;
 };
 
 class AriaNotifications {

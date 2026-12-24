@@ -5,11 +5,9 @@
 #include "third_party/blink/renderer/modules/file_system_access/file_system_handle.h"
 
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom-blink.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom-blink.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_permission_state.h"
-#include "third_party/blink/renderer/bindings/modules/v8/v8_file_system_cloud_identifier.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_file_system_handle_permission_descriptor.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_file_system_permission_mode.h"
 #include "third_party/blink/renderer/modules/file_system_access/file_system_access_error.h"
@@ -222,66 +220,6 @@ ScriptPromise<IDLBoolean> FileSystemHandle::isSameEntry(
             resolver->Resolve(same);
           },
           WrapPersistent(this), WrapPersistent(resolver)));
-  return result;
-}
-
-ScriptPromise<IDLUSVString> FileSystemHandle::getUniqueId(
-    ScriptState* script_state,
-    ExceptionState& exception_state) {
-  auto* resolver = MakeGarbageCollected<ScriptPromiseResolver<IDLUSVString>>(
-      script_state, exception_state.GetContext());
-  auto result = resolver->Promise();
-
-  GetUniqueIdImpl(BindOnce(
-      [](FileSystemHandle*, ScriptPromiseResolver<IDLUSVString>* resolver,
-         FileSystemAccessErrorPtr result, const String& id) {
-        // Keep `this` alive so the handle will not be garbage-collected
-        // before the promise is resolved.
-        if (result->status != mojom::blink::FileSystemAccessStatus::kOk) {
-          file_system_access_error::Reject(resolver, *result);
-          return;
-        }
-
-        resolver->Resolve(std::move(id));
-      },
-      WrapPersistent(this), WrapPersistent(resolver)));
-  return result;
-}
-
-ScriptPromise<IDLSequence<FileSystemCloudIdentifier>>
-FileSystemHandle::getCloudIdentifiers(ScriptState* script_state,
-                                      ExceptionState& exception_state) {
-  auto* resolver = MakeGarbageCollected<
-      ScriptPromiseResolver<IDLSequence<FileSystemCloudIdentifier>>>(
-      script_state, exception_state.GetContext());
-  auto result = resolver->Promise();
-
-  GetCloudIdentifiersImpl(BindOnce(
-      [](FileSystemHandle*,
-         ScriptPromiseResolver<IDLSequence<FileSystemCloudIdentifier>>*
-             resolver,
-         FileSystemAccessErrorPtr result,
-         Vector<mojom::blink::FileSystemAccessCloudIdentifierPtr>
-             cloud_identifiers) {
-        // Keep `this` alive so the handle will not be garbage-collected
-        // before the promise is resolved.
-        if (result->status != mojom::blink::FileSystemAccessStatus::kOk) {
-          file_system_access_error::Reject(resolver, *result);
-          return;
-        }
-
-        HeapVector<Member<FileSystemCloudIdentifier>> return_values;
-        return_values.ReserveInitialCapacity(cloud_identifiers.size());
-        for (auto& cloud_identifier : cloud_identifiers) {
-          FileSystemCloudIdentifier* return_value =
-              FileSystemCloudIdentifier::Create();
-          return_value->setProviderName(cloud_identifier->provider_name);
-          return_value->setId(cloud_identifier->id);
-          return_values.push_back(return_value);
-        }
-        resolver->Resolve(return_values);
-      },
-      WrapPersistent(this), WrapPersistent(resolver)));
   return result;
 }
 

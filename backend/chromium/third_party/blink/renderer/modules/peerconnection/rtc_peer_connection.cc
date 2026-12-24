@@ -634,20 +634,6 @@ RTCPeerConnection::RTCPeerConnection(
       encoded_insertable_streams_(encoded_insertable_streams) {
   LocalDOMWindow* window = To<LocalDOMWindow>(context);
 
-  // WebRTC peer connections are not allowed in fenced frames.
-  // Given the complex scaffolding for setting up fenced frames testing, this
-  // is tested in the following locations:
-  // * third_party/blink/web_tests/external/wpt/fenced-frame/webrtc-peer-connection.https.html
-  // * content/browser/fenced_frame/fenced_frame_browsertest.cc
-  if (RuntimeEnabledFeatures::
-          FencedFramesLocalUnpartitionedDataAccessEnabled() &&
-      window->GetFrame()->IsInFencedFrameTree()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kNotAllowedError,
-        "RTCPeerConnection is not allowed in fenced frames.");
-    return;
-  }
-
   InstanceCounters::IncrementCounter(
       InstanceCounters::kRTCPeerConnectionCounter);
   // If we fail, set |m_closed| and |m_stopped| to true, to avoid hitting the
@@ -2003,20 +1989,6 @@ RTCDataChannel* RTCPeerConnection::createDataChannel(
   init.negotiated = data_channel_dict->negotiated();
   if (data_channel_dict->hasId())
     init.id = data_channel_dict->id();
-  if (data_channel_dict->hasPriority()) {
-    init.priority = [&] {
-      switch (data_channel_dict->priority().AsEnum()) {
-        case V8RTCPriorityType::Enum::kVeryLow:
-          return webrtc::PriorityValue(webrtc::Priority::kVeryLow);
-        case V8RTCPriorityType::Enum::kLow:
-          return webrtc::PriorityValue(webrtc::Priority::kLow);
-        case V8RTCPriorityType::Enum::kMedium:
-          return webrtc::PriorityValue(webrtc::Priority::kMedium);
-        case V8RTCPriorityType::Enum::kHigh:
-          return webrtc::PriorityValue(webrtc::Priority::kHigh);
-      }
-    }();
-  }
   // Checks from WebRTC specification section 6.1
   // If [[DataChannelLabel]] is longer than 65535 bytes, throw a
   // TypeError.

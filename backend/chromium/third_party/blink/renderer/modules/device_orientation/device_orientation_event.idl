@@ -32,6 +32,4 @@
     readonly attribute double? beta;
     readonly attribute double? gamma;
     readonly attribute boolean absolute;
-
-    [RuntimeEnabled=DeviceOrientationRequestPermission, CallWith=ScriptState, MeasureAs=DeviceOrientationPermissionRequested] static Promise<PermissionState> requestPermission();
 };

@@ -53,7 +53,6 @@
 #include "third_party/blink/renderer/modules/encryptedmedia/encrypted_media_utils.h"
 #include "third_party/blink/renderer/modules/encryptedmedia/media_key_system_access.h"
 #include "third_party/blink/renderer/modules/encryptedmedia/media_key_system_access_initializer_base.h"
-#include "third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
 #include "third_party/blink/renderer/platform/bindings/v8_throw_exception.h"
@@ -62,13 +61,10 @@
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/heap/persistent.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/media_capabilities/web_media_capabilities_info.h"
-#include "third_party/blink/renderer/platform/media_capabilities/web_media_configuration.h"
 #include "third_party/blink/renderer/platform/network/parsed_content_type.h"
 #include "third_party/blink/renderer/platform/peerconnection/webrtc_decoding_info_handler.h"
 #include "third_party/blink/renderer/platform/peerconnection/webrtc_encoding_info_handler.h"
 #include "third_party/blink/renderer/platform/peerconnection/webrtc_util.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/webrtc/webrtc_video_utils.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
 #include "third_party/blink/renderer/platform/wtf/text/strcat.h"
@@ -350,7 +346,6 @@ bool IsValidMediaDecodingConfiguration(
 
 bool IsValidMediaEncodingConfiguration(
     const MediaEncodingConfiguration* configuration,
-    bool is_webrtc,
     String* message) {
   if (!IsValidMediaConfiguration(configuration)) {
     *message =
@@ -361,101 +356,19 @@ bool IsValidMediaEncodingConfiguration(
 
   if (configuration->hasVideo() &&
       !IsValidVideoConfiguration(configuration->video(), /*is_decode=*/false,
-                                 is_webrtc)) {
+                                 /*is_webrtc=*/true)) {
     *message = "The video configuration dictionary is not valid.";
     return false;
   }
 
   if (configuration->hasAudio() &&
-      !IsValidAudioConfiguration(configuration->audio(), is_webrtc)) {
+      !IsValidAudioConfiguration(configuration->audio(),
+                                 /*is_webrtc=*/true)) {
     *message = "The audio configuration dictionary is not valid.";
     return false;
   }
 
   return true;
-}
-
-WebAudioConfiguration ToWebAudioConfiguration(
-    const AudioConfiguration* configuration) {
-  WebAudioConfiguration web_configuration;
-
-  // |contentType| is mandatory.
-  DCHECK(configuration->hasContentType());
-  ParsedContentType parsed_content_type(configuration->contentType());
-  DCHECK(parsed_content_type.IsValid());
-  DCHECK(!parsed_content_type.GetParameters().HasDuplicatedNames());
-
-  web_configuration.mime_type = parsed_content_type.MimeType().LowerASCII();
-  web_configuration.codec =
-      parsed_content_type.ParameterValueForName(kCodecsMimeTypeParam);
-
-  // |channels| is optional and will be set to a null WebString if not present.
-  web_configuration.channels = configuration->hasChannels()
-                                   ? WebString(configuration->channels())
-                                   : WebString();
-
-  if (configuration->hasBitrate())
-    web_configuration.bitrate = configuration->bitrate();
-
-  if (configuration->hasSamplerate())
-    web_configuration.samplerate = configuration->samplerate();
-
-  return web_configuration;
-}
-
-WebVideoConfiguration ToWebVideoConfiguration(
-    const VideoConfiguration* configuration) {
-  WebVideoConfiguration web_configuration;
-
-  // All the properties are mandatory.
-  DCHECK(configuration->hasContentType());
-  ParsedContentType parsed_content_type(configuration->contentType());
-  DCHECK(parsed_content_type.IsValid());
-  DCHECK(!parsed_content_type.GetParameters().HasDuplicatedNames());
-  web_configuration.mime_type = parsed_content_type.MimeType().LowerASCII();
-  web_configuration.codec =
-      parsed_content_type.ParameterValueForName(kCodecsMimeTypeParam);
-
-  DCHECK(configuration->hasWidth());
-  web_configuration.width = configuration->width();
-
-  DCHECK(configuration->hasHeight());
-  web_configuration.height = configuration->height();
-
-  DCHECK(configuration->hasBitrate());
-  web_configuration.bitrate = configuration->bitrate();
-
-  DCHECK(configuration->hasFramerate());
-  web_configuration.framerate = configuration->framerate();
-
-  return web_configuration;
-}
-
-WebMediaConfiguration ToWebMediaConfiguration(
-    const MediaEncodingConfiguration* configuration) {
-  WebMediaConfiguration web_configuration;
-
-  // |type| is required.
-  DCHECK(configuration->hasType());
-  switch (configuration->type().AsEnum()) {
-    case V8MediaEncodingType::Enum::kRecord:
-      web_configuration.type = MediaConfigurationType::kRecord;
-      break;
-    case V8MediaEncodingType::Enum::kWebrtc:
-      NOTREACHED();
-  }
-
-  if (configuration->hasAudio()) {
-    web_configuration.audio_configuration =
-        ToWebAudioConfiguration(configuration->audio());
-  }
-
-  if (configuration->hasVideo()) {
-    web_configuration.video_configuration =
-        ToWebVideoConfiguration(configuration->video());
-  }
-
-  return web_configuration;
 }
 
 webrtc::SdpAudioFormat ToSdpAudioFormat(
@@ -645,9 +558,6 @@ bool IsAudioConfigurationSupported(
                                    /*allow_ambiguous_matches=*/false);
   DCHECK(audio_type);
 
-  if (audio_config->hasSpatialRendering())
-    audio_type->spatial_rendering = audio_config->spatialRendering();
-
   return media::IsDecoderSupportedAudioType(*audio_type);
 }
 
@@ -691,22 +601,6 @@ bool IsVideoConfigurationSupported(const String& mime_type,
   return media::IsDecoderSupportedVideoType({result->codec, result->profile,
                                              result->level, video_color_space,
                                              hdr_metadata_type});
-}
-
-void OnMediaCapabilitiesEncodingInfo(
-    ScriptPromiseResolver<MediaCapabilitiesInfo>* resolver,
-    std::unique_ptr<WebMediaCapabilitiesInfo> result) {
-  if (!resolver->GetExecutionContext() ||
-      resolver->GetExecutionContext()->IsContextDestroyed()) {
-    return;
-  }
-
-  auto* info = MediaCapabilitiesInfo::Create();
-  info->setSupported(result->supported);
-  info->setSmooth(result->smooth);
-  info->setPowerEfficient(result->power_efficient);
-
-  resolver->Resolve(std::move(info));
 }
 
 bool ParseContentType(const String& content_type,
@@ -1014,8 +908,7 @@ ScriptPromise<MediaCapabilitiesInfo> MediaCapabilities::encodingInfo(
     ScriptState* script_state,
     const MediaEncodingConfiguration* config,
     ExceptionState& exception_state) {
-  if (config->type() == V8MediaEncodingType::Enum::kRecord &&
-      !RuntimeEnabledFeatures::MediaCapabilitiesEncodingInfoEnabled()) {
+  if (config->type() == V8MediaEncodingType::Enum::kRecord) {
     exception_state.ThrowTypeError(
         "The provided value 'record' is not a valid enum value of type "
         "MediaEncodingType.");
@@ -1024,9 +917,8 @@ ScriptPromise<MediaCapabilitiesInfo> MediaCapabilities::encodingInfo(
 
   const base::TimeTicks request_time = base::TimeTicks::Now();
 
-  const bool is_webrtc = config->type() == V8MediaEncodingType::Enum::kWebrtc;
   String message;
-  if (!IsValidMediaEncodingConfiguration(config, is_webrtc, &message)) {
+  if (!IsValidMediaEncodingConfiguration(config, &message)) {
     exception_state.ThrowTypeError(message);
     return EmptyPromise();
   }
@@ -1042,84 +934,60 @@ ScriptPromise<MediaCapabilitiesInfo> MediaCapabilities::encodingInfo(
   // undefined. See comment above Promise() in script_promise_resolver.h
   auto promise = resolver->Promise();
 
-  if (is_webrtc) {
-    UseCounter::Count(ExecutionContext::From(script_state),
-                      WebFeature::kMediaCapabilitiesEncodingInfoWebrtc);
+  UseCounter::Count(ExecutionContext::From(script_state),
+                    WebFeature::kMediaCapabilitiesEncodingInfoWebrtc);
 
-    if (auto* handler = webrtc_encoding_info_handler_for_test_
-                            ? webrtc_encoding_info_handler_for_test_.get()
-                            : WebrtcEncodingInfoHandler::Instance()) {
-      const int callback_id = CreateCallbackId();
-      pending_cb_map_.insert(
-          callback_id,
-          MakeGarbageCollected<MediaCapabilities::PendingCallbackState>(
-              resolver, nullptr, request_time));
+  if (auto* handler = webrtc_encoding_info_handler_for_test_
+                          ? webrtc_encoding_info_handler_for_test_.get()
+                          : WebrtcEncodingInfoHandler::Instance()) {
+    const int callback_id = CreateCallbackId();
+    pending_cb_map_.insert(
+        callback_id,
+        MakeGarbageCollected<MediaCapabilities::PendingCallbackState>(
+            resolver, nullptr, request_time));
 
-      std::optional<webrtc::SdpAudioFormat> sdp_audio_format =
-          config->hasAudio()
-              ? std::make_optional(ToSdpAudioFormat(config->audio()))
-              : std::nullopt;
+    std::optional<webrtc::SdpAudioFormat> sdp_audio_format =
+        config->hasAudio()
+            ? std::make_optional(ToSdpAudioFormat(config->audio()))
+            : std::nullopt;
 
-      std::optional<webrtc::SdpVideoFormat> sdp_video_format;
-      String scalability_mode;
-      media::VideoCodecProfile codec_profile =
-          media::VIDEO_CODEC_PROFILE_UNKNOWN;
-      int video_pixels = 0;
-      int frames_per_second = 0;
-      if (config->hasVideo()) {
-        sdp_video_format =
-            std::make_optional(ToSdpVideoFormat(config->video()));
-        if (config->video()->hasScalabilityMode()) {
-          scalability_mode = config->video()->scalabilityMode();
-        }
-
-        // Additional information needed for lookup in WebrtcVideoPerfHistory.
-        codec_profile =
-            WebRtcVideoFormatToMediaVideoCodecProfile(*sdp_video_format);
-        video_pixels = config->video()->width() * config->video()->height();
-        frames_per_second = base::ClampRound(config->video()->framerate());
+    std::optional<webrtc::SdpVideoFormat> sdp_video_format;
+    String scalability_mode;
+    media::VideoCodecProfile codec_profile =
+        media::VIDEO_CODEC_PROFILE_UNKNOWN;
+    int video_pixels = 0;
+    int frames_per_second = 0;
+    if (config->hasVideo()) {
+      sdp_video_format =
+          std::make_optional(ToSdpVideoFormat(config->video()));
+      if (config->video()->hasScalabilityMode()) {
+        scalability_mode = config->video()->scalabilityMode();
       }
-      media::mojom::blink::WebrtcPredictionFeaturesPtr features =
-          media::mojom::blink::WebrtcPredictionFeatures::New(
-              /*is_decode_stats=*/false, codec_profile, video_pixels,
-              /*hardware_accelerated=*/false);
 
-      handler->EncodingInfo(
-          sdp_audio_format, sdp_video_format, scalability_mode,
-          BindOnce(&MediaCapabilities::OnWebrtcSupportInfo,
-                   WrapPersistent(this), callback_id, std::move(features),
-                   frames_per_second, OperationType::kEncoding));
-
-      return promise;
+      // Additional information needed for lookup in WebrtcVideoPerfHistory.
+      codec_profile =
+          WebRtcVideoFormatToMediaVideoCodecProfile(*sdp_video_format);
+      video_pixels = config->video()->width() * config->video()->height();
+      frames_per_second = base::ClampRound(config->video()->framerate());
     }
-    // TODO(crbug.com/1187565): This should not happen unless we're out of
-    // memory or something similar. Add UMA metric to count how often it
-    // happens.
-    DCHECK(false);
-    DVLOG(2) << __func__ << " Could not get EncodingInfoHandler.";
-    MediaCapabilitiesInfo* info = CreateEncodingInfoWith(false);
-    resolver->Resolve(info);
-    return promise;
-  }
+    media::mojom::blink::WebrtcPredictionFeaturesPtr features =
+        media::mojom::blink::WebrtcPredictionFeatures::New(
+            /*is_decode_stats=*/false, codec_profile, video_pixels,
+            /*hardware_accelerated=*/false);
 
-  DCHECK_EQ(config->type(), V8MediaEncodingType::Enum::kRecord);
-  DCHECK(RuntimeEnabledFeatures::MediaCapabilitiesEncodingInfoEnabled());
-
-  auto task_runner = resolver->GetExecutionContext()->GetTaskRunner(
-      TaskType::kInternalMediaRealTime);
-  if (auto* handler = MakeGarbageCollected<MediaRecorderHandler>(
-          task_runner, KeyFrameRequestProcessor::Configuration())) {
-    task_runner->PostTask(
-        FROM_HERE, blink::BindOnce(&MediaRecorderHandler::EncodingInfo,
-                                   WrapPersistent(handler),
-                                   ToWebMediaConfiguration(config),
-                                   BindOnce(&OnMediaCapabilitiesEncodingInfo,
-                                            WrapPersistent(resolver))));
+    handler->EncodingInfo(
+        sdp_audio_format, sdp_video_format, scalability_mode,
+        BindOnce(&MediaCapabilities::OnWebrtcSupportInfo,
+                 WrapPersistent(this), callback_id, std::move(features),
+                 frames_per_second, OperationType::kEncoding));
 
     return promise;
   }
-
-  DVLOG(2) << __func__ << " Could not get MediaRecorderHandler.";
+  // TODO(crbug.com/1187565): This should not happen unless we're out of
+  // memory or something similar. Add UMA metric to count how often it
+  // happens.
+  DCHECK(false);
+  DVLOG(2) << __func__ << " Could not get EncodingInfoHandler.";
   MediaCapabilitiesInfo* info = CreateEncodingInfoWith(false);
   resolver->Resolve(info);
   return promise;

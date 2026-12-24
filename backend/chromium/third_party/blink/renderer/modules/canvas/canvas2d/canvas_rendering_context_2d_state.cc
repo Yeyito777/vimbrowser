@@ -39,7 +39,6 @@
 #include "third_party/blink/renderer/core/style/filter_operations.h"
 #include "third_party/blink/renderer/core/style/shadow_data.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_2d_recorder_context.h"
-#include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_filter.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_rendering_context_2d.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.h"
 #include "third_party/blink/renderer/platform/fonts/font_selection_types.h"
@@ -182,8 +181,7 @@ CanvasRenderingContext2DState::CanvasRenderingContext2DState()
 
 CanvasRenderingContext2DState::CanvasRenderingContext2DState(
     const CanvasRenderingContext2DState& other,
-    ClipListCopyMode mode,
-    SaveType save_type)
+    ClipListCopyMode mode)
     : unparsed_stroke_color_(other.unparsed_stroke_color_),
       unparsed_fill_color_(other.unparsed_fill_color_),
       stroke_style_(other.stroke_style_),
@@ -210,7 +208,6 @@ CanvasRenderingContext2DState::CanvasRenderingContext2DState(
       font_(other.font_),
       font_for_filter_(other.font_for_filter_),
       filter_state_(other.filter_state_),
-      canvas_filter_(other.canvas_filter_),
       unparsed_css_filter_(other.unparsed_css_filter_),
       css_filter_value_(other.css_filter_value_),
       resolved_filter_(other.resolved_filter_),
@@ -234,8 +231,7 @@ CanvasRenderingContext2DState::CanvasRenderingContext2DState(
       lang_is_dirty_(other.lang_is_dirty_),
       line_dash_dirty_(other.line_dash_dirty_),
       image_smoothing_enabled_(other.image_smoothing_enabled_),
-      image_smoothing_quality_(other.image_smoothing_quality_),
-      save_type_(save_type) {
+      image_smoothing_quality_(other.image_smoothing_quality_) {
   if (mode == kCopyClipList) {
     clip_list_ = other.clip_list_;
   }
@@ -268,7 +264,6 @@ void CanvasRenderingContext2DState::Trace(Visitor* visitor) const {
   visitor->Trace(css_filter_value_);
   visitor->Trace(font_);
   visitor->Trace(font_for_filter_);
-  visitor->Trace(canvas_filter_);
   visitor->Trace(unparsed_stroke_color_);
   visitor->Trace(unparsed_fill_color_);
   FontSelectorClient::Trace(visitor);
@@ -335,18 +330,6 @@ void CanvasRenderingContext2DState::SetGlobalAlpha(double alpha) {
   image_flags_.setAlphaf(
       base::ClampRound<uint8_t>(ClampTo<float>(alpha, 0.0f, 1.0f) * 255) /
       255.0f);
-}
-
-void CanvasRenderingContext2DState::SetGlobalHDRHeadroom(double h) {
-  // Invalid values (negatives and NaNs) are expected to be avoided by the
-  // caller.
-  global_hdr_headroom_ = h;
-
-  // This will cast `global_hdr_headroom_` from a double to a float. This will
-  // not remove any needed precision, and rounding up to infinity is acceptable.
-  stroke_flags_.setTargetedHdrHeadroom(global_hdr_headroom_);
-  fill_flags_.setTargetedHdrHeadroom(global_hdr_headroom_);
-  image_flags_.setTargetedHdrHeadroom(global_hdr_headroom_);
 }
 
 void CanvasRenderingContext2DState::ClipPath(
@@ -496,16 +479,15 @@ void CanvasRenderingContext2DState::ValidateFilterState() const {
     case FilterState::kNone:
       DCHECK(!resolved_filter_);
       DCHECK(!css_filter_value_);
-      DCHECK(!canvas_filter_);
       break;
     case FilterState::kUnresolved:
     case FilterState::kInvalid:
       DCHECK(!resolved_filter_);
-      DCHECK(css_filter_value_ || canvas_filter_);
+      DCHECK(css_filter_value_);
       break;
     case FilterState::kResolved:
       DCHECK(resolved_filter_);
-      DCHECK(css_filter_value_ || canvas_filter_);
+      DCHECK(css_filter_value_);
       break;
     default:
       NOTREACHED();
@@ -520,13 +502,9 @@ sk_sp<PaintFilter> CanvasRenderingContext2DState::GetFilterForOffscreenCanvas(
   if (filter_state_ != FilterState::kUnresolved)
     return resolved_filter_;
 
-  FilterOperations operations;
-  if (canvas_filter_) {
-    operations = canvas_filter_->Operations();
-  } else {
-    operations = FilterOperationResolver::CreateOffscreenFilterOperations(
-        *css_filter_value_, font_for_filter_);
-  }
+  FilterOperations operations =
+      FilterOperationResolver::CreateOffscreenFilterOperations(
+          *css_filter_value_, font_for_filter_);
 
   // We can't reuse m_fillFlags and m_strokeFlags for the filter, since these
   // incorporate the global alpha, which isn't applicable here.
@@ -560,45 +538,38 @@ sk_sp<PaintFilter> CanvasRenderingContext2DState::GetFilter(
     Element* style_resolution_host,
     gfx::Size canvas_size,
     CanvasRenderingContext2D* context) {
-  // TODO(1189879): Investigate refactoring all filter logic into the
-  // CanvasFilterOperationResolver class
   ValidateFilterState();
 
   if (filter_state_ != FilterState::kUnresolved)
     return resolved_filter_;
 
-  FilterOperations operations;
-  if (canvas_filter_) {
-    operations = canvas_filter_->Operations();
-  } else {
-    Document& document = style_resolution_host->GetDocument();
+  Document& document = style_resolution_host->GetDocument();
 
-    // StyleResolver cannot be used in frame-less documents.
-    if (!document.GetFrame())
-      return nullptr;
-    // Update the filter value to the proper base URL if needed.
-    if (css_filter_value_->MayContainUrl()) {
-      document.UpdateStyleAndLayout(DocumentUpdateReason::kCanvas);
-      css_filter_value_->ReResolveUrl(document);
-    }
-
-    const Font* font = font_for_filter_;
-
-    // Must set font in case the filter uses any font-relative units (em, ex)
-    // If font_for_filter_ was never set (ie frame-less documents) use base font
-    if (!font_for_filter_->GetFontSelector()) [[unlikely]] {
-      if (LayoutView* layout_view = document.GetLayoutView()) {
-        font = layout_view->StyleRef().GetFont();
-      } else {
-        return nullptr;
-      }
-    }
-
-    DCHECK(font);
-
-    operations = document.GetStyleResolver().ComputeFilterOperations(
-        style_resolution_host, *font, *css_filter_value_);
+  // StyleResolver cannot be used in frame-less documents.
+  if (!document.GetFrame())
+    return nullptr;
+  // Update the filter value to the proper base URL if needed.
+  if (css_filter_value_->MayContainUrl()) {
+    document.UpdateStyleAndLayout(DocumentUpdateReason::kCanvas);
+    css_filter_value_->ReResolveUrl(document);
   }
+
+  const Font* font = font_for_filter_;
+
+  // Must set font in case the filter uses any font-relative units (em, ex)
+  // If font_for_filter_ was never set (ie frame-less documents) use base font
+  if (!font_for_filter_->GetFontSelector()) [[unlikely]] {
+    if (LayoutView* layout_view = document.GetLayoutView()) {
+      font = layout_view->StyleRef().GetFont();
+    } else {
+      return nullptr;
+    }
+  }
+
+  DCHECK(font);
+
+  FilterOperations operations = document.GetStyleResolver().ComputeFilterOperations(
+      style_resolution_host, *font, *css_filter_value_);
 
   // We can't reuse m_fillFlags and m_strokeFlags for the filter, since these
   // incorporate the global alpha, which isn't applicable here.
@@ -634,9 +605,8 @@ sk_sp<PaintFilter> CanvasRenderingContext2DState::GetFilter(
 
 void CanvasRenderingContext2DState::ClearResolvedFilter() {
   resolved_filter_.reset();
-  filter_state_ = (canvas_filter_ || css_filter_value_)
-                      ? FilterState::kUnresolved
-                      : FilterState::kNone;
+  filter_state_ =
+      css_filter_value_ ? FilterState::kUnresolved : FilterState::kNone;
   ValidateFilterState();
 }
 
@@ -733,14 +703,6 @@ void CanvasRenderingContext2DState::SetShadowColor(Color shadow_color) {
 
 void CanvasRenderingContext2DState::SetCSSFilter(const CSSValue* filter_value) {
   css_filter_value_ = filter_value;
-  canvas_filter_ = nullptr;
-  ClearResolvedFilter();
-}
-
-void CanvasRenderingContext2DState::SetCanvasFilter(
-    CanvasFilter* canvas_filter) {
-  canvas_filter_ = canvas_filter;
-  css_filter_value_ = nullptr;
   ClearResolvedFilter();
 }
 

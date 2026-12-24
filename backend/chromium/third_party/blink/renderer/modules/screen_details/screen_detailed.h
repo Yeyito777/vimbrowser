@@ -24,8 +24,6 @@ class MODULES_EXPORT ScreenDetailed final : public Screen {
   static bool AreWebExposedScreenDetailedPropertiesEqual(
       const display::ScreenInfo& prev,
       const display::ScreenInfo& current);
-  static bool AreHdrHeadroomEqual(const display::ScreenInfo& prev,
-                                  const display::ScreenInfo& current);
 
   // Web-exposed interface (additional per-screen information):
   int left() const;
@@ -34,7 +32,6 @@ class MODULES_EXPORT ScreenDetailed final : public Screen {
   bool isInternal() const;
   float devicePixelRatio() const;
   String label() const;
-  float hdrHeadroom() const;
 
   // Fired when the hdrHeadroom attribute changes.
   DEFINE_ATTRIBUTE_EVENT_LISTENER(hdrheadroomchange, kHdrheadroomchange)

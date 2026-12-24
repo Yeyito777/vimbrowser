@@ -21,8 +21,5 @@
     Measure
   ] Promise<undefined> observe(FileSystemHandle handle,
                           optional FileSystemObserverObserveOptions options = {});
-  [
-    RuntimeEnabled=FileSystemObserverUnobserve
-  ] void unobserve(FileSystemHandle handle);
   [Measure] void disconnect();
 };

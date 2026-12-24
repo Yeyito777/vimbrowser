@@ -99,8 +99,4 @@ enum AppendMode {
       MeasureAs=ChangeTypeUsingConfig,
       CallWith=ExecutionContext
     ] void changeType(SourceBufferConfig config);
-
-    // Gets or sets the TrackDefaultList this SourceBuffer may consult during
-    // the initialization segment algorithm.
-    [RaisesException=Setter, RuntimeEnabled=MediaSourceExperimental] attribute TrackDefaultList trackDefaults;
 };

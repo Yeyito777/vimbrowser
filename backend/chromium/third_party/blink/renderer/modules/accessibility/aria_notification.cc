@@ -10,19 +10,6 @@ namespace blink {
 
 namespace {
 
-ax::mojom::blink::AriaNotificationInterrupt AsEnum(
-    const V8AriaNotifyInterrupt& interrupt) {
-  switch (interrupt.AsEnum()) {
-    case V8AriaNotifyInterrupt::Enum::kNone:
-      return ax::mojom::blink::AriaNotificationInterrupt::kNone;
-    case V8AriaNotifyInterrupt::Enum::kAll:
-      return ax::mojom::blink::AriaNotificationInterrupt::kAll;
-    case V8AriaNotifyInterrupt::Enum::kPending:
-      return ax::mojom::blink::AriaNotificationInterrupt::kPending;
-  }
-  NOTREACHED();
-}
-
 ax::mojom::blink::AriaNotificationPriority AsEnum(
     const V8AriaNotifyPriority& priority) {
   switch (priority.AsEnum()) {
@@ -39,9 +26,7 @@ ax::mojom::blink::AriaNotificationPriority AsEnum(
 AriaNotification::AriaNotification(const String& announcement,
                                    const AriaNotificationOptions* options)
     : announcement_(announcement),
-      priority_(AsEnum(options->priority())),
-      interrupt_(AsEnum(options->interrupt())),
-      type_(options->type()) {}
+      priority_(AsEnum(options->priority())) {}
 
 void AriaNotifications::Add(const String& announcement,
                             const AriaNotificationOptions* options) {

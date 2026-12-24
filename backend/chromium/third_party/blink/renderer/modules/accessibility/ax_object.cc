@@ -1093,15 +1093,9 @@ void SerializeAriaNotificationAttributes(const AriaNotifications& notifications,
     announcements.emplace_back(TruncateString(notification.Announcement()));
     priority_properties.emplace_back(
         static_cast<int32_t>(notification.Priority()));
-    if (RuntimeEnabledFeatures::AriaNotifyV2Enabled()) {
-      notification_types.emplace_back(TruncateString(notification.Type()));
-      interrupt_properties.emplace_back(
-          static_cast<int32_t>(notification.Interrupt()));
-    } else {
-      notification_types.emplace_back();
-      interrupt_properties.emplace_back(static_cast<int32_t>(
-          ax::mojom::blink::AriaNotificationInterrupt::kNone));
-    }
+    notification_types.emplace_back();
+    interrupt_properties.emplace_back(static_cast<int32_t>(
+        ax::mojom::blink::AriaNotificationInterrupt::kNone));
   }
 
   node_data->AddStringListAttribute(
@@ -1395,39 +1389,6 @@ void AXObject::SerializeColorAttributes(ui::AXNodeData* node_data) const {
 
   if (RGBA32 color = GetColor())
     node_data->AddIntAttribute(ax::mojom::blink::IntAttribute::kColor, color);
-}
-
-void AXObject::SerializeImplicitActions(ui::AXNodeData* node_data) const {
-  // Serialize implicit actions for the following roles only.
-  if (RoleValue() != ax::mojom::blink::Role::kMenuItem &&
-      RoleValue() != ax::mojom::blink::Role::kListBoxOption &&
-      RoleValue() != ax::mojom::blink::Role::kMenuListOption) {
-    return;
-  }
-
-  // Sometimes the children of these elements are nested in a generic container,
-  // skip the container to reach the actions we wish to surface.
-  const AXObjectVector& children = ChildrenIncludingIgnored();
-  bool hasContainer =
-      children.size() == 1 &&
-      (children[0]->RoleValue() == ax::mojom::blink::Role::kGenericContainer ||
-       children[0]->RoleValue() == ax::mojom::blink::Role::kNone);
-  const AXObjectVector& potential_actions =
-      hasContainer ? children[0]->ChildrenIncludingIgnored() : children;
-
-  auto actions_ids = node_data->GetIntListAttribute(
-      ax::mojom::blink::IntListAttribute::kActionsIds);
-  for (const auto& child : potential_actions) {
-    if (child->RoleValue() == ax::mojom::blink::Role::kButton ||
-        child->RoleValue() == ax::mojom::blink::Role::kLink) {
-      actions_ids.push_back(child->AXObjectID());
-    }
-  }
-
-  if (!actions_ids.empty()) {
-    node_data->AddIntListAttribute(
-        ax::mojom::blink::IntListAttribute::kActionsIds, actions_ids);
-  }
 }
 
 void AXObject::SerializeElementAttributes(ui::AXNodeData* node_data) const {
@@ -1957,12 +1918,6 @@ void AXObject::SerializeRelationAttributes(ui::AXNodeData* node_data) const {
         active_descendant->AXObjectID());
   }
 
-  if (RuntimeEnabledFeatures::AriaActionsEnabled()) {
-    AddIntListAttributeFromObjects(
-        ax::mojom::blink::IntListAttribute::kActionsIds,
-        RelationVectorFromAria(html_names::kAriaActionsAttr), node_data);
-  }
-
   AddIntListAttributeFromObjects(
       ax::mojom::blink::IntListAttribute::kControlsIds,
       RelationVectorFromAria(html_names::kAriaControlsAttr), node_data);
@@ -2264,11 +2219,6 @@ void AXObject::SerializeUnignoredAttributes(ui::AXNodeData* node_data,
     TruncateAndAddStringAttribute(
         node_data, ax::mojom::blink::StringAttribute::kKeyShortcuts,
         AriaAttribute(html_names::kAriaKeyshortcutsAttr));
-    if (RuntimeEnabledFeatures::AccessibilityAriaVirtualContentEnabled()) {
-      TruncateAndAddStringAttribute(
-          node_data, ax::mojom::blink::StringAttribute::kVirtualContent,
-          AriaAttribute(html_names::kAriaVirtualcontentAttr));
-    }
 
     if (IsAriaAttributeTrue(html_names::kAriaBusyAttr)) {
       node_data->AddBoolAttribute(ax::mojom::blink::BoolAttribute::kBusy, true);
@@ -2343,19 +2293,6 @@ void AXObject::SerializeUnignoredAttributes(ui::AXNodeData* node_data,
           ax::mojom::blink::IntListAttribute::kControlsIds,
           {static_cast<int32_t>(scroller->AXObjectID())});
     }
-  }
-
-  // Check for presence of aria-actions. Even if the value is empty or the
-  // targets are hidden, we still want to expose that there could be actions.
-  if (RuntimeEnabledFeatures::AriaActionsEnabled() &&
-      HasAriaAttribute(html_names::kAriaActionsAttr)) {
-    node_data->AddState(ax::mojom::blink::State::kHasActions);
-  }
-
-  // Author-defined actions should take precedence over implicit ones.
-  if (RuntimeEnabledFeatures::AccessibilityImplicitActionsEnabled() &&
-      !HasAriaAttribute(html_names::kAriaActionsAttr)) {
-    SerializeImplicitActions(node_data);
   }
 
   if (IsScrollableContainer())
@@ -2958,32 +2895,6 @@ ax::mojom::blink::Role AXObject::ComputeFinalRoleForSerialization() const {
     }
   }
 
-  if (RuntimeEnabledFeatures::AccessibilityMinRoleTabbableEnabled()) {
-    // Expose focused generic containers as a group.
-    // Focused generics also get a repaired name from contents.
-    // Therefore, the event generator will also fire role and name change events
-    // as they receive focus.
-    if (role_ == ax::mojom::blink::Role::kGenericContainer && IsFocused() &&
-        !HasAriaAttribute(html_names::kRoleAttr)) {
-      return ax::mojom::blink::Role::kGroup;
-    }
-  }
-
-  // In some cases custom elements are ignored to avoid duplicated semantics,
-  // since authors will often copy the ARIA properties into an element within
-  // the shadow dom. In these cases the role is also supposed to be "none". We
-  // do that here so a complex internal role change does not need to occur when
-  // focusability, aria-owns or aria-live change. See also
-  // AXNodeObject::ShouldIncludeBasedOnSemantics(). Note: since the node is
-  // ignored this does not impact any platform trees, but it does make this case
-  // easier to spot in blink dump tree tests
-  if (RuntimeEnabledFeatures::AccessibilityCustomElementRoleNoneEnabled()) {
-    if (role_ == ax::mojom::blink::Role::kGenericContainer && IsIgnored() &&
-        GetElement() && GetElement()->IsCustomElement()) {
-      return ax::mojom::blink::Role::kNone;
-    }
-  }
-
   // Customizable select elements which have interactive content in their popup
   // get their role changed to dialog. This is computed before serialization
   // because there is a lot of other code which looks at kMenuListPopup which we
@@ -3484,23 +3395,17 @@ void AXObject::UpdateCachedAttributeValuesIfNeeded(
   bool is_aria_hidden = ComputeIsAriaHidden();
   bool is_in_menu_list_subtree = ComputeIsInMenuListSubtree();
   bool is_descendant_of_disabled_node = ComputeIsDescendantOfDisabledNode();
-  bool is_ignored_as_inside_inactive_scroll_marker_tab =
-      ComputeIsIgnoredAsInsideInactiveScrollMarkerTab();
   bool is_changing_inherited_values = false;
   if (cached_is_inert_ != is_inert ||
       cached_is_aria_hidden_ != is_aria_hidden ||
       cached_is_in_menu_list_subtree_ != is_in_menu_list_subtree ||
       cached_is_descendant_of_disabled_node_ !=
-          is_descendant_of_disabled_node ||
-      cached_is_ignored_as_inside_inactive_scroll_marker_tab_ !=
-          is_ignored_as_inside_inactive_scroll_marker_tab) {
+          is_descendant_of_disabled_node) {
     is_changing_inherited_values = true;
     cached_is_inert_ = is_inert;
     cached_is_aria_hidden_ = is_aria_hidden;
     cached_is_in_menu_list_subtree_ = is_in_menu_list_subtree;
     cached_is_descendant_of_disabled_node_ = is_descendant_of_disabled_node;
-    cached_is_ignored_as_inside_inactive_scroll_marker_tab_ =
-        is_ignored_as_inside_inactive_scroll_marker_tab;
   }
 
   // Must be after inert computation, because focusability depends on that, but
@@ -4063,14 +3968,8 @@ bool AXObject::IsExcludedByFormControlsFilter() const {
   return true;
 }
 
-
 bool AXObject::ComputeIsIgnoredButIncludedInTree() {
   CHECK(!IsDetached());
-
-  // Nothing inside an inactive scroll marker's tab is included in the tree.
-  if (InsideInactiveScrollMarkerTab()) {
-    return false;
-  }
 
   // If an inline text box is ignored, it is never included in the tree.
   if (IsAXInlineTextBox()) {
@@ -4586,28 +4485,6 @@ String AXObject::SimplifyName(const String& str,
             << ParentChainToStringHelper(this);
       }
 #endif
-      if (RuntimeEnabledFeatures::AccessibilityProhibitedNamesEnabled()) {
-        // Log error on dev tools console the first time.
-        GetElement()->AddConsoleMessage(
-            mojom::blink::ConsoleMessageSource::kRendering,
-            mojom::blink::ConsoleMessageLevel::kError,
-            String(GetProhibitedNameError(str, name_from)));
-      }
-    }
-
-    if (RuntimeEnabledFeatures::AccessibilityProhibitedNamesEnabled()) {
-      // Prohibited names are repaired by moving them to the description field,
-      // where they will not override the contents of the element for screen
-      // reader users. Exception: if it would be redundant with the inner
-      // contents, then the name is stripped out rather than repaired.
-      name_from = ax::mojom::blink::NameFrom::kProhibited;
-      // If already redundant with inner text, do not repair to description
-      if (name_from == ax::mojom::blink::NameFrom::kContents ||
-          simplified ==
-              GetElement()->GetInnerTextWithoutUpdate().StripWhiteSpace()) {
-        name_from = ax::mojom::blink::NameFrom::kProhibitedAndRedundant;
-      }
-      return "";
     }
   }
 
@@ -4637,13 +4514,9 @@ String AXObject::ComputedName(ax::mojom::blink::NameFrom* name_from_out) const {
 }
 
 bool AXObject::IsNameProhibited() const {
-  if (CanSetFocusAttribute() &&
-      !RuntimeEnabledFeatures::AccessibilityMinRoleTabbableEnabled()) {
+  if (CanSetFocusAttribute()) {
     // Make an exception for focusable elements. ATs will likely read the name
     // of a focusable element even if it has the wrong role.
-    // We do not need to do this if/when AccessibilityMinRoleTabbableEnabled
-    // becomes enabled by default, because focusable objects will get a
-    // minimum role of group, which can support an accessible name.
     // TODO(crbug.com/350528330): Test to see whether the following content
     // works in all screen readers we support, and if not, we should return true
     // here: <div tabindex="0" aria-label="Some label"></div>. Either way,
@@ -5339,11 +5212,6 @@ int AXObject::TextOffsetInFormattingContext(int offset) const {
   return offset;
 }
 
-int AXObject::TextOffsetInContainer(int offset) const {
-  DCHECK_GE(offset, 0);
-  return offset;
-}
-
 ax::mojom::blink::DefaultActionVerb AXObject::Action() const {
   Element* action_element = ActionElement();
 
@@ -5758,17 +5626,7 @@ ax::mojom::blink::Role AXObject::DetermineAriaRole() const {
       // the conditions upon which elements with role="none"/"presentation"
       // must be included in the tree. Return Role::kUnknown, so that the
       // native HTML role is used instead.
-      if (RuntimeEnabledFeatures::AccessibilityCustomElementRoleNoneEnabled()) {
-        if (!GetElement()->IsCustomElement()) {
-          // Custom elements that have ARIA
-          // attributes are allowed to use role="none" to hide themselves,
-          // because it's assumed they will copy the ARIA attributes into inner
-          // elements. See https://github.com/w3c/aria/issues/2303.
-          return ax::mojom::blink::Role::kUnknown;
-        }
-      } else {
-        return ax::mojom::blink::Role::kUnknown;
-      }
+      return ax::mojom::blink::Role::kUnknown;
     }
   }
 
@@ -6937,22 +6795,6 @@ void AXObject::Scroll(ax::mojom::blink::Action scroll_action,
   }
 
   SetScrollOffset(gfx::Point(x, y), source_type);
-
-  if (!RuntimeEnabledFeatures::
-          SynthesizedKeyboardEventsForAccessibilityActionsEnabled())
-    return;
-
-  // There are no keys that produce scroll left/right, so we shouldn't
-  // synthesize any keyboard events for these actions.
-  if (scroll_action == ax::mojom::blink::Action::kScrollLeft ||
-      scroll_action == ax::mojom::blink::Action::kScrollRight)
-    return;
-
-  LocalDOMWindow* local_dom_window = GetDocument()->domWindow();
-  DispatchKeyboardEvent(local_dom_window, WebInputEvent::Type::kRawKeyDown,
-                        scroll_action);
-  DispatchKeyboardEvent(local_dom_window, WebInputEvent::Type::kKeyUp,
-                        scroll_action);
 }
 
 bool AXObject::IsTableLikeRole() const {
@@ -7697,30 +7539,11 @@ bool AXObject::OnNativeShowContextMenuAction() {
     return false;
 
   LocalDOMWindow* local_dom_window = GetDocument()->domWindow();
-  if (RuntimeEnabledFeatures::
-          SynthesizedKeyboardEventsForAccessibilityActionsEnabled()) {
-    // To make less evident that the events are synthesized, we have to emit
-    // them in this order: 1) keydown. 2) contextmenu. 3) keyup.
-    DispatchKeyboardEvent(local_dom_window, WebInputEvent::Type::kRawKeyDown,
-                          ax::mojom::blink::Action::kShowContextMenu);
-  }
 
   ContextMenuAllowedScope scope;
   WebInputEventResult result =
       document->GetFrame()->GetEventHandler().ShowNonLocatedContextMenu(
           element, kMenuSourceKeyboard);
-
-  // The node may have ceased to exist due to the event handler actions, so we
-  // check its detached state. We also check the result of the contextMenu
-  // event: if it was consumed by the system, executing the default action, we
-  // don't synthesize the keyup event because it would not be produced normally;
-  // the system context menu captures it and never reaches the DOM.
-  if (!IsDetached() && result != WebInputEventResult::kHandledSystem &&
-      RuntimeEnabledFeatures::
-          SynthesizedKeyboardEventsForAccessibilityActionsEnabled()) {
-    DispatchKeyboardEvent(local_dom_window, WebInputEvent::Type::kKeyUp,
-                          ax::mojom::blink::Action::kShowContextMenu);
-  }
 
   return true;
 }

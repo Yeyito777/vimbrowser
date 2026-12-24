@@ -4,8 +4,6 @@
 
 #include "third_party/blink/renderer/modules/webgpu/gpu_adapter_info.h"
 
-#include "third_party/blink/renderer/modules/webgpu/gpu_memory_heap_info.h"
-#include "third_party/blink/renderer/modules/webgpu/gpu_subgroup_matrix_config.h"
 
 namespace blink {
 
@@ -35,10 +33,6 @@ GPUAdapterInfo::GPUAdapterInfo(const String& vendor,
       d3d_shader_model_(d3d_shader_model),
       vk_driver_version_(vk_driver_version),
       power_preference_(power_preference) {}
-
-void GPUAdapterInfo::AppendMemoryHeapInfo(GPUMemoryHeapInfo* info) {
-  memory_heaps_.push_back(info);
-}
 
 void GPUAdapterInfo::AppendSubgroupMatrixConfig(
     GPUSubgroupMatrixConfig* config) {
@@ -83,24 +77,6 @@ const String& GPUAdapterInfo::backend() const {
 
 const String& GPUAdapterInfo::type() const {
   return type_;
-}
-
-const HeapVector<Member<GPUMemoryHeapInfo>>& GPUAdapterInfo::memoryHeaps()
-    const {
-  return memory_heaps_;
-}
-
-const HeapVector<Member<GPUSubgroupMatrixConfig>>&
-GPUAdapterInfo::subgroupMatrixConfigs() const {
-  return subgroup_matrix_configs_;
-}
-
-const std::optional<uint32_t>& GPUAdapterInfo::d3dShaderModel() const {
-  return d3d_shader_model_;
-}
-
-const std::optional<uint32_t>& GPUAdapterInfo::vkDriverVersion() const {
-  return vk_driver_version_;
 }
 
 const String& GPUAdapterInfo::powerPreference() const {

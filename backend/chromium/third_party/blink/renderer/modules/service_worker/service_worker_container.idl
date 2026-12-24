@@ -30,9 +30,7 @@
 
 // https://w3c.github.io/ServiceWorker/#serviceworkercontainer-interface
 [
-    // TODO(https://crbug.com/422940475): This should be exposed to
-    // Window,Worker once we support SharedWorkers.
-    Exposed(Window StableBlinkFeatures,DedicatedWorker ServiceWorkerInDedicatedWorker),
+    Exposed(Window StableBlinkFeatures),
     SecureContext
 ] interface ServiceWorkerContainer : EventTarget {
     readonly attribute ServiceWorker? controller;

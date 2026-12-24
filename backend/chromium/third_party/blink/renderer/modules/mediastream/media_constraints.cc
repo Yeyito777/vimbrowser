@@ -505,9 +505,6 @@ MediaTrackConstraintSetPlatform::MediaTrackConstraintSetPlatform()
       zoom("zoom"),
       torch("torch"),
       background_blur("backgroundBlur"),
-      background_segmentation_mask("backgroundSegmentationMask"),
-      eye_gaze_correction("eyeGazeCorrection"),
-      face_framing("faceFraming"),
       media_stream_source("mediaStreamSource"),
       render_to_associated_sink("chromeRenderToAssociatedSink"),
       goog_noise_reduction("googNoiseReduction") {}
@@ -550,9 +547,6 @@ Vector<const BaseConstraint*> MediaTrackConstraintSetPlatform::AllConstraints()
           &zoom,
           &torch,
           &background_blur,
-          &background_segmentation_mask,
-          &eye_gaze_correction,
-          &face_framing,
           &render_to_associated_sink,
           &goog_noise_reduction};
 }

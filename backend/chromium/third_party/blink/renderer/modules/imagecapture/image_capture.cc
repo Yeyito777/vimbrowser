@@ -65,7 +65,6 @@ enum class ImageCapture::MediaTrackConstraintSetType {
 namespace {
 
 using BackgroundBlurMode = media::mojom::blink::BackgroundBlurMode;
-using EyeGazeCorrectionMode = media::mojom::blink::EyeGazeCorrectionMode;
 using FillLightMode = media::mojom::blink::FillLightMode;
 using MeteringMode = media::mojom::blink::MeteringMode;
 using RedEyeReduction = media::mojom::blink::RedEyeReduction;
@@ -194,16 +193,6 @@ void CopyCommonMembers(const T* source,
   }
   if (source->hasBackgroundBlur()) {
     destination->setBackgroundBlur(source->backgroundBlur());
-  }
-  if (source->hasBackgroundSegmentationMask()) {
-    destination->setBackgroundSegmentationMask(
-        source->backgroundSegmentationMask());
-  }
-  if (source->hasEyeGazeCorrection()) {
-    destination->setEyeGazeCorrection(source->eyeGazeCorrection());
-  }
-  if (source->hasFaceFraming()) {
-    destination->setFaceFraming(source->faceFraming());
   }
 }
 
@@ -520,14 +509,6 @@ BackgroundBlurMode ParseBackgroundBlur(bool blink_mode) {
   return blink_mode ? BackgroundBlurMode::BLUR : BackgroundBlurMode::OFF;
 }
 
-EyeGazeCorrectionMode ParseEyeGazeCorrection(bool blink_mode) {
-  return blink_mode ? EyeGazeCorrectionMode::ON : EyeGazeCorrectionMode::OFF;
-}
-
-MeteringMode ParseFaceFraming(bool blink_mode) {
-  return blink_mode ? MeteringMode::CONTINUOUS : MeteringMode::NONE;
-}
-
 MeteringMode ParseMeteringMode(const String& blink_mode) {
   if (blink_mode == "manual")
     return MeteringMode::MANUAL;
@@ -557,17 +538,6 @@ bool ToBooleanMode(BackgroundBlurMode mode) {
     case BackgroundBlurMode::OFF:
       return false;
     case BackgroundBlurMode::BLUR:
-      return true;
-  }
-  NOTREACHED();
-}
-
-bool ToBooleanMode(EyeGazeCorrectionMode mode) {
-  switch (mode) {
-    case EyeGazeCorrectionMode::OFF:
-      return false;
-    case EyeGazeCorrectionMode::ON:
-    case EyeGazeCorrectionMode::STARE:
       return true;
   }
   NOTREACHED();
@@ -1465,16 +1435,6 @@ void MaybeSetBackgroundBlurSetting(bool value,
 
 void MaybeSetBoolSetting(bool value,
                          const Vector<bool>& capability,
-                         std::optional<bool>& setting) {
-  if (!std::ranges::contains(capability, value)) {
-    return;
-  }
-
-  setting = value;
-}
-
-void MaybeSetBoolSetting(bool value,
-                         const Vector<bool>& capability,
                          bool& has_setting,
                          bool& setting) {
   if (!std::ranges::contains(capability, value)) {
@@ -1483,29 +1443,6 @@ void MaybeSetBoolSetting(bool value,
 
   has_setting = true;
   setting = value;
-}
-
-void MaybeSetEyeGazeCorrectionSetting(
-    bool value,
-    const Vector<bool>& capability,
-    std::optional<EyeGazeCorrectionMode>& setting) {
-  if (!std::ranges::contains(capability, value)) {
-    return;
-  }
-
-  setting = ParseEyeGazeCorrection(value);
-}
-
-void MaybeSetFaceFramingSetting(bool value,
-                                const Vector<bool>& capability,
-                                bool& has_setting,
-                                MeteringMode& setting) {
-  if (!std::ranges::contains(capability, value)) {
-    return;
-  }
-
-  has_setting = true;
-  setting = ParseFaceFraming(value);
 }
 
 void MaybeSetDoubleSetting(double value,
@@ -1722,17 +1659,6 @@ void ImageCapture::GotPhotoState(
       capabilities_->hasBackgroundBlur() != capabilities->hasBackgroundBlur() ||
       (capabilities_->hasBackgroundBlur() &&
        capabilities_->backgroundBlur() != capabilities->backgroundBlur())) {
-    std::move(callback).Run(true);
-    return;
-  }
-
-  // Check whether face framing settings and capabilities have changed.
-  if (settings_->hasFaceFraming() != settings->hasFaceFraming() ||
-      (settings_->hasFaceFraming() &&
-       settings_->faceFraming() != settings->faceFraming()) ||
-      capabilities_->hasFaceFraming() != capabilities->hasFaceFraming() ||
-      (capabilities_->hasFaceFraming() &&
-       capabilities_->faceFraming() != capabilities->faceFraming())) {
     std::move(callback).Run(true);
     return;
   }
@@ -2051,24 +1977,6 @@ void ImageCapture::SetVideoTrackDeviceSettingsFromTrack(
           *device_settings->background_blur, capabilities_->backgroundBlur(),
           settings->has_background_blur_mode, settings->background_blur_mode);
     }
-    if (device_settings->background_segmentation_mask.has_value() &&
-        capabilities_->hasBackgroundSegmentationMask()) {
-      MaybeSetBoolSetting(*device_settings->background_segmentation_mask,
-                          capabilities_->backgroundSegmentationMask(),
-                          settings->background_segmentation_mask_state);
-    }
-    if (device_settings->eye_gaze_correction.has_value() &&
-        capabilities_->hasEyeGazeCorrection()) {
-      MaybeSetEyeGazeCorrectionSetting(*device_settings->eye_gaze_correction,
-                                       capabilities_->eyeGazeCorrection(),
-                                       settings->eye_gaze_correction_mode);
-    }
-    if (device_settings->face_framing.has_value() &&
-        capabilities_->hasFaceFraming()) {
-      MaybeSetFaceFramingSetting(
-          *device_settings->face_framing, capabilities_->faceFraming(),
-          settings->has_face_framing_mode, settings->face_framing_mode);
-    }
 
     if (service_.is_bound() &&
         (settings->has_exposure_compensation || settings->has_exposure_time ||
@@ -2077,10 +1985,7 @@ void ImageCapture::SetVideoTrackDeviceSettingsFromTrack(
          settings->has_saturation || settings->has_sharpness ||
          settings->has_focus_distance || settings->has_pan ||
          settings->has_tilt || settings->has_zoom || settings->has_torch ||
-         settings->has_background_blur_mode ||
-         settings->has_face_framing_mode ||
-         settings->eye_gaze_correction_mode.has_value() ||
-         settings->background_segmentation_mask_state.has_value())) {
+         settings->has_background_blur_mode)) {
       service_->SetPhotoOptions(
           SourceId(), std::move(settings),
           blink::BindOnce(&ImageCapture::OnSetVideoTrackDeviceSettingsFromTrack,
@@ -2329,42 +2234,6 @@ void ImageCapture::ApplyMediaTrackConstraintSetToSettings(
       settings->background_blur_mode = ParseBackgroundBlur(setting);
     }
   }
-  if (constraint_set->hasBackgroundSegmentationMask() &&
-      effective_capabilities->hasBackgroundSegmentationMask()) {
-    bool has_setting = false;
-    bool setting;
-    effective_capabilities->setBackgroundSegmentationMask(ApplyValueConstraint(
-        &has_setting, &setting,
-        effective_capabilities->backgroundSegmentationMask(),
-        constraint_set->backgroundSegmentationMask(), constraint_set_type));
-    if (has_setting) {
-      settings->background_segmentation_mask_state.emplace(setting);
-    }
-  }
-  if (constraint_set->hasEyeGazeCorrection() &&
-      effective_capabilities->hasEyeGazeCorrection()) {
-    bool has_setting = false;
-    bool setting;
-    effective_capabilities->setEyeGazeCorrection(ApplyValueConstraint(
-        &has_setting, &setting, effective_capabilities->eyeGazeCorrection(),
-        constraint_set->eyeGazeCorrection(), constraint_set_type));
-    if (has_setting) {
-      settings->eye_gaze_correction_mode.emplace(
-          ParseEyeGazeCorrection(setting));
-    }
-  }
-  if (constraint_set->hasFaceFraming() &&
-      effective_capabilities->hasFaceFraming()) {
-    bool has_setting = false;
-    bool setting;
-    effective_capabilities->setFaceFraming(ApplyValueConstraint(
-        &has_setting, &setting, effective_capabilities->faceFraming(),
-        constraint_set->faceFraming(), constraint_set_type));
-    if (has_setting) {
-      settings->has_face_framing_mode = true;
-      settings->face_framing_mode = ParseFaceFraming(setting);
-    }
-  }
 }
 
 // TODO(crbug.com/708723): Integrate image capture constraints processing with
@@ -2535,35 +2404,6 @@ bool ImageCapture::CheckMediaTrackConstraintSet(
     MaybeRejectWithOverconstrainedError(
         resolver, "backgroundBlur",
         "backgroundBlur setting value not supported");
-    return false;
-  }
-  if (constraint_set->hasBackgroundSegmentationMask() &&
-      effective_capabilities->hasBackgroundSegmentationMask() &&
-      !CheckValueConstraint(
-          effective_capabilities->backgroundSegmentationMask(),
-          constraint_set->backgroundSegmentationMask(), constraint_set_type)) {
-    MaybeRejectWithOverconstrainedError(
-        resolver, "backgroundSegmentationMask",
-        "backgroundSegmentationMask setting value not supported");
-    return false;
-  }
-  if (constraint_set->hasEyeGazeCorrection() &&
-      effective_capabilities->hasEyeGazeCorrection() &&
-      !CheckValueConstraint(effective_capabilities->eyeGazeCorrection(),
-                            constraint_set->eyeGazeCorrection(),
-                            constraint_set_type)) {
-    MaybeRejectWithOverconstrainedError(
-        resolver, "eyeGazeCorrection",
-        "eyeGazeCorrection setting value not supported");
-    return false;
-  }
-  if (constraint_set->hasFaceFraming() &&
-      effective_capabilities->hasFaceFraming() &&
-      !CheckValueConstraint(effective_capabilities->faceFraming(),
-                            constraint_set->faceFraming(),
-                            constraint_set_type)) {
-    MaybeRejectWithOverconstrainedError(
-        resolver, "faceFraming", "faceFraming setting value not supported");
     return false;
   }
 
@@ -2841,45 +2681,6 @@ void ImageCapture::UpdateMediaTrackSettingsAndCapabilities(
         ToBooleanMode(photo_state->background_blur_mode));
   }
 
-  if (!photo_state->supported_background_segmentation_mask_states.empty()) {
-    capabilities_->setBackgroundSegmentationMask(
-        photo_state->supported_background_segmentation_mask_states);
-    settings_->setBackgroundSegmentationMask(
-        photo_state->current_background_segmentation_mask_state);
-  }
-
-  if (!photo_state->supported_eye_gaze_correction_modes.empty()) {
-    Vector<bool> supported_eye_gaze_correction_modes;
-    for (const auto& mode : photo_state->supported_eye_gaze_correction_modes) {
-      bool boolean_mode = ToBooleanMode(mode);
-      if (!std::ranges::contains(supported_eye_gaze_correction_modes,
-                                 boolean_mode)) {
-        supported_eye_gaze_correction_modes.push_back(boolean_mode);
-      }
-    }
-    capabilities_->setEyeGazeCorrection(
-        std::move(supported_eye_gaze_correction_modes));
-    settings_->setEyeGazeCorrection(
-        ToBooleanMode(photo_state->current_eye_gaze_correction_mode));
-  }
-
-  if (!photo_state->supported_face_framing_modes.empty()) {
-    Vector<bool> supported_face_framing_modes;
-    for (auto mode : photo_state->supported_face_framing_modes) {
-      if (mode == MeteringMode::CONTINUOUS ||
-          mode == MeteringMode::SINGLE_SHOT) {
-        supported_face_framing_modes.push_back(true);
-      } else if (mode == MeteringMode::NONE) {
-        supported_face_framing_modes.push_back(false);
-      }
-    }
-    if (!supported_face_framing_modes.empty()) {
-      capabilities_->setFaceFraming(supported_face_framing_modes);
-      settings_->setFaceFraming(photo_state->current_face_framing_mode !=
-                                MeteringMode::NONE);
-    }
-  }
-
   std::move(initialized_callback).Run();
 }
 
@@ -3053,27 +2854,6 @@ ImageCapture::GetConstraintWithCapabilityExistenceMismatch(
           CapabilityExists(capabilities_->hasBackgroundBlur()),
           constraint_set_type)) {
     return "backgroundBlur";
-  }
-  if (constraint_set->hasBackgroundSegmentationMask() &&
-      !CheckIfCapabilityExistenceSatisfiesConstraint(
-          constraint_set->backgroundSegmentationMask(),
-          CapabilityExists(capabilities_->hasBackgroundSegmentationMask()),
-          constraint_set_type)) {
-    return "backgroundSegmentationMask";
-  }
-  if (constraint_set->hasEyeGazeCorrection() &&
-      !CheckIfCapabilityExistenceSatisfiesConstraint(
-          constraint_set->eyeGazeCorrection(),
-          CapabilityExists(capabilities_->hasEyeGazeCorrection()),
-          constraint_set_type)) {
-    return "eyeGazeCorrection";
-  }
-  if (constraint_set->hasFaceFraming() &&
-      !CheckIfCapabilityExistenceSatisfiesConstraint(
-          constraint_set->faceFraming(),
-          CapabilityExists(capabilities_->hasFaceFraming()),
-          constraint_set_type)) {
-    return "faceFraming";
   }
   return std::nullopt;
 }

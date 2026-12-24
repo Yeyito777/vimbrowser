@@ -114,10 +114,6 @@ void UpdateRequestResult(UserMediaRequest* request,
       base::UmaHistogramEnumeration(
           "WebRTC.UserMediaRequest.GetDisplayMedia.Result2", result);
       return;
-    case UserMediaRequestType::kAllScreensMedia:
-      base::UmaHistogramEnumeration(
-          "WebRTC.UserMediaRequest.GetAllScreensMedia.Result2", result);
-      return;
   }
 }
 
@@ -740,9 +736,7 @@ void UserMediaProcessor::SetupAudioInput() {
 
   TrackControls& audio_controls = stream_controls->audio;
   audio_controls.stream_type =
-      (request->MediaRequestType() == UserMediaRequestType::kAllScreensMedia)
-          ? MediaStreamType::NO_SERVICE
-          : request->AudioMediaStreamType();
+      request->AudioMediaStreamType();
 
   if (audio_controls.stream_type == MediaStreamType::DISPLAY_AUDIO_CAPTURE) {
     SelectAudioSettings(request, {blink::AudioDeviceCaptureCapability()});
@@ -967,9 +961,6 @@ void UserMediaProcessor::SetupVideoInput() {
 
   stream_controls->request_pan_tilt_zoom_permission =
       IsPanTiltZoomPermissionRequested(request->VideoConstraints());
-
-  stream_controls->request_all_screens =
-      request->MediaRequestType() == UserMediaRequestType::kAllScreensMedia;
 
   stream_controls->exclude_self_browser_surface =
       request->exclude_self_browser_surface();

@@ -16,38 +16,6 @@ namespace {
 // position.
 const double kButtonActivationThreshold = 0.9;
 
-template <typename T>
-auto AsSpan(const T& collection) {
-  return collection.AsSpan();
-}
-
-template <size_t N>
-Vector<int> GetSetBitIndexes(const std::bitset<N>& bitset) {
-  Vector<int> set_bits;
-  for (size_t i = 0; i < bitset.size(); ++i) {
-    if (bitset.test(i)) {
-      set_bits.push_back(static_cast<int>(i));
-    }
-  }
-  return set_bits;
-}
-
-template <typename Collection,
-          typename Pred = std::equal_to<typename Collection::ValueType>>
-bool Compare(const Collection* old_array,
-             const Collection* new_array,
-             Pred pred = Pred{}) {
-  if (old_array && new_array) {
-    // Both arrays are non-null.
-    return !std::ranges::equal(AsSpan(*old_array), AsSpan(*new_array), pred);
-  } else if (old_array != new_array) {
-    // Exactly one array is non-null.
-    return true;
-  }
-  // Both arrays are null, or the arrays are identical.
-  return false;
-}
-
 }  // namespace
 
 // static
@@ -81,11 +49,8 @@ void GamepadComparisons::HasGamepadConnectionChanged(bool old_connected,
 
 GamepadStateCompareResult::GamepadStateCompareResult(
     const HeapVector<Member<Gamepad>>& old_gamepads,
-    const HeapVector<Member<Gamepad>>& new_gamepads,
-    bool compare_all_axes,
-    bool compare_all_buttons) {
-  any_change_ = CompareGamepads(old_gamepads, new_gamepads, compare_all_axes,
-                                compare_all_buttons);
+    const HeapVector<Member<Gamepad>>& new_gamepads) {
+  any_change_ = CompareGamepads(old_gamepads, new_gamepads);
 }
 
 bool GamepadStateCompareResult::IsDifferent() const {
@@ -102,51 +67,9 @@ bool GamepadStateCompareResult::IsGamepadDisconnected(size_t pad_index) const {
   return gamepad_disconnected_.test(pad_index);
 }
 
-bool GamepadStateCompareResult::HasGamepadInputChanged(size_t pad_index) const {
-  DCHECK_LT(pad_index, device::Gamepads::kItemsLengthCap);
-  return gamepad_input_changed_.test(pad_index);
-}
-
-bool GamepadStateCompareResult::IsAxisChanged(size_t pad_index,
-                                              size_t axis_index) const {
-  DCHECK_LT(pad_index, device::Gamepads::kItemsLengthCap);
-  DCHECK_LT(axis_index, device::Gamepad::kAxesLengthCap);
-  return axis_changed_[pad_index].test(axis_index);
-}
-
-bool GamepadStateCompareResult::IsButtonChanged(size_t pad_index,
-                                                size_t button_index) const {
-  DCHECK_LT(pad_index, device::Gamepads::kItemsLengthCap);
-  DCHECK_LT(button_index, device::Gamepad::kButtonsLengthCap);
-  return button_changed_[pad_index].test(button_index);
-}
-
-bool GamepadStateCompareResult::IsButtonDown(size_t pad_index,
-                                             size_t button_index) const {
-  DCHECK_LT(pad_index, device::Gamepads::kItemsLengthCap);
-  DCHECK_LT(button_index, device::Gamepad::kButtonsLengthCap);
-  return button_down_[pad_index].test(button_index);
-}
-
-bool GamepadStateCompareResult::IsButtonUp(size_t pad_index,
-                                           size_t button_index) const {
-  DCHECK_LT(pad_index, device::Gamepads::kItemsLengthCap);
-  DCHECK_LT(button_index, device::Gamepad::kButtonsLengthCap);
-  return button_up_[pad_index].test(button_index);
-}
-
-bool GamepadStateCompareResult::IsTouchChanged(size_t pad_index,
-                                               size_t touch_index) const {
-  CHECK_LT(pad_index, device::Gamepads::kItemsLengthCap);
-  CHECK_LT(touch_index, device::Gamepad::kTouchEventsLengthCap);
-  return touch_changed_[pad_index].test(touch_index);
-}
-
 bool GamepadStateCompareResult::CompareGamepads(
     const HeapVector<Member<Gamepad>>& old_gamepads,
-    const HeapVector<Member<Gamepad>>& new_gamepads,
-    bool compare_all_axes,
-    bool compare_all_buttons) {
+    const HeapVector<Member<Gamepad>>& new_gamepads) {
   bool any_change = false;
   for (uint32_t i = 0; i < new_gamepads.size(); ++i) {
     Gamepad* old_gamepad = i < old_gamepads.size() ? old_gamepads[i] : nullptr;
@@ -165,22 +88,15 @@ bool GamepadStateCompareResult::CompareGamepads(
       newly_disconnected = old_connected;
     }
 
-    bool any_axis_updated =
-        CompareAxes(old_gamepad, new_gamepad, i, compare_all_axes);
-    bool any_button_updated =
-        CompareButtons(old_gamepad, new_gamepad, i, compare_all_buttons);
-    bool any_touch_updated = CompareTouches(old_gamepad, new_gamepad, i);
+    bool any_axis_updated = CompareAxes(old_gamepad, new_gamepad);
+    bool any_button_updated = CompareButtons(old_gamepad, new_gamepad);
 
     if (newly_connected)
       gamepad_connected_.set(i);
     if (newly_disconnected)
       gamepad_disconnected_.set(i);
-    if ((!newly_connected && !newly_disconnected) &&
-        (any_axis_updated || any_button_updated || any_touch_updated)) {
-      gamepad_input_changed_.set(i);
-    }
     if (newly_connected || newly_disconnected || any_axis_updated ||
-        any_button_updated || any_touch_updated) {
+        any_button_updated) {
       any_change = true;
     }
   }
@@ -188,164 +104,44 @@ bool GamepadStateCompareResult::CompareGamepads(
 }
 
 bool GamepadStateCompareResult::CompareAxes(Gamepad* old_gamepad,
-                                            Gamepad* new_gamepad,
-                                            size_t index,
-                                            bool compare_all) {
-  DCHECK_LT(index, device::Gamepads::kItemsLengthCap);
+                                            Gamepad* new_gamepad) {
   if (!new_gamepad)
     return false;
-  auto& changed_set = axis_changed_[index];
   const auto& new_axes = new_gamepad->axes();
   const auto* old_axes = old_gamepad ? &old_gamepad->axes() : nullptr;
-  bool any_axis_changed = false;
   for (wtf_size_t i = 0; i < new_axes.size(); ++i) {
-    double new_value = new_axes[i];
-    if (old_axes && i < old_axes->size()) {
-      double old_value = old_axes->at(i);
-      if (old_value != new_value) {
-        any_axis_changed = true;
-        if (!compare_all)
-          break;
-        changed_set.set(i);
-      }
-    } else {
-      if (new_value) {
-        any_axis_changed = true;
-        if (!compare_all)
-          break;
-        changed_set.set(i);
-      }
-    }
+    double old_value = old_axes && i < old_axes->size() ? old_axes->at(i) : 0.0;
+    if (old_value != new_axes[i])
+      return true;
   }
-  return any_axis_changed;
+  return false;
 }
 
 bool GamepadStateCompareResult::CompareButtons(Gamepad* old_gamepad,
-                                               Gamepad* new_gamepad,
-                                               size_t index,
-                                               bool compare_all) {
-  DCHECK_LT(index, device::Gamepads::kItemsLengthCap);
+                                               Gamepad* new_gamepad) {
   if (!new_gamepad)
     return false;
-  auto& changed_set = button_changed_[index];
-  auto& down_set = button_down_[index];
-  auto& up_set = button_up_[index];
   const auto& new_buttons = new_gamepad->buttons();
   const auto* old_buttons = old_gamepad ? &old_gamepad->buttons() : nullptr;
-  bool any_button_changed = false;
   for (wtf_size_t i = 0; i < new_buttons.size(); ++i) {
     double new_value = new_buttons[i]->value();
     bool new_pressed = new_buttons[i]->pressed();
     if (old_buttons && i < old_buttons->size()) {
-      double old_value = old_buttons->at(i)->value();
-      bool old_pressed = old_buttons->at(i)->pressed();
-      if (old_value != new_value) {
-        any_button_changed = true;
-        if (!compare_all)
-          break;
-        changed_set.set(i);
+      if (old_buttons->at(i)->value() != new_value ||
+          old_buttons->at(i)->pressed() != new_pressed) {
+        return true;
       }
-      if (old_pressed != new_pressed) {
-        any_button_changed = true;
-        if (!compare_all)
-          break;
-        if (new_pressed)
-          down_set.set(i);
-        else
-          up_set.set(i);
-      }
-    } else {
-      if (new_value > 0.0) {
-        any_button_changed = true;
-        if (!compare_all)
-          break;
-        changed_set.set(i);
-      }
-      if (new_pressed) {
-        any_button_changed = true;
-        if (!compare_all)
-          break;
-        down_set.set(i);
-      }
+    } else if (new_value > 0.0 || new_pressed) {
+      return true;
     }
   }
-  return any_button_changed;
-}
-
-bool GamepadStateCompareResult::CompareTouches(Gamepad* old_gamepad,
-                                               Gamepad* new_gamepad,
-                                               size_t gamepad_index) {
-  if (!new_gamepad) {
-    return false;
-  }
-
-  const auto* new_touches = new_gamepad->touchEvents();
-  const auto* old_touches = old_gamepad ? old_gamepad->touchEvents() : nullptr;
-
-  // No touches on either gamepad: nothing changed.
-  if (!new_touches && !old_touches) {
-    return false;
-  }
-
-  // One has touches and the other does not: considered different.
-  if (!new_touches != !old_touches) {
-    return true;
-  }
-
-  // Different number of touches: considered different.
-  if (new_touches->size() != old_touches->size()) {
-    return true;
-  }
-
-  // Compare individual touches.
-  for (wtf_size_t i = 0; i < new_touches->size(); ++i) {
-    const auto& new_touch = new_touches->at(i);
-    const auto& old_touch = old_touches->at(i);
-
-    if (new_touch->touchId() != old_touch->touchId() ||
-        new_touch->surfaceId() != old_touch->surfaceId() ||
-        Compare(new_touch->surfaceDimensions().Get(),
-                old_touch->surfaceDimensions().Get()) ||
-        Compare(new_touch->position().Get(), old_touch->position().Get())) {
-      touch_changed_[gamepad_index].set(i);
-      return touch_changed_[gamepad_index].any();
-    }
-  }
-
   return false;
-}
-
-Vector<int> GamepadStateCompareResult::GetChangedAxes(size_t pad_index) const {
-  return GetSetBitIndexes(axis_changed_[pad_index]);
-}
-
-Vector<int> GamepadStateCompareResult::GetChangedButtons(
-    size_t pad_index) const {
-  return GetSetBitIndexes(button_changed_[pad_index]);
-}
-
-Vector<int> GamepadStateCompareResult::GetButtonsPressed(
-    size_t pad_index) const {
-  return GetSetBitIndexes(button_down_[pad_index]);
-}
-
-Vector<int> GamepadStateCompareResult::GetButtonsReleased(
-    size_t pad_index) const {
-  return GetSetBitIndexes(button_up_[pad_index]);
-}
-
-Vector<int> GamepadStateCompareResult::GetChangedTouches(
-    size_t pad_index) const {
-  return GetSetBitIndexes(touch_changed_[pad_index]);
 }
 
 GamepadStateCompareResult GamepadComparisons::Compare(
     const HeapVector<Member<Gamepad>>& old_gamepads,
-    const HeapVector<Member<Gamepad>>& new_gamepads,
-    bool compare_all_axes,
-    bool compare_all_buttons) {
-  return GamepadStateCompareResult(old_gamepads, new_gamepads, compare_all_axes,
-                                   compare_all_buttons);
+    const HeapVector<Member<Gamepad>>& new_gamepads) {
+  return GamepadStateCompareResult(old_gamepads, new_gamepads);
 }
 
 }  // namespace blink

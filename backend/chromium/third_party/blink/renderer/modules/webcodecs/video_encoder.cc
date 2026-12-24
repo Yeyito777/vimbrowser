@@ -75,7 +75,6 @@
 #include "third_party/blink/renderer/modules/webcodecs/encoded_video_chunk.h"
 #include "third_party/blink/renderer/modules/webcodecs/gpu_factories_retriever.h"
 #include "third_party/blink/renderer/modules/webcodecs/video_color_space.h"
-#include "third_party/blink/renderer/modules/webcodecs/video_encoder_buffer.h"
 #include "third_party/blink/renderer/platform/bindings/enumeration_base.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/bindings/script_state.h"
@@ -884,7 +883,6 @@ bool VideoEncoder::HasPendingActivity() const {
 
 void VideoEncoder::Trace(Visitor* visitor) const {
   visitor->Trace(background_readback_);
-  visitor->Trace(frame_reference_buffers_);
   Base::Trace(visitor);
 }
 
@@ -992,28 +990,6 @@ void VideoEncoder::ProcessEncode(Request* request) {
   DCHECK(media_encoder_);
   DCHECK_EQ(request->type, Request::Type::kEncode);
   DCHECK_GT(requested_encodes_, 0u);
-
-  if (request->encodeOpts->hasUpdateBuffer()) {
-    auto* buffer = request->encodeOpts->updateBuffer();
-    if (buffer->owner() != this) {
-      QueueHandleError(MakeGarbageCollected<DOMException>(
-          DOMExceptionCode::kNotAllowedError,
-          "updateBuffer doesn't belong to this encoder"));
-      request->EndTracing();
-      return;
-    }
-  }
-  if (request->encodeOpts->hasReferenceBuffers()) {
-    for (auto& buffer : request->encodeOpts->referenceBuffers()) {
-      if (buffer->owner() != this) {
-        QueueHandleError(MakeGarbageCollected<DOMException>(
-            DOMExceptionCode::kNotAllowedError,
-            "one of referenceBuffers doesn't belong to this encoder"));
-        request->EndTracing();
-        return;
-      }
-    }
-  }
 
   auto frame = request->input->frame();
   auto encode_options = CreateEncodeOptions(request);
@@ -1134,14 +1110,6 @@ media::VideoEncoder::EncodeOptions VideoEncoder::CreateEncodeOptions(
     Request* request) {
   media::VideoEncoder::EncodeOptions result;
   result.key_frame = request->encodeOpts->keyFrame();
-  if (request->encodeOpts->hasUpdateBuffer()) {
-    result.update_buffer = request->encodeOpts->updateBuffer()->internal_id();
-  }
-  if (request->encodeOpts->hasReferenceBuffers()) {
-    for (auto& buffer : request->encodeOpts->referenceBuffers()) {
-      result.reference_buffers.push_back(buffer->internal_id());
-    }
-  }
   switch (active_config_->codec) {
     case media::VideoCodec::kAV1: {
       if (!active_config_->options.bitrate.has_value() ||
@@ -1263,23 +1231,6 @@ void VideoEncoder::ProcessConfigure(Request* request) {
         DOMExceptionCode::kNotSupportedError, js_error_message));
     request->EndTracing();
     return;
-  }
-
-  // TODO(crbug.com/347676170): remove this hack when we make
-  // getAllFrameBuffers() async and can asynchronously get the number of
-  // encoder buffers.
-  if (active_config_->options.manual_reference_buffer_control &&
-      (active_config_->codec == media::VideoCodec::kAV1 ||
-       active_config_->codec == media::VideoCodec::kH264
-#if BUILDFLAG(ENABLE_PLATFORM_HEVC)
-       || active_config_->codec == media::VideoCodec::kHEVC
-#endif  // BUILDFLAG(ENABLE_PLATFORM_HEVC)
-       )) {
-    frame_reference_buffers_.clear();
-    for (size_t i = 0; i < 3; ++i) {
-      auto* buffer = MakeGarbageCollected<VideoEncoderBuffer>(this, i);
-      frame_reference_buffers_.push_back(buffer);
-    }
   }
 
   if (!media_encoder_) {
@@ -1412,14 +1363,6 @@ void VideoEncoder::OnMediaEncoderInfoChanged(
   is_platform_encoder_ = encoder_info.is_hardware_accelerated;
   max_active_encodes_ = ComputeMaxActiveEncodes(encoder_info.frame_delay,
                                                 encoder_info.input_capacity);
-  if (active_config_->options.manual_reference_buffer_control) {
-    frame_reference_buffers_.clear();
-    for (size_t i = 0; i < encoder_info.number_of_manual_reference_buffers;
-         ++i) {
-      auto* buffer = MakeGarbageCollected<VideoEncoderBuffer>(this, i);
-      frame_reference_buffers_.push_back(buffer);
-    }
-  }
   // We may have increased our capacity for active encodes.
   ProcessRequests();
 }
@@ -1738,19 +1681,6 @@ ScriptPromise<VideoEncoderSupport> VideoEncoder::isConfigSupported(
   }
 
   return promise;
-}
-
-HeapVector<Member<VideoEncoderBuffer>> VideoEncoder::getAllFrameBuffers(
-    ScriptState*,
-    ExceptionState& exception_state) {
-  if (!active_config_->options.manual_reference_buffer_control) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kNotSupportedError,
-        "getAllFrameBuffers() only supported with manual scalability mode.");
-    return {};
-  }
-
-  return frame_reference_buffers_;
 }
 
 }  // namespace blink

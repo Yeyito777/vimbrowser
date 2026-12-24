@@ -45,7 +45,6 @@
 #include "third_party/blink/renderer/core/typed_arrays/dom_typed_array.h"
 #include "third_party/blink/renderer/modules/crypto/crypto_key.h"
 #include "third_party/blink/renderer/modules/crypto/crypto_utilities.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/math_extras.h"
 #include "third_party/blink/renderer/platform/wtf/text/ascii_ctype.h"
@@ -213,8 +212,7 @@ std::optional<WebCryptoAlgorithmId> LookupAlgorithmIdByName(
        id == kWebCryptoAlgorithmIdMlDsa65 ||
        id == kWebCryptoAlgorithmIdMlDsa87 ||
        id == kWebCryptoAlgorithmIdMlKem768 ||
-       id == kWebCryptoAlgorithmIdMlKem1024) &&
-      !RuntimeEnabledFeatures::WebCryptoPQCEnabled()) {
+       id == kWebCryptoAlgorithmIdMlKem1024)) {
     return std::nullopt;
   }
   return id;
