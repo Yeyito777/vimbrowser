@@ -12,14 +12,10 @@
   </outputs>
   <release seq="1">
     <structures fallback_to_low_resolution="true">
-      <part file="crash_scaled_resources.grdp" />
-      <part file="neterror_scaled_resources.grdp" />
       <part file="version_ui_scaled_resources.grdp" />
 
       <!-- Generic resources -->
-        <structure type="chrome_scaled_image" name="IDR_HISTORY_FAVICON" file="favicon_history.png" />
       <structure type="chrome_scaled_image" name="IDR_SAD_WEBVIEW" file="webview-crash.png" />
-      <structure type="chrome_scaled_image" name="IDR_SAD_PLUGIN" file="sadplugin.png" />
     </structures>
   </release>
 </grit>
