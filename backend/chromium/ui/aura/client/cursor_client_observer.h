@@ -18,7 +18,6 @@ namespace client {
 class AURA_EXPORT CursorClientObserver {
  public:
   virtual void OnCursorVisibilityChanged(bool is_visible) {}
-  virtual void OnCursorDisplayChanged(const display::Display& display) {}
 
  protected:
   virtual ~CursorClientObserver() {}

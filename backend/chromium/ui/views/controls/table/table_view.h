@@ -17,7 +17,6 @@
 #include "ui/compositor/layer.h"
 #include "ui/gfx/font_list.h"
 #include "ui/gfx/render_text.h"
-#include "ui/views/controls/table/table_grouper.h"
 #include "ui/views/layout/layout_provider.h"
 #include "ui/views/metadata/view_factory.h"
 #include "ui/views/style/platform_style.h"
@@ -57,9 +56,7 @@ class TaskManagerView;
 namespace views {
 
 class AXVirtualView;
-struct GroupRange;
 class ScrollView;
-class TableGrouper;
 class TableHeader;
 class TableViewObserver;
 class TableViewTestHelper;
@@ -344,7 +341,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   friend class TaskManagerView;
 
   class HighlightPathGenerator;
-  struct GroupSortHelper;
   struct SortHelper;
 
   // Used during painting to determine the range of cell's that need to be
@@ -384,7 +380,7 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   // contents.
   int GetCellMargin() const;
 
-  // Returns the horizontal spacing between elements (grouper, icon, and text)
+  // Returns the horizontal spacing between elements (icon and text)
   // in a cell.
   int GetCellElementSpacing() const;
 
@@ -459,17 +455,11 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   void ConfigureSelectionModelForEvent(const ui::LocatedEvent& event,
                                        ui::ListSelectionModel* model) const;
 
-  // Set the selection state of row at |view_index| to |select|, additionally
-  // any other rows in the GroupRange containing |view_index| are updated as
-  // well. This does not change the anchor or active index of |model|.
-  void SelectRowsInRangeFrom(size_t view_index,
-                             bool select,
-                             ui::ListSelectionModel* model) const;
-
-  // Returns the range of the specified model index. If a TableGrouper has not
-  // been set this returns a group with a start of |model_index| and length of
-  // 1.
-  GroupRange GetGroupRange(size_t model_index) const;
+  // Set the selection state of row at |view_index| to |select|. This does not
+  // change the anchor or active index of |model|.
+  void SetRowSelected(size_t view_index,
+                      bool select,
+                      ui::ListSelectionModel* model) const;
 
   // Updates the accessible name for the table's views from `start_view_index`
   // up to `start_view_index` + `length`.
@@ -587,10 +577,10 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   // updates the hover layer if necessary.
   void SetHover(gfx::Point view_coordinates);
 
-  // Clears `hovered_rows_`, and hides the hover layer.
+  // Removes the row highlight, and hides the hover layer.
   void ClearHover();
 
-  // Updates the transform of `hover_layer_` using `hovered_rows_`.
+  // Updates the transform of `hover_layer_` for the hovered row.
   void UpdateHoverLayer();
 
   // TODO(327473315): Only one of raw_ptr in this class is dangling. Find which
@@ -618,8 +608,8 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   // is the header row, since the selection model doesn't support that.
   bool header_row_is_active_ = false;
 
-  // The model index rows beneath the cursor, if the table is focused.
-  std::optional<GroupRange> hovered_rows_ = std::nullopt;
+  // Whether the row under the cursor is highlighted: only an unselected one.
+  bool highlight_hovered_row_ = false;
 
   // The view index of the row underneath the cursor. Note: A single row.
   std::optional<size_t> view_index_of_row_under_cursor_ = std::nullopt;
@@ -667,19 +657,12 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   std::vector<size_t> view_to_model_;
   std::vector<size_t> model_to_view_;
 
-  // TODO(327473315): Only one of raw_ptr in this class is dangling. Find which
-  // one.
-  raw_ptr<TableGrouper, LeakedDanglingUntriaged> grouper_ = nullptr;
-
   // True if in SetVisibleColumnWidth().
   bool in_set_visible_column_width_ = false;
 
   // Keeps track whether a call to UpdateAccessibilityFocus is already
   // pending or not.
   bool update_accessibility_focus_pending_ = false;
-
-  // Draws the Grouper if one is present, and set to true.
-  bool grouper_visible_ = true;
 
   // Customization for the header. Includes options such as padding.
   TableHeaderStyle header_style_;

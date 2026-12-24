@@ -458,10 +458,6 @@ class VIEWS_EXPORT BubbleDialogDelegate : public DialogDelegate {
   // Set/Get the layer type of the bubble widget and client view.
   ui::LayerType layer_type() const { return layer_type_; }
 
-  // Override to provide custom parameters before widget initialization.
-  virtual void OnBeforeBubbleWidgetInit(Widget::InitParams* params,
-                                        Widget* widget) const {}
-
   // Resize the bubble to fit its contents, and maybe move it if needed to keep
   // it anchored properly. This does not need to be invoked normally. This
   // should be called only if you need to force update the bounds of the widget

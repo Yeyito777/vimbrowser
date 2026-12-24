@@ -4,8 +4,6 @@
 
 #include "ui/aura/client/default_capture_client.h"
 
-#include "base/observer_list.h"
-#include "ui/aura/client/capture_client_observer.h"
 #include "ui/aura/env.h"
 #include "ui/aura/window.h"
 #include "ui/aura/window_event_dispatcher.h"
@@ -55,9 +53,6 @@ void DefaultCaptureClient::SetCapture(Window* window) {
   }
 
   capture_delegate->UpdateCapture(old_capture_window, capture_window_);
-
-  observers_.Notify(&CaptureClientObserver::OnCaptureChanged,
-                    old_capture_window, capture_window_);
 }
 
 void DefaultCaptureClient::ReleaseCapture(Window* window) {
@@ -72,14 +67,6 @@ Window* DefaultCaptureClient::GetCaptureWindow() {
 
 Window* DefaultCaptureClient::GetGlobalCaptureWindow() {
   return global_capture_window_;
-}
-
-void DefaultCaptureClient::AddObserver(CaptureClientObserver* observer) {
-  observers_.AddObserver(observer);
-}
-
-void DefaultCaptureClient::RemoveObserver(CaptureClientObserver* observer) {
-  observers_.RemoveObserver(observer);
 }
 
 }  // namespace client

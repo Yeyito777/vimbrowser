@@ -513,13 +513,6 @@ void Textfield::SetHorizontalAlignment(gfx::HorizontalAlignment alignment) {
                     PropertyEffects::kNone);
 }
 
-void Textfield::ShowVirtualKeyboardIfEnabled() {
-  // GetInputMethod() may return nullptr in tests.
-  if (GetEnabledInViewsSubtree() && !GetReadOnly() && GetInputMethod()) {
-    GetInputMethod()->SetVirtualKeyboardVisibilityIfEnabled(true);
-  }
-}
-
 const gfx::Range& Textfield::GetSelectedRange() const {
   return GetRenderText()->selection();
 }
@@ -697,7 +690,6 @@ bool Textfield::OnMousePressed(const ui::MouseEvent& event) {
     if (!had_focus) {
       RequestFocusWithPointer(ui::EventPointerType::kMouse);
     }
-    ShowVirtualKeyboardIfEnabled();
   }
 
   if (ui::Clipboard::IsSupportedClipboardBuffer(
@@ -923,9 +915,6 @@ bool Textfield::GetDropFormats(
   }
   // TODO(msw): Can we support URL, FILENAME, etc.?
   *formats = ui::OSExchangeData::STRING;
-  if (controller_) {
-    controller_->AppendDropFormats(formats, format_types);
-  }
   return true;
 }
 
@@ -1163,9 +1152,6 @@ void Textfield::WriteDragDataForView(View* sender,
   constexpr gfx::Vector2d kOffset(-15, 0);
   gfx::ImageSkia image = gfx::ImageSkia::CreateFromBitmap(bitmap, raster_scale);
   data->provider().SetDragImage(image, kOffset);
-  if (controller_) {
-    controller_->OnWriteDragData(data);
-  }
 }
 
 int Textfield::GetDragOperationsForView(View* sender, const gfx::Point& p) {
@@ -1177,9 +1163,6 @@ int Textfield::GetDragOperationsForView(View* sender, const gfx::Point& p) {
   } else if (sender == this && !GetReadOnly()) {
     drag_operations =
         ui::DragDropTypes::DRAG_MOVE | ui::DragDropTypes::DRAG_COPY;
-  }
-  if (controller_) {
-    controller_->OnGetDragOperationsForTextfield(&drag_operations);
   }
   return drag_operations;
 }
@@ -1618,8 +1601,6 @@ bool Textfield::GetTextFromRange(const gfx::Range& range,
   return true;
 }
 
-void Textfield::OnInputMethodChanged() {}
-
 bool Textfield::ChangeTextDirectionAndLayoutAlignment(
     base::i18n::TextDirection direction) {
   DCHECK_NE(direction, base::i18n::UNKNOWN_DIRECTION);
@@ -1665,9 +1646,6 @@ void Textfield::ExtendSelectionAndDelete(size_t before, size_t after) {
     DeleteRange(range);
   }
   UpdateAccessibleTextSelection();
-}
-
-void Textfield::EnsureCaretNotInRect(const gfx::Rect& rect_in_screen) {
 }
 
 bool Textfield::IsTextEditCommandEnabled(ui::TextEditCommand command) const {
@@ -2126,12 +2104,7 @@ void Textfield::RequestFocusWithPointer(ui::EventPointerType pointer_type) {
 }
 
 void Textfield::RequestFocusForGesture(const ui::GestureEventDetails& details) {
-  bool show_virtual_keyboard = true;
-
   RequestFocusWithPointer(details.primary_pointer_type());
-  if (show_virtual_keyboard) {
-    ShowVirtualKeyboardIfEnabled();
-  }
 }
 
 base::CallbackListSubscription Textfield::AddTextChangedCallback(
@@ -2372,9 +2345,6 @@ void Textfield::UpdateSelectionClipboard() {
     if (text_input_type_ != ui::TEXT_INPUT_TYPE_PASSWORD) {
       ui::ScopedClipboardWriter(ui::ClipboardBuffer::kSelection)
           .WriteText(GetSelectedText());
-      if (controller_) {
-        controller_->OnAfterCutOrCopy(ui::ClipboardBuffer::kSelection);
-      }
     }
   }
 }
@@ -2638,9 +2608,6 @@ void Textfield::OnCaretBoundsChanged() {
 void Textfield::OnBeforeUserAction() {
   DCHECK(!performing_user_action_);
   performing_user_action_ = true;
-  if (controller_) {
-    controller_->OnBeforeUserAction(this);
-  }
 }
 
 void Textfield::OnAfterUserAction() {
@@ -2667,9 +2634,6 @@ bool Textfield::Cut() {
     return false;
   }
 
-  if (controller_) {
-    controller_->OnAfterCutOrCopy(ui::ClipboardBuffer::kCopyPaste);
-  }
   UpdateAccessibleTextSelection();
   return true;
 }
@@ -2691,9 +2655,6 @@ bool Textfield::Copy() {
     return false;
   }
 
-  if (controller_) {
-    controller_->OnAfterCutOrCopy(ui::ClipboardBuffer::kCopyPaste);
-  }
   return true;
 }
 
@@ -2734,9 +2695,6 @@ void Textfield::OnTextReadForPaste(base::OnceCallback<void(bool)> callback,
   OnBeforeUserAction();
   bool pasted = model_->Paste(std::move(text));
   if (pasted) {
-    if (controller_) {
-      controller_->OnAfterPaste();
-    }
     UpdateAccessibleTextSelection();
   }
   OnAfterUserAction();
@@ -2765,12 +2723,6 @@ void Textfield::UpdateContextMenu() {
   context_menu_contents_->AddItemWithStringId(
       std::to_underlying(ui::TouchEditable::MenuCommands::kSelectAll),
       IDS_APP_SELECT_ALL);
-
-  // If the controller adds menu commands, also override ExecuteCommand() and
-  // IsCommandIdEnabled() as appropriate, for the commands added.
-  if (controller_) {
-    controller_->UpdateContextMenu(context_menu_contents_.get());
-  }
 
   text_services_context_menu_ =
       ViewsTextServicesContextMenu::Create(context_menu_contents_.get(), this);

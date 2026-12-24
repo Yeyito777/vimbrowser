@@ -6,7 +6,6 @@
 #define UI_AURA_CLIENT_DEFAULT_CAPTURE_CLIENT_H_
 
 #include "base/memory/raw_ptr.h"
-#include "base/observer_list.h"
 #include "ui/aura/aura_export.h"
 #include "ui/aura/client/capture_client.h"
 
@@ -28,13 +27,10 @@ class AURA_EXPORT DefaultCaptureClient : public client::CaptureClient {
   void ReleaseCapture(Window* window) override;
   Window* GetCaptureWindow() override;
   Window* GetGlobalCaptureWindow() override;
-  void AddObserver(CaptureClientObserver* observer) override;
-  void RemoveObserver(CaptureClientObserver* observer) override;
 
  private:
   raw_ptr<Window> root_window_;  // May be null.
   raw_ptr<Window> capture_window_;
-  base::ObserverList<CaptureClientObserver>::Unchecked observers_;
 };
 
 }  // namespace client

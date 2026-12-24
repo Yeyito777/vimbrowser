@@ -71,7 +71,6 @@ class SurfaceId;
 
 namespace aura {
 
-class LayoutManager;
 class ScopedKeyboardHook;
 class ScopedWindowEventTargetingBlocker;
 class WindowDelegate;
@@ -291,17 +290,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // Note: Must be called after initializing the window.
   void SetTransform(const gfx::Transform& transform);
   const gfx::Transform& transform() const;
-
-  // Assigns a LayoutManager to size and place child windows.
-  template <typename LayoutManager>
-  LayoutManager* SetLayoutManager(
-      std::unique_ptr<LayoutManager> layout_manager) {
-    LayoutManager* layout_manager_local = layout_manager.get();
-    SetLayoutManagerImpl(std::move(layout_manager));
-    return layout_manager_local;
-  }
-  void SetLayoutManager(std::nullptr_t);
-  LayoutManager* layout_manager() { return layout_manager_.get(); }
 
   // Sets a new event-targeter for the window, and returns the previous
   // event-targeter.
@@ -530,7 +518,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
  private:
   friend class DefaultWindowOcclusionChangeBuilder;
   friend class HitTestDataProviderAura;
-  friend class LayoutManager;
   friend class PropertyConverter;
   friend class ScopedWindowCaptureRequest;
   friend class ScopedWindowEventTargetingBlocker;
@@ -668,8 +655,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   void SetX(int x);
   void SetY(int y);
 
-  void SetLayoutManagerImpl(std::unique_ptr<LayoutManager> layout_manager);
-
   viz::SurfaceId GetSurfaceId() const;
 
   bool GetVisible() const;
@@ -719,7 +704,6 @@ class AURA_EXPORT Window : public ui::LayerDelegate,
   // Whether it's in a process of CleanupGestureState() or not.
   bool cleaning_up_gesture_state_ = false;
 
-  std::unique_ptr<LayoutManager> layout_manager_;
   std::unique_ptr<WindowTargeter> targeter_;
 
   // The opaque regions for occlusion for this window. See comment on

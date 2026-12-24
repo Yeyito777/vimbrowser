@@ -7,7 +7,6 @@
 
 #include <memory>
 
-#include "base/observer_list.h"
 #include "base/scoped_observation.h"
 #include "base/time/time.h"
 #include "ui/base/metadata/metadata_header_macros.h"
@@ -24,7 +23,6 @@
 namespace views {
 
 class InkDropHost;
-class InkDropObserver;
 class View;
 
 // Base class that manages the lifetime and state of an ink drop ripple as
@@ -130,21 +128,10 @@ class VIEWS_EXPORT InkDrop {
   // Enables or disables the highlight when the target is focused.
   virtual void SetShowHighlightOnFocus(bool show_highlight_on_focus) = 0;
 
-  // Methods to add/remove observers for this object.
-  void AddObserver(InkDropObserver* observer);
-  void RemoveObserver(InkDropObserver* observer);
-
  protected:
   InkDrop();
 
-  // Notifes all of the observers that the animation has started.
-  void NotifyInkDropAnimationStarted();
-
-  // Notifies all of the observers that an animation to a state has ended.
-  void NotifyInkDropRippleAnimationEnded(InkDropState state);
-
  private:
-  base::ObserverList<InkDropObserver>::Unchecked observers_;
 };
 
 // A View which can be used to parent ink drop layers. Typically this is used

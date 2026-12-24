@@ -112,7 +112,6 @@ component("views") {
     "animation/ink_drop_host.h",
     "animation/ink_drop_impl.h",
     "animation/ink_drop_mask.h",
-    "animation/ink_drop_observer.h",
     "animation/ink_drop_painted_layer_delegates.h",
     "animation/ink_drop_ripple.h",
     "animation/ink_drop_ripple_observer.h",
@@ -195,7 +194,6 @@ component("views") {
     "controls/styled_label.h",
     "controls/tabbed_pane/tabbed_pane.h",
     "controls/tabbed_pane/tabbed_pane_listener.h",
-    "controls/table/table_grouper.h",
     "controls/table/table_header.h",
     "controls/table/table_utils.h",
     "controls/table/table_view.h",
@@ -555,7 +553,6 @@ component("views") {
 
   if (is_mac) {
     public += [
-      "cocoa/immersive_mode_reveal_client.h",
       "cocoa/native_widget_mac_ns_window_host.h",
       "controls/animated_image_view.h",
       "controls/menu/menu_closure_animation_mac.h",

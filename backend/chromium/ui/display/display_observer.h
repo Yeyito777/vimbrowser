@@ -42,9 +42,6 @@ class DISPLAY_EXPORT DisplayObserver : public base::CheckedObserver {
   // Called when |new_display| has been added.
   virtual void OnDisplayAdded(const Display& new_display) {}
 
-  // Called before displays have been removed.
-  virtual void OnWillRemoveDisplays(const Displays& removed_displays) {}
-
   // Called *after* `removed_displays` have been removed. Not called per
   // display.
   virtual void OnDisplaysRemoved(const Displays& removed_displays) {}
@@ -60,9 +57,6 @@ class DISPLAY_EXPORT DisplayObserver : public base::CheckedObserver {
   // Called when the (platform-specific) workspace ID changes to
   // |new_workspace|.
   virtual void OnCurrentWorkspaceChanged(const std::string& new_workspace) {}
-
-  // Called when display changes between conventional and tablet mode.
-  virtual void OnDisplayTabletStateChanged(TabletState state) {}
 
 #if BUILDFLAG(IS_MAC)
   // Called when the primary display that contains the (0,0) origin changed.
