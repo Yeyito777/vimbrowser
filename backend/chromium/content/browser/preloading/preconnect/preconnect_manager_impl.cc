@@ -226,14 +226,6 @@ void PreconnectManagerImpl::PreconnectUrl(
 
   auto* network_context = GetNetworkContext(storage_partition_config);
 
-  if (num_sockets > 1 &&
-      base::FeatureList::IsEnabled(
-          features::kLoadingPredictorLimitPreconnectSocketCount)) {
-    // Adjust the number of socket here because LoadingPredictor is the only
-    // call site that sets `num_sockets` to a non-one value.
-    num_sockets = 1;
-  }
-
   network_context->PreconnectSockets(
       num_sockets, url,
       allow_credentials ? network::mojom::CredentialsMode::kInclude

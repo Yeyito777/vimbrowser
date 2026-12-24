@@ -22,23 +22,10 @@ namespace {
 size_t GetActiveSetSizeLimitForBase() {
   // TODO(crbug.com/406403063): Update the limit for base.
 
-  if (base::FeatureList::IsEnabled(features::kPrefetchSchedulerTesting)) {
-    return features::kPrefetchSchedulerTestingActiveSetSizeLimitForBase.Get();
-  }
-
-  if (base::FeatureList::IsEnabled(
-          features::kPrefetchMultipleActiveSetSizeLimitForBase)) {
-    return features::kPrefetchMultipleActiveSetSizeLimitForBaseValue.Get();
-  }
-
   return 1;
 }
 
 size_t GetActiveSetSizeLimitForBurst() {
-  if (base::FeatureList::IsEnabled(features::kPrefetchSchedulerTesting)) {
-    return features::kPrefetchSchedulerTestingActiveSetSizeLimitForBurst.Get();
-  }
-
   // No additional room for burst.
   return GetActiveSetSizeLimitForBase();
 }

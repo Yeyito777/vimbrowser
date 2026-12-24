@@ -31,10 +31,6 @@ ChromeNoStatePrefetchManagerDelegate::GetCookieSettings() {
 void ChromeNoStatePrefetchManagerDelegate::MaybePreconnect(const GURL& url) {
   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
 
-  if (!base::FeatureList::IsEnabled(features::kPrerenderFallbackToPreconnect)) {
-    return;
-  }
-
   if (GetCookieSettings()->ShouldBlockThirdPartyCookies()) {
     return;
   }
