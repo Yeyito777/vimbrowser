@@ -106,46 +106,6 @@ class FailingRequestImpl : public HostResolver::ResolveHostRequest,
   const int error_;
 };
 
-// Similar to FailingRequestImpl, but for ServiceEndpointRequest.
-class FailingServiceEndpointRequestImpl
-    : public HostResolver::ServiceEndpointRequest {
- public:
-  explicit FailingServiceEndpointRequestImpl(int error) : error_(error) {}
-
-  FailingServiceEndpointRequestImpl(const FailingServiceEndpointRequestImpl&) =
-      delete;
-  FailingServiceEndpointRequestImpl& operator=(
-      const FailingServiceEndpointRequestImpl&) = delete;
-
-  ~FailingServiceEndpointRequestImpl() override = default;
-
-  int Start(Delegate* delegate) override { return error_; }
-
-  base::span<const ServiceEndpoint> GetEndpointResults() override { return {}; }
-
-  const std::set<std::string>& GetDnsAliasResults() override {
-    static const base::NoDestructor<std::set<std::string>> kEmptyResult;
-    return *kEmptyResult.get();
-  }
-
-  bool EndpointsCryptoReady() override { return false; }
-
-  ResolveErrorInfo GetResolveErrorInfo() override {
-    return ResolveErrorInfo(error_);
-  }
-
-  const HostCache::EntryStaleness* GetStaleInfo() const override {
-    return nullptr;
-  }
-
-  bool IsStaleWhileRefresing() const override { return false; }
-
-  void ChangeRequestPriority(RequestPriority priority) override {}
-
- private:
-  const int error_;
-};
-
 void GetTimeDeltaFromDictString(const base::DictValue& args,
                                 std::string_view key,
                                 base::TimeDelta* out) {
@@ -330,10 +290,6 @@ HostResolver::ResolveHostParameters::ResolveHostParameters(
 HostResolver::ResolveHostParameters&
 HostResolver::ResolveHostParameters::operator=(const ResolveHostParameters&) =
     default;
-
-std::string HostResolver::ServiceEndpointRequest::DebugString() const {
-  return "";
-}
 
 HostResolver::~HostResolver() = default;
 
@@ -565,12 +521,6 @@ HostResolver::CreateFailingRequest(int error) {
 std::unique_ptr<HostResolver::ProbeRequest>
 HostResolver::CreateFailingProbeRequest(int error) {
   return std::make_unique<FailingRequestImpl>(error);
-}
-
-// static
-std::unique_ptr<HostResolver::ServiceEndpointRequest>
-HostResolver::CreateFailingServiceEndpointRequest(int error) {
-  return std::make_unique<FailingServiceEndpointRequestImpl>(error);
 }
 
 }  // namespace net

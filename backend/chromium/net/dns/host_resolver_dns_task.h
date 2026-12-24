@@ -44,23 +44,6 @@ class HostResolverInternalErrorResult;
 class NET_EXPORT_PRIVATE HostResolverDnsTask final {
  public:
   using Results = std::set<std::unique_ptr<HostResolverInternalResult>>;
-  using ResultRefs = std::set<const HostResolverInternalResult*>;
-
-  // Represents a single transaction results.
-  struct SingleTransactionResults {
-    SingleTransactionResults(DnsQueryType query_type, ResultRefs results);
-    ~SingleTransactionResults();
-
-    SingleTransactionResults(SingleTransactionResults&&);
-    SingleTransactionResults& operator=(SingleTransactionResults&&);
-
-    SingleTransactionResults(const SingleTransactionResults&) = delete;
-    SingleTransactionResults& operator=(const SingleTransactionResults&) =
-        delete;
-
-    DnsQueryType query_type;
-    ResultRefs results;
-  };
 
   class Delegate {
    public:
@@ -72,14 +55,10 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
     // Called when one transaction completes successfully, or one more
     // transactions get cancelled, but only if more transactions are
     // needed. If no more transactions are needed, expect `OnDnsTaskComplete()`
-    // to be called instead. `single_transaction_results` is passed only when
-    // one transaction completes successfully.
-    virtual void OnIntermediateTransactionsComplete(
-        std::optional<SingleTransactionResults> single_transaction_results) = 0;
+    // to be called instead.
+    virtual void OnIntermediateTransactionsComplete() = 0;
 
     virtual RequestPriority priority() const = 0;
-
-    virtual bool IsHappyEyeballsV3Enabled() const = 0;
 
     virtual void AddTransactionTimeQueued(base::TimeDelta time_queued) = 0;
 
@@ -192,8 +171,7 @@ class NET_EXPORT_PRIVATE HostResolverDnsTask final {
   void HandleTransactionResults(TransactionInfo transaction_info,
                                 Results transaction_results);
 
-  void OnTransactionsFinished(
-      std::optional<SingleTransactionResults> single_transaction_results);
+  void OnTransactionsFinished();
 
   void OnSortComplete(base::TimeTicks sort_start_time,
                       Results results,

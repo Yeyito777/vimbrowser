@@ -126,25 +126,6 @@ ContextHostResolver::CreateRequest(
                                optional_parameters);
 }
 
-std::unique_ptr<HostResolver::ServiceEndpointRequest>
-ContextHostResolver::CreateServiceEndpointRequest(
-    Host host,
-    NetworkAnonymizationKey network_anonymization_key,
-    NetLogWithSource net_log,
-    ResolveHostParameters parameters) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (shutting_down_) {
-    return HostResolver::CreateFailingServiceEndpointRequest(
-        ERR_CONTEXT_SHUT_DOWN);
-  }
-
-  // ServiceEndpointRequestImpl::Start() takes care of context shut down.
-  return manager_->CreateServiceEndpointRequest(
-      std::move(host), std::move(network_anonymization_key), std::move(net_log),
-      std::move(parameters), resolve_context_.get());
-}
-
 std::unique_ptr<HostResolver::ProbeRequest>
 ContextHostResolver::CreateDohProbeRequest() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -179,10 +160,6 @@ void ContextHostResolver::SetRequestContext(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   resolve_context_->set_url_request_context(request_context);
-}
-
-bool ContextHostResolver::IsHappyEyeballsV3Enabled() const {
-  return manager_->IsHappyEyeballsV3Enabled();
 }
 
 HostResolverManager* ContextHostResolver::GetManagerForTesting() {

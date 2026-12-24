@@ -55,7 +55,6 @@ class TransportSecurityState;
 enum class SpdySessionInitiator : uint32_t {
   kUnknown = 0,
   kHttpStreamFactoryJob = 1,
-  kHttpStreamPoolAttemptManager = 2,
   kHttpProxyConnectJob = 3,
 };
 
@@ -231,14 +230,6 @@ class NET_EXPORT SpdySessionPool
     return available_sessions_;
   }
 
-  // Returns an available session if there is active session for `key` and the
-  // session can be used for IP addresses in `service_endpoint`. Should be
-  // called only when IP-based pooling is enabled.
-  base::WeakPtr<SpdySession> FindMatchingIpSessionForServiceEndpoint(
-      const SpdySessionKey& key,
-      const ServiceEndpoint& service_endpoint,
-      const std::set<std::string>& dns_aliases);
-
   // Returns true if there is an available session for `key`. Otherwise, if
   // there is a session to pool to based on IP address, returns true if
   // `enable_ip_based_pooling_for_h2` is true. Otherwise returns false.
@@ -284,20 +275,10 @@ class NET_EXPORT SpdySessionPool
   // Invoked when a host resolution completes. Returns
   // OnHostResolutionCallbackResult::kMayBeDeletedAsync if there's a SPDY
   // session that's a suitable alias for |key|, setting up the alias if needed.
-  //
-  // TODO(crbug.com/484073410): Once TcpConnectJob ships and TransportConnectJob
-  // is removed,remove this overload in favor of the other one.
   OnHostResolutionCallbackResult OnHostResolutionComplete(
       const SpdySessionKey& key,
       bool is_websocket,
       base::span<const HostResolverEndpointResult> endpoint_results,
-      const std::set<std::string>& aliases);
-
-  // Overload of above function that takes a ServiceEndpoint.
-  OnHostResolutionCallbackResult OnHostResolutionComplete(
-      const SpdySessionKey& key,
-      bool is_websocket,
-      base::span<const ServiceEndpoint> endpoint_results,
       const std::set<std::string>& aliases);
 
   // Remove all mappings and aliases for the given session, which must
@@ -470,15 +451,6 @@ class NET_EXPORT SpdySessionPool
       SpdySessionRequestMap::iterator request_map_iterator,
       RequestSet::iterator request_set_iterator);
 
-  // Helper method of `FindMatchingIpSessionForServiceEndpoint()`. This is
-  // basically a subset of OnHostResolutionComplete(), i.e.,:
-  // * Doesn't support SocketTag.
-  // * Assumes there is only one host resolution for `key` at the same time.
-  base::WeakPtr<SpdySession> FindMatchingIpSession(
-      const SpdySessionKey& key,
-      const std::vector<IPEndPoint>& ip_endpoints,
-      const std::set<std::string>& dns_aliases);
-
   // Methods to notify the ConnectionChangeObserver about connection changing
   // events. `NotifyOnNetworkEvent` will notify all of the notifiers on network
   // change events, since it affects all of the connections. Otherwise, the
@@ -487,14 +459,10 @@ class NET_EXPORT SpdySessionPool
   void NotifyOnSessionClosed(const SpdySessionKey& session_key);
   void NotifyOnConnectionFailure(const SpdySessionKey& session_key);
 
-  // Shared logic for the two OnHostResolutionComplete() overloads. Checks if
-  // any of the passed in endpoints can be used to set up an aliased session for
-  // `key`. Returns true if it set up an alias, and the caller should thus
-  // return kMayBeDeletedAsync.
-  //
-  // TODO(crbug.com/484073410): Once TcpConnectJob ships and TransportConnectJob
-  // is removed, merge this back into OnHostResolutionComplete().
-  bool OnHostResolutionCompleteShared(
+  // Checks if any of the passed in endpoints can be used to set up an aliased
+  // session for `key`. Returns true if it set up an alias, and the caller should
+  // thus return kMayBeDeletedAsync.
+  bool TryPoolToEndpoint(
       const SpdySessionKey& key,
       bool is_websocket,
       const ConnectionEndpointMetadata& metadata,

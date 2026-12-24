@@ -590,7 +590,6 @@ void NetworkService::CreateNetworkContext(
 
 void NetworkService::ConfigureStubHostResolver(
     bool insecure_dns_client_enabled,
-    bool happy_eyeballs_v3_enabled,
     net::SecureDnsMode secure_dns_mode,
     const net::DnsOverHttpsConfig& dns_over_https_config,
     bool additional_dns_types_enabled,
@@ -612,17 +611,6 @@ void NetworkService::ConfigureStubHostResolver(
       base::FeatureList::IsEnabled(features::kDnsOverHttpsUpgrade);
   overrides.fallback_doh_nameservers = fallback_doh_nameservers;
   host_resolver_manager_->SetDnsConfigOverrides(overrides);
-
-  const bool happy_eyeballs_v3_changed =
-      happy_eyeballs_v3_enabled !=
-      host_resolver_manager_->IsHappyEyeballsV3Enabled();
-  host_resolver_manager_->SetIsHappyEyeballsV3Enabled(
-      happy_eyeballs_v3_enabled);
-  if (happy_eyeballs_v3_changed) {
-    for (NetworkContext* network_context : network_contexts_) {
-      network_context->CloseAllConnections(base::DoNothing());
-    }
-  }
 }
 
 void NetworkService::DisableQuic() {

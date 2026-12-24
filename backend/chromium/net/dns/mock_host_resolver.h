@@ -94,7 +94,6 @@ class MockHostResolverBase : public HostResolver {
  private:
   class RequestBase;
   class RequestImpl;
-  class ServiceEndpointRequestImpl;
   class ProbeRequestImpl;
   class MdnsListenerImpl;
 
@@ -290,18 +289,12 @@ class MockHostResolverBase : public HostResolver {
       const NetworkAnonymizationKey& network_anonymization_key,
       const NetLogWithSource& net_log,
       const std::optional<ResolveHostParameters>& optional_parameters) override;
-  std::unique_ptr<ServiceEndpointRequest> CreateServiceEndpointRequest(
-      Host host,
-      NetworkAnonymizationKey network_anonymization_key,
-      NetLogWithSource net_log,
-      ResolveHostParameters parameters) override;
   std::unique_ptr<ProbeRequest> CreateDohProbeRequest() override;
   std::unique_ptr<MdnsListener> CreateMdnsListener(
       const HostPortPair& host,
       DnsQueryType query_type) override;
   HostCache* GetHostCache() override;
   void SetRequestContext(URLRequestContext* request_context) override {}
-  bool IsHappyEyeballsV3Enabled() const override;
   std::unique_ptr<CanaryDomainService> CreateCanaryDomainService() override;
 
   // Preloads the cache with what would currently be the result of a request
@@ -382,8 +375,7 @@ class MockHostResolverBase : public HostResolver {
 
   // Last observed Host, if any. Unlike `request_full_host(last_id())`, can be
   // used to get information about resolutions that completed synchronously.
-  // Updated on call to either CreateRequest() or
-  // CreateServiceEndpointRequest().
+  // Updated on call to CreateRequest().
   const std::optional<Host>& last_observed_host() const {
     return last_observed_host_;
   }
@@ -735,17 +727,10 @@ class HangingHostResolver : public HostResolver {
       const NetworkAnonymizationKey& network_anonymization_key,
       const NetLogWithSource& net_log,
       const std::optional<ResolveHostParameters>& optional_parameters) override;
-  std::unique_ptr<ServiceEndpointRequest> CreateServiceEndpointRequest(
-      Host host,
-      NetworkAnonymizationKey network_anonymization_key,
-      NetLogWithSource net_log,
-      ResolveHostParameters parameters) override;
 
   std::unique_ptr<ProbeRequest> CreateDohProbeRequest() override;
 
   void SetRequestContext(URLRequestContext* url_request_context) override;
-
-  bool IsHappyEyeballsV3Enabled() const override;
 
   // Use to detect cancellations since there's otherwise no externally-visible
   // differentiation between a cancelled and a hung task.

@@ -4381,10 +4381,6 @@ const FeatureEntry kFeatureEntries[] = {
 
 
 
-    {"happy-eyeballs-v3", flag_descriptions::kHappyEyeballsV3Name,
-     flag_descriptions::kHappyEyeballsV3Description, kOsAll,
-     FEATURE_VALUE_TYPE(net::features::kHappyEyeballsV3)},
-
     {"policy-promotion-banner-flag",
      flag_descriptions::kEnablePolicyPromotionBannerName,
      flag_descriptions::kEnablePolicyPromotionBannerDescription, kOsDesktop,

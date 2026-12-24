@@ -2128,11 +2128,6 @@ inline constexpr char kGpuRasterizationName[] = "GPU rasterization";
 inline constexpr char kGpuRasterizationDescription[] =
     "Use GPU to rasterize web content.";
 
-inline constexpr char kHappyEyeballsV3Name[] = "Happy Eyeballs Version 3";
-inline constexpr char kHappyEyeballsV3Description[] =
-    "Enables the Happy Eyeballs Version 3 algorithm. See "
-    "https://datatracker.ietf.org/doc/draft-pauly-v6ops-happy-eyeballs-v3/";
-
 inline constexpr char kHardwareMediaKeyHandling[] =
     "Hardware Media Key Handling";
 inline constexpr char kHardwareMediaKeyHandlingDescription[] =

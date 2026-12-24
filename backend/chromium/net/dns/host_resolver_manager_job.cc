@@ -28,14 +28,12 @@
 #include "net/base/prioritized_dispatcher.h"
 #include "net/base/url_util.h"
 #include "net/dns/dns_client.h"
-#include "net/dns/dns_task_results_manager.h"
 #include "net/dns/host_cache.h"
 #include "net/dns/host_resolver.h"
 #include "net/dns/host_resolver_dns_task.h"
 #include "net/dns/host_resolver_internal_result.h"
 #include "net/dns/host_resolver_manager.h"
 #include "net/dns/host_resolver_manager_request_impl.h"
-#include "net/dns/host_resolver_manager_service_endpoint_request_impl.h"
 #include "net/dns/host_resolver_mdns_task.h"
 #include "net/dns/host_resolver_nat64_task.h"
 #include "net/dns/host_resolver_system_task.h"
@@ -194,13 +192,6 @@ HostResolverManager::Job::~Job() {
     CHECK(key_ == req->GetJobKey());
     req->OnJobCancelled(key_);
   }
-
-  while (!service_endpoint_requests_.empty()) {
-    ServiceEndpointRequestImpl* request =
-        service_endpoint_requests_.head()->value();
-    request->RemoveFromList();
-    request->OnJobCancelled();
-  }
 }
 
 void HostResolverManager::Job::Schedule(bool at_head) {
@@ -267,44 +258,6 @@ void HostResolverManager::Job::CancelRequest(RequestImpl* request) {
     CompleteRequestsWithError(ERR_DNS_REQUEST_CANCELLED,
                               /*task_type=*/std::nullopt);
   }
-}
-
-void HostResolverManager::Job::AddServiceEndpointRequest(
-    ServiceEndpointRequestImpl* request) {
-  CHECK_EQ(host_cache_, request->host_cache());
-
-  request->AssignJob(weak_ptr_factory_.GetSafeRef());
-
-  AddRequestCommon(request->priority(), request->net_log(),
-                   request->parameters().is_speculative);
-
-  service_endpoint_requests_.Append(request);
-
-  UpdatePriority();
-}
-
-void HostResolverManager::Job::CancelServiceEndpointRequest(
-    ServiceEndpointRequestImpl* request) {
-  CHECK(!service_endpoint_requests_.empty());
-  CancelRequestCommon(request->priority(), request->net_log());
-
-  if (num_active_requests() > 0) {
-    UpdatePriority();
-    request->RemoveFromList();
-  } else {
-    // See comments in CancelRequest().
-    CompleteRequestsWithError(ERR_DNS_REQUEST_CANCELLED,
-                              /*task_type=*/std::nullopt);
-  }
-}
-
-void HostResolverManager::Job::ChangeServiceEndpointRequestPriority(
-    ServiceEndpointRequestImpl* request,
-    RequestPriority priority) {
-  priority_tracker_.Remove(request->priority());
-  request->set_priority(priority);
-  priority_tracker_.Add(request->priority());
-  UpdatePriority();
 }
 
 void HostResolverManager::Job::Abort() {
@@ -535,7 +488,6 @@ void HostResolverManager::Job::KillDnsTask() {
     }
     dns_task_.reset();
   }
-  dns_task_results_manager_.reset();
 }
 
 void HostResolverManager::Job::ReduceByOneJobSlot() {
@@ -712,10 +664,6 @@ void HostResolverManager::Job::StartDnsTask(bool secure) {
       this, net_log_, tick_clock_, !tasks_.empty() /* fallback_available */,
       https_svcb_options_);
   dns_task_executed_ = true;
-  if (resolver_->IsHappyEyeballsV3Enabled()) {
-    dns_task_results_manager_ = std::make_unique<DnsTaskResultsManager>(
-        this, key_.host, key_.query_types, net_log_);
-  }
   dns_task_->StartNextTransaction();
   // Schedule a second transaction, if needed. DoH queries can bypass the
   // dispatcher and start all of their transactions immediately.
@@ -830,9 +778,7 @@ void HostResolverManager::Job::OnDnsTaskComplete(
                    secure ? TaskType::SECURE_DNS : TaskType::DNS);
 }
 
-void HostResolverManager::Job::OnIntermediateTransactionsComplete(
-    std::optional<HostResolverDnsTask::SingleTransactionResults>
-        single_transaction_results) {
+void HostResolverManager::Job::OnIntermediateTransactionsComplete() {
   if (dispatched_) {
     DCHECK_GE(num_occupied_job_slots_,
               dns_task_->num_transactions_in_progress());
@@ -861,35 +807,11 @@ void HostResolverManager::Job::OnIntermediateTransactionsComplete(
   } else if (dns_task_->num_additional_transactions_needed() >= 1) {
     dns_task_->StartNextTransaction();
   }
-
-  if (dns_task_results_manager_ && single_transaction_results.has_value()) {
-    dns_task_results_manager_->ProcessDnsTransactionResults(
-        single_transaction_results->query_type,
-        std::move(single_transaction_results->results));
-    // `this` may be deleted. Do not add code below.
-  }
-}
-
-bool HostResolverManager::Job::IsHappyEyeballsV3Enabled() const {
-  return resolver_->IsHappyEyeballsV3Enabled();
 }
 
 void HostResolverManager::Job::AddTransactionTimeQueued(
     base::TimeDelta time_queued) {
   total_transaction_time_queued_ += time_queued;
-}
-
-void HostResolverManager::Job::OnServiceEndpointsUpdated() {
-  // Requests could be destroyed while executing callbacks. Post tasks
-  // instead of calling callbacks synchronously to prevent requests from being
-  // destroyed in the following for loop.
-  for (auto* request = service_endpoint_requests_.head();
-       request != service_endpoint_requests_.end(); request = request->next()) {
-    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceEndpointRequestImpl::OnServiceEndpointsChanged,
-                       request->value()->GetWeakPtr()));
-  }
 }
 
 void HostResolverManager::Job::StartMdnsTask() {
@@ -1124,16 +1046,6 @@ void HostResolverManager::Job::CompleteRequests(
     }
   }
 
-  while (!service_endpoint_requests_.empty()) {
-    ServiceEndpointRequestImpl* request =
-        service_endpoint_requests_.head()->value();
-    request->RemoveFromList();
-    request->OnJobCompleted(results, secure);
-    if (!resolver_.get()) {
-      return;
-    }
-  }
-
   // TODO(crbug.com/40178456): Call StartBootstrapFollowup() if any of the
   // requests have the Bootstrap policy.  Note: A naive implementation could
   // cause an infinite loop if the bootstrap result has TTL=0.
@@ -1170,7 +1082,7 @@ void HostResolverManager::Job::CancelRequests() {
   net_log_.EndEventWithNetErrorCode(NetLogEventType::HOST_RESOLVER_MANAGER_JOB,
                                     OK);
 
-  // In the following while loops, we check if the resolver was destroyed as a
+  // In the following while loop, we check if the resolver was destroyed as a
   // result of running the callback. If it was, we could continue, but we choose
   // to bail.
 
@@ -1178,16 +1090,6 @@ void HostResolverManager::Job::CancelRequests() {
     RequestImpl* req = requests_.head()->value();
     req->RemoveFromList();
     req->OnJobCancelled(key_);
-    if (!resolver_.get()) {
-      return;
-    }
-  }
-
-  while (!service_endpoint_requests_.empty()) {
-    ServiceEndpointRequestImpl* request =
-        service_endpoint_requests_.head()->value();
-    request->RemoveFromList();
-    request->OnJobCancelled();
     if (!resolver_.get()) {
       return;
     }

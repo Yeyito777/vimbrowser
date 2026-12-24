@@ -90,7 +90,6 @@
 #include "net/dns/host_resolver_internal_result.h"
 #include "net/dns/host_resolver_manager_job.h"
 #include "net/dns/host_resolver_manager_request_impl.h"
-#include "net/dns/host_resolver_manager_service_endpoint_request_impl.h"
 #include "net/dns/host_resolver_mdns_listener_impl.h"
 #include "net/dns/host_resolver_mdns_task.h"
 #include "net/dns/host_resolver_nat64_task.h"
@@ -437,8 +436,6 @@ HostResolverManager::HostResolverManager(
       check_ipv6_on_wifi_(options.check_ipv6_on_wifi),
       ipv6_reachability_override_(base::FeatureList::IsEnabled(
           features::kEnableIPv6ReachabilityOverride)),
-      is_happy_eyeballs_v3_enabled_(
-          base::FeatureList::IsEnabled(features::kHappyEyeballsV3)),
       tick_clock_(base::DefaultTickClock::GetInstance()),
       https_svcb_options_(
           options.https_svcb_options
@@ -571,27 +568,6 @@ HostResolverManager::CreateMdnsListener(const HostPortPair& host,
   return listener;
 }
 
-std::unique_ptr<HostResolver::ServiceEndpointRequest>
-HostResolverManager::CreateServiceEndpointRequest(
-    HostResolver::Host host,
-    NetworkAnonymizationKey network_anonymization_key,
-    NetLogWithSource net_log,
-    ResolveHostParameters parameters,
-    ResolveContext* resolve_context) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  DCHECK(!invalidation_in_progress_);
-  DCHECK_EQ(resolve_context->GetTargetNetwork(), target_network_);
-  if (resolve_context) {
-    DCHECK(registered_contexts_.HasObserver(resolve_context));
-  }
-
-  return std::make_unique<ServiceEndpointRequestImpl>(
-      std::move(host), std::move(network_anonymization_key), std::move(net_log),
-      std::move(parameters),
-      resolve_context ? resolve_context->GetWeakPtr() : nullptr,
-      weak_ptr_factory_.GetWeakPtr(), tick_clock_);
-}
-
 void HostResolverManager::SetInsecureDnsClientEnabled(
     bool enabled,
     bool additional_dns_types_enabled) {
@@ -675,14 +651,6 @@ void HostResolverManager::SetTickClockForTesting(
 void HostResolverManager::SetIPv6ReachabilityOverride(
     bool reachability_override) {
   ipv6_reachability_override_ = reachability_override;
-}
-
-void HostResolverManager::SetIsHappyEyeballsV3Enabled(bool enabled) {
-  is_happy_eyeballs_v3_enabled_ = enabled;
-}
-
-bool HostResolverManager::IsHappyEyeballsV3Enabled() const {
-  return is_happy_eyeballs_v3_enabled_;
 }
 
 void HostResolverManager::SetMaxQueuedJobsForTesting(size_t value) {
@@ -969,24 +937,6 @@ HostResolverManager::Job* HostResolverManager::AddJobWithoutRequest(
   auto& job = iterator->second;
   job->OnAddedToJobMap(iterator);
   return job.get();
-}
-
-void HostResolverManager::CreateAndStartJobForServiceEndpointRequest(
-    JobKey key,
-    std::deque<TaskType> tasks,
-    ServiceEndpointRequestImpl* request) {
-  CHECK(!tasks.empty());
-
-  auto jobit = jobs_.find(key);
-  if (jobit == jobs_.end()) {
-    Job* job = AddJobWithoutRequest(key, request->parameters().cache_usage,
-                                    request->host_cache(), std::move(tasks),
-                                    request->priority(), request->net_log());
-    job->AddServiceEndpointRequest(request);
-    job->RunNextTask();
-  } else {
-    jobit->second->AddServiceEndpointRequest(request);
-  }
 }
 
 HostCache::Entry HostResolverManager::ResolveAsIP(DnsQueryTypeSet query_types,

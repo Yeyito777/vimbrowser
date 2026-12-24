@@ -5503,11 +5503,6 @@
     "expiry_milestone": 150
   },
   {
-    "name": "happy-eyeballs-v3",
-    "owners": [ "bashi@chromium.org", "blink-network-stack@google.com" ],
-    "expiry_milestone": 160
-  },
-  {
     "name": "hardware-media-key-handling",
     "owners": [ "steimel@chromium.org", "media-dev@chromium.org" ],
     "expiry_milestone": 170

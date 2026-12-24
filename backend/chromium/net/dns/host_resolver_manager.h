@@ -109,7 +109,6 @@ class NET_EXPORT HostResolverManager
   struct NET_EXPORT_PRIVATE JobKey;
   class NET_EXPORT_PRIVATE Job;
   class NET_EXPORT_PRIVATE RequestImpl;
-  class NET_EXPORT_PRIVATE ServiceEndpointRequestImpl;
 
   // Creates a HostResolver as specified by |options|. Blocking tasks are run in
   // ThreadPool.
@@ -170,15 +169,6 @@ class NET_EXPORT HostResolverManager
   std::unique_ptr<MdnsListener> CreateMdnsListener(const HostPortPair& host,
                                                    DnsQueryType query_type);
 
-  // Creates a service endpoint resolution request.
-  std::unique_ptr<HostResolver::ServiceEndpointRequest>
-  CreateServiceEndpointRequest(
-      HostResolver::Host host,
-      NetworkAnonymizationKey network_anonymization_key,
-      NetLogWithSource net_log,
-      ResolveHostParameters parameters,
-      ResolveContext* resolve_context);
-
   // Enables or disables the built-in asynchronous DnsClient. If enabled, by
   // default (when no |ResolveHostParameters::source| is specified), the
   // DnsClient will be used for resolves and, in case of failure, resolution
@@ -197,9 +187,6 @@ class NET_EXPORT HostResolverManager
   void SetDnsConfigOverrides(DnsConfigOverrides overrides);
 
   void SetIPv6ReachabilityOverride(bool reachability_override);
-
-  void SetIsHappyEyeballsV3Enabled(bool enabled);
-  bool IsHappyEyeballsV3Enabled() const;
 
   // Support for invalidating cached per-context data on changes to network or
   // DNS configuration. ContextHostResolvers should register/deregister
@@ -369,12 +356,6 @@ class NET_EXPORT HostResolverManager
       std::deque<TaskType> tasks,
       RequestPriority priority,
       const NetLogWithSource& source_net_log);
-
-  // Similar to CreateAndStartJob(), but for a ServiceEndpointRequest.
-  void CreateAndStartJobForServiceEndpointRequest(
-      JobKey key,
-      std::deque<TaskType> tasks,
-      ServiceEndpointRequestImpl* request);
 
   // Resolves the IP literal hostname represented by `ip_address`.
   HostCache::Entry ResolveAsIP(DnsQueryTypeSet query_types,
@@ -583,9 +564,6 @@ class NET_EXPORT HostResolverManager
 
   // When true, query AAAA even when the globally reachable check failed.
   bool ipv6_reachability_override_ = false;
-
-  // Enables or disables the HappyEyeballsV3 feature.
-  bool is_happy_eyeballs_v3_enabled_;
 
   // Any resolver flags that should be added to a request by default.
   HostResolverFlags additional_resolver_flags_ = 0;

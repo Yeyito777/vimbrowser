@@ -65,7 +65,6 @@
 #include "net/quic/quic_context.h"
 #include "net/quic/quic_crypto_client_stream_factory.h"
 #include "net/quic/quic_server_info.h"
-#include "net/quic/quic_session_attempt_manager.h"
 #include "net/quic/quic_session_key.h"
 #include "net/quic/quic_session_pool_direct_job.h"
 #include "net/quic/quic_session_pool_job.h"
@@ -667,9 +666,7 @@ QuicSessionPool::QuicSessionPool(
           quic_context->params()->skip_dns_with_origin_frame),
       ignore_ip_matching_when_finding_existing_sessions_(
           quic_context->params()
-              ->ignore_ip_matching_when_finding_existing_sessions),
-      session_attempt_manager_(
-          std::make_unique<QuicSessionAttemptManager>(this)) {
+              ->ignore_ip_matching_when_finding_existing_sessions) {
   DCHECK(transport_security_state_);
   DCHECK(http_server_properties_);
   if (params_.disable_tls_zero_rtt) {
@@ -685,10 +682,6 @@ QuicSessionPool::~QuicSessionPool() {
                             all_sessions_.size());
   CloseAllSessions(ERR_ABORTED, quic::QUIC_CONNECTION_CANCELLED);
   all_sessions_.clear();
-
-  // Reset session attempt manager to ensure there is no active crypto config
-  // map.
-  session_attempt_manager_.reset();
 
   // Clear the active jobs, first moving out of the instance variable so that
   // calls to CancelRequest for any pending requests do not cause recursion.
@@ -778,22 +771,6 @@ std::optional<QuicSessionKey> QuicSessionPool::GetActiveJobToServerId(
       });
   return it != std::end(active_jobs_) ? std::optional<QuicSessionKey>(it->first)
                                       : std::nullopt;
-}
-
-QuicChromiumClientSession*
-QuicSessionPool::HasMatchingIpSessionForServiceEndpoint(
-    const QuicSessionAliasKey& session_alias_key,
-    const ServiceEndpoint& service_endpoint,
-    const std::set<std::string>& dns_aliases,
-    bool use_dns_aliases) {
-  if (QuicChromiumClientSession* session = HasMatchingIpSession(
-          session_alias_key, service_endpoint.ipv6_endpoints, dns_aliases,
-          use_dns_aliases)) {
-    return session;
-  }
-  return HasMatchingIpSession(session_alias_key,
-                              service_endpoint.ipv4_endpoints, dns_aliases,
-                              use_dns_aliases);
 }
 
 int QuicSessionPool::RequestSession(
@@ -914,30 +891,6 @@ int QuicSessionPool::RequestSession(
     request->SetSession(session->CreateHandle(std::move(destination)));
   }
   return rv;
-}
-
-std::unique_ptr<QuicSessionAttempt> QuicSessionPool::CreateSessionAttempt(
-    QuicSessionAttempt::Delegate* delegate,
-    const QuicSessionKey& session_key,
-    QuicEndpoint quic_endpoint,
-    int cert_verify_flags,
-    base::TimeTicks dns_resolution_start_time,
-    base::TimeTicks dns_resolution_end_time,
-    bool use_dns_aliases,
-    std::set<std::string> dns_aliases,
-    MultiplexedSessionCreationInitiator session_creation_initiator,
-    std::optional<ConnectionManagementConfig> connection_management_config) {
-  CHECK(!HasActiveSession(session_key));
-  CHECK(!HasActiveJob(session_key));
-
-  return std::make_unique<QuicSessionAttempt>(
-      delegate, quic_endpoint.ip_endpoint, std::move(quic_endpoint.metadata),
-      quic_endpoint.quic_version, cert_verify_flags, dns_resolution_start_time,
-      dns_resolution_end_time,
-      params_.retry_on_alternate_network_before_handshake, use_dns_aliases,
-      std::move(dns_aliases),
-      CreateCryptoConfigHandle(QuicCryptoClientConfigKey(session_key)),
-      session_creation_initiator, connection_management_config);
 }
 
 void QuicSessionPool::OnSessionGoingAway(QuicChromiumClientSession* session) {
@@ -1590,16 +1543,7 @@ QuicChromiumClientSession* QuicSessionPool::HasMatchingIpSession(
     bool use_dns_aliases) {
   const quic::QuicServerId& server_id(key.server_id());
 
-  // There could be an existing session when HappyEyeballsV3 is enabled because
-  // there could be multiple QuicSessionAttempts for the same destination at
-  // a time and the attempt may complete after another attempt has already
-  // activated a session.
-  // TODO(crbug.com/416364483): Stop bypassing DCHECK in the HEv3 code path.
-  // Instead, implement a way to notify session activation to
-  // HttpStreamPool::AttemptManagers of which destinations match the session
-  // key. Upon receiving notifications, AttemptManagers should cancel in flight
-  // QUIC attempts.
-  DCHECK(IsHappyEyeballsV3Enabled() || !HasActiveSession(key.session_key()));
+  DCHECK(!HasActiveSession(key.session_key()));
 
   for (const auto& address : ip_endpoints) {
     if (!ip_aliases_.contains(address)) {

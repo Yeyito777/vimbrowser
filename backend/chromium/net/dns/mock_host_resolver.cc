@@ -37,7 +37,6 @@
 #include "build/build_config.h"
 #include "net/base/address_family.h"
 #include "net/base/address_list.h"
-#include "net/base/features.h"
 #include "net/base/host_port_pair.h"
 #include "net/base/ip_address.h"
 #include "net/base/ip_endpoint.h"
@@ -137,8 +136,7 @@ int ParseAddressList(std::string_view host_list,
   return OK;
 }
 
-// Base class for
-// MockHostResolverBase::{RequestImpl,ServiceEndpointRequestImpl}.
+// Base class for MockHostResolverBase::RequestImpl.
 class MockHostResolverBase::RequestBase {
  public:
   RequestBase(Host request_endpoint,
@@ -204,7 +202,6 @@ class MockHostResolverBase::RequestBase {
     staleness_ = std::move(staleness);
 
     SetError(OK);
-    SetEndpointResultsInternal();
   }
 
   void OnAsyncCompleted(size_t id, int error) {
@@ -280,9 +277,6 @@ class MockHostResolverBase::RequestBase {
     }
     return aliases;
   }
-
-  // Helper method of SetEndpointResults() for subclass specific logic.
-  virtual void SetEndpointResultsInternal() {}
 
   const Host request_endpoint_;
   const NetworkAnonymizationKey network_anonymization_key_;
@@ -386,107 +380,6 @@ class MockHostResolverBase::RequestImpl
   void ChangeRequestPriority(RequestPriority priority) override {
     priority_ = priority;
   }
-};
-
-class MockHostResolverBase::ServiceEndpointRequestImpl
-    : public RequestBase,
-      public HostResolver::ServiceEndpointRequest {
- public:
-  ServiceEndpointRequestImpl(
-      Host request_endpoint,
-      const NetworkAnonymizationKey& network_anonymization_key,
-      const std::optional<ResolveHostParameters>& optional_parameters,
-      base::WeakPtr<MockHostResolverBase> resolver)
-      : RequestBase(std::move(request_endpoint),
-                    network_anonymization_key,
-                    optional_parameters,
-                    std::move(resolver)) {}
-
-  ServiceEndpointRequestImpl(const ServiceEndpointRequestImpl&) = delete;
-  ServiceEndpointRequestImpl& operator=(const ServiceEndpointRequestImpl&) =
-      delete;
-
-  ~ServiceEndpointRequestImpl() override = default;
-
-  // HostResolver::ServiceEndpointRequest implementations:
-  int Start(Delegate* delegate) override {
-    CHECK(delegate);
-    CHECK(!delegate_);
-    CHECK_EQ(id_, 0u);
-    CHECK(!complete_);
-    CHECK(resolver_);
-
-    int rv = resolver_->Resolve(this);
-    DCHECK(!complete_);
-    if (rv == ERR_IO_PENDING) {
-      CHECK_GT(id_, 0u);
-      delegate_ = delegate;
-      callback_ = base::BindOnce(
-          &ServiceEndpointRequestImpl::NotifyDelegateOfCompletion,
-          weak_ptr_factory_.GetWeakPtr());
-    } else {
-      CHECK_EQ(id_, 0u);
-      complete_ = true;
-    }
-
-    return rv;
-  }
-
-  base::span<const ServiceEndpoint> GetEndpointResults() override {
-    return service_endpoint_results_;
-  }
-
-  const std::set<std::string>& GetDnsAliasResults() override {
-    return fixed_up_dns_alias_results_;
-  }
-
-  bool EndpointsCryptoReady() override { return true; }
-
-  ResolveErrorInfo GetResolveErrorInfo() override {
-    return resolve_error_info_;
-  }
-
-  const HostCache::EntryStaleness* GetStaleInfo() const override {
-    return nullptr;
-  }
-
-  bool IsStaleWhileRefresing() const override { return false; }
-
-  void ChangeRequestPriority(RequestPriority priority) override {
-    priority_ = priority;
-  }
-
- private:
-  void SetEndpointResultsInternal() override {
-    std::vector<ServiceEndpoint> service_endpoints;
-    for (const auto& endpoint : endpoint_results_) {
-      std::vector<IPEndPoint> ipv4_endpoints;
-      std::vector<IPEndPoint> ipv6_endpoints;
-      for (const auto& ip_endpoint : endpoint.ip_endpoints) {
-        if (ip_endpoint.address().IsIPv6()) {
-          ipv6_endpoints.emplace_back(ip_endpoint);
-        } else {
-          ipv4_endpoints.emplace_back(ip_endpoint);
-        }
-      }
-      service_endpoints.emplace_back(std::move(ipv4_endpoints),
-                                     std::move(ipv6_endpoints),
-                                     endpoint.metadata);
-    }
-
-    service_endpoint_results_ = std::move(service_endpoints);
-  }
-
-  void NotifyDelegateOfCompletion(int rv) {
-    CHECK(delegate_);
-    CHECK_NE(rv, ERR_IO_PENDING);
-    delegate_.ExtractAsDangling()->OnServiceEndpointRequestFinished(rv);
-  }
-
-  raw_ptr<Delegate> delegate_;
-  std::vector<ServiceEndpoint> service_endpoint_results_;
-
-  base::WeakPtrFactory<ServiceEndpointRequestImpl> weak_ptr_factory_{this};
 };
 
 class MockHostResolverBase::ProbeRequestImpl
@@ -854,18 +747,6 @@ MockHostResolverBase::CreateRequest(
                                        weak_ptr_factory_.GetWeakPtr());
 }
 
-std::unique_ptr<HostResolver::ServiceEndpointRequest>
-MockHostResolverBase::CreateServiceEndpointRequest(
-    Host host,
-    NetworkAnonymizationKey network_anonymization_key,
-    NetLogWithSource net_log,
-    ResolveHostParameters parameters) {
-  last_observed_host_ = host;
-  return std::make_unique<ServiceEndpointRequestImpl>(
-      std::move(host), network_anonymization_key, parameters,
-      weak_ptr_factory_.GetWeakPtr());
-}
-
 std::unique_ptr<HostResolver::ProbeRequest>
 MockHostResolverBase::CreateDohProbeRequest() {
   return std::make_unique<ProbeRequestImpl>(weak_ptr_factory_.GetWeakPtr());
@@ -880,10 +761,6 @@ MockHostResolverBase::CreateMdnsListener(const HostPortPair& host,
 
 HostCache* MockHostResolverBase::GetHostCache() {
   return cache_.get();
-}
-
-bool MockHostResolverBase::IsHappyEyeballsV3Enabled() const {
-  return base::FeatureList::IsEnabled(features::kHappyEyeballsV3);
 }
 
 std::unique_ptr<CanaryDomainService>
@@ -1669,16 +1546,6 @@ HangingHostResolver::CreateRequest(
   return std::make_unique<RequestImpl>(weak_ptr_factory_.GetWeakPtr());
 }
 
-std::unique_ptr<HostResolver::ServiceEndpointRequest>
-HangingHostResolver::CreateServiceEndpointRequest(
-    Host host,
-    NetworkAnonymizationKey network_anonymization_key,
-    NetLogWithSource net_log,
-    ResolveHostParameters parameters) {
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
 std::unique_ptr<HostResolver::ProbeRequest>
 HangingHostResolver::CreateDohProbeRequest() {
   if (shutting_down_)
@@ -1690,9 +1557,6 @@ HangingHostResolver::CreateDohProbeRequest() {
 void HangingHostResolver::SetRequestContext(
     URLRequestContext* url_request_context) {}
 
-bool HangingHostResolver::IsHappyEyeballsV3Enabled() const {
-  return base::FeatureList::IsEnabled(features::kHappyEyeballsV3);
-}
 
 //-----------------------------------------------------------------------------
 

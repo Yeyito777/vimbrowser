@@ -92,7 +92,6 @@ class QuicChromiumConnectionHelper;
 class QuicCryptoClientStreamFactory;
 class QuicServerInfo;
 class QuicSessionPool;
-class QuicSessionAttemptManager;
 class QuicContext;
 class SCTAuditingDelegate;
 class SocketPerformanceWatcherFactory;
@@ -346,14 +345,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       const QuicSessionKey& session_key,
       const url::SchemeHostPort& destination) const;
 
-  // Returns a session when an existing session can be used for `destination`
-  // that is resolved with `service_endpoint`.
-  QuicChromiumClientSession* HasMatchingIpSessionForServiceEndpoint(
-      const QuicSessionAliasKey& session_alias_key,
-      const ServiceEndpoint& service_endpoint,
-      const std::set<std::string>& dns_aliases,
-      bool use_dns_aliases);
-
   // Requests a QuicChromiumClientSession to |host_port_pair|, a handle for
   // which will be owned by |request|.
   // If a matching session already exists, this method will return OK.  If no
@@ -379,23 +370,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       const GURL& url,
       const NetLogWithSource& net_log,
       QuicSessionRequest* request);
-
-  // Creates a session attempt for `session_key` with `quic_endpoint`. There
-  // should be no matching session for `session_key`. This doesn't support
-  // proxies.
-  // *NOTE*: This method must not be used simultaneously with
-  //         QuicSessionRequest for the same `session_key`.
-  std::unique_ptr<QuicSessionAttempt> CreateSessionAttempt(
-      QuicSessionAttempt::Delegate* delegate,
-      const QuicSessionKey& session_key,
-      QuicEndpoint quic_endpoint,
-      int cert_verify_flags,
-      base::TimeTicks dns_resolution_start_time,
-      base::TimeTicks dns_resolution_end_time,
-      bool use_dns_aliases,
-      std::set<std::string> dns_aliases,
-      MultiplexedSessionCreationInitiator session_creation_initiator,
-      std::optional<ConnectionManagementConfig> connection_management_config);
 
   // Called by a session when it is going away and no more streams should be
   // created on it.
@@ -544,14 +518,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
       const ConnectionEndpointMetadata& metadata,
       bool svcb_optional) const;
 
-  bool IsHappyEyeballsV3Enabled() const {
-    return host_resolver_->IsHappyEyeballsV3Enabled();
-  }
-
-  QuicSessionAttemptManager* session_attempt_manager() {
-    return session_attempt_manager_.get();
-  }
-
   struct QuicCryptoClientConfigKey;
 
  private:
@@ -561,7 +527,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
   class QuicCryptoClientConfigOwner;
   class CryptoClientConfigHandle;
   friend class QuicSessionAttempt;
-  friend class QuicSessionAttemptManager;
   friend class MockQuicSessionPool;
   friend class test::QuicSessionPoolPeer;
 
@@ -931,8 +896,6 @@ class NET_EXPORT_PRIVATE QuicSessionPool
 
   quic::DeterministicConnectionIdGenerator connection_id_generator_{
       quic::kQuicDefaultConnectionIdLength};
-
-  std::unique_ptr<QuicSessionAttemptManager> session_attempt_manager_;
 
   std::optional<base::TimeDelta> time_delay_for_waiting_job_for_testing_;
 

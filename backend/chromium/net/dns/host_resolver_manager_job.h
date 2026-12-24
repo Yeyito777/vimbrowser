@@ -21,7 +21,6 @@
 #include "net/base/network_anonymization_key.h"
 #include "net/base/network_handle.h"
 #include "net/base/prioritized_dispatcher.h"
-#include "net/dns/dns_task_results_manager.h"
 #include "net/dns/host_cache.h"
 #include "net/dns/host_resolver.h"
 #include "net/dns/host_resolver_dns_task.h"
@@ -64,8 +63,7 @@ struct HostResolverManager::JobKey {
 // Aggregates all Requests for the same Key. Dispatched via
 // PrioritizedDispatcher.
 class HostResolverManager::Job : public PrioritizedDispatcher::Job,
-                                 public HostResolverDnsTask::Delegate,
-                                 public DnsTaskResultsManager::Delegate {
+                                 public HostResolverDnsTask::Delegate {
  public:
   // Creates new job for |key| where |request_net_log| is bound to the
   // request that spawned it.
@@ -91,16 +89,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
   // Detach cancelled request. If it was the last active Request, also finishes
   // this Job.
   void CancelRequest(RequestImpl* request);
-
-  void AddServiceEndpointRequest(ServiceEndpointRequestImpl* request);
-
-  // Similar to CancelRequest(), if `request` was the last active one, finishes
-  // this job.
-  void CancelServiceEndpointRequest(ServiceEndpointRequestImpl* request);
-
-  // Similar to ChangeRequestPriority(), but for a ServiceEndpointRequest.
-  void ChangeServiceEndpointRequestPriority(ServiceEndpointRequestImpl* request,
-                                            RequestPriority priority);
 
   // Called from AbortJobsWithoutTargetNetwork(). Completes all requests and
   // destroys the job. This currently assumes the abort is due to a network
@@ -144,10 +132,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
 
   bool HasTargetNetwork() const {
     return key_.GetTargetNetwork() != handles::kInvalidNetworkHandle;
-  }
-
-  DnsTaskResultsManager* dns_task_results_manager() const {
-    return dns_task_results_manager_.get();
   }
 
  private:
@@ -268,14 +252,8 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
                          bool allow_fallback,
                          HostResolverDnsTask::Results results,
                          bool secure) override;
-  void OnIntermediateTransactionsComplete(
-      std::optional<HostResolverDnsTask::SingleTransactionResults>
-          single_transaction_results) override;
-  bool IsHappyEyeballsV3Enabled() const override;
+  void OnIntermediateTransactionsComplete() override;
   void AddTransactionTimeQueued(base::TimeDelta time_queued) override;
-
-  // DnsTaskResultsManager::Delegate implementation:
-  void OnServiceEndpointsUpdated() override;
 
   void StartMdnsTask();
   void OnMdnsTaskComplete();
@@ -393,14 +371,6 @@ class HostResolverManager::Job : public PrioritizedDispatcher::Job,
 
   // All Requests waiting for the result of this Job. Some can be canceled.
   base::LinkedList<RequestImpl> requests_;
-
-  // All ServiceEndpointRequests waiting for the result of this Job. Some can
-  // be canceled.
-  base::LinkedList<ServiceEndpointRequestImpl> service_endpoint_requests_;
-
-  // Builds and updates intermediate service endpoints while executing
-  // a DnsTransaction.
-  std::unique_ptr<DnsTaskResultsManager> dns_task_results_manager_;
 
   // A handle used for |dispatcher_|.
   PrioritizedDispatcher::Handle handle_;

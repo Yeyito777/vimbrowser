@@ -107,10 +107,8 @@ void RecordResolveTimeDiff(const char* histogram_variant,
 // TODO(crbug.com/40269419): Delete once results are always sorted as individual
 // transactions complete.
 std::vector<IPEndPoint> ExtractAddressResultsForSort(
-    HostResolverDnsTask::Results& results,
-    bool is_happy_eyeballs_v3_enabled) {
-  CHECK(!base::FeatureList::IsEnabled(features::kUseHostResolverCache) &&
-        !is_happy_eyeballs_v3_enabled);
+    HostResolverDnsTask::Results& results) {
+  CHECK(!base::FeatureList::IsEnabled(features::kUseHostResolverCache));
 
   // To simplify processing, assume no more than one result per address query
   // type.
@@ -214,21 +212,6 @@ std::vector<IPEndPoint> ExtractAddressResultsForSort(
 }
 
 }  // namespace
-
-HostResolverDnsTask::SingleTransactionResults::SingleTransactionResults(
-    DnsQueryType query_type,
-    ResultRefs results)
-    : query_type(query_type), results(results) {}
-
-HostResolverDnsTask::SingleTransactionResults::~SingleTransactionResults() =
-    default;
-
-HostResolverDnsTask::SingleTransactionResults::SingleTransactionResults(
-    SingleTransactionResults&&) = default;
-
-HostResolverDnsTask::SingleTransactionResults&
-HostResolverDnsTask::SingleTransactionResults::operator=(
-    SingleTransactionResults&&) = default;
 
 HostResolverDnsTask::TransactionInfo::TransactionInfo(
     DnsQueryType type,
@@ -398,8 +381,7 @@ void HostResolverDnsTask::PushTransactionsNeeded(DnsQueryTypeSet query_types) {
   };
 
   if (query_types.Has(DnsQueryType::HTTPS) &&
-      (base::FeatureList::IsEnabled(kPrioritizeHttpsResourceRecord) ||
-       base::FeatureList::IsEnabled(features::kHappyEyeballsV3))) {
+      base::FeatureList::IsEnabled(kPrioritizeHttpsResourceRecord)) {
     query_types.Remove(DnsQueryType::HTTPS);
     add_transaction(DnsQueryType::HTTPS);
   }
@@ -489,7 +471,7 @@ void HostResolverDnsTask::OnTimeout() {
   transactions_needed_.clear();
   transactions_in_progress_.clear();
 
-  OnTransactionsFinished(/*single_transaction_results=*/std::nullopt);
+  OnTransactionsFinished();
 }
 
 void HostResolverDnsTask::OnDnsTransactionComplete(
@@ -646,8 +628,7 @@ void HostResolverDnsTask::OnDnsTransactionComplete(
       break;
   }
 
-  if (base::FeatureList::IsEnabled(features::kUseHostResolverCache) ||
-      delegate_->IsHappyEyeballsV3Enabled()) {
+  if (base::FeatureList::IsEnabled(features::kUseHostResolverCache)) {
     SortTransactionAndHandleResults(std::move(transaction_info),
                                     std::move(results).value());
   } else {
@@ -870,35 +851,29 @@ void HostResolverDnsTask::HandleTransactionResults(
     return;
   }
 
-  ResultRefs result_refs;
   for (auto it = transaction_results.begin();
        it != transaction_results.end();) {
-    result_refs.insert(it->get());
     saved_results_.insert(std::move(transaction_results.extract(it++).value()));
   }
 
-  OnTransactionsFinished(
-      SingleTransactionResults(transaction_info.type, std::move(result_refs)));
+  OnTransactionsFinished();
 }
 
-void HostResolverDnsTask::OnTransactionsFinished(
-    std::optional<SingleTransactionResults> single_transaction_results) {
+void HostResolverDnsTask::OnTransactionsFinished() {
   if (!transactions_in_progress_.empty() || !transactions_needed_.empty()) {
     MaybeStartTimeoutTimer();
-    delegate_->OnIntermediateTransactionsComplete(
-        std::move(single_transaction_results));
+    delegate_->OnIntermediateTransactionsComplete();
     // `this` may be deleted by `delegate_`. Do not add code below.
     return;
   }
 
   timeout_timer_.Stop();
 
-  // If using HostResolverCache or Happy Eyeballs v3, transactions are already
-  // invidvidually sorted on completion.
-  if (!base::FeatureList::IsEnabled(features::kUseHostResolverCache) &&
-      !delegate_->IsHappyEyeballsV3Enabled()) {
-    std::vector<IPEndPoint> endpoints_to_sort = ExtractAddressResultsForSort(
-        saved_results_, delegate_->IsHappyEyeballsV3Enabled());
+  // If using HostResolverCache, transactions are already invidvidually sorted
+  // on completion.
+  if (!base::FeatureList::IsEnabled(features::kUseHostResolverCache)) {
+    std::vector<IPEndPoint> endpoints_to_sort =
+        ExtractAddressResultsForSort(saved_results_);
 
     // Need to sort if results contain at least one IPv6 address.
     if (!endpoints_to_sort.empty()) {
@@ -922,7 +897,6 @@ void HostResolverDnsTask::OnSortComplete(base::TimeTicks sort_start_time,
                                          bool success,
                                          std::vector<IPEndPoint> sorted) {
   CHECK(!base::FeatureList::IsEnabled(features::kUseHostResolverCache));
-  CHECK(!delegate_->IsHappyEyeballsV3Enabled());
 
   if (!success) {
     OnFailure(ERR_DNS_SORT_ERROR, /*allow_fallback=*/true, &results);
@@ -1017,7 +991,7 @@ void HostResolverDnsTask::OnDeferredFailure(bool allow_fallback) {
   // with a fatal failure.
   if (allow_fallback && AnyPotentiallyFatalTransactionsRemain()) {
     CancelNonFatalTransactions();
-    OnTransactionsFinished(/*single_transaction_results=*/std::nullopt);
+    OnTransactionsFinished();
     return;
   }
 

@@ -197,85 +197,6 @@ class NET_EXPORT HostResolver {
     virtual void ChangeRequestPriority(RequestPriority priority) {}
   };
 
-  // Handler for a service endpoint resolution request. Unlike
-  // ResolveHostRequest, which waits for all responses, this could provide
-  // intermediate endpoint candidates in the middle of the resolution.
-  //
-  // A client owns an instance of this class. Destruction cancels the request.
-  class NET_EXPORT_PRIVATE ServiceEndpointRequest {
-   public:
-    class Delegate {
-     public:
-      virtual ~Delegate() = default;
-
-      // Called when the request has updated endpoints.
-      virtual void OnServiceEndpointsUpdated() = 0;
-
-      // Called when all queries are responded or an error occurred.
-      // Note that this can be called without OnServiceEndpointsUpdated().
-      virtual void OnServiceEndpointRequestFinished(int rv) = 0;
-    };
-
-    virtual ~ServiceEndpointRequest() = default;
-
-    // Starts resolving service endpoints. `delegate` is used only when this
-    // method returns ERR_IO_PENDING. When the return value is other than
-    // ERR_IO_PENDING, resolution completed (or an error occurred)
-    // synchronously, and GetEndpointResults() will return finalized results.
-    virtual int Start(Delegate* delegate) = 0;
-
-    // The current available service endpoints. May return stale results when
-    // the cache usage is ALLOWED. These can be changed over time while
-    // resolution is still ongoing. Changes are signaled by a call to the
-    // delegate's OnServiceEndpointsUpdated(). Results are finalized when
-    // Start() finished synchronously (returning other than ERR_IO_PENDING), or
-    // delegate's OnServiceEndpointRequestFinished() is called.
-    virtual base::span<const ServiceEndpoint> GetEndpointResults() = 0;
-
-    // Any DNS record aliases, such as CNAME aliases, found as a result of
-    // addresses and HTTPS queries. These can be changed over time while
-    // resolution is still ongoing. See also the comment on
-    // Request::GetDnsAliasResults() for details.
-    virtual const std::set<std::string>& GetDnsAliasResults() = 0;
-
-    // True if the client of this request can attempt cryptographic handshakes.
-    // If false, the provided service endpoints via GetEndpointResults() are not
-    // finalized to the point to allow completing transactions, and data or
-    // cryptographic handshakes must not be sent. This can be changed over time
-    // while resolution is still ongoing.
-    // TODO(crbug.com/41493696): Consider renaming this to
-    // `IsSvcbResolutionCompleted()` when Chrome supports HTTPS follow-up
-    // queries.
-    virtual bool EndpointsCryptoReady() = 0;
-
-    // Returns the error info of this request. This can be changed over time
-    // while resolution is still ongoing. In general, should be called only
-    // after resolution completed.
-    virtual ResolveErrorInfo GetResolveErrorInfo() = 0;
-
-    // Staleness about the current endpoint results. Only available if results
-    // were received from the host cache, otherwise returns nullptr.
-    // This can be changed over time while resolution is still ongoing, e.g.,
-    // clearing to nullptr if the cached results were intermediate stale results
-    // and these are replaced with fresh results.
-    virtual const HostCache::EntryStaleness* GetStaleInfo() const = 0;
-
-    // True when the current endpoints are a stale result returned only as a
-    // preliminary results while the resolver retrieves fresh results. This is
-    // equivalent to checking the staleness from GetStaleInfo() while the
-    // request isn't final. This can be changed over time while resolution is
-    // still ongoing.
-    virtual bool IsStaleWhileRefresing() const = 0;
-
-    // Change the priority of this request.
-    virtual void ChangeRequestPriority(RequestPriority priority) = 0;
-
-    // TODO(crbug.com/403373872): Remove this method once we identify the cause
-    // of the bug.
-    // Returns a string representation of the state of the request.
-    virtual std::string DebugString() const;
-  };
-
   // Handler for an activation of probes controlled by a HostResolver. Created
   // by HostResolver::CreateDohProbeRequest().
   class ProbeRequest {
@@ -413,15 +334,7 @@ class NET_EXPORT HostResolver {
       // network changes). In secure dns AUTOMATIC mode, the cache is checked
       // for both secure and insecure results prior to any secure DNS lookups to
       // minimize response time.
-      //
-      // For ServiceEndpointRequest, final results could be stale.
       STALE_ALLOWED,
-
-      // Stale results may come from the host cache only as intermediate results
-      // (not the final results). Final results may come from the host cache if
-      // non-stale, or may be fresh responses from resolvers.
-      // Can be used only for ServiceEndpointRequest.
-      STALE_ALLOWED_WHILE_REFRESHING,
 
       // Results will not come from the host cache.
       DISALLOWED,
@@ -532,13 +445,6 @@ class NET_EXPORT HostResolver {
       const NetLogWithSource& net_log,
       const std::optional<ResolveHostParameters>& optional_parameters) = 0;
 
-  // Creates a service endpoint resolution request.
-  virtual std::unique_ptr<ServiceEndpointRequest> CreateServiceEndpointRequest(
-      Host host,
-      NetworkAnonymizationKey network_anonymization_key,
-      NetLogWithSource net_log,
-      ResolveHostParameters parameters) = 0;
-
   // Creates a request to probe configured DoH servers to find which can be used
   // successfully.
   virtual std::unique_ptr<ProbeRequest> CreateDohProbeRequest();
@@ -559,9 +465,6 @@ class NET_EXPORT HostResolver {
   // URLRequestContextBuilder on passing ownership of |this| to a context. May
   // only be called once.
   virtual void SetRequestContext(URLRequestContext* request_context);
-
-  // Returns true when HappyEyeballs V3 algorithm is enabled.
-  virtual bool IsHappyEyeballsV3Enabled() const = 0;
 
   virtual HostResolverManager* GetManagerForTesting();
   virtual const URLRequestContext* GetContextForTesting() const;
@@ -669,8 +572,6 @@ class NET_EXPORT HostResolver {
   // immediately on start.
   static std::unique_ptr<ResolveHostRequest> CreateFailingRequest(int error);
   static std::unique_ptr<ProbeRequest> CreateFailingProbeRequest(int error);
-  static std::unique_ptr<ServiceEndpointRequest>
-  CreateFailingServiceEndpointRequest(int error);
 };
 
 }  // namespace net

@@ -23,7 +23,6 @@
 #include "net/http/http_auth_handler_factory.h"
 #include "net/http/http_response_body_drainer.h"
 #include "net/http/http_stream_factory.h"
-#include "net/http/http_stream_pool.h"
 #include "net/http/url_security_manager.h"
 #include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/quic/platform/impl/quic_chromium_clock.h"
@@ -33,7 +32,6 @@
 #include "net/socket/client_socket_pool_manager_impl.h"
 #include "net/socket/next_proto.h"
 #include "net/socket/ssl_client_socket.h"
-#include "net/socket/stream_socket_close_reason.h"
 #include "net/spdy/spdy_session.h"
 #include "net/spdy/spdy_session_pool.h"
 #include "net/third_party/quiche/src/quiche/quic/core/crypto/quic_random.h"
@@ -223,17 +221,10 @@ HttpNetworkSession::HttpNetworkSession(const HttpNetworkSessionParams& params,
       context.quic_context->params()
           ->initial_delay_for_broken_alternative_service,
       context.quic_context->params()->exponential_backoff_on_initial_delay);
-
-  http_stream_pool_ = std::make_unique<HttpStreamPool>(
-      this,
-      /*cleanup_on_ip_address_change=*/!params.ignore_ip_address_changes);
 }
 
 HttpNetworkSession::~HttpNetworkSession() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  if (http_stream_pool_) {
-    http_stream_pool_->OnShuttingDown();
-  }
   response_drainers_.clear();
   // TODO(bnc): CloseAllSessions() is also called in SpdySessionPool destructor,
   // one of the two calls should be removed.
@@ -349,11 +340,6 @@ void HttpNetworkSession::CloseAllConnections(int net_error,
                                                          net_log_reason_utf8);
   websocket_socket_pool_manager_->FlushSocketPoolsWithError(
       net_error, net_log_reason_utf8);
-  if (http_stream_pool_) {
-    http_stream_pool_->FlushWithError(
-        net_error, StreamSocketCloseReason::kCloseAllConnections,
-        net_log_reason_utf8);
-  }
   spdy_session_pool_.CloseCurrentSessions(static_cast<Error>(net_error));
   quic_session_pool_.CloseAllSessions(net_error, quic::QUIC_PEER_GOING_AWAY);
 }
@@ -361,9 +347,6 @@ void HttpNetworkSession::CloseAllConnections(int net_error,
 void HttpNetworkSession::CloseIdleConnections(const char* net_log_reason_utf8) {
   normal_socket_pool_manager_->CloseIdleSockets(net_log_reason_utf8);
   websocket_socket_pool_manager_->CloseIdleSockets(net_log_reason_utf8);
-  if (http_stream_pool_) {
-    http_stream_pool_->CloseIdleStreams(net_log_reason_utf8);
-  }
   spdy_session_pool_.CloseCurrentIdleSessions(net_log_reason_utf8);
 }
 

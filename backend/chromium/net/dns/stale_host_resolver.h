@@ -97,18 +97,12 @@ class StaleHostResolver : public HostResolver {
       const NetworkAnonymizationKey& network_anonymization_key,
       const NetLogWithSource& net_log,
       const std::optional<ResolveHostParameters>& optional_parameters) override;
-  std::unique_ptr<ServiceEndpointRequest> CreateServiceEndpointRequest(
-      Host host,
-      NetworkAnonymizationKey network_anonymization_key,
-      NetLogWithSource net_log,
-      ResolveHostParameters parameters) override;
 
   // The remaining public methods pass through to the inner resolver:
 
   HostCache* GetHostCache() override;
   base::DictValue GetDnsConfigAsValue() const override;
   void SetRequestContext(URLRequestContext* request_context) override;
-  bool IsHappyEyeballsV3Enabled() const override;
   std::unique_ptr<HostResolver::ProbeRequest> CreateDohProbeRequest() override;
   std::unique_ptr<CanaryDomainService> CreateCanaryDomainService() override;
 

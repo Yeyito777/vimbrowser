@@ -30,9 +30,6 @@
 #include "net/http/alternative_service.h"
 #include "net/http/bidirectional_stream_impl.h"
 #include "net/http/http_stream_factory.h"
-#include "net/http/http_stream_key.h"
-#include "net/http/http_stream_pool.h"
-#include "net/http/http_stream_pool_request_info.h"
 #include "net/http/transport_security_state.h"
 #include "net/log/net_log.h"
 #include "net/log/net_log_event_type.h"
@@ -274,7 +271,6 @@ LoadState HttpStreamFactory::JobController::GetLoadState() const {
 
 void HttpStreamFactory::JobController::OnRequestComplete() {
   DCHECK(request_);
-  CHECK(!switched_to_http_stream_pool_);
 
   request_ = nullptr;
   // This is called when the delegate is destroying its HttpStreamRequest, so
@@ -784,14 +780,6 @@ void HttpStreamFactory::JobController::RunLoop(int result) {
     return;
   }
 
-  if (switched_to_http_stream_pool_) {
-    // The request is handed over to the HttpStreamPool. Complete `this`.
-    DCHECK_EQ(rv, OK);
-    MaybeNotifyFactoryOfCompletion();
-    // `this` is deleted.
-    return;
-  }
-
   if (rv != OK) {
     // DoLoop can only fail during proxy resolution step which happens before
     // any jobs are created. Notify |request_| of the failure one message loop
@@ -899,13 +887,6 @@ int HttpStreamFactory::JobController::DoCreateJobs() {
   // This is applicable even if the connection will be made via a proxy.
   advertised_alt_svc_ =
       GetAdvertisedAltSvcFor(request_info_, delegate_, stream_type_);
-
-  if (session_->host_resolver()->IsHappyEyeballsV3Enabled() &&
-      proxy_info_.is_direct() && !is_websocket_ &&
-      request_info_.socket_tag == SocketTag()) {
-    SwitchToHttpStreamPool();
-    return OK;
-  }
 
   quic::ParsedQuicVersion quic_version = quic::ParsedQuicVersion::Unsupported();
   if (advertised_alt_svc_.info.protocol() == NextProto::kProtoQUIC) {
@@ -1299,11 +1280,6 @@ void HttpStreamFactory::JobController::MaybeReportBrokenAlternativeService(
 }
 
 void HttpStreamFactory::JobController::MaybeNotifyFactoryOfCompletion() {
-  if (switched_to_http_stream_pool_) {
-    factory_->OnJobControllerComplete(this);
-    return;
-  }
-
   if (main_job_ || alternative_job_ || dns_alpn_h3_job_) {
     return;
   }
@@ -1616,46 +1592,6 @@ bool HttpStreamFactory::JobController::IsQuicAllowedForHost(
 
   std::string lowered_host = base::ToLowerASCII(host);
   return host_allowlist.contains(lowered_host);
-}
-
-void HttpStreamFactory::JobController::SwitchToHttpStreamPool() {
-  CHECK(request_info_.socket_tag == SocketTag());
-  CHECK_EQ(stream_type_, HttpStreamRequest::HTTP_STREAM);
-  CHECK(session_->host_resolver()->IsHappyEyeballsV3Enabled());
-
-  switched_to_http_stream_pool_ = true;
-
-  bool disable_cert_network_fetches =
-      disable_cert_verification_network_fetches();
-  NextProtoSet allowed_alpns =
-      request_info_.is_http1_allowed
-          ? NextProtoSet::All()
-          : NextProtoSet{NextProto::kProtoHTTP2, NextProto::kProtoQUIC};
-  url::SchemeHostPort destination(request_info_.url);
-  session_->ApplyTestingFixedPort(destination);
-  HttpStreamPoolRequestInfo pool_request_info(
-      std::move(destination), request_info_.privacy_mode,
-      request_info_.socket_tag, request_info_.network_anonymization_key,
-      request_info_.secure_dns_policy, disable_cert_network_fetches,
-      advertised_alt_svc_.info, advertised_alt_svc_.state, allowed_alpns,
-      request_info_.load_flags, proxy_info_, net_log_);
-  if (is_preconnect_) {
-    auto split_callback = base::SplitOnceCallback(
-        base::IgnoreArgs<int>(std::move(preconnect_callback_)));
-    int rv = session_->http_stream_pool()->Preconnect(
-        std::move(pool_request_info), num_streams_,
-        std::move(split_callback.first));
-    if (rv != ERR_IO_PENDING && split_callback.second) {
-      std::move(split_callback.second).Run(rv);
-    }
-    return;
-  }
-
-  // Exchange `request_` and `delegate_` to prevent them from being dangling.
-  session_->http_stream_pool()->HandleStreamRequest(
-      std::exchange(request_, nullptr), std::exchange(delegate_, nullptr),
-      std::move(pool_request_info), priority_, allowed_bad_certs_,
-      enable_ip_based_pooling_for_h2_, enable_alternative_services_);
 }
 
 void HttpStreamFactory::JobController::NotifyOnStreamCreationAttempted(

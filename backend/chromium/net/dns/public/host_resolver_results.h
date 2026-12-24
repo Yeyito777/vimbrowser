@@ -41,40 +41,6 @@ struct NET_EXPORT_PRIVATE HostResolverEndpointResult {
 using HostResolverEndpointResults =
     std::vector<net::HostResolverEndpointResult>;
 
-// Represents a result of a service endpoint resolution. Almost the identical
-// to HostResolverEndpointResult, but has separate IPEndPoints for each address
-// family.
-struct NET_EXPORT_PRIVATE ServiceEndpoint {
-  ServiceEndpoint();
-  ~ServiceEndpoint();
-
-  ServiceEndpoint(std::vector<IPEndPoint> ipv4_endpoints,
-                  std::vector<IPEndPoint> ipv6_endpoints,
-                  ConnectionEndpointMetadata metadata);
-
-  ServiceEndpoint(const ServiceEndpoint&);
-  ServiceEndpoint& operator=(const ServiceEndpoint&) = default;
-  ServiceEndpoint(ServiceEndpoint&&);
-  ServiceEndpoint& operator=(ServiceEndpoint&&) = default;
-
-  friend bool operator==(const ServiceEndpoint&,
-                         const ServiceEndpoint&) = default;
-
-  base::DictValue ToValue() const;
-
-  // IPv4 endpoints at which to connect to the service.
-  std::vector<IPEndPoint> ipv4_endpoints;
-
-  // IPv6 endpoints at which to connect to the service.
-  std::vector<IPEndPoint> ipv6_endpoints;
-
-  // Additional metadata for creating connections to the endpoint. Typically
-  // sourced from DNS HTTPS records.
-  // TODO(crbug.com/41493696): Consider inlining EchConfigList and ALPNs rather
-  // than just using ConnectionEndpointMetadata.
-  ConnectionEndpointMetadata metadata;
-};
-
 }  // namespace net
 
 #endif  // NET_DNS_PUBLIC_HOST_RESOLVER_RESULTS_H_

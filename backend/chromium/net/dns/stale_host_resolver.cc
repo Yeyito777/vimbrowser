@@ -369,18 +369,6 @@ StaleHostResolver::CreateRequest(
       optional_parameters.value_or(ResolveHostParameters()), tick_clock_);
 }
 
-std::unique_ptr<HostResolver::ServiceEndpointRequest>
-StaleHostResolver::CreateServiceEndpointRequest(
-    Host host,
-    NetworkAnonymizationKey network_anonymization_key,
-    NetLogWithSource net_log,
-    ResolveHostParameters parameters) {
-  // TODO(crbug.com/335119455): Figure out a plan to support the
-  // ServiceEndpointRequest API.
-  NOTIMPLEMENTED();
-  return nullptr;
-}
-
 HostCache* StaleHostResolver::GetHostCache() {
   return inner_resolver_->GetHostCache();
 }
@@ -401,10 +389,6 @@ StaleHostResolver::CreateCanaryDomainService() {
 
 void StaleHostResolver::SetRequestContext(URLRequestContext* request_context) {
   inner_resolver_->SetRequestContext(request_context);
-}
-
-bool StaleHostResolver::IsHappyEyeballsV3Enabled() const {
-  return inner_resolver_->IsHappyEyeballsV3Enabled();
 }
 
 void StaleHostResolver::SetTickClockForTesting(

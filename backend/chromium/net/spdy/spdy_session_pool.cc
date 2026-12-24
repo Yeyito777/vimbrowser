@@ -235,24 +235,6 @@ base::WeakPtr<SpdySession> SpdySessionPool::FindAvailableSession(
   return base::WeakPtr<SpdySession>();
 }
 
-base::WeakPtr<SpdySession>
-SpdySessionPool::FindMatchingIpSessionForServiceEndpoint(
-    const SpdySessionKey& key,
-    const ServiceEndpoint& service_endpoint,
-    const std::set<std::string>& dns_aliases) {
-  CHECK(!HasAvailableSession(key, /*enable_ip_based_pooling_for_h2=*/true,
-                             /*is_websocket=*/false));
-  CHECK(key.socket_tag() == SocketTag());
-
-  base::WeakPtr<SpdySession> session =
-      FindMatchingIpSession(key, service_endpoint.ipv6_endpoints, dns_aliases);
-  if (session) {
-    return session;
-  }
-  return FindMatchingIpSession(key, service_endpoint.ipv4_endpoints,
-                               dns_aliases);
-}
-
 bool SpdySessionPool::HasAvailableSession(const SpdySessionKey& key,
                                           bool enable_ip_based_pooling_for_h2,
                                           bool is_websocket) const {
@@ -326,48 +308,8 @@ OnHostResolutionCallbackResult SpdySessionPool::OnHostResolutionComplete(
   }
 
   for (const auto& endpoint : endpoint_results) {
-    if (OnHostResolutionCompleteShared(key, is_websocket, endpoint.metadata,
-                                       endpoint.ip_endpoints, aliases)) {
-      return OnHostResolutionCallbackResult::kMayBeDeletedAsync;
-    }
-  }
-  return OnHostResolutionCallbackResult::kContinue;
-}
-
-OnHostResolutionCallbackResult SpdySessionPool::OnHostResolutionComplete(
-    const SpdySessionKey& key,
-    bool is_websocket,
-    base::span<const ServiceEndpoint> endpoint_results,
-    const std::set<std::string>& aliases) {
-  // If there are no pending requests for that alias, nothing to do.
-  if (spdy_session_request_map_.find(key) == spdy_session_request_map_.end()) {
-    return OnHostResolutionCallbackResult::kContinue;
-  }
-
-  // Check if there's already a matching session. If so, there may already
-  // be a pending task to inform consumers of the alias. In this case, do
-  // nothing, but inform the caller to wait for such a task to run.
-  auto existing_session_it = LookupAvailableSessionByKey(key);
-  if (existing_session_it != available_sessions_.end()) {
-    if (is_websocket && !existing_session_it->second->support_websocket()) {
-      // We don't look for aliased sessions because it would not be possible to
-      // add them to the available_sessions_ map. See https://crbug.com/1220771.
-      return OnHostResolutionCallbackResult::kContinue;
-    }
-
-    return OnHostResolutionCallbackResult::kMayBeDeletedAsync;
-  }
-
-  for (const auto& endpoint : endpoint_results) {
-    // These calls do redundantly check that the metadata allows use of H2, but
-    // that's not a huge cost.
-    if (OnHostResolutionCompleteShared(key, is_websocket, endpoint.metadata,
-                                       endpoint.ipv6_endpoints, aliases)) {
-      return OnHostResolutionCallbackResult::kMayBeDeletedAsync;
-    }
-
-    if (OnHostResolutionCompleteShared(key, is_websocket, endpoint.metadata,
-                                       endpoint.ipv4_endpoints, aliases)) {
+    if (TryPoolToEndpoint(key, is_websocket, endpoint.metadata,
+                          endpoint.ip_endpoints, aliases)) {
       return OnHostResolutionCallbackResult::kMayBeDeletedAsync;
     }
   }
@@ -803,47 +745,6 @@ void SpdySessionPool::RemoveRequestInternal(
   request->OnRemovedFromPool();
 }
 
-base::WeakPtr<SpdySession> SpdySessionPool::FindMatchingIpSession(
-    const SpdySessionKey& key,
-    const std::vector<IPEndPoint>& ip_endpoints,
-    const std::set<std::string>& dns_aliases) {
-  for (const auto& endpoint : ip_endpoints) {
-    auto range = aliases_.equal_range(endpoint);
-    for (auto alias_it = range.first; alias_it != range.second; ++alias_it) {
-      // Found a potential alias.
-      const SpdySessionKey& alias_key = alias_it->second;
-      CHECK(alias_key.socket_tag() == SocketTag());
-
-      auto available_session_it = LookupAvailableSessionByKey(alias_key);
-      CHECK(available_session_it != available_sessions_.end());
-
-      SpdySessionKey::CompareForAliasingResult compare_result =
-          alias_key.CompareForAliasing(key);
-      // Keys must be aliasable.
-      if (!compare_result.is_potentially_aliasable) {
-        continue;
-      }
-
-      base::WeakPtr<SpdySession> session = available_session_it->second;
-      if (!session->VerifyDomainAuthentication(key.host_port_pair().host())) {
-        continue;
-      }
-
-      // The found available session can be used for the IPEndpoint that was
-      // resolved as an IP address to `key`.
-
-      // Add the session to the available session map so that we can find it as
-      // available for `key` next time.
-      MapKeyToAvailableSession(key, session, dns_aliases);
-      session->AddPooledAlias(key);
-
-      return session;
-    }
-  }
-
-  return nullptr;
-}
-
 void SpdySessionPool::AddConnectionManagementConfig(
     const SpdySessionKey& key,
     ConnectionManagementConfig& connection_management_config) {
@@ -888,7 +789,7 @@ void SpdySessionPool::NotifyOnConnectionFailure(
   }
 }
 
-bool SpdySessionPool::OnHostResolutionCompleteShared(
+bool SpdySessionPool::TryPoolToEndpoint(
     const SpdySessionKey& key,
     bool is_websocket,
     const ConnectionEndpointMetadata& metadata,

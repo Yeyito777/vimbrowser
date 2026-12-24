@@ -249,15 +249,11 @@ interface NetworkService {
   // queries when a request is being made via insecure DNS. Has no effect on
   // Secure DNS which always allows additional types.
   //
-  // `happy_eyeballs_v3_enabled` controls whether the Happy Eyeballs V3 is
-  //  enabled.
-  //
   // `fallback_doh_nameservers` may be used in AUTOMATIC mode if falling back to
   // DoH is preferred to falling back to insecure DNS. If these nameservers are
   // successfully upgraded to DoH, they are used in the order defined by
   // `net::ResolveContext::GetDohIterator`.
   ConfigureStubHostResolver(bool insecure_dns_client_enabled,
-                            bool happy_eyeballs_v3_enabled,
                             SecureDnsMode secure_dns_mode,
                             DnsOverHttpsConfig dns_over_https_config,
                             bool additional_dns_types_enabled,

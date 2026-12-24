@@ -294,12 +294,6 @@ class HttpStreamFactory::JobController
            (dns_alpn_h3_job_ ? 1 : 0) + (ws_over_h3_job_ ? 1 : 0);
   }
 
-  // Called when the request needs to use the HttpStreamPool instead of `this`.
-  // Call site of Start() should destroy the current HttpStreamRequest and
-  // switch to the HttpStreamPool. `this` will be destroyed when `request_` is
-  // destroyed.
-  void SwitchToHttpStreamPool();
-
   bool disable_cert_verification_network_fetches() const;
 
   const raw_ptr<HttpStreamFactory> factory_;
@@ -378,10 +372,6 @@ class HttpStreamFactory::JobController
   // If true, delay main job even the request can be sent immediately on an
   // available SPDY session.
   bool delay_main_job_with_available_spdy_session_;
-
-  // Set to true when `this` asked the request to use HttpStreamPool instead
-  // of `this`.
-  bool switched_to_http_stream_pool_ = false;
 
   // Waiting time for the main job before it is resumed.
   base::TimeDelta main_job_wait_time_;

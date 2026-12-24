@@ -124,7 +124,6 @@ StubResolverConfigReader::StubResolverConfigReader(PrefService* local_state,
   pref_change_registrar_.Add(prefs::kBuiltInDnsClientEnabled, pref_callback);
   pref_change_registrar_.Add(prefs::kAdditionalDnsQueryTypesEnabled,
                              pref_callback);
-  pref_change_registrar_.Add(prefs::kHappyEyeballsV3Enabled, pref_callback);
 
   parental_controls_delay_timer_.Start(
       FROM_HERE, kParentalControlsCheckDelay,
@@ -145,7 +144,6 @@ void StubResolverConfigReader::RegisterPrefs(PrefRegistrySimple* registry) {
   // for SystemNetworkContextManager, at which point the feature list is ready.
   registry->RegisterBooleanPref(prefs::kBuiltInDnsClientEnabled, false);
   registry->RegisterBooleanPref(prefs::kAdditionalDnsQueryTypesEnabled, true);
-  registry->RegisterBooleanPref(prefs::kHappyEyeballsV3Enabled, false);
 }
 
 SecureDnsConfig StubResolverConfigReader::GetSecureDnsConfiguration(
@@ -193,13 +191,6 @@ StubResolverConfigReader::GetDnsOverHttpsConfigSource() const {
     return override_doh_source_.get();
   }
   return default_doh_source_.get();
-}
-
-bool StubResolverConfigReader::GetHappyEyeballsV3Enabled() const {
-  if (local_state_->IsManagedPreference(prefs::kHappyEyeballsV3Enabled)) {
-    return local_state_->GetBoolean(prefs::kHappyEyeballsV3Enabled);
-  }
-  return base::FeatureList::IsEnabled(net::features::kHappyEyeballsV3);
 }
 
 // static
@@ -345,9 +336,8 @@ SecureDnsConfig StubResolverConfigReader::GetAndUpdateConfiguration(
 
   if (update_network_service) {
     content::GetNetworkService()->ConfigureStubHostResolver(
-        GetInsecureStubResolverEnabled(), GetHappyEyeballsV3Enabled(),
-        secure_dns_mode, doh_config, additional_dns_query_types_enabled,
-        fallback_doh_nameservers);
+        GetInsecureStubResolverEnabled(), secure_dns_mode, doh_config,
+        additional_dns_query_types_enabled, fallback_doh_nameservers);
   }
 
   return SecureDnsConfig(secure_dns_mode, std::move(doh_config),

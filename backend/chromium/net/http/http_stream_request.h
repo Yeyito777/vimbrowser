@@ -216,21 +216,6 @@ class NET_EXPORT_PRIVATE HttpStreamRequest {
     return dns_resolution_end_time_override_;
   }
 
-  // Sets a new helper for this request so that the new helper can take over
-  // the responsibility of processing this request.
-  //
-  // This *MUST NOT* be used other than switching from HttpStreamFactory to
-  // HttpStreamPool. (Re)setting the helper is extremetely dangerous and can
-  // cause dangling pointers and/or UAFs very easily. This method only exists to
-  // work around the fact that the HttpStreamFactory::JobController performs
-  // proxy resolution for a request. Ideally we should separate proxy resolution
-  // from HttpStreamFactory::JobController and use HttpStreamPool directly from
-  // HttpNetworkTransaction, instead of setting the helper.
-  //
-  // TODO(crbug.com/346835898): Remove this method once we come up with a way
-  // to separate proxy resolution from the HttpStreamFactory::JobController.
-  void SetHelperForSwitchingToPool(Helper* helper);
-
  private:
   // Unowned. The helper must not be destroyed before this object is.
   raw_ptr<Helper> helper_;
