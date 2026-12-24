@@ -49,7 +49,6 @@
 #include "net/base/isolation_info.h"
 #include "net/base/load_flags.h"
 #include "net/base/load_timing_info.h"
-#include "net/base/load_timing_internal_info.h"
 #include "net/base/mime_sniffer.h"
 #include "net/base/net_error_details.h"
 #include "net/base/net_errors.h"
@@ -403,8 +402,6 @@ URLLoader::URLLoader(
       include_request_cookies_with_response_(
           request.trusted_params &&
           request.trusted_params->include_request_cookies_with_response),
-      include_load_timing_internal_info_with_response_(
-          request.trusted_params.has_value()),
       permissions_policy_(request.permissions_policy),
       durable_message_writer_(std::move(maybe_durable_message_writer)) {
   DCHECK(delete_callback_);
@@ -812,9 +809,6 @@ int URLLoader::ProcessAcceptCHFrameOnConnected(
     base::UmaHistogramBoolean("Net.URLLoader.AcceptCHFrameReceivedOnHttp3",
                               !info.accept_ch_frame.empty());
   }
-  if (!info.accept_ch_frame.empty()) {
-    accept_ch_frame_received_ = true;
-  }
   if (!accept_ch_frame_interceptor_) {
     return net::OK;
   }
@@ -825,20 +819,14 @@ int URLLoader::ProcessAcceptCHFrameOnConnected(
 
 mojom::URLResponseHeadPtr URLLoader::BuildResponseHead() const {
   CHECK(request_cookies_.empty() || include_request_cookies_with_response_);
-  mojom::URLResponseHeadPtr response = url_loader_util::BuildResponseHead(
+  return url_loader_util::BuildResponseHead(
       *url_request_, request_cookies_,
       local_network_access_interceptor_.ClientAddressSpace(),
       local_network_access_interceptor_.ResponseAddressSpace().value_or(
           mojom::IPAddressSpace::kUnknown),
       options_, ShouldSetLoadWithStorageAccess(), is_load_timing_enabled_,
-      include_load_timing_internal_info_with_response_,
       /*response_start=*/base::TimeTicks::Now(), devtools_observer_.get(),
       devtools_request_id().value_or(""));
-  if (response->load_timing_internal_info) {
-    response->load_timing_internal_info->accept_ch_frame_received =
-        accept_ch_frame_received_;
-  }
-  return response;
 }
 
 void URLLoader::OnReceivedRedirect(net::URLRequest* url_request,

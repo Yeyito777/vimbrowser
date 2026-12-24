@@ -168,12 +168,6 @@ class HttpStreamFactory::JobController
     STATE_NONE
   };
 
-  // Represents an alternative service and its state.
-  struct AdvertisedAlternativeService {
-    AlternativeServiceInfo info;
-    AdvertisedAltSvcState state = AdvertisedAltSvcState::kUnknown;
-  };
-
   void OnIOComplete(int result);
 
   void RunLoop(int result);
@@ -232,11 +226,11 @@ class HttpStreamFactory::JobController
   //   |dns_alpn_h3_job_net_error_| to OK.
   void ResetErrorStatusForJobs();
 
-  AdvertisedAlternativeService GetAdvertisedAltSvcFor(
+  AlternativeServiceInfo GetAdvertisedAltSvcFor(
       const StreamRequestInfo& request_info,
       HttpStreamRequest::Delegate* delegate);
 
-  AdvertisedAlternativeService GetAdvertisedAltSvcInternal(
+  AlternativeServiceInfo GetAdvertisedAltSvcInternal(
       const StreamRequestInfo& request_info,
       HttpStreamRequest::Delegate* delegate);
 
@@ -324,9 +318,9 @@ class HttpStreamFactory::JobController
 
   std::unique_ptr<Job> preconnect_backup_job_;
 
-  // The alternative service and its state used by `alternative_job_`
+  // The alternative service used by `alternative_job_`
   // (or by `main_job_` if `is_preconnect_`.)
-  AdvertisedAlternativeService advertised_alt_svc_;
+  AlternativeServiceInfo advertised_alt_svc_;
 
   // Error status used for alternative service brokenness reporting.
   // Net error code of the main job. Set to OK by default.

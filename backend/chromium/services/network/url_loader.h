@@ -587,8 +587,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   // and an observer exists. May be nullptr.
   std::unique_ptr<AcceptCHFrameInterceptor> accept_ch_frame_interceptor_;
 
-  bool accept_ch_frame_received_ = false;
-
   // Stores cookies passed from the browser process to later add them to the
   // request. This prevents the network stack from overriding them.
   const bool allow_cookies_from_browser_ = false;
@@ -597,9 +595,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   // Specifies that the response head should include request cookies.
   const bool include_request_cookies_with_response_ = false;
   net::cookie_util::ParsedRequestCookies request_cookies_;
-
-  // Specifies that the response head should include load timing internal info.
-  const bool include_load_timing_internal_info_with_response_;
 
   std::vector<network::mojom::CookieAccessDetailsPtr> cookie_access_details_;
 

@@ -139,7 +139,6 @@ mojom::URLResponseHeadPtr BuildResponseHead(
     int32_t url_load_options,
     bool load_with_storage_access,
     bool is_load_timing_enabled,
-    bool include_load_timing_internal_info_with_response,
     base::TimeTicks response_start,
     const raw_ptr<mojom::DevToolsObserver> devtools_observer,
     const std::string& devtools_request_id);
