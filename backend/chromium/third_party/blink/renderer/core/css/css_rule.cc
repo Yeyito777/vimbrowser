@@ -50,14 +50,6 @@ const CSSParserContext* CSSRule::ParserContext(
                      : StrictCSSParserContext(secure_context_mode);
 }
 
-void CSSRule::CountUse(WebFeature feature) const {
-  CSSStyleSheet* style_sheet = parentStyleSheet();
-  Document* document = style_sheet ? style_sheet->OwnerDocument() : nullptr;
-  if (document) {
-    document->CountUse(feature);
-  }
-}
-
 void CSSRule::SetParentStyleSheet(CSSStyleSheet* style_sheet) {
   parent_is_rule_ = false;
   parent_ = style_sheet;

@@ -66,7 +66,6 @@ class CORE_EXPORT ResourceLoadObserverForFrame final
 
  private:
   CoreProbeSink* GetProbe();
-  void CountUsage(WebFeature);
   void CheckGuardrailsPolicyForSizeLimit(uint64_t identifier, uint64_t bytes);
 
   // There are some overlap between |document_loader_|, |document_| and

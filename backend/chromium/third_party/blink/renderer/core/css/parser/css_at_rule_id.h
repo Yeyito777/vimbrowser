@@ -72,7 +72,6 @@ enum class CSSAtRuleID {
 CSSAtRuleID CssAtRuleID(StringView name);
 StringView CssAtRuleIDToString(CSSAtRuleID id);
 
-void CountAtRule(const CSSParserContext*, CSSAtRuleID);
 
 }  // namespace blink
 

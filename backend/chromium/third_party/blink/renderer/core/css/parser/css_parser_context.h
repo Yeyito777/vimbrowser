@@ -108,9 +108,8 @@ class CORE_EXPORT CSSParserContext final
     return secure_context_mode_;
   }
 
-  void Count(WebFeature) const;
-  void Count(WebDXFeature) const;
-  void Count(CSSPropertyID) const;
+  void Count(WebFeature) const {}
+  void Count(WebDXFeature) const {}
   void CountDeprecation(WebFeature) const;
   bool IsUseCounterRecordingEnabled() const {
     return document_ != nullptr && IsUseCounterEnabledForMode(Mode());

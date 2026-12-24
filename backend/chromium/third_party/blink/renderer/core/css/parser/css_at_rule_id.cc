@@ -373,10 +373,4 @@ std::optional<WebFeature> AtRuleFeature(CSSAtRuleID rule_id) {
 
 }  // namespace
 
-void CountAtRule(const CSSParserContext* context, CSSAtRuleID rule_id) {
-  if (std::optional<WebFeature> feature = AtRuleFeature(rule_id)) {
-    context->Count(*feature);
-  }
-}
-
 }  // namespace blink

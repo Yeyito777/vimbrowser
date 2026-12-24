@@ -7,7 +7,6 @@
 #include <stddef.h>
 
 #include "base/check_op.h"
-#include "third_party/blink/public/mojom/use_counter/metrics/css_property_id.mojom-blink-forward.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/allocator.h"
 #include "third_party/blink/renderer/platform/wtf/forward.h"
@@ -141,8 +140,6 @@ class CSSPropertyIDList {
   Iterator begin() const { return Iterator(kIntFirstCSSProperty); }
   Iterator end() const { return Iterator(kIntLastCSSProperty + 1); }
 };
-
-mojom::blink::CSSSampleId CORE_EXPORT GetCSSSampleId(CSSPropertyID id);
 
 }  // namespace blink
 

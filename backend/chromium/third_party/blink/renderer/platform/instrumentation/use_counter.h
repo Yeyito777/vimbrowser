@@ -19,45 +19,25 @@ using WebDXFeature = mojom::blink::WebDXFeature;
 // third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom and
 // third_party/blink/public/mojom/use_counter/metrics/webdx_feature.mojom
 //
-// UseCounter is used for counting the number of times features of
-// Blink are used on real web pages and help us know commonly
-// features are used and thus when it's safe to remove or change them. It's
-// counting whether a feature is used in a context (e.g., a page), so calling
-// a counting function multiple times for the same UseCounter with the same
-// feature will be ignored.
+// Upstream reports which of these features pages use to the browser process,
+// which uploads them as usage statistics. Nothing is uploaded here and nothing
+// else reads the counts, so counting a use does nothing and has no cost. The
+// calls stay in the code they describe.
 //
-// The Chromium Content layer controls what is done with this data.
-//
-// For instance, in Google Chrome, these counts are submitted anonymously
-// through the UMA histogram recording system in Chrome for users who have the
-// "Automatically send usage statistics and crash reports to Google" setting
-// enabled:
-// http://www.google.com/chrome/intl/en/privacy.html
-//
-// This is a pure virtual interface class with some utility static functions.
+// Deprecated features are different: DevTools issues, the Reporting API and
+// ReportingObserver show them to the page's author. They go through
+// `CountDeprecation()`.
 class UseCounter : public GarbageCollectedMixin {
  public:
-  static void Count(UseCounter* use_counter, mojom::WebFeature feature) {
-    if (use_counter) {
-      use_counter->CountUse(feature);
-    }
-  }
-  static void Count(UseCounter& use_counter, mojom::WebFeature feature) {
-    use_counter.CountUse(feature);
-  }
+  static void Count(const UseCounter*, mojom::WebFeature) {}
+  static void Count(const UseCounter&, mojom::WebFeature) {}
+  static void CountWebDXFeature(const UseCounter*, WebDXFeature) {}
+  static void CountWebDXFeature(const UseCounter&, WebDXFeature) {}
   static void CountDeprecation(UseCounter* use_counter,
                                mojom::WebFeature feature) {
     if (use_counter) {
       use_counter->CountDeprecation(feature);
     }
-  }
-  static void CountWebDXFeature(UseCounter* use_counter, WebDXFeature feature) {
-    if (use_counter) {
-      use_counter->CountWebDXFeature(feature);
-    }
-  }
-  static void CountWebDXFeature(UseCounter& use_counter, WebDXFeature feature) {
-    use_counter.CountWebDXFeature(feature);
   }
 
   UseCounter() = default;
@@ -65,15 +45,11 @@ class UseCounter : public GarbageCollectedMixin {
   UseCounter& operator=(const UseCounter&) = delete;
   virtual ~UseCounter() = default;
 
-  // Counts a use of the given feature. Repeated calls are ignored.
-  virtual void CountUse(mojom::WebFeature feature) = 0;
+  void CountUse(mojom::WebFeature) const {}
+  void CountWebDXFeature(WebDXFeature) const {}
 
-  // Counts a use of the given feature which is being deprecated. Repeated
-  // calls are ignored.
+  // Reports a use of the given deprecated feature. Repeated calls are ignored.
   virtual void CountDeprecation(mojom::WebFeature feature) = 0;
-
-  // Counts a use of the given feature. Repeated calls are ignored.
-  virtual void CountWebDXFeature(WebDXFeature feature) = 0;
 };
 
 }  // namespace blink

@@ -4429,7 +4429,6 @@ void HTMLMediaElement::UpdateControlsVisibility() {
   // are actually visible, but cursory tests don't show any memory improvements.
   if (!media_controls_) {
     ShadowRoot& shadow_root = EnsureUserAgentShadowRoot();
-    UseCounterMuteScope scope(*this);
     media_controls_ =
         CoreInitializer::GetInstance().CreateMediaControls(*this, shadow_root);
 

@@ -216,27 +216,9 @@ KURL CSSParserContext::CompleteNonEmptyURL(const String& url) const {
   return CompleteURL(url);
 }
 
-void CSSParserContext::Count(WebFeature feature) const {
-  if (IsUseCounterRecordingEnabled()) {
-    document_->CountUse(feature);
-  }
-}
-
-void CSSParserContext::Count(WebDXFeature feature) const {
-  if (IsUseCounterRecordingEnabled()) {
-    document_->CountWebDXFeature(feature);
-  }
-}
-
 void CSSParserContext::CountDeprecation(WebFeature feature) const {
   if (IsUseCounterRecordingEnabled()) {
     Deprecation::CountDeprecation(document_->GetExecutionContext(), feature);
-  }
-}
-
-void CSSParserContext::Count(CSSPropertyID property) const {
-  if (IsUseCounterRecordingEnabled()) {
-    document_->CountProperty(property);
   }
 }
 

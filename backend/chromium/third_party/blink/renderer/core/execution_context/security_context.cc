@@ -199,7 +199,8 @@ SecurityContext::FeatureStatus SecurityContext::IsFeatureEnabled(
 
   // Selective Permissions Intervention.
   // https://chromestatus.com/feature/4811835974615040
-  if (permissions_policy_result && IsPrivacySensitiveFeature(feature)) {
+  if (RuntimeEnabledFeatures::SelectivePermissionsInterventionEnabled() &&
+      permissions_policy_result && IsPrivacySensitiveFeature(feature)) {
     if (LocalDOMWindow* window =
             DynamicTo<LocalDOMWindow>(execution_context_.Get())) {
       if (LocalFrame* frame = window->GetFrame()) {
@@ -211,27 +212,21 @@ SecurityContext::FeatureStatus SecurityContext::IsFeatureEnabled(
                 AdTracker::StackType::kTopOnly,
                 /*ignore_monkey_patch=*/AdTracker::MonkeyPatchableApi::kNone,
                 &ad_ancestry)) {
-          window->CountPermissionsPolicyUsage(
-              feature, UseCounterImpl::PermissionsPolicyUsageType::
-                           kEnabledPrivacySensitive);
-          if (RuntimeEnabledFeatures::
-                  SelectivePermissionsInterventionEnabled()) {
-            permissions_policy_result = false;
+          permissions_policy_result = false;
 
-            String feature_name = GetFeatureName(feature);
-            String intervention_message = StrCat(
-                {"Blocked call to ", feature_name,
-                 " because ad-script was in the JavaScript stack at the time "
-                 "of the call. See http://crbug.com/435223477 for more "
-                 "information about this intervention."});
+          String feature_name = GetFeatureName(feature);
+          String intervention_message = StrCat(
+              {"Blocked call to ", feature_name,
+               " because ad-script was in the JavaScript stack at the time "
+               "of the call. See http://crbug.com/435223477 for more "
+               "information about this intervention."});
 
-            Intervention::GenerateReportWithoutAdditionalConsoleWarning(
-                frame, "SelectivePermissions", intervention_message);
+          Intervention::GenerateReportWithoutAdditionalConsoleWarning(
+              frame, "SelectivePermissions", intervention_message);
 
-            AuditsIssue::ReportSelectivePermissionsInterventionIssue(
-                execution_context_.Get(), feature_name, ad_ancestry,
-                CHECK_DEREF(SourceLocation::CaptureWithFullStackTrace()));
-          }
+          AuditsIssue::ReportSelectivePermissionsInterventionIssue(
+              execution_context_.Get(), feature_name, ad_ancestry,
+              CHECK_DEREF(SourceLocation::CaptureWithFullStackTrace()));
         }
       }
     }

@@ -23,6 +23,7 @@
 #include "third_party/blink/renderer/core/origin_trials/origin_trial_context.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/workers/worker_or_worklet_global_scope.h"
+#include "third_party/blink/renderer/core/workers/worker_reporting_proxy.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
 
@@ -108,7 +109,11 @@ void Deprecation::CountDeprecation(ExecutionContext* context,
     return;
   }
   deprecation->SetReported(feature);
-  context->CountUse(feature);
+  // The reporting proxy may be gone once the context is destroyed.
+  if (auto* scope = DynamicTo<WorkerOrWorkletGlobalScope>(context);
+      scope && !scope->ExecutionContext::IsContextDestroyed()) {
+    scope->ReportingProxy().CountDeprecation(feature);
+  }
   const DeprecationInfo info = GetDeprecationInfo(feature);
 
   String type = info.type_.ToString();

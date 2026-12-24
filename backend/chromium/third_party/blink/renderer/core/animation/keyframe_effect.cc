@@ -296,7 +296,6 @@ KeyframeEffect::KeyframeEffect(Element* target,
     target_pseudo_ = PseudoElement::PseudoElementNameForEvents(target);
   }
 
-  CountAnimatedProperties();
 }
 
 KeyframeEffect::~KeyframeEffect() = default;
@@ -436,7 +435,6 @@ void KeyframeEffect::SetKeyframes(StringKeyframeVector keyframes) {
   // potentially affect the effect owner.
   ClearEffects();
   InvalidateAndNotifyOwner();
-  CountAnimatedProperties();
 }
 
 bool KeyframeEffect::Affects(const PropertyHandle& property) const {
@@ -942,18 +940,6 @@ void KeyframeEffect::SetLogicalPropertyResolutionContext(
     if (model->SetLogicalPropertyResolutionContext(writing_direction)) {
       ClearEffects();
       InvalidateAndNotifyOwner();
-    }
-  }
-}
-
-void KeyframeEffect::CountAnimatedProperties() const {
-  if (target_element_) {
-    Document& document = target_element_->GetDocument();
-    for (const auto& property : model_->Properties()) {
-      if (property.IsCSSProperty()) {
-        DCHECK(IsValidCSSPropertyID(property.GetCSSProperty().PropertyID()));
-        document.CountAnimatedProperty(property.GetCSSProperty().PropertyID());
-      }
     }
   }
 }

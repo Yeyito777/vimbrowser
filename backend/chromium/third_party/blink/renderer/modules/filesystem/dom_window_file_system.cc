@@ -79,10 +79,6 @@ void DOMWindowFileSystem::webkitRequestFileSystem(
     UseCounter::Count(window, WebFeature::kRequestedFileSystemTemporary);
   } else if (file_system_type == mojom::blink::FileSystemType::kPersistent) {
     UseCounter::Count(window, WebFeature::kRequestedFileSystemPersistent);
-
-    // Record persistent usage in third-party contexts.
-    window.CountUseOnlyInCrossSiteIframe(
-        WebFeature::kRequestedFileSystemPersistentThirdPartyContext);
   }
 
   auto success_callback_wrapper =

@@ -805,7 +805,7 @@ class CORE_EXPORT StyleCascade {
       CascadePriority) const;
   const CSSProperty& ResolveSurrogate(const CSSProperty& surrogate);
 
-  void CountUse(WebFeature);
+  void CountUse(WebFeature) {}
   void MaybeUseCountRevert(const CSSValue&);
   void MaybeUseCountSummaryDisplayBlock();
 

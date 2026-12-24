@@ -117,7 +117,7 @@ class ServiceWorkerGlobalScopeProxy final : public WebServiceWorkerContextProxy,
   blink::AssociatedInterfaceRegistry& GetAssociatedInterfaceRegistry() override;
 
   // WorkerReportingProxy overrides:
-  void CountFeature(WebFeature) override;
+  void CountDeprecation(WebFeature) override;
   void ReportException(const String& error_message,
                        const SourceLocation*,
                        int exception_id) override;

@@ -630,11 +630,6 @@ void LocalDOMWindow::ReportPermissionsPolicyViolation(
     mojom::blink::PolicyDisposition disposition,
     const String& reporting_endpoint,
     const String& message) const {
-  if (disposition == mojom::blink::PolicyDisposition::kEnforce) {
-    const_cast<LocalDOMWindow*>(this)->CountPermissionsPolicyUsage(
-        feature, UseCounterImpl::PermissionsPolicyUsageType::kViolation);
-  }
-
   if (!GetFrame()) {
     return;
   }
@@ -818,53 +813,6 @@ void LocalDOMWindow::AddInspectorIssue(AuditsIssue issue) {
     GetFrame()->GetPage()->GetInspectorIssueStorage().AddInspectorIssue(
         this, std::move(issue));
   }
-}
-
-void LocalDOMWindow::CountUse(mojom::WebFeature feature) {
-  if (!GetFrame())
-    return;
-  if (auto* loader = GetFrame()->Loader().GetDocumentLoader())
-    loader->CountUse(feature);
-}
-
-void LocalDOMWindow::CountWebDXFeature(mojom::blink::WebDXFeature feature) {
-  if (!GetFrame()) {
-    return;
-  }
-  if (auto* loader = GetFrame()->Loader().GetDocumentLoader()) {
-    loader->CountWebDXFeature(feature);
-  }
-}
-
-void LocalDOMWindow::CountPermissionsPolicyUsage(
-    network::mojom::PermissionsPolicyFeature feature,
-    UseCounterImpl::PermissionsPolicyUsageType type) {
-  if (!GetFrame())
-    return;
-  if (auto* loader = GetFrame()->Loader().GetDocumentLoader()) {
-    loader->GetUseCounter().CountPermissionsPolicyUsage(feature, type,
-                                                        *GetFrame());
-  }
-}
-
-void LocalDOMWindow::CountUseOnlyInCrossOriginIframe(
-    mojom::blink::WebFeature feature) {
-  if (GetFrame() && GetFrame()->IsCrossOriginToOutermostMainFrame())
-    CountUse(feature);
-}
-
-void LocalDOMWindow::CountUseOnlyInSameOriginIframe(
-    mojom::blink::WebFeature feature) {
-  if (GetFrame() && !GetFrame()->IsOutermostMainFrame() &&
-      !GetFrame()->IsCrossOriginToOutermostMainFrame()) {
-    CountUse(feature);
-  }
-}
-
-void LocalDOMWindow::CountUseOnlyInCrossSiteIframe(
-    mojom::blink::WebFeature feature) {
-  if (IsCrossSiteSubframeIncludingScheme())
-    CountUse(feature);
 }
 
 bool LocalDOMWindow::HasInsecureContextInAncestors() const {
@@ -1409,9 +1357,6 @@ void LocalDOMWindow::print(ScriptState* script_state) {
     return;
   }
 
-  CountUseOnlyInSameOriginIframe(WebFeature::kSameOriginIframeWindowPrint);
-  CountUseOnlyInCrossOriginIframe(WebFeature::kCrossOriginWindowPrint);
-
   should_print_when_finished_loading_ = false;
   GetFrame()->GetPage()->GetChromeClient().Print(GetFrame());
 }
@@ -1449,7 +1394,6 @@ void LocalDOMWindow::alert(ScriptState* script_state, const String& message) {
   if (!page)
     return;
 
-  CountUseOnlyInSameOriginIframe(WebFeature::kSameOriginIframeWindowAlert);
   Deprecation::CountDeprecationCrossOriginIframe(
       this, WebFeature::kCrossOriginWindowAlert);
 
@@ -1483,7 +1427,6 @@ bool LocalDOMWindow::confirm(ScriptState* script_state, const String& message) {
   if (!page)
     return false;
 
-  CountUseOnlyInSameOriginIframe(WebFeature::kSameOriginIframeWindowConfirm);
   Deprecation::CountDeprecationCrossOriginIframe(
       this, WebFeature::kCrossOriginWindowConfirm);
 
@@ -1524,7 +1467,6 @@ String LocalDOMWindow::prompt(ScriptState* script_state,
                                                    default_value, return_value))
     return return_value;
 
-  CountUseOnlyInSameOriginIframe(WebFeature::kSameOriginIframeWindowPrompt);
   Deprecation::CountDeprecationCrossOriginIframe(
       this, WebFeature::kCrossOriginWindowAlert);
 
@@ -2313,8 +2255,6 @@ DOMWindow* LocalDOMWindow::open(v8::Isolate* isolate,
   }
 
   UseCounter::Count(*entered_window, WebFeature::kDOMWindowOpen);
-  entered_window->CountUseOnlyInCrossOriginIframe(
-      WebFeature::kDOMWindowOpenCrossOriginIframe);
   if (!features.empty())
     UseCounter::Count(*entered_window, WebFeature::kDOMWindowOpenFeatures);
 

@@ -119,11 +119,6 @@ class BLINK_PLATFORM_EXPORT URLLoaderClient {
                        uint64_t total_encoded_body_length,
                        int64_t total_decoded_body_length) {}
 
-  // Counts a WebFeature use.
-  // TODO(https://crbug.com/1393520): Remove this method once we get enough
-  // stats to make a decision.
-  virtual void CountFeature(blink::mojom::WebFeature) {}
-
   // Value passed to DidFinishLoading when total encoded data length isn't
   // known.
   static const int64_t kUnknownEncodedDataLength = -1;

@@ -113,7 +113,7 @@ void ServiceWorkerGlobalScopeProxy::OnNavigationPreloadComplete(
       decoded_body_length);
 }
 
-void ServiceWorkerGlobalScopeProxy::CountFeature(WebFeature feature) {
+void ServiceWorkerGlobalScopeProxy::CountDeprecation(WebFeature feature) {
   DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);
   Client().CountFeature(feature);
 }

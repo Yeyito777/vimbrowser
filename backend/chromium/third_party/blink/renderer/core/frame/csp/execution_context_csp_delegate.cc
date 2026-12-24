@@ -104,7 +104,6 @@ void ExecutionContextCSPDelegate::AddInsecureRequestPolicy(
     // port. [spec text]
     // Step 4. Insert tuple into settings’s upgrade insecure navigations set.
     // [spec text]
-    Count(WebFeature::kUpgradeInsecureRequestsEnabled);
     // We don't add the hash if |window| is null, to prevent
     // WorkerGlobalScope::Url() before it's ready. https://crbug.com/861564
     // This should be safe, because the insecure navigations set is not used
@@ -202,10 +201,6 @@ void ExecutionContextCSPDelegate::PostViolationReport(
   }
 }
 
-void ExecutionContextCSPDelegate::Count(WebFeature feature) {
-  UseCounter::Count(execution_context_, feature);
-}
-
 void ExecutionContextCSPDelegate::AddConsoleMessage(
     ConsoleMessage* console_message) {
   execution_context_->AddConsoleMessage(console_message);
@@ -227,40 +222,6 @@ void ExecutionContextCSPDelegate::SetWasmEvalErrorMessage(
 void ExecutionContextCSPDelegate::ReportBlockedScriptExecutionToInspector(
     const String& directive_text) {
   probe::ScriptExecutionBlockedByCSP(execution_context_, directive_text);
-}
-
-void ExecutionContextCSPDelegate::DidAddContentSecurityPolicies(
-    Vector<network::mojom::blink::ContentSecurityPolicyPtr> policies) {
-  auto* window = DynamicTo<LocalDOMWindow>(execution_context_.Get());
-  if (!window)
-    return;
-
-  LocalFrame* frame = window->GetFrame();
-  if (!frame)
-    return;
-
-  // Record what source was used to find main frame CSP. Do not record
-  // this for fence frame roots since they will never become an
-  // outermost main frame.
-  bool is_main_frame = frame->IsMainFrame() && !frame->IsInFencedFrameTree();
-  if (is_main_frame) {
-    for (const auto& policy : policies) {
-      switch (policy->header->source) {
-        case network::mojom::ContentSecurityPolicySource::kHTTP:
-          Count(WebFeature::kMainFrameCSPViaHTTP);
-          break;
-        case network::mojom::ContentSecurityPolicySource::kMeta:
-          Count(WebFeature::kMainFrameCSPViaMeta);
-          break;
-      }
-    }
-  }
-  // As the injection-mitigatedness of a context changes only when CSPs are
-  // added, we can measure the prevalance here:
-  if (execution_context_->IsInjectionMitigatedContext()) {
-    Count(is_main_frame ? WebFeature::kInjectionMitigatedContextMainFrame
-                        : WebFeature::kInjectionMitigatedContextSubFrame);
-  }
 }
 
 bool ExecutionContextCSPDelegate::ScriptSrcExtendedHashesEnabled() {

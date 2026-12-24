@@ -38,6 +38,8 @@
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_value.h"
 #include "third_party/blink/renderer/core/core_export.h"
+#include "third_party/blink/renderer/core/css/css_property_names.h"
+#include "third_party/blink/renderer/core/css/parser/css_parser_mode.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/events/event_target.h"
 #include "third_party/blink/renderer/core/editing/spellcheck/spell_checker.h"
@@ -46,7 +48,7 @@
 #include "third_party/blink/renderer/core/frame/dom_window.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/universal_global_scope.h"
-#include "third_party/blink/renderer/core/frame/use_counter_impl.h"
+#include "third_party/blink/renderer/core/frame/web_feature.h"
 #include "third_party/blink/renderer/core/frame/window_event_handlers.h"
 #include "third_party/blink/renderer/core/frame/window_or_worker_global_scope.h"
 #include "third_party/blink/renderer/core/html/closewatcher/close_watcher.h"
@@ -231,27 +233,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   scoped_refptr<base::SingleThreadTaskRunner>
   GetAgentGroupSchedulerCompositorTaskRunner() final;
-
-  // UseCounter orverrides:
-  void CountUse(mojom::WebFeature feature) final;
-  void CountWebDXFeature(mojom::blink::WebDXFeature feature) final;
-
-  // Count |feature| only when this window is associated with a cross-origin
-  // iframe.
-  void CountUseOnlyInCrossOriginIframe(mojom::blink::WebFeature feature);
-
-  // Count |feature| only when this window is associated with a same-origin
-  // iframe with the outermost main frame.
-  void CountUseOnlyInSameOriginIframe(mojom::blink::WebFeature feature);
-
-  // Count |feature| only when this window is associated with a cross-site
-  // iframe. A "site" is a scheme and registrable domain.
-  void CountUseOnlyInCrossSiteIframe(mojom::blink::WebFeature feature) override;
-
-  // Count permissions policy feature usage through use counter.
-  void CountPermissionsPolicyUsage(
-      network::mojom::PermissionsPolicyFeature feature,
-      UseCounterImpl::PermissionsPolicyUsageType type);
 
   // Checks if navigation to Javascript URL is allowed. This check should run
   // before any action is taken (e.g. creating new window) for all

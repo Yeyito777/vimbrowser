@@ -700,12 +700,9 @@ void ServiceWorkerContainer::ReceiveMessage(WebServiceWorkerObjectInfo source,
 }
 
 void ServiceWorkerContainer::CountFeature(mojom::WebFeature feature) {
-  if (!GetExecutionContext())
-    return;
-  if (!Deprecation::IsDeprecated(feature))
-    UseCounter::Count(GetExecutionContext(), feature);
-  else
+  if (GetExecutionContext() && Deprecation::IsDeprecated(feature)) {
     Deprecation::CountDeprecation(GetExecutionContext(), feature);
+  }
 }
 
 ExecutionContext* ServiceWorkerContainer::GetExecutionContext() const {

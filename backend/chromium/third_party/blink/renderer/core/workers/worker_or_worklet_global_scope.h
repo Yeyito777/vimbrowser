@@ -114,9 +114,7 @@ class CORE_EXPORT WorkerOrWorkletGlobalScope
   void SetModulator(Modulator*);
 
   // UseCounter
-  void CountUse(WebFeature feature) final;
   void CountDeprecation(WebFeature feature) final;
-  void CountWebDXFeature(WebDXFeature feature) final;
 
   bool HasPendingActivity() const override;
 
@@ -288,12 +286,6 @@ class CORE_EXPORT WorkerOrWorkletGlobalScope
       outside_content_security_policies_;
 
   WorkerReportingProxy& reporting_proxy_;
-
-  // This is the set of features that this worker has used.
-  std::bitset<static_cast<size_t>(WebFeature::kMaxValue) + 1> used_features_;
-  // This is the set of WebDXFeatures that this worker has used.
-  std::bitset<static_cast<size_t>(WebDXFeature::kMaxValue) + 1>
-      used_webdx_features_;
 
   // This tracks deprecation features that have been used.
   Deprecation deprecation_;

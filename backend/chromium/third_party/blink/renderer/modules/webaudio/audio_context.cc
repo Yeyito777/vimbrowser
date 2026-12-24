@@ -390,9 +390,6 @@ AudioContext* AudioContext::Create(ExecutionContext* context,
     return nullptr;
   }
 
-  window.CountUseOnlyInCrossOriginIframe(
-      WebFeature::kAudioContextCrossOriginIframe);
-
   WebAudioLatencyHint latency_hint(WebAudioLatencyHint::kCategoryInteractive);
   switch (context_options->latencyHint()->GetContentType()) {
     case V8UnionAudioContextLatencyCategoryOrDouble::ContentType::

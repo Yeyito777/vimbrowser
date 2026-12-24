@@ -172,13 +172,6 @@ bool AllowOpaqueFencedFrames(
   return false;
 }
 
-bool HasScriptUnsafeHashes(
-    const network::mojom::blink::ContentSecurityPolicy& policy) {
-  CSPOperativeDirective directive = CSPDirectiveListOperativeDirective(
-      policy, network::mojom::CSPDirectiveName::ScriptSrc);
-  return directive.source_list && directive.source_list->allow_unsafe_hashes;
-}
-
 const char kWarningMessageForSyntheticResponse[] =
     " Since the synthetic response is enabled on this page, scripts are "
     "blocked until the new Content Security Policy is added via the <meta> "
@@ -261,16 +254,6 @@ bool ContentSecurityPolicy::IsNonceableElement(const Element* element) {
   return nonceable;
 }
 
-static WebFeature GetUseCounterType(ContentSecurityPolicyType type) {
-  switch (type) {
-    case ContentSecurityPolicyType::kEnforce:
-      return WebFeature::kContentSecurityPolicy;
-    case ContentSecurityPolicyType::kReport:
-      return WebFeature::kContentSecurityPolicyReportOnly;
-  }
-  NOTREACHED();
-}
-
 ContentSecurityPolicy::ContentSecurityPolicy()
     : delegate_(nullptr),
       override_inline_style_allowed_(false),
@@ -289,17 +272,13 @@ void ContentSecurityPolicy::BindToDelegate(
   // call this function multiple times.
   delegate_ = &delegate;
   ApplyPolicySideEffectsToDelegate();
-
-  // Report use counters for all the policies that have been parsed until now.
-  ReportUseCounters(policies_);
-  delegate_->DidAddContentSecurityPolicies(mojo::Clone(GetParsedPolicies()));
 }
 
 void ContentSecurityPolicy::ApplyPolicySideEffectsToDelegate() {
   DCHECK(delegate_);
 
   // Set mixed content checking and sandbox flags, then dump all the parsing
-  // error messages, then poke at histograms.
+  // error messages.
   if (sandbox_mask_ != network::mojom::blink::WebSandboxFlags::kNone) {
     Count(WebFeature::kSandboxViaCSP);
     delegate_->SetSandboxFlags(sandbox_mask_);
@@ -326,91 +305,6 @@ void ContentSecurityPolicy::ApplyPolicySideEffectsToDelegate() {
     delegate_->SetWasmEvalErrorMessage(disable_wasm_eval_error_message_);
 }
 
-void ContentSecurityPolicy::ReportUseCounters(
-    const Vector<network::mojom::blink::ContentSecurityPolicyPtr>& policies) {
-  for (const auto& policy : policies) {
-    Count(GetUseCounterType(policy->header->type));
-    if (CSPDirectiveListAllowDynamic(*policy,
-                                     CSPDirectiveName::ScriptSrcAttr) ||
-        CSPDirectiveListAllowDynamic(*policy,
-                                     CSPDirectiveName::ScriptSrcElem)) {
-      Count(WebFeature::kCSPWithStrictDynamic);
-    }
-
-    // This use counter is for the 'unsafe-eval' keyword. We pass an empty array
-    // of hashes so this is logged if and only if 'unsafe-eval' is set,
-    // regardless of hashes.
-    if (CSPDirectiveListAllowEval(
-            *policy, this, ReportingDisposition::kSuppressReporting,
-            kWillNotThrowException, g_empty_string,
-            /*script_hash_values=*/{},
-            delegate_ && delegate_->ScriptSrcExtendedHashesEnabled())) {
-      Count(WebFeature::kCSPWithUnsafeEval);
-    }
-
-    if (HasScriptUnsafeHashes(*policy)) {
-      Count(WebFeature::kCSPWithUnsafeHashes);
-    }
-
-    // We consider a policy to be "reasonably secure" if it:
-    //
-    // 1.  Asserts `object-src 'none'`.
-    // 2.  Asserts `base-uri 'none'` or `base-uri 'self'`.
-    // 3.  Avoids URL-based matching, in favor of hashes and nonces.
-    //
-    // https://chromium.googlesource.com/chromium/src/+/main/docs/security/web-mitigation-metrics.md
-    // has more detail.
-    if (CSPDirectiveListIsObjectRestrictionReasonable(*policy)) {
-      Count(policy->header->type == ContentSecurityPolicyType::kEnforce
-                ? WebFeature::kCSPWithReasonableObjectRestrictions
-                : WebFeature::kCSPROWithReasonableObjectRestrictions);
-    }
-    if (CSPDirectiveListIsBaseRestrictionReasonable(*policy)) {
-      Count(policy->header->type == ContentSecurityPolicyType::kEnforce
-                ? WebFeature::kCSPWithReasonableBaseRestrictions
-                : WebFeature::kCSPROWithReasonableBaseRestrictions);
-    }
-    if (CSPDirectiveListIsScriptRestrictionReasonable(*policy)) {
-      Count(policy->header->type == ContentSecurityPolicyType::kEnforce
-                ? WebFeature::kCSPWithReasonableScriptRestrictions
-                : WebFeature::kCSPROWithReasonableScriptRestrictions);
-    }
-    if (CSPDirectiveListIsObjectRestrictionReasonable(*policy) &&
-        CSPDirectiveListIsBaseRestrictionReasonable(*policy) &&
-        CSPDirectiveListIsScriptRestrictionReasonable(*policy)) {
-      Count(policy->header->type == ContentSecurityPolicyType::kEnforce
-                ? WebFeature::kCSPWithReasonableRestrictions
-                : WebFeature::kCSPROWithReasonableRestrictions);
-
-      if (!CSPDirectiveListAllowDynamic(*policy,
-                                        CSPDirectiveName::ScriptSrcElem)) {
-        Count(policy->header->type == ContentSecurityPolicyType::kEnforce
-                  ? WebFeature::kCSPWithBetterThanReasonableRestrictions
-                  : WebFeature::kCSPROWithBetterThanReasonableRestrictions);
-      }
-    }
-    if (CSPDirectiveListRequiresTrustedTypes(*policy)) {
-      Count(CSPDirectiveListIsReportOnly(*policy)
-                ? WebFeature::kTrustedTypesEnabledReportOnly
-                : WebFeature::kTrustedTypesEnabledEnforcing);
-    }
-    if (policy->trusted_types && policy->trusted_types->allow_duplicates) {
-      Count(WebFeature::kTrustedTypesAllowDuplicates);
-    }
-
-    CSPOperativeDirective script_src = CSPDirectiveListOperativeDirective(
-        *policy, network::mojom::CSPDirectiveName::ScriptSrc);
-    if (script_src.source_list) {
-      if (CSPSourceListIsEvalHashPresent(*script_src.source_list)) {
-        Count(WebFeature::kCSPEvalHashes);
-      }
-      if (!script_src.source_list->url_hashes.empty()) {
-        Count(WebFeature::kCSPUrlHashes);
-      }
-    }
-  }
-}
-
 ContentSecurityPolicy::~ContentSecurityPolicy() = default;
 
 void ContentSecurityPolicy::Trace(Visitor* visitor) const {
@@ -420,11 +314,6 @@ void ContentSecurityPolicy::Trace(Visitor* visitor) const {
 
 void ContentSecurityPolicy::AddPolicies(
     Vector<network::mojom::blink::ContentSecurityPolicyPtr> policies) {
-  Vector<network::mojom::blink::ContentSecurityPolicyPtr> policies_to_report;
-  if (delegate_) {
-    policies_to_report = mojo::Clone(policies);
-  }
-
   for (network::mojom::blink::ContentSecurityPolicyPtr& policy : policies) {
     ComputeInternalStateForParsedPolicy(*policy);
 
@@ -466,9 +355,6 @@ void ContentSecurityPolicy::AddPolicies(
     return;
 
   ApplyPolicySideEffectsToDelegate();
-  ReportUseCounters(policies_to_report);
-
-  delegate_->DidAddContentSecurityPolicies(std::move(policies_to_report));
 }
 
 void ContentSecurityPolicy::ComputeInternalStateForParsedPolicy(
@@ -1759,11 +1645,6 @@ bool ContentSecurityPolicy::HasEnforceFrameAncestorsDirectives() {
            csp->directives.Contains(
                network::mojom::CSPDirectiveName::FrameAncestors);
   });
-}
-
-void ContentSecurityPolicy::Count(WebFeature feature) const {
-  if (delegate_)
-    delegate_->Count(feature);
 }
 
 }  // namespace blink

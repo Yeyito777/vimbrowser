@@ -39,7 +39,6 @@
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/inspector/console_message.h"
 #include "third_party/blink/renderer/core/keywords.h"
-#include "third_party/blink/renderer/core/loader/frame_client_hints_preferences_context.h"
 #include "third_party/blink/renderer/core/loader/frame_fetch_context.h"
 #include "third_party/blink/renderer/core/loader/http_equiv.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
@@ -825,10 +824,9 @@ void HTMLMetaElement::ProcessMetaCH(Document& document,
       UseCounter::Count(document, WebFeature::kClientHintsMetaEquivDelegateCH);
       break;
   }
-  FrameClientHintsPreferencesContext hints_context(frame);
   UpdateWindowPermissionsPolicyWithDelegationSupportForClientHints(
       frame->GetClientHintsPreferences(), document.domWindow(), content,
-      document.Url(), &hints_context, type, is_doc_preloader, is_sync_parser);
+      document.Url(), type, is_doc_preloader, is_sync_parser);
 }
 
 void HTMLMetaElement::FinishParsingChildren() {

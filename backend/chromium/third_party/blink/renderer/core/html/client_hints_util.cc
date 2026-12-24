@@ -24,7 +24,6 @@ void UpdateWindowPermissionsPolicyWithDelegationSupportForClientHints(
     LocalDOMWindow* local_dom_window,
     const String& header_value,
     const KURL& url,
-    ClientHintsPreferences::Context* context,
     network::MetaCHType type,
     bool is_doc_preloader,
     bool is_sync_parser) {
@@ -40,7 +39,7 @@ void UpdateWindowPermissionsPolicyWithDelegationSupportForClientHints(
   // added by js, the `local_dom_window` is missing, or the feature is disabled,
   // there's nothing more to do.
   if (!client_hints_preferences.UpdateFromMetaCH(
-          header_value, url, context, type, is_doc_preloader, is_sync_parser) ||
+          header_value, url, type, is_doc_preloader, is_sync_parser) ||
       type == network::MetaCHType::HttpEquivAcceptCH ||
       !(is_doc_preloader || is_sync_parser) || !local_dom_window) {
     return;

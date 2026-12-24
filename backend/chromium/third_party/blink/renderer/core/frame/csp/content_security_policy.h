@@ -140,16 +140,12 @@ class CORE_EXPORT ContentSecurityPolicyDelegate : public GarbageCollectedMixin {
                                    const Vector<String>& report_endpoints,
                                    bool use_reporting_api) = 0;
 
-  virtual void Count(WebFeature) = 0;
-
   virtual void AddConsoleMessage(ConsoleMessage*) = 0;
   virtual void AddInspectorIssue(AuditsIssue) = 0;
   virtual void DisableEval(const String& error_message) = 0;
   virtual void SetWasmEvalErrorMessage(const String& error_message) = 0;
   virtual void ReportBlockedScriptExecutionToInspector(
       const String& directive_text) = 0;
-  virtual void DidAddContentSecurityPolicies(
-      Vector<network::mojom::blink::ContentSecurityPolicyPtr>) = 0;
   virtual bool ScriptSrcExtendedHashesEnabled() = 0;
 };
 
@@ -448,7 +444,7 @@ class CORE_EXPORT ContentSecurityPolicy final
   // Returns whether enforcing frame-ancestors CSP directives are present.
   bool HasEnforceFrameAncestorsDirectives();
 
-  void Count(WebFeature feature) const;
+  void Count(WebFeature) const {}
 
   // Start the mode to disallow any script executions for synthetic response.
   void DisallowScriptForSyntheticResponse() {
@@ -468,8 +464,6 @@ class CORE_EXPORT ContentSecurityPolicy final
                            PopulateResourceRequestChecksReportOnlyCSP);
 
   void ApplyPolicySideEffectsToDelegate();
-  void ReportUseCounters(
-      const Vector<network::mojom::blink::ContentSecurityPolicyPtr>& policies);
   void ComputeInternalStateForParsedPolicy(
       const network::mojom::blink::ContentSecurityPolicy& csp);
 

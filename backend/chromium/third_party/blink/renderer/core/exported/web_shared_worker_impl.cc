@@ -104,11 +104,6 @@ void WebSharedWorkerImpl::TerminateWorkerThread() {
   // DidTerminateWorkerThread() will be called asynchronously.
 }
 
-void WebSharedWorkerImpl::CountFeature(WebFeature feature) {
-  DCHECK(IsMainThread());
-  host_->OnFeatureUsed(feature);
-}
-
 void WebSharedWorkerImpl::ReportException(const WebString& error_message,
                                           const WebString& source_url,
                                           int line_number,

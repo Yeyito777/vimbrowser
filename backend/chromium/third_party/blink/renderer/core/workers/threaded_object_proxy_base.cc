@@ -19,32 +19,6 @@
 
 namespace blink {
 
-void ThreadedObjectProxyBase::CountFeature(WebFeature feature) {
-  if (!GetParentExecutionContextTaskRunners()) {
-    DCHECK(GetParentAgentGroupTaskRunner());
-    return;
-  }
-
-  PostCrossThreadTask(
-      *GetParentExecutionContextTaskRunners()->Get(TaskType::kInternalDefault),
-      FROM_HERE,
-      CrossThreadBindOnce(&ThreadedMessagingProxyBase::CountFeature,
-                          MessagingProxyWeakPtr(), feature));
-}
-
-void ThreadedObjectProxyBase::CountWebDXFeature(WebDXFeature feature) {
-  if (!GetParentExecutionContextTaskRunners()) {
-    DCHECK(GetParentAgentGroupTaskRunner());
-    return;
-  }
-
-  PostCrossThreadTask(
-      *GetParentExecutionContextTaskRunners()->Get(TaskType::kInternalDefault),
-      FROM_HERE,
-      CrossThreadBindOnce(&ThreadedMessagingProxyBase::CountWebDXFeature,
-                          MessagingProxyWeakPtr(), feature));
-}
-
 void ThreadedObjectProxyBase::ReportConsoleMessage(
     mojom::ConsoleMessageSource source,
     mojom::ConsoleMessageLevel level,

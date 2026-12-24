@@ -41,7 +41,6 @@ void ClientHintsPreferences::CombineWith(
 
 bool ClientHintsPreferences::UpdateFromMetaCH(const String& header_value,
                                               const KURL& url,
-                                              Context* context,
                                               network::MetaCHType type,
                                               bool is_doc_preloader,
                                               bool is_sync_parser) {
@@ -94,13 +93,6 @@ bool ClientHintsPreferences::UpdateFromMetaCH(const String& header_value,
     }
   }
 
-  if (context) {
-    for (const auto& elem : network::GetClientHintToNameMap()) {
-      const auto& hint_type = elem.first;
-      if (enabled_hints_.IsEnabled(hint_type))
-        context->CountClientHints(hint_type);
-    }
-  }
   return true;
 }
 

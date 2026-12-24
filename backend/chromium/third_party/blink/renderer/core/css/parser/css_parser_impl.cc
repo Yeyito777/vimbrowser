@@ -858,11 +858,6 @@ StyleRuleBase* CSSParserImpl::ConsumeAtRuleContents(
     return nullptr;
   }
 
-  if (id != CSSAtRuleID::kCSSAtRuleInvalid &&
-      context_->IsUseCounterRecordingEnabled()) {
-    CountAtRule(context_, id);
-  }
-
   stream.EnsureLookAhead();
   switch (id) {
     case CSSAtRuleID::kCSSAtRuleViewTransition:
@@ -2454,8 +2449,7 @@ StyleRuleFunction* CSSParserImpl::ConsumeFunctionRule(
   HeapVector<Member<StyleRuleBase>, 4> child_rules;
   ConsumeBlockContents(stream, StyleRule::kFunction, CSSNestingType::kFunction,
                        /*parent_rule_for_nesting=*/nullptr,
-                       /*nested_declarations_start_index=*/0, &child_rules,
-                       /*has_visited_pseudo=*/false);
+                       /*nested_declarations_start_index=*/0, &child_rules);
 
   if (observer_) {
     observer_->EndRuleBody(stream.LookAheadOffset());
@@ -2523,8 +2517,7 @@ StyleRuleMixin* CSSParserImpl::ConsumeMixinRule(CSSParserTokenStream& stream) {
   HeapVector<Member<StyleRuleBase>, 4> child_rules;
   ConsumeBlockContents(stream, StyleRule::kMixin, CSSNestingType::kMixin,
                        /*parent_rule_for_nesting=*/nullptr,
-                       /*nested_declarations_start_index=*/0, &child_rules,
-                       /*has_visited_pseudo=*/false);
+                       /*nested_declarations_start_index=*/0, &child_rules);
 
   if (observer_) {
     observer_->EndRuleBody(stream.LookAheadOffset());
@@ -2899,12 +2892,11 @@ StyleRule* CSSParserImpl::ConsumeStyleRule(CSSParserTokenStream& stream,
   bool custom_property_ambiguity =
       CSSVariableParser::StartsCustomPropertyDeclaration(stream);
 
-  bool has_visited_pseudo = false;
   // Parse the prelude of the style rule
   base::span<CSSSelector> selector_vector = CSSSelectorParser::ConsumeSelector(
       stream, context_, nesting_type, parent_rule_for_nesting,
       /* semicolon_aborts_nested_selector*/ nested, style_sheet_, observer_,
-      arena_, &has_visited_pseudo);
+      arena_);
 
   if (selector_vector.empty()) {
     // Read the rest of the prelude if there was an error
@@ -2975,13 +2967,12 @@ StyleRule* CSSParserImpl::ConsumeStyleRule(CSSParserTokenStream& stream,
     }
   }
   CSSParserTokenStream::BlockGuard guard(stream);
-  return ConsumeStyleRuleContents(selector_vector, stream, has_visited_pseudo);
+  return ConsumeStyleRuleContents(selector_vector, stream);
 }
 
 StyleRule* CSSParserImpl::ConsumeStyleRuleContents(
     base::span<CSSSelector> selector_vector,
-    CSSParserTokenStream& stream,
-    bool has_visited_pseudo) {
+    CSSParserTokenStream& stream) {
   StyleRule* style_rule = StyleRule::Create(selector_vector);
   HeapVector<Member<StyleRuleBase>, 4> child_rules;
   if (observer_) {
@@ -2990,7 +2981,7 @@ StyleRule* CSSParserImpl::ConsumeStyleRuleContents(
   ConsumeBlockContents(stream, StyleRule::kStyle, CSSNestingType::kNesting,
                        /*parent_rule_for_nesting=*/style_rule,
                        /*nested_declarations_start_index=*/kNotFound,
-                       &child_rules, has_visited_pseudo);
+                       &child_rules);
   if (observer_) {
     observer_->EndRuleBody(stream.LookAheadOffset());
   }
@@ -3021,8 +3012,7 @@ void CSSParserImpl::ConsumeBlockContents(
     CSSNestingType nesting_type,
     StyleRule* parent_rule_for_nesting,
     wtf_size_t nested_declarations_start_index,
-    HeapVector<Member<StyleRuleBase>, 4>* child_rules,
-    bool has_visited_pseudo) {
+    HeapVector<Member<StyleRuleBase>, 4>* child_rules) {
   DCHECK(parsed_properties_.empty());
 
   while (true) {
@@ -3074,7 +3064,7 @@ void CSSParserImpl::ConsumeBlockContents(
         {
           CSSParserTokenStream::Boundary boundary(stream, kSemicolonToken);
           consumed_declaration =
-              ConsumeDeclaration(stream, rule_type, has_visited_pseudo);
+              ConsumeDeclaration(stream, rule_type);
         }
         if (consumed_declaration) {
           if (!stream.AtEnd()) {
@@ -3289,8 +3279,7 @@ StyleRuleBase* CSSParserImpl::ConsumeNestedRule(
 // kIdentToken branch). If we are anyway going to restart, any work we do
 // to leave the stream in a more consistent state is just wasted.
 bool CSSParserImpl::ConsumeDeclaration(CSSParserTokenStream& stream,
-                                       StyleRule::RuleType rule_type,
-                                       bool has_visited_pseudo) {
+                                       StyleRule::RuleType rule_type) {
   const wtf_size_t decl_offset_start = stream.Offset();
 
   DCHECK_EQ(stream.Peek().GetType(), kIdentToken);
@@ -3372,10 +3361,6 @@ bool CSSParserImpl::ConsumeDeclaration(CSSParserTokenStream& stream,
                 important, *context_);
           }
         } else {
-          if (context_->IsUseCounterRecordingEnabled() && has_visited_pseudo &&
-              unresolved_property == CSSPropertyID::kColumnRuleColor) {
-            context_->Count(WebFeature::kVisitedColumnRuleColor);
-          }
           ConsumeDeclarationValue(stream, unresolved_property,
                                   /*is_in_declaration_list=*/true, rule_type);
         }
@@ -3443,7 +3428,6 @@ bool CSSParserImpl::ConsumeVariableValue(CSSParserTokenStream& stream,
   }
   parsed_properties_.push_back(
       CSSPropertyValue(CSSPropertyName(variable_name), *value, important));
-  context_->Count(CSSPropertyID::kVariable);
   return true;
 }
 

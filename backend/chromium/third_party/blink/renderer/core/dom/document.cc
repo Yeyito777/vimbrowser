@@ -9509,88 +9509,9 @@ const ui::ColorProvider* Document::GetColorProviderForPainting(
                                                 in_forced_colors_mode_);
 }
 
-void Document::CountUse(mojom::WebFeature feature) const {
-  if (execution_context_) {
-    execution_context_->CountUse(feature);
-  }
-}
-
-void Document::CountUse(mojom::WebFeature feature) {
-  if (execution_context_)
-    execution_context_->CountUse(feature);
-}
-
 void Document::CountDeprecation(mojom::WebFeature feature) {
   if (execution_context_)
     execution_context_->CountDeprecation(feature);
-}
-
-void Document::CountWebDXFeature(mojom::blink::WebDXFeature feature) const {
-  if (execution_context_) {
-    execution_context_->CountWebDXFeature(feature);
-  }
-}
-
-void Document::CountWebDXFeature(mojom::blink::WebDXFeature feature) {
-  if (execution_context_) {
-    execution_context_->CountWebDXFeature(feature);
-  }
-}
-
-void Document::CountProperty(CSSPropertyID property) const {
-  if (DocumentLoader* loader = Loader()) {
-    loader->GetUseCounter().Count(
-        property, UseCounterImpl::CSSPropertyType::kDefault, GetFrame());
-  }
-}
-
-void Document::CountAnimatedProperty(CSSPropertyID property) const {
-  if (DocumentLoader* loader = Loader()) {
-    loader->GetUseCounter().Count(
-        property, UseCounterImpl::CSSPropertyType::kAnimation, GetFrame());
-  }
-}
-
-bool Document::IsUseCounted(mojom::WebFeature feature) const {
-  if (DocumentLoader* loader = Loader()) {
-    return loader->GetUseCounter().IsCounted(feature);
-  }
-  return false;
-}
-
-bool Document::IsWebDXFeatureCounted(mojom::blink::WebDXFeature feature) const {
-  if (DocumentLoader* loader = Loader()) {
-    return loader->GetUseCounter().IsWebDXFeatureCounted(feature);
-  }
-  return false;
-}
-
-bool Document::IsPropertyCounted(CSSPropertyID property) const {
-  if (DocumentLoader* loader = Loader()) {
-    return loader->GetUseCounter().IsCounted(
-        property, UseCounterImpl::CSSPropertyType::kDefault);
-  }
-  return false;
-}
-
-bool Document::IsAnimatedPropertyCounted(CSSPropertyID property) const {
-  if (DocumentLoader* loader = Loader()) {
-    return loader->GetUseCounter().IsCounted(
-        property, UseCounterImpl::CSSPropertyType::kAnimation);
-  }
-  return false;
-}
-
-void Document::ClearUseCounterForTesting(mojom::WebFeature feature) {
-  if (DocumentLoader* loader = Loader())
-    loader->GetUseCounter().ClearMeasurementForTesting(feature);
-}
-
-void Document::ClearWebDXFeatureCounterForTesting(
-    mojom::blink::WebDXFeature feature) {
-  if (DocumentLoader* loader = Loader()) {
-    loader->GetUseCounter().ClearMeasurementForTesting(feature);
-  }
 }
 
 void Document::RenderBlockingResourceUnblocked() {

@@ -1084,10 +1084,6 @@ void ResourceLoader::DidFail(const WebURLError& error,
   HandleError(ResourceError(error));
 }
 
-void ResourceLoader::CountFeature(blink::mojom::WebFeature feature) {
-  fetcher_->GetUseCounter().CountUse(feature);
-}
-
 void ResourceLoader::HandleError(const ResourceError& error) {
   if (resource_->GetResourceRequest().GetKeepalive()) {
     FetchUtils::LogFetchKeepAliveRequestMetric(

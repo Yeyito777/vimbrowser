@@ -345,22 +345,18 @@ void HTMLIFrameElement::ParseAttribute(
   } else {
     // Websites picked up a Chromium article that used this non-specified
     // attribute which ended up changing shape after the specification process.
-    // This error message and use count will help developers to move to the
-    // proper solution.
-    // To avoid polluting the console, this is being recorded only once per
-    // page.
+    // This error message will help developers to move to the proper solution.
+    // To avoid polluting the console, it is shown only once per page.
     if (name == AtomicString("gesture") && value == AtomicString("media") &&
-        GetDocument().Loader() &&
-        !GetDocument().Loader()->GetUseCounter().IsCounted(
-            WebFeature::kHTMLIFrameElementGestureMedia)) {
-      UseCounter::Count(GetDocument(),
-                        WebFeature::kHTMLIFrameElementGestureMedia);
-      GetDocument().AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
-          mojom::ConsoleMessageSource::kOther,
-          mojom::ConsoleMessageLevel::kWarning,
-          "<iframe gesture=\"media\"> is not supported. "
-          "Use <iframe allow=\"autoplay\">, "
-          "https://goo.gl/ximf56"));
+        GetDocument().Loader()) {
+      GetDocument().AddConsoleMessage(
+          MakeGarbageCollected<ConsoleMessage>(
+              mojom::ConsoleMessageSource::kOther,
+              mojom::ConsoleMessageLevel::kWarning,
+              "<iframe gesture=\"media\"> is not supported. "
+              "Use <iframe allow=\"autoplay\">, "
+              "https://goo.gl/ximf56"),
+          /*discard_duplicates=*/true);
     }
 
     if (name == html_names::kSrcAttr) {

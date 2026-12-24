@@ -37,12 +37,6 @@
 
 namespace blink {
 
-static void RecordUsageAndDeprecationsOneSelector(
-    const CSSSelector* selector,
-    const CSSParserContext* context,
-    CSSNestingType nesting_type,
-    bool* has_visited_pseudo);
-
 namespace {
 
 bool AtEndIgnoringWhitespace(CSSParserTokenStream& stream) {
@@ -147,7 +141,6 @@ base::span<CSSSelector> CSSSelectorParser::ParseSelector(
     return {};
   }
 
-  parser.RecordUsageAndDeprecations(result, nesting_type);
   return result;
 }
 
@@ -160,8 +153,7 @@ base::span<CSSSelector> CSSSelectorParser::ConsumeSelector(
     bool semicolon_aborts_nested_selector,
     StyleSheetContents* style_sheet,
     CSSParserObserver* observer,
-    HeapVector<CSSSelector>& arena,
-    bool* has_visited_style) {
+    HeapVector<CSSSelector>& arena) {
   CSSSelectorParser parser(context, parent_rule_for_nesting,
                            semicolon_aborts_nested_selector, style_sheet,
                            arena);
@@ -169,7 +161,6 @@ base::span<CSSSelector> CSSSelectorParser::ConsumeSelector(
   ResultFlags result_flags = 0;
   base::span<CSSSelector> result = parser.ConsumeComplexSelectorList(
       stream, observer, nesting_type, result_flags);
-  parser.RecordUsageAndDeprecations(result, nesting_type, has_visited_style);
   return result;
 }
 
@@ -193,7 +184,6 @@ base::span<CSSSelector> CSSSelectorParser::ParseScopeBoundary(
   if (result.empty() || !stream.AtEnd()) {
     return {};
   }
-  parser.RecordUsageAndDeprecations(result, nesting_type);
   return result;
 }
 
@@ -2519,172 +2509,6 @@ WebFeature FeatureForWebKitCustomPseudoElement(const AtomicString& name) {
 }
 
 }  // namespace
-
-static void RecordUsageAndDeprecationsOneSelector(
-    const CSSSelector* selector,
-    const CSSParserContext* context,
-    CSSNestingType nesting_type,
-    bool* has_visited_pseudo) {
-  // Both the classic WebFeature and the newer WebDXFeature use counters can be
-  // recorded. Some WebFeature counters are mapped to WebDXFeature counters in
-  // webdx_feature_maps.cc. For new features, it's OK to only add a WebDXFeature
-  // counter instead of adding a classic counter and mapping it.
-  std::optional<WebFeature> feature;
-  std::optional<WebDXFeature> webdx_feature;
-  switch (selector->GetPseudoType()) {
-    case CSSSelector::kPseudoAny:
-      feature = WebFeature::kCSSSelectorPseudoAny;
-      break;
-    case CSSSelector::kPseudoIs:
-      feature = WebFeature::kCSSSelectorPseudoIs;
-      break;
-    case CSSSelector::kPseudoFocusVisible:
-      feature = WebFeature::kCSSSelectorPseudoFocusVisible;
-      break;
-    case CSSSelector::kPseudoFocus:
-      feature = WebFeature::kCSSSelectorPseudoFocus;
-      break;
-    case CSSSelector::kPseudoAnyLink:
-      feature = WebFeature::kCSSSelectorPseudoAnyLink;
-      break;
-    case CSSSelector::kPseudoWebkitAnyLink:
-      feature = WebFeature::kCSSSelectorPseudoWebkitAnyLink;
-      break;
-    case CSSSelector::kPseudoWhere:
-      feature = WebFeature::kCSSSelectorPseudoWhere;
-      break;
-    case CSSSelector::kPseudoDefined:
-      feature = WebFeature::kCSSSelectorPseudoDefined;
-      break;
-    case CSSSelector::kPseudoSlotted:
-      feature = WebFeature::kCSSSelectorPseudoSlotted;
-      break;
-    case CSSSelector::kPseudoHost:
-      feature = WebFeature::kCSSSelectorPseudoHost;
-      break;
-    case CSSSelector::kPseudoHostContext:
-      feature = WebFeature::kCSSSelectorPseudoHostContext;
-      break;
-    case CSSSelector::kPseudoFullScreenAncestor:
-      feature = WebFeature::kCSSSelectorPseudoFullScreenAncestor;
-      break;
-    case CSSSelector::kPseudoFullScreen:
-      feature = WebFeature::kCSSSelectorPseudoFullScreen;
-      break;
-    case CSSSelector::kPseudoListBox:
-      feature = WebFeature::kCSSSelectorInternalPseudoListBox;
-      break;
-    case CSSSelector::kPseudoWebKitCustomElement:
-      feature = FeatureForWebKitCustomPseudoElement(selector->Value());
-      break;
-    case CSSSelector::kPseudoSpatialNavigationFocus:
-      feature = WebFeature::kCSSSelectorInternalPseudoSpatialNavigationFocus;
-      break;
-    case CSSSelector::kPseudoReadOnly:
-      feature = WebFeature::kCSSSelectorPseudoReadOnly;
-      break;
-    case CSSSelector::kPseudoReadWrite:
-      feature = WebFeature::kCSSSelectorPseudoReadWrite;
-      break;
-    case CSSSelector::kPseudoDir:
-      feature = WebFeature::kCSSSelectorPseudoDir;
-      break;
-    case CSSSelector::kPseudoHas:
-      feature = WebFeature::kCSSSelectorPseudoHas;
-      break;
-    case CSSSelector::kPseudoHasSlotted:
-      feature = WebFeature::kCSSSelectorPseudoHasSlotted;
-      break;
-    case CSSSelector::kPseudoState:
-      feature = WebFeature::kCSSSelectorPseudoState;
-      break;
-    case CSSSelector::kPseudoUserValid:
-      feature = WebFeature::kCSSSelectorUserValid;
-      break;
-    case CSSSelector::kPseudoUserInvalid:
-      feature = WebFeature::kCSSSelectorUserInvalid;
-      break;
-    case CSSSelector::kPseudoNthChild:
-      if (selector->SelectorList()) {
-        feature = WebFeature::kCSSSelectorNthChildOfSelector;
-      }
-      break;
-    case CSSSelector::kPseudoModal:
-      feature = WebFeature::kCSSSelectorPseudoModal;
-      break;
-    case CSSSelector::kPseudoFileSelectorButton:
-      feature = WebFeature::kCSSSelectorPseudoFileSelectorButton;
-      break;
-    case CSSSelector::kPseudoVisited:
-      if (has_visited_pseudo) {
-        *has_visited_pseudo = true;
-      }
-      break;
-    case CSSSelector::kPseudoActiveViewTransition:
-      feature = WebFeature::kActiveViewTransitionPseudo;
-      break;
-    case CSSSelector::kPseudoOpen:
-      feature = WebFeature::kCSSPseudoOpen;
-      break;
-    case CSSSelector::kPseudoNot:
-      feature = WebFeature::kCSSSelectorPseudoNot;
-      break;
-    case CSSSelector::kPseudoAutofill:
-      webdx_feature = WebDXFeature::kAutofill;
-      break;
-    case CSSSelector::kPseudoDetailsContent:
-      webdx_feature = WebDXFeature::kDetailsContent;
-      break;
-    case CSSSelector::kPseudoPastCue:
-    case CSSSelector::kPseudoFutureCue:
-      webdx_feature = WebDXFeature::kTimeRelativeSelectors;
-      break;
-    case CSSSelector::kPseudoParent:
-      if (nesting_type == CSSNestingType::kScope) {
-        feature = WebFeature::kCSSPseudoParentInScope;
-      }
-      break;
-    default:
-      break;
-  }
-  if (feature.has_value()) {
-    if (Deprecation::IsDeprecated(*feature)) {
-      context->CountDeprecation(*feature);
-    } else {
-      context->Count(*feature);
-    }
-  }
-  if (webdx_feature.has_value()) {
-    context->Count(*webdx_feature);
-  }
-  if (selector->Relation() == CSSSelector::kIndirectAdjacent) {
-    context->Count(WebFeature::kCSSSelectorIndirectAdjacent);
-  }
-  if (selector->SelectorList()) {
-    for (const CSSSelector* current = selector->SelectorList()->First();
-         current; current = current->NextSimpleSelector()) {
-      RecordUsageAndDeprecationsOneSelector(current, context, nesting_type,
-                                            has_visited_pseudo);
-    }
-  }
-}
-
-void CSSSelectorParser::RecordUsageAndDeprecations(
-    const base::span<CSSSelector> selector_vector,
-    CSSNestingType nesting_type,
-    bool* has_visited_pseudo) {
-  if (!context_->IsUseCounterRecordingEnabled()) {
-    return;
-  }
-  if (context_->Mode() == kUASheetMode) {
-    return;
-  }
-
-  for (const CSSSelector& current : selector_vector) {
-    RecordUsageAndDeprecationsOneSelector(&current, context_, nesting_type,
-                                          has_visited_pseudo);
-  }
-}
 
 bool CSSSelectorParser::ContainsUnknownWebkitPseudoElements(
     base::span<CSSSelector> selectors) {

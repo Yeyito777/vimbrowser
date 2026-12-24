@@ -2598,14 +2598,6 @@ void LocalFrame::ForceSynchronousDocumentInstall(const AtomicString& mime_type,
   current_chunk.clear();
 
   parser->Finish();
-
-  // Upon loading of SVGImages, log PageVisits in UseCounter if we did not
-  // replace the document in `parser->Finish()`, which may happen when XSLT
-  // finishes processing.
-  // Do not track PageVisits for inspector, web page popups, and validation
-  // message overlays (the other callers of this method).
-  if (document == GetDocument() && document->IsSVGDocument())
-    loader_.GetDocumentLoader()->GetUseCounter().DidCommitLoad(this);
 }
 
 bool LocalFrame::IsProvisional() const {
@@ -3215,37 +3207,6 @@ void LocalFrame::DidResume() {
   // TODO(yuzus): Figure out where these calls should really belong.
   GetDocument()->DispatchHandleLoadStart();
   GetDocument()->DispatchHandleLoadComplete();
-}
-
-void LocalFrame::CountUseIfFeatureWouldBeBlockedByPermissionsPolicy(
-    mojom::WebFeature blocked_cross_origin,
-    mojom::WebFeature blocked_same_origin) {
-  // Get the origin of the top-level document
-  const SecurityOrigin* topOrigin =
-      Tree().Top().GetSecurityContext()->GetSecurityOrigin();
-
-  // Check if this frame is same-origin with the top-level or is in
-  // a fenced frame tree.
-  if (!GetSecurityContext()->GetSecurityOrigin()->CanAccess(topOrigin) ||
-      IsInFencedFrameTree()) {
-    // This frame is cross-origin with the top-level frame, and so would be
-    // blocked without a permissions policy.
-    UseCounter::Count(GetDocument(), blocked_cross_origin);
-    return;
-  }
-
-  // Walk up the frame tree looking for any cross-origin embeds. Even if this
-  // frame is same-origin with the top-level, if it is embedded by a cross-
-  // origin frame (like A->B->A) it would be blocked without a permissions
-  // policy.
-  const Frame* f = this;
-  while (!f->IsMainFrame()) {
-    if (!f->GetSecurityContext()->GetSecurityOrigin()->CanAccess(topOrigin)) {
-      UseCounter::Count(GetDocument(), blocked_same_origin);
-      return;
-    }
-    f = f->Tree().Parent();
-  }
 }
 
 void LocalFrame::FinishedLoading(FrameLoader::NavigationFinishState state) {

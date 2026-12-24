@@ -38,15 +38,12 @@ class ExecutionContextCSPDelegate final
                            bool is_frame_ancestors_violation,
                            const Vector<String>& report_endpoints,
                            bool use_reporting_api) override;
-  void Count(WebFeature) override;
   void AddConsoleMessage(ConsoleMessage*) override;
   void AddInspectorIssue(AuditsIssue) override;
   void DisableEval(const String& error_message) override;
   void SetWasmEvalErrorMessage(const String& error_message) override;
   void ReportBlockedScriptExecutionToInspector(
       const String& directive_text) override;
-  void DidAddContentSecurityPolicies(
-      Vector<network::mojom::blink::ContentSecurityPolicyPtr>) override;
   bool ScriptSrcExtendedHashesEnabled() override;
 
  private:

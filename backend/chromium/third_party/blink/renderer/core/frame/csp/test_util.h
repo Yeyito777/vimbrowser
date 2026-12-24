@@ -51,7 +51,6 @@ class TestCSPDelegate final : public GarbageCollected<TestCSPDelegate>,
                            bool is_frame_ancestors_violation,
                            const Vector<String>& report_endpoints,
                            bool use_reporting_api) override {}
-  void Count(WebFeature) override {}
   void AddConsoleMessage(ConsoleMessage* message) override {
     console_messages_.push_back(
         std::make_pair(message->Message(), message->GetLevel()));
@@ -61,8 +60,6 @@ class TestCSPDelegate final : public GarbageCollected<TestCSPDelegate>,
   void SetWasmEvalErrorMessage(const String& error_message) override {}
   void ReportBlockedScriptExecutionToInspector(
       const String& directive_text) override {}
-  void DidAddContentSecurityPolicies(
-      Vector<network::mojom::blink::ContentSecurityPolicyPtr>) override {}
   bool ScriptSrcExtendedHashesEnabled() override { return false; }
 
   void Trace(Visitor*) const override {}

@@ -118,7 +118,6 @@
 #include "third_party/blink/renderer/core/inspector/main_thread_debugger.h"
 #include "third_party/blink/renderer/core/lcp_critical_path_predictor/lcp_critical_path_predictor.h"
 #include "third_party/blink/renderer/core/loader/alternate_signed_exchange_resource_info.h"
-#include "third_party/blink/renderer/core/loader/frame_client_hints_preferences_context.h"
 #include "third_party/blink/renderer/core/loader/frame_fetch_context.h"
 #include "third_party/blink/renderer/core/loader/frame_loader.h"
 #include "third_party/blink/renderer/core/loader/idleness_detector.h"
@@ -416,7 +415,6 @@ struct SameSizeAsDocumentLoader
   WebScopedVirtualTimePauser virtual_time_pauser;
   Member<PrefetchedSignedExchangeManager> prefetched_signed_exchange_manager;
   ukm::SourceId ukm_source_id;
-  UseCounterImpl use_counter;
   const base::TickClock* clock;
   const Vector<mojom::blink::OriginTrialFeature>
       initiator_origin_trial_features;
@@ -825,7 +823,6 @@ void DocumentLoader::Trace(Visitor* visitor) const {
   visitor->Trace(content_security_notifier_);
   visitor->Trace(document_load_timing_);
   visitor->Trace(prefetched_signed_exchange_manager_);
-  visitor->Trace(use_counter_);
   visitor->Trace(navigation_api_previous_entry_);
 }
 
@@ -2955,7 +2952,6 @@ void DocumentLoader::CommitNavigation() {
           .WithUkmSourceId(ukm_source_id_)
           .WithBaseAuctionNonce(base_auction_nonce_));
 
-  RecordUseCountersForCommit();
   RecordConsoleMessagesForCommit();
 
   frame_->ClearPostLayoutSnapshotClients();
@@ -3166,10 +3162,6 @@ void DocumentLoader::CommitNavigation() {
     // TODO(dgozman): make DidCreateScriptContext notification call currently
     // triggered by installing new document happen here, after commit.
   }
-  // Note: this must be called after DispatchDidCommitLoad() for
-  // metrics to be correctly sent to the browser process.
-  if (commit_reason_ != CommitReason::kInitialization)
-    use_counter_.DidCommitLoad(frame_);
   if (IsBackForwardOrRestore(load_type_)) {
     if (Page* page = frame_->GetPage())
       page->HistoryNavigationVirtualTimePauser().UnpauseVirtualTime();
@@ -3315,18 +3307,6 @@ void DocumentLoader::ResumeParser() {
   }
 }
 
-void DocumentLoader::CountUse(mojom::WebFeature feature) {
-  return use_counter_.Count(feature, GetFrame());
-}
-
-void DocumentLoader::CountDeprecation(mojom::WebFeature feature) {
-  return use_counter_.Count(feature, GetFrame());
-}
-
-void DocumentLoader::CountWebDXFeature(mojom::blink::WebDXFeature feature) {
-  return use_counter_.CountWebDXFeature(feature, GetFrame());
-}
-
 void DocumentLoader::RecordAcceptLanguageAndContentLanguageMetric() {
   // Get document Content-Language value, which has been set as the top-most
   // content language value from http head.
@@ -3396,108 +3376,6 @@ void DocumentLoader::RecordParentAndChildContentLanguageMetric() {
               kContentLanguageSubframeDiffers);
     }
   }
-}
-
-void DocumentLoader::RecordUseCountersForCommit() {
-  TRACE_EVENT("loading", "DocumentLoader::RecordUseCountersForCommit",
-              perfetto::Flow::FromPointer(this));
-  // Pre-commit state, count usage the use counter associated with "this"
-  // (provisional document loader) instead of frame_'s document loader.
-  if (response_.DidServiceWorkerNavigationPreload()) {
-    CountUse(WebFeature::kServiceWorkerNavigationPreload);
-  }
-  if (frame_->DomWindow()->IsFeatureEnabled(
-          mojom::blink::DocumentPolicyFeature::kForceLoadAtTop)) {
-    CountUse(WebFeature::kForceLoadAtTop);
-  }
-  AtomicString content_encoding =
-      response_.HttpHeaderField(http_names::kContentEncoding);
-  if (EqualIgnoringAsciiCase(content_encoding, "zstd")) {
-    CountUse(WebFeature::kZstdContentEncoding);
-    CountUse(WebFeature::kZstdContentEncodingForNavigation);
-    if (frame_->IsOutermostMainFrame()) {
-      CountUse(WebFeature::kZstdContentEncodingForMainFrameNavigation);
-    } else {
-      CountUse(WebFeature::kZstdContentEncodingForSubFrameNavigation);
-    }
-  }
-  if (response_.DidUseSharedDictionary()) {
-    CountUse(WebFeature::kSharedDictionaryUsed);
-    CountUse(WebFeature::kSharedDictionaryUsedForNavigation);
-    CountUse(frame_->IsOutermostMainFrame()
-                 ? WebFeature::kSharedDictionaryUsedForMainFrameNavigation
-                 : WebFeature::kSharedDictionaryUsedForSubFrameNavigation);
-    if (EqualIgnoringAsciiCase(content_encoding, "dcb")) {
-      CountUse(WebFeature::kSharedDictionaryUsedWithSharedBrotli);
-    } else if (EqualIgnoringAsciiCase(content_encoding, "dcz")) {
-      CountUse(WebFeature::kSharedDictionaryUsedWithSharedZstd);
-    }
-  }
-  if (response_.IsSignedExchangeInnerResponse()) {
-    CountUse(WebFeature::kSignedExchangeInnerResponse);
-    CountUse(frame_->IsOutermostMainFrame()
-                 ? WebFeature::kSignedExchangeInnerResponseInMainFrame
-                 : WebFeature::kSignedExchangeInnerResponseInSubFrame);
-  }
-
-  if (!response_.HttpHeaderField(http_names::kReportTo).IsNull()) {
-    CountUse(WebFeature::kReportToHeader);
-  }
-
-  if (!response_.HttpHeaderField(http_names::kReportingEndpoints).IsNull()) {
-    CountUse(WebFeature::kReportingEndpointsHeader);
-  }
-
-  if (!response_.HttpHeaderField(http_names::kRequireDocumentPolicy).IsNull()) {
-    CountUse(WebFeature::kRequireDocumentPolicyHeader);
-  }
-
-  if (!response_.HttpHeaderField(http_names::kNoVarySearch).IsNull()) {
-    CountUse(WebFeature::kNoVarySearch);
-  }
-
-  if (frame_->IsOutermostMainFrame() &&
-      !response_.HttpHeaderField(http_names::kRequestOTR).IsNull()) {
-    CountUse(WebFeature::kRequestOTRMainFrame);
-  }
-
-  if (was_blocked_by_document_policy_) {
-    CountUse(WebFeature::kDocumentPolicyCausedPageUnload);
-  }
-
-  // Required document policy can either come from iframe attribute or HTTP
-  // header 'Require-Document-Policy'.
-  if (!frame_policy_.required_document_policy.empty()) {
-    CountUse(WebFeature::kRequiredDocumentPolicy);
-  }
-
-  FrameClientHintsPreferencesContext hints_context(frame_);
-  for (const auto& elem : network::GetClientHintToNameMap()) {
-    const auto& type = elem.first;
-    if (client_hints_preferences_.ShouldSend(type)) {
-      hints_context.CountClientHints(type);
-    }
-  }
-
-  if (!early_hints_preloaded_resources_.empty()) {
-    CountUse(WebFeature::kEarlyHintsPreload);
-  }
-
-  if (frame_->IsOutermostMainFrame() &&
-      !(Url().User().empty() && Url().Pass().empty())) {
-    // We're only measuring top-level documents here, as embedded documents
-    // with credentials are blocked (unless they match the credentials in the
-    // top-level document).
-    CountUse(WebFeature::kTopLevelDocumentWithEmbeddedCredentials);
-  }
-#if BUILDFLAG(IS_ANDROID)
-  // Record whether this window was requested to be opened as a Popup.
-  // Android doesn't treat popup windows any differently from normal windows
-  // today, but we might want to change that.
-  if (frame_->GetPage()->GetWindowFeatures().is_popup) {
-    CountUse(WebFeature::kWindowOpenedAsPopupOnMobile);
-  }
-#endif
 }
 
 void DocumentLoader::RecordConsoleMessagesForCommit() {

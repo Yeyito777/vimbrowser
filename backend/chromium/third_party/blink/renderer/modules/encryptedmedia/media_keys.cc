@@ -192,13 +192,6 @@ class GetStatusForPolicyResultPromise
     if (!IsValidToFulfillPromise())
       return;
 
-    auto* execution_context = GetExecutionContext();
-    if (auto* local_dom_window = DynamicTo<LocalDOMWindow>(execution_context)) {
-      // Report CrossOriginIframeUsage of GetStatusForPolicy.
-      local_dom_window->CountUseOnlyInCrossOriginIframe(
-          WebFeature::kGetStatusForPolicyCrossOriginIframe);
-    }
-
     Resolve<V8MediaKeyStatus>(
         EncryptedMediaUtils::ConvertKeyStatusToEnum(key_status));
   }

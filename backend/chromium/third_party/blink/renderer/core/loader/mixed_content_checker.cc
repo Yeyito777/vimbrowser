@@ -183,8 +183,6 @@ bool IsWebSocketAllowedInFrame(const BaseFetchContext& fetch_context,
                                const SecurityContext* security_context,
                                Settings* settings,
                                const KURL& url) {
-  fetch_context.CountUsage(WebFeature::kMixedContentPresent);
-  fetch_context.CountUsage(WebFeature::kMixedContentWebSocket);
 
   // If we're in strict mode, we'll automagically fail everything, and
   // intentionally skip the client checks in order to prevent degrading the
@@ -202,8 +200,6 @@ bool IsWebSocketAllowedInFrame(const BaseFetchContext& fetch_context,
 bool IsWebSocketAllowedInWorker(const WorkerFetchContext& fetch_context,
                                 WorkerSettings* settings,
                                 const KURL& url) {
-  fetch_context.CountUsage(WebFeature::kMixedContentPresent);
-  fetch_context.CountUsage(WebFeature::kMixedContentWebSocket);
   if (ContentSecurityPolicy* policy =
           fetch_context.GetContentSecurityPolicy()) {
     policy->ReportMixedContent(url,
@@ -654,8 +650,6 @@ bool MixedContentChecker::ShouldBlockFetchOnWorker(
     return false;
   }
 
-  worker_fetch_context.CountUsage(WebFeature::kMixedContentPresent);
-  worker_fetch_context.CountUsage(WebFeature::kMixedContentBlockable);
   if (auto* policy = worker_fetch_context.GetContentSecurityPolicy())
     policy->ReportMixedContent(url_before_redirects, redirect_status);
 
@@ -671,8 +665,6 @@ bool MixedContentChecker::ShouldBlockFetchOnWorker(
   bool allowed = false;
   if (!settings->GetAllowRunningOfInsecureContent() &&
       worker_fetch_context.GetWebWorkerFetchContext()->IsOnSubframe()) {
-    worker_fetch_context.CountUsage(
-        WebFeature::kBlockableMixedContentInSubframeBlocked);
     allowed = false;
   } else {
     bool strict_mode =
@@ -692,8 +684,6 @@ bool MixedContentChecker::ShouldBlockFetchOnWorker(
               KURL(
                   fetch_client_settings_object.GetSecurityOrigin()->ToString()),
               url);
-      worker_fetch_context.CountUsage(
-          WebFeature::kMixedContentBlockableAllowed);
     }
   }
 

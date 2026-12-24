@@ -1978,28 +1978,7 @@ class CORE_EXPORT Document : public ContainerNode,
   void SetTextScaleMetaTagPresent(bool present);
 
   // Use counter related functions.
-  void CountUse(mojom::WebFeature feature) final;
   void CountDeprecation(mojom::WebFeature feature) final;
-  void CountUse(mojom::WebFeature feature) const;
-  void CountWebDXFeature(mojom::blink::WebDXFeature feature) final;
-  void CountWebDXFeature(mojom::blink::WebDXFeature feature) const;
-  void CountProperty(CSSPropertyID property_id) const;
-  void CountAnimatedProperty(CSSPropertyID property_id) const;
-  // Return whether the Feature was previously counted for this document.
-  // NOTE: only for use in testing.
-  bool IsUseCounted(mojom::WebFeature) const;
-  // Return whether the property was previously counted for this document.
-  // NOTE: only for use in testing.
-  bool IsWebDXFeatureCounted(mojom::blink::WebDXFeature) const;
-  // Return whether the property was previously counted for this document.
-  // NOTE: only for use in testing.
-  bool IsPropertyCounted(CSSPropertyID property) const;
-  // Return whether the animated property was previously counted for this
-  // document.
-  // NOTE: only for use in testing.
-  bool IsAnimatedPropertyCounted(CSSPropertyID property) const;
-  void ClearUseCounterForTesting(mojom::WebFeature);
-  void ClearWebDXFeatureCounterForTesting(mojom::blink::WebDXFeature);
 
   const ui::ColorProvider* GetColorProviderForPainting(
       mojom::blink::ColorScheme color_scheme) const;

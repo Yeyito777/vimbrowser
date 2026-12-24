@@ -83,7 +83,6 @@ class CORE_EXPORT WebSharedWorkerImpl final : public WebSharedWorker {
   void Resume() override;
 
   // Callback methods for SharedWorkerReportingProxy.
-  void CountFeature(WebFeature);
   void ReportException(const WebString& error_message,
                        const WebString& source_url,
                        int line_number,

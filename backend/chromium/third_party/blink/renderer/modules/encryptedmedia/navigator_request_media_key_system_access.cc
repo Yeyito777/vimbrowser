@@ -158,8 +158,6 @@ NavigatorRequestMediaKeySystemAccess::requestMediaKeySystemAccess(
   }
 
   UseCounter::Count(*window, WebFeature::kEncryptedMediaSecureOrigin);
-  window->CountUseOnlyInCrossOriginIframe(
-      WebFeature::kEncryptedMediaCrossOriginIframe);
 
   // 4. Let origin be the origin of document.
   //    (Passed with the execution context.)

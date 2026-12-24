@@ -162,9 +162,6 @@ SyncLoadContext::SyncLoadContext(
   // Initialize the final URL with the original request URL. It will be
   // overwritten on redirects.
   response_->url = request->url;
-
-  has_authorization_header_ =
-      request->headers.HasHeader(net::HttpRequestHeaders::kAuthorization);
 }
 
 SyncLoadContext::~SyncLoadContext() {}
@@ -176,11 +173,6 @@ void SyncLoadContext::OnReceivedRedirect(
     network::mojom::URLResponseHeadPtr head,
     FollowRedirectCallback follow_redirect_callback) {
   DCHECK(!Completed());
-
-  if (has_authorization_header_ &&
-      !url::IsSameOriginWith(response_->url, redirect_info.new_url)) {
-    response_->has_authorization_header_between_cross_origin_redirect_ = true;
-  }
 
   response_->url = redirect_info.new_url;
   response_->head = std::move(head);

@@ -73,15 +73,12 @@ class OutsideSettingsCSPDelegate final
  public:
   OutsideSettingsCSPDelegate(
       const FetchClientSettingsObject& outside_settings_object,
-      UseCounter& use_counter,
       WorkerOrWorkletGlobalScope& global_scope_for_logging)
       : outside_settings_object_(&outside_settings_object),
-        use_counter_(use_counter),
         global_scope_for_logging_(&global_scope_for_logging) {}
 
   void Trace(Visitor* visitor) const override {
     visitor->Trace(global_scope_for_logging_);
-    visitor->Trace(use_counter_);
     visitor->Trace(outside_settings_object_);
   }
 
@@ -147,11 +144,6 @@ class OutsideSettingsCSPDelegate final
     // TODO(crbug/929370): Support POSTing violation reports from a Worker.
   }
 
-  void Count(WebFeature feature) override {
-    DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);
-    use_counter_->CountUse(feature);
-  }
-
   void AddConsoleMessage(ConsoleMessage* message) override {
     DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);
     global_scope_for_logging_->AddConsoleMessage(message);
@@ -163,16 +155,6 @@ class OutsideSettingsCSPDelegate final
     NOTREACHED();
   }
 
-  void DidAddContentSecurityPolicies(
-      Vector<network::mojom::blink::ContentSecurityPolicyPtr>) override {
-    DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);
-    // We do nothing here, because if the added policies should be reported to
-    // LocalFrameClient, then they are already reported on the parent
-    // Document.
-    // ExecutionContextCSPDelegate::DidAddContentSecurityPolicies() does
-    // nothing for workers/worklets.
-  }
-
   void AddInspectorIssue(AuditsIssue issue) override {
     DCHECK_CALLED_ON_VALID_THREAD(worker_thread_checker_);
     global_scope_for_logging_->AddInspectorIssue(std::move(issue));
@@ -182,7 +164,6 @@ class OutsideSettingsCSPDelegate final
 
  private:
   const Member<const FetchClientSettingsObject> outside_settings_object_;
-  const Member<UseCounter> use_counter_;
 
   // |global_scope_for_logging_| should be used only for AddConsoleMessage() and
   // AddInspectorIssue().
@@ -274,78 +255,8 @@ bool WorkerOrWorkletGlobalScope::HasPendingActivity() const {
   return !ExecutionContext::IsContextDestroyed();
 }
 
-void WorkerOrWorkletGlobalScope::CountUse(WebFeature feature) {
-  DCHECK(IsContextThread());
-
-  // `reporting_proxy_` should outlive `this` but there seems a situation where
-  // the assumption is broken. Don't count features while the context is
-  // destroyed.
-  // TODO(https://crbug.com/1298450): Fix the lifetime of WorkerReportingProxy.
-  if (ExecutionContext::IsContextDestroyed()) {
-    return;
-  }
-
-  DCHECK_NE(feature, WebFeature::kPageVisits);
-  DCHECK_LE(feature, WebFeature::kMaxValue);
-  if (used_features_[static_cast<size_t>(feature)])
-    return;
-  used_features_.set(static_cast<size_t>(feature));
-
-  // Record CountUse users for investigating crbug.com/40918057.
-  base::UmaHistogramSparse("ServiceWorker.CountUse.WebFeature",
-                           static_cast<int>(feature));
-  {
-    WorkerOrWorkletInterfaceNameType type =
-        WorkerOrWorkletInterfaceNameType::kOther;
-    if (IsDedicatedWorkerGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kDedicatedWorkerGlobalScope;
-      base::UmaHistogramSparse(
-          "ServiceWorker.CountUse.DedicatedWorker.WebFeature",
-          static_cast<int>(feature));
-    } else if (IsSharedWorkerGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kSharedWorkerGlobalScope;
-    } else if (IsServiceWorkerGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kServiceWorkerGlobalScope;
-    } else if (IsAudioWorkletGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kAudioWorkletGlobalScope;
-    } else if (IsLayoutWorkletGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kLayoutWorkletGlobalScope;
-    } else if (IsPaintWorkletGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kPaintWorkletGlobalScope;
-    } else if (IsShadowRealmGlobalScope()) {
-      type = WorkerOrWorkletInterfaceNameType::kShadowRealmGlobalScope;
-    }
-
-    base::UmaHistogramEnumeration("ServiceWorker.CountUse.CallerInterface",
-                                  type);
-  }
-
-  ReportingProxy().CountFeature(feature);
-}
-
 void WorkerOrWorkletGlobalScope::CountDeprecation(WebFeature feature) {
   Deprecation::CountDeprecation(this, feature);
-}
-
-void WorkerOrWorkletGlobalScope::CountWebDXFeature(WebDXFeature feature) {
-  DCHECK(IsContextThread());
-
-  // `reporting_proxy_` should outlive `this` but there seems a situation where
-  // the assumption is broken. Don't count features while the context is
-  // destroyed.
-  // TODO(https://crbug.com/40058806): Fix the lifetime of WorkerReportingProxy.
-  if (ExecutionContext::IsContextDestroyed()) {
-    return;
-  }
-
-  DCHECK_NE(feature, WebDXFeature::kPageVisits);
-  DCHECK_LE(feature, WebDXFeature::kMaxValue);
-  if (used_webdx_features_[static_cast<size_t>(feature)]) {
-    return;
-  }
-  used_webdx_features_.set(static_cast<size_t>(feature));
-
-  ReportingProxy().CountWebDXFeature(feature);
 }
 
 ResourceLoadScheduler::ThrottleOptionOverride
@@ -476,7 +387,7 @@ ResourceFetcher* WorkerOrWorkletGlobalScope::CreateOutsideSettingsFetcher(
 
   OutsideSettingsCSPDelegate* csp_delegate =
       MakeGarbageCollected<OutsideSettingsCSPDelegate>(outside_settings_object,
-                                                       *this, *this);
+                                                       *this);
   content_security_policy->BindToDelegate(*csp_delegate);
 
   return CreateFetcherInternal(outside_settings_object,

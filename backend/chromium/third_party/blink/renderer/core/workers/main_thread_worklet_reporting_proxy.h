@@ -21,8 +21,6 @@ class CORE_EXPORT MainThreadWorkletReportingProxy
   ~MainThreadWorkletReportingProxy() override = default;
 
   // Implements WorkerReportingProxy.
-  void CountFeature(WebFeature) override;
-  void CountWebDXFeature(mojom::blink::WebDXFeature) override;
   void DidTerminateWorkerThread() override;
 
  private:

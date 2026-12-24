@@ -102,10 +102,6 @@ Notification* Notification::Create(ExecutionContext* context,
   auto* window = DynamicTo<LocalDOMWindow>(context);
   if (context->IsSecureContext()) {
     UseCounter::Count(context, WebFeature::kNotificationSecureOrigin);
-    if (window) {
-      window->CountUseOnlyInCrossOriginIframe(
-          WebFeature::kNotificationAPISecureOriginIframe);
-    }
   } else {
     Deprecation::CountDeprecation(context,
                                   WebFeature::kNotificationInsecureOrigin);

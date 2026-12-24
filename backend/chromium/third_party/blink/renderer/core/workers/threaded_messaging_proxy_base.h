@@ -57,8 +57,6 @@ class CORE_EXPORT ThreadedMessagingProxyBase
   // This may cause deletion of this via |keep_alive_|.
   void ParentObjectDestroyed();
 
-  void CountFeature(WebFeature);
-  void CountWebDXFeature(mojom::blink::WebDXFeature);
 
   void ReportConsoleMessage(mojom::ConsoleMessageSource,
                             mojom::ConsoleMessageLevel,

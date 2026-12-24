@@ -3045,10 +3045,6 @@ const CSSProperty& StyleCascade::ResolveSurrogate(const CSSProperty& property) {
   return *original;
 }
 
-void StyleCascade::CountUse(WebFeature feature) {
-  GetDocument().CountUse(feature);
-}
-
 void StyleCascade::MaybeUseCountRevert(const CSSValue& value) {
   if (value.IsRevertValue()) {
     CountUse(WebFeature::kCSSKeywordRevert);

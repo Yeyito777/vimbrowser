@@ -70,7 +70,6 @@
 #include "third_party/blink/renderer/core/execution_context/agent_cluster_key.h"
 #include "third_party/blink/renderer/core/frame/frame_types.h"
 #include "third_party/blink/renderer/core/frame/policy_container.h"
-#include "third_party/blink/renderer/core/frame/use_counter_impl.h"
 #include "third_party/blink/renderer/core/html/parser/parser_synchronization_policy.h"
 #include "third_party/blink/renderer/core/loader/document_load_timing.h"
 #include "third_party/blink/renderer/core/loader/frame_loader_types.h"
@@ -362,14 +361,10 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
     return devtools_navigation_token_;
   }
 
-  UseCounterImpl& GetUseCounter() { return use_counter_; }
 
   PrefetchedSignedExchangeManager* GetPrefetchedSignedExchangeManager() const;
 
   // UseCounter
-  void CountUse(mojom::WebFeature) override;
-  void CountDeprecation(mojom::WebFeature) override;
-  void CountWebDXFeature(mojom::blink::WebDXFeature) override;
 
   void SetCommitReason(CommitReason reason) { commit_reason_ = reason; }
 
@@ -517,7 +512,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   void DidInstallNewDocument(Document*);
   void WillCommitNavigation();
   void DidCommitNavigation();
-  void RecordUseCountersForCommit();
   void RecordConsoleMessagesForCommit();
 
   // Use to record UMA metrics on the matches between the Content-Language
@@ -780,7 +774,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // locally. Once committed, feature usage will be piped to the browser side
   // page load metrics that aggregates usage from frames to one page load and
   // report feature usage to UMA histograms per page load.
-  UseCounterImpl use_counter_;
 
   const base::TickClock* clock_;
 

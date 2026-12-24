@@ -80,7 +80,6 @@ class CORE_EXPORT BaseFetchContext : public FetchContext {
     return *console_logger_;
   }
 
-  virtual void CountUsage(mojom::WebFeature) const = 0;
   virtual void CountDeprecation(mojom::WebFeature) const = 0;
   virtual net::SiteForCookies GetSiteForCookies() const = 0;
 

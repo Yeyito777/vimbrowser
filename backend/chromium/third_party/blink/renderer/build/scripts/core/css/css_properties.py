@@ -181,14 +181,6 @@ class PropertyBase(object):
         return self
 
     @property
-    def css_sample_id(self):
-        """Returns the CSSSampleId to use for this property."""
-        # Alternative properties use the same use-counter as the
-        # corresponding ultimate main property. In other words, alternative
-        # properties are use-counted the same way as their main properties.
-        return self.ultimate_property.enum_key
-
-    @property
     def may_be_affected_by_transition_all(self):
         """Whether the property may be affected by transition: all.
 

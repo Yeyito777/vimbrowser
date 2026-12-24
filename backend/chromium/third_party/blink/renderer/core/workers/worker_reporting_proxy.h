@@ -49,8 +49,9 @@ class CORE_EXPORT WorkerReportingProxy {
  public:
   virtual ~WorkerReportingProxy() = default;
 
-  virtual void CountFeature(WebFeature) {}
-  virtual void CountWebDXFeature(mojom::blink::WebDXFeature) {}
+  // Called once for each deprecated feature the worker uses. A service worker
+  // passes it on to the pages it controls, which report it as their own.
+  virtual void CountDeprecation(WebFeature) {}
   // TODO(crbug.com/462588571): Try converting these to pass SourceLocation
   // by const reference.
   virtual void ReportException(const String& error_message,

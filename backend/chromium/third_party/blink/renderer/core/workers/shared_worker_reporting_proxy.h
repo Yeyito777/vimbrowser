@@ -27,7 +27,6 @@ class SharedWorkerReportingProxy final
   ~SharedWorkerReportingProxy() override;
 
   // WorkerReportingProxy methods:
-  void CountFeature(WebFeature) override;
   void ReportException(const String&,
                        const SourceLocation*,
                        int exception_id) override;

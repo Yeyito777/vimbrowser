@@ -370,16 +370,14 @@ class CORE_EXPORT CSSParserImpl {
                               bool nested,
                               bool& invalid_rule_error);
   StyleRule* ConsumeStyleRuleContents(base::span<CSSSelector> selector_vector,
-                                      CSSParserTokenStream& stream,
-                                      bool has_visited_pseudo);
+                                      CSSParserTokenStream& stream);
 
   void ConsumeBlockContents(CSSParserTokenStream&,
                             StyleRule::RuleType,
                             CSSNestingType,
                             StyleRule* parent_rule_for_nesting,
                             wtf_size_t nested_declarations_start_index,
-                            HeapVector<Member<StyleRuleBase>, 4>* child_rules,
-                            bool has_visited_pseudo = false);
+                            HeapVector<Member<StyleRuleBase>, 4>* child_rules);
 
   void ConsumeRuleListOrNestedDeclarationList(
       CSSParserTokenStream&,
@@ -399,8 +397,7 @@ class CORE_EXPORT CSSParserImpl {
   // Returns true if a declaration was parsed and added to parsed_properties_,
   // and false otherwise.
   bool ConsumeDeclaration(CSSParserTokenStream&,
-                          StyleRule::RuleType,
-                          bool has_visited_pseudo = false);
+                          StyleRule::RuleType);
   void ConsumeDeclarationValue(CSSParserTokenStream&,
                                CSSPropertyID,
                                bool is_in_declaration_list,

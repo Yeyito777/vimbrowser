@@ -27,7 +27,6 @@ void UpdateWindowPermissionsPolicyWithDelegationSupportForClientHints(
     LocalDOMWindow* local_dom_window,
     const String& header_value,
     const KURL& url,
-    ClientHintsPreferences::Context* context,
     network::MetaCHType type,
     bool is_doc_preloader,
     bool is_sync_parser);

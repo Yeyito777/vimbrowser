@@ -217,8 +217,6 @@ void Geolocation::RecordOriginTypeAccess() const {
   String insecure_origin_msg;
   if (window->IsSecureContext(insecure_origin_msg)) {
     UseCounter::Count(window, WebFeature::kGeolocationSecureOrigin);
-    window->CountUseOnlyInCrossOriginIframe(
-        WebFeature::kGeolocationSecureOriginIframe);
   } else if (GetFrame()
                  ->GetSettings()
                  ->GetAllowGeolocationOnInsecureOrigins()) {

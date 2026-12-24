@@ -63,12 +63,6 @@ DeprecatedStorageQuota* NavigatorStorageQuota::webkitTemporaryStorage(
         MakeGarbageCollected<DeprecatedStorageQuota>(navigator.DomWindow());
   }
 
-  // Record metrics for usage in third-party contexts.
-  if (navigator.DomWindow()) {
-    navigator.DomWindow()->CountUseOnlyInCrossSiteIframe(
-        WebFeature::kPrefixedStorageQuotaThirdPartyContext);
-  }
-
   return navigator_storage.temporary_storage_.Get();
 }
 

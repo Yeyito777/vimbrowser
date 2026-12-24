@@ -168,9 +168,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
 
   virtual bool ShouldInstallV8Extensions() const { return false; }
 
-  virtual void CountUseOnlyInCrossSiteIframe(mojom::blink::WebFeature feature) {
-  }
-
   // Return the associated AgentGroupScheduler's compositor tasl runner.
   virtual scoped_refptr<base::SingleThreadTaskRunner>
   GetAgentGroupSchedulerCompositorTaskRunner() {

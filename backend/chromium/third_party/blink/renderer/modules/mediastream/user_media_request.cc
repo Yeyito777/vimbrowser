@@ -809,8 +809,6 @@ bool UserMediaRequest::IsSecureContextUse(String& error_message) {
 
   if (window->IsSecureContext(error_message)) {
     UseCounter::Count(window, WebFeature::kGetUserMediaSecureOrigin);
-    window->CountUseOnlyInCrossOriginIframe(
-        WebFeature::kGetUserMediaSecureOriginIframe);
 
     // Permissions policy deprecation messages.
     if (Audio()) {

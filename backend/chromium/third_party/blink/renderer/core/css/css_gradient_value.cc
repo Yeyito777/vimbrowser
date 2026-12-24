@@ -1324,21 +1324,6 @@ static void EndPointsFromAngle(float angle_deg,
   first_point.SetPoint(half_width - end_x, half_height + end_y);
 }
 
-template <typename CSSGradientType>
-static void CountUseOfRainbowGradientPattern(
-    const Document& document,
-    const CSSGradientType& desc,
-    const Color::HueInterpolationMethod hue_interpolation_method) {
-  if (hue_interpolation_method == Color::HueInterpolationMethod::kLonger &&
-      desc.stops.size() == 2 && desc.stops[0].stop == 0 &&
-      desc.stops[1].stop == 0 && desc.stops[0].color == desc.stops[1].color) {
-    // Tracking usage of rainbow gradients pattern.
-    // See
-    // https://github.com/w3c/csswg-drafts/issues/11381#issuecomment-2659500463
-    document.CountUse(WebFeature::kCSSRainbowGradientPattern);
-  }
-}
-
 std::unique_ptr<Gradient> CSSLinearGradientValue::CreateGradient(
     const CSSToLengthConversionData& conversion_data,
     const gfx::SizeF& size,
@@ -1430,7 +1415,6 @@ std::unique_ptr<Gradient> CSSLinearGradientValue::CreateGradient(
                                        hue_interpolation_method_);
   gradient->AddColorStops(desc.stops);
 
-  CountUseOfRainbowGradientPattern(document, desc, hue_interpolation_method_);
 
   return gradient;
 }
@@ -1983,7 +1967,6 @@ std::unique_ptr<Gradient> CSSRadialGradientValue::CreateGradient(
                                        hue_interpolation_method_);
   gradient->AddColorStops(desc.stops);
 
-  CountUseOfRainbowGradientPattern(document, desc, hue_interpolation_method_);
 
   return gradient;
 }
@@ -2233,7 +2216,6 @@ std::unique_ptr<Gradient> CSSConicGradientValue::CreateGradient(
                                        hue_interpolation_method_);
   gradient->AddColorStops(desc.stops);
 
-  CountUseOfRainbowGradientPattern(document, desc, hue_interpolation_method_);
 
   return gradient;
 }

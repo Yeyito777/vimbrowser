@@ -700,17 +700,6 @@ class CORE_EXPORT LocalFrame final
   // Whether the frame clips its content to the frame's size.
   bool ClipsContent() const;
 
-  // Triggers a use counter if a feature, which is currently available in all
-  // frames, would be blocked by the introduction of permissions policy. This
-  // takes two counters (which may be the same). It triggers
-  // |blockedCrossOrigin| if the frame is cross-origin relative to the top-level
-  // document, and triggers |blockedSameOrigin| if it is same-origin with the
-  // top level, but is embedded in any way through a cross-origin frame.
-  // (A->B->A embedding)
-  void CountUseIfFeatureWouldBeBlockedByPermissionsPolicy(
-      mojom::WebFeature blocked_cross_origin,
-      mojom::WebFeature blocked_same_origin);
-
   void FinishedLoading(FrameLoader::NavigationFinishState);
 
   void UpdateFaviconURL();

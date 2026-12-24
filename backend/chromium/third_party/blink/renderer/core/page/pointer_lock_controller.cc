@@ -81,8 +81,6 @@ void PointerLockController::RequestPointerLock(
   }
 
   LocalDOMWindow* window = To<LocalDOMWindow>(target->GetExecutionContext());
-  window->CountUseOnlyInCrossOriginIframe(
-      WebFeature::kElementRequestPointerLockIframe);
   if (target->IsInShadowTree()) {
     UseCounter::Count(window, WebFeature::kElementRequestPointerLockInShadow);
   }

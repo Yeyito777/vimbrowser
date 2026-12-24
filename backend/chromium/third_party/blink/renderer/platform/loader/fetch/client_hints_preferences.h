@@ -21,14 +21,6 @@ class PLATFORM_EXPORT ClientHintsPreferences {
   DISALLOW_NEW();
 
  public:
-  class Context {
-   public:
-    virtual void CountClientHints(network::mojom::WebClientHintsType) = 0;
-
-   protected:
-    virtual ~Context() = default;
-  };
-
   ClientHintsPreferences();
 
   void UpdateFrom(const ClientHintsPreferences&);
@@ -36,14 +28,13 @@ class PLATFORM_EXPORT ClientHintsPreferences {
 
   // Parses <meta http-equiv="accept-ch"> or <meta name="accept-ch"> value
   // `header_value`, and updates `this` to enable the requested client hints.
-  // `url` is the URL of the page. `context` may be null. `is_http_equiv` is
+  // `url` is the URL of the page. `is_http_equiv` is
   // true if 'accept-ch' is an 'http-equiv' attribute and not 'name'.
   // `is_doc_preloader` is true if the document preloader and `is_sync_parser`
   // is true if the synchronous parser created the element.
   // Returns true if `this` is modified.
   bool UpdateFromMetaCH(const String& header_value,
                         const KURL& url,
-                        Context* context,
                         network::MetaCHType type,
                         bool is_doc_preloader,
                         bool is_sync_parser);

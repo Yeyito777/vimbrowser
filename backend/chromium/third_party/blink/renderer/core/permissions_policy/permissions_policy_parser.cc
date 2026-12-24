@@ -138,9 +138,6 @@ class ParsingContext {
       const Vector<String>& origin_strings,
       const network::OriginWithPossibleWildcards::NodeType type);
 
-  void ReportFeatureUsage(network::mojom::PermissionsPolicyFeature feature);
-  void ReportFeatureUsageLegacy(
-      network::mojom::PermissionsPolicyFeature feature);
 
   // This function should be called after Allowlist Histograms related flags
   // have been captured.
@@ -166,30 +163,6 @@ bool FeatureObserver::FeatureObserved(
     features_specified_.set(static_cast<size_t>(feature));
     return false;
   }
-}
-
-// TODO: Remove this function once we verified the new histogram counts
-// are consistent with old ones.
-void ParsingContext::ReportFeatureUsageLegacy(
-    network::mojom::PermissionsPolicyFeature feature) {
-  if (!src_origin_) {
-    UMA_HISTOGRAM_ENUMERATION("Blink.UseCounter.FeaturePolicy.Header", feature);
-  }
-}
-
-void ParsingContext::ReportFeatureUsage(
-    network::mojom::PermissionsPolicyFeature feature) {
-  if (!execution_context_ || !execution_context_->IsWindow()) {
-    return;
-  }
-
-  LocalDOMWindow* local_dom_window = To<LocalDOMWindow>(execution_context_);
-
-  auto usage_type =
-      src_origin_ ? UseCounterImpl::PermissionsPolicyUsageType::kIframeAttribute
-                  : UseCounterImpl::PermissionsPolicyUsageType::kHeader;
-
-  local_dom_window->CountPermissionsPolicyUsage(feature, usage_type);
 }
 
 std::optional<network::mojom::PermissionsPolicyFeature>
@@ -387,8 +360,6 @@ network::ParsedPermissionsPolicy ParsingContext::ParsePolicyFromNode(
     std::optional<network::ParsedPermissionsPolicyDeclaration> parsed_feature =
         ParseFeature(declaration_node, root.type);
     if (parsed_feature) {
-      ReportFeatureUsage(parsed_feature->feature);
-      ReportFeatureUsageLegacy(parsed_feature->feature);
       parsed_policy.push_back(*parsed_feature);
     }
   }

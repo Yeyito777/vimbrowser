@@ -25,14 +25,6 @@ SharedWorkerReportingProxy::~SharedWorkerReportingProxy() {
   DCHECK(IsMainThread());
 }
 
-void SharedWorkerReportingProxy::CountFeature(WebFeature feature) {
-  DCHECK(!IsMainThread());
-  PostCrossThreadTask(
-      *main_thread_task_runner_, FROM_HERE,
-      CrossThreadBindOnce(&WebSharedWorkerImpl::CountFeature,
-                          CrossThreadUnretained(worker_), feature));
-}
-
 void SharedWorkerReportingProxy::ReportException(const String& error_message,
                                                  const SourceLocation* location,
                                                  int exception_id) {

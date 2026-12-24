@@ -91,11 +91,6 @@ class CSSPropertyNamesWriter(json5_generator.Writer):
                 val += ' | kNotKnownExposedPropertyBit'
             css_name_and_enum_pairs.append((property_.name.original, val))
 
-        css_sample_id_pairs = [
-            (property_.enum_key, property_.css_sample_id)
-            for property_ in self._css_properties.properties_including_aliases
-        ]
-
         return {
             'aliases':
             self._css_properties.aliases,
@@ -107,8 +102,6 @@ class CSSPropertyNamesWriter(json5_generator.Writer):
             self.file_basename,
             'properties_with_alternatives':
             self._css_properties.properties_with_alternatives,
-            'css_sample_id_pairs':
-            css_sample_id_pairs,
             'property_names':
             property_names,
             'property_offsets':

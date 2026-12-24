@@ -89,11 +89,6 @@ bool CSSPropertyParser::ParseValue(
         unresolved_property, allow_important_annotation, rule_type);
   }
 
-  // This doesn't count UA style sheets
-  if (parse_success) {
-    context->Count(unresolved_property);
-  }
-
   return parse_success;
 }
 

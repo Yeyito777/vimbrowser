@@ -94,11 +94,6 @@ class IsolatedWorldCSPDelegate final
     DCHECK(csp_type_ == CSPType::kNonEmpty);
   }
 
-  void Count(WebFeature feature) override {
-    // Log the features used by isolated world CSPs on the underlying window.
-    UseCounter::Count(window_, feature);
-  }
-
   void AddConsoleMessage(ConsoleMessage* console_message) override {
     // Add console messages on the underlying window.
     window_->AddConsoleMessage(console_message);
@@ -124,9 +119,6 @@ class IsolatedWorldCSPDelegate final
     // script execution is blocked by CSP.
     probe::ScriptExecutionBlockedByCSP(window_.Get(), directive_text);
   }
-
-  void DidAddContentSecurityPolicies(
-      Vector<network::mojom::blink::ContentSecurityPolicyPtr>) override {}
 
  private:
   const Member<LocalDOMWindow> window_;

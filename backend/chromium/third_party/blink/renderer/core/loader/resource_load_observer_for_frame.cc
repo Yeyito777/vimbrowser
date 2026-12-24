@@ -198,8 +198,6 @@ void ResourceLoadObserverForFrame::DidReceiveResponse(
   // See if this is a prefetch for a SXG.
   if (response.IsSignedExchangeInnerResponse() &&
       resource->GetType() == ResourceType::kLinkPrefetch) {
-    CountUsage(WebFeature::kLinkRelPrefetchForSignedExchanges);
-
     if (resource->RedirectChainSize() > 0) {
       // See if the outer response (which must be the last response in
       // the redirect chain) had provided alternate links for the prefetch.
@@ -209,13 +207,6 @@ void ResourceLoadObserverForFrame::DidReceiveResponse(
                   http_names::kLink),
               response.HttpHeaderField(http_names::kLink));
     }
-  }
-
-  // Count usage of Content-Disposition header in SVGUse resources.
-  if (resource->Options().initiator_info.name ==
-          fetch_initiator_type_names::kUse &&
-      request.Url().ProtocolIsInHttpFamily() && response.IsAttachment()) {
-    CountUsage(WebFeature::kContentDispositionInSvgUse);
   }
 
   PreloadHelper::LoadLinksFromHeader(
@@ -366,10 +357,6 @@ void ResourceLoadObserverForFrame::Trace(Visitor* visitor) const {
 
 CoreProbeSink* ResourceLoadObserverForFrame::GetProbe() {
   return probe::ToCoreProbeSink(*document_);
-}
-
-void ResourceLoadObserverForFrame::CountUsage(WebFeature feature) {
-  document_loader_->GetUseCounter().Count(feature, document_->GetFrame());
 }
 
 }  // namespace blink
