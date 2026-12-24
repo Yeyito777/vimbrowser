@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "base/metrics/histogram_functions.h"
+#include "base/no_destructor.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/time/time.h"
 #include "base/unguessable_token.h"
@@ -469,8 +470,28 @@ void ActiveURLMessageFilter::DidDispatchOrReject(mojo::Message* message,
   debug_url_set_ = false;
 }
 
+namespace {
+
+// A remote whose other end is closed, for all frames without a host.
+template <typename Interface>
+Interface& ClosedHost() {
+  static base::NoDestructor<mojo::AssociatedRemote<Interface>> remote([] {
+    mojo::AssociatedRemote<Interface> closed;
+    std::ignore = closed.BindNewEndpointAndPassDedicatedReceiver();
+    return closed;
+  }());
+  return **remote;
+}
+
+}  // namespace
+
 LocalFrameMojoHandler::LocalFrameMojoHandler(blink::LocalFrame& frame)
     : frame_(frame) {
+  if (!frame.Client()->IsLocalFrameClientImpl()) {
+    // The frame of an SVG image has no counterpart in the browser process.
+    return;
+  }
+
   frame.GetRemoteNavigationAssociatedInterfaces()->GetInterface(
       back_forward_cache_controller_host_remote_.BindNewEndpointAndPassReceiver(
           frame.GetTaskRunner(TaskType::kInternalDefault)));
@@ -533,9 +554,24 @@ void LocalFrameMojoHandler::ClosePageForTesting() {
   ClosePage(base::DoNothing());
 }
 
+mojom::blink::LocalFrameHost& LocalFrameMojoHandler::LocalFrameHostRemote() {
+  return local_frame_host_remote_.is_bound()
+             ? *local_frame_host_remote_.get()
+             : ClosedHost<mojom::blink::LocalFrameHost>();
+}
+
+mojom::blink::NonAssociatedLocalFrameHost&
+LocalFrameMojoHandler::NonAssociatedLocalFrameHostRemote() {
+  return non_associated_local_frame_host_remote_.is_bound()
+             ? *non_associated_local_frame_host_remote_.get()
+             : ClosedHost<mojom::blink::NonAssociatedLocalFrameHost>();
+}
+
 mojom::blink::BackForwardCacheControllerHost&
 LocalFrameMojoHandler::BackForwardCacheControllerHostRemote() {
-  return *back_forward_cache_controller_host_remote_.get();
+  return back_forward_cache_controller_host_remote_.is_bound()
+             ? *back_forward_cache_controller_host_remote_.get()
+             : ClosedHost<mojom::blink::BackForwardCacheControllerHost>();
 }
 
 mojom::blink::ReportingServiceProxy* LocalFrameMojoHandler::ReportingService() {

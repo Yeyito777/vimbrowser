@@ -124,6 +124,10 @@ LoaderFactoryForFrame::LoaderFactoryForFrame(DocumentLoader& document_loader,
       prefetched_signed_exchange_manager_(
           document_loader.GetPrefetchedSignedExchangeManager()),
       keep_alive_handle_factory_(&window) {
+  if (!window.GetFrame()->Client()->IsLocalFrameClientImpl()) {
+    // An SVG image: nobody would hand out the factory.
+    return;
+  }
   window.GetFrame()->GetLocalFrameHostRemote().GetKeepAliveHandleFactory(
       keep_alive_handle_factory_.BindNewPipeAndPassReceiver(
           window.GetTaskRunner(TaskType::kNetworking)));
@@ -284,7 +288,8 @@ LoaderFactoryForFrame::MaybeIssueKeepAliveHandle(
   if (!keep_alive_handle_factory_.is_bound()) {
     // TODO(crbug.com/1188074): Remove this CHECK once the investigation is
     // done.
-    CHECK(window_->IsContextDestroyed());
+    CHECK(window_->IsContextDestroyed() ||
+          !window_->GetFrame()->Client()->IsLocalFrameClientImpl());
   }
   return pending_remote;
 }

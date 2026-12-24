@@ -63,14 +63,12 @@ class LocalFrameMojoHandler
 
   void ClosePageForTesting();
 
-  mojom::blink::LocalFrameHost& LocalFrameHostRemote() {
-    return *local_frame_host_remote_.get();
-  }
+  // The hosts of frames without a counterpart in the browser process, such as
+  // those of SVG images, ignore everything.
+  mojom::blink::LocalFrameHost& LocalFrameHostRemote();
 
   mojom::blink::NonAssociatedLocalFrameHost&
-  NonAssociatedLocalFrameHostRemote() {
-    return *non_associated_local_frame_host_remote_.get();
-  }
+  NonAssociatedLocalFrameHostRemote();
 
   mojom::blink::ReportingServiceProxy* ReportingService();
   mojom::blink::DevicePostureProvider* DevicePostureProvider();
