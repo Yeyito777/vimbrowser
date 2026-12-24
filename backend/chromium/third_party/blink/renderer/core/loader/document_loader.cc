@@ -169,7 +169,6 @@
 #include "third_party/blink/renderer/platform/network/encoded_form_data.h"
 #include "third_party/blink/renderer/platform/network/http_names.h"
 #include "third_party/blink/renderer/platform/network/http_parsers.h"
-#include "third_party/blink/renderer/platform/network/network_utils.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/runtime_feature_state/runtime_feature_state_override_context.h"
 #include "third_party/blink/renderer/platform/scheduler/public/event_loop.h"
@@ -338,7 +337,6 @@ ConvertPermissionStatusHashMapToFlatMap(
 struct SameSizeAsDocumentLoader
     : public GarbageCollected<SameSizeAsDocumentLoader>,
       public WebDocumentLoader,
-      public UseCounter,
       public WebNavigationBodyLoader::Client {
   Member<MHTMLArchive> archive;
   std::unique_ptr<WebNavigationParams> params;
@@ -379,8 +377,6 @@ struct SameSizeAsDocumentLoader
   WebNavigationType navigation_type;
   DocumentLoadTiming document_load_timing;
   base::TimeTicks time_of_last_data_received;
-  mojom::blink::ControllerServiceWorkerMode
-      service_worker_initial_controller_mode;
   std::unique_ptr<WebServiceWorkerNetworkProvider>
       service_worker_network_provider;
   DocumentPolicy::ParsedDocumentPolicy document_policy;
@@ -674,11 +670,6 @@ DocumentLoader::DocumentLoader(
     early_hints_preloaded_resources_.insert(resource, EarlyHintsPreloadEntry());
 
   CHECK_EQ(IsBackForwardOrRestore(params_->frame_load_type), !!history_item_);
-
-  if (service_worker_network_provider_) {
-    service_worker_initial_controller_mode_ =
-        service_worker_network_provider_->GetControllerServiceWorkerMode();
-  }
 
   if (params_->fenced_frame_properties) {
     fenced_frame_properties_ = std::move(params_->fenced_frame_properties);
@@ -1359,10 +1350,6 @@ void DocumentLoader::BodyLoadingFinished(
   }
 
   ResourceError resource_error(*error);
-  if (network_utils::IsCertificateTransparencyRequiredError(
-          resource_error.ErrorCode())) {
-    CountUse(WebFeature::kCertificateTransparencyRequiredErrorOnResourceLoad);
-  }
   GetFrameLoader().Progress().CompleteProgress(main_resource_identifier_);
   probe::DidFailLoading(probe::ToCoreProbeSink(GetFrame()),
                         main_resource_identifier_, this, resource_error,
@@ -2816,7 +2803,6 @@ void DocumentLoader::InitializeWindow(Document* owner_document) {
   String referrer_policy_header =
       response_.HttpHeaderField(http_names::kReferrerPolicy);
   if (!referrer_policy_header.IsNull()) {
-    CountUse(WebFeature::kReferrerPolicyHeader);
     frame_->DomWindow()->ParseAndSetReferrerPolicy(referrer_policy_header,
                                                    kPolicySourceHttpHeader);
   }
@@ -2866,37 +2852,6 @@ void DocumentLoader::CommitNavigation() {
 
   MaybeStartLoadingBodyInBackground(body_loader_.get(), frame_, url_,
                                     response_);
-
-  // Record if we have navigated to a non-secure page served from a IP address
-  // in the local address space.
-  //
-  // Use response_.AddressSpace() instead of frame_->DomWindow()->AddressSpace()
-  // since the latter isn't populated in unit tests.
-  if (frame_->IsOutermostMainFrame()) {
-    auto address_space = response_.AddressSpace();
-    if ((address_space == network::mojom::blink::IPAddressSpace::kLocal ||
-         address_space == network::mojom::blink::IPAddressSpace::kLoopback) &&
-        !frame_->DomWindow()->IsSecureContext()) {
-      CountUse(WebFeature::kMainFrameNonSecurePrivateAddressSpace);
-    }
-  }
-
-  // Temporary measurement to evaluate the change proposed in
-  // https://github.com/w3c/webappsec-mixed-content/issues/73.
-  if (!frame_->GetSecurityContext()
-           ->GetSecurityOrigin()
-           ->IsPotentiallyTrustworthy() &&
-      !frame_->IsOutermostMainFrame() &&
-      // IsOutermostMainFrame() can be false with a null Parent() in the case of
-      // fenced frames.
-      frame_->Tree().Parent() &&
-      frame_->Tree()
-          .Parent()
-          ->GetSecurityContext()
-          ->GetSecurityOrigin()
-          ->IsLocalhost()) {
-    CountUse(WebFeature::kMixedFrameEmbeddedByLocalhost);
-  }
 
   SecurityContextInit security_init(frame_->DomWindow());
 
@@ -3136,10 +3091,6 @@ void DocumentLoader::CommitNavigation() {
 
   DCHECK(frame_->DomWindow());
 
-  if (navigation_timing_info->alpn_negotiated_protocol == "h3") {
-    CountUse(WebFeature::kHttp3);
-  }
-
   // TODO(crbug.com/1476866): We should check for protocols and not emit
   // performance timeline entries for file protocol navigations.
   DOMWindowPerformance::performance(*frame_->DomWindow())
@@ -3189,11 +3140,6 @@ void DocumentLoader::CreateParserPostCommit() {
   base::ElapsedTimer timer;
   SpeculationRulesHeader::ProcessHeadersForDocumentResponse(
       response_, *frame_->DomWindow());
-
-  if (navigation_delivery_type_ ==
-      network::mojom::NavigationDeliveryType::kNavigationalPrefetch) {
-    CountUse(WebFeature::kDocumentLoaderDeliveryTypeNavigationalPrefetch);
-  }
 
   // Links with media values need more information (like viewport information).
   // This happens after the first chunk is parsed in HTMLDocumentParser.
@@ -3496,16 +3442,6 @@ bool DocumentLoader::IsReloadedOrFormSubmitted() const {
       return true;
     default:
       return false;
-  }
-}
-
-void DocumentLoader::MaybeRecordServiceWorkerFallbackMainResource(
-    bool was_subresource_fetched_via_service_worker) {
-  if (was_subresource_fetched_via_service_worker &&
-      !response_.WasFetchedViaServiceWorker() &&
-      service_worker_initial_controller_mode_ ==
-          mojom::blink::ControllerServiceWorkerMode::kControlled) {
-    CountUse(WebFeature::kSerivceWorkerFallbackMainResource);
   }
 }
 

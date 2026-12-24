@@ -712,11 +712,6 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
     return;
   }
 
-  if (url.ProtocolIs("filesystem")) {
-    document_loader_->CountUse(
-        mojom::blink::WebFeature::kFileSystemUrlNavigation);
-  }
-
   // Convert navigations from the initial empty document to do replacement if
   // needed. Note that we don't convert reloads or history navigations (so only
   // kStandard navigations can get converted to do replacement).

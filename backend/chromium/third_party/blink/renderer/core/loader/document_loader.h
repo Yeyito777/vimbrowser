@@ -133,7 +133,6 @@ enum class FirePopstate { kYes, kNo };
 // can be simplified.
 class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
                                    public WebDocumentLoader,
-                                   public UseCounter,
                                    public WebNavigationBodyLoader::Client {
  public:
   // Limit used for policies optimizing for LCP, e.g. font loading. Based on the
@@ -364,8 +363,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   PrefetchedSignedExchangeManager* GetPrefetchedSignedExchangeManager() const;
 
-  // UseCounter
-
   void SetCommitReason(CommitReason reason) { commit_reason_ = reason; }
 
   // Whether the navigation originated from the browser process. Note: history
@@ -453,8 +450,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   // This method won't record the page if the main resource was not controlled
   // by ServiceWorker at the time of the initial navigation. This helps us to
   // understand the potential impact of the fetch fast-path effort.
-  void MaybeRecordServiceWorkerFallbackMainResource(
-      bool was_subresource_fetched_via_service_worker);
 
   // Starts loading the navigation body in a background thread.
   static void MaybeStartLoadingBodyInBackground(
@@ -693,10 +688,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
 
   base::TimeTicks time_of_last_data_received_;
 
-  mojom::blink::ControllerServiceWorkerMode
-      service_worker_initial_controller_mode_ =
-          mojom::blink::ControllerServiceWorkerMode::kNoController;
-
   std::unique_ptr<WebServiceWorkerNetworkProvider>
       service_worker_network_provider_;
 
@@ -768,12 +759,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   WebScopedVirtualTimePauser virtual_time_pauser_;
   Member<PrefetchedSignedExchangeManager> prefetched_signed_exchange_manager_;
   ukm::SourceId ukm_source_id_;
-
-  // This UseCounter tracks feature usage associated with the lifetime of
-  // the document load. Features recorded prior to commit will be recorded
-  // locally. Once committed, feature usage will be piped to the browser side
-  // page load metrics that aggregates usage from frames to one page load and
-  // report feature usage to UMA histograms per page load.
 
   const base::TickClock* clock_;
 

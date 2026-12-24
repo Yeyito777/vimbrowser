@@ -10,10 +10,12 @@
 #include <memory>
 
 #include "base/containers/heap_array.h"
+#include "base/functional/callback.h"
 #include "base/synchronization/lock.h"
 #include "base/thread_annotations.h"
 #include "base/time/time.h"
 #include "media/audio/audio_io.h"
+#include "media/base/audio_parameters.h"
 #include "media/base/seekable_buffer.h"
 
 namespace media {

@@ -190,9 +190,6 @@ void ResourceLoadObserverForFrame::DidReceiveResponse(
 
   RecordAddressSpaceFeature(frame, response);
 
-  document_->Loader()->MaybeRecordServiceWorkerFallbackMainResource(
-      response.WasFetchedViaServiceWorker());
-
   std::unique_ptr<AlternateSignedExchangeResourceInfo> alternate_resource_info;
 
   // See if this is a prefetch for a SXG.
