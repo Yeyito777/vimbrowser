@@ -26,7 +26,6 @@
 #include "third_party/blink/renderer/modules/mediasession/media_session_type_converters.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/instrumentation/use_counter.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -212,12 +211,6 @@ void MediaSession::setActionHandler(const V8MediaSessionAction& action,
   auto action_value = action.AsEnum();
   if (action_value == V8MediaSessionAction::Enum::kSkipad) {
     LocalDOMWindow* window = GetSupplementable()->DomWindow();
-    if (!RuntimeEnabledFeatures::SkipAdEnabled(window)) {
-      exception_state.ThrowTypeError(
-          "The provided value 'skipad' is not a valid enum "
-          "value of type MediaSessionAction.");
-      return;
-    }
 
     UseCounter::Count(window, WebFeature::kMediaSessionSkipAd);
   }

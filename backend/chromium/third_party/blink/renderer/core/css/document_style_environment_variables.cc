@@ -29,11 +29,6 @@ CSSVariableData* DocumentStyleEnvironmentVariables::ResolveVariable(
   return StyleEnvironmentVariables::ResolveVariable(name, std::move(indices));
 }
 
-const FeatureContext* DocumentStyleEnvironmentVariables::GetFeatureContext()
-    const {
-  return document_->GetExecutionContext();
-}
-
 CSSVariableData* DocumentStyleEnvironmentVariables::ResolveVariable(
     const AtomicString& name,
     Vector<unsigned> indices) {
@@ -85,8 +80,7 @@ void DocumentStyleEnvironmentVariables::RecordVariableUsage(
   } else if (name == "safe-area-max-inset-bottom") {
     UseCounter::Count(
         document_, WebFeature::kCSSEnvironmentVariable_SafeAreaMaxInsetBottom);
-  } else if (name == GetVariableName(UADefinedVariable::kPreferredTextScale,
-                                     /* feature_context */ nullptr)) {
+  } else if (name == GetVariableName(UADefinedVariable::kPreferredTextScale)) {
     UseCounter::Count(document_,
                       WebFeature::kCSSEnvironmentVariable_PreferredTextScale);
   } else {

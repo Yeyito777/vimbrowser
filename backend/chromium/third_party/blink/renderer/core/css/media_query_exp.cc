@@ -141,10 +141,8 @@ static inline bool FeatureWithValidIdent(const String& media_feature,
     return ident == CSSValueID::kNoPreference || ident == CSSValueID::kReduce;
   }
 
-  if (RuntimeEnabledFeatures::ForcedColorsEnabled()) {
-    if (media_feature == media_feature_names::kForcedColorsMediaFeature) {
-      return ident == CSSValueID::kNone || ident == CSSValueID::kActive;
-    }
+  if (media_feature == media_feature_names::kForcedColorsMediaFeature) {
+    return ident == CSSValueID::kNone || ident == CSSValueID::kActive;
   }
 
   if (RuntimeEnabledFeatures::MediaQueryNavigationControlsEnabled()) {
@@ -153,11 +151,8 @@ static inline bool FeatureWithValidIdent(const String& media_feature,
     }
   }
 
-  if (RuntimeEnabledFeatures::DevicePostureEnabled(
-          context.GetExecutionContext())) {
-    if (media_feature == media_feature_names::kDevicePostureMediaFeature) {
-      return ident == CSSValueID::kContinuous || ident == CSSValueID::kFolded;
-    }
+  if (media_feature == media_feature_names::kDevicePostureMediaFeature) {
+    return ident == CSSValueID::kContinuous || ident == CSSValueID::kFolded;
   }
 
   if (media_feature == media_feature_names::kOverflowInlineMediaFeature) {
@@ -315,14 +310,11 @@ static inline bool FeatureExpectingInteger(const String& media_feature,
     return true;
   }
 
-  if (RuntimeEnabledFeatures::ViewportSegmentsEnabled(
-          context.GetExecutionContext())) {
-    if (media_feature ==
-            media_feature_names::kHorizontalViewportSegmentsMediaFeature ||
-        media_feature ==
-            media_feature_names::kVerticalViewportSegmentsMediaFeature) {
-      return true;
-    }
+  if (media_feature ==
+          media_feature_names::kHorizontalViewportSegmentsMediaFeature ||
+      media_feature ==
+          media_feature_names::kVerticalViewportSegmentsMediaFeature) {
+    return true;
   }
 
   return false;

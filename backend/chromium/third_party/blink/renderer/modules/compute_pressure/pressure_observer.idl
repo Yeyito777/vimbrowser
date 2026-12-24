@@ -10,7 +10,6 @@ enum PressureSource {
 // https://w3c.github.io/compute-pressure/#the-pressureobserver-object
 [
     Exposed=(DedicatedWorker,SharedWorker,Window),
-    RuntimeEnabled=ComputePressure,
     SecureContext
 ] interface PressureObserver {
   [

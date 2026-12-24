@@ -4,8 +4,7 @@
 
 // https://websocket.spec.whatwg.org/#websocket-error-interface
 [
-    Exposed=(Window,Worker),
-    RuntimeEnabled=WebSocketStream
+    Exposed=(Window,Worker)
 ] interface WebSocketError : DOMException {
   [RaisesException] constructor(optional DOMString message = "",
                                 optional WebSocketCloseInfo init = {});

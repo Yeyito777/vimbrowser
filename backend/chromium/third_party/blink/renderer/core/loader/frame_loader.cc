@@ -725,24 +725,21 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
       ShouldPerformFragmentNavigation(
           request.Form(), resource_request.HttpMethod(), frame_load_type, url);
 
-  if (RuntimeEnabledFeatures::
-          TreatMhtmlInitialDocumentLoadsAsCrossDocumentEnabled()) {
-    if (auto* parent = DynamicTo<LocalFrame>(frame_->Tree().Parent())) {
-      // Within MHTML archives, treat the initial about:blank#fragment
-      // navigation as cross-document. Although it appears to be a same-document
-      // fragment navigation, it actually commits a new document with a new
-      // opaque origin.
-      //
-      // TODO(crbug.com/423663315): Consider refining this logic to only treat
-      // the initial about:blank#fragment navigation in MHTML as cross-document
-      // if the MHTML archive actually overrides the about:blank resource. If it
-      // doesn't, the navigation may be better treated as same-document,
-      // matching non-MHTML behavior.
-      if (parent->Loader().GetDocumentLoader()->HasBeenLoadedAsWebArchive()) {
-        if (url.HasFragmentIdentifier() &&
-            frame_->GetDocument()->IsInitialEmptyDocument()) {
-          same_document_navigation = false;
-        }
+  if (auto* parent = DynamicTo<LocalFrame>(frame_->Tree().Parent())) {
+    // Within MHTML archives, treat the initial about:blank#fragment
+    // navigation as cross-document. Although it appears to be a same-document
+    // fragment navigation, it actually commits a new document with a new
+    // opaque origin.
+    //
+    // TODO(crbug.com/423663315): Consider refining this logic to only treat
+    // the initial about:blank#fragment navigation in MHTML as cross-document
+    // if the MHTML archive actually overrides the about:blank resource. If it
+    // doesn't, the navigation may be better treated as same-document,
+    // matching non-MHTML behavior.
+    if (parent->Loader().GetDocumentLoader()->HasBeenLoadedAsWebArchive()) {
+      if (url.HasFragmentIdentifier() &&
+          frame_->GetDocument()->IsInitialEmptyDocument()) {
+        same_document_navigation = false;
       }
     }
   }
@@ -900,8 +897,7 @@ void FrameLoader::StartNavigation(FrameLoadRequest& request,
   // https://whatpr.org/html/10903/d1c086a...0e0afb3/browsing-the-web.html#beginning-navigation
   // If sourceDocument is navigable's container document, then reserve deferred
   // fetch quota for navigable's container given url's origin.
-  if (IsFetchLaterUseDeferredFetchPolicyEnabled() && origin_window &&
-      origin_window->GetFrame() == frame_->Parent()) {
+  if (origin_window && origin_window->GetFrame() == frame_->Parent()) {
     if (auto* owner = DynamicTo<HTMLFrameOwnerElement>(frame_->Owner());
         owner) {
       // Determine the origin of the navigation target `url`.

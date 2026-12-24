@@ -28,8 +28,7 @@
 
 [
     Exposed=Window,
-    ImplementedAs=DOMViewport,
-    RuntimeEnabled=ViewportSegments
+    ImplementedAs=DOMViewport
 ] interface Viewport {
     [
       MeasureAs=ViewportSegments

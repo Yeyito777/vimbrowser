@@ -340,12 +340,6 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
       return CreatePermissionDescriptor(PermissionName::WINDOW_MANAGEMENT);
 
     case V8PermissionName::Enum::kLocalFonts: {
-      if (!RuntimeEnabledFeatures::FontAccessEnabled(
-              ExecutionContext::From(script_state))) {
-        exception_state.ThrowTypeError(
-            "Local Fonts Access API is not enabled.");
-        return nullptr;
-      }
       return CreatePermissionDescriptor(PermissionName::LOCAL_FONTS);
     }
 
@@ -369,12 +363,6 @@ PermissionDescriptorPtr ParsePermissionDescriptor(
     }
 
     case V8PermissionName::Enum::kCapturedSurfaceControl: {
-      if (!RuntimeEnabledFeatures::CapturedSurfaceControlEnabled(
-              ExecutionContext::From(script_state))) {
-        exception_state.ThrowTypeError(
-            "The Captured Surface Control API is not enabled.");
-        return nullptr;
-      }
       return CreatePermissionDescriptor(
           PermissionName::CAPTURED_SURFACE_CONTROL);
     }

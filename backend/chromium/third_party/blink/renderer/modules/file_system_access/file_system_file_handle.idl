@@ -6,8 +6,7 @@
 [
     Exposed=(Window,Worker),
     SecureContext,
-    Serializable,
-    RuntimeEnabled=FileSystemAccess
+    Serializable
 ] interface FileSystemFileHandle : FileSystemHandle {
     [
         CallWith=ScriptState,

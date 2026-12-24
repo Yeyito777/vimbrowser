@@ -329,7 +329,6 @@ CompositorAnimations::CheckCanStartEffectOnCompositor(
         case CSSPropertyID::kBackgroundColor:
           if (npw_reasons == Animation::NativePaintWorkletProperties::
                                  kBackgroundColorPaintWorklet) {
-            DCHECK(RuntimeEnabledFeatures::CompositeBGColorAnimationEnabled());
             generator = target_element.GetDocument()
                             .GetFrame()
                             ->GetBackgroundColorPaintImageGenerator();

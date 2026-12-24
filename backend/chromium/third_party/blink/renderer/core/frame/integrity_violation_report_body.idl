@@ -5,8 +5,7 @@
 // https://www.w3.org/TR/CSP3/#cspviolationreportbody
 
 [
-    Exposed=Window,
-    RuntimeEnabled=IntegrityPolicyScript
+    Exposed=Window
 ] interface IntegrityViolationReportBody : ReportBody {
   readonly attribute USVString documentURL;
   readonly attribute USVString? blockedURL;

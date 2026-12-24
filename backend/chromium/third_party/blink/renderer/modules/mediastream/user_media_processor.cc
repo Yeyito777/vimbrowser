@@ -225,8 +225,7 @@ void SurfaceAudioProcessingSettings(MediaStreamSource* source) {
     std::optional<blink::AudioProcessingProperties> properties =
         platform_source->GetAudioProcessingProperties();
     media::AudioParameters params = source_impl->GetAudioParameters();
-    if (RuntimeEnabledFeatures::GetUserMediaEchoCancellationModesEnabled() &&
-        properties) {
+    if (properties) {
       ec_mode = properties->echo_cancellation_mode;
     } else {
       ec_mode = params.IsValid() && (params.effects() &

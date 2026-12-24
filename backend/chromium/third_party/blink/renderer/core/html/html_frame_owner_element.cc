@@ -448,9 +448,6 @@ void HTMLFrameOwnerElement::UpdateRequiredPolicy() {
 
 void HTMLFrameOwnerElement::UpdateDeferredFetchPolicy(
     scoped_refptr<const SecurityOrigin> to_origin) {
-  if (!IsFetchLaterUseDeferredFetchPolicyEnabled()) {
-    return;
-  }
   frame_policy_.deferred_fetch_policy =
       FetchLaterUtil::GetContainerDeferredFetchPolicyOnNavigation(this,
                                                                   to_origin);
@@ -458,10 +455,6 @@ void HTMLFrameOwnerElement::UpdateDeferredFetchPolicy(
 }
 
 void HTMLFrameOwnerElement::MaybeClearDeferredFetchPolicy() {
-  if (!IsFetchLaterUseDeferredFetchPolicyEnabled()) {
-    return;
-  }
-
   // Must only be called from content frame.
   CHECK(ContentFrame());
   if (FetchLaterUtil::ShouldClearDeferredFetchPolicy(ContentFrame())) {

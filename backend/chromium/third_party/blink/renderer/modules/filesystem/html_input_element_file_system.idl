@@ -31,8 +31,7 @@
 // https://wicg.github.io/entries-api/#html-forms
 
 [
-    ImplementedAs=HTMLInputElementFileSystem,
-    RuntimeEnabled=FileSystem
+    ImplementedAs=HTMLInputElementFileSystem
 ] partial interface HTMLInputElement {
     [CallWith=ScriptState, Measure] readonly attribute FrozenArray<Entry> webkitEntries;
 };

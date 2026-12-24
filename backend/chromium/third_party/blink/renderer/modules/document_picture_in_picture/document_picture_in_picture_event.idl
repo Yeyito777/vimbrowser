@@ -5,8 +5,7 @@
 // https://wicg.github.io/document-picture-in-picture/#documentpictureinpictureevent
 
 [
-    Exposed=Window,
-    RuntimeEnabled=DocumentPictureInPictureAPI
+    Exposed=Window
 ]
 interface DocumentPictureInPictureEvent : Event {
   constructor(DOMString type, DocumentPictureInPictureEventInit eventInitDict);

@@ -307,18 +307,16 @@ void Frame::NotifyUserActivationInFrameTree(
     NotifyUserActivationInFrame(node, notification_type, sticky_only);
   }
 
-  if (RuntimeEnabledFeatures::DocumentPictureInPictureUserActivationEnabled()) {
-    // If we are contained in a document picture-in-picture window, then also
-    // propagate the activation up to our opener frame.
-    auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
-    if (local_top_frame && local_top_frame->GetDocument()) {
-      LocalDOMWindow* pip_owner =
-          PictureInPictureController::GetDocumentPictureInPictureOwner(
-              *local_top_frame->GetDocument());
-      if (pip_owner) {
-        NotifyUserActivationInFrame(pip_owner->GetFrame(), notification_type,
-                                    sticky_only);
-      }
+  // If we are contained in a document picture-in-picture window, then also
+  // propagate the activation up to our opener frame.
+  auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
+  if (local_top_frame && local_top_frame->GetDocument()) {
+    LocalDOMWindow* pip_owner =
+        PictureInPictureController::GetDocumentPictureInPictureOwner(
+            *local_top_frame->GetDocument());
+    if (pip_owner) {
+      NotifyUserActivationInFrame(pip_owner->GetFrame(), notification_type,
+                                  sticky_only);
     }
   }
 
@@ -339,24 +337,21 @@ void Frame::NotifyUserActivationInFrameTree(
       }
     }
 
-    if (RuntimeEnabledFeatures::
-            DocumentPictureInPictureUserActivationEnabled()) {
-      // If we are contained in a frame that owns a document picture-in-picture
-      // window, then also activate same-origin frames in the document
-      // picture-in-picture window.
-      auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
-      if (local_top_frame) {
-        LocalDOMWindow* pip_window =
-            PictureInPictureController::GetDocumentPictureInPictureWindow(
-                *local_top_frame->GetDocument());
-        for (Frame* node = pip_window ? pip_window->GetFrame() : nullptr; node;
-             node = node->Tree().TraverseNext()) {
-          auto* local_frame_node = DynamicTo<LocalFrame>(node);
-          if (local_frame_node &&
-              security_origin->CanAccess(local_frame_node->GetSecurityContext()
-                                             ->GetSecurityOrigin())) {
-            NotifyUserActivationInFrame(node, notification_type, sticky_only);
-          }
+    // If we are contained in a frame that owns a document picture-in-picture
+    // window, then also activate same-origin frames in the document
+    // picture-in-picture window.
+    auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
+    if (local_top_frame) {
+      LocalDOMWindow* pip_window =
+          PictureInPictureController::GetDocumentPictureInPictureWindow(
+              *local_top_frame->GetDocument());
+      for (Frame* node = pip_window ? pip_window->GetFrame() : nullptr; node;
+           node = node->Tree().TraverseNext()) {
+        auto* local_frame_node = DynamicTo<LocalFrame>(node);
+        if (local_frame_node &&
+            security_origin->CanAccess(
+                local_frame_node->GetSecurityContext()->GetSecurityOrigin())) {
+          NotifyUserActivationInFrame(node, notification_type, sticky_only);
         }
       }
     }
@@ -375,29 +370,27 @@ bool Frame::ConsumeTransientUserActivationInFrameTree() {
   for (Frame* node = &root; node; node = node->Tree().TraverseNext())
     node->user_activation_state_.ConsumeIfActive();
 
-  if (RuntimeEnabledFeatures::DocumentPictureInPictureUserActivationEnabled()) {
-    auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
-    if (local_top_frame) {
-      // If we are contained in a document picture-in-picture window, then also
-      // consume user activation in our owner.
-      LocalDOMWindow* pip_owner =
-          PictureInPictureController::GetDocumentPictureInPictureOwner(
-              *local_top_frame->GetDocument());
-      for (Frame* node = pip_owner ? pip_owner->GetFrame() : nullptr; node;
-           node = node->Tree().TraverseNext()) {
-        node->user_activation_state_.ConsumeIfActive();
-      }
+  auto* local_top_frame = DynamicTo<LocalFrame>(Tree().Top());
+  if (local_top_frame) {
+    // If we are contained in a document picture-in-picture window, then also
+    // consume user activation in our owner.
+    LocalDOMWindow* pip_owner =
+        PictureInPictureController::GetDocumentPictureInPictureOwner(
+            *local_top_frame->GetDocument());
+    for (Frame* node = pip_owner ? pip_owner->GetFrame() : nullptr; node;
+         node = node->Tree().TraverseNext()) {
+      node->user_activation_state_.ConsumeIfActive();
+    }
 
-      // If we are contained in a frame that owns a document picture-in-picture
-      // window, then also consume user activation in same-origin frames in the
-      // document picture-in-picture window.
-      LocalDOMWindow* pip_window =
-          PictureInPictureController::GetDocumentPictureInPictureWindow(
-              *local_top_frame->GetDocument());
-      for (Frame* node = pip_window ? pip_window->GetFrame() : nullptr; node;
-           node = node->Tree().TraverseNext()) {
-        node->user_activation_state_.ConsumeIfActive();
-      }
+    // If we are contained in a frame that owns a document picture-in-picture
+    // window, then also consume user activation in same-origin frames in the
+    // document picture-in-picture window.
+    LocalDOMWindow* pip_window =
+        PictureInPictureController::GetDocumentPictureInPictureWindow(
+            *local_top_frame->GetDocument());
+    for (Frame* node = pip_window ? pip_window->GetFrame() : nullptr; node;
+         node = node->Tree().TraverseNext()) {
+      node->user_activation_state_.ConsumeIfActive();
     }
   }
 

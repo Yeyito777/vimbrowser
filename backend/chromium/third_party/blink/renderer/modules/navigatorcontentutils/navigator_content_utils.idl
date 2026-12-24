@@ -21,7 +21,7 @@
 // https://html.spec.whatwg.org/C/#custom-handlers
 
 interface mixin NavigatorContentUtils {
-    [RuntimeEnabled=NavigatorContentUtils, RaisesException, SecureContext] undefined registerProtocolHandler(DOMString scheme, USVString url);
-    [RuntimeEnabled=NavigatorContentUtils, RaisesException, SecureContext] undefined unregisterProtocolHandler(DOMString scheme, USVString url);
+    [RaisesException, SecureContext] undefined registerProtocolHandler(DOMString scheme, USVString url);
+    [RaisesException, SecureContext] undefined unregisterProtocolHandler(DOMString scheme, USVString url);
 };
 Navigator includes NavigatorContentUtils;

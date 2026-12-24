@@ -7,8 +7,7 @@
 
 [
     Exposed=(DedicatedWorker,SharedWorker,Window),
-    SecureContext,
-    RuntimeEnabled=FileSystemObserver
+    SecureContext
 ] interface FileSystemObserver {
   [
     CallWith=ScriptState,

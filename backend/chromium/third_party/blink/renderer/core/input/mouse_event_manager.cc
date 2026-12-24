@@ -429,10 +429,6 @@ bool MouseEventManager::HoverStateDirty() {
 void MouseEventManager::SetElementUnderMouse(
     Element* target,
     const WebMouseEvent& web_mouse_event) {
-  CHECK(
-      !original_element_under_mouse_removed_ ||
-      RuntimeEnabledFeatures::BoundaryEventDispatchTracksNodeRemovalEnabled());
-
   Element* last_element_under_mouse = element_under_mouse_;
   bool original_last_element_under_mouse_removed =
       original_element_under_mouse_removed_;
@@ -473,8 +469,7 @@ void MouseEventManager::HandleRemoveSubtree(Node& node, bool include_root) {
     // keyboard actions (i.e. scrolling) to the still connected parent.
     mouse_press_node_ = remaining_node;
   }
-  if (RuntimeEnabledFeatures::BoundaryEventDispatchTracksNodeRemovalEnabled() &&
-      element_under_mouse_ && (include_root || element_under_mouse_ != node) &&
+  if (element_under_mouse_ && (include_root || element_under_mouse_ != node) &&
       node.IsShadowIncludingInclusiveAncestorOf(*element_under_mouse_)) {
     Element* remaining_element = DynamicTo<Element>(remaining_node);
     if (!remaining_element) {

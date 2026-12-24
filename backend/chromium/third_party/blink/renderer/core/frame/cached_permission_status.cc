@@ -6,7 +6,6 @@
 
 #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
 #include "third_party/blink/renderer/core/execution_context/execution_context.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -37,8 +36,6 @@ CachedPermissionStatus::CachedPermissionStatus(ExecutionContext* context)
       permission_service_(context),
       permission_observer_receivers_(this, context) {
   CHECK(context);
-  CHECK(RuntimeEnabledFeatures::GeolocationElementEnabled(context) ||
-        RuntimeEnabledFeatures::UserMediaElementEnabled(context));
 }
 
 void CachedPermissionStatus::Trace(Visitor* visitor) const {

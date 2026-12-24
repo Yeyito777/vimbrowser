@@ -611,15 +611,6 @@ bool HTMLMediaElement::ShouldReusePlayer(Document& old_document,
     return false;
   }
 
-  // Don't reuse player if the Document Picture-in-Picture API is disabled for
-  // both documents.
-  if (!RuntimeEnabledFeatures::DocumentPictureInPictureAPIEnabled(
-          old_document.domWindow()->GetExecutionContext()) &&
-      !RuntimeEnabledFeatures::DocumentPictureInPictureAPIEnabled(
-          new_document.domWindow()->GetExecutionContext())) {
-    return false;
-  }
-
   auto* new_origin = new_document.GetFrame()
                          ->LocalFrameRoot()
                          .GetSecurityContext()

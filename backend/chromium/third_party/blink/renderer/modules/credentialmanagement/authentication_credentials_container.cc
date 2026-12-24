@@ -340,9 +340,7 @@ ScriptPromise<IDLNullable<Credential>> AuthenticationCredentialsContainer::get(
     return promise;
   }
 
-  if (RuntimeEnabledFeatures::WebIdentityDigitalCredentialsEnabled(
-          resolver->GetExecutionContext()) &&
-      IsDigitalIdentityCredentialType(*options)) {
+  if (IsDigitalIdentityCredentialType(*options)) {
     DiscoverDigitalIdentityCredentialFromExternalSource(resolver, *options);
     return promise;
   }
@@ -556,18 +554,11 @@ void AuthenticationCredentialsContainer::Trace(Visitor* visitor) const {
   CredentialsContainer::Trace(visitor);
 }
 
-
 void AuthenticationCredentialsContainer::GetForIdentity(
     ScriptState* script_state,
     ScriptPromiseResolver<IDLNullable<Credential>>* resolver,
     const CredentialRequestOptions& options,
     const IdentityCredentialRequestOptions& identity_options) {
-  // FedCM is disabled in webview, check this early to avoid unnecessary work.
-  if (!RuntimeEnabledFeatures::FedCmEnabled(resolver->GetExecutionContext())) {
-    resolver->Reject(MakeGarbageCollected<DOMException>(
-        DOMExceptionCode::kNotSupportedError, "FedCM is not supported."));
-    return;
-  }
   // Common errors for FedCM and WebIdentityDigitalCredential.
   if (identity_options.providers().size() == 0) {
     resolver->RejectWithTypeError("Need at least one identity provider.");

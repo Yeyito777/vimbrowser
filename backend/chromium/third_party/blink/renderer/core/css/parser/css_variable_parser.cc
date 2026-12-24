@@ -171,25 +171,22 @@ static bool ConsumeEnvVariableReference(CSSParserTokenStream& stream,
     return true;
   }
 
-  if (RuntimeEnabledFeatures::ViewportSegmentsEnabled(
-          context.GetExecutionContext())) {
-    // Consume any number of integer values that indicate the indices for a
-    // multi-dimensional variable.
-    while (stream.Peek().GetType() == kNumberToken) {
-      token = stream.ConsumeIncludingWhitespace();
-      if (token.GetNumericValueType() != kIntegerValueType) {
-        return false;
-      }
-      if (token.NumericValue() < 0.) {
-        return false;
-      }
+  // Consume any number of integer values that indicate the indices for a
+  // multi-dimensional variable.
+  while (stream.Peek().GetType() == kNumberToken) {
+    token = stream.ConsumeIncludingWhitespace();
+    if (token.GetNumericValueType() != kIntegerValueType) {
+      return false;
     }
+    if (token.NumericValue() < 0.) {
+      return false;
+    }
+  }
 
-    // If that's all we had (either ident then integers or just the ident) then
-    // the env() is valid.
-    if (stream.AtEnd()) {
-      return true;
-    }
+  // If that's all we had (either ident then integers or just the ident) then
+  // the env() is valid.
+  if (stream.AtEnd()) {
+    return true;
   }
 
   // Otherwise we need a comma followed by an optional fallback value.

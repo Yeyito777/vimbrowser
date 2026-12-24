@@ -987,10 +987,6 @@ CSSValue* ConsumeBackgroundPositionLonghand(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
     CSSParserLocalContext& local_context) {
-  if (!RuntimeEnabledFeatures::SideRelativeBackgroundPositionEnabled()) {
-    return ConsumePositionLonghand<start, end>(stream, context, local_context);
-  }
-
   CSSIdentifierValue* origin =
       css_parsing_utils::ConsumeIdent<start, end, CSSValueID::kCenter>(stream);
   if (origin && origin->GetValueID() == CSSValueID::kCenter) {

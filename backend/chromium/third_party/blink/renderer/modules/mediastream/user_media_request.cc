@@ -57,7 +57,6 @@
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_descriptor.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 
 namespace blink {
 
@@ -534,39 +533,32 @@ UserMediaRequest* UserMediaRequest::Create(
       options->systemAudio().AsEnum() ==
           V8DisplayMediaIncludeOrExclude::Enum::kExclude);
 
-  if (RuntimeEnabledFeatures::GetDisplayMediaWindowAudioCaptureEnabled()) {
-    // Default is kSystem
-    mojom::blink::WindowAudioPreference value =
-        mojom::blink::WindowAudioPreference::kSystem;
+  // Default is kSystem
+  mojom::blink::WindowAudioPreference value =
+      mojom::blink::WindowAudioPreference::kSystem;
+  if (options->hasWindowAudio()) {
+    switch (options->windowAudio().AsEnum()) {
+      case V8DisplayMediaSystemWindowOrExclude::Enum::kExclude:
+        value = mojom::blink::WindowAudioPreference::kExclude;
+        break;
+      case V8DisplayMediaSystemWindowOrExclude::Enum::kWindow:
+        value = mojom::blink::WindowAudioPreference::kWindow;
+        break;
+      case V8DisplayMediaSystemWindowOrExclude::Enum::kSystem:
+        value = mojom::blink::WindowAudioPreference::kSystem;
+        break;
+    }
+  }
+  result->set_window_audio_preference(value);
+  if (media_type == UserMediaRequestType::kDisplayMedia) {
+    std::optional<V8DisplayMediaSystemWindowOrExclude::Enum>
+        window_audio_preference;
     if (options->hasWindowAudio()) {
-      switch (options->windowAudio().AsEnum()) {
-        case V8DisplayMediaSystemWindowOrExclude::Enum::kExclude:
-          value = mojom::blink::WindowAudioPreference::kExclude;
-          break;
-        case V8DisplayMediaSystemWindowOrExclude::Enum::kWindow:
-          value = mojom::blink::WindowAudioPreference::kWindow;
-          break;
-        case V8DisplayMediaSystemWindowOrExclude::Enum::kSystem:
-          value = mojom::blink::WindowAudioPreference::kSystem;
-          break;
-      }
+      window_audio_preference = options->windowAudio().AsEnum();
     }
-    result->set_window_audio_preference(value);
-    if (media_type == UserMediaRequestType::kDisplayMedia) {
-      std::optional<V8DisplayMediaSystemWindowOrExclude::Enum>
-          window_audio_preference;
-      if (options->hasWindowAudio()) {
-        window_audio_preference = options->windowAudio().AsEnum();
-      }
-      RecordGetDisplayMediaSystemWindowOrExcludeConstraintUma(
-          window_audio_preference,
-          "Media.GetDisplayMedia.Constraints.WindowAudio");
-    }
-  } else {
-    // if the feature is not enabled, we'll set kExclude to never share audio
-    // when sharing windows.
-    result->set_window_audio_preference(
-        mojom::blink::WindowAudioPreference::kExclude);
+    RecordGetDisplayMediaSystemWindowOrExcludeConstraintUma(
+        window_audio_preference,
+        "Media.GetDisplayMedia.Constraints.WindowAudio");
   }
   if (media_type == UserMediaRequestType::kDisplayMedia) {
     std::optional<V8DisplayMediaIncludeOrExclude::Enum> include_or_exclude;

@@ -38,7 +38,7 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowed(
       feature == media_feature_names::kStuckMediaFeature ||
       feature == media_feature_names::kSnappedMediaFeature ||
       feature == media_feature_names::kScrollableMediaFeature ||
-      (feature == media_feature_names::kScrolledMediaFeature) ||
+      feature == media_feature_names::kScrolledMediaFeature ||
       (CSSVariableParser::IsValidVariableName(feature) &&
        !RuntimeEnabledFeatures::CSSCustomMediaEnabled())) {
     return false;
@@ -82,21 +82,17 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowedWithoutValue(
           RuntimeEnabledFeatures::PrefersReducedDataEnabled()) ||
          feature ==
              media_feature_names::kPrefersReducedTransparencyMediaFeature ||
-         (feature == media_feature_names::kForcedColorsMediaFeature &&
-          RuntimeEnabledFeatures::ForcedColorsEnabled()) ||
+         feature == media_feature_names::kForcedColorsMediaFeature ||
          (feature == media_feature_names::kNavigationControlsMediaFeature &&
           RuntimeEnabledFeatures::MediaQueryNavigationControlsEnabled()) ||
          (feature == media_feature_names::kOriginTrialTestMediaFeature &&
           RuntimeEnabledFeatures::OriginTrialsSampleAPIEnabled(
               execution_context)) ||
          (feature ==
-              media_feature_names::kHorizontalViewportSegmentsMediaFeature &&
-          RuntimeEnabledFeatures::ViewportSegmentsEnabled(execution_context)) ||
+          media_feature_names::kHorizontalViewportSegmentsMediaFeature) ||
          (feature ==
-              media_feature_names::kVerticalViewportSegmentsMediaFeature &&
-          RuntimeEnabledFeatures::ViewportSegmentsEnabled(execution_context)) ||
-         (feature == media_feature_names::kDevicePostureMediaFeature &&
-          RuntimeEnabledFeatures::DevicePostureEnabled(execution_context)) ||
+          media_feature_names::kVerticalViewportSegmentsMediaFeature) ||
+         feature == media_feature_names::kDevicePostureMediaFeature ||
          (feature == media_feature_names::kInvertedColorsMediaFeature &&
           RuntimeEnabledFeatures::InvertedColorsEnabled()) ||
          CSSVariableParser::IsValidVariableName(feature) ||

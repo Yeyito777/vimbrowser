@@ -47,8 +47,6 @@ class CORE_EXPORT DocumentStyleEnvironmentVariables
   CSSVariableData* ResolveVariable(const AtomicString& name,
                                    Vector<unsigned> indices) override;
 
-  const FeatureContext* GetFeatureContext() const override;
-
  protected:
   // Called when variable |name| is changed. This will notify any children that
   // this variable has changed.

@@ -347,7 +347,6 @@ class CORE_EXPORT FrameSelection final
   friend class SelectionControllerTest;
 
   void NotifyAccessibilityForSelectionChange();
-  void NotifyCompositorForSelectionChange();
   void NotifyEventHandlerForSelectionChange();
   void NotifyDisplayLockForSelectionChange(
       Document& document,

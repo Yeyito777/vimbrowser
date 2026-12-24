@@ -846,8 +846,7 @@ void Page::SetVisibilityState(
     // This check could be enabled for both cases, and the result in the
     // "eliding" case shouldn't change.  It's not, just to be safe, since this
     // is intended as a fall-back to previous behavior.
-    if (!RuntimeEnabledFeatures::DispatchHiddenVisibilityTransitionsEnabled() ||
-        was_visible || is_visible) {
+    if (was_visible || is_visible) {
       main_frame_->DidChangeVisibilityState();
     }
 

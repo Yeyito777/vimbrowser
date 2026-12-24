@@ -45,7 +45,7 @@ enum MediaStreamTrackState {
     readonly attribute MediaStreamTrackState readyState;
     attribute EventHandler onended;
     // https://w3c.github.io/mediacapture-handle/identity/
-    [RuntimeEnabled=CaptureHandle] attribute EventHandler oncapturehandlechange;
+    attribute EventHandler oncapturehandlechange;
     [RuntimeEnabled=MediaCaptureConfigurationChange] attribute EventHandler onconfigurationchange;
 
     [CallWith=ExecutionContext] MediaStreamTrack clone();
@@ -57,7 +57,7 @@ enum MediaStreamTrackState {
     // https://w3c.github.io/mediacapture-extensions/#mediastreamtrack-statistics
     [SameObject, Measure] readonly attribute (MediaStreamTrackVideoStats or MediaStreamTrackAudioStats)? stats;
     // https://w3c.github.io/mediacapture-handle/identity/
-    [RuntimeEnabled=CaptureHandle, MeasureAs=CaptureHandle] CaptureHandle? getCaptureHandle();
+    [MeasureAs=CaptureHandle] CaptureHandle? getCaptureHandle();
 
     [CallWith=ScriptState, Measure] Promise<undefined> applyConstraints(optional MediaTrackConstraints constraints = {});
 };

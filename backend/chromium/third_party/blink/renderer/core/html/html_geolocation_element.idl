@@ -28,7 +28,7 @@ interface mixin InPagePermissionMixin {
 };
 
 // https://wicg.github.io/PEPC/permission-elements.html#geolocation-element
-[RuntimeEnabled=GeolocationElement, Exposed=Window]
+[Exposed=Window]
 interface HTMLGeolocationElement : HTMLElement {
   [HTMLConstructor] constructor();
 

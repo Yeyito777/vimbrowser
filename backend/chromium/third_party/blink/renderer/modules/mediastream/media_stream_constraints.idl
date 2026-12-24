@@ -29,13 +29,10 @@ dictionary DisplayMediaStreamOptions {
     boolean preferCurrentTab = false;
 
     // https://w3c.github.io/mediacapture-screen-share/#dom-displaymediastreamoptions-controller
-    [
-      RuntimeEnabled = CaptureController
-    ] CaptureController controller;
+    CaptureController controller;
 
     SelfCapturePreferenceEnum selfBrowserSurface;
     SystemAudioPreferenceEnum systemAudio;
-    [RuntimeEnabled = GetDisplayMediaWindowAudioCapture]
         WindowAudioPreferenceEnum windowAudio;
     SurfaceSwitchingPreferenceEnum surfaceSwitching;
     MonitorTypeSurfacesEnum monitorTypeSurfaces;
@@ -53,7 +50,6 @@ dictionary MediaStreamConstraints {
     CaptureController controller;
     SelfCapturePreferenceEnum selfBrowserSurface;
     SystemAudioPreferenceEnum systemAudio;
-    [RuntimeEnabled = GetDisplayMediaWindowAudioCapture]
         WindowAudioPreferenceEnum windowAudio;
     SurfaceSwitchingPreferenceEnum surfaceSwitching;
     MonitorTypeSurfacesEnum monitorTypeSurfaces;

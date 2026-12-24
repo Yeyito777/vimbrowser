@@ -4,9 +4,7 @@
 
 // ARIA reflection of relationship properties.
 // https://w3c.github.io/aria/#idl-interface
-[
-    RuntimeEnabled=AOMAriaRelationshipProperties
-] interface mixin AriaRelationshipAttributes {
+interface mixin AriaRelationshipAttributes {
     [CEReactions, Reflect=aria_activedescendant, Measure] attribute Element? ariaActiveDescendantElement;
     [CEReactions, Measure] attribute FrozenArray<Element>? ariaControlsElements;
     [CEReactions, Measure] attribute FrozenArray<Element>? ariaDescribedByElements;

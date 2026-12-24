@@ -47,5 +47,5 @@ dictionary MediaTrackCapabilities {
     [RuntimeEnabled=MediaCaptureCameraControls] sequence<boolean> faceFraming;
     // Screen Capture API
     // https://w3c.github.io/mediacapture-screen-share
-    [RuntimeEnabled=GetDisplayMedia] DOMString displaySurface;
+    DOMString displaySurface;
 };

@@ -24,7 +24,7 @@
 
     // https://w3c.github.io/mediacapture-screen-share/#dom-mediadevices-getdisplaymedia
     [
-      RuntimeEnabled = GetDisplayMedia, CallWith = ScriptState, RaisesException,
+      CallWith = ScriptState, RaisesException,
       MeasureAs = GetDisplayMedia
     ] Promise<MediaStream>
     getDisplayMedia(optional DisplayMediaStreamOptions constraints = {});
@@ -46,7 +46,7 @@
     // Allows an application APP to opt-in to exposing certain information to
     // applications which end up capturing APP.
     [
-      RuntimeEnabled = CaptureHandle, CallWith = ScriptState, RaisesException
+      CallWith = ScriptState, RaisesException
     ] void
     setCaptureHandleConfig(optional CaptureHandleConfig config = {});
 

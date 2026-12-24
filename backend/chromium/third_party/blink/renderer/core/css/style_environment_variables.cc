@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/core/css/style_environment_variables.h"
 
 #include "third_party/blink/renderer/core/css/parser/css_tokenizer.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 namespace blink {
 
 namespace {
@@ -66,8 +65,7 @@ StyleEnvironmentVariables& StyleEnvironmentVariables::GetRootInstance() {
 
 // static
 const AtomicString StyleEnvironmentVariables::GetVariableName(
-    UADefinedVariable variable,
-    const FeatureContext* feature_context) {
+    UADefinedVariable variable) {
   switch (variable) {
     case UADefinedVariable::kSafeAreaInsetTop:
       return AtomicString("safe-area-inset-top");
@@ -115,26 +113,19 @@ const AtomicString StyleEnvironmentVariables::GetVariableName(
 }
 
 const AtomicString StyleEnvironmentVariables::GetVariableName(
-    UADefinedTwoDimensionalVariable variable,
-    const FeatureContext* feature_context) {
+    UADefinedTwoDimensionalVariable variable) {
   switch (variable) {
     case UADefinedTwoDimensionalVariable::kViewportSegmentTop:
-      DCHECK(RuntimeEnabledFeatures::ViewportSegmentsEnabled(feature_context));
       return AtomicString("viewport-segment-top");
     case UADefinedTwoDimensionalVariable::kViewportSegmentRight:
-      DCHECK(RuntimeEnabledFeatures::ViewportSegmentsEnabled(feature_context));
       return AtomicString("viewport-segment-right");
     case UADefinedTwoDimensionalVariable::kViewportSegmentBottom:
-      DCHECK(RuntimeEnabledFeatures::ViewportSegmentsEnabled(feature_context));
       return AtomicString("viewport-segment-bottom");
     case UADefinedTwoDimensionalVariable::kViewportSegmentLeft:
-      DCHECK(RuntimeEnabledFeatures::ViewportSegmentsEnabled(feature_context));
       return AtomicString("viewport-segment-left");
     case UADefinedTwoDimensionalVariable::kViewportSegmentWidth:
-      DCHECK(RuntimeEnabledFeatures::ViewportSegmentsEnabled(feature_context));
       return AtomicString("viewport-segment-width");
     case UADefinedTwoDimensionalVariable::kViewportSegmentHeight:
-      DCHECK(RuntimeEnabledFeatures::ViewportSegmentsEnabled(feature_context));
       return AtomicString("viewport-segment-height");
     default:
       break;
@@ -197,28 +188,26 @@ void StyleEnvironmentVariables::SetVariable(const AtomicString& name,
 
 void StyleEnvironmentVariables::SetVariable(UADefinedVariable variable,
                                             const String& value) {
-  SetVariable(GetVariableName(variable, GetFeatureContext()), value);
+  SetVariable(GetVariableName(variable), value);
 }
 
 void StyleEnvironmentVariables::SetVariable(
     UADefinedTwoDimensionalVariable variable,
     unsigned first_dimension,
     unsigned second_dimension,
-    const String& value,
-    const FeatureContext* feature_context) {
-  SetVariable(GetVariableName(variable, feature_context), first_dimension,
-              second_dimension, value);
+    const String& value) {
+  SetVariable(GetVariableName(variable), first_dimension, second_dimension,
+              value);
 }
 
 void StyleEnvironmentVariables::RemoveVariable(UADefinedVariable variable) {
-  const AtomicString name = GetVariableName(variable, GetFeatureContext());
+  const AtomicString name = GetVariableName(variable);
   RemoveVariable(name);
 }
 
 void StyleEnvironmentVariables::RemoveVariable(
-    UADefinedTwoDimensionalVariable variable,
-    const FeatureContext* feature_context) {
-  const AtomicString name = GetVariableName(variable, feature_context);
+    UADefinedTwoDimensionalVariable variable) {
+  const AtomicString name = GetVariableName(variable);
   RemoveVariable(name);
 }
 
@@ -279,10 +268,6 @@ String StyleEnvironmentVariables::FormatFloatPx(float value) {
 
 String StyleEnvironmentVariables::FormatPx(int value) {
   return String::Format("%dpx", value);
-}
-
-const FeatureContext* StyleEnvironmentVariables::GetFeatureContext() const {
-  return nullptr;
 }
 
 void StyleEnvironmentVariables::ClearForTesting() {

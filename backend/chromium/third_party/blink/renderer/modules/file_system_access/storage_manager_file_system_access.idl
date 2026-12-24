@@ -5,7 +5,6 @@
 // https://fs.spec.whatwg.org/#sandboxed-filesystem
 [
     SecureContext,
-    RuntimeEnabled=FileSystemAccessOriginPrivate,
     ImplementedAs=StorageManagerFileSystemAccess
 ] partial interface StorageManager {
     [CallWith=ScriptState, RaisesException, Measure]

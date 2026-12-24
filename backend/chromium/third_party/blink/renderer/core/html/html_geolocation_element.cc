@@ -36,8 +36,6 @@ PositionOptions* CreateDefaultLocationOptions() {
 
 HTMLGeolocationElement::HTMLGeolocationElement(Document& document)
     : HTMLCapabilityElementBase(document, html_names::kGeolocationTag) {
-  CHECK(RuntimeEnabledFeatures::GeolocationElementEnabled(
-      document.GetExecutionContext()));
   type_ = AtomicString("geolocation");
   auto descriptor = mojom::blink::PermissionDescriptor::New();
   descriptor->name = mojom::blink::PermissionName::GEOLOCATION;

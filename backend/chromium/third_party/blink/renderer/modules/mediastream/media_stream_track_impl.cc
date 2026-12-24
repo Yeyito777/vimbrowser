@@ -72,7 +72,6 @@
 #include "third_party/blink/renderer/platform/mediastream/media_stream_audio_track.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_component.h"
 #include "third_party/blink/renderer/platform/mediastream/media_stream_web_audio_source.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread.h"
 #include "third_party/blink/renderer/platform/webrtc/peer_connection_remote_audio_source.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
@@ -238,7 +237,7 @@ MediaStreamTrack* MediaStreamTrackImpl::Create(ExecutionContext* context,
       (display_surface_type ==
        media::mojom::DisplayCaptureSurfaceType::BROWSER);
 
-  if (is_tab_capture && RuntimeEnabledFeatures::RegionCaptureEnabled(context)) {
+  if (is_tab_capture) {
     return MakeGarbageCollected<BrowserCaptureMediaStreamTrack>(
         context, component, std::move(callback));
   } else {

@@ -6,8 +6,7 @@
 
 [
     SecureContext,
-    ImplementedAs=StorageBucketManager,
-    RuntimeEnabled=StorageBuckets
+    ImplementedAs=StorageBucketManager
 ] interface mixin NavigatorStorageBuckets {
     [SameObject] readonly attribute StorageBucketManager storageBuckets;
 };

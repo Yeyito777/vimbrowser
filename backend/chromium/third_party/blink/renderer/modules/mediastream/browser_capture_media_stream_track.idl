@@ -5,15 +5,13 @@
 [Exposed = Window]
 interface BrowserCaptureMediaStreamTrack : MediaStreamTrack {
   // https://w3c.github.io/mediacapture-region/
-  [CallWith = ScriptState, RaisesException,
-   RuntimeEnabled = RegionCapture, MeasureAs = RegionCapture]
+  [CallWith = ScriptState, RaisesException, MeasureAs = RegionCapture]
   Promise<undefined> cropTo(CropTarget? crop_id);
 
   // https://screen-share.github.io/element-capture/
   [
     CallWith = ScriptState,
     RaisesException,
-    RuntimeEnabled = ElementCapture,
     MeasureAs = ElementCapture
   ] Promise<undefined> restrictTo(RestrictionTarget? target);
 };

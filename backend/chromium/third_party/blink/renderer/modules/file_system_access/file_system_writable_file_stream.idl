@@ -5,8 +5,7 @@
 // https://fs.spec.whatwg.org/#filesystemwritablefilestream
 [
     Exposed=(Window,Worker),
-    SecureContext,
-    RuntimeEnabled=FileSystemAccess
+    SecureContext
 ] interface FileSystemWritableFileStream : WritableStream {
     readonly attribute USVString mode;
 

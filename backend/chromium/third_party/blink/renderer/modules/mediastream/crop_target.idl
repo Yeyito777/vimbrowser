@@ -4,13 +4,12 @@
 
 // https://w3c.github.io/mediacapture-region/#dom-croptarget
 
-[Exposed=(Window,Worker), Serializable, RuntimeEnabled = RegionCapture]
+[Exposed=(Window,Worker), Serializable]
 interface CropTarget {
   [
     Exposed=Window,
     CallWith = ScriptState,
     RaisesException,
-    MeasureAs = RegionCapture,
-    RuntimeEnabled = RegionCapture
+    MeasureAs = RegionCapture
   ] static Promise<CropTarget> fromElement(Element element);
 };

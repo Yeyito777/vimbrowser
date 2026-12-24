@@ -10,12 +10,10 @@
 #include <optional>
 #include <utility>
 
-#include "net/base/features.h"
 #include "net/cookies/cookie_inclusion_status.h"
 #include "net/cookies/cookie_util.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/mojom/restricted_cookie_manager.mojom-blink.h"
-#include "third_party/blink/public/common/features_generated.h"
 #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_throw_dom_exception.h"
@@ -93,8 +91,7 @@ network::mojom::blink::RestrictedCanonicalCookieParamsPtr ToCookieParams(
   }
 
   base::Time expiry_time;
-  if (base::FeatureList::IsEnabled(blink::features::kCookieStoreAPIMaxAge) &&
-      options->hasMaxAge()) {
+  if (options->hasMaxAge()) {
     UseCounter::Count(execution_context, WebFeature::kCookieStoreMaxAge);
     if (options->expires().has_value()) {
       // If both maxAge and expires are provided, throw an error.

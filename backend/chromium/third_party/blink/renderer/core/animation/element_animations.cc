@@ -167,15 +167,13 @@ void ElementAnimations::RecalcCompositedStatus(Element* element) {
     }
   }
 
-  if (RuntimeEnabledFeatures::CompositeBGColorAnimationEnabled()) {
-    ElementAnimations::CompositedPaintStatus status =
-        CalculateStatusFromNativePaintReasons(
-            Animation::kBackgroundColorPaintWorklet, reasons,
-            overlapping_reasons);
-    if (SetCompositedBackgroundColorStatus(status) &&
-        element->GetLayoutObject()) {
-      element->GetLayoutObject()->SetShouldDoFullPaintInvalidation();
-    }
+  ElementAnimations::CompositedPaintStatus status =
+      CalculateStatusFromNativePaintReasons(
+          Animation::kBackgroundColorPaintWorklet, reasons,
+          overlapping_reasons);
+  if (SetCompositedBackgroundColorStatus(status) &&
+      element->GetLayoutObject()) {
+    element->GetLayoutObject()->SetShouldDoFullPaintInvalidation();
   }
   if (RuntimeEnabledFeatures::CompositeClipPathAnimationEnabled()) {
     ElementAnimations::CompositedPaintStatus status =

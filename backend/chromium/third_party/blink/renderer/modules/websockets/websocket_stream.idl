@@ -7,7 +7,6 @@
 
 [
     Exposed=(Window,Worker),
-    RuntimeEnabled=WebSocketStream,
     ActiveScriptWrappable
 ] interface WebSocketStream {
   [CallWith=ScriptState, RaisesException, MeasureAs=WebSocketStreamConstructor] constructor(USVString url, optional WebSocketStreamOptions options = {});

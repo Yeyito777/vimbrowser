@@ -90,14 +90,9 @@ class CORE_EXPORT StyleEnvironmentVariables
   static StyleEnvironmentVariables& GetRootInstance();
 
   // Gets the name of a |UADefinedVariable| as a string.
-  // |feature_context| is required for a RuntimeEnabledFeatures check for a
-  // variable in origin trial, otherwise nullptr can be passed.
+  static const AtomicString GetVariableName(UADefinedVariable variable);
   static const AtomicString GetVariableName(
-      UADefinedVariable variable,
-      const FeatureContext* feature_context);
-  static const AtomicString GetVariableName(
-      UADefinedTwoDimensionalVariable variable,
-      const FeatureContext* feature_context);
+      UADefinedTwoDimensionalVariable variable);
 
   // Create a new root instance.
   StyleEnvironmentVariables();
@@ -124,15 +119,13 @@ class CORE_EXPORT StyleEnvironmentVariables
   void SetVariable(UADefinedTwoDimensionalVariable variable,
                    unsigned first_dimension,
                    unsigned second_dimenison,
-                   const String& value,
-                   const FeatureContext* feature_context);
+                   const String& value);
 
   // Remove the variable |name| and invalidate any dependents.
   void RemoveVariable(UADefinedVariable variable);
   // Remove all the indexed variables referenced by the enum, and invalidate any
   // dependents.
-  void RemoveVariable(UADefinedTwoDimensionalVariable variable,
-                      const FeatureContext* feature_context);
+  void RemoveVariable(UADefinedTwoDimensionalVariable variable);
 
   // Resolve the variable |name| by traversing the tree of
   // |StyleEnvironmentVariables|.
@@ -146,8 +139,6 @@ class CORE_EXPORT StyleEnvironmentVariables
   // CSS lengths.
   static String FormatFloatPx(float value);
   static String FormatPx(int value);
-
-  virtual const FeatureContext* GetFeatureContext() const;
 
  protected:
   friend class StyleEnvironmentVariablesTest;

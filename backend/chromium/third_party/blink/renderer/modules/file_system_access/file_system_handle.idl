@@ -12,8 +12,7 @@ enum FileSystemHandleKind {
 [
     Exposed=(Window,Worker),
     SecureContext,
-    Serializable,
-    RuntimeEnabled=FileSystemAccess
+    Serializable
 ] interface FileSystemHandle {
     // Brand checking APIs because javascript makes it otherwise really hard to
     // figure out what type an object is when you don't know in which global

@@ -99,7 +99,6 @@
 #include "third_party/blink/renderer/platform/loader/fetch/url_loader/url_loader_client.h"
 #include "third_party/blink/renderer/platform/network/http_header_map.h"
 #include "third_party/blink/renderer/platform/network/network_state_notifier.h"
-#include "third_party/blink/renderer/platform/runtime_enabled_features.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
 #include "third_party/blink/renderer/platform/scheduler/public/post_cross_thread_task.h"
 #include "third_party/blink/renderer/platform/scheduler/public/thread_scheduler.h"
@@ -1063,7 +1062,6 @@ String AlternateProtocolUsageToString(
 
 static std::unique_ptr<protocol::Network::Response>
 BuildObjectForResourceResponse(const ResourceResponse& response,
-                               const ExecutionContext* context,
                                const Resource* cached_resource = nullptr,
                                bool* is_empty = nullptr) {
   if (response.IsNull()) {
@@ -1163,19 +1161,16 @@ BuildObjectForResourceResponse(const ResourceResponse& response,
   if (auto* resource_load_timing = response.GetResourceLoadTiming()) {
     auto load_timing = BuildObjectForTiming(*resource_load_timing);
 
-    if (RuntimeEnabledFeatures::ServiceWorkerStaticRouterTimingInfoEnabled(
-            context)) {
-      if (!resource_load_timing->WorkerRouterEvaluationStart().is_null()) {
-        load_timing->setWorkerRouterEvaluationStart(
-            resource_load_timing->CalculateMillisecondDelta(
-                resource_load_timing->WorkerRouterEvaluationStart()));
-      }
+    if (!resource_load_timing->WorkerRouterEvaluationStart().is_null()) {
+      load_timing->setWorkerRouterEvaluationStart(
+          resource_load_timing->CalculateMillisecondDelta(
+              resource_load_timing->WorkerRouterEvaluationStart()));
+    }
 
-      if (!resource_load_timing->WorkerCacheLookupStart().is_null()) {
-        load_timing->setWorkerCacheLookupStart(
-            resource_load_timing->CalculateMillisecondDelta(
-                resource_load_timing->WorkerCacheLookupStart()));
-      }
+    if (!resource_load_timing->WorkerCacheLookupStart().is_null()) {
+      load_timing->setWorkerCacheLookupStart(
+          resource_load_timing->CalculateMillisecondDelta(
+              resource_load_timing->WorkerCacheLookupStart()));
     }
 
     response_object->setTiming(std::move(load_timing));
@@ -1404,9 +1399,8 @@ void InspectorNetworkAgent::WillSendRequestInternal(
       timestamp.since_origin().InSecondsF(),
       base::Time::Now().InSecondsFSinceUnixEpoch(), std::move(initiator_object),
       redirect_response.EmittedExtraInfo(),
-      BuildObjectForResourceResponse(redirect_response,
-                                     GetTargetExecutionContext()),
-      resource_type, std::move(maybe_frame_id), request.HasUserGesture(),
+      BuildObjectForResourceResponse(redirect_response), resource_type,
+      std::move(maybe_frame_id), request.HasUserGesture(),
       std::move(protocol_render_blocking_behavior));
   if (options.synchronous_policy == SynchronousPolicy::kRequestSynchronously) {
     GetFrontend()->flush();
@@ -1584,8 +1578,8 @@ void InspectorNetworkAgent::DidReceiveResourceResponse(
 
   bool resource_is_empty = true;
   std::unique_ptr<protocol::Network::Response> resource_response =
-      BuildObjectForResourceResponse(response, GetTargetExecutionContext(),
-                                     cached_resource, &resource_is_empty);
+      BuildObjectForResourceResponse(response, cached_resource,
+                                     &resource_is_empty);
 
   InspectorPageAgent::ResourceType type =
       cached_resource

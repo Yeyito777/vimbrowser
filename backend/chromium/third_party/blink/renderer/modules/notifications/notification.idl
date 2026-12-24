@@ -41,8 +41,7 @@ enum NotificationPermission {
 
 [
     ActiveScriptWrappable,
-    Exposed=(Window,Worker),
-    RuntimeEnabled=Notifications
+    Exposed=(Window,Worker)
 ] interface Notification : EventTarget {
     [CallWith=ExecutionContext, RaisesException, MeasureAs=NotificationCreated] constructor(DOMString title, optional NotificationOptions options = {});
     [CallWith=ExecutionContext, MeasureAs=NotificationPermission] static readonly attribute NotificationPermission permission;
