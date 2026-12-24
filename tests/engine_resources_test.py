@@ -358,11 +358,25 @@ def check_errors(page, secure, directory):
     page.eval("document.querySelector('#details-button').click()")
     page.wait("document.querySelector('#details').offsetHeight > 0", "warning details")
 
+    # The viewer behind the warning's error code. DevTools opens the same one.
+    page.eval("certificateErrorPageController.showCertificateViewer()")
+    viewer = Page(page.browser, None, "chrome://view-cert/")
+    try:
+        viewer.wait("document.querySelector('#issued-cn').textContent === '127.0.0.1' &&"
+                    " document.querySelector('cr-tab-box').shadowRoot", "certificate viewer")
+        viewer.eval("document.querySelector('#details-tab').click()")
+        viewer.wait("document.querySelector('#details').innerText.includes('Export')",
+                    "certificate details")
+        problems = viewer.problems()
+        assert not problems, problems
+    finally:
+        viewer.close()
+
     page.open(Path(directory).as_uri() + "/")
     page.wait("document.body?.innerText.includes('smoke entry.txt')", "directory listing")
     heading = page.eval("document.querySelector('h1').innerText")
     assert heading.startswith("Index of "), heading
-    print("PASS network errors, certificate warning and directory listing")
+    print("PASS network errors, certificate warning and viewer, directory listing")
 
 
 def run(binary):
