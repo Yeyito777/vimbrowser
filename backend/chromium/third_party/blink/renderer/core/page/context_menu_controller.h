@@ -114,7 +114,6 @@ class CORE_EXPORT ContextMenuController
   Member<Page> page_;
   Member<ContextMenuProvider> menu_provider_;
   HitTestResult hit_test_result_;
-  Member<Node> image_selection_cached_result_;
 };
 
 }  // namespace blink

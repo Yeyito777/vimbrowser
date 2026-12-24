@@ -616,8 +616,6 @@ void ScrollableArea::ScrollOffsetChanged(const ScrollOffset& offset,
   }
 
   if (offset_changed && GetLayoutBox() && GetLayoutBox()->GetFrameView()) {
-    GetLayoutBox()->GetFrameView()->GetLayoutShiftTracker().NotifyScroll(
-        scroll_type, delta);
     // FrameSelection caches visual selection information which needs to be
     // invalidated after scrolling.
     GetLayoutBox()->GetFrameView()->GetFrame().Selection().MarkCacheDirty();

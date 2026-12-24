@@ -1468,7 +1468,6 @@ void DeleteSelectionCommand::Trace(Visitor* visitor) const {
   visitor->Trace(end_root_);
   visitor->Trace(start_table_row_);
   visitor->Trace(end_table_row_);
-  visitor->Trace(temporary_placeholder_);
   CompositeEditCommand::Trace(visitor);
 }
 

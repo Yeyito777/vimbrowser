@@ -156,8 +156,6 @@ class MODULES_EXPORT IDBValueWrapper {
   // TODO(367764863) Rewrite to base::raw_span.
   RAW_PTR_EXCLUSION base::span<const uint8_t> wire_data_;
 
-  size_t original_data_length_ = 0;
-
   std::optional<unsigned> wrapping_threshold_override_;
   std::optional<size_t> compression_threshold_override_;
 

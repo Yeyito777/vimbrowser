@@ -47,16 +47,11 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   USING_FAST_MALLOC(WebProcessMemoryDump);
 
  public:
-  // Creates a standalone WebProcessMemoryDump, which owns the underlying
-  // ProcessMemoryDump.
-  WebProcessMemoryDump();
-  WebProcessMemoryDump(const WebProcessMemoryDump&) = delete;
-  WebProcessMemoryDump& operator=(const WebProcessMemoryDump&) = delete;
-
   // Wraps (without owning) an existing ProcessMemoryDump.
   explicit WebProcessMemoryDump(
-      base::trace_event::MemoryDumpLevelOfDetail level_of_detail,
       base::trace_event::ProcessMemoryDump* process_memory_dump);
+  WebProcessMemoryDump(const WebProcessMemoryDump&) = delete;
+  WebProcessMemoryDump& operator=(const WebProcessMemoryDump&) = delete;
 
   ~WebProcessMemoryDump();
 
@@ -115,17 +110,10 @@ class PLATFORM_EXPORT WebProcessMemoryDump final {
   blink::WebMemoryAllocatorDump* CreateWebMemoryAllocatorDump(
       base::trace_event::MemoryAllocatorDump* memory_allocator_dump);
 
-  // Only for the case of ProcessMemoryDump being owned (i.e. the default ctor).
-  std::unique_ptr<base::trace_event::ProcessMemoryDump>
-      owned_process_memory_dump_;
-
   // The underlying ProcessMemoryDump instance to which the
   // createMemoryAllocatorDump() calls will be proxied to.
   raw_ptr<base::trace_event::ProcessMemoryDump>
       process_memory_dump_;  // Not owned.
-
-  // TODO(ssid): Remove it once this information is added to ProcessMemoryDump.
-  base::trace_event::MemoryDumpLevelOfDetail level_of_detail_;
 
   // Reverse index of MemoryAllocatorDump -> WebMemoryAllocatorDump wrapper.
   // By design WebMemoryDumpProvider(s) are not supposed to hold the pointer

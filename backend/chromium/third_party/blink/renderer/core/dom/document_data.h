@@ -41,7 +41,6 @@ class DocumentData final : public GarbageCollected<DocumentData> {
 
   // The number of immediate child frames created within this document so far.
   // This count doesn't include this document's frame nor descendant frames.
-  int immediate_child_frame_creation_count_ = 0;
 
   // LCPP's LCP ElementLocator was matched against a tag against html
   // during preload scanning.

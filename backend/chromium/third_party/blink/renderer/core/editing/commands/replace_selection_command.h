@@ -148,9 +148,6 @@ class CORE_EXPORT ReplaceSelectionCommand final : public CompositeEditCommand {
   const bool sanitize_fragment_;
   bool should_merge_end_;
   String input_event_data_;
-
-  Position start_of_inserted_range_;
-  Position end_of_inserted_range_;
 };
 
 }  // namespace blink

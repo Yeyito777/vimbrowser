@@ -82,7 +82,6 @@ class CORE_EXPORT LayoutShiftTracker final
 
   void NotifyPrePaintFinished();
   void NotifyInput(const WebInputEvent&);
-  void NotifyScroll(mojom::blink::ScrollType, ScrollOffset delta);
   void NotifyViewportSizeChanged();
   void NotifyFindInPageInput();
   void NotifyChangeEvent();
@@ -199,12 +198,6 @@ class CORE_EXPORT LayoutShiftTracker final
   // unweighted, with move distance applied.
   double score_;
 
-  // The cumulative layout shift score for this LocalFrame, with each increase
-  // weighted by the extent to which the LocalFrame visibly occupied the main
-  // frame at the time the shift occurred, e.g. x0.5 if the subframe occupied
-  // half of the main frame's reported size; see SubframeWeightingFactor().
-  double weighted_score_;
-
   // Stores information related to buffering layout shifts after pointerdown.
   // We accumulate score deltas in this object until we know whether the
   // pointerdown should be treated as a tap (triggering layout shift exclusion)
@@ -236,12 +229,6 @@ class CORE_EXPORT LayoutShiftTracker final
   // The maximum distance any layout object has moved, across all animation
   // frames.
   float overall_max_distance_;
-
-  // Whether either a user input or document scroll have been observed during
-  // the session. (This is only tracked so UkmPageLoadMetricsObserver to report
-  // LayoutInstability.CumulativeShiftScore.MainFrame.BeforeInputOrScroll. It's
-  // not related to input exclusion or the LayoutShift::had_recent_input_ bit.)
-  bool observed_input_or_scroll_;
 
   // Most recent timestamp of a user input event that has been observed.
   // User input includes window resizing but not scrolling.

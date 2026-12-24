@@ -1066,28 +1066,6 @@ gfx::Point VisualViewport::RootFrameToViewport(
       RootFrameToViewport(gfx::PointF(point_in_root_frame)));
 }
 
-bool VisualViewport::ShouldDisableDesktopWorkarounds() const {
-  DCHECK(IsActiveViewport());
-
-  LocalFrameView* frame_view = LocalMainFrame().View();
-  if (!frame_view)
-    return false;
-
-  if (!LocalMainFrame().GetSettings()->GetViewportEnabled())
-    return false;
-
-  // A document is considered adapted to small screen UAs if one of these holds:
-  // 1. The author specified viewport has a constrained width that is equal to
-  //    the initial viewport width.
-  // 2. The author has disabled viewport zoom.
-  const PageScaleConstraints& constraints =
-      GetPage().GetPageScaleConstraintsSet().PageDefinedConstraints();
-
-  return frame_view->GetLayoutSize().width() == size_.width() ||
-         (constraints.minimum_scale == constraints.maximum_scale &&
-          constraints.minimum_scale != -1);
-}
-
 cc::AnimationHost* VisualViewport::GetCompositorAnimationHost() const {
   DCHECK(IsActiveViewport());
   DCHECK(GetChromeClient());

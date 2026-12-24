@@ -1291,12 +1291,6 @@ bool CSPDirectiveListIsActiveForConnections(
   return OperativeDirective(csp, CSPDirectiveName::ConnectSrc).source_list;
 }
 
-CSPOperativeDirective CSPDirectiveListOperativeDirective(
-    const network::mojom::blink::ContentSecurityPolicy& csp,
-    CSPDirectiveName type) {
-  return OperativeDirective(csp, type);
-}
-
 void FillInCSPHashValues(
     const String& source,
     const HashSet<IntegrityAlgorithm>& hash_algorithms_used,

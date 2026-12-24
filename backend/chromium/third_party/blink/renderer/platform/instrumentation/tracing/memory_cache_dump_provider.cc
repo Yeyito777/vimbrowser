@@ -40,7 +40,7 @@ bool MemoryCacheDumpProvider::OnMemoryDump(
       NOTREACHED();
   }
 
-  WebProcessMemoryDump dump(args.level_of_detail, memory_dump);
+  WebProcessMemoryDump dump(memory_dump);
   return client_->OnMemoryDump(level, &dump);
 }
 

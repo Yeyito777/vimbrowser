@@ -106,7 +106,6 @@ class CORE_EXPORT DeleteSelectionCommand final : public CompositeEditCommand {
   Member<Element> end_root_;
   Member<HTMLTableRowElement> start_table_row_;
   Member<HTMLTableRowElement> end_table_row_;
-  Member<Node> temporary_placeholder_;
 };
 
 }  // namespace blink

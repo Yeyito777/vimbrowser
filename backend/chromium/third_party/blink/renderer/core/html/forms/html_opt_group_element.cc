@@ -123,7 +123,6 @@ bool HTMLOptGroupElement::ChildrenChangedAllChildrenRemovedNeedsList() const {
 
 Node::InsertionNotificationRequest HTMLOptGroupElement::InsertedInto(
     ContainerNode& insertion_point) {
-  customizable_select_rendering_ = false;
   HTMLElement::InsertedInto(insertion_point);
 
   owner_select_ =
@@ -131,10 +130,6 @@ Node::InsertionNotificationRequest HTMLOptGroupElement::InsertedInto(
   if (owner_select_) {
     owner_select_->OptGroupInsertedOrRemoved(*this);
   }
-  // TODO(crbug.com/1511354): This UsesMenuList check doesn't account for
-  // the case when the select's rendering is changed after insertion.
-  customizable_select_rendering_ =
-      owner_select_ && owner_select_->UsesMenuList();
   UpdateGroupLabel();
 
   if (HTMLSelectElement* select = OwnerSelectElement()) {

@@ -1334,10 +1334,6 @@ void AudioContext::HandleAudibility(AudioBus* destination_bus) {
   // Detect silence (or not) for MEI
   bool is_audible = IsAudible(destination_bus);
 
-  if (is_audible) {
-    ++total_audible_renders_;
-  }
-
   if (was_audible_ != is_audible) {
     // Audibility changed in this render, so report the change.
     was_audible_ = is_audible;

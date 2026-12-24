@@ -417,7 +417,6 @@ class MODULES_EXPORT AudioContext final
   // Counts the number of render quanta where audible sound was played.  We
   // determine audibility on render quantum boundaries, so counting quanta is
   // all that's needed.
-  size_t total_audible_renders_ = 0;
 
   SelfKeepAlive<AudioContext> keep_alive_{this};
 
