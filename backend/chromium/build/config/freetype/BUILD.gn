@@ -29,6 +29,5 @@ group("freetype") {
 
     # Other dependencies that are PDFium-related:
     "//components/services/font:font_service_unittests",
-    "//skia",
   ]
 }

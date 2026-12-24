@@ -21,7 +21,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
-#include "third_party/freetype_buildflags.h"
 #include "third_party/skia/include/core/SkFontMgr.h"
 #include "third_party/skia/include/core/SkFontStyle.h"
 #include "third_party/skia/include/core/SkStream.h"
@@ -179,9 +178,6 @@ class CONTENT_EXPORT FontDataManager : public SkFontMgr {
   // onCountFamilies or onGetFamilyName.
   mutable std::vector<std::string> family_names_ GUARDED_BY(family_names_lock_);
 
-#if BUILDFLAG(ENABLE_FREETYPE)
-  sk_sp<SkFontMgr> custom_fnt_mgr_;
-#endif
   scoped_refptr<base::SingleThreadTaskRunner> main_task_runner_;
   mutable base::SequenceLocalStorageSlot<
       mojo::Remote<font_data_service::mojom::FontDataService>>

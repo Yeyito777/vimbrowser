@@ -22,12 +22,6 @@
 #include "third_party/skia/include/ports/SkFontScanner_Fontations.h"
 #endif
 
-
-
-#if defined(SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE)
-#include "third_party/skia/include/ports/SkFontMgr_empty.h"
-#endif
-
 #include <mutex>
 
 namespace {
@@ -53,8 +47,6 @@ static sk_sp<SkFontMgr> fontmgr_factory() {
   return fci ? SkFontMgr_New_FCI(std::move(fci),
                                  SkFontScanner_Make_Fontations())
              : nullptr;
-#elif defined(SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE)
-  return SkFontMgr_New_Custom_Empty();
 #else
   return SkFontMgr::RefEmpty();
 #endif

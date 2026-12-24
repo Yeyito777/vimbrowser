@@ -17,12 +17,8 @@
 #include "base/numerics/safe_conversions.h"
 #include "base/task/thread_pool.h"
 #include "base/trace_event/trace_event.h"
-#include "content/common/features.h"
 #include "content/public/child/child_thread.h"
 #include "skia/ext/font_utils.h"
-#if BUILDFLAG(ENABLE_FREETYPE)
-#include "third_party/skia/include/ports/SkFontMgr_empty.h"
-#endif
 #include "third_party/skia/include/ports/SkTypeface_fontations.h"
 
 namespace font_data_service {
@@ -69,9 +65,6 @@ UNSAFE_BUFFER_USAGE std::vector<std::string> bcp47ArrayToVector(
 
 FontDataManager::FontDataManager()
     : typeface_cache_(kTypefaceCacheSize),
-#if BUILDFLAG(ENABLE_FREETYPE)
-      custom_fnt_mgr_(SkFontMgr_New_Custom_Empty()),
-#endif
       main_task_runner_(base::SingleThreadTaskRunner::GetCurrentDefault()) {
 }
 
@@ -216,21 +209,6 @@ sk_sp<SkTypeface> FontDataManager::onMakeFromStreamArgs(
     const SkFontArguments& args) const {
   TRACE_EVENT1("fonts", "FontDataManager::onMakeFromStreamArgs", "size",
                stream->getLength());
-  // Experiment will test the performance of different SkTypefaces.
-  // 'custom_fnt_mgr_' is a wrapper to create an SkFreeType typeface.
-
-  // DWRITE is only an option on Windows. Other platforms must use Freetype or
-  // Fontations.
-  // Chromium currently always sets ENABLE_FREETYPE, but nonetheless allow
-  // falling back to fontations if the param is set to freetype but freetype
-  // isn't enabled.
-#if BUILDFLAG(ENABLE_FREETYPE)
-  if (features::kFontDataServiceTypefaceType.Get() ==
-      features::FontDataServiceTypefaceType::kFreetype) {
-    return custom_fnt_mgr_->makeFromStream(std::move(stream), args);
-  }
-#endif
-
   return SkTypeface_Make_Fontations(std::move(stream), args);
 }
 

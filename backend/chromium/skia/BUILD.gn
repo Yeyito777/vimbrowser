@@ -6,7 +6,6 @@ import("//build/buildflag_header.gni")
 import("//build/config/avx512.gni")
 import("//build/config/compiler/compiler.gni")
 import("//build/config/features.gni")
-import("//build/config/freetype/freetype.gni")
 import("//build/config/rust.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build/rust/rust_static_library.gni")
@@ -159,15 +158,6 @@ config("skia_library_config") {
 
   if (use_blink) {
     defines += [ "SK_TYPEFACE_FACTORY_FONTATIONS" ]
-  }
-  if (use_blink && !use_system_freetype) {
-    defines += [ "SK_FREETYPE_MINIMUM_RUNTIME_VERSION_IS_BUILD_VERSION" ]
-  }
-  if (use_blink && enable_freetype) {
-    defines += [
-      "SK_TYPEFACE_FACTORY_FREETYPE",
-      "SK_FONTMGR_FREETYPE_EMPTY_AVAILABLE",
-    ]
   }
   if (is_apple) {
     defines += [ "SK_TYPEFACE_FACTORY_CORETEXT" ]
@@ -344,19 +334,10 @@ component("skia") {
 
   # Select Skia ports.
 
-  # FreeType is needed everywhere where blink is used, on Linux and Android as main
-  # font backend, on Windows and Mac as fallback backend for Variations. Pdfium
-  # also uses this when decoding data out of the device cache.
-  # Fontations is the backend we are migrating to. In preparation for rollout
-  # default compile-in Fontations as well.
+  # Fontations draws every font that CoreText does not. Skia's FreeType port is
+  # not built; FreeType itself is only linked by PDFium, which calls it directly.
   if (use_blink) {
-    # See SK_TYPEFACE_FACTORY_FREETYPE and SK_TYPEFACE_FACTORY_FONTATIONS
-    if (enable_freetype) {
-      sources += skia_ports_freetype_sources
-      sources += skia_ports_fontmgr_custom_sources
-      sources += skia_ports_fontmgr_empty_sources
-      public += skia_ports_fontmgr_empty_public
-    }
+    # See SK_TYPEFACE_FACTORY_FONTATIONS
     sources += skia_ports_typeface_proxy_sources
     sources += skia_ports_typeface_fontations_sources
     sources += skia_ports_fontmgr_fontations_sources
@@ -409,10 +390,6 @@ component("skia") {
 
   if (use_blink) {
     deps += [ "//third_party:jpeg" ]
-
-    if (enable_freetype) {
-      deps += [ "//build/config/freetype" ]
-    }
   }
 
   if (is_linux || is_chromeos) {
