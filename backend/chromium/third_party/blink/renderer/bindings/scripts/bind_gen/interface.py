@@ -4171,6 +4171,19 @@ TP_INSTALL_CONTEXT_DEPENDENT_PROPS = name_style.member_var(
     "install_context_dependent_props_func")
 
 
+def callback_namespace_name(class_like):
+    return name_style.namespace("v8", class_like.identifier)
+
+
+def make_using_callback_namespace(cg_context):
+    """
+    Returns the directive that lets a function name the V8 callbacks, which are
+    defined in the class_like's own namespace.
+    """
+    return TextNode("using namespace {};".format(
+        callback_namespace_name(cg_context.class_like)))
+
+
 def bind_installer_local_vars(code_node, cg_context):
     assert isinstance(code_node, SymbolScopeNode)
     assert isinstance(cg_context, CodeGenContext)
@@ -5260,6 +5273,9 @@ def make_install_interface_template(cg_context, function_name, class_name,
     })
     bind_installer_local_vars(body, cg_context)
 
+    if not cg_context.callback_interface:
+        body.append(make_using_callback_namespace(cg_context))
+
     if cg_context.interface:
         body.extend([
             T("bindings::SetupIDLInterfaceTemplate("
@@ -5616,6 +5632,8 @@ def make_install_properties(cg_context, function_name, class_name,
             body.add_template_var(arg_name, arg_name)
     bind_installer_local_vars(body, cg_context)
 
+    if not cg_context.callback_interface:
+        body.append(make_using_callback_namespace(cg_context))
     body.extend([
         TextNode("using bindings::IDLMemberInstaller;"),
         EmptyNode(),
@@ -6535,7 +6553,11 @@ def _make_v8_context_snapshot_get_reference_table_function(
                               return_type="base::span<const intptr_t>")
     func_def.set_base_template_vars(cg_context.template_bindings())
     body = func_def.body
-    body.extend([table_node, TextNode("return kReferenceTable;")])
+    body.extend([
+        make_using_callback_namespace(cg_context),
+        table_node,
+        TextNode("return kReferenceTable;"),
+    ])
 
     return func_decl, func_def
 
@@ -7144,8 +7166,6 @@ def generate_class_like(class_like,
             EmptyNode(),
         ])
 
-    debugging_namespace_name = name_style.namespace("v8",
-                                                    class_like.identifier)
     impl_source_blink_ns.body.extend([
         CxxNamespaceNode(
             name="",
@@ -7156,11 +7176,13 @@ def generate_class_like(class_like,
                 #   blink::(anonymous namespace)::v8_class_like::XxxCallback
                 #
                 # Note that XxxCallback doesn't include the class_like name.
-                CxxNamespaceNode(name=debugging_namespace_name,
+                #
+                # Functions outside of it that name the callbacks open it with
+                # `make_using_callback_namespace`.  A using directive at this
+                # level would mix up same-named callbacks of the interfaces
+                # that are compiled together (see binding_groups.gni).
+                CxxNamespaceNode(name=callback_namespace_name(class_like),
                                  body=callback_defs),
-                EmptyNode(),
-                TextNode(
-                    "using namespace {};".format(debugging_namespace_name)),
             ]),
         EmptyNode(),
         installer_function_defs,

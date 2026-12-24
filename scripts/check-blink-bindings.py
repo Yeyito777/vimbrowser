@@ -5,6 +5,7 @@ Reads the IDL lists straight from the .gni files and builds the IDL database
 for the Linux (no WebGPU) and macOS (WebGPU) surfaces. Checks that:
   * each listed .idl file exists and the whole surface resolves,
   * the V8 sources listed for the build are exactly those the generator writes,
+  * the groups in binding_groups.gni only name sources that can share a file,
   * the interfaces in SAMPLES generate, without usage counters, logging or
     errors thrown inline instead of by generated_code_helper.h,
   * everything the V8 context snapshot tool would install is in its table of
@@ -36,6 +37,8 @@ SAMPLES = SNAPSHOT + ("HTMLInputElement", "HTMLIFrameElement", "Storage",
 BANNED = re.compile(r"UseCounter::Count\((?!.*kCrossOrigin).*|"
                     r"CountWebDXFeature\(|ActivityLogger|"
                     r"V8ThrowException::Throw\w+")
+# Sources compiled together must not open a callback namespace for each other.
+SHARED_NAMESPACE = re.compile(r"using namespace \w+;\s*\}  // namespace *\n")
 IDL_KEYS = ("interfaces", "dictionaries", "enumerations", "callback_functions",
             "callback_interfaces", "namespaces", "supplements")
 
@@ -116,6 +119,25 @@ def core_listed(mac):
             listed |= {("union", "core", name)
                        for name in re.findall(r'"([^"]+)"', body)}
     return listed
+
+
+def group_problems(listed):
+    """Return why a source in binding_groups.gni cannot be compiled there."""
+    text = without_comments(BINDINGS / "binding_groups.gni")
+    problems = []
+    kinds = {(component, name): kind for kind, component, name in listed}
+    for component in ("core", "modules"):
+        body = re.search(rf"^{component}_binding_groups = \[\n(.*?)^\]", text,
+                         re.S | re.M)[1]
+        names = re.findall(r'"(\w+)"', body)
+        problems += [f"{component} groups list {name} twice"
+                     for name in sorted({x for x in names if names.count(x) > 1})]
+        for name in names:
+            kind = kinds.get((component, name))
+            if kind in (None, "dictionary"):
+                problems.append(f"{component} groups list {name}, which is "
+                                f"{'not built here' if kind is None else kind}")
+    return problems
 
 
 def generate(database, out):
@@ -226,7 +248,11 @@ def check(platform, out):
                 for x in sorted(outputs - listed)]
     problems += [f"listed but not generated: {' '.join(x)}"
                  for x in sorted(listed - outputs)]
+    problems += group_problems(listed)
     sources = list(out.glob(f"{BASE_BINDINGS}/*/v8/*.cc"))
+    problems += [f"{path.name} opens its callback namespace for the whole file"
+                 for path in sources
+                 if SHARED_NAMESPACE.search(path.read_text())]
     for path in sources:
         problems += [f"{path.name} has {found}"
                      for found in BANNED.findall(path.read_text())]
