@@ -45,6 +45,9 @@ class TabSharingUI : public MediaStreamUI, public content::WebContentsObserver {
     DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
     stop_callback_ = std::move(stop_callback);
     if (!web_contents()) {
+      // The tab went away before the capture started. Without a tab there is
+      // nothing to mark as captured, so do not let it run.
+      StopSharing();
       return 0;
     }
 
@@ -68,10 +71,11 @@ class TabSharingUI : public MediaStreamUI, public content::WebContentsObserver {
  private:
   void StopSharing() {
     DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
+    capture_indicator_ui_.reset();
+    // Last, since whoever is told to stop may delete this object.
     if (stop_callback_) {
       std::move(stop_callback_).Run();
     }
-    capture_indicator_ui_.reset();
   }
 
   const content::DesktopMediaID media_id_;

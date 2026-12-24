@@ -169,6 +169,7 @@ static_library("devtools") {
       "//chrome/browser/profiles:profile",
       "//chrome/browser/profiles:profile_util",
       "//chrome/browser/signin",
+      "//chrome/browser/ui/dialogs:browser_dialogs",
       "//chrome/browser/ui/prefs",
       "//components/infobars/content",
       "//components/infobars/core",

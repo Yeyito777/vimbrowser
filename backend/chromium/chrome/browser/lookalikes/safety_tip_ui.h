@@ -48,15 +48,4 @@ enum class SafetyTipInteraction {
   kMaxValue = kChangePrimaryPage,
 };
 
-// Shows Safety Tip UI using the specified information if it is not already
-// showing. |suggested_url| is the URL that Chrome thinks the user may have
-// wanted to navigate to (if applicable). |close_callback| will be called when
-// the dialog is closed; the argument indicates the action that the user took
-// (if any) to close the dialog. Implemented in platform-specific files.
-void ShowSafetyTipDialog(
-    content::WebContents* web_contents,
-    security_state::SafetyTipStatus type,
-    const GURL& suggested_url,
-    base::OnceCallback<void(SafetyTipInteraction)> close_callback);
-
 #endif  // CHROME_BROWSER_LOOKALIKES_SAFETY_TIP_UI_H_

@@ -952,6 +952,7 @@ static_library("browser") {
     "//chrome/browser/ui/blocked_content:impl",
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/color:mixers",
+    "//chrome/browser/ui/dialogs:browser_dialogs",
     "//chrome/browser/ui/find_bar",
     "//chrome/browser/ui/javascript_dialogs",
     "//chrome/browser/ui/javascript_dialogs:impl",

@@ -316,9 +316,10 @@ void SafetyTipWebContentsObserver::HandleSafetyTipCheckResult(
                                    result.suggested_url, web_contents(),
                                    std::move(close_callback));
 #else
-
-  ShowSafetyTipDialog(web_contents(), result.safety_tip_status,
-                      result.suggested_url, std::move(close_callback));
+  // The shell has no Chrome location bar to anchor a Safety Tip. The
+  // security state and console warning above still apply. In particular,
+  // don't persist a dismissal when no bubble was displayed.
+  std::move(close_callback).Run(SafetyTipInteraction::kNotShown);
 #endif
   MaybeCallSafetyTipCheckCallback(true);
 }
