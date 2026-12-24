@@ -67,7 +67,7 @@ CASES = {
         w.history.pushState(null, '', '#2');""" + WAIT + "return seen.length > 1;", True),
     # A frame that is removed from its own unload listener.
     "frame removed during unload": (FRAME + "w.navigation.onnavigate = () => { seen.push(1); f.remove(); }; w.onunload = () => w.history.replaceState(1, ''); f.remove();" + WAIT + "return [seen, f.isConnected];", [[1], False]),
-    "frame removed during unload, canceled": (FRAME + "w.navigation.onnavigate = e => { seen.push(1); e.preventDefault(); f.remove(); }; w.onpagehide = () => w.location.hash = 'a'; f.remove();" + WAIT + "return [seen, f.isConnected];", [[1], False]),
+    "frame removed during unload, canceled": (FRAME + "w.navigation.onnavigate = e => { seen.push(1); e.preventDefault(); f.remove(); }; w.onpagehide = () => w.history.replaceState(1, ''); f.remove();" + WAIT + "return [seen, f.isConnected];", [[1], False]),
     "frame removed during unload, intercepted": (FRAME + "w.navigation.onnavigate = e => { seen.push(1); e.intercept({handler: () => seen.push(2)}); f.remove(); }; w.onpagehide = () => w.history.pushState(1, ''); f.remove();" + WAIT + "return [seen, f.isConnected];", [[1], False]),
     "frame removed during unload by the abort signal": (FRAME + "w.navigation.onnavigate = e => { seen.push(1); e.intercept({handler: () => new Promise(() => {})}); e.signal.onabort = () => { seen.push(2); f.remove(); }; };"
                                                         "w.onunload = () => { w.history.replaceState(1, ''); w.history.replaceState(2, ''); }; f.remove();" + WAIT + "return [seen, f.isConnected];", [[1, 2], False]),
