@@ -15,6 +15,7 @@
 #include "cef/libcef/browser/views/fill_layout_impl.h"
 #include "cef/libcef/browser/views/layout_util.h"
 #include "cef/libcef/browser/views/view_impl.h"
+#include "ui/views/widget/widget.h"
 
 // Helpers for template boiler-plate.
 #define CEF_PANEL_IMPL_T CEF_VIEW_IMPL_T
@@ -156,7 +157,16 @@ CEF_PANEL_IMPL_T void CEF_PANEL_IMPL_D::ReorderChildView(
     return;
   }
 
-  ParentClass::content_view()->ReorderChildView(view_ptr, index);
+  views::View* const panel = ParentClass::content_view();
+  panel->ReorderChildView(view_ptr, index);
+
+  // Another child may be below a resting mouse now. A page finds that out by
+  // itself, and sets its own cursor.
+  if (views::Widget* widget = panel->GetWidget();
+      widget && !view->AsBrowserView() && panel->IsMouseHovered()) {
+    widget->LayoutRootViewIfNecessary();
+    widget->SynthesizeMouseMoveEvent();
+  }
 }
 
 CEF_PANEL_IMPL_T void CEF_PANEL_IMPL_D::RemoveChildView(

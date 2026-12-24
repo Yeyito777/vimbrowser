@@ -2376,14 +2376,14 @@ bool BrowserWindow::HandleNormalModeKey(const CefKeyEvent &event) {
 
 bool BrowserWindow::OnTextfieldPressed(CefRefPtr<CefTextfield> field) {
   const int id = field->GetID();
-  if (id != kSidebarSpacerId && !InIdRange(id, kSidebarRowBaseId, 1000))
+  if (id != kSidebarSpacerId && id != kSidebarRowId)
     return false;
   // Capture identity before posting. A title, scroll or tab update may reuse
   // the field before the press is delivered. Activating a folder can remove
   // this very field, so never mutate the view tree during its event callback.
   SidebarItemRef item;
-  const size_t i = static_cast<size_t>(id - kSidebarRowBaseId);
-  if (i < sidebar_rows_.size()) item = sidebar_rows_[i].item;
+  for (const auto& views : sidebar_rows_)
+    if (views.row->IsSame(field)) item = views.item;
   CefPostTask(TID_UI, base::BindOnce(
       [](base::WeakPtr<BrowserWindow> owner, SidebarItemRef target) {
         if (!owner || !owner->window_ || !owner->sidebar_visible_ ||
@@ -2397,7 +2397,7 @@ bool BrowserWindow::OnTextfieldPressed(CefRefPtr<CefTextfield> field) {
 
 bool BrowserWindow::OnTextfieldWheel(CefRefPtr<CefTextfield> field, int delta) {
   const int id = field->GetID();
-  if (id != kSidebarSpacerId && !InIdRange(id, kSidebarRowBaseId, 1000))
+  if (id != kSidebarSpacerId && id != kSidebarRowId)
     return false;
   CefPostTask(TID_UI, base::BindOnce(&BrowserWindow::HandleSidebarMouseWheel,
                                     weak_factory_.GetWeakPtr(), delta > 0 ? -1 : 1));
@@ -2681,7 +2681,7 @@ CefSize BrowserWindow::GetPreferredSize(CefRefPtr<CefView> view) {
   if (id == kA26TabsButtonId) {
     return CefSize(kA26TabsButtonWidth, kA26TouchControlHeight);
   }
-  if (InIdRange(id, kSidebarRowBaseId, 1000)) {
+  if (id == kSidebarRowId) {
     return CefSize(kSidebarContentWidth, kSidebarRowHeight);
   }
   if (id == kSidebarSpacerId) {
@@ -2822,7 +2822,7 @@ CefSize BrowserWindow::GetMinimumSize(CefRefPtr<CefView> view) {
   if (id == kA26TabsButtonId) {
     return CefSize(kA26TabsButtonWidth, kA26TouchControlHeight);
   }
-  if (InIdRange(id, kSidebarRowBaseId, 1000) ||
+  if (id == kSidebarRowId ||
       id == kSidebarSpacerId ||
       id == kCommandFieldId ||
       InIdRange(id, kAutocompleteRowBaseId, 1000)) {
@@ -3925,12 +3925,36 @@ bool BrowserWindow::RefreshSidebar() {
     sidebar_content_panel_->RemoveChildView(sidebar_rows_.back().row);
     sidebar_rows_.pop_back();
   }
+  // After scrolling by one, move the row that left to the other end. Its text
+  // is the only one to write then.
+  if (!resized && count > fixed + 1) {
+    const auto shows = [&](size_t i, size_t pos) {
+      const auto& item = rows[pos].item;
+      return item.type != SidebarItemType::kNone && sidebar_rows_[i].item == item;
+    };
+    const auto move = [&](size_t from, size_t to) {
+      sidebar_content_panel_->ReorderChildView(sidebar_rows_[from].row,
+                                               static_cast<int>(to));
+      const auto begin = sidebar_rows_.begin();
+      if (from < to) {
+        std::rotate(begin + from, begin + from + 1, begin + to + 1);
+      } else {
+        std::rotate(begin + to, begin + from, begin + from + 1);
+      }
+    };
+    const size_t top = fixed + start;
+    if (shows(fixed + 1, top)) {
+      move(fixed, count - 1);
+    } else if (shows(fixed, top + 1)) {
+      move(count - 1, fixed);
+    }
+  }
   for (size_t i = 0; i < count; ++i) {
     const size_t pos = i < fixed ? i : i + start;
     const auto& display = rows[pos];
     if (i == sidebar_rows_.size()) {
       auto row = CefTextfield::CreateTextfield(this);
-      row->SetID(kSidebarRowBaseId + static_cast<int>(i));
+      row->SetID(kSidebarRowId);
       sidebar_rows_.emplace_back().row = row;
       sidebar_content_panel_->AddChildViewAt(row, static_cast<int>(i));
     }
@@ -5056,12 +5080,9 @@ void BrowserWindow::RestyleView(CefRefPtr<CefView> view) {
     view->SetBackgroundColor(theme::kSidebarBg);
   } else if (id == kSidebarContentPanelId) {
     view->SetBackgroundColor(theme::kSidebarBg);
-  } else if (InIdRange(id, kSidebarRowBaseId, 1000)) {
-    const size_t i = static_cast<size_t>(id - kSidebarRowBaseId);
-    if (i < sidebar_rows_.size() && sidebar_rows_[i].styled &&
-        sidebar_rows_[i].row->IsSame(view)) {
-      StyleSidebarRow(sidebar_rows_[i]);
-    }
+  } else if (id == kSidebarRowId) {
+    for (auto& views : sidebar_rows_)
+      if (views.styled && views.row->IsSame(view)) StyleSidebarRow(views);
   } else if (id == kSidebarSpacerId) {
     if (sidebar_spacer_) {
       StyleTextfield(sidebar_spacer_, theme::kText, theme::kSidebarBg,

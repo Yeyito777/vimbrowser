@@ -4,7 +4,8 @@
 python3 tests/engine_tab_switch_test.py build-source/Release/vimbrowser [--control OLD_BINARY]
 
 Goes through more tabs than the sidebar has rows, shows and hides folders, keeps
-hidden tabs active, captures hidden tabs and blinks the command line's cursor.
+hidden tabs active, captures hidden tabs, blinks the command line's cursor and
+scrolls the sidebar below the mouse.
 With --control, the whole window must look like the other build's at each step.
 Requires Pillow, websocket-client and python-xlib.
 """
@@ -26,6 +27,8 @@ from Xlib.ext import xtest
 from engine_harness import launch, until
 
 TABS = 60
+# A place on a row of the sidebar.
+MOUSE = (60, 300)
 
 
 def color(i):
@@ -87,6 +90,15 @@ class Window:
             xtest.fake_input(self.x, X.KeyPress, code)
         for code in reversed(codes):
             xtest.fake_input(self.x, X.KeyRelease, code)
+        self.x.sync()
+
+    def move(self, x, y):
+        self.root.warp_pointer(x, y)
+        self.x.sync()
+
+    def click(self, button):
+        xtest.fake_input(self.x, X.ButtonPress, button)
+        xtest.fake_input(self.x, X.ButtonRelease, button)
         self.x.sync()
 
     def show(self, i):
@@ -178,6 +190,27 @@ def run(binary, url):
         views["cursor on"], views["cursor off"] = phases[first], phases[second]
         w.key("Escape")
         views["command line closed"] = w.settled()
+
+        # The rows of the sidebar move below a mouse that stays where it is.
+        # The selected tab is further up and also marked.
+        plain = w.settled()
+        w.move(*MOUSE)
+        views["mouse on a row"] = w.settled()
+        row = ImageChops.difference(plain, views["mouse on a row"]).getbbox()
+        assert row and row[1] <= MOUSE[1] < row[3] and row[3] - row[1] < 40, f"hover at {row}"
+        hover = views["mouse on a row"].getpixel((row[0], MOUSE[1]))
+        for step, button in enumerate((5, 5, 5, 4, 5, 4, 4, 4)):
+            w.click(button)
+            image = views[f"wheel {step}"] = w.settled()
+            marked = [y for y in range(row[1] - 24, row[3] + 24)
+                      if image.getpixel((row[0], y)) == hover]
+            assert marked and row[1] <= marked[0] and marked[-1] < row[3], \
+                f"after wheel step {step} the marked row is at {marked}, not {row}"
+        w.click(5)
+        w.settled()
+        w.click(1)
+        views["clicked row"] = w.settled()
+        assert w.page() != color(12), "the click on a row did nothing"
     return views
 
 
