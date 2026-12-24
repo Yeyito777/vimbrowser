@@ -17,7 +17,6 @@
 #include "base/check_deref.h"
 #include "base/command_line.h"
 #include "base/dcheck_is_on.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/functional/concurrent_closures.h"
@@ -124,7 +123,6 @@
 #include "net/ssl/client_cert_store.h"
 #include "services/cert_verifier/public/mojom/cert_verifier_service_factory.mojom.h"
 #include "services/network/public/cpp/cors/origin_access_list.h"
-#include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/network/public/cpp/url_loader_factory_builder.h"
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
@@ -1754,21 +1752,16 @@ void StoragePartitionImpl::OnLocalNetworkAccessPermissionRequired(
 
   // Compute the permission that we will check, if we end up checking for one.
   blink::PermissionType permission_type;
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecksSplitPermissions)) {
-    switch (ip_address_space) {
-      case network::mojom::IPAddressSpace::kLocal:
-        permission_type = blink::PermissionType::LOCAL_NETWORK;
-        break;
-      case network::mojom::IPAddressSpace::kLoopback:
-        permission_type = blink::PermissionType::LOOPBACK_NETWORK;
-        break;
-      case network::mojom::IPAddressSpace::kPublic:
-      case network::mojom::IPAddressSpace::kUnknown:
-        NOTREACHED();
-    }
-  } else {
-    permission_type = blink::PermissionType::LOCAL_NETWORK_ACCESS;
+  switch (ip_address_space) {
+    case network::mojom::IPAddressSpace::kLocal:
+      permission_type = blink::PermissionType::LOCAL_NETWORK;
+      break;
+    case network::mojom::IPAddressSpace::kLoopback:
+      permission_type = blink::PermissionType::LOOPBACK_NETWORK;
+      break;
+    case network::mojom::IPAddressSpace::kPublic:
+    case network::mojom::IPAddressSpace::kUnknown:
+      NOTREACHED();
   }
 
   // Three different cases are handled here depending on the request context:

@@ -149,10 +149,7 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {"AndroidDownloadableFontsMatching",
            raw_ref(features::kAndroidDownloadableFontsMatching)},
           {"FledgeBiddingAndAuctionServerAPI",
-           raw_ref(blink::features::kFledgeBiddingAndAuctionServer), kDefault},
-          {"LocalNetworkAccessSplitPermissions",
-           raw_ref(
-               network::features::kLocalNetworkAccessChecksSplitPermissions)}};
+           raw_ref(blink::features::kFledgeBiddingAndAuctionServer), kDefault}};
   for (const auto& mapping : runtimeFeatureNameToChromiumFeatureMapping) {
     SetRuntimeFeatureFromChromiumFeature(
         *mapping.chromium_feature, mapping.option, [&mapping](bool enabled) {
@@ -163,6 +160,7 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
   // vimbrowser: the network service always supports these.
   wf::EnableFeatureFromString("CompressionDictionaryTransport", true);
   wf::EnableFeatureFromString("LocalNetworkAccessPermissionPolicy", true);
+  wf::EnableFeatureFromString("LocalNetworkAccessSplitPermissions", true);
 
   WebRuntimeFeatures::UpdateStatusFromBaseFeatures();
 }
