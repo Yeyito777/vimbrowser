@@ -200,7 +200,6 @@ browser_exposed_mojom_targets = [
   "//ui/base/mojom:mojom",
   "//ui/color:mojom",
   "//ui/display/mojom:mojom",
-  "//ui/events/mojom:event_latency_metadata_mojom",
   "//ui/events/mojom:mojom",
   "//ui/gfx/geometry/mojom:mojom",
   "//ui/gfx/image/mojom:mojom",

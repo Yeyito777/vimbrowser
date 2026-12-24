@@ -98,8 +98,7 @@ RenderInputRouterLatencyTracker::~RenderInputRouterLatencyTracker() {
 
 void RenderInputRouterLatencyTracker::OnInputEvent(
     const blink::WebInputEvent& event,
-    LatencyInfo* latency,
-    ui::EventLatencyMetadata* event_latency_metadata) {
+    LatencyInfo* latency) {
   DCHECK(latency);
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -135,12 +134,9 @@ void RenderInputRouterLatencyTracker::OnInputEvent(
         ui::INPUT_EVENT_LATENCY_ORIGINAL_COMPONENT, timestamp_original);
   }
 
-  base::TimeTicks begin_rwh_timestamp = base::TimeTicks::Now();
   latency->AddLatencyNumberWithTraceName(
       ui::INPUT_EVENT_LATENCY_BEGIN_RWH_COMPONENT,
-      GetTraceNameFromType(event.GetType()), begin_rwh_timestamp);
-  event_latency_metadata->arrived_in_browser_main_timestamp =
-      begin_rwh_timestamp;
+      GetTraceNameFromType(event.GetType()), base::TimeTicks::Now());
 
   if (event.GetType() == blink::WebInputEvent::Type::kGestureScrollBegin) {
     has_seen_first_gesture_scroll_update_ = false;

@@ -58,18 +58,9 @@ class GESTURE_DETECTION_EXPORT TouchDispositionGestureFilter {
   PacketResult OnGesturePacket(const GestureEventDataPacket& packet);
 
   // OnTouchEventAck must be called upon receipt of every touch event ack.
-  // |event_latency_metadata| is provided only if the touch event or
-  // corresponding touch event was blocked before sending to the Renderer. This
-  // definition of blocking is not related to the value of
-  // |is_source_touch_event_set_blocking| since
-  // |is_source_touch_event_set_blocking| refers to the behavior of blocking
-  // future inputs, not whether the current event was dispatched blocking to the
-  // renderer.
   void OnTouchEventAck(uint32_t unique_touch_event_id,
                        bool event_consumed,
-                       bool is_source_touch_event_set_blocking,
-                       const std::optional<EventLatencyMetadata>&
-                           event_latency_metadata = std::nullopt);
+                       bool is_source_touch_event_set_blocking);
 
   // Whether there are any active gesture sequences still queued in the filter.
   bool IsEmpty() const;
@@ -122,8 +113,7 @@ class GESTURE_DETECTION_EXPORT TouchDispositionGestureFilter {
   void CancelFlingIfNecessary(const GestureEventDataPacket& packet);
   void EndScrollIfNecessary(const GestureEventDataPacket& packet);
   void PopGestureSequence();
-  void SendAckedEvents(
-      const std::optional<EventLatencyMetadata>& event_latency_metadata);
+  void SendAckedEvents();
   GestureSequence& Head();
   GestureSequence& Tail();
   float GestureScrollUpdateCompensationFactor(

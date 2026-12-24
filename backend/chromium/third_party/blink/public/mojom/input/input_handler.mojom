@@ -23,7 +23,6 @@ import "third_party/blink/public/mojom/selection_menu/selection_menu_behavior.mo
 import "ui/base/ime/mojom/ime_types.mojom";
 import "ui/events/mojom/event.mojom";
 import "ui/events/mojom/event_constants.mojom";
-import "ui/events/mojom/event_latency_metadata.mojom";
 import "ui/events/mojom/scroll_granularity.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/range/mojom/range.mojom";
@@ -174,7 +173,6 @@ struct Event {
   int32 modifiers;
   mojo_base.mojom.TimeTicks timestamp;
   ui.mojom.LatencyInfo latency;
-  ui.mojom.EventLatencyMetadata event_latency_metadata;
   KeyData? key_data;
   PointerData? pointer_data;
   GestureData? gesture_data;

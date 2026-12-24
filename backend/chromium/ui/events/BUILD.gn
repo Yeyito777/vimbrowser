@@ -84,7 +84,6 @@ component("events_base") {
   sources = [
     "base_event_utils.cc",
     "base_event_utils.h",
-    "event_latency_metadata.h",
     "event_switches.cc",
     "event_switches.h",
     "events_base_export.h",

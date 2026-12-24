@@ -552,9 +552,8 @@ void RenderInputRouter::ForwardGestureEventWithLatencyInfo(
     return;
   }
 
-  DispatchInputEventWithLatencyInfo(
-      gesture_with_latency.event, &gesture_with_latency.latency,
-      &gesture_with_latency.event.GetModifiableEventLatencyMetadata());
+  DispatchInputEventWithLatencyInfo(gesture_with_latency.event,
+                                    &gesture_with_latency.latency);
   {
     ScopedDispatchToRendererCallback dispatch_callback(
         GetDispatchToRendererCallback());
@@ -635,9 +634,8 @@ void RenderInputRouter::OnGestureEventAck(
 
 void RenderInputRouter::DispatchInputEventWithLatencyInfo(
     const WebInputEvent& event,
-    ui::LatencyInfo* latency,
-    ui::EventLatencyMetadata* event_latency_metadata) {
-  latency_tracker_->OnInputEvent(event, latency, event_latency_metadata);
+    ui::LatencyInfo* latency) {
+  latency_tracker_->OnInputEvent(event, latency);
 }
 
 void RenderInputRouter::ForwardTouchEventWithLatencyInfo(
@@ -666,9 +664,8 @@ void RenderInputRouter::ForwardTouchEventWithLatencyInfo(
                     InputEventTypeToProto(touch_with_latency.event.GetType()));
               });
 
-  DispatchInputEventWithLatencyInfo(
-      touch_with_latency.event, &touch_with_latency.latency,
-      &touch_with_latency.event.GetModifiableEventLatencyMetadata());
+  DispatchInputEventWithLatencyInfo(touch_with_latency.event,
+                                    &touch_with_latency.latency);
 
   {
     ScopedDispatchToRendererCallback dispatch_callback(

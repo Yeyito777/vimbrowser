@@ -1565,8 +1565,7 @@ void RenderWidgetHostImpl::ForwardMouseEventWithLatencyInfo(
 
   input::MouseEventWithLatencyInfo mouse_with_latency(mouse_event, latency);
   GetRenderInputRouter()->DispatchInputEventWithLatencyInfo(
-      mouse_with_latency.event, &mouse_with_latency.latency,
-      &mouse_with_latency.event.GetModifiableEventLatencyMetadata());
+      mouse_with_latency.event, &mouse_with_latency.latency);
   {
     input::ScopedDispatchToRendererCallback dispatch_callback(
         GetRenderInputRouter()->GetDispatchToRendererCallback());
@@ -1605,8 +1604,7 @@ void RenderWidgetHostImpl::ForwardWheelEventWithLatencyInfo(
   input::MouseWheelEventWithLatencyInfo wheel_with_latency(wheel_event,
                                                            latency);
   GetRenderInputRouter()->DispatchInputEventWithLatencyInfo(
-      wheel_with_latency.event, &wheel_with_latency.latency,
-      &wheel_with_latency.event.GetModifiableEventLatencyMetadata());
+      wheel_with_latency.event, &wheel_with_latency.latency);
 
   {
     input::ScopedDispatchToRendererCallback dispatch_callback(
@@ -1757,8 +1755,7 @@ void RenderWidgetHostImpl::ForwardKeyboardEventWithCommands(
   key_event_with_latency.event.is_browser_shortcut =
       key_event_with_latency.event.is_browser_shortcut || is_shortcut;
   GetRenderInputRouter()->DispatchInputEventWithLatencyInfo(
-      key_event_with_latency.event, &key_event_with_latency.latency,
-      &key_event_with_latency.event.GetModifiableEventLatencyMetadata());
+      key_event_with_latency.event, &key_event_with_latency.latency);
   // TODO(foolip): |InputRouter::SendKeyboardEvent()| may filter events, in
   // which the commands will be treated as belonging to the next key event.
   // WidgetInputHandler::SetEditCommandsForNextKeyEvent should only be sent if
