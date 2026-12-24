@@ -118,6 +118,7 @@ shell_test network --wrap
 shell_test storage_locks --require-bfcache
 shell_tests=(
   fast_call
+  wasm_trap
   session
   frame_rate
   popup

@@ -94,6 +94,7 @@ def main():
         run(python, "tests/engine_command_test.py", binary)
         run(python, "tests/engine_eval_test.py", binary, "--limit")
         run(python, "tests/engine_fast_call_test.py", binary)
+        run(python, "tests/engine_wasm_trap_test.py", binary)
         run(python, "tests/engine_style_sharing_test.py", binary)
         run(python, "tests/engine_paint_test.py", binary, "--gpu")
         run(python, "scripts/test-engine-pdf.py", build, "--viewer-only")
