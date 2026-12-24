@@ -452,17 +452,9 @@ inline StringImpl* FindStringIfStatic(base::span<const CharType> characters) {
   const StaticStringsTable& table = StringImpl::AllStaticStrings();
   DCHECK(!table.empty());
 
-  StaticStringsTable::const_iterator it = table.find(hash);
-  if (it == table.end())
-    return nullptr;
-  // It's possible to have hash collisions between arbitrary strings and known
-  // identifiers (e.g. "bvvfg" collides with "script"). However ASSERTs in
-  // StringImpl::createStatic guard against there ever being collisions between
-  // static strings.
-  if (!Equal(it->value, characters)) {
-    return nullptr;
-  }
-  return it->value;
+  auto it = table.Find<StaticStringTranslator>(
+      StaticStringKey<CharType>{characters, hash});
+  return it == table.end() ? nullptr : *it;
 }
 
 String AttemptStaticStringCreation(base::span<const LChar> characters) {
