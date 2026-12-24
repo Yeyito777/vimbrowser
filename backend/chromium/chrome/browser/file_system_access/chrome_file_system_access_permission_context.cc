@@ -1523,7 +1523,7 @@ void ChromeFileSystemAccessPermissionContext::
       FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
       base::BindOnce(&ShouldBlockAccessToPath, should_normalize_file_path_,
                      path, handle_type, extra_rules, block_path_rules,
-                     profile_path_override_.value_or(profile_->GetPath())),
+                     profile_->GetPath()),
       std::move(callback));
 }
 

@@ -165,11 +165,8 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // browser has not received an IPC ACK from the renderer. See also the
   // comments for |RequestedFeatures|. If you always want to include non-sticky
   // features, use GetCompleteBackForwardCacheEligibilityForReporting() instead.
-  // |is_becoming_forward_entry| is true for back navigations, which might
-  // prevent caching if the embedder disallows forward entries.
   BackForwardCacheCanStoreDocumentResultWithTree
-  GetCurrentBackForwardCacheEligibility(RenderFrameHostImpl* render_frame_host,
-                                        bool is_becoming_forward_entry);
+  GetCurrentBackForwardCacheEligibility(RenderFrameHostImpl* render_frame_host);
 
   // Whether a RenderFrameHost could be stored into the BackForwardCache at some
   // point in the future. Different than GetCurrentBackForwardCacheEligibility()
@@ -193,8 +190,7 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // cache, and this result will include them anyway.
   BackForwardCacheCanStoreDocumentResultWithTree
   GetCompleteBackForwardCacheEligibilityForReporting(
-      RenderFrameHostImpl* render_frame_host,
-      bool is_becoming_forward_entry);
+      RenderFrameHostImpl* render_frame_host);
 
   // Moves the specified BackForwardCache entry into the BackForwardCache. It
   // can be reused in a future history navigation by using RestoreEntry(). When
@@ -331,8 +327,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // and checks for an exact match at |target_nav_entry_index|.
   void RecordEntryMatch(const GURL& new_url, int target_nav_entry_index);
 
-  bool IsCachingForwardEntriesAllowed() const;
-
   // BackForwardCache overrides:
   void Flush() override;
   void Flush(NotRestoredReason reason) override;
@@ -393,10 +387,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
       const std::optional<url::Origin>& initiator_origin,
       bool require_no_subframes) const;
 
-  // Removes all BackForwardCache entries that have a navigation index greater
-  // than |target_entry_index|.
-  void PruneForwardEntries(int target_entry_index);
-
  private:
   // Destroys all evicted frames in the BackForwardCache.
   void DestroyEvictedFrames();
@@ -405,8 +395,7 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // browser settings, the main document's URL & HTTP status, etc.
   void PopulateReasonsForMainDocument(
       BackForwardCacheCanStoreDocumentResult& result,
-      RenderFrameHostImpl* render_frame_host,
-      bool is_becoming_forward_entry);
+      RenderFrameHostImpl* render_frame_host);
 
   // This enum indicates what features to include when recording
   // NotRestoredReasons.
@@ -427,13 +416,10 @@ class CONTENT_EXPORT BackForwardCacheImpl
   // through its return value.
   // |requested_features| controls whether we include non-sticky reasons in the
   // result.
-  // |is_becoming_forward_entry| indicates whether the |rfh| is becoming a
-  // forward entry.
   BackForwardCacheCanStoreDocumentResultWithTree PopulateReasonsForPage(
       RenderFrameHostImpl* rfh,
       BackForwardCacheCanStoreDocumentResult& flattened_result,
-      RequestedFeatures requested_features,
-      bool is_becoming_forward_entry);
+      RequestedFeatures requested_features);
 
   // Updates the result to include CacheControlNoStore reasons if the flag is
   // on.
@@ -568,10 +554,6 @@ class CONTENT_EXPORT BackForwardCacheImpl
     // (instead of the reasons for the whole tree).
     std::optional<EvictionInfo> eviction_info_;
   };
-
-  std::optional<size_t> embedder_supplied_cache_size_;
-  std::optional<base::TimeDelta> embedder_supplied_time_to_live_;
-  std::optional<bool> embedder_supplied_cache_forward_entries_allowed_;
 
   std::optional<base::MemoryPressureListenerRegistration>
       memory_pressure_listener_registration_;

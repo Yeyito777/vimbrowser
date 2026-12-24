@@ -224,13 +224,6 @@ class GpuProcessHost final : public BrowserChildProcessHostDelegate,
   scoped_refptr<CATransactionGPUCoordinator> ca_transaction_gpu_coordinator_;
 #endif
 
-  // Track the URLs of the pages which have live offscreen contexts,
-  // assumed to be associated with untrusted content such as WebGL.
-  // For best robustness, when any context lost notification is
-  // received, assume all of these URLs are guilty, and block
-  // automatic execution of 3D content from those domains.
-  std::multiset<GURL> urls_with_live_offscreen_contexts_;
-
   std::unique_ptr<viz::GpuHostImpl> gpu_host_;
 
   base::WeakPtrFactory<GpuProcessHost> weak_ptr_factory_{this};

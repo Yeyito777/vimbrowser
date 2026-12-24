@@ -134,9 +134,6 @@ class HttpAuthCoordinator {
     const GURL url_;
     const scoped_refptr<net::HttpResponseHeaders> response_headers_;
 
-    // Set to true if the extension cancels the request.
-    bool did_cancel_from_extension_ = false;
-
     // Invoking this callback will destroy the wrapper. The one instance this
     // callback should not be invoked is if the wrapper is already destroyed.
     content::LoginDelegate::LoginAuthRequiredCallback callback_;

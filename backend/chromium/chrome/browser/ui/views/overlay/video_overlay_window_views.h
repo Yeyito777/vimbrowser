@@ -313,16 +313,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   // Timer used to update controls bounds.
   std::unique_ptr<base::OneShotTimer> update_controls_bounds_timer_;
 
-  // If set, controls will always either be shown or hidden, instead of showing
-  // and hiding automatically. Only used for testing via
-  // ForceControlsVisibleForTesting().
-  std::optional<bool> force_controls_visible_;
-
-  // If set, title and scrim will always either be shown or hidden, instead of
-  // showing and hiding automatically. Only used for testing via
-  // ForceControlsVisibleForTesting().
-  std::optional<bool> force_title_and_scrim_visible_;
-
   // Views to be shown. The views are first temporarily owned by view_holder_,
   // then passed to this widget's ContentsView which takes ownership.
   raw_ptr<views::View> window_background_view_ = nullptr;

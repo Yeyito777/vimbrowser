@@ -356,8 +356,6 @@ class CONTENT_EXPORT RenderViewHostImpl
   // This controls the lifecycle change and notify the renderer.
   std::unique_ptr<PageLifecycleStateManager> page_lifecycle_state_manager_;
 
-  bool updating_web_preferences_ = false;
-
   // BackForwardCache:
   bool is_in_back_forward_cache_ = false;
 

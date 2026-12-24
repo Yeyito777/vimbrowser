@@ -81,7 +81,6 @@ class ChromeBrowsingDataLifetimeManager : public KeyedService {
   raw_ptr<Profile> profile_;
   raw_ptr<content::BrowsingDataRemover::Observer, DanglingUntriaged>
       testing_data_remover_observer_ = nullptr;
-  std::optional<base::Time> end_time_for_testing_;
   base::WeakPtrFactory<ChromeBrowsingDataLifetimeManager> weak_ptr_factory_{
       this};
 };

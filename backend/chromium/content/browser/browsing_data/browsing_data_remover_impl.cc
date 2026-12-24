@@ -825,12 +825,6 @@ void BrowsingDataRemoverImpl::OnTaskComplete(TracingDataType data_type,
 
   slow_pending_tasks_closure_.Cancel();
 
-  if (!would_complete_callback_.is_null()) {
-    would_complete_callback_.Run(
-        base::BindOnce(&BrowsingDataRemoverImpl::Notify, GetWeakPtr()));
-    return;
-  }
-
   Notify();
 }
 

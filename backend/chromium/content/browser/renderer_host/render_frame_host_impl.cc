@@ -4918,10 +4918,6 @@ bool RenderFrameHostImpl::IsFrozen() {
 void RenderFrameHostImpl::DidCommitProvisionalLoad(
     mojom::DidCommitProvisionalLoadParamsPtr params,
     mojom::DidCommitProvisionalLoadInterfaceParamsPtr interface_params) {
-  if (!MaybeInterceptCommitCallback(nullptr, &params, &interface_params)) {
-    return;
-  }
-
   DCHECK(params);
   DidCommitNavigation(nullptr, std::move(params), std::move(interface_params));
 }
@@ -5040,9 +5036,6 @@ void RenderFrameHostImpl::DidCommitSameDocumentNavigation(
   std::unique_ptr<NavigationRequest> request =
       is_browser_initiated ? std::move(request_entry->second) : nullptr;
   same_document_navigation_requests_.erase(params->navigation_token);
-  if (!MaybeInterceptCommitCallback(request.get(), &params, nullptr)) {
-    return;
-  }
   if (!DidCommitNavigationInternal(std::move(request), std::move(params),
                                    std::move(same_document_params),
                                    did_commit_ipc_received_time)) {
@@ -6792,11 +6785,6 @@ void RenderFrameHostImpl::DispatchLoad() {
                "render_frame_host", this);
 
   // Only active documents are allowed to dispatch load events to the parent.
-  // If we ignored the last commit callback, this RenderFrameHost might be
-  // stuck on the kPendingCommit stage. In this case, just ignore the load.
-  if (did_ignore_last_commit_callback_) {
-    return;
-  }
   // Don't forward the load event to the parent on behalf of inactive
   // RenderFrameHost, which can happen in a race where this inactive
   // RenderFrameHost finishes loading just after the frame navigates away.
@@ -8667,10 +8655,6 @@ void RenderFrameHostImpl::HandleAXEvents(
   if (tree_id != GetAXTreeID()) {
     // The message has arrived after the frame has navigated which means its
     // events are no longer relevant and can be discarded.
-    if (!accessibility_testing_callback_.is_null()) {
-      // The callback must still run, otherwise dump event tests can hang.
-      accessibility_testing_callback_.Run(this, ax::mojom::Event::kNone, 0);
-    }
     return;
   }
 
@@ -8755,24 +8739,6 @@ void RenderFrameHostImpl::HandleAXEvents(
 
   // This call steals the contents of the data to avoid copying.
   SendAccessibilityEventsToManager(updates_and_events);
-
-  // For testing only.
-  if (!accessibility_testing_callback_.is_null()) {
-    if (updates_and_events.events.empty()) {
-      // Objects were marked dirty but no events were provided.
-      // The callback must still run, otherwise dump event tests can hang.
-      accessibility_testing_callback_.Run(this, ax::mojom::Event::kNone, 0);
-    } else {
-      // Call testing callback functions for each event to fire.
-      for (auto& event : updates_and_events.events) {
-        if (static_cast<int>(event.event_type) < 0) {
-          continue;
-        }
-
-        accessibility_testing_callback_.Run(this, event.event_type, event.id);
-      }
-    }
-  }
 
   if (!accessibility_reset_start_.is_null()) {
     base::UmaHistogramMediumTimes(
@@ -9881,8 +9847,7 @@ void RenderFrameHostImpl::CommitNavigation(
     DCHECK_EQ(previous_rfh, this);
     const base::UnguessableToken& navigation_token =
         commit_params->navigation_token;
-    commit_params->has_ua_visual_transition =
-        navigation_request->was_initiated_by_animated_transition();
+    commit_params->has_ua_visual_transition = false;
     DCHECK(GetSameDocumentNavigationRequest(navigation_token));
     bool should_replace_current_entry =
         common_params->should_replace_current_entry;
@@ -11787,23 +11752,6 @@ bool RenderFrameHostImpl::ValidateDidCommitParams(
     return false;
   }
 
-  // Same document navigations should not be possible on post-commit error pages
-  // and would leave the NavigationController in a weird state. Kill the
-  // renderer before getting to NavigationController::RendererDidNavigate if
-  // that happens.
-  if (is_same_document_navigation) {
-    // `owner_` must exist, because `DidCommitSameDocumentNavigation()` returns
-    // early for RenderFrameHost pending deletion or in the BackForwardCache.
-    CHECK(owner_);
-    if (owner_->GetCurrentNavigator()
-            .controller()
-            .has_post_commit_error_entry()) {
-      bad_message::ReceivedBadMessage(
-          process, bad_message::NC_SAME_DOCUMENT_POST_COMMIT_ERROR);
-      return false;
-    }
-  }
-
   // Check(s) specific to sub-frame navigation.
   if (navigation_request && !is_main_frame()) {
     if (!CanSubframeCommitOriginAndUrl(navigation_request)) {
@@ -13154,10 +13102,6 @@ void RenderFrameHostImpl::DidCommitNavigation(
   // the map of NavigationRequests.
   if (committing_navigation_request) {
     committing_navigation_request->IgnoreCommitInterfaceDisconnection();
-    if (!MaybeInterceptCommitCallback(committing_navigation_request, &params,
-                                      &interface_params)) {
-      return;
-    }
 
     auto find_request =
         navigation_requests_.find(committing_navigation_request);
@@ -13394,19 +13338,6 @@ base::WeakPtr<ServiceWorkerClient>
 RenderFrameHostImpl::GetLastCommittedServiceWorkerClient() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return last_committed_service_worker_client_;
-}
-
-bool RenderFrameHostImpl::MaybeInterceptCommitCallback(
-    NavigationRequest* navigation_request,
-    mojom::DidCommitProvisionalLoadParamsPtr* params,
-    mojom::DidCommitProvisionalLoadInterfaceParamsPtr* interface_params) {
-  if (commit_callback_interceptor_) {
-    did_ignore_last_commit_callback_ =
-        !commit_callback_interceptor_->WillProcessDidCommitNavigation(
-            navigation_request, params, interface_params);
-    return !did_ignore_last_commit_callback_;
-  }
-  return true;
 }
 
 void RenderFrameHostImpl::PostMessageEvent(
@@ -14285,7 +14216,7 @@ void RenderFrameHostImpl::MaybeEvictFromBackForwardCache() {
   RenderFrameHostImpl* outermost_main_frame = GetOutermostMainFrame();
   BackForwardCacheCanStoreDocumentResultWithTree bfcache_eligibility =
       GetBackForwardCache().GetCurrentBackForwardCacheEligibility(
-          outermost_main_frame, /*is_becoming_forward_entry=*/false);
+          outermost_main_frame);
 
   TRACE_EVENT("navigation",
               "RenderFrameHostImpl::MaybeEvictFromBackForwardCache",

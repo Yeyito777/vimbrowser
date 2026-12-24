@@ -1601,12 +1601,6 @@ class CONTENT_EXPORT WebContentsImpl
   // presenting through tab capture APIs.
   mojo::Remote<device::mojom::WakeLock> capture_wake_lock_;
 
-#if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-  // The number of nested calls to ForbidExternalPopupMenus(). External popups
-  // UI will be disabled when the counter is nonzero.
-  int external_popup_menus_forbid_counter_ = 0;
-#endif  // BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-
   // Remote end of the connection for sending delegated ink points to viz to
   // support the delegated ink trails feature.
   mojo::Remote<gfx::mojom::DelegatedInkPointRenderer>
@@ -1712,9 +1706,6 @@ class CONTENT_EXPORT WebContentsImpl
   std::unique_ptr<NavigationController::LoadURLParams> delayed_load_url_params_;
   base::OnceCallback<void(content::NavigationHandle&)>
       delayed_navigation_handle_callback_;
-
-  // Whether zoom gestures (pinch, double-tap) should be ignored.
-  bool ignore_zoom_gestures_ = false;
 
   // Whether the last JavaScript dialog shown was suppressed. Used for testing.
   bool last_dialog_suppressed_;
