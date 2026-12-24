@@ -49,7 +49,6 @@ class MenuHost : public Widget, public WidgetObserver {
     gfx::Rect bounds;
     raw_ptr<View> contents_view = nullptr;
     bool do_capture = false;
-    gfx::NativeView native_view_for_gestures;
     // Window that is stacked below a new menu window (can be different from the
     // |parent|).
     raw_ptr<Widget> context = nullptr;
@@ -57,8 +56,6 @@ class MenuHost : public Widget, public WidgetObserver {
     // Additional information that helps to position anchored windows in such
     // backends as Wayland.
     ui::OwnedWindowAnchor owned_window_anchor;
-
-    gfx::AcceleratedWidget parent_widget = gfx::kNullAcceleratedWidget;
   };
 
   explicit MenuHost(SubmenuView* submenu);
@@ -114,8 +111,6 @@ class MenuHost : public Widget, public WidgetObserver {
   Widget* GetOwner();
 
   base::ScopedObservation<Widget, WidgetObserver> owner_observation_{this};
-
-  gfx::NativeView native_view_for_gestures_ = gfx::NativeView();
 
   // The view we contain, owned by `MenuItemView`.
   raw_ptr<SubmenuView> submenu_ = nullptr;

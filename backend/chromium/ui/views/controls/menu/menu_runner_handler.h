@@ -16,7 +16,6 @@ class Rect;
 namespace views {
 
 enum class MenuAnchorPosition;
-class MenuButtonController;
 class Widget;
 
 // Used internally by MenuRunner to show the menu. Can be set in tests (see
@@ -25,7 +24,6 @@ class VIEWS_EXPORT MenuRunnerHandler {
  public:
   virtual ~MenuRunnerHandler() = default;
   virtual void RunMenuAt(Widget* parent,
-                         MenuButtonController* button_controller,
                          const gfx::Rect& bounds,
                          MenuAnchorPosition anchor,
                          ui::mojom::MenuSourceType source_type,

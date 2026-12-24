@@ -49,13 +49,6 @@ namespace views {
 
 namespace {
 
-static constexpr float kBackgroundBlurSigma = 30.f;
-static constexpr float kBackgroundBlurQuality = 0.33f;
-
-bool ShouldApplyBackgroundBlur() {
-  return true;
-}
-
 // MenuScrollButton ------------------------------------------------------------
 
 // MenuScrollButton is used for the scroll buttons when not all menu items fit
@@ -234,24 +227,9 @@ END_METADATA
 // MenuScrollViewContainer ----------------------------------------------------
 
 MenuScrollViewContainer::MenuScrollViewContainer(SubmenuView* content_view)
-    : content_view_(content_view),
-      use_ash_system_ui_layout_(content_view->GetMenuItem()
-                                    ->GetMenuController()
-                                    ->use_ash_system_ui_layout()) {
+    : content_view_(content_view) {
   SetUseDefaultFillLayout(true);
   background_view_ = AddChildView(std::make_unique<View>());
-  if (use_ash_system_ui_layout_) {
-    // Enable background blur for ChromeOS system context menu.
-    background_view_->SetPaintToLayer();
-    auto* background_layer = background_view_->layer();
-    background_layer->SetName("MenuScrollViewContainer/background");
-    if (ShouldApplyBackgroundBlur()) {
-      background_layer->SetFillsBoundsOpaquely(false);
-      background_layer->SetBackgroundBlur(kBackgroundBlurSigma);
-      background_layer->SetBackdropFilterQuality(kBackgroundBlurQuality);
-    }
-  }
-
   auto* layout =
       background_view_->SetLayoutManager(std::make_unique<views::FlexLayout>());
   layout->SetOrientation(views::LayoutOrientation::kVertical);
@@ -311,22 +289,6 @@ int MenuScrollViewContainer::GetCornerRadius() const {
       content_view_->GetMenuItem()->GetMenuController());
 }
 
-gfx::RoundedCornersF MenuScrollViewContainer::GetRoundedCorners() const {
-  // The controller could be null during context menu being closed.
-  auto* menu_controller = content_view_->GetMenuItem()->GetMenuController();
-  if (!menu_controller) {
-    return background_rounded_corners_;
-  }
-
-  std::optional<gfx::RoundedCornersF> rounded_corners =
-      menu_controller->rounded_corners();
-  if (rounded_corners.has_value()) {
-    return rounded_corners.value();
-  }
-
-  return background_rounded_corners_;
-}
-
 gfx::Insets MenuScrollViewContainer::GetInsets() const {
   return View::GetInsets() + additional_insets_;
 }
@@ -343,11 +305,6 @@ gfx::Size MenuScrollViewContainer::CalculatePreferredSize(
 void MenuScrollViewContainer::OnPaintBackground(gfx::Canvas* canvas) {
   if (background()) {
     View::OnPaintBackground(canvas);
-    return;
-  }
-
-  // ChromeOS system UI menu uses 'background_view_' to paint background.
-  if (use_ash_system_ui_layout_ && background_view_->background()) {
     return;
   }
 
@@ -482,15 +439,8 @@ void MenuScrollViewContainer::CreateBubbleBorder() {
   bubble_border->set_draw_border_stroke(menu_config.use_outer_border);
 
   const int border_radius = GetCornerRadius();
-  if (use_ash_system_ui_layout_ || border_radius) {
-    if (const auto* const menu_controller =
-            content_view_->GetMenuItem()->GetMenuController();
-        use_ash_system_ui_layout_ && menu_controller &&
-        menu_controller->rounded_corners().has_value()) {
-      bubble_border->set_rounded_corners(GetRoundedCorners());
-    } else {
-      bubble_border->set_rounded_corners(gfx::RoundedCornersF(border_radius));
-    }
+  if (border_radius) {
+    bubble_border->set_rounded_corners(gfx::RoundedCornersF(border_radius));
   }
 
   // The border stroke is expected to appear inside the "border size" region,
@@ -500,10 +450,7 @@ void MenuScrollViewContainer::CreateBubbleBorder() {
   outside_border_insets_ = bubble_border->GetInsets() - border_thickness;
   additional_insets_ =
       gfx::Insets::VH(
-          use_ash_system_ui_layout_
-              ? menu_config.vertical_touchable_menu_item_padding
-              : menu_config.rounded_menu_vertical_border_size.value_or(
-                    border_radius),
+          menu_config.rounded_menu_vertical_border_size.value_or(border_radius),
           menu_config.menu_horizontal_border_size) -
       // Omit any portion of the bubble border insets that are inside the
       // border, lest we double-count them.
@@ -514,23 +461,7 @@ void MenuScrollViewContainer::CreateBubbleBorder() {
 
   background_rounded_corners_ = bubble_border->rounded_corners();
 
-  // If the menu uses Ash system UI layout, use `background_view` to build a
-  // blurry background with highlight border. Otherwise, use default
-  // BubbleBackground.
-  if (use_ash_system_ui_layout_) {
-    // The bubble border only draws the shadow, while the background view draws
-    // the visible border, so the insets must be inside the background view's
-    // content, not outside the background view.
-    scroll_view_->GetContents()->SetBorder(
-        CreateEmptyBorder(std::exchange(additional_insets_, {})));
-
-    background_view_->SetBackground(
-        CreateRoundedRectBackground(id, background_rounded_corners_));
-    background_view_->layer()->SetRoundedCornerRadius(GetRoundedCorners());
-
-  } else {
-    SetBackground(std::make_unique<BubbleBackground>(bubble_border.get()));
-  }
+  SetBackground(std::make_unique<BubbleBackground>(bubble_border.get()));
   SetBorder(std::move(bubble_border));
 }
 

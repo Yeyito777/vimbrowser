@@ -255,21 +255,6 @@ bool MenuModelAdapter::IsItemChecked(int id) const {
   return model->IsItemCheckedAt(index);
 }
 
-MenuItemView* MenuModelAdapter::GetSiblingMenu(MenuItemView* menu,
-                                               const gfx::Point& screen_point,
-                                               MenuAnchorPosition* anchor,
-                                               bool* has_mnemonics,
-                                               MenuButton** button) {
-  // Look up the menu model for this menu.
-  const auto map_iterator = menu_map_.find(menu);
-  if (map_iterator != menu_map_.end()) {
-    map_iterator->second->MouseOutsideMenu(screen_point);
-    return nullptr;
-  }
-
-  NOTREACHED();
-}
-
 void MenuModelAdapter::OnUnhandledOpenSubmenu(MenuItemView* menu, bool is_rtl) {
   // Look up the menu model for this menu.
   const auto map_iterator = menu_map_.find(menu);

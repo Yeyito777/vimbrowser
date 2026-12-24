@@ -288,8 +288,7 @@ void CefWindowImpl::ShowMenu(CefMenuModelImpl* menu_model,
       menu_model->model(), views::MenuRunner::CONTEXT_MENU,
       base::BindRepeating(&CefWindowImpl::MenuClosed, this));
 
-  menu_runner_->RunMenuAt(widget_, nullptr,
-                          gfx::Rect(screen_point, gfx::Size()),
+  menu_runner_->RunMenuAt(widget_, gfx::Rect(screen_point, gfx::Size()),
                           views::MenuAnchorPosition::kTopRight,
                           ui::mojom::MenuSourceType::kNone);
 }

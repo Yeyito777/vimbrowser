@@ -138,14 +138,6 @@ bool MenuDelegate::ShouldCloseOnDragComplete() {
   return true;
 }
 
-MenuItemView* MenuDelegate::GetSiblingMenu(MenuItemView* menu,
-                                           const gfx::Point& screen_point,
-                                           MenuAnchorPosition* anchor,
-                                           bool* has_mnemonics,
-                                           MenuButton** button) {
-  return nullptr;
-}
-
 int MenuDelegate::GetMaxWidthForMenu(MenuItemView* menu) {
   // NOTE: this needs to be large enough to accommodate the wrench menu with
   // big fonts.

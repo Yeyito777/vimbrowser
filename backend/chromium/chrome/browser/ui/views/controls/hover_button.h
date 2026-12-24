@@ -17,7 +17,7 @@
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/color/color_variant.h"
 #include "ui/views/controls/button/button.h"
-#include "ui/views/controls/button/menu_button.h"
+#include "ui/views/controls/button/label_button.h"
 #include "ui/views/metadata/view_factory.h"
 
 namespace media_router {

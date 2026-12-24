@@ -10,8 +10,6 @@
 #include "base/check_op.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
-#include "base/metrics/histogram_macros.h"
-#include "base/notimplemented.h"
 #include "base/scoped_observation.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
@@ -99,21 +97,6 @@ class PreMenuEventDispatchHandler : public ui::EventHandler,
 };
 #endif  // USE_AURA
 
-void TransferGesture(ui::GestureRecognizer* gesture_recognizer,
-                     gfx::NativeView source,
-                     gfx::NativeView target) {
-#if defined(USE_AURA)
-  // Use kCancel for the transfer touches behavior to ensure that `source` sees
-  // a valid touch stream. If kCancel is not used source's touch state may not
-  // be valid after the menu is closed, potentially causing it to drop touch
-  // events it encounters immediately after the menu is closed.
-  gesture_recognizer->TransferEventsTo(source, target,
-                                       ui::TransferTouchesBehavior::kCancel);
-#else
-  NOTIMPLEMENTED();
-#endif  // defined(USE_AURA)
-}
-
 }  // namespace internal
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -153,8 +136,6 @@ void MenuHost::InitMenuHost(const InitParams& init_params) {
                                        : gfx::NativeWindow();
   params.bounds = init_params.bounds;
 
-  params.parent_widget = init_params.parent_widget;
-
 #if defined(USE_AURA)
   params.init_properties_container.SetProperty(aura::client::kOwnedWindowAnchor,
                                                init_params.owned_window_anchor);
@@ -162,30 +143,11 @@ void MenuHost::InitMenuHost(const InitParams& init_params) {
   // If MenuHost has no parent widget, it needs to be marked
   // Activatable, so that calling Show in ShowMenuHost will
   // get keyboard focus.
-  if (init_params.parent == nullptr &&
-      init_params.parent_widget == gfx::kNullAcceleratedWidget) {
+  if (init_params.parent == nullptr) {
     params.activatable = Widget::InitParams::Activatable::kYes;
   }
 
   Init(std::move(params));
-  std::optional<std::string> show_menu_host_duration_histogram =
-      menu_controller->TakeShowMenuHostDurationHistogram();
-  CHECK(!menu_controller->TakeShowMenuHostDurationHistogram().has_value());
-  if (show_menu_host_duration_histogram.has_value()) {
-    // Register callback to emit histogram to measure the time from when the
-    // menu host is initialized to successful presentation of the next frame
-    // handled by the compositor of menu host's widget.
-    GetCompositor()->RequestSuccessfulPresentationTimeForNextFrame(
-        base::BindOnce(
-            [](std::string histogram, base::TimeTicks menu_host_init_time,
-               const viz::FrameTimingDetails& frame_timing_details) {
-              base::TimeTicks presentation_time =
-                  frame_timing_details.presentation_feedback.timestamp;
-              UMA_HISTOGRAM_TIMES(histogram,
-                                  presentation_time - menu_host_init_time);
-            },
-            show_menu_host_duration_histogram.value(), base::TimeTicks::Now()));
-  }
 
 #if defined(USE_AURA)
   pre_dispatch_handler_ =
@@ -197,7 +159,6 @@ void MenuHost::InitMenuHost(const InitParams& init_params) {
   if (init_params.parent) {
     owner_observation_.Observe(init_params.parent);
   }
-  native_view_for_gestures_ = init_params.native_view_for_gestures;
   SetContentsView(init_params.contents_view);
   ShowMenuHost(init_params.do_capture);
 }
@@ -220,20 +181,7 @@ void MenuHost::ShowMenuHost(bool do_capture) {
   }
 
   if (do_capture) {
-    MenuController* menu_controller =
-        submenu_->GetMenuItem()->GetMenuController();
-    if (menu_controller && menu_controller->send_gesture_events_to_owner()) {
-      // TransferGesture when owner needs gesture events so that the incoming
-      // touch events after MenuHost is created are properly translated into
-      // gesture events instead of being dropped.
-      gfx::NativeView source_view = native_view_for_gestures_
-                                        ? native_view_for_gestures_
-                                        : GetOwner()->GetNativeView();
-      internal::TransferGesture(GetGestureRecognizer(), source_view,
-                                GetNativeView());
-    } else {
-      GetGestureRecognizer()->CancelActiveTouchesExcept(nullptr);
-    }
+    GetGestureRecognizer()->CancelActiveTouchesExcept(nullptr);
 
     // If MenuHost has no parent widget, it needs to call Show to get focus,
     // so that it will get keyboard events.
@@ -245,16 +193,6 @@ void MenuHost::ShowMenuHost(bool do_capture) {
 }
 
 void MenuHost::HideMenuHost() {
-  MenuController* menu_controller =
-      submenu_->GetMenuItem()->GetMenuController();
-  if (GetOwner() && menu_controller &&
-      menu_controller->send_gesture_events_to_owner()) {
-    gfx::NativeView target_view = native_view_for_gestures_
-                                      ? native_view_for_gestures_
-                                      : GetOwner()->GetNativeView();
-    internal::TransferGesture(GetGestureRecognizer(), GetNativeView(),
-                              target_view);
-  }
   ignore_capture_lost_ = true;
   ReleaseMenuHostCapture();
   Hide();
@@ -381,7 +319,6 @@ gfx::Insets MenuHost::GetCustomInsetsInDIP() const {
 void MenuHost::OnWidgetDestroying(Widget* widget) {
   DCHECK_EQ(GetOwner(), widget);
   owner_observation_.Reset();
-  native_view_for_gestures_ = gfx::NativeView();
 }
 
 Widget* MenuHost::GetOwner() {

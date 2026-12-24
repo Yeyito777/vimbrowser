@@ -40,17 +40,11 @@ void MenuRunnerImplMac::Release() {
   delete this;
 }
 
-void MenuRunnerImplMac::RunMenuAt(
-    Widget* parent,
-    MenuButtonController* button_controller,
-    const gfx::Rect& bounds,
-    MenuAnchorPosition anchor,
-    ui::mojom::MenuSourceType source_type,
-    int32_t run_types,
-    gfx::NativeView native_view_for_gestures,
-    gfx::AcceleratedWidget parent_widget,
-    std::optional<gfx::RoundedCornersF> corners,
-    std::optional<std::string> show_menu_host_duration_histogram) {
+void MenuRunnerImplMac::RunMenuAt(Widget* parent,
+                                  const gfx::Rect& bounds,
+                                  MenuAnchorPosition anchor,
+                                  ui::mojom::MenuSourceType source_type,
+                                  int32_t run_types) {
   if (!implementation_) {
     if (remote_cocoa::IsWindowRemote(parent->GetNativeWindow())) {
       implementation_ =
@@ -60,10 +54,7 @@ void MenuRunnerImplMac::RunMenuAt(
           new MenuRunnerImplCocoa(menu_model_, on_menu_closed_callback_);
     }
   }
-  implementation_->RunMenuAt(parent, button_controller, bounds, anchor,
-                             source_type, run_types, native_view_for_gestures,
-                             parent_widget, corners,
-                             show_menu_host_duration_histogram);
+  implementation_->RunMenuAt(parent, bounds, anchor, source_type, run_types);
 }
 
 void MenuRunnerImplMac::Cancel() {

@@ -280,7 +280,7 @@ void ScrollBar::ShowContextMenuForViewImpl(
   menu_runner_ = std::make_unique<MenuRunner>(
       menu_model_.get(),
       MenuRunner::HAS_MNEMONICS | views::MenuRunner::CONTEXT_MENU);
-  menu_runner_->RunMenuAt(GetWidget(), nullptr, gfx::Rect(p, gfx::Size()),
+  menu_runner_->RunMenuAt(GetWidget(), gfx::Rect(p, gfx::Size()),
                           MenuAnchorPosition::kTopLeft, source_type);
 }
 

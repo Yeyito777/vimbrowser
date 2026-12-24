@@ -26,9 +26,6 @@ class MenuControllerDelegate {
                             MenuItemView* menu,
                             int mouse_event_flags) = 0;
 
-  // Invoked when the MenuDelegate::GetSiblingMenu() returns non-NULL.
-  virtual void SiblingMenuCreated(MenuItemView* menu) = 0;
-
  protected:
   virtual ~MenuControllerDelegate() = default;
 };

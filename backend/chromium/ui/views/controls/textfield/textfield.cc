@@ -1263,8 +1263,7 @@ void Textfield::ShowContextMenuForViewImpl(
     const gfx::Point& point,
     ui::mojom::MenuSourceType source_type) {
   UpdateContextMenu();
-  context_menu_runner_->RunMenuAt(GetWidget(), nullptr,
-                                  gfx::Rect(point, gfx::Size()),
+  context_menu_runner_->RunMenuAt(GetWidget(), gfx::Rect(point, gfx::Size()),
                                   MenuAnchorPosition::kTopLeft, source_type);
 }
 

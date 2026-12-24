@@ -159,10 +159,7 @@ void SubmenuView::UpdateMenuPartSizes() {
 
   label_start_ = parent_menu_item_->GetContentStart() + icon_area_width_;
   if (icon_area_width_) {
-    const auto* const controller = parent_menu_item_->GetMenuController();
-    label_start_ += (controller && controller->use_ash_system_ui_layout())
-                        ? config.touchable_item_horizontal_padding
-                        : config.icon_label_spacing;
+    label_start_ += config.icon_label_spacing;
   }
 
   if (config.icons_in_label) {
@@ -247,8 +244,6 @@ gfx::Size SubmenuView::CalculatePreferredSize(
   int max_complex_width = 0;
   // The max. width of items which contain a label and maybe an accelerator.
   int max_simple_width = 0;
-  // The minimum width of touchable items.
-  int touchable_minimum_width = 0;
 
   // We perform the size calculation in two passes. In the first pass, we
   // calculate the width of the menu. In the second, we calculate the height
@@ -267,7 +262,6 @@ gfx::Size SubmenuView::CalculatePreferredSize(
       max_complex_width =
           std::max(max_complex_width,
                    dimensions.standard_width + dimensions.children_width);
-      touchable_minimum_width = dimensions.standard_width;
     } else {
       max_complex_width =
           std::max(max_complex_width, child->GetPreferredSize({}).width());
@@ -284,11 +278,6 @@ gfx::Size SubmenuView::CalculatePreferredSize(
       max_complex_width,
       std::max(max_simple_width + max_minor_text_width_ + insets.width(),
                minimum_preferred_width_ - 2 * insets.width()));
-
-  if (parent_menu_item_->GetMenuController() &&
-      parent_menu_item_->GetMenuController()->use_ash_system_ui_layout()) {
-    width = std::max(touchable_minimum_width, width);
-  }
 
   // Then, the height for that width.
   const int menu_item_width = width - insets.width();
@@ -636,9 +625,7 @@ bool SubmenuView::GetShowSelection(const MenuItemView* item) const {
 
 MenuScrollViewContainer* SubmenuView::GetScrollViewContainer() {
   // Perform null checks for scroll_view_container and MenuController since
-  // MenuScrollViewContainer constructor is invoked later, which uses
-  // menucontroller to determine the value of the use_ash_system_ui_layout_
-  // variable.
+  // MenuScrollViewContainer is constructed later.
   if (!scroll_view_container_ && !parent_menu_item_->GetMenuController()) {
     return nullptr;
   }

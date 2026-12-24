@@ -64,17 +64,11 @@ void MenuRunnerImplCocoa::Release() {
   }
 }
 
-void MenuRunnerImplCocoa::RunMenuAt(
-    Widget* parent,
-    MenuButtonController* button_controller,
-    const gfx::Rect& bounds,
-    MenuAnchorPosition anchor,
-    ui::mojom::MenuSourceType source_type,
-    int32_t run_types,
-    gfx::NativeView native_view_for_gestures,
-    gfx::AcceleratedWidget /*parent_widget*/,
-    std::optional<gfx::RoundedCornersF> corners,
-    std::optional<std::string> show_menu_host_duration_histogram) {
+void MenuRunnerImplCocoa::RunMenuAt(Widget* parent,
+                                    const gfx::Rect& bounds,
+                                    MenuAnchorPosition anchor,
+                                    ui::mojom::MenuSourceType source_type,
+                                    int32_t run_types) {
   DCHECK(!IsRunning());
   DCHECK(parent);
   CHECK(run_types & MenuRunner::CONTEXT_MENU);

@@ -8,8 +8,6 @@
 #include <stdint.h>
 
 #include <memory>
-#include <set>
-#include <string>
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
@@ -18,10 +16,6 @@
 #include "ui/views/controls/menu/menu_controller_delegate.h"
 #include "ui/views/controls/menu/menu_runner_impl_interface.h"
 #include "ui/views/views_export.h"
-
-namespace gfx {
-class RoundedCornersF;
-}  // namespace gfx
 
 namespace views {
 
@@ -48,18 +42,11 @@ class VIEWS_EXPORT MenuRunnerImpl : public MenuRunnerImplInterface,
 
   bool IsRunning() const override;
   void Release() override;
-  using MenuRunnerImplInterface::RunMenuAt;
-  void RunMenuAt(
-      Widget* parent,
-      MenuButtonController* button_controller,
-      const gfx::Rect& bounds,
-      MenuAnchorPosition anchor,
-      ui::mojom::MenuSourceType source_type,
-      int32_t run_types,
-      gfx::NativeView native_view_for_gestures,
-      gfx::AcceleratedWidget parent_widget,
-      std::optional<gfx::RoundedCornersF> corners,
-      std::optional<std::string> show_menu_host_duration_histogram) override;
+  void RunMenuAt(Widget* parent,
+                 const gfx::Rect& bounds,
+                 MenuAnchorPosition anchor,
+                 ui::mojom::MenuSourceType source_type,
+                 int32_t run_types) override;
   void Cancel() override;
   base::TimeTicks GetClosingEventTime() const override;
 
@@ -67,7 +54,6 @@ class VIEWS_EXPORT MenuRunnerImpl : public MenuRunnerImplInterface,
   void OnMenuClosed(NotifyType type,
                     MenuItemView* menu,
                     int mouse_event_flags) override;
-  void SiblingMenuCreated(MenuItemView* menu) override;
 
  private:
   friend class ::views::test::MenuRunnerDestructionTest;
@@ -75,7 +61,7 @@ class VIEWS_EXPORT MenuRunnerImpl : public MenuRunnerImplInterface,
   ~MenuRunnerImpl() override;
 
   // Returns true if mnemonics should be shown in the menu.
-  bool ShouldShowMnemonics(int32_t run_types);
+  bool ShouldShowMnemonics();
 
   // Created and set as the delegate of the MenuItemView if Release() is
   // invoked.  This is done to make sure the delegate isn't notified after
@@ -85,9 +71,6 @@ class VIEWS_EXPORT MenuRunnerImpl : public MenuRunnerImplInterface,
 
   // The menu.
   std::unique_ptr<MenuItemView> menu_;
-
-  // Any sibling menus. Does not include |menu_|. We own these too.
-  std::set<raw_ptr<MenuItemView, SetExperimental>> sibling_menus_;
 
   // Are we in run waiting for it to return?
   bool running_ = false;

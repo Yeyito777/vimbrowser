@@ -81,11 +81,6 @@ class VIEWS_EXPORT MenuScrollViewContainer : public View {
   // Returns the corner radius according to the `MenuConfig`.
   int GetCornerRadius() const;
 
-  // Calculates the rounded corners of the view based on either
-  // `rounded_corners()` if it's set in `MenuController`, or else
-  // `GetCornerRadius()`.
-  gfx::RoundedCornersF GetRoundedCorners() const;
-
   class MenuScrollView;
 
   // The background view.
@@ -112,9 +107,6 @@ class VIEWS_EXPORT MenuScrollViewContainer : public View {
 
   // Any additional insets to add inside the border.
   gfx::Insets additional_insets_;
-
-  // Whether the menu uses ash system UI layout.
-  const bool use_ash_system_ui_layout_;
 
   std::optional<ui::ColorId> border_color_id_;
 };

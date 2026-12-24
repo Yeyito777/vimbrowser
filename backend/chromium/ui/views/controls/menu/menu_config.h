@@ -64,10 +64,6 @@ struct VIEWS_EXPORT MenuConfig {
   // Margins between the item top/bottom and its contents.
   int item_vertical_margin = 4;
 
-  // Margins between the item top/bottom and its contents for ash system ui
-  // layout.
-  int ash_item_vertical_margin = 4;
-
   // Minimum dimensions used for entire items. If these are nonzero, they
   // override the vertical margin constants given above - the item's text and
   // icon are vertically centered within these heights.
@@ -80,15 +76,9 @@ struct VIEWS_EXPORT MenuConfig {
   // Horizontal padding between components in a menu item.
   int item_horizontal_padding = 8;
 
-  // Horizontal padding between components in a touchable menu item.
-  int touchable_item_horizontal_padding = 16;
-
   // Additional padding between the item left/right and its contents. Note that
   // the final padding will also include `item_horizontal_padding`.
   int item_horizontal_border_padding = 0;
-
-  // Horizontal border padding in a menu item for ash system ui layout.
-  int ash_item_horizontal_border_padding = 0;
 
   // Size (width and height) of arrow bounding box.
   int arrow_size = 8;
@@ -166,9 +156,6 @@ struct VIEWS_EXPORT MenuConfig {
   // Menus lay out as if some items have checkmarks, even if none do.
   bool always_reserve_check_region = false;
 
-  // True if a combobox menu should put a checkmark next to the selected item.
-  bool check_selected_combobox_item = false;
-
   // Delay, in ms, between when menus are selected or moused over and the menu
   // appears.
   int show_delay = 400;
@@ -179,23 +166,11 @@ struct VIEWS_EXPORT MenuConfig {
   // Anchor offset for touchable menus created by a touch event.
   int touchable_anchor_offset = 8;
 
-  // Height of child MenuItemViews for touchable menus.
-  int touchable_menu_height = 36;
-
-  // Minimum width of touchable menus.
-  int touchable_menu_min_width = 256;
-
-  // Maximum width of touchable menus.
-  int touchable_menu_max_width = 352;
-
   // Shadow elevation of bubble menus.
   int bubble_menu_shadow_elevation = 12;
 
   // Shadow elevation of bubble submenus.
   int bubble_submenu_shadow_elevation = 16;
-
-  // Vertical padding for touchable menus.
-  int vertical_touchable_menu_item_padding = 8;
 
   // Padding at the start of a padded separator (ui::PADDED_SEPARATOR).
   int padded_separator_start_padding = 64;
@@ -220,14 +195,10 @@ struct VIEWS_EXPORT MenuConfig {
   int corner_radius = LayoutProvider::Get()->GetCornerRadiusMetric(
       ShapeContextTokens::kMenuRadius);
 
-  // Radius of "auxiliary" rounded corners - comboboxes and context menus.
+  // Radius of "auxiliary" rounded corners - context menus.
   // Must be >= 0.
   int auxiliary_corner_radius = LayoutProvider::Get()->GetCornerRadiusMetric(
       ShapeContextTokens::kMenuAuxRadius);
-
-  // Radius of the rounded corners of the touchable menu border
-  int touchable_corner_radius = LayoutProvider::Get()->GetCornerRadiusMetric(
-      ShapeContextTokens::kMenuTouchRadius);
 
  private:
   // Set configuration as appropriate for the current platform. Called after

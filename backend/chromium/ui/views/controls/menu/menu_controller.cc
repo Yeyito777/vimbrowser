@@ -40,7 +40,7 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/views/accessibility/view_accessibility.h"
-#include "ui/views/controls/button/menu_button.h"
+#include "ui/views/controls/button/button.h"
 #include "ui/views/controls/menu/menu_config.h"
 #include "ui/views/controls/menu/menu_controller_delegate.h"
 #include "ui/views/controls/menu/menu_host_root_view.h"
@@ -500,15 +500,12 @@ void MenuController::OnWidgetShowStateChanged(Widget* widget) {
 }
 
 void MenuController::Run(Widget* parent,
-                         MenuButtonController* button_controller,
                          MenuItemView* root,
                          const gfx::Rect& anchor_bounds,
                          MenuAnchorPosition position,
                          ui::mojom::MenuSourceType source_type,
                          MenuType menu_type,
-                         bool is_nested_drag,
-                         gfx::NativeView native_view_for_gestures,
-                         gfx::AcceleratedWidget parent_widget) {
+                         bool is_nested_drag) {
   exit_type_ = ExitType::kNone;
   possible_drag_ = false;
   drag_in_progress_ = false;
@@ -536,9 +533,8 @@ void MenuController::Run(Widget* parent,
             static_cast<const ui::MouseEvent*>(event)->location());
       } else if constexpr (views::PlatformStyle::
                                kAutoSelectFirstMenuItemFromKeyboard) {
-        if (!IsEditableCombobox() &&
-            (source_type == ui::mojom::MenuSourceType::kKeyboard ||
-             is_key_event)) {
+        if (source_type == ui::mojom::MenuSourceType::kKeyboard ||
+            is_key_event) {
           // On Windows, we want to select the first menu item when the menu is
           // opened via keyboard. This is because NVDA expects the focus to be
           // on a menu item when the menu is opened via keyboard.
@@ -561,7 +557,7 @@ void MenuController::Run(Widget* parent,
     state_.hot_button = hot_button_;
     hot_button_ = nullptr;
     // We're already showing, push the current state.
-    menu_stack_.emplace_back(state_, std::move(pressed_lock_));
+    menu_stack_.push_back(state_);
 
     // The context menu should be owned by the same parent.
     DCHECK_EQ(owner_, parent);
@@ -575,9 +571,6 @@ void MenuController::Run(Widget* parent,
     if (owner_) {
       owner_->AddObserver(this);
     }
-
-    native_view_for_gestures_ = native_view_for_gestures;
-    parent_widget_ = parent_widget;
 
     // Only create a MenuPreTargetHandler for non-nested menus. Nested menus
     // will use the existing one.
@@ -619,11 +612,6 @@ void MenuController::Run(Widget* parent,
   } else {
     // Set the selection, which opens the initial menu.
     SetSelection(root, SELECTION_OPEN_SUBMENU | SELECTION_UPDATE_IMMEDIATELY);
-  }
-
-  if (button_controller) {
-    pressed_lock_ = button_controller->TakeLock(
-        false, ui::LocatedEvent::FromIfValid(event));
   }
 
   if (for_drop_) {
@@ -700,18 +688,6 @@ void MenuController::AddNestedDelegate(
     internal::MenuControllerDelegate* delegate) {
   delegate_stack_.push_back(delegate);
   delegate_ = delegate;
-}
-
-bool MenuController::IsCombobox() const {
-  return IsEditableCombobox() || IsReadonlyCombobox();
-}
-
-bool MenuController::IsEditableCombobox() const {
-  return combobox_type_ == ComboboxType::kEditable;
-}
-
-bool MenuController::IsReadonlyCombobox() const {
-  return combobox_type_ == ComboboxType::kReadonly;
 }
 
 bool MenuController::IsContextMenu() const {
@@ -832,16 +808,13 @@ bool MenuController::OnMouseDragged(SubmenuView* source,
                    SELECTION_OPEN_SUBMENU);
     }
   } else if (part.type == MenuPartType::kNone) {
-    // If there is a sibling menu, show it. Otherwise, if the user has selected
-    // a menu item with no accompanying sibling menu or submenu, move selection
-    // back to the parent menu item.
-    if (!ShowSiblingMenu(source, event.location())) {
-      if (!part.is_scroll() && pending_state_.item &&
-          pending_state_.item->GetParentMenuItem() &&
-          !pending_state_.item->SubmenuIsShowing()) {
-        SetSelection(pending_state_.item->GetParentMenuItem(),
-                     SELECTION_OPEN_SUBMENU);
-      }
+    // If the user has selected a menu item with no accompanying submenu, move
+    // selection back to the parent menu item.
+    if (!part.is_scroll() && pending_state_.item &&
+        pending_state_.item->GetParentMenuItem() &&
+        !pending_state_.item->SubmenuIsShowing()) {
+      SetSelection(pending_state_.item->GetParentMenuItem(),
+                   SELECTION_OPEN_SUBMENU);
     }
   }
   UpdateActiveMouseView(source, event, mouse_menu);
@@ -998,24 +971,6 @@ bool MenuController::OnMouseWheel(SubmenuView* source,
 
 void MenuController::OnGestureEvent(SubmenuView* source,
                                     ui::GestureEvent* event) {
-  if (owner_ && send_gesture_events_to_owner()) {
-#if defined(USE_AURA)
-    gfx::NativeView target = native_view_for_gestures_
-                                 ? native_view_for_gestures_
-                                 : owner()->GetNativeWindow();
-    event->ConvertLocationToTarget(source->GetWidget()->GetNativeWindow(),
-                                   target);
-    target->delegate()->OnGestureEvent(event);
-#else
-    owner()->OnGestureEvent(event);
-#endif  // defined(USE_AURA)
-    // Reset |send_gesture_events_to_owner_| when the first gesture ends.
-    if (event->type() == ui::EventType::kGestureEnd) {
-      send_gesture_events_to_owner_ = false;
-    }
-    return;
-  }
-
   MenuHostRootView* root_view = GetRootView(source, event->location());
   if (root_view) {
     // Reset hot-tracking if a different view is getting a touch event.
@@ -1080,11 +1035,6 @@ void MenuController::OnGestureEvent(SubmenuView* source,
 }
 
 void MenuController::OnTouchEvent(SubmenuView* source, ui::TouchEvent* event) {
-  // Bail if owner wants the current active gesture sequence.
-  if (owner_ && send_gesture_events_to_owner()) {
-    return;
-  }
-
   if (event->type() == ui::EventType::kTouchPressed) {
     MenuPart part = GetMenuPart(source, event->location());
     if (part.type == MenuPartType::kNone) {
@@ -1121,8 +1071,7 @@ void MenuController::ViewHierarchyChanged(
     // removed while a menu is up.
     if (details.child == hot_button_) {
       hot_button_ = nullptr;
-      for (auto& nested_state : menu_stack_) {
-        State& state = nested_state.first;
+      for (State& state : menu_stack_) {
         if (details.child == state.hot_button) {
           state.hot_button = nullptr;
         }
@@ -1379,7 +1328,7 @@ ui::PostDispatchAction MenuController::OnWillDispatchKeyEvent(
       return ui::POST_DISPATCH_NONE;
     }
 
-    if (!IsEditableCombobox() && !event->stopped_propagation()) {
+    if (!event->stopped_propagation()) {
       // Do not check mnemonics if the Alt or Ctrl modifiers are pressed. For
       // example Ctrl+<T> is an accelerator, but <T> only is a mnemonic.
       const int kKeyFlagsMask =
@@ -1421,15 +1370,6 @@ ui::PostDispatchAction MenuController::OnWillDispatchKeyEvent(
     return ui::POST_DISPATCH_NONE;
   }
 
-  if (IsEditableCombobox()) {
-    const base::flat_set<ui::KeyboardCode> kKeysThatDontPropagate = {
-        ui::VKEY_DOWN, ui::VKEY_UP, ui::VKEY_ESCAPE, ui::VKEY_F4,
-        ui::VKEY_RETURN};
-    if (kKeysThatDontPropagate.find(event->key_code()) ==
-        kKeysThatDontPropagate.end()) {
-      return ui::POST_DISPATCH_PERFORM_DEFAULT;
-    }
-  }
   event->SetSkipped();
   return ui::POST_DISPATCH_NONE;
 }
@@ -1447,7 +1387,6 @@ void MenuController::OnWidgetDestroying(Widget* widget) {
   DCHECK_EQ(owner_, widget);
   owner_->RemoveObserver(this);
   owner_ = nullptr;
-  native_view_for_gestures_ = gfx::NativeView();
 
 #if BUILDFLAG(IS_MAC)
   menu_closure_animation_.reset();
@@ -1497,9 +1436,9 @@ void MenuController::OnMenuItemDestroying(MenuItemView* menu_item) {
     found_in_current_state = true;
   }
 
-  for (auto& menu_state_pair : menu_stack_) {
-    if (menu_state_pair.first.item == menu_item) {
-      menu_state_pair.first.item = nullptr;
+  for (State& state : menu_stack_) {
+    if (state.item == menu_item) {
+      state.item = nullptr;
       menu_stack_matches++;
     }
   }
@@ -1770,16 +1709,10 @@ bool MenuController::OnKeyPressed(const ui::KeyEvent& event) {
   const ui::KeyboardCode key_code = event.key_code();
   switch (key_code) {
     case ui::VKEY_HOME:
-      if (IsEditableCombobox()) {
-        break;
-      }
       MoveSelectionToFirstOrLastItem(INCREMENT_SELECTION_DOWN);
       break;
 
     case ui::VKEY_END:
-      if (IsEditableCombobox()) {
-        break;
-      }
       MoveSelectionToFirstOrLastItem(INCREMENT_SELECTION_UP);
       break;
 
@@ -1796,9 +1729,6 @@ bool MenuController::OnKeyPressed(const ui::KeyEvent& event) {
     // Handling of VK_RIGHT and VK_LEFT is different depending on the UI
     // layout.
     case ui::VKEY_RIGHT:
-      if (IsEditableCombobox()) {
-        break;
-      }
       if (base::i18n::IsRTL()) {
         CloseSubmenu();
       } else {
@@ -1807,9 +1737,6 @@ bool MenuController::OnKeyPressed(const ui::KeyEvent& event) {
       break;
 
     case ui::VKEY_LEFT:
-      if (IsEditableCombobox()) {
-        break;
-      }
       if (base::i18n::IsRTL()) {
         OpenSubmenuChangeSelectionIfCan();
       } else {
@@ -1824,12 +1751,6 @@ bool MenuController::OnKeyPressed(const ui::KeyEvent& event) {
       break;
 #endif
 
-    case ui::VKEY_F4:
-      if (!IsCombobox()) {
-        break;
-      }
-      // Fallthrough to accept or dismiss combobox menus on F4, like windows.
-      [[fallthrough]];
     case ui::VKEY_RETURN:
 #if BUILDFLAG(IS_MAC)
     case ui::VKEY_SPACE:
@@ -1845,13 +1766,7 @@ bool MenuController::OnKeyPressed(const ui::KeyEvent& event) {
       }
       if (pending_state_.item) {
         if (pending_state_.item->HasSubmenu()) {
-          if ((key_code == ui::VKEY_F4 ||
-               (key_code == ui::VKEY_RETURN && IsEditableCombobox())) &&
-              pending_state_.item->GetSubmenu()->IsShowing()) {
-            Cancel(ExitType::kAll);
-          } else {
-            OpenSubmenuChangeSelectionIfCan();
-          }
+          OpenSubmenuChangeSelectionIfCan();
         } else {
           handled_key_code = true;
           if (!SendAcceleratorToHotTrackedView(event.flags()) &&
@@ -2058,59 +1973,6 @@ void MenuController::ReallyAccept() {
   ExitMenu();
 }
 
-bool MenuController::ShowSiblingMenu(SubmenuView* source,
-                                     const gfx::Point& mouse_location) {
-  if (!menu_stack_.empty() || !pressed_lock_.get()) {
-    return false;
-  }
-
-  if (Contains(*source, mouse_location)) {
-    // The mouse is over the menu, no need to continue.
-    return false;
-  }
-
-  // TODO(oshima): Replace with views only API.
-  if (!owner_ ||
-      !display::Screen::Get()->IsWindowUnderCursor(owner_->GetNativeWindow())) {
-    return false;
-  }
-
-  // The user moved the mouse outside the menu and over the owning window. See
-  // if there is a sibling menu we should show.
-  const gfx::Point screen_point = ConvertToScreen(*source, mouse_location);
-  MenuAnchorPosition anchor;
-  bool has_mnemonics;
-  MenuButton* button = nullptr;
-  MenuItemView* alt_menu = source->GetMenuItem()->GetDelegate()->GetSiblingMenu(
-      source->GetMenuItem()->GetRootMenuItem(), screen_point, &anchor,
-      &has_mnemonics, &button);
-  if (!alt_menu ||
-      (state_.item && state_.item->GetRootMenuItem() == alt_menu)) {
-    return false;
-  }
-
-  delegate_->SiblingMenuCreated(alt_menu);
-
-  // If the delegate returns a menu, they must also return a button.
-  CHECK(button);
-
-  // There is a sibling menu, update the button state, hide the current menu
-  // and show the new one.
-  pressed_lock_ = button->button_controller()->TakeLock(true, nullptr);
-  // Need to reset capture when we show the menu again, otherwise we aren't
-  // going to get any events.
-  did_capture_ = false;
-
-  // It is currently not possible to show a submenu recursively in a bubble.
-  DCHECK(!MenuItemView::IsBubble(anchor));
-  UpdateInitialLocation(button->GetBoundsInScreen(), anchor, state_.menu_type);
-  alt_menu->PrepareForRun(
-      has_mnemonics, source->GetMenuItem()->GetRootMenuItem()->show_mnemonics_);
-  alt_menu->controller_ = AsWeakPtr();
-  SetSelection(alt_menu, SELECTION_OPEN_SUBMENU | SELECTION_UPDATE_IMMEDIATELY);
-  return true;
-}
-
 bool MenuController::ShowContextMenu(MenuItemView* menu_item,
                                      const gfx::Point& screen_location,
                                      ui::mojom::MenuSourceType source_type) {
@@ -2131,8 +1993,7 @@ bool MenuController::ShowContextMenu(MenuItemView* menu_item,
 }
 
 void MenuController::CloseAllNestedMenus() {
-  for (auto& nested_menu : menu_stack_) {
-    State& state = nested_menu.first;
+  for (State& state : menu_stack_) {
     MenuItemView* last_item = state.item;
     for (MenuItemView* item = last_item; item;
          item = item->GetParentMenuItem()) {
@@ -2208,12 +2069,6 @@ bool MenuController::GetMenuPartByScreenCoordinateImpl(
       part->parent = menu->GetMenuItem();
     }
     return true;
-  }
-
-  // Return false for points on ash system UI menu shadows, to search parent
-  // menus.
-  if (use_ash_system_ui_layout_) {
-    return false;
   }
 
   // While the mouse isn't over a menu item or the scroll buttons of menu, it
@@ -2350,7 +2205,7 @@ void MenuController::OpenMenuImpl(MenuItemView* item, bool show) {
                                 &resulting_direction, &anchor);
 
   SetChildMenuOpenDirectionAtDepth(menu_depth, resulting_direction);
-  bool do_capture = (!did_capture_ && !for_drop_ && !IsEditableCombobox());
+  bool do_capture = (!did_capture_ && !for_drop_);
   showing_submenu_ = true;
 
   // Register alerted MenuItemViews so we can animate them. We do this here to
@@ -2366,9 +2221,7 @@ void MenuController::OpenMenuImpl(MenuItemView* item, bool show) {
     params.parent = owner_;
     params.bounds = bounds;
     params.do_capture = do_capture;
-    params.native_view_for_gestures = native_view_for_gestures_;
     params.owned_window_anchor = anchor;
-    params.parent_widget = parent_widget_;
     if (item->GetParentMenuItem()) {
       params.context = item->GetWidget();
       // (crbug.com/1414232) The item to be open is a submenu. Make sure
@@ -2376,7 +2229,7 @@ void MenuController::OpenMenuImpl(MenuItemView* item, bool show) {
       DCHECK(params.context);
     } else if (IsContextMenu()) {
       if (!menu_stack_.empty()) {
-        auto* last_menu_item = menu_stack_.back().first.item.get();
+        auto* last_menu_item = menu_stack_.back().item.get();
         if (state_.menu_type == MenuType::kContextMenu &&
             last_menu_item->SubmenuIsShowing()) {
           params.context = last_menu_item->GetSubmenu()->GetWidget();
@@ -2537,11 +2390,6 @@ gfx::Rect MenuController::CalculateMenuBounds(
       gfx::Rect(scroll_view_container->GetPreferredSize({}));
 
   const gfx::Rect& monitor_bounds = state_.monitor_bounds;
-
-  // For comboboxes, ensure the menu is at least as wide as the anchor.
-  if (IsCombobox()) {
-    menu_bounds.set_width(std::max(menu_bounds.width(), anchor_bounds.width()));
-  }
 
   // Don't let the menu go too wide or too tall.
   menu_bounds.set_width(std::min(
@@ -2725,12 +2573,8 @@ gfx::Rect MenuController::CalculateBubbleMenuBounds(
   menu_size.set_width(std::min(menu_size.width(),
                                item->GetDelegate()->GetMaxWidthForMenu(item)));
 
-  // For comboboxes, ensure the menu is at least as wide as the anchor.
   const gfx::Insets border_insets =
       scroll_view_container->outside_border_insets();
-  if (IsCombobox()) {
-    menu_size.SetToMax({anchor_bounds.width() + border_insets.width(), 0});
-  }
 
   int x = 0;
   int y = 0;
@@ -2956,10 +2800,7 @@ gfx::Rect MenuController::CalculateBubbleMenuBounds(
 
     const int corner_radius = menu_config.CornerRadiusForMenu(this);
     y = anchor_bounds.y() - border_insets.top() -
-        (use_ash_system_ui_layout_
-             ? menu_config.vertical_touchable_menu_item_padding
-             : menu_config.rounded_menu_vertical_border_size.value_or(
-                   corner_radius));
+        menu_config.rounded_menu_vertical_border_size.value_or(corner_radius);
     auto y_min = monitor_bounds.y() - border_insets.top();
     auto y_max =
         monitor_bounds.bottom() + border_insets.bottom() - menu_size.height();
@@ -3232,8 +3073,7 @@ void MenuController::SelectByChar(char16_t character) {
     return;
   }
 
-  if (IsReadonlyCombobox() ||
-      MenuConfig::instance().all_menus_use_prefix_selection) {
+  if (MenuConfig::instance().all_menus_use_prefix_selection) {
     item->GetSubmenu()->GetPrefixSelector()->InsertText(
         char_array,
         ui::TextInputClient::InsertTextCursorBehavior::kMoveCursorAfterText);
@@ -3258,7 +3098,7 @@ void MenuController::RepostEventAndCancel(SubmenuView* source,
     // We're running nested menus. Only exit all if the mouse wasn't over one
     // of the menus from the last run.
     MenuPart last_part = GetMenuPartByScreenCoordinateUsingMenu(
-        menu_stack_.back().first.item, screen_loc);
+        menu_stack_.back().item, screen_loc);
     if (last_part.type != MenuPartType::kNone) {
       exit_type = ExitType::kOutermost;
     }
@@ -3419,17 +3259,14 @@ MenuItemView* MenuController::ExitTopMostMenu() {
   // Close any open menus.
   SetSelection(nullptr, SELECTION_UPDATE_IMMEDIATELY | SELECTION_EXIT);
 
-
-  std::unique_ptr<MenuButtonController::PressedLock> nested_pressed_lock;
   bool nested_menu = !menu_stack_.empty();
   if (nested_menu) {
     DCHECK(!menu_stack_.empty());
     // We're running from within a menu, restore the previous state.
     // The menus are already showing, so we don't have to show them.
-    state_ = menu_stack_.back().first;
-    pending_state_ = menu_stack_.back().first;
+    state_ = menu_stack_.back();
+    pending_state_ = menu_stack_.back();
     hot_button_ = state_.hot_button;
-    nested_pressed_lock = std::move(menu_stack_.back().second);
     menu_stack_.pop_back();
     // Even though the menus are nested, there may not be nested delegates.
     if (delegate_stack_.size() > 1) {
@@ -3464,9 +3301,7 @@ MenuItemView* MenuController::ExitTopMostMenu() {
     }
   }
 
-  // Reset our pressed lock and hot-tracked state to the previous state's, if
-  // they were active. The lock handles the case if the button was destroyed.
-  pressed_lock_ = std::move(nested_pressed_lock);
+  // Reset our hot-tracked state to the previous state's, if it was active.
   if (hot_button_) {
     hot_button_->SetHotTracked(true);
   }
@@ -3490,11 +3325,6 @@ void MenuController::HandleMouseLocation(SubmenuView* source,
   UpdateScrolling(part);
 
   if (for_drop_) {
-    return;
-  }
-
-  if (part.type == MenuPartType::kNone &&
-      ShowSiblingMenu(source, mouse_location)) {
     return;
   }
 
@@ -3732,11 +3562,6 @@ void MenuController::SetChildMenuOpenDirectionAtDepth(
   } else {
     NOTREACHED();
   }
-}
-
-void MenuController::SetMenuRoundedCorners(
-    std::optional<gfx::RoundedCornersF> corners) {
-  rounded_corners_ = corners;
 }
 
 }  // namespace views

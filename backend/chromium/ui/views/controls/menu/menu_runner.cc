@@ -9,7 +9,6 @@
 
 #include "base/memory/ptr_util.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
-#include "ui/gfx/geometry/rounded_corners_f.h"
 #include "ui/views/controls/menu/menu_item_view.h"
 #include "ui/views/controls/menu/menu_runner_handler.h"
 #include "ui/views/controls/menu/menu_runner_impl.h"
@@ -36,16 +35,10 @@ MenuRunner::~MenuRunner() {
   impl_.ExtractAsDangling()->Release();
 }
 
-void MenuRunner::RunMenuAt(
-    Widget* parent,
-    MenuButtonController* button_controller,
-    const gfx::Rect& bounds,
-    MenuAnchorPosition anchor,
-    ui::mojom::MenuSourceType source_type,
-    gfx::NativeView native_view_for_gestures,
-    gfx::AcceleratedWidget parent_widget,
-    std::optional<gfx::RoundedCornersF> corners,
-    std::optional<std::string> show_menu_host_duration_histogram) {
+void MenuRunner::RunMenuAt(Widget* parent,
+                           const gfx::Rect& bounds,
+                           MenuAnchorPosition anchor,
+                           ui::mojom::MenuSourceType source_type) {
   // Do not attempt to show the menu if the application is currently shutting
   // down. MenuDelegate::OnMenuClosed would not be called.
   if (ViewsDelegate::GetInstance() &&
@@ -57,24 +50,15 @@ void MenuRunner::RunMenuAt(
   // the parent widget will not be able to reset its state (it might have mouse
   // capture from the mouse down). So we clear its state here.
   if (parent && parent->GetRootView()) {
-    auto* root_view = parent->GetRootView();
-    if (run_types_ & MenuRunner::SEND_GESTURE_EVENTS_TO_OWNER) {
-      // In this case, the menu owner instead of the menu should handle the
-      // incoming gesture events. Therefore we do not need to reset the gesture
-      // handler of `root_view`.
-      root_view->SetMouseHandler(nullptr);
-    } else {
-      root_view->SetMouseAndGestureHandler(nullptr);
-    }
+    parent->GetRootView()->SetMouseAndGestureHandler(nullptr);
   }
 
   if (runner_handler_.get()) {
-    runner_handler_->RunMenuAt(parent, button_controller, bounds, anchor,
-                               source_type, run_types_);
+    runner_handler_->RunMenuAt(parent, bounds, anchor, source_type, run_types_);
     return;
   }
 
-  if ((run_types_ & CONTEXT_MENU) && !(run_types_ & FIXED_ANCHOR)) {
+  if (run_types_ & CONTEXT_MENU) {
     switch (source_type) {
       case ui::mojom::MenuSourceType::kNone:
       case ui::mojom::MenuSourceType::kKeyboard:
@@ -90,9 +74,7 @@ void MenuRunner::RunMenuAt(
     }
   }
 
-  impl_->RunMenuAt(parent, button_controller, bounds, anchor, source_type,
-                   run_types_, native_view_for_gestures, parent_widget, corners,
-                   std::move(show_menu_host_duration_histogram));
+  impl_->RunMenuAt(parent, bounds, anchor, source_type, run_types_);
 }
 
 bool MenuRunner::IsRunning() const {

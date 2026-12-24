@@ -98,9 +98,9 @@ void ShellWebContentsViewDelegate::ShowContextMenu(
 
   views::Widget* widget = views::Widget::GetWidgetForNativeView(
       web_contents_->GetTopLevelNativeWindow());
-  context_menu_runner_->RunMenuAt(
-      widget, nullptr, gfx::Rect(screen_point, gfx::Size()),
-      views::MenuAnchorPosition::kTopRight, ui::mojom::MenuSourceType::kNone);
+  context_menu_runner_->RunMenuAt(widget, gfx::Rect(screen_point, gfx::Size()),
+                                  views::MenuAnchorPosition::kTopRight,
+                                  ui::mojom::MenuSourceType::kNone);
 #endif
 }
 

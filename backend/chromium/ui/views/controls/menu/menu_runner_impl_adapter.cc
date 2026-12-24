@@ -29,19 +29,12 @@ void MenuRunnerImplAdapter::Release() {
   delete this;
 }
 
-void MenuRunnerImplAdapter::RunMenuAt(
-    Widget* parent,
-    MenuButtonController* button_controller,
-    const gfx::Rect& bounds,
-    MenuAnchorPosition anchor,
-    ui::mojom::MenuSourceType source_type,
-    int32_t types,
-    gfx::NativeView native_view_for_gestures,
-    gfx::AcceleratedWidget parent_widget,
-    std::optional<gfx::RoundedCornersF> corners,
-    std::optional<std::string> show_menu_host_duration_histogram) {
-  impl_->RunMenuAt(parent, button_controller, bounds, anchor, source_type,
-                   types, native_view_for_gestures, parent_widget);
+void MenuRunnerImplAdapter::RunMenuAt(Widget* parent,
+                                      const gfx::Rect& bounds,
+                                      MenuAnchorPosition anchor,
+                                      ui::mojom::MenuSourceType source_type,
+                                      int32_t types) {
+  impl_->RunMenuAt(parent, bounds, anchor, source_type, types);
 }
 
 void MenuRunnerImplAdapter::Cancel() {

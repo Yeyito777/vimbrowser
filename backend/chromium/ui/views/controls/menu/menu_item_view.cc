@@ -45,12 +45,13 @@
 #include "ui/gfx/geometry/vector2d.h"
 #include "ui/gfx/image/image.h"
 #include "ui/gfx/paint_vector_icon.h"
+#include "ui/gfx/render_text.h"
 #include "ui/gfx/text_utils.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/views/accessibility/ax_virtual_view.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/badge_painter.h"
-#include "ui/views/controls/button/menu_button.h"
+#include "ui/views/controls/button/button.h"
 #include "ui/views/controls/image_view.h"
 #include "ui/views/controls/menu/menu_config.h"
 #include "ui/views/controls/menu/menu_controller.h"
@@ -680,11 +681,7 @@ const MenuItemView::MenuItemDimensions& MenuItemView::GetDimensions() const {
 
 int MenuItemView::GetContentStart() const {
   const MenuConfig& config = MenuConfig::instance();
-  const auto* const controller = GetMenuController();
-  return GetItemHorizontalBorder() +
-         ((controller && controller->use_ash_system_ui_layout())
-              ? config.touchable_item_horizontal_padding
-              : config.item_horizontal_padding);
+  return GetItemHorizontalBorder() + config.item_horizontal_padding;
 }
 
 MenuController* MenuItemView::GetMenuController() {
@@ -905,11 +902,7 @@ bool MenuItemView::IsTraversableByKeyboard() const {
 }
 
 int MenuItemView::GetItemHorizontalBorder() const {
-  const auto* const controller = GetMenuController();
-  const MenuConfig& config = MenuConfig::instance();
-  return (controller && controller->use_ash_system_ui_layout())
-             ? config.ash_item_horizontal_border_padding
-             : config.item_horizontal_border_padding;
+  return MenuConfig::instance().item_horizontal_border_padding;
 }
 
 MenuItemView::MenuItemView(MenuItemView* parent,
@@ -1005,10 +998,6 @@ const gfx::FontList MenuItemView::GetFontList() const {
     }
   }
   auto* menu_controller = GetMenuController();
-  if (menu_controller && menu_controller->use_ash_system_ui_layout()) {
-    return TypographyProvider::Get().GetFont(style::CONTEXT_TOUCH_MENU,
-                                             style::STYLE_PRIMARY);
-  }
   return menu_controller && menu_controller->IsContextMenu()
              ? MenuConfig::instance().context_menu_font_list
              : MenuConfig::instance().font_list;
@@ -1309,10 +1298,7 @@ SkColor MenuItemView::GetTextColor(bool minor, bool paint_as_selected) const {
     return GetColorProvider()->GetColor(foreground_color_id_.value());
   }
 
-  style::TextContext context =
-      GetMenuController() && GetMenuController()->use_ash_system_ui_layout()
-          ? style::CONTEXT_TOUCH_MENU
-          : style::CONTEXT_MENU;
+  style::TextContext context = style::CONTEXT_MENU;
 
   style::TextStyle text_style = style::STYLE_PRIMARY;
   if (type_ == Type::kHighlighted) {
@@ -1403,14 +1389,11 @@ gfx::Size MenuItemView::GetChildPreferredSize() const {
 
 MenuItemView::MenuItemDimensions MenuItemView::CalculateDimensions() const {
   const gfx::Size child_size = GetChildPreferredSize();
-  const bool use_ash_system_ui_layout =
-      GetMenuController() && GetMenuController()->use_ash_system_ui_layout();
 
   MenuItemDimensions dimensions;
   dimensions.children_width = child_size.width();
   const MenuConfig& config = MenuConfig::instance();
-  dimensions.height = use_ash_system_ui_layout ? config.touchable_menu_height
-                                               : child_size.height();
+  dimensions.height = child_size.height();
 
   // In the container case, only the child size plus margins need to be
   // considered.
@@ -1439,22 +1422,6 @@ MenuItemView::MenuItemDimensions MenuItemView::CalculateDimensions() const {
         views::BadgePainter::GetBadgeSize(
             GetBadgeString(new_badge_type_.value()), font_list)
             .width();
-  }
-
-  if (use_ash_system_ui_layout) {
-    // Calculate total item width to make sure the current |title_|
-    // has enough room within the context menu.
-    dimensions.standard_width =
-        std::clamp(dimensions.standard_width, config.touchable_menu_min_width,
-                   config.touchable_menu_max_width);
-
-    if (icon_view_) {
-      dimensions.height =
-          std::max(dimensions.height,
-                   icon_view_->GetPreferredSize({}).height() +
-                       2 * config.vertical_touchable_menu_item_padding);
-    }
-    return dimensions;
   }
 
   const int vertical_margins = GetVerticalMargin() * 2;
@@ -1492,9 +1459,8 @@ MenuItemView::MenuItemDimensions MenuItemView::CalculateDimensions() const {
 }
 
 void MenuItemView::ApplyMinimumDimensions(MenuItemDimensions* dims) const {
-  // Don't apply minimums to menus without controllers or to comboboxes.
-  if (const auto* const controller = GetMenuController();
-      !controller || controller->IsCombobox()) {
+  // Don't apply minimums to menus without controllers.
+  if (!GetMenuController()) {
     return;
   }
 
@@ -1727,11 +1693,7 @@ int MenuItemView::GetVerticalMargin() const {
     return vertical_margin_.value();
   }
 
-  const auto* const controller = GetMenuController();
-  const MenuConfig& config = MenuConfig::instance();
-  return (controller && controller->use_ash_system_ui_layout())
-             ? config.ash_item_vertical_margin
-             : config.item_vertical_margin;
+  return MenuConfig::instance().item_vertical_margin;
 }
 
 ViewAccessibility* MenuItemView::GetSubmenuViewAccessibility() {

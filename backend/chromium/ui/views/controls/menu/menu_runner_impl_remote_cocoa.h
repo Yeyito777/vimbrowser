@@ -50,17 +50,11 @@ class VIEWS_EXPORT MenuRunnerImplRemoteCocoa
   // MenuRunnerImplInterface:
   bool IsRunning() const override;
   void Release() override;
-  void RunMenuAt(
-      Widget* parent,
-      MenuButtonController* button_controller,
-      const gfx::Rect& bounds,
-      MenuAnchorPosition anchor,
-      ui::mojom::MenuSourceType source_type,
-      int32_t run_types,
-      gfx::NativeView native_view_for_gestures,
-      gfx::AcceleratedWidget parent_widget,
-      std::optional<gfx::RoundedCornersF> corners,
-      std::optional<std::string> show_menu_host_duration_histogram) override;
+  void RunMenuAt(Widget* parent,
+                 const gfx::Rect& bounds,
+                 MenuAnchorPosition anchor,
+                 ui::mojom::MenuSourceType source_type,
+                 int32_t run_types) override;
   void Cancel() override;
   base::TimeTicks GetClosingEventTime() const override;
 

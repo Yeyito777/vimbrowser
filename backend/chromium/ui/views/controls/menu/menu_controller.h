@@ -9,8 +9,8 @@
 
 #include <list>
 #include <memory>
+#include <optional>
 #include <set>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -28,8 +28,8 @@
 #include "ui/events/event.h"
 #include "ui/events/event_constants.h"
 #include "ui/events/platform/platform_event_dispatcher.h"
+#include "ui/gfx/animation/animation_delegate.h"
 #include "ui/gfx/animation/throb_animation.h"
-#include "ui/views/controls/button/menu_button_controller.h"
 #include "ui/views/controls/menu/menu_config.h"
 #include "ui/views/controls/menu/menu_delegate.h"
 #include "ui/views/view_tracker.h"
@@ -39,10 +39,6 @@
 #include "ui/views/controls/menu/menu_closure_animation_mac.h"
 #include "ui/views/controls/menu/menu_cocoa_watcher_mac.h"
 #endif
-
-namespace gfx {
-class RoundedCornersF;
-}  // namespace gfx
 
 namespace ui {
 class MouseEvent;
@@ -95,13 +91,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
     kDestroyed
   };
 
-  // Types of comboboxes.
-  enum class ComboboxType {
-    kNone,
-    kEditable,
-    kReadonly,
-  };
-
   // The direction in which a menu opens relative to its anchor.
   enum class MenuOpenDirection {
     kLeading,
@@ -140,15 +129,12 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // Runs the menu at the specified location.
   void Run(
       Widget* parent,
-      MenuButtonController* button_controller,
       MenuItemView* root,
       const gfx::Rect& anchor_bounds,
       MenuAnchorPosition position,
       ui::mojom::MenuSourceType source_type = ui::mojom::MenuSourceType::kNone,
       MenuType menu_type = MenuType::kNormal,
-      bool is_nested_drag = false,
-      gfx::NativeView native_view_for_gestures = gfx::NativeView(),
-      gfx::AcceleratedWidget parent_widget = gfx::kNullAcceleratedWidget);
+      bool is_nested_drag = false);
 
   bool for_drop() const { return for_drop_; }
 
@@ -156,14 +142,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
 
   // Whether or not drag operation is in progress.
   bool drag_in_progress() const { return drag_in_progress_; }
-
-  bool send_gesture_events_to_owner() const {
-    return send_gesture_events_to_owner_;
-  }
-
-  void set_send_gesture_events_to_owner(bool send_gesture_events_to_owner) {
-    send_gesture_events_to_owner_ = send_gesture_events_to_owner;
-  }
 
   // Returns the owner of child windows.
   // WARNING: this may be NULL.
@@ -195,14 +173,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
 
   // Returns the time from the event which closed the menu - or 0.
   base::TimeTicks closing_event_time() const { return closing_event_time_; }
-
-  // Set/Get combobox type.
-  void set_combobox_type(ComboboxType combobox_type) {
-    combobox_type_ = combobox_type;
-  }
-  bool IsCombobox() const;
-  bool IsEditableCombobox() const;
-  bool IsReadonlyCombobox() const;
 
   bool IsContextMenu() const;
 
@@ -267,16 +237,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // Only used for testing.
   static void TurnOffMenuSelectionHoldForTest();
 
-  void set_use_ash_system_ui_layout(bool value) {
-    use_ash_system_ui_layout_ = value;
-  }
-  bool use_ash_system_ui_layout() const { return use_ash_system_ui_layout_; }
-
-  // The rounded corners of the context menu.
-  std::optional<gfx::RoundedCornersF> rounded_corners() const {
-    return rounded_corners_;
-  }
-
   // Returns the separator color ID according to the menu layout type.
   ui::ColorId GetSeparatorColorId() const;
 
@@ -294,25 +254,11 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // gfx::AnimationDelegate:
   void AnimationProgressed(const gfx::Animation* animation) override;
 
-  // Sets the customized rounded corners of the context menu.
-  void SetMenuRoundedCorners(std::optional<gfx::RoundedCornersF> corners);
-
   // Adds an annotation event handler. The subscription should be discarded when
   // the calling code no longer wants to intercept events for the annotation. It
   // is safe to discard the handle after the menu controller has been destroyed.
   base::CallbackListSubscription AddAnnotationCallback(
       AnnotationCallback callback);
-
-  void SetShowMenuHostDurationHistogram(std::optional<std::string> histogram) {
-    show_menu_host_duration_histogram_ = std::move(histogram);
-  }
-
-  std::optional<std::string> TakeShowMenuHostDurationHistogram() {
-    std::optional<std::string> value =
-        std::move(show_menu_host_duration_histogram_);
-    show_menu_host_duration_histogram_.reset();
-    return value;
-  }
 
   base::WeakPtr<MenuController> AsWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
@@ -426,8 +372,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // when blocking. This schedules the loop to quit.
   void Accept(MenuItemView* item, int event_flags);
   void ReallyAccept();
-
-  bool ShowSiblingMenu(SubmenuView* source, const gfx::Point& mouse_location);
 
   // Shows a context menu for |menu_item| as a result of an event if
   // appropriate, using the given |screen_location|. This is invoked on long
@@ -719,9 +663,7 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // If not empty, it means we're nested. When Run is invoked from within
   // Run, the current state (state_) is pushed onto menu_stack_. This allows
   // MenuController to restore the state when the nested run returns.
-  using NestedState =
-      std::pair<State, std::unique_ptr<MenuButtonController::PressedLock>>;
-  std::list<NestedState> menu_stack_;
+  std::list<State> menu_stack_;
 
   // When Run is invoked during an active Run, it may be called from a separate
   // MenuControllerDelegate. If not empty it means we are nested, and the
@@ -748,12 +690,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // WARNING: this may be NULL.
   raw_ptr<Widget> owner_ = nullptr;
 
-  // An optional NativeView to which gestures will be forwarded to if
-  // RunType::SEND_GESTURE_EVENTS_TO_OWNER is set.
-  gfx::NativeView native_view_for_gestures_ = gfx::NativeView();
-
-  gfx::AcceleratedWidget parent_widget_ = gfx::kNullAcceleratedWidget;
-
   // Indicates a possible drag operation.
   bool possible_drag_ = false;
 
@@ -775,9 +711,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // Task for scrolling the menu via scroll button. If non-null, indicates a
   // scroll is currently underway.
   std::unique_ptr<MenuScrollTask> scroll_task_;
-
-  // The lock to keep the menu button pressed while a menu is visible.
-  std::unique_ptr<MenuButtonController::PressedLock> pressed_lock_;
 
   // ViewTracker used to store the View mouse drag events are forwarded to. See
   // UpdateActiveMouseView() for details.
@@ -804,21 +737,8 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // auto-selecting the menu item under the mouse.
   std::optional<gfx::Point> menu_open_mouse_loc_;
 
-  // Controls behavior differences between a combobox and other types of menu
-  // (like a context menu).
-  ComboboxType combobox_type_ = ComboboxType::kNone;
-
-  // Whether the menu |owner_| needs gesture events. When set to true, the menu
-  // will preserve the gesture events of the |owner_| and MenuController will
-  // forward the gesture events to |owner_| until no |EventType::kGestureEnd|
-  // event is captured.
-  bool send_gesture_events_to_owner_ = false;
-
   // Set to true if the menu item was selected by touch.
   bool item_selected_by_touch_ = false;
-
-  // Whether to use the ash system UI specific layout.
-  bool use_ash_system_ui_layout_ = false;
 
   // During mouse event handling, this is the RootView to forward mouse events
   // to. We need this, because if we forward one event to it (e.g., mouse
@@ -842,18 +762,11 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // Currently showing alerted menu items. Updated when submenus open and close.
   base::flat_set<raw_ptr<MenuItemView, CtnExperimental>> alerted_items_;
 
-  // The rounded corners of the context menu.
-  std::optional<gfx::RoundedCornersF> rounded_corners_ = std::nullopt;
-
   // The current annotation callbacks. Callbacks will be wrapped in such a way
   // that a callback list can be used, with the return value as an out
   // parameter. See `AnnotationCallback` for more information.
   base::RepeatingCallbackList<void(bool&, const ui::LocatedEvent& event)>
       annotation_callbacks_;
-
-  // A histogram name for recording the time from menu host initialization to
-  // its successful presentation
-  std::optional<std::string> show_menu_host_duration_histogram_;
 
   base::WeakPtrFactory<MenuController> weak_ptr_factory_{this};
 };

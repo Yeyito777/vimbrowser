@@ -32,13 +32,8 @@ int MenuConfig::CornerRadiusForMenu(const MenuController* controller) const {
     return 0;
   }
 #endif
-  if (controller && controller->use_ash_system_ui_layout()) {
-    return controller->rounded_corners().has_value() ? 0
-                                                     : touchable_corner_radius;
-  }
 
-  if (controller && (controller->IsCombobox() ||
-                     (!use_bubble_border && controller->IsContextMenu()))) {
+  if (controller && !use_bubble_border && controller->IsContextMenu()) {
     return auxiliary_corner_radius;
   }
   return corner_radius;
@@ -69,16 +64,7 @@ bool MenuConfig::ShouldShowAcceleratorText(const MenuItemView* item,
 
 bool MenuConfig::ShouldUseBubbleBorderForMenu(
     const MenuController* controller) const {
-  if (controller && (controller->use_ash_system_ui_layout() &&
-                     CornerRadiusForMenu(controller))) {
-    return true;
-  }
-
-  if (controller && (use_bubble_border && CornerRadiusForMenu(controller))) {
-    return true;
-  }
-
-  return false;
+  return controller && use_bubble_border && CornerRadiusForMenu(controller);
 }
 
 void MenuConfig::InitCommon() {

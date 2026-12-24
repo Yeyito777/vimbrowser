@@ -1220,8 +1220,7 @@ void Label::ShowContextMenuForViewImpl(View* source,
   context_menu_runner_ = std::make_unique<MenuRunner>(
       &context_menu_contents_,
       MenuRunner::HAS_MNEMONICS | MenuRunner::CONTEXT_MENU);
-  context_menu_runner_->RunMenuAt(GetWidget(), nullptr,
-                                  gfx::Rect(point, gfx::Size()),
+  context_menu_runner_->RunMenuAt(GetWidget(), gfx::Rect(point, gfx::Size()),
                                   MenuAnchorPosition::kTopLeft, source_type);
 }
 

@@ -27,10 +27,9 @@ bool CefMenuRunnerViewsAura::RunContextMenu(
   gfx::Point screen_point = browser->GetScreenPoint(
       gfx::Point(params.x, params.y), /*want_dip_coords=*/true);
 
-  menu_->RunMenuAt(widget, nullptr, gfx::Rect(screen_point, gfx::Size()),
+  menu_->RunMenuAt(widget, gfx::Rect(screen_point, gfx::Size()),
                    views::MenuAnchorPosition::kTopRight,
-                   ui::mojom::MenuSourceType::kNone,
-                   /*native_view_for_gestures=*/nullptr);
+                   ui::mojom::MenuSourceType::kNone);
 
   return true;
 }

@@ -6,7 +6,6 @@
 #define UI_VIEWS_CONTROLS_MENU_MENU_RUNNER_IMPL_MAC_H_
 
 #include <map>
-#include <string>
 #include <vector>
 
 #include "base/time/time.h"
@@ -31,17 +30,11 @@ class VIEWS_EXPORT MenuRunnerImplMac : public MenuRunnerImplInterface {
   // MenuRunnerImplInterface:
   bool IsRunning() const override;
   void Release() override;
-  void RunMenuAt(
-      Widget* parent,
-      MenuButtonController* button_controller,
-      const gfx::Rect& bounds,
-      MenuAnchorPosition anchor,
-      ui::mojom::MenuSourceType source_type,
-      int32_t run_types,
-      gfx::NativeView native_view_for_gestures,
-      gfx::AcceleratedWidget parent_widget,
-      std::optional<gfx::RoundedCornersF> corners,
-      std::optional<std::string> show_menu_host_duration_histogram) override;
+  void RunMenuAt(Widget* parent,
+                 const gfx::Rect& bounds,
+                 MenuAnchorPosition anchor,
+                 ui::mojom::MenuSourceType source_type,
+                 int32_t run_types) override;
   void Cancel() override;
   base::TimeTicks GetClosingEventTime() const override;
 

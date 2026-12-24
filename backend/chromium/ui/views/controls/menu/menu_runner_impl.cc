@@ -11,7 +11,6 @@
 #include "ui/accessibility/platform/ax_platform_node_base.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/views/accessibility/view_accessibility.h"
-#include "ui/views/controls/button/menu_button_controller.h"
 #include "ui/views/controls/menu/menu_controller.h"
 #include "ui/views/controls/menu/menu_delegate.h"
 #include "ui/views/controls/menu/menu_item_view.h"
@@ -108,17 +107,11 @@ void MenuRunnerImpl::Release() {
   delete this;
 }
 
-void MenuRunnerImpl::RunMenuAt(
-    Widget* parent,
-    MenuButtonController* button_controller,
-    const gfx::Rect& bounds,
-    MenuAnchorPosition anchor,
-    ui::mojom::MenuSourceType source_type,
-    int32_t run_types,
-    gfx::NativeView native_view_for_gestures,
-    gfx::AcceleratedWidget parent_widget,
-    std::optional<gfx::RoundedCornersF> corners,
-    std::optional<std::string> show_menu_host_duration_histogram) {
+void MenuRunnerImpl::RunMenuAt(Widget* parent,
+                               const gfx::Rect& bounds,
+                               MenuAnchorPosition anchor,
+                               ui::mojom::MenuSourceType source_type,
+                               int32_t run_types) {
   closing_event_time_ = base::TimeTicks();
   if (running_) {
     // Ignore requests to show the menu while it's already showing. MenuItemView
@@ -128,7 +121,6 @@ void MenuRunnerImpl::RunMenuAt(
 
   MenuController* controller = MenuController::GetActiveInstance();
   if (controller) {
-    controller->SetMenuRoundedCorners(corners);
     if ((run_types & MenuRunner::IS_NESTED) != 0) {
       if (controller->for_drop()) {
         controller->Cancel(MenuController::ExitType::kAll);
@@ -162,31 +154,10 @@ void MenuRunnerImpl::RunMenuAt(
     // No menus are showing, show one.
     controller = new MenuController(for_drop_, this);
     owns_controller_ = true;
-    controller->SetMenuRoundedCorners(corners);
   }
-  DCHECK((run_types & MenuRunner::COMBOBOX) == 0 ||
-         (run_types & MenuRunner::EDITABLE_COMBOBOX) == 0);
-  using ComboboxType = MenuController::ComboboxType;
-  if (run_types & MenuRunner::COMBOBOX) {
-    controller->set_combobox_type(ComboboxType::kReadonly);
-  } else if (run_types & MenuRunner::EDITABLE_COMBOBOX) {
-    controller->set_combobox_type(ComboboxType::kEditable);
-  } else {
-    controller->set_combobox_type(ComboboxType::kNone);
-  }
-  controller->set_send_gesture_events_to_owner(
-      (run_types & MenuRunner::SEND_GESTURE_EVENTS_TO_OWNER) != 0);
-  controller->set_use_ash_system_ui_layout(
-      (run_types & MenuRunner::USE_ASH_SYS_UI_LAYOUT) != 0);
   controller_ = controller->AsWeakPtr();
   menu_->set_controller(controller_.get());
-  menu_->PrepareForRun(has_mnemonics,
-                       !for_drop_ && ShouldShowMnemonics(run_types));
-  if (show_menu_host_duration_histogram.has_value() &&
-      !show_menu_host_duration_histogram.value().empty()) {
-    controller->SetShowMenuHostDurationHistogram(
-        std::move(show_menu_host_duration_histogram));
-  }
+  menu_->PrepareForRun(has_mnemonics, !for_drop_ && ShouldShowMnemonics());
 
   MenuController::MenuType menu_type = MenuController::MenuType::kNormal;
   if ((run_types & MenuRunner::MENU_ITEM_CONTEXT_MENU) != 0) {
@@ -195,15 +166,8 @@ void MenuRunnerImpl::RunMenuAt(
     menu_type = MenuController::MenuType::kContextMenu;
   }
 
-  if (source_type == ui::mojom::MenuSourceType::kNone &&
-      (run_types & MenuRunner::INVOKED_FROM_KEYBOARD)) {
-    source_type = ui::mojom::MenuSourceType::kKeyboard;
-  }
-
-  controller->Run(parent, button_controller, menu_.get(), bounds, anchor,
-                  source_type, menu_type,
-                  (run_types & MenuRunner::NESTED_DRAG) != 0,
-                  native_view_for_gestures, parent_widget);
+  controller->Run(parent, menu_.get(), bounds, anchor, source_type, menu_type,
+                  (run_types & MenuRunner::NESTED_DRAG) != 0);
 }
 
 void MenuRunnerImpl::Cancel() {
@@ -261,27 +225,14 @@ void MenuRunnerImpl::OnMenuClosed(NotifyType type,
   FireFocusAfterMenuClose(parent_widget);
 }
 
-void MenuRunnerImpl::SiblingMenuCreated(MenuItemView* menu) {
-  if (menu != menu_.get() && sibling_menus_.count(menu) == 0) {
-    sibling_menus_.insert(menu);
-  }
-}
+MenuRunnerImpl::~MenuRunnerImpl() = default;
 
-MenuRunnerImpl::~MenuRunnerImpl() {
-  for (MenuItemView* sibling_menu : sibling_menus_) {
-    delete sibling_menu;
-  }
-}
-
-bool MenuRunnerImpl::ShouldShowMnemonics(int32_t run_types) {
-  bool show_mnemonics = run_types & MenuRunner::SHOULD_SHOW_MNEMONICS;
-  // Show mnemonics if the button has focus or alt is pressed.
+bool MenuRunnerImpl::ShouldShowMnemonics() {
 #if BUILDFLAG(IS_OZONE)
-  show_mnemonics |= IsAltPressed();
-#elif BUILDFLAG(IS_MAC)
-  show_mnemonics = false;
+  return IsAltPressed();
+#else
+  return false;
 #endif
-  return show_mnemonics;
 }
 
 }  // namespace internal
