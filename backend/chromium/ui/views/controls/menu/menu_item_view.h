@@ -470,7 +470,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
   friend class TestMenuItemView;
   FRIEND_TEST_ALL_PREFIXES(MenuControllerTest, RepostEventToEmptyMenuItem);
 
-  enum class PaintMode { kNormal, kForDrag };
 
   // The set of colors used in painting the MenuItemView.
   struct Colors {
@@ -507,16 +506,9 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
   // necessary.
   void AdjustBoundsForRTLUI(gfx::Rect* rect) const;
 
-  // Paints the MenuItemView for a drag operation.
-  void PaintForDrag(gfx::Canvas* canvas);
-
-  // Actual paint implementation.
-  void OnPaintImpl(gfx::Canvas* canvas, PaintMode mode);
-
-  // Helper function for OnPaintImpl() that is responsible for drawing the
+  // Helper function for OnPaint() that is responsible for drawing the
   // background.
   void PaintBackground(gfx::Canvas* canvas,
-                       PaintMode mode,
                        bool paint_as_selected);
 
   // Paints the right-side icon and text.
@@ -586,13 +578,13 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
   bool is_dimensions_valid() const { return dimensions_.height > 0; }
 
   // Calls UpdateSelectionBasedState() if the the selection state changed.
-  void UpdateSelectionBasedStateIfChanged(PaintMode mode);
+  void UpdateSelectionBasedStateIfChanged();
 
   // Updates any state that may changed based on the selection state.
   void UpdateSelectionBasedState(bool should_paint_as_selected);
 
   // Returns true if the MenuItemView should be painted as selected.
-  bool ShouldPaintAsSelected(PaintMode mode) const;
+  bool ShouldPaintAsSelected() const;
 
   // Returns true if this item or any anscestor menu items have been removed and
   // are currently scheduled for deletion. Items can exist in this state after

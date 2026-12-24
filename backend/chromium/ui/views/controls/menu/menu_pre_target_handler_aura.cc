@@ -45,9 +45,7 @@ void MenuPreTargetHandlerAura::OnWindowActivated(
     wm::ActivationChangeObserver::ActivationReason reason,
     aura::Window* gained_active,
     aura::Window* lost_active) {
-  if (!controller_->drag_in_progress()) {
-    controller_->Cancel(MenuController::ExitType::kAll);
-  }
+  controller_->Cancel(MenuController::ExitType::kAll);
 }
 
 void MenuPreTargetHandlerAura::OnWindowDestroying(aura::Window* window) {

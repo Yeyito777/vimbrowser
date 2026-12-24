@@ -22,7 +22,6 @@
 #include "ui/base/ui_base_types.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
-#include "ui/compositor/paint_recorder.h"
 #include "ui/events/event.h"
 #include "ui/gfx/canvas.h"
 #include "ui/views/accessibility/view_accessibility.h"
@@ -40,9 +39,6 @@
 namespace views {
 
 namespace {
-
-// Height of the drop indicator. This should be an even number.
-constexpr int kDropIndicatorHeight = 2;
 
 template <typename MIV, typename V>
 std::vector<MIV*> GetMenuItemsFromChildren(const View::Views& children) {
@@ -192,7 +188,6 @@ void SubmenuView::ViewHierarchyChanged(
     const ViewHierarchyChangedDetails& details) {
   if (!details.is_add && details.child == drop_item_) {
     drop_item_ = nullptr;
-    drop_position_ = MenuDelegate::DropPosition::kNone;
   }
 }
 
@@ -299,72 +294,6 @@ gfx::Size SubmenuView::CalculatePreferredSize(
       std::accumulate(children().cbegin(), children().cend(), 0, get_height);
 
   return gfx::Size(width, height + insets.height());
-}
-
-void SubmenuView::PaintChildren(const PaintInfo& paint_info) {
-  View::PaintChildren(paint_info);
-
-  bool paint_drop_indicator = false;
-  if (drop_item_) {
-    switch (drop_position_) {
-      case MenuDelegate::DropPosition::kNone:
-      case MenuDelegate::DropPosition::kOn:
-        break;
-      case MenuDelegate::DropPosition::kUnknow:
-      case MenuDelegate::DropPosition::kBefore:
-      case MenuDelegate::DropPosition::kAfter:
-        paint_drop_indicator = true;
-        break;
-    }
-  }
-
-  if (paint_drop_indicator) {
-    gfx::Rect bounds = CalculateDropIndicatorBounds(drop_item_, drop_position_);
-    ui::PaintRecorder recorder(paint_info.context(), size());
-    const SkColor drop_indicator_color =
-        GetColorProvider()->GetColor(ui::kColorMenuDropmarker);
-    recorder.canvas()->FillRect(bounds, drop_indicator_color);
-  }
-}
-
-bool SubmenuView::GetDropFormats(
-    int* formats,
-    std::set<ui::ClipboardFormatType>* format_types) {
-  DCHECK(parent_menu_item_->GetMenuController());
-  return parent_menu_item_->GetMenuController()->GetDropFormats(this, formats,
-                                                                format_types);
-}
-
-bool SubmenuView::AreDropTypesRequired() {
-  DCHECK(parent_menu_item_->GetMenuController());
-  return parent_menu_item_->GetMenuController()->AreDropTypesRequired(this);
-}
-
-bool SubmenuView::CanDrop(const OSExchangeData& data) {
-  DCHECK(parent_menu_item_->GetMenuController());
-  return parent_menu_item_->GetMenuController()->CanDrop(this, data);
-}
-
-void SubmenuView::OnDragEntered(const ui::DropTargetEvent& event) {
-  DCHECK(parent_menu_item_->GetMenuController());
-  parent_menu_item_->GetMenuController()->OnDragEntered(this, event);
-}
-
-int SubmenuView::OnDragUpdated(const ui::DropTargetEvent& event) {
-  DCHECK(parent_menu_item_->GetMenuController());
-  return parent_menu_item_->GetMenuController()->OnDragUpdated(this, event);
-}
-
-void SubmenuView::OnDragExited() {
-  DCHECK(parent_menu_item_->GetMenuController());
-  parent_menu_item_->GetMenuController()->OnDragExited(this);
-}
-
-views::View::DropCallback SubmenuView::GetDropCallback(
-    const ui::DropTargetEvent& event) {
-  DCHECK(parent_menu_item_->GetMenuController());
-  drop_item_ = nullptr;
-  return parent_menu_item_->GetMenuController()->GetDropCallback(this, event);
 }
 
 bool SubmenuView::OnMouseWheel(const ui::MouseWheelEvent& e) {
@@ -584,14 +513,11 @@ const MenuItemView* SubmenuView::GetMenuItem() const {
   return parent_menu_item_;
 }
 
-void SubmenuView::SetDropMenuItem(MenuItemView* item,
-                                  MenuDelegate::DropPosition position) {
-  if (drop_item_ == item && drop_position_ == position) {
+void SubmenuView::SetDropMenuItem(MenuItemView* item) {
+  if (drop_item_ == item) {
     return;
   }
-  SchedulePaintForDropIndicator(drop_item_, drop_position_);
   MenuItemView* old_drop_item = std::exchange(drop_item_, item);
-  drop_position_ = position;
   if (!old_drop_item || !item) {
     // Whether the selection is actually drawn
     // (`MenuItemView:last_paint_as_selected_`) depends upon whether there is a
@@ -615,12 +541,10 @@ void SubmenuView::SetDropMenuItem(MenuItemView* item,
       drop_item_->OnDropOrSelectionStatusMayHaveChanged();
     }
   }
-  SchedulePaintForDropIndicator(drop_item_, drop_position_);
 }
 
-bool SubmenuView::GetShowSelection(const MenuItemView* item) const {
-  return !drop_item_ || (drop_item_ == item &&
-                         drop_position_ == MenuDelegate::DropPosition::kOn);
+bool SubmenuView::GetShowSelection() const {
+  return !drop_item_;
 }
 
 MenuScrollViewContainer* SubmenuView::GetScrollViewContainer() {
@@ -659,42 +583,6 @@ void SubmenuView::MenuHostDestroyed() {
 
 void SubmenuView::OnBoundsChanged(const gfx::Rect& previous_bounds) {
   SchedulePaint();
-}
-
-void SubmenuView::SchedulePaintForDropIndicator(
-    MenuItemView* item,
-    MenuDelegate::DropPosition position) {
-  if (item == nullptr) {
-    return;
-  }
-
-  if (position == MenuDelegate::DropPosition::kOn) {
-    item->SchedulePaint();
-  } else if (position != MenuDelegate::DropPosition::kNone) {
-    SchedulePaintInRect(CalculateDropIndicatorBounds(item, position));
-  }
-}
-
-gfx::Rect SubmenuView::CalculateDropIndicatorBounds(
-    MenuItemView* item,
-    MenuDelegate::DropPosition position) {
-  DCHECK(position != MenuDelegate::DropPosition::kNone);
-  gfx::Rect item_bounds = item->bounds();
-  switch (position) {
-    case MenuDelegate::DropPosition::kBefore:
-      item_bounds.Offset(0, -kDropIndicatorHeight / 2);
-      item_bounds.set_height(kDropIndicatorHeight);
-      return item_bounds;
-
-    case MenuDelegate::DropPosition::kAfter:
-      item_bounds.Offset(0, item_bounds.height() - kDropIndicatorHeight / 2);
-      item_bounds.set_height(kDropIndicatorHeight);
-      return item_bounds;
-
-    default:
-      // Don't render anything for on.
-      return gfx::Rect();
-  }
 }
 
 bool SubmenuView::OnScroll(float dx, float dy) {

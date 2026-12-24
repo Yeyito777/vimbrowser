@@ -24,6 +24,7 @@
 #include "ui/accessibility/platform/ax_platform.h"
 #include "ui/base/cursor/cursor.h"
 #include "ui/base/default_style.h"
+#include "ui/base/dragdrop/os_exchange_data.h"
 #include "ui/base/hit_test.h"
 #include "ui/base/ime/input_method.h"
 #include "ui/base/l10n/l10n_font_util.h"
@@ -1308,7 +1309,6 @@ void Widget::RunShellDrag(View* view,
     return;
   }
   dragged_view_ = view;
-  OnDragWillStart();
 
   observers_.Notify(&WidgetObserver::OnWidgetDragWillStart, this);
 
@@ -1343,7 +1343,6 @@ void Widget::RunShellDrag(View* view,
     dragged_view_ = nullptr;
     view->OnDragDone();
   }
-  OnDragComplete();
 
   observers_.Notify(&WidgetObserver::OnWidgetDragComplete, this);
 }
@@ -2529,10 +2528,6 @@ void Widget::DestroyRootView() {
   root_view_->RemoveAllChildViews();
   root_view_.reset();
 }
-
-void Widget::OnDragWillStart() {}
-
-void Widget::OnDragComplete() {}
 
 const ui::NativeTheme* Widget::GetNativeTheme() const {
   if (native_theme_) {

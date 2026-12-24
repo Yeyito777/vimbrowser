@@ -21,9 +21,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "build/build_config.h"
-#include "ui/base/dragdrop/drag_drop_types.h"
-#include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
-#include "ui/base/dragdrop/os_exchange_data.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/base/owned_window_anchor.h"
 #include "ui/base/ui_base_types.h"
@@ -31,12 +28,8 @@
 #include "ui/display/screen.h"
 #include "ui/events/event.h"
 #include "ui/events/event_utils.h"
-#include "ui/gfx/canvas.h"
 #include "ui/gfx/geometry/point.h"
 #include "ui/gfx/geometry/vector2d.h"
-#include "ui/gfx/image/image.h"
-#include "ui/gfx/image/image_skia.h"
-#include "ui/gfx/image/image_skia_rep.h"
 #include "ui/gfx/native_ui_types.h"
 #include "ui/native_theme/native_theme.h"
 #include "ui/views/accessibility/view_accessibility.h"
@@ -49,7 +42,6 @@
 #include "ui/views/controls/menu/menu_scroll_view_container.h"
 #include "ui/views/controls/menu/menu_types.h"
 #include "ui/views/controls/menu/submenu_view.h"
-#include "ui/views/drag_utils.h"
 #include "ui/views/interaction/element_tracker_views.h"
 #include "ui/views/mouse_constants.h"
 #include "ui/views/style/platform_style.h"
@@ -66,7 +58,6 @@
 
 #if defined(USE_AURA)
 #include "ui/aura/window.h"
-#include "ui/aura/window_delegate.h"
 #endif
 
 #if BUILDFLAG(IS_OZONE)
@@ -77,7 +68,6 @@
 #include "ui/base/cocoa/appkit_utils.h"
 #endif
 
-using ui::OSExchangeData;
 
 DEFINE_UI_CLASS_PROPERTY_TYPE(std::vector<views::ViewTracker>*)
 
@@ -142,16 +132,6 @@ bool ShouldIgnoreScreenBoundsForMenus() {
   return !ui::OzonePlatform::GetInstance()
               ->GetPlatformProperties()
               .supports_global_screen_coordinates;
-#else
-  return false;
-#endif
-}
-
-bool PlatformSetsParentForNonTopLevelWindows() {
-#if BUILDFLAG(IS_OZONE)
-  return ui::OzonePlatform::GetInstance()
-      ->GetPlatformProperties()
-      .set_parent_for_non_top_level_windows;
 #else
   return false;
 #endif
@@ -504,11 +484,9 @@ void MenuController::Run(Widget* parent,
                          const gfx::Rect& anchor_bounds,
                          MenuAnchorPosition position,
                          ui::mojom::MenuSourceType source_type,
-                         MenuType menu_type,
-                         bool is_nested_drag) {
+                         MenuType menu_type) {
+  DCHECK(!showing_);
   exit_type_ = ExitType::kNone;
-  possible_drag_ = false;
-  drag_in_progress_ = false;
   closing_event_time_ = base::TimeTicks();
   menu_start_time_ = base::TimeTicks::Now();
   // In some cases, the context menu is asynchronously created after the "mouse
@@ -548,34 +526,17 @@ void MenuController::Run(Widget* parent,
     }
   }
 
-  // If we are already showing, this new menu is being nested. Such as context
-  // menus on top of normal menus.
-  if (showing_) {
-    // Nesting (context menus) is not used for drag and drop.
-    DCHECK(!for_drop_);
+  showing_ = true;
 
-    state_.hot_button = hot_button_;
-    hot_button_ = nullptr;
-    // We're already showing, push the current state.
-    menu_stack_.push_back(state_);
-
-    // The context menu should be owned by the same parent.
-    DCHECK_EQ(owner_, parent);
-  } else {
-    showing_ = true;
-
-    if (owner_) {
-      owner_->RemoveObserver(this);
-    }
-    owner_ = parent;
-    if (owner_) {
-      owner_->AddObserver(this);
-    }
-
-    // Only create a MenuPreTargetHandler for non-nested menus. Nested menus
-    // will use the existing one.
-    menu_pre_target_handler_ = MenuPreTargetHandler::Create(this, owner_);
+  if (owner_) {
+    owner_->RemoveObserver(this);
   }
+  owner_ = parent;
+  if (owner_) {
+    owner_->AddObserver(this);
+  }
+
+  menu_pre_target_handler_ = MenuPreTargetHandler::Create(this, owner_);
 
 #if BUILDFLAG(IS_MAC)
   menu_cocoa_watcher_ = std::make_unique<MenuCocoaWatcherMac>(base::BindOnce(
@@ -614,15 +575,6 @@ void MenuController::Run(Widget* parent,
     SetSelection(root, SELECTION_OPEN_SUBMENU | SELECTION_UPDATE_IMMEDIATELY);
   }
 
-  if (for_drop_) {
-    if (!is_nested_drag) {
-      // Start the timer to hide the menu. This is needed as we get no
-      // notification when the drag has finished.
-      StartCancelAllTimer();
-    }
-    return;
-  }
-
   // Make sure Chrome doesn't attempt to shut down while the menu is showing.
   ViewsDelegate::GetInstance()->AddRef();
 }
@@ -640,13 +592,11 @@ void MenuController::Cancel(ExitType type) {
   }
 
   if (!showing_) {
-    // This occurs if we're in the process of notifying the delegate for a drop
-    // and the delegate cancels us. Or if the releasing of ViewsDelegate causes
-    // an immediate shutdown.
+    // This occurs if the releasing of ViewsDelegate causes an immediate
+    // shutdown.
     return;
   }
 
-  MenuItemView* selected = state_.item;
   SetExitType(type);
 
   SendMouseCaptureLostToActiveView();
@@ -654,45 +604,19 @@ void MenuController::Cancel(ExitType type) {
   // Hide windows immediately.
   SetSelection(nullptr, SELECTION_UPDATE_IMMEDIATELY | SELECTION_EXIT);
 
-  if (for_drop_) {
-    // If we didn't block the caller we need to notify the menu, which
-    // triggers deleting us.
-    DCHECK(selected);
-    showing_ = false;
-    delegate_->OnMenuClosed(internal::MenuControllerDelegate::NOTIFY_DELEGATE,
-                            selected->GetRootMenuItem(), accept_event_flags_);
-    // WARNING: the call to MenuClosed deletes us.
-    return;
-  }
-
   // If |type| is ExitType::kAll we update the state of the menu to not showing.
-  // For dragging this ensures that the correct visual state is reported until
-  // the drag operation completes. For non-dragging cases it is possible that
-  // the release of ViewsDelegate leads immediately to shutdown, which can
-  // trigger nested calls to Cancel. We want to reject these to prevent
-  // attempting a nested tear down of this and |delegate_|.
+  // It is possible that the release of ViewsDelegate leads immediately to
+  // shutdown, which can trigger nested calls to Cancel. We want to reject these
+  // to prevent attempting a nested tear down of this and |delegate_|.
   if (type == ExitType::kAll) {
     showing_ = false;
   }
 
-  // On Windows and Linux the destruction of this menu's Widget leads to the
-  // teardown of the platform specific drag-and-drop Widget. Do not shutdown
-  // while dragging, leave the Widget hidden until drag-and-drop has completed,
-  // at which point all menus will be destroyed.
-  if (!drag_in_progress_) {
-    ExitMenu();
-  }
-}
-
-void MenuController::AddNestedDelegate(
-    internal::MenuControllerDelegate* delegate) {
-  delegate_stack_.push_back(delegate);
-  delegate_ = delegate;
+  ExitMenu();
 }
 
 bool MenuController::IsContextMenu() const {
-  return state_.menu_type == MenuType::kContextMenu ||
-         state_.menu_type == MenuType::kMenuItemContextMenu;
+  return state_.menu_type == MenuType::kContextMenu;
 }
 
 void MenuController::SelectItemAndOpenSubmenu(MenuItemView* item) {
@@ -783,16 +707,6 @@ bool MenuController::OnMouseDragged(SubmenuView* source,
   MenuPart part = GetMenuPart(source, event.location());
   UpdateScrolling(part);
 
-  if (for_drop_) {
-    return false;
-  }
-
-  if (possible_drag_) {
-    if (View::ExceededDragThreshold(event.location() - press_pt_)) {
-      StartDrag(source, press_pt_);
-    }
-    return true;
-  }
   MenuItemView* mouse_menu = nullptr;
   if (part.type == MenuPartType::kMenuItem) {
     // If there is no menu target, but a submenu target, then we are interacting
@@ -840,15 +754,7 @@ void MenuController::OnMouseReleased(SubmenuView* source,
     return;
   }
 
-  // The menu should ignore mouse release events and refrain from closing if a
-  // drag operation is in progress or has been recently canceled without
-  // immediate notification.
-  if (drag_in_progress_ || for_drop_) {
-    return;
-  }
-
   DCHECK(state_.item);
-  possible_drag_ = false;
   MenuPart part = GetMenuPart(source, event.location());
   if (event.IsRightMouseButton() && part.type == MenuPartType::kMenuItem) {
     MenuItemView* menu = part.menu;
@@ -903,7 +809,6 @@ void MenuController::OnMouseReleased(SubmenuView* source,
                  SELECTION_OPEN_SUBMENU | SELECTION_UPDATE_IMMEDIATELY);
   }
   SendMouseCaptureLostToActiveView();
-  MaybeForwardToAnnotation(source, event);
 }
 
 void MenuController::OnMouseMoved(SubmenuView* source,
@@ -946,8 +851,6 @@ void MenuController::OnMouseMoved(SubmenuView* source,
   if (new_hot_tracked_button) {
     SetHotTrackedButton(new_hot_tracked_button);
   }
-
-  MaybeForwardToAnnotation(source, event);
 }
 
 void MenuController::OnMouseEntered(SubmenuView* source,
@@ -1038,16 +941,9 @@ void MenuController::OnTouchEvent(SubmenuView* source, ui::TouchEvent* event) {
   if (event->type() == ui::EventType::kTouchPressed) {
     MenuPart part = GetMenuPart(source, event->location());
     if (part.type == MenuPartType::kNone) {
-      if (MaybeForwardToAnnotation(source, *event)) {
-        event->SetHandled();
-        return;
-      }
-
       RepostEventAndCancel(source, event);
       event->SetHandled();
     }
-  } else {
-    MaybeForwardToAnnotation(source, *event);
   }
 }
 
@@ -1067,153 +963,11 @@ void MenuController::ViewHierarchyChanged(
       current_mouse_event_target_ = nullptr;
       current_mouse_pressed_state_ = 0;
     }
-    // Update |hot_button_| (both in |this| and in |menu_stack_| if it gets
-    // removed while a menu is up.
+    // Update |hot_button_| if it gets removed while a menu is up.
     if (details.child == hot_button_) {
       hot_button_ = nullptr;
-      for (State& state : menu_stack_) {
-        if (details.child == state.hot_button) {
-          state.hot_button = nullptr;
-        }
-      }
     }
   }
-}
-
-bool MenuController::GetDropFormats(
-    SubmenuView* source,
-    int* formats,
-    std::set<ui::ClipboardFormatType>* format_types) {
-  return source->GetMenuItem()->GetDelegate()->GetDropFormats(
-      source->GetMenuItem(), formats, format_types);
-}
-
-bool MenuController::AreDropTypesRequired(SubmenuView* source) {
-  return source->GetMenuItem()->GetDelegate()->AreDropTypesRequired(
-      source->GetMenuItem());
-}
-
-bool MenuController::CanDrop(SubmenuView* source, const OSExchangeData& data) {
-  return source->GetMenuItem()->GetDelegate()->CanDrop(source->GetMenuItem(),
-                                                       data);
-}
-
-void MenuController::OnDragEntered(SubmenuView* source,
-                                   const ui::DropTargetEvent& event) {
-  valid_drop_coordinates_ = false;
-}
-
-int MenuController::OnDragUpdated(SubmenuView* source,
-                                  const ui::DropTargetEvent& event) {
-  StopCancelAllTimer();
-
-  const gfx::Point screen_loc =
-      View::ConvertPointToScreen(source, event.location());
-  if (valid_drop_coordinates_ && screen_loc == drop_pt_) {
-    return last_drop_operation_;
-  }
-  drop_pt_ = screen_loc;
-  valid_drop_coordinates_ = true;
-
-  MenuItemView* menu_item = GetMenuItemAt(source, event.location());
-  bool over_empty_menu = false;
-  if (!menu_item) {
-    // See if we're over an empty menu. `GetMenuItemAt` fails in this case
-    // because it uses `GetEventHandlerForPoint`, which requires an enabled
-    // `View`, while `EmptyMenuMenuItem`s are disabled.
-    // `GetTooltipHandlerForPoint` does not have this restriction.
-    menu_item = AsViewClass<EmptyMenuMenuItem>(
-        source->GetTooltipHandlerForPoint(event.location()));
-    if (menu_item) {
-      over_empty_menu = true;
-    }
-  }
-  MenuDelegate::DropPosition drop_position = MenuDelegate::DropPosition::kNone;
-  int drop_operation = ui::DragDropTypes::DRAG_NONE;
-  if (menu_item) {
-    gfx::Point menu_item_loc(event.location());
-    View::ConvertPointToTarget(source, menu_item, &menu_item_loc);
-    MenuItemView* query_menu_item;
-    if (!over_empty_menu) {
-      int menu_item_height = menu_item->height();
-      if (menu_item->HasSubmenu() &&
-          (menu_item_loc.y() > kDropBetweenPixels &&
-           menu_item_loc.y() < (menu_item_height - kDropBetweenPixels))) {
-        drop_position = MenuDelegate::DropPosition::kOn;
-      } else {
-        drop_position = (menu_item_loc.y() < menu_item_height / 2)
-                            ? MenuDelegate::DropPosition::kBefore
-                            : MenuDelegate::DropPosition::kAfter;
-      }
-      query_menu_item = menu_item;
-    } else {
-      query_menu_item = menu_item->GetParentMenuItem();
-      drop_position = MenuDelegate::DropPosition::kOn;
-    }
-    drop_operation =
-        static_cast<int>(menu_item->GetDelegate()->GetDropOperation(
-            query_menu_item, event, &drop_position));
-
-    // If the menu has a submenu, schedule the submenu to open.
-    SetSelection(menu_item, menu_item->HasSubmenu() ? SELECTION_OPEN_SUBMENU
-                                                    : SELECTION_DEFAULT);
-
-    if (drop_position == MenuDelegate::DropPosition::kNone ||
-        drop_operation == ui::DragDropTypes::DRAG_NONE) {
-      menu_item = nullptr;
-    }
-  } else {
-    SetSelection(source->GetMenuItem(), SELECTION_OPEN_SUBMENU);
-  }
-  SetDropMenuItem(menu_item, drop_position);
-  last_drop_operation_ = drop_operation;
-  return drop_operation;
-}
-
-void MenuController::OnDragExited(SubmenuView* source) {
-  StartCancelAllTimer();
-
-  if (drop_target_tracker_.view()) {
-    StopShowTimer();
-    SetDropMenuItem(nullptr, MenuDelegate::DropPosition::kNone);
-  }
-}
-
-views::View::DropCallback MenuController::GetDropCallback(
-    SubmenuView* source,
-    const ui::DropTargetEvent& event) {
-  MenuItemView* drop_target =
-      static_cast<MenuItemView*>(drop_target_tracker_.view());
-  DCHECK(drop_target);
-
-  MenuItemView* item = state_.item;
-  DCHECK(item);
-
-  // If over an empty menu item, drop occurs on the parent.
-  if (IsViewClass<EmptyMenuMenuItem>(drop_target)) {
-    drop_target = drop_target->GetParentMenuItem();
-    drop_target_tracker_.SetView(drop_target);
-  }
-  MenuDelegate::DropPosition drop_position = drop_position_;
-
-  if (for_drop_) {
-    // Close all menus, including any nested menus.
-    SetSelection(nullptr, SELECTION_UPDATE_IMMEDIATELY | SELECTION_EXIT);
-    CloseAllNestedMenus();
-
-    // Set state such that we exit.
-    showing_ = false;
-    SetExitType(ExitType::kAll);
-
-    delegate_->OnMenuClosed(
-        internal::MenuControllerDelegate::DONT_NOTIFY_DELEGATE,
-        item->GetRootMenuItem(), accept_event_flags_);
-  }
-
-  // WARNING: the call to MenuClosed deletes us.
-
-  return drop_target->GetDelegate()->GetDropCallback(drop_target, drop_position,
-                                                     event);
 }
 
 void MenuController::OnDragEnteredScrollButton(SubmenuView* source,
@@ -1224,64 +978,15 @@ void MenuController::OnDragEnteredScrollButton(SubmenuView* source,
   UpdateScrolling(part);
 
   // Do this to force the selection to hide.
-  SetDropMenuItem(source->GetMenuItemAt(0), MenuDelegate::DropPosition::kNone);
+  SetDropMenuItem(source->GetMenuItemAt(0));
 
   StopCancelAllTimer();
 }
 
 void MenuController::OnDragExitedScrollButton(SubmenuView* source) {
   StartCancelAllTimer();
-  SetDropMenuItem(nullptr, MenuDelegate::DropPosition::kNone);
+  SetDropMenuItem(nullptr);
   StopScrollingViaButton();
-}
-
-void MenuController::OnDragWillStart() {
-  DCHECK(!drag_in_progress_);
-  drag_in_progress_ = true;
-}
-
-void MenuController::OnDragComplete(bool should_close) {
-  DCHECK(drag_in_progress_);
-  drag_in_progress_ = false;
-  // During a drag, mouse events are processed directly by the widget, and not
-  // sent to the MenuController. At drag completion, reset pressed state and
-  // the event target.
-  current_mouse_pressed_state_ = 0;
-  current_mouse_event_target_ = nullptr;
-  possible_drag_ = false;
-
-  // TODO(crbug.com/375959961): On X11, the native widget's mouse button state
-  // is not updated when the mouse button is released to end a drag. Therefore,
-  // all subsequent mouse movements will be delivered as "MouseDragged" events.
-  // Until this is fixed, the menu should be closed.
-#if BUILDFLAG(SUPPORTS_OZONE_X11)
-  should_close = true;
-#endif
-
-  if (!should_close) {
-    StopCancelAllTimer();
-    return;
-  }
-
-  if (showing_) {
-    // During a drag operation there are several ways in which this can be
-    // canceled and deleted. Verify that this is still active before closing
-    // the widgets.
-    if (GetActiveInstance() == this) {
-      base::WeakPtr<MenuController> this_ref = AsWeakPtr();
-      CloseAllNestedMenus();
-      Cancel(ExitType::kAll);
-      // The above may have deleted us. If not perform a full shutdown.
-      if (!this_ref) {
-        return;
-      }
-      ExitMenu();
-    }
-  } else if (exit_type_ == ExitType::kAll) {
-    // We may have been canceled during the drag. If so we still need to fully
-    // shutdown.
-    ExitMenu();
-  }
 }
 
 ui::PostDispatchAction MenuController::OnWillDispatchKeyEvent(
@@ -1290,10 +995,9 @@ ui::PostDispatchAction MenuController::OnWillDispatchKeyEvent(
     // If the event has arrived after the menu's exit type has changed but
     // before its Widgets have been destroyed, the event will continue its
     // normal propagation for the following reason:
-    // If the user accepts a menu item in a nested menu, and the menu item
-    // action starts a base::RunLoop; IDC_BOOKMARK_BAR_OPEN_ALL sometimes opens
-    // a modal dialog. The modal dialog starts a base::RunLoop and keeps the
-    // base::RunLoop running for the duration of its lifetime.
+    // The user may accept a menu item whose action starts a base::RunLoop, such
+    // as one that opens a modal dialog, which keeps the base::RunLoop running
+    // for the duration of its lifetime.
     return ui::POST_DISPATCH_PERFORM_DEFAULT;
   }
 
@@ -1425,7 +1129,6 @@ void MenuController::OnMenuItemDestroying(MenuItemView* menu_item) {
 
   bool found_in_pending_state = false;
   bool found_in_current_state = false;
-  int menu_stack_matches = 0;
 
   if (pending_state_.item == menu_item) {
     pending_state_.item = nullptr;
@@ -1436,15 +1139,7 @@ void MenuController::OnMenuItemDestroying(MenuItemView* menu_item) {
     found_in_current_state = true;
   }
 
-  for (State& state : menu_stack_) {
-    if (state.item == menu_item) {
-      state.item = nullptr;
-      menu_stack_matches++;
-    }
-  }
-
-  if (found_in_pending_state || found_in_current_state ||
-      menu_stack_matches > 0) {
+  if (found_in_pending_state || found_in_current_state) {
     // This indicates a lifecycle management issue - MenuItemView destroyed
     // while still referenced by MenuController.
     // Remove this DumpWithoutCrashing once we get enough information.
@@ -1602,10 +1297,6 @@ void MenuController::SetSelection(MenuItemView* menu_item,
 
 void MenuController::SetSelectionOnPointerDown(SubmenuView* source,
                                                const ui::LocatedEvent* event) {
-  if (for_drop_) {
-    return;
-  }
-
   DCHECK(!active_mouse_view_tracker_->view());
 
   MenuPart part = GetMenuPart(source, event->location());
@@ -1623,11 +1314,6 @@ void MenuController::SetSelectionOnPointerDown(SubmenuView* source,
   if (part.type == MenuPartType::kNone ||
       (part.type == MenuPartType::kMenuItem && part.menu &&
        part.menu->GetRootMenuItem() != state_.item->GetRootMenuItem())) {
-    // See if this event was located within a menu annotation.
-    if (MaybeForwardToAnnotation(source, *event)) {
-      return;
-    }
-
     // Remember the time stamp of the current (press down) event. The owner can
     // then use this to figure out if this menu was finished with the same click
     // which is sent to it thereafter.
@@ -1645,64 +1331,14 @@ void MenuController::SetSelectionOnPointerDown(SubmenuView* source,
   if (!part.menu) {
     part.menu = part.parent;
     selection_types |= SELECTION_OPEN_SUBMENU;
-  } else {
-    if (part.menu->GetDelegate()->CanDrag(part.menu)) {
-      possible_drag_ = true;
-      press_pt_ = event->location();
-    }
-    if (part.menu->HasSubmenu() && part.should_submenu_show) {
-      selection_types |= SELECTION_OPEN_SUBMENU;
-    }
+  } else if (part.menu->HasSubmenu() && part.should_submenu_show) {
+    selection_types |= SELECTION_OPEN_SUBMENU;
   }
   SetSelection(part.menu, selection_types);
 }
 
-void MenuController::StartDrag(SubmenuView* source,
-                               const gfx::Point& location) {
-  MenuItemView* item = state_.item;
-  DCHECK(item);
-  // Points are in the coordinates of the submenu, need to map to that of
-  // the selected item. Additionally source may not be the parent of
-  // the selected item, so need to map to screen first then to item.
-  const gfx::Point press_loc =
-      View::ConvertPointFromScreen(item, ConvertToScreen(*source, location));
-  gfx::Point widget_loc = press_loc;
-  View::ConvertPointToWidget(item, &widget_loc);
-
-  float raster_scale = ScaleFactorForDragFromWidget(source->GetWidget());
-  gfx::Canvas canvas(item->size(), raster_scale, false /* opaque */);
-  item->PaintForDrag(&canvas);
-  gfx::ImageSkia image =
-      gfx::ImageSkia::CreateFromBitmap(canvas.GetBitmap(), raster_scale);
-
-  std::unique_ptr<OSExchangeData> data(std::make_unique<OSExchangeData>());
-  item->GetDelegate()->WriteDragData(item, data.get());
-  data->provider().SetDragImage(image, press_loc.OffsetFromOrigin());
-
-  StopScrollingViaButton();
-  int drag_ops = item->GetDelegate()->GetDragOperations(item);
-  bool had_capture = source->host()->HasCapture();
-  base::WeakPtr<MenuController> this_ref = AsWeakPtr();
-  // TODO(varunjain): Properly determine and send DragEventSource below.
-  item->GetWidget()->RunShellDrag(nullptr, std::move(data), widget_loc,
-                                  drag_ops, ui::mojom::DragEventSource::kMouse);
-  if (!this_ref) {
-    return;
-  }
-  if (showing_ && had_capture) {
-    // We don't need to add a view as the delegate because the MenuHost widget
-    // will forward mouse events to the MenuController through the root view.
-    source->host()->SetCapture(nullptr);
-  }
-}
-
 bool MenuController::OnKeyPressed(const ui::KeyEvent& event) {
   DCHECK_EQ(event.type(), ui::EventType::kKeyPressed);
-
-  // Do not process while performing drag-and-drop.
-  if (for_drop_) {
-    return false;
-  }
 
   bool handled_key_code = false;
 
@@ -1787,11 +1423,9 @@ bool MenuController::OnKeyPressed(const ui::KeyEvent& event) {
       if (!state_.item->GetParentMenuItem() ||
           (!state_.item->GetParentMenuItem()->GetParentMenuItem() &&
            (!state_.item->SubmenuIsShowing()))) {
-        // User pressed escape and current menu has no submenus. If we are
-        // nested, close the current menu on the stack. Otherwise fully exit the
+        // User pressed escape and current menu has no submenus. Fully exit the
         // menu.
-        Cancel(delegate_stack_.size() > 1 ? ExitType::kOutermost
-                                          : ExitType::kAll);
+        Cancel(ExitType::kAll);
         break;
       }
       CloseSubmenu();
@@ -1828,14 +1462,11 @@ void MenuController::ShowContextMenu() {
   }
 }
 
-MenuController::MenuController(bool for_drop,
-                               internal::MenuControllerDelegate* delegate)
-    : for_drop_(for_drop),
-      result_(nullptr),
+MenuController::MenuController(internal::MenuControllerDelegate* delegate)
+    : result_(nullptr),
       active_mouse_view_tracker_(std::make_unique<ViewTracker>()),
       delegate_(delegate),
       alert_animation_(this) {
-  delegate_stack_.push_back(delegate_.get());
   active_instance_ = this;
 }
 
@@ -1955,21 +1586,13 @@ void MenuController::Accept(MenuItemView* item, int event_flags) {
 }
 
 void MenuController::ReallyAccept() {
-  DCHECK(!for_drop_);
 #if BUILDFLAG(IS_MAC)
   // Reset the closure animation since it's now finished - this also unblocks
   // input events for the menu.
   menu_closure_animation_.reset();
 #endif
 
-  if (result_ && !menu_stack_.empty() &&
-      !result_->GetDelegate()->ShouldCloseAllMenusOnExecute(
-          result_->GetCommand())) {
-    SetExitType(ExitType::kOutermost);
-  } else {
-    SetExitType(ExitType::kAll);
-  }
-
+  SetExitType(ExitType::kAll);
   ExitMenu();
 }
 
@@ -1990,19 +1613,6 @@ bool MenuController::ShowContextMenu(MenuItemView* menu_item,
     return true;
   }
   return false;
-}
-
-void MenuController::CloseAllNestedMenus() {
-  for (State& state : menu_stack_) {
-    MenuItemView* last_item = state.item;
-    for (MenuItemView* item = last_item; item;
-         item = item->GetParentMenuItem()) {
-      CloseMenu(item);
-      last_item = item;
-    }
-    state.submenu_open = false;
-    state.item = last_item;
-  }
 }
 
 MenuItemView* MenuController::GetMenuItemAt(View* source,
@@ -2205,7 +1815,7 @@ void MenuController::OpenMenuImpl(MenuItemView* item, bool show) {
                                 &resulting_direction, &anchor);
 
   SetChildMenuOpenDirectionAtDepth(menu_depth, resulting_direction);
-  bool do_capture = (!did_capture_ && !for_drop_);
+  bool do_capture = !did_capture_;
   showing_submenu_ = true;
 
   // Register alerted MenuItemViews so we can animate them. We do this here to
@@ -2227,32 +1837,6 @@ void MenuController::OpenMenuImpl(MenuItemView* item, bool show) {
       // (crbug.com/1414232) The item to be open is a submenu. Make sure
       // params.context is set.
       DCHECK(params.context);
-    } else if (IsContextMenu()) {
-      if (!menu_stack_.empty()) {
-        auto* last_menu_item = menu_stack_.back().item.get();
-        if (state_.menu_type == MenuType::kContextMenu &&
-            last_menu_item->SubmenuIsShowing()) {
-          params.context = last_menu_item->GetSubmenu()->GetWidget();
-        } else {
-          // Do not hide submenus where the parent is the top-level menu; this
-          // fixes a case where context menus from empty bookmark folders can't
-          // be dismissed. See crbug.com/446647004. This issue will eventually
-          // cause a crash. See crbug.com/446633193.
-          if (state_.menu_type == MenuType::kMenuItemContextMenu &&
-              PlatformSetsParentForNonTopLevelWindows() &&
-              last_menu_item->SubmenuIsShowing() &&
-              last_menu_item->GetParentMenuItem()) {
-            // Before showing the new menu, ensure submenu of the last menu item
-            // is hidden on platforms like Linux Wayland where destroyed popup
-            // needs to be topmost. Without this, clicking on an item in the new
-            // menu leads to a crash.
-            last_menu_item->GetSubmenu()->Hide();
-          }
-          params.context = last_menu_item->GetWidget();
-        }
-      } else {
-        params.context = owner_;
-      }
     } else {
       params.context = owner_;
     }
@@ -3037,10 +2621,6 @@ void MenuController::AcceptOrSelect(MenuItemView* parent,
 }
 
 void MenuController::SelectByChar(char16_t character) {
-  // Do not process while performing drag-and-drop.
-  if (for_drop_) {
-    return;
-  }
   if (!character) {
     return;
   }
@@ -3091,18 +2671,6 @@ void MenuController::RepostEventAndCancel(SubmenuView* source,
   const gfx::Point screen_loc = ConvertToScreen(*source, event->location());
 
 
-  // Determine target to see if a complete or partial close of the menu should
-  // occur.
-  ExitType exit_type = ExitType::kAll;
-  if (!menu_stack_.empty()) {
-    // We're running nested menus. Only exit all if the mouse wasn't over one
-    // of the menus from the last run.
-    MenuPart last_part = GetMenuPartByScreenCoordinateUsingMenu(
-        menu_stack_.back().item, screen_loc);
-    if (last_part.type != MenuPartType::kNone) {
-      exit_type = ExitType::kOutermost;
-    }
-  }
 #if BUILDFLAG(IS_MAC)
   // When doing a menu closure animation, target the deepest submenu - that way
   // MenuClosureAnimationMac will fade out all the menus in sync, rather than
@@ -3110,30 +2678,26 @@ void MenuController::RepostEventAndCancel(SubmenuView* source,
   menu_closure_animation_ = std::make_unique<MenuClosureAnimationMac>(
       nullptr, state_.item->GetSubmenu(),
       base::BindOnce(&MenuController::Cancel, base::Unretained(this),
-                     exit_type));
+                     ExitType::kAll));
   menu_closure_animation_->Start();
 #else
-  Cancel(exit_type);
+  Cancel(ExitType::kAll);
 #endif
 }
 
-void MenuController::SetDropMenuItem(MenuItemView* new_target,
-                                     MenuDelegate::DropPosition new_position) {
+void MenuController::SetDropMenuItem(MenuItemView* new_target) {
   MenuItemView* drop_target =
       static_cast<MenuItemView*>(drop_target_tracker_.view());
-  if (new_target == drop_target && new_position == drop_position_) {
+  if (new_target == drop_target) {
     return;
   }
 
   if (drop_target) {
-    drop_target->GetParentMenuItem()->GetSubmenu()->SetDropMenuItem(
-        nullptr, MenuDelegate::DropPosition::kNone);
+    drop_target->GetParentMenuItem()->GetSubmenu()->SetDropMenuItem(nullptr);
   }
   drop_target_tracker_.SetView(new_target);
-  drop_position_ = new_position;
   if (new_target) {
-    new_target->GetParentMenuItem()->GetSubmenu()->SetDropMenuItem(
-        new_target, drop_position_);
+    new_target->GetParentMenuItem()->GetSubmenu()->SetDropMenuItem(new_target);
   }
 }
 
@@ -3234,21 +2798,6 @@ void MenuController::SetExitType(ExitType type) {
 }
 
 void MenuController::ExitMenu() {
-  bool nested = delegate_stack_.size() > 1;
-  // ExitTopMostMenu unwinds nested delegates
-  internal::MenuControllerDelegate* delegate = delegate_;
-  int accept_event_flags = accept_event_flags_;
-  base::WeakPtr<MenuController> this_ref = AsWeakPtr();
-  MenuItemView* result = ExitTopMostMenu();
-  delegate->OnMenuClosed(internal::MenuControllerDelegate::NOTIFY_DELEGATE,
-                         result, accept_event_flags);
-  // |delegate| may have deleted this.
-  if (this_ref && nested && exit_type_ == ExitType::kAll) {
-    ExitMenu();
-  }
-}
-
-MenuItemView* MenuController::ExitTopMostMenu() {
   // Release the lock which prevents Chrome from shutting down while the menu is
   // showing.
   base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
@@ -3259,54 +2808,19 @@ MenuItemView* MenuController::ExitTopMostMenu() {
   // Close any open menus.
   SetSelection(nullptr, SELECTION_UPDATE_IMMEDIATELY | SELECTION_EXIT);
 
-  bool nested_menu = !menu_stack_.empty();
-  if (nested_menu) {
-    DCHECK(!menu_stack_.empty());
-    // We're running from within a menu, restore the previous state.
-    // The menus are already showing, so we don't have to show them.
-    state_ = menu_stack_.back();
-    pending_state_ = menu_stack_.back();
-    hot_button_ = state_.hot_button;
-    menu_stack_.pop_back();
-    // Even though the menus are nested, there may not be nested delegates.
-    if (delegate_stack_.size() > 1) {
-      delegate_stack_.pop_back();
-      delegate_ = delegate_stack_.back().get();
-    }
-  } else {
 #if defined(USE_AURA)
-    menu_pre_target_handler_.reset();
+  menu_pre_target_handler_.reset();
 #endif
 
-    showing_ = false;
-    did_capture_ = false;
-  }
+  showing_ = false;
+  did_capture_ = false;
 
-  MenuItemView* result = result_;
-  // In case we're nested, reset |result_|.
-  result_ = nullptr;
-
-  if (exit_type_ == ExitType::kOutermost) {
-    SetExitType(ExitType::kNone);
-  } else if (nested_menu && result) {
-    // We're nested and about to return a value. The caller might enter
-    // another blocking loop. We need to make sure all menus are hidden
-    // before that happens otherwise the menus will stay on screen.
-    CloseAllNestedMenus();
-    SetSelection(nullptr, SELECTION_UPDATE_IMMEDIATELY | SELECTION_EXIT);
-
-    // Set exit_all_, which makes sure all nested loops exit immediately.
-    if (exit_type_ != ExitType::kDestroyed) {
-      SetExitType(ExitType::kAll);
-    }
-  }
-
-  // Reset our hot-tracked state to the previous state's, if it was active.
   if (hot_button_) {
     hot_button_->SetHotTracked(true);
   }
 
-  return result;
+  // WARNING: this deletes us.
+  delegate_->OnMenuClosed(std::exchange(result_, nullptr), accept_event_flags_);
 }
 
 void MenuController::HandleMouseLocation(SubmenuView* source,
@@ -3323,10 +2837,6 @@ void MenuController::HandleMouseLocation(SubmenuView* source,
   MenuPart part = GetMenuPart(source, mouse_location);
 
   UpdateScrolling(part);
-
-  if (for_drop_) {
-    return;
-  }
 
   if (part.type == MenuPartType::kMenuItem && part.menu) {
     SetSelection(part.menu, part.should_submenu_show ? SELECTION_OPEN_SUBMENU
@@ -3507,32 +3017,6 @@ void MenuController::SetAnchorParametersForItem(MenuItemView* item,
       }
     }
   }
-}
-
-base::CallbackListSubscription MenuController::AddAnnotationCallback(
-    AnnotationCallback callback) {
-  return annotation_callbacks_.Add(base::BindRepeating(
-      [](AnnotationCallback callback, bool& result,
-         const ui::LocatedEvent& event) {
-        if (result) {
-          // A different annotation has already handled this event.
-          return;
-        }
-        result = callback.Run(event);
-      },
-      std::move(callback)));
-}
-
-bool MenuController::MaybeForwardToAnnotation(SubmenuView* source,
-                                              const ui::LocatedEvent& event) {
-  const std::unique_ptr<ui::Event> cloned = event.Clone();
-  auto* located = static_cast<ui::LocatedEvent*>(cloned.get());
-  const gfx::Point screen_loc = View::ConvertPointToScreen(
-      source->GetScrollViewContainer(), event.location());
-  located->set_root_location(screen_loc);
-  bool result = false;
-  annotation_callbacks_.Notify(result, *located);
-  return result;
 }
 
 bool MenuController::CanProcessInputEvents() const {

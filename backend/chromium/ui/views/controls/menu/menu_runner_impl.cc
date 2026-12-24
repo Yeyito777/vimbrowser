@@ -119,55 +119,25 @@ void MenuRunnerImpl::RunMenuAt(Widget* parent,
     return;
   }
 
-  MenuController* controller = MenuController::GetActiveInstance();
-  if (controller) {
-    if ((run_types & MenuRunner::IS_NESTED) != 0) {
-      if (controller->for_drop()) {
-        controller->Cancel(MenuController::ExitType::kAll);
-        controller = nullptr;
-      } else {
-        // Only nest the delegate when not cancelling drag-and-drop. When
-        // cancelling this will become the root delegate of the new
-        // MenuController
-        controller->AddNestedDelegate(this);
-      }
-    } else {
-      // There's some other menu open and we're not nested. Cancel the menu.
-      controller->Cancel(MenuController::ExitType::kAll);
-      if ((run_types & MenuRunner::FOR_DROP) == 0) {
-        // We can't open another menu, otherwise the message loop would become
-        // twice nested. This isn't necessarily a problem, but generally isn't
-        // expected.
-        return;
-      }
-      // Drop menus don't block the message loop, so it's ok to create a new
-      // MenuController.
-      controller = nullptr;
-    }
+  if (MenuController* active = MenuController::GetActiveInstance()) {
+    // There's some other menu open. Cancel the menu. We can't open another
+    // menu, otherwise the message loop would become twice nested. This isn't
+    // necessarily a problem, but generally isn't expected.
+    active->Cancel(MenuController::ExitType::kAll);
+    return;
   }
 
   running_ = true;
-  for_drop_ = (run_types & MenuRunner::FOR_DROP) != 0;
   bool has_mnemonics = (run_types & MenuRunner::HAS_MNEMONICS) != 0;
-  owns_controller_ = false;
-  if (!controller) {
-    // No menus are showing, show one.
-    controller = new MenuController(for_drop_, this);
-    owns_controller_ = true;
-  }
+  auto* controller = new MenuController(this);
   controller_ = controller->AsWeakPtr();
   menu_->set_controller(controller_.get());
-  menu_->PrepareForRun(has_mnemonics, !for_drop_ && ShouldShowMnemonics());
+  menu_->PrepareForRun(has_mnemonics, ShouldShowMnemonics());
 
-  MenuController::MenuType menu_type = MenuController::MenuType::kNormal;
-  if ((run_types & MenuRunner::MENU_ITEM_CONTEXT_MENU) != 0) {
-    menu_type = MenuController::MenuType::kMenuItemContextMenu;
-  } else if ((run_types & MenuRunner::CONTEXT_MENU) != 0) {
-    menu_type = MenuController::MenuType::kContextMenu;
-  }
-
-  controller->Run(parent, menu_.get(), bounds, anchor, source_type, menu_type,
-                  (run_types & MenuRunner::NESTED_DRAG) != 0);
+  controller->Run(parent, menu_.get(), bounds, anchor, source_type,
+                  (run_types & MenuRunner::CONTEXT_MENU) != 0
+                      ? MenuController::MenuType::kContextMenu
+                      : MenuController::MenuType::kNormal);
 }
 
 void MenuRunnerImpl::Cancel() {
@@ -180,9 +150,7 @@ base::TimeTicks MenuRunnerImpl::GetClosingEventTime() const {
   return closing_event_time_;
 }
 
-void MenuRunnerImpl::OnMenuClosed(NotifyType type,
-                                  MenuItemView* menu,
-                                  int mouse_event_flags) {
+void MenuRunnerImpl::OnMenuClosed(MenuItemView* menu, int mouse_event_flags) {
   base::WeakPtr<Widget> parent_widget;
   if (controller_) {
     closing_event_time_ = controller_->closing_event_time();
@@ -194,11 +162,8 @@ void MenuRunnerImpl::OnMenuClosed(NotifyType type,
 
   menu_->set_controller(nullptr);
 
-  if (owns_controller_ && controller_) {
-    // We created the controller and need to delete it.
-    delete controller_.get();
-    owns_controller_ = false;
-  }
+  // We created the controller and need to delete it.
+  delete controller_.get();
   controller_ = nullptr;
   // Make sure all the windows we created to show the menus have been
   // destroyed.
@@ -212,13 +177,12 @@ void MenuRunnerImpl::OnMenuClosed(NotifyType type,
   if (menu_->GetDelegate()) {
     // Executing the command may also delete this.
     base::WeakPtr<MenuRunnerImpl> ref(weak_factory_.GetWeakPtr());
-    if (menu && !for_drop_) {
-      // Do not execute the menu that was dragged/dropped.
+    if (menu) {
       menu_->GetDelegate()->ExecuteCommand(menu->GetCommand(),
                                            mouse_event_flags);
     }
     // Only notify the delegate if it did not delete this.
-    if (ref && type == NOTIFY_DELEGATE) {
+    if (ref) {
       menu_->GetDelegate()->OnMenuClosed(menu);
     }
   }

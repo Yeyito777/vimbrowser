@@ -7,14 +7,12 @@
 
 #include <stddef.h>
 
-#include <list>
 #include <memory>
 #include <optional>
 #include <set>
 #include <utility>
 #include <vector>
 
-#include "base/callback_list.h"
 #include "base/containers/flat_set.h"
 #include "base/functional/callback_forward.h"
 #include "base/memory/raw_ptr.h"
@@ -22,8 +20,6 @@
 #include "base/time/time.h"
 #include "base/timer/timer.h"
 #include "build/build_config.h"
-#include "ui/base/dragdrop/drag_drop_types.h"
-#include "ui/base/dragdrop/mojom/drag_drop_types.mojom-forward.h"
 #include "ui/base/mojom/menu_source_type.mojom-shared.h"
 #include "ui/events/event.h"
 #include "ui/events/event_constants.h"
@@ -42,7 +38,6 @@
 
 namespace ui {
 class MouseEvent;
-class OSExchangeData;
 struct OwnedWindowAnchor;
 }  // namespace ui
 
@@ -70,7 +65,7 @@ class MenuControllerUITest;
 // MenuController -------------------------------------------------------------
 
 // MenuController is used internally by the various menu classes to manage
-// showing, selecting and drag/drop for menus. All relevant events are
+// showing and selecting for menus. All relevant events are
 // forwarded to the MenuController from SubmenuView and MenuHost.
 class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
                                           public WidgetObserver {
@@ -80,11 +75,8 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
     // Don't exit.
     kNone,
 
-    // All menus, including nested, should be exited.
+    // All menus should be exited.
     kAll,
-
-    // Only the outermost menu should be exited.
-    kOutermost,
 
     // the menu is being closed as the result of one of the menus being
     // destroyed.
@@ -98,27 +90,9 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   };
 
   enum class MenuType {
-    kNormal,               // Regular menu
-    kContextMenu,          // Context menu
-    kMenuItemContextMenu,  // Context menu for a menu item
+    kNormal,       // Regular menu
+    kContextMenu,  // Context menu
   };
-
-  // Callback that is used to pass events to an "annotation" bubble or widget,
-  // such as a help bubble, that floats alongside the menu and acts as part of
-  // the menu for event-handling purposes. These require special handling
-  // because menus never actually become active, and activating any other widget
-  // causes the menu to close, so this handler should in most cases not activate
-  // the annotation widget or otherwise close the menu.
-  //
-  // Not all events will be forwarded, but mouse clicks, taps, and hover/mouse
-  // move events will be. `event.root_location()` will be the screen coordinates
-  // of the event; `event.location()` is relative to the menu and can safely be
-  // ignored.
-  //
-  // Returns true if `event` is handled by the annotation and should not be
-  // processed by the menu (except for purposes of e.g. hot-tracking).
-  using AnnotationCallback =
-      base::RepeatingCallback<bool(const ui::LocatedEvent& event)>;
 
   // If a menu is currently active, this returns the controller for it.
   static MenuController* GetActiveInstance();
@@ -133,15 +107,7 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
       const gfx::Rect& anchor_bounds,
       MenuAnchorPosition position,
       ui::mojom::MenuSourceType source_type = ui::mojom::MenuSourceType::kNone,
-      MenuType menu_type = MenuType::kNormal,
-      bool is_nested_drag = false);
-
-  bool for_drop() const { return for_drop_; }
-
-  bool in_nested_run() const { return !menu_stack_.empty(); }
-
-  // Whether or not drag operation is in progress.
-  bool drag_in_progress() const { return drag_in_progress_; }
+      MenuType menu_type = MenuType::kNormal);
 
   // Returns the owner of child windows.
   // WARNING: this may be NULL.
@@ -161,11 +127,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // Cancels the current Run. See ExitType for a description of what happens
   // with the various parameters.
   void Cancel(ExitType type);
-
-  // When is_nested_run() this will add a delegate to the stack. The most recent
-  // delegate will be notified. It will be removed upon the exiting of the
-  // nested menu. Ownership is not taken.
-  void AddNestedDelegate(internal::MenuControllerDelegate* delegate);
 
   // Returns the current exit type. This returns a value other than
   // ExitType::kNone if the menu is being canceled.
@@ -192,29 +153,9 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   void ViewHierarchyChanged(SubmenuView* source,
                             const ViewHierarchyChangedDetails& details);
 
-  bool GetDropFormats(SubmenuView* source,
-                      int* formats,
-                      std::set<ui::ClipboardFormatType>* format_types);
-  bool AreDropTypesRequired(SubmenuView* source);
-  bool CanDrop(SubmenuView* source, const ui::OSExchangeData& data);
-  void OnDragEntered(SubmenuView* source, const ui::DropTargetEvent& event);
-  int OnDragUpdated(SubmenuView* source, const ui::DropTargetEvent& event);
-  void OnDragExited(SubmenuView* source);
-  views::View::DropCallback GetDropCallback(SubmenuView* source,
-                                            const ui::DropTargetEvent& event);
-
   // Invoked from the scroll buttons of the MenuScrollViewContainer.
   void OnDragEnteredScrollButton(SubmenuView* source, bool is_up);
   void OnDragExitedScrollButton(SubmenuView* source);
-
-  // Called by the MenuHost when a drag is about to start on a child view.
-  // This could be initiated by one of our MenuItemViews, or could be through
-  // another child View.
-  void OnDragWillStart();
-
-  // Called by the MenuHost when the drag has completed. |should_close|
-  // corresponds to whether or not the menu should close.
-  void OnDragComplete(bool should_close);
 
   // Called while dispatching messages to intercept key events.
   // Returns ui::POST_DISPATCH_NONE if the event was swallowed by the menu.
@@ -253,12 +194,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
 
   // gfx::AnimationDelegate:
   void AnimationProgressed(const gfx::Animation* animation) override;
-
-  // Adds an annotation event handler. The subscription should be discarded when
-  // the calling code no longer wants to intercept events for the annotation. It
-  // is safe to discard the handle after the menu controller has been destroyed.
-  base::CallbackListSubscription AddAnnotationCallback(
-      AnnotationCallback callback);
 
   base::WeakPtr<MenuController> AsWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
@@ -313,10 +248,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
     // The selected menu item.
     raw_ptr<MenuItemView> item = nullptr;
 
-    // Used to capture a hot tracked child button when a nested menu is opened
-    // and to restore the hot tracked state when exiting a nested menu.
-    raw_ptr<Button> hot_button = nullptr;
-
     // If item has a submenu this indicates if the submenu is showing.
     bool submenu_open = false;
 
@@ -344,13 +275,11 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
 
   void SetSelectionOnPointerDown(SubmenuView* source,
                                  const ui::LocatedEvent* event);
-  void StartDrag(SubmenuView* source, const gfx::Point& location);
 
   // Returns true if OnKeyPressed handled the key |event|.
   bool OnKeyPressed(const ui::KeyEvent& event);
 
-  // Creates a MenuController. See |for_drop_| member for details on |for_drop|.
-  MenuController(bool for_drop, internal::MenuControllerDelegate* delegate);
+  explicit MenuController(internal::MenuControllerDelegate* delegate);
 
   ~MenuController() override;
 
@@ -380,9 +309,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   bool ShowContextMenu(MenuItemView* menu_item,
                        const gfx::Point& screen_location,
                        ui::mojom::MenuSourceType source_type);
-
-  // Closes all menus, including any menus of nested invocations of Run.
-  void CloseAllNestedMenus();
 
   // Gets the enabled menu item at the specified location.
   // If over_any_menu is non-null it is set to indicate whether the location
@@ -537,9 +463,8 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // location of the event. On aura, the event is reposted on the RootWindow.
   void RepostEventAndCancel(SubmenuView* source, const ui::LocatedEvent* event);
 
-  // Sets the drop target to new_item.
-  void SetDropMenuItem(MenuItemView* new_item,
-                       MenuDelegate::DropPosition position);
+  // Sets the item a drag over the scroll buttons hides the selection for.
+  void SetDropMenuItem(MenuItemView* new_item);
 
   // Starts/stops scrolling as appropriate. part gives the part the mouse is
   // over.
@@ -565,16 +490,12 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // it to null.
   void SendMouseCaptureLostToActiveView();
 
-  // Sets exit type. Calling this can terminate the active nested message-loop.
+  // Sets exit type.
   void SetExitType(ExitType type);
 
-  // Performs the teardown of menus. This will notify the |delegate_|. If
-  // |exit_type_| is ExitType::kAll all nested runs will be exited.
+  // Performs the teardown of the menu launched by Run() and notifies the
+  // |delegate_|, which deletes this.
   void ExitMenu();
-
-  // Performs the teardown of the menu launched by Run(). The selected item is
-  // returned.
-  MenuItemView* ExitTopMostMenu();
 
   // Handles the mouse location event on the submenu |source|.
   void HandleMouseLocation(SubmenuView* source,
@@ -607,11 +528,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
                                   const gfx::Point& item_loc,
                                   ui::OwnedWindowAnchor* anchor);
 
-  // Possibly forwards the specified `event` to an annotation callback, if one
-  // is present, and returns the result (default false if no callback is set).
-  bool MaybeForwardToAnnotation(SubmenuView* source,
-                                const ui::LocatedEvent& event);
-
   // Returns the direction in which the most recent child menu opened for a menu
   // at the given `depth`.
   MenuOpenDirection GetChildMenuOpenDirectionAtDepth(size_t depth) const;
@@ -622,11 +538,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
 
   // The active instance.
   static MenuController* active_instance_;
-
-  // If true the menu is shown for a drag and drop. Note that the semantics for
-  // drag and drop are slightly different: cancel timer is kicked off any time
-  // the drag moves outside the menu, mouse events do nothing...
-  const bool for_drop_;
 
   // If true, we're showing.
   bool showing_ = false;
@@ -660,17 +571,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
   // The event flags when the user selected the menu.
   int accept_event_flags_ = 0;
 
-  // If not empty, it means we're nested. When Run is invoked from within
-  // Run, the current state (state_) is pushed onto menu_stack_. This allows
-  // MenuController to restore the state when the nested run returns.
-  std::list<State> menu_stack_;
-
-  // When Run is invoked during an active Run, it may be called from a separate
-  // MenuControllerDelegate. If not empty it means we are nested, and the
-  // stacked delegates should be notified instead of |delegate_|.
-  std::list<raw_ptr<internal::MenuControllerDelegate, CtnExperimental>>
-      delegate_stack_;
-
   // As the mouse moves around submenus are not opened immediately. Instead
   // they open after this timer fires.
   base::OneShotTimer show_timer_;
@@ -683,27 +583,10 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
 
   // Drop target. ViewTracker auto-clears if the view is destroyed mid-drag.
   ViewTracker drop_target_tracker_;
-  MenuDelegate::DropPosition drop_position_ =
-      MenuDelegate::DropPosition::kUnknow;
 
   // Owner of child windows.
   // WARNING: this may be NULL.
   raw_ptr<Widget> owner_ = nullptr;
-
-  // Indicates a possible drag operation.
-  bool possible_drag_ = false;
-
-  // True when drag operation is in progress.
-  bool drag_in_progress_ = false;
-
-  // Location the mouse was pressed at. Used to detect d&d.
-  gfx::Point press_pt_;
-
-  // We get a slew of drag updated messages as the mouse is over us. To avoid
-  // continually processing whether we can drop, we cache the coordinates.
-  bool valid_drop_coordinates_ = false;
-  gfx::Point drop_pt_;
-  int last_drop_operation_ = ui::DragDropTypes::DRAG_NONE;
 
   // If true, we're in the middle of invoking ShowAt on a submenu.
   bool showing_submenu_ = false;
@@ -761,12 +644,6 @@ class VIEWS_EXPORT MenuController final : public gfx::AnimationDelegate,
 
   // Currently showing alerted menu items. Updated when submenus open and close.
   base::flat_set<raw_ptr<MenuItemView, CtnExperimental>> alerted_items_;
-
-  // The current annotation callbacks. Callbacks will be wrapped in such a way
-  // that a callback list can be used, with the return value as an out
-  // parameter. See `AnnotationCallback` for more information.
-  base::RepeatingCallbackList<void(bool&, const ui::LocatedEvent& event)>
-      annotation_callbacks_;
 
   base::WeakPtrFactory<MenuController> weak_ptr_factory_{this};
 };

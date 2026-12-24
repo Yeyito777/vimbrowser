@@ -9,15 +9,11 @@
 #include <set>
 #include <string>
 
-#include "ui/base/dragdrop/mojom/drag_drop_types.mojom-forward.h"
-#include "ui/base/dragdrop/os_exchange_data.h"
 #include "ui/base/mojom/menu_source_type.mojom-forward.h"
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/controls/menu/menu_types.h"
 #include "ui/views/view.h"
 #include "ui/views/views_export.h"
-
-using ui::OSExchangeData;
 
 namespace gfx {
 class FontList;
@@ -26,7 +22,6 @@ class Point;
 
 namespace ui {
 class Accelerator;
-class DropTargetEvent;
 }  // namespace ui
 
 namespace views {
@@ -40,24 +35,6 @@ class MenuItemView;
 // TODO(sky): merge this with ui::MenuModel.
 class VIEWS_EXPORT MenuDelegate {
  public:
-  // Used during drag and drop to indicate where the drop indicator should
-  // be rendered.
-  enum class DropPosition {
-    kUnknow = -1,
-
-    // Indicates a drop is not allowed here.
-    kNone,
-
-    // Indicates the drop should occur before the item.
-    kBefore,
-
-    // Indicates the drop should occur after the item.
-    kAfter,
-
-    // Indicates the drop should occur on the item.
-    kOn
-  };
-
   virtual ~MenuDelegate();
 
   // Whether or not an item should be shown as checked. This is invoked for
@@ -117,13 +94,6 @@ class VIEWS_EXPORT MenuDelegate {
   virtual bool GetContextualLabel(int id, std::u16string* out) const;
   virtual void ExecuteCommand(int id) {}
 
-  // If nested menus are showing (nested menus occur when a menu shows a context
-  // menu) this is invoked to determine if all the menus should be closed when
-  // the user selects the menu with the command |id|. This returns true to
-  // indicate that all menus should be closed. Return false if only the
-  // context menu should be closed.
-  virtual bool ShouldCloseAllMenusOnExecute(int id);
-
   // Executes the specified command. mouse_event_flags give the flags of the
   // mouse event that triggered this to be invoked (ui::MouseEvent
   // flags). mouse_event_flags is 0 if this is triggered by a user gesture
@@ -138,68 +108,6 @@ class VIEWS_EXPORT MenuDelegate {
   // Returns true if the specified event is one the user can use to trigger, or
   // accept, the item. Defaults to left or right mouse buttons or tap.
   virtual bool IsTriggerableEvent(MenuItemView* view, const ui::Event& e);
-
-  // Invoked to determine if drops can be accepted for a submenu. This is
-  // ONLY invoked for menus that have submenus and indicates whether or not
-  // a drop can occur on any of the child items of the item. For example,
-  // consider the following menu structure:
-  //
-  // A
-  //   B
-  //   C
-  //
-  // Where A has a submenu with children B and C. This is ONLY invoked for
-  // A, not B and C.
-  //
-
-  // To restrict which children can be dropped on override GetDropOperation.
-  virtual bool CanDrop(MenuItemView* menu, const OSExchangeData& data);
-
-  // See view for a description of this method.
-  virtual bool GetDropFormats(MenuItemView* menu,
-                              int* formats,
-                              std::set<ui::ClipboardFormatType>* format_types);
-
-  // See view for a description of this method.
-  virtual bool AreDropTypesRequired(MenuItemView* menu);
-
-  // Returns the drop operation for the specified target menu item. This is
-  // only invoked if CanDrop returned true for the parent menu. position
-  // is set based on the location of the mouse, reset to specify a different
-  // position.
-  //
-  // If a drop should not be allowed, returns DragOperation::kNone.
-  virtual ui::mojom::DragOperation GetDropOperation(
-      MenuItemView* item,
-      const ui::DropTargetEvent& event,
-      DropPosition* position);
-
-  // Invoked to get a callback to perform the drop operation later. This is ONLY
-  // invoked if CanDrop() returned true for the parent menu item, and
-  // GetDropOperation() returned an operation other than DragOperation::kNone.
-  //
-  // |menu| is the menu the drop occurred on.
-  virtual views::View::DropCallback GetDropCallback(
-      MenuItemView* menu,
-      DropPosition position,
-      const ui::DropTargetEvent& event);
-
-  // Invoked to determine if it is possible for the user to drag the specified
-  // menu item.
-  virtual bool CanDrag(MenuItemView* menu);
-
-  // Invoked to write the data for a drag operation to data. sender is the
-  // MenuItemView being dragged.
-  virtual void WriteDragData(MenuItemView* sender, OSExchangeData* data);
-
-  // Invoked to determine the drag operations for a drag session of sender.
-  // See DragDropTypes for possible values.
-  virtual int GetDragOperations(MenuItemView* sender);
-
-  // Returns true if the menu should close upon a drag completing. Defaults to
-  // true. This is only invoked for drag and drop operations performed on child
-  // Views that are not MenuItemViews.
-  virtual bool ShouldCloseOnDragComplete();
 
   // Notification the menu has closed. This will not be called if MenuRunner is
   // deleted during calls to ExecuteCommand().

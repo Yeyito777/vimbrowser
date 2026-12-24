@@ -51,9 +51,7 @@ class VIEWS_EXPORT MenuRunnerImpl : public MenuRunnerImplInterface,
   base::TimeTicks GetClosingEventTime() const override;
 
   // MenuControllerDelegate:
-  void OnMenuClosed(NotifyType type,
-                    MenuItemView* menu,
-                    int mouse_event_flags) override;
+  void OnMenuClosed(MenuItemView* menu, int mouse_event_flags) override;
 
  private:
   friend class ::views::test::MenuRunnerDestructionTest;
@@ -78,14 +76,8 @@ class VIEWS_EXPORT MenuRunnerImpl : public MenuRunnerImplInterface,
   // Set if |running_| and Release() has been invoked.
   bool delete_after_run_ = false;
 
-  // Are we running for a drop?
-  bool for_drop_ = false;
-
-  // The controller.
+  // The controller. We own it while the menu is running.
   base::WeakPtr<MenuController> controller_;
-
-  // Do we own the controller?
-  bool owns_controller_ = false;
 
   // The timestamp of the event which closed the menu - or 0.
   base::TimeTicks closing_event_time_;

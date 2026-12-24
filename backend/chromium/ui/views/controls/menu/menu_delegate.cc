@@ -6,7 +6,6 @@
 
 #include "base/functional/callback_helpers.h"
 #include "base/notreached.h"
-#include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
 #include "ui/base/mojom/menu_source_type.mojom-forward.h"
 #include "ui/events/event.h"
 #include "ui/views/controls/menu/menu_config.h"
@@ -65,10 +64,6 @@ bool MenuDelegate::GetContextualLabel(int id, std::u16string* out) const {
   return false;
 }
 
-bool MenuDelegate::ShouldCloseAllMenusOnExecute(int id) {
-  return true;
-}
-
 void MenuDelegate::ExecuteCommand(int id, int mouse_event_flags) {
   ExecuteCommand(id);
 }
@@ -91,51 +86,6 @@ bool MenuDelegate::IsTriggerableEvent(MenuItemView* source,
          e.type() == ui::EventType::kGestureTapDown ||
          (e.IsMouseEvent() &&
           (e.flags() & (ui::EF_LEFT_MOUSE_BUTTON | ui::EF_RIGHT_MOUSE_BUTTON)));
-}
-
-bool MenuDelegate::CanDrop(MenuItemView* menu, const OSExchangeData& data) {
-  return false;
-}
-
-bool MenuDelegate::GetDropFormats(
-    MenuItemView* menu,
-    int* formats,
-    std::set<ui::ClipboardFormatType>* format_types) {
-  return false;
-}
-
-bool MenuDelegate::AreDropTypesRequired(MenuItemView* menu) {
-  return false;
-}
-
-ui::mojom::DragOperation MenuDelegate::GetDropOperation(
-    MenuItemView* item,
-    const ui::DropTargetEvent& event,
-    DropPosition* position) {
-  NOTREACHED() << "If you override CanDrop, you must override this too";
-}
-
-views::View::DropCallback MenuDelegate::GetDropCallback(
-    MenuItemView* menu,
-    DropPosition position,
-    const ui::DropTargetEvent& event) {
-  NOTREACHED() << "If you override CanDrop, you must override this too";
-}
-
-bool MenuDelegate::CanDrag(MenuItemView* menu) {
-  return false;
-}
-
-void MenuDelegate::WriteDragData(MenuItemView* sender, OSExchangeData* data) {
-  NOTREACHED() << "If you override CanDrag, you must override this too.";
-}
-
-int MenuDelegate::GetDragOperations(MenuItemView* sender) {
-  NOTREACHED() << "If you override CanDrag, you must override this too.";
-}
-
-bool MenuDelegate::ShouldCloseOnDragComplete() {
-  return true;
 }
 
 int MenuDelegate::GetMaxWidthForMenu(MenuItemView* menu) {

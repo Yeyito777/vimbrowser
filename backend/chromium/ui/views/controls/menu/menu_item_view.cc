@@ -133,7 +133,7 @@ void MenuItemView::OnThemeChanged() {
   View::OnThemeChanged();
   // Force updating as the colors may have changed.
   if (!IsScheduledForDeletion()) {
-    UpdateSelectionBasedState(ShouldPaintAsSelected(PaintMode::kNormal));
+    UpdateSelectionBasedState(ShouldPaintAsSelected());
   }
 
   // Update the name when the theme changes, as the name depends on few
@@ -180,7 +180,7 @@ void MenuItemView::ViewHierarchyChanged(
   // children.
   if (details.parent == this &&
       update_selection_based_state_in_view_herarchy_changed_) {
-    UpdateSelectionBasedStateIfChanged(PaintMode::kNormal);
+    UpdateSelectionBasedStateIfChanged();
   }
 }
 
@@ -499,7 +499,7 @@ SubmenuView* MenuItemView::CreateSubmenu() {
   // state is also updated when the theme changes (which is also called when
   // added to a widget).
   if (GetWidget()) {
-    UpdateSelectionBasedState(ShouldPaintAsSelected(PaintMode::kNormal));
+    UpdateSelectionBasedState(ShouldPaintAsSelected());
   }
 
   SchedulePaint();
@@ -566,7 +566,7 @@ void MenuItemView::SetSelected(bool selected) {
 
   selected_ = selected;
   UpdateAccessibleSelection();
-  UpdateSelectionBasedStateIfChanged(PaintMode::kNormal);
+  UpdateSelectionBasedStateIfChanged();
   OnPropertyChanged(&selected_, PropertyEffects::kPaint);
 }
 
@@ -629,7 +629,7 @@ void MenuItemView::SetIconView(std::unique_ptr<ImageView> icon_view) {
     }
   }
 
-  UpdateSelectionBasedStateIfChanged(PaintMode::kNormal);
+  UpdateSelectionBasedStateIfChanged();
 
   InvalidateLayout();
   SchedulePaint();
@@ -640,11 +640,62 @@ gfx::Size MenuItemView::GetIconPreferredSize() const {
 }
 
 void MenuItemView::OnDropOrSelectionStatusMayHaveChanged() {
-  UpdateSelectionBasedStateIfChanged(PaintMode::kNormal);
+  UpdateSelectionBasedStateIfChanged();
 }
 
 void MenuItemView::OnPaint(gfx::Canvas* canvas) {
-  OnPaintImpl(canvas, PaintMode::kNormal);
+  const bool paint_as_selected = ShouldPaintAsSelected();
+  // If these are out of sync, UpdateSelectionBasedStateIfChanged() was not
+  // called.
+  DCHECK_EQ(paint_as_selected, last_paint_as_selected_);
+
+  // Render the background. As MenuScrollViewContainer draws the background, we
+  // only need the background when we want it to look different, as when we're
+  // selected.
+  PaintBackground(canvas, paint_as_selected);
+
+  const Colors colors = CalculateColors(paint_as_selected);
+
+  const gfx::FontList& font_list = GetFontList();
+
+  // Calculate the margins.
+  const int vertical_margin = GetVerticalMargin();
+  const int available_height = height() - vertical_margin * 2;
+  const int text_height = font_list.GetHeight();
+  const int total_text_height =
+      secondary_title().empty() ? text_height : text_height * 2;
+  const int top_margin =
+      vertical_margin + (available_height - total_text_height) / 2;
+
+  // Render the foreground.
+  const SubmenuView* const submenu = GetContainingSubmenu();
+  int accel_width = submenu->max_minor_text_width();
+  int label_start = GetLabelStartForThisItem();
+
+  int width =
+      this->width() - submenu->trailing_padding() - accel_width - label_start;
+  gfx::Rect text_bounds(label_start, top_margin, width, text_height);
+  text_bounds.set_x(GetMirroredXForRect(text_bounds));
+  int flags = GetDrawStringFlags();
+  canvas->DrawStringRectWithFlags(title(), font_list, colors.fg_color,
+                                  text_bounds, flags);
+
+  // The rest should be drawn with the minor foreground color.
+  if (!secondary_title().empty()) {
+    text_bounds.set_y(text_bounds.y() + text_height);
+    canvas->DrawStringRectWithFlags(secondary_title(), font_list,
+                                    colors.minor_fg_color, text_bounds, flags);
+  }
+
+  if (new_badge_type_.has_value()) {
+    BadgePainter::PaintBadge(
+        canvas, this,
+        label_start + gfx::GetStringWidth(title(), font_list) +
+            BadgePainter::kBadgeHorizontalMargin,
+        top_margin, GetBadgeString(new_badge_type_.value()), font_list);
+  }
+
+  PaintMinorIconAndText(canvas, colors.minor_fg_color);
 }
 
 gfx::Size MenuItemView::CalculatePreferredSize(
@@ -878,7 +929,7 @@ void MenuItemView::SetForcedVisualSelection(bool selected) {
   }
 
   forced_visual_selection_ = selected;
-  UpdateSelectionBasedStateIfChanged(PaintMode::kNormal);
+  UpdateSelectionBasedStateIfChanged();
   SchedulePaint();
 }
 
@@ -1056,95 +1107,7 @@ void MenuItemView::AdjustBoundsForRTLUI(gfx::Rect* rect) const {
   rect->set_x(GetMirroredXForRect(*rect));
 }
 
-void MenuItemView::PaintForDrag(gfx::Canvas* canvas) {
-  // Selection state may change when painting a drag operation. Set state for
-  // a drag operation, paint, and then set state back to non-drag (normal)
-  // state.
-  UpdateSelectionBasedStateIfChanged(PaintMode::kForDrag);
-  OnPaintImpl(canvas, PaintMode::kForDrag);
-  UpdateSelectionBasedStateIfChanged(PaintMode::kNormal);
-}
-
-void MenuItemView::OnPaintImpl(gfx::Canvas* canvas, PaintMode mode) {
-  const bool paint_as_selected = ShouldPaintAsSelected(mode);
-  // If these are out of sync, UpdateSelectionBasedStateIfChanged() was not
-  // called.
-  DCHECK_EQ(paint_as_selected, last_paint_as_selected_);
-
-  // Render the background. As MenuScrollViewContainer draws the background, we
-  // only need the background when we want it to look different, as when we're
-  // selected.
-  PaintBackground(canvas, mode, paint_as_selected);
-
-  const Colors colors = CalculateColors(paint_as_selected);
-
-  // Paint the icon for drag handles. In normal mode, the icon is painted by
-  // View::PaintChildren().
-  if (icon_view_ && icon_view_->GetVisible() && mode == PaintMode::kForDrag) {
-    const gfx::Size preferred_size = icon_view_->GetPreferredSize({});
-    // Use the shared helper function to determine the X coordinate.
-    const int x = CalculateIconX(icon_view_);
-    const int y = (height() - preferred_size.height()) / 2;
-    gfx::Rect icon_bounds(x, y, preferred_size.width(),
-                          preferred_size.height());
-    AdjustBoundsForRTLUI(&icon_bounds);
-
-    const gfx::ImageSkia image =
-        icon_view_->GetImageModel().Rasterize(GetColorProvider());
-    if (!image.isNull()) {
-      cc::PaintFlags paint_flags;
-      canvas->DrawImageInt(image, icon_bounds.x(), icon_bounds.y(),
-                           paint_flags);
-    }
-  }
-
-  const gfx::FontList& font_list = GetFontList();
-
-  // Calculate the margins.
-  const int vertical_margin = GetVerticalMargin();
-  const int available_height = height() - vertical_margin * 2;
-  const int text_height = font_list.GetHeight();
-  const int total_text_height =
-      secondary_title().empty() ? text_height : text_height * 2;
-  const int top_margin =
-      vertical_margin + (available_height - total_text_height) / 2;
-
-  // Render the foreground.
-  const SubmenuView* const submenu = GetContainingSubmenu();
-  int accel_width = submenu->max_minor_text_width();
-  int label_start = GetLabelStartForThisItem();
-
-  int width =
-      this->width() - submenu->trailing_padding() - accel_width - label_start;
-  gfx::Rect text_bounds(label_start, top_margin, width, text_height);
-  text_bounds.set_x(GetMirroredXForRect(text_bounds));
-  int flags = GetDrawStringFlags();
-  if (mode == PaintMode::kForDrag) {
-    flags |= gfx::Canvas::NO_SUBPIXEL_RENDERING;
-  }
-  canvas->DrawStringRectWithFlags(title(), font_list, colors.fg_color,
-                                  text_bounds, flags);
-
-  // The rest should be drawn with the minor foreground color.
-  if (!secondary_title().empty()) {
-    text_bounds.set_y(text_bounds.y() + text_height);
-    canvas->DrawStringRectWithFlags(secondary_title(), font_list,
-                                    colors.minor_fg_color, text_bounds, flags);
-  }
-
-  if (new_badge_type_.has_value()) {
-    BadgePainter::PaintBadge(
-        canvas, this,
-        label_start + gfx::GetStringWidth(title(), font_list) +
-            BadgePainter::kBadgeHorizontalMargin,
-        top_margin, GetBadgeString(new_badge_type_.value()), font_list);
-  }
-
-  PaintMinorIconAndText(canvas, colors.minor_fg_color);
-}
-
 void MenuItemView::PaintBackground(gfx::Canvas* canvas,
-                                   PaintMode mode,
                                    bool paint_as_selected) {
   if (menu_item_background_.has_value()) {
     MenuItemBackground background_info = menu_item_background_.value();
@@ -1552,7 +1515,7 @@ int MenuItemView::NonIconChildViewsCount() const {
          (submenu_arrow_image_view_ ? 1 : 0) - (vertical_separator_ ? 1 : 0);
 }
 
-void MenuItemView::UpdateSelectionBasedStateIfChanged(PaintMode mode) {
+void MenuItemView::UpdateSelectionBasedStateIfChanged() {
   // Selection state depends upon NativeTheme. Selection based state could also
   // depend on the menu model so avoid the update if the item is scheduled to be
   // deleted.
@@ -1560,7 +1523,7 @@ void MenuItemView::UpdateSelectionBasedStateIfChanged(PaintMode mode) {
     return;
   }
 
-  const bool paint_as_selected = ShouldPaintAsSelected(mode);
+  const bool paint_as_selected = ShouldPaintAsSelected();
   if (paint_as_selected != last_paint_as_selected_) {
     UpdateSelectionBasedState(paint_as_selected);
   }
@@ -1629,10 +1592,9 @@ void MenuItemView::UpdateSelectionBasedState(bool paint_as_selected) {
   }
 }
 
-bool MenuItemView::ShouldPaintAsSelected(PaintMode mode) const {
+bool MenuItemView::ShouldPaintAsSelected() const {
   return forced_visual_selection_.value_or(
-      mode == PaintMode::kNormal && IsSelected() &&
-      GetContainingSubmenu()->GetShowSelection(this) &&
+      IsSelected() && GetContainingSubmenu()->GetShowSelection() &&
       (NonIconChildViewsCount() == 0 ||
        highlight_when_selected_with_child_views_));
 }

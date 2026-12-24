@@ -246,7 +246,7 @@ void MenuHost::OnMouseCaptureLost() {
 
   MenuController* menu_controller =
       submenu_->GetMenuItem()->GetMenuController();
-  if (menu_controller && !menu_controller->drag_in_progress()) {
+  if (menu_controller) {
     menu_controller->Cancel(MenuController::ExitType::kAll);
   }
   Widget::OnMouseCaptureLost();
@@ -269,37 +269,9 @@ void MenuHost::OnOwnerClosing() {
 
   MenuController* menu_controller =
       submenu_->GetMenuItem()->GetMenuController();
-  if (menu_controller && !menu_controller->drag_in_progress()) {
+  if (menu_controller) {
     menu_controller->Cancel(MenuController::ExitType::kAll);
   }
-}
-
-void MenuHost::OnDragWillStart() {
-  MenuController* menu_controller =
-      submenu_->GetMenuItem()->GetMenuController();
-  DCHECK(menu_controller);
-  menu_controller->OnDragWillStart();
-}
-
-void MenuHost::OnDragComplete() {
-  // If we are being destroyed there is no guarantee that the menu items are
-  // available.
-  if (destroying_) {
-    return;
-  }
-  MenuController* menu_controller =
-      submenu_->GetMenuItem()->GetMenuController();
-  if (!menu_controller) {
-    return;
-  }
-
-  bool should_close =
-      menu_controller->exit_type() != MenuController::ExitType::kNone;
-  if (auto* const delegate = submenu_->GetMenuItem()->GetDelegate()) {
-    should_close |= delegate->ShouldCloseOnDragComplete();
-  }
-
-  menu_controller->OnDragComplete(should_close);
 }
 
 Widget* MenuHost::GetPrimaryWindowWidget() {

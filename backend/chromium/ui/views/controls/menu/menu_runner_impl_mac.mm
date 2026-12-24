@@ -17,8 +17,7 @@ MenuRunnerImplInterface* MenuRunnerImplInterface::Create(
     ui::MenuModel* menu_model,
     int32_t run_types,
     base::RepeatingClosure on_menu_closed_callback) {
-  if ((run_types & MenuRunner::CONTEXT_MENU) &&
-      !(run_types & (MenuRunner::IS_NESTED))) {
+  if (run_types & MenuRunner::CONTEXT_MENU) {
     return new MenuRunnerImplMac(menu_model,
                                  std::move(on_menu_closed_callback));
   }

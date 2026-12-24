@@ -84,20 +84,6 @@ class VIEWS_EXPORT SubmenuView : public View,
   gfx::Size CalculatePreferredSize(
       const SizeBounds& /*available_size*/) const override;
 
-  // Painting.
-  void PaintChildren(const PaintInfo& paint_info) override;
-
-  // Drag and drop methods. These are forwarded to the MenuController.
-  bool GetDropFormats(int* formats,
-                      std::set<ui::ClipboardFormatType>* format_types) override;
-  bool AreDropTypesRequired() override;
-  bool CanDrop(const OSExchangeData& data) override;
-  void OnDragEntered(const ui::DropTargetEvent& event) override;
-  int OnDragUpdated(const ui::DropTargetEvent& event) override;
-  void OnDragExited() override;
-  views::View::DropCallback GetDropCallback(
-      const ui::DropTargetEvent& event) override;
-
   // Scrolls on menu item boundaries.
   bool OnMouseWheel(const ui::MouseWheelEvent& e) override;
 
@@ -148,13 +134,12 @@ class VIEWS_EXPORT SubmenuView : public View,
     return const_cast<MenuItemView*>(std::as_const(*this).GetMenuItem());
   }
 
-  // Set the drop item and position.
-  void SetDropMenuItem(MenuItemView* item, MenuDelegate::DropPosition position);
+  // Sets the drop item.
+  void SetDropMenuItem(MenuItemView* item);
 
   // Returns whether the selection should be shown for the specified item.
-  // The selection is NOT shown during drag and drop when the drop is over
-  // the menu.
-  bool GetShowSelection(const MenuItemView* item) const;
+  // The selection is NOT shown while a drag is over a scroll button.
+  bool GetShowSelection() const;
 
   // Returns the container for the SubmenuView.
   MenuScrollViewContainer* GetScrollViewContainer();
@@ -205,13 +190,6 @@ class VIEWS_EXPORT SubmenuView : public View,
  private:
   friend class MenuControllerTest;
 
-  void SchedulePaintForDropIndicator(MenuItemView* item,
-                                     MenuDelegate::DropPosition position);
-
-  // Calculates the location of th edrop indicator.
-  gfx::Rect CalculateDropIndicatorBounds(MenuItemView* item,
-                                         MenuDelegate::DropPosition position);
-
   // Implementation of ScrollDelegate
   bool OnScroll(float dx, float dy) override;
 
@@ -222,12 +200,8 @@ class VIEWS_EXPORT SubmenuView : public View,
   // |DestroyMenuHost|, or |MenuHostDestroyed| is invoked back on us.
   raw_ptr<MenuHost> host_ = nullptr;
 
-  // If non-null, indicates a drop is in progress and drop_item is the item
-  // the drop is over.
+  // If non-null, a drag is over one of the scroll buttons.
   raw_ptr<MenuItemView> drop_item_ = nullptr;
-
-  // Position of the drop.
-  MenuDelegate::DropPosition drop_position_ = MenuDelegate::DropPosition::kNone;
 
   // Ancestor of the SubmenuView, lazily created.
   std::unique_ptr<MenuScrollViewContainer> scroll_view_container_;
