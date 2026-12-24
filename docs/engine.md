@@ -439,3 +439,9 @@ git diff -- backend/chromium/build/config/vimbrowser_link_dead_sources.gni
 Review the changes, build again with the normal flags, package it and rerun
 the engine checks. A source that is unused in this graph can still be
 required on macOS.
+
+macOS and ASan builds compile the filtered sources, so a removed header can
+break them while the Linux release stays green. After a release build,
+`scripts/check-link-dead-sources.py backend/chromium/out/Release_GN_x64`
+syntax-checks those that the changes since `origin/main` affect (`--since REV`
+for another base, `--all` for every one).
