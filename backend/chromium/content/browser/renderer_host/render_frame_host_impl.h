@@ -1989,7 +1989,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void DidBlockNavigation(
       const GURL& blocked_url,
       blink::mojom::NavigationBlockedReason reason) override;
-  void DidChangeLoadProgress(double load_progress) override;
   void DidFinishLoad(const GURL& validated_url) override;
   void DispatchLoad() override;
   void GoToEntryAtOffset(int32_t offset,
@@ -2917,8 +2916,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void DidChangeName(const std::string& name,
                      const std::string& unique_name) override;
   void CancelInitialHistoryLoad() override;
-  void DidInferColorScheme(
-      blink::mojom::PreferredColorScheme color_scheme) override;
   void UpdateEncoding(const std::string& encoding) override;
   void UpdateState(const blink::PageState& state) override;
   void OpenURL(blink::mojom::OpenURLParamsPtr params) override;

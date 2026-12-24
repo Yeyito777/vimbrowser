@@ -19,7 +19,6 @@
 #include "content/public/browser/render_view_host.h"
 #include "services/viz/public/mojom/compositing/offset_tag.mojom.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/common/loader/loader_constants.h"
 #include "third_party/blink/public/mojom/manifest/manifest.mojom.h"
 #include "third_party/perfetto/include/perfetto/tracing/traced_value.h"
 
@@ -123,12 +122,6 @@ void PageImpl::DidChangeBackgroundColor(SkColor4f background_color,
     main_document_->GetRenderWidgetHost()->GetView()->SetContentBackgroundColor(
         background_color.toSkColor());
   }
-}
-
-void PageImpl::DidInferColorScheme(
-    blink::mojom::PreferredColorScheme color_scheme) {
-  main_document_inferred_color_scheme_ = color_scheme;
-  delegate_->DidInferColorScheme(*this);
 }
 
 void PageImpl::NotifyPageBecameCurrent() {

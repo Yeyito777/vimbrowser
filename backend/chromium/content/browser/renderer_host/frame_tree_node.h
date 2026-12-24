@@ -343,11 +343,6 @@ class CONTENT_EXPORT FrameTreeNode : public RenderFrameHostOwner {
   // NavigationRequest (e.g. speculative RenderFrameHost, loading state).
   void ResetNavigationRequestButKeepState(NavigationDiscardReason reason);
 
-  // The load progress for a RenderFrameHost in this node was updated to
-  // |load_progress|. This will notify the FrameTree which will in turn notify
-  // the WebContents.
-  void DidChangeLoadProgress(double load_progress);
-
   // Called when the user directed the page to stop loading. Stops all loads
   // happening in the FrameTreeNode. This method should be used with
   // FrameTree::ForEach to stop all loads in the entire FrameTree.

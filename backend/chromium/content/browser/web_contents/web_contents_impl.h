@@ -324,7 +324,6 @@ class CONTENT_EXPORT WebContentsImpl
                            const std::u16string& title) override;
   SiteInstanceImpl* GetSiteInstance() override;
   bool IsLoading() override;
-  double GetLoadProgress() override;
   bool ShouldShowLoadingUI() override;
   bool IsDocumentOnLoadCompletedInPrimaryMainFrame() override;
   bool HasUncommittedNavigationInPrimaryMainFrame() override;
@@ -683,8 +682,6 @@ class CONTENT_EXPORT WebContentsImpl
   std::vector<RenderFrameHostImpl*>
   GetActiveTopLevelDocumentsInBrowsingContextGroup(
       RenderFrameHostImpl* render_frame_host) override;
-  void DidChangeLoadProgressForMainFrame(
-      RenderFrameHostImpl* render_frame_host) override;
   void DidFailLoadWithError(RenderFrameHostImpl* render_frame_host,
                             const GURL& url,
                             int error_code) override;
@@ -908,7 +905,6 @@ class CONTENT_EXPORT WebContentsImpl
   // observers.
   void OnThemeColorChanged(PageImpl& page) override;
   void OnBackgroundColorChanged(PageImpl& page) override;
-  void DidInferColorScheme(PageImpl& page) override;
   void NotifyPageBecamePrimary(PageImpl& page) override;
 
   // FrameTree::Delegate -------------------------------------------------------
@@ -1353,14 +1349,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   void SetOpenerForNewContents(FrameTreeNode* opener, bool opener_suppressed);
 
-  // Tracking loading progress -------------------------------------------------
-
-  // Resets the tracking state of the current load progress.
-  void ResetLoadProgressState();
-
-  // Notifies the delegate that the load progress was updated.
-  void SendChangeLoadProgress();
-
   // Misc non-view stuff -------------------------------------------------------
 
   // Sets the history for a specified RenderViewHost to |history_length|
@@ -1599,12 +1587,6 @@ class CONTENT_EXPORT WebContentsImpl
   // crash occurred.
   base::TerminationStatus primary_main_frame_process_status_;
   int primary_main_frame_process_error_code_;
-
-  base::TimeTicks loading_last_progress_update_;
-
-  // Default value is set to 100ms between LoadProgressChanged events.
-  base::TimeDelta minimum_delay_between_loading_updates_ms_ =
-      base::Milliseconds(100);
 
   // Tracks that this WebContents needs to unblock requests to the renderer.
   // See ResumeLoadingCreatedWebContents.
@@ -1939,7 +1921,6 @@ class CONTENT_EXPORT WebContentsImpl
   WindowOpenDisposition original_window_open_disposition_ =
       WindowOpenDisposition::UNKNOWN;
 
-  base::WeakPtrFactory<WebContentsImpl> loading_weak_factory_{this};
   base::WeakPtrFactory<WebContentsImpl> weak_factory_{this};
 };
 

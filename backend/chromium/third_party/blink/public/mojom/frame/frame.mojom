@@ -31,7 +31,6 @@ import "third_party/blink/public/mojom/close_watcher/close_listener.mojom";
 import "third_party/blink/public/mojom/confidence_level.mojom";
 import "third_party/blink/public/mojom/context_menu/context_menu.mojom";
 import "third_party/blink/public/mojom/navigation/navigation_params.mojom";
-import "third_party/blink/public/mojom/css/preferred_color_scheme.mojom";
 import "third_party/blink/public/mojom/devtools/console_message.mojom";
 import "third_party/blink/public/mojom/devtools/devtools_agent.mojom";
 import "third_party/blink/public/mojom/devtools/inspector_issue.mojom";
@@ -350,9 +349,6 @@ interface LocalFrameHost {
   DidBlockNavigation(url.mojom.Url blocked_url,
                        blink.mojom.NavigationBlockedReason reason);
 
-  // Sent when the renderer changed the progress of a load.
-  DidChangeLoadProgress(double load_progress);
-
   // Notifies the browser that a frame finished loading.
   DidFinishLoad(url.mojom.Url validated_url);
 
@@ -597,9 +593,6 @@ interface LocalFrameHost {
   // correctly set the initial size of the frame in case of a cross-process
   // navigation.
   FrameSizeChanged(gfx.mojom.Size size);
-
-  // Notifies the frame that the document's color scheme has been inferred.
-  DidInferColorScheme(PreferredColorScheme color_scheme);
 
   // Notifies the browser that a subframe's srcdoc attribute has changed, and
   // sends the new value to the browser. Also sent when a subframe's content
