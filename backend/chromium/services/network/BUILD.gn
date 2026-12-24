@@ -378,10 +378,6 @@ component("network_service") {
     ]
   }
 
-  if (is_mac) {
-    deps += [ "//components/enterprise/platform_auth:enterprise_platform_auth" ]
-  }
-
   defines = [ "IS_NETWORK_SERVICE_IMPL" ]
 }
 

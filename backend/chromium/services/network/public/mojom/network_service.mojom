@@ -465,15 +465,6 @@ interface NetworkService {
   // bodies. Storage will be destroyed when the receiver is disconnected.
   AddDurableMessageCollector(
       pending_receiver<DurableMessageCollector> receiver);
-
-  // Creates and starts URLSessionURLLoader which will perform the `request`.
-  // This is only meant to be used for Okta SSO authentication requests.
-  [EnableIf=is_mac]
-  CreateURLSessionURLLoaderAndStart(
-    URLRequest request,
-    pending_receiver<URLLoader> loader_receiver,
-    pending_remote<URLLoaderClient> client_remote
-  );
 };
 
 struct NetworkDurableMessageConfig {
