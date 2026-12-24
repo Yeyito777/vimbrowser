@@ -552,8 +552,9 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
       EXCLUSIVE_LOCKS_REQUIRED(any_thread_lock_);
 
   // Shuts down empty detached task queues, which are being kept alive to run
-  // pending tasks.
-  void ShutdownEmptyDetachedTaskQueues();
+  // pending tasks. `completed_task_queue` ran the last task, and can be null.
+  void ShutdownEmptyDetachedTaskQueues(
+      MainThreadTaskQueue* completed_task_queue);
 
   static bool ShouldPrioritizeInputEvent(const WebInputEvent& web_input_event);
 
@@ -828,6 +829,10 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
     // Task queues that have been detached from their scheduler and may have
     // pending tasks that need to run.
     HashSet<scoped_refptr<MainThreadTaskQueue>> detached_task_queues;
+    // The queues in `detached_task_queues` that were added by the current task.
+    Vector<scoped_refptr<MainThreadTaskQueue>> newly_detached_task_queues;
+    // Tasks completed since all of `detached_task_queues` were last checked.
+    wtf_size_t tasks_since_detached_task_queue_check = 0;
 
     // `WidgetScheduler`s that have not been shut down.
     HashSet<scoped_refptr<WidgetSchedulerImpl>> widget_schedulers;

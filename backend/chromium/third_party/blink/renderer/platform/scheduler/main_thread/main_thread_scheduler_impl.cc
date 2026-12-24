@@ -523,6 +523,7 @@ void MainThreadSchedulerImpl::ShutdownAllQueues() {
         *main_thread_only().detached_task_queues.begin();
     queue->ShutdownTaskQueue();
   }
+  main_thread_only().newly_detached_task_queues.clear();
   if (virtual_time_control_task_queue_) {
     virtual_time_control_task_queue_->ShutdownTaskQueue();
     virtual_time_control_task_queue_ = nullptr;
@@ -765,17 +766,34 @@ void MainThreadSchedulerImpl::
       ->DetachOnIPCTaskPostedWhileInBackForwardCache();
 }
 
-void MainThreadSchedulerImpl::ShutdownEmptyDetachedTaskQueues() {
-  if (main_thread_only().detached_task_queues.empty()) {
+void MainThreadSchedulerImpl::ShutdownEmptyDetachedTaskQueues(
+    MainThreadTaskQueue* completed_task_queue) {
+  const auto& detached_queues = main_thread_only().detached_task_queues;
+  Vector<scoped_refptr<MainThreadTaskQueue>> candidates =
+      std::exchange(main_thread_only().newly_detached_task_queues, {});
+  if (detached_queues.empty()) {
     return;
   }
-  Vector<scoped_refptr<MainThreadTaskQueue>> queues_to_delete;
-  for (auto& queue : main_thread_only().detached_task_queues) {
-    if (queue->IsEmpty()) {
-      queues_to_delete.push_back(queue);
-    }
+
+  // A page with many frames leaves hundreds of queues that wait for a delayed
+  // task, so don't look at all of them after every task. A queue becomes empty
+  // when it runs its last task, which is checked right away. It can also become
+  // empty in a nested loop or because a task was canceled. To find those, look
+  // at every queue once in as many tasks as there are queues.
+  if (++main_thread_only().tasks_since_detached_task_queue_check >=
+      detached_queues.size()) {
+    main_thread_only().tasks_since_detached_task_queue_check = 0;
+    candidates.assign(detached_queues);
+  } else if (completed_task_queue &&
+             detached_queues.Contains(completed_task_queue)) {
+    candidates.push_back(base::WrapRefCounted(completed_task_queue));
   }
-  for (auto& queue : queues_to_delete) {
+
+  for (auto& queue : candidates) {
+    // A queue can be listed twice, or be shut down since it was listed.
+    if (!detached_queues.Contains(queue) || !queue->IsEmpty()) {
+      continue;
+    }
     queue->ShutdownTaskQueue();
     // The task queue is removed in `OnShutdownTaskQueue()`.
     CHECK(!main_thread_only().detached_task_queues.Contains(queue));
@@ -818,6 +836,8 @@ void MainThreadSchedulerImpl::OnDetachTaskQueue(
   // Don't immediately shut down the task queue even if it's empty. Tasks can
   // still be queued before this task ends, which some parts of blink depend on.
   main_thread_only().detached_task_queues.insert(
+      base::WrapRefCounted(&task_queue));
+  main_thread_only().newly_detached_task_queues.push_back(
       base::WrapRefCounted(&task_queue));
 }
 
@@ -2377,7 +2397,7 @@ void MainThreadSchedulerImpl::OnTaskCompleted(
 
   find_in_page_budget_pool_controller_->OnTaskCompleted(queue.get(),
                                                         task_timing);
-  ShutdownEmptyDetachedTaskQueues();
+  ShutdownEmptyDetachedTaskQueues(queue.get());
 }
 
 TaskPriority MainThreadSchedulerImpl::ComputePriority(
