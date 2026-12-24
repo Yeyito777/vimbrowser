@@ -428,20 +428,6 @@
       ],
     },
 
-    // The ability of the output device to modify the appearance of content once
-    // it has been rendered:
-    // kSlowType: E-ink screens or severely under-powered devices.
-    // kFastType: Computer screens.
-    {
-      name: "outputDeviceUpdateAbilityType",
-      initial: "mojom::blink::OutputDeviceUpdateAbilityType::kFastType",
-      invalidate: ["MediaQuery"],
-      type: "mojom::blink::OutputDeviceUpdateAbilityType",
-      include_paths: [
-        "third_party/blink/public/mojom/webpreferences/web_preferences.mojom-blink.h"
-      ],
-    },
-
     {
       name: "disableReadingFromCanvas",
       initial: false,

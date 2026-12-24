@@ -84,10 +84,6 @@ ViewportDescription ViewportStyleResolver::ResolveViewportDescription(
       description.min_width = ViewportLength::Fixed(980 * DeviceScaleZoom());
       return description;
     }
-    case mojom::blink::ViewportStyle::kTelevision: {
-      description.min_width = ViewportLength::Fixed(1280 * DeviceScaleZoom());
-      return description;
-    }
   }
 }
 

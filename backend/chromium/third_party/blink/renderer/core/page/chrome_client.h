@@ -361,8 +361,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual void DispatchViewportPropertiesDidChange(
       const ViewportDescription&) const {}
 
-  virtual bool DoubleTapToZoomEnabled() const { return false; }
-
   virtual void EnablePreferredSizeChangedMode() {}
 
   virtual void ZoomToFindInPageRect(const gfx::Rect&) {}

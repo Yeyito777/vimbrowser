@@ -295,11 +295,6 @@ const char kEnableStrictMixedContentChecking[] =
 
 
 
-// Enables the use of the @viewport CSS rule, which allows
-// pages to control aspects of their own layout. This also turns on touch-screen
-// pinch gestures.
-const char kEnableViewport[]                = "enable-viewport";
-
 // Enable the Vtune profiler support.
 const char kEnableVtune[]                   = "enable-vtune-support";
 

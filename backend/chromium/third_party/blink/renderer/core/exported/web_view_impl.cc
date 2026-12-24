@@ -1430,7 +1430,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetShouldProtectAgainstIpcFlooding(
       !prefs.disable_ipc_flooding_protection);
   settings->SetHyperlinkAuditingEnabled(prefs.hyperlink_auditing_enabled);
-  settings->SetCookieEnabled(prefs.cookie_enabled);
 
   // By default, allow_universal_access_from_file_urls is set to false and thus
   // we mitigate attacks from local HTML files by not granting file:// URLs
@@ -1483,8 +1482,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetPrimaryPointerType(prefs.primary_pointer_type);
   settings->SetAvailableHoverTypes(prefs.available_hover_types);
   settings->SetPrimaryHoverType(prefs.primary_hover_type);
-  settings->SetOutputDeviceUpdateAbilityType(
-      prefs.output_device_update_ability_type);
 
   settings->SetMainFrameClipsContent(!prefs.record_whole_document);
 
@@ -1509,17 +1506,9 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetTextTrackWindowRadius(
       WebString::FromASCII(prefs.text_track_window_radius));
 
-  // Needs to happen before SetDefaultPageScaleLimits below since that'll
-  // recalculate the final page scale limits and that depends on this setting.
-  settings->SetShrinksViewportContentToFit(
-      prefs.shrinks_viewport_contents_to_fit);
-
   // Needs to happen before SetIgnoreViewportTagScaleLimits below.
   web_view->SetDefaultPageScaleLimits(prefs.default_minimum_page_scale_factor,
                                       prefs.default_maximum_page_scale_factor);
-
-  settings->SetTextAutosizingEnabled(prefs.text_autosizing_enabled);
-  settings->SetDoubleTapToZoomEnabled(prefs.double_tap_to_zoom_enabled);
 
   settings->SetForceDarkModeEnabled(prefs.force_dark_mode_enabled);
 
@@ -1529,12 +1518,6 @@ void WebView::ApplyWebPreferences(const web_pref::WebPreferences& prefs,
   settings->SetAutoplayPolicy(prefs.autoplay_policy);
   settings->SetRequireTransientActivationForShowFileOrDirectoryPicker(
       prefs.require_transient_activation_for_show_file_or_directory_picker);
-  settings->SetViewportEnabled(prefs.viewport_enabled);
-  settings->SetViewportMetaEnabled(prefs.viewport_meta_enabled);
-  settings->SetViewportStyle(prefs.viewport_style);
-
-  settings->SetMainFrameResizesAreOrientationChanges(
-      prefs.main_frame_resizes_are_orientation_changes);
 
   settings->SetHideDownloadUI(prefs.hide_download_ui);
 

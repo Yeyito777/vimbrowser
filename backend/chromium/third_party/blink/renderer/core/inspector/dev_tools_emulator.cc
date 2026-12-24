@@ -117,14 +117,10 @@ DevToolsEmulator::ScopedGlobalOverrides*
 DevToolsEmulator::DevToolsEmulator(WebViewImpl* web_view)
     : web_view_(web_view),
       device_metrics_enabled_(false),
-      embedder_text_autosizing_enabled_(
-          web_view->GetPage()->GetSettings().GetTextAutosizingEnabled()),
       embedder_device_scale_adjustment_(
           web_view->GetPage()->GetSettings().GetDeviceScaleAdjustment()),
       embedder_lcd_text_preference_(
           web_view->GetPage()->GetSettings().GetLCDTextPreference()),
-      embedder_viewport_style_(
-          web_view->GetPage()->GetSettings().GetViewportStyle()),
       embedder_available_pointer_types_(
           web_view->GetPage()->GetSettings().GetAvailablePointerTypes()),
       embedder_primary_pointer_type_(
@@ -133,20 +129,9 @@ DevToolsEmulator::DevToolsEmulator(WebViewImpl* web_view)
           web_view->GetPage()->GetSettings().GetAvailableHoverTypes()),
       embedder_primary_hover_type_(
           web_view->GetPage()->GetSettings().GetPrimaryHoverType()),
-      embedder_main_frame_resizes_are_orientation_changes_(
-          web_view->GetPage()
-              ->GetSettings()
-              .GetMainFrameResizesAreOrientationChanges()),
       embedder_min_page_scale_(web_view->DefaultMinimumPageScaleFactor()),
       embedder_max_page_scale_(web_view->DefaultMaximumPageScaleFactor()),
-      embedder_shrink_viewport_content_(
-          web_view->GetPage()->GetSettings().GetShrinksViewportContentToFit()),
-      embedder_viewport_enabled_(
-          web_view->GetPage()->GetSettings().GetViewportEnabled()),
-      embedder_viewport_meta_enabled_(
-          web_view->GetPage()->GetSettings().GetViewportMetaEnabled()),
       touch_event_emulation_enabled_(false),
-      double_tap_to_zoom_enabled_(false),
       original_max_touch_points_(0),
       embedder_script_enabled_(
           web_view->GetPage()->GetSettings().GetScriptEnabled()),
@@ -156,8 +141,6 @@ DevToolsEmulator::DevToolsEmulator(WebViewImpl* web_view)
       scrollbars_hidden_(false),
       force_android_overlay_scrollbar_(
           web_view->GetPage()->GetSettings().GetForceAndroidOverlayScrollbar()),
-      embedder_cookie_enabled_(
-          web_view->GetPage()->GetSettings().GetCookieEnabled()),
       document_cookie_disabled_(false),
       embedder_force_dark_mode_enabled_(
           web_view->GetPage()->GetSettings().GetForceDarkModeEnabled()),
@@ -184,13 +167,6 @@ void DevToolsEmulator::Shutdown() {
   global_overrides_.reset();
 }
 
-void DevToolsEmulator::SetTextAutosizingEnabled(bool enabled) {
-  embedder_text_autosizing_enabled_ = enabled;
-  if (!emulate_mobile_enabled()) {
-    web_view_->GetPage()->GetSettings().SetTextAutosizingEnabled(enabled);
-  }
-}
-
 void DevToolsEmulator::SetDeviceScaleAdjustment(float device_scale_adjustment) {
   embedder_device_scale_adjustment_ = device_scale_adjustment;
   if (!emulate_mobile_enabled()) {
@@ -210,13 +186,6 @@ void DevToolsEmulator::SetLCDTextPreference(LCDTextPreference preference) {
   }
 }
 
-void DevToolsEmulator::SetViewportStyle(mojom::blink::ViewportStyle style) {
-  embedder_viewport_style_ = style;
-  if (!emulate_mobile_enabled()) {
-    web_view_->GetPage()->GetSettings().SetViewportStyle(style);
-  }
-}
-
 void DevToolsEmulator::SetScriptEnabled(bool enabled) {
   embedder_script_enabled_ = enabled;
   if (!script_execution_disabled_)
@@ -229,27 +198,8 @@ void DevToolsEmulator::SetHideScrollbars(bool hide) {
     web_view_->GetPage()->GetSettings().SetHideScrollbars(hide);
 }
 
-void DevToolsEmulator::SetCookieEnabled(bool enabled) {
-  embedder_cookie_enabled_ = enabled;
-  if (!document_cookie_disabled_)
-    web_view_->GetPage()->GetSettings().SetCookieEnabled(enabled);
-}
-
-void DevToolsEmulator::SetDoubleTapToZoomEnabled(bool enabled) {
-  double_tap_to_zoom_enabled_ = enabled;
-}
-
 bool DevToolsEmulator::DoubleTapToZoomEnabled() const {
-  return touch_event_emulation_enabled_ || double_tap_to_zoom_enabled_;
-}
-
-void DevToolsEmulator::SetMainFrameResizesAreOrientationChanges(bool value) {
-  embedder_main_frame_resizes_are_orientation_changes_ = value;
-  if (!emulate_mobile_enabled()) {
-    web_view_->GetPage()
-        ->GetSettings()
-        .SetMainFrameResizesAreOrientationChanges(value);
-  }
+  return BUILDFLAG(IS_MAC) || touch_event_emulation_enabled_;
 }
 
 void DevToolsEmulator::SetDefaultPageScaleLimits(float min_scale,
@@ -258,29 +208,6 @@ void DevToolsEmulator::SetDefaultPageScaleLimits(float min_scale,
   embedder_max_page_scale_ = max_scale;
   if (!emulate_mobile_enabled()) {
     web_view_->GetPage()->SetDefaultPageScaleLimits(min_scale, max_scale);
-  }
-}
-
-void DevToolsEmulator::SetShrinksViewportContentToFit(
-    bool shrink_viewport_content) {
-  embedder_shrink_viewport_content_ = shrink_viewport_content;
-  if (!emulate_mobile_enabled()) {
-    web_view_->GetPage()->GetSettings().SetShrinksViewportContentToFit(
-        shrink_viewport_content);
-  }
-}
-
-void DevToolsEmulator::SetViewportEnabled(bool enabled) {
-  embedder_viewport_enabled_ = enabled;
-  if (!emulate_mobile_enabled()) {
-    web_view_->GetPage()->GetSettings().SetViewportEnabled(enabled);
-  }
-}
-
-void DevToolsEmulator::SetViewportMetaEnabled(bool enabled) {
-  embedder_viewport_meta_enabled_ = enabled;
-  if (!emulate_mobile_enabled()) {
-    web_view_->GetPage()->GetSettings().SetViewportMetaEnabled(enabled);
   }
 }
 
@@ -307,12 +234,6 @@ void DevToolsEmulator::SetPrimaryHoverType(mojom::blink::HoverType hover_type) {
   embedder_primary_hover_type_ = hover_type;
   if (!touch_event_emulation_enabled_)
     web_view_->GetPage()->GetSettings().SetPrimaryHoverType(hover_type);
-}
-
-void DevToolsEmulator::SetOutputDeviceUpdateAbilityType(
-    mojom::blink::OutputDeviceUpdateAbilityType type) {
-  embedder_output_device_update_ability_type_ = type;
-  web_view_->GetPage()->GetSettings().SetOutputDeviceUpdateAbilityType(type);
 }
 
 gfx::Transform DevToolsEmulator::EnableDeviceEmulation(
@@ -445,21 +366,17 @@ void DevToolsEmulator::DisableMobileEmulation() {
     return;
   }
   global_overrides_.reset();
-  web_view_->GetPage()->GetSettings().SetViewportEnabled(
-      embedder_viewport_enabled_);
-  web_view_->GetPage()->GetSettings().SetViewportMetaEnabled(
-      embedder_viewport_meta_enabled_);
+  web_view_->GetPage()->GetSettings().SetViewportEnabled(false);
+  web_view_->GetPage()->GetSettings().SetViewportMetaEnabled(false);
   web_view_->GetPage()->GetVisualViewport().InitializeScrollbars();
-  web_view_->GetSettings()->SetShrinksViewportContentToFit(
-      embedder_shrink_viewport_content_);
-  web_view_->GetPage()->GetSettings().SetTextAutosizingEnabled(
-      embedder_text_autosizing_enabled_);
+  web_view_->GetPage()->GetSettings().SetShrinksViewportContentToFit(false);
+  web_view_->GetPage()->GetSettings().SetTextAutosizingEnabled(false);
   web_view_->GetPage()->GetSettings().SetLCDTextPreference(
       embedder_lcd_text_preference_);
   web_view_->GetPage()->GetSettings().SetViewportStyle(
-      embedder_viewport_style_);
+      mojom::blink::ViewportStyle::kDefault);
   web_view_->GetPage()->GetSettings().SetMainFrameResizesAreOrientationChanges(
-      embedder_main_frame_resizes_are_orientation_changes_);
+      false);
   web_view_->SetZoomFactorOverride(0);
   web_view_->GetPage()->SetDefaultPageScaleLimits(embedder_min_page_scale_,
                                                   embedder_max_page_scale_);
@@ -604,7 +521,7 @@ void DevToolsEmulator::SetDocumentCookieDisabled(bool disabled) {
     return;
   document_cookie_disabled_ = disabled;
   web_view_->GetPage()->GetSettings().SetCookieEnabled(
-      !document_cookie_disabled_ && embedder_cookie_enabled_);
+      !document_cookie_disabled_);
 }
 
 void DevToolsEmulator::SetAutoDarkModeOverride(bool enabled) {
