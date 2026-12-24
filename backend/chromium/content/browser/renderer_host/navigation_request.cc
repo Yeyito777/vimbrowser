@@ -5610,11 +5610,6 @@ void NavigationRequest::CommitNavigation() {
     service_worker_handle_->service_worker_client()->SetContainerReady();
   }
 
-  if (base::FeatureList::IsEnabled(
-          net::features::kUpdateIsMainFrameOriginRecentlyAccessed) &&
-      IsInMainFrame()) {
-    URLLoaderFactoryParamsHelper::OnMainFrameNavigation(origin_to_commit);
-  }
   commit_sent_time_ = base::TimeTicks::Now();
 
   // Give SpareRenderProcessHostManager a heads-up about the most recently used
@@ -8213,10 +8208,6 @@ NavigationRequest::ComputeCrossOriginEmbedderPolicy() {
 NavigationRequest::IntegrityPolicies
 NavigationRequest::ComputeIntegrityPolicies() {
   IntegrityPolicies policies;
-  if (!base::FeatureList::IsEnabled(
-          network::features::kIntegrityPolicyScript)) {
-    return policies;
-  }
   if (response_head_ && response_head_->parsed_headers) {
     policies.enforced = response_head_->parsed_headers->integrity_policy;
     policies.report_only =
@@ -8628,9 +8619,7 @@ void NavigationRequest::ComputePoliciesToCommit() {
   // Support for origin trial tokens in <meta> tags or programmatically are not
   // supported, for the same reasons as in the previous PNA trial:
   // https://developer.chrome.com/blog/private-network-access-update#register-deprecation-trial
-  if (base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
-      // If there is no response or no headers in the response, there are
+  if (// If there is no response or no headers in the response, there are
       // definitely no trial token headers.
       response_head_ && response_head_->headers &&
       blink::TrialTokenValidator().RequestEnablesDeprecatedFeature(
@@ -9875,15 +9864,6 @@ NavigationRequest::Timeline NavigationRequest::GenerateNavigationTimeline(
 
 void NavigationRequest::SanitizeDocumentIsolationPolicyHeader() {
   if (!response_head_) {
-    return;
-  }
-
-  // If the DocumentIsolationPolicy feature is not enabled, set its
-  // DocumentIsolationPolicy to its default value.
-  if (!base::FeatureList::IsEnabled(
-          network::features::kDocumentIsolationPolicy)) {
-    response_head_->parsed_headers->document_isolation_policy =
-        network::DocumentIsolationPolicy();
     return;
   }
 

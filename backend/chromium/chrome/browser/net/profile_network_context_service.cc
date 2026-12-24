@@ -76,7 +76,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/base/features.h"
 #include "net/cert/asn1_util.h"
-#include "net/disk_cache/backend_experiment.h"
 #include "net/http/http_auth_preferences.h"
 #include "net/http/http_util.h"
 #include "net/net_buildflags.h"
@@ -118,9 +117,6 @@
 
 
 namespace {
-
-const char kHttpCacheFinchExperimentGroups[] =
-    "profile_network_context_service.http_cache_finch_experiment_groups";
 
 std::vector<std::string> TranslateStringArray(const base::ListValue& list) {
   std::vector<std::string> strings;
@@ -324,55 +320,6 @@ bool MaybeAddCertWithConstraints(
 }
 #endif
 
-constexpr std::string_view kDiskCacheExperimentNameSeparator = " ";
-constexpr std::string_view kDiskCacheExperimentNameNone = "None";
-
-bool GetHttpCacheBackendResetParam(PrefService* local_state) {
-  // Get the field trial groups.  If the server cannot be reached, then
-  // this corresponds to "None" for each experiment.
-  base::FieldTrial* isolation_key_field_trial =
-      base::FeatureList::GetFieldTrial(
-          net::features::kSplitCacheByNetworkIsolationKey);
-  base::FieldTrial* credentials_field_trial = base::FeatureList::GetFieldTrial(
-      net::features::kSplitCacheByIncludeCredentials);
-  base::FieldTrial* backend_field_trial = base::FeatureList::GetFieldTrial(
-      net::features::kDiskCacheBackendExperiment);
-
-  std::vector<std::string_view> experiment_parts;
-  // SplitCacheByNetworkIsolationKey experiment:
-  experiment_parts.push_back(isolation_key_field_trial
-                                 ? isolation_key_field_trial->group_name()
-                                 : kDiskCacheExperimentNameNone);
-  // This used to be used for keying on main frame only vs main frame +
-  // innermost frame, but the feature was removed, and now it's always
-  // keyed on both.
-  experiment_parts.push_back(kDiskCacheExperimentNameNone);
-  // This used to be for keying on scheme + eTLD+1 vs origin, but the trial
-  // was removed, and now it's always keyed on eTLD+1. Still keeping a
-  // third "None" to avoid resetting the disk cache.
-  experiment_parts.push_back(kDiskCacheExperimentNameNone);
-  // SplitCacheByIncludeCredentials experiment:
-  experiment_parts.push_back(credentials_field_trial
-                                 ? credentials_field_trial->group_name()
-                                 : kDiskCacheExperimentNameNone);
-
-  // Add the disk cache backend experiment group if active.
-  if (backend_field_trial) {
-    experiment_parts.push_back(backend_field_trial->group_name());
-  }
-
-  const std::string current_field_trial_status =
-      base::JoinString(experiment_parts, kDiskCacheExperimentNameSeparator);
-
-  const std::string previous_field_trial_status =
-      local_state->GetString(kHttpCacheFinchExperimentGroups);
-  local_state->SetString(kHttpCacheFinchExperimentGroups,
-                         current_field_trial_status);
-
-  return !previous_field_trial_status.empty() &&
-         current_field_trial_status != previous_field_trial_status;
-}
-
 }  // namespace
 
 ProfileNetworkContextService::ProfileNetworkContextService(Profile* profile)
@@ -516,7 +463,6 @@ void ProfileNetworkContextService::RegisterLocalStatePrefs(
 
   // For information about whether to reset the HTTP Cache or not, defaults
   // to the empty string, which does not prompt a reset.
-  registry->RegisterStringPref(kHttpCacheFinchExperimentGroups, "");
 }
 
 void ProfileNetworkContextService::DisableQuicIfNotAllowed() {
@@ -883,8 +829,7 @@ bool ProfileNetworkContextService::ShouldSplitAuthCacheByNetworkIsolationKey()
           prefs::kGloballyScopeHTTPAuthCacheEnabled)) {
     return false;
   }
-  return base::FeatureList::IsEnabled(
-      network::features::kSplitAuthCacheByNetworkIsolationKey);
+  return false;
 }
 
 void ProfileNetworkContextService::UpdateSplitAuthCacheByNetworkIsolationKey() {
@@ -1145,9 +1090,6 @@ void ProfileNetworkContextService::ConfigureNetworkContextParamsInternal(
   cert_verifier_creation_params->initial_additional_certificates =
       GetCertificatePolicy(GetPartitionPath(relative_partition_path));
 #endif  // BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
-
-  network_context_params->reset_http_cache_backend =
-      GetHttpCacheBackendResetParam(g_browser_process->local_state());
 
 
   network_context_params->split_auth_cache_by_network_anonymization_key =
