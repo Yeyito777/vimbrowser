@@ -34,16 +34,12 @@ class MainThreadTaskRunnerRestricted {
   friend class V8WorkerMemoryReporter;
   friend class WebRtcVideoFrameAdapter;
   friend class WorkerGlobalScope;
-  friend class MainThreadTaskRunnerRestrictedForTesting;
   friend MainThreadTaskRunnerRestricted AccessMainThreadForGpuFactories();
   friend MainThreadTaskRunnerRestricted
   AccessMainThreadForWebGraphicsContext3DProvider();
 
   MainThreadTaskRunnerRestricted() = default;
 };
-
-class MainThreadTaskRunnerRestrictedForTesting
-    : public MainThreadTaskRunnerRestricted {};
 
 // The interface of a main thread in Blink.
 //

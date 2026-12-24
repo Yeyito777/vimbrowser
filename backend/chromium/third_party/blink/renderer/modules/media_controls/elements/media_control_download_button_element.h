@@ -33,14 +33,6 @@ class MediaControlDownloadButtonElement final
   const char* GetNameForHistograms() const final;
 
  private:
-  // This is used for UMA histogram (Media.Controls.Download). New values should
-  // be appended only and must be added before |Count|.
-  enum class DownloadActionMetrics {
-    kShown = 0,
-    kClicked,
-    kCount  // Keep last.
-  };
-
   void DefaultEventHandler(Event&) final;
 };
 

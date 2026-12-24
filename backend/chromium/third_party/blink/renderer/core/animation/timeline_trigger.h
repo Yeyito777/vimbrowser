@@ -12,13 +12,6 @@
 
 namespace blink {
 
-struct TimelineTriggerAction {
-  // The action to take when entering the trigger range.
-  static constexpr const char kEnter[] = "enter";
-  // The action to take when exiting the exit range.
-  static constexpr const char kExit[] = "exit";
-};
-
 class CORE_EXPORT TimelineTrigger : public AnimationTrigger {
   DEFINE_WRAPPERTYPEINFO();
 

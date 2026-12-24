@@ -211,11 +211,6 @@ class MODULES_EXPORT WebSocketChannelImpl final
     kMessageTypeClose,
   };
 
-  struct ReceivedMessage {
-    bool is_message_text;
-    Vector<char> data;
-  };
-
   class Message final {
     DISALLOW_NEW();
 

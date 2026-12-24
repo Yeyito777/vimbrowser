@@ -119,13 +119,6 @@ class CORE_EXPORT MediaQueryParser : public ConditionalParser {
   AtomicString ConsumeRangeContextFeatureName(CSSParserTokenStream&,
                                               const FeatureSet&);
 
-  enum class NameAffinity {
-    // <mf-name> appears on the left, e.g. width < 10px.
-    kLeft,
-    // <mf-name> appears on the right, e.g. 10px > width.
-    kRight
-  };
-
   const ConditionalExpNode* ConsumeStyleFeatureRange(
       CSSParserTokenStream& stream);
 

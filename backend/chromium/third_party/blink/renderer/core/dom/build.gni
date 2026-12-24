@@ -79,8 +79,6 @@ blink_core_sources_dom = [
   "document_parser_client.h",
   "document_parser_timing.cc",
   "document_parser_timing.h",
-  "document_statistics_collector.cc",
-  "document_statistics_collector.h",
   "document_timing.cc",
   "document_timing.h",
   "document_type.cc",

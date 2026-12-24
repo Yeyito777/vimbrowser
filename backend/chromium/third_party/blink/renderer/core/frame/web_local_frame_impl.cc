@@ -315,64 +315,6 @@ class DummyFrameOwner final : public GarbageCollected<DummyFrameOwner>,
 
 }  // namespace
 
-// Android WebView requires hit testing results on every touch event. This
-// pushes the hit test result to the callback that is registered.
-class TouchStartEventListener : public NativeEventListener {
- public:
-  explicit TouchStartEventListener(
-      base::RepeatingCallback<void(const blink::WebHitTestResult&)> callback)
-      : callback_(std::move(callback)) {}
-
-  void Invoke(ExecutionContext*, Event* event) override {
-    auto* touch_event = DynamicTo<TouchEvent>(event);
-    if (!touch_event)
-      return;
-    const auto* native_event = touch_event->NativeEvent();
-    if (!native_event)
-      return;
-
-    DCHECK_EQ(WebInputEvent::Type::kTouchStart,
-              native_event->Event().GetType());
-    const auto& web_touch_event =
-        static_cast<const WebTouchEvent&>(native_event->Event());
-
-    if (web_touch_event.touches_length != 1u)
-      return;
-
-    LocalDOMWindow* dom_window = event->currentTarget()->ToLocalDOMWindow();
-    CHECK(dom_window);
-
-    WebGestureEvent tap_event(
-        WebInputEvent::Type::kGestureTap, WebInputEvent::kNoModifiers,
-        base::TimeTicks::Now(), WebGestureDevice::kTouchscreen);
-    // GestureTap is only ever from a touchscreen.
-    tap_event.SetPositionInWidget(
-        web_touch_event.touches[0].PositionInWidget());
-    tap_event.SetPositionInScreen(
-        web_touch_event.touches[0].PositionInScreen());
-    tap_event.SetFrameScale(web_touch_event.FrameScale());
-    tap_event.SetFrameTranslate(web_touch_event.FrameTranslate());
-    tap_event.data.tap.tap_count = 1;
-    tap_event.data.tap.height = tap_event.data.tap.width =
-        std::max(web_touch_event.touches[0].radius_x,
-                 web_touch_event.touches[0].radius_y);
-
-    HitTestResult result =
-        dom_window->GetFrame()
-            ->GetEventHandler()
-            .HitTestResultForGestureEvent(
-                tap_event, HitTestRequest::kReadOnly | HitTestRequest::kActive)
-            .GetHitTestResult();
-
-    result.SetToShadowHostIfInUAShadowRoot();
-
-    callback_.Run(result);
-  }
-
- private:
-  base::RepeatingCallback<void(const blink::WebHitTestResult&)> callback_;
-};
-
 // WebFrame -------------------------------------------------------------------
 
 static CreateWebFrameWidgetCallback* g_create_web_frame_widget = nullptr;
