@@ -275,10 +275,6 @@ size_t QuicSpdyStream::WriteHeaders(
     }
   }
 
-  if (connect_ip_visitor_ != nullptr) {
-    connect_ip_visitor_->OnHeadersWritten();
-  }
-
   return bytes_written;
 }
 
@@ -983,22 +979,9 @@ bool QuicSpdyStream::OnMetadataFrameStart(QuicByteCount header_length,
                                                          payload_length);
   }
 
-  if (metadata_visitor_ == nullptr) {
-    return OnUnknownFrameStart(
-        static_cast<uint64_t>(quic::HttpFrameType::METADATA), header_length,
-        payload_length);
-  }
-
-  QUIC_BUG_IF(Invalid METADATA state, metadata_decoder_ != nullptr);
-  constexpr size_t kMaxMetadataBlockSize = 1 << 20;  // 1 MB
-  metadata_decoder_ = std::make_unique<MetadataDecoder>(
-      id(), kMaxMetadataBlockSize, header_length, payload_length);
-
-  // Consume the frame header.
-  QUIC_DVLOG(1) << ENDPOINT << "Consuming " << header_length
-                << " byte long frame header of METADATA.";
-  sequencer()->MarkConsumed(body_manager_.OnNonBody(header_length));
-  return true;
+  return OnUnknownFrameStart(
+      static_cast<uint64_t>(quic::HttpFrameType::METADATA), header_length,
+      payload_length);
 }
 
 bool QuicSpdyStream::OnMetadataFramePayload(absl::string_view payload) {
@@ -1006,21 +989,7 @@ bool QuicSpdyStream::OnMetadataFramePayload(absl::string_view payload) {
     spdy_session_->debug_visitor()->OnMetadataFramePayload(payload);
   }
 
-  if (metadata_visitor_ == nullptr) {
-    return OnUnknownFramePayload(payload);
-  }
-
-  if (!metadata_decoder_->Decode(payload)) {
-    OnUnrecoverableError(QUIC_DECOMPRESSION_FAILURE,
-                         metadata_decoder_->error_message());
-    return false;
-  }
-
-  // Consume the frame payload.
-  QUIC_DVLOG(1) << ENDPOINT << "Consuming " << payload.size()
-                << " bytes of payload of METADATA.";
-  sequencer()->MarkConsumed(body_manager_.OnNonBody(payload.size()));
-  return true;
+  return OnUnknownFramePayload(payload);
 }
 
 bool QuicSpdyStream::OnMetadataFrameEnd() {
@@ -1028,20 +997,7 @@ bool QuicSpdyStream::OnMetadataFrameEnd() {
     spdy_session_->debug_visitor()->OnMetadataFrameEnd();
   }
 
-  if (metadata_visitor_ == nullptr) {
-    return OnUnknownFrameEnd();
-  }
-
-  if (!metadata_decoder_->EndHeaderBlock()) {
-    OnUnrecoverableError(QUIC_DECOMPRESSION_FAILURE,
-                         metadata_decoder_->error_message());
-    return false;
-  }
-
-  metadata_visitor_->OnMetadataComplete(metadata_decoder_->frame_len(),
-                                        metadata_decoder_->headers());
-  metadata_decoder_.reset();
-  return !sequencer()->IsClosed() && !reading_stopped();
+  return OnUnknownFrameEnd();
 }
 
 bool QuicSpdyStream::OnUnknownFrameStart(uint64_t frame_type,
@@ -1268,49 +1224,8 @@ bool QuicSpdyStream::OnCapsule(const Capsule& capsule) {
       }
       web_transport_->OnDrainSessionReceived();
       return true;
-    case CapsuleType::ADDRESS_ASSIGN:
-      if (connect_ip_visitor_ == nullptr) {
-        return true;
-      }
-      return connect_ip_visitor_->OnAddressAssignCapsule(
-          capsule.address_assign_capsule());
-    case CapsuleType::ADDRESS_REQUEST:
-      if (connect_ip_visitor_ == nullptr) {
-        return true;
-      }
-      return connect_ip_visitor_->OnAddressRequestCapsule(
-          capsule.address_request_capsule());
-    case CapsuleType::ROUTE_ADVERTISEMENT:
-      if (connect_ip_visitor_ == nullptr) {
-        return true;
-      }
-      return connect_ip_visitor_->OnRouteAdvertisementCapsule(
-          capsule.route_advertisement_capsule());
-    case CapsuleType::COMPRESSION_ASSIGN:
-      if (connect_udp_bind_visitor_ == nullptr) {
-        return true;
-      }
-      return connect_udp_bind_visitor_->OnCompressionAssignCapsule(
-          capsule.compression_assign_capsule());
-    case CapsuleType::COMPRESSION_CLOSE:
-      if (connect_udp_bind_visitor_ == nullptr) {
-        return true;
-      }
-      return connect_udp_bind_visitor_->OnCompressionCloseCapsule(
-          capsule.compression_close_capsule());
-    // Ignore WebTransport over HTTP/2 capsules.
-    case CapsuleType::WT_RESET_STREAM:
-    case CapsuleType::WT_STOP_SENDING:
-    case CapsuleType::WT_STREAM:
-    case CapsuleType::WT_STREAM_WITH_FIN:
-    case CapsuleType::WT_MAX_STREAM_DATA:
-    case CapsuleType::WT_MAX_STREAMS_BIDI:
-    case CapsuleType::WT_MAX_STREAMS_UNIDI:
-      return true;
   }
-  if (datagram_visitor_) {
-    datagram_visitor_->OnUnknownCapsule(id(), capsule.unknown_capsule());
-  }
+  // Ignore capsules of unknown types.
   return true;
 }
 
