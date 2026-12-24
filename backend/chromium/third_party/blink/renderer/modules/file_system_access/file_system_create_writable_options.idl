@@ -11,7 +11,5 @@ enum FileSystemWritableFileStreamMode {
 dictionary FileSystemCreateWritableOptions {
   boolean keepExistingData = false;
   [RuntimeEnabled=FileSystemAccessAPIExperimental] boolean autoClose = false;
-  [
-    RuntimeEnabled=FileSystemAccessLockingScheme
-  ] FileSystemWritableFileStreamMode mode = "siloed";
+  FileSystemWritableFileStreamMode mode = "siloed";
 };

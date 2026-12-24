@@ -17,8 +17,7 @@ enum AnimationTriggerBehavior {
 };
 
 [
-    Exposed=Window,
-    RuntimeEnabled=AnimationTrigger
+    Exposed=Window
 ] interface AnimationTrigger {
   [RaisesException] void addAnimation(Animation animation, AnimationTriggerBehavior activateBehavior, optional AnimationTriggerBehavior deactivateBehavior = "none");
   void removeAnimation(Animation animation);

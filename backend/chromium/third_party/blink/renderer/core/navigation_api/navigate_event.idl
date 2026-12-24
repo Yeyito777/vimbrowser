@@ -18,8 +18,8 @@
   readonly attribute FormData? formData;
   readonly attribute DOMString? downloadRequest;
   readonly attribute any info;
-  [RuntimeEnabled=HasUAVisualTransition] readonly attribute boolean hasUAVisualTransition;
-  [RuntimeEnabled=NavigateEventSourceElement] readonly attribute Element? sourceElement;
+  readonly attribute boolean hasUAVisualTransition;
+  readonly attribute Element? sourceElement;
 
   [RaisesException] void intercept(optional NavigationInterceptOptions options = {});
   [RaisesException,RuntimeEnabled=NavigateEventDeferCrossDocumentCommit] void deferPageSwap(NavigationDeferPageSwapOptions options);

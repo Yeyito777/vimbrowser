@@ -30,7 +30,7 @@
     Exposed=(Window,Worker)
 ] interface WebGLRenderingContext {
 
-    [RuntimeEnabled=WebGLDrawingBufferStorage] const GLenum RGB8   = 0x8051;
-    [RuntimeEnabled=WebGLDrawingBufferStorage] const GLenum RGBA8  = 0x8058;
+    const GLenum RGB8   = 0x8051;
+    const GLenum RGBA8  = 0x8058;
 };
 WebGLRenderingContext includes WebGLRenderingContextBase;

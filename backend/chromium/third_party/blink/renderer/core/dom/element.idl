@@ -22,9 +22,9 @@
 dictionary CheckVisibilityOptions {
   boolean checkOpacity = false;
   boolean checkVisibilityCSS = false;
-  [RuntimeEnabled=CheckVisibilityExtraProperties] boolean contentVisibilityAuto = false;
-  [RuntimeEnabled=CheckVisibilityExtraProperties] boolean opacityProperty = false;
-  [RuntimeEnabled=CheckVisibilityExtraProperties] boolean visibilityProperty = false;
+  boolean contentVisibilityAuto = false;
+  boolean opacityProperty = false;
+  boolean visibilityProperty = false;
 };
 
 // Options dictionary for setHTML and setHTMLUnsafe.
@@ -115,9 +115,9 @@ dictionary SetHTMLUnsafeOptions {
     // https://wicg.github.io/sanitizer-api/#sanitizer-api
     // TODO(vogelheim): Merge the 3 setHTMLUnsafe variants into one, once the
     //   different RuntimeEnabled flags are both perma-enabled.
-    [RuntimeEnabled=SanitizerAPI,RaisesException,MeasureAs=SetHTMLUnsafe,CEReactions] void setHTMLUnsafe((TrustedHTML or DOMString) html, SetHTMLUnsafeOptions options);
+    [RaisesException,MeasureAs=SetHTMLUnsafe,CEReactions] void setHTMLUnsafe((TrustedHTML or DOMString) html, SetHTMLUnsafeOptions options);
     [RuntimeEnabled=TrustedTypesCreateParserOptions,RaisesException,MeasureAs=SetHTMLUnsafe,CEReactions] void setHTMLUnsafe((TrustedHTML or DOMString) html, TrustedParserOptions options);
-    [RuntimeEnabled=SanitizerAPI,RaisesException,MeasureAs=SetHTMLSafe,CEReactions] void setHTML(DOMString html, optional SetHTMLOptions options = {});
+    [RaisesException,MeasureAs=SetHTMLSafe,CEReactions] void setHTML(DOMString html, optional SetHTMLOptions options = {});
     [RuntimeEnabled=TrustedTypesCreateParserOptions,RaisesException,MeasureAs=SetHTMLSafe,CEReactions] void setHTML(DOMString html, TrustedParserOptions options);
 
     // https://github.com/whatwg/html/issues/2142
@@ -176,7 +176,7 @@ dictionary SetHTMLUnsafeOptions {
 
     // ARIA Notify API
     // https://github.com/WICG/aom/blob/gh-pages/notification-api.md
-    [RuntimeEnabled=AriaNotify,MeasureAs=AriaNotify] void ariaNotify(DOMString announcement, optional AriaNotificationOptions options = {});
+    [MeasureAs=AriaNotify] void ariaNotify(DOMString announcement, optional AriaNotificationOptions options = {});
 
     // Event handler attributes
     attribute EventHandler onbeforecopy;
@@ -194,7 +194,7 @@ dictionary SetHTMLUnsafeOptions {
     [CEReactions, RuntimeEnabled=HeadingOffset] attribute boolean headingReset;
 
     // Scoped Custom Element Registries
-    [RuntimeEnabled=ScopedCustomElementRegistry] readonly attribute CustomElementRegistry? customElementRegistry;
+    readonly attribute CustomElementRegistry? customElementRegistry;
 };
 
 Element includes ParentNode;

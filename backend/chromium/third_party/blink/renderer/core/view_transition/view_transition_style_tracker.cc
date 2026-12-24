@@ -152,24 +152,10 @@ const String& StaticUAStyles() {
   return kStaticUAStyles;
 }
 
-const String& StaticUAStylesScoped() {
-  DEFINE_STATIC_LOCAL(
-      String, kStaticUAStylesScoped,
-      (UncompressResourceAsASCIIString(IDR_UASTYLE_TRANSITION_SCOPED_CSS)));
-  return kStaticUAStylesScoped;
-}
-
 const String& AnimationUAStyles() {
   DEFINE_STATIC_LOCAL(
       String, kAnimationUAStyles,
       (UncompressResourceAsASCIIString(IDR_UASTYLE_TRANSITION_ANIMATIONS_CSS)));
-  return kAnimationUAStyles;
-}
-
-const String& AnimationUAStylesScoped() {
-  DEFINE_STATIC_LOCAL(String, kAnimationUAStyles,
-                      (UncompressResourceAsASCIIString(
-                          IDR_UASTYLE_TRANSITION_ANIMATIONS_SCOPED_CSS)));
   return kAnimationUAStyles;
 }
 
@@ -1822,8 +1808,6 @@ gfx::Transform ViewTransitionStyleTracker::ComputeTransformForParticipant(
   }
 
   if (!scope_box->IsLayoutView()) {
-    DCHECK(RuntimeEnabledFeatures::ScopedViewTransitionsEnabled());
-
     // TODO(crbug.com/394052227): Should we force compositing on the scope?
     // If we do, its paint offset will always be zero.
 
@@ -2273,13 +2257,9 @@ CSSStyleSheet& ViewTransitionStyleTracker::UAStyleSheet() {
   const bool in_start_phase = state_ == State::kStarted;
 
   ViewTransitionStyleBuilder builder;
-  builder.AddUAStyle(RuntimeEnabledFeatures::ScopedViewTransitionsEnabled()
-                         ? StaticUAStylesScoped()
-                         : StaticUAStyles());
+  builder.AddUAStyle(StaticUAStyles());
   if (in_start_phase) {
-    builder.AddUAStyle(RuntimeEnabledFeatures::ScopedViewTransitionsEnabled()
-                           ? AnimationUAStylesScoped()
-                           : AnimationUAStyles());
+    builder.AddUAStyle(AnimationUAStyles());
   }
 
   // If we started the animation then we always create the full dynamic style
@@ -2616,9 +2596,6 @@ gfx::Transform ViewTransitionStyleTracker::ContainerProperties::
 }
 
 bool ViewTransitionStyleTracker::NeedsSnapshotForCapture() const {
-  if (!RuntimeEnabledFeatures::ScopedViewTransitionsEnabled()) {
-    return !document_->GetFrame()->IsLocalRoot();
-  }
   auto* element = OriginatingElement();
   if (!element) {
     return false;

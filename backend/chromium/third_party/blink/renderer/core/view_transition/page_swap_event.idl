@@ -4,8 +4,7 @@
 
 // https://html.spec.whatwg.org/multipage/nav-history-apis.html#pageswapevent
 [
-  Exposed=Window,
-  RuntimeEnabled=PageSwapEvent
+  Exposed=Window
 ] interface PageSwapEvent : Event {
   constructor(DOMString type, optional PageSwapEventInit eventInitDict = {});
   readonly attribute ViewTransition? viewTransition;

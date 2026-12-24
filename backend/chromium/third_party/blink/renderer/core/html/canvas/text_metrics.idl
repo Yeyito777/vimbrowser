@@ -47,9 +47,9 @@ interface TextMetrics {
     readonly attribute double fontBoundingBoxDescent;
     readonly attribute double actualBoundingBoxAscent;
     readonly attribute double actualBoundingBoxDescent;
-    [RuntimeEnabled=TextMetricsBaselines] readonly attribute double hangingBaseline;
-    [RuntimeEnabled=TextMetricsBaselines] readonly attribute double alphabeticBaseline;
-    [RuntimeEnabled=TextMetricsBaselines] readonly attribute double ideographicBaseline;
+    readonly attribute double hangingBaseline;
+    readonly attribute double alphabeticBaseline;
+    readonly attribute double ideographicBaseline;
     [RuntimeEnabled=ExtendedTextMetrics, MeasureAs=ExtendedTextMetrics] readonly attribute double emHeightAscent;
     [RuntimeEnabled=ExtendedTextMetrics, MeasureAs=ExtendedTextMetrics] readonly attribute double emHeightDescent;
 

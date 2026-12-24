@@ -4,7 +4,7 @@
 
 // https://w3c.github.io/webrtc-encoded-transform/#ref-for-dedicatedworkerglobalscope
 
-[ImplementedAs=DedicatedWorkerGlobalScopeRTCTransform, RuntimeEnabled=RTCRtpScriptTransform]
+[ImplementedAs=DedicatedWorkerGlobalScopeRTCTransform]
 partial interface DedicatedWorkerGlobalScope {
     attribute EventHandler onrtctransform;
 };

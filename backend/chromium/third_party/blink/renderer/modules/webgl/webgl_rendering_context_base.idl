@@ -467,7 +467,7 @@ interface mixin WebGLRenderingContextBase {
 
     readonly attribute GLsizei drawingBufferWidth;
     readonly attribute GLsizei drawingBufferHeight;
-    [RuntimeEnabled=WebGLDrawingBufferStorage] readonly attribute GLenum drawingBufferFormat;
+    readonly attribute GLenum drawingBufferFormat;
     [CallWith=ScriptState, RaisesException=Setter] attribute PredefinedColorSpace drawingBufferColorSpace;
     [CallWith=ScriptState, RaisesException=Setter] attribute PredefinedColorSpace unpackColorSpace;
 
@@ -741,5 +741,5 @@ interface mixin WebGLRenderingContextBase {
 
     [NoAllocDirectCall] void viewport(GLint x, GLint y, GLsizei width, GLsizei height);
 
-    [RuntimeEnabled=WebGLDrawingBufferStorage] void drawingBufferStorage(GLenum sizedformat, GLsizei width, GLsizei height);
+    void drawingBufferStorage(GLenum sizedformat, GLsizei width, GLsizei height);
 };

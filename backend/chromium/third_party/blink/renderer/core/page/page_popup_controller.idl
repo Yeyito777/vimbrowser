@@ -32,8 +32,7 @@
 // implementations, and it's not exposed to the Web. WebPagePopupImpl class
 // enables this interface by provideContextFeaturesTo().
 [
-    LegacyNoInterfaceObject,
-    RuntimeEnabled=PagePopup
+    LegacyNoInterfaceObject
 ] interface PagePopupController {
     void setValueAndClosePopup(long numberValue, DOMString stringValue, boolean is_keyboard_event);
     void setValue(DOMString value);

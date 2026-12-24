@@ -5,8 +5,7 @@
 // https://wicg.github.io/mediasession/#dictdef-chapterinformation
 
 [
-    Exposed=Window,
-    RuntimeEnabled=MediaSessionChapterInformation
+    Exposed=Window
 ] interface ChapterInformation {
   readonly attribute DOMString title;
   readonly attribute double startTime;

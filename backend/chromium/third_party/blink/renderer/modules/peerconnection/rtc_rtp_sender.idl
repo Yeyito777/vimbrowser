@@ -19,6 +19,6 @@ interface RTCRtpSender {
     [Measure,
      CallWith=ScriptState,
      RaisesException] RTCInsertableStreams createEncodedStreams();
-    [RuntimeEnabled=RTCRtpScriptTransform, RaisesException=Setter]
+    [RaisesException=Setter]
     attribute RTCRtpScriptTransform? transform;
 };
