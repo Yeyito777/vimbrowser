@@ -132,6 +132,7 @@ def main():
         run(python, "tests/engine_columns_test.py", binary)
         run(python, "tests/engine_endless_layout_test.py", binary)
         run(python, "tests/engine_list_numbers_test.py", binary)
+        run(python, "tests/engine_nested_css_test.py", binary)
         run(python, "tests/engine_tokenizer_test.py", binary)
         run(python, "tests/engine_teardown_test.py", binary)
         run(python, "tests/engine_paint_test.py", binary, "--gpu")

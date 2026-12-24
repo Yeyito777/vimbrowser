@@ -141,6 +141,7 @@ shell_tests=(
   endless_layout
   inline_container
   list_numbers
+  nested_css
   tokenizer
   svg_image
   mutation
