@@ -116,8 +116,31 @@ fi
 shell_test loader --restart-network
 shell_test network --wrap
 shell_test storage_locks --require-bfcache
-for name in fast_call session frame_rate popup popup_race audio lifecycle pending workload \
-    style_sharing text_breaking media media_prompt rtc gl paint v8 resources permission dialog_keys download; do
+shell_tests=(
+  fast_call
+  session
+  frame_rate
+  popup
+  popup_race
+  audio
+  lifecycle
+  pending
+  workload
+  style_sharing
+  text_breaking
+  media
+  media_prompt
+  rtc
+  gl
+  paint
+  v8
+  resources
+  permission
+  https_first
+  dialog_keys
+  download
+)
+for name in "${shell_tests[@]}"; do
   shell_test "$name"
 done
 if [[ -n ${VIMBROWSER_EXPOSURE_REFERENCE:-} ]]; then

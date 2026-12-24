@@ -2237,11 +2237,6 @@ inline constexpr char kHttpsFirstBalancedModeName[] =
 inline constexpr char kHttpsFirstBalancedModeDescription[] =
     "Enable tri-state HTTPS-First Mode setting in chrome://settings/security.";
 
-inline constexpr char kHttpsFirstDialogUiName[] =
-    "Dialog UI for HTTPS-First Modes";
-inline constexpr char kHttpsFirstDialogUiDescription[] =
-    "Use a dialog-based UI for HFM";
-
 inline constexpr char kHttpsFirstModeIncognitoName[] =
     "HTTPS-First Mode in Incognito";
 inline constexpr char kHttpsFirstModeIncognitoDescription[] =

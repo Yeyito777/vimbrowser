@@ -21,7 +21,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
-#include "components/security_interstitials/core/features.h"
 #include "components/security_interstitials/core/https_only_mode_metrics.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_handle.h"
@@ -37,10 +36,6 @@ namespace {
 // Time that the throttle will wait before canceling the upgraded navigation and
 // showing the HTTPS-First Mode interstitial.
 base::TimeDelta g_fallback_delay = base::Seconds(3);
-
-// TODO(crbug.com/351990829): Consider setting the page title and favicon to be
-// more like interstitials.
-inline constexpr char kBlankPageHtml[] = "<html></html>";
 
 }  // namespace
 
@@ -134,28 +129,18 @@ HttpsUpgradesNavigationThrottle::WillStartRequest() {
       // Mark this as a fallback HTTP navigation and trigger the interstitial.
       tab_helper->set_is_navigation_fallback(true);
 
-      if (base::FeatureList::IsEnabled(
-              security_interstitials::features::kHttpsFirstDialogUi)) {
-        // New dialog UI.
-        // Rewrite the response to a blank page. DidFinishNavigation will
-        // show the ABH dialog on top of this blank page.
-        return {content::NavigationThrottle::CANCEL, net::ERR_BLOCKED_BY_CLIENT,
-                kBlankPageHtml};
-      } else {
-        // Old full-page interstitial UI.
-        std::unique_ptr<security_interstitials::HttpsOnlyModeBlockingPage>
-            blocking_page =
-                blocking_page_factory_->CreateHttpsOnlyModeBlockingPage(
-                    contents, handle->GetURL(), interstitial_state_,
-                    /*url_type_param=*/std::nullopt,
-                    /*metrics_callback=*/{});
-        std::string interstitial_html = blocking_page->GetHTMLContents();
-        security_interstitials::SecurityInterstitialTabHelper::
-            AssociateBlockingPage(handle, std::move(blocking_page));
-        return content::NavigationThrottle::ThrottleCheckResult(
-            content::NavigationThrottle::CANCEL, net::ERR_BLOCKED_BY_CLIENT,
-            std::move(interstitial_html));
-      }
+      std::unique_ptr<security_interstitials::HttpsOnlyModeBlockingPage>
+          blocking_page =
+              blocking_page_factory_->CreateHttpsOnlyModeBlockingPage(
+                  contents, handle->GetURL(), interstitial_state_,
+                  /*url_type_param=*/std::nullopt,
+                  /*metrics_callback=*/{});
+      std::string interstitial_html = blocking_page->GetHTMLContents();
+      security_interstitials::SecurityInterstitialTabHelper::
+          AssociateBlockingPage(handle, std::move(blocking_page));
+      return content::NavigationThrottle::ThrottleCheckResult(
+          content::NavigationThrottle::CANCEL, net::ERR_BLOCKED_BY_CLIENT,
+          std::move(interstitial_html));
     }
 
     // Otherwise, just record metrics and continue.
@@ -205,28 +190,17 @@ HttpsUpgradesNavigationThrottle::WillRedirectRequest() {
     security_interstitials::https_only_mode::RecordInterstitialReason(
         interstitial_state_);
 
-    if (base::FeatureList::IsEnabled(
-            security_interstitials::features::kHttpsFirstDialogUi)) {
-      // New dialog UI.
-      // Rewrite the response to a blank page and cancel the navigation.
-      // HttpsOnlyModeTabHelper::DidFinishNavigation() will
-      // show the ABH dialog on top of this blank page.
-      return {content::NavigationThrottle::CANCEL, net::ERR_BLOCKED_BY_CLIENT,
-              kBlankPageHtml};
-    } else {
-      std::unique_ptr<security_interstitials::HttpsOnlyModeBlockingPage>
-          blocking_page =
-              blocking_page_factory_->CreateHttpsOnlyModeBlockingPage(
-                  contents, handle->GetURL(), interstitial_state_,
-                  /*url_type_param=*/std::nullopt,
-                  /*metrics_callback=*/{});
-      std::string interstitial_html = blocking_page->GetHTMLContents();
-      security_interstitials::SecurityInterstitialTabHelper::
-          AssociateBlockingPage(handle, std::move(blocking_page));
-      return content::NavigationThrottle::ThrottleCheckResult(
-          content::NavigationThrottle::CANCEL, net::ERR_BLOCKED_BY_CLIENT,
-          std::move(interstitial_html));
-    }
+    std::unique_ptr<security_interstitials::HttpsOnlyModeBlockingPage>
+        blocking_page = blocking_page_factory_->CreateHttpsOnlyModeBlockingPage(
+            contents, handle->GetURL(), interstitial_state_,
+            /*url_type_param=*/std::nullopt,
+            /*metrics_callback=*/{});
+    std::string interstitial_html = blocking_page->GetHTMLContents();
+    security_interstitials::SecurityInterstitialTabHelper::
+        AssociateBlockingPage(handle, std::move(blocking_page));
+    return content::NavigationThrottle::ThrottleCheckResult(
+        content::NavigationThrottle::CANCEL, net::ERR_BLOCKED_BY_CLIENT,
+        std::move(interstitial_html));
   }
 
   // Otherwise, just record metrics and continue.

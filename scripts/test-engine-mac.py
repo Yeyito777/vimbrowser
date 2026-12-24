@@ -99,6 +99,7 @@ def main():
         run(python, "scripts/test-engine-pdf.py", build, "--viewer-only")
         run(python, "tests/engine_text_breaking_test.py", binary)
         run(python, "tests/engine_frames_test.py", binary, "--require-bfcache")
+        run(python, "tests/engine_https_first_test.py", binary)
         run(python, "tests/engine_network_test.py", binary, "--wrap")
         run(python, "tests/engine_session_test.py", binary)
         if args.upgrade_from:
