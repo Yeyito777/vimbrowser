@@ -9,15 +9,18 @@
   the visible page and its keyboard focus alone.
 - On Linux: the notice covers the page, `r` works on it from every mode, and
   keys reach the page again afterwards.
+- On Linux: a crash prints a stack that names libcef and the offsets in it, and
+  no process keeps the files of its libraries open for that.
 
 Linux: python3 tests/engine_crash_test.py build-ci/Release/vimbrowser
 macOS: python3 tests/engine_crash_test.py Release/vimbrowser.app/Contents/MacOS/vimbrowser
 """
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import json
 import os
+import re
 import signal
 import time
 import traceback
@@ -178,6 +181,35 @@ def background(binary):
             check()
 
 
+def stack(binary):
+    import psutil
+
+    def libraries(process):
+        fds = f"/proc/{process}/fd"
+        files = []
+        for fd in os.listdir(fds):
+            with suppress(FileNotFoundError):  # Closed since it was listed.
+                files.append(os.readlink(f"{fds}/{fd}"))
+        assert files, process
+        return [file for file in files if re.search(r"\.so(\.|$)", file)]
+
+    with opened(binary) as (b, cdp, tab, _):
+        root = psutil.Process(b.process.pid)
+        processes = [root, *root.children(recursive=True)]
+        assert len(processes) > 3, processes
+        held = {p.pid: libraries(p.pid) for p in processes}
+        assert not any(held.values()), held
+
+        log = b.profile / "browser.log"
+        start = log.stat().st_size
+        os.kill(busy_page(b, cdp, tab), signal.SIGABRT)
+        until(lambda: crashed(b, tab), "crashed tab")
+        printed = log.read_bytes()[start:].decode(errors="replace")
+        assert "Received signal 6" in printed, printed[-2000:]
+        frames = re.findall(r"^#\d+ 0x\w+ \(\S*/libcef\.so\+0x\w+\)$", printed, re.M)
+        assert len(frames) > 3, printed[-2000:]
+
+
 @contextmanager
 def keyboard(b):
     from engine_dialog import Input
@@ -269,7 +301,7 @@ def main():
     failed = []
     # One after the other: each finds its renderer by its use of the CPU.
     for check in (state, error_page, early_reload, frame, background,
-                  *(() if MAC else (notice,))):
+                  *(() if MAC else (notice, stack))):
         try:
             check(binary)
             print(f"PASS {check.__name__}", flush=True)
