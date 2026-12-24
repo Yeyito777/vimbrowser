@@ -28,7 +28,7 @@ class WebUIExtension {
   WebUIExtension(const WebUIExtension&) = delete;
   WebUIExtension& operator=(const WebUIExtension&) = delete;
 
-  static void Install(blink::WebLocalFrame* frame, BindingsPolicySet bindings);
+  static void Install(blink::WebLocalFrame* frame);
 
  private:
   static void InstallDefaultWebUIExtension(v8::Isolate* isolate,
