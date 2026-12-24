@@ -225,36 +225,6 @@ void SVGSVGElement::ParseAttribute(const AttributeModificationParams& params) {
   }
 }
 
-bool SVGSVGElement::IsPresentationAttribute(const QualifiedName& name) const {
-  if (!RuntimeEnabledFeatures::
-          CollectWidthAndHeightAsStylesForNestedSvgEnabled()) {
-    if ((name == svg_names::kWidthAttr || name == svg_names::kHeightAttr) &&
-        !IsOutermostSVGSVGElement()) {
-      return false;
-    }
-  }
-  return SVGViewportContainerElement::IsPresentationAttribute(name);
-}
-
-void SVGSVGElement::CollectStyleForPresentationAttribute(
-    const QualifiedName& name,
-    const AtomicString& value,
-    HeapVector<CSSPropertyValue, 8>& style) {
-  if (!RuntimeEnabledFeatures::
-          CollectWidthAndHeightAsStylesForNestedSvgEnabled()) {
-    // We shouldn't collect style for 'width' and 'height' on inner <svg>, so
-    // bail here in that case to avoid having the generic logic in SVGElement
-    // picking it up.
-    if ((name == svg_names::kWidthAttr || name == svg_names::kHeightAttr) &&
-        !IsOutermostSVGSVGElement()) {
-      return;
-    }
-  }
-
-  SVGViewportContainerElement::CollectStyleForPresentationAttribute(name, value,
-                                                                    style);
-}
-
 void SVGSVGElement::SvgAttributeChanged(
     const SvgAttributeChangedParams& params) {
   if (SVGZoomAndPan::IsKnownAttribute(params.name)) {

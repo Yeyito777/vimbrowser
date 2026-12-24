@@ -232,11 +232,9 @@ const InterpolationTypes* InterpolationTypesMap::Get(
                 property));
         break;
       case CSSPropertyID::kDynamicRangeLimit:
-        if (RuntimeEnabledFeatures::CSSDynamicRangeLimitEnabled()) {
-          applicable_types->push_back(
-              MakeGarbageCollected<CSSDynamicRangeLimitInterpolationType>(
-                  property));
-        }
+        applicable_types->push_back(
+            MakeGarbageCollected<CSSDynamicRangeLimitInterpolationType>(
+                property));
         break;
       case CSSPropertyID::kFlexGrow:
       case CSSPropertyID::kFlexShrink:

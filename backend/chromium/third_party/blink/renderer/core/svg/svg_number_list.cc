@@ -55,14 +55,7 @@ SVGParsingError SVGNumberList::SetValueAsString(const String& value) {
   SVGParsingError status =
       VisitCharacters(value, [&](auto chars) { return Parse(chars); });
   if (status != SVGParseStatus::kNoError) {
-    if (RuntimeEnabledFeatures::SvgNumberListClearOnParsingFailureEnabled()) {
-      Clear();
-    } else {
-      // Don't call |clear()| if an error is encountered. SVG policy is to use
-      // valid items before error.
-      // Spec:
-      // http://www.w3.org/TR/SVG/single-page.html#implnote-ErrorProcessing
-    }
+    Clear();
   }
   return status;
 }

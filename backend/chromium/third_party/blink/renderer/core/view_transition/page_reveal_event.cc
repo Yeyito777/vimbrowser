@@ -15,17 +15,13 @@
 namespace blink {
 
 PageRevealEvent::PageRevealEvent()
-    : Event(event_type_names::kPagereveal, Bubbles::kNo, Cancelable::kNo) {
-  CHECK(RuntimeEnabledFeatures::PageRevealEventEnabled());
-}
+    : Event(event_type_names::kPagereveal, Bubbles::kNo, Cancelable::kNo) {}
 
 PageRevealEvent::PageRevealEvent(const AtomicString& type,
                                  const PageRevealEventInit* initializer)
     : Event(type, initializer),
       dom_view_transition_(initializer ? initializer->viewTransition()
-                                       : nullptr) {
-  CHECK(RuntimeEnabledFeatures::PageRevealEventEnabled());
-}
+                                       : nullptr) {}
 
 PageRevealEvent::~PageRevealEvent() = default;
 

@@ -116,8 +116,7 @@ void SVGViewportContainerElement::SvgAttributeChanged(
         if (layout_object) {
           To<LayoutSVGRoot>(layout_object)->IntrinsicSizingInfoChanged();
         }
-      } else if (RuntimeEnabledFeatures::
-                     CollectWidthAndHeightAsStylesForNestedSvgEnabled()) {
+      } else {
         UpdatePresentationAttributeStyle(params.property);
       }
     } else {

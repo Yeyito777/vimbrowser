@@ -121,11 +121,6 @@ class SVGSVGElement final : public SVGViewportContainerElement,
 
  private:
   void ParseAttribute(const AttributeModificationParams&) override;
-  bool IsPresentationAttribute(const QualifiedName&) const override;
-  void CollectStyleForPresentationAttribute(
-      const QualifiedName&,
-      const AtomicString&,
-      HeapVector<CSSPropertyValue, 8>&) override;
 
   void AttachLayoutTree(AttachContext&) override;
   bool LayoutObjectIsNeeded(const DisplayStyle&) const override;
