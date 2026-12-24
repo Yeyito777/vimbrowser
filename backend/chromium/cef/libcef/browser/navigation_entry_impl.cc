@@ -19,48 +19,9 @@ CefNavigationEntryImpl::CefNavigationEntryImpl(content::NavigationEntry* value)
   SetOwnsController();
 }
 
-bool CefNavigationEntryImpl::IsValid() {
-  return !detached();
-}
-
-CefString CefNavigationEntryImpl::GetURL() {
-  CEF_VALUE_VERIFY_RETURN(false, CefString());
-  return mutable_value()->GetURL().spec();
-}
-
-CefString CefNavigationEntryImpl::GetDisplayURL() {
-  CEF_VALUE_VERIFY_RETURN(false, CefString());
-  return mutable_value()->GetVirtualURL().spec();
-}
-
-CefString CefNavigationEntryImpl::GetOriginalURL() {
-  CEF_VALUE_VERIFY_RETURN(false, CefString());
-  return mutable_value()->GetUserTypedURL().spec();
-}
-
 CefString CefNavigationEntryImpl::GetTitle() {
   CEF_VALUE_VERIFY_RETURN(false, CefString());
   return mutable_value()->GetTitle();
-}
-
-CefNavigationEntry::TransitionType CefNavigationEntryImpl::GetTransitionType() {
-  CEF_VALUE_VERIFY_RETURN(false, TT_EXPLICIT);
-  return static_cast<TransitionType>(mutable_value()->GetTransitionType());
-}
-
-bool CefNavigationEntryImpl::HasPostData() {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return mutable_value()->GetHasPostData();
-}
-
-CefBaseTime CefNavigationEntryImpl::GetCompletionTime() {
-  CEF_VALUE_VERIFY_RETURN(false, CefBaseTime());
-  return mutable_value()->GetTimestamp();
-}
-
-int CefNavigationEntryImpl::GetHttpStatusCode() {
-  CEF_VALUE_VERIFY_RETURN(false, 0);
-  return mutable_value()->GetHttpStatusCode();
 }
 
 CefRefPtr<CefSSLStatus> CefNavigationEntryImpl::GetSSLStatus() {

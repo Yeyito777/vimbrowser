@@ -8,7 +8,6 @@
 
 #include "cef/libcef/common/values_impl.h"
 #include "skia/ext/skia_utils_base.h"
-#include "ui/gfx/codec/jpeg_codec.h"
 #include "ui/gfx/codec/png_codec.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/image/image_png_rep.h"
@@ -16,36 +15,6 @@
 #include "ui/gfx/image/image_skia_rep.h"
 
 namespace {
-
-SkColorType GetSkColorType(cef_color_type_t color_type) {
-  switch (color_type) {
-    case CEF_COLOR_TYPE_RGBA_8888:
-      return kRGBA_8888_SkColorType;
-    case CEF_COLOR_TYPE_BGRA_8888:
-      return kBGRA_8888_SkColorType;
-    default:
-      break;
-  }
-
-  DCHECK(false);
-  return kUnknown_SkColorType;
-}
-
-SkAlphaType GetSkAlphaType(cef_alpha_type_t alpha_type) {
-  switch (alpha_type) {
-    case CEF_ALPHA_TYPE_OPAQUE:
-      return kOpaque_SkAlphaType;
-    case CEF_ALPHA_TYPE_PREMULTIPLIED:
-      return kPremul_SkAlphaType;
-    case CEF_ALPHA_TYPE_POSTMULTIPLIED:
-      return kUnpremul_SkAlphaType;
-    default:
-      break;
-  }
-
-  DCHECK(false);
-  return kUnknown_SkAlphaType;
-}
 
 // Compress as PNG. Requires post-multiplied alpha.
 std::optional<std::vector<uint8_t>> PNGMethod(bool with_transparency,
@@ -60,171 +29,11 @@ std::optional<std::vector<uint8_t>> PNGMethod(bool with_transparency,
       std::vector<gfx::PNGCodec::Comment>());
 }
 
-// Compress as JPEG. This internally uses JCS_EXT_RGBX or JCS_EXT_BGRX which
-// causes the alpha channel to be ignored. Requires post-multiplied alpha.
-std::optional<std::vector<uint8_t>> JPEGMethod(int quality,
-                                               const SkBitmap& bitmap) {
-  return gfx::JPEGCodec::Encode(bitmap, quality);
-}
-
 }  // namespace
-
-CefImageImpl::CefImageImpl(const gfx::ImageSkia& image_skia)
-    : image_(image_skia) {}
 
 bool CefImageImpl::IsEmpty() {
   base::AutoLock lock_scope(lock_);
   return image_.IsEmpty();
-}
-
-bool CefImageImpl::IsSame(CefRefPtr<CefImage> that) {
-  CefImageImpl* that_impl = static_cast<CefImageImpl*>(that.get());
-  if (!that_impl) {
-    return false;
-  }
-
-  // Quick check for the same object.
-  if (this == that_impl) {
-    return true;
-  }
-
-  base::AutoLock lock_scope(lock_);
-  return image_.AsImageSkia().BackedBySameObjectAs(
-      that_impl->image_.AsImageSkia());
-}
-
-bool CefImageImpl::AddBitmap(float scale_factor,
-                             int pixel_width,
-                             int pixel_height,
-                             cef_color_type_t color_type,
-                             cef_alpha_type_t alpha_type,
-                             const void* pixel_data,
-                             size_t pixel_data_size) {
-  const SkColorType ct = GetSkColorType(color_type);
-  const SkAlphaType at = GetSkAlphaType(alpha_type);
-
-  // Make sure the client passed in the expected values.
-  if (ct != kBGRA_8888_SkColorType && ct != kRGBA_8888_SkColorType) {
-    return false;
-  }
-  if (pixel_data_size != pixel_width * pixel_height * 4U) {
-    return false;
-  }
-
-  SkBitmap bitmap;
-  if (!bitmap.tryAllocPixels(
-          SkImageInfo::Make(pixel_width, pixel_height, ct, at))) {
-    return false;
-  }
-
-  DCHECK_EQ(pixel_data_size, bitmap.computeByteSize());
-  memcpy(bitmap.getPixels(), pixel_data, pixel_data_size);
-
-  return AddBitmap(scale_factor, bitmap);
-}
-
-bool CefImageImpl::AddPNG(float scale_factor,
-                          const void* png_data,
-                          size_t png_data_size) {
-  const SkBitmap& bitmap = gfx::PNGCodec::Decode(
-      base::span(static_cast<const unsigned char*>(png_data), png_data_size));
-  if (bitmap.isNull()) {
-    return false;
-  }
-
-  return AddBitmap(scale_factor, bitmap);
-}
-
-bool CefImageImpl::AddJPEG(float scale_factor,
-                           const void* jpeg_data,
-                           size_t jpeg_data_size) {
-  const SkBitmap& bitmap = gfx::JPEGCodec::Decode(
-      base::span(static_cast<const unsigned char*>(jpeg_data), jpeg_data_size));
-  if (bitmap.isNull()) {
-    return false;
-  }
-
-  return AddBitmap(scale_factor, bitmap);
-}
-
-size_t CefImageImpl::GetWidth() {
-  base::AutoLock lock_scope(lock_);
-  return image_.Width();
-}
-
-size_t CefImageImpl::GetHeight() {
-  base::AutoLock lock_scope(lock_);
-  return image_.Height();
-}
-
-bool CefImageImpl::HasRepresentation(float scale_factor) {
-  base::AutoLock lock_scope(lock_);
-  return image_.AsImageSkia().HasRepresentation(scale_factor);
-}
-
-bool CefImageImpl::RemoveRepresentation(float scale_factor) {
-  base::AutoLock lock_scope(lock_);
-  gfx::ImageSkia image_skia = image_.AsImageSkia();
-  if (image_skia.HasRepresentation(scale_factor)) {
-    image_skia.RemoveRepresentation(scale_factor);
-    return true;
-  }
-  return false;
-}
-
-bool CefImageImpl::GetRepresentationInfo(float scale_factor,
-                                         float& actual_scale_factor,
-                                         int& pixel_width,
-                                         int& pixel_height) {
-  base::AutoLock lock_scope(lock_);
-  gfx::ImageSkia image_skia = image_.AsImageSkia();
-  if (image_skia.isNull()) {
-    return false;
-  }
-
-  const gfx::ImageSkiaRep& rep = image_skia.GetRepresentation(scale_factor);
-  if (rep.is_null()) {
-    return false;
-  }
-
-  actual_scale_factor = rep.scale();
-  pixel_width = rep.GetBitmap().width();
-  pixel_height = rep.GetBitmap().height();
-  return true;
-}
-
-CefRefPtr<CefBinaryValue> CefImageImpl::GetAsBitmap(float scale_factor,
-                                                    cef_color_type_t color_type,
-                                                    cef_alpha_type_t alpha_type,
-                                                    int& pixel_width,
-                                                    int& pixel_height) {
-  const SkColorType desired_ct = GetSkColorType(color_type);
-  const SkAlphaType desired_at = GetSkAlphaType(alpha_type);
-
-  base::AutoLock lock_scope(lock_);
-  const SkBitmap* bitmap = GetBitmap(scale_factor);
-  if (!bitmap) {
-    return nullptr;
-  }
-
-  DCHECK(bitmap->readyToDraw());
-
-  pixel_width = bitmap->width();
-  pixel_height = bitmap->height();
-
-  if (bitmap->colorType() == desired_ct && bitmap->alphaType() == desired_at) {
-    // No conversion necessary.
-    return CefBinaryValueImpl::Create(bitmap->getPixels(),
-                                  bitmap->computeByteSize());
-  } else {
-    SkBitmap desired_bitmap;
-    if (!ConvertBitmap(*bitmap, &desired_bitmap, desired_ct, desired_at)) {
-      return nullptr;
-    }
-    DCHECK(desired_bitmap.readyToDraw());
-    return CefBinaryValueImpl::Create(desired_bitmap.getPixels(),
-                                  desired_bitmap.computeByteSize());
-  }
 }
 
 CefRefPtr<CefBinaryValue> CefImageImpl::GetAsPNG(float scale_factor,
@@ -238,28 +47,6 @@ CefRefPtr<CefBinaryValue> CefImageImpl::GetAsPNG(float scale_factor,
   }
 
   const auto& result = WritePNG(*bitmap, with_transparency);
-  if (!result.has_value()) {
-    return nullptr;
-  }
-  const auto& compressed = *result;
-
-  pixel_width = bitmap->width();
-  pixel_height = bitmap->height();
-
-  return CefBinaryValueImpl::Create(&compressed.front(), compressed.size());
-}
-
-CefRefPtr<CefBinaryValue> CefImageImpl::GetAsJPEG(float scale_factor,
-                                                  int quality,
-                                                  int& pixel_width,
-                                                  int& pixel_height) {
-  base::AutoLock lock_scope(lock_);
-  const SkBitmap* bitmap = GetBitmap(scale_factor);
-  if (!bitmap) {
-    return nullptr;
-  }
-
-  const auto& result = WriteJPEG(*bitmap, quality);
   if (!result.has_value()) {
     return nullptr;
   }
@@ -291,11 +78,6 @@ void CefImageImpl::AddBitmaps(int32_t scale_1x_size,
         static_cast<float>(size) / static_cast<float>(scale_1x_size);
     AddBitmap(scale_factor, bitmap);
   }
-}
-
-gfx::ImageSkia CefImageImpl::AsImageSkia() const {
-  base::AutoLock lock_scope(lock_);
-  return image_.AsImageSkia();
 }
 
 bool CefImageImpl::AddBitmap(float scale_factor, const SkBitmap& bitmap) {
@@ -396,11 +178,4 @@ std::optional<std::vector<uint8_t>> CefImageImpl::WritePNG(
     bool with_transparency) {
   return WriteCompressedFormat(bitmap,
                                base::BindOnce(PNGMethod, with_transparency));
-}
-
-// static
-std::optional<std::vector<uint8_t>> CefImageImpl::WriteJPEG(
-    const SkBitmap& bitmap,
-    int quality) {
-  return WriteCompressedFormat(bitmap, base::BindOnce(JPEGMethod, quality));
 }

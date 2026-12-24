@@ -57,28 +57,10 @@ class CefTextfield : public CefView {
       CefRefPtr<CefTextfieldDelegate> delegate);
 
   ///
-  /// Sets whether the text will be displayed as asterisks.
-  ///
-  /*--cef()--*/
-  virtual void SetPasswordInput(bool password_input) = 0;
-
-  ///
-  /// Returns true if the text will be displayed as asterisks.
-  ///
-  /*--cef()--*/
-  virtual bool IsPasswordInput() = 0;
-
-  ///
   /// Sets whether the text will read-only.
   ///
   /*--cef()--*/
   virtual void SetReadOnly(bool read_only) = 0;
-
-  ///
-  /// Returns true if the text is read-only.
-  ///
-  /*--cef()--*/
-  virtual bool IsReadOnly() = 0;
 
   ///
   /// Returns the currently displayed text.
@@ -94,28 +76,10 @@ class CefTextfield : public CefView {
   virtual void SetText(const CefString& text) = 0;
 
   ///
-  /// Appends |text| to the previously-existing text.
-  ///
-  /*--cef()--*/
-  virtual void AppendText(const CefString& text) = 0;
-
-  ///
-  /// Inserts |text| at the current cursor position replacing any selected text.
-  ///
-  /*--cef()--*/
-  virtual void InsertOrReplaceText(const CefString& text) = 0;
-
-  ///
   /// Returns true if there is any selected text.
   ///
   /*--cef()--*/
   virtual bool HasSelection() = 0;
-
-  ///
-  /// Returns the currently selected text.
-  ///
-  /*--cef()--*/
-  virtual CefString GetSelectedText() = 0;
 
   ///
   /// Selects all text. If |reversed| is true the range will end at the logical
@@ -124,18 +88,6 @@ class CefTextfield : public CefView {
   ///
   /*--cef()--*/
   virtual void SelectAll(bool reversed) = 0;
-
-  ///
-  /// Clears the text selection and sets the caret to the end.
-  ///
-  /*--cef()--*/
-  virtual void ClearSelection() = 0;
-
-  ///
-  /// Returns the selected logical text range.
-  ///
-  /*--cef()--*/
-  virtual CefRange GetSelectedRange() = 0;
 
   ///
   /// Selects the specified logical text range.
@@ -156,34 +108,16 @@ class CefTextfield : public CefView {
   virtual void SetTextColor(cef_color_t color) = 0;
 
   ///
-  /// Returns the text color.
-  ///
-  /*--cef()--*/
-  virtual cef_color_t GetTextColor() = 0;
-
-  ///
   /// Sets the selection text color.
   ///
   /*--cef()--*/
   virtual void SetSelectionTextColor(cef_color_t color) = 0;
 
   ///
-  /// Returns the selection text color.
-  ///
-  /*--cef()--*/
-  virtual cef_color_t GetSelectionTextColor() = 0;
-
-  ///
   /// Sets the selection background color.
   ///
   /*--cef()--*/
   virtual void SetSelectionBackgroundColor(cef_color_t color) = 0;
-
-  ///
-  /// Returns the selection background color.
-  ///
-  /*--cef()--*/
-  virtual cef_color_t GetSelectionBackgroundColor() = 0;
 
   ///
   /// Sets the font list. The format is "<FONT_FAMILY_LIST>,[STYLES] <SIZE>",
@@ -209,48 +143,11 @@ class CefTextfield : public CefView {
   virtual void ApplyTextColor(cef_color_t color, const CefRange& range) = 0;
 
   ///
-  /// Applies |style| to the specified |range| without changing the default
-  /// style. If |add| is true the style will be added, otherwise the style will
-  /// be removed. If |range| is empty the style will be set on the complete text
-  /// contents.
-  ///
-  /*--cef()--*/
-  virtual void ApplyTextStyle(cef_text_style_t style,
-                              bool add,
-                              const CefRange& range) = 0;
-
-  ///
-  /// Returns true if the action associated with the specified command id is
-  /// enabled. See additional comments on ExecuteCommand().
-  ///
-  /*--cef()--*/
-  virtual bool IsCommandEnabled(cef_text_field_commands_t command_id) = 0;
-
-  ///
-  /// Performs the action associated with the specified command id.
-  ///
-  /*--cef()--*/
-  virtual void ExecuteCommand(cef_text_field_commands_t command_id) = 0;
-
-  ///
-  /// Clears Edit history.
-  ///
-  /*--cef()--*/
-  virtual void ClearEditHistory() = 0;
-
-  ///
   /// Sets the placeholder text that will be displayed when the Textfield is
   /// empty.
   ///
   /*--cef()--*/
   virtual void SetPlaceholderText(const CefString& text) = 0;
-
-  ///
-  /// Returns the placeholder text that will be displayed when the Textfield is
-  /// empty.
-  ///
-  /*--cef()--*/
-  virtual CefString GetPlaceholderText() = 0;
 
   ///
   /// Sets the placeholder text color.

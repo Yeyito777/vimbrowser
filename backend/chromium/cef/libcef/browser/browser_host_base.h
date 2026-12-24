@@ -124,9 +124,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   static CefRefPtr<CefBrowserHostBase> FromBrowser(
       CefRefPtr<CefBrowser> browser);
 
-  // Returns the browser associated with the specified RenderViewHost.
-  static CefRefPtr<CefBrowserHostBase> GetBrowserForHost(
-      const content::RenderViewHost* host);
   // Returns the browser associated with the specified RenderFrameHost.
   static CefRefPtr<CefBrowserHostBase> GetBrowserForHost(
       const content::RenderFrameHost* host);
@@ -192,41 +189,18 @@ class CefBrowserHostBase final : public CefBrowserHost,
   void DestroyBrowser();
 
   // CefBrowserHost methods:
-  void CloseBrowser(bool force_close) override;
+  void CloseBrowser(bool force_close);
   bool TryCloseBrowser() override;
-  CefWindowHandle GetWindowHandle() override;
-  CefWindowHandle GetOpenerWindowHandle() override;
-  void SendCaptureLostEvent() override;
-  bool CanExecuteChromeCommand(int command_id) override;
-  void ExecuteChromeCommand(int command_id,
-                            cef_window_open_disposition_t disposition) override;
-  CefRefPtr<CefBrowser> GetBrowser() override;
-  CefRefPtr<CefClient> GetClient() override;
+  CefRefPtr<CefClient> GetClient();
   CefRefPtr<CefRequestContext> GetRequestContext() override;
-  bool CanZoom(cef_zoom_command_t command) override;
   void Zoom(cef_zoom_command_t command) override;
-  double GetDefaultZoomLevel() override;
-  double GetZoomLevel() override;
   void SetZoomLevel(double zoomLevel) override;
-  bool HasView() override;
-  bool IsReadyToBeClosed() override;
   void SetFocus(bool focus) override;
-  int GetOpenerIdentifier() override;
-  void RunFileDialog(FileDialogMode mode,
-                     const CefString& title,
-                     const CefString& default_file_path,
-                     const std::vector<CefString>& accept_filters,
-                     CefRefPtr<CefRunFileDialogCallback> callback) override;
-  void StartDownload(const CefString& url) override;
   void DownloadImage(const CefString& image_url,
                      bool is_favicon,
                      uint32_t max_image_size,
                      bool bypass_cache,
                      CefRefPtr<CefDownloadImageCallback> callback) override;
-  void Print() override;
-  void PrintToPDF(const CefString& path,
-                  const CefPdfPrintSettings& settings,
-                  CefRefPtr<CefPdfPrintCallback> callback) override;
   void Find(const CefString& searchText,
             bool forward,
             bool matchCase,
@@ -236,16 +210,9 @@ class CefBrowserHostBase final : public CefBrowserHost,
                     CefRefPtr<CefClient> client,
                     const CefBrowserSettings& settings,
                     const CefPoint& inspect_element_at) override;
-  void CloseDevTools() override;
-  bool HasDevTools() override;
   void ReplaceMisspelling(const CefString& word) override;
   void AddWordToDictionary(const CefString& word) override;
   void SendKeyEvent(const CefKeyEvent& event) override;
-  void SendMouseClickEvent(const CefMouseEvent& event,
-                           MouseButtonType type,
-                           bool mouseUp,
-                           int clickCount) override;
-  void SendMouseMoveEvent(const CefMouseEvent& event, bool mouseLeave) override;
   void SendMouseWheelEvent(const CefMouseEvent& event,
                            int deltaX,
                            int deltaY) override;
@@ -255,20 +222,7 @@ class CefBrowserHostBase final : public CefBrowserHost,
                             CefRefPtr<CefDictionaryValue> params) override;
   CefRefPtr<CefRegistration> AddDevToolsMessageObserver(
       CefRefPtr<CefDevToolsMessageObserver> observer) override;
-  void GetNavigationEntries(CefRefPtr<CefNavigationEntryVisitor> visitor,
-                            bool current_only) override;
   CefRefPtr<CefNavigationEntry> GetVisibleNavigationEntry() override;
-  void SetAutoResizeEnabled(bool enabled,
-                            const CefSize& min_size,
-                            const CefSize& max_size) override;
-  void SetAudioMuted(bool mute) override;
-  bool IsAudioMuted() override;
-  void NotifyMoveOrResizeStarted() override;
-  bool IsFullscreen() override;
-  void ExitFullscreen(bool will_cause_resize) override;
-  bool IsRenderProcessUnresponsive() override;
-  cef_runtime_style_t GetRuntimeStyle() override;
-  void SetAxViewportCollapse(bool enabled) override;
 
   // CefBrowser methods:
   bool IsValid() override;
@@ -284,16 +238,11 @@ class CefBrowserHostBase final : public CefBrowserHost,
   int GetIdentifier() override;
   bool IsSame(CefRefPtr<CefBrowser> that) override;
   bool HasDocument() override;
-  bool IsPopup() override;
   CefRefPtr<CefFrame> GetMainFrame() override;
   CefRefPtr<CefFrame> GetFocusedFrame() override;
   CefRefPtr<CefFrame> GetFrameByIdentifier(
       const CefString& identifier) override;
-  CefRefPtr<CefFrame> GetFrameByName(const CefString& name) override;
-  size_t GetFrameCount() override;
   void GetFrameIdentifiers(std::vector<CefString>& identifiers) override;
-  void GetFrameNames(std::vector<CefString>& names) override;
-  void SetAccessibilityState(cef_state_t accessibility_state) override;
 
   // content::WebContentsDelegate methods.
   content::WebContents* OpenURLFromTab(
@@ -438,10 +387,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   void OnSetFocus(cef_focus_source_t source);
   void ViewText(const std::string& text);
 
-  // Calls CefFileDialogManager methods.
-  void RunFileChooserForBrowser(
-      const blink::mojom::FileChooserParams& params,
-      CefFileDialogManager::RunFileChooserCallback callback);
   void RunSelectFile(ui::SelectFileDialog::Listener* listener,
                      std::unique_ptr<ui::SelectFilePolicy> policy,
                      ui::SelectFileDialog::Type type,
@@ -462,7 +407,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
 
   // Show or cancel the context menu. Must be called on the UI thread.
   bool ShowContextMenu(const content::ContextMenuParams& params);
-  void CancelContextMenu();
 
   // Convert from view DIP coordinates to screen coordinates. If
   // |want_dip_coords| is true return DIP instead of device (pixel) coordinates
@@ -537,9 +481,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   // currently focused RFH within the frame tree. In addition, its associated
   // RenderWidgetHost must also be focused.
   bool IsFocused() const;
-
-  // Returns true if this browser is currently visible.
-  bool IsVisible() const;
 
  private:
   enum DestructionState {
@@ -624,11 +565,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   scoped_refptr<CefBrowserInfo> browser_info_;
   CefRefPtr<CefRequestContextImpl> request_context_;
   const bool is_views_hosted_;
-  int opener_id_ = 0;
-
-  // Only set for browsers with their own native window.
-  CefWindowHandle opener_window_handle_ = kNullWindowHandle;
-  CefWindowHandle host_window_handle_ = kNullWindowHandle;
 
   // The remaining members are only accessed on the UI thread unless otherwise
   // indicated.

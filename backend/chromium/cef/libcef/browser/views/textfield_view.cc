@@ -38,11 +38,6 @@ void CefTextfieldView::SetCefBackgroundColor(SkColor color) {
   }
 }
 
-SkColor CefTextfieldView::GetCefBackgroundColor() const {
-  return configured_background_color_.value_or(
-      views::Textfield::GetBackgroundColor());
-}
-
 void CefTextfieldView::SetHoverBackgroundColor(SkColor color) {
   if (!configured_background_color_) {
     configured_background_color_ = views::Textfield::GetBackgroundColor();

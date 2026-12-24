@@ -33,15 +33,11 @@ class CefWindowImpl
 
   // CefWindow methods:
   void Show() override;
-  void Hide() override;
   void CenterWindow(const CefSize& size) override;
   void Close() override;
-  void Activate() override;
   bool IsActive() override;
-  void Restore() override;
   void SetFullscreen(bool fullscreen) override;
   void SetTitle(const CefString& title) override;
-  CefString GetTitle() override;
   CefRefPtr<CefOverlayController> AddOverlayView(
       CefRefPtr<CefView> view,
       cef_docking_mode_t docking_mode,
@@ -69,11 +65,7 @@ class CefWindowImpl
   CefRect GetBounds() override;
   CefRect GetBoundsInScreen() override;
   void SetSize(const CefSize& bounds) override;
-  void SetPosition(const CefPoint& position) override;
-  void SizeToPreferredSize() override;
   void SetVisible(bool visible) override;
-  bool IsVisible() override;
-  bool IsDrawn() override;
   void SetBackgroundColor(cef_color_t color) override;
 
   // Called from CefWindowView. Returns true if the Widget can be closed.

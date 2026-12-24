@@ -142,22 +142,6 @@ void CefCookieManagerImpl::Initialize(
   RunAsyncCompletionOnUIThread(callback);
 }
 
-bool CefCookieManagerImpl::VisitAllCookies(
-    CefRefPtr<CefCookieVisitor> visitor) {
-  if (!visitor.get()) {
-    return false;
-  }
-
-  if (!ValidContext()) {
-    StoreOrTriggerInitCallback(base::BindOnce(
-        base::IgnoreResult(&CefCookieManagerImpl::VisitAllCookiesInternal),
-        this, visitor));
-    return true;
-  }
-
-  return VisitAllCookiesInternal(visitor);
-}
-
 bool CefCookieManagerImpl::VisitUrlCookies(
     const CefString& url,
     bool includeHttpOnly,
@@ -217,34 +201,6 @@ bool CefCookieManagerImpl::DeleteCookies(
   }
 
   return DeleteCookiesInternal(gurl, cookie_name, callback);
-}
-
-bool CefCookieManagerImpl::FlushStore(
-    CefRefPtr<CefCompletionCallback> callback) {
-  if (!ValidContext()) {
-    StoreOrTriggerInitCallback(base::BindOnce(
-        base::IgnoreResult(&CefCookieManagerImpl::FlushStoreInternal), this,
-        callback));
-    return true;
-  }
-
-  return FlushStoreInternal(callback);
-}
-
-bool CefCookieManagerImpl::VisitAllCookiesInternal(
-    CefRefPtr<CefCookieVisitor> visitor) {
-  DCHECK(ValidContext());
-  DCHECK(visitor);
-
-  auto browser_context = GetBrowserContext(browser_context_getter_);
-  if (!browser_context) {
-    return false;
-  }
-
-  GetCookieManager(browser_context)
-      ->GetAllCookies(base::BindOnce(&GetAllCookiesCallbackImpl, visitor,
-                                     browser_context_getter_));
-  return true;
 }
 
 bool CefCookieManagerImpl::VisitUrlCookiesInternal(
@@ -358,21 +314,6 @@ bool CefCookieManagerImpl::DeleteCookiesInternal(
   GetCookieManager(browser_context)
       ->DeleteCookies(std::move(deletion_filter),
                       base::BindOnce(DeleteCookiesCallbackImpl, callback));
-  return true;
-}
-
-bool CefCookieManagerImpl::FlushStoreInternal(
-    CefRefPtr<CefCompletionCallback> callback) {
-  DCHECK(ValidContext());
-
-  auto browser_context = GetBrowserContext(browser_context_getter_);
-  if (!browser_context) {
-    return false;
-  }
-
-  GetCookieManager(browser_context)
-      ->FlushCookieStore(
-          base::BindOnce(RunAsyncCompletionOnUIThread, callback));
   return true;
 }
 

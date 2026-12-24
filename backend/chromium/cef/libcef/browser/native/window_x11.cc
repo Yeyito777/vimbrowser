@@ -257,17 +257,6 @@ void CefWindowX11::Show() {
   }
 }
 
-void CefWindowX11::Hide() {
-  if (xwindow_ == x11::Window::None) {
-    return;
-  }
-
-  if (window_mapped_) {
-    connection_->WithdrawWindow(xwindow_);
-    window_mapped_ = false;
-  }
-}
-
 void CefWindowX11::Focus() {
   if (xwindow_ == x11::Window::None || !window_mapped_) {
     return;
@@ -407,7 +396,9 @@ void CefWindowX11::ProcessXEvent(const x11::Event& event) {
         };
         connection_->ConfigureWindow(req);
 
-        browser_->NotifyMoveOrResizeStarted();
+        if (auto* delegate = browser_->platform_delegate()) {
+          delegate->NotifyMoveOrResizeStarted();
+        }
       }
     }
   } else if (auto* client = event.As<x11::ClientMessageEvent>()) {

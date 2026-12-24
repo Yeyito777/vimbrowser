@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=efc0a7dc144d723738b15ef3079d361755cc8a48$
+// $hash=3b1a95ad99af1490e68c89e0f43815adf518b2bc$
 //
 
 #include <algorithm>
@@ -32,21 +32,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPostData> CefPostData::Create() {
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefPostDataCToCpp::IsReadOnly() {
-  auto* _struct = GetStruct();
-  if (!_struct->is_read_only) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_read_only(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
 
 NO_SANITIZE("cfi-icall") bool CefPostDataCToCpp::HasExcludedElements() {
   auto* _struct = GetStruct();
@@ -118,28 +103,6 @@ NO_SANITIZE("cfi-icall") void CefPostDataCToCpp::GetElements(ElementVector& elem
   }
 }
 
-NO_SANITIZE("cfi-icall") bool CefPostDataCToCpp::RemoveElement(CefRefPtr<CefPostDataElement> element) {
-  auto* _struct = GetStruct();
-  if (!_struct->remove_element) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: element; type: refptr_same
-  DCHECK(element.get());
-  if (!element.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->remove_element(_struct,
-      CefPostDataElementCToCpp_Unwrap(element));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") bool CefPostDataCToCpp::AddElement(CefRefPtr<CefPostDataElement> element) {
   auto* _struct = GetStruct();
   if (!_struct->add_element) {
@@ -160,18 +123,6 @@ NO_SANITIZE("cfi-icall") bool CefPostDataCToCpp::AddElement(CefRefPtr<CefPostDat
 
   // Return type: bool
   return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefPostDataCToCpp::RemoveElements() {
-  auto* _struct = GetStruct();
-  if (!_struct->remove_elements) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->remove_elements(_struct);
 }
 
 // CONSTRUCTOR - Do not edit by hand.

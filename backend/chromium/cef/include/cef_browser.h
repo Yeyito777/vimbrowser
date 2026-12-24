@@ -137,12 +137,6 @@ class CefBrowser : public virtual CefBaseRefCounted {
   virtual bool IsSame(CefRefPtr<CefBrowser> that) = 0;
 
   ///
-  /// Returns true if the browser is a popup.
-  ///
-  /*--cef()--*/
-  virtual bool IsPopup() = 0;
-
-  ///
   /// Returns true if a document has been loaded in the browser.
   ///
   /*--cef()--*/
@@ -174,28 +168,10 @@ class CefBrowser : public virtual CefBaseRefCounted {
       const CefString& identifier) = 0;
 
   ///
-  /// Returns the frame with the specified name, or NULL if not found.
-  ///
-  /*--cef(optional_param=name)--*/
-  virtual CefRefPtr<CefFrame> GetFrameByName(const CefString& name) = 0;
-
-  ///
-  /// Returns the number of frames that currently exist.
-  ///
-  /*--cef()--*/
-  virtual size_t GetFrameCount() = 0;
-
-  ///
   /// Returns the identifiers of all existing frames.
   ///
   /*--cef(count_func=identifiers:GetFrameCount)--*/
   virtual void GetFrameIdentifiers(std::vector<CefString>& identifiers) = 0;
-
-  ///
-  /// Returns the names of all existing frames.
-  ///
-  /*--cef()--*/
-  virtual void GetFrameNames(std::vector<CefString>& names) = 0;
 };
 
 ///
@@ -339,37 +315,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
       uint64_t& activation_nonce_low);
 
   ///
-  /// Returns the hosted browser object.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefBrowser> GetBrowser() = 0;
-
-  ///
-  /// Request that the browser close. Closing a browser is a multi-stage process
-  /// that may complete either synchronously or asynchronously, and involves
-  /// callbacks such as CefLifeSpanHandler::DoClose (Alloy style only),
-  /// CefLifeSpanHandler::OnBeforeClose, and a top-level window close handler
-  /// such as CefWindowDelegate::CanClose (or platform-specific equivalent). In
-  /// some cases a close request may be delayed or canceled by the user. Using
-  /// TryCloseBrowser() instead of CloseBrowser() is recommended for most use
-  /// cases. See CefLifeSpanHandler::DoClose() documentation for detailed usage
-  /// and examples.
-  ///
-  /// If |force_close| is false then JavaScript unload handlers, if any, may be
-  /// fired and the close may be delayed or canceled by the user. If
-  /// |force_close| is true then the user will not be prompted and the close
-  /// will proceed immediately (possibly asynchronously). If browser close is
-  /// delayed and not canceled the default behavior is to call the top-level
-  /// window close handler once the browser is ready to be closed. This default
-  /// behavior can be changed for Alloy style browsers by implementing
-  /// CefLifeSpanHandler::DoClose(). IsReadyToBeClosed() can be used to detect
-  /// mandatory browser close events when customizing close behavior on the
-  /// browser process UI thread.
-  ///
-  /*--cef()--*/
-  virtual void CloseBrowser(bool force_close) = 0;
-
-  ///
   /// Helper for closing a browser. This is similar in behavior to
   /// CLoseBrowser(false) but returns a boolean to reflect the immediate close
   /// status. Call this method from a top-level window close handler such as
@@ -385,78 +330,16 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   virtual bool TryCloseBrowser() = 0;
 
   ///
-  /// Returns true if the browser is ready to be closed, meaning that the close
-  /// has already been initiated and that JavaScript unload handlers have
-  /// already executed or should be ignored. This can be used from a top-level
-  /// window close handler such as CefWindowDelegate::CanClose (or
-  /// platform-specific equivalent) to distringuish between potentially
-  /// cancelable browser close events (like the user clicking the top-level
-  /// window close button before browser close has started) and mandatory
-  /// browser close events (like JavaScript `window.close()` or after browser
-  /// close has started in response to [Try]CloseBrowser()). Not completing the
-  /// browser close for mandatory close events (when this method returns true)
-  /// will leave the browser in a partially closed state that interferes with
-  /// proper functioning. See CloseBrowser() documentation for additional usage
-  /// information. This method must be called on the browser process UI thread.
-  ///
-  /*--cef()--*/
-  virtual bool IsReadyToBeClosed() = 0;
-
-  ///
   /// Set whether the browser is focused.
   ///
   /*--cef()--*/
   virtual void SetFocus(bool focus) = 0;
 
   ///
-  /// Retrieve the window handle (if any) for this browser. If this browser is
-  /// wrapped in a CefBrowserView this method should be called on the browser
-  /// process UI thread and it will return the handle for the top-level native
-  /// window.
-  ///
-  /*--cef()--*/
-  virtual CefWindowHandle GetWindowHandle() = 0;
-
-  ///
-  /// Retrieve the window handle (if any) of the browser that opened this
-  /// browser. Will return NULL for non-popup browsers or if this browser is
-  /// wrapped in a CefBrowserView. This method can be used in combination with
-  /// custom handling of modal windows.
-  ///
-  /*--cef()--*/
-  virtual CefWindowHandle GetOpenerWindowHandle() = 0;
-
-  ///
-  /// Retrieve the unique identifier of the browser that opened this browser.
-  /// Will return 0 for non-popup browsers.
-  ///
-  /*--cef()--*/
-  virtual int GetOpenerIdentifier() = 0;
-
-  ///
-  /// Returns true if this browser is wrapped in a CefBrowserView.
-  ///
-  /*--cef()--*/
-  virtual bool HasView() = 0;
-
-  ///
-  /// Returns the client for this browser.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefClient> GetClient() = 0;
-
-  ///
   /// Returns the request context for this browser.
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefRequestContext> GetRequestContext() = 0;
-
-  ///
-  /// Returns true if this browser can execute the specified zoom command. This
-  /// method can only be called on the UI thread.
-  ///
-  /*--cef()--*/
-  virtual bool CanZoom(cef_zoom_command_t command) = 0;
 
   ///
   /// Execute a zoom command in this browser. If called on the UI thread the
@@ -467,20 +350,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   virtual void Zoom(cef_zoom_command_t command) = 0;
 
   ///
-  /// Get the default zoom level. This value will be 0.0 by default but can be
-  /// configured. This method can only be called on the UI thread.
-  ///
-  /*--cef()--*/
-  virtual double GetDefaultZoomLevel() = 0;
-
-  ///
-  /// Get the current zoom level. This method can only be called on the UI
-  /// thread.
-  ///
-  /*--cef()--*/
-  virtual double GetZoomLevel() = 0;
-
-  ///
   /// Change the zoom level to the specified value. Specify 0.0 to reset the
   /// zoom level to the default. If called on the UI thread the change will be
   /// applied immediately. Otherwise, the change will be applied asynchronously
@@ -488,36 +357,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual void SetZoomLevel(double zoomLevel) = 0;
-
-  ///
-  /// Call to run a file chooser dialog. Only a single file chooser dialog may
-  /// be pending at any given time. |mode| represents the type of dialog to
-  /// display. |title| to the title to be used for the dialog and may be empty
-  /// to show the default title ("Open" or "Save" depending on the mode).
-  /// |default_file_path| is the path with optional directory and/or file name
-  /// component that will be initially selected in the dialog. |accept_filters|
-  /// are used to restrict the selectable file types and may any combination of
-  /// (a) valid lower-cased MIME types (e.g. "text/*" or "image/*"), (b)
-  /// individual file extensions (e.g.
-  /// ".txt" or ".png"), or (c) combined description and file extension
-  /// delimited using "|" and ";" (e.g. "Image Types|.png;.gif;.jpg").
-  /// |callback| will be executed after the dialog is dismissed or immediately
-  /// if another dialog is already pending. The dialog will be initiated
-  /// asynchronously on the UI thread.
-  ///
-  /*--cef(optional_param=title,optional_param=default_file_path,
-          optional_param=accept_filters)--*/
-  virtual void RunFileDialog(FileDialogMode mode,
-                             const CefString& title,
-                             const CefString& default_file_path,
-                             const std::vector<CefString>& accept_filters,
-                             CefRefPtr<CefRunFileDialogCallback> callback) = 0;
-
-  ///
-  /// Download the file at |url|.
-  ///
-  /*--cef()--*/
-  virtual void StartDownload(const CefString& url) = 0;
 
   ///
   /// Download |image_url| and execute |callback| on completion with the images
@@ -537,22 +376,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
                              uint32_t max_image_size,
                              bool bypass_cache,
                              CefRefPtr<CefDownloadImageCallback> callback) = 0;
-
-  ///
-  /// Print the current browser contents.
-  ///
-  /*--cef()--*/
-  virtual void Print() = 0;
-
-  ///
-  /// Print the current browser contents to the PDF file specified by |path| and
-  /// execute |callback| on completion. The caller is responsible for deleting
-  /// |path| when done.
-  ///
-  /*--cef(optional_param=callback)--*/
-  virtual void PrintToPDF(const CefString& path,
-                          const CefPdfPrintSettings& settings,
-                          CefRefPtr<CefPdfPrintCallback> callback) = 0;
 
   ///
   /// Search for |searchText|. |forward| indicates whether to search forward or
@@ -588,19 +411,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
                             CefRefPtr<CefClient> client,
                             const CefBrowserSettings& settings,
                             const CefPoint& inspect_element_at) = 0;
-
-  ///
-  /// Explicitly close the associated DevTools browser, if any.
-  ///
-  /*--cef()--*/
-  virtual void CloseDevTools() = 0;
-
-  ///
-  /// Returns true if this browser currently has an associated DevTools browser.
-  /// Must be called on the browser process UI thread.
-  ///
-  /*--cef()--*/
-  virtual bool HasDevTools() = 0;
 
   ///
   /// Send a method call message over the DevTools protocol. |message| must be a
@@ -666,16 +476,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
       CefRefPtr<CefDevToolsMessageObserver> observer) = 0;
 
   ///
-  /// Retrieve a snapshot of current navigation entries as values sent to the
-  /// specified visitor. If |current_only| is true only the current navigation
-  /// entry will be sent, otherwise all navigation entries will be sent.
-  ///
-  /*--cef()--*/
-  virtual void GetNavigationEntries(
-      CefRefPtr<CefNavigationEntryVisitor> visitor,
-      bool current_only) = 0;
-
-  ///
   /// If a misspelled word is currently selected in an editable node calling
   /// this method will replace it with the specified |word|.
   ///
@@ -695,24 +495,6 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
   virtual void SendKeyEvent(const CefKeyEvent& event) = 0;
 
   ///
-  /// Send a mouse click event to the browser. The |x| and |y| coordinates are
-  /// relative to the upper-left corner of the view.
-  ///
-  /*--cef()--*/
-  virtual void SendMouseClickEvent(const CefMouseEvent& event,
-                                   MouseButtonType type,
-                                   bool mouseUp,
-                                   int clickCount) = 0;
-
-  ///
-  /// Send a mouse move event to the browser. The |x| and |y| coordinates are
-  /// relative to the upper-left corner of the view.
-  ///
-  /*--cef()--*/
-  virtual void SendMouseMoveEvent(const CefMouseEvent& event,
-                                  bool mouseLeave) = 0;
-
-  ///
   /// Send a mouse wheel event to the browser. The |x| and |y| coordinates are
   /// relative to the upper-left corner of the view. The |deltaX| and |deltaY|
   /// values represent the movement delta in the X and Y directions
@@ -724,148 +506,11 @@ class CefBrowserHost : public virtual CefBaseRefCounted {
                                    int deltaY) = 0;
 
   ///
-  /// Send a capture lost event to the browser.
-  ///
-  /*--cef()--*/
-  virtual void SendCaptureLostEvent() = 0;
-
-  ///
-  /// Notify the browser that the window hosting it is about to be moved or
-  /// resized. This method is only used on Windows and Linux.
-  ///
-  /*--cef()--*/
-  virtual void NotifyMoveOrResizeStarted() = 0;
-
-  ///
   /// Returns the current visible navigation entry for this browser. This method
   /// can only be called on the UI thread.
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefNavigationEntry> GetVisibleNavigationEntry() = 0;
-
-  ///
-  /// Set accessibility state for all frames. |accessibility_state| may be
-  /// default, enabled or disabled. If |accessibility_state| is STATE_DEFAULT
-  /// then accessibility will be disabled by default and the state may be
-  /// further controlled with the "force-renderer-accessibility" and
-  /// "disable-renderer-accessibility" command-line switches. If
-  /// |accessibility_state| is STATE_ENABLED then accessibility will be enabled.
-  /// If |accessibility_state| is STATE_DISABLED then accessibility will be
-  /// completely disabled.
-  ///
-  /// For windowed browsers accessibility will be enabled in Complete mode
-  /// (which corresponds to kAccessibilityModeComplete in Chromium). In this
-  /// mode all platform accessibility objects will be created and managed by
-  /// Chromium's internal implementation. The client needs only to detect the
-  /// screen reader and call this method appropriately. For example, on macOS
-  /// the client can handle the @"AXEnhancedUserInterface" accessibility
-  /// attribute to detect VoiceOver state changes and on Windows the client can
-  /// handle WM_GETOBJECT with OBJID_CLIENT to detect accessibility readers.
-  ///
-  /*--cef()--*/
-  virtual void SetAccessibilityState(cef_state_t accessibility_state) = 0;
-
-  ///
-  /// Enable notifications of auto resize via CefDisplayHandler::OnAutoResize.
-  /// Notifications are disabled by default. |min_size| and |max_size| define
-  /// the range of allowed sizes.
-  ///
-  /*--cef()--*/
-  virtual void SetAutoResizeEnabled(bool enabled,
-                                    const CefSize& min_size,
-                                    const CefSize& max_size) = 0;
-
-  ///
-  /// Set whether the browser's audio is muted.
-  ///
-  /*--cef()--*/
-  virtual void SetAudioMuted(bool mute) = 0;
-
-  ///
-  /// Returns true if the browser's audio is muted.  This method can only be
-  /// called on the UI thread.
-  ///
-  /*--cef()--*/
-  virtual bool IsAudioMuted() = 0;
-
-  ///
-  /// Returns true if the renderer is currently in browser fullscreen. This
-  /// differs from window fullscreen in that browser fullscreen is entered using
-  /// the JavaScript Fullscreen API and modifies CSS attributes such as the
-  /// ::backdrop pseudo-element and :fullscreen pseudo-class. This method can
-  /// only be called on the UI thread.
-  ///
-  /*--cef()--*/
-  virtual bool IsFullscreen() = 0;
-
-  ///
-  /// Requests the renderer to exit browser fullscreen. In most cases exiting
-  /// window fullscreen should also exit browser fullscreen. With Alloy
-  /// style this method should be called in response to a user action such as
-  /// clicking the green traffic light button on MacOS
-  /// (CefWindowDelegate::OnWindowFullscreenTransition callback) or pressing the
-  /// "ESC" key (CefKeyboardHandler::OnPreKeyEvent callback). With Chrome
-  /// style these standard exit actions are handled internally but
-  /// new/additional user actions can use this method. Set |will_cause_resize|
-  /// to true if exiting browser fullscreen will cause a view resize.
-  ///
-  /*--cef()--*/
-  virtual void ExitFullscreen(bool will_cause_resize) = 0;
-
-  ///
-  /// Returns true if a Chrome command is supported and enabled. Use the
-  /// cef_id_for_command_id_name() function for version-safe mapping of command
-  /// IDC names from cef_command_ids.h to version-specific numerical
-  /// |command_id| values. This method can only be called on the UI thread. Only
-  /// used with Chrome style.
-  ///
-  /*--cef()--*/
-  virtual bool CanExecuteChromeCommand(int command_id) = 0;
-
-  ///
-  /// Execute a Chrome command. Use the cef_id_for_command_id_name()
-  /// function for version-safe mapping of command IDC names from
-  /// cef_command_ids.h to version-specific numerical |command_id| values.
-  /// |disposition| provides information about the intended command target. Only
-  /// used with Chrome style.
-  ///
-  /*--cef()--*/
-  virtual void ExecuteChromeCommand(
-      int command_id,
-      cef_window_open_disposition_t disposition) = 0;
-
-  ///
-  /// Returns true if the render process associated with this browser is
-  /// currently unresponsive as indicated by a lack of input event processing
-  /// for at least 15 seconds. To receive associated state change notifications
-  /// and optionally handle an unresponsive render process implement
-  /// CefRequestHandler::OnRenderProcessUnresponsive. This method can only be
-  /// called on the UI thread.
-  ///
-  /*--cef()--*/
-  virtual bool IsRenderProcessUnresponsive() = 0;
-
-  ///
-  /// Returns the runtime style for this browser (ALLOY or CHROME). See
-  /// cef_runtime_style_t documentation for details.
-  ///
-  /*--cef(default_retval=CEF_RUNTIME_STYLE_DEFAULT)--*/
-  virtual cef_runtime_style_t GetRuntimeStyle() = 0;
-
-  ///
-  /// Enable or disable CDP accessibility tree viewport collapse for this
-  /// browser. When enabled, off-screen landmarks and headings are serialized
-  /// as summaries and other off-screen nodes are pruned. Overrides the
-  /// CefBrowserSettings.ax_viewport_collapse value. If called on the UI thread
-  /// the change will be applied immediately. Otherwise, the change will be
-  /// applied asynchronously on the UI thread.
-  /// WARNING: This collapses the CDP accessibility tree and disables CDP
-  /// dynamic tree updates (nodesUpdated events). The DevTools Accessibility
-  /// panel will show an incomplete tree. Platform screen readers (NVDA, JAWS,
-  /// VoiceOver) are unaffected - they use a separate code path.
-  ///
-  /*--cef()--*/
-  virtual void SetAxViewportCollapse(bool enabled) = 0;
 };
 
 #endif  // CEF_INCLUDE_CEF_BROWSER_H_

@@ -16,7 +16,6 @@
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/web_contents.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
-#include "third_party/blink/public/common/input/web_mouse_event.h"
 #include "ui/events/base_event_utils.h"
 
 namespace {
@@ -66,81 +65,6 @@ content::RenderWidgetHostViewMac* GetHostView(
                       : nullptr;
 }
 
-int TranslateWebModifiers(uint32_t cef_modifiers) {
-  using blink::WebInputEvent;
-  static constexpr struct {
-    uint32_t cef;
-    int web;
-  } kModifiers[] = {
-      {EVENTFLAG_CAPS_LOCK_ON, WebInputEvent::kCapsLockOn},
-      {EVENTFLAG_SHIFT_DOWN, WebInputEvent::kShiftKey},
-      {EVENTFLAG_CONTROL_DOWN, WebInputEvent::kControlKey},
-      {EVENTFLAG_ALT_DOWN, WebInputEvent::kAltKey},
-      {EVENTFLAG_LEFT_MOUSE_BUTTON, WebInputEvent::kLeftButtonDown},
-      {EVENTFLAG_MIDDLE_MOUSE_BUTTON, WebInputEvent::kMiddleButtonDown},
-      {EVENTFLAG_RIGHT_MOUSE_BUTTON, WebInputEvent::kRightButtonDown},
-      {EVENTFLAG_COMMAND_DOWN, WebInputEvent::kMetaKey},
-      {EVENTFLAG_NUM_LOCK_ON, WebInputEvent::kNumLockOn},
-      {EVENTFLAG_IS_KEY_PAD, WebInputEvent::kIsKeyPad},
-      {EVENTFLAG_IS_LEFT, WebInputEvent::kIsLeft},
-      {EVENTFLAG_IS_RIGHT, WebInputEvent::kIsRight},
-      {EVENTFLAG_ALTGR_DOWN, WebInputEvent::kAltGrKey},
-      {EVENTFLAG_IS_REPEAT, WebInputEvent::kIsAutoRepeat},
-  };
-  int result = 0;
-  for (const auto& modifier : kModifiers) {
-    if (cef_modifiers & modifier.cef) {
-      result |= modifier.web;
-    }
-  }
-  return result;
-}
-
-blink::WebMouseEvent::Button ClickedButton(
-    CefBrowserHost::MouseButtonType type) {
-  switch (type) {
-    case MBT_LEFT:
-      return blink::WebMouseEvent::Button::kLeft;
-    case MBT_MIDDLE:
-      return blink::WebMouseEvent::Button::kMiddle;
-    case MBT_RIGHT:
-      return blink::WebMouseEvent::Button::kRight;
-    default:
-      return blink::WebMouseEvent::Button::kNoButton;
-  }
-}
-
-blink::WebMouseEvent::Button HeldButton(uint32_t cef_modifiers) {
-  if (cef_modifiers & EVENTFLAG_LEFT_MOUSE_BUTTON) {
-    return blink::WebMouseEvent::Button::kLeft;
-  }
-  if (cef_modifiers & EVENTFLAG_MIDDLE_MOUSE_BUTTON) {
-    return blink::WebMouseEvent::Button::kMiddle;
-  }
-  return cef_modifiers & EVENTFLAG_RIGHT_MOUSE_BUTTON
-             ? blink::WebMouseEvent::Button::kRight
-             : blink::WebMouseEvent::Button::kNoButton;
-}
-
-blink::WebMouseEvent MakeMouseEvent(blink::WebInputEvent::Type type,
-                                    blink::WebMouseEvent::Button button,
-                                    int click_count,
-                                    const CefMouseEvent& event,
-                                    const gfx::Point& screen_point) {
-  blink::WebMouseEvent result;
-  result.SetType(type);
-  result.button = button;
-  result.click_count = click_count;
-  result.SetPositionInWidget(event.x, event.y);
-  result.SetPositionInScreen(screen_point.x(), screen_point.y());
-  result.SetModifiers(result.GetModifiers() |
-                      TranslateWebModifiers(event.modifiers));
-  result.SetTimeStamp(base::TimeTicks() +
-                      base::Seconds(currentEventTimestamp()));
-  result.pointer_type = blink::WebPointerProperties::PointerType::kMouse;
-  return result;
-}
-
 }  // namespace
 
 void CefBrowserPlatformDelegate::RenderViewReady() {
@@ -161,35 +85,6 @@ void CefBrowserPlatformDelegate::SendKeyEvent(const CefKeyEvent& event) {
   }
   if (auto* host = frame ? frame->GetRenderWidgetHost() : nullptr) {
     host->ForwardKeyboardEvent(TranslateWebKeyEvent(event));
-  }
-}
-
-void CefBrowserPlatformDelegate::SendMouseClickEvent(
-    const CefMouseEvent& event,
-    CefBrowserHost::MouseButtonType type,
-    bool mouse_up,
-    int click_count) {
-  if (auto* view = GetHostView(web_contents_)) {
-    blink::WebMouseEvent web_event = MakeMouseEvent(
-        mouse_up ? blink::WebInputEvent::Type::kMouseUp
-                 : blink::WebInputEvent::Type::kMouseDown,
-        ClickedButton(type), click_count, event,
-        GetScreenPoint(gfx::Point(event.x, event.y), /*want_dip_coords=*/true));
-    view->RouteOrProcessMouseEvent(web_event);
-  }
-}
-
-void CefBrowserPlatformDelegate::SendMouseMoveEvent(const CefMouseEvent& event,
-                                                    bool mouse_leave) {
-  if (auto* view = GetHostView(web_contents_)) {
-    blink::WebMouseEvent web_event = MakeMouseEvent(
-        mouse_leave ? blink::WebInputEvent::Type::kMouseLeave
-                    : blink::WebInputEvent::Type::kMouseMove,
-        mouse_leave ? blink::WebMouseEvent::Button::kNoButton
-                    : HeldButton(event.modifiers),
-        /*click_count=*/0, event,
-        GetScreenPoint(gfx::Point(event.x, event.y), /*want_dip_coords=*/true));
-    view->RouteOrProcessMouseEvent(web_event);
   }
 }
 

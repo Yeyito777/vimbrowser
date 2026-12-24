@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=aa09cc8055ceaeeda6a731cc39ae30ebb6827e2f$
+// $hash=bc6c44155c6cd8fde3832fe08836b963e2d0b676$
 //
 
 #include "libcef_dll/ctocpp/navigation_entry_ctocpp.h"
@@ -18,80 +18,6 @@
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefNavigationEntryCToCpp::IsValid() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_valid) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_valid(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefString CefNavigationEntryCToCpp::GetURL() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_url) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_url(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") CefString CefNavigationEntryCToCpp::GetDisplayURL() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_display_url) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_display_url(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") CefString CefNavigationEntryCToCpp::GetOriginalURL() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_original_url) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_original_url(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
 
 NO_SANITIZE("cfi-icall") CefString CefNavigationEntryCToCpp::GetTitle() {
   shutdown_checker::AssertNotShutdown();
@@ -110,74 +36,6 @@ NO_SANITIZE("cfi-icall") CefString CefNavigationEntryCToCpp::GetTitle() {
   CefString _retvalStr;
   _retvalStr.AttachToUserFree(_retval);
   return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") CefNavigationEntry::TransitionType CefNavigationEntryCToCpp::GetTransitionType() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_transition_type) {
-    return TT_EXPLICIT;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_transition_type_t _retval = _struct->get_transition_type(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") bool CefNavigationEntryCToCpp::HasPostData() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->has_post_data) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->has_post_data(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefBaseTime CefNavigationEntryCToCpp::GetCompletionTime() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_completion_time) {
-    return CefBaseTime();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_basetime_t _retval = _struct->get_completion_time(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") int CefNavigationEntryCToCpp::GetHttpStatusCode() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_http_status_code) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->get_http_status_code(_struct);
-
-  // Return type: simple
-  return _retval;
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefSSLStatus> CefNavigationEntryCToCpp::GetSSLStatus() {

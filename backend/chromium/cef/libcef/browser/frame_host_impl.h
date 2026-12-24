@@ -58,7 +58,6 @@ class CefFrameHostImpl : public CefFrame {
   void Delete() override;
   void SelectAll() override;
   void ViewSource() override;
-  void LoadRequest(CefRefPtr<CefRequest> request) override;
   void LoadURL(const CefString& url) override;
   void ExecuteJavaScript(const CefString& jsCode,
                          const CefString& scriptUrl,
@@ -70,9 +69,6 @@ class CefFrameHostImpl : public CefFrame {
   CefRefPtr<CefFrame> GetParent() override;
   CefString GetURL() override;
   CefRefPtr<CefBrowser> GetBrowser() override;
-  CefRefPtr<CefURLRequest> CreateURLRequest(
-      CefRefPtr<CefRequest> request,
-      CefRefPtr<CefURLRequestClient> client) override;
   void SetFocused(bool focused);
   void RefreshAttributes();
 

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=63c3e7e3506e054d0a4c80cdf1065c61f8789c1b$
+// $hash=f8340f5b6521aaf8b6e01863f99da9b0ab6194c4$
 //
 
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
@@ -217,23 +217,6 @@ NO_SANITIZE("cfi-icall") bool CefBrowserCToCpp::IsSame(CefRefPtr<CefBrowser> tha
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") bool CefBrowserCToCpp::IsPopup() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_popup) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_popup(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") bool CefBrowserCToCpp::HasDocument() {
   shutdown_checker::AssertNotShutdown();
 
@@ -309,43 +292,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefFrame> CefBrowserCToCpp::GetFrameByIdentif
   return CefFrameCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefFrame> CefBrowserCToCpp::GetFrameByName(const CefString& name) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_frame_by_name) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: name
-
-  // Execute
-  auto* _retval = _struct->get_frame_by_name(_struct,
-      name.GetStruct());
-
-  // Return type: refptr_same
-  return CefFrameCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") size_t CefBrowserCToCpp::GetFrameCount() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_frame_count) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  size_t _retval = _struct->get_frame_count(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
 NO_SANITIZE("cfi-icall") void CefBrowserCToCpp::GetFrameIdentifiers(std::vector<CefString>& identifiers) {
   shutdown_checker::AssertNotShutdown();
 
@@ -372,35 +318,6 @@ NO_SANITIZE("cfi-icall") void CefBrowserCToCpp::GetFrameIdentifiers(std::vector<
     identifiers.clear();
     transfer_string_list_contents(identifiersList, identifiers);
     cef_string_list_free(identifiersList);
-  }
-}
-
-NO_SANITIZE("cfi-icall") void CefBrowserCToCpp::GetFrameNames(std::vector<CefString>& names) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_frame_names) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Translate param: names; type: string_vec_byref
-  cef_string_list_t namesList = cef_string_list_alloc();
-  DCHECK(namesList);
-  if (namesList) {
-    transfer_string_list_contents(names, namesList);
-  }
-
-  // Execute
-  _struct->get_frame_names(_struct,
-      namesList);
-
-  // Restore param:names; type: string_vec_byref
-  if (namesList) {
-    names.clear();
-    transfer_string_list_contents(namesList, names);
-    cef_string_list_free(namesList);
   }
 }
 

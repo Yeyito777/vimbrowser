@@ -4,43 +4,7 @@
 
 #include "cef/libcef/browser/views/textfield_impl.h"
 
-#include <utility>
-
 #include "cef/libcef/browser/thread_util.h"
-#include "ui/touch_selection/touch_editing_controller.h"
-
-namespace {
-
-static int CefCommandIdToChromeId(cef_text_field_commands_t command_id) {
-  static_assert(static_cast<int>(CEF_TFC_NUM_VALUES) - 1 ==
-                    static_cast<int>(views::Textfield::kLastCommandId),
-                "Enum values in cef_text_field_commands_t must match "
-                "views::Textfield::MenuCommands");
-  switch (command_id) {
-    case CEF_TFC_UNKNOWN:
-      return 0;
-    case CEF_TFC_CUT:
-      return std::to_underlying(ui::TouchEditable::MenuCommands::kCut);
-    case CEF_TFC_COPY:
-      return std::to_underlying(ui::TouchEditable::MenuCommands::kCopy);
-    case CEF_TFC_PASTE:
-      return std::to_underlying(ui::TouchEditable::MenuCommands::kPaste);
-    case CEF_TFC_SELECT_ALL:
-      return std::to_underlying(ui::TouchEditable::MenuCommands::kSelectAll);
-    case CEF_TFC_SELECT_WORD:
-      return std::to_underlying(ui::TouchEditable::MenuCommands::kSelectWord);
-    case CEF_TFC_UNDO:
-      return views::Textfield::kUndo;
-    case CEF_TFC_DELETE:
-      return views::Textfield::kDelete;
-    case CEF_TFC_NUM_VALUES:
-      break;
-  }
-  DCHECK(false) << "Unsupported command ID " << command_id;
-  return 0;
-}
-
-}  // namespace
 
 // static
 CefRefPtr<CefTextfield> CefTextfield::CreateTextfield(
@@ -57,25 +21,9 @@ CefRefPtr<CefTextfieldImpl> CefTextfieldImpl::Create(
   return textfield;
 }
 
-void CefTextfieldImpl::SetPasswordInput(bool password_input) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SetTextInputType(password_input ? ui::TEXT_INPUT_TYPE_PASSWORD
-                                               : ui::TEXT_INPUT_TYPE_TEXT);
-}
-
-bool CefTextfieldImpl::IsPasswordInput() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return (root_view()->GetTextInputType() == ui::TEXT_INPUT_TYPE_PASSWORD);
-}
-
 void CefTextfieldImpl::SetReadOnly(bool read_only) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->SetReadOnly(read_only);
-}
-
-bool CefTextfieldImpl::IsReadOnly() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return root_view()->GetReadOnly();
 }
 
 CefString CefTextfieldImpl::GetText() {
@@ -88,40 +36,14 @@ void CefTextfieldImpl::SetText(const CefString& text) {
   root_view()->SetText(text.ToString16());
 }
 
-void CefTextfieldImpl::AppendText(const CefString& text) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->AppendText(text);
-}
-
-void CefTextfieldImpl::InsertOrReplaceText(const CefString& text) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->InsertOrReplaceText(text);
-}
-
 bool CefTextfieldImpl::HasSelection() {
   CEF_REQUIRE_VALID_RETURN(false);
   return root_view()->HasSelection();
 }
 
-CefString CefTextfieldImpl::GetSelectedText() {
-  CEF_REQUIRE_VALID_RETURN(CefString());
-  return std::u16string(root_view()->GetSelectedText());
-}
-
 void CefTextfieldImpl::SelectAll(bool reversed) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->SelectAll(reversed);
-}
-
-void CefTextfieldImpl::ClearSelection() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->ClearSelection();
-}
-
-CefRange CefTextfieldImpl::GetSelectedRange() {
-  CEF_REQUIRE_VALID_RETURN(CefRange());
-  const gfx::Range& range = root_view()->GetSelectedRange();
-  return CefRange(range.start(), range.end());
 }
 
 void CefTextfieldImpl::SelectRange(const CefRange& range) {
@@ -139,29 +61,14 @@ void CefTextfieldImpl::SetTextColor(cef_color_t color) {
   root_view()->SetTextColor(color);
 }
 
-cef_color_t CefTextfieldImpl::GetTextColor() {
-  CEF_REQUIRE_VALID_RETURN(0U);
-  return root_view()->GetTextColor();
-}
-
 void CefTextfieldImpl::SetSelectionTextColor(cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->SetSelectionTextColor(color);
 }
 
-cef_color_t CefTextfieldImpl::GetSelectionTextColor() {
-  CEF_REQUIRE_VALID_RETURN(0U);
-  return root_view()->GetSelectionTextColor();
-}
-
 void CefTextfieldImpl::SetSelectionBackgroundColor(cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->SetSelectionBackgroundColor(color);
-}
-
-cef_color_t CefTextfieldImpl::GetSelectionBackgroundColor() {
-  CEF_REQUIRE_VALID_RETURN(0U);
-  return root_view()->GetSelectionBackgroundColor();
 }
 
 void CefTextfieldImpl::SetFontList(const CefString& font_list) {
@@ -179,44 +86,9 @@ void CefTextfieldImpl::ApplyTextColor(cef_color_t color,
   }
 }
 
-void CefTextfieldImpl::ApplyTextStyle(cef_text_style_t style,
-                                      bool add,
-                                      const CefRange& range) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (range.from == range.to) {
-    root_view()->SetStyle(static_cast<gfx::TextStyle>(style), add);
-  } else {
-    root_view()->ApplyStyle(static_cast<gfx::TextStyle>(style), add,
-                            gfx::Range(range.from, range.to));
-  }
-}
-
-bool CefTextfieldImpl::IsCommandEnabled(cef_text_field_commands_t command_id) {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return root_view()->IsCommandIdEnabled(CefCommandIdToChromeId(command_id));
-}
-
-void CefTextfieldImpl::ExecuteCommand(cef_text_field_commands_t command_id) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (root_view()->IsCommandIdEnabled(CefCommandIdToChromeId(command_id))) {
-    root_view()->ExecuteCommand(CefCommandIdToChromeId(command_id),
-                                ui::EF_NONE);
-  }
-}
-
-void CefTextfieldImpl::ClearEditHistory() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->ClearEditHistory();
-}
-
 void CefTextfieldImpl::SetPlaceholderText(const CefString& text) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->SetPlaceholderText(text.ToString16());
-}
-
-CefString CefTextfieldImpl::GetPlaceholderText() {
-  CEF_REQUIRE_VALID_RETURN(CefString());
-  return std::u16string(root_view()->GetPlaceholderText());
 }
 
 void CefTextfieldImpl::SetPlaceholderTextColor(cef_color_t color) {
@@ -232,11 +104,6 @@ void CefTextfieldImpl::SetHoverBackgroundColor(cef_color_t color) {
 void CefTextfieldImpl::SetBackgroundColor(cef_color_t color) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->SetCefBackgroundColor(color);
-}
-
-cef_color_t CefTextfieldImpl::GetBackgroundColor() {
-  CEF_REQUIRE_VALID_RETURN(0U);
-  return root_view()->GetCefBackgroundColor();
 }
 
 void CefTextfieldImpl::SetAccessibleName(const CefString& name) {

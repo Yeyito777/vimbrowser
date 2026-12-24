@@ -82,10 +82,6 @@ void OverrideChildProcessPath() {
 
 }  // namespace
 
-bool GetLocalLibraryDirectory(base::FilePath* result) {
-  return base::apple::GetLocalDirectory(NSLibraryDirectory, result);
-}
-
 base::FilePath::StringType GetFrameworkName() {
   return FILE_PATH_LITERAL("Chromium Embedded Framework");
 }

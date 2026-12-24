@@ -37,24 +37,9 @@ class CefFileDialogManager {
   // Delete the runner to free any platform constructs.
   void Destroy();
 
-  // Run a file dialog with the specified parameters. See
-  // CefBrowserHost::RunFileDialog for usage documentation. This method should
-  // be called via CefBrowserHostBase::RunFileDialog.
-  void RunFileDialog(cef_file_dialog_mode_t mode,
-                     const CefString& title,
-                     const CefString& default_file_path,
-                     const std::vector<CefString>& accept_filters,
-                     CefRefPtr<CefRunFileDialogCallback> callback);
-
   // The argument vector will be empty if the dialog was canceled.
   using RunFileChooserCallback =
       base::OnceCallback<void(const std::vector<base::FilePath>&)>;
-
-  // Run the file dialog specified by |params|. |callback| will be executed
-  // synchronously or asynchronously after the dialog is dismissed. This method
-  // should be called via CefBrowserHostBase::RunFileChooser.
-  void RunFileChooser(const blink::mojom::FileChooserParams& params,
-                      RunFileChooserCallback callback);
 
   // Run a ui::SelectFileDialog with the specified parameters. See
   // ui::SelectFileDialog for usage documentation. This method should be called

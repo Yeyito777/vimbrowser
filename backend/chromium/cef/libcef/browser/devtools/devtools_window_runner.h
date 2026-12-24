@@ -49,7 +49,6 @@ class CefDevToolsWindowRunner final {
   void ShowDevTools(CefBrowserHostBase* opener,
                     std::unique_ptr<CefShowDevToolsParams> params);
   void CloseDevTools();
-  bool HasDevTools();
 
  private:
   void OnFrontendDestroyed();

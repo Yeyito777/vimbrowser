@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=58b447393f6282d50ed063eb0ae27c8c5d7e8ffd$
+// $hash=cfd492a73b9911429d8d55c5c56e76e8c2a4fa42$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_FRAME_CAPI_H_
@@ -118,15 +118,6 @@ typedef struct _cef_frame_t {
   void (CEF_CALLBACK *view_source)(struct _cef_frame_t* self);
 
   ///
-  /// Load the request represented by the |request| object.
-  ///
-  /// WARNING: This function will fail with "bad IPC message" reason
-  /// INVALID_INITIATOR_ORIGIN (213) unless you first navigate to the request
-  /// origin using some other mechanism (LoadURL, link click, etc).
-  ///
-  void (CEF_CALLBACK *load_request)(struct _cef_frame_t* self, struct _cef_request_t* request);
-
-  ///
   /// Load the specified |url|.
   ///
   void (CEF_CALLBACK *load_url)(struct _cef_frame_t* self, const cef_string_t* url);
@@ -183,22 +174,6 @@ typedef struct _cef_frame_t {
   /// Returns the browser that this frame belongs to.
   ///
   struct _cef_browser_t* (CEF_CALLBACK *get_browser)(struct _cef_frame_t* self);
-
-  ///
-  /// Create a new URL request that will be treated as originating from this
-  /// frame and the associated browser. Use cef_urlrequest_t::Create instead if
-  /// you do not want the request to have this association, in which case it may
-  /// be handled differently (see documentation on that function). A request
-  /// created with this function may only originate from the browser process,
-  /// and will behave as follows:
-  ///   - It may be intercepted by the client via CefResourceRequestHandler.
-  ///   - POST data may only contain a single element of type PDE_TYPE_FILE or
-  ///     PDE_TYPE_BYTES.
-  ///
-  /// The |request| object will be marked as read-only after calling this
-  /// function.
-  ///
-  struct _cef_urlrequest_t* (CEF_CALLBACK *create_urlrequest)(struct _cef_frame_t* self, struct _cef_request_t* request, struct _cef_urlrequest_client_t* client);
 } cef_frame_t;
 
 

@@ -9,19 +9,16 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5c81d4994b5bd50743241c633f813c5be6f7aa26$
+// $hash=36349e580135c70422f7eb590b34cd2bb8badc2b$
 //
 
 #include "libcef_dll/cpptoc/views/button_delegate_cpptoc.h"
-#include "libcef_dll/cpptoc/views/view_delegate_cpptoc.h"
-#include "libcef_dll/ctocpp/image_ctocpp.h"
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/label_button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/panel_ctocpp.h"
 #include "libcef_dll/ctocpp/views/textfield_ctocpp.h"
 #include "libcef_dll/ctocpp/views/view_ctocpp.h"
-#include "libcef_dll/ctocpp/views/window_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
@@ -70,61 +67,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetText(const CefString& tex
   // Execute
   _struct->set_text(_struct,
       text.GetStruct());
-}
-
-NO_SANITIZE("cfi-icall") CefString CefLabelButtonCToCpp::GetText() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_text) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_text(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetImage(cef_button_state_t button_state, CefRefPtr<CefImage> image) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_image) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: image
-
-  // Execute
-  _struct->set_image(_struct,
-      button_state,
-      CefImageCToCpp_Unwrap(image));
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefImage> CefLabelButtonCToCpp::GetImage(cef_button_state_t button_state) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_image) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_image(_struct,
-      button_state);
-
-  // Return type: refptr_same
-  return CefImageCToCpp_Wrap(_retval);
 }
 
 NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetTextColor(cef_button_state_t for_state, cef_color_t color) {
@@ -194,36 +136,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetHorizontalAlignment(cef_h
       alignment);
 }
 
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetMinimumSize(const CefSize& size) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_minimum_size) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_minimum_size(_struct,
-      &size);
-}
-
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetMaximumSize(const CefSize& size) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_maximum_size) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_maximum_size(_struct,
-      &size);
-}
-
 NO_SANITIZE("cfi-icall") CefRefPtr<CefLabelButton> CefLabelButtonCToCpp::AsLabelButton() {
   shutdown_checker::AssertNotShutdown();
 
@@ -286,27 +198,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetInkDropEnabled(bool enabl
   // Execute
   _struct->set_ink_drop_enabled(_struct,
       enabled);
-}
-
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetTooltipText(const CefString& tooltip_text) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_button_t*>(GetStruct());
-  if (!_struct->set_tooltip_text) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: tooltip_text; type: string_byref_const
-  DCHECK(!tooltip_text.empty());
-  if (tooltip_text.empty()) {
-    return;
-  }
-
-  // Execute
-  _struct->set_tooltip_text(_struct,
-      tooltip_text.GetStruct());
 }
 
 NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetAccessibleName(const CefString& name) {
@@ -398,45 +289,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefTextfield> CefLabelButtonCToCpp::AsTextfie
   return CefTextfieldCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefString CefLabelButtonCToCpp::GetTypeString() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_type_string) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_type_string(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") CefString CefLabelButtonCToCpp::ToString(bool include_children) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->to_string) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->to_string(_struct,
-      include_children);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
 NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::IsValid() {
   shutdown_checker::AssertNotShutdown();
 
@@ -495,40 +347,6 @@ NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::IsSame(CefRefPtr<CefView> th
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefViewDelegate> CefLabelButtonCToCpp::GetDelegate() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_delegate) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_delegate(_struct);
-
-  // Return type: refptr_diff
-  return CefViewDelegateCppToC_Unwrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefWindow> CefLabelButtonCToCpp::GetWindow() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_window) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_window(_struct);
-
-  // Return type: refptr_same
-  return CefWindowCToCpp_Wrap(_retval);
-}
-
 NO_SANITIZE("cfi-icall") int CefLabelButtonCToCpp::GetID() {
   shutdown_checker::AssertNotShutdown();
 
@@ -561,38 +379,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetID(int id) {
       id);
 }
 
-NO_SANITIZE("cfi-icall") int CefLabelButtonCToCpp::GetGroupID() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_group_id) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->get_group_id(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetGroupID(int group_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->set_group_id) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_group_id(_struct,
-      group_id);
-}
-
 NO_SANITIZE("cfi-icall") CefRefPtr<CefView> CefLabelButtonCToCpp::GetParentView() {
   shutdown_checker::AssertNotShutdown();
 
@@ -605,24 +391,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefView> CefLabelButtonCToCpp::GetParentView(
 
   // Execute
   auto* _retval = _struct->get_parent_view(_struct);
-
-  // Return type: refptr_same
-  return CefViewCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefView> CefLabelButtonCToCpp::GetViewForID(int id) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_view_for_id) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_view_for_id(_struct,
-      id);
 
   // Return type: refptr_same
   return CefViewCToCpp_Wrap(_retval);
@@ -692,170 +460,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetSize(const CefSize& size)
       &size);
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefLabelButtonCToCpp::GetSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetPosition(const CefPoint& position) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->set_position) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_position(_struct,
-      &position);
-}
-
-NO_SANITIZE("cfi-icall") CefPoint CefLabelButtonCToCpp::GetPosition() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_position) {
-    return CefPoint();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_point_t _retval = _struct->get_position(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetInsets(const CefInsets& insets) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->set_insets) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_insets(_struct,
-      &insets);
-}
-
-NO_SANITIZE("cfi-icall") CefInsets CefLabelButtonCToCpp::GetInsets() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_insets) {
-    return CefInsets();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_insets_t _retval = _struct->get_insets(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefLabelButtonCToCpp::GetPreferredSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_preferred_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_preferred_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SizeToPreferredSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->size_to_preferred_size) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->size_to_preferred_size(_struct);
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefLabelButtonCToCpp::GetMinimumSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_minimum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_minimum_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefLabelButtonCToCpp::GetMaximumSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_maximum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_maximum_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") int CefLabelButtonCToCpp::GetHeightForWidth(int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_height_for_width) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->get_height_for_width(_struct,
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
 NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::InvalidateLayout() {
   shutdown_checker::AssertNotShutdown();
 
@@ -885,40 +489,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetVisible(bool visible) {
       visible);
 }
 
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::IsVisible() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->is_visible) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_visible(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::IsDrawn() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->is_drawn) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_drawn(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetEnabled(bool enabled) {
   shutdown_checker::AssertNotShutdown();
 
@@ -934,23 +504,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetEnabled(bool enabled) {
       enabled);
 }
 
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::IsEnabled() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->is_enabled) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_enabled(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetFocusable(bool focusable) {
   shutdown_checker::AssertNotShutdown();
 
@@ -964,40 +517,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetFocusable(bool focusable)
   // Execute
   _struct->set_focusable(_struct,
       focusable);
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::IsFocusable() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->is_focusable) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_focusable(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::IsAccessibilityFocusable() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->is_accessibility_focusable) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_accessibility_focusable(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
 }
 
 NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::HasFocus() {
@@ -1046,41 +565,6 @@ NO_SANITIZE("cfi-icall") void CefLabelButtonCToCpp::SetBackgroundColor(cef_color
       color);
 }
 
-NO_SANITIZE("cfi-icall") cef_color_t CefLabelButtonCToCpp::GetBackgroundColor() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_background_color) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_color_t _retval = _struct->get_background_color(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") cef_color_t CefLabelButtonCToCpp::GetThemeColor(int color_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->get_theme_color) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_color_t _retval = _struct->get_theme_color(_struct,
-      color_id);
-
-  // Return type: simple
-  return _retval;
-}
-
 NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::ConvertPointToScreen(CefPoint& point) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1093,110 +577,6 @@ NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::ConvertPointToScreen(CefPoin
 
   // Execute
   int _retval = _struct->convert_point_to_screen(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::ConvertPointFromScreen(CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->convert_point_from_screen) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->convert_point_from_screen(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::ConvertPointToWindow(CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->convert_point_to_window) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->convert_point_to_window(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::ConvertPointFromWindow(CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->convert_point_from_window) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->convert_point_from_window(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::ConvertPointToView(CefRefPtr<CefView> view, CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->convert_point_to_view) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_same
-  DCHECK(view.get());
-  if (!view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->convert_point_to_view(_struct,
-      CefViewCToCpp_Unwrap(view),
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefLabelButtonCToCpp::ConvertPointFromView(CefRefPtr<CefView> view, CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = reinterpret_cast<cef_view_t*>(GetStruct());
-  if (!_struct->convert_point_from_view) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_same
-  DCHECK(view.get());
-  if (!view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->convert_point_from_view(_struct,
-      CefViewCToCpp_Unwrap(view),
       &point);
 
   // Return type: bool

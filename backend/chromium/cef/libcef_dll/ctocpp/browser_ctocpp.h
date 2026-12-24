@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7cbb5782fb110d674db7f60cf062167a2cf57497$
+// $hash=612ad11eb4f1566d11b9ad6dd7201b0da6eaf133$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_BROWSER_CTOCPP_H_
@@ -48,15 +48,11 @@ class CefBrowserCToCpp
   void StopLoad() override;
   int GetIdentifier() override;
   bool IsSame(CefRefPtr<CefBrowser> that) override;
-  bool IsPopup() override;
   bool HasDocument() override;
   CefRefPtr<CefFrame> GetMainFrame() override;
   CefRefPtr<CefFrame> GetFocusedFrame() override;
   CefRefPtr<CefFrame> GetFrameByIdentifier(const CefString& identifier) override;
-  CefRefPtr<CefFrame> GetFrameByName(const CefString& name) override;
-  size_t GetFrameCount() override;
   void GetFrameIdentifiers(std::vector<CefString>& identifiers) override;
-  void GetFrameNames(std::vector<CefString>& names) override;
 };
 
 constexpr auto CefBrowserCToCpp_Wrap = CefBrowserCToCpp::Wrap;

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=9c1badd8ca28e2b114329b26b5dc1fbf8bcffd90$
+// $hash=5e415c26266ac09af505adc37a3d13e55b686024$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_WINDOW_CAPI_H_
@@ -74,11 +74,6 @@ typedef struct _cef_window_t {
   void (CEF_CALLBACK *show)(struct _cef_window_t* self);
 
   ///
-  /// Hide the Window.
-  ///
-  void (CEF_CALLBACK *hide)(struct _cef_window_t* self);
-
-  ///
   /// Sizes the Window to |size| and centers it in the current display.
   ///
   void (CEF_CALLBACK *center_window)(struct _cef_window_t* self, const cef_size_t* size);
@@ -89,19 +84,9 @@ typedef struct _cef_window_t {
   void (CEF_CALLBACK *close)(struct _cef_window_t* self);
 
   ///
-  /// Activate the Window, assuming it already exists and is visible.
-  ///
-  void (CEF_CALLBACK *activate)(struct _cef_window_t* self);
-
-  ///
   /// Returns whether the Window is the currently active Window.
   ///
   int (CEF_CALLBACK *is_active)(struct _cef_window_t* self);
-
-  ///
-  /// Restore the Window.
-  ///
-  void (CEF_CALLBACK *restore)(struct _cef_window_t* self);
 
   ///
   /// Set fullscreen Window state. The
@@ -114,12 +99,6 @@ typedef struct _cef_window_t {
   /// Set the Window title.
   ///
   void (CEF_CALLBACK *set_title)(struct _cef_window_t* self, const cef_string_t* title);
-
-  ///
-  /// Get the Window title.
-  ///
-  // The resulting string must be freed by calling cef_string_userfree_free().
-  cef_string_userfree_t (CEF_CALLBACK *get_title)(struct _cef_window_t* self);
 
   ///
   /// Add a View that will be overlayed on the Window contents with absolute

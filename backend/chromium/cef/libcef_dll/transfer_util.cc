@@ -23,25 +23,6 @@ void transfer_string_list_contents(const StringList& fromList,
   }
 }
 
-void transfer_string_map_contents(cef_string_map_t fromMap, StringMap& toMap) {
-  size_t size = cef_string_map_size(fromMap);
-  CefString key, value;
-
-  for (size_t i = 0; i < size; ++i) {
-    cef_string_map_key(fromMap, i, key.GetWritableStruct());
-    cef_string_map_value(fromMap, i, value.GetWritableStruct());
-
-    toMap.insert(std::make_pair(key, value));
-  }
-}
-
-void transfer_string_map_contents(const StringMap& fromMap,
-                                  cef_string_map_t toMap) {
-  for (const auto& [key, value] : fromMap) {
-    cef_string_map_append(toMap, key.GetStruct(), value.GetStruct());
-  }
-}
-
 void transfer_string_multimap_contents(cef_string_multimap_t fromMap,
                                        StringMultimap& toMap) {
   size_t size = cef_string_multimap_size(fromMap);

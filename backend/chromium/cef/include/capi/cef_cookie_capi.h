@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=11739e95a4ee961dc416267d0370dff13d041a98$
+// $hash=b0e09d6a40f320550e0666522ff38ef9e1688429$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_COOKIE_CAPI_H_
@@ -62,13 +62,6 @@ typedef struct _cef_cookie_manager_t {
   /// Base structure.
   ///
   cef_base_ref_counted_t base;
-
-  ///
-  /// Visit all cookies on the UI thread. The returned cookies are ordered by
-  /// longest path, then by earliest creation date. Returns false (0) if cookies
-  /// cannot be accessed.
-  ///
-  int (CEF_CALLBACK *visit_all_cookies)(struct _cef_cookie_manager_t* self, struct _cef_cookie_visitor_t* visitor);
 
   ///
   /// Visit a subset of cookies on the UI thread. The results are filtered by
@@ -102,13 +95,6 @@ typedef struct _cef_cookie_manager_t {
   /// deleted using the Visit*Cookies() functions.
   ///
   int (CEF_CALLBACK *delete_cookies)(struct _cef_cookie_manager_t* self, const cef_string_t* url, const cef_string_t* cookie_name, struct _cef_delete_cookies_callback_t* callback);
-
-  ///
-  /// Flush the backing store (if any) to disk. If |callback| is non-NULL it
-  /// will be executed asnychronously on the UI thread after the flush is
-  /// complete. Returns false (0) if cookies cannot be accessed.
-  ///
-  int (CEF_CALLBACK *flush_store)(struct _cef_cookie_manager_t* self, struct _cef_completion_callback_t* callback);
 } cef_cookie_manager_t;
 
 

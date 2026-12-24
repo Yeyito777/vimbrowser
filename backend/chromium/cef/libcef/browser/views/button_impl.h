@@ -31,7 +31,6 @@ CEF_BUTTON_IMPL_T class CefButtonImpl : public CEF_VIEW_IMPL_D {
   void SetState(cef_button_state_t state) override;
   cef_button_state_t GetState() override;
   void SetInkDropEnabled(bool enabled) override;
-  void SetTooltipText(const CefString& tooltip_text) override;
   void SetAccessibleName(const CefString& name) override;
 
   // CefView methods:
@@ -86,12 +85,6 @@ CEF_BUTTON_IMPL_T void CEF_BUTTON_IMPL_D::SetInkDropEnabled(bool enabled) {
         ParentClass::root_view(), /*allow_transparent=*/false);
     inkdrop->SetBaseColor(color_utils::BlendTowardMaxContrast(*color, 0x61));
   }
-}
-
-CEF_BUTTON_IMPL_T void CEF_BUTTON_IMPL_D::SetTooltipText(
-    const CefString& tooltip_text) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  ParentClass::root_view()->SetTooltipText(tooltip_text);
 }
 
 CEF_BUTTON_IMPL_T void CEF_BUTTON_IMPL_D::SetAccessibleName(

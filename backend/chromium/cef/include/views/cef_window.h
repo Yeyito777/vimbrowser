@@ -71,12 +71,6 @@ class CefWindow : public CefPanel {
   virtual void Show() = 0;
 
   ///
-  /// Hide the Window.
-  ///
-  /*--cef()--*/
-  virtual void Hide() = 0;
-
-  ///
   /// Sizes the Window to |size| and centers it in the current display.
   ///
   /*--cef()--*/
@@ -89,22 +83,10 @@ class CefWindow : public CefPanel {
   virtual void Close() = 0;
 
   ///
-  /// Activate the Window, assuming it already exists and is visible.
-  ///
-  /*--cef()--*/
-  virtual void Activate() = 0;
-
-  ///
   /// Returns whether the Window is the currently active Window.
   ///
   /*--cef()--*/
   virtual bool IsActive() = 0;
-
-  ///
-  /// Restore the Window.
-  ///
-  /*--cef()--*/
-  virtual void Restore() = 0;
 
   ///
   /// Set fullscreen Window state. The
@@ -119,12 +101,6 @@ class CefWindow : public CefPanel {
   ///
   /*--cef(optional_param=title)--*/
   virtual void SetTitle(const CefString& title) = 0;
-
-  ///
-  /// Get the Window title.
-  ///
-  /*--cef()--*/
-  virtual CefString GetTitle() = 0;
 
   ///
   /// Add a View that will be overlayed on the Window contents with absolute

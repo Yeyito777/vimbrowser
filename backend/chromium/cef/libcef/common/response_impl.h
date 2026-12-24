@@ -13,40 +13,22 @@ namespace net {
 class HttpResponseHeaders;
 }  // namespace net
 
-namespace blink {
-class WebURLResponse;
-}
-
 // Implementation of CefResponse.
 class CefResponseImpl : public CefResponse {
  public:
   CefResponseImpl();
 
-  // CefResponse methods.
-  bool IsReadOnly() override;
   cef_errorcode_t GetError() override;
-  void SetError(cef_errorcode_t error) override;
+  void SetError(cef_errorcode_t error);
   int GetStatus() override;
-  void SetStatus(int status) override;
   CefString GetStatusText() override;
-  void SetStatusText(const CefString& statusText) override;
   CefString GetMimeType() override;
-  void SetMimeType(const CefString& mimeType) override;
-  CefString GetCharset() override;
-  void SetCharset(const CefString& charset) override;
-  CefString GetHeaderByName(const CefString& name) override;
-  void SetHeaderByName(const CefString& name,
-                       const CefString& value,
-                       bool overwrite) override;
+  CefString GetCharset();
   void GetHeaderMap(HeaderMap& headerMap) override;
-  void SetHeaderMap(const HeaderMap& headerMap) override;
   CefString GetURL() override;
-  void SetURL(const CefString& url) override;
+  void SetURL(const CefString& url);
 
-  scoped_refptr<net::HttpResponseHeaders> GetResponseHeaders();
   void SetResponseHeaders(const net::HttpResponseHeaders& headers);
-
-  void Set(const blink::WebURLResponse& response);
 
   void SetReadOnly(bool read_only);
 

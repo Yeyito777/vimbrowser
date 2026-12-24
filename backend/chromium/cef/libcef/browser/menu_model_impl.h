@@ -14,7 +14,6 @@
 #include "cef/include/cef_menu_model.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom-forward.h"
 #include "ui/base/models/menu_model.h"
-#include "ui/gfx/font_list.h"
 
 class CefMenuModelImpl : public CefMenuModel {
  public:
@@ -53,123 +52,44 @@ class CefMenuModelImpl : public CefMenuModel {
   };
 
   // |delegate| must be non-nullptr and outlive this class.
-  CefMenuModelImpl(Delegate* delegate, bool is_submenu);
+  explicit CefMenuModelImpl(Delegate* delegate);
 
   CefMenuModelImpl(const CefMenuModelImpl&) = delete;
   CefMenuModelImpl& operator=(const CefMenuModelImpl&) = delete;
 
   ~CefMenuModelImpl() override;
 
-  // CefMenuModel methods.
-  bool IsSubMenu() override;
   bool Clear() override;
-  size_t GetCount() override;
-  bool AddSeparator() override;
+  size_t GetCount();
+  bool AddSeparator();
   bool AddItem(int command_id, const CefString& label) override;
-  bool AddCheckItem(int command_id, const CefString& label) override;
+  bool AddCheckItem(int command_id, const CefString& label);
   bool AddRadioItem(int command_id,
                     const CefString& label,
-                    int group_id) override;
+                    int group_id);
   CefRefPtr<CefMenuModel> AddSubMenu(int command_id,
-                                     const CefString& label) override;
-  bool InsertSeparatorAt(size_t index) override;
-  bool InsertItemAt(size_t index,
-                    int command_id,
-                    const CefString& label) override;
-  bool InsertCheckItemAt(size_t index,
-                         int command_id,
-                         const CefString& label) override;
-  bool InsertRadioItemAt(size_t index,
-                         int command_id,
-                         const CefString& label,
-                         int group_id) override;
-  CefRefPtr<CefMenuModel> InsertSubMenuAt(size_t index,
-                                          int command_id,
-                                          const CefString& label) override;
-  bool Remove(int command_id) override;
-  bool RemoveAt(size_t index) override;
-  int GetIndexOf(int command_id) override;
-  int GetCommandIdAt(size_t index) override;
-  bool SetCommandIdAt(size_t index, int command_id) override;
-  CefString GetLabel(int command_id) override;
-  CefString GetLabelAt(size_t index) override;
-  bool SetLabel(int command_id, const CefString& label) override;
-  bool SetLabelAt(size_t index, const CefString& label) override;
-  MenuItemType GetType(int command_id) override;
-  MenuItemType GetTypeAt(size_t index) override;
-  int GetGroupId(int command_id) override;
-  int GetGroupIdAt(size_t index) override;
-  bool SetGroupId(int command_id, int group_id) override;
-  bool SetGroupIdAt(size_t index, int group_id) override;
-  CefRefPtr<CefMenuModel> GetSubMenu(int command_id) override;
-  CefRefPtr<CefMenuModel> GetSubMenuAt(size_t index) override;
-  bool IsVisible(int command_id) override;
-  bool IsVisibleAt(size_t index) override;
-  bool SetVisible(int command_id, bool visible) override;
-  bool SetVisibleAt(size_t index, bool visible) override;
-  bool IsEnabled(int command_id) override;
-  bool IsEnabledAt(size_t index) override;
-  bool SetEnabled(int command_id, bool enabled) override;
-  bool SetEnabledAt(size_t index, bool enabled) override;
-  bool IsChecked(int command_id) override;
-  bool IsCheckedAt(size_t index) override;
-  bool SetChecked(int command_id, bool checked) override;
-  bool SetCheckedAt(size_t index, bool checked) override;
-  bool HasAccelerator(int command_id) override;
-  bool HasAcceleratorAt(size_t index) override;
-  bool SetAccelerator(int command_id,
-                      int key_code,
-                      bool shift_pressed,
-                      bool ctrl_pressed,
-                      bool alt_pressed) override;
-  bool SetAcceleratorAt(size_t index,
-                        int key_code,
-                        bool shift_pressed,
-                        bool ctrl_pressed,
-                        bool alt_pressed) override;
-  bool RemoveAccelerator(int command_id) override;
-  bool RemoveAcceleratorAt(size_t index) override;
-  bool GetAccelerator(int command_id,
-                      int& key_code,
-                      bool& shift_pressed,
-                      bool& ctrl_pressed,
-                      bool& alt_pressed) override;
-  bool GetAcceleratorAt(size_t index,
-                        int& key_code,
-                        bool& shift_pressed,
-                        bool& ctrl_pressed,
-                        bool& alt_pressed) override;
-  bool SetColor(int command_id,
-                cef_menu_color_type_t color_type,
-                cef_color_t color) override;
-  bool SetColorAt(int index,
-                  cef_menu_color_type_t color_type,
-                  cef_color_t color) override;
-  bool GetColor(int command_id,
-                cef_menu_color_type_t color_type,
-                cef_color_t& color) override;
-  bool GetColorAt(int index,
-                  cef_menu_color_type_t color_type,
-                  cef_color_t& color) override;
-  bool SetFontList(int command_id, const CefString& font_list) override;
-  bool SetFontListAt(int index, const CefString& font_list) override;
+                                     const CefString& label);
+  int GetIndexOf(int command_id);
+  int GetCommandIdAt(size_t index);
+  CefString GetLabelAt(size_t index);
+  MenuItemType GetTypeAt(size_t index);
+  int GetGroupIdAt(size_t index);
+  CefRefPtr<CefMenuModel> GetSubMenuAt(size_t index);
+  bool IsEnabledAt(size_t index);
+  bool SetEnabled(int command_id, bool enabled);
+  bool SetEnabledAt(size_t index, bool enabled);
+  bool IsCheckedAt(size_t index);
+  bool SetChecked(int command_id, bool checked);
+  bool SetCheckedAt(size_t index, bool checked);
 
   // Callbacks from the ui::MenuModel implementation.
   void ActivatedAt(size_t index, cef_event_flags_t event_flags);
   void MouseOutsideMenu(const gfx::Point& screen_point);
   void UnhandledOpenSubmenu(bool is_rtl);
   void UnhandledCloseSubmenu(bool is_rtl);
-  bool GetTextColor(size_t index,
-                    bool is_accelerator,
-                    bool is_hovered,
-                    SkColor* override_color) const;
-  bool GetBackgroundColor(size_t index,
-                          bool is_hovered,
-                          SkColor* override_color) const;
   void MenuWillShow();
   void MenuWillClose();
   std::u16string GetFormattedLabelAt(size_t index);
-  const gfx::FontList* GetLabelFontListAt(size_t index) const;
 
   // Verify that only a single reference exists to all CefMenuModelImpl objects.
   bool VerifyRefCount();
@@ -195,7 +115,6 @@ class CefMenuModelImpl : public CefMenuModel {
 
   // Functions for inserting items into |items_|.
   void AppendItem(const Item& item);
-  void InsertItemAt(const Item& item, size_t index);
   void ValidateItem(const Item& item);
 
   // Notify the delegate asynchronously.
@@ -211,15 +130,8 @@ class CefMenuModelImpl : public CefMenuModel {
 
   raw_ptr<Delegate> delegate_;
 
-  const bool is_submenu_;
-
   ItemVector items_;
   std::unique_ptr<ui::MenuModel> model_;
-
-  // Style information.
-  cef_color_t default_colors_[CEF_MENU_COLOR_NUM_VALUES] = {0};
-  gfx::FontList default_font_list_;
-  bool has_default_font_list_ = false;
 
   bool auto_notify_menu_closed_ = true;
 

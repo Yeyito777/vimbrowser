@@ -22,16 +22,7 @@ class CefNavigationEntryImpl
   CefNavigationEntryImpl(const CefNavigationEntryImpl&) = delete;
   CefNavigationEntryImpl& operator=(const CefNavigationEntryImpl&) = delete;
 
-  // CefNavigationEntry methods.
-  bool IsValid() override;
-  CefString GetURL() override;
-  CefString GetDisplayURL() override;
-  CefString GetOriginalURL() override;
   CefString GetTitle() override;
-  TransitionType GetTransitionType() override;
-  bool HasPostData() override;
-  CefBaseTime GetCompletionTime() override;
-  int GetHttpStatusCode() override;
   CefRefPtr<CefSSLStatus> GetSSLStatus() override;
 };
 

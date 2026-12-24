@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7dc0c3d6811945649a73546c0bc949b18da37190$
+// $hash=2c70b63b5b2db73b7eab1588dee80d50b6b050e5$
 //
 
 #include "libcef_dll/ctocpp/response_ctocpp.h"
@@ -17,21 +17,6 @@
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefResponseCToCpp::IsReadOnly() {
-  auto* _struct = GetStruct();
-  if (!_struct->is_read_only) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_read_only(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
 
 NO_SANITIZE("cfi-icall") cef_errorcode_t CefResponseCToCpp::GetError() {
   auto* _struct = GetStruct();
@@ -48,19 +33,6 @@ NO_SANITIZE("cfi-icall") cef_errorcode_t CefResponseCToCpp::GetError() {
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetError(cef_errorcode_t error) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_error) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_error(_struct,
-      error);
-}
-
 NO_SANITIZE("cfi-icall") int CefResponseCToCpp::GetStatus() {
   auto* _struct = GetStruct();
   if (!_struct->get_status) {
@@ -74,19 +46,6 @@ NO_SANITIZE("cfi-icall") int CefResponseCToCpp::GetStatus() {
 
   // Return type: simple
   return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetStatus(int status) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_status) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_status(_struct,
-      status);
 }
 
 NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetStatusText() {
@@ -106,21 +65,6 @@ NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetStatusText() {
   return _retvalStr;
 }
 
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetStatusText(const CefString& statusText) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_status_text) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: statusText
-
-  // Execute
-  _struct->set_status_text(_struct,
-      statusText.GetStruct());
-}
-
 NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetMimeType() {
   auto* _struct = GetStruct();
   if (!_struct->get_mime_type) {
@@ -136,99 +80,6 @@ NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetMimeType() {
   CefString _retvalStr;
   _retvalStr.AttachToUserFree(_retval);
   return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetMimeType(const CefString& mimeType) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_mime_type) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: mimeType
-
-  // Execute
-  _struct->set_mime_type(_struct,
-      mimeType.GetStruct());
-}
-
-NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetCharset() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_charset) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_charset(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetCharset(const CefString& charset) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_charset) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: charset
-
-  // Execute
-  _struct->set_charset(_struct,
-      charset.GetStruct());
-}
-
-NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetHeaderByName(const CefString& name) {
-  auto* _struct = GetStruct();
-  if (!_struct->get_header_by_name) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: name; type: string_byref_const
-  DCHECK(!name.empty());
-  if (name.empty()) {
-    return CefString();
-  }
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_header_by_name(_struct,
-      name.GetStruct());
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetHeaderByName(const CefString& name, const CefString& value, bool overwrite) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_header_by_name) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: name; type: string_byref_const
-  DCHECK(!name.empty());
-  if (name.empty()) {
-    return;
-  }
-  // Unverified params: value
-
-  // Execute
-  _struct->set_header_by_name(_struct,
-      name.GetStruct(),
-      value.GetStruct(),
-      overwrite);
 }
 
 NO_SANITIZE("cfi-icall") void CefResponseCToCpp::GetHeaderMap(HeaderMap& headerMap) {
@@ -258,31 +109,6 @@ NO_SANITIZE("cfi-icall") void CefResponseCToCpp::GetHeaderMap(HeaderMap& headerM
   }
 }
 
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetHeaderMap(const HeaderMap& headerMap) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_header_map) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Translate param: headerMap; type: string_map_multi_byref_const
-  cef_string_multimap_t headerMapMultimap = cef_string_multimap_alloc();
-  DCHECK(headerMapMultimap);
-  if (headerMapMultimap) {
-    transfer_string_multimap_contents(headerMap, headerMapMultimap);
-  }
-
-  // Execute
-  _struct->set_header_map(_struct,
-      headerMapMultimap);
-
-  // Restore param:headerMap; type: string_map_multi_byref_const
-  if (headerMapMultimap) {
-    cef_string_multimap_free(headerMapMultimap);
-  }
-}
-
 NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetURL() {
   auto* _struct = GetStruct();
   if (!_struct->get_url) {
@@ -298,21 +124,6 @@ NO_SANITIZE("cfi-icall") CefString CefResponseCToCpp::GetURL() {
   CefString _retvalStr;
   _retvalStr.AttachToUserFree(_retval);
   return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") void CefResponseCToCpp::SetURL(const CefString& url) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_url) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: url
-
-  // Execute
-  _struct->set_url(_struct,
-      url.GetStruct());
 }
 
 // CONSTRUCTOR - Do not edit by hand.

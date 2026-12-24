@@ -136,9 +136,9 @@ int CefDevToolsProtocolManager::ExecuteDevToolsMethod(
     return 0;
   }
 
-  if (params && params->IsValid()) {
-    CefDictionaryValueImpl* impl =
-        static_cast<CefDictionaryValueImpl*>(params.get());
+  CefDictionaryValueImpl* impl =
+      static_cast<CefDictionaryValueImpl*>(params.get());
+  if (impl && impl->IsValid()) {
     CefValueController::AutoLock lock_scope(impl->controller());
     return devtools_controller_->ExecuteDevToolsMethod(
         message_id, method, impl->GetValueUnsafe()->GetIfDict());

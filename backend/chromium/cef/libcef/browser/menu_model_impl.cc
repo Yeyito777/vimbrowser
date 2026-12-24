@@ -15,17 +15,14 @@
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/task_runner_impl.h"
 #include "third_party/blink/public/mojom/context_menu/context_menu.mojom.h"
-#include "ui/base/accelerators/accelerator.h"
 #include "ui/base/models/image_model.h"
 #include "ui/gfx/geometry/point.h"
-#include "ui/gfx/image/image.h"
 
 namespace {
 
 const int kSeparatorId = -1;
 const int kInvalidGroupId = -1;
 const int kInvalidCommandId = -1;
-const int kDefaultIndex = -1;
 const int kInvalidIndex = -2;
 
 // A simple MenuModel implementation that delegates to CefMenuModelImpl.
@@ -77,33 +74,8 @@ class CefSimpleMenuModel : public ui::MenuModel {
 
   bool IsItemDynamicAt(size_t index) const override { return false; }
 
-  const gfx::FontList* GetLabelFontListAt(size_t index) const override {
-    return impl_->GetLabelFontListAt(index);
-  }
-
   bool GetAcceleratorAt(size_t index,
                         ui::Accelerator* accelerator) const override {
-    int key_code = 0;
-    bool shift_pressed = false;
-    bool ctrl_pressed = false;
-    bool alt_pressed = false;
-    if (impl_->GetAcceleratorAt(index, key_code, shift_pressed, ctrl_pressed,
-                                alt_pressed)) {
-      int modifiers = 0;
-      if (shift_pressed) {
-        modifiers |= ui::EF_SHIFT_DOWN;
-      }
-      if (ctrl_pressed) {
-        modifiers |= ui::EF_CONTROL_DOWN;
-      }
-      if (alt_pressed) {
-        modifiers |= ui::EF_ALT_DOWN;
-      }
-
-      *accelerator =
-          ui::Accelerator(static_cast<ui::KeyboardCode>(key_code), modifiers);
-      return true;
-    }
     return false;
   }
 
@@ -125,10 +97,6 @@ class CefSimpleMenuModel : public ui::MenuModel {
 
   bool IsEnabledAt(size_t index) const override {
     return impl_->IsEnabledAt(index);
-  }
-
-  bool IsVisibleAt(size_t index) const override {
-    return impl_->IsVisibleAt(index);
   }
 
   void ActivatedAt(size_t index) override { ActivatedAt(index, 0); }
@@ -157,19 +125,6 @@ class CefSimpleMenuModel : public ui::MenuModel {
     impl_->UnhandledCloseSubmenu(is_rtl);
   }
 
-  bool GetTextColor(size_t index,
-                    bool is_minor,
-                    bool is_hovered,
-                    SkColor* override_color) const override {
-    return impl_->GetTextColor(index, is_minor, is_hovered, override_color);
-  }
-
-  bool GetBackgroundColor(size_t index,
-                          bool is_hovered,
-                          SkColor* override_color) const override {
-    return impl_->GetBackgroundColor(index, is_hovered, override_color);
-  }
-
   void MenuWillShow() override { impl_->MenuWillShow(); }
 
   void MenuWillClose() override { impl_->MenuWillClose(); }
@@ -178,23 +133,6 @@ class CefSimpleMenuModel : public ui::MenuModel {
   raw_ptr<CefMenuModelImpl> impl_;
   base::WeakPtrFactory<CefSimpleMenuModel> weak_ptr_factory_{this};
 };
-
-cef_menu_color_type_t GetMenuColorType(bool is_text,
-                                       bool is_accelerator,
-                                       bool is_hovered) {
-  if (is_text) {
-    if (is_accelerator) {
-      return is_hovered ? CEF_MENU_COLOR_TEXT_ACCELERATOR_HOVERED
-                        : CEF_MENU_COLOR_TEXT_ACCELERATOR;
-    }
-    return is_hovered ? CEF_MENU_COLOR_TEXT_HOVERED : CEF_MENU_COLOR_TEXT;
-  }
-
-  DCHECK(!is_accelerator);
-  return is_hovered ? CEF_MENU_COLOR_BACKGROUND_HOVERED
-                    : CEF_MENU_COLOR_BACKGROUND;
-}
-
 }  // namespace
 
 struct CefMenuModelImpl::Item {
@@ -216,37 +154,17 @@ struct CefMenuModelImpl::Item {
 
   // State information.
   bool enabled_ = true;
-  bool visible_ = true;
   bool checked_ = false;
-
-  // Accelerator information.
-  bool has_accelerator_ = false;
-  int key_code_ = 0;
-  bool shift_pressed_ = false;
-  bool ctrl_pressed_ = false;
-  bool alt_pressed_ = false;
-
-  cef_color_t colors_[CEF_MENU_COLOR_NUM_VALUES] = {0};
-  gfx::FontList font_list_;
-  bool has_font_list_ = false;
 };
 
-CefMenuModelImpl::CefMenuModelImpl(Delegate* delegate, bool is_submenu)
+CefMenuModelImpl::CefMenuModelImpl(Delegate* delegate)
     : supported_thread_id_(base::PlatformThread::CurrentId()),
-      delegate_(delegate),
-      is_submenu_(is_submenu) {
+      delegate_(delegate) {
   DCHECK(delegate_);
   model_ = std::make_unique<CefSimpleMenuModel>(this);
 }
 
 CefMenuModelImpl::~CefMenuModelImpl() = default;
-
-bool CefMenuModelImpl::IsSubMenu() {
-  if (!VerifyContext()) {
-    return false;
-  }
-  return is_submenu_;
-}
 
 bool CefMenuModelImpl::Clear() {
   if (!VerifyContext()) {
@@ -311,86 +229,9 @@ CefRefPtr<CefMenuModel> CefMenuModelImpl::AddSubMenu(int command_id,
   }
 
   Item item(MENUITEMTYPE_SUBMENU, command_id, label, kInvalidGroupId);
-  item.submenu_ = new CefMenuModelImpl(delegate_, true);
+  item.submenu_ = new CefMenuModelImpl(delegate_);
   AppendItem(item);
   return item.submenu_.get();
-}
-
-bool CefMenuModelImpl::InsertSeparatorAt(size_t index) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  InsertItemAt(
-      Item(MENUITEMTYPE_SEPARATOR, kSeparatorId, CefString(), kInvalidGroupId),
-      index);
-  return true;
-}
-
-bool CefMenuModelImpl::InsertItemAt(size_t index,
-                                    int command_id,
-                                    const CefString& label) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  InsertItemAt(Item(MENUITEMTYPE_COMMAND, command_id, label, kInvalidGroupId),
-               index);
-  return true;
-}
-
-bool CefMenuModelImpl::InsertCheckItemAt(size_t index,
-                                         int command_id,
-                                         const CefString& label) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  InsertItemAt(Item(MENUITEMTYPE_CHECK, command_id, label, kInvalidGroupId),
-               index);
-  return true;
-}
-
-bool CefMenuModelImpl::InsertRadioItemAt(size_t index,
-                                         int command_id,
-                                         const CefString& label,
-                                         int group_id) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  InsertItemAt(Item(MENUITEMTYPE_RADIO, command_id, label, group_id), index);
-  return true;
-}
-
-CefRefPtr<CefMenuModel> CefMenuModelImpl::InsertSubMenuAt(
-    size_t index,
-    int command_id,
-    const CefString& label) {
-  if (!VerifyContext()) {
-    return nullptr;
-  }
-
-  Item item(MENUITEMTYPE_SUBMENU, command_id, label, kInvalidGroupId);
-  item.submenu_ = new CefMenuModelImpl(delegate_, true);
-  InsertItemAt(item, index);
-  return item.submenu_.get();
-}
-
-bool CefMenuModelImpl::Remove(int command_id) {
-  return RemoveAt(GetIndexOf(command_id));
-}
-
-bool CefMenuModelImpl::RemoveAt(size_t index) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    items_.erase(items_.begin() + index);
-    return true;
-  }
-  return false;
 }
 
 int CefMenuModelImpl::GetIndexOf(int command_id) {
@@ -417,22 +258,6 @@ int CefMenuModelImpl::GetCommandIdAt(size_t index) {
   return kInvalidCommandId;
 }
 
-bool CefMenuModelImpl::SetCommandIdAt(size_t index, int command_id) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    items_[index].command_id_ = command_id;
-    return true;
-  }
-  return false;
-}
-
-CefString CefMenuModelImpl::GetLabel(int command_id) {
-  return GetLabelAt(GetIndexOf(command_id));
-}
-
 CefString CefMenuModelImpl::GetLabelAt(size_t index) {
   if (!VerifyContext()) {
     return CefString();
@@ -442,26 +267,6 @@ CefString CefMenuModelImpl::GetLabelAt(size_t index) {
     return items_[index].label_;
   }
   return CefString();
-}
-
-bool CefMenuModelImpl::SetLabel(int command_id, const CefString& label) {
-  return SetLabelAt(GetIndexOf(command_id), label);
-}
-
-bool CefMenuModelImpl::SetLabelAt(size_t index, const CefString& label) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    items_[index].label_ = label;
-    return true;
-  }
-  return false;
-}
-
-CefMenuModelImpl::MenuItemType CefMenuModelImpl::GetType(int command_id) {
-  return GetTypeAt(GetIndexOf(command_id));
 }
 
 CefMenuModelImpl::MenuItemType CefMenuModelImpl::GetTypeAt(size_t index) {
@@ -475,10 +280,6 @@ CefMenuModelImpl::MenuItemType CefMenuModelImpl::GetTypeAt(size_t index) {
   return MENUITEMTYPE_NONE;
 }
 
-int CefMenuModelImpl::GetGroupId(int command_id) {
-  return GetGroupIdAt(GetIndexOf(command_id));
-}
-
 int CefMenuModelImpl::GetGroupIdAt(size_t index) {
   if (!VerifyContext()) {
     return kInvalidGroupId;
@@ -490,26 +291,6 @@ int CefMenuModelImpl::GetGroupIdAt(size_t index) {
   return kInvalidGroupId;
 }
 
-bool CefMenuModelImpl::SetGroupId(int command_id, int group_id) {
-  return SetGroupIdAt(GetIndexOf(command_id), group_id);
-}
-
-bool CefMenuModelImpl::SetGroupIdAt(size_t index, int group_id) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    items_[index].group_id_ = group_id;
-    return true;
-  }
-  return false;
-}
-
-CefRefPtr<CefMenuModel> CefMenuModelImpl::GetSubMenu(int command_id) {
-  return GetSubMenuAt(GetIndexOf(command_id));
-}
-
 CefRefPtr<CefMenuModel> CefMenuModelImpl::GetSubMenuAt(size_t index) {
   if (!VerifyContext()) {
     return nullptr;
@@ -519,41 +300,6 @@ CefRefPtr<CefMenuModel> CefMenuModelImpl::GetSubMenuAt(size_t index) {
     return items_[index].submenu_.get();
   }
   return nullptr;
-}
-
-bool CefMenuModelImpl::IsVisible(int command_id) {
-  return IsVisibleAt(GetIndexOf(command_id));
-}
-
-bool CefMenuModelImpl::IsVisibleAt(size_t index) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    return items_[index].visible_;
-  }
-  return false;
-}
-
-bool CefMenuModelImpl::SetVisible(int command_id, bool visible) {
-  return SetVisibleAt(GetIndexOf(command_id), visible);
-}
-
-bool CefMenuModelImpl::SetVisibleAt(size_t index, bool visible) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    items_[index].visible_ = visible;
-    return true;
-  }
-  return false;
-}
-
-bool CefMenuModelImpl::IsEnabled(int command_id) {
-  return IsEnabledAt(GetIndexOf(command_id));
 }
 
 bool CefMenuModelImpl::IsEnabledAt(size_t index) {
@@ -583,10 +329,6 @@ bool CefMenuModelImpl::SetEnabledAt(size_t index, bool enabled) {
   return false;
 }
 
-bool CefMenuModelImpl::IsChecked(int command_id) {
-  return IsCheckedAt(GetIndexOf(command_id));
-}
-
 bool CefMenuModelImpl::IsCheckedAt(size_t index) {
   if (!VerifyContext()) {
     return false;
@@ -609,199 +351,6 @@ bool CefMenuModelImpl::SetCheckedAt(size_t index, bool checked) {
 
   if (index < items_.size()) {
     items_[index].checked_ = checked;
-    return true;
-  }
-  return false;
-}
-
-bool CefMenuModelImpl::HasAccelerator(int command_id) {
-  return HasAcceleratorAt(GetIndexOf(command_id));
-}
-
-bool CefMenuModelImpl::HasAcceleratorAt(size_t index) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    return items_[index].has_accelerator_;
-  }
-  return false;
-}
-
-bool CefMenuModelImpl::SetAccelerator(int command_id,
-                                      int key_code,
-                                      bool shift_pressed,
-                                      bool ctrl_pressed,
-                                      bool alt_pressed) {
-  return SetAcceleratorAt(GetIndexOf(command_id), key_code, shift_pressed,
-                          ctrl_pressed, alt_pressed);
-}
-
-bool CefMenuModelImpl::SetAcceleratorAt(size_t index,
-                                        int key_code,
-                                        bool shift_pressed,
-                                        bool ctrl_pressed,
-                                        bool alt_pressed) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    Item& item = items_[index];
-    item.has_accelerator_ = true;
-    item.key_code_ = key_code;
-    item.shift_pressed_ = shift_pressed;
-    item.ctrl_pressed_ = ctrl_pressed;
-    item.alt_pressed_ = alt_pressed;
-    return true;
-  }
-  return false;
-}
-
-bool CefMenuModelImpl::RemoveAccelerator(int command_id) {
-  return RemoveAcceleratorAt(GetIndexOf(command_id));
-}
-
-bool CefMenuModelImpl::RemoveAcceleratorAt(size_t index) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    Item& item = items_[index];
-    if (item.has_accelerator_) {
-      item.has_accelerator_ = false;
-      item.key_code_ = 0;
-      item.shift_pressed_ = false;
-      item.ctrl_pressed_ = false;
-      item.alt_pressed_ = false;
-    }
-    return true;
-  }
-  return false;
-}
-
-bool CefMenuModelImpl::GetAccelerator(int command_id,
-                                      int& key_code,
-                                      bool& shift_pressed,
-                                      bool& ctrl_pressed,
-                                      bool& alt_pressed) {
-  return GetAcceleratorAt(GetIndexOf(command_id), key_code, shift_pressed,
-                          ctrl_pressed, alt_pressed);
-}
-
-bool CefMenuModelImpl::GetAcceleratorAt(size_t index,
-                                        int& key_code,
-                                        bool& shift_pressed,
-                                        bool& ctrl_pressed,
-                                        bool& alt_pressed) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index < items_.size()) {
-    const Item& item = items_[index];
-    if (item.has_accelerator_) {
-      key_code = item.key_code_;
-      shift_pressed = item.shift_pressed_;
-      ctrl_pressed = item.ctrl_pressed_;
-      alt_pressed = item.alt_pressed_;
-      return true;
-    }
-  }
-  return false;
-}
-
-bool CefMenuModelImpl::SetColor(int command_id,
-                                cef_menu_color_type_t color_type,
-                                cef_color_t color) {
-  return SetColorAt(GetIndexOf(command_id), color_type, color);
-}
-
-bool CefMenuModelImpl::SetColorAt(int index,
-                                  cef_menu_color_type_t color_type,
-                                  cef_color_t color) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (color_type < 0 || color_type >= CEF_MENU_COLOR_NUM_VALUES) {
-    return false;
-  }
-
-  if (index == kDefaultIndex) {
-    default_colors_[color_type] = color;
-    return true;
-  }
-
-  if (index >= 0 && index < static_cast<int>(items_.size())) {
-    Item& item = items_[index];
-    item.colors_[color_type] = color;
-    return true;
-  }
-
-  return false;
-}
-
-bool CefMenuModelImpl::GetColor(int command_id,
-                                cef_menu_color_type_t color_type,
-                                cef_color_t& color) {
-  return GetColorAt(GetIndexOf(command_id), color_type, color);
-}
-
-bool CefMenuModelImpl::GetColorAt(int index,
-                                  cef_menu_color_type_t color_type,
-                                  cef_color_t& color) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (color_type < 0 || color_type >= CEF_MENU_COLOR_NUM_VALUES) {
-    return false;
-  }
-
-  if (index == kDefaultIndex) {
-    color = default_colors_[color_type];
-    return true;
-  }
-
-  if (index >= 0 && index < static_cast<int>(items_.size())) {
-    Item& item = items_[index];
-    color = item.colors_[color_type];
-    return true;
-  }
-
-  return false;
-}
-
-bool CefMenuModelImpl::SetFontList(int command_id, const CefString& font_list) {
-  return SetFontListAt(GetIndexOf(command_id), font_list);
-}
-
-bool CefMenuModelImpl::SetFontListAt(int index, const CefString& font_list) {
-  if (!VerifyContext()) {
-    return false;
-  }
-
-  if (index == kDefaultIndex) {
-    if (font_list.empty()) {
-      has_default_font_list_ = false;
-    } else {
-      default_font_list_ = gfx::FontList(font_list);
-      has_default_font_list_ = true;
-    }
-    return true;
-  }
-
-  if (index >= 0 && index < static_cast<int>(items_.size())) {
-    Item& item = items_[index];
-    if (font_list.empty()) {
-      item.has_font_list_ = false;
-    } else {
-      item.font_list_ = gfx::FontList(font_list);
-      item.has_font_list_ = true;
-    }
     return true;
   }
   return false;
@@ -855,57 +404,6 @@ void CefMenuModelImpl::UnhandledCloseSubmenu(bool is_rtl) {
       base::BindOnce(&CefMenuModelImpl::OnUnhandledCloseSubmenu, this, is_rtl));
 }
 
-bool CefMenuModelImpl::GetTextColor(size_t index,
-                                    bool is_accelerator,
-                                    bool is_hovered,
-                                    SkColor* override_color) const {
-  if (index < items_.size()) {
-    const Item& item = items_[index];
-    if (!item.enabled_) {
-      // Use accelerator color for disabled item text.
-      is_accelerator = true;
-    }
-
-    const cef_menu_color_type_t color_type =
-        GetMenuColorType(true, is_accelerator, is_hovered);
-    if (item.colors_[color_type] != 0) {
-      *override_color = item.colors_[color_type];
-      return true;
-    }
-  }
-
-  const cef_menu_color_type_t color_type =
-      GetMenuColorType(true, is_accelerator, is_hovered);
-  if (default_colors_[color_type] != 0) {
-    *override_color = default_colors_[color_type];
-    return true;
-  }
-
-  return false;
-}
-
-bool CefMenuModelImpl::GetBackgroundColor(size_t index,
-                                          bool is_hovered,
-                                          SkColor* override_color) const {
-  const cef_menu_color_type_t color_type =
-      GetMenuColorType(false, false, is_hovered);
-
-  if (index < items_.size()) {
-    const Item& item = items_[index];
-    if (item.colors_[color_type] != 0) {
-      *override_color = item.colors_[color_type];
-      return true;
-    }
-  }
-
-  if (default_colors_[color_type] != 0) {
-    *override_color = default_colors_[color_type];
-    return true;
-  }
-
-  return false;
-}
-
 void CefMenuModelImpl::MenuWillShow() {
   if (!VerifyContext()) {
     return;
@@ -938,20 +436,6 @@ std::u16string CefMenuModelImpl::GetFormattedLabelAt(size_t index) {
     delegate_->FormatLabel(this, label);
   }
   return label;
-}
-
-const gfx::FontList* CefMenuModelImpl::GetLabelFontListAt(size_t index) const {
-  if (index < items_.size()) {
-    const Item& item = items_[index];
-    if (item.has_font_list_) {
-      return &item.font_list_;
-    }
-  }
-
-  if (has_default_font_list_) {
-    return &default_font_list_;
-  }
-  return nullptr;
 }
 
 bool CefMenuModelImpl::VerifyRefCount() {
@@ -1022,16 +506,6 @@ void CefMenuModelImpl::NotifyMenuClosed() {
 void CefMenuModelImpl::AppendItem(const Item& item) {
   ValidateItem(item);
   items_.push_back(item);
-}
-
-void CefMenuModelImpl::InsertItemAt(const Item& item, size_t index) {
-  // Sanitize the index.
-  if (index > items_.size()) {
-    index = items_.size();
-  }
-
-  ValidateItem(item);
-  items_.insert(items_.begin() + index, item);
 }
 
 void CefMenuModelImpl::ValidateItem(const Item& item) {

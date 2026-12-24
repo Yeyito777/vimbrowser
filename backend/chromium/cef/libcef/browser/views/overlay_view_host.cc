@@ -23,38 +23,10 @@ class CefOverlayControllerImpl : public CefOverlayController {
   CefOverlayControllerImpl(const CefOverlayControllerImpl&) = delete;
   CefOverlayControllerImpl& operator=(const CefOverlayControllerImpl&) = delete;
 
-  bool IsValid() override {
+  bool IsValid() {
     // View validity implies that CefOverlayViewHost is still valid, because the
     // Widget that it owns (and that owns the View) is still valid.
     return view_ && view_->IsValid();
-  }
-
-  bool IsSame(CefRefPtr<CefOverlayController> that) override {
-    return IsValid() && that && that->IsValid() &&
-           that->GetContentsView()->IsSame(view_);
-  }
-
-  CefRefPtr<CefView> GetContentsView() override { return view_; }
-
-  CefRefPtr<CefWindow> GetWindow() override {
-    if (IsValid()) {
-      return view_util::GetWindowFor(host_->window_view()->GetWidget());
-    }
-    return nullptr;
-  }
-
-  cef_docking_mode_t GetDockingMode() override {
-    if (IsValid()) {
-      return host_->docking_mode();
-    }
-    return CEF_DOCKING_MODE_TOP_LEFT;
-  }
-
-  void Destroy() override {
-    if (IsValid()) {
-      // Results in a call to Destroyed().
-      host_->Close();
-    }
   }
 
   void Destroyed() {
@@ -70,76 +42,6 @@ class CefOverlayControllerImpl : public CefOverlayController {
     }
   }
 
-  CefRect GetBounds() override {
-    if (IsValid()) {
-      const auto& bounds = host_->bounds();
-      return CefRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-    }
-    return CefRect();
-  }
-
-  CefRect GetBoundsInScreen() override {
-    if (IsValid()) {
-      const auto& bounds = host_->widget()->GetWindowBoundsInScreen();
-      return CefRect(bounds.x(), bounds.y(), bounds.width(), bounds.height());
-    }
-    return CefRect();
-  }
-
-  void SetSize(const CefSize& size) override {
-    if (IsValid() && host_->docking_mode() == CEF_DOCKING_MODE_CUSTOM) {
-      // Update the size without changing the origin.
-      const auto& origin = host_->bounds().origin();
-      host_->SetOverlayBounds(
-          gfx::Rect(origin, gfx::Size(size.width, size.height)));
-    }
-  }
-
-  CefSize GetSize() override {
-    const auto& bounds = GetBounds();
-    return CefSize(bounds.width, bounds.height);
-  }
-
-  void SetPosition(const CefPoint& position) override {
-    if (IsValid() && host_->docking_mode() == CEF_DOCKING_MODE_CUSTOM) {
-      // Update the origin without changing the size.
-      const auto& size = host_->bounds().size();
-      host_->SetOverlayBounds(
-          gfx::Rect(gfx::Point(position.x, position.y), size));
-    }
-  }
-
-  CefPoint GetPosition() override {
-    const auto& bounds = GetBounds();
-    return CefPoint(bounds.x, bounds.y);
-  }
-
-  void SetInsets(const CefInsets& insets) override {
-    if (IsValid() && host_->docking_mode() != CEF_DOCKING_MODE_CUSTOM) {
-      host_->SetOverlayInsets(insets);
-    }
-  }
-
-  CefInsets GetInsets() override {
-    if (IsValid()) {
-      return host_->insets();
-    }
-    return CefInsets();
-  }
-
-  void SizeToPreferredSize() override {
-    if (IsValid()) {
-      if (host_->docking_mode() == CEF_DOCKING_MODE_CUSTOM) {
-        // Update the size without changing the origin.
-        const auto& origin = host_->bounds().origin();
-        const auto& preferred_size = host_->view()->GetPreferredSize();
-        host_->SetOverlayBounds(gfx::Rect(origin, preferred_size));
-      } else {
-        host_->MoveIfNecessary();
-      }
-    }
-  }
-
   void SetVisible(bool visible) override {
     if (IsValid()) {
       if (visible) {
@@ -150,15 +52,6 @@ class CefOverlayControllerImpl : public CefOverlayController {
       }
     }
   }
-
-  bool IsVisible() override {
-    if (IsValid()) {
-      return host_->widget()->IsVisible();
-    }
-    return false;
-  }
-
-  bool IsDrawn() override { return IsVisible(); }
 
  private:
   raw_ptr<CefOverlayViewHost> host_;
@@ -295,14 +188,6 @@ void CefOverlayViewHost::SetOverlayBounds(const gfx::Rect& bounds) {
   bounds_changing_ = false;
 }
 
-void CefOverlayViewHost::SetOverlayInsets(const CefInsets& insets) {
-  if (insets == insets_) {
-    return;
-  }
-  insets_ = insets;
-  MoveIfNecessary();
-}
-
 void CefOverlayViewHost::OnViewBoundsChanged(views::View* observed_view) {
   MoveIfNecessary();
 }
@@ -325,7 +210,7 @@ gfx::Rect CefOverlayViewHost::ComputeBounds() const {
   // Swap left/right docking with RTL.
   const bool is_rtl = base::i18n::IsRTL();
 
-  // Dock to the correct corner, considering insets in the docking corner only.
+  // Dock to the correct corner.
   int x = widget_bounds.x();
   int y = widget_bounds.y();
   if (((docking_mode_ == CEF_DOCKING_MODE_TOP_RIGHT ||
@@ -334,15 +219,11 @@ gfx::Rect CefOverlayViewHost::ComputeBounds() const {
       ((docking_mode_ == CEF_DOCKING_MODE_TOP_LEFT ||
         docking_mode_ == CEF_DOCKING_MODE_BOTTOM_LEFT) &&
        is_rtl)) {
-    x += widget_bounds.width() - prefsize.width() - insets_.right;
-  } else {
-    x += insets_.left;
+    x += widget_bounds.width() - prefsize.width();
   }
   if (docking_mode_ == CEF_DOCKING_MODE_BOTTOM_LEFT ||
       docking_mode_ == CEF_DOCKING_MODE_BOTTOM_RIGHT) {
-    y += widget_bounds.height() - prefsize.height() - insets_.bottom;
-  } else {
-    y += insets_.top;
+    y += widget_bounds.height() - prefsize.height();
   }
 
   return gfx::Rect(x, y, prefsize.width(), prefsize.height());

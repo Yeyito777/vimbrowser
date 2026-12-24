@@ -51,11 +51,11 @@ CefRefPtr<CefValue> CefParseJSON(const void* json,
 
 CefString CefWriteJSON(CefRefPtr<CefValue> node,
                        cef_json_writer_options_t options) {
-  if (!node.get() || !node->IsValid()) {
+  CefValueImpl* impl = static_cast<CefValueImpl*>(node.get());
+  if (!impl || !impl->IsValid()) {
     return CefString();
   }
 
-  CefValueImpl* impl = static_cast<CefValueImpl*>(node.get());
   CefValueImpl::ScopedLockedValue scoped_value(impl);
 
   std::string json_string;

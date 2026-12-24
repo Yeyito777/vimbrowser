@@ -52,33 +52,24 @@ class CefRequestImpl : public CefRequest {
 
   CefRequestImpl();
 
-  bool IsReadOnly() override;
+  bool IsReadOnly();
   CefString GetURL() override;
-  void SetURL(const CefString& url) override;
+  void SetURL(const CefString& url);
   CefString GetMethod() override;
-  void SetMethod(const CefString& method) override;
-  void SetReferrer(const CefString& referrer_url,
-                   ReferrerPolicy policy) override;
-  CefString GetReferrerURL() override;
-  ReferrerPolicy GetReferrerPolicy() override;
+  void SetMethod(const CefString& method);
   CefRefPtr<CefPostData> GetPostData() override;
-  void SetPostData(CefRefPtr<CefPostData> postData) override;
   void GetHeaderMap(HeaderMap& headerMap) override;
-  void SetHeaderMap(const HeaderMap& headerMap) override;
-  CefString GetHeaderByName(const CefString& name) override;
   void SetHeaderByName(const CefString& name,
                        const CefString& value,
-                       bool overwrite) override;
+                       bool overwrite);
   void Set(const CefString& url,
            const CefString& method,
            CefRefPtr<CefPostData> postData,
            const HeaderMap& headerMap) override;
-  int GetFlags() override;
+  int GetFlags();
   void SetFlags(int flags) override;
-  CefString GetFirstPartyForCookies() override;
   void SetFirstPartyForCookies(const CefString& url) override;
   ResourceType GetResourceType() override;
-  TransitionType GetTransitionType() override;
   uint64_t GetIdentifier() override;
 
   // Populate this object from the ResourceRequest object.
@@ -91,9 +82,6 @@ class CefRequestImpl : public CefRequest {
   // Populate this object from the RedirectInfo object.
   void Set(const net::RedirectInfo& redirect_info);
 
-  // Populate this object from the HttpRequestHeaders object.
-  void Set(const net::HttpRequestHeaders& headers);
-
   // Populate this object from the NavigationParams object.
   // Called from throttle_handler.cc NavigationOnUIThread().
   void Set(content::NavigationHandle* navigation_handle);
@@ -102,10 +90,6 @@ class CefRequestImpl : public CefRequest {
   // Called from CefFrameEndpoint::LoadRequest().
   static void Get(const cef::mojom::RequestParamsPtr& params,
                   blink::WebURLRequest& request);
-
-  // Populate the RequestParams object from this object.
-  // Called from CefFrameHostImpl::LoadRequest().
-  void Get(cef::mojom::RequestParamsPtr& params) const;
 
   void SetReadOnly(bool read_only);
 
@@ -116,7 +100,6 @@ class CefRequestImpl : public CefRequest {
   // RevertChanges() before calling SetTrackChanges(false).
   void SetTrackChanges(bool track_changes, bool backup_on_change = false);
   void RevertChanges();
-  void DiscardChanges();
   uint8_t GetChanges() const;
 
   static network::mojom::ReferrerPolicy NetReferrerPolicyToBlinkReferrerPolicy(
@@ -188,13 +171,10 @@ class CefPostDataImpl : public CefPostData {
  public:
   CefPostDataImpl();
 
-  bool IsReadOnly() override;
   bool HasExcludedElements() override;
   size_t GetElementCount() override;
   void GetElements(ElementVector& elements) override;
-  bool RemoveElement(CefRefPtr<CefPostDataElement> element) override;
   bool AddElement(CefRefPtr<CefPostDataElement> element) override;
-  void RemoveElements() override;
 
   void Set(const network::ResourceRequestBody& body);
   scoped_refptr<network::ResourceRequestBody> GetBody() const;
@@ -232,9 +212,7 @@ class CefPostDataElementImpl : public CefPostDataElement {
   CefPostDataElementImpl();
   ~CefPostDataElementImpl() override;
 
-  bool IsReadOnly() override;
-  void SetToEmpty() override;
-  void SetToFile(const CefString& fileName) override;
+  void SetToFile(const CefString& fileName);
   void SetToBytes(size_t size, const void* bytes) override;
   Type GetType() override;
   CefString GetFile() override;

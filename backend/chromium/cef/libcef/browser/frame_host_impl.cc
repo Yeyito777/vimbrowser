@@ -146,12 +146,6 @@ void CefFrameHostImpl::ViewSource() {
           render_frame_host_->GetWeakDocumentPtr()));
 }
 
-void CefFrameHostImpl::LoadRequest(CefRefPtr<CefRequest> request) {
-  auto params = cef::mojom::RequestParams::New();
-  static_cast<CefRequestImpl*>(request.get())->Get(params);
-  LoadRequest(std::move(params));
-}
-
 void CefFrameHostImpl::LoadURL(const CefString& url) {
   LoadURLWithExtras(url, content::Referrer(), kPageTransitionExplicit,
                     std::string());
@@ -226,33 +220,6 @@ CefString CefFrameHostImpl::GetURL() {
 
 CefRefPtr<CefBrowser> CefFrameHostImpl::GetBrowser() {
   return GetBrowserHostBase().get();
-}
-
-CefRefPtr<CefURLRequest> CefFrameHostImpl::CreateURLRequest(
-    CefRefPtr<CefRequest> request,
-    CefRefPtr<CefURLRequestClient> client) {
-  if (!request || !client) {
-    return nullptr;
-  }
-
-  if (!CefTaskRunnerImpl::GetCurrentTaskRunner()) {
-    DCHECK(false) << "called on invalid thread";
-    return nullptr;
-  }
-
-  auto browser = GetBrowserHostBase();
-  if (!browser) {
-    return nullptr;
-  }
-
-  auto request_context = browser->request_context();
-
-  CefRefPtr<CefBrowserURLRequest> impl =
-      new CefBrowserURLRequest(this, request, client, request_context);
-  if (impl->Start()) {
-    return impl.get();
-  }
-  return nullptr;
 }
 
 void CefFrameHostImpl::SetFocused(bool focused) {

@@ -9,14 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d099c7aedced2713b39fe398f3043f1fd7a4ed8d$
+// $hash=c0cc2cf182f781c80c0c65a0e14ffa81ab6add49$
 //
 
-#include "libcef_dll/cpptoc/urlrequest_client_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
 #include "libcef_dll/ctocpp/frame_ctocpp.h"
-#include "libcef_dll/ctocpp/request_ctocpp.h"
-#include "libcef_dll/ctocpp/urlrequest_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
@@ -163,27 +160,6 @@ NO_SANITIZE("cfi-icall") void CefFrameCToCpp::ViewSource() {
 
   // Execute
   _struct->view_source(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefFrameCToCpp::LoadRequest(CefRefPtr<CefRequest> request) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->load_request) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: request; type: refptr_same
-  DCHECK(request.get());
-  if (!request.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->load_request(_struct,
-      CefRequestCToCpp_Unwrap(request));
 }
 
 NO_SANITIZE("cfi-icall") void CefFrameCToCpp::LoadURL(const CefString& url) {
@@ -354,36 +330,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefBrowser> CefFrameCToCpp::GetBrowser() {
 
   // Return type: refptr_same
   return CefBrowserCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefURLRequest> CefFrameCToCpp::CreateURLRequest(CefRefPtr<CefRequest> request, CefRefPtr<CefURLRequestClient> client) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->create_urlrequest) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: request; type: refptr_same
-  DCHECK(request.get());
-  if (!request.get()) {
-    return nullptr;
-  }
-  // Verify param: client; type: refptr_diff
-  DCHECK(client.get());
-  if (!client.get()) {
-    return nullptr;
-  }
-
-  // Execute
-  auto* _retval = _struct->create_urlrequest(_struct,
-      CefRequestCToCpp_Unwrap(request),
-      CefURLRequestClientCppToC_Wrap(client));
-
-  // Return type: refptr_same
-  return CefURLRequestCToCpp_Wrap(_retval);
 }
 
 // CONSTRUCTOR - Do not edit by hand.

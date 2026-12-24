@@ -65,22 +65,10 @@ class CefRequest : public virtual CefBaseRefCounted {
   static CefRefPtr<CefRequest> Create();
 
   ///
-  /// Returns true if this object is read-only.
-  ///
-  /*--cef()--*/
-  virtual bool IsReadOnly() = 0;
-
-  ///
   /// Get the fully qualified URL.
   ///
   /*--cef()--*/
   virtual CefString GetURL() = 0;
-
-  ///
-  /// Set the fully qualified URL.
-  ///
-  /*--cef()--*/
-  virtual void SetURL(const CefString& url) = 0;
 
   ///
   /// Get the request method type. The value will default to POST if post data
@@ -90,75 +78,16 @@ class CefRequest : public virtual CefBaseRefCounted {
   virtual CefString GetMethod() = 0;
 
   ///
-  /// Set the request method type.
-  ///
-  /*--cef()--*/
-  virtual void SetMethod(const CefString& method) = 0;
-
-  ///
-  /// Set the referrer URL and policy. If non-empty the referrer URL must be
-  /// fully qualified with an HTTP or HTTPS scheme component. Any username,
-  /// password or ref component will be removed.
-  ///
-  /*--cef(optional_param=referrer_url)--*/
-  virtual void SetReferrer(const CefString& referrer_url,
-                           ReferrerPolicy policy) = 0;
-
-  ///
-  /// Get the referrer URL.
-  ///
-  /*--cef()--*/
-  virtual CefString GetReferrerURL() = 0;
-
-  ///
-  /// Get the referrer policy.
-  ///
-  /*--cef(default_retval=REFERRER_POLICY_DEFAULT)--*/
-  virtual ReferrerPolicy GetReferrerPolicy() = 0;
-
-  ///
   /// Get the post data.
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefPostData> GetPostData() = 0;
 
   ///
-  /// Set the post data.
-  ///
-  /*--cef()--*/
-  virtual void SetPostData(CefRefPtr<CefPostData> postData) = 0;
-
-  ///
   /// Get the header values. Will not include the Referer value if any.
   ///
   /*--cef()--*/
   virtual void GetHeaderMap(HeaderMap& headerMap) = 0;
-
-  ///
-  /// Set the header values. If a Referer value exists in the header map it will
-  /// be removed and ignored.
-  ///
-  /*--cef()--*/
-  virtual void SetHeaderMap(const HeaderMap& headerMap) = 0;
-
-  ///
-  /// Returns the first header value for |name| or an empty string if not found.
-  /// Will not return the Referer value if any. Use GetHeaderMap instead if
-  /// |name| might have multiple values.
-  ///
-  /*--cef()--*/
-  virtual CefString GetHeaderByName(const CefString& name) = 0;
-
-  ///
-  /// Set the header |name| to |value|. If |overwrite| is true any existing
-  /// values will be replaced with the new value. If |overwrite| is false any
-  /// existing values will not be overwritten. The Referer value cannot be set
-  /// using this method.
-  ///
-  /*--cef(optional_param=value)--*/
-  virtual void SetHeaderByName(const CefString& name,
-                               const CefString& value,
-                               bool overwrite) = 0;
 
   ///
   /// Set all values at one time.
@@ -170,25 +99,11 @@ class CefRequest : public virtual CefBaseRefCounted {
                    const HeaderMap& headerMap) = 0;
 
   ///
-  /// Get the flags used in combination with CefURLRequest. See
-  /// cef_urlrequest_flags_t for supported values.
-  ///
-  /*--cef(default_retval=UR_FLAG_NONE)--*/
-  virtual int GetFlags() = 0;
-
-  ///
   /// Set the flags used in combination with CefURLRequest.  See
   /// cef_urlrequest_flags_t for supported values.
   ///
   /*--cef()--*/
   virtual void SetFlags(int flags) = 0;
-
-  ///
-  /// Get the URL to the first party for cookies used in combination with
-  /// CefURLRequest.
-  ///
-  /*--cef()--*/
-  virtual CefString GetFirstPartyForCookies() = 0;
 
   ///
   /// Set the URL to the first party for cookies used in combination with
@@ -203,14 +118,6 @@ class CefRequest : public virtual CefBaseRefCounted {
   ///
   /*--cef(default_retval=RT_SUB_RESOURCE)--*/
   virtual ResourceType GetResourceType() = 0;
-
-  ///
-  /// Get the transition type for this request. Only available in the browser
-  /// process and only applies to requests that represent a main frame or
-  /// sub-frame navigation.
-  ///
-  /*--cef(default_retval=TT_EXPLICIT)--*/
-  virtual TransitionType GetTransitionType() = 0;
 
   ///
   /// Returns the globally unique identifier for this request or 0 if not
@@ -237,12 +144,6 @@ class CefPostData : public virtual CefBaseRefCounted {
   static CefRefPtr<CefPostData> Create();
 
   ///
-  /// Returns true if this object is read-only.
-  ///
-  /*--cef()--*/
-  virtual bool IsReadOnly() = 0;
-
-  ///
   /// Returns true if the underlying POST data includes elements that are not
   /// represented by this CefPostData object (for example, multi-part file
   /// upload data). Modifying CefPostData objects with excluded elements may
@@ -264,23 +165,10 @@ class CefPostData : public virtual CefBaseRefCounted {
   virtual void GetElements(ElementVector& elements) = 0;
 
   ///
-  /// Remove the specified post data element.  Returns true if the removal
-  /// succeeds.
-  ///
-  /*--cef()--*/
-  virtual bool RemoveElement(CefRefPtr<CefPostDataElement> element) = 0;
-
-  ///
   /// Add the specified post data element.  Returns true if the add succeeds.
   ///
   /*--cef()--*/
   virtual bool AddElement(CefRefPtr<CefPostDataElement> element) = 0;
-
-  ///
-  /// Remove all existing post data elements.
-  ///
-  /*--cef()--*/
-  virtual void RemoveElements() = 0;
 };
 
 ///
@@ -300,24 +188,6 @@ class CefPostDataElement : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   static CefRefPtr<CefPostDataElement> Create();
-
-  ///
-  /// Returns true if this object is read-only.
-  ///
-  /*--cef()--*/
-  virtual bool IsReadOnly() = 0;
-
-  ///
-  /// Remove all contents from the post data element.
-  ///
-  /*--cef()--*/
-  virtual void SetToEmpty() = 0;
-
-  ///
-  /// The post data element will represent a file.
-  ///
-  /*--cef()--*/
-  virtual void SetToFile(const CefString& fileName) = 0;
 
   ///
   /// The post data element will represent bytes.  The bytes passed

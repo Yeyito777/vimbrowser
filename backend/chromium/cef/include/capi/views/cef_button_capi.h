@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=c915755db112075b298278637b6957707913a188$
+// $hash=0707a27585f1faa272e87da3aecf16f693628619$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BUTTON_CAPI_H_
@@ -80,12 +80,6 @@ typedef struct _cef_button_t {
   /// Sets the Button will use an ink drop effect for displaying state changes.
   ///
   void (CEF_CALLBACK *set_ink_drop_enabled)(struct _cef_button_t* self, int enabled);
-
-  ///
-  /// Sets the tooltip text that will be displayed when the user hovers the
-  /// mouse cursor over the Button.
-  ///
-  void (CEF_CALLBACK *set_tooltip_text)(struct _cef_button_t* self, const cef_string_t* tooltip_text);
 
   ///
   /// Sets the accessible name that will be exposed to assistive technology

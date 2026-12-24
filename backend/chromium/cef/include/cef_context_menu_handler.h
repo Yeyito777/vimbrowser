@@ -215,13 +215,6 @@ class CefContextMenuParams : public virtual CefBaseRefCounted {
   virtual CefString GetFrameUrl() = 0;
 
   ///
-  /// Returns the character encoding of the subframe that the context menu was
-  /// invoked on.
-  ///
-  /*--cef()--*/
-  virtual CefString GetFrameCharset() = 0;
-
-  ///
   /// Returns the type of context node that the context menu was invoked on.
   ///
   /*--cef(default_retval=CM_MEDIATYPE_NONE)--*/
@@ -275,13 +268,6 @@ class CefContextMenuParams : public virtual CefBaseRefCounted {
   ///
   /*--cef(default_retval=CM_EDITFLAG_NONE)--*/
   virtual EditStateFlags GetEditStateFlags() = 0;
-
-  ///
-  /// Returns true if the context menu contains items specified by the renderer
-  /// process.
-  ///
-  /*--cef()--*/
-  virtual bool IsCustomMenu() = 0;
 };
 
 #endif  // CEF_INCLUDE_CEF_CONTEXT_MENU_HANDLER_H_

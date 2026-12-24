@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6be82a743d3949fbafe7cc15ea74d449e02b1452$
+// $hash=c49a8014a3f27954973d99b79d37c954b19ce77b$
 //
 
 #include "libcef_dll/ctocpp/views/box_layout_ctocpp.h"
@@ -40,27 +40,6 @@ NO_SANITIZE("cfi-icall") void CefBoxLayoutCToCpp::SetFlexForView(CefRefPtr<CefVi
   _struct->set_flex_for_view(_struct,
       CefViewCToCpp_Unwrap(view),
       flex);
-}
-
-NO_SANITIZE("cfi-icall") void CefBoxLayoutCToCpp::ClearFlexForView(CefRefPtr<CefView> view) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->clear_flex_for_view) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_same
-  DCHECK(view.get());
-  if (!view.get()) {
-    return;
-  }
-
-  // Execute
-  _struct->clear_flex_for_view(_struct,
-      CefViewCToCpp_Unwrap(view));
 }
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefBoxLayout> CefBoxLayoutCToCpp::AsBoxLayout() {

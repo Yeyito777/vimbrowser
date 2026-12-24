@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=00788883066995f23d01f1a656434928684b9782$
+// $hash=519b8df7fbe05d75cea7aaf206aa191c8871e06c$
 //
 
 #include "libcef_dll/cpptoc/cookie_manager_cpptoc.h"
@@ -63,57 +63,6 @@ namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
 
-int CEF_CALLBACK request_context_is_same(struct _cef_request_context_t* self, cef_request_context_t* other) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: other; type: refptr_same
-  DCHECK(other);
-  if (!other) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefRequestContextCppToC::Get(self)->IsSame(
-      CefRequestContextCppToC_Unwrap(other));
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK request_context_is_global(struct _cef_request_context_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefRequestContextCppToC::Get(self)->IsGlobal();
-
-  // Return type: bool
-  return _retval;
-}
-
-struct _cef_request_context_handler_t* CEF_CALLBACK request_context_get_handler(struct _cef_request_context_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefRequestContextHandler> _retval = CefRequestContextCppToC::Get(self)->GetHandler();
-
-  // Return type: refptr_diff
-  return CefRequestContextHandlerCToCpp_Unwrap(_retval);
-}
-
 struct _cef_cookie_manager_t* CEF_CALLBACK request_context_get_cookie_manager(struct _cef_request_context_t* self, struct _cef_completion_callback_t* callback) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -136,9 +85,6 @@ struct _cef_cookie_manager_t* CEF_CALLBACK request_context_get_cookie_manager(st
 // CONSTRUCTOR - Do not edit by hand.
 
 CefRequestContextCppToC::CefRequestContextCppToC() {
-  GetStruct()->is_same = request_context_is_same;
-  GetStruct()->is_global = request_context_is_global;
-  GetStruct()->get_handler = request_context_get_handler;
   GetStruct()->get_cookie_manager = request_context_get_cookie_manager;
 }
 

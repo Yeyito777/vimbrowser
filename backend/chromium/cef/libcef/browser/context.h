@@ -77,7 +77,6 @@ class CefContext {
   // UI thread.
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);
-  bool HasObserver(Observer* observer) const;
 
  private:
   void OnContextInitialized();

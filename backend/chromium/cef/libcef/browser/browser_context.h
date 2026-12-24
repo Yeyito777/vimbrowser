@@ -139,8 +139,6 @@ class CefBrowserContext final : public ProfileObserver {
     return sole_context_handler_;
   }
 
-  network::mojom::NetworkContext* GetNetworkContext();
-
   using CookieableSchemes = std::optional<std::vector<std::string>>;
 
   // Returns the schemes associated with this context specifically, or the

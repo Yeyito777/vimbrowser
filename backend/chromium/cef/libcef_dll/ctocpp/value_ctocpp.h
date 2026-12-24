@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=77e27007befb902300e95f88b11eb1240a894c8c$
+// $hash=92c91826e9cc565e1e0f513d04c84ef249add76e$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VALUE_CTOCPP_H_
@@ -33,28 +33,9 @@ class CefValueCToCpp
   virtual ~CefValueCToCpp();
 
   // CefValue methods.
-  bool IsValid() override;
-  bool IsOwned() override;
-  bool IsReadOnly() override;
-  bool IsSame(CefRefPtr<CefValue> that) override;
-  bool IsEqual(CefRefPtr<CefValue> that) override;
-  CefRefPtr<CefValue> Copy() override;
   CefValueType GetType() override;
-  bool GetBool() override;
-  int GetInt() override;
-  double GetDouble() override;
-  CefString GetString() override;
-  CefRefPtr<CefBinaryValue> GetBinary() override;
   CefRefPtr<CefDictionaryValue> GetDictionary() override;
-  CefRefPtr<CefListValue> GetList() override;
-  bool SetNull() override;
-  bool SetBool(bool value) override;
-  bool SetInt(int value) override;
-  bool SetDouble(double value) override;
-  bool SetString(const CefString& value) override;
-  bool SetBinary(CefRefPtr<CefBinaryValue> value) override;
   bool SetDictionary(CefRefPtr<CefDictionaryValue> value) override;
-  bool SetList(CefRefPtr<CefListValue> value) override;
 };
 
 constexpr auto CefValueCToCpp_Wrap = CefValueCToCpp::Wrap;

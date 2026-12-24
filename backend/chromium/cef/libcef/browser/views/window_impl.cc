@@ -104,13 +104,6 @@ void CefWindowImpl::Show() {
   }
 }
 
-void CefWindowImpl::Hide() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_) {
-    widget_->Hide();
-  }
-}
-
 void CefWindowImpl::CenterWindow(const CefSize& size) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (widget_) {
@@ -125,26 +118,12 @@ void CefWindowImpl::Close() {
   }
 }
 
-void CefWindowImpl::Activate() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_ && widget_->CanActivate() && !widget_->IsActive()) {
-    widget_->Activate();
-  }
-}
-
 bool CefWindowImpl::IsActive() {
   CEF_REQUIRE_VALID_RETURN(false);
   if (widget_) {
     return widget_->IsActive();
   }
   return false;
-}
-
-void CefWindowImpl::Restore() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_ && (widget_->IsMaximized() || widget_->IsMinimized())) {
-    widget_->Restore();
-  }
 }
 
 void CefWindowImpl::SetFullscreen(bool fullscreen) {
@@ -167,14 +146,6 @@ void CefWindowImpl::SetTitle(const CefString& title) {
   if (root_view()) {
     root_view()->SetTitle(title);
   }
-}
-
-CefString CefWindowImpl::GetTitle() {
-  CEF_REQUIRE_VALID_RETURN(CefString());
-  if (root_view()) {
-    return root_view()->title();
-  }
-  return CefString();
 }
 
 CefRefPtr<CefOverlayController> CefWindowImpl::AddOverlayView(
@@ -230,44 +201,12 @@ void CefWindowImpl::SetSize(const CefSize& size) {
   }
 }
 
-void CefWindowImpl::SetPosition(const CefPoint& position) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_) {
-    gfx::Rect bounds = widget_->GetWindowBoundsInScreen();
-    bounds.set_origin(gfx::Point(position.x, position.y));
-    widget_->SetBounds(bounds);
-  }
-}
-
-void CefWindowImpl::SizeToPreferredSize() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (widget_) {
-    if (widget_->non_client_view()) {
-      widget_->SetSize(widget_->non_client_view()->GetPreferredSize());
-    } else {
-      widget_->SetSize(root_view()->GetPreferredSize());
-    }
-  }
-}
-
 void CefWindowImpl::SetVisible(bool visible) {
   if (visible) {
     Show();
-  } else {
-    Hide();
+  } else if (IsValid() && widget_) {
+    widget_->Hide();
   }
-}
-
-bool CefWindowImpl::IsVisible() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  if (widget_) {
-    return widget_->IsVisible();
-  }
-  return false;
-}
-
-bool CefWindowImpl::IsDrawn() {
-  return IsVisible();
 }
 
 void CefWindowImpl::SetBackgroundColor(cef_color_t color) {

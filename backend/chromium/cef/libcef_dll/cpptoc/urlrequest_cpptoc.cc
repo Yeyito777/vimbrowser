@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=d7897dc5216671a544885200ca855062a3c09b09$
+// $hash=9f323c4d18fd8b3b48ce35ca5d0e0b83c0a5e1e8$
 //
 
 #include "libcef_dll/cpptoc/request_context_cpptoc.h"
@@ -52,40 +52,6 @@ namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
 
-struct _cef_request_t* CEF_CALLBACK urlrequest_get_request(struct _cef_urlrequest_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefRequest> _retval = CefURLRequestCppToC::Get(self)->GetRequest();
-
-  // Return type: refptr_same
-  return CefRequestCppToC_Wrap(_retval);
-}
-
-struct _cef_urlrequest_client_t* CEF_CALLBACK urlrequest_get_client(struct _cef_urlrequest_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefURLRequestClient> _retval = CefURLRequestCppToC::Get(self)->GetClient();
-
-  // Return type: refptr_diff
-  return CefURLRequestClientCToCpp_Unwrap(_retval);
-}
-
 cef_urlrequest_status_t CEF_CALLBACK urlrequest_get_request_status(struct _cef_urlrequest_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -98,23 +64,6 @@ cef_urlrequest_status_t CEF_CALLBACK urlrequest_get_request_status(struct _cef_u
 
   // Execute
   cef_urlrequest_status_t _retval = CefURLRequestCppToC::Get(self)->GetRequestStatus();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_errorcode_t CEF_CALLBACK urlrequest_get_request_error(struct _cef_urlrequest_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return ERR_NONE;
-  }
-
-  // Execute
-  cef_errorcode_t _retval = CefURLRequestCppToC::Get(self)->GetRequestError();
 
   // Return type: simple
   return _retval;
@@ -137,23 +86,6 @@ struct _cef_response_t* CEF_CALLBACK urlrequest_get_response(struct _cef_urlrequ
   return CefResponseCppToC_Wrap(_retval);
 }
 
-int CEF_CALLBACK urlrequest_response_was_cached(struct _cef_urlrequest_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefURLRequestCppToC::Get(self)->ResponseWasCached();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK urlrequest_cancel(struct _cef_urlrequest_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -173,12 +105,8 @@ void CEF_CALLBACK urlrequest_cancel(struct _cef_urlrequest_t* self) {
 // CONSTRUCTOR - Do not edit by hand.
 
 CefURLRequestCppToC::CefURLRequestCppToC() {
-  GetStruct()->get_request = urlrequest_get_request;
-  GetStruct()->get_client = urlrequest_get_client;
   GetStruct()->get_request_status = urlrequest_get_request_status;
-  GetStruct()->get_request_error = urlrequest_get_request_error;
   GetStruct()->get_response = urlrequest_get_response;
-  GetStruct()->response_was_cached = urlrequest_response_was_cached;
   GetStruct()->cancel = urlrequest_cancel;
 }
 

@@ -56,11 +56,6 @@ void CefDevToolsWindowRunner::CloseDevTools() {
   }
 }
 
-bool CefDevToolsWindowRunner::HasDevTools() {
-  CEF_REQUIRE_UIT();
-  return !!devtools_frontend_;
-}
-
 void CefDevToolsWindowRunner::OnFrontendDestroyed() {
   CEF_REQUIRE_UIT();
   devtools_frontend_ = nullptr;

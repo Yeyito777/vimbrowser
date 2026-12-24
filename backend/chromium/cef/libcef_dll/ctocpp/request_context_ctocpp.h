@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=33d2603400834a832b84b6d121df689958c94359$
+// $hash=a7cdabf15786a7e75b4629ffc34f652be19ec2d3$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_REQUEST_CONTEXT_CTOCPP_H_
@@ -35,9 +35,6 @@ class CefRequestContextCToCpp
   virtual ~CefRequestContextCToCpp();
 
   // CefRequestContext methods.
-  bool IsSame(CefRefPtr<CefRequestContext> other) override;
-  bool IsGlobal() override;
-  CefRefPtr<CefRequestContextHandler> GetHandler() override;
   CefRefPtr<CefCookieManager> GetCookieManager(CefRefPtr<CefCompletionCallback> callback) override;
 };
 

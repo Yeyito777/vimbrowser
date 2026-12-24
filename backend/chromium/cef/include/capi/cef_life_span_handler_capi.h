@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=1ca1735990fea6c136e8cd0dc083f6564580ed8a$
+// $hash=c4fdcb5445c9e5818c362095cb931ade0f08a5da$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_LIFE_SPAN_HANDLER_CAPI_H_
@@ -111,7 +111,7 @@ typedef struct _cef_life_span_handler_t {
   /// Called when an Alloy style browser is ready to be closed, meaning that the
   /// close has already been initiated and that JavaScript unload handlers have
   /// already executed or should be ignored. This may result directly from a
-  /// call to cef_browser_host_t::[Try]close_browser() or indirectly if the
+  /// call to cef_browser_host_t::[Try]CloseBrowser() or indirectly if the
   /// browser's top-level parent window was created by CEF and the user attempts
   /// to close that window (by clicking the 'X', for example). do_close() will
   /// not be called if the browser's host window/view has already been destroyed
@@ -139,11 +139,11 @@ typedef struct _cef_life_span_handler_t {
   /// If the browser's top-level parent window requires a non-standard close
   /// notification then send that notification from do_close() and return true
   /// (1). You are still required to complete the browser close as soon as
-  /// possible (either by calling [Try]close_browser() or by proceeding with
+  /// possible (either by calling [Try]CloseBrowser() or by proceeding with
   /// window/view hierarchy tear-down), otherwise the browser will be left in a
   /// partially closed state that interferes with proper functioning. Top-level
   /// windows created on the browser process UI thread can alternately call
-  /// cef_browser_host_t::is_ready_to_be_closed() in the close handler to check
+  /// cef_browser_host_t::IsReadyToBeClosed() in the close handler to check
   /// close status instead of relying on custom do_close() handling. See
   /// documentation on that function for additional details.
   ///

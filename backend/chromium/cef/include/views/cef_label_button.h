@@ -68,28 +68,6 @@ class CefLabelButton : public CefButton {
   virtual void SetText(const CefString& text) = 0;
 
   ///
-  /// Returns the text shown on the LabelButton.
-  ///
-  /*--cef()--*/
-  virtual CefString GetText() = 0;
-
-  ///
-  /// Sets the image shown for |button_state|. When this Button is drawn if no
-  /// image exists for the current state then the image for
-  /// CEF_BUTTON_STATE_NORMAL, if any, will be shown.
-  ///
-  /*--cef(optional_param=image)--*/
-  virtual void SetImage(cef_button_state_t button_state,
-                        CefRefPtr<CefImage> image) = 0;
-
-  ///
-  /// Returns the image shown for |button_state|. If no image exists for that
-  /// state then the image for CEF_BUTTON_STATE_NORMAL will be returned.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefImage> GetImage(cef_button_state_t button_state) = 0;
-
-  ///
   /// Sets the text color shown for the specified button |for_state| to |color|.
   ///
   /*--cef()--*/
@@ -123,18 +101,6 @@ class CefLabelButton : public CefButton {
   ///
   /*--cef()--*/
   virtual void SetHorizontalAlignment(cef_horizontal_alignment_t alignment) = 0;
-
-  ///
-  /// Reset the minimum size of this LabelButton to |size|.
-  ///
-  /*--cef()--*/
-  virtual void SetMinimumSize(const CefSize& size) = 0;
-
-  ///
-  /// Reset the maximum size of this LabelButton to |size|.
-  ///
-  /*--cef()--*/
-  virtual void SetMaximumSize(const CefSize& size) = 0;
 };
 
 #endif  // CEF_INCLUDE_VIEWS_CEF_LABEL_BUTTON_H_

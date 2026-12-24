@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=76a63916e74cee7e5537ea8a4bbcff863fd70be6$
+// $hash=ad9a80bf615272d525141e71e25a19b998f1b259$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_RESPONSE_CTOCPP_H_
@@ -33,23 +33,12 @@ class CefResponseCToCpp
   virtual ~CefResponseCToCpp();
 
   // CefResponse methods.
-  bool IsReadOnly() override;
   cef_errorcode_t GetError() override;
-  void SetError(cef_errorcode_t error) override;
   int GetStatus() override;
-  void SetStatus(int status) override;
   CefString GetStatusText() override;
-  void SetStatusText(const CefString& statusText) override;
   CefString GetMimeType() override;
-  void SetMimeType(const CefString& mimeType) override;
-  CefString GetCharset() override;
-  void SetCharset(const CefString& charset) override;
-  CefString GetHeaderByName(const CefString& name) override;
-  void SetHeaderByName(const CefString& name, const CefString& value, bool overwrite) override;
   void GetHeaderMap(HeaderMap& headerMap) override;
-  void SetHeaderMap(const HeaderMap& headerMap) override;
   CefString GetURL() override;
-  void SetURL(const CefString& url) override;
 };
 
 constexpr auto CefResponseCToCpp_Wrap = CefResponseCToCpp::Wrap;

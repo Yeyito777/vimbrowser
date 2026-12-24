@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e1fc2add98dd80ec848794cf2e87ca924a92e4e0$
+// $hash=4b0e76e02f369009df632e4cc6f00b94f38663c3$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_OVERLAY_CONTROLLER_CTOCPP_H_
@@ -37,25 +37,8 @@ class CefOverlayControllerCToCpp
   virtual ~CefOverlayControllerCToCpp();
 
   // CefOverlayController methods.
-  bool IsValid() override;
-  bool IsSame(CefRefPtr<CefOverlayController> that) override;
-  CefRefPtr<CefView> GetContentsView() override;
-  CefRefPtr<CefWindow> GetWindow() override;
-  cef_docking_mode_t GetDockingMode() override;
-  void Destroy() override;
   void SetBounds(const CefRect& bounds) override;
-  CefRect GetBounds() override;
-  CefRect GetBoundsInScreen() override;
-  void SetSize(const CefSize& size) override;
-  CefSize GetSize() override;
-  void SetPosition(const CefPoint& position) override;
-  CefPoint GetPosition() override;
-  void SetInsets(const CefInsets& insets) override;
-  CefInsets GetInsets() override;
-  void SizeToPreferredSize() override;
   void SetVisible(bool visible) override;
-  bool IsVisible() override;
-  bool IsDrawn() override;
 };
 
 constexpr auto CefOverlayControllerCToCpp_Wrap = CefOverlayControllerCToCpp::Wrap;

@@ -21,10 +21,6 @@ class CefBrowserURLRequest : public CefURLRequest {
  public:
   class Context;
 
-  // TODO(network): After the old network code path is deleted move the
-  // CefURLRequestClient::GetAuthCredentials callback to the context thread and
-  // return just the CefBrowserURLRequest object here. The *Client object can
-  // then be retrieved by calling GetClient() from the required thread.
   using RequestInfo = std::pair<CefRefPtr<CefBrowserURLRequest>,
                                 CefRefPtr<CefURLRequestClient>>;
 
@@ -43,13 +39,8 @@ class CefBrowserURLRequest : public CefURLRequest {
 
   bool Start();
 
-  // CefURLRequest methods.
-  CefRefPtr<CefRequest> GetRequest() override;
-  CefRefPtr<CefURLRequestClient> GetClient() override;
   Status GetRequestStatus() override;
-  ErrorCode GetRequestError() override;
   CefRefPtr<CefResponse> GetResponse() override;
-  bool ResponseWasCached() override;
   void Cancel() override;
 
  private:

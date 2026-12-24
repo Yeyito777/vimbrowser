@@ -312,10 +312,6 @@ void CefNativeHostWindow::BrowserDestroyed(CefBrowserHostBase* browser) {
   }
 }
 
-CefWindowHandle CefNativeHostWindow::GetHandle() const {
-  return info_.view;
-}
-
 views::Widget* CefNativeHostWindow::GetWidget() const {
   // The page sits directly in an NSView.
   return nullptr;

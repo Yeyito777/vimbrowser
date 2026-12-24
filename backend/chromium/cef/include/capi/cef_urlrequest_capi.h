@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=7795098ebbd98b07f24a2a687f4762c80d79e9d7$
+// $hash=44a1157c2e55887e638777fc774d01dce1945fac$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_URLREQUEST_CAPI_H_
@@ -68,26 +68,9 @@ typedef struct _cef_urlrequest_t {
   cef_base_ref_counted_t base;
 
   ///
-  /// Returns the request object used to create this URL request. The returned
-  /// object is read-only and should not be modified.
-  ///
-  struct _cef_request_t* (CEF_CALLBACK *get_request)(struct _cef_urlrequest_t* self);
-
-  ///
-  /// Returns the client.
-  ///
-  struct _cef_urlrequest_client_t* (CEF_CALLBACK *get_client)(struct _cef_urlrequest_t* self);
-
-  ///
   /// Returns the request status.
   ///
   cef_urlrequest_status_t (CEF_CALLBACK *get_request_status)(struct _cef_urlrequest_t* self);
-
-  ///
-  /// Returns the request error if status is UR_CANCELED or UR_FAILED, or 0
-  /// otherwise.
-  ///
-  cef_errorcode_t (CEF_CALLBACK *get_request_error)(struct _cef_urlrequest_t* self);
 
   ///
   /// Returns the response, or NULL if no response information is available.
@@ -95,12 +78,6 @@ typedef struct _cef_urlrequest_t {
   /// completed. The returned object is read-only and should not be modified.
   ///
   struct _cef_response_t* (CEF_CALLBACK *get_response)(struct _cef_urlrequest_t* self);
-
-  ///
-  /// Returns true (1) if the response body was served from the cache. This
-  /// includes responses for which revalidation was required.
-  ///
-  int (CEF_CALLBACK *response_was_cached)(struct _cef_urlrequest_t* self);
 
   ///
   /// Cancel the request.

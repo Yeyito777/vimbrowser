@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=21a208d051791fc41d109da15cf5e45f596111b2$
+// $hash=7298dbdc9e5256efa7e00e68a6eca33fd102a312$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_REQUEST_CONTEXT_CAPI_H_
@@ -72,24 +72,6 @@ typedef struct _cef_request_context_t {
   /// Base structure.
   ///
   cef_base_ref_counted_t base;
-
-  ///
-  /// Returns true (1) if this object is pointing to the same context as |that|
-  /// object.
-  ///
-  int (CEF_CALLBACK *is_same)(struct _cef_request_context_t* self, struct _cef_request_context_t* other);
-
-  ///
-  /// Returns true (1) if this object is the global context. The global context
-  /// is used by default when creating a browser or URL request with a NULL
-  /// context argument.
-  ///
-  int (CEF_CALLBACK *is_global)(struct _cef_request_context_t* self);
-
-  ///
-  /// Returns the handler for this context if any.
-  ///
-  struct _cef_request_context_handler_t* (CEF_CALLBACK *get_handler)(struct _cef_request_context_t* self);
 
   ///
   /// Returns the cookie manager for this object. If |callback| is non-NULL it

@@ -186,11 +186,9 @@ class CefBrowserURLRequest::Context
     OnComplete(false);
   }
 
-  CefRefPtr<CefRequest> request() const { return request_.get(); }
   CefRefPtr<CefURLRequestClient> client() const { return client_; }
   CefURLRequest::Status status() const { return status_; }
   CefRefPtr<CefResponse> response() const { return response_.get(); }
-  bool response_was_cached() const { return response_was_cached_; }
 
   inline bool CalledOnValidThread() {
     return task_runner_->RunsTasksInCurrentSequence();
@@ -535,8 +533,6 @@ class CefBrowserURLRequest::Context
       response_->SetURL(loader_->GetFinalURL().spec());
       response_->SetError(static_cast<cef_errorcode_t>(loader_->NetError()));
       response_->SetReadOnly(true);
-
-      response_was_cached_ = loader_->LoadedFromCache();
     }
 
     if (success) {
@@ -602,7 +598,6 @@ class CefBrowserURLRequest::Context
 
   CefURLRequest::Status status_ = UR_IO_PENDING;
   CefRefPtr<CefResponseImpl> response_;
-  bool response_was_cached_ = false;
   int64_t upload_data_size_ = 0;
   int64_t download_data_size_ = -1;
   bool got_upload_progress_complete_ = false;
@@ -648,20 +643,6 @@ bool CefBrowserURLRequest::Start() {
   return context_->Start();
 }
 
-CefRefPtr<CefRequest> CefBrowserURLRequest::GetRequest() {
-  if (!VerifyContext()) {
-    return nullptr;
-  }
-  return context_->request();
-}
-
-CefRefPtr<CefURLRequestClient> CefBrowserURLRequest::GetClient() {
-  if (!VerifyContext()) {
-    return nullptr;
-  }
-  return context_->client();
-}
-
 CefURLRequest::Status CefBrowserURLRequest::GetRequestStatus() {
   if (!VerifyContext()) {
     return UR_UNKNOWN;
@@ -669,25 +650,11 @@ CefURLRequest::Status CefBrowserURLRequest::GetRequestStatus() {
   return context_->status();
 }
 
-CefURLRequest::ErrorCode CefBrowserURLRequest::GetRequestError() {
-  if (!VerifyContext()) {
-    return ERR_NONE;
-  }
-  return context_->response()->GetError();
-}
-
 CefRefPtr<CefResponse> CefBrowserURLRequest::GetResponse() {
   if (!VerifyContext()) {
     return nullptr;
   }
   return context_->response();
-}
-
-bool CefBrowserURLRequest::ResponseWasCached() {
-  if (!VerifyContext()) {
-    return false;
-  }
-  return context_->response_was_cached();
 }
 
 void CefBrowserURLRequest::Cancel() {

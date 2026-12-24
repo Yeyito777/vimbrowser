@@ -117,16 +117,6 @@ class CefFrame : public virtual CefBaseRefCounted {
   virtual void ViewSource() = 0;
 
   ///
-  /// Load the request represented by the |request| object.
-  ///
-  /// WARNING: This method will fail with "bad IPC message" reason
-  /// INVALID_INITIATOR_ORIGIN (213) unless you first navigate to the
-  /// request origin using some other mechanism (LoadURL, link click, etc).
-  ///
-  /*--cef()--*/
-  virtual void LoadRequest(CefRefPtr<CefRequest> request) = 0;
-
-  ///
   /// Load the specified |url|.
   ///
   /*--cef()--*/
@@ -191,25 +181,6 @@ class CefFrame : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefBrowser> GetBrowser() = 0;
-
-  ///
-  /// Create a new URL request that will be treated as originating from this
-  /// frame and the associated browser. Use CefURLRequest::Create instead if you
-  /// do not want the request to have this association, in which case it may be
-  /// handled differently (see documentation on that method). A request created
-  /// with this method may only originate from the browser process, and will
-  /// behave as follows:
-  ///   - It may be intercepted by the client via CefResourceRequestHandler.
-  ///   - POST data may only contain a single element of type PDE_TYPE_FILE or
-  ///     PDE_TYPE_BYTES.
-  ///
-  /// The |request| object will be marked as read-only after calling this
-  /// method.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefURLRequest> CreateURLRequest(
-      CefRefPtr<CefRequest> request,
-      CefRefPtr<CefURLRequestClient> client) = 0;
 };
 
 #endif  // CEF_INCLUDE_CEF_FRAME_H_

@@ -38,22 +38,6 @@ void CefBoxLayoutImpl::SetFlexForView(CefRefPtr<CefView> view, int flex) {
   layout()->SetFlexForView(view_ptr, flex);
 }
 
-void CefBoxLayoutImpl::ClearFlexForView(CefRefPtr<CefView> view) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  DCHECK(view && view->IsValid() && view->IsAttached());
-  if (!view || !view->IsValid() || !view->IsAttached()) {
-    return;
-  }
-
-  views::View* view_ptr = view_util::GetFor(view);
-  DCHECK_EQ(view_ptr->parent(), owner_view());
-  if (view_ptr->parent() != owner_view()) {
-    return;
-  }
-
-  layout()->ClearFlexForView(view_ptr);
-}
-
 CefBoxLayoutImpl::CefBoxLayoutImpl(const CefBoxLayoutSettings& settings)
     : settings_(settings) {}
 

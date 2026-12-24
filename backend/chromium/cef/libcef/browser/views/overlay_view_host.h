@@ -39,7 +39,6 @@ class CefOverlayViewHost : public views::WidgetDelegate,
   void MoveIfNecessary();
 
   void SetOverlayBounds(const gfx::Rect& bounds);
-  void SetOverlayInsets(const CefInsets& insets);
 
   // views::ViewObserver methods:
   void OnViewBoundsChanged(views::View* observed_view) override;
@@ -51,7 +50,6 @@ class CefOverlayViewHost : public views::WidgetDelegate,
   views::Widget* widget() const { return widget_.get(); }
   views::View* view() const { return view_; }
   gfx::Rect bounds() const { return bounds_; }
-  CefInsets insets() const { return insets_; }
 
  private:
   gfx::Rect ComputeBounds() const;
@@ -80,8 +78,6 @@ class CefOverlayViewHost : public views::WidgetDelegate,
 
   gfx::Rect bounds_;
   bool bounds_changing_ = false;
-
-  CefInsets insets_;
 };
 
 #endif  // CEF_LIBCEF_BROWSER_VIEWS_OVERLAY_VIEW_HOST_H_

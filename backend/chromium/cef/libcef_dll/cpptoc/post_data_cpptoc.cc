@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=604b741e34d0ec44611cef2dc8275d93cc195707$
+// $hash=0221329a4dd84b10e6a98c4e5885776b65d1736c$
 //
 
 #include <algorithm>
@@ -32,21 +32,6 @@ CEF_EXPORT cef_post_data_t* cef_post_data_create() {
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-int CEF_CALLBACK post_data_is_read_only(struct _cef_post_data_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefPostDataCppToC::Get(self)->IsReadOnly();
-
-  // Return type: bool
-  return _retval;
-}
 
 int CEF_CALLBACK post_data_has_excluded_elements(struct _cef_post_data_t* self) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -114,27 +99,6 @@ void CEF_CALLBACK post_data_get_elements(struct _cef_post_data_t* self, size_t* 
   }
 }
 
-int CEF_CALLBACK post_data_remove_element(struct _cef_post_data_t* self, struct _cef_post_data_element_t* element) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: element; type: refptr_same
-  DCHECK(element);
-  if (!element) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefPostDataCppToC::Get(self)->RemoveElement(
-      CefPostDataElementCppToC_Unwrap(element));
-
-  // Return type: bool
-  return _retval;
-}
-
 int CEF_CALLBACK post_data_add_element(struct _cef_post_data_t* self, struct _cef_post_data_element_t* element) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
 
@@ -156,30 +120,15 @@ int CEF_CALLBACK post_data_add_element(struct _cef_post_data_t* self, struct _ce
   return _retval;
 }
 
-void CEF_CALLBACK post_data_remove_elements(struct _cef_post_data_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefPostDataCppToC::Get(self)->RemoveElements();
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
 
 CefPostDataCppToC::CefPostDataCppToC() {
-  GetStruct()->is_read_only = post_data_is_read_only;
   GetStruct()->has_excluded_elements = post_data_has_excluded_elements;
   GetStruct()->get_element_count = post_data_get_element_count;
   GetStruct()->get_elements = post_data_get_elements;
-  GetStruct()->remove_element = post_data_remove_element;
   GetStruct()->add_element = post_data_add_element;
-  GetStruct()->remove_elements = post_data_remove_elements;
 }
 
 // DESTRUCTOR - Do not edit by hand.

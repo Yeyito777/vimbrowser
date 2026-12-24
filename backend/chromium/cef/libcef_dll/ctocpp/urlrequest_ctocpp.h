@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9ba837bf2c7fb2d81bc0a6a62d1652631ab0146c$
+// $hash=0a115417353b00c444cddd532a176ccb3f543c6f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_URLREQUEST_CTOCPP_H_
@@ -33,12 +33,8 @@ class CefURLRequestCToCpp
   virtual ~CefURLRequestCToCpp();
 
   // CefURLRequest methods.
-  CefRefPtr<CefRequest> GetRequest() override;
-  CefRefPtr<CefURLRequestClient> GetClient() override;
   Status GetRequestStatus() override;
-  ErrorCode GetRequestError() override;
   CefRefPtr<CefResponse> GetResponse() override;
-  bool ResponseWasCached() override;
   void Cancel() override;
 };
 

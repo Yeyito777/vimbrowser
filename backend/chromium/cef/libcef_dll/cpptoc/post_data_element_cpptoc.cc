@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5799c1821788d1a842cb1136ff1ca670505cd117$
+// $hash=e93bbe7cb52e58ad00b8731d1ae57168893ba8fa$
 //
 
 #include "libcef_dll/cpptoc/post_data_element_cpptoc.h"
@@ -29,51 +29,6 @@ CEF_EXPORT cef_post_data_element_t* cef_post_data_element_create() {
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-int CEF_CALLBACK post_data_element_is_read_only(struct _cef_post_data_element_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefPostDataElementCppToC::Get(self)->IsReadOnly();
-
-  // Return type: bool
-  return _retval;
-}
-
-void CEF_CALLBACK post_data_element_set_to_empty(struct _cef_post_data_element_t* self) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefPostDataElementCppToC::Get(self)->SetToEmpty();
-}
-
-void CEF_CALLBACK post_data_element_set_to_file(struct _cef_post_data_element_t* self, const cef_string_t* fileName) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: fileName; type: string_byref_const
-  DCHECK(fileName);
-  if (!fileName) {
-    return;
-  }
-
-  // Execute
-  CefPostDataElementCppToC::Get(self)->SetToFile(
-      CefString(fileName));
-}
 
 void CEF_CALLBACK post_data_element_set_to_bytes(struct _cef_post_data_element_t* self, size_t size, const void* bytes) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -166,9 +121,6 @@ size_t CEF_CALLBACK post_data_element_get_bytes(struct _cef_post_data_element_t*
 // CONSTRUCTOR - Do not edit by hand.
 
 CefPostDataElementCppToC::CefPostDataElementCppToC() {
-  GetStruct()->is_read_only = post_data_element_is_read_only;
-  GetStruct()->set_to_empty = post_data_element_set_to_empty;
-  GetStruct()->set_to_file = post_data_element_set_to_file;
   GetStruct()->set_to_bytes = post_data_element_set_to_bytes;
   GetStruct()->get_type = post_data_element_get_type;
   GetStruct()->get_file = post_data_element_get_file;

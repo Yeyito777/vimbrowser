@@ -31,26 +31,7 @@ std::string GenerateHeaders(const HeaderMap& map) {
   return headers;
 }
 
-void ParseHeaders(const std::string& header_str, HeaderMap& map) {
-  // Parse the request header values
-  for (net::HttpUtil::HeadersIterator i(header_str, "\n\r"); i.GetNext();) {
-    map.insert(std::make_pair(i.name(), i.values()));
-  }
-}
-
 void MakeASCIILower(std::string* str) {
   std::transform(str->begin(), str->end(), str->begin(), ::tolower);
 }
-
-HeaderMap::iterator FindHeaderInMap(const std::string& nameLower,
-                                    HeaderMap& map) {
-  for (auto it = map.begin(); it != map.end(); ++it) {
-    if (base::EqualsCaseInsensitiveASCII(it->first.ToString(), nameLower)) {
-      return it;
-    }
-  }
-
-  return map.end();
-}
-
 }  // namespace HttpHeaderUtils

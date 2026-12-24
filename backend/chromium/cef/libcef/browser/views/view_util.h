@@ -94,14 +94,6 @@ bool ConvertPointToScreen(views::View* view,
 // does not currently belong to a Widget.
 bool ConvertPointFromScreen(views::View* view, gfx::Point* point);
 
-// Convert |point| from |view| to window (Widget) coordinates. Returns false if
-// |view| does not currently belong to a Widget.
-bool ConvertPointToWindow(views::View* view, gfx::Point* point);
-
-// Convert |point| from window (Widget) to |view| coordinates. Returns false if
-// |view| does not currently belong to a Widget.
-bool ConvertPointFromWindow(views::View* view, gfx::Point* point);
-
 // Returns the native window handle for |widget|. May return nullptr.
 gfx::NativeWindow GetNativeWindow(views::Widget* widget);
 

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=bc9ced7979fff37450ec5c0d6e24adf56b25ac6d$
+// $hash=934d97f136d3221fc57017f7624dba8c792faf94$
 //
 
 #include "libcef_dll/ctocpp/context_menu_params_ctocpp.h"
@@ -201,25 +201,6 @@ NO_SANITIZE("cfi-icall") CefString CefContextMenuParamsCToCpp::GetFrameUrl() {
   return _retvalStr;
 }
 
-NO_SANITIZE("cfi-icall") CefString CefContextMenuParamsCToCpp::GetFrameCharset() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_frame_charset) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_frame_charset(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
 NO_SANITIZE("cfi-icall") CefContextMenuParams::MediaType CefContextMenuParamsCToCpp::GetMediaType() {
   shutdown_checker::AssertNotShutdown();
 
@@ -373,23 +354,6 @@ NO_SANITIZE("cfi-icall") CefContextMenuParams::EditStateFlags CefContextMenuPara
 
   // Return type: simple
   return _retval;
-}
-
-NO_SANITIZE("cfi-icall") bool CefContextMenuParamsCToCpp::IsCustomMenu() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_custom_menu) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_custom_menu(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
 }
 
 // CONSTRUCTOR - Do not edit by hand.

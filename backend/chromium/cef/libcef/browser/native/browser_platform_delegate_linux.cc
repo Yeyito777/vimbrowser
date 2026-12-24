@@ -60,31 +60,6 @@ int TranslateModifiers(uint32_t cef_modifiers) {
   return result;
 }
 
-int ChangedButton(CefBrowserHost::MouseButtonType type) {
-  switch (type) {
-    case MBT_LEFT:
-      return ui::EF_LEFT_MOUSE_BUTTON;
-    case MBT_MIDDLE:
-      return ui::EF_MIDDLE_MOUSE_BUTTON;
-    case MBT_RIGHT:
-      return ui::EF_RIGHT_MOUSE_BUTTON;
-    default:
-      return 0;
-  }
-}
-
-int HeldButton(uint32_t cef_modifiers) {
-  if (cef_modifiers & EVENTFLAG_LEFT_MOUSE_BUTTON) {
-    return ui::EF_LEFT_MOUSE_BUTTON;
-  }
-  if (cef_modifiers & EVENTFLAG_MIDDLE_MOUSE_BUTTON) {
-    return ui::EF_MIDDLE_MOUSE_BUTTON;
-  }
-  return cef_modifiers & EVENTFLAG_RIGHT_MOUSE_BUTTON
-             ? ui::EF_RIGHT_MOUSE_BUTTON
-             : 0;
-}
-
 ui::KeyEvent TranslateUiKeyEvent(const CefKeyEvent& event) {
   const int flags = TranslateModifiers(event.modifiers);
   const auto key_code = static_cast<ui::KeyboardCode>(event.windows_key_code);
@@ -136,43 +111,6 @@ void CefBrowserPlatformDelegate::SendKeyEvent(const CefKeyEvent& event) {
     ui::KeyEvent ui_event = TranslateUiKeyEvent(event);
     view->OnKeyEvent(&ui_event);
   }
-}
-
-void CefBrowserPlatformDelegate::SendMouseClickEvent(
-    const CefMouseEvent& event,
-    CefBrowserHost::MouseButtonType type,
-    bool mouse_up,
-    int click_count) {
-  DCHECK_GE(click_count, 1);
-  auto* view = GetHostView(web_contents_);
-  if (!view) {
-    return;
-  }
-  const gfx::Point location(event.x, event.y);
-  ui::MouseEvent ui_event(
-      mouse_up ? ui::EventType::kMouseReleased : ui::EventType::kMousePressed,
-      gfx::PointF(location),
-      gfx::PointF(GetScreenPoint(location, /*want_dip_coords=*/false)),
-      base::TimeTicks::Now(), TranslateModifiers(event.modifiers),
-      ChangedButton(type));
-  ui_event.SetClickCount(click_count);
-  view->OnMouseEvent(&ui_event);
-}
-
-void CefBrowserPlatformDelegate::SendMouseMoveEvent(const CefMouseEvent& event,
-                                                    bool mouse_leave) {
-  auto* view = GetHostView(web_contents_);
-  if (!view) {
-    return;
-  }
-  const gfx::Point location(event.x, event.y);
-  ui::MouseEvent ui_event(
-      mouse_leave ? ui::EventType::kMouseExited : ui::EventType::kMouseMoved,
-      gfx::PointF(location),
-      gfx::PointF(GetScreenPoint(location, /*want_dip_coords=*/false)),
-      base::TimeTicks::Now(), TranslateModifiers(event.modifiers),
-      mouse_leave ? 0 : HeldButton(event.modifiers));
-  view->OnMouseEvent(&ui_event);
 }
 
 input::NativeWebKeyboardEvent CefBrowserPlatformDelegate::TranslateWebKeyEvent(

@@ -63,10 +63,7 @@ class CefRequestContextImpl : public CefRequestContext {
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       BrowserContextCallback callback);
 
-  // CefRequestContext methods.
-  bool IsSame(CefRefPtr<CefRequestContext> other) override;
-  bool IsGlobal() override;
-  CefRefPtr<CefRequestContextHandler> GetHandler() override;
+  CefRefPtr<CefRequestContextHandler> GetHandler();
   CefRefPtr<CefCookieManager> GetCookieManager(
       CefRefPtr<CefCompletionCallback> callback) override;
 

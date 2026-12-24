@@ -23,66 +23,6 @@ CefCommandLineImpl::CefCommandLineImpl(const base::CommandLine& value)
                          /*will_delete=*/false,
                          /*read_only=*/true) {}
 
-bool CefCommandLineImpl::IsValid() {
-  return !detached();
-}
-
-bool CefCommandLineImpl::IsReadOnly() {
-  return read_only();
-}
-
-CefRefPtr<CefCommandLine> CefCommandLineImpl::Copy() {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-  return new CefCommandLineImpl(new base::CommandLine(const_value().argv()),
-                                true, false);
-}
-
-void CefCommandLineImpl::InitFromArgv(int argc, const char* const* argv) {
-  CEF_VALUE_VERIFY_RETURN_VOID(true);
-  mutable_value()->InitFromArgv(argc, argv);
-}
-
-void CefCommandLineImpl::InitFromString(const CefString& command_line) {
-  DCHECK(false) << "method not supported on this platform";
-}
-
-void CefCommandLineImpl::Reset() {
-  CEF_VALUE_VERIFY_RETURN_VOID(true);
-  base::CommandLine::StringVector argv;
-  argv.push_back(mutable_value()->GetProgram().value());
-  mutable_value()->InitFromArgv(argv);
-
-  const base::CommandLine::SwitchMap& map = mutable_value()->GetSwitches();
-  const_cast<base::CommandLine::SwitchMap*>(&map)->clear();
-}
-
-void CefCommandLineImpl::GetArgv(std::vector<CefString>& argv) {
-  CEF_VALUE_VERIFY_RETURN_VOID(false);
-  for (const auto& arg : const_value().argv()) {
-    argv.push_back(arg);
-  }
-}
-
-CefString CefCommandLineImpl::GetCommandLineString() {
-  CEF_VALUE_VERIFY_RETURN(false, CefString());
-  return const_value().GetCommandLineString();
-}
-
-CefString CefCommandLineImpl::GetProgram() {
-  CEF_VALUE_VERIFY_RETURN(false, CefString());
-  return const_value().GetProgram().value();
-}
-
-void CefCommandLineImpl::SetProgram(const CefString& program) {
-  CEF_VALUE_VERIFY_RETURN_VOID(true);
-  mutable_value()->SetProgram(base::FilePath(program));
-}
-
-bool CefCommandLineImpl::HasSwitches() {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return (const_value().GetSwitches().size() > 0);
-}
-
 bool CefCommandLineImpl::HasSwitch(const CefString& name) {
   CEF_VALUE_VERIFY_RETURN(false, false);
   return const_value().HasSwitch(base::ToLowerASCII(name.ToString()));
@@ -92,13 +32,6 @@ CefString CefCommandLineImpl::GetSwitchValue(const CefString& name) {
   CEF_VALUE_VERIFY_RETURN(false, CefString());
   return const_value().GetSwitchValueNative(
       base::ToLowerASCII(name.ToString()));
-}
-
-void CefCommandLineImpl::GetSwitches(SwitchMap& switches) {
-  CEF_VALUE_VERIFY_RETURN_VOID(false);
-  for (const auto& [key, value] : const_value().GetSwitches()) {
-    switches.insert(std::make_pair(key, value));
-  }
 }
 
 void CefCommandLineImpl::AppendSwitch(const CefString& name) {
@@ -115,28 +48,6 @@ void CefCommandLineImpl::AppendSwitchWithValue(const CefString& name,
 void CefCommandLineImpl::RemoveSwitch(const CefString& name) {
   CEF_VALUE_VERIFY_RETURN_VOID(true);
   mutable_value()->RemoveSwitch(base::ToLowerASCII(name.ToString()));
-}
-
-bool CefCommandLineImpl::HasArguments() {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return (const_value().GetArgs().size() > 0);
-}
-
-void CefCommandLineImpl::GetArguments(ArgumentList& arguments) {
-  CEF_VALUE_VERIFY_RETURN_VOID(false);
-  for (const auto& arg : const_value().GetArgs()) {
-    arguments.push_back(arg);
-  }
-}
-
-void CefCommandLineImpl::AppendArgument(const CefString& argument) {
-  CEF_VALUE_VERIFY_RETURN_VOID(true);
-  mutable_value()->AppendArgNative(argument.ToString());
-}
-
-void CefCommandLineImpl::PrependWrapper(const CefString& wrapper) {
-  CEF_VALUE_VERIFY_RETURN_VOID(true);
-  mutable_value()->PrependWrapper(wrapper.ToString());
 }
 
 // CefCommandLine implementation.

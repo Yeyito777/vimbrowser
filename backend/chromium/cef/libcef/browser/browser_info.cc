@@ -241,13 +241,6 @@ CefBrowserInfo::FrameHostList CefBrowserInfo::GetAllFrames() const {
   return frames;
 }
 
-size_t CefBrowserInfo::GetFrameCount() const {
-  base::AutoLock lock_scope(lock_);
-  return std::ranges::count_if(frames_, [](const auto& entry) {
-    return entry.second.state == State::kActive;
-  });
-}
-
 CefBrowserInfo::NavigationLock::NavigationLock() : weak_ptr_factory_(this) {}
 
 CefBrowserInfo::NavigationLock::~NavigationLock() {

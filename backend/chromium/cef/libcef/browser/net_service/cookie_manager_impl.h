@@ -24,8 +24,6 @@ class CefCookieManagerImpl : public CefCookieManager {
   void Initialize(CefBrowserContext::Getter browser_context_getter,
                   CefRefPtr<CefCompletionCallback> callback);
 
-  // CefCookieManager methods.
-  bool VisitAllCookies(CefRefPtr<CefCookieVisitor> visitor) override;
   bool VisitUrlCookies(const CefString& url,
                        bool includeHttpOnly,
                        CefRefPtr<CefCookieVisitor> visitor) override;
@@ -35,10 +33,8 @@ class CefCookieManagerImpl : public CefCookieManager {
   bool DeleteCookies(const CefString& url,
                      const CefString& cookie_name,
                      CefRefPtr<CefDeleteCookiesCallback> callback) override;
-  bool FlushStore(CefRefPtr<CefCompletionCallback> callback) override;
 
  private:
-  bool VisitAllCookiesInternal(CefRefPtr<CefCookieVisitor> visitor);
   bool VisitUrlCookiesInternal(const GURL& url,
                                bool includeHttpOnly,
                                CefRefPtr<CefCookieVisitor> visitor);
@@ -48,7 +44,6 @@ class CefCookieManagerImpl : public CefCookieManager {
   bool DeleteCookiesInternal(const GURL& url,
                              const CefString& cookie_name,
                              CefRefPtr<CefDeleteCookiesCallback> callback);
-  bool FlushStoreInternal(CefRefPtr<CefCompletionCallback> callback);
 
   // If the context is fully initialized execute |callback|, otherwise
   // store it until the context is fully initialized.

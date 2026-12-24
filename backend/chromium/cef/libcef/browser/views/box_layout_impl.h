@@ -25,7 +25,6 @@ class CefBoxLayoutImpl : public CefLayoutImpl<views::BoxLayout, CefBoxLayout> {
 
   // CefBoxLayout methods:
   void SetFlexForView(CefRefPtr<CefView> view, int flex) override;
-  void ClearFlexForView(CefRefPtr<CefView> view) override;
 
   // CefLayout methods:
   CefRefPtr<CefBoxLayout> AsBoxLayout() override { return this; }

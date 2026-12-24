@@ -1214,8 +1214,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 
     if (dispatch_client && init_state_->browser_) {
       // Maybe the browser's client wants to handle it?
-      CefRefPtr<CefClient> client =
-          init_state_->browser_->GetHost()->GetClient();
+      CefRefPtr<CefClient> client = init_state_->browser_->GetClient();
       if (client) {
         CefRefPtr<CefRequestHandler> request_handler =
             client->GetRequestHandler();

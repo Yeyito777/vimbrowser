@@ -80,27 +80,6 @@ class CefRequestContext : public virtual CefBaseRefCounted {
       CefRefPtr<CefRequestContextHandler> handler);
 
   ///
-  /// Returns true if this object is pointing to the same context as |that|
-  /// object.
-  ///
-  /*--cef()--*/
-  virtual bool IsSame(CefRefPtr<CefRequestContext> other) = 0;
-
-  ///
-  /// Returns true if this object is the global context. The global context is
-  /// used by default when creating a browser or URL request with a NULL context
-  /// argument.
-  ///
-  /*--cef()--*/
-  virtual bool IsGlobal() = 0;
-
-  ///
-  /// Returns the handler for this context if any.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefRequestContextHandler> GetHandler() = 0;
-
-  ///
   /// Returns the cookie manager for this object. If |callback| is non-NULL it
   /// will be executed asnychronously on the UI thread after the manager's
   /// storage has been initialized.

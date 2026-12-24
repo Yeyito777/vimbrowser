@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6d42fef83d651f6ac2d10022ceaa0b90e2e9d4c7$
+// $hash=38b812764e1915c80af8525fe31930fcb9646beb$
 //
 
 #include "libcef_dll/cpptoc/cookie_manager_cpptoc.h"
@@ -37,27 +37,6 @@ CEF_EXPORT cef_cookie_manager_t* cef_cookie_manager_get_global_manager(struct _c
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-int CEF_CALLBACK cookie_manager_visit_all_cookies(struct _cef_cookie_manager_t* self, struct _cef_cookie_visitor_t* visitor) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor);
-  if (!visitor) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefCookieManagerCppToC::Get(self)->VisitAllCookies(
-      CefCookieVisitorCToCpp_Wrap(visitor));
-
-  // Return type: bool
-  return _retval;
-}
 
 int CEF_CALLBACK cookie_manager_visit_url_cookies(struct _cef_cookie_manager_t* self, const cef_string_t* url, int includeHttpOnly, struct _cef_cookie_visitor_t* visitor) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -145,33 +124,14 @@ int CEF_CALLBACK cookie_manager_delete_cookies(struct _cef_cookie_manager_t* sel
   return _retval;
 }
 
-int CEF_CALLBACK cookie_manager_flush_store(struct _cef_cookie_manager_t* self, struct _cef_completion_callback_t* callback) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Unverified params: callback
-
-  // Execute
-  bool _retval = CefCookieManagerCppToC::Get(self)->FlushStore(
-      CefCompletionCallbackCToCpp_Wrap(callback));
-
-  // Return type: bool
-  return _retval;
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
 
 CefCookieManagerCppToC::CefCookieManagerCppToC() {
-  GetStruct()->visit_all_cookies = cookie_manager_visit_all_cookies;
   GetStruct()->visit_url_cookies = cookie_manager_visit_url_cookies;
   GetStruct()->set_cookie = cookie_manager_set_cookie;
   GetStruct()->delete_cookies = cookie_manager_delete_cookies;
-  GetStruct()->flush_store = cookie_manager_flush_store;
 }
 
 // DESTRUCTOR - Do not edit by hand.

@@ -14,9 +14,6 @@
 #include "cef/include/cef_dialog_handler.h"
 #include "cef/libcef/browser/browser_host_base.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "chrome/browser/file_select_helper.h"
-#include "content/public/browser/file_select_listener.h"
-#include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/shell_dialogs/select_file_policy.h"
 #include "ui/shell_dialogs/selected_file_info.h"
@@ -88,17 +85,6 @@ class CefFileDialogCallbackImpl : public CefFileDialogCallback {
   IMPLEMENT_REFCOUNTING(CefFileDialogCallbackImpl);
 };
 
-void RunFileDialogDismissed(CefRefPtr<CefRunFileDialogCallback> callback,
-                            const std::vector<base::FilePath>& file_paths) {
-  std::vector<CefString> paths;
-  if (file_paths.size() > 0) {
-    for (const auto& file_path : file_paths) {
-      paths.push_back(file_path.value());
-    }
-  }
-  callback->OnFileDialogDismissed(paths);
-}
-
 // Based on net/base/filename_util_internal.cc FilePathToString16().
 std::u16string FilePathTypeToString16(const base::FilePath::StringType& str) {
   std::u16string result;
@@ -162,43 +148,6 @@ FileChooserParams SelectFileToFileChooserParams(
 
   return params;
 }
-
-class CefFileSelectListener : public content::FileSelectListener {
- public:
-  using CallbackType = CefFileDialogManager::RunFileChooserCallback;
-
-  explicit CefFileSelectListener(CallbackType callback)
-      : callback_(std::move(callback)) {}
-
- private:
-  ~CefFileSelectListener() override = default;
-
-  void FileSelected(std::vector<blink::mojom::FileChooserFileInfoPtr> files,
-                    const base::FilePath& base_dir,
-                    FileChooserParams::Mode mode) override {
-    std::vector<base::FilePath> paths;
-    if (mode == FileChooserParams::Mode::kUploadFolder) {
-      if (!base_dir.empty()) {
-        paths.push_back(base_dir);
-      }
-    } else if (!files.empty()) {
-      for (auto& file : files) {
-        if (file->is_native_file()) {
-          paths.push_back(file->get_native_file()->file_path);
-        } else {
-          NOTIMPLEMENTED();
-        }
-      }
-    }
-
-    std::move(callback_).Run(paths);
-  }
-
-  void FileSelectionCanceled() override { std::move(callback_).Run({}); }
-
-  CallbackType callback_;
-};
-
 }  // namespace
 
 class CefSelectFileDialogListener : public ui::SelectFileDialog::Listener {
@@ -274,95 +223,6 @@ void CefFileDialogManager::Destroy() {
   DCHECK(!dialog_);
   DCHECK(!dialog_listener_);
   DCHECK(active_listeners_.empty());
-}
-
-void CefFileDialogManager::RunFileDialog(
-    cef_file_dialog_mode_t mode,
-    const CefString& title,
-    const CefString& default_file_path,
-    const std::vector<CefString>& accept_filters,
-    CefRefPtr<CefRunFileDialogCallback> callback) {
-  DCHECK(callback.get());
-  if (!callback.get()) {
-    return;
-  }
-
-  blink::mojom::FileChooserParams params;
-  switch (mode) {
-    case FILE_DIALOG_OPEN:
-      params.mode = blink::mojom::FileChooserParams::Mode::kOpen;
-      break;
-    case FILE_DIALOG_OPEN_MULTIPLE:
-      params.mode = blink::mojom::FileChooserParams::Mode::kOpenMultiple;
-      break;
-    case FILE_DIALOG_OPEN_FOLDER:
-      params.mode = blink::mojom::FileChooserParams::Mode::kUploadFolder;
-      break;
-    case FILE_DIALOG_SAVE:
-      params.mode = blink::mojom::FileChooserParams::Mode::kSave;
-      break;
-    case FILE_DIALOG_NUM_VALUES:
-      DCHECK(false);
-      return;
-  }
-
-  params.title = title;
-  if (!default_file_path.empty()) {
-    params.default_file_name = base::FilePath(default_file_path);
-  }
-
-  if (!accept_filters.empty()) {
-    for (const auto& accept_filter : accept_filters) {
-      params.accept_types.push_back(accept_filter);
-    }
-  }
-
-  RunFileChooser(params, base::BindOnce(RunFileDialogDismissed, callback));
-}
-
-void CefFileDialogManager::RunFileChooser(
-    const blink::mojom::FileChooserParams& params,
-    RunFileChooserCallback callback) {
-  CEF_REQUIRE_UIT();
-
-  // Execute the delegate with the most exact version of |params|. If not
-  // handled here there will be another call to the delegate from RunSelectFile.
-  // It might be better to execute the delegate only the single time here, but
-  // we don't currently have sufficient state in RunSelectFile to know that the
-  // delegate has already been executed. Also, we haven't retrieved file
-  // extension data at this point.
-  callback = MaybeRunDelegate(params, Extensions(), Descriptions(),
-                              std::move(callback));
-  if (callback.is_null()) {
-    // The delegate kept the callback.
-    return;
-  }
-
-  FileChooserParams new_params = params;
-
-  // Make sure we get native files in CefFileSelectListener.
-  new_params.need_local_path = true;
-
-  // Requirements of FileSelectHelper.
-  if (params.mode != FileChooserParams::Mode::kSave) {
-    new_params.default_file_name = base::FilePath();
-  } else {
-    new_params.default_file_name = new_params.default_file_name.BaseName();
-  }
-
-  // FileSelectHelper is usually only used for renderer-initiated dialogs via
-  // WebContentsDelegate::RunFileChooser. We choose to use it here instead of
-  // calling ui::SelectFileDialog::Create directly because it provides some nice
-  // functionality related to default dialog settings and filter list
-  // generation. We customize the behavior slightly for non-renderer-initiated
-  // dialogs by passing the |run_from_cef=true| flag. FileSelectHelper uses
-  // ui::SelectFileDialog::Create internally and that call will be intercepted
-  // by CefSelectFileDialogFactory, resulting in call to RunSelectFile below.
-  // See related comments on CefSelectFileDialogFactory.
-  FileSelectHelper::RunFileChooser(
-      browser_->GetWebContents()->GetPrimaryMainFrame(),
-      base::MakeRefCounted<CefFileSelectListener>(std::move(callback)),
-      new_params, /*run_from_cef=*/true);
 }
 
 void CefFileDialogManager::RunSelectFile(

@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=d2294ef01a253eaa78162e313877380483c4d0fd$
+// $hash=fc70d43f6427a01cc50f38f4e7e069df786ecb0c$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_CAPI_H_
@@ -68,16 +68,6 @@ typedef struct _cef_browser_view_t {
   struct _cef_browser_t* (CEF_CALLBACK *get_browser)(struct _cef_browser_view_t* self);
 
   ///
-  /// Returns the Chrome toolbar associated with this BrowserView. Only
-  /// supported when using Chrome style. The cef_browser_view_delegate_t::
-  /// get_chrome_toolbar_type() function must return a value other than
-  /// CEF_CTT_NONE and the toolbar will not be available until after this
-  /// BrowserView is added to a cef_window_t and
-  /// cef_view_delegate_t::on_window_changed() has been called.
-  ///
-  struct _cef_view_t* (CEF_CALLBACK *get_chrome_toolbar)(struct _cef_browser_view_t* self);
-
-  ///
   /// Sets whether normal priority accelerators are first forwarded to the web
   /// content (`keydown` event handler) or cef_keyboard_handler_t. Normal
   /// priority accelerators can be registered via cef_window_t::SetAccelerator
@@ -92,12 +82,6 @@ typedef struct _cef_browser_view_t {
   /// The default value is false (0).
   ///
   void (CEF_CALLBACK *set_prefer_accelerators)(struct _cef_browser_view_t* self, int prefer_accelerators);
-
-  ///
-  /// Returns the runtime style for this BrowserView (ALLOY or CHROME). See
-  /// cef_runtime_style_t documentation for details.
-  ///
-  cef_runtime_style_t (CEF_CALLBACK *get_runtime_style)(struct _cef_browser_view_t* self);
 } cef_browser_view_t;
 
 

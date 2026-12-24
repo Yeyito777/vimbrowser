@@ -326,12 +326,6 @@ void CefBrowserContext::ResetSoleContextHandler() {
   }
 }
 
-network::mojom::NetworkContext* CefBrowserContext::GetNetworkContext() {
-  CEF_REQUIRE_UIT();
-  auto browser_context = AsBrowserContext();
-  return browser_context->GetDefaultStoragePartition()->GetNetworkContext();
-}
-
 CefBrowserContext::CookieableSchemes CefBrowserContext::GetCookieableSchemes()
     const {
   CEF_REQUIRE_UIT();

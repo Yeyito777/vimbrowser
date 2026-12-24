@@ -7,16 +7,11 @@
 #include <string>
 
 #include "base/logging.h"
-#include "base/memory/raw_ptr.h"
 #include "base/strings/string_util.h"
 #include "cef/libcef/common/net/http_header_utils.h"
 #include "cef/libcef/common/net_service/net_service_util.h"
 #include "net/http/http_request_headers.h"
 #include "net/http/http_response_headers.h"
-#include "third_party/blink/public/platform/web_http_header_visitor.h"
-#include "third_party/blink/public/platform/web_string.h"
-#include "third_party/blink/public/platform/web_url.h"
-#include "third_party/blink/public/platform/web_url_response.h"
 
 #define CHECK_READONLY_RETURN_VOID()        \
   if (read_only_) {                         \
@@ -24,16 +19,9 @@
     return;                                 \
   }
 
-// CefResponse ----------------------------------------------------------------
-
 // CefResponseImpl ------------------------------------------------------------
 
 CefResponseImpl::CefResponseImpl() = default;
-
-bool CefResponseImpl::IsReadOnly() {
-  base::AutoLock lock_scope(lock_);
-  return read_only_;
-}
 
 cef_errorcode_t CefResponseImpl::GetError() {
   base::AutoLock lock_scope(lock_);
@@ -51,21 +39,9 @@ int CefResponseImpl::GetStatus() {
   return status_code_;
 }
 
-void CefResponseImpl::SetStatus(int status) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  status_code_ = status;
-}
-
 CefString CefResponseImpl::GetStatusText() {
   base::AutoLock lock_scope(lock_);
   return status_text_;
-}
-
-void CefResponseImpl::SetStatusText(const CefString& statusText) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  status_text_ = statusText;
 }
 
 CefString CefResponseImpl::GetMimeType() {
@@ -73,59 +49,9 @@ CefString CefResponseImpl::GetMimeType() {
   return mime_type_;
 }
 
-void CefResponseImpl::SetMimeType(const CefString& mimeType) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  mime_type_ = mimeType;
-}
-
 CefString CefResponseImpl::GetCharset() {
   base::AutoLock lock_scope(lock_);
   return charset_;
-}
-
-void CefResponseImpl::SetCharset(const CefString& charset) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  charset_ = charset;
-}
-
-CefString CefResponseImpl::GetHeaderByName(const CefString& name) {
-  base::AutoLock lock_scope(lock_);
-
-  std::string nameLower = name;
-  HttpHeaderUtils::MakeASCIILower(&nameLower);
-
-  auto it = HttpHeaderUtils::FindHeaderInMap(nameLower, header_map_);
-  if (it != header_map_.end()) {
-    return it->second;
-  }
-
-  return CefString();
-}
-
-void CefResponseImpl::SetHeaderByName(const CefString& name,
-                                      const CefString& value,
-                                      bool overwrite) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-
-  std::string nameLower = name;
-  HttpHeaderUtils::MakeASCIILower(&nameLower);
-
-  // There may be multiple values, so remove any first.
-  for (auto it = header_map_.begin(); it != header_map_.end();) {
-    if (base::EqualsCaseInsensitiveASCII(it->first.ToString(), nameLower)) {
-      if (!overwrite) {
-        return;
-      }
-      it = header_map_.erase(it);
-    } else {
-      ++it;
-    }
-  }
-
-  header_map_.insert(std::make_pair(name, value));
 }
 
 CefString CefResponseImpl::GetURL() {
@@ -142,30 +68,6 @@ void CefResponseImpl::SetURL(const CefString& url) {
 void CefResponseImpl::GetHeaderMap(HeaderMap& map) {
   base::AutoLock lock_scope(lock_);
   map = header_map_;
-}
-
-void CefResponseImpl::SetHeaderMap(const HeaderMap& headerMap) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  header_map_ = headerMap;
-}
-
-scoped_refptr<net::HttpResponseHeaders> CefResponseImpl::GetResponseHeaders() {
-  base::AutoLock lock_scope(lock_);
-
-  std::string mime_type = mime_type_;
-  if (mime_type.empty()) {
-    mime_type = "text/html";
-  }
-
-  std::multimap<std::string, std::string> extra_headers;
-  for (const auto& [key, value] : header_map_) {
-    extra_headers.insert(std::make_pair(key, value));
-  }
-
-  return net_service::MakeResponseHeaders(
-      status_code_, status_text_, mime_type, charset_, -1, extra_headers,
-      true /* allow_existing_header_override */);
 }
 
 void CefResponseImpl::SetResponseHeaders(
@@ -194,38 +96,6 @@ void CefResponseImpl::SetResponseHeaders(
     mime_type_ = mime_type;
     charset_ = charset;
   }
-}
-
-void CefResponseImpl::Set(const blink::WebURLResponse& response) {
-  DCHECK(!response.IsNull());
-
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-
-  blink::WebString str;
-  status_code_ = response.HttpStatusCode();
-  str = response.HttpStatusText();
-  status_text_ = str.Utf16();
-  str = response.MimeType();
-  mime_type_ = str.Utf16();
-  str = response.CurrentRequestUrl().GetString();
-  url_ = str.Utf16();
-
-  class HeaderVisitor : public blink::WebHTTPHeaderVisitor {
-   public:
-    explicit HeaderVisitor(HeaderMap* map) : map_(map) {}
-
-    void VisitHeader(const blink::WebString& name,
-                     const blink::WebString& value) override {
-      map_->insert(std::make_pair(name.Utf16(), value.Utf16()));
-    }
-
-   private:
-    raw_ptr<HeaderMap> map_;
-  };
-
-  HeaderVisitor visitor(&header_map_);
-  response.VisitHttpHeaderFields(&visitor);
 }
 
 void CefResponseImpl::SetReadOnly(bool read_only) {

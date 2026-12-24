@@ -89,11 +89,6 @@ CefString CefContextMenuParamsImpl::GetFrameUrl() {
   return const_value().frame_url.spec();
 }
 
-CefString CefContextMenuParamsImpl::GetFrameCharset() {
-  CEF_VALUE_VERIFY_RETURN(false, CefString());
-  return const_value().frame_charset;
-}
-
 CefContextMenuParamsImpl::MediaType CefContextMenuParamsImpl::GetMediaType() {
   CEF_VALUE_VERIFY_RETURN(false, CM_MEDIATYPE_NONE);
   return static_cast<MediaType>(const_value().media_type);
@@ -150,7 +145,3 @@ CefContextMenuParamsImpl::GetEditStateFlags() {
   return static_cast<EditStateFlags>(const_value().edit_flags);
 }
 
-bool CefContextMenuParamsImpl::IsCustomMenu() {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return !const_value().custom_items.empty();
-}

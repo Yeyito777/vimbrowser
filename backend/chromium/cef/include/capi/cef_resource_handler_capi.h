@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=ce4c0739d370a07a432ff30532531187efd63e63$
+// $hash=ae4fd751574a0ce0420d7de9f4f25ea92c50f5f0$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_RESOURCE_HANDLER_CAPI_H_
@@ -144,7 +144,7 @@ typedef struct _cef_resource_handler_t {
   /// http status code and pass the new URL via a Location header. Likewise with
   /// |redirectUrl| it is valid to set a relative or fully qualified URL as the
   /// Location header value. If an error occured while setting up the request
-  /// you can call set_error() on |response| to indicate the error condition.
+  /// you can call SetError() on |response| to indicate the error condition.
   ///
   void (CEF_CALLBACK *get_response_headers)(struct _cef_resource_handler_t* self, struct _cef_response_t* response, int64_t* response_length, cef_string_t* redirectUrl);
 

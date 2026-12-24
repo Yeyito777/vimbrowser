@@ -223,71 +223,14 @@ void CefRequestImpl::SetMethod(const CefString& method) {
   }
 }
 
-void CefRequestImpl::SetReferrer(const CefString& referrer_url,
-                                 ReferrerPolicy policy) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-
-  const auto& sanitized_referrer = content::Referrer::SanitizeForRequest(
-      url_, content::Referrer(GURL(referrer_url.ToString()),
-                              NetReferrerPolicyToBlinkReferrerPolicy(policy)));
-  const auto sanitized_policy =
-      BlinkReferrerPolicyToNetReferrerPolicy(sanitized_referrer.policy);
-
-  if (referrer_url_ != sanitized_referrer.url ||
-      referrer_policy_ != sanitized_policy) {
-    Changed(kChangedReferrer);
-    referrer_url_ = sanitized_referrer.url;
-    referrer_policy_ = sanitized_policy;
-  }
-}
-
-CefString CefRequestImpl::GetReferrerURL() {
-  base::AutoLock lock_scope(lock_);
-  return referrer_url_.spec();
-}
-
-CefRequestImpl::ReferrerPolicy CefRequestImpl::GetReferrerPolicy() {
-  base::AutoLock lock_scope(lock_);
-  return referrer_policy_;
-}
-
 CefRefPtr<CefPostData> CefRequestImpl::GetPostData() {
   base::AutoLock lock_scope(lock_);
   return postdata_;
 }
 
-void CefRequestImpl::SetPostData(CefRefPtr<CefPostData> postData) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  Changed(kChangedPostData);
-  postdata_ = postData;
-}
-
 void CefRequestImpl::GetHeaderMap(HeaderMap& headerMap) {
   base::AutoLock lock_scope(lock_);
   headerMap = headermap_;
-}
-
-void CefRequestImpl::SetHeaderMap(const HeaderMap& headerMap) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  Changed(kChangedHeaderMap);
-  ::GetHeaderMap(headerMap, headermap_);
-}
-
-CefString CefRequestImpl::GetHeaderByName(const CefString& name) {
-  base::AutoLock lock_scope(lock_);
-
-  std::string nameLower = name;
-  HttpHeaderUtils::MakeASCIILower(&nameLower);
-
-  auto it = HttpHeaderUtils::FindHeaderInMap(nameLower, headermap_);
-  if (it != headermap_.end()) {
-    return it->second;
-  }
-
-  return CefString();
 }
 
 void CefRequestImpl::SetHeaderByName(const CefString& name,
@@ -359,11 +302,6 @@ void CefRequestImpl::SetFlags(int flags) {
   }
 }
 
-CefString CefRequestImpl::GetFirstPartyForCookies() {
-  base::AutoLock lock_scope(lock_);
-  return site_for_cookies_.RepresentativeUrl().spec();
-}
-
 void CefRequestImpl::SetFirstPartyForCookies(const CefString& url) {
   base::AutoLock lock_scope(lock_);
   CHECK_READONLY_RETURN_VOID();
@@ -377,11 +315,6 @@ void CefRequestImpl::SetFirstPartyForCookies(const CefString& url) {
 CefRequestImpl::ResourceType CefRequestImpl::GetResourceType() {
   base::AutoLock lock_scope(lock_);
   return resource_type_;
-}
-
-CefRequestImpl::TransitionType CefRequestImpl::GetTransitionType() {
-  base::AutoLock lock_scope(lock_);
-  return transition_type_;
 }
 
 uint64_t CefRequestImpl::GetIdentifier() {
@@ -514,13 +447,6 @@ void CefRequestImpl::Set(const net::RedirectInfo& redirect_info) {
       BlinkReferrerPolicyToNetReferrerPolicy(sanitized_referrer.policy);
 }
 
-void CefRequestImpl::Set(const net::HttpRequestHeaders& headers) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-
-  ::GetHeaderMap(headers, headermap_);
-}
-
 void CefRequestImpl::Set(content::NavigationHandle* navigation_handle) {
   base::AutoLock lock_scope(lock_);
   CHECK_READONLY_RETURN_VOID();
@@ -613,29 +539,6 @@ void CefRequestImpl::Get(const cef::mojom::RequestParamsPtr& params,
                                   UR_FLAG_REPORT_UPLOAD_PROGRESS);
 }
 
-void CefRequestImpl::Get(cef::mojom::RequestParamsPtr& params) const {
-  base::AutoLock lock_scope(lock_);
-
-  params->url = url_;
-  params->method = method_;
-
-  // Referrer policy will be applied later in the request pipeline.
-  params->referrer = blink::mojom::Referrer::New(
-      referrer_url_, NetReferrerPolicyToBlinkReferrerPolicy(referrer_policy_));
-
-  if (!headermap_.empty()) {
-    params->headers = HttpHeaderUtils::GenerateHeaders(headermap_);
-  }
-
-  if (postdata_) {
-    CefPostDataImpl* impl = static_cast<CefPostDataImpl*>(postdata_.get());
-    params->upload_data = impl->GetBody();
-  }
-
-  params->site_for_cookies = site_for_cookies_;
-  params->load_flags = flags_;
-}
-
 void CefRequestImpl::SetReadOnly(bool read_only) {
   base::AutoLock lock_scope(lock_);
   if (read_only_ == read_only) {
@@ -704,13 +607,6 @@ void CefRequestImpl::RevertChanges() {
     site_for_cookies_ = backup_->site_for_cookies_;
   }
 
-  backup_.reset();
-}
-
-void CefRequestImpl::DiscardChanges() {
-  base::AutoLock lock_scope(lock_);
-  DCHECK(track_changes_);
-  DCHECK(backup_on_change_);
   backup_.reset();
 }
 
@@ -894,11 +790,6 @@ CefRefPtr<CefPostData> CefPostData::Create() {
 
 CefPostDataImpl::CefPostDataImpl() = default;
 
-bool CefPostDataImpl::IsReadOnly() {
-  base::AutoLock lock_scope(lock_);
-  return read_only_;
-}
-
 bool CefPostDataImpl::HasExcludedElements() {
   base::AutoLock lock_scope(lock_);
   return has_excluded_elements_;
@@ -912,22 +803,6 @@ size_t CefPostDataImpl::GetElementCount() {
 void CefPostDataImpl::GetElements(ElementVector& elements) {
   base::AutoLock lock_scope(lock_);
   elements = elements_;
-}
-
-bool CefPostDataImpl::RemoveElement(CefRefPtr<CefPostDataElement> element) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN(false);
-
-  ElementVector::iterator it = elements_.begin();
-  for (; it != elements_.end(); ++it) {
-    if (it->get() == element.get()) {
-      elements_.erase(it);
-      Changed();
-      return true;
-    }
-  }
-
-  return false;
 }
 
 bool CefPostDataImpl::AddElement(CefRefPtr<CefPostDataElement> element) {
@@ -950,13 +825,6 @@ bool CefPostDataImpl::AddElement(CefRefPtr<CefPostDataElement> element) {
   }
 
   return !found;
-}
-
-void CefPostDataImpl::RemoveElements() {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  elements_.clear();
-  Changed();
 }
 
 void CefPostDataImpl::Set(const network::ResourceRequestBody& body) {
@@ -1051,19 +919,6 @@ CefPostDataElementImpl::CefPostDataElementImpl() {
 
 CefPostDataElementImpl::~CefPostDataElementImpl() {
   Cleanup();
-}
-
-bool CefPostDataElementImpl::IsReadOnly() {
-  base::AutoLock lock_scope(lock_);
-  return read_only_;
-}
-
-void CefPostDataElementImpl::SetToEmpty() {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-
-  Cleanup();
-  Changed();
 }
 
 void CefPostDataElementImpl::SetToFile(const CefString& fileName) {

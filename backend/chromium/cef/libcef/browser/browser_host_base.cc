@@ -206,19 +206,6 @@ CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::FromBrowser(
 
 // static
 CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForHost(
-    const content::RenderViewHost* host) {
-  DCHECK(host);
-  CEF_REQUIRE_UIT();
-  content::WebContents* web_contents = content::WebContents::FromRenderViewHost(
-      const_cast<content::RenderViewHost*>(host));
-  if (web_contents) {
-    return GetBrowserForContents(web_contents);
-  }
-  return nullptr;
-}
-
-// static
-CefRefPtr<CefBrowserHostBase> CefBrowserHostBase::GetBrowserForHost(
     const content::RenderFrameHost* host) {
   DCHECK(host);
   CEF_REQUIRE_UIT();
@@ -365,16 +352,6 @@ CefBrowserHostBase::CefBrowserHostBase(
   // The observer is registered too late for the initial frame.
   // The frame must exist before OnAfterCreated is called for a new browser.
   browser_info_->MaybeCreateFrame(web_contents->GetPrimaryMainFrame());
-
-  if (opener) {
-    opener_id_ = opener->GetIdentifier();
-
-    if (!is_views_hosted_) {
-      // GetOpenerWindowHandle() only returns a value for non-views-hosted
-      // popup browsers.
-      opener_window_handle_ = opener->GetWindowHandle();
-    }
-  }
 
   // Associate the platform delegate with this browser.
   platform_delegate_->BrowserCreated(this);
@@ -524,31 +501,6 @@ bool CefBrowserHostBase::TryCloseBrowser() {
   return true;
 }
 
-CefWindowHandle CefBrowserHostBase::GetWindowHandle() {
-  if (is_views_hosted_ && CEF_CURRENTLY_ON_UIT()) {
-    // Always return the most up-to-date window handle for a views-hosted
-    // browser since it may change if the view is re-parented.
-    if (platform_delegate_) {
-      return platform_delegate_->GetHostWindowHandle();
-    }
-  }
-  return host_window_handle_;
-}
-
-CefWindowHandle CefBrowserHostBase::GetOpenerWindowHandle() {
-  return opener_window_handle_;
-}
-
-bool CefBrowserHostBase::CanExecuteChromeCommand(int command_id) {
-  return false;
-}
-
-void CefBrowserHostBase::ExecuteChromeCommand(
-    int command_id,
-    cef_window_open_disposition_t disposition) {
-  NOTIMPLEMENTED();
-}
-
 void CefBrowserHostBase::WasResized() {
   if (!CEF_CURRENTLY_ON_UIT()) {
     CEF_POST_TASK(CEF_UIT,
@@ -558,19 +510,6 @@ void CefBrowserHostBase::WasResized() {
 
   if (platform_delegate_) {
     platform_delegate_->WasResized();
-  }
-}
-
-void CefBrowserHostBase::SendCaptureLostEvent() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&CefBrowserHostBase::SendCaptureLostEvent, this));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->SendCaptureLostEvent();
   }
 }
 
@@ -589,13 +528,6 @@ void CefBrowserHostBase::WindowDestroyed() {
   CloseBrowser(true);
 }
 
-void CefBrowserHostBase::CancelContextMenu() {
-  CEF_REQUIRE_UIT();
-  if (menu_manager_) {
-    menu_manager_->CancelContextMenu();
-  }
-}
-
 bool CefBrowserHostBase::ShowContextMenu(
     const content::ContextMenuParams& params) {
   CEF_REQUIRE_UIT();
@@ -607,13 +539,7 @@ bool CefBrowserHostBase::ShowContextMenu(
 }
 
 bool CefBrowserHostBase::CreateHostWindow() {
-  // |host_window_handle_| will not change after initial host creation for
-  // non-views-hosted browsers.
-  const bool success = platform_delegate_->CreateHostWindow();
-  if (success && !is_views_hosted_) {
-    host_window_handle_ = platform_delegate_->GetHostWindowHandle();
-  }
-  return success;
+  return platform_delegate_->CreateHostWindow();
 }
 
 gfx::Point CefBrowserHostBase::GetScreenPoint(const gfx::Point& view,
@@ -625,44 +551,12 @@ gfx::Point CefBrowserHostBase::GetScreenPoint(const gfx::Point& view,
   return gfx::Point();
 }
 
-CefRefPtr<CefBrowser> CefBrowserHostBase::GetBrowser() {
-  return this;
-}
-
 CefRefPtr<CefClient> CefBrowserHostBase::GetClient() {
   return client_;
 }
 
 CefRefPtr<CefRequestContext> CefBrowserHostBase::GetRequestContext() {
   return request_context_;
-}
-
-bool CefBrowserHostBase::CanZoom(cef_zoom_command_t command) {
-  // Verify that this method is being called on the UI thread.
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return false;
-  }
-
-  if (auto web_contents = GetWebContents()) {
-    auto* zoom_controller =
-        zoom::ZoomController::FromWebContents(web_contents);
-    switch (command) {
-      case CEF_ZOOM_COMMAND_OUT:
-        return !web_contents->IsCrashed() &&
-               zoom_controller->GetZoomPercent() !=
-                   web_contents->GetMinimumZoomPercent();
-      case CEF_ZOOM_COMMAND_RESET:
-        return !zoom_controller->IsAtDefaultZoom() ||
-               !zoom_controller->PageScaleFactorIsOne();
-      case CEF_ZOOM_COMMAND_IN:
-        return !web_contents->IsCrashed() &&
-               zoom_controller->GetZoomPercent() !=
-                   web_contents->GetMaximumZoomPercent();
-    }
-  }
-
-  return false;
 }
 
 void CefBrowserHostBase::Zoom(cef_zoom_command_t command) {
@@ -690,42 +584,6 @@ void CefBrowserHostBase::Zoom(cef_zoom_command_t command) {
   }
 }
 
-double CefBrowserHostBase::GetDefaultZoomLevel() {
-  // Verify that this method is being called on the UI thread.
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return 0.0;
-  }
-
-  if (auto web_contents = GetWebContents()) {
-    zoom::ZoomController* zoom_controller =
-        zoom::ZoomController::FromWebContents(web_contents);
-    if (zoom_controller) {
-      return zoom_controller->GetDefaultZoomLevel();
-    }
-  }
-
-  return 0.0;
-}
-
-double CefBrowserHostBase::GetZoomLevel() {
-  // Verify that this method is being called on the UI thread.
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return 0.0;
-  }
-
-  if (auto web_contents = GetWebContents()) {
-    zoom::ZoomController* zoom_controller =
-        zoom::ZoomController::FromWebContents(web_contents);
-    if (zoom_controller) {
-      return zoom_controller->GetZoomLevel();
-    }
-  }
-
-  return 0.0;
-}
-
 void CefBrowserHostBase::SetZoomLevel(double zoomLevel) {
   if (!CEF_CURRENTLY_ON_UIT()) {
     CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::SetZoomLevel,
@@ -747,24 +605,6 @@ void CefBrowserHostBase::SetZoomLevel(double zoomLevel) {
   }
 }
 
-bool CefBrowserHostBase::HasView() {
-  return is_views_hosted_;
-}
-
-bool CefBrowserHostBase::IsReadyToBeClosed() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return false;
-  }
-
-  if (auto web_contents = GetWebContents()) {
-    return static_cast<content::RenderFrameHostImpl*>(
-               web_contents->GetPrimaryMainFrame())
-        ->IsPageReadyToBeClosed();
-  }
-  return true;
-}
-
 void CefBrowserHostBase::SetFocus(bool focus) {
   if (!CEF_CURRENTLY_ON_UIT()) {
     CEF_POST_TASK(CEF_UIT,
@@ -777,69 +617,6 @@ void CefBrowserHostBase::SetFocus(bool focus) {
   } else if (platform_delegate_) {
     platform_delegate_->SetFocus(false);
   }
-}
-
-int CefBrowserHostBase::GetOpenerIdentifier() {
-  return opener_id_;
-}
-
-void CefBrowserHostBase::RunFileDialog(
-    FileDialogMode mode,
-    const CefString& title,
-    const CefString& default_file_path,
-    const std::vector<CefString>& accept_filters,
-    CefRefPtr<CefRunFileDialogCallback> callback) {
-  DCHECK(callback);
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::RunFileDialog,
-                                          this, mode, title, default_file_path,
-                                          accept_filters, callback));
-    return;
-  }
-
-  if (!callback || !EnsureFileDialogManager()) {
-    LOG(ERROR) << "File dialog canceled due to invalid state.";
-    if (callback) {
-      callback->OnFileDialogDismissed({});
-    }
-    return;
-  }
-
-  file_dialog_manager_->RunFileDialog(mode, title, default_file_path,
-                                      accept_filters, callback);
-}
-
-void CefBrowserHostBase::StartDownload(const CefString& url) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT, base::BindOnce(&CefBrowserHostBase::StartDownload, this, url));
-    return;
-  }
-
-  GURL gurl = GURL(url.ToString());
-  if (gurl.is_empty() || !gurl.is_valid()) {
-    return;
-  }
-
-  auto web_contents = GetWebContents();
-  if (!web_contents) {
-    return;
-  }
-
-  auto browser_context = web_contents->GetBrowserContext();
-  if (!browser_context) {
-    return;
-  }
-
-  content::DownloadManager* manager = browser_context->GetDownloadManager();
-  if (!manager) {
-    return;
-  }
-
-  std::unique_ptr<download::DownloadUrlParameters> params(
-      content::DownloadRequestUtils::CreateDownloadForWebContentsMainFrame(
-          web_contents, gurl, MISSING_TRAFFIC_ANNOTATION));
-  manager->DownloadUrl(std::move(params));
 }
 
 void CefBrowserHostBase::DownloadImage(
@@ -893,23 +670,6 @@ void CefBrowserHostBase::DownloadImage(
                 image_url.spec(), http_status_code, image_impl.get());
           },
           max_image_size, callback));
-}
-
-void CefBrowserHostBase::Print() {
-}
-
-void CefBrowserHostBase::PrintToPDF(const CefString& path,
-                                    const CefPdfPrintSettings& settings,
-                                    CefRefPtr<CefPdfPrintCallback> callback) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::PrintToPDF, this,
-                                          path, settings, callback));
-    return;
-  }
-
-  if (callback) {
-    callback->OnPdfPrintFinished(CefString(), false);
-  }
 }
 
 void CefBrowserHostBase::Find(const CefString& searchText,
@@ -966,30 +726,6 @@ void CefBrowserHostBase::ShowDevTools(const CefWindowInfo& windowInfo,
   }
 }
 
-void CefBrowserHostBase::CloseDevTools() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&CefBrowserHostBase::CloseDevTools, this));
-    return;
-  }
-
-  if (devtools_window_runner_) {
-    devtools_window_runner_->CloseDevTools();
-  }
-}
-
-bool CefBrowserHostBase::HasDevTools() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return false;
-  }
-
-  if (devtools_window_runner_) {
-    return devtools_window_runner_->HasDevTools();
-  }
-  return false;
-}
-
 bool CefBrowserHostBase::SendDevToolsMessage(const void* message,
                                              size_t message_size) {
   if (!message || message_size == 0) {
@@ -1043,48 +779,6 @@ CefRefPtr<CefRegistration> CefBrowserHostBase::AddDevToolsMessageObserver(
   return registration.get();
 }
 
-void CefBrowserHostBase::GetNavigationEntries(
-    CefRefPtr<CefNavigationEntryVisitor> visitor,
-    bool current_only) {
-  DCHECK(visitor.get());
-  if (!visitor.get()) {
-    return;
-  }
-
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT, base::BindOnce(&CefBrowserHostBase::GetNavigationEntries, this,
-                                visitor, current_only));
-    return;
-  }
-
-  auto web_contents = GetWebContents();
-  if (!web_contents) {
-    return;
-  }
-
-  content::NavigationController& controller = web_contents->GetController();
-  const int total = controller.GetEntryCount();
-  const int current = controller.GetCurrentEntryIndex();
-
-  if (current_only) {
-    // Visit only the current entry.
-    CefRefPtr<CefNavigationEntryImpl> entry =
-        new CefNavigationEntryImpl(controller.GetEntryAtIndex(current));
-    visitor->Visit(entry.get(), true, current, total);
-    std::ignore = entry->Detach(nullptr);
-  } else {
-    // Visit all entries.
-    bool cont = true;
-    for (int i = 0; i < total && cont; ++i) {
-      CefRefPtr<CefNavigationEntryImpl> entry =
-          new CefNavigationEntryImpl(controller.GetEntryAtIndex(i));
-      cont = visitor->Visit(entry.get(), (i == current), i, total);
-      std::ignore = entry->Detach(nullptr);
-    }
-  }
-}
-
 CefRefPtr<CefNavigationEntry> CefBrowserHostBase::GetVisibleNavigationEntry() {
   if (!CEF_CURRENTLY_ON_UIT()) {
     DCHECK(false) << "called on invalid thread";
@@ -1102,30 +796,6 @@ CefRefPtr<CefNavigationEntry> CefBrowserHostBase::GetVisibleNavigationEntry() {
   }
 
   return new CefNavigationEntryImpl(entry);
-}
-
-void CefBrowserHostBase::SetAutoResizeEnabled(bool enabled,
-                                              const CefSize& min_size,
-                                              const CefSize& max_size) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT, base::BindOnce(&CefBrowserHostBase::SetAutoResizeEnabled, this,
-                                enabled, min_size, max_size));
-    return;
-  }
-
-  if (enabled == auto_resize_.has_value()) {
-    return;
-  }
-
-  if (enabled) {
-    auto_resize_ =
-        AutoResizeConstraints{gfx::Size(min_size.width, min_size.height),
-                              gfx::Size(max_size.width, max_size.height)};
-  } else {
-    auto_resize_.reset();
-  }
-  ConfigureAutoResize();
 }
 
 void CefBrowserHostBase::ConfigureAutoResize() {
@@ -1148,105 +818,6 @@ void CefBrowserHostBase::ConfigureAutoResize() {
   }
 }
 
-void CefBrowserHostBase::SetAudioMuted(bool mute) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::SetAudioMuted,
-                                          this, mute));
-    return;
-  }
-  if (auto web_contents = GetWebContents()) {
-    web_contents->SetAudioMuted(mute);
-  }
-}
-
-bool CefBrowserHostBase::IsAudioMuted() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return false;
-  }
-  if (auto web_contents = GetWebContents()) {
-    return web_contents->IsAudioMuted();
-  }
-  return false;
-}
-
-void CefBrowserHostBase::NotifyMoveOrResizeStarted() {
-#if BUILDFLAG(IS_WIN) || (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC))
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(&CefBrowserHostBase::NotifyMoveOrResizeStarted, this));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->NotifyMoveOrResizeStarted();
-  }
-#else
-  LOG(WARNING)
-      << "Incorrect usage of CefBrowserHost::NotifyMoveOrResizeStarted";
-#endif
-}
-
-bool CefBrowserHostBase::IsFullscreen() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return false;
-  }
-
-  if (auto web_contents = GetWebContents()) {
-    return web_contents->IsFullscreen();
-  }
-  return false;
-}
-
-void CefBrowserHostBase::ExitFullscreen(bool will_cause_resize) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT, base::BindOnce(&CefBrowserHostBase::ExitFullscreen,
-                                          this, will_cause_resize));
-    return;
-  }
-
-  auto web_contents = GetWebContents();
-  if (web_contents && web_contents->IsFullscreen()) {
-    web_contents->ExitFullscreen(will_cause_resize);
-  }
-}
-
-bool CefBrowserHostBase::IsRenderProcessUnresponsive() {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    DCHECK(false) << "called on invalid thread";
-    return false;
-  }
-
-  if (auto* web_contents = GetWebContents()) {
-    if (auto* rvh = web_contents->GetRenderViewHost()) {
-      if (auto* rwh = rvh->GetWidget()) {
-        return rwh->IsCurrentlyUnresponsive();
-      }
-    }
-  }
-  return false;
-}
-
-cef_runtime_style_t CefBrowserHostBase::GetRuntimeStyle() {
-  return CEF_RUNTIME_STYLE_ALLOY;
-}
-
-void CefBrowserHostBase::SetAxViewportCollapse(bool enabled) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&CefBrowserHostBase::SetAxViewportCollapse,
-                                 this, enabled));
-    return;
-  }
-
-  ax_viewport_collapse_ = enabled;
-  if (auto* web_contents = GetWebContents()) {
-    web_contents->OnWebPreferencesChanged();
-  }
-}
-
 void CefBrowserHostBase::ReplaceMisspelling(const CefString& /*word*/) {}
 
 void CefBrowserHostBase::AddWordToDictionary(const CefString& /*word*/) {}
@@ -1260,36 +831,6 @@ void CefBrowserHostBase::SendKeyEvent(const CefKeyEvent& event) {
 
   if (platform_delegate_) {
     platform_delegate_->SendKeyEvent(event);
-  }
-}
-
-void CefBrowserHostBase::SendMouseClickEvent(const CefMouseEvent& event,
-                                             MouseButtonType type,
-                                             bool mouseUp,
-                                             int clickCount) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&CefBrowserHostBase::SendMouseClickEvent, this,
-                                 event, type, mouseUp, clickCount));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->SendMouseClickEvent(event, type, mouseUp, clickCount);
-  }
-}
-
-void CefBrowserHostBase::SendMouseMoveEvent(const CefMouseEvent& event,
-                                            bool mouseLeave) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&CefBrowserHostBase::SendMouseMoveEvent, this,
-                                 event, mouseLeave));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->SendMouseMoveEvent(event, mouseLeave);
   }
 }
 
@@ -1435,10 +976,6 @@ bool CefBrowserHostBase::HasDocument() {
   return has_document_;
 }
 
-bool CefBrowserHostBase::IsPopup() {
-  return browser_info_->is_popup();
-}
-
 CefRefPtr<CefFrame> CefBrowserHostBase::GetMainFrame() {
   return browser_info_->GetMainFrame();
 }
@@ -1465,19 +1002,6 @@ CefRefPtr<CefFrame> CefBrowserHostBase::GetFrameByIdentifier(
   return browser_info_->GetFrameForGlobalToken(*global_token);
 }
 
-CefRefPtr<CefFrame> CefBrowserHostBase::GetFrameByName(const CefString& name) {
-  for (const auto& frame : browser_info_->GetAllFrames()) {
-    if (frame->GetName() == name) {
-      return frame;
-    }
-  }
-  return nullptr;
-}
-
-size_t CefBrowserHostBase::GetFrameCount() {
-  return browser_info_->GetFrameCount();
-}
-
 void CefBrowserHostBase::GetFrameIdentifiers(
     std::vector<CefString>& identifiers) {
   if (identifiers.size() > 0) {
@@ -1492,36 +1016,6 @@ void CefBrowserHostBase::GetFrameIdentifiers(
   identifiers.reserve(frames.size());
   for (const auto& frame : frames) {
     identifiers.push_back(frame->GetIdentifier());
-  }
-}
-
-void CefBrowserHostBase::GetFrameNames(std::vector<CefString>& names) {
-  if (names.size() > 0) {
-    names.clear();
-  }
-
-  const auto frames = browser_info_->GetAllFrames();
-  if (frames.empty()) {
-    return;
-  }
-
-  names.reserve(frames.size());
-  for (const auto& frame : frames) {
-    names.push_back(frame->GetName());
-  }
-}
-
-void CefBrowserHostBase::SetAccessibilityState(
-    cef_state_t accessibility_state) {
-  if (!CEF_CURRENTLY_ON_UIT()) {
-    CEF_POST_TASK(CEF_UIT,
-                  base::BindOnce(&CefBrowserHostBase::SetAccessibilityState,
-                                 this, accessibility_state));
-    return;
-  }
-
-  if (platform_delegate_) {
-    platform_delegate_->SetAccessibilityState(accessibility_state);
   }
 }
 
@@ -1637,17 +1131,6 @@ void CefBrowserHostBase::ViewText(const std::string& text) {
   if (platform_delegate_) {
     platform_delegate_->ViewText(text);
   }
-}
-
-void CefBrowserHostBase::RunFileChooserForBrowser(
-    const blink::mojom::FileChooserParams& params,
-    CefFileDialogManager::RunFileChooserCallback callback) {
-  if (!EnsureFileDialogManager()) {
-    LOG(ERROR) << "File dialog canceled due to invalid state.";
-    std::move(callback).Run({});
-    return;
-  }
-  file_dialog_manager_->RunFileChooser(params, std::move(callback));
 }
 
 void CefBrowserHostBase::RunSelectFile(
@@ -1819,14 +1302,6 @@ bool CefBrowserHostBase::IsFocused() const {
     return static_cast<content::RenderFrameHostImpl*>(
                web_contents->GetPrimaryMainFrame())
         ->IsFocused();
-  }
-  return false;
-}
-
-bool CefBrowserHostBase::IsVisible() const {
-  CEF_REQUIRE_UIT();
-  if (auto contents = GetWebContents()) {
-    return platform_util::IsVisible(contents->GetNativeView());
   }
   return false;
 }

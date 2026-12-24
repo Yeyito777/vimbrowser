@@ -240,11 +240,6 @@ void CefBrowserPlatformDelegate::CloseHostWindow() {
   }
 }
 
-CefWindowHandle CefBrowserPlatformDelegate::GetHostWindowHandle() const {
-  return native_window_ ? native_window_->GetHandle()
-                        : view_util::GetWindowHandle(GetWindowWidget());
-}
-
 views::Widget* CefBrowserPlatformDelegate::GetWindowWidget() const {
   if (native_window_) {
     return native_window_->GetWidget();
@@ -281,31 +276,6 @@ void CefBrowserPlatformDelegate::SetFocus(bool focus) {
   } else if (focus && browser_view_) {
     browser_view_->RequestFocusSync();
   }
-}
-
-void CefBrowserPlatformDelegate::SendCaptureLostEvent() {
-  content::RenderViewHost* host =
-      web_contents_ ? web_contents_->GetRenderViewHost() : nullptr;
-  if (!host) {
-    return;
-  }
-  if (auto* widget = content::RenderWidgetHostImpl::From(host->GetWidget())) {
-    widget->LostCapture();
-  }
-}
-
-void CefBrowserPlatformDelegate::SetAccessibilityState(
-    cef_state_t accessibility_state) {
-  // Do nothing if state is set to default. It'll be disabled by default and
-  // controlled by the command-line flags "force-renderer-accessibility" and
-  // "disable-renderer-accessibility".
-  if (accessibility_state == STATE_DEFAULT || !web_contents_) {
-    return;
-  }
-
-  content::SetWebContentsAccessibilityMode(
-      web_contents_, accessibility_state == STATE_ENABLED ? ui::kAXModeComplete
-                                                          : ui::AXMode());
 }
 
 void CefBrowserPlatformDelegate::SendMouseWheelEvent(const CefMouseEvent& event,

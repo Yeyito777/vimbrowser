@@ -39,7 +39,6 @@ class CefWindowX11 : public ui::PlatformEventDispatcher,
   void Close();
 
   void Show();
-  void Hide();
 
   void Focus();
 

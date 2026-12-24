@@ -40,32 +40,6 @@ CefRefPtr<CefValue> CefValue::Create() {
   return new CefValueImpl(base::Value());
 }
 
-// static
-CefRefPtr<CefValue> CefValueImpl::GetOrCreateRefOrCopy(
-    base::Value* value,
-    void* parent_value,
-    bool read_only,
-    CefValueController* controller) {
-  DCHECK(value);
-
-  if (value->is_blob()) {
-    return new CefValueImpl(
-        CefBinaryValueImpl::GetOrCreateRef(value, parent_value, controller));
-  }
-
-  if (value->is_dict()) {
-    return new CefValueImpl(CefDictionaryValueImpl::GetOrCreateRef(
-        value, parent_value, read_only, controller));
-  }
-
-  if (value->is_list()) {
-    return new CefValueImpl(CefListValueImpl::GetOrCreateRef(
-        value, parent_value, read_only, controller));
-  }
-
-  return new CefValueImpl(value->Clone());
-}
-
 CefValueImpl::CefValueImpl() = default;
 
 CefValueImpl::CefValueImpl(base::Value value) {
@@ -88,186 +62,20 @@ void CefValueImpl::SetValue(base::Value value) {
   SetValueInternal(std::make_optional(std::move(value)));
 }
 
-base::Value CefValueImpl::CopyValue() {
-  base::AutoLock lock_scope(lock_);
-
-  if (binary_value_) {
-    return static_cast<CefBinaryValueImpl*>(binary_value_.get())->CopyValue();
-  }
-
-  if (dictionary_value_) {
-    return static_cast<CefDictionaryValueImpl*>(dictionary_value_.get())
-        ->CopyValue();
-  }
-
-  if (list_value_) {
-    return static_cast<CefListValueImpl*>(list_value_.get())->CopyValue();
-  }
-
-  return value_->Clone();
-}
-
-std::unique_ptr<base::Value> CefValueImpl::CopyOrDetachValue(
-    CefValueController* new_controller) {
-  base::AutoLock lock_scope(lock_);
-
-  if (binary_value_) {
-    return static_cast<CefBinaryValueImpl*>(binary_value_.get())
-        ->CopyOrDetachValue(new_controller);
-  }
-
-  if (dictionary_value_) {
-    return static_cast<CefDictionaryValueImpl*>(dictionary_value_.get())
-        ->CopyOrDetachValue(new_controller);
-  }
-
-  if (list_value_) {
-    return static_cast<CefListValueImpl*>(list_value_.get())
-        ->CopyOrDetachValue(new_controller);
-  }
-
-  return std::make_unique<base::Value>(value_->Clone());
-}
-
-void CefValueImpl::SwapValue(base::Value* new_value,
-                             void* new_parent_value,
-                             CefValueController* new_controller) {
-  base::AutoLock lock_scope(lock_);
-
-  if (binary_value_) {
-    binary_value_ = CefBinaryValueImpl::GetOrCreateRef(
-        new_value, new_parent_value, new_controller);
-  } else if (dictionary_value_) {
-    dictionary_value_ = CefDictionaryValueImpl::GetOrCreateRef(
-        new_value, new_parent_value, false, new_controller);
-  } else if (list_value_) {
-    list_value_ = CefListValueImpl::GetOrCreateRef(new_value, new_parent_value,
-                                                   false, new_controller);
-  }
-}
-
 bool CefValueImpl::IsValid() {
   base::AutoLock lock_scope(lock_);
 
   if (binary_value_) {
-    return binary_value_->IsValid();
+    return static_cast<CefBinaryValueImpl*>(binary_value_.get())->IsValid();
   }
   if (dictionary_value_) {
-    return dictionary_value_->IsValid();
+    return static_cast<CefDictionaryValueImpl*>(dictionary_value_.get())->IsValid();
   }
   if (list_value_) {
-    return list_value_->IsValid();
+    return static_cast<CefListValueImpl*>(list_value_.get())->IsValid();
   }
 
   return (value_ != nullptr);
-}
-
-bool CefValueImpl::IsOwned() {
-  base::AutoLock lock_scope(lock_);
-
-  if (binary_value_) {
-    return binary_value_->IsOwned();
-  }
-  if (dictionary_value_) {
-    return dictionary_value_->IsOwned();
-  }
-  if (list_value_) {
-    return list_value_->IsOwned();
-  }
-
-  return false;
-}
-
-bool CefValueImpl::IsReadOnly() {
-  base::AutoLock lock_scope(lock_);
-
-  if (binary_value_) {
-    return true;
-  }
-  if (dictionary_value_) {
-    return dictionary_value_->IsReadOnly();
-  }
-  if (list_value_) {
-    return list_value_->IsReadOnly();
-  }
-
-  return false;
-}
-
-bool CefValueImpl::IsSame(CefRefPtr<CefValue> that) {
-  if (that.get() == this) {
-    return true;
-  }
-  if (!that.get() || that->GetType() != GetType()) {
-    return false;
-  }
-
-  CefValueImpl* impl = static_cast<CefValueImpl*>(that.get());
-
-  base::AutoLock lock_scope(lock_);
-  base::AutoLock lock_scope2(impl->lock_);
-
-  if (binary_value_) {
-    return binary_value_->IsSame(impl->binary_value_);
-  }
-  if (dictionary_value_) {
-    return dictionary_value_->IsSame(impl->dictionary_value_);
-  }
-  if (list_value_) {
-    return list_value_->IsSame(impl->list_value_);
-  }
-
-  // Simple types are never the same.
-  return false;
-}
-
-bool CefValueImpl::IsEqual(CefRefPtr<CefValue> that) {
-  if (that.get() == this) {
-    return true;
-  }
-  if (!that.get() || that->GetType() != GetType()) {
-    return false;
-  }
-
-  CefValueImpl* impl = static_cast<CefValueImpl*>(that.get());
-
-  base::AutoLock lock_scope(lock_);
-  base::AutoLock lock_scope2(impl->lock_);
-
-  if (binary_value_) {
-    return binary_value_->IsEqual(impl->binary_value_);
-  }
-  if (dictionary_value_) {
-    return dictionary_value_->IsEqual(impl->dictionary_value_);
-  }
-  if (list_value_) {
-    return list_value_->IsEqual(impl->list_value_);
-  }
-
-  if (!value_) {  // Invalid types are equal.
-    return true;
-  }
-
-  return *value_ == *(impl->value_.get());
-}
-
-CefRefPtr<CefValue> CefValueImpl::Copy() {
-  base::AutoLock lock_scope(lock_);
-
-  if (binary_value_) {
-    return new CefValueImpl(binary_value_->Copy());
-  }
-  if (dictionary_value_) {
-    return new CefValueImpl(dictionary_value_->Copy(false));
-  }
-  if (list_value_) {
-    return new CefValueImpl(list_value_->Copy());
-  }
-  if (value_) {
-    return new CefValueImpl(value_->Clone());
-  }
-
-  return new CefValueImpl();
 }
 
 CefValueType CefValueImpl::GetType() {
@@ -304,104 +112,15 @@ CefValueType CefValueImpl::GetType() {
   return VTYPE_INVALID;
 }
 
-bool CefValueImpl::GetBool() {
-  base::AutoLock lock_scope(lock_);
-
-  bool ret_value = false;
-  if (value_ && value_->is_bool()) {
-    ret_value = value_->GetBool();
-  }
-  return ret_value;
-}
-
-int CefValueImpl::GetInt() {
-  base::AutoLock lock_scope(lock_);
-
-  int ret_value = 0;
-  if (value_ && value_->is_int()) {
-    ret_value = value_->GetInt();
-  }
-  return ret_value;
-}
-
-double CefValueImpl::GetDouble() {
-  base::AutoLock lock_scope(lock_);
-
-  double ret_value = 0;
-  if (value_ && value_->is_double()) {
-    ret_value = value_->GetDouble();
-  }
-  return ret_value;
-}
-
-CefString CefValueImpl::GetString() {
-  base::AutoLock lock_scope(lock_);
-
-  std::string ret_value;
-  if (value_ && value_->is_string()) {
-    ret_value = value_->GetString();
-  }
-  return ret_value;
-}
-
-CefRefPtr<CefBinaryValue> CefValueImpl::GetBinary() {
-  base::AutoLock lock_scope(lock_);
-  return binary_value_;
-}
-
 CefRefPtr<CefDictionaryValue> CefValueImpl::GetDictionary() {
   base::AutoLock lock_scope(lock_);
   return dictionary_value_;
-}
-
-CefRefPtr<CefListValue> CefValueImpl::GetList() {
-  base::AutoLock lock_scope(lock_);
-  return list_value_;
-}
-
-bool CefValueImpl::SetNull() {
-  SetValue(base::Value());
-  return true;
-}
-
-bool CefValueImpl::SetBool(bool value) {
-  SetValue(base::Value(value));
-  return true;
-}
-
-bool CefValueImpl::SetInt(int value) {
-  SetValue(base::Value(value));
-  return true;
-}
-
-bool CefValueImpl::SetDouble(double value) {
-  SetValue(base::Value(value));
-  return true;
-}
-
-bool CefValueImpl::SetString(const CefString& value) {
-  SetValue(base::Value(value.ToString()));
-  return true;
-}
-
-bool CefValueImpl::SetBinary(CefRefPtr<CefBinaryValue> value) {
-  base::AutoLock lock_scope(lock_);
-  SetValueInternal(std::nullopt);
-  binary_value_ = value;
-  return true;
 }
 
 bool CefValueImpl::SetDictionary(CefRefPtr<CefDictionaryValue> value) {
   base::AutoLock lock_scope(lock_);
   SetValueInternal(std::nullopt);
   dictionary_value_ = value;
-  return true;
-}
-
-bool CefValueImpl::SetList(CefRefPtr<CefListValue> value) {
-  base::AutoLock lock_scope(lock_);
-  SetValueInternal(std::nullopt);
-  list_value_ = value;
   return true;
 }
 
@@ -498,24 +217,6 @@ CefRefPtr<CefBinaryValue> CefBinaryValueImpl::Create(const void* data,
   return new CefBinaryValueImpl(base::span(ptr, data_size));
 }
 
-// static
-CefRefPtr<CefBinaryValue> CefBinaryValueImpl::GetOrCreateRef(
-    base::Value* value,
-    void* parent_value,
-    CefValueController* controller) {
-  DCHECK(value);
-  DCHECK(parent_value);
-  DCHECK(controller);
-
-  CefValueController::Object* object = controller->Get(value);
-  if (object) {
-    return static_cast<CefBinaryValueImpl*>(object);
-  }
-
-  return new CefBinaryValueImpl(value, parent_value,
-                                CefBinaryValueImpl::kReference, controller);
-}
-
 CefBinaryValueImpl::CefBinaryValueImpl(base::Value value)
     : CefBinaryValueImpl(new base::Value(std::move(value)),
                          /*will_delete=*/true) {}
@@ -532,34 +233,6 @@ CefBinaryValueImpl::CefBinaryValueImpl(base::span<const uint8_t> value)
                          kOwnerWillDelete,
                          nullptr) {}
 
-base::Value CefBinaryValueImpl::CopyValue() {
-  CEF_VALUE_VERIFY_RETURN(false, base::Value());
-  return const_value().Clone();
-}
-
-std::unique_ptr<base::Value> CefBinaryValueImpl::CopyOrDetachValue(
-    CefValueController* new_controller) {
-  if (!will_delete()) {
-    // Copy the value.
-    return std::make_unique<base::Value>(CopyValue());
-  }
-
-  // Take ownership of the value.
-  auto value = base::WrapUnique(Detach(new_controller));
-  DCHECK(value.get());
-  return value;
-}
-
-bool CefBinaryValueImpl::IsSameValue(const base::Value* that) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return (&const_value() == that);
-}
-
-bool CefBinaryValueImpl::IsEqualValue(const base::Value* that) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return const_value() == *that;
-}
-
 base::Value* CefBinaryValueImpl::GetValueUnsafe() const {
   if (!VerifyAttached()) {
     return nullptr;
@@ -570,46 +243,6 @@ base::Value* CefBinaryValueImpl::GetValueUnsafe() const {
 
 bool CefBinaryValueImpl::IsValid() {
   return !detached();
-}
-
-bool CefBinaryValueImpl::IsOwned() {
-  return !will_delete();
-}
-
-bool CefBinaryValueImpl::IsSame(CefRefPtr<CefBinaryValue> that) {
-  if (!that.get()) {
-    return false;
-  }
-  if (that.get() == this) {
-    return true;
-  }
-
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return static_cast<CefBinaryValueImpl*>(that.get())
-      ->IsSameValue(&const_value());
-}
-
-bool CefBinaryValueImpl::IsEqual(CefRefPtr<CefBinaryValue> that) {
-  if (!that.get()) {
-    return false;
-  }
-  if (that.get() == this) {
-    return true;
-  }
-
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return static_cast<CefBinaryValueImpl*>(that.get())
-      ->IsEqualValue(&const_value());
-}
-
-CefRefPtr<CefBinaryValue> CefBinaryValueImpl::Copy() {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-  return new CefBinaryValueImpl(const_value().Clone());
-}
-
-const void* CefBinaryValueImpl::GetRawData() {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-  return const_value().GetBlob().data();
 }
 
 size_t CefBinaryValueImpl::GetSize() {
@@ -711,16 +344,6 @@ std::unique_ptr<base::Value> CefDictionaryValueImpl::CopyOrDetachValue(
   return value;
 }
 
-bool CefDictionaryValueImpl::IsSameValue(const base::Value* that) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return (&const_value() == that);
-}
-
-bool CefDictionaryValueImpl::IsEqualValue(const base::Value* that) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return const_value() == *that;
-}
-
 base::Value* CefDictionaryValueImpl::GetValueUnsafe() const {
   if (!VerifyAttached()) {
     return nullptr;
@@ -733,40 +356,6 @@ bool CefDictionaryValueImpl::IsValid() {
   return !detached();
 }
 
-bool CefDictionaryValueImpl::IsOwned() {
-  return !will_delete();
-}
-
-bool CefDictionaryValueImpl::IsReadOnly() {
-  return read_only();
-}
-
-bool CefDictionaryValueImpl::IsSame(CefRefPtr<CefDictionaryValue> that) {
-  if (!that.get()) {
-    return false;
-  }
-  if (that.get() == this) {
-    return true;
-  }
-
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return static_cast<CefDictionaryValueImpl*>(that.get())
-      ->IsSameValue(&const_value());
-}
-
-bool CefDictionaryValueImpl::IsEqual(CefRefPtr<CefDictionaryValue> that) {
-  if (!that.get()) {
-    return false;
-  }
-  if (that.get() == this) {
-    return true;
-  }
-
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return static_cast<CefDictionaryValueImpl*>(that.get())
-      ->IsEqualValue(&const_value());
-}
-
 CefRefPtr<CefDictionaryValue> CefDictionaryValueImpl::Copy(
     bool exclude_empty_children) {
   CEF_VALUE_VERIFY_RETURN(false, nullptr);
@@ -777,21 +366,6 @@ CefRefPtr<CefDictionaryValue> CefDictionaryValueImpl::Copy(
   }
 
   return new CefDictionaryValueImpl(std::move(value), /*read_only=*/false);
-}
-
-size_t CefDictionaryValueImpl::GetSize() {
-  CEF_VALUE_VERIFY_RETURN(false, 0);
-  return const_value().GetDict().size();
-}
-
-bool CefDictionaryValueImpl::Clear() {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  // Detach any dependent values.
-  controller()->RemoveDependencies(mutable_value());
-
-  mutable_value()->GetDict().clear();
-  return true;
 }
 
 bool CefDictionaryValueImpl::HasKey(const CefString& key) {
@@ -807,11 +381,6 @@ bool CefDictionaryValueImpl::GetKeys(KeyList& keys) {
   }
 
   return true;
-}
-
-bool CefDictionaryValueImpl::Remove(const CefString& key) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-  return RemoveInternal(key);
 }
 
 CefValueType CefDictionaryValueImpl::GetType(const CefString& key) {
@@ -841,20 +410,6 @@ CefValueType CefDictionaryValueImpl::GetType(const CefString& key) {
   }
 
   return VTYPE_INVALID;
-}
-
-CefRefPtr<CefValue> CefDictionaryValueImpl::GetValue(const CefString& key) {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-
-  const base::Value* value =
-      const_value().GetDict().Find(std::string_view(key.ToString()));
-  if (value) {
-    return CefValueImpl::GetOrCreateRefOrCopy(const_cast<base::Value*>(value),
-                                              mutable_value_unchecked(),
-                                              read_only(), controller());
-  }
-
-  return nullptr;
 }
 
 bool CefDictionaryValueImpl::GetBool(const CefString& key) {
@@ -913,21 +468,6 @@ CefString CefDictionaryValueImpl::GetString(const CefString& key) {
   return ret_value;
 }
 
-CefRefPtr<CefBinaryValue> CefDictionaryValueImpl::GetBinary(
-    const CefString& key) {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-
-  const base::Value* value =
-      const_value().GetDict().Find(std::string_view(key.ToString()));
-  if (value && value->is_blob()) {
-    base::Value* binary_value = const_cast<base::Value*>(value);
-    return CefBinaryValueImpl::GetOrCreateRef(
-        binary_value, mutable_value_unchecked(), controller());
-  }
-
-  return nullptr;
-}
-
 CefRefPtr<CefDictionaryValue> CefDictionaryValueImpl::GetDictionary(
     const CefString& key) {
   CEF_VALUE_VERIFY_RETURN(false, nullptr);
@@ -957,25 +497,6 @@ CefRefPtr<CefListValue> CefDictionaryValueImpl::GetList(const CefString& key) {
   return nullptr;
 }
 
-bool CefDictionaryValueImpl::SetValue(const CefString& key,
-                                      CefRefPtr<CefValue> value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  CefValueImpl* impl = static_cast<CefValueImpl*>(value.get());
-  DCHECK(impl);
-
-  base::Value* actual_value =
-      SetInternal(key, impl->CopyOrDetachValue(controller()));
-  impl->SwapValue(actual_value, mutable_value(), controller());
-  return true;
-}
-
-bool CefDictionaryValueImpl::SetNull(const CefString& key) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-  SetInternal(key, std::make_unique<base::Value>());
-  return true;
-}
-
 bool CefDictionaryValueImpl::SetBool(const CefString& key, bool value) {
   CEF_VALUE_VERIFY_RETURN(true, false);
   SetInternal(key, std::make_unique<base::Value>(value));
@@ -998,17 +519,6 @@ bool CefDictionaryValueImpl::SetString(const CefString& key,
                                        const CefString& value) {
   CEF_VALUE_VERIFY_RETURN(true, false);
   SetInternal(key, std::make_unique<base::Value>(value.ToString()));
-  return true;
-}
-
-bool CefDictionaryValueImpl::SetBinary(const CefString& key,
-                                       CefRefPtr<CefBinaryValue> value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  CefBinaryValueImpl* impl = static_cast<CefBinaryValueImpl*>(value.get());
-  DCHECK(impl);
-
-  SetInternal(key, impl->CopyOrDetachValue(controller()));
   return true;
 }
 
@@ -1156,16 +666,6 @@ std::unique_ptr<base::Value> CefListValueImpl::CopyOrDetachValue(
   return value;
 }
 
-bool CefListValueImpl::IsSameValue(const base::Value* that) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return (&const_value() == that);
-}
-
-bool CefListValueImpl::IsEqualValue(const base::Value* that) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return const_value() == *that;
-}
-
 base::Value* CefListValueImpl::GetValueUnsafe() const {
   if (!VerifyAttached()) {
     return nullptr;
@@ -1176,46 +676,6 @@ base::Value* CefListValueImpl::GetValueUnsafe() const {
 
 bool CefListValueImpl::IsValid() {
   return !detached();
-}
-
-bool CefListValueImpl::IsOwned() {
-  return !will_delete();
-}
-
-bool CefListValueImpl::IsReadOnly() {
-  return read_only();
-}
-
-bool CefListValueImpl::IsSame(CefRefPtr<CefListValue> that) {
-  if (!that.get()) {
-    return false;
-  }
-  if (that.get() == this) {
-    return true;
-  }
-
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return static_cast<CefListValueImpl*>(that.get())
-      ->IsSameValue(&const_value());
-}
-
-bool CefListValueImpl::IsEqual(CefRefPtr<CefListValue> that) {
-  if (!that.get()) {
-    return false;
-  }
-  if (that.get() == this) {
-    return true;
-  }
-
-  CEF_VALUE_VERIFY_RETURN(false, false);
-  return static_cast<CefListValueImpl*>(that.get())
-      ->IsEqualValue(&const_value());
-}
-
-CefRefPtr<CefListValue> CefListValueImpl::Copy() {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-
-  return new CefListValueImpl(const_value().Clone(), /*read_only=*/false);
 }
 
 bool CefListValueImpl::SetSize(size_t size) {
@@ -1242,21 +702,6 @@ bool CefListValueImpl::SetSize(size_t size) {
 size_t CefListValueImpl::GetSize() {
   CEF_VALUE_VERIFY_RETURN(false, 0);
   return const_value().GetList().size();
-}
-
-bool CefListValueImpl::Clear() {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  // Detach any dependent values.
-  controller()->RemoveDependencies(mutable_value());
-
-  mutable_value()->GetList().clear();
-  return true;
-}
-
-bool CefListValueImpl::Remove(size_t index) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-  return RemoveInternal(index);
 }
 
 CefValueType CefListValueImpl::GetType(size_t index) {
@@ -1286,35 +731,6 @@ CefValueType CefListValueImpl::GetType(size_t index) {
   }
 
   return VTYPE_INVALID;
-}
-
-CefRefPtr<CefValue> CefListValueImpl::GetValue(size_t index) {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-
-  const auto& list = const_value().GetList();
-  if (index < list.size()) {
-    const base::Value& value = list[index];
-    return CefValueImpl::GetOrCreateRefOrCopy(const_cast<base::Value*>(&value),
-                                              mutable_value_unchecked(),
-                                              read_only(), controller());
-  }
-
-  return nullptr;
-}
-
-bool CefListValueImpl::GetBool(size_t index) {
-  CEF_VALUE_VERIFY_RETURN(false, false);
-
-  bool ret_value = false;
-  const auto& list = const_value().GetList();
-  if (index < list.size()) {
-    const base::Value& value = list[index];
-    if (value.is_bool()) {
-      ret_value = value.GetBool();
-    }
-  }
-
-  return ret_value;
 }
 
 int CefListValueImpl::GetInt(size_t index) {
@@ -1362,21 +778,6 @@ CefString CefListValueImpl::GetString(size_t index) {
   return ret_value;
 }
 
-CefRefPtr<CefBinaryValue> CefListValueImpl::GetBinary(size_t index) {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-
-  const auto& list = const_value().GetList();
-  if (index < list.size()) {
-    base::Value& value = const_cast<base::Value&>(list[index]);
-    if (value.is_blob()) {
-      return CefBinaryValueImpl::GetOrCreateRef(
-          &value, mutable_value_unchecked(), controller());
-    }
-  }
-
-  return nullptr;
-}
-
 CefRefPtr<CefDictionaryValue> CefListValueImpl::GetDictionary(size_t index) {
   CEF_VALUE_VERIFY_RETURN(false, nullptr);
 
@@ -1392,93 +793,9 @@ CefRefPtr<CefDictionaryValue> CefListValueImpl::GetDictionary(size_t index) {
   return nullptr;
 }
 
-CefRefPtr<CefListValue> CefListValueImpl::GetList(size_t index) {
-  CEF_VALUE_VERIFY_RETURN(false, nullptr);
-
-  const auto& list = const_value().GetList();
-  if (index < list.size()) {
-    base::Value& value = const_cast<base::Value&>(list[index]);
-    if (value.is_list()) {
-      return CefListValueImpl::GetOrCreateRef(&value, mutable_value_unchecked(),
-                                              read_only(), controller());
-    }
-  }
-
-  return nullptr;
-}
-
-bool CefListValueImpl::SetValue(size_t index, CefRefPtr<CefValue> value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  CefValueImpl* impl = static_cast<CefValueImpl*>(value.get());
-  DCHECK(impl);
-
-  base::Value* actual_value =
-      SetInternal(index, impl->CopyOrDetachValue(controller()));
-  impl->SwapValue(actual_value, mutable_value(), controller());
-  return true;
-}
-
-bool CefListValueImpl::SetNull(size_t index) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-  SetInternal(index, std::make_unique<base::Value>());
-  return true;
-}
-
-bool CefListValueImpl::SetBool(size_t index, bool value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-  SetInternal(index, std::make_unique<base::Value>(value));
-  return true;
-}
-
-bool CefListValueImpl::SetInt(size_t index, int value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-  SetInternal(index, std::make_unique<base::Value>(value));
-  return true;
-}
-
-bool CefListValueImpl::SetDouble(size_t index, double value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-  SetInternal(index, std::make_unique<base::Value>(value));
-  return true;
-}
-
 bool CefListValueImpl::SetString(size_t index, const CefString& value) {
   CEF_VALUE_VERIFY_RETURN(true, false);
   SetInternal(index, std::make_unique<base::Value>(value.ToString()));
-  return true;
-}
-
-bool CefListValueImpl::SetBinary(size_t index,
-                                 CefRefPtr<CefBinaryValue> value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  CefBinaryValueImpl* impl = static_cast<CefBinaryValueImpl*>(value.get());
-  DCHECK(impl);
-
-  SetInternal(index, impl->CopyOrDetachValue(controller()));
-  return true;
-}
-
-bool CefListValueImpl::SetDictionary(size_t index,
-                                     CefRefPtr<CefDictionaryValue> value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  CefDictionaryValueImpl* impl =
-      static_cast<CefDictionaryValueImpl*>(value.get());
-  DCHECK(impl);
-
-  SetInternal(index, impl->CopyOrDetachValue(controller()));
-  return true;
-}
-
-bool CefListValueImpl::SetList(size_t index, CefRefPtr<CefListValue> value) {
-  CEF_VALUE_VERIFY_RETURN(true, false);
-
-  CefListValueImpl* impl = static_cast<CefListValueImpl*>(value.get());
-  DCHECK(impl);
-
-  SetInternal(index, impl->CopyOrDetachValue(controller()));
   return true;
 }
 

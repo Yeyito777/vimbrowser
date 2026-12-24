@@ -63,9 +63,7 @@ class CefBrowserViewImpl
 
   // CefBrowserView methods:
   CefRefPtr<CefBrowser> GetBrowser() override;
-  CefRefPtr<CefView> GetChromeToolbar() override;
   void SetPreferAccelerators(bool prefer_accelerators) override;
-  cef_runtime_style_t GetRuntimeStyle() override;
 
   // CefView methods:
   CefRefPtr<CefBrowserView> AsBrowserView() override { return this; }

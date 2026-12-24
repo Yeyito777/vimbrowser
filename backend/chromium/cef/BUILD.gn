@@ -556,7 +556,6 @@ source_set("libcef_static") {
               "libcef/common/response_impl.cc",
               "libcef/common/response_impl.h",
               "libcef/common/string_list_impl.cc",
-              "libcef/common/string_map_impl.cc",
               "libcef/common/string_multimap_impl.cc",
               "libcef/common/string_types_impl.cc",
               "libcef/common/task_impl.cc",

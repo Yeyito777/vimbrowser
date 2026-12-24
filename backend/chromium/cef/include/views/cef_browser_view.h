@@ -76,17 +76,6 @@ class CefBrowserView : public CefView {
   virtual CefRefPtr<CefBrowser> GetBrowser() = 0;
 
   ///
-  /// Returns the Chrome toolbar associated with this BrowserView. Only
-  /// supported when using Chrome style. The CefBrowserViewDelegate::
-  /// GetChromeToolbarType() method must return a value other than
-  /// CEF_CTT_NONE and the toolbar will not be available until after this
-  /// BrowserView is added to a CefWindow and CefViewDelegate::OnWindowChanged()
-  /// has been called.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefView> GetChromeToolbar() = 0;
-
-  ///
   /// Sets whether normal priority accelerators are first forwarded to the web
   /// content (`keydown` event handler) or CefKeyboardHandler. Normal priority
   /// accelerators can be registered via CefWindow::SetAccelerator (with
@@ -101,13 +90,6 @@ class CefBrowserView : public CefView {
   ///
   /*--cef()--*/
   virtual void SetPreferAccelerators(bool prefer_accelerators) = 0;
-
-  ///
-  /// Returns the runtime style for this BrowserView (ALLOY or CHROME). See
-  /// cef_runtime_style_t documentation for details.
-  ///
-  /*--cef(default_retval=CEF_RUNTIME_STYLE_DEFAULT)--*/
-  virtual cef_runtime_style_t GetRuntimeStyle() = 0;
 };
 
 #endif  // CEF_INCLUDE_VIEWS_CEF_BROWSER_VIEW_H_

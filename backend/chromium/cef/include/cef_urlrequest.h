@@ -80,30 +80,10 @@ class CefURLRequest : public virtual CefBaseRefCounted {
       CefRefPtr<CefRequestContext> request_context);
 
   ///
-  /// Returns the request object used to create this URL request. The returned
-  /// object is read-only and should not be modified.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefRequest> GetRequest() = 0;
-
-  ///
-  /// Returns the client.
-  ///
-  /*--cef()--*/
-  virtual CefRefPtr<CefURLRequestClient> GetClient() = 0;
-
-  ///
   /// Returns the request status.
   ///
   /*--cef(default_retval=UR_UNKNOWN)--*/
   virtual Status GetRequestStatus() = 0;
-
-  ///
-  /// Returns the request error if status is UR_CANCELED or UR_FAILED, or 0
-  /// otherwise.
-  ///
-  /*--cef(default_retval=ERR_NONE)--*/
-  virtual ErrorCode GetRequestError() = 0;
 
   ///
   /// Returns the response, or NULL if no response information is available.
@@ -112,13 +92,6 @@ class CefURLRequest : public virtual CefBaseRefCounted {
   ///
   /*--cef()--*/
   virtual CefRefPtr<CefResponse> GetResponse() = 0;
-
-  ///
-  /// Returns true if the response body was served from the cache. This includes
-  /// responses for which revalidation was required.
-  ///
-  /*--cef()--*/
-  virtual bool ResponseWasCached() = 0;
 
   ///
   /// Cancel the request.

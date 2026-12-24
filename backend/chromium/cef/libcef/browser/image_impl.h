@@ -19,10 +19,6 @@ class CefImageImpl : public CefImage {
   // Creates an empty image with no representations.
   CefImageImpl() = default;
 
-  // Creates a new image by copying the ImageSkia for use as the default
-  // representation.
-  explicit CefImageImpl(const gfx::ImageSkia& image_skia);
-
   CefImageImpl(const CefImageImpl&) = delete;
   CefImageImpl& operator=(const CefImageImpl&) = delete;
 
@@ -32,50 +28,16 @@ class CefImageImpl : public CefImage {
 
   // CefImage methods:
   bool IsEmpty() override;
-  bool IsSame(CefRefPtr<CefImage> that) override;
-  bool AddBitmap(float scale_factor,
-                 int pixel_width,
-                 int pixel_height,
-                 cef_color_type_t color_type,
-                 cef_alpha_type_t alpha_type,
-                 const void* pixel_data,
-                 size_t pixel_data_size) override;
-  bool AddPNG(float scale_factor,
-              const void* png_data,
-              size_t png_data_size) override;
-  bool AddJPEG(float scale_factor,
-               const void* jpeg_data,
-               size_t jpeg_data_size) override;
-  size_t GetWidth() override;
-  size_t GetHeight() override;
-  bool HasRepresentation(float scale_factor) override;
-  bool RemoveRepresentation(float scale_factor) override;
-  bool GetRepresentationInfo(float scale_factor,
-                             float& actual_scale_factor,
-                             int& pixel_width,
-                             int& pixel_height) override;
-  CefRefPtr<CefBinaryValue> GetAsBitmap(float scale_factor,
-                                        cef_color_type_t color_type,
-                                        cef_alpha_type_t alpha_type,
-                                        int& pixel_width,
-                                        int& pixel_height) override;
   CefRefPtr<CefBinaryValue> GetAsPNG(float scale_factor,
                                      bool with_transparency,
                                      int& pixel_width,
                                      int& pixel_height) override;
-  CefRefPtr<CefBinaryValue> GetAsJPEG(float scale_factor,
-                                      int quality,
-                                      int& pixel_width,
-                                      int& pixel_height) override;
 
   // Add |bitmaps| which should be the same image at different scale factors.
   // |scale_1x_size| is the size in pixels of the 1x factor image. If
   // |scale_1x_size| is 0 the smallest image size in pixels will be used as the
   // 1x factor size.
   void AddBitmaps(int32_t scale_1x_size, const std::vector<SkBitmap>& bitmaps);
-
-  // Returns the skia representation of this Image.
-  gfx::ImageSkia AsImageSkia() const;
 
  private:
   // Add a bitmap.
@@ -107,11 +69,6 @@ class CefImageImpl : public CefImage {
   // std::nullopt.
   static std::optional<std::vector<uint8_t>> WritePNG(const SkBitmap& bitmap,
                                                       bool with_transparency);
-
-  // Write |bitmap| using JPEG encoding. The alpha channel will be ignored.
-  // Returns the compressed output or std::nullopt.
-  static std::optional<std::vector<uint8_t>> WriteJPEG(const SkBitmap& bitmap,
-                                                       int quality);
 
   mutable base::Lock lock_;
 

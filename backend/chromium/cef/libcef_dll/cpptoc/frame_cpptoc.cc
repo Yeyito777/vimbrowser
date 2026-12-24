@@ -9,14 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ab2188080cc4b0fcfafa066d760fa65b8ec96ed4$
+// $hash=4d82611d46a0852703e970dbe998df5218f3d1ea$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
 #include "libcef_dll/cpptoc/frame_cpptoc.h"
-#include "libcef_dll/cpptoc/request_cpptoc.h"
-#include "libcef_dll/cpptoc/urlrequest_cpptoc.h"
-#include "libcef_dll/ctocpp/urlrequest_client_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
@@ -164,26 +161,6 @@ void CEF_CALLBACK frame_view_source(struct _cef_frame_t* self) {
 
   // Execute
   CefFrameCppToC::Get(self)->ViewSource();
-}
-
-void CEF_CALLBACK frame_load_request(struct _cef_frame_t* self, struct _cef_request_t* request) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: request; type: refptr_same
-  DCHECK(request);
-  if (!request) {
-    return;
-  }
-
-  // Execute
-  CefFrameCppToC::Get(self)->LoadRequest(
-      CefRequestCppToC_Unwrap(request));
 }
 
 void CEF_CALLBACK frame_load_url(struct _cef_frame_t* self, const cef_string_t* url) {
@@ -348,35 +325,6 @@ struct _cef_browser_t* CEF_CALLBACK frame_get_browser(struct _cef_frame_t* self)
   return CefBrowserCppToC_Wrap(_retval);
 }
 
-struct _cef_urlrequest_t* CEF_CALLBACK frame_create_urlrequest(struct _cef_frame_t* self, struct _cef_request_t* request, struct _cef_urlrequest_client_t* client) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Verify param: request; type: refptr_same
-  DCHECK(request);
-  if (!request) {
-    return NULL;
-  }
-  // Verify param: client; type: refptr_diff
-  DCHECK(client);
-  if (!client) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefURLRequest> _retval = CefFrameCppToC::Get(self)->CreateURLRequest(
-      CefRequestCppToC_Unwrap(request),
-      CefURLRequestClientCToCpp_Wrap(client));
-
-  // Return type: refptr_same
-  return CefURLRequestCppToC_Wrap(_retval);
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -392,7 +340,6 @@ CefFrameCppToC::CefFrameCppToC() {
   GetStruct()->del = frame_del;
   GetStruct()->select_all = frame_select_all;
   GetStruct()->view_source = frame_view_source;
-  GetStruct()->load_request = frame_load_request;
   GetStruct()->load_url = frame_load_url;
   GetStruct()->execute_java_script = frame_execute_java_script;
   GetStruct()->is_main = frame_is_main;
@@ -402,7 +349,6 @@ CefFrameCppToC::CefFrameCppToC() {
   GetStruct()->get_parent = frame_get_parent;
   GetStruct()->get_url = frame_get_url;
   GetStruct()->get_browser = frame_get_browser;
-  GetStruct()->create_urlrequest = frame_create_urlrequest;
 }
 
 // DESTRUCTOR - Do not edit by hand.

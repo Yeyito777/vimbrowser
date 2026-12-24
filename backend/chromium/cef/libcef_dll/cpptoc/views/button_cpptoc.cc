@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=bb43982e78fb2f0ffd2a679207d912ac875a864b$
+// $hash=883b9dceba13b4f4245724577cd0d1775a12d932$
 //
 
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
@@ -18,8 +18,6 @@
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
-#include "libcef_dll/cpptoc/views/window_cpptoc.h"
-#include "libcef_dll/ctocpp/views/view_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 namespace {
@@ -88,26 +86,6 @@ void CEF_CALLBACK button_set_ink_drop_enabled(struct _cef_button_t* self, int en
   // Execute
   CefButtonCppToC::Get(self)->SetInkDropEnabled(
       enabled?true:false);
-}
-
-void CEF_CALLBACK button_set_tooltip_text(struct _cef_button_t* self, const cef_string_t* tooltip_text) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: tooltip_text; type: string_byref_const
-  DCHECK(tooltip_text);
-  if (!tooltip_text) {
-    return;
-  }
-
-  // Execute
-  CefButtonCppToC::Get(self)->SetTooltipText(
-      CefString(tooltip_text));
 }
 
 void CEF_CALLBACK button_set_accessible_name(struct _cef_button_t* self, const cef_string_t* name) {
@@ -198,41 +176,6 @@ struct _cef_textfield_t* CEF_CALLBACK button_as_textfield(struct _cef_view_t* se
   return CefTextfieldCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK button_get_type_string(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetTypeString();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK button_to_string(struct _cef_view_t* self, int include_children) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->ToString(
-      include_children?true:false);
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
 int CEF_CALLBACK button_is_valid(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -290,40 +233,6 @@ int CEF_CALLBACK button_is_same(struct _cef_view_t* self, cef_view_t* that) {
   return _retval;
 }
 
-struct _cef_view_delegate_t* CEF_CALLBACK button_get_delegate(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefViewDelegate> _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetDelegate();
-
-  // Return type: refptr_diff
-  return CefViewDelegateCToCpp_Unwrap(_retval);
-}
-
-struct _cef_window_t* CEF_CALLBACK button_get_window(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefWindow> _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetWindow();
-
-  // Return type: refptr_same
-  return CefWindowCppToC_Wrap(_retval);
-}
-
 int CEF_CALLBACK button_get_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -356,38 +265,6 @@ void CEF_CALLBACK button_set_id(struct _cef_view_t* self, int id) {
       id);
 }
 
-int CEF_CALLBACK button_get_group_id(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetGroupID();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK button_set_group_id(struct _cef_view_t* self, int group_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->SetGroupID(
-      group_id);
-}
-
 cef_view_t* CEF_CALLBACK button_get_parent_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -400,24 +277,6 @@ cef_view_t* CEF_CALLBACK button_get_parent_view(struct _cef_view_t* self) {
 
   // Execute
   CefRefPtr<CefView> _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetParentView();
-
-  // Return type: refptr_same
-  return CefViewCppToC_Wrap(_retval);
-}
-
-cef_view_t* CEF_CALLBACK button_get_view_for_id(struct _cef_view_t* self, int id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefView> _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetViewForID(
-      id);
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
@@ -503,186 +362,6 @@ void CEF_CALLBACK button_set_size(struct _cef_view_t* self, const cef_size_t* si
       sizeVal);
 }
 
-cef_size_t CEF_CALLBACK button_get_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK button_set_position(struct _cef_view_t* self, const cef_point_t* position) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: position; type: simple_byref_const
-  DCHECK(position);
-  if (!position) {
-    return;
-  }
-
-  // Translate param: position; type: simple_byref_const
-  CefPoint positionVal = position?*position:CefPoint();
-
-  // Execute
-  CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->SetPosition(
-      positionVal);
-}
-
-cef_point_t CEF_CALLBACK button_get_position(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefPoint();
-  }
-
-  // Execute
-  cef_point_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetPosition();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK button_set_insets(struct _cef_view_t* self, const cef_insets_t* insets) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: insets; type: simple_byref_const
-  DCHECK(insets);
-  if (!insets) {
-    return;
-  }
-
-  // Translate param: insets; type: simple_byref_const
-  CefInsets insetsVal = insets?*insets:CefInsets();
-
-  // Execute
-  CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->SetInsets(
-      insetsVal);
-}
-
-cef_insets_t CEF_CALLBACK button_get_insets(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefInsets();
-  }
-
-  // Execute
-  cef_insets_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetInsets();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_size_t CEF_CALLBACK button_get_preferred_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetPreferredSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK button_size_to_preferred_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->SizeToPreferredSize();
-}
-
-cef_size_t CEF_CALLBACK button_get_minimum_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetMinimumSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_size_t CEF_CALLBACK button_get_maximum_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetMaximumSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-int CEF_CALLBACK button_get_height_for_width(struct _cef_view_t* self, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetHeightForWidth(
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
 void CEF_CALLBACK button_invalidate_layout(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -712,40 +391,6 @@ void CEF_CALLBACK button_set_visible(struct _cef_view_t* self, int visible) {
       visible?true:false);
 }
 
-int CEF_CALLBACK button_is_visible(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->IsVisible();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK button_is_drawn(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->IsDrawn();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK button_set_enabled(struct _cef_view_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
@@ -761,23 +406,6 @@ void CEF_CALLBACK button_set_enabled(struct _cef_view_t* self, int enabled) {
       enabled?true:false);
 }
 
-int CEF_CALLBACK button_is_enabled(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->IsEnabled();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK button_set_focusable(struct _cef_view_t* self, int focusable) {
   shutdown_checker::AssertNotShutdown();
 
@@ -791,40 +419,6 @@ void CEF_CALLBACK button_set_focusable(struct _cef_view_t* self, int focusable) 
   // Execute
   CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->SetFocusable(
       focusable?true:false);
-}
-
-int CEF_CALLBACK button_is_focusable(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->IsFocusable();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK button_is_accessibility_focusable(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->IsAccessibilityFocusable();
-
-  // Return type: bool
-  return _retval;
 }
 
 int CEF_CALLBACK button_has_focus(struct _cef_view_t* self) {
@@ -873,41 +467,6 @@ void CEF_CALLBACK button_set_background_color(struct _cef_view_t* self, cef_colo
       color);
 }
 
-cef_color_t CEF_CALLBACK button_get_background_color(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetBackgroundColor();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_color_t CEF_CALLBACK button_get_theme_color(struct _cef_view_t* self, int color_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->GetThemeColor(
-      color_id);
-
-  // Return type: simple
-  return _retval;
-}
-
 int CEF_CALLBACK button_convert_point_to_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
@@ -939,173 +498,6 @@ int CEF_CALLBACK button_convert_point_to_screen(struct _cef_view_t* self, cef_po
   return _retval;
 }
 
-int CEF_CALLBACK button_convert_point_from_screen(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->ConvertPointFromScreen(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK button_convert_point_to_window(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->ConvertPointToWindow(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK button_convert_point_from_window(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->ConvertPointFromWindow(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK button_convert_point_to_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_same
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->ConvertPointToView(
-      CefViewCppToC_Unwrap(view),
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK button_convert_point_from_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_same
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefButtonCppToC::Get(reinterpret_cast<cef_button_t*>(self))->ConvertPointFromView(
-      CefViewCppToC_Unwrap(view),
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -1115,59 +507,29 @@ CefButtonCppToC::CefButtonCppToC() {
   GetStruct()->set_state = button_set_state;
   GetStruct()->get_state = button_get_state;
   GetStruct()->set_ink_drop_enabled = button_set_ink_drop_enabled;
-  GetStruct()->set_tooltip_text = button_set_tooltip_text;
   GetStruct()->set_accessible_name = button_set_accessible_name;
   GetStruct()->base.as_browser_view = button_as_browser_view;
   GetStruct()->base.as_button = button_as_button;
   GetStruct()->base.as_panel = button_as_panel;
   GetStruct()->base.as_textfield = button_as_textfield;
-  GetStruct()->base.get_type_string = button_get_type_string;
-  GetStruct()->base.to_string = button_to_string;
   GetStruct()->base.is_valid = button_is_valid;
   GetStruct()->base.is_attached = button_is_attached;
   GetStruct()->base.is_same = button_is_same;
-  GetStruct()->base.get_delegate = button_get_delegate;
-  GetStruct()->base.get_window = button_get_window;
   GetStruct()->base.get_id = button_get_id;
   GetStruct()->base.set_id = button_set_id;
-  GetStruct()->base.get_group_id = button_get_group_id;
-  GetStruct()->base.set_group_id = button_set_group_id;
   GetStruct()->base.get_parent_view = button_get_parent_view;
-  GetStruct()->base.get_view_for_id = button_get_view_for_id;
   GetStruct()->base.set_bounds = button_set_bounds;
   GetStruct()->base.get_bounds = button_get_bounds;
   GetStruct()->base.get_bounds_in_screen = button_get_bounds_in_screen;
   GetStruct()->base.set_size = button_set_size;
-  GetStruct()->base.get_size = button_get_size;
-  GetStruct()->base.set_position = button_set_position;
-  GetStruct()->base.get_position = button_get_position;
-  GetStruct()->base.set_insets = button_set_insets;
-  GetStruct()->base.get_insets = button_get_insets;
-  GetStruct()->base.get_preferred_size = button_get_preferred_size;
-  GetStruct()->base.size_to_preferred_size = button_size_to_preferred_size;
-  GetStruct()->base.get_minimum_size = button_get_minimum_size;
-  GetStruct()->base.get_maximum_size = button_get_maximum_size;
-  GetStruct()->base.get_height_for_width = button_get_height_for_width;
   GetStruct()->base.invalidate_layout = button_invalidate_layout;
   GetStruct()->base.set_visible = button_set_visible;
-  GetStruct()->base.is_visible = button_is_visible;
-  GetStruct()->base.is_drawn = button_is_drawn;
   GetStruct()->base.set_enabled = button_set_enabled;
-  GetStruct()->base.is_enabled = button_is_enabled;
   GetStruct()->base.set_focusable = button_set_focusable;
-  GetStruct()->base.is_focusable = button_is_focusable;
-  GetStruct()->base.is_accessibility_focusable = button_is_accessibility_focusable;
   GetStruct()->base.has_focus = button_has_focus;
   GetStruct()->base.request_focus = button_request_focus;
   GetStruct()->base.set_background_color = button_set_background_color;
-  GetStruct()->base.get_background_color = button_get_background_color;
-  GetStruct()->base.get_theme_color = button_get_theme_color;
   GetStruct()->base.convert_point_to_screen = button_convert_point_to_screen;
-  GetStruct()->base.convert_point_from_screen = button_convert_point_from_screen;
-  GetStruct()->base.convert_point_to_window = button_convert_point_to_window;
-  GetStruct()->base.convert_point_from_window = button_convert_point_from_window;
-  GetStruct()->base.convert_point_to_view = button_convert_point_to_view;
-  GetStruct()->base.convert_point_from_view = button_convert_point_from_view;
 }
 
 // DESTRUCTOR - Do not edit by hand.

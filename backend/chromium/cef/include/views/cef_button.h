@@ -75,13 +75,6 @@ class CefButton : public CefView {
   virtual void SetInkDropEnabled(bool enabled) = 0;
 
   ///
-  /// Sets the tooltip text that will be displayed when the user hovers the
-  /// mouse cursor over the Button.
-  ///
-  /*--cef()--*/
-  virtual void SetTooltipText(const CefString& tooltip_text) = 0;
-
-  ///
   /// Sets the accessible name that will be exposed to assistive technology
   /// (AT).
   ///

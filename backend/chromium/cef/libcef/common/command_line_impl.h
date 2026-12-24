@@ -27,29 +27,12 @@ class CefCommandLineImpl
   CefCommandLineImpl(const CefCommandLineImpl&) = delete;
   CefCommandLineImpl& operator=(const CefCommandLineImpl&) = delete;
 
-  // CefCommandLine methods.
-  bool IsValid() override;
-  bool IsReadOnly() override;
-  CefRefPtr<CefCommandLine> Copy() override;
-  void InitFromArgv(int argc, const char* const* argv) override;
-  void InitFromString(const CefString& command_line) override;
-  void Reset() override;
-  void GetArgv(std::vector<CefString>& argv) override;
-  CefString GetCommandLineString() override;
-  CefString GetProgram() override;
-  void SetProgram(const CefString& program) override;
-  bool HasSwitches() override;
   bool HasSwitch(const CefString& name) override;
   CefString GetSwitchValue(const CefString& name) override;
-  void GetSwitches(SwitchMap& switches) override;
   void AppendSwitch(const CefString& name) override;
   void AppendSwitchWithValue(const CefString& name,
                              const CefString& value) override;
   void RemoveSwitch(const CefString& name) override;
-  bool HasArguments() override;
-  void GetArguments(ArgumentList& arguments) override;
-  void AppendArgument(const CefString& argument) override;
-  void PrependWrapper(const CefString& wrapper) override;
 
   // Must hold the controller lock while using this value.
   const base::CommandLine& command_line() { return const_value(); }

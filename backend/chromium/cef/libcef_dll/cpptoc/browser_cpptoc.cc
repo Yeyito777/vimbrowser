@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=8e3251e705394707b72c64363df1a57834044e70$
+// $hash=a042df7486512df05761d2787173100f50886a4c$
 //
 
 #include "libcef_dll/cpptoc/browser_cpptoc.h"
@@ -217,23 +217,6 @@ int CEF_CALLBACK browser_is_same(struct _cef_browser_t* self, cef_browser_t* tha
   return _retval;
 }
 
-int CEF_CALLBACK browser_is_popup(struct _cef_browser_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBrowserCppToC::Get(self)->IsPopup();
-
-  // Return type: bool
-  return _retval;
-}
-
 int CEF_CALLBACK browser_has_document(struct _cef_browser_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -308,42 +291,6 @@ struct _cef_frame_t* CEF_CALLBACK browser_get_frame_by_identifier(struct _cef_br
   return CefFrameCppToC_Wrap(_retval);
 }
 
-struct _cef_frame_t* CEF_CALLBACK browser_get_frame_by_name(struct _cef_browser_t* self, const cef_string_t* name) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Unverified params: name
-
-  // Execute
-  CefRefPtr<CefFrame> _retval = CefBrowserCppToC::Get(self)->GetFrameByName(
-      CefString(name));
-
-  // Return type: refptr_same
-  return CefFrameCppToC_Wrap(_retval);
-}
-
-size_t CEF_CALLBACK browser_get_frame_count(struct _cef_browser_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  size_t _retval = CefBrowserCppToC::Get(self)->GetFrameCount();
-
-  // Return type: simple
-  return _retval;
-}
-
 void CEF_CALLBACK browser_get_frame_identifiers(struct _cef_browser_t* self, cef_string_list_t identifiers) {
   shutdown_checker::AssertNotShutdown();
 
@@ -372,34 +319,6 @@ void CEF_CALLBACK browser_get_frame_identifiers(struct _cef_browser_t* self, cef
   transfer_string_list_contents(identifiersList, identifiers);
 }
 
-void CEF_CALLBACK browser_get_frame_names(struct _cef_browser_t* self, cef_string_list_t names) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: names; type: string_vec_byref
-  DCHECK(names);
-  if (!names) {
-    return;
-  }
-
-  // Translate param: names; type: string_vec_byref
-  std::vector<CefString> namesList;
-  transfer_string_list_contents(names, namesList);
-
-  // Execute
-  CefBrowserCppToC::Get(self)->GetFrameNames(
-      namesList);
-
-  // Restore param: names; type: string_vec_byref
-  cef_string_list_clear(names);
-  transfer_string_list_contents(namesList, names);
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -417,15 +336,11 @@ CefBrowserCppToC::CefBrowserCppToC() {
   GetStruct()->stop_load = browser_stop_load;
   GetStruct()->get_identifier = browser_get_identifier;
   GetStruct()->is_same = browser_is_same;
-  GetStruct()->is_popup = browser_is_popup;
   GetStruct()->has_document = browser_has_document;
   GetStruct()->get_main_frame = browser_get_main_frame;
   GetStruct()->get_focused_frame = browser_get_focused_frame;
   GetStruct()->get_frame_by_identifier = browser_get_frame_by_identifier;
-  GetStruct()->get_frame_by_name = browser_get_frame_by_name;
-  GetStruct()->get_frame_count = browser_get_frame_count;
   GetStruct()->get_frame_identifiers = browser_get_frame_identifiers;
-  GetStruct()->get_frame_names = browser_get_frame_names;
 }
 
 // DESTRUCTOR - Do not edit by hand.

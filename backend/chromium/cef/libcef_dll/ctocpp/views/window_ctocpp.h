@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=a1329eb0fd52b6a77e63fac7e93a8d04ee7af9a0$
+// $hash=d824b8d463df7bde64178e1e4f8e8c6c08fca1ca$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_WINDOW_CTOCPP_H_
@@ -38,15 +38,11 @@ class CefWindowCToCpp
 
   // CefWindow methods.
   void Show() override;
-  void Hide() override;
   void CenterWindow(const CefSize& size) override;
   void Close() override;
-  void Activate() override;
   bool IsActive() override;
-  void Restore() override;
   void SetFullscreen(bool fullscreen) override;
   void SetTitle(const CefString& title) override;
-  CefString GetTitle() override;
   CefRefPtr<CefOverlayController> AddOverlayView(CefRefPtr<CefView> view, cef_docking_mode_t docking_mode, bool can_activate) override;
   CefRect GetClientAreaBoundsInScreen() override;
   CefWindowHandle GetWindowHandle() override;
@@ -64,62 +60,30 @@ class CefWindowCToCpp
   void AddChildViewAt(CefRefPtr<CefView> view, int index) override;
   void ReorderChildView(CefRefPtr<CefView> view, int index) override;
   void RemoveChildView(CefRefPtr<CefView> view) override;
-  void RemoveAllChildViews() override;
-  size_t GetChildViewCount() override;
-  CefRefPtr<CefView> GetChildViewAt(int index) override;
 
   // CefView methods.
   CefRefPtr<CefBrowserView> AsBrowserView() override;
   CefRefPtr<CefButton> AsButton() override;
   CefRefPtr<CefPanel> AsPanel() override;
   CefRefPtr<CefTextfield> AsTextfield() override;
-  CefString GetTypeString() override;
-  CefString ToString(bool include_children) override;
   bool IsValid() override;
   bool IsAttached() override;
   bool IsSame(CefRefPtr<CefView> that) override;
-  CefRefPtr<CefViewDelegate> GetDelegate() override;
-  CefRefPtr<CefWindow> GetWindow() override;
   int GetID() override;
   void SetID(int id) override;
-  int GetGroupID() override;
-  void SetGroupID(int group_id) override;
   CefRefPtr<CefView> GetParentView() override;
-  CefRefPtr<CefView> GetViewForID(int id) override;
   void SetBounds(const CefRect& bounds) override;
   CefRect GetBounds() override;
   CefRect GetBoundsInScreen() override;
   void SetSize(const CefSize& size) override;
-  CefSize GetSize() override;
-  void SetPosition(const CefPoint& position) override;
-  CefPoint GetPosition() override;
-  void SetInsets(const CefInsets& insets) override;
-  CefInsets GetInsets() override;
-  CefSize GetPreferredSize() override;
-  void SizeToPreferredSize() override;
-  CefSize GetMinimumSize() override;
-  CefSize GetMaximumSize() override;
-  int GetHeightForWidth(int width) override;
   void InvalidateLayout() override;
   void SetVisible(bool visible) override;
-  bool IsVisible() override;
-  bool IsDrawn() override;
   void SetEnabled(bool enabled) override;
-  bool IsEnabled() override;
   void SetFocusable(bool focusable) override;
-  bool IsFocusable() override;
-  bool IsAccessibilityFocusable() override;
   bool HasFocus() override;
   void RequestFocus() override;
   void SetBackgroundColor(cef_color_t color) override;
-  cef_color_t GetBackgroundColor() override;
-  cef_color_t GetThemeColor(int color_id) override;
   bool ConvertPointToScreen(CefPoint& point) override;
-  bool ConvertPointFromScreen(CefPoint& point) override;
-  bool ConvertPointToWindow(CefPoint& point) override;
-  bool ConvertPointFromWindow(CefPoint& point) override;
-  bool ConvertPointToView(CefRefPtr<CefView> view, CefPoint& point) override;
-  bool ConvertPointFromView(CefRefPtr<CefView> view, CefPoint& point) override;
 };
 
 constexpr auto CefWindowCToCpp_Wrap = CefWindowCToCpp::Wrap;

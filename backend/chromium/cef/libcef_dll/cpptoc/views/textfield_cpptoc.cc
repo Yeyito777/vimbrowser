@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=baa1f188c85a3017c33909051f9b0b0ef2fe53fa$
+// $hash=59a97a2fdeac5a215832c0d8572756ecbe803190$
 //
 
 #include "libcef_dll/cpptoc/views/browser_view_cpptoc.h"
@@ -17,9 +17,7 @@
 #include "libcef_dll/cpptoc/views/panel_cpptoc.h"
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
-#include "libcef_dll/cpptoc/views/window_cpptoc.h"
 #include "libcef_dll/ctocpp/views/textfield_delegate_ctocpp.h"
-#include "libcef_dll/ctocpp/views/view_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 // GLOBAL FUNCTIONS - Body may be edited by hand.
@@ -43,38 +41,6 @@ namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
 
-void CEF_CALLBACK textfield_set_password_input(struct _cef_textfield_t* self, int password_input) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(self)->SetPasswordInput(
-      password_input?true:false);
-}
-
-int CEF_CALLBACK textfield_is_password_input(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(self)->IsPasswordInput();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK textfield_set_read_only(struct _cef_textfield_t* self, int read_only) {
   shutdown_checker::AssertNotShutdown();
 
@@ -88,23 +54,6 @@ void CEF_CALLBACK textfield_set_read_only(struct _cef_textfield_t* self, int rea
   // Execute
   CefTextfieldCppToC::Get(self)->SetReadOnly(
       read_only?true:false);
-}
-
-int CEF_CALLBACK textfield_is_read_only(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(self)->IsReadOnly();
-
-  // Return type: bool
-  return _retval;
 }
 
 cef_string_userfree_t CEF_CALLBACK textfield_get_text(struct _cef_textfield_t* self) {
@@ -144,46 +93,6 @@ void CEF_CALLBACK textfield_set_text(struct _cef_textfield_t* self, const cef_st
       CefString(text));
 }
 
-void CEF_CALLBACK textfield_append_text(struct _cef_textfield_t* self, const cef_string_t* text) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: text; type: string_byref_const
-  DCHECK(text);
-  if (!text) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(self)->AppendText(
-      CefString(text));
-}
-
-void CEF_CALLBACK textfield_insert_or_replace_text(struct _cef_textfield_t* self, const cef_string_t* text) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: text; type: string_byref_const
-  DCHECK(text);
-  if (!text) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(self)->InsertOrReplaceText(
-      CefString(text));
-}
-
 int CEF_CALLBACK textfield_has_selection(struct _cef_textfield_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -201,23 +110,6 @@ int CEF_CALLBACK textfield_has_selection(struct _cef_textfield_t* self) {
   return _retval;
 }
 
-cef_string_userfree_t CEF_CALLBACK textfield_get_selected_text(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefTextfieldCppToC::Get(self)->GetSelectedText();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
 void CEF_CALLBACK textfield_select_all(struct _cef_textfield_t* self, int reversed) {
   shutdown_checker::AssertNotShutdown();
 
@@ -231,37 +123,6 @@ void CEF_CALLBACK textfield_select_all(struct _cef_textfield_t* self, int revers
   // Execute
   CefTextfieldCppToC::Get(self)->SelectAll(
       reversed?true:false);
-}
-
-void CEF_CALLBACK textfield_clear_selection(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(self)->ClearSelection();
-}
-
-cef_range_t CEF_CALLBACK textfield_get_selected_range(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefRange();
-  }
-
-  // Execute
-  cef_range_t _retval = CefTextfieldCppToC::Get(self)->GetSelectedRange();
-
-  // Return type: simple
-  return _retval;
 }
 
 void CEF_CALLBACK textfield_select_range(struct _cef_textfield_t* self, const cef_range_t* range) {
@@ -319,23 +180,6 @@ void CEF_CALLBACK textfield_set_text_color(struct _cef_textfield_t* self, cef_co
       color);
 }
 
-cef_color_t CEF_CALLBACK textfield_get_text_color(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefTextfieldCppToC::Get(self)->GetTextColor();
-
-  // Return type: simple
-  return _retval;
-}
-
 void CEF_CALLBACK textfield_set_selection_text_color(struct _cef_textfield_t* self, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
@@ -351,23 +195,6 @@ void CEF_CALLBACK textfield_set_selection_text_color(struct _cef_textfield_t* se
       color);
 }
 
-cef_color_t CEF_CALLBACK textfield_get_selection_text_color(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefTextfieldCppToC::Get(self)->GetSelectionTextColor();
-
-  // Return type: simple
-  return _retval;
-}
-
 void CEF_CALLBACK textfield_set_selection_background_color(struct _cef_textfield_t* self, cef_color_t color) {
   shutdown_checker::AssertNotShutdown();
 
@@ -381,23 +208,6 @@ void CEF_CALLBACK textfield_set_selection_background_color(struct _cef_textfield
   // Execute
   CefTextfieldCppToC::Get(self)->SetSelectionBackgroundColor(
       color);
-}
-
-cef_color_t CEF_CALLBACK textfield_get_selection_background_color(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefTextfieldCppToC::Get(self)->GetSelectionBackgroundColor();
-
-  // Return type: simple
-  return _retval;
 }
 
 void CEF_CALLBACK textfield_set_font_list(struct _cef_textfield_t* self, const cef_string_t* font_list) {
@@ -444,78 +254,6 @@ void CEF_CALLBACK textfield_apply_text_color(struct _cef_textfield_t* self, cef_
       rangeVal);
 }
 
-void CEF_CALLBACK textfield_apply_text_style(struct _cef_textfield_t* self, cef_text_style_t style, int add, const cef_range_t* range) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: range; type: simple_byref_const
-  DCHECK(range);
-  if (!range) {
-    return;
-  }
-
-  // Translate param: range; type: simple_byref_const
-  CefRange rangeVal = range?*range:CefRange();
-
-  // Execute
-  CefTextfieldCppToC::Get(self)->ApplyTextStyle(
-      style,
-      add?true:false,
-      rangeVal);
-}
-
-int CEF_CALLBACK textfield_is_command_enabled(struct _cef_textfield_t* self, cef_text_field_commands_t command_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(self)->IsCommandEnabled(
-      command_id);
-
-  // Return type: bool
-  return _retval;
-}
-
-void CEF_CALLBACK textfield_execute_command(struct _cef_textfield_t* self, cef_text_field_commands_t command_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(self)->ExecuteCommand(
-      command_id);
-}
-
-void CEF_CALLBACK textfield_clear_edit_history(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(self)->ClearEditHistory();
-}
-
 void CEF_CALLBACK textfield_set_placeholder_text(struct _cef_textfield_t* self, const cef_string_t* text) {
   shutdown_checker::AssertNotShutdown();
 
@@ -534,23 +272,6 @@ void CEF_CALLBACK textfield_set_placeholder_text(struct _cef_textfield_t* self, 
   // Execute
   CefTextfieldCppToC::Get(self)->SetPlaceholderText(
       CefString(text));
-}
-
-cef_string_userfree_t CEF_CALLBACK textfield_get_placeholder_text(struct _cef_textfield_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefTextfieldCppToC::Get(self)->GetPlaceholderText();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
 }
 
 void CEF_CALLBACK textfield_set_placeholder_text_color(struct _cef_textfield_t* self, cef_color_t color) {
@@ -671,41 +392,6 @@ cef_textfield_t* CEF_CALLBACK textfield_as_textfield(struct _cef_view_t* self) {
   return CefTextfieldCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK textfield_get_type_string(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetTypeString();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK textfield_to_string(struct _cef_view_t* self, int include_children) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->ToString(
-      include_children?true:false);
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
 int CEF_CALLBACK textfield_is_valid(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -763,40 +449,6 @@ int CEF_CALLBACK textfield_is_same(struct _cef_view_t* self, cef_view_t* that) {
   return _retval;
 }
 
-struct _cef_view_delegate_t* CEF_CALLBACK textfield_get_delegate(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefViewDelegate> _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetDelegate();
-
-  // Return type: refptr_diff
-  return CefViewDelegateCToCpp_Unwrap(_retval);
-}
-
-struct _cef_window_t* CEF_CALLBACK textfield_get_window(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefWindow> _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetWindow();
-
-  // Return type: refptr_same
-  return CefWindowCppToC_Wrap(_retval);
-}
-
 int CEF_CALLBACK textfield_get_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -829,38 +481,6 @@ void CEF_CALLBACK textfield_set_id(struct _cef_view_t* self, int id) {
       id);
 }
 
-int CEF_CALLBACK textfield_get_group_id(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetGroupID();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK textfield_set_group_id(struct _cef_view_t* self, int group_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->SetGroupID(
-      group_id);
-}
-
 cef_view_t* CEF_CALLBACK textfield_get_parent_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -873,24 +493,6 @@ cef_view_t* CEF_CALLBACK textfield_get_parent_view(struct _cef_view_t* self) {
 
   // Execute
   CefRefPtr<CefView> _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetParentView();
-
-  // Return type: refptr_same
-  return CefViewCppToC_Wrap(_retval);
-}
-
-cef_view_t* CEF_CALLBACK textfield_get_view_for_id(struct _cef_view_t* self, int id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefView> _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetViewForID(
-      id);
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
@@ -976,186 +578,6 @@ void CEF_CALLBACK textfield_set_size(struct _cef_view_t* self, const cef_size_t*
       sizeVal);
 }
 
-cef_size_t CEF_CALLBACK textfield_get_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK textfield_set_position(struct _cef_view_t* self, const cef_point_t* position) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: position; type: simple_byref_const
-  DCHECK(position);
-  if (!position) {
-    return;
-  }
-
-  // Translate param: position; type: simple_byref_const
-  CefPoint positionVal = position?*position:CefPoint();
-
-  // Execute
-  CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->SetPosition(
-      positionVal);
-}
-
-cef_point_t CEF_CALLBACK textfield_get_position(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefPoint();
-  }
-
-  // Execute
-  cef_point_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetPosition();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK textfield_set_insets(struct _cef_view_t* self, const cef_insets_t* insets) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: insets; type: simple_byref_const
-  DCHECK(insets);
-  if (!insets) {
-    return;
-  }
-
-  // Translate param: insets; type: simple_byref_const
-  CefInsets insetsVal = insets?*insets:CefInsets();
-
-  // Execute
-  CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->SetInsets(
-      insetsVal);
-}
-
-cef_insets_t CEF_CALLBACK textfield_get_insets(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefInsets();
-  }
-
-  // Execute
-  cef_insets_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetInsets();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_size_t CEF_CALLBACK textfield_get_preferred_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetPreferredSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK textfield_size_to_preferred_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->SizeToPreferredSize();
-}
-
-cef_size_t CEF_CALLBACK textfield_get_minimum_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetMinimumSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_size_t CEF_CALLBACK textfield_get_maximum_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetMaximumSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-int CEF_CALLBACK textfield_get_height_for_width(struct _cef_view_t* self, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetHeightForWidth(
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
 void CEF_CALLBACK textfield_invalidate_layout(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1185,40 +607,6 @@ void CEF_CALLBACK textfield_set_visible(struct _cef_view_t* self, int visible) {
       visible?true:false);
 }
 
-int CEF_CALLBACK textfield_is_visible(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->IsVisible();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK textfield_is_drawn(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->IsDrawn();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK textfield_set_enabled(struct _cef_view_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1234,23 +622,6 @@ void CEF_CALLBACK textfield_set_enabled(struct _cef_view_t* self, int enabled) {
       enabled?true:false);
 }
 
-int CEF_CALLBACK textfield_is_enabled(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->IsEnabled();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK textfield_set_focusable(struct _cef_view_t* self, int focusable) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1264,40 +635,6 @@ void CEF_CALLBACK textfield_set_focusable(struct _cef_view_t* self, int focusabl
   // Execute
   CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->SetFocusable(
       focusable?true:false);
-}
-
-int CEF_CALLBACK textfield_is_focusable(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->IsFocusable();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK textfield_is_accessibility_focusable(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->IsAccessibilityFocusable();
-
-  // Return type: bool
-  return _retval;
 }
 
 int CEF_CALLBACK textfield_has_focus(struct _cef_view_t* self) {
@@ -1346,41 +683,6 @@ void CEF_CALLBACK textfield_set_background_color(struct _cef_view_t* self, cef_c
       color);
 }
 
-cef_color_t CEF_CALLBACK textfield_get_background_color(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetBackgroundColor();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_color_t CEF_CALLBACK textfield_get_theme_color(struct _cef_view_t* self, int color_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->GetThemeColor(
-      color_id);
-
-  // Return type: simple
-  return _retval;
-}
-
 int CEF_CALLBACK textfield_convert_point_to_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1412,207 +714,24 @@ int CEF_CALLBACK textfield_convert_point_to_screen(struct _cef_view_t* self, cef
   return _retval;
 }
 
-int CEF_CALLBACK textfield_convert_point_from_screen(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->ConvertPointFromScreen(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK textfield_convert_point_to_window(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->ConvertPointToWindow(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK textfield_convert_point_from_window(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->ConvertPointFromWindow(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK textfield_convert_point_to_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_same
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->ConvertPointToView(
-      CefViewCppToC_Unwrap(view),
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK textfield_convert_point_from_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_same
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefTextfieldCppToC::Get(reinterpret_cast<cef_textfield_t*>(self))->ConvertPointFromView(
-      CefViewCppToC_Unwrap(view),
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
 
 CefTextfieldCppToC::CefTextfieldCppToC() {
-  GetStruct()->set_password_input = textfield_set_password_input;
-  GetStruct()->is_password_input = textfield_is_password_input;
   GetStruct()->set_read_only = textfield_set_read_only;
-  GetStruct()->is_read_only = textfield_is_read_only;
   GetStruct()->get_text = textfield_get_text;
   GetStruct()->set_text = textfield_set_text;
-  GetStruct()->append_text = textfield_append_text;
-  GetStruct()->insert_or_replace_text = textfield_insert_or_replace_text;
   GetStruct()->has_selection = textfield_has_selection;
-  GetStruct()->get_selected_text = textfield_get_selected_text;
   GetStruct()->select_all = textfield_select_all;
-  GetStruct()->clear_selection = textfield_clear_selection;
-  GetStruct()->get_selected_range = textfield_get_selected_range;
   GetStruct()->select_range = textfield_select_range;
   GetStruct()->get_cursor_position = textfield_get_cursor_position;
   GetStruct()->set_text_color = textfield_set_text_color;
-  GetStruct()->get_text_color = textfield_get_text_color;
   GetStruct()->set_selection_text_color = textfield_set_selection_text_color;
-  GetStruct()->get_selection_text_color = textfield_get_selection_text_color;
   GetStruct()->set_selection_background_color = textfield_set_selection_background_color;
-  GetStruct()->get_selection_background_color = textfield_get_selection_background_color;
   GetStruct()->set_font_list = textfield_set_font_list;
   GetStruct()->apply_text_color = textfield_apply_text_color;
-  GetStruct()->apply_text_style = textfield_apply_text_style;
-  GetStruct()->is_command_enabled = textfield_is_command_enabled;
-  GetStruct()->execute_command = textfield_execute_command;
-  GetStruct()->clear_edit_history = textfield_clear_edit_history;
   GetStruct()->set_placeholder_text = textfield_set_placeholder_text;
-  GetStruct()->get_placeholder_text = textfield_get_placeholder_text;
   GetStruct()->set_placeholder_text_color = textfield_set_placeholder_text_color;
   GetStruct()->set_hover_background_color = textfield_set_hover_background_color;
   GetStruct()->set_accessible_name = textfield_set_accessible_name;
@@ -1620,53 +739,24 @@ CefTextfieldCppToC::CefTextfieldCppToC() {
   GetStruct()->base.as_button = textfield_as_button;
   GetStruct()->base.as_panel = textfield_as_panel;
   GetStruct()->base.as_textfield = textfield_as_textfield;
-  GetStruct()->base.get_type_string = textfield_get_type_string;
-  GetStruct()->base.to_string = textfield_to_string;
   GetStruct()->base.is_valid = textfield_is_valid;
   GetStruct()->base.is_attached = textfield_is_attached;
   GetStruct()->base.is_same = textfield_is_same;
-  GetStruct()->base.get_delegate = textfield_get_delegate;
-  GetStruct()->base.get_window = textfield_get_window;
   GetStruct()->base.get_id = textfield_get_id;
   GetStruct()->base.set_id = textfield_set_id;
-  GetStruct()->base.get_group_id = textfield_get_group_id;
-  GetStruct()->base.set_group_id = textfield_set_group_id;
   GetStruct()->base.get_parent_view = textfield_get_parent_view;
-  GetStruct()->base.get_view_for_id = textfield_get_view_for_id;
   GetStruct()->base.set_bounds = textfield_set_bounds;
   GetStruct()->base.get_bounds = textfield_get_bounds;
   GetStruct()->base.get_bounds_in_screen = textfield_get_bounds_in_screen;
   GetStruct()->base.set_size = textfield_set_size;
-  GetStruct()->base.get_size = textfield_get_size;
-  GetStruct()->base.set_position = textfield_set_position;
-  GetStruct()->base.get_position = textfield_get_position;
-  GetStruct()->base.set_insets = textfield_set_insets;
-  GetStruct()->base.get_insets = textfield_get_insets;
-  GetStruct()->base.get_preferred_size = textfield_get_preferred_size;
-  GetStruct()->base.size_to_preferred_size = textfield_size_to_preferred_size;
-  GetStruct()->base.get_minimum_size = textfield_get_minimum_size;
-  GetStruct()->base.get_maximum_size = textfield_get_maximum_size;
-  GetStruct()->base.get_height_for_width = textfield_get_height_for_width;
   GetStruct()->base.invalidate_layout = textfield_invalidate_layout;
   GetStruct()->base.set_visible = textfield_set_visible;
-  GetStruct()->base.is_visible = textfield_is_visible;
-  GetStruct()->base.is_drawn = textfield_is_drawn;
   GetStruct()->base.set_enabled = textfield_set_enabled;
-  GetStruct()->base.is_enabled = textfield_is_enabled;
   GetStruct()->base.set_focusable = textfield_set_focusable;
-  GetStruct()->base.is_focusable = textfield_is_focusable;
-  GetStruct()->base.is_accessibility_focusable = textfield_is_accessibility_focusable;
   GetStruct()->base.has_focus = textfield_has_focus;
   GetStruct()->base.request_focus = textfield_request_focus;
   GetStruct()->base.set_background_color = textfield_set_background_color;
-  GetStruct()->base.get_background_color = textfield_get_background_color;
-  GetStruct()->base.get_theme_color = textfield_get_theme_color;
   GetStruct()->base.convert_point_to_screen = textfield_convert_point_to_screen;
-  GetStruct()->base.convert_point_from_screen = textfield_convert_point_from_screen;
-  GetStruct()->base.convert_point_to_window = textfield_convert_point_to_window;
-  GetStruct()->base.convert_point_from_window = textfield_convert_point_from_window;
-  GetStruct()->base.convert_point_to_view = textfield_convert_point_to_view;
-  GetStruct()->base.convert_point_from_view = textfield_convert_point_from_view;
 }
 
 // DESTRUCTOR - Do not edit by hand.

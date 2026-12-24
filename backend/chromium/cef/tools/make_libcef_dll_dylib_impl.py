@@ -12,7 +12,6 @@ OTHER_HEADERS = [
     'cef_api_hash.h',
     'internal/cef_logging_internal.h',
     'internal/cef_string_list.h',
-    'internal/cef_string_map.h',
     'internal/cef_string_multimap.h',
     'internal/cef_string_types.h',
     'internal/cef_time.h',

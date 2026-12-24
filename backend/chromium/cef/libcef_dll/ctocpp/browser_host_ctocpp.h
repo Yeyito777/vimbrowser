@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2bc71cb69556f4bddc1fe37d05aca3f17ba55e0d$
+// $hash=0b1b568117ad14b9cd27629988aa10e9904e7440$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_BROWSER_HOST_CTOCPP_H_
@@ -20,7 +20,6 @@
 #error This file can be included wrapper-side only
 #endif
 
-#include <vector>
 #include "include/cef_browser.h"
 #include "include/capi/cef_browser_capi.h"
 #include "include/cef_client.h"
@@ -36,56 +35,23 @@ class CefBrowserHostCToCpp
   virtual ~CefBrowserHostCToCpp();
 
   // CefBrowserHost methods.
-  CefRefPtr<CefBrowser> GetBrowser() override;
-  void CloseBrowser(bool force_close) override;
   bool TryCloseBrowser() override;
-  bool IsReadyToBeClosed() override;
   void SetFocus(bool focus) override;
-  CefWindowHandle GetWindowHandle() override;
-  CefWindowHandle GetOpenerWindowHandle() override;
-  int GetOpenerIdentifier() override;
-  bool HasView() override;
-  CefRefPtr<CefClient> GetClient() override;
   CefRefPtr<CefRequestContext> GetRequestContext() override;
-  bool CanZoom(cef_zoom_command_t command) override;
   void Zoom(cef_zoom_command_t command) override;
-  double GetDefaultZoomLevel() override;
-  double GetZoomLevel() override;
   void SetZoomLevel(double zoomLevel) override;
-  void RunFileDialog(FileDialogMode mode, const CefString& title, const CefString& default_file_path, const std::vector<CefString>& accept_filters, CefRefPtr<CefRunFileDialogCallback> callback) override;
-  void StartDownload(const CefString& url) override;
   void DownloadImage(const CefString& image_url, bool is_favicon, uint32_t max_image_size, bool bypass_cache, CefRefPtr<CefDownloadImageCallback> callback) override;
-  void Print() override;
-  void PrintToPDF(const CefString& path, const CefPdfPrintSettings& settings, CefRefPtr<CefPdfPrintCallback> callback) override;
   void Find(const CefString& searchText, bool forward, bool matchCase, bool findNext) override;
   void StopFinding(bool clearSelection) override;
   void ShowDevTools(const CefWindowInfo& windowInfo, CefRefPtr<CefClient> client, const CefBrowserSettings& settings, const CefPoint& inspect_element_at) override;
-  void CloseDevTools() override;
-  bool HasDevTools() override;
   bool SendDevToolsMessage(const void* message, size_t message_size) override;
   int ExecuteDevToolsMethod(int message_id, const CefString& method, CefRefPtr<CefDictionaryValue> params) override;
   CefRefPtr<CefRegistration> AddDevToolsMessageObserver(CefRefPtr<CefDevToolsMessageObserver> observer) override;
-  void GetNavigationEntries(CefRefPtr<CefNavigationEntryVisitor> visitor, bool current_only) override;
   void ReplaceMisspelling(const CefString& word) override;
   void AddWordToDictionary(const CefString& word) override;
   void SendKeyEvent(const CefKeyEvent& event) override;
-  void SendMouseClickEvent(const CefMouseEvent& event, MouseButtonType type, bool mouseUp, int clickCount) override;
-  void SendMouseMoveEvent(const CefMouseEvent& event, bool mouseLeave) override;
   void SendMouseWheelEvent(const CefMouseEvent& event, int deltaX, int deltaY) override;
-  void SendCaptureLostEvent() override;
-  void NotifyMoveOrResizeStarted() override;
   CefRefPtr<CefNavigationEntry> GetVisibleNavigationEntry() override;
-  void SetAccessibilityState(cef_state_t accessibility_state) override;
-  void SetAutoResizeEnabled(bool enabled, const CefSize& min_size, const CefSize& max_size) override;
-  void SetAudioMuted(bool mute) override;
-  bool IsAudioMuted() override;
-  bool IsFullscreen() override;
-  void ExitFullscreen(bool will_cause_resize) override;
-  bool CanExecuteChromeCommand(int command_id) override;
-  void ExecuteChromeCommand(int command_id, cef_window_open_disposition_t disposition) override;
-  bool IsRenderProcessUnresponsive() override;
-  cef_runtime_style_t GetRuntimeStyle() override;
-  void SetAxViewportCollapse(bool enabled) override;
 };
 
 constexpr auto CefBrowserHostCToCpp_Wrap = CefBrowserHostCToCpp::Wrap;

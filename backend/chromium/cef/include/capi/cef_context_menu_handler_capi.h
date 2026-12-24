@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=ae2e79dfc024095496060022cce92f456c9ad838$
+// $hash=d8a7835a61c659854c0c445c4a597ad91e60fed2$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_CONTEXT_MENU_HANDLER_CAPI_H_
@@ -204,13 +204,6 @@ typedef struct _cef_context_menu_params_t {
   cef_string_userfree_t (CEF_CALLBACK *get_frame_url)(struct _cef_context_menu_params_t* self);
 
   ///
-  /// Returns the character encoding of the subframe that the context menu was
-  /// invoked on.
-  ///
-  // The resulting string must be freed by calling cef_string_userfree_free().
-  cef_string_userfree_t (CEF_CALLBACK *get_frame_charset)(struct _cef_context_menu_params_t* self);
-
-  ///
   /// Returns the type of context node that the context menu was invoked on.
   ///
   cef_context_menu_media_type_t (CEF_CALLBACK *get_media_type)(struct _cef_context_menu_params_t* self);
@@ -258,12 +251,6 @@ typedef struct _cef_context_menu_params_t {
   /// any, that the context menu was invoked on.
   ///
   cef_context_menu_edit_state_flags_t (CEF_CALLBACK *get_edit_state_flags)(struct _cef_context_menu_params_t* self);
-
-  ///
-  /// Returns true (1) if the context menu contains items specified by the
-  /// renderer process.
-  ///
-  int (CEF_CALLBACK *is_custom_menu)(struct _cef_context_menu_params_t* self);
 } cef_context_menu_params_t;
 
 

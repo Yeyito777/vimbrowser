@@ -194,33 +194,6 @@ void CefRequestContextImpl::GetBrowserContext(
       std::move(callback)));
 }
 
-bool CefRequestContextImpl::IsSame(CefRefPtr<CefRequestContext> other) {
-  CefRequestContextImpl* other_impl =
-      static_cast<CefRequestContextImpl*>(other.get());
-  if (!other_impl) {
-    return false;
-  }
-
-  // Compare whether both are the global context.
-  if (config_.is_global && other_impl->config_.is_global) {
-    return true;
-  }
-
-  // Compare CefBrowserContext pointers if one has been associated.
-  if (browser_context() && other_impl->browser_context()) {
-    return (browser_context() == other_impl->browser_context());
-  } else if (browser_context() || other_impl->browser_context()) {
-    return false;
-  }
-
-  // Otherwise compare unique IDs.
-  return (config_.unique_id == other_impl->config_.unique_id);
-}
-
-bool CefRequestContextImpl::IsGlobal() {
-  return config_.is_global;
-}
-
 CefRefPtr<CefRequestContextHandler> CefRequestContextImpl::GetHandler() {
   return config_.handler;
 }

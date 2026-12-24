@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=27a08c992438564e4b96e4c826f5dab976de7856$
+// $hash=3b621b4bdd46077164824445eca0d5eece06fc87$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_COMMAND_LINE_CTOCPP_H_
@@ -20,7 +20,6 @@
 #error This file can be included wrapper-side only
 #endif
 
-#include <vector>
 #include "include/cef_command_line.h"
 #include "include/capi/cef_command_line_capi.h"
 #include "libcef_dll/ctocpp/ctocpp_ref_counted.h"
@@ -34,27 +33,11 @@ class CefCommandLineCToCpp
   virtual ~CefCommandLineCToCpp();
 
   // CefCommandLine methods.
-  bool IsValid() override;
-  bool IsReadOnly() override;
-  CefRefPtr<CefCommandLine> Copy() override;
-  void InitFromArgv(int argc, const char* const* argv) override;
-  void InitFromString(const CefString& command_line) override;
-  void Reset() override;
-  void GetArgv(std::vector<CefString>& argv) override;
-  CefString GetCommandLineString() override;
-  CefString GetProgram() override;
-  void SetProgram(const CefString& program) override;
-  bool HasSwitches() override;
   bool HasSwitch(const CefString& name) override;
   CefString GetSwitchValue(const CefString& name) override;
-  void GetSwitches(SwitchMap& switches) override;
   void AppendSwitch(const CefString& name) override;
   void AppendSwitchWithValue(const CefString& name, const CefString& value) override;
   void RemoveSwitch(const CefString& name) override;
-  bool HasArguments() override;
-  void GetArguments(ArgumentList& arguments) override;
-  void AppendArgument(const CefString& argument) override;
-  void PrependWrapper(const CefString& wrapper) override;
 };
 
 constexpr auto CefCommandLineCToCpp_Wrap = CefCommandLineCToCpp::Wrap;

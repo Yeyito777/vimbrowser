@@ -353,53 +353,24 @@ CEF_VIEW_IMPL_T class CefViewImpl : public CefViewAdapter, public CefViewClass {
   CefRefPtr<CefButton> AsButton() override { return nullptr; }
   CefRefPtr<CefPanel> AsPanel() override { return nullptr; }
   CefRefPtr<CefTextfield> AsTextfield() override { return nullptr; }
-  CefString GetTypeString() override;
-  CefString ToString(bool include_children) override;
   bool IsValid() override;
   bool IsAttached() override;
   bool IsSame(CefRefPtr<CefView> that) override;
-  CefRefPtr<CefViewDelegate> GetDelegate() override;
-  CefRefPtr<CefWindow> GetWindow() override;
   int GetID() override;
   void SetID(int id) override;
-  int GetGroupID() override;
-  void SetGroupID(int group_id) override;
   CefRefPtr<CefView> GetParentView() override;
-  CefRefPtr<CefView> GetViewForID(int id) override;
   void SetBounds(const CefRect& bounds) override;
   CefRect GetBounds() override;
   CefRect GetBoundsInScreen() override;
   void SetSize(const CefSize& size) override;
-  CefSize GetSize() override;
-  void SetPosition(const CefPoint& position) override;
-  CefPoint GetPosition() override;
-  void SetInsets(const CefInsets& insets) override;
-  CefInsets GetInsets() override;
-  CefSize GetPreferredSize() override;
-  void SizeToPreferredSize() override;
-  CefSize GetMinimumSize() override;
-  CefSize GetMaximumSize() override;
-  int GetHeightForWidth(int width) override;
   void InvalidateLayout() override;
   void SetVisible(bool visible) override;
-  bool IsVisible() override;
-  bool IsDrawn() override;
   void SetEnabled(bool enabled) override;
-  bool IsEnabled() override;
   void SetFocusable(bool focusable) override;
-  bool IsFocusable() override;
-  bool IsAccessibilityFocusable() override;
   bool HasFocus() override;
   void RequestFocus() override;
   void SetBackgroundColor(cef_color_t color) override;
-  cef_color_t GetBackgroundColor() override;
-  cef_color_t GetThemeColor(int color_id) override;
   bool ConvertPointToScreen(CefPoint& point) override;
-  bool ConvertPointFromScreen(CefPoint& point) override;
-  bool ConvertPointToWindow(CefPoint& point) override;
-  bool ConvertPointFromWindow(CefPoint& point) override;
-  bool ConvertPointToView(CefRefPtr<CefView> view, CefPoint& point) override;
-  bool ConvertPointFromView(CefRefPtr<CefView> view, CefPoint& point) override;
 
  protected:
   // Create a new implementation object.
@@ -436,25 +407,6 @@ CEF_VIEW_IMPL_T class CefViewImpl : public CefViewAdapter, public CefViewClass {
   raw_ptr<ViewsViewClass> root_view_ref_;
 };
 
-CEF_VIEW_IMPL_T CefString CEF_VIEW_IMPL_D::GetTypeString() {
-  CEF_REQUIRE_UIT_RETURN(CefString());
-  return GetDebugType();
-}
-
-CEF_VIEW_IMPL_T CefString CEF_VIEW_IMPL_D::ToString(bool include_children) {
-  CEF_REQUIRE_UIT_RETURN(CefString());
-  base::DictValue info;
-  if (IsValid()) {
-    GetDebugInfo(&info, include_children);
-  } else {
-    info.Set("type", GetDebugType());
-  }
-
-  std::string json_string;
-  base::JSONWriter::WriteWithOptions(info, 0, &json_string);
-  return json_string;
-}
-
 CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::IsValid() {
   CEF_REQUIRE_UIT_RETURN(false);
   return !!root_view_ref_;
@@ -474,19 +426,6 @@ CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::IsSame(CefRefPtr<CefView> that) {
   return this == that_impl;
 }
 
-CEF_VIEW_IMPL_T CefRefPtr<CefViewDelegate> CEF_VIEW_IMPL_D::GetDelegate() {
-  CEF_REQUIRE_UIT_RETURN(nullptr);
-  return delegate();
-}
-
-CEF_VIEW_IMPL_T CefRefPtr<CefWindow> CEF_VIEW_IMPL_D::GetWindow() {
-  CEF_REQUIRE_UIT_RETURN(nullptr);
-  if (root_view()) {
-    return view_util::GetWindowFor(root_view()->GetWidget());
-  }
-  return nullptr;
-}
-
 CEF_VIEW_IMPL_T int CEF_VIEW_IMPL_D::GetID() {
   CEF_REQUIRE_VALID_RETURN(0);
   return root_view()->GetID();
@@ -497,31 +436,9 @@ CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetID(int id) {
   root_view()->SetID(id);
 }
 
-CEF_VIEW_IMPL_T int CEF_VIEW_IMPL_D::GetGroupID() {
-  CEF_REQUIRE_VALID_RETURN(0);
-  return root_view()->GetGroup();
-}
-
-CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetGroupID(int group_id) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  if (root_view()->GetGroup() != -1) {
-    return;
-  }
-  root_view()->SetGroup(group_id);
-}
-
 CEF_VIEW_IMPL_T CefRefPtr<CefView> CEF_VIEW_IMPL_D::GetParentView() {
   CEF_REQUIRE_VALID_RETURN(nullptr);
   views::View* view = root_view()->parent();
-  if (!view) {
-    return nullptr;
-  }
-  return view_util::GetFor(view, true);
-}
-
-CEF_VIEW_IMPL_T CefRefPtr<CefView> CEF_VIEW_IMPL_D::GetViewForID(int id) {
-  CEF_REQUIRE_VALID_RETURN(nullptr);
-  views::View* view = root_view()->GetViewByID(id);
   if (!view) {
     return nullptr;
   }
@@ -551,68 +468,6 @@ CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetSize(const CefSize& size) {
   root_view()->SetSize(gfx::Size(size.width, size.height));
 }
 
-CEF_VIEW_IMPL_T CefSize CEF_VIEW_IMPL_D::GetSize() {
-  CEF_REQUIRE_VALID_RETURN(CefSize());
-  // Call GetBounds() since child classes may override it.
-  const CefRect& bounds = GetBounds();
-  return CefSize(bounds.width, bounds.height);
-}
-
-CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetPosition(const CefPoint& position) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SetPosition(gfx::Point(position.x, position.y));
-}
-
-CEF_VIEW_IMPL_T CefPoint CEF_VIEW_IMPL_D::GetPosition() {
-  CEF_REQUIRE_VALID_RETURN(CefPoint());
-  // Call GetBounds() since child classes may override it.
-  const CefRect& bounds = GetBounds();
-  return CefPoint(bounds.x, bounds.y);
-}
-
-CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetInsets(const CefInsets& insets) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  const gfx::Insets& gfx_insets =
-      gfx::Insets::TLBR(insets.top, insets.left, insets.bottom, insets.right);
-  root_view()->SetBorder(
-      gfx_insets.IsEmpty() ? nullptr : views::CreateEmptyBorder(gfx_insets));
-}
-
-CEF_VIEW_IMPL_T CefInsets CEF_VIEW_IMPL_D::GetInsets() {
-  CEF_REQUIRE_VALID_RETURN(CefInsets());
-  const auto insets = root_view()->GetInsets();
-  return CefInsets(insets.top(), insets.left(), insets.bottom(),
-                   insets.right());
-}
-
-CEF_VIEW_IMPL_T CefSize CEF_VIEW_IMPL_D::GetPreferredSize() {
-  CEF_REQUIRE_VALID_RETURN(CefSize());
-  const gfx::Size& size = root_view()->GetPreferredSize();
-  return CefSize(size.width(), size.height());
-}
-
-CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SizeToPreferredSize() {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  root_view()->SizeToPreferredSize();
-}
-
-CEF_VIEW_IMPL_T CefSize CEF_VIEW_IMPL_D::GetMinimumSize() {
-  CEF_REQUIRE_VALID_RETURN(CefSize());
-  const gfx::Size& size = root_view()->GetMinimumSize();
-  return CefSize(size.width(), size.height());
-}
-
-CEF_VIEW_IMPL_T CefSize CEF_VIEW_IMPL_D::GetMaximumSize() {
-  CEF_REQUIRE_VALID_RETURN(CefSize());
-  const gfx::Size& size = root_view()->GetMaximumSize();
-  return CefSize(size.width(), size.height());
-}
-
-CEF_VIEW_IMPL_T int CEF_VIEW_IMPL_D::GetHeightForWidth(int width) {
-  CEF_REQUIRE_VALID_RETURN(0);
-  return root_view()->GetHeightForWidth(width);
-}
-
 CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::InvalidateLayout() {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->InvalidateLayout();
@@ -623,24 +478,9 @@ CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetVisible(bool visible) {
   root_view()->SetVisible(visible);
 }
 
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::IsVisible() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return root_view()->GetVisible();
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::IsDrawn() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return root_view()->IsDrawn();
-}
-
 CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetEnabled(bool enabled) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   root_view()->SetEnabled(enabled);
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::IsEnabled() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return root_view()->GetEnabled();
 }
 
 CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetFocusable(bool focusable) {
@@ -648,16 +488,6 @@ CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetFocusable(bool focusable) {
   content_view()->SetFocusBehavior(focusable
                                        ? views::View::FocusBehavior::ALWAYS
                                        : views::View::FocusBehavior::NEVER);
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::IsFocusable() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return content_view()->IsFocusable();
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::IsAccessibilityFocusable() {
-  CEF_REQUIRE_VALID_RETURN(false);
-  return content_view()->GetViewAccessibility().IsAccessibilityFocusable();
 }
 
 CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::HasFocus() {
@@ -675,92 +505,12 @@ CEF_VIEW_IMPL_T void CEF_VIEW_IMPL_D::SetBackgroundColor(cef_color_t color) {
   root_view()->SetBackground(views::CreateSolidBackground(color));
 }
 
-CEF_VIEW_IMPL_T cef_color_t CEF_VIEW_IMPL_D::GetBackgroundColor() {
-  CEF_REQUIRE_VALID_RETURN(gfx::kPlaceholderColor);
-  // May return an empty value.
-  const auto& color =
-      view_util::GetBackgroundColor(root_view(), /*allow_transparency=*/true);
-  if (color) {
-    return *color;
-  }
-  return SK_ColorTRANSPARENT;
-}
-
-CEF_VIEW_IMPL_T cef_color_t CEF_VIEW_IMPL_D::GetThemeColor(int color_id) {
-  CEF_REQUIRE_VALID_RETURN(gfx::kPlaceholderColor);
-  return view_util::GetColor(root_view(), color_id);
-}
-
 CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointToScreen(CefPoint& point) {
   CEF_REQUIRE_VALID_RETURN(false);
   gfx::Point gfx_point = gfx::Point(point.x, point.y);
   if (!view_util::ConvertPointToScreen(root_view(), &gfx_point, false)) {
     return false;
   }
-  point = CefPoint(gfx_point.x(), gfx_point.y());
-  return true;
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointFromScreen(CefPoint& point) {
-  CEF_REQUIRE_VALID_RETURN(false);
-  gfx::Point gfx_point = gfx::Point(point.x, point.y);
-  if (!view_util::ConvertPointFromScreen(root_view(), &gfx_point)) {
-    return false;
-  }
-  point = CefPoint(gfx_point.x(), gfx_point.y());
-  return true;
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointToWindow(CefPoint& point) {
-  CEF_REQUIRE_VALID_RETURN(false);
-  gfx::Point gfx_point = gfx::Point(point.x, point.y);
-  if (!view_util::ConvertPointToWindow(root_view(), &gfx_point)) {
-    return false;
-  }
-  point = CefPoint(gfx_point.x(), gfx_point.y());
-  return true;
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointFromWindow(CefPoint& point) {
-  CEF_REQUIRE_VALID_RETURN(false);
-  gfx::Point gfx_point = gfx::Point(point.x, point.y);
-  if (!view_util::ConvertPointFromWindow(root_view(), &gfx_point)) {
-    return false;
-  }
-  point = CefPoint(gfx_point.x(), gfx_point.y());
-  return true;
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointToView(
-    CefRefPtr<CefView> view,
-    CefPoint& point) {
-  CEF_REQUIRE_VALID_RETURN(false);
-  if (!root_view()->GetWidget()) {
-    return false;
-  }
-  views::View* target_view = view_util::GetFor(view);
-  if (!target_view || target_view->GetWidget() != root_view()->GetWidget()) {
-    return false;
-  }
-  gfx::Point gfx_point = gfx::Point(point.x, point.y);
-  views::View::ConvertPointToTarget(root_view(), target_view, &gfx_point);
-  point = CefPoint(gfx_point.x(), gfx_point.y());
-  return true;
-}
-
-CEF_VIEW_IMPL_T bool CEF_VIEW_IMPL_D::ConvertPointFromView(
-    CefRefPtr<CefView> view,
-    CefPoint& point) {
-  CEF_REQUIRE_VALID_RETURN(false);
-  if (!root_view()->GetWidget()) {
-    return false;
-  }
-  views::View* target_view = view_util::GetFor(view);
-  if (!target_view || target_view->GetWidget() != root_view()->GetWidget()) {
-    return false;
-  }
-  gfx::Point gfx_point = gfx::Point(point.x, point.y);
-  views::View::ConvertPointToTarget(target_view, root_view(), &gfx_point);
   point = CefPoint(gfx_point.x(), gfx_point.y());
   return true;
 }

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=c5bb667de5dc7124d16664458194b6924e7c5e08$
+// $hash=a91690f88a8518763db7065851f199a9544c82c2$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_POST_DATA_CTOCPP_H_
@@ -33,13 +33,10 @@ class CefPostDataCToCpp
   virtual ~CefPostDataCToCpp();
 
   // CefPostData methods.
-  bool IsReadOnly() override;
   bool HasExcludedElements() override;
   size_t GetElementCount() override;
   void GetElements(ElementVector& elements) override;
-  bool RemoveElement(CefRefPtr<CefPostDataElement> element) override;
   bool AddElement(CefRefPtr<CefPostDataElement> element) override;
-  void RemoveElements() override;
 };
 
 constexpr auto CefPostDataCToCpp_Wrap = CefPostDataCToCpp::Wrap;

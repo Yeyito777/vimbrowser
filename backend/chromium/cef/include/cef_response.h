@@ -52,23 +52,10 @@ class CefResponse : public virtual CefBaseRefCounted {
   typedef std::multimap<CefString, CefString> HeaderMap;
 
   ///
-  /// Returns true if this object is read-only.
-  ///
-  /*--cef()--*/
-  virtual bool IsReadOnly() = 0;
-
-  ///
   /// Get the response error code. Returns ERR_NONE if there was no error.
   ///
   /*--cef(default_retval=ERR_NONE)--*/
   virtual cef_errorcode_t GetError() = 0;
-
-  ///
-  /// Set the response error code. This can be used by custom scheme handlers
-  /// to return errors during initial request processing.
-  ///
-  /*--cef()--*/
-  virtual void SetError(cef_errorcode_t error) = 0;
 
   ///
   /// Get the response status code.
@@ -77,22 +64,10 @@ class CefResponse : public virtual CefBaseRefCounted {
   virtual int GetStatus() = 0;
 
   ///
-  /// Set the response status code.
-  ///
-  /*--cef()--*/
-  virtual void SetStatus(int status) = 0;
-
-  ///
   /// Get the response status text.
   ///
   /*--cef()--*/
   virtual CefString GetStatusText() = 0;
-
-  ///
-  /// Set the response status text.
-  ///
-  /*--cef(optional_param=statusText)--*/
-  virtual void SetStatusText(const CefString& statusText) = 0;
 
   ///
   /// Get the response mime type.
@@ -101,62 +76,16 @@ class CefResponse : public virtual CefBaseRefCounted {
   virtual CefString GetMimeType() = 0;
 
   ///
-  /// Set the response mime type.
-  ///
-  /*--cef(optional_param=mimeType)--*/
-  virtual void SetMimeType(const CefString& mimeType) = 0;
-
-  ///
-  /// Get the response charset.
-  ///
-  /*--cef()--*/
-  virtual CefString GetCharset() = 0;
-
-  ///
-  /// Set the response charset.
-  ///
-  /*--cef(optional_param=charset)--*/
-  virtual void SetCharset(const CefString& charset) = 0;
-
-  ///
-  /// Get the value for the specified response header field.
-  ///
-  /*--cef()--*/
-  virtual CefString GetHeaderByName(const CefString& name) = 0;
-
-  ///
-  /// Set the header |name| to |value|. If |overwrite| is true any existing
-  /// values will be replaced with the new value. If |overwrite| is false any
-  /// existing values will not be overwritten.
-  ///
-  /*--cef(optional_param=value)--*/
-  virtual void SetHeaderByName(const CefString& name,
-                               const CefString& value,
-                               bool overwrite) = 0;
-
-  ///
   /// Get all response header fields.
   ///
   /*--cef()--*/
   virtual void GetHeaderMap(HeaderMap& headerMap) = 0;
 
   ///
-  /// Set all response header fields.
-  ///
-  /*--cef()--*/
-  virtual void SetHeaderMap(const HeaderMap& headerMap) = 0;
-
-  ///
   /// Get the resolved URL after redirects or changed as a result of HSTS.
   ///
   /*--cef()--*/
   virtual CefString GetURL() = 0;
-
-  ///
-  /// Set the resolved URL after redirects or changed as a result of HSTS.
-  ///
-  /*--cef(optional_param=url)--*/
-  virtual void SetURL(const CefString& url) = 0;
 };
 
 #endif  // CEF_INCLUDE_CEF_RESPONSE_H_

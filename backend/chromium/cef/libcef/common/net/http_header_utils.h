@@ -16,15 +16,9 @@ namespace HttpHeaderUtils {
 using HeaderMap = std::multimap<CefString, CefString>;
 
 std::string GenerateHeaders(const HeaderMap& map);
-void ParseHeaders(const std::string& header_str, HeaderMap& map);
 
 // Convert |str| to lower-case.
 void MakeASCIILower(std::string* str);
-
-// Finds the first instance of |name| (already lower-case) in |map| with
-// case-insensitive comparison.
-HeaderMap::iterator FindHeaderInMap(const std::string& name, HeaderMap& map);
-
 }  // namespace HttpHeaderUtils
 
 #endif  // CEF_LIBCEF_COMMON_NET_HTTP_HEADER_UTILS_H_

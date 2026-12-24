@@ -24,38 +24,19 @@ class CefTextfieldImpl
   static CefRefPtr<CefTextfieldImpl> Create(
       CefRefPtr<CefTextfieldDelegate> delegate);
 
-  // CefTextfield methods:
-  void SetPasswordInput(bool password_input) override;
-  bool IsPasswordInput() override;
   void SetReadOnly(bool read_only) override;
-  bool IsReadOnly() override;
   CefString GetText() override;
   void SetText(const CefString& text) override;
-  void AppendText(const CefString& text) override;
-  void InsertOrReplaceText(const CefString& text) override;
   bool HasSelection() override;
-  CefString GetSelectedText() override;
   void SelectAll(bool reversed) override;
-  void ClearSelection() override;
-  CefRange GetSelectedRange() override;
   void SelectRange(const CefRange& range) override;
   size_t GetCursorPosition() override;
   void SetTextColor(cef_color_t color) override;
-  cef_color_t GetTextColor() override;
   void SetSelectionTextColor(cef_color_t color) override;
-  cef_color_t GetSelectionTextColor() override;
   void SetSelectionBackgroundColor(cef_color_t color) override;
-  cef_color_t GetSelectionBackgroundColor() override;
   void SetFontList(const CefString& font_list) override;
   void ApplyTextColor(cef_color_t color, const CefRange& range) override;
-  void ApplyTextStyle(cef_text_style_t style,
-                      bool add,
-                      const CefRange& range) override;
-  bool IsCommandEnabled(cef_text_field_commands_t command_id) override;
-  void ExecuteCommand(cef_text_field_commands_t command_id) override;
-  void ClearEditHistory() override;
   void SetPlaceholderText(const CefString& text) override;
-  CefString GetPlaceholderText() override;
   void SetPlaceholderTextColor(cef_color_t color) override;
   void SetHoverBackgroundColor(cef_color_t color) override;
   void SetAccessibleName(const CefString& name) override;
@@ -63,7 +44,6 @@ class CefTextfieldImpl
   // CefView methods:
   CefRefPtr<CefTextfield> AsTextfield() override { return this; }
   void SetBackgroundColor(cef_color_t color) override;
-  cef_color_t GetBackgroundColor() override;
 
   // CefViewAdapter methods:
   std::string GetDebugType() override { return "Textfield"; }

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=aa74eea7b4199295a554fd644e8b77948b7a0c9f$
+// $hash=b77daa1ab6e78acb7873c8fb49117beb784b2832$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_REQUEST_CTOCPP_H_
@@ -33,27 +33,14 @@ class CefRequestCToCpp
   virtual ~CefRequestCToCpp();
 
   // CefRequest methods.
-  bool IsReadOnly() override;
   CefString GetURL() override;
-  void SetURL(const CefString& url) override;
   CefString GetMethod() override;
-  void SetMethod(const CefString& method) override;
-  void SetReferrer(const CefString& referrer_url, ReferrerPolicy policy) override;
-  CefString GetReferrerURL() override;
-  ReferrerPolicy GetReferrerPolicy() override;
   CefRefPtr<CefPostData> GetPostData() override;
-  void SetPostData(CefRefPtr<CefPostData> postData) override;
   void GetHeaderMap(HeaderMap& headerMap) override;
-  void SetHeaderMap(const HeaderMap& headerMap) override;
-  CefString GetHeaderByName(const CefString& name) override;
-  void SetHeaderByName(const CefString& name, const CefString& value, bool overwrite) override;
   void Set(const CefString& url, const CefString& method, CefRefPtr<CefPostData> postData, const HeaderMap& headerMap) override;
-  int GetFlags() override;
   void SetFlags(int flags) override;
-  CefString GetFirstPartyForCookies() override;
   void SetFirstPartyForCookies(const CefString& url) override;
   ResourceType GetResourceType() override;
-  TransitionType GetTransitionType() override;
   uint64_t GetIdentifier() override;
 };
 

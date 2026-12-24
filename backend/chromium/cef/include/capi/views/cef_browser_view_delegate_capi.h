@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=66509250d45a26cb490b8a71109a7f423fdd2945$
+// $hash=69067371058c2e294bed0133db34838a4c725516$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BROWSER_VIEW_DELEGATE_CAPI_H_
@@ -99,7 +99,7 @@ typedef struct _cef_browser_view_delegate_t {
 
   ///
   /// Returns the Chrome toolbar type that will be available via
-  /// cef_browser_view_t::get_chrome_toolbar(). See that function for related
+  /// cef_browser_view_t::GetChromeToolbar(). See that function for related
   /// documentation.
   ///
   cef_chrome_toolbar_type_t (CEF_CALLBACK *get_chrome_toolbar_type)(struct _cef_browser_view_delegate_t* self, struct _cef_browser_view_t* browser_view);

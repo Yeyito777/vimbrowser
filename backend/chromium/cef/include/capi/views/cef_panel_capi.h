@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=c02ce818ab7ec8634774acee6c2a59ad8a5a9e71$
+// $hash=6614120a4d551473679992e83886e65512d5159c$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_PANEL_CAPI_H_
@@ -112,22 +112,6 @@ typedef struct _cef_panel_t {
   /// Remove a child View. The View can then be added to another Panel.
   ///
   void (CEF_CALLBACK *remove_child_view)(struct _cef_panel_t* self, struct _cef_view_t* view);
-
-  ///
-  /// Remove all child Views. The removed Views will be deleted if the client
-  /// holds no references to them.
-  ///
-  void (CEF_CALLBACK *remove_all_child_views)(struct _cef_panel_t* self);
-
-  ///
-  /// Returns the number of child Views.
-  ///
-  size_t (CEF_CALLBACK *get_child_view_count)(struct _cef_panel_t* self);
-
-  ///
-  /// Returns the child View at the specified |index|.
-  ///
-  struct _cef_view_t* (CEF_CALLBACK *get_child_view_at)(struct _cef_panel_t* self, int index);
 } cef_panel_t;
 
 

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1e0e8a2a124fa59b9fa4b7a4011ee6ae73be0cd0$
+// $hash=af67235aaa3b62ef2e366de37922c28572af21d7$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_LIST_VALUE_CTOCPP_H_
@@ -33,34 +33,14 @@ class CefListValueCToCpp
   virtual ~CefListValueCToCpp();
 
   // CefListValue methods.
-  bool IsValid() override;
-  bool IsOwned() override;
-  bool IsReadOnly() override;
-  bool IsSame(CefRefPtr<CefListValue> that) override;
-  bool IsEqual(CefRefPtr<CefListValue> that) override;
-  CefRefPtr<CefListValue> Copy() override;
   bool SetSize(size_t size) override;
   size_t GetSize() override;
-  bool Clear() override;
-  bool Remove(size_t index) override;
   CefValueType GetType(size_t index) override;
-  CefRefPtr<CefValue> GetValue(size_t index) override;
-  bool GetBool(size_t index) override;
   int GetInt(size_t index) override;
   double GetDouble(size_t index) override;
   CefString GetString(size_t index) override;
-  CefRefPtr<CefBinaryValue> GetBinary(size_t index) override;
   CefRefPtr<CefDictionaryValue> GetDictionary(size_t index) override;
-  CefRefPtr<CefListValue> GetList(size_t index) override;
-  bool SetValue(size_t index, CefRefPtr<CefValue> value) override;
-  bool SetNull(size_t index) override;
-  bool SetBool(size_t index, bool value) override;
-  bool SetInt(size_t index, int value) override;
-  bool SetDouble(size_t index, double value) override;
   bool SetString(size_t index, const CefString& value) override;
-  bool SetBinary(size_t index, CefRefPtr<CefBinaryValue> value) override;
-  bool SetDictionary(size_t index, CefRefPtr<CefDictionaryValue> value) override;
-  bool SetList(size_t index, CefRefPtr<CefListValue> value) override;
 };
 
 constexpr auto CefListValueCToCpp_Wrap = CefListValueCToCpp::Wrap;

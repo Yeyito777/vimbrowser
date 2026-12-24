@@ -116,10 +116,6 @@ void CefNativeHostWindow::BrowserDestroyed(CefBrowserHostBase* browser) {
   }
 }
 
-CefWindowHandle CefNativeHostWindow::GetHandle() const {
-  return info_.window;
-}
-
 views::Widget* CefNativeHostWindow::GetWidget() const {
   return widget_;
 }

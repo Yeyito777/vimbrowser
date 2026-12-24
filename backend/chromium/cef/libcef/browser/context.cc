@@ -356,11 +356,6 @@ void CefContext::RemoveObserver(Observer* observer) {
   observers_.RemoveObserver(observer);
 }
 
-bool CefContext::HasObserver(Observer* observer) const {
-  CEF_REQUIRE_UIT();
-  return observers_.HasObserver(observer);
-}
-
 void CefContext::OnContextInitialized() {
   CEF_REQUIRE_UIT();
 

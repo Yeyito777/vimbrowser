@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ad829cab64075b54c3c051b2582cf62a3c41cddf$
+// $hash=c044f9dbe1d25ab6a7bd212fd9b8fdf27bb7e99b$
 //
 
 #include "libcef_dll/cpptoc/views/box_layout_cpptoc.h"
@@ -40,26 +40,6 @@ void CEF_CALLBACK box_layout_set_flex_for_view(struct _cef_box_layout_t* self, s
   CefBoxLayoutCppToC::Get(self)->SetFlexForView(
       CefViewCppToC_Unwrap(view),
       flex);
-}
-
-void CEF_CALLBACK box_layout_clear_flex_for_view(struct _cef_box_layout_t* self, struct _cef_view_t* view) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: view; type: refptr_same
-  DCHECK(view);
-  if (!view) {
-    return;
-  }
-
-  // Execute
-  CefBoxLayoutCppToC::Get(self)->ClearFlexForView(
-      CefViewCppToC_Unwrap(view));
 }
 
 cef_box_layout_t* CEF_CALLBACK box_layout_as_box_layout(struct _cef_layout_t* self) {
@@ -119,7 +99,6 @@ int CEF_CALLBACK box_layout_is_valid(struct _cef_layout_t* self) {
 
 CefBoxLayoutCppToC::CefBoxLayoutCppToC() {
   GetStruct()->set_flex_for_view = box_layout_set_flex_for_view;
-  GetStruct()->clear_flex_for_view = box_layout_clear_flex_for_view;
   GetStruct()->base.as_box_layout = box_layout_as_box_layout;
   GetStruct()->base.as_fill_layout = box_layout_as_fill_layout;
   GetStruct()->base.is_valid = box_layout_is_valid;

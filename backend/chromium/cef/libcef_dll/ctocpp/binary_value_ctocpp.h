@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=825b375c3f79f865e2784f2344a8291f03096740$
+// $hash=5372baecea810aa59aa8d473efd5ee60c773c506$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_BINARY_VALUE_CTOCPP_H_
@@ -33,12 +33,6 @@ class CefBinaryValueCToCpp
   virtual ~CefBinaryValueCToCpp();
 
   // CefBinaryValue methods.
-  bool IsValid() override;
-  bool IsOwned() override;
-  bool IsSame(CefRefPtr<CefBinaryValue> that) override;
-  bool IsEqual(CefRefPtr<CefBinaryValue> that) override;
-  CefRefPtr<CefBinaryValue> Copy() override;
-  const void* GetRawData() override;
   size_t GetSize() override;
   size_t GetData(void* buffer, size_t buffer_size, size_t data_offset) override;
 };

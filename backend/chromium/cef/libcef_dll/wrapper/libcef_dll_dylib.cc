@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=5b7d6baefb32d45cb60f9937b4e15e2a1a6efa65$
+// $hash=8d960c96700059ded9619728e06395676387d38b$
 //
 
 
@@ -37,7 +37,6 @@
 #include "include/cef_api_hash.h"
 #include "include/internal/cef_logging_internal.h"
 #include "include/internal/cef_string_list.h"
-#include "include/internal/cef_string_map.h"
 #include "include/internal/cef_string_multimap.h"
 #include "include/internal/cef_string_types.h"
 #include "include/internal/cef_time.h"
@@ -104,12 +103,6 @@ decltype(&cef_string_list_size) cef_string_list_size;
 decltype(&cef_string_list_value) cef_string_list_value;
 decltype(&cef_string_list_append) cef_string_list_append;
 decltype(&cef_string_list_free) cef_string_list_free;
-decltype(&cef_string_map_alloc) cef_string_map_alloc;
-decltype(&cef_string_map_size) cef_string_map_size;
-decltype(&cef_string_map_key) cef_string_map_key;
-decltype(&cef_string_map_value) cef_string_map_value;
-decltype(&cef_string_map_append) cef_string_map_append;
-decltype(&cef_string_map_free) cef_string_map_free;
 decltype(&cef_string_multimap_alloc) cef_string_multimap_alloc;
 decltype(&cef_string_multimap_size) cef_string_multimap_size;
 decltype(&cef_string_multimap_key) cef_string_multimap_key;
@@ -183,12 +176,6 @@ INIT_ENTRY(cef_string_list_size);
 INIT_ENTRY(cef_string_list_value);
 INIT_ENTRY(cef_string_list_append);
 INIT_ENTRY(cef_string_list_free);
-INIT_ENTRY(cef_string_map_alloc);
-INIT_ENTRY(cef_string_map_size);
-INIT_ENTRY(cef_string_map_key);
-INIT_ENTRY(cef_string_map_value);
-INIT_ENTRY(cef_string_map_append);
-INIT_ENTRY(cef_string_map_free);
 INIT_ENTRY(cef_string_multimap_alloc);
 INIT_ENTRY(cef_string_multimap_size);
 INIT_ENTRY(cef_string_multimap_key);
@@ -430,30 +417,6 @@ NO_SANITIZE("cfi-icall") void cef_string_list_append(cef_string_list_t list, con
 
 NO_SANITIZE("cfi-icall") void cef_string_list_free(cef_string_list_t list) {
   g_libcef_pointers.cef_string_list_free(list);
-}
-
-NO_SANITIZE("cfi-icall") cef_string_map_t cef_string_map_alloc() {
-  return g_libcef_pointers.cef_string_map_alloc();
-}
-
-NO_SANITIZE("cfi-icall") size_t cef_string_map_size(cef_string_map_t map) {
-  return g_libcef_pointers.cef_string_map_size(map);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_map_key(cef_string_map_t map, size_t index, cef_string_t* key) {
-  return g_libcef_pointers.cef_string_map_key(map, index, key);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_map_value(cef_string_map_t map, size_t index, cef_string_t* value) {
-  return g_libcef_pointers.cef_string_map_value(map, index, value);
-}
-
-NO_SANITIZE("cfi-icall") int cef_string_map_append(cef_string_map_t map, const cef_string_t* key, const cef_string_t* value) {
-  return g_libcef_pointers.cef_string_map_append(map, key, value);
-}
-
-NO_SANITIZE("cfi-icall") void cef_string_map_free(cef_string_map_t map) {
-  g_libcef_pointers.cef_string_map_free(map);
 }
 
 NO_SANITIZE("cfi-icall") cef_string_multimap_t cef_string_multimap_alloc() {

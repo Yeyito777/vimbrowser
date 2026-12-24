@@ -494,7 +494,7 @@ class ResourceResponseWrapper : public ResourceResponse {
     }
 
     *mime_type = response->GetMimeType();
-    *charset = response->GetCharset();
+    *charset = static_cast<CefResponseImpl*>(response.get())->GetCharset();
 
     // A |content_length| value may already be specified if the request included
     // a Range header.

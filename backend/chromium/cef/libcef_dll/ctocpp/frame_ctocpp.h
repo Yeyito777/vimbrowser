@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=587f0a637b64fba4f66068ffecca70be4ca4b826$
+// $hash=b2b67ee48656eeb97b2fb34810fd28b985b0b2bd$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_FRAME_CTOCPP_H_
@@ -49,7 +49,6 @@ class CefFrameCToCpp
   void Delete() override;
   void SelectAll() override;
   void ViewSource() override;
-  void LoadRequest(CefRefPtr<CefRequest> request) override;
   void LoadURL(const CefString& url) override;
   void ExecuteJavaScript(const CefString& code, const CefString& script_url, int start_line) override;
   bool IsMain() override;
@@ -59,7 +58,6 @@ class CefFrameCToCpp
   CefRefPtr<CefFrame> GetParent() override;
   CefString GetURL() override;
   CefRefPtr<CefBrowser> GetBrowser() override;
-  CefRefPtr<CefURLRequest> CreateURLRequest(CefRefPtr<CefRequest> request, CefRefPtr<CefURLRequestClient> client) override;
 };
 
 constexpr auto CefFrameCToCpp_Wrap = CefFrameCToCpp::Wrap;

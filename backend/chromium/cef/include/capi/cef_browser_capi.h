@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=a4efcc0fd2a66dcea1a5f271aa72547ed915d56d$
+// $hash=7237de1e5a3a94c81005bf281243b13092eb19f2$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_BROWSER_CAPI_H_
@@ -134,11 +134,6 @@ typedef struct _cef_browser_t {
   int (CEF_CALLBACK *is_same)(struct _cef_browser_t* self, struct _cef_browser_t* that);
 
   ///
-  /// Returns true (1) if the browser is a popup.
-  ///
-  int (CEF_CALLBACK *is_popup)(struct _cef_browser_t* self);
-
-  ///
   /// Returns true (1) if a document has been loaded in the browser.
   ///
   int (CEF_CALLBACK *has_document)(struct _cef_browser_t* self);
@@ -165,24 +160,9 @@ typedef struct _cef_browser_t {
   struct _cef_frame_t* (CEF_CALLBACK *get_frame_by_identifier)(struct _cef_browser_t* self, const cef_string_t* identifier);
 
   ///
-  /// Returns the frame with the specified name, or NULL if not found.
-  ///
-  struct _cef_frame_t* (CEF_CALLBACK *get_frame_by_name)(struct _cef_browser_t* self, const cef_string_t* name);
-
-  ///
-  /// Returns the number of frames that currently exist.
-  ///
-  size_t (CEF_CALLBACK *get_frame_count)(struct _cef_browser_t* self);
-
-  ///
   /// Returns the identifiers of all existing frames.
   ///
   void (CEF_CALLBACK *get_frame_identifiers)(struct _cef_browser_t* self, cef_string_list_t identifiers);
-
-  ///
-  /// Returns the names of all existing frames.
-  ///
-  void (CEF_CALLBACK *get_frame_names)(struct _cef_browser_t* self, cef_string_list_t names);
 } cef_browser_t;
 
 
@@ -310,35 +290,6 @@ typedef struct _cef_browser_host_t {
   cef_base_ref_counted_t base;
 
   ///
-  /// Returns the hosted browser object.
-  ///
-  struct _cef_browser_t* (CEF_CALLBACK *get_browser)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Request that the browser close. Closing a browser is a multi-stage process
-  /// that may complete either synchronously or asynchronously, and involves
-  /// callbacks such as cef_life_span_handler_t::DoClose (Alloy style only),
-  /// cef_life_span_handler_t::OnBeforeClose, and a top-level window close
-  /// handler such as cef_window_delegate_t::CanClose (or platform-specific
-  /// equivalent). In some cases a close request may be delayed or canceled by
-  /// the user. Using try_close_browser() instead of close_browser() is
-  /// recommended for most use cases. See cef_life_span_handler_t::do_close()
-  /// documentation for detailed usage and examples.
-  ///
-  /// If |force_close| is false (0) then JavaScript unload handlers, if any, may
-  /// be fired and the close may be delayed or canceled by the user. If
-  /// |force_close| is true (1) then the user will not be prompted and the close
-  /// will proceed immediately (possibly asynchronously). If browser close is
-  /// delayed and not canceled the default behavior is to call the top-level
-  /// window close handler once the browser is ready to be closed. This default
-  /// behavior can be changed for Alloy style browsers by implementing
-  /// cef_life_span_handler_t::do_close(). is_ready_to_be_closed() can be used
-  /// to detect mandatory browser close events when customizing close behavior
-  /// on the browser process UI thread.
-  ///
-  void (CEF_CALLBACK *close_browser)(struct _cef_browser_host_t* self, int force_close);
-
-  ///
   /// Helper for closing a browser. This is similar in behavior to
   /// CLoseBrowser(false (0)) but returns a boolean to reflect the immediate
   /// close status. Call this function from a top-level window close handler
@@ -347,28 +298,10 @@ typedef struct _cef_browser_host_t {
   /// the window close should proceed. Returns false (0) if the close will be
   /// delayed (JavaScript unload handlers triggered but still pending) or true
   /// (1) if the close will proceed immediately (possibly asynchronously). See
-  /// close_browser() documentation for additional usage information. This
+  /// CloseBrowser() documentation for additional usage information. This
   /// function must be called on the browser process UI thread.
   ///
   int (CEF_CALLBACK *try_close_browser)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Returns true (1) if the browser is ready to be closed, meaning that the
-  /// close has already been initiated and that JavaScript unload handlers have
-  /// already executed or should be ignored. This can be used from a top-level
-  /// window close handler such as cef_window_delegate_t::CanClose (or platform-
-  /// specific equivalent) to distringuish between potentially cancelable
-  /// browser close events (like the user clicking the top-level window close
-  /// button before browser close has started) and mandatory browser close
-  /// events (like JavaScript `window.close()` or after browser close has
-  /// started in response to [Try]close_browser()). Not completing the browser
-  /// close for mandatory close events (when this function returns true (1))
-  /// will leave the browser in a partially closed state that interferes with
-  /// proper functioning. See close_browser() documentation for additional usage
-  /// information. This function must be called on the browser process UI
-  /// thread.
-  ///
-  int (CEF_CALLBACK *is_ready_to_be_closed)(struct _cef_browser_host_t* self);
 
   ///
   /// Set whether the browser is focused.
@@ -376,47 +309,9 @@ typedef struct _cef_browser_host_t {
   void (CEF_CALLBACK *set_focus)(struct _cef_browser_host_t* self, int focus);
 
   ///
-  /// Retrieve the window handle (if any) for this browser. If this browser is
-  /// wrapped in a cef_browser_view_t this function should be called on the
-  /// browser process UI thread and it will return the handle for the top-level
-  /// native window.
-  ///
-  cef_window_handle_t (CEF_CALLBACK *get_window_handle)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Retrieve the window handle (if any) of the browser that opened this
-  /// browser. Will return NULL for non-popup browsers or if this browser is
-  /// wrapped in a cef_browser_view_t. This function can be used in combination
-  /// with custom handling of modal windows.
-  ///
-  cef_window_handle_t (CEF_CALLBACK *get_opener_window_handle)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Retrieve the unique identifier of the browser that opened this browser.
-  /// Will return 0 for non-popup browsers.
-  ///
-  int (CEF_CALLBACK *get_opener_identifier)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Returns true (1) if this browser is wrapped in a cef_browser_view_t.
-  ///
-  int (CEF_CALLBACK *has_view)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Returns the client for this browser.
-  ///
-  struct _cef_client_t* (CEF_CALLBACK *get_client)(struct _cef_browser_host_t* self);
-
-  ///
   /// Returns the request context for this browser.
   ///
   struct _cef_request_context_t* (CEF_CALLBACK *get_request_context)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Returns true (1) if this browser can execute the specified zoom command.
-  /// This function can only be called on the UI thread.
-  ///
-  int (CEF_CALLBACK *can_zoom)(struct _cef_browser_host_t* self, cef_zoom_command_t command);
 
   ///
   /// Execute a zoom command in this browser. If called on the UI thread the
@@ -426,46 +321,12 @@ typedef struct _cef_browser_host_t {
   void (CEF_CALLBACK *zoom)(struct _cef_browser_host_t* self, cef_zoom_command_t command);
 
   ///
-  /// Get the default zoom level. This value will be 0.0 by default but can be
-  /// configured. This function can only be called on the UI thread.
-  ///
-  double (CEF_CALLBACK *get_default_zoom_level)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Get the current zoom level. This function can only be called on the UI
-  /// thread.
-  ///
-  double (CEF_CALLBACK *get_zoom_level)(struct _cef_browser_host_t* self);
-
-  ///
   /// Change the zoom level to the specified value. Specify 0.0 to reset the
   /// zoom level to the default. If called on the UI thread the change will be
   /// applied immediately. Otherwise, the change will be applied asynchronously
   /// on the UI thread.
   ///
   void (CEF_CALLBACK *set_zoom_level)(struct _cef_browser_host_t* self, double zoomLevel);
-
-  ///
-  /// Call to run a file chooser dialog. Only a single file chooser dialog may
-  /// be pending at any given time. |mode| represents the type of dialog to
-  /// display. |title| to the title to be used for the dialog and may be NULL to
-  /// show the default title ("Open" or "Save" depending on the mode).
-  /// |default_file_path| is the path with optional directory and/or file name
-  /// component that will be initially selected in the dialog. |accept_filters|
-  /// are used to restrict the selectable file types and may any combination of
-  /// (a) valid lower-cased MIME types (e.g. "text/*" or "image/*"), (b)
-  /// individual file extensions (e.g. ".txt" or ".png"), or (c) combined
-  /// description and file extension delimited using "|" and ";" (e.g. "Image
-  /// Types|.png;.gif;.jpg"). |callback| will be executed after the dialog is
-  /// dismissed or immediately if another dialog is already pending. The dialog
-  /// will be initiated asynchronously on the UI thread.
-  ///
-  void (CEF_CALLBACK *run_file_dialog)(struct _cef_browser_host_t* self, cef_file_dialog_mode_t mode, const cef_string_t* title, const cef_string_t* default_file_path, cef_string_list_t accept_filters, struct _cef_run_file_dialog_callback_t* callback);
-
-  ///
-  /// Download the file at |url|.
-  ///
-  void (CEF_CALLBACK *start_download)(struct _cef_browser_host_t* self, const cef_string_t* url);
 
   ///
   /// Download |image_url| and execute |callback| on completion with the images
@@ -480,18 +341,6 @@ typedef struct _cef_browser_host_t {
   /// requested from the server even if it is present in the browser cache.
   ///
   void (CEF_CALLBACK *download_image)(struct _cef_browser_host_t* self, const cef_string_t* image_url, int is_favicon, uint32_t max_image_size, int bypass_cache, struct _cef_download_image_callback_t* callback);
-
-  ///
-  /// Print the current browser contents.
-  ///
-  void (CEF_CALLBACK *print)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Print the current browser contents to the PDF file specified by |path| and
-  /// execute |callback| on completion. The caller is responsible for deleting
-  /// |path| when done.
-  ///
-  void (CEF_CALLBACK *print_to_pdf)(struct _cef_browser_host_t* self, const cef_string_t* path, const struct _cef_pdf_print_settings_t* settings, struct _cef_pdf_print_callback_t* callback);
 
   ///
   /// Search for |searchText|. |forward| indicates whether to search forward or
@@ -517,17 +366,6 @@ typedef struct _cef_browser_host_t {
   /// this browser is wrapped in a cef_browser_view_t.
   ///
   void (CEF_CALLBACK *show_dev_tools)(struct _cef_browser_host_t* self, const struct _cef_window_info_t* windowInfo, struct _cef_client_t* client, const struct _cef_browser_settings_t* settings, const cef_point_t* inspect_element_at);
-
-  ///
-  /// Explicitly close the associated DevTools browser, if any.
-  ///
-  void (CEF_CALLBACK *close_dev_tools)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Returns true (1) if this browser currently has an associated DevTools
-  /// browser. Must be called on the browser process UI thread.
-  ///
-  int (CEF_CALLBACK *has_dev_tools)(struct _cef_browser_host_t* self);
 
   ///
   /// Send a function call message over the DevTools protocol. |message| must be
@@ -588,14 +426,6 @@ typedef struct _cef_browser_host_t {
   struct _cef_registration_t* (CEF_CALLBACK *add_dev_tools_message_observer)(struct _cef_browser_host_t* self, struct _cef_dev_tools_message_observer_t* observer);
 
   ///
-  /// Retrieve a snapshot of current navigation entries as values sent to the
-  /// specified visitor. If |current_only| is true (1) only the current
-  /// navigation entry will be sent, otherwise all navigation entries will be
-  /// sent.
-  ///
-  void (CEF_CALLBACK *get_navigation_entries)(struct _cef_browser_host_t* self, struct _cef_navigation_entry_visitor_t* visitor, int current_only);
-
-  ///
   /// If a misspelled word is currently selected in an editable node calling
   /// this function will replace it with the specified |word|.
   ///
@@ -612,18 +442,6 @@ typedef struct _cef_browser_host_t {
   void (CEF_CALLBACK *send_key_event)(struct _cef_browser_host_t* self, const cef_key_event_t* event);
 
   ///
-  /// Send a mouse click event to the browser. The |x| and |y| coordinates are
-  /// relative to the upper-left corner of the view.
-  ///
-  void (CEF_CALLBACK *send_mouse_click_event)(struct _cef_browser_host_t* self, const cef_mouse_event_t* event, cef_mouse_button_type_t type, int mouseUp, int clickCount);
-
-  ///
-  /// Send a mouse move event to the browser. The |x| and |y| coordinates are
-  /// relative to the upper-left corner of the view.
-  ///
-  void (CEF_CALLBACK *send_mouse_move_event)(struct _cef_browser_host_t* self, const cef_mouse_event_t* event, int mouseLeave);
-
-  ///
   /// Send a mouse wheel event to the browser. The |x| and |y| coordinates are
   /// relative to the upper-left corner of the view. The |deltaX| and |deltaY|
   /// values represent the movement delta in the X and Y directions
@@ -632,129 +450,10 @@ typedef struct _cef_browser_host_t {
   void (CEF_CALLBACK *send_mouse_wheel_event)(struct _cef_browser_host_t* self, const cef_mouse_event_t* event, int deltaX, int deltaY);
 
   ///
-  /// Send a capture lost event to the browser.
-  ///
-  void (CEF_CALLBACK *send_capture_lost_event)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Notify the browser that the window hosting it is about to be moved or
-  /// resized. This function is only used on Windows and Linux.
-  ///
-  void (CEF_CALLBACK *notify_move_or_resize_started)(struct _cef_browser_host_t* self);
-
-  ///
   /// Returns the current visible navigation entry for this browser. This
   /// function can only be called on the UI thread.
   ///
   struct _cef_navigation_entry_t* (CEF_CALLBACK *get_visible_navigation_entry)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Set accessibility state for all frames. |accessibility_state| may be
-  /// default, enabled or disabled. If |accessibility_state| is STATE_DEFAULT
-  /// then accessibility will be disabled by default and the state may be
-  /// further controlled with the "force-renderer-accessibility" and "disable-
-  /// renderer-accessibility" command-line switches. If |accessibility_state| is
-  /// STATE_ENABLED then accessibility will be enabled. If |accessibility_state|
-  /// is STATE_DISABLED then accessibility will be completely disabled.
-  ///
-  /// For windowed browsers accessibility will be enabled in Complete mode
-  /// (which corresponds to kAccessibilityModeComplete in Chromium). In this
-  /// mode all platform accessibility objects will be created and managed by
-  /// Chromium's internal implementation. The client needs only to detect the
-  /// screen reader and call this function appropriately. For example, on macOS
-  /// the client can handle the @"AXEnhancedUserStructure" accessibility
-  /// attribute to detect VoiceOver state changes and on Windows the client can
-  /// handle WM_GETOBJECT with OBJID_CLIENT to detect accessibility readers.
-  ///
-  void (CEF_CALLBACK *set_accessibility_state)(struct _cef_browser_host_t* self, cef_state_t accessibility_state);
-
-  ///
-  /// Enable notifications of auto resize via
-  /// cef_display_handler_t::OnAutoResize. Notifications are disabled by
-  /// default. |min_size| and |max_size| define the range of allowed sizes.
-  ///
-  void (CEF_CALLBACK *set_auto_resize_enabled)(struct _cef_browser_host_t* self, int enabled, const cef_size_t* min_size, const cef_size_t* max_size);
-
-  ///
-  /// Set whether the browser's audio is muted.
-  ///
-  void (CEF_CALLBACK *set_audio_muted)(struct _cef_browser_host_t* self, int mute);
-
-  ///
-  /// Returns true (1) if the browser's audio is muted.  This function can only
-  /// be called on the UI thread.
-  ///
-  int (CEF_CALLBACK *is_audio_muted)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Returns true (1) if the renderer is currently in browser fullscreen. This
-  /// differs from window fullscreen in that browser fullscreen is entered using
-  /// the JavaScript Fullscreen API and modifies CSS attributes such as the
-  /// ::backdrop pseudo-element and :fullscreen pseudo-structure. This function
-  /// can only be called on the UI thread.
-  ///
-  int (CEF_CALLBACK *is_fullscreen)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Requests the renderer to exit browser fullscreen. In most cases exiting
-  /// window fullscreen should also exit browser fullscreen. With Alloy style
-  /// this function should be called in response to a user action such as
-  /// clicking the green traffic light button on MacOS
-  /// (cef_window_delegate_t::OnWindowFullscreenTransition callback) or pressing
-  /// the "ESC" key (cef_keyboard_handler_t::OnPreKeyEvent callback). With
-  /// Chrome style these standard exit actions are handled internally but
-  /// new/additional user actions can use this function. Set |will_cause_resize|
-  /// to true (1) if exiting browser fullscreen will cause a view resize.
-  ///
-  void (CEF_CALLBACK *exit_fullscreen)(struct _cef_browser_host_t* self, int will_cause_resize);
-
-  ///
-  /// Returns true (1) if a Chrome command is supported and enabled. Use the
-  /// cef_id_for_command_id_name() function for version-safe mapping of command
-  /// IDC names from cef_command_ids.h to version-specific numerical
-  /// |command_id| values. This function can only be called on the UI thread.
-  /// Only used with Chrome style.
-  ///
-  int (CEF_CALLBACK *can_execute_chrome_command)(struct _cef_browser_host_t* self, int command_id);
-
-  ///
-  /// Execute a Chrome command. Use the cef_id_for_command_id_name() function
-  /// for version-safe mapping of command IDC names from cef_command_ids.h to
-  /// version-specific numerical |command_id| values. |disposition| provides
-  /// information about the intended command target. Only used with Chrome
-  /// style.
-  ///
-  void (CEF_CALLBACK *execute_chrome_command)(struct _cef_browser_host_t* self, int command_id, cef_window_open_disposition_t disposition);
-
-  ///
-  /// Returns true (1) if the render process associated with this browser is
-  /// currently unresponsive as indicated by a lack of input event processing
-  /// for at least 15 seconds. To receive associated state change notifications
-  /// and optionally handle an unresponsive render process implement
-  /// cef_request_handler_t::OnRenderProcessUnresponsive. This function can only
-  /// be called on the UI thread.
-  ///
-  int (CEF_CALLBACK *is_render_process_unresponsive)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Returns the runtime style for this browser (ALLOY or CHROME). See
-  /// cef_runtime_style_t documentation for details.
-  ///
-  cef_runtime_style_t (CEF_CALLBACK *get_runtime_style)(struct _cef_browser_host_t* self);
-
-  ///
-  /// Enable or disable CDP accessibility tree viewport collapse for this
-  /// browser. When enabled, off-screen landmarks and headings are serialized as
-  /// summaries and other off-screen nodes are pruned. Overrides the
-  /// cef_browser_tSettings.ax_viewport_collapse value. If called on the UI
-  /// thread the change will be applied immediately. Otherwise, the change will
-  /// be applied asynchronously on the UI thread. WARNING: This collapses the
-  /// CDP accessibility tree and disables CDP dynamic tree updates (nodesUpdated
-  /// events). The DevTools Accessibility panel will show an incomplete tree.
-  /// Platform screen readers (NVDA, JAWS, VoiceOver) are unaffected - they use
-  /// a separate code path.
-  ///
-  void (CEF_CALLBACK *set_ax_viewport_collapse)(struct _cef_browser_host_t* self, int enabled);
 } cef_browser_host_t;
 
 

@@ -30,7 +30,6 @@ class CefContextMenuParamsImpl
   CefString GetTitleText() override;
   CefString GetPageUrl() override;
   CefString GetFrameUrl() override;
-  CefString GetFrameCharset() override;
   MediaType GetMediaType() override;
   MediaStateFlags GetMediaStateFlags() override;
   CefString GetSelectionText() override;
@@ -39,7 +38,6 @@ class CefContextMenuParamsImpl
   bool IsEditable() override;
   bool IsSpellCheckEnabled() override;
   EditStateFlags GetEditStateFlags() override;
-  bool IsCustomMenu() override;
 };
 
 #endif  // CEF_LIBCEF_BROWSER_CONTEXT_MENU_PARAMS_IMPL_H_

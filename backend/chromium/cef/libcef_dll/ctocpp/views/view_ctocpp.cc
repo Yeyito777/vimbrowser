@@ -9,10 +9,9 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=0bcf6f99adc304bf13ddcdb92bd0f3a720cb595f$
+// $hash=d00119c73de99964f8e661acca29834feb038a22$
 //
 
-#include "libcef_dll/cpptoc/views/view_delegate_cpptoc.h"
 #include "libcef_dll/ctocpp/views/browser_view_ctocpp.h"
 #include "libcef_dll/ctocpp/views/button_ctocpp.h"
 #include "libcef_dll/ctocpp/views/label_button_ctocpp.h"
@@ -93,45 +92,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefTextfield> CefViewCToCpp::AsTextfield() {
   return CefTextfieldCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefString CefViewCToCpp::GetTypeString() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_type_string) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->get_type_string(_struct);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
-NO_SANITIZE("cfi-icall") CefString CefViewCToCpp::ToString(bool include_children) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->to_string) {
-    return CefString();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_string_userfree_t _retval = _struct->to_string(_struct,
-      include_children);
-
-  // Return type: string
-  CefString _retvalStr;
-  _retvalStr.AttachToUserFree(_retval);
-  return _retvalStr;
-}
-
 NO_SANITIZE("cfi-icall") bool CefViewCToCpp::IsValid() {
   shutdown_checker::AssertNotShutdown();
 
@@ -190,40 +150,6 @@ NO_SANITIZE("cfi-icall") bool CefViewCToCpp::IsSame(CefRefPtr<CefView> that) {
   return _retval?true:false;
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefViewDelegate> CefViewCToCpp::GetDelegate() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_delegate) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_delegate(_struct);
-
-  // Return type: refptr_diff
-  return CefViewDelegateCppToC_Unwrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefWindow> CefViewCToCpp::GetWindow() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_window) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_window(_struct);
-
-  // Return type: refptr_same
-  return CefWindowCToCpp_Wrap(_retval);
-}
-
 NO_SANITIZE("cfi-icall") int CefViewCToCpp::GetID() {
   shutdown_checker::AssertNotShutdown();
 
@@ -256,38 +182,6 @@ NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetID(int id) {
       id);
 }
 
-NO_SANITIZE("cfi-icall") int CefViewCToCpp::GetGroupID() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_group_id) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->get_group_id(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetGroupID(int group_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_group_id) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_group_id(_struct,
-      group_id);
-}
-
 NO_SANITIZE("cfi-icall") CefRefPtr<CefView> CefViewCToCpp::GetParentView() {
   shutdown_checker::AssertNotShutdown();
 
@@ -300,24 +194,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefView> CefViewCToCpp::GetParentView() {
 
   // Execute
   auto* _retval = _struct->get_parent_view(_struct);
-
-  // Return type: refptr_same
-  return CefViewCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefView> CefViewCToCpp::GetViewForID(int id) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_view_for_id) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_view_for_id(_struct,
-      id);
 
   // Return type: refptr_same
   return CefViewCToCpp_Wrap(_retval);
@@ -387,170 +263,6 @@ NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetSize(const CefSize& size) {
       &size);
 }
 
-NO_SANITIZE("cfi-icall") CefSize CefViewCToCpp::GetSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetPosition(const CefPoint& position) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_position) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_position(_struct,
-      &position);
-}
-
-NO_SANITIZE("cfi-icall") CefPoint CefViewCToCpp::GetPosition() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_position) {
-    return CefPoint();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_point_t _retval = _struct->get_position(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetInsets(const CefInsets& insets) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_insets) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_insets(_struct,
-      &insets);
-}
-
-NO_SANITIZE("cfi-icall") CefInsets CefViewCToCpp::GetInsets() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_insets) {
-    return CefInsets();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_insets_t _retval = _struct->get_insets(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefViewCToCpp::GetPreferredSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_preferred_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_preferred_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") void CefViewCToCpp::SizeToPreferredSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->size_to_preferred_size) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->size_to_preferred_size(_struct);
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefViewCToCpp::GetMinimumSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_minimum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_minimum_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefSize CefViewCToCpp::GetMaximumSize() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_maximum_size) {
-    return CefSize();
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_size_t _retval = _struct->get_maximum_size(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") int CefViewCToCpp::GetHeightForWidth(int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_height_for_width) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->get_height_for_width(_struct,
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
 NO_SANITIZE("cfi-icall") void CefViewCToCpp::InvalidateLayout() {
   shutdown_checker::AssertNotShutdown();
 
@@ -580,40 +292,6 @@ NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetVisible(bool visible) {
       visible);
 }
 
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::IsVisible() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_visible) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_visible(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::IsDrawn() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_drawn) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_drawn(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetEnabled(bool enabled) {
   shutdown_checker::AssertNotShutdown();
 
@@ -629,23 +307,6 @@ NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetEnabled(bool enabled) {
       enabled);
 }
 
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::IsEnabled() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_enabled) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_enabled(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetFocusable(bool focusable) {
   shutdown_checker::AssertNotShutdown();
 
@@ -659,40 +320,6 @@ NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetFocusable(bool focusable) {
   // Execute
   _struct->set_focusable(_struct,
       focusable);
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::IsFocusable() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_focusable) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_focusable(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::IsAccessibilityFocusable() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_accessibility_focusable) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_accessibility_focusable(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
 }
 
 NO_SANITIZE("cfi-icall") bool CefViewCToCpp::HasFocus() {
@@ -741,41 +368,6 @@ NO_SANITIZE("cfi-icall") void CefViewCToCpp::SetBackgroundColor(cef_color_t colo
       color);
 }
 
-NO_SANITIZE("cfi-icall") cef_color_t CefViewCToCpp::GetBackgroundColor() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_background_color) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_color_t _retval = _struct->get_background_color(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") cef_color_t CefViewCToCpp::GetThemeColor(int color_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_theme_color) {
-    return 0;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_color_t _retval = _struct->get_theme_color(_struct,
-      color_id);
-
-  // Return type: simple
-  return _retval;
-}
-
 NO_SANITIZE("cfi-icall") bool CefViewCToCpp::ConvertPointToScreen(CefPoint& point) {
   shutdown_checker::AssertNotShutdown();
 
@@ -788,110 +380,6 @@ NO_SANITIZE("cfi-icall") bool CefViewCToCpp::ConvertPointToScreen(CefPoint& poin
 
   // Execute
   int _retval = _struct->convert_point_to_screen(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::ConvertPointFromScreen(CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->convert_point_from_screen) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->convert_point_from_screen(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::ConvertPointToWindow(CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->convert_point_to_window) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->convert_point_to_window(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::ConvertPointFromWindow(CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->convert_point_from_window) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->convert_point_from_window(_struct,
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::ConvertPointToView(CefRefPtr<CefView> view, CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->convert_point_to_view) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_same
-  DCHECK(view.get());
-  if (!view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->convert_point_to_view(_struct,
-      CefViewCToCpp_Unwrap(view),
-      &point);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefViewCToCpp::ConvertPointFromView(CefRefPtr<CefView> view, CefPoint& point) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->convert_point_from_view) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: view; type: refptr_same
-  DCHECK(view.get());
-  if (!view.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->convert_point_from_view(_struct,
-      CefViewCToCpp_Unwrap(view),
       &point);
 
   // Return type: bool

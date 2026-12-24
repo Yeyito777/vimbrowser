@@ -56,7 +56,6 @@ class CefNativeHostWindow final {
   void WebContentsDestroyed();
   void BrowserDestroyed(CefBrowserHostBase* browser);
 
-  CefWindowHandle GetHandle() const;
   views::Widget* GetWidget() const;
   void SetFocus(bool focus);
   gfx::Point GetScreenPoint(const gfx::Point& view, bool want_dip_coords) const;

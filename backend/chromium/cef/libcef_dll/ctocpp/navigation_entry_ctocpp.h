@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=e59337c75bffa5d41097cc42182a8c232463e2e1$
+// $hash=319eeb35b7f57f912552edd0adb9d8ac998bef5b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_NAVIGATION_ENTRY_CTOCPP_H_
@@ -33,15 +33,7 @@ class CefNavigationEntryCToCpp
   virtual ~CefNavigationEntryCToCpp();
 
   // CefNavigationEntry methods.
-  bool IsValid() override;
-  CefString GetURL() override;
-  CefString GetDisplayURL() override;
-  CefString GetOriginalURL() override;
   CefString GetTitle() override;
-  TransitionType GetTransitionType() override;
-  bool HasPostData() override;
-  CefBaseTime GetCompletionTime() override;
-  int GetHttpStatusCode() override;
   CefRefPtr<CefSSLStatus> GetSSLStatus() override;
 };
 

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=db3d88ff94ef11aaebaa0e4a33ad0aea7e777171$
+// $hash=126990a5fb88bd07a3c74d87ac9ca45f59b3edae$
 //
 
 #include "libcef_dll/cpptoc/context_menu_params_cpptoc.h"
@@ -190,23 +190,6 @@ cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_url(struct _cef
   return _retval.DetachToUserFree();
 }
 
-cef_string_userfree_t CEF_CALLBACK context_menu_params_get_frame_charset(struct _cef_context_menu_params_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefContextMenuParamsCppToC::Get(self)->GetFrameCharset();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
 cef_context_menu_media_type_t CEF_CALLBACK context_menu_params_get_media_type(struct _cef_context_menu_params_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -357,23 +340,6 @@ cef_context_menu_edit_state_flags_t CEF_CALLBACK context_menu_params_get_edit_st
   return _retval;
 }
 
-int CEF_CALLBACK context_menu_params_is_custom_menu(struct _cef_context_menu_params_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefContextMenuParamsCppToC::Get(self)->IsCustomMenu();
-
-  // Return type: bool
-  return _retval;
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
@@ -389,7 +355,6 @@ CefContextMenuParamsCppToC::CefContextMenuParamsCppToC() {
   GetStruct()->get_title_text = context_menu_params_get_title_text;
   GetStruct()->get_page_url = context_menu_params_get_page_url;
   GetStruct()->get_frame_url = context_menu_params_get_frame_url;
-  GetStruct()->get_frame_charset = context_menu_params_get_frame_charset;
   GetStruct()->get_media_type = context_menu_params_get_media_type;
   GetStruct()->get_media_state_flags = context_menu_params_get_media_state_flags;
   GetStruct()->get_selection_text = context_menu_params_get_selection_text;
@@ -398,7 +363,6 @@ CefContextMenuParamsCppToC::CefContextMenuParamsCppToC() {
   GetStruct()->is_editable = context_menu_params_is_editable;
   GetStruct()->is_spell_check_enabled = context_menu_params_is_spell_check_enabled;
   GetStruct()->get_edit_state_flags = context_menu_params_get_edit_state_flags;
-  GetStruct()->is_custom_menu = context_menu_params_is_custom_menu;
 }
 
 // DESTRUCTOR - Do not edit by hand.

@@ -236,22 +236,11 @@ CefRefPtr<CefBrowser> CefBrowserViewImpl::GetBrowser() {
   return browser_;
 }
 
-CefRefPtr<CefView> CefBrowserViewImpl::GetChromeToolbar() {
-  CEF_REQUIRE_VALID_RETURN(nullptr);
-  // vimbrowser: Alloy style only; there is no Chrome toolbar.
-  return nullptr;
-}
-
 void CefBrowserViewImpl::SetPreferAccelerators(bool prefer_accelerators) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   if (web_view()) {
     web_view()->set_allow_accelerators(prefer_accelerators);
   }
-}
-
-cef_runtime_style_t CefBrowserViewImpl::GetRuntimeStyle() {
-  CEF_REQUIRE_VALID_RETURN(CEF_RUNTIME_STYLE_DEFAULT);
-  return CEF_RUNTIME_STYLE_ALLOY;
 }
 
 void CefBrowserViewImpl::SetVisible(bool visible) {

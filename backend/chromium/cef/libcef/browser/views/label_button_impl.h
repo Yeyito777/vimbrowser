@@ -27,16 +27,10 @@ CEF_LABEL_BUTTON_IMPL_T class CefLabelButtonImpl : public CEF_BUTTON_IMPL_D {
   // CefLabelButton methods. When adding new As*() methods make sure to update
   // CefViewAdapter::GetFor() in view_adapter.cc.
   void SetText(const CefString& text) override;
-  CefString GetText() override;
-  void SetImage(cef_button_state_t button_state,
-                CefRefPtr<CefImage> image) override;
-  CefRefPtr<CefImage> GetImage(cef_button_state_t button_state) override;
   void SetTextColor(cef_button_state_t for_state, cef_color_t color) override;
   void SetEnabledTextColors(cef_color_t color) override;
   void SetFontList(const CefString& font_list) override;
   void SetHorizontalAlignment(cef_horizontal_alignment_t alignment) override;
-  void SetMinimumSize(const CefSize& size) override;
-  void SetMaximumSize(const CefSize& size) override;
 
   // CefButton methods:
   CefRefPtr<CefLabelButton> AsLabelButton() override { return this; }
@@ -59,35 +53,6 @@ CEF_LABEL_BUTTON_IMPL_T void CEF_LABEL_BUTTON_IMPL_D::SetText(
     const CefString& text) {
   CEF_REQUIRE_VALID_RETURN_VOID();
   ParentClass::root_view()->SetText(text.ToString16());
-}
-
-CEF_LABEL_BUTTON_IMPL_T CefString CEF_LABEL_BUTTON_IMPL_D::GetText() {
-  CEF_REQUIRE_VALID_RETURN(CefString());
-  return std::u16string(ParentClass::root_view()->GetText());
-}
-
-CEF_LABEL_BUTTON_IMPL_T void CEF_LABEL_BUTTON_IMPL_D::SetImage(
-    cef_button_state_t button_state,
-    CefRefPtr<CefImage> image) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  gfx::ImageSkia image_skia;
-  if (image) {
-    image_skia = static_cast<CefImageImpl*>(image.get())->AsImageSkia();
-  }
-  ParentClass::root_view()->SetImageModel(
-      static_cast<views::Button::ButtonState>(button_state),
-      ui::ImageModel::FromImageSkia(image_skia));
-}
-
-CEF_LABEL_BUTTON_IMPL_T CefRefPtr<CefImage> CEF_LABEL_BUTTON_IMPL_D::GetImage(
-    cef_button_state_t button_state) {
-  CEF_REQUIRE_VALID_RETURN(nullptr);
-  const gfx::ImageSkia& image_skia = ParentClass::root_view()->GetImage(
-      static_cast<views::Button::ButtonState>(button_state));
-  if (image_skia.isNull()) {
-    return nullptr;
-  }
-  return new CefImageImpl(image_skia);
 }
 
 CEF_LABEL_BUTTON_IMPL_T void CEF_LABEL_BUTTON_IMPL_D::SetTextColor(
@@ -115,18 +80,6 @@ CEF_LABEL_BUTTON_IMPL_T void CEF_LABEL_BUTTON_IMPL_D::SetHorizontalAlignment(
   CEF_REQUIRE_VALID_RETURN_VOID();
   ParentClass::root_view()->SetHorizontalAlignment(
       static_cast<gfx::HorizontalAlignment>(alignment));
-}
-
-CEF_LABEL_BUTTON_IMPL_T void CEF_LABEL_BUTTON_IMPL_D::SetMinimumSize(
-    const CefSize& size) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  ParentClass::root_view()->SetMinSize(gfx::Size(size.width, size.height));
-}
-
-CEF_LABEL_BUTTON_IMPL_T void CEF_LABEL_BUTTON_IMPL_D::SetMaximumSize(
-    const CefSize& size) {
-  CEF_REQUIRE_VALID_RETURN_VOID();
-  ParentClass::root_view()->SetMaxSize(gfx::Size(size.width, size.height));
 }
 
 #endif  // CEF_LIBCEF_BROWSER_VIEWS_LABEL_BUTTON_IMPL_H_

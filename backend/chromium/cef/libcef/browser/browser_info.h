@@ -108,7 +108,6 @@ class CefBrowserInfo : public base::RefCountedThreadSafe<CefBrowserInfo> {
 
   using FrameHostList = std::vector<CefRefPtr<CefFrameHostImpl>>;
   FrameHostList GetAllFrames() const;
-  size_t GetFrameCount() const;
 
   class NavigationLock final : public base::RefCounted<NavigationLock> {
    private:

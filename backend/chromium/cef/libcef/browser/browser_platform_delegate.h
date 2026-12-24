@@ -99,7 +99,6 @@ class CefBrowserPlatformDelegate final {
   bool CreateHostWindow();
   // Ask the window that hosts the browser to close.
   void CloseHostWindow();
-  CefWindowHandle GetHostWindowHandle() const;
   views::Widget* GetWindowWidget() const;
 
   bool IsViewsHosted() const { return !native_window_; }
@@ -124,16 +123,9 @@ class CefBrowserPlatformDelegate final {
 
   void WasResized();
   void SetFocus(bool focus);
-  void SendCaptureLostEvent();
-  void SetAccessibilityState(cef_state_t accessibility_state);
 
   // Input injected through CefBrowserHost.
   void SendKeyEvent(const CefKeyEvent& event);
-  void SendMouseClickEvent(const CefMouseEvent& event,
-                           CefBrowserHost::MouseButtonType type,
-                           bool mouse_up,
-                           int click_count);
-  void SendMouseMoveEvent(const CefMouseEvent& event, bool mouse_leave);
   void SendMouseWheelEvent(const CefMouseEvent& event,
                            int delta_x,
                            int delta_y);

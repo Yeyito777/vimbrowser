@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=7384c969bf0161d87ed4f9fb82a8849a48dd5e2f$
+// $hash=79d150c475e6069a2430ecfddffe74f29777b608$
 //
 
 #include "libcef_dll/ctocpp/post_data_element_ctocpp.h"
@@ -29,52 +29,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefPostDataElement> CefPostDataElement::Creat
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefPostDataElementCToCpp::IsReadOnly() {
-  auto* _struct = GetStruct();
-  if (!_struct->is_read_only) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_read_only(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") void CefPostDataElementCToCpp::SetToEmpty() {
-  auto* _struct = GetStruct();
-  if (!_struct->set_to_empty) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  _struct->set_to_empty(_struct);
-}
-
-NO_SANITIZE("cfi-icall") void CefPostDataElementCToCpp::SetToFile(const CefString& fileName) {
-  auto* _struct = GetStruct();
-  if (!_struct->set_to_file) {
-    return;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: fileName; type: string_byref_const
-  DCHECK(!fileName.empty());
-  if (fileName.empty()) {
-    return;
-  }
-
-  // Execute
-  _struct->set_to_file(_struct,
-      fileName.GetStruct());
-}
 
 NO_SANITIZE("cfi-icall") void CefPostDataElementCToCpp::SetToBytes(size_t size, const void* bytes) {
   auto* _struct = GetStruct();

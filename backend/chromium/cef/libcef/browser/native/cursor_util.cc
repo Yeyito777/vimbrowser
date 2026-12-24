@@ -5,13 +5,14 @@
 #include "cef/libcef/browser/native/cursor_util.h"
 
 #include "cef/include/cef_client.h"
+#include "cef/libcef/browser/browser_host_base.h"
 #include "ui/base/cursor/mojom/cursor_type.mojom.h"
 
 namespace cursor_util {
 
 bool OnCursorChange(CefRefPtr<CefBrowser> browser,
                     const ui::Cursor& ui_cursor) {
-  auto client = browser->GetHost()->GetClient();
+  auto client = CefBrowserHostBase::FromBrowser(browser)->GetClient();
   if (!client) {
     return false;
   }

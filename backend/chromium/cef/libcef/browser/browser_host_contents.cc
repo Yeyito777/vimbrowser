@@ -220,7 +220,7 @@ bool CefBrowserHostBase::PreparePopup(
       CefContext::Get()->settings().use_views_default_popup ||
       (handler &&
        disposition != WindowOpenDisposition::NEW_PICTURE_IN_PICTURE &&
-       browser->HasView());
+       browser->is_views_hosted());
 
   // The request owns everything up to the handoff. A failed creation simply
   // drops this closure, including the unadopted client's placement data.

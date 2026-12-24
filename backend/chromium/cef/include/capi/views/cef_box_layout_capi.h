@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=67b00634c61a827587b43a40c5977097c246b859$
+// $hash=5fa9b0e26ef4653ddd724dfebcf5620c863b7159$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_BOX_LAYOUT_CAPI_H_
@@ -72,12 +72,6 @@ typedef struct _cef_box_layout_t {
   /// resized. Flex values must not be negative.
   ///
   void (CEF_CALLBACK *set_flex_for_view)(struct _cef_box_layout_t* self, struct _cef_view_t* view, int flex);
-
-  ///
-  /// Clears the flex for the given |view|, causing it to use the default flex
-  /// specified via cef_box_layout_tSettings.default_flex.
-  ///
-  void (CEF_CALLBACK *clear_flex_for_view)(struct _cef_box_layout_t* self, struct _cef_view_t* view);
 } cef_box_layout_t;
 
 

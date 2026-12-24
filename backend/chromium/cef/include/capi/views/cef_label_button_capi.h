@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=9b54c95e06b58b6db846ff4e2d04e9c7ba265cc7$
+// $hash=270ab2a4c51844a3f0da3518ec117ba6bc8cddaf$
 //
 
 #ifndef CEF_INCLUDE_CAPI_VIEWS_CEF_LABEL_BUTTON_CAPI_H_
@@ -68,25 +68,6 @@ typedef struct _cef_label_button_t {
   void (CEF_CALLBACK *set_text)(struct _cef_label_button_t* self, const cef_string_t* text);
 
   ///
-  /// Returns the text shown on the LabelButton.
-  ///
-  // The resulting string must be freed by calling cef_string_userfree_free().
-  cef_string_userfree_t (CEF_CALLBACK *get_text)(struct _cef_label_button_t* self);
-
-  ///
-  /// Sets the image shown for |button_state|. When this Button is drawn if no
-  /// image exists for the current state then the image for
-  /// CEF_BUTTON_STATE_NORMAL, if any, will be shown.
-  ///
-  void (CEF_CALLBACK *set_image)(struct _cef_label_button_t* self, cef_button_state_t button_state, struct _cef_image_t* image);
-
-  ///
-  /// Returns the image shown for |button_state|. If no image exists for that
-  /// state then the image for CEF_BUTTON_STATE_NORMAL will be returned.
-  ///
-  struct _cef_image_t* (CEF_CALLBACK *get_image)(struct _cef_label_button_t* self, cef_button_state_t button_state);
-
-  ///
   /// Sets the text color shown for the specified button |for_state| to |color|.
   ///
   void (CEF_CALLBACK *set_text_color)(struct _cef_label_button_t* self, cef_button_state_t for_state, cef_color_t color);
@@ -115,16 +96,6 @@ typedef struct _cef_label_button_t {
   /// CEF_HORIZONTAL_ALIGNMENT_CENTER.
   ///
   void (CEF_CALLBACK *set_horizontal_alignment)(struct _cef_label_button_t* self, cef_horizontal_alignment_t alignment);
-
-  ///
-  /// Reset the minimum size of this LabelButton to |size|.
-  ///
-  void (CEF_CALLBACK *set_minimum_size)(struct _cef_label_button_t* self, const cef_size_t* size);
-
-  ///
-  /// Reset the maximum size of this LabelButton to |size|.
-  ///
-  void (CEF_CALLBACK *set_maximum_size)(struct _cef_label_button_t* self, const cef_size_t* size);
 } cef_label_button_t;
 
 

@@ -243,54 +243,6 @@ bool ConvertPointFromScreen(views::View* view, gfx::Point* point) {
   return true;
 }
 
-bool ConvertPointToWindow(views::View* view, gfx::Point* point) {
-  views::Widget* widget = view->GetWidget();
-  if (!widget) {
-    return false;
-  }
-
-  views::View::ConvertPointToWidget(view, point);
-
-  if (widget->non_client_view()) {
-    views::FrameView* non_client_frame_view =
-        widget->non_client_view()->frame_view();
-    if (non_client_frame_view) {
-      // When using a custom drawn FrameView the native Window will not
-      // know the actual client bounds. Adjust the native Window bounds for the
-      // reported client bounds.
-      const gfx::Rect& client_bounds =
-          non_client_frame_view->GetBoundsForClientView();
-      *point -= client_bounds.OffsetFromOrigin();
-    }
-  }
-
-  return true;
-}
-
-bool ConvertPointFromWindow(views::View* view, gfx::Point* point) {
-  views::Widget* widget = view->GetWidget();
-  if (!widget) {
-    return false;
-  }
-
-  if (widget->non_client_view()) {
-    views::FrameView* non_client_frame_view =
-        widget->non_client_view()->frame_view();
-    if (non_client_frame_view) {
-      // When using a custom drawn FrameView the native Window will not
-      // know the actual client bounds. Adjust the native Window bounds for the
-      // reported client bounds.
-      const gfx::Rect& client_bounds =
-          non_client_frame_view->GetBoundsForClientView();
-      *point += client_bounds.OffsetFromOrigin();
-    }
-  }
-
-  views::View::ConvertPointFromWidget(view, point);
-
-  return true;
-}
-
 SkColor GetColor(const views::View* view, ui::ColorId id) {
   // Verify that our enum matches Chromium's values.
   static_assert(static_cast<int>(CEF_ChromeColorsEnd) ==

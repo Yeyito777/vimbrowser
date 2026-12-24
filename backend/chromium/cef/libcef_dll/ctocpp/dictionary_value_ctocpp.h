@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=3bae456d86fd15348888ee8d649f26352f31677f$
+// $hash=0fc62e963eee16c5fcb670c3555bba79007b613f$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_DICTIONARY_VALUE_CTOCPP_H_
@@ -33,33 +33,20 @@ class CefDictionaryValueCToCpp
   virtual ~CefDictionaryValueCToCpp();
 
   // CefDictionaryValue methods.
-  bool IsValid() override;
-  bool IsOwned() override;
-  bool IsReadOnly() override;
-  bool IsSame(CefRefPtr<CefDictionaryValue> that) override;
-  bool IsEqual(CefRefPtr<CefDictionaryValue> that) override;
   CefRefPtr<CefDictionaryValue> Copy(bool exclude_empty_children) override;
-  size_t GetSize() override;
-  bool Clear() override;
   bool HasKey(const CefString& key) override;
   bool GetKeys(KeyList& keys) override;
-  bool Remove(const CefString& key) override;
   CefValueType GetType(const CefString& key) override;
-  CefRefPtr<CefValue> GetValue(const CefString& key) override;
   bool GetBool(const CefString& key) override;
   int GetInt(const CefString& key) override;
   double GetDouble(const CefString& key) override;
   CefString GetString(const CefString& key) override;
-  CefRefPtr<CefBinaryValue> GetBinary(const CefString& key) override;
   CefRefPtr<CefDictionaryValue> GetDictionary(const CefString& key) override;
   CefRefPtr<CefListValue> GetList(const CefString& key) override;
-  bool SetValue(const CefString& key, CefRefPtr<CefValue> value) override;
-  bool SetNull(const CefString& key) override;
   bool SetBool(const CefString& key, bool value) override;
   bool SetInt(const CefString& key, int value) override;
   bool SetDouble(const CefString& key, double value) override;
   bool SetString(const CefString& key, const CefString& value) override;
-  bool SetBinary(const CefString& key, CefRefPtr<CefBinaryValue> value) override;
   bool SetDictionary(const CefString& key, CefRefPtr<CefDictionaryValue> value) override;
   bool SetList(const CefString& key, CefRefPtr<CefListValue> value) override;
 };

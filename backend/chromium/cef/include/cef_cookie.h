@@ -67,14 +67,6 @@ class CefCookieManager : public virtual CefBaseRefCounted {
       CefRefPtr<CefCompletionCallback> callback);
 
   ///
-  /// Visit all cookies on the UI thread. The returned cookies are ordered by
-  /// longest path, then by earliest creation date. Returns false if cookies
-  /// cannot be accessed.
-  ///
-  /*--cef()--*/
-  virtual bool VisitAllCookies(CefRefPtr<CefCookieVisitor> visitor) = 0;
-
-  ///
   /// Visit a subset of cookies on the UI thread. The results are filtered by
   /// the given url scheme, host, domain and path. If |includeHttpOnly| is true
   /// HTTP-only cookies will also be included in the results. The returned
@@ -116,14 +108,6 @@ class CefCookieManager : public virtual CefBaseRefCounted {
   virtual bool DeleteCookies(const CefString& url,
                              const CefString& cookie_name,
                              CefRefPtr<CefDeleteCookiesCallback> callback) = 0;
-
-  ///
-  /// Flush the backing store (if any) to disk. If |callback| is non-NULL it
-  /// will be executed asnychronously on the UI thread after the flush is
-  /// complete. Returns false if cookies cannot be accessed.
-  ///
-  /*--cef(optional_param=callback)--*/
-  virtual bool FlushStore(CefRefPtr<CefCompletionCallback> callback) = 0;
 };
 
 ///

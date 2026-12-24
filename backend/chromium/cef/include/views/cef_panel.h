@@ -117,25 +117,6 @@ class CefPanel : public CefView {
   ///
   /*--cef()--*/
   virtual void RemoveChildView(CefRefPtr<CefView> view) = 0;
-
-  ///
-  /// Remove all child Views. The removed Views will be deleted if the client
-  /// holds no references to them.
-  ///
-  /*--cef()--*/
-  virtual void RemoveAllChildViews() = 0;
-
-  ///
-  /// Returns the number of child Views.
-  ///
-  /*--cef()--*/
-  virtual size_t GetChildViewCount() = 0;
-
-  ///
-  /// Returns the child View at the specified |index|.
-  ///
-  /*--cef(index_param=index)--*/
-  virtual CefRefPtr<CefView> GetChildViewAt(int index) = 0;
 };
 
 #endif  // CEF_INCLUDE_VIEWS_CEF_PANEL_H_

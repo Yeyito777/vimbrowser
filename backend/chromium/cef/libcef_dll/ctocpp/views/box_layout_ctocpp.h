@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=842aedbf5cd196931649be1809c5a684d6a78617$
+// $hash=8e4773a9513b23e506852141c0a1ec09cf314b8b$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_VIEWS_BOX_LAYOUT_CTOCPP_H_
@@ -36,7 +36,6 @@ class CefBoxLayoutCToCpp
 
   // CefBoxLayout methods.
   void SetFlexForView(CefRefPtr<CefView> view, int flex) override;
-  void ClearFlexForView(CefRefPtr<CefView> view) override;
 
   // CefLayout methods.
   CefRefPtr<CefBoxLayout> AsBoxLayout() override;

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=2a27e335e6dae3a0a4ae58af260fe720222d95a1$
+// $hash=eefef538ba591a780270eb5cc839f800343dc609$
 //
 
 #include "libcef_dll/cpptoc/completion_callback_cpptoc.h"
@@ -46,58 +46,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestContext> CefRequestContext::CreateC
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefRequestContextCToCpp::IsSame(CefRefPtr<CefRequestContext> other) {
-  auto* _struct = GetStruct();
-  if (!_struct->is_same) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: other; type: refptr_same
-  DCHECK(other.get());
-  if (!other.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->is_same(_struct,
-      CefRequestContextCToCpp_Unwrap(other));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefRequestContextCToCpp::IsGlobal() {
-  auto* _struct = GetStruct();
-  if (!_struct->is_global) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_global(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRequestContextHandler> CefRequestContextCToCpp::GetHandler() {
-  auto* _struct = GetStruct();
-  if (!_struct->get_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_handler(_struct);
-
-  // Return type: refptr_diff
-  return CefRequestContextHandlerCppToC_Unwrap(_retval);
-}
 
 NO_SANITIZE("cfi-icall") CefRefPtr<CefCookieManager> CefRequestContextCToCpp::GetCookieManager(CefRefPtr<CefCompletionCallback> callback) {
   auto* _struct = GetStruct();

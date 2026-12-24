@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ec16d368f8cf5a9f2f4ac1644534bd205d151fbe$
+// $hash=97f63690bddf8d969c0234e670336dbdbd701097$
 //
 
 #include "libcef_dll/cpptoc/views/box_layout_cpptoc.h"
@@ -22,7 +22,6 @@
 #include "libcef_dll/cpptoc/views/textfield_cpptoc.h"
 #include "libcef_dll/cpptoc/views/view_cpptoc.h"
 #include "libcef_dll/cpptoc/views/window_cpptoc.h"
-#include "libcef_dll/ctocpp/views/view_delegate_ctocpp.h"
 #include "libcef_dll/ctocpp/views/window_delegate_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
@@ -59,20 +58,6 @@ void CEF_CALLBACK window_show(struct _cef_window_t* self) {
 
   // Execute
   CefWindowCppToC::Get(self)->Show();
-}
-
-void CEF_CALLBACK window_hide(struct _cef_window_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefWindowCppToC::Get(self)->Hide();
 }
 
 void CEF_CALLBACK window_center_window(struct _cef_window_t* self, const cef_size_t* size) {
@@ -112,20 +97,6 @@ void CEF_CALLBACK window_close(struct _cef_window_t* self) {
   CefWindowCppToC::Get(self)->Close();
 }
 
-void CEF_CALLBACK window_activate(struct _cef_window_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefWindowCppToC::Get(self)->Activate();
-}
-
 int CEF_CALLBACK window_is_active(struct _cef_window_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -141,20 +112,6 @@ int CEF_CALLBACK window_is_active(struct _cef_window_t* self) {
 
   // Return type: bool
   return _retval;
-}
-
-void CEF_CALLBACK window_restore(struct _cef_window_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefWindowCppToC::Get(self)->Restore();
 }
 
 void CEF_CALLBACK window_set_fullscreen(struct _cef_window_t* self, int fullscreen) {
@@ -186,23 +143,6 @@ void CEF_CALLBACK window_set_title(struct _cef_window_t* self, const cef_string_
   // Execute
   CefWindowCppToC::Get(self)->SetTitle(
       CefString(title));
-}
-
-cef_string_userfree_t CEF_CALLBACK window_get_title(struct _cef_window_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefWindowCppToC::Get(self)->GetTitle();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
 }
 
 struct _cef_overlay_controller_t* CEF_CALLBACK window_add_overlay_view(struct _cef_window_t* self, cef_view_t* view, cef_docking_mode_t docking_mode, int can_activate) {
@@ -492,60 +432,6 @@ void CEF_CALLBACK window_remove_child_view(struct _cef_panel_t* self, cef_view_t
       CefViewCppToC_Unwrap(view));
 }
 
-void CEF_CALLBACK window_remove_all_child_views(struct _cef_panel_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->RemoveAllChildViews();
-}
-
-size_t CEF_CALLBACK window_get_child_view_count(struct _cef_panel_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  size_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetChildViewCount();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_view_t* CEF_CALLBACK window_get_child_view_at(struct _cef_panel_t* self, int index) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Verify param: index; type: simple_byval
-  DCHECK_GE(index, 0);
-  if (index < 0) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefView> _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetChildViewAt(
-      index);
-
-  // Return type: refptr_same
-  return CefViewCppToC_Wrap(_retval);
-}
-
 struct _cef_browser_view_t* CEF_CALLBACK window_as_browser_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -614,41 +500,6 @@ struct _cef_textfield_t* CEF_CALLBACK window_as_textfield(struct _cef_view_t* se
   return CefTextfieldCppToC_Wrap(_retval);
 }
 
-cef_string_userfree_t CEF_CALLBACK window_get_type_string(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetTypeString();
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
-cef_string_userfree_t CEF_CALLBACK window_to_string(struct _cef_view_t* self, int include_children) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefString _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->ToString(
-      include_children?true:false);
-
-  // Return type: string
-  return _retval.DetachToUserFree();
-}
-
 int CEF_CALLBACK window_is_valid(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -706,40 +557,6 @@ int CEF_CALLBACK window_is_same(struct _cef_view_t* self, cef_view_t* that) {
   return _retval;
 }
 
-struct _cef_view_delegate_t* CEF_CALLBACK window_get_delegate(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefViewDelegate> _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetDelegate();
-
-  // Return type: refptr_diff
-  return CefViewDelegateCToCpp_Unwrap(_retval);
-}
-
-cef_window_t* CEF_CALLBACK window_get_window(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefWindow> _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetWindow();
-
-  // Return type: refptr_same
-  return CefWindowCppToC_Wrap(_retval);
-}
-
 int CEF_CALLBACK window_get_id(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -772,38 +589,6 @@ void CEF_CALLBACK window_set_id(struct _cef_view_t* self, int id) {
       id);
 }
 
-int CEF_CALLBACK window_get_group_id(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetGroupID();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK window_set_group_id(struct _cef_view_t* self, int group_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->SetGroupID(
-      group_id);
-}
-
 cef_view_t* CEF_CALLBACK window_get_parent_view(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -816,24 +601,6 @@ cef_view_t* CEF_CALLBACK window_get_parent_view(struct _cef_view_t* self) {
 
   // Execute
   CefRefPtr<CefView> _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetParentView();
-
-  // Return type: refptr_same
-  return CefViewCppToC_Wrap(_retval);
-}
-
-cef_view_t* CEF_CALLBACK window_get_view_for_id(struct _cef_view_t* self, int id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefView> _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetViewForID(
-      id);
 
   // Return type: refptr_same
   return CefViewCppToC_Wrap(_retval);
@@ -919,186 +686,6 @@ void CEF_CALLBACK window_set_size(struct _cef_view_t* self, const cef_size_t* si
       sizeVal);
 }
 
-cef_size_t CEF_CALLBACK window_get_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK window_set_position(struct _cef_view_t* self, const cef_point_t* position) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: position; type: simple_byref_const
-  DCHECK(position);
-  if (!position) {
-    return;
-  }
-
-  // Translate param: position; type: simple_byref_const
-  CefPoint positionVal = position?*position:CefPoint();
-
-  // Execute
-  CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->SetPosition(
-      positionVal);
-}
-
-cef_point_t CEF_CALLBACK window_get_position(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefPoint();
-  }
-
-  // Execute
-  cef_point_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetPosition();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK window_set_insets(struct _cef_view_t* self, const cef_insets_t* insets) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: insets; type: simple_byref_const
-  DCHECK(insets);
-  if (!insets) {
-    return;
-  }
-
-  // Translate param: insets; type: simple_byref_const
-  CefInsets insetsVal = insets?*insets:CefInsets();
-
-  // Execute
-  CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->SetInsets(
-      insetsVal);
-}
-
-cef_insets_t CEF_CALLBACK window_get_insets(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefInsets();
-  }
-
-  // Execute
-  cef_insets_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetInsets();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_size_t CEF_CALLBACK window_get_preferred_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetPreferredSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-void CEF_CALLBACK window_size_to_preferred_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-
-  // Execute
-  CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->SizeToPreferredSize();
-}
-
-cef_size_t CEF_CALLBACK window_get_minimum_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetMinimumSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_size_t CEF_CALLBACK window_get_maximum_size(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return CefSize();
-  }
-
-  // Execute
-  cef_size_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetMaximumSize();
-
-  // Return type: simple
-  return _retval;
-}
-
-int CEF_CALLBACK window_get_height_for_width(struct _cef_view_t* self, int width) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  int _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetHeightForWidth(
-      width);
-
-  // Return type: simple
-  return _retval;
-}
-
 void CEF_CALLBACK window_invalidate_layout(struct _cef_view_t* self) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1128,40 +715,6 @@ void CEF_CALLBACK window_set_visible(struct _cef_view_t* self, int visible) {
       visible?true:false);
 }
 
-int CEF_CALLBACK window_is_visible(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->IsVisible();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK window_is_drawn(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->IsDrawn();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK window_set_enabled(struct _cef_view_t* self, int enabled) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1177,23 +730,6 @@ void CEF_CALLBACK window_set_enabled(struct _cef_view_t* self, int enabled) {
       enabled?true:false);
 }
 
-int CEF_CALLBACK window_is_enabled(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->IsEnabled();
-
-  // Return type: bool
-  return _retval;
-}
-
 void CEF_CALLBACK window_set_focusable(struct _cef_view_t* self, int focusable) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1207,40 +743,6 @@ void CEF_CALLBACK window_set_focusable(struct _cef_view_t* self, int focusable) 
   // Execute
   CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->SetFocusable(
       focusable?true:false);
-}
-
-int CEF_CALLBACK window_is_focusable(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->IsFocusable();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK window_is_accessibility_focusable(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->IsAccessibilityFocusable();
-
-  // Return type: bool
-  return _retval;
 }
 
 int CEF_CALLBACK window_has_focus(struct _cef_view_t* self) {
@@ -1289,41 +791,6 @@ void CEF_CALLBACK window_set_background_color(struct _cef_view_t* self, cef_colo
       color);
 }
 
-cef_color_t CEF_CALLBACK window_get_background_color(struct _cef_view_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetBackgroundColor();
-
-  // Return type: simple
-  return _retval;
-}
-
-cef_color_t CEF_CALLBACK window_get_theme_color(struct _cef_view_t* self, int color_id) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  cef_color_t _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->GetThemeColor(
-      color_id);
-
-  // Return type: simple
-  return _retval;
-}
-
 int CEF_CALLBACK window_convert_point_to_screen(struct _cef_view_t* self, cef_point_t* point) {
   shutdown_checker::AssertNotShutdown();
 
@@ -1355,188 +822,17 @@ int CEF_CALLBACK window_convert_point_to_screen(struct _cef_view_t* self, cef_po
   return _retval;
 }
 
-int CEF_CALLBACK window_convert_point_from_screen(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->ConvertPointFromScreen(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK window_convert_point_to_window(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->ConvertPointToWindow(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK window_convert_point_from_window(struct _cef_view_t* self, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->ConvertPointFromWindow(
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK window_convert_point_to_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_same
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->ConvertPointToView(
-      CefViewCppToC_Unwrap(view),
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK window_convert_point_from_view(struct _cef_view_t* self, cef_view_t* view, cef_point_t* point) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: view; type: refptr_same
-  DCHECK(view);
-  if (!view) {
-    return 0;
-  }
-  // Verify param: point; type: simple_byref
-  DCHECK(point);
-  if (!point) {
-    return 0;
-  }
-
-  // Translate param: point; type: simple_byref
-  CefPoint pointVal = point?*point:CefPoint();
-
-  // Execute
-  bool _retval = CefWindowCppToC::Get(reinterpret_cast<cef_window_t*>(self))->ConvertPointFromView(
-      CefViewCppToC_Unwrap(view),
-      pointVal);
-
-  // Restore param: point; type: simple_byref
-  if (point) {
-    *point = pointVal;
-  }
-
-  // Return type: bool
-  return _retval;
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
 
 CefWindowCppToC::CefWindowCppToC() {
   GetStruct()->show = window_show;
-  GetStruct()->hide = window_hide;
   GetStruct()->center_window = window_center_window;
   GetStruct()->close = window_close;
-  GetStruct()->activate = window_activate;
   GetStruct()->is_active = window_is_active;
-  GetStruct()->restore = window_restore;
   GetStruct()->set_fullscreen = window_set_fullscreen;
   GetStruct()->set_title = window_set_title;
-  GetStruct()->get_title = window_get_title;
   GetStruct()->add_overlay_view = window_add_overlay_view;
   GetStruct()->get_client_area_bounds_in_screen = window_get_client_area_bounds_in_screen;
   GetStruct()->get_window_handle = window_get_window_handle;
@@ -1552,60 +848,28 @@ CefWindowCppToC::CefWindowCppToC() {
   GetStruct()->base.add_child_view_at = window_add_child_view_at;
   GetStruct()->base.reorder_child_view = window_reorder_child_view;
   GetStruct()->base.remove_child_view = window_remove_child_view;
-  GetStruct()->base.remove_all_child_views = window_remove_all_child_views;
-  GetStruct()->base.get_child_view_count = window_get_child_view_count;
-  GetStruct()->base.get_child_view_at = window_get_child_view_at;
   GetStruct()->base.base.as_browser_view = window_as_browser_view;
   GetStruct()->base.base.as_button = window_as_button;
   GetStruct()->base.base.as_panel = window_as_panel;
   GetStruct()->base.base.as_textfield = window_as_textfield;
-  GetStruct()->base.base.get_type_string = window_get_type_string;
-  GetStruct()->base.base.to_string = window_to_string;
   GetStruct()->base.base.is_valid = window_is_valid;
   GetStruct()->base.base.is_attached = window_is_attached;
   GetStruct()->base.base.is_same = window_is_same;
-  GetStruct()->base.base.get_delegate = window_get_delegate;
-  GetStruct()->base.base.get_window = window_get_window;
   GetStruct()->base.base.get_id = window_get_id;
   GetStruct()->base.base.set_id = window_set_id;
-  GetStruct()->base.base.get_group_id = window_get_group_id;
-  GetStruct()->base.base.set_group_id = window_set_group_id;
   GetStruct()->base.base.get_parent_view = window_get_parent_view;
-  GetStruct()->base.base.get_view_for_id = window_get_view_for_id;
   GetStruct()->base.base.set_bounds = window_set_bounds;
   GetStruct()->base.base.get_bounds = window_get_bounds;
   GetStruct()->base.base.get_bounds_in_screen = window_get_bounds_in_screen;
   GetStruct()->base.base.set_size = window_set_size;
-  GetStruct()->base.base.get_size = window_get_size;
-  GetStruct()->base.base.set_position = window_set_position;
-  GetStruct()->base.base.get_position = window_get_position;
-  GetStruct()->base.base.set_insets = window_set_insets;
-  GetStruct()->base.base.get_insets = window_get_insets;
-  GetStruct()->base.base.get_preferred_size = window_get_preferred_size;
-  GetStruct()->base.base.size_to_preferred_size = window_size_to_preferred_size;
-  GetStruct()->base.base.get_minimum_size = window_get_minimum_size;
-  GetStruct()->base.base.get_maximum_size = window_get_maximum_size;
-  GetStruct()->base.base.get_height_for_width = window_get_height_for_width;
   GetStruct()->base.base.invalidate_layout = window_invalidate_layout;
   GetStruct()->base.base.set_visible = window_set_visible;
-  GetStruct()->base.base.is_visible = window_is_visible;
-  GetStruct()->base.base.is_drawn = window_is_drawn;
   GetStruct()->base.base.set_enabled = window_set_enabled;
-  GetStruct()->base.base.is_enabled = window_is_enabled;
   GetStruct()->base.base.set_focusable = window_set_focusable;
-  GetStruct()->base.base.is_focusable = window_is_focusable;
-  GetStruct()->base.base.is_accessibility_focusable = window_is_accessibility_focusable;
   GetStruct()->base.base.has_focus = window_has_focus;
   GetStruct()->base.base.request_focus = window_request_focus;
   GetStruct()->base.base.set_background_color = window_set_background_color;
-  GetStruct()->base.base.get_background_color = window_get_background_color;
-  GetStruct()->base.base.get_theme_color = window_get_theme_color;
   GetStruct()->base.base.convert_point_to_screen = window_convert_point_to_screen;
-  GetStruct()->base.base.convert_point_from_screen = window_convert_point_from_screen;
-  GetStruct()->base.base.convert_point_to_window = window_convert_point_to_window;
-  GetStruct()->base.base.convert_point_from_window = window_convert_point_from_window;
-  GetStruct()->base.base.convert_point_to_view = window_convert_point_to_view;
-  GetStruct()->base.base.convert_point_from_view = window_convert_point_from_view;
 }
 
 // DESTRUCTOR - Do not edit by hand.

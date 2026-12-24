@@ -10,6 +10,7 @@
 #include "cef/libcef/browser/browser_platform_delegate.h"
 #include "cef/libcef/browser/devtools/devtools_frontend.h"
 #include "cef/libcef/browser/thread_util.h"
+#include "cef/libcef/browser/views/browser_view_impl.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
@@ -42,7 +43,8 @@ CefRefPtr<CefBrowserHostBase> PickOpener(
     if (!view) {
       continue;
     }
-    if (view->IsDrawn()) {
+    auto* view_impl = static_cast<CefBrowserViewImpl*>(view.get());
+    if (view_impl->IsValid() && view_impl->root_view()->IsDrawn()) {
       return browser;
     }
     if (!fallback) {

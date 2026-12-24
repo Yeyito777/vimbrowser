@@ -9,13 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=9935e58918af0488f80696530389b9760f89dcc3$
+// $hash=220bf6065ef0857e458f521b42566be7e9050468$
 //
 
-#include "libcef_dll/ctocpp/binary_value_ctocpp.h"
 #include "libcef_dll/ctocpp/dictionary_value_ctocpp.h"
 #include "libcef_dll/ctocpp/list_value_ctocpp.h"
-#include "libcef_dll/ctocpp/value_ctocpp.h"
 #include "libcef_dll/shutdown_checker.h"
 
 
@@ -35,122 +33,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefListValue> CefListValue::Create() {
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::IsValid() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_valid) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_valid(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::IsOwned() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_owned) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_owned(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::IsReadOnly() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_read_only) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_read_only(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::IsSame(CefRefPtr<CefListValue> that) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_same) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: that; type: refptr_same
-  DCHECK(that.get());
-  if (!that.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->is_same(_struct,
-      CefListValueCToCpp_Unwrap(that));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::IsEqual(CefRefPtr<CefListValue> that) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_equal) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: that; type: refptr_same
-  DCHECK(that.get());
-  if (!that.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->is_equal(_struct,
-      CefListValueCToCpp_Unwrap(that));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefListValue> CefListValueCToCpp::Copy() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->copy) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->copy(_struct);
-
-  // Return type: refptr_same
-  return CefListValueCToCpp_Wrap(_retval);
-}
 
 NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetSize(size_t size) {
   shutdown_checker::AssertNotShutdown();
@@ -187,41 +69,6 @@ NO_SANITIZE("cfi-icall") size_t CefListValueCToCpp::GetSize() {
   return _retval;
 }
 
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::Clear() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->clear) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->clear(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::Remove(size_t index) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->remove) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->remove(_struct,
-      index);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") CefValueType CefListValueCToCpp::GetType(size_t index) {
   shutdown_checker::AssertNotShutdown();
 
@@ -238,42 +85,6 @@ NO_SANITIZE("cfi-icall") CefValueType CefListValueCToCpp::GetType(size_t index) 
 
   // Return type: simple
   return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefValue> CefListValueCToCpp::GetValue(size_t index) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_value) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_value(_struct,
-      index);
-
-  // Return type: refptr_same
-  return CefValueCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::GetBool(size_t index) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_bool) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->get_bool(_struct,
-      index);
-
-  // Return type: bool
-  return _retval?true:false;
 }
 
 NO_SANITIZE("cfi-icall") int CefListValueCToCpp::GetInt(size_t index) {
@@ -332,24 +143,6 @@ NO_SANITIZE("cfi-icall") CefString CefListValueCToCpp::GetString(size_t index) {
   return _retvalStr;
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBinaryValue> CefListValueCToCpp::GetBinary(size_t index) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_binary) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_binary(_struct,
-      index);
-
-  // Return type: refptr_same
-  return CefBinaryValueCToCpp_Wrap(_retval);
-}
-
 NO_SANITIZE("cfi-icall") CefRefPtr<CefDictionaryValue> CefListValueCToCpp::GetDictionary(size_t index) {
   shutdown_checker::AssertNotShutdown();
 
@@ -368,124 +161,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefDictionaryValue> CefListValueCToCpp::GetDi
   return CefDictionaryValueCToCpp_Wrap(_retval);
 }
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefListValue> CefListValueCToCpp::GetList(size_t index) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_list) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_list(_struct,
-      index);
-
-  // Return type: refptr_same
-  return CefListValueCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetValue(size_t index, CefRefPtr<CefValue> value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_value) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: value; type: refptr_same
-  DCHECK(value.get());
-  if (!value.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->set_value(_struct,
-      index,
-      CefValueCToCpp_Unwrap(value));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetNull(size_t index) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_null) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->set_null(_struct,
-      index);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetBool(size_t index, bool value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_bool) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->set_bool(_struct,
-      index,
-      value);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetInt(size_t index, int value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_int) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->set_int(_struct,
-      index,
-      value);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetDouble(size_t index, double value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_double) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->set_double(_struct,
-      index,
-      value);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
 NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetString(size_t index, const CefString& value) {
   shutdown_checker::AssertNotShutdown();
 
@@ -502,81 +177,6 @@ NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetString(size_t index, const 
   int _retval = _struct->set_string(_struct,
       index,
       value.GetStruct());
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetBinary(size_t index, CefRefPtr<CefBinaryValue> value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_binary) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: value; type: refptr_same
-  DCHECK(value.get());
-  if (!value.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->set_binary(_struct,
-      index,
-      CefBinaryValueCToCpp_Unwrap(value));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetDictionary(size_t index, CefRefPtr<CefDictionaryValue> value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_dictionary) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: value; type: refptr_same
-  DCHECK(value.get());
-  if (!value.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->set_dictionary(_struct,
-      index,
-      CefDictionaryValueCToCpp_Unwrap(value));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefListValueCToCpp::SetList(size_t index, CefRefPtr<CefListValue> value) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->set_list) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: value; type: refptr_same
-  DCHECK(value.get());
-  if (!value.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->set_list(_struct,
-      index,
-      CefListValueCToCpp_Unwrap(value));
 
   // Return type: bool
   return _retval?true:false;

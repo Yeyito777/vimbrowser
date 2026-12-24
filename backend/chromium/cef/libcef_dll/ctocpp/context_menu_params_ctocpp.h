@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=36707647b4e248f54a8fbcb3552401cfa4536f91$
+// $hash=c89751ca7eb824a7255970431094acbb3aeaf3de$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_CONTEXT_MENU_PARAMS_CTOCPP_H_
@@ -44,7 +44,6 @@ class CefContextMenuParamsCToCpp
   CefString GetTitleText() override;
   CefString GetPageUrl() override;
   CefString GetFrameUrl() override;
-  CefString GetFrameCharset() override;
   MediaType GetMediaType() override;
   MediaStateFlags GetMediaStateFlags() override;
   CefString GetSelectionText() override;
@@ -53,7 +52,6 @@ class CefContextMenuParamsCToCpp
   bool IsEditable() override;
   bool IsSpellCheckEnabled() override;
   EditStateFlags GetEditStateFlags() override;
-  bool IsCustomMenu() override;
 };
 
 constexpr auto CefContextMenuParamsCToCpp_Wrap = CefContextMenuParamsCToCpp::Wrap;

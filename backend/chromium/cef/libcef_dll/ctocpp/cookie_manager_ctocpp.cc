@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=285f1369fa3cb14f893f6def0994bf9a90bb536f$
+// $hash=04fc05cbde15139c7f55a4e5fc88e33885917b16$
 //
 
 #include "libcef_dll/cpptoc/completion_callback_cpptoc.h"
@@ -36,28 +36,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefCookieManager> CefCookieManager::GetGlobal
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefCookieManagerCToCpp::VisitAllCookies(CefRefPtr<CefCookieVisitor> visitor) {
-  auto* _struct = GetStruct();
-  if (!_struct->visit_all_cookies) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: visitor; type: refptr_diff
-  DCHECK(visitor.get());
-  if (!visitor.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->visit_all_cookies(_struct,
-      CefCookieVisitorCppToC_Wrap(visitor));
-
-  // Return type: bool
-  return _retval?true:false;
-}
 
 NO_SANITIZE("cfi-icall") bool CefCookieManagerCToCpp::VisitUrlCookies(const CefString& url, bool includeHttpOnly, CefRefPtr<CefCookieVisitor> visitor) {
   auto* _struct = GetStruct();
@@ -128,24 +106,6 @@ NO_SANITIZE("cfi-icall") bool CefCookieManagerCToCpp::DeleteCookies(const CefStr
       url.GetStruct(),
       cookie_name.GetStruct(),
       CefDeleteCookiesCallbackCppToC_Wrap(callback));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefCookieManagerCToCpp::FlushStore(CefRefPtr<CefCompletionCallback> callback) {
-  auto* _struct = GetStruct();
-  if (!_struct->flush_store) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Unverified params: callback
-
-  // Execute
-  int _retval = _struct->flush_store(_struct,
-      CefCompletionCallbackCppToC_Wrap(callback));
 
   // Return type: bool
   return _retval?true:false;

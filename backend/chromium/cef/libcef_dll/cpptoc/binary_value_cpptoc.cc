@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=1d36bfb5f4eeee729fbc63391ffefb73f7a799b8$
+// $hash=a2574fd8edff68d629a725e2319e74af67acf9e1$
 //
 
 #include "libcef_dll/cpptoc/binary_value_cpptoc.h"
@@ -18,120 +18,6 @@
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-int CEF_CALLBACK binary_value_is_valid(struct _cef_binary_value_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBinaryValueCppToC::Get(self)->IsValid();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK binary_value_is_owned(struct _cef_binary_value_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBinaryValueCppToC::Get(self)->IsOwned();
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK binary_value_is_same(struct _cef_binary_value_t* self, cef_binary_value_t* that) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: that; type: refptr_same
-  DCHECK(that);
-  if (!that) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBinaryValueCppToC::Get(self)->IsSame(
-      CefBinaryValueCppToC_Unwrap(that));
-
-  // Return type: bool
-  return _retval;
-}
-
-int CEF_CALLBACK binary_value_is_equal(struct _cef_binary_value_t* self, cef_binary_value_t* that) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return 0;
-  }
-  // Verify param: that; type: refptr_same
-  DCHECK(that);
-  if (!that) {
-    return 0;
-  }
-
-  // Execute
-  bool _retval = CefBinaryValueCppToC::Get(self)->IsEqual(
-      CefBinaryValueCppToC_Unwrap(that));
-
-  // Return type: bool
-  return _retval;
-}
-
-cef_binary_value_t* CEF_CALLBACK binary_value_copy(struct _cef_binary_value_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  CefRefPtr<CefBinaryValue> _retval = CefBinaryValueCppToC::Get(self)->Copy();
-
-  // Return type: refptr_same
-  return CefBinaryValueCppToC_Wrap(_retval);
-}
-
-const void* CEF_CALLBACK binary_value_get_raw_data(struct _cef_binary_value_t* self) {
-  shutdown_checker::AssertNotShutdown();
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-
-  // Execute
-  const void* _retval = CefBinaryValueCppToC::Get(self)->GetRawData();
-
-  // Return type: simple_byaddr
-  return _retval;
-}
 
 size_t CEF_CALLBACK binary_value_get_size(struct _cef_binary_value_t* self) {
   shutdown_checker::AssertNotShutdown();
@@ -180,12 +66,6 @@ size_t CEF_CALLBACK binary_value_get_data(struct _cef_binary_value_t* self, void
 // CONSTRUCTOR - Do not edit by hand.
 
 CefBinaryValueCppToC::CefBinaryValueCppToC() {
-  GetStruct()->is_valid = binary_value_is_valid;
-  GetStruct()->is_owned = binary_value_is_owned;
-  GetStruct()->is_same = binary_value_is_same;
-  GetStruct()->is_equal = binary_value_is_equal;
-  GetStruct()->copy = binary_value_copy;
-  GetStruct()->get_raw_data = binary_value_get_raw_data;
   GetStruct()->get_size = binary_value_get_size;
   GetStruct()->get_data = binary_value_get_data;
 }

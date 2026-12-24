@@ -34,7 +34,6 @@ class CefTextfieldView
   // background so app-side restyles remain correct while the pointer is over
   // the field.
   void SetCefBackgroundColor(SkColor color);
-  SkColor GetCefBackgroundColor() const;
   void SetHoverBackgroundColor(SkColor color);
 
   // Returns the CefTextfield associated with this view. See comments on

@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=269afda7d2109c36d8b13e7d2f40980277641a9f$
+// $hash=b91760e877666bdc87d46058cc595c9af6a8350a$
 //
 
 #include "libcef_dll/cpptoc/urlrequest_client_cpptoc.h"
@@ -52,40 +52,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefURLRequest> CefURLRequest::Create(CefRefPt
 
 // VIRTUAL METHODS - Body may be edited by hand.
 
-NO_SANITIZE("cfi-icall") CefRefPtr<CefRequest> CefURLRequestCToCpp::GetRequest() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_request) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_request(_struct);
-
-  // Return type: refptr_same
-  return CefRequestCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefURLRequestClient> CefURLRequestCToCpp::GetClient() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_client) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->get_client(_struct);
-
-  // Return type: refptr_diff
-  return CefURLRequestClientCppToC_Unwrap(_retval);
-}
-
 NO_SANITIZE("cfi-icall") CefURLRequest::Status CefURLRequestCToCpp::GetRequestStatus() {
   shutdown_checker::AssertNotShutdown();
 
@@ -98,23 +64,6 @@ NO_SANITIZE("cfi-icall") CefURLRequest::Status CefURLRequestCToCpp::GetRequestSt
 
   // Execute
   cef_urlrequest_status_t _retval = _struct->get_request_status(_struct);
-
-  // Return type: simple
-  return _retval;
-}
-
-NO_SANITIZE("cfi-icall") CefURLRequest::ErrorCode CefURLRequestCToCpp::GetRequestError() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_request_error) {
-    return ERR_NONE;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  cef_errorcode_t _retval = _struct->get_request_error(_struct);
 
   // Return type: simple
   return _retval;
@@ -135,23 +84,6 @@ NO_SANITIZE("cfi-icall") CefRefPtr<CefResponse> CefURLRequestCToCpp::GetResponse
 
   // Return type: refptr_same
   return CefResponseCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") bool CefURLRequestCToCpp::ResponseWasCached() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->response_was_cached) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->response_was_cached(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
 }
 
 NO_SANITIZE("cfi-icall") void CefURLRequestCToCpp::Cancel() {

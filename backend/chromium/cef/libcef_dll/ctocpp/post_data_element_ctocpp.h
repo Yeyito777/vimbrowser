@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=76e4acf9b80c8f33f42c3ef5a07a55458113ae72$
+// $hash=fe6fde9ef5ba914f03c60f85ee1de69c0316f064$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_POST_DATA_ELEMENT_CTOCPP_H_
@@ -33,9 +33,6 @@ class CefPostDataElementCToCpp
   virtual ~CefPostDataElementCToCpp();
 
   // CefPostDataElement methods.
-  bool IsReadOnly() override;
-  void SetToEmpty() override;
-  void SetToFile(const CefString& fileName) override;
   void SetToBytes(size_t size, const void* bytes) override;
   Type GetType() override;
   CefString GetFile() override;

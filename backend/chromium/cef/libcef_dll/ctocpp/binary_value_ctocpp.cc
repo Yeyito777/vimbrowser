@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=249c913364805e601a1ae6bc0f526a7b39756906$
+// $hash=8d8c5fb0b30117beae007a9432b4a8d78d90c0d6$
 //
 
 #include "libcef_dll/ctocpp/binary_value_ctocpp.h"
@@ -17,122 +17,6 @@
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
-
-NO_SANITIZE("cfi-icall") bool CefBinaryValueCToCpp::IsValid() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_valid) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_valid(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBinaryValueCToCpp::IsOwned() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_owned) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  int _retval = _struct->is_owned(_struct);
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBinaryValueCToCpp::IsSame(CefRefPtr<CefBinaryValue> that) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_same) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: that; type: refptr_same
-  DCHECK(that.get());
-  if (!that.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->is_same(_struct,
-      CefBinaryValueCToCpp_Unwrap(that));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") bool CefBinaryValueCToCpp::IsEqual(CefRefPtr<CefBinaryValue> that) {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->is_equal) {
-    return false;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: that; type: refptr_same
-  DCHECK(that.get());
-  if (!that.get()) {
-    return false;
-  }
-
-  // Execute
-  int _retval = _struct->is_equal(_struct,
-      CefBinaryValueCToCpp_Unwrap(that));
-
-  // Return type: bool
-  return _retval?true:false;
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefBinaryValue> CefBinaryValueCToCpp::Copy() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->copy) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  auto* _retval = _struct->copy(_struct);
-
-  // Return type: refptr_same
-  return CefBinaryValueCToCpp_Wrap(_retval);
-}
-
-NO_SANITIZE("cfi-icall") const void* CefBinaryValueCToCpp::GetRawData() {
-  shutdown_checker::AssertNotShutdown();
-
-  auto* _struct = GetStruct();
-  if (!_struct->get_raw_data) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Execute
-  const void* _retval = _struct->get_raw_data(_struct);
-
-  // Return type: simple_byaddr
-  return _retval;
-}
 
 NO_SANITIZE("cfi-icall") size_t CefBinaryValueCToCpp::GetSize() {
   shutdown_checker::AssertNotShutdown();
