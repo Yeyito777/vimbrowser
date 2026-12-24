@@ -4,7 +4,6 @@
 
 #include "third_party/blink/renderer/core/input/pointer_event_manager.h"
 
-#include "base/metrics/field_trial_params.h"
 #include "third_party/blink/public/mojom/frame/user_activation_notification_type.mojom-blink.h"
 #include "third_party/blink/public/mojom/input/input_handler.mojom-blink.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -39,12 +38,6 @@ namespace blink {
 
 namespace {
 
-// Field trial name for skipping touch filtering
-const char kSkipTouchEventFilterTrial[] = "SkipTouchEventFilter";
-const char kSkipTouchEventFilterTrialProcessParamName[] =
-    "skip_filtering_process";
-const char kSkipTouchEventFilterTrialTypeParamName[] = "type";
-
 size_t ToPointerTypeIndex(WebPointerProperties::PointerType t) {
   return static_cast<size_t>(t);
 }
@@ -78,18 +71,6 @@ PointerEventManager::PointerEventManager(LocalFrame& frame,
       touch_event_manager_(MakeGarbageCollected<TouchEventManager>(frame)),
       mouse_event_manager_(mouse_event_manager) {
   Clear();
-  if (RuntimeEnabledFeatures::SkipTouchEventFilterEnabled() &&
-      base::GetFieldTrialParamValue(
-          kSkipTouchEventFilterTrial,
-          kSkipTouchEventFilterTrialProcessParamName) ==
-          "browser_and_renderer") {
-    skip_touch_filter_discrete_ = true;
-    if (base::GetFieldTrialParamValue(
-            kSkipTouchEventFilterTrial,
-            kSkipTouchEventFilterTrialTypeParamName) == "all") {
-      skip_touch_filter_all_ = true;
-    }
-  }
 }
 
 void PointerEventManager::Clear() {
@@ -107,8 +88,6 @@ void PointerEventManager::Clear() {
   pending_pointer_capture_target_.clear();
   resize_scrollable_area_.Clear();
   resize_position_to_size_transform_ = {};
-  skip_touch_filter_discrete_ = false;
-  skip_touch_filter_all_ = false;
   discarded_event_.target = kInvalidDOMNodeId;
   discarded_event_.time = base::TimeTicks();
 }
@@ -156,7 +135,6 @@ WebInputEventResult PointerEventManager::DispatchPointerEvent(
     return WebInputEventResult::kNotHandled;
 
   const AtomicString& event_type = pointer_event->type();
-  bool should_filter = ShouldFilterEvent(pointer_event);
   // We are about to dispatch this event. It has to be trusted at this point.
   pointer_event->SetTrusted(true);
   UIEventTiming event_timing(frame_, *pointer_event, target);
@@ -200,9 +178,9 @@ WebInputEventResult PointerEventManager::DispatchPointerEvent(
     }
   }
 
-  if (should_filter &&
-      !HasPointerEventListener(frame_->GetEventHandlerRegistry()))
+  if (!HasPointerEventListener(frame_->GetEventHandlerRegistry())) {
     return WebInputEventResult::kNotHandled;
+  }
 
   if (event_type == event_type_names::kPointerdown) {
     auto* html_canvas_element = DynamicTo<HTMLCanvasElement>(target->ToNode());
@@ -215,7 +193,7 @@ WebInputEventResult PointerEventManager::DispatchPointerEvent(
   bool listeners_exist =
       !check_for_listener || target->HasEventListeners(event_type);
 
-  if (!should_filter || listeners_exist) {
+  if (listeners_exist) {
     DispatchEventResult dispatch_result = target->DispatchEvent(*pointer_event);
     return event_handling_util::ToWebInputEventResult(dispatch_result);
   }
@@ -273,10 +251,6 @@ void PointerEventManager::SetElementUnderPointer(PointerEvent* pointer_event,
                                                  Element* target) {
   const PointerId pointer_id = pointer_event->pointerId();
 
-  CHECK(
-      !original_element_under_pointer_removed_.Contains(pointer_id) ||
-      RuntimeEnabledFeatures::BoundaryEventDispatchTracksNodeRemovalEnabled());
-
   Element* exited_target = element_under_pointer_.Contains(pointer_id)
                                ? element_under_pointer_.at(pointer_id)
                                : nullptr;
@@ -308,10 +282,6 @@ void PointerEventManager::NodeWillBeRemoved(Node& node) {
 }
 
 void PointerEventManager::HandleRemoveSubtree(Node& node, bool include_root) {
-  if (!RuntimeEnabledFeatures::
-          BoundaryEventDispatchTracksNodeRemovalEnabled()) {
-    return;
-  }
   Node* remaining_node = include_root ? node.parentNode() : &node;
   Element* remaining_element =
       remaining_node->IsElementNode()
@@ -498,27 +468,6 @@ void PointerEventManager::AdjustPointerEvent(WebPointerEvent& pointer_event,
     if (adjusted)
       pointer_event.SetPositionInWidget(adjusted_point.x(), adjusted_point.y());
   }
-}
-
-bool PointerEventManager::ShouldFilterEvent(PointerEvent* pointer_event) {
-  // Filter as normal if the experiment is disabled.
-  if (!skip_touch_filter_discrete_)
-    return true;
-
-  // If the experiment is enabled and the event is pointer up/down, do not
-  // filter.
-  if (pointer_event->type() == event_type_names::kPointerdown ||
-      pointer_event->type() == event_type_names::kPointerup) {
-    return false;
-  }
-  // If the experiment is "all", do not filter pointermove.
-  if (skip_touch_filter_all_ &&
-      pointer_event->type() == event_type_names::kPointermove)
-    return false;
-
-  // Continue filtering other types of events, even thought the experiment is
-  // enabled.
-  return true;
 }
 
 event_handling_util::PointerEventTarget
@@ -1162,10 +1111,7 @@ WebInputEventResult PointerEventManager::SendMousePointerEvent(
   // or both should be sent.
   Element* mouse_target = nullptr;
   if (send_compat_mouse || consider_click_dispatch) {
-    mouse_target =
-        RuntimeEnabledFeatures::BoundaryEventDispatchTracksNodeRemovalEnabled()
-            ? mouse_event_manager_->GetElementUnderMouse()
-            : NonDeletedElementTarget(effective_target, pointer_event, nullptr);
+    mouse_target = mouse_event_manager_->GetElementUnderMouse();
   }
 
   // Dispatch compat mouse events.
@@ -1215,8 +1161,7 @@ WebInputEventResult PointerEventManager::SendMousePointerEvent(
           event_handling_util::PerformMouseEventHitTest(frame_, request,
                                                         mouse_event);
       target = mev.InnerElement();
-    } else if (RuntimeEnabledFeatures::
-                   BoundaryEventDispatchTracksNodeRemovalEnabled()) {
+    } else {
       target = NonDeletedElementTarget(target, pointer_event,
                                        dispatched_mouse_event);
     }
@@ -1241,9 +1186,7 @@ WebInputEventResult PointerEventManager::SendMousePointerEvent(
     // calls for a simplification here.  When the RTE flag here is removed, it
     // would be cleaner to isolate the click-specific part from the next
     // statement into this block.
-    if (consider_click_dispatch &&
-        RuntimeEnabledFeatures::
-            BoundaryEventDispatchTracksNodeRemovalEnabled()) {
+    if (consider_click_dispatch) {
       target = NonDeletedElementTarget(target, pointer_event,
                                        dispatched_mouse_event);
     }

@@ -10,13 +10,11 @@
 
 #include "base/auto_reset.h"
 #include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/typed_macros.h"
 #include "components/input/touch_timeout_handler.h"
 #include "components/input/web_touch_event_traits.h"
-#include "third_party/blink/public/common/features.h"
 #include "ui/events/base_event_utils.h"
 #include "ui/gfx/geometry/point_f.h"
 
@@ -51,13 +49,6 @@ PassthroughTouchEventQueue::Config::~Config() = default;
 PassthroughTouchEventQueue::Config::Config(
     const PassthroughTouchEventQueue::Config& other) = default;
 
-// static
-const base::FeatureParam<std::string>
-    PassthroughTouchEventQueue::kSkipTouchEventFilterType{
-        &blink::features::kSkipTouchEventFilter,
-        blink::features::kSkipTouchEventFilterTypeParamName,
-        blink::features::kSkipTouchEventFilterTypeParamValueDiscrete};
-
 PassthroughTouchEventQueue::TouchEventWithLatencyInfoAndAckState::
     TouchEventWithLatencyInfoAndAckState(
         const TouchEventWithLatencyInfo& event)
@@ -72,9 +63,7 @@ PassthroughTouchEventQueue::PassthroughTouchEventQueue(
       maybe_has_handler_for_current_sequence_(false),
       drop_remaining_touches_in_sequence_(false),
       send_touch_events_async_(false),
-      processing_acks_(false),
-      skip_touch_filter_(config.skip_touch_filter),
-      events_to_always_forward_(config.events_to_always_forward) {
+      processing_acks_(false) {
   if (config.touch_ack_timeout_supported) {
     timeout_handler_ = std::make_unique<TouchTimeoutHandler>(
         this, config.desktop_touch_ack_timeout_delay,
@@ -387,16 +376,7 @@ PassthroughTouchEventQueue::FilterBeforeForwarding(const WebTouchEvent& event) {
 
 bool PassthroughTouchEventQueue::ShouldFilterForEvent(
     const blink::WebTouchEvent& event) {
-  // Always run all filtering if the SkipTouchEventFilter is disabled.
-  if (!skip_touch_filter_)
-    return true;
-  // If the experiment is enabled and all events are forwarded, always skip
-  // filtering.
-  if (events_to_always_forward_ ==
-      blink::features::kSkipTouchEventFilterTypeParamValueAll)
-    return false;
-  // If the experiment is enabled and only discrete events are forwarded,
-  // always run filtering for touchmove events only.
+  // Always forward discrete events, filter touchmove events only.
   return event.GetType() == WebInputEvent::Type::kTouchMove;
 }
 
@@ -421,7 +401,7 @@ PassthroughTouchEventQueue::FilterBeforeForwardingImpl(
     drop_remaining_touches_in_sequence_ = false;
     if (!has_handlers_) {
       drop_remaining_touches_in_sequence_ = true;
-      // If the SkipTouchEventFilter experiment is running, drop through to
+      // Unless this is a touchmove event, drop through to
       // the loop that filters events with no nonstationary pointers below.
       if (ShouldFilterForEvent(event))
         return PreFilterResult::kFilteredNoPageHandlers;
@@ -430,15 +410,16 @@ PassthroughTouchEventQueue::FilterBeforeForwardingImpl(
 
   if (drop_remaining_touches_in_sequence_ &&
       event.GetType() != WebInputEvent::Type::kTouchCancel &&
-      // If the SkipTouchEventFilter experiment is running, drop through to
+      // Unless this is a touchmove event, drop through to
       // the loop that filters events with no nonstationary pointers below.
-      ShouldFilterForEvent(event))
+      ShouldFilterForEvent(event)) {
     return PreFilterResult::kFilteredNoPageHandlers;
+  }
 
   if (event.GetType() == WebInputEvent::Type::kTouchStart) {
     if (has_handlers_ || maybe_has_handler_for_current_sequence_)
       return PreFilterResult::kUnfiltered;
-    // If the SkipTouchEventFilter experiment is running, drop through to
+    // Unless this is a touchmove event, drop through to
     // the loop that filters events with no nonstationary pointers below.
     else if (ShouldFilterForEvent(event))
       return PreFilterResult::kFilteredNoPageHandlers;
