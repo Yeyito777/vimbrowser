@@ -56,7 +56,11 @@ executable("vimbrowser_prefs_check") {
 # Opt in with --root-pattern=//:vimbrowser_mojo_bench. No check runs it.
 executable("vimbrowser_mojo_bench") {
   testonly = true
-  sources = [ "vimbrowser_mojo_bench.cc" ]
+  sources = [
+    # The raw pipe functions, which the shipping library leaves out.
+    "//mojo/public/cpp/system/message_pipe.cc",
+    "vimbrowser_mojo_bench.cc",
+  ]
   deps = [
     "//base",
     "//mojo/core/embedder",
