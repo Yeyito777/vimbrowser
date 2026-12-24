@@ -68,7 +68,6 @@ WebGPUAdapterName ParseWebGPUAdapterName(
     } kAdapterNames[] = {
         {"", WebGPUAdapterName::kDefault},
         {"default", WebGPUAdapterName::kDefault},
-        {"d3d11", WebGPUAdapterName::kD3D11},
         {"opengles", WebGPUAdapterName::kOpenGLES},
         {"swiftshader", WebGPUAdapterName::kSwiftShader},
     };
@@ -250,9 +249,7 @@ GrContextType ParseGrContextType(const base::CommandLine* command_line) {
     [[maybe_unused]] auto value =
         command_line->GetSwitchValueASCII(switches::kSkiaGraphiteDawnBackend);
 #if BUILDFLAG(SKIA_USE_DAWN)
-    if (value.empty() || value == switches::kSkiaGraphiteDawnBackendD3D11 ||
-        value == switches::kSkiaGraphiteDawnBackendD3D12 ||
-        value == switches::kSkiaGraphiteDawnBackendMetal ||
+    if (value.empty() || value == switches::kSkiaGraphiteDawnBackendMetal ||
         value == switches::kSkiaGraphiteDawnBackendOpenGLES ||
         value == switches::kSkiaGraphiteDawnBackendSwiftshader ||
         value == switches::kSkiaGraphiteDawnBackendVulkan) {

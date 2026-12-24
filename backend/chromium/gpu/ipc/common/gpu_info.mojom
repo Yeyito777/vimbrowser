@@ -10,9 +10,6 @@ import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gl/mojom/gl_implementation.mojom";
 import "ui/gl/mojom/gpu_preference.mojom";
 
-[EnableIf=is_win]
-import "gpu/ipc/common/luid.mojom";
-
 [EnableIf=supports_vulkan]
 import "gpu/ipc/common/vulkan_info.mojom";
 
@@ -21,19 +18,12 @@ struct GpuDevice {
   uint32 vendor_id;
   uint32 device_id;
 
-  [EnableIf=is_win]
-  uint32 sub_sys_id;
-
-  [EnableIf=is_chromeos|is_win]
-  uint32 revision;
   bool active;
   string vendor_string;
   string device_string;
   string driver_vendor;
   string driver_version;
 
-  [EnableIf=is_win]
-  Luid luid;
   gl.mojom.GpuPreference gpu_preference;
 };
 
@@ -45,8 +35,6 @@ enum SkiaBackendType {
   kGaneshVulkan,
   kGraphiteDawnVulkan,
   kGraphiteDawnMetal,
-  kGraphiteDawnD3D11,
-  kGraphiteDawnD3D12,
   kGraphiteDawnOpenGLES,
 };
 
@@ -118,27 +106,6 @@ struct VideoEncodeAcceleratorSupportedProfile {
   uint32 max_framerate_denominator;
 };
 
-// gpu::OverlaySupport
-[EnableIf=is_win]
-enum OverlaySupport {
-  NONE,
-  DIRECT,
-  SCALING,
-  SOFTWARE,
-};
-
-// gpu::OverlayInfo
-[EnableIf=is_win]
-struct OverlayInfo {
-  bool direct_composition;
-  bool supports_overlays;
-  OverlaySupport yuy2_overlay_support;
-  OverlaySupport nv12_overlay_support;
-  OverlaySupport bgra8_overlay_support;
-  OverlaySupport rgb10a2_overlay_support;
-  OverlaySupport p010_overlay_support;
-};
-
 // Corresponds to |gpu::GPUInfo| in gpu/config/gpu_info.h
 struct GpuInfo {
   mojo_base.mojom.TimeDelta initialization_time;
@@ -168,21 +135,6 @@ struct GpuInfo {
   bool in_process_gpu;
   bool passthrough_cmd_decoder;
   bool can_support_threaded_texture_mailbox;
-
-  [EnableIf=is_win]
-  uint32 directml_feature_level;
-
-  [EnableIf=is_win]
-  uint32 d3d12_feature_level;
-
-  [EnableIf=is_win]
-  uint32 vulkan_version;
-
-  [EnableIf=is_win]
-  OverlayInfo overlay_info;
-
-  [EnableIf=is_win]
-  bool shared_image_d3d;
 
   array<VideoDecodeAcceleratorSupportedProfile>
       video_decode_accelerator_supported_profiles;

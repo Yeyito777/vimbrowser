@@ -37,24 +37,9 @@ bool StructTraits<
   out->top_controls_shown_ratio = data.top_controls_shown_ratio();
   out->primary_main_frame_item_sequence_number =
       data.primary_main_frame_item_sequence_number();
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  out->bottom_controls_height = data.bottom_controls_height();
-  out->bottom_controls_shown_ratio = data.bottom_controls_shown_ratio();
-  out->top_controls_min_height_offset = data.top_controls_min_height_offset();
-  out->bottom_controls_min_height_offset =
-      data.bottom_controls_min_height_offset();
-  out->min_page_scale_factor = data.min_page_scale_factor();
-  out->max_page_scale_factor = data.max_page_scale_factor();
-  out->root_overflow_y_hidden = data.root_overflow_y_hidden();
-  out->has_transparent_background = data.has_transparent_background();
-#endif
   return data.ReadRootScrollOffset(&out->root_scroll_offset) &&
          data.ReadSelection(&out->selection) &&
          data.ReadDelegatedInkMetadata(&out->delegated_ink_metadata) &&
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-         data.ReadScrollableViewportSize(&out->scrollable_viewport_size) &&
-         data.ReadRootLayerSize(&out->root_layer_size) &&
-#endif
          data.ReadTrackedElementBounds(&out->tracked_element_bounds) &&
          data.ReadViewportSizeInPixels(&out->viewport_size_in_pixels) &&
          data.ReadLocalSurfaceId(&out->local_surface_id) &&

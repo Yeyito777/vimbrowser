@@ -20,9 +20,6 @@ bool StructTraits<gpu::mojom::GpuDeviceDataView, gpu::GPUInfo::GPUDevice>::Read(
     gpu::GPUInfo::GPUDevice* out) {
   out->vendor_id = data.vendor_id();
   out->device_id = data.device_id();
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-  out->revision = data.revision();
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
   out->active = data.active();
   return data.ReadVendorString(&out->vendor_string) &&
          data.ReadDeviceString(&out->device_string) &&
@@ -48,10 +45,6 @@ EnumTraits<gpu::mojom::SkiaBackendType, gpu::SkiaBackendType>::ToMojom(
       return gpu::mojom::SkiaBackendType::kGraphiteDawnVulkan;
     case gpu::SkiaBackendType::kGraphiteDawnMetal:
       return gpu::mojom::SkiaBackendType::kGraphiteDawnMetal;
-    case gpu::SkiaBackendType::kGraphiteDawnD3D11:
-      return gpu::mojom::SkiaBackendType::kGraphiteDawnD3D11;
-    case gpu::SkiaBackendType::kGraphiteDawnD3D12:
-      return gpu::mojom::SkiaBackendType::kGraphiteDawnD3D12;
     case gpu::SkiaBackendType::kGraphiteDawnOpenGLES:
       return gpu::mojom::SkiaBackendType::kGraphiteDawnOpenGLES;
   }
@@ -80,12 +73,6 @@ bool EnumTraits<gpu::mojom::SkiaBackendType, gpu::SkiaBackendType>::FromMojom(
       return true;
     case gpu::mojom::SkiaBackendType::kGraphiteDawnMetal:
       *out = gpu::SkiaBackendType::kGraphiteDawnMetal;
-      return true;
-    case gpu::mojom::SkiaBackendType::kGraphiteDawnD3D11:
-      *out = gpu::SkiaBackendType::kGraphiteDawnD3D11;
-      return true;
-    case gpu::mojom::SkiaBackendType::kGraphiteDawnD3D12:
-      *out = gpu::SkiaBackendType::kGraphiteDawnD3D12;
       return true;
     case gpu::mojom::SkiaBackendType::kGraphiteDawnOpenGLES:
       *out = gpu::SkiaBackendType::kGraphiteDawnOpenGLES;

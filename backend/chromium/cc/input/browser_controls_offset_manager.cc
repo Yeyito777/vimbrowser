@@ -98,18 +98,6 @@ float BrowserControlsOffsetManager::TopControlsMinHeight() const {
   return client_->TopControlsMinHeight();
 }
 
-viz::OffsetTag BrowserControlsOffsetManager::BottomControlsOffsetTag() const {
-  return offset_tag_modifications_.tags.bottom_controls_offset_tag;
-}
-
-viz::OffsetTag BrowserControlsOffsetManager::ContentOffsetTag() const {
-  return offset_tag_modifications_.tags.content_offset_tag;
-}
-
-viz::OffsetTag BrowserControlsOffsetManager::TopControlsOffsetTag() const {
-  return offset_tag_modifications_.tags.top_controls_offset_tag;
-}
-
 float BrowserControlsOffsetManager::TopControlsMinShownRatio() const {
   return TopControlsHeight() ? TopControlsMinHeight() / TopControlsHeight()
                              : 0.f;
@@ -136,19 +124,6 @@ float BrowserControlsOffsetManager::ContentBottomOffset() const {
 
 float BrowserControlsOffsetManager::BottomControlsShownRatio() const {
   return client_->CurrentBottomControlsShownRatio();
-}
-
-float BrowserControlsOffsetManager::TopControlsMinHeightOffset() const {
-  return top_controls_min_height_offset_;
-}
-
-float BrowserControlsOffsetManager::BottomControlsMinHeightOffset() const {
-  return bottom_controls_min_height_offset_;
-}
-
-bool BrowserControlsOffsetManager::HasOffsetTag() const {
-  return BottomControlsOffsetTag() || ContentOffsetTag() ||
-         TopControlsOffsetTag();
 }
 
 std::pair<float, float>

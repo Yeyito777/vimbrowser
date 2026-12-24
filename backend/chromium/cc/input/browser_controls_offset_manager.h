@@ -59,15 +59,6 @@ class CC_EXPORT BrowserControlsOffsetManager {
   // The minimum shown ratio top controls can have.
   float TopControlsMinShownRatio() const;
 
-  // The current top controls min-height. If the min-height is changing with an
-  // animation, this will return a value between the old min-height and the new
-  // min-height, which is equal to the current visible min-height. Otherwise,
-  // this will return the same value as |TopControlsMinHeight()|.
-  float TopControlsMinHeightOffset() const;
-
-  viz::OffsetTag ContentOffsetTag() const;
-  viz::OffsetTag TopControlsOffsetTag() const;
-
   // The amount of offset of the web content area, calculating from the bottom.
   // Same as the current shown height of the bottom controls.
   float ContentBottomOffset() const;
@@ -80,16 +71,6 @@ class CC_EXPORT BrowserControlsOffsetManager {
 
   // The minimum shown ratio bottom controls can have.
   float BottomControlsMinShownRatio() const;
-
-  // The current bottom controls min-height. If the min-height is changing with
-  // an animation, this will return a value between the old min-height and the
-  // new min-height, which is equal to the current visible min-height.
-  // Otherwise, this will return the same value as |BottomControlsMinHeight()|.
-  float BottomControlsMinHeightOffset() const;
-
-  viz::OffsetTag BottomControlsOffsetTag() const;
-
-  bool HasOffsetTag() const;
 
   // Valid shown ratio range for the top controls. The values will be (0, 1) if
   // there is no animation running.

@@ -279,7 +279,7 @@ SharedImageInterfaceInProcessBase::CreateSharedImage(
     gfx::GpuMemoryBufferHandle buffer_handle) {
   DCHECK(gpu::IsValidClientUsage(si_info.meta.usage));
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   CHECK(!si_info.meta.format.PrefersExternalSampler());
 #endif
 
@@ -312,7 +312,7 @@ SharedImageInterfaceInProcessBase::CreateSharedImage(
     gfx::GpuMemoryBufferHandle buffer_handle) {
   DCHECK(gpu::IsValidClientUsage(si_info.meta.usage));
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   CHECK(!si_info.meta.format.PrefersExternalSampler());
 #endif
 

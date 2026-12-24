@@ -93,9 +93,6 @@ void TransferableResource::AsValueInto(
   value->SetBoolean("is_low_latency_rendering", is_low_latency_rendering);
   value->SetInteger("synchronization_type",
                     static_cast<int>(synchronization_type));
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  value->SetBoolean("wants_promotion_hint", wants_promotion_hint);
-#endif
   value->SetBoolean("needs_detiling", needs_detiling);
   value->SetInteger("origin", static_cast<int>(GetOrigin()));
   value->SetInteger("alpha_type", static_cast<int>(GetAlphaType()));

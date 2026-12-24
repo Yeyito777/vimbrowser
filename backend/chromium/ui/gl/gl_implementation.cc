@@ -96,10 +96,6 @@ std::string GLImplementationParts::ANGLEString() const {
   switch (angle) {
     case ANGLEImplementation::kNone:
       return "none";
-    case ANGLEImplementation::kD3D9:
-      return "d3d9";
-    case ANGLEImplementation::kD3D11:
-      return "d3d11";
     case ANGLEImplementation::kOpenGL:
       return "opengl";
     case ANGLEImplementation::kOpenGLES:
@@ -112,8 +108,6 @@ std::string GLImplementationParts::ANGLEString() const {
       return "swiftshader";
     case ANGLEImplementation::kMetal:
       return "metal";
-    case ANGLEImplementation::kD3D11Warp:
-      return "d3d11-warp";
     case ANGLEImplementation::kDefault:
       return "default";
   }
@@ -133,18 +127,6 @@ const struct {
      GLImplementationParts(ANGLEImplementation::kDefault)},
     {kGLImplementationANGLEName, kANGLEImplementationDefaultName,
      GLImplementationParts(ANGLEImplementation::kDefault)},
-    {kGLImplementationANGLEName, kANGLEImplementationD3D9Name,
-     GLImplementationParts(ANGLEImplementation::kD3D9)},
-    {kGLImplementationANGLEName, kANGLEImplementationD3D11Name,
-     GLImplementationParts(ANGLEImplementation::kD3D11)},
-    {kGLImplementationANGLEName, kANGLEImplementationD3D11on12Name,
-     GLImplementationParts(ANGLEImplementation::kD3D11)},
-    {kGLImplementationANGLEName, kANGLEImplementationD3D11WarpName,
-     GLImplementationParts(ANGLEImplementation::kD3D11Warp)},
-    {kGLImplementationANGLEName, kANGLEImplementationD3D11WarpForWebGLName,
-     GLImplementationParts(ANGLEImplementation::kD3D11Warp)},
-    {kGLImplementationANGLEName, kANGLEImplementationD3D11NULLName,
-     GLImplementationParts(ANGLEImplementation::kD3D11)},
     {kGLImplementationANGLEName, kANGLEImplementationOpenGLName,
      GLImplementationParts(ANGLEImplementation::kOpenGL)},
     {kGLImplementationANGLEName, kANGLEImplementationOpenGLEGLName,
@@ -236,32 +218,18 @@ GLImplementationParts GetNamedGLImplementation(const std::string& gl_name,
 
 GLImplementationParts GetSoftwareGLImplementation(
     const base::CommandLine* command_line) {
-  // Software GL implementation selection logic:
-  // 1. If SwiftShader is allowed (via policy or command line), use SwiftShader.
-  // 2. If WARP is allowed (via policy), use D3D11 WARP for better compatibility
-  //    on Windows.
-  // 3. Otherwise, return SwiftShader implementation.
-
-  if (features::IsSwiftShaderAllowed(command_line)) {
-    return GLImplementationParts(ANGLEImplementation::kSwiftShader);
-  }
-
   // TODO(crbug.com/40277080): Return ANGLEImplementation::kNone in the fallback
   // case and handle all tests relies on fallback to SwiftShader behaviour.
   return GLImplementationParts(ANGLEImplementation::kSwiftShader);
 }
 
 bool IsSoftwareGLImplementation(GLImplementationParts implementation) {
-  return implementation.angle == ANGLEImplementation::kSwiftShader ||
-         implementation.angle == ANGLEImplementation::kD3D11Warp;
+  return implementation.angle == ANGLEImplementation::kSwiftShader;
 }
 
 GL_EXPORT bool IsSwiftShaderGLImplementation(
     GLImplementationParts implementation) {
   return implementation.angle == ANGLEImplementation::kSwiftShader;
-}
-GL_EXPORT bool IsWARPGLImplementation(GLImplementationParts implementation) {
-  return implementation.angle == ANGLEImplementation::kD3D11Warp;
 }
 
 void SetGLImplementationCommandLineSwitches(
@@ -289,19 +257,6 @@ void SetSoftwareWebGLCommandLineSwitches(base::CommandLine* command_line) {
   command_line->RemoveSwitch(switches::kUseGL);
   command_line->RemoveSwitch(switches::kUseANGLE);
 
-  // Software WebGL switch appending logic:
-  // 1. If SwiftShader is allowed (via policy or command line), use SwiftShader.
-  // 2. If WARP is allowed (via policy), use D3D11 WARP for better compatibility
-  //    on Windows.
-  // 3. Otherwise, use SwiftShader implementation.
-  if (features::IsSwiftShaderAllowed(command_line)) {
-    command_line->AppendSwitchASCII(switches::kUseGL,
-                                    kGLImplementationANGLEName);
-    command_line->AppendSwitchASCII(
-        switches::kUseANGLE, kANGLEImplementationSwiftShaderForWebGLName);
-    return;
-  }
-
   // TODO(crbug.com/40277080): Return kANGLEImplementationNoneName in the
   // fallback case and handle all tests relies on fallback to SwiftShader
   // behaviour.
@@ -323,8 +278,7 @@ GetRequestedGLImplementationFromCommandLine(
     const base::CommandLine* command_line) {
   bool overrideUseSoftwareGL =
       command_line->HasSwitch(switches::kOverrideUseSoftwareGLForTests);
-#if BUILDFLAG(IS_LINUX) || \
-    (BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_CHROMEOS_DEVICE))
+#if BUILDFLAG(IS_LINUX)
   if (std::getenv("RUNNING_UNDER_RR")) {
     // https://rr-project.org/ is a Linux-only record-and-replay debugger that
     // is unhappy when things like GPU drivers write directly into the

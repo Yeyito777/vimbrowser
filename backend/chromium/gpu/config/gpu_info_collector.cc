@@ -161,22 +161,12 @@ std::string GetDisplayTypeString(gl::DisplayType type) {
   switch (type) {
     case gl::DEFAULT:
       return "DEFAULT";
-    case gl::SWIFT_SHADER:
-      return "SWIFT_SHADER";
-    case gl::ANGLE_WARP:
-      return "ANGLE_WARP";
-    case gl::ANGLE_D3D9:
-      return "ANGLE_D3D9";
-    case gl::ANGLE_D3D11:
-      return "ANGLE_D3D11";
     case gl::ANGLE_OPENGL:
       return "ANGLE_OPENGL";
     case gl::ANGLE_OPENGLES:
       return "ANGLE_OPENGLES";
     case gl::ANGLE_NULL:
       return "ANGLE_NULL";
-    case gl::ANGLE_D3D11_NULL:
-      return "ANGLE_D3D11_NULL";
     case gl::ANGLE_OPENGL_NULL:
       return "ANGLE_OPENGL_NULL";
     case gl::ANGLE_OPENGLES_NULL:
@@ -185,8 +175,6 @@ std::string GetDisplayTypeString(gl::DisplayType type) {
       return "ANGLE_VULKAN";
     case gl::ANGLE_VULKAN_NULL:
       return "ANGLE_VULKAN_NULL";
-    case gl::ANGLE_D3D11on12:
-      return "ANGLE_D3D11on12";
     case gl::ANGLE_SWIFTSHADER:
       return "ANGLE_SWIFTSHADER";
     case gl::ANGLE_OPENGL_EGL:
@@ -197,8 +185,6 @@ std::string GetDisplayTypeString(gl::DisplayType type) {
       return "ANGLE_METAL";
     case gl::ANGLE_METAL_NULL:
       return "ANGLE_METAL_NULL";
-    case gl::ANGLE_D3D11_WARP:
-      return "ANGLE_D3D11_WARP";
     default:
       NOTREACHED();
   }
@@ -220,10 +206,6 @@ std::string GetDawnAdapterTypeString(wgpu::AdapterType type) {
 
 std::string GetDawnBackendTypeString(wgpu::BackendType type) {
   switch (type) {
-    case wgpu::BackendType::D3D11:
-      return "D3D11 backend";
-    case wgpu::BackendType::D3D12:
-      return "D3D12 backend";
     case wgpu::BackendType::Metal:
       return "Metal backend";
     case wgpu::BackendType::Vulkan:

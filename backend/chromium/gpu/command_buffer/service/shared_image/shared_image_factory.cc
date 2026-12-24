@@ -50,7 +50,7 @@
 #include "gpu/command_buffer/service/shared_image/angle_vulkan_image_backing_factory.h"
 #include "gpu/vulkan/vulkan_device_queue.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_LINUX)
 #include "gpu/command_buffer/service/shared_image/external_vk_image_backing_factory.h"
 #endif
 
@@ -87,7 +87,7 @@ const char* GmbTypeToString(gfx::GpuMemoryBufferType type) {
     case gfx::IO_SURFACE_BUFFER:
       return "platform";
 #endif
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(IS_LINUX)
     case gfx::NATIVE_PIXMAP:
       return "platform";
 #endif
@@ -98,7 +98,7 @@ const char* GmbTypeToString(gfx::GpuMemoryBufferType type) {
 gfx::GpuMemoryBufferType GetNativeBufferType() {
 #if BUILDFLAG(IS_APPLE)
   return gfx::GpuMemoryBufferType::IO_SURFACE_BUFFER;
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
+#elif BUILDFLAG(IS_LINUX)
   return gfx::GpuMemoryBufferType::NATIVE_PIXMAP;
 #else
   return gfx::GpuMemoryBufferType::EMPTY_BUFFER;
@@ -162,13 +162,10 @@ SharedImageFactory::SharedImageFactory(
   bool use_gl =
       !is_for_display_compositor_ || gr_context_type_ == GrContextType::kGL;
   if (use_gl) {
-    // On Windows readback is slower with GLTextureImageBacking than
-    // D3DImageBacking so prefer D3DImageBacking for software GMBs.
-    bool supports_cpu_upload = !BUILDFLAG(IS_WIN);
     auto gl_texture_backing_factory =
         std::make_unique<GLTextureImageBackingFactory>(
             gpu_preferences_, workarounds_, feature_info.get(),
-            context_state_->progress_reporter(), supports_cpu_upload);
+            context_state_->progress_reporter());
     factories_.push_back(std::move(gl_texture_backing_factory));
   }
 
@@ -182,7 +179,7 @@ SharedImageFactory::SharedImageFactory(
     factories_.push_back(std::move(ozone_factory));
   }
 
-#if BUILDFLAG(ENABLE_VULKAN) && (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_FUCHSIA))
+#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
   if (gr_context_type_ == GrContextType::kVulkan
 #if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
       /* We support GL context for WebGPU gl-vulkan interop (on linux).*/
@@ -195,8 +192,8 @@ SharedImageFactory::SharedImageFactory(
             gpu_preferences_.enable_webgpu_on_vk_via_gl_interop);
     factories_.push_back(std::move(external_vk_image_factory));
   }
-#endif  // BUILDFLAG(ENABLE_VULKAN) && (BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_FUCHSIA))
+#endif
+  // BUILDFLAG(IS_FUCHSIA))
 #endif  // BUILDFLAG(IS_OZONE)
 
 #if BUILDFLAG(IS_APPLE)
@@ -533,19 +530,10 @@ SharedImageFactory::CreateNativeGpuMemoryBufferHandle(
 #if BUILDFLAG(IS_APPLE)
   return IOSurfaceImageBackingFactory::CreateGpuMemoryBufferHandle(size,
                                                                    format);
-#elif BUILDFLAG(IS_OZONE)
+#else
   return OzoneImageBackingFactory::CreateGpuMemoryBufferHandle(
       shared_image_manager_->vulkan_context_provider(), size, format, usage);
-#else
-  return D3DImageBackingFactory::CreateGpuMemoryBufferHandle(
-      shared_image_manager_->io_runner(), size, format, usage);
 #endif
-}
-
-bool SharedImageFactory::CopyNativeBufferToSharedMemoryAsync(
-    gfx::GpuMemoryBufferHandle buffer_handle,
-    base::UnsafeSharedMemoryRegion shared_memory) {
-  return false;
 }
 
 bool SharedImageFactory::GetGpuMemoryBufferHandleInfo(
@@ -597,18 +585,7 @@ gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
   shared_image_caps.supports_r16_shared_images =
       is_angle_metal || is_skia_graphite;
   if (context_state_) {
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
-    auto* surface_factory =
-        ui::OzonePlatform::GetInstance()->GetSurfaceFactoryOzone();
-    shared_image_caps.supports_ycbcr_nv12_sampling =
-        surface_factory->IsFormatSupportedForTexturing(
-            viz::MultiPlaneFormat::kNV12) &&
-        IsNativeBufferSupported(viz::MultiPlaneFormat::kNV12,
-                                gfx::BufferUsage::GPU_READ_CPU_READ_WRITE);
-    shared_image_caps.supports_ycbcr_p010_sampling =
-        surface_factory->IsFormatSupportedForTexturing(
-            viz::MultiPlaneFormat::kP010);
-#elif BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
     shared_image_caps.supports_ycbcr_nv12_sampling = true;
     shared_image_caps.supports_ycbcr_p010_sampling = true;
 #endif

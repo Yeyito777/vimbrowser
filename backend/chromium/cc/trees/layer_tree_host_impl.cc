@@ -306,11 +306,6 @@ void LayerTreeHostImpl::DidEndScroll() {
     client_->SetWaitingForScrollEvent(false);
   }
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  if (render_frame_metadata_observer_) {
-    render_frame_metadata_observer_->DidEndScroll();
-  }
-#endif
 }
 
 void LayerTreeHostImpl::DidMouseEnterNonViewportScroller(ElementId element_id) {
@@ -2131,29 +2126,6 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
       browser_controls_offset_manager_->TopControlsHeight();
   metadata.top_controls_shown_ratio =
       browser_controls_offset_manager_->TopControlsShownRatio();
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  metadata.bottom_controls_height =
-      browser_controls_offset_manager_->BottomControlsHeight();
-  metadata.bottom_controls_shown_ratio =
-      browser_controls_offset_manager_->BottomControlsShownRatio();
-  metadata.top_controls_min_height_offset =
-      browser_controls_offset_manager_->TopControlsMinHeightOffset();
-  metadata.bottom_controls_min_height_offset =
-      browser_controls_offset_manager_->BottomControlsMinHeightOffset();
-  metadata.scrollable_viewport_size = active_tree_->ScrollableViewportSize();
-  metadata.min_page_scale_factor = active_tree_->min_page_scale_factor();
-  metadata.max_page_scale_factor = active_tree_->max_page_scale_factor();
-  metadata.root_layer_size = active_tree_->ScrollableSize();
-  if (InnerViewportScrollNode()) {
-    DCHECK(OuterViewportScrollNode());
-    metadata.root_overflow_y_hidden =
-        !OuterViewportScrollNode()->user_scrollable_vertical ||
-        !InnerViewportScrollNode()->user_scrollable_vertical;
-  }
-  metadata.has_transparent_background =
-      frame->render_passes.back()->has_transparent_background;
-  metadata.has_offset_tag = browser_controls_offset_manager_->HasOffsetTag();
-#endif
 
   bool allocate_new_local_surface_id = false;
 
@@ -2189,26 +2161,12 @@ RenderFrameMetadata LayerTreeHostImpl::MakeRenderFrameMetadata(
     }
 
     allocate_new_local_surface_id =
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
         last_draw_render_frame_metadata_->top_controls_height !=
             metadata.top_controls_height ||
         last_draw_render_frame_metadata_->top_controls_shown_ratio !=
             metadata.top_controls_shown_ratio ||
         last_draw_render_frame_metadata_->tracked_element_bounds !=
             metadata.tracked_element_bounds;
-#else
-        last_draw_render_frame_metadata_->top_controls_height !=
-            metadata.top_controls_height ||
-        last_draw_render_frame_metadata_->top_controls_shown_ratio !=
-            metadata.top_controls_shown_ratio ||
-        last_draw_render_frame_metadata_->bottom_controls_height !=
-            metadata.bottom_controls_height ||
-        last_draw_render_frame_metadata_->bottom_controls_shown_ratio !=
-            metadata.bottom_controls_shown_ratio ||
-        last_draw_render_frame_metadata_->selection != metadata.selection ||
-        last_draw_render_frame_metadata_->has_transparent_background !=
-            metadata.has_transparent_background;
-#endif
   }
 
   if (GetCurrentLocalSurfaceId().is_valid()) {

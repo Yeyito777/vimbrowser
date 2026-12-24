@@ -183,7 +183,6 @@ GL_EXPORT bool IsSoftwareGLImplementation(GLImplementationParts implementation);
 
 GL_EXPORT bool IsSwiftShaderGLImplementation(
     GLImplementationParts implementation);
-GL_EXPORT bool IsWARPGLImplementation(GLImplementationParts implementation);
 
 // Get the GL implementation with a given name.
 GL_EXPORT GLImplementationParts

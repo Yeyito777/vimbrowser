@@ -105,14 +105,7 @@ std::unique_ptr<OutputSurface> OutputSurfaceProviderImpl::CreateOutputSurface(
 
 
     if (!output_surface) {
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_CASTOS)
-      // GPU compositing is expected to always work on Chrome OS and Cast
-      // devices, so we should never encounter fatal context error. This could
-      // be an unrecoverable hardware error or a bug.
-      LOG(FATAL) << "Unexpected fatal context error";
-#else
       gpu_service_impl_->DisableGpuCompositing();
-#endif
     }
 
     return output_surface;

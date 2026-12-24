@@ -93,8 +93,6 @@ const char kForceSeparateEGLDisplayForWebGLTesting[] =
 
 // Specify which Dawn backend to use for Skia Graphite.
 const char kSkiaGraphiteDawnBackend[] = "skia-graphite-dawn-backend";
-const char kSkiaGraphiteDawnBackendD3D11[] = "d3d11";
-const char kSkiaGraphiteDawnBackendD3D12[] = "d3d12";
 const char kSkiaGraphiteDawnBackendMetal[] = "metal";
 const char kSkiaGraphiteDawnBackendOpenGLES[] = "opengles";
 const char kSkiaGraphiteDawnBackendSwiftshader[] = "swiftshader";

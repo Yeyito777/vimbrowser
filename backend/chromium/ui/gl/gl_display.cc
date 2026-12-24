@@ -66,30 +66,6 @@ EGLDisplay GetPlatformANGLEDisplay(
   display_attribs.push_back(EGL_PLATFORM_ANGLE_TYPE_ANGLE);
   display_attribs.push_back(static_cast<EGLAttrib>(platform_type));
 
-  if (platform_type == EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE) {
-    base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-    if (command_line->HasSwitch(switches::kUseAdapterLuid)) {
-      // If the LUID is specified, the format is <high part>,<low part>. Split
-      // and add them to the EGL_ANGLE_platform_angle_d3d_luid ext attributes.
-      std::string luid =
-          command_line->GetSwitchValueASCII(switches::kUseAdapterLuid);
-      size_t comma = luid.find(',');
-      if (comma != std::string::npos) {
-        int32_t high;
-        uint32_t low;
-        if (!base::StringToInt(luid.substr(0, comma), &high) ||
-            !base::StringToUint(luid.substr(comma + 1), &low))
-          return EGL_NO_DISPLAY;
-
-        display_attribs.push_back(EGL_PLATFORM_ANGLE_D3D_LUID_HIGH_ANGLE);
-        display_attribs.push_back(high);
-
-        display_attribs.push_back(EGL_PLATFORM_ANGLE_D3D_LUID_LOW_ANGLE);
-        display_attribs.push_back(low);
-      }
-    }
-  }
-
   GLDisplayEglUtil::GetInstance()->GetPlatformExtraDisplayAttribs(
       platform_type, &display_attribs);
 
@@ -168,36 +144,13 @@ EGLDisplay GetDisplayFromType(
   }
   EGLNativeDisplayType display = native_display.GetDisplay();
   switch (display_type) {
-    case DEFAULT:
-    case SWIFT_SHADER: {
+    case DEFAULT: {
       if (native_display.GetPlatform() != 0) {
         return eglGetPlatformDisplay(native_display.GetPlatform(),
                                      reinterpret_cast<void*>(display), nullptr);
       }
       return eglGetDisplay(display);
     }
-    case ANGLE_D3D9:
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_D3D9_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
-    case ANGLE_D3D11:
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
-    case ANGLE_D3D11_WARP:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_D3D_WARP_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
-    case ANGLE_D3D11_NULL:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_DEVICE_TYPE_NULL_ANGLE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
     case ANGLE_OPENGL:
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_OPENGL_ANGLE, enabled_angle_features,
@@ -250,22 +203,10 @@ EGLDisplay GetDisplayFromType(
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
-    case ANGLE_D3D11on12:
-      extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_D3D11ON12_ANGLE);
-      extra_display_attribs.push_back(EGL_TRUE);
-      return GetPlatformANGLEDisplay(
-          display, EGL_PLATFORM_ANGLE_TYPE_D3D11_ANGLE, enabled_angle_features,
-          disabled_angle_features, extra_display_attribs);
     case ANGLE_SWIFTSHADER:
       extra_display_attribs.push_back(EGL_PLATFORM_ANGLE_DEVICE_TYPE_ANGLE);
       extra_display_attribs.push_back(
           EGL_PLATFORM_ANGLE_DEVICE_TYPE_SWIFTSHADER_ANGLE);
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(SUPPORTS_OZONE_X11)
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_ANGLE_NATIVE_PLATFORM_TYPE_ANGLE);
-      extra_display_attribs.push_back(
-          EGL_PLATFORM_VULKAN_DISPLAY_MODE_HEADLESS_ANGLE);
-#endif  // BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(SUPPORTS_OZONE_X11)
       return GetPlatformANGLEDisplay(
           display, EGL_PLATFORM_ANGLE_TYPE_VULKAN_ANGLE, enabled_angle_features,
           disabled_angle_features, extra_display_attribs);
@@ -288,14 +229,6 @@ EGLDisplay GetDisplayFromType(
 ANGLEImplementation GetANGLEImplementationFromDisplayType(
     DisplayType display_type) {
   switch (display_type) {
-    case ANGLE_D3D9:
-      return ANGLEImplementation::kD3D9;
-    case ANGLE_D3D11:
-    case ANGLE_D3D11_NULL:
-    case ANGLE_D3D11on12:
-      return ANGLEImplementation::kD3D11;
-    case ANGLE_D3D11_WARP:
-      return ANGLEImplementation::kD3D11Warp;
     case ANGLE_OPENGL:
     case ANGLE_OPENGL_EGL:
     case ANGLE_OPENGL_NULL:
@@ -323,16 +256,6 @@ const char* DisplayTypeString(DisplayType display_type) {
   switch (display_type) {
     case DEFAULT:
       return "Default";
-    case SWIFT_SHADER:
-      return "SwiftShader";
-    case ANGLE_D3D9:
-      return "D3D9";
-    case ANGLE_D3D11:
-      return "D3D11";
-    case ANGLE_D3D11_WARP:
-      return "D3D11Warp";
-    case ANGLE_D3D11_NULL:
-      return "D3D11Null";
     case ANGLE_OPENGL:
       return "OpenGL";
     case ANGLE_OPENGL_NULL:
@@ -347,8 +270,6 @@ const char* DisplayTypeString(DisplayType display_type) {
       return "Vulkan";
     case ANGLE_VULKAN_NULL:
       return "VulkanNull";
-    case ANGLE_D3D11on12:
-      return "D3D11on12";
     case ANGLE_SWIFTSHADER:
       return "SwANGLE";
     case ANGLE_OPENGL_EGL:

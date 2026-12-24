@@ -292,26 +292,6 @@ std::unique_ptr<MemoryImageRepresentation> SharedImageManager::ProduceMemory(
   return backing->ProduceMemory(this, tracker);
 }
 
-std::unique_ptr<VideoImageRepresentation> SharedImageManager::ProduceVideo(
-    VideoDevice device,
-    const Mailbox& mailbox,
-    MemoryTypeTracker* tracker) {
-  CALLED_ON_VALID_THREAD();
-
-  AutoLock autolock(this);
-  auto* backing = GetBacking(mailbox);
-  if (!backing) {
-    LOG(ERROR)
-        << "SharedImageManager::ProduceVideoDecode: Trying to Produce a D3D"
-           "representation from a non-existent mailbox.";
-    return nullptr;
-  }
-
-  // This is expected to fail based on the SharedImageBacking type, so don't log
-  // error here. Caller is expected to handle nullptr.
-  return backing->ProduceVideo(this, tracker, device);
-}
-
 #if BUILDFLAG(ENABLE_VULKAN)
 std::unique_ptr<VulkanImageRepresentation> SharedImageManager::ProduceVulkan(
     const Mailbox& mailbox,
@@ -470,7 +450,7 @@ scoped_refptr<gfx::NativePixmap> SharedImageManager::GetNativePixmap(
 bool SharedImageManager::SupportsScanoutImages() {
 #if BUILDFLAG(IS_APPLE)
   return true;
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
+#elif BUILDFLAG(IS_LINUX)
   return supports_overlays_on_ozone_;
 #else
   return false;

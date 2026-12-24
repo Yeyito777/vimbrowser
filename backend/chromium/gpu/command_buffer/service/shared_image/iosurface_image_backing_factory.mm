@@ -273,11 +273,7 @@ IOSurfaceImageBackingFactory::CreateSharedImage(
     gl::ScopedProgressReporter scoped_progress_reporter(progress_reporter_);
     const bool should_clear = true;
     const bool override_rgba_to_bgra =
-#if BUILDFLAG(IS_IOS)
-        false;
-#else
         gr_context_type_ == GrContextType::kGL;
-#endif
     io_surface =
         gfx::CreateIOSurface(size, format, should_clear, override_rgba_to_bgra);
     if (!io_surface) {
@@ -375,11 +371,7 @@ IOSurfaceImageBackingFactory::CreateSharedImageInternal(
     gl::ScopedProgressReporter scoped_progress_reporter(progress_reporter_);
 
     const bool override_rgba_to_bgra =
-#if BUILDFLAG(IS_IOS)
-        false;
-#else
         gr_context_type_ == GrContextType::kGL;
-#endif
     io_surface =
         gfx::CreateIOSurface(size, format, should_clear, override_rgba_to_bgra);
     if (!io_surface) {
@@ -434,11 +426,7 @@ IOSurfaceImageBackingFactory::CreateSharedImageGMBs(
     // Validate top-level IOSurface format.
     uint32_t io_surface_format = IOSurfaceGetPixelFormat(io_surface.get());
     const bool override_rgba_to_bgra =
-#if BUILDFLAG(IS_IOS)
-        false;
-#else
         gr_context_type_ == GrContextType::kGL;
-#endif
     if (io_surface_format != SharedImageFormatToIOSurfacePixelFormat(
                                  format, override_rgba_to_bgra)) {
       LOG(ERROR) << "IOSurface pixel format does not match specified shared "

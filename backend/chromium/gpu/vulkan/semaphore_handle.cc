@@ -25,13 +25,13 @@ SemaphoreHandle::~SemaphoreHandle() = default;
 SemaphoreHandle& SemaphoreHandle::operator=(SemaphoreHandle&&) = default;
 
 SemaphoreHandle::SemaphoreHandle(gfx::GpuFenceHandle fence_handle) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
   Init(VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR,
        fence_handle.Release());
 #else
   Init(VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_OPAQUE_FD_BIT_KHR,
        fence_handle.Release());
-#endif  // BUILDFLAG(IS_FUCHSIA)
+#endif
 }
 
 void SemaphoreHandle::Init(VkExternalSemaphoreHandleTypeFlagBits type,
@@ -42,7 +42,7 @@ void SemaphoreHandle::Init(VkExternalSemaphoreHandleTypeFlagBits type,
 
 gfx::GpuFenceHandle SemaphoreHandle::ToGpuFenceHandle() && {
   gfx::GpuFenceHandle fence_handle;
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
   if (type_ == VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT_KHR) {
     fence_handle.Adopt(TakeHandle());
   } else {
@@ -50,7 +50,7 @@ gfx::GpuFenceHandle SemaphoreHandle::ToGpuFenceHandle() && {
   }
 #else
   fence_handle.Adopt(TakeHandle());
-#endif  // BUILDFLAG(IS_FUCHSIA)
+#endif
   return fence_handle;
 }
 

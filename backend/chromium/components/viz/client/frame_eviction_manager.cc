@@ -96,15 +96,9 @@ size_t FrameEvictionManager::GetMaxNumberOfSavedFrames() const {
 
 FrameEvictionManager::FrameEvictionManager() {
   max_number_of_saved_frames_ =
-#if BUILDFLAG(IS_ANDROID)
-      // If the amount of memory on the device is >= 3.5 GB, save up to 5
-      // frames.
-      base::SysInfo::AmountOfPhysicalMemory().InGiBF() < 3.5f ? 1 : 5;
-#else
       std::min(
           5, static_cast<int>(
                  2 + (base::SysInfo::AmountOfPhysicalMemory().InMiB() / 256)));
-#endif
 
   // For WebView, we may not have a default task runner.
   if (base::SingleThreadTaskRunner::HasCurrentDefault()) {
@@ -131,15 +125,7 @@ void FrameEvictionManager::CullUnlockedFrames(size_t saved_frame_limit) {
   }
 }
 
-#if BUILDFLAG(IS_ANDROID)
-void FrameEvictionManager::CullOldUnlockedFrames(
-    base::MemoryReductionTaskContext task_type) {
-  const bool should_cull_all =
-      task_type == base::MemoryReductionTaskContext::kProactive;
-#else
 void FrameEvictionManager::CullOldUnlockedFrames() {
-  const bool should_cull_all = false;
-#endif
   DCHECK(std::is_sorted(
       unlocked_frames_.begin(), unlocked_frames_.end(),
       [](const auto& a, const auto& b) { return a.second >= b.second; }));
@@ -150,8 +136,7 @@ void FrameEvictionManager::CullOldUnlockedFrames() {
 
   auto now = clock_->NowTicks();
   while (!unlocked_frames_.empty() &&
-         (should_cull_all ||
-          now - unlocked_frames_.back().second >= kPeriodicCullingDelay)) {
+         now - unlocked_frames_.back().second >= kPeriodicCullingDelay) {
     size_t old_size = unlocked_frames_.size();
     auto* frame = unlocked_frames_.back().first;
     frame->EvictCurrentFrame();

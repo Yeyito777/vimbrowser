@@ -43,14 +43,12 @@ GLTextureImageBackingFactory::GLTextureImageBackingFactory(
     const GpuPreferences& gpu_preferences,
     const GpuDriverBugWorkarounds& workarounds,
     const gles2::FeatureInfo* feature_info,
-    gl::ProgressReporter* progress_reporter,
-    bool supports_cpu_upload)
+    gl::ProgressReporter* progress_reporter)
     : GLCommonImageBackingFactory(kSupportedUsage,
                                   gpu_preferences,
                                   workarounds,
                                   feature_info,
                                   progress_reporter),
-      supports_cpu_upload_(supports_cpu_upload),
       support_all_metal_usages_(false) {}
 
 GLTextureImageBackingFactory::~GLTextureImageBackingFactory() = default;
@@ -110,8 +108,7 @@ bool GLTextureImageBackingFactory::IsSupported(
   }
 
   if (usage.Has(SHARED_IMAGE_USAGE_CPU_UPLOAD)) {
-    if (!supports_cpu_upload_ ||
-        !GLTextureImageBacking::SupportsPixelUploadWithFormat(format)) {
+    if (!GLTextureImageBacking::SupportsPixelUploadWithFormat(format)) {
       return false;
     }
   }

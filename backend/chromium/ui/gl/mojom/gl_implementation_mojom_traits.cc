@@ -62,10 +62,6 @@ EnumTraits<gl::mojom::ANGLEImplementation, gl::ANGLEImplementation>::ToMojom(
   switch (impl) {
     case gl::ANGLEImplementation::kNone:
       return gl::mojom::ANGLEImplementation::kNone;
-    case gl::ANGLEImplementation::kD3D9:
-      return gl::mojom::ANGLEImplementation::kD3D9;
-    case gl::ANGLEImplementation::kD3D11:
-      return gl::mojom::ANGLEImplementation::kD3D11;
     case gl::ANGLEImplementation::kOpenGL:
       return gl::mojom::ANGLEImplementation::kOpenGL;
     case gl::ANGLEImplementation::kOpenGLES:
@@ -78,8 +74,6 @@ EnumTraits<gl::mojom::ANGLEImplementation, gl::ANGLEImplementation>::ToMojom(
       return gl::mojom::ANGLEImplementation::kSwiftShader;
     case gl::ANGLEImplementation::kMetal:
       return gl::mojom::ANGLEImplementation::kMetal;
-    case gl::ANGLEImplementation::kD3D11Warp:
-      return gl::mojom::ANGLEImplementation::kD3D11Warp;
     case gl::ANGLEImplementation::kDefault:
       return gl::mojom::ANGLEImplementation::kDefault;
   }
@@ -93,12 +87,6 @@ bool EnumTraits<gl::mojom::ANGLEImplementation, gl::ANGLEImplementation>::
   switch (input) {
     case gl::mojom::ANGLEImplementation::kNone:
       *out = gl::ANGLEImplementation::kNone;
-      return true;
-    case gl::mojom::ANGLEImplementation::kD3D9:
-      *out = gl::ANGLEImplementation::kD3D9;
-      return true;
-    case gl::mojom::ANGLEImplementation::kD3D11:
-      *out = gl::ANGLEImplementation::kD3D11;
       return true;
     case gl::mojom::ANGLEImplementation::kOpenGL:
       *out = gl::ANGLEImplementation::kOpenGL;
@@ -117,9 +105,6 @@ bool EnumTraits<gl::mojom::ANGLEImplementation, gl::ANGLEImplementation>::
       return true;
     case gl::mojom::ANGLEImplementation::kMetal:
       *out = gl::ANGLEImplementation::kMetal;
-      return true;
-    case gl::mojom::ANGLEImplementation::kD3D11Warp:
-      *out = gl::ANGLEImplementation::kD3D11Warp;
       return true;
     case gl::mojom::ANGLEImplementation::kDefault:
       *out = gl::ANGLEImplementation::kDefault;
