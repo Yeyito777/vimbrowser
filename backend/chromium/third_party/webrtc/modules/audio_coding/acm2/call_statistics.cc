@@ -52,10 +52,6 @@ void CallStatistics::DecodedByNetEq(AudioFrame::SpeechType speech_type,
   }
 }
 
-void CallStatistics::DecodedBySilenceGenerator() {
-  ++decoding_stat_.calls_to_silence_generator;
-}
-
 const AudioDecodingCallStats& CallStatistics::GetDecodingStatistics() const {
   return decoding_stat_;
 }

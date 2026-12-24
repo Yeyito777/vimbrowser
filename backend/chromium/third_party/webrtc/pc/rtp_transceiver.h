@@ -316,8 +316,6 @@ class RtpTransceiver : public RtpTransceiverInterface {
   bool SetChannelPayloadTypeDemuxingEnabled(bool enabled);
   void EnableChannel(bool enable);
   const std::vector<StreamParams>& channel_local_streams() const;
-  const std::vector<StreamParams>& channel_remote_streams() const;
-  absl::string_view channel_transport_name() const;
 
   // Accessors for media channels. These return null if there is no channel.
   MediaSendChannelInterface* media_send_channel();

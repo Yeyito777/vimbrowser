@@ -313,16 +313,6 @@ std::optional<H265ProfileTierLevel> ParseSdpForH265ProfileTierLevel(
                                     level.value());
 }
 
-bool H265IsSameProfileTierLevel(const CodecParameterMap& params1,
-                                const CodecParameterMap& params2) {
-  const std::optional<H265ProfileTierLevel> ptl1 =
-      ParseSdpForH265ProfileTierLevel(params1);
-  const std::optional<H265ProfileTierLevel> ptl2 =
-      ParseSdpForH265ProfileTierLevel(params2);
-  return ptl1 && ptl2 && ptl1->profile == ptl2->profile &&
-         ptl1->tier == ptl2->tier && ptl1->level == ptl2->level;
-}
-
 bool H265IsSameProfile(const CodecParameterMap& params1,
                        const CodecParameterMap& params2) {
   const std::optional<H265ProfileTierLevel> ptl1 =

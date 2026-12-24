@@ -131,18 +131,6 @@ void AudioFrameOperations::UpmixChannels(size_t target_number_of_channels,
   }
 }
 
-void AudioFrameOperations::SwapStereoChannels(AudioFrame* frame) {
-  RTC_DCHECK(frame);
-  if (frame->num_channels_ != 2 || frame->muted()) {
-    return;
-  }
-
-  int16_t* frame_data = frame->mutable_data();
-  for (size_t i = 0; i < frame->samples_per_channel_ * 2; i += 2) {
-    std::swap(frame_data[i], frame_data[i + 1]);
-  }
-}
-
 void AudioFrameOperations::Mute(AudioFrame* frame,
                                 bool previous_frame_muted,
                                 bool current_frame_muted) {

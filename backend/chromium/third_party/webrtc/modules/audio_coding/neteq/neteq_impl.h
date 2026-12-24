@@ -151,16 +151,7 @@ class NetEqImpl : public NetEq {
 
   void SetFastAccelerate(bool enable) override;
 
-  bool RegisterPayloadType(int rtp_payload_type,
-                           const SdpAudioFormat& audio_format) override;
-
   bool CreateDecoder(int rtp_payload_type) override;
-
-  // Removes `rtp_payload_type` from the codec database. Returns 0 on success,
-  // -1 on failure.
-  int RemovePayloadType(uint8_t rtp_payload_type) override;
-
-  void RemoveAllPayloadTypes() override;
 
   bool SetMinimumDelay(int delay_ms) override;
 
@@ -196,8 +187,6 @@ class NetEqImpl : public NetEq {
   int SyncBufferSizeMs() const override;
 
   // This accessor method is only intended for testing purposes.
-  const SyncBuffer* sync_buffer_for_test() const;
-  Operation last_operation_for_test() const;
 
  protected:
   static const int kOutputSizeMs = 10;

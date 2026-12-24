@@ -11,8 +11,6 @@
 #ifndef RTC_BASE_TRACE_CATEGORIES_H_
 #define RTC_BASE_TRACE_CATEGORIES_H_
 
-#if defined(RTC_USE_PERFETTO)
-
 #define PERFETTO_ENABLE_LEGACY_TRACE_EVENTS 1
 
 #include "rtc_base/system/rtc_export.h"
@@ -35,7 +33,5 @@ PERFETTO_DEFINE_CATEGORIES_IN_NAMESPACE_WITH_ATTRS(
         .SetTags("slow"));
 
 PERFETTO_USE_CATEGORIES_FROM_NAMESPACE(webrtc);
-
-#endif  // RTC_USE_PERFETTO
 
 #endif  // RTC_BASE_TRACE_CATEGORIES_H_

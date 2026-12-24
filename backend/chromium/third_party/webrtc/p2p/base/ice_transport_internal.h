@@ -140,8 +140,6 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
 
   virtual void AddRemoteCandidate(const Candidate& candidate) = 0;
 
-  virtual void RemoveAllRemoteCandidates() = 0;
-
   virtual IceGatheringState gathering_state() const = 0;
 
   // Returns the current stats for this connection.
@@ -232,6 +230,5 @@ class RTC_EXPORT IceTransportInternal : public PacketTransportInternal {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_ICE_TRANSPORT_INTERNAL_H_

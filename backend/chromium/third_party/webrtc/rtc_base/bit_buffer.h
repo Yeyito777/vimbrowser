@@ -71,10 +71,6 @@ class BitBufferWriter {
   // Writes the exponential golomb encoded version of the supplied value.
   // Returns false if there isn't enough room left for the value.
   bool WriteExponentialGolomb(uint32_t val);
-  // Writes the signed exponential golomb version of the supplied value.
-  // Signed exponential golomb values are just the unsigned values mapped to the
-  // sequence 0, 1, -1, 2, -2, etc. in order.
-  bool WriteSignedExponentialGolomb(int32_t val);
 
   // Writes the Leb128 encoded value.
   bool WriteLeb128(uint64_t val);
@@ -98,6 +94,5 @@ class BitBufferWriter {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_BIT_BUFFER_H_

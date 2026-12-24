@@ -81,14 +81,6 @@ int ConvertFromI420(const VideoFrame& src_frame,
                     int dst_sample_size,
                     uint8_t* dst_frame);
 
-scoped_refptr<I420BufferInterface> ScaleVideoFrameBuffer(
-    const I420BufferInterface& source,
-    int dst_width,
-    int dst_height);
-
-double I420SSE(const I420BufferInterface& ref_buffer,
-               const I420BufferInterface& test_buffer);
-
 // Compute PSNR for an I420 frame (all planes).
 // Returns the PSNR in decibel, to a maximum of kPerfectPSNR.
 double I420PSNR(const VideoFrame* ref_frame, const VideoFrame* test_frame);
@@ -139,20 +131,6 @@ class RTC_EXPORT NV12ToI420Scaler {
  public:
   NV12ToI420Scaler();
   ~NV12ToI420Scaler();
-  void NV12ToI420Scale(const uint8_t* src_y,
-                       int src_stride_y,
-                       const uint8_t* src_uv,
-                       int src_stride_uv,
-                       int src_width,
-                       int src_height,
-                       uint8_t* dst_y,
-                       int dst_stride_y,
-                       uint8_t* dst_u,
-                       int dst_stride_u,
-                       uint8_t* dst_v,
-                       int dst_stride_v,
-                       int dst_width,
-                       int dst_height);
 
  private:
   std::vector<uint8_t> tmp_uv_planes_;

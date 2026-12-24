@@ -58,8 +58,6 @@ class RtpSequenceNumberMap final {
 
   std::optional<Info> Get(uint16_t sequence_number) const;
 
-  size_t AssociationCountForTesting() const;
-
  private:
   struct Association {
     explicit Association(uint16_t sequence_number)

@@ -65,9 +65,6 @@ class Timestamp final : public rtc_units_impl::UnitBase<Timestamp> {
     return ToMultiple<1000, T>();
   }
 
-  constexpr int64_t seconds_or(int64_t fallback_value) const {
-    return ToFractionOr<1000000>(fallback_value);
-  }
   constexpr int64_t ms_or(int64_t fallback_value) const {
     return ToFractionOr<1000>(fallback_value);
   }

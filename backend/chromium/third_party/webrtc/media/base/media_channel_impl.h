@@ -41,8 +41,6 @@ class MediaChannelUtil {
   explicit MediaChannelUtil(TaskQueueBase* network_thread,
                             bool enable_dscp = false);
   virtual ~MediaChannelUtil();
-  // Returns the absolute sendtime extension id value from media channel.
-  virtual int GetRtpSendTimeExtnId() const;
 
   Transport* transport() { return &transport_; }
 

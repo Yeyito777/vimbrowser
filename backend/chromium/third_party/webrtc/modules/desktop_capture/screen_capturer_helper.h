@@ -44,21 +44,7 @@ class ScreenCapturerHelper {
   void TakeInvalidRegion(DesktopRegion* invalid_region);
 
   // Access the size of the most recently captured screen.
-  const DesktopSize& size_most_recent() const;
   void set_size_most_recent(const DesktopSize& size);
-
-  // Lossy compression can result in color values leaking between pixels in one
-  // block. If part of a block changes, then unchanged parts of that block can
-  // be changed in the compressed output. So we need to re-render an entire
-  // block whenever part of the block changes.
-  //
-  // If `log_grid_size` is >= 1, then this function makes TakeInvalidRegion()
-  // produce an invalid region expanded so that its vertices lie on a grid of
-  // size 2 ^ `log_grid_size`. The expanded region is then clipped to the size
-  // of the most recently captured screen, as previously set by
-  // set_size_most_recent().
-  // If `log_grid_size` is <= 0, then the invalid region is not expanded.
-  void SetLogGridSize(int log_grid_size);
 
   // Expands a region so that its vertices all lie on a grid.
   // The grid size must be >= 2, so `log_grid_size` must be >= 1.

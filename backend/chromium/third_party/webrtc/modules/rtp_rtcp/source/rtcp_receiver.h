@@ -101,13 +101,10 @@ class RTCPReceiver final {
 
   void IncomingPacket(std::span<const uint8_t> packet);
 
-  int64_t LastReceivedReportBlockMs() const;
-
   void set_local_media_ssrc(uint32_t ssrc);
   uint32_t local_media_ssrc() const;
 
   void SetRemoteSSRC(uint32_t ssrc);
-  uint32_t RemoteSSRC() const;
 
   bool receiver_only() const { return receiver_only_; }
 
@@ -136,19 +133,8 @@ class RTCPReceiver final {
   // the latest Report Block that was received for that SSRC.
   std::vector<ReportBlockData> GetLatestReportBlockData() const;
 
-  // Returns true if we haven't received an RTCP RR for several RTCP
-  // intervals, but only triggers true once.
-  bool RtcpRrTimeout();
-
-  // Returns true if we haven't received an RTCP RR telling the receive side
-  // has not received RTP packets for too long, i.e. extended highest sequence
-  // number hasn't increased for several RTCP intervals. The function only
-  // returns true once until a new RR is received.
-  bool RtcpRrSequenceNumberTimeout();
-
   std::vector<rtcp::TmmbItem> TmmbrReceived();
   // Return true if new bandwidth should be set.
-  bool UpdateTmmbrTimers();
   std::vector<rtcp::TmmbItem> BoundingSet(bool* tmmbr_owner);
   // Set new bandwidth and notify remote clients about it.
   void NotifyTmmbrUpdated();

@@ -86,16 +86,6 @@ class GainControl {
   // Sets the `minimum` and `maximum` analog levels of the audio capture device.
   // Must be set if and only if an analog mode is used. Limited to [0, 65535].
   virtual int set_analog_level_limits(int minimum, int maximum) = 0;
-  virtual int analog_level_minimum() const = 0;
-  virtual int analog_level_maximum() const = 0;
-
-  // Returns true if the AGC has detected a saturation event (period where the
-  // signal reaches digital full-scale) in the current frame and the analog
-  // level cannot be reduced.
-  //
-  // This could be used as an indicator to reduce or disable analog mic gain at
-  // the audio HAL.
-  virtual bool stream_is_saturated() const = 0;
 
  protected:
   virtual ~GainControl() {}

@@ -30,55 +30,6 @@ IceTransportAdapterImpl::~IceTransportAdapterImpl() {
   ice_transport_channel()->RemoveGatheringStateCallback(this);
 }
 
-void IceTransportAdapterImpl::StartGathering(
-    const webrtc::IceParameters& local_parameters,
-    const webrtc::ServerAddresses& stun_servers,
-    const std::vector<webrtc::RelayServerConfig>& turn_servers,
-    IceTransportPolicy policy) {
-  if (!ice_transport_channel()) {
-    LOG(ERROR) << "StartGathering called, but ICE transport released";
-    return;
-  }
-  ice_transport_channel()->SetIceParameters(local_parameters);
-  ice_transport_channel()->MaybeStartGathering();
-  DCHECK_EQ(ice_transport_channel()->gathering_state(),
-            webrtc::kIceGatheringGathering);
-}
-
-void IceTransportAdapterImpl::Start(
-    const webrtc::IceParameters& remote_parameters,
-    webrtc::IceRole role,
-    const Vector<webrtc::Candidate>& initial_remote_candidates) {
-  if (!ice_transport_channel()) {
-    LOG(ERROR) << "Start called, but ICE transport released";
-    return;
-  }
-  ice_transport_channel()->SetRemoteIceParameters(remote_parameters);
-  ice_transport_channel()->SetIceRole(role);
-  for (const auto& candidate : initial_remote_candidates) {
-    ice_transport_channel()->AddRemoteCandidate(candidate);
-  }
-}
-
-void IceTransportAdapterImpl::HandleRemoteRestart(
-    const webrtc::IceParameters& new_remote_parameters) {
-  if (!ice_transport_channel()) {
-    LOG(ERROR) << "HandleRemoteRestart called, but ICE transport released";
-    return;
-  }
-  ice_transport_channel()->RemoveAllRemoteCandidates();
-  ice_transport_channel()->SetRemoteIceParameters(new_remote_parameters);
-}
-
-void IceTransportAdapterImpl::AddRemoteCandidate(
-    const webrtc::Candidate& candidate) {
-  if (!ice_transport_channel()) {
-    LOG(ERROR) << "AddRemoteCandidate called, but ICE transport released";
-    return;
-  }
-  ice_transport_channel()->AddRemoteCandidate(candidate);
-}
-
 void IceTransportAdapterImpl::SetupIceTransportChannel() {
   if (!ice_transport_channel()) {
     LOG(ERROR) << "SetupIceTransportChannel called, but ICE transport released";

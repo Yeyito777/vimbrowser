@@ -1002,9 +1002,4 @@ bool SctpDataChannel::SendControlMessage(const CopyOnWriteBuffer& buffer) {
   return err.ok();
 }
 
-// static
-void SctpDataChannel::ResetInternalIdAllocatorForTesting(int new_value) {
-  g_unique_id = new_value;
-}
-
 }  // namespace webrtc

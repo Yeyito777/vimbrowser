@@ -44,11 +44,6 @@ class FrameInstrumentationGeneratorImpl : public FrameInstrumentationGenerator {
   void OnFrameReleased(uint32_t rtp_timestamp) override
       RTC_LOCKS_EXCLUDED(mutex_);
 
-  std::optional<int> GetHaltonSequenceIndex(int layer_id) const override
-      RTC_LOCKS_EXCLUDED(mutex_);
-  void SetHaltonSequenceIndex(int index, int layer_id) override
-      RTC_LOCKS_EXCLUDED(mutex_);
-
  private:
   struct Context {
     HaltonFrameSampler frame_sampler;

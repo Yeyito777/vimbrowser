@@ -104,14 +104,6 @@ class PLATFORM_EXPORT RTCEncodedAudioStreamTransformer {
   // Removes the callback. Is threadsafe.
   void ResetTransformerCallback();
 
-  // Returns true if a callback has been set with SetTransformerCallback(),
-  // false otherwise. Is threadsafe.
-  bool HasTransformerCallback();
-
-  // Returns true if a webrtc::TransformedFrameCallback is registered.
-  // Threadsafe.
-  bool HasTransformedFrameCallback() const;
-
   webrtc::scoped_refptr<webrtc::FrameTransformerInterface> Delegate();
 
   // Set the TaskRunner used for the Source side - to deliver frames up to the

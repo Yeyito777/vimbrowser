@@ -102,25 +102,7 @@ class TwoKeysAdapterMap {
     return true;
   }
 
-  // Erases the value associated with the secondary key, removing the mapping of
-  // of both its primary and secondary keys. Returns true on removal or false if
-  // there was no value associated with the secondary key.
-  bool EraseBySecondary(const SecondaryKey& secondary) {
-    auto secondary_it = entries_by_secondary_.find(secondary);
-    if (secondary_it == entries_by_secondary_.end())
-      return false;
-
-    auto primary_it =
-        entries_by_primary_.find(secondary_it->value->primary_key);
-    entries_by_primary_.erase(primary_it);
-    entries_by_secondary_.erase(secondary_it);
-    return true;
-  }
-
-  // The number of elements in the map.
-  size_t PrimarySize() const { return entries_by_primary_.size(); }
   // The number of elements in the map which have secondary keys.
-  size_t SecondarySize() const { return entries_by_secondary_.size(); }
   bool empty() const { return entries_by_primary_.empty(); }
 
  private:

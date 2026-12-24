@@ -44,8 +44,6 @@ class CAPTURE_EXPORT AnimatedContentSampler {
     return target_sampling_period_;
   }
 
-  void SetTargetSamplingPeriod(base::TimeDelta period);
-
   // Examines the given presentation event metadata, along with recent history,
   // to detect animated content, updating the state of this sampler.
   // |damage_rect| is the region of a frame about to be drawn, while

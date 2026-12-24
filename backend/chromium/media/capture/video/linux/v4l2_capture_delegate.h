@@ -43,8 +43,6 @@ class V4L2CaptureDelegateGpuHelper;
 // thread, otherwise living, operating and destroyed on |v4l2_task_runner_|.
 class CAPTURE_EXPORT V4L2CaptureDelegate final {
  public:
-  // Retrieves the #planes for a given |fourcc|, or 0 if unknown.
-  static size_t GetNumPlanesForFourCc(uint32_t fourcc);
   // Returns the Chrome pixel format for |v4l2_fourcc| or PIXEL_FORMAT_UNKNOWN.
   static VideoPixelFormat V4l2FourCcToChromiumPixelFormat(
       uint32_t v4l2_fourcc);
@@ -128,16 +126,6 @@ class CAPTURE_EXPORT V4L2CaptureDelegate final {
   void SetErrorState(VideoCaptureError error,
                      const base::Location& from_here,
                      const std::string& reason);
-
-#if BUILDFLAG(IS_LINUX)
-  // Systems which describe a "color space" usually map that to one or more of
-  // {primary, matrix, transfer, range}. BuildColorSpaceFromv4l2() will use the
-  // matched value as first priority. Otherwise, if there is no best matching
-  // value, it will be a value with a different name but no essential
-  // difference and add a corresponding comments like: "SRGB and BT709 use the
-  // same transform".
-  gfx::ColorSpace BuildColorSpaceFromv4l2();
-#endif
 
   const raw_ptr<V4L2CaptureDevice> v4l2_;
   const scoped_refptr<base::SingleThreadTaskRunner> v4l2_task_runner_;

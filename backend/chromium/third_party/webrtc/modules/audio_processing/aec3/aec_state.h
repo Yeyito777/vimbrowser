@@ -59,9 +59,6 @@ class AecState {
            config_.filter.use_linear_filter;
   }
 
-  // Returns whether the render signal is currently active.
-  bool ActiveRender() const { return blocks_with_active_render_ > 200; }
-
   // Returns the appropriate scaling of the residual echo to match the
   // audibility.
   void GetResidualEchoScaling(ArrayView<float> residual_scaling) const;

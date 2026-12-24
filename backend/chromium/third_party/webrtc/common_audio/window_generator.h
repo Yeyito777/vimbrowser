@@ -23,7 +23,6 @@ class WindowGenerator {
   WindowGenerator& operator=(const WindowGenerator&) = delete;
 
   static void Hanning(int length, float* window);
-  static void KaiserBesselDerived(float alpha, size_t length, float* window);
 };
 
 }  // namespace webrtc

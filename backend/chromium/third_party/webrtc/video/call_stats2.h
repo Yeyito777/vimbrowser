@@ -51,9 +51,6 @@ class CallStats {
 
   int64_t LastProcessedRtt() const;
 
-  // Exposed for tests to test histogram support.
-  void UpdateHistogramsForTest() { UpdateHistograms(); }
-
   // Helper struct keeping track of the time a rtt value is reported.
   struct RttTime {
     RttTime(int64_t new_rtt, int64_t rtt_time) : rtt(new_rtt), time(rtt_time) {}

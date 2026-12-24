@@ -1098,19 +1098,6 @@ const std::vector<StreamParams>& RtpTransceiver::channel_local_streams() const {
   return channel_->local_streams();
 }
 
-const std::vector<StreamParams>& RtpTransceiver::channel_remote_streams()
-    const {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK(channel_);
-  return channel_->remote_streams();
-}
-
-absl::string_view RtpTransceiver::channel_transport_name() const {
-  RTC_DCHECK_RUN_ON(context()->network_thread());
-  RTC_DCHECK(channel_);
-  return channel_->transport_name();
-}
-
 MediaSendChannelInterface* RtpTransceiver::media_send_channel() {
   RTC_DCHECK_RUN_ON(thread_);
   return channel_ ? channel_->media_send_channel() : nullptr;

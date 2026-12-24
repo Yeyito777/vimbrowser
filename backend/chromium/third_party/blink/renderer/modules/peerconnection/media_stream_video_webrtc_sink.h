@@ -51,8 +51,6 @@ class MODULES_EXPORT MediaStreamVideoWebRtcSink : public MediaStreamVideoSink {
     return video_track_.get();
   }
 
-  std::optional<bool> SourceNeedsDenoisingForTesting() const;
-
   double GetRequiredMinFramesPerSec() const override { return 1; }
 
  protected:

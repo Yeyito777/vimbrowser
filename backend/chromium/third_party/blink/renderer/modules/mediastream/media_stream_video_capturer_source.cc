@@ -357,8 +357,4 @@ void MediaStreamVideoCapturerSource::SetMediaStreamDispatcherHostForTesting(
   host_.Bind(std::move(host));
 }
 
-VideoCapturerSource* MediaStreamVideoCapturerSource::GetSourceForTesting() {
-  return source_.get();
-}
-
 }  // namespace blink

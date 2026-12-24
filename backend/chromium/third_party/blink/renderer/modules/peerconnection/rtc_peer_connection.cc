@@ -2065,16 +2065,6 @@ RTCDataChannel* RTCPeerConnection::createDataChannel(
   return channel;
 }
 
-MediaStreamTrack* RTCPeerConnection::GetTrackForTesting(
-    MediaStreamComponent* component) const {
-  auto it = tracks_.find(component);
-  if (it != tracks_.end()) {
-    return it->value.Get();
-  } else {
-    return nullptr;
-  }
-}
-
 RTCRtpSender* RTCPeerConnection::FindSenderForTrackAndStream(
     MediaStreamTrack* track,
     MediaStream* stream) {
@@ -2941,15 +2931,6 @@ void RTCPeerConnection::SetRtcPeerConnectionHandlerFactoryForTesting(
     RtcPeerConnectionHandlerFactoryCallback callback) {
   DCHECK(g_create_rpc_peer_connection_handler_callback_.Get().is_null());
   g_create_rpc_peer_connection_handler_callback_.Get() = std::move(callback);
-}
-
-int RTCPeerConnection::PeerConnectionCount() {
-  return InstanceCounters::CounterValue(
-      InstanceCounters::kRTCPeerConnectionCounter);
-}
-
-int RTCPeerConnection::PeerConnectionCountLimit() {
-  return kMaxPeerConnections;
 }
 
 void RTCPeerConnection::DisableBackForwardCache(ExecutionContext* context) {

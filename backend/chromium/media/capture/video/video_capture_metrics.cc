@@ -135,18 +135,6 @@ static_assert(kResolutions.size() ==
                   static_cast<size_t>(VideoResolutionDesignation::kMaxValue),
               "Each resolution must have one entry in kResolutions.");
 
-VideoResolutionDesignation ResolutionNameFromSize(gfx::Size frame_size) {
-  // Rotate such that we are always in landscape.
-  if (frame_size.width() < frame_size.height()) {
-    int tmp = frame_size.width();
-    frame_size.set_width(frame_size.height());
-    frame_size.set_width(tmp);
-  }
-  auto it = kResolutions.find(frame_size);
-  return it != kResolutions.end() ? it->second
-                                  : VideoResolutionDesignation::kUnknown;
-}
-
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
 enum class VideoEffectStatus {
@@ -160,96 +148,12 @@ enum class VideoEffectStatus {
 
 namespace media {
 
-void LogCaptureDeviceMetrics(
-    base::span<const media::VideoCaptureDeviceInfo> devices_info) {
-  for (const auto& device : devices_info) {
-    base::flat_set<media::VideoPixelFormat> supported_pixel_formats;
-    base::flat_set<gfx::Size, FrameSizeCompare> resolutions;
-    for (const auto& format : device.supported_formats) {
-      VLOG(2) << "Device supports "
-              << media::VideoPixelFormatToString(format.pixel_format) << " at "
-              << format.frame_size.ToString() << " ("
-              << static_cast<int>(ResolutionNameFromSize(format.frame_size))
-              << ")";
-      media::VideoPixelFormat pixel_format = format.pixel_format;
-      bool inserted = supported_pixel_formats.insert(pixel_format).second;
-      if (inserted) {
-        base::UmaHistogramEnumeration(
-            "Media.VideoCapture.Device.SupportedPixelFormat", pixel_format,
-            media::VideoPixelFormat::PIXEL_FORMAT_MAX);
-      }
-      if (!resolutions.contains(format.frame_size)) {
-        resolutions.insert(format.frame_size);
-        base::UmaHistogramEnumeration(
-            "Media.VideoCapture.Device.SupportedResolution",
-            ResolutionNameFromSize(format.frame_size));
-      }
-    }
-  }
-}
-
 VideoEffectStatus GetStatus(bool is_supported, bool is_enabled) {
   if (!is_supported) {
     return VideoEffectStatus::kUnsupported;
   }
   return is_enabled ? VideoEffectStatus::kEnabled
                     : VideoEffectStatus::kSupported;
-}
-
-void LogCaptureDeviceEffects(mojom::PhotoStatePtr photo_state) {
-  const bool has_background_blur =
-      std::ranges::contains(photo_state->supported_background_blur_modes,
-                            mojom::BackgroundBlurMode::BLUR);
-  const bool background_blur_enabled =
-      photo_state->background_blur_mode != mojom::BackgroundBlurMode::OFF;
-  UMA_HISTOGRAM_ENUMERATION(
-      "Media.VideoCapture.Device.Effect2.BackgroundBlur",
-      GetStatus(has_background_blur, background_blur_enabled));
-
-  const bool has_face_framing =
-      photo_state->supported_face_framing_modes.size() > 0;
-  const bool face_framing_enabled =
-      photo_state->current_face_framing_mode != mojom::MeteringMode::NONE;
-  UMA_HISTOGRAM_ENUMERATION("Media.VideoCapture.Device.Effect2.FaceFraming",
-                            GetStatus(has_face_framing, face_framing_enabled));
-
-  const bool has_eye_gaze_correction =
-
-      std::ranges::contains(photo_state->supported_eye_gaze_correction_modes,
-                            mojom::EyeGazeCorrectionMode::ON) ||
-      std::ranges::contains(photo_state->supported_eye_gaze_correction_modes,
-                            mojom::EyeGazeCorrectionMode::STARE);
-  const bool eye_gaze_correction_enabled =
-      photo_state->current_eye_gaze_correction_mode !=
-      mojom::EyeGazeCorrectionMode::OFF;
-  UMA_HISTOGRAM_ENUMERATION(
-      "Media.VideoCapture.Device.Effect2.EyeGazeCorrection",
-      GetStatus(has_eye_gaze_correction, eye_gaze_correction_enabled));
-}
-
-void LogCaptureCurrentDeviceResolution(int width, int height) {
-  // This method combines width and height into a single uint32_t value.
-  constexpr int kMinValue = 0;
-  constexpr int kMaxValue = 65535;
-  uint32_t result = 0;
-
-  // Check if width and height are valid, otherwise metric will be 0.
-  if (width > kMinValue && width <= kMaxValue && height > kMinValue &&
-      height <= kMaxValue) {
-    // Store the width in the first 16 bits
-    result |= static_cast<uint16_t>(width) << 16;
-    // Store the height in the last 16 bits
-    result |= static_cast<uint16_t>(height);
-  }
-  base::UmaHistogramSparse("Media.VideoCapture.Device.Opened.Resolution",
-                           result);
-}
-
-void LogCaptureCurrentDevicePixelFormat(
-    const media::VideoPixelFormat pixel_format) {
-  base::UmaHistogramEnumeration("Media.VideoCapture.Device.Opened.PixelFormat",
-                                pixel_format,
-                                media::VideoPixelFormat::PIXEL_FORMAT_MAX);
 }
 
 }  // namespace media

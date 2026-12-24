@@ -251,7 +251,6 @@ const Codec* FindCodecById(const std::vector<Codec>& codecs, int payload_type);
 
 bool HasLntf(const Codec& codec);
 bool HasNack(const Codec& codec);
-bool HasRemb(const Codec& codec);
 bool HasRrtr(const Codec& codec);
 
 // Returns the first codec in `supported_codecs` that matches `codec`, or
@@ -267,6 +266,5 @@ std::vector<const Codec*> FindAllMatchingCodecs(
 RTC_EXPORT void AddH264ConstrainedBaselineProfileToSupportedFormats(
     std::vector<SdpVideoFormat>* supported_formats);
 }  // namespace webrtc
-
 
 #endif  // MEDIA_BASE_CODEC_H_

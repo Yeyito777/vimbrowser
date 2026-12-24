@@ -82,13 +82,3 @@ size_t WebRtcG722_Decode(G722DecInst* G722dec_inst,
                             len);
 }
 
-int16_t WebRtcG722_Version(char* versionStr, short len) {
-  // Get version string
-  char version[30] = "2.0.0\n";
-  if (strlen(version) < (unsigned int)len) {
-    strcpy(versionStr, version);
-    return 0;
-  } else {
-    return -1;
-  }
-}

@@ -88,11 +88,6 @@ class H264EncoderImpl : public VideoEncoder {
 
   EncoderInfo GetEncoderInfo() const override;
 
-  // Exposed for testing.
-  H264PacketizationMode PacketizationModeForTesting() const {
-    return packetization_mode_;
-  }
-
  private:
   SEncParamExt CreateEncoderParams(size_t i) const;
 

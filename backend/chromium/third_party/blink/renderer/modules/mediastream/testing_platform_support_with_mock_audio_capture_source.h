@@ -43,9 +43,6 @@ class AudioCapturerSourceTestingPlatformSupport
   scoped_refptr<media::AudioCapturerSource> NewAudioCapturerSource(
       WebLocalFrame* web_frame,
       const media::AudioSourceParameters& params) override;
-  MockAudioCapturerSource* mock_audio_capturer_source() {
-    return mock_audio_capturer_source_.get();
-  }
 
  private:
   scoped_refptr<MockAudioCapturerSource> mock_audio_capturer_source_ =

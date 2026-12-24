@@ -397,16 +397,6 @@ void MediaStreamRemoteVideoSource::StopSourceImpl() {
   observer_.reset();
 }
 
-webrtc::VideoSinkInterface<webrtc::VideoFrame>*
-MediaStreamRemoteVideoSource::SinkInterfaceForTesting() {
-  return delegate_.get();
-}
-
-webrtc::VideoSinkInterface<webrtc::RecordableEncodedFrame>*
-MediaStreamRemoteVideoSource::EncodedSinkInterfaceForTesting() {
-  return delegate_.get();
-}
-
 void MediaStreamRemoteVideoSource::OnChanged(
     webrtc::MediaStreamTrackInterface::TrackState state) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);

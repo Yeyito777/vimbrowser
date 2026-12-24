@@ -579,14 +579,6 @@ RTCError AssignCodecIdsAndLinkRed(PayloadTypeSuggester* pt_suggester,
 
 }  // namespace
 
-// Exposed for testing
-RTCError MergeCodecsForTesting(const CodecList& reference_codecs,
-                               absl::string_view mid,
-                               CodecList& offered_codecs,
-                               PayloadTypeSuggester& pt_suggester) {
-  return MergeCodecs(reference_codecs, mid, offered_codecs, pt_suggester);
-}
-
 RTCErrorOr<std::vector<Codec>> CodecVendor::GetNegotiatedCodecsForOffer(
     const MediaDescriptionOptions& media_description_options,
     const MediaSessionOptions& session_options,

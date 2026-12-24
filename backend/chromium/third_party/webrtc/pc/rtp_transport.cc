@@ -212,13 +212,6 @@ void RtpTransport::RegisterRtpHeaderExtensionMap(
   RebuildMergedMap();
 }
 
-void RtpTransport::UnregisterRtpHeaderExtensionMap(absl::string_view mid) {
-  RTC_DCHECK_RUN_ON(&network_thread_checker_);
-  RemoveExtensionMapForMid(mid, header_extensions_by_mid_);
-
-  RebuildMergedMap();
-}
-
 void RtpTransport::RebuildMergedMap() {
   RTC_DCHECK_RUN_ON(&network_thread_checker_);
   RtpHeaderExtensionMap merged_map;

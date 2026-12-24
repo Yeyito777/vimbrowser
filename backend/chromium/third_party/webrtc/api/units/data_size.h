@@ -39,10 +39,6 @@ class DataSize final : public rtc_units_impl::RelativeUnit<DataSize> {
     return ToValue<T>();
   }
 
-  constexpr int64_t bytes_or(int64_t fallback_value) const {
-    return ToValueOr(fallback_value);
-  }
-
  private:
   friend class rtc_units_impl::UnitBase<DataSize>;
   using RelativeUnit::RelativeUnit;

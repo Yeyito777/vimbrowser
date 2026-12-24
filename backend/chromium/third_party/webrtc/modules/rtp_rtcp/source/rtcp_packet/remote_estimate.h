@@ -44,7 +44,6 @@ class RemoteEstimate : public App {
   // Note, sub type must be unique among all app messages with "goog" name.
   static constexpr uint8_t kSubType = 13;
   static constexpr uint32_t kName = NameToInt("goog");
-  static TimeDelta GetTimestampPeriod();
 
   bool ParseData();
   void SetEstimate(NetworkStateEstimate estimate);

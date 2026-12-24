@@ -43,27 +43,4 @@ void WindowGenerator::Hanning(int length, float* window) {
   }
 }
 
-void WindowGenerator::KaiserBesselDerived(float alpha,
-                                          size_t length,
-                                          float* window) {
-  RTC_CHECK_GT(length, 1U);
-  RTC_CHECK(window != nullptr);
-
-  const size_t half = (length + 1) / 2;
-  float sum = 0.0f;
-
-  for (size_t i = 0; i <= half; ++i) {
-    std::complex<float> r = (4.0f * i) / length - 1.0f;
-    sum += I0(std::numbers::pi_v<float> * alpha * sqrt(1.0f - r * r)).real();
-    window[i] = sum;
-  }
-  for (size_t i = length - 1; i >= half; --i) {
-    window[length - i - 1] = sqrtf(window[length - i - 1] / sum);
-    window[i] = window[length - i - 1];
-  }
-  if (length % 2 == 1) {
-    window[half - 1] = sqrtf(window[half - 1] / sum);
-  }
-}
-
 }  // namespace webrtc

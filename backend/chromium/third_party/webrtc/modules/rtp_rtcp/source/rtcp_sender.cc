@@ -271,11 +271,6 @@ void RTCPSender::UnsetRemb() {
   ConsumeFlag(kRtcpRemb, /*forced=*/true);
 }
 
-bool RTCPSender::TMMBR() const {
-  MutexLock lock(&mutex_rtcp_sender_);
-  return IsFlagPresent(RTCPPacketType::kRtcpTmmbr);
-}
-
 void RTCPSender::SetMaxRtpPacketSize(size_t max_packet_size) {
   MutexLock lock(&mutex_rtcp_sender_);
   max_packet_size_ = max_packet_size;
@@ -495,12 +490,6 @@ void RTCPSender::BuildTMMBN(const RtcpContext& /* ctx */,
     }
   }
   sender.AppendPacket(tmmbn);
-}
-
-void RTCPSender::BuildAPP(const RtcpContext& /* ctx */, PacketSender& sender) {
-  rtcp::App app;
-  app.SetSenderSsrc(ComputeSsrc());
-  sender.AppendPacket(app);
 }
 
 void RTCPSender::BuildLossNotification(const RtcpContext& /* ctx */,

@@ -60,9 +60,6 @@ class GainControlImpl : public GainControl {
 
   // GainControl implementation.
   int target_level_dbfs() const override { return target_level_dbfs_; }
-  int analog_level_minimum() const override { return minimum_capture_level_; }
-  int analog_level_maximum() const override { return maximum_capture_level_; }
-  bool stream_is_saturated() const override { return stream_is_saturated_; }
 
   int Configure();
 

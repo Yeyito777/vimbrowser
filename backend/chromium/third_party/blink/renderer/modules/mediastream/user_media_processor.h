@@ -143,12 +143,6 @@ class MODULES_EXPORT UserMediaProcessor
       blink::WebPlatformMediaStreamSource::SourceStoppedCallback stop_callback);
 
   // Intended to be used only for testing.
-  const blink::AudioCaptureSettings& AudioCaptureSettingsForTesting() const;
-  const Vector<blink::AudioCaptureSettings>&
-  EligibleAudioCaptureSettingsForTesting() const;
-  const blink::VideoCaptureSettings& VideoCaptureSettingsForTesting() const;
-  const Vector<blink::VideoCaptureSettings>&
-  EligibleVideoCaptureSettingsForTesting() const;
 
   void SetMediaStreamDeviceObserverForTesting(
       WebMediaStreamDeviceObserver* media_stream_device_observer);
@@ -294,9 +288,6 @@ class MODULES_EXPORT UserMediaProcessor
       UserMediaRequest* user_media_request,
       Vector<blink::mojom::blink::VideoInputDeviceCapabilitiesPtr>
           video_input_capabilities);
-  void FinalizeSelectVideoDeviceSettings(
-      UserMediaRequest* user_media_request,
-      const blink::VideoCaptureSettings& settings);
   void SelectVideoContentSettings();
 
   std::optional<base::UnguessableToken> DetermineExistingAudioSessionId(

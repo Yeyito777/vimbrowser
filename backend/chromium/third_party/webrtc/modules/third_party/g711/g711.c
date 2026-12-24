@@ -67,6 +67,3 @@ static const uint8_t alaw_to_ulaw_table[256] = {
   209
 };
 
-uint8_t alaw_to_ulaw(uint8_t alaw) { return alaw_to_ulaw_table[alaw]; }
-
-uint8_t ulaw_to_alaw(uint8_t ulaw) { return ulaw_to_alaw_table[ulaw]; }

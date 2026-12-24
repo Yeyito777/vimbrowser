@@ -131,13 +131,6 @@ class CodecLookupHelper {
   virtual CodecVendor* GetCodecVendor() = 0;
 };
 
-// A helper function to merge codecs numbered in one PT numberspace
-// into a list numbered in another PT numberspace. Exposed for testing.
-RTCError MergeCodecsForTesting(const CodecList& reference_codecs,
-                               absl::string_view mid,
-                               CodecList& offered_codecs,
-                               PayloadTypeSuggester& pt_suggester);
-
 }  //  namespace webrtc
 
 #endif  // PC_CODEC_VENDOR_H_

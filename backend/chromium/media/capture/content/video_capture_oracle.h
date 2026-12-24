@@ -151,11 +151,6 @@ class CAPTURE_EXPORT VideoCaptureOracle {
   // changes to the capture size, to avoid stressing the end-to-end pipeline.
   virtual gfx::Size capture_size() const;
 
-  // Returns the oracle's estimate of the last time animation was detected.
-  base::TimeTicks last_time_animation_was_detected() const {
-    return last_time_animation_was_detected_;
-  }
-
   // Returns a NUL-terminated string containing a short, human-readable form of
   // |event|.
   static const char* EventAsString(Event event);
@@ -169,9 +164,6 @@ class CAPTURE_EXPORT VideoCaptureOracle {
   // Default minimum size change period if SetMinSizeChangePeriod is not called.
   static constexpr base::TimeDelta kDefaultMinSizeChangePeriod =
       base::Seconds(3);
-
-  void SetLogCallback(
-      base::RepeatingCallback<void(const std::string&)> emit_log_cb);
 
   void Log(const std::string& message);
 

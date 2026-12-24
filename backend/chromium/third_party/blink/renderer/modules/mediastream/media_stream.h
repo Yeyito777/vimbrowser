@@ -145,7 +145,6 @@ class MODULES_EXPORT MediaStream final
   void RemoveTrackAndFireEvents(MediaStreamTrack*, DispatchEventTiming);
 
   void AddRemoteTrack(MediaStreamTrack*);
-  void RemoveRemoteTrack(MediaStreamTrack*);
 
   MediaStreamDescriptor* Descriptor() const { return descriptor_.Get(); }
 

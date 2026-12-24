@@ -498,16 +498,6 @@ class PeerConnectionStaticDeps {
         "WebRTC.PeerConnection.Duration.Worker", sample, base::Microseconds(1),
         base::Seconds(10), 50);
   }
-  static void LogTaskLatencyNetwork(base::TimeDelta sample) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "WebRTC.PeerConnection.Latency.Network", sample, base::Microseconds(1),
-        base::Seconds(10), 50);
-  }
-  static void LogTaskDurationNetwork(base::TimeDelta sample) {
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "WebRTC.PeerConnection.Duration.Network", sample, base::Microseconds(1),
-        base::Seconds(10), 50);
-  }
   static void LogTaskLatencySignaling(base::TimeDelta sample) {
     UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
         "WebRTC.PeerConnection.Latency.Signaling", sample,

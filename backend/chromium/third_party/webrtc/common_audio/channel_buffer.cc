@@ -40,16 +40,6 @@ ChannelBuffer<float>* IFChannelBuffer::fbuf() {
   return &fbuf_;
 }
 
-const ChannelBuffer<int16_t>* IFChannelBuffer::ibuf_const() const {
-  RefreshI();
-  return &ibuf_;
-}
-
-const ChannelBuffer<float>* IFChannelBuffer::fbuf_const() const {
-  RefreshF();
-  return &fbuf_;
-}
-
 void IFChannelBuffer::RefreshF() const {
   if (!fvalid_) {
     RTC_DCHECK(ivalid_);

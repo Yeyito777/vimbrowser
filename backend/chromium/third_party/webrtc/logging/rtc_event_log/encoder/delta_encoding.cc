@@ -150,12 +150,6 @@ class FixedLengthEncodingParameters final {
   uint64_t delta_mask() const { return delta_mask_; }
   uint64_t value_mask() const { return value_mask_; }
 
-  void SetSignedDeltas(bool signed_deltas) { signed_deltas_ = signed_deltas; }
-  void SetDeltaWidthBits(uint64_t delta_width_bits) {
-    delta_width_bits_ = delta_width_bits;
-    delta_mask_ = MaxUnsignedValueOfBitWidth(delta_width_bits);
-  }
-
  private:
   uint64_t delta_width_bits_;  // Normally const, but mutable in tests.
   bool signed_deltas_;         // Normally const, but mutable in tests.

@@ -693,17 +693,6 @@ void DcSctpTransport::ConnectTransportSignals() {
       });
 }
 
-void DcSctpTransport::DisconnectTransportSignals() {
-  RTC_DCHECK_RUN_ON(network_thread_);
-  if (!transport_) {
-    return;
-  }
-  transport_->UnsubscribeWritableState(this);
-  transport_->DeregisterReceivedPacketCallback(this);
-  transport_->SetOnCloseCallback(nullptr);
-  transport_->UnsubscribeDtlsTransportState(this);
-}
-
 void DcSctpTransport::OnTransportWritableState(
     PacketTransportInternal* transport) {
   RTC_DCHECK_RUN_ON(network_thread_);

@@ -40,10 +40,6 @@ void LinkCapacityEstimator::OnOveruseDetected(DataRate acknowledged_rate) {
   Update(acknowledged_rate, 0.05);
 }
 
-void LinkCapacityEstimator::OnProbeRate(DataRate probe_rate) {
-  Update(probe_rate, 0.5);
-}
-
 void LinkCapacityEstimator::Update(DataRate capacity_sample, double alpha) {
   double sample_kbps = capacity_sample.kbps();
   if (!estimate_kbps_.has_value()) {

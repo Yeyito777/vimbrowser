@@ -517,14 +517,4 @@ void TrackAudioRenderer::PushDataIntoShifter_Locked(
   audio_shifter_->Push(std::move(data), reference_time);
 }
 
-int TrackAudioRenderer::TotalFramesPushedForTesting() const {
-  base::AutoLock auto_lock(thread_lock_);
-  return total_frames_pushed_for_testing_;
-}
-
-int TrackAudioRenderer::FramesInAudioShifterForTesting() const {
-  base::AutoLock auto_lock(thread_lock_);
-  return audio_shifter_ ? audio_shifter_->frames_pushed_for_testing() : 0;
-}
-
 }  // namespace blink

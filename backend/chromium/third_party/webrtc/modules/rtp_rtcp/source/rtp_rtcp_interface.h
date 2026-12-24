@@ -181,10 +181,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
 
   virtual void SetRemoteSSRC(uint32_t ssrc) = 0;
 
-  // Called when the local ssrc changes (post initialization) for receive
-  // streams to match with send. Called on the packet receive thread/tq.
-  virtual void SetLocalSsrc(uint32_t ssrc) = 0;
-
   // **************************************************************************
   // Sender
   // **************************************************************************
@@ -198,11 +194,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
 
   virtual void RegisterSendPayloadFrequency(int payload_type,
                                             int payload_frequency) = 0;
-
-  // Unregisters a send payload.
-  // `payload_type` - payload type of codec
-  // Returns -1 on failure else 0.
-  virtual int32_t DeRegisterSendPayload(int8_t payload_type) = 0;
 
   virtual void SetExtmapAllowMixed(bool extmap_allow_mixed) = 0;
 
@@ -221,10 +212,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
 
   // Returns start timestamp.
   virtual uint32_t StartTimestamp() const = 0;
-
-  // Sets start timestamp. Start timestamp is set to a random value if this
-  // function is never called.
-  virtual void SetStartTimestamp(uint32_t timestamp) = 0;
 
   // Returns SequenceNumber.
   virtual uint16_t SequenceNumber() const = 0;
@@ -251,10 +238,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
   // Turns on/off sending RTX (RFC 4588). The modes can be set as a combination
   // of values of the enumerator RtxMode.
   virtual void SetRtxSendStatus(int modes) = 0;
-
-  // Returns status of sending RTX (RFC 4588). The returned value can be
-  // a combination of values of the enumerator RtxMode.
-  virtual int RtxSendStatus() const = 0;
 
   // Returns the SSRC used for RTX if set, otherwise a nullopt.
   virtual std::optional<uint32_t> RtxSsrc() const = 0;
@@ -296,12 +279,6 @@ class RtpRtcpInterface : public RtcpFeedbackSenderInterface {
                                  int64_t capture_time_ms,
                                  int payload_type,
                                  bool force_sender_report) = 0;
-
-  // Try to send the provided packet. Returns true iff packet matches any of
-  // the SSRCs for this module (media/rtx/fec etc) and was forwarded to the
-  // transport.
-  virtual bool TrySendPacket(std::unique_ptr<RtpPacketToSend> packet,
-                             const PacedPacketInfo& pacing_info) = 0;
 
   //  Returns true if the module can send media packets and the module is ready
   //  so send `packet` A RTP Sequence numbers may or may not have been assigned

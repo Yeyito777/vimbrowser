@@ -48,16 +48,6 @@ const ContentInfo* FindContentInfoByName(const ContentInfos& contents,
   return nullptr;
 }
 
-const ContentInfo* FindContentInfoByType(const ContentInfos& contents,
-                                         MediaProtocolType type) {
-  for (const auto& content : contents) {
-    if (content.type == type) {
-      return &content;
-    }
-  }
-  return nullptr;
-}
-
 }  // namespace
 
 ContentGroup::ContentGroup(std::string semantics)
@@ -122,35 +112,6 @@ ContentInfo* SessionDescription::GetContentByName(absl::string_view name) {
   return FindContentInfoByName(&contents_, name);
 }
 
-const MediaContentDescription* SessionDescription::GetContentDescriptionByName(
-    absl::string_view name) const {
-  const ContentInfo* cinfo = FindContentInfoByName(contents_, name);
-  if (cinfo == nullptr) {
-    return nullptr;
-  }
-
-  return cinfo->media_description();
-}
-
-MediaContentDescription* SessionDescription::GetContentDescriptionByName(
-    absl::string_view name) {
-  ContentInfo* cinfo = FindContentInfoByName(&contents_, name);
-  if (cinfo == nullptr) {
-    return nullptr;
-  }
-
-  return cinfo->media_description();
-}
-
-const ContentInfo* SessionDescription::FirstContentByType(
-    MediaProtocolType type) const {
-  return FindContentInfoByType(contents_, type);
-}
-
-const ContentInfo* SessionDescription::FirstContent() const {
-  return (contents_.empty()) ? nullptr : &(*contents_.begin());
-}
-
 void SessionDescription::AddContent(
     absl::string_view name,
     MediaProtocolType type,
@@ -185,31 +146,8 @@ void SessionDescription::AddContent(ContentInfo&& content) {
   contents_.push_back(std::move(content));
 }
 
-bool SessionDescription::RemoveContentByName(absl::string_view name) {
-  for (ContentInfos::iterator content = contents_.begin();
-       content != contents_.end(); ++content) {
-    if (content->mid() == name) {
-      contents_.erase(content);
-      return true;
-    }
-  }
-
-  return false;
-}
-
 void SessionDescription::AddTransportInfo(const TransportInfo& transport_info) {
   transport_infos_.push_back(transport_info);
-}
-
-bool SessionDescription::RemoveTransportInfoByName(absl::string_view name) {
-  for (TransportInfos::iterator transport_info = transport_infos_.begin();
-       transport_info != transport_infos_.end(); ++transport_info) {
-    if (transport_info->content_name == name) {
-      transport_infos_.erase(transport_info);
-      return true;
-    }
-  }
-  return false;
 }
 
 const TransportInfo* SessionDescription::GetTransportInfoByName(
@@ -252,17 +190,6 @@ bool SessionDescription::HasGroup(absl::string_view name) const {
     }
   }
   return false;
-}
-
-const ContentGroup* SessionDescription::GetGroupByName(
-    absl::string_view name) const {
-  for (ContentGroups::const_iterator iter = content_groups_.begin();
-       iter != content_groups_.end(); ++iter) {
-    if (iter->semantics() == name) {
-      return &(*iter);
-    }
-  }
-  return nullptr;
 }
 
 std::vector<const ContentGroup*> SessionDescription::GetGroupsByName(

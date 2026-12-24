@@ -54,7 +54,3 @@ size_t WebRtcG711_DecodeU(const uint8_t* encoded,
   return len;
 }
 
-int16_t WebRtcG711_Version(char* version, int16_t lenBytes) {
-  strncpy(version, "2.0.0", lenBytes);
-  return 0;
-}

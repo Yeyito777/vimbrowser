@@ -214,16 +214,6 @@ void RTCEncodedAudioStreamTransformer::ResetTransformerCallback() {
   transformer_callback_.Reset();
 }
 
-bool RTCEncodedAudioStreamTransformer::HasTransformerCallback() {
-  base::AutoLock locker(source_lock_);
-  return !!transformer_callback_;
-}
-
-bool RTCEncodedAudioStreamTransformer::HasTransformedFrameCallback() const {
-  base::AutoLock locker(sink_lock_);
-  return !!send_frame_to_sink_cb_;
-}
-
 webrtc::scoped_refptr<webrtc::FrameTransformerInterface>
 RTCEncodedAudioStreamTransformer::Delegate() {
   return delegate_;

@@ -43,7 +43,6 @@ class AudioEncoderMultiChannelOpusImpl final : public AudioEncoder {
       const AudioEncoderMultiChannelOpusImpl&) = delete;
 
   // Static interface for use by BuiltinAudioEncoderFactory.
-  static constexpr const char* GetPayloadName() { return "multiopus"; }
   static std::optional<AudioCodecInfo> QueryAudioEncoder(
       const SdpAudioFormat& format);
 
@@ -77,7 +76,6 @@ class AudioEncoderMultiChannelOpusImpl final : public AudioEncoder {
   bool RecreateEncoderInstance(AudioEncoderMultiChannelOpusConfig config);
   bool RecreateEncoderInstance();
   void SetFrameLength(int frame_length_ms);
-  void SetNumChannelsToEncode(size_t num_channels_to_encode);
   void SetProjectedPacketLossRate(float fraction);
 
   AudioEncoderMultiChannelOpusConfig config_;

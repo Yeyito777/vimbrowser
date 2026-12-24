@@ -193,10 +193,6 @@ class MODULES_EXPORT PeerConnectionDependencyFactory
   // ExecutionContextLifecycleObserver:
   void ContextDestroyed() override;
 
-  // Functions related to Stun probing trial to determine how fast we could send
-  // Stun request without being dropped by NAT.
-  void TryScheduleStunProbeTrial();
-
   // Creates |pc_factory_|, which in turn is used for
   // creating PeerConnection objects.
   void CreatePeerConnectionFactory();

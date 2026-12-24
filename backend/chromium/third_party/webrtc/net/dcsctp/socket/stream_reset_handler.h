@@ -153,11 +153,6 @@ class StreamResetHandler {
     // with a new sequence number.
     bool has_been_sent() const { return req_seq_nbr_.has_value(); }
 
-    // If the receiver can't apply the request yet (and answered "In Progress"),
-    // this will be called to prepare the request to be retransmitted at a later
-    // time.
-    void PrepareRetransmission() { req_seq_nbr_ = std::nullopt; }
-
     // If the request hasn't been sent yet, this assigns it a request number.
     void PrepareToSend(ReconfigRequestSN new_req_seq_nbr) {
       req_seq_nbr_ = new_req_seq_nbr;

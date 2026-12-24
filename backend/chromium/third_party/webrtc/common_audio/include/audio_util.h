@@ -103,22 +103,6 @@ inline float FloatS16ToDbfs(float v) {
   return 20.0f * std::log10(v) + kMinDbfs;
 }
 
-// Copy audio from `src` channels to `dest` channels unless `src` and `dest`
-// point to the same address. `src` and `dest` must have the same number of
-// channels, and there must be sufficient space allocated in `dest`.
-// TODO: b/335805780 - Accept ArrayView.
-template <typename T>
-void CopyAudioIfNeeded(const T* const* src,
-                       int num_frames,
-                       int num_channels,
-                       T* const* dest) {
-  for (int i = 0; i < num_channels; ++i) {
-    if (src[i] != dest[i]) {
-      std::copy(src[i], src[i] + num_frames, dest[i]);
-    }
-  }
-}
-
 // Deinterleave audio from `interleaved` to the channel buffers pointed to
 // by `deinterleaved`. There must be sufficient space allocated in the
 // `deinterleaved` buffers (`num_channel` buffers with `samples_per_channel`

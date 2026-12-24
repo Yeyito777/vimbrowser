@@ -72,18 +72,6 @@ class MODULES_EXPORT WebRtcMediaStreamTrackAdapter
   bool IsEqual(MediaStreamComponent* component);
 
   // For testing.
-  blink::WebRtcAudioSink* GetLocalTrackAudioSinkForTesting() {
-    return local_track_audio_sink_.get();
-  }
-  blink::MediaStreamVideoWebRtcSink* GetLocalTrackVideoSinkForTesting() {
-    return local_track_video_sink_.get();
-  }
-  blink::RemoteAudioTrackAdapter* GetRemoteAudioTrackAdapterForTesting() {
-    return remote_audio_track_adapter_.get();
-  }
-  blink::RemoteVideoTrackAdapter* GetRemoteVideoTrackAdapterForTesting() {
-    return remote_video_track_adapter_.get();
-  }
 
  protected:
   friend class ThreadSafeRefCounted<WebRtcMediaStreamTrackAdapter,

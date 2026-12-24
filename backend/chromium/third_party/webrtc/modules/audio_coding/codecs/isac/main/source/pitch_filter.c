@@ -394,10 +394,3 @@ void WebRtcIsac_PitchfilterPre_gains(
               out_dg);
 }
 
-void WebRtcIsac_PitchfilterPost(double* in_data,
-                                double* out_data,
-                                PitchFiltstr* pf_state,
-                                double* lags,
-                                double* gains) {
-  FilterFrame(in_data, pf_state, lags, gains, kPitchFilterPost, out_data, NULL);
-}

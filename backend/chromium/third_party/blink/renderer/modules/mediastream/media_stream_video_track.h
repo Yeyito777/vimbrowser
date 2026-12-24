@@ -109,9 +109,6 @@ class MODULES_EXPORT MediaStreamVideoTrack : public MediaStreamTrackPlatform {
       const VideoCaptureNotifyFrameDroppedCB& callback);
   void RemoveSink(WebMediaStreamSink* sink);
 
-  // Returns the number of currently connected sinks.
-  size_t CountSinks() const;
-
   // Adds |callback| for encoded frame output on the video task runner. The
   // function will cause generation of a keyframe from the source. Encoded sinks
   // are not secure.
@@ -191,10 +188,6 @@ class MODULES_EXPORT MediaStreamVideoTrack : public MediaStreamTrackPlatform {
   // Statistics API since such frames were delivered to the sink before drop.
   void OnSinkDroppedFrame(media::VideoCaptureFrameDropReason reason);
 
-  bool IsRefreshFrameTimerRunningForTesting() {
-    return refresh_timer_.IsRunning();
-  }
-
   void SetIsScreencastForTesting(bool is_screencast) {
     is_screencast_ = is_screencast;
   }
@@ -204,11 +197,6 @@ class MODULES_EXPORT MediaStreamVideoTrack : public MediaStreamTrackPlatform {
   }
 
   bool UsingAlpha() const;
-
-  // Return either the configured target size, or the size of the last observed
-  // frame. If both happened - return the more recent. If neither happened -
-  // return gfx::Size(0, 0).
-  gfx::Size GetVideoSize() const;
 
   // After this many frame drops of the same reason, we skip logging
   // Media.VideoCapture.Track.FrameDrop UMAs.
@@ -231,7 +219,6 @@ class MODULES_EXPORT MediaStreamVideoTrack : public MediaStreamTrackPlatform {
                            PreservesColorSpace);
   FRIEND_TEST_ALL_PREFIXES(PepperToVideoTrackAdapterTest, PutFrame);
 
-  void UpdateSourceCapturingSecure();
   void UpdateSourceHasConsumers();
 
   void RequestRefreshFrame();

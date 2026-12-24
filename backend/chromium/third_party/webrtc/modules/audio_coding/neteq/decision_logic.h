@@ -79,8 +79,6 @@ class DecisionLogic : public NetEqController {
                                    bool should_update_stats,
                                    const PacketArrivedInfo& info) override;
 
-  void RegisterEmptyPacket() override {}
-
   bool SetMaximumDelay(int delay_ms) override {
     return delay_constraints_.SetMaximumDelay(delay_ms);
   }
@@ -102,9 +100,6 @@ class DecisionLogic : public NetEqController {
   size_t noise_fast_forward() const override { return noise_fast_forward_; }
   size_t packet_length_samples() const override {
     return packet_length_samples_;
-  }
-  void set_packet_length_samples(size_t value) override {
-    packet_length_samples_ = value;
   }
   void set_prev_time_scale(bool value) override { prev_time_scale_ = value; }
 
@@ -138,9 +133,6 @@ class DecisionLogic : public NetEqController {
   bool TimescaleAllowed() const {
     return !timescale_countdown_ || timescale_countdown_->Finished();
   }
-
-  // Checks if the current (filtered) buffer level is under the target level.
-  bool UnderTargetLevel() const;
 
   // Checks if an ongoing concealment should be continued due to low buffer
   // level, even though the next packet is available.

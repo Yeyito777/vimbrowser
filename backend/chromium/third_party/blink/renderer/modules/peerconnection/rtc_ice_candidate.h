@@ -80,8 +80,6 @@ class MODULES_EXPORT RTCIceCandidate final : public ScriptWrappable {
 
   ScriptObject toJSONForBinding(ScriptState*);
 
-  RTCIceCandidatePlatform* PlatformCandidate() const;
-
   void Trace(Visitor*) const override;
 
  private:

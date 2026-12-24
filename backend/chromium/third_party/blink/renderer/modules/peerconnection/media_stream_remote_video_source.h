@@ -58,9 +58,6 @@ class MODULES_EXPORT MediaStreamRemoteVideoSource
 
   // Used by tests to test that a frame can be received and that the
   // MediaStreamRemoteVideoSource behaves as expected.
-  webrtc::VideoSinkInterface<webrtc::VideoFrame>* SinkInterfaceForTesting();
-  webrtc::VideoSinkInterface<webrtc::RecordableEncodedFrame>*
-  EncodedSinkInterfaceForTesting();
 
  private:
   void OnChanged(webrtc::MediaStreamTrackInterface::TrackState state);

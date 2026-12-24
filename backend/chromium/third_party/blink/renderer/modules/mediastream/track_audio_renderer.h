@@ -84,9 +84,6 @@ class MODULES_EXPORT TrackAudioRenderer
   void SwitchOutputDevice(const std::string& device_id,
                           media::OutputDeviceStatusCB callback) override;
 
-  int TotalFramesPushedForTesting() const;
-  int FramesInAudioShifterForTesting() const;
-
  protected:
   ~TrackAudioRenderer() override;
 

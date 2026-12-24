@@ -300,16 +300,6 @@ const ContentInfo* FindTransceiverMSection(
              : nullptr;
 }
 
-// If the direction is "recvonly" or "inactive", treat the description
-// as containing no streams.
-// See: https://code.google.com/p/webrtc/issues/detail?id=5054
-std::vector<StreamParams> GetActiveStreams(
-    const MediaContentDescription* desc) {
-  return RtpTransceiverDirectionHasSend(desc->direction())
-             ? desc->streams()
-             : std::vector<StreamParams>();
-}
-
 // Logic to decide if an m= section can be recycled. This means that the new
 // m= section is not rejected, but the old local or remote m= section is
 // rejected. `old_content_one` and `old_content_two` refer to the m= section
@@ -922,20 +912,6 @@ std::string GenerateRtcpCname() {
   return cname;
 }
 
-// Check if we can send `new_stream` on a PeerConnection.
-bool CanAddLocalMediaStream(StreamCollectionInterface* current_streams,
-                            MediaStreamInterface* new_stream) {
-  if (!new_stream || !current_streams) {
-    return false;
-  }
-  if (current_streams->find(new_stream->id()) != nullptr) {
-    RTC_LOG(LS_ERROR) << "MediaStream with ID " << new_stream->id()
-                      << " is already added.";
-    return false;
-  }
-  return true;
-}
-
 bool ContentHasHeaderExtension(const ContentInfo& content_info,
                                absl::string_view header_extension_uri) {
   for (const RtpExtension& rtp_header_extension :
@@ -1208,8 +1184,6 @@ class SdpOfferAnswerHandler::ImplicitCreateSessionDescriptionObserver
       std::function<void()> operation_complete_callback) {
     operation_complete_callback_ = std::move(operation_complete_callback);
   }
-
-  bool was_called() const { return was_called_; }
 
   void OnSuccess(SessionDescriptionInterface* desc_ptr) override {
     RTC_DCHECK(!was_called_);

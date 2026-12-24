@@ -54,24 +54,6 @@ VideoCodecType GetVideoCodecType(absl::string_view codec_name) {
   RTC_FATAL() << "Codec name " << codec_name << " is not supported.";
 }
 
-// Creates a new buffer and copies the pixel data. While the copying is done,
-// the type of the buffer is changed from `I420BufferInterface` to `I420Buffer`.
-// Observe also that the padding bytes are removed.
-scoped_refptr<I420Buffer> GetAsI420Buffer(
-    const scoped_refptr<I420BufferInterface> i420_buffer_interface) {
-  // Note: `I420Buffer::Copy` removes padding bytes.
-  // I.e. if the input is to the left the output will be as to the right.
-  // +------+--+      +------+
-  // |      |  |      |      |
-  // |  Y   |P |  --> |  Y   |
-  // |      |  |      |      |
-  // +------+--+      +------+
-  scoped_refptr<I420Buffer> frame_as_i420_buffer =
-      I420Buffer::Copy(*i420_buffer_interface);
-  RTC_DCHECK_EQ(frame_as_i420_buffer->StrideY(), frame_as_i420_buffer->width());
-  return frame_as_i420_buffer;
-}
-
 int GetSpatialLayerId(const EncodedImage& encoded_image) {
   return std::max(encoded_image.SpatialIndex().value_or(0),
                   encoded_image.SimulcastIndex().value_or(0));

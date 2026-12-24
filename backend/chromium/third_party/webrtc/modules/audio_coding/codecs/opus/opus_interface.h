@@ -172,8 +172,6 @@ int16_t WebRtcOpus_SetMaxPlaybackRate(OpusEncInst* inst, int32_t frequency_hz);
  * Return value              :  0 - Success
  *                             -1 - Error
  */
-int16_t WebRtcOpus_GetMaxPlaybackRate(OpusEncInst* const inst,
-                                      int32_t* result_hz);
 
 /* TODO(minyue): Check whether an API to check the FEC and the packet loss rate
  * is needed. It might not be very useful since there are not many use cases and
@@ -243,7 +241,6 @@ int16_t WebRtcOpus_DisableDtx(OpusEncInst* inst);
  *                              1 - Encoder uses DTX.
  *                             -1 - Error.
  */
-int16_t WebRtcOpus_GetUseDtx(OpusEncInst* inst);
 
 /****************************************************************************
  * WebRtcOpus_GetUseDtx()
@@ -320,7 +317,6 @@ int16_t WebRtcOpus_SetComplexity(OpusEncInst* inst, int32_t complexity);
  * Return value              :  0 - Success
  *                             -1 - Error
  */
-int16_t WebRtcOpus_SetForceChannels(OpusEncInst* inst, size_t num_channels);
 
 int16_t WebRtcOpus_DecoderCreate(OpusDecInst** inst,
                                  size_t channels,
@@ -362,7 +358,6 @@ int16_t WebRtcOpus_DecoderFree(OpusDecInst* inst);
  *
  * This function returns the number of channels created for Opus decoder.
  */
-size_t WebRtcOpus_DecoderChannels(OpusDecInst* inst);
 
 /****************************************************************************
  * WebRtcOpus_DecoderInit(...)
@@ -501,8 +496,6 @@ int WebRtcOpus_PacketHasFec(const uint8_t* payload,
  *                                 1 - at least one frame had the VAD flag set.
  *                                -1 - VAD status could not be determined.
  */
-int WebRtcOpus_PacketHasVoiceActivity(const uint8_t* payload,
-                                      size_t payload_length_bytes);
 
 #ifdef __cplusplus
 }  // extern "C"

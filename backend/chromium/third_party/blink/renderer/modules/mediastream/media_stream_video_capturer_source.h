@@ -66,8 +66,6 @@ class MODULES_EXPORT MediaStreamVideoCapturerSource
       mojo::PendingRemote<mojom::blink::MediaStreamDispatcherHost>
           dispatcher_host);
 
-  VideoCapturerSource* GetSourceForTesting();
-
  private:
   friend class MediaStreamVideoCapturerSourceTest;
   FRIEND_TEST_ALL_PREFIXES(MediaStreamVideoCapturerSourceTest, StartAndStop);

@@ -111,9 +111,6 @@ class RetransmissionQueue {
   // bytes that may be in-flight.
   size_t cwnd() const { return cwnd_; }
 
-  // Overrides the current congestion window size.
-  void set_cwnd(size_t cwnd) { cwnd_ = cwnd; }
-
   // Returns the current receiver window size.
   size_t rwnd() const { return rwnd_; }
 
@@ -185,10 +182,6 @@ class RetransmissionQueue {
   // If the congestion control is in "fast recovery mode", this may be exited
   // now.
   void MaybeExitFastRecovery(UnwrappedTSN cumulative_tsn_ack);
-
-  // If chunks have been ACKed, stop the retransmission timer.
-  void StopT3RtxTimerOnIncreasedCumulativeTsnAck(
-      UnwrappedTSN cumulative_tsn_ack);
 
   // Update the congestion control algorithm given as the cumulative ack TSN
   // value has increased, as reported in an incoming SACK chunk.

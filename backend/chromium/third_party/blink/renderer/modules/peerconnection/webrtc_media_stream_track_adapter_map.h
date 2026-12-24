@@ -49,12 +49,6 @@ class MODULES_EXPORT WebRtcMediaStreamTrackAdapterMap
       return adapter_->webrtc_track();
     }
 
-    // Warning: Holding an external reference to the adapter will prevent
-    // |~AdapterRef| from disposing the adapter.
-    blink::WebRtcMediaStreamTrackAdapter* GetAdapterForTesting() const {
-      return adapter_.get();
-    }
-
    private:
     friend class WebRtcMediaStreamTrackAdapterMap;
 
@@ -94,22 +88,7 @@ class MODULES_EXPORT WebRtcMediaStreamTrackAdapterMap
   // removed from the map. References must be destroyed on the main thread.
   std::unique_ptr<AdapterRef> GetOrCreateLocalTrackAdapter(
       MediaStreamComponent* component);
-  size_t GetLocalTrackCount() const;
 
-  // Gets a new reference to the remote track adapter. When all references are
-  // destroyed the adapter is disposed and removed from the map. This method can
-  // be called from any thread, but references must be destroyed on the main
-  // thread. The adapter is a associated with a blink and webrtc track, lookup
-  // works by either track.
-  // First variety: If an adapter exists it will already be initialized, if one
-  // does not exist null is returned.
-  std::unique_ptr<AdapterRef> GetRemoteTrackAdapter(
-      MediaStreamComponent* component);
-  // Second variety: If an adapter exists it may or may not be initialized, see
-  // |AdapterRef::is_initialized|. If an adapter does not exist null is
-  // returned.
-  std::unique_ptr<AdapterRef> GetRemoteTrackAdapter(
-      webrtc::MediaStreamTrackInterface* webrtc_track);
   // Invoke on the webrtc signaling thread. Gets a new reference to the remote
   // track adapter for the webrtc track. If no adapter exists for the track one
   // is created and initialization completes on the main thread in a post. When
@@ -117,7 +96,6 @@ class MODULES_EXPORT WebRtcMediaStreamTrackAdapterMap
   // map. References must be destroyed on the main thread.
   std::unique_ptr<AdapterRef> GetOrCreateRemoteTrackAdapter(
       scoped_refptr<webrtc::MediaStreamTrackInterface> webrtc_track);
-  size_t GetRemoteTrackCount() const;
 
  private:
   friend class ThreadSafeRefCounted<WebRtcMediaStreamTrackAdapterMap>;

@@ -183,15 +183,6 @@ IPAddress IPAddress::Normalized() const {
   return IPAddress(addr);
 }
 
-IPAddress IPAddress::AsIPv6Address() const {
-  if (family_ != AF_INET) {
-    return *this;
-  }
-  in6_addr v6addr = kV4MappedPrefix;
-  ::memcpy(&v6addr.s6_addr[12], &u_.ip4.s_addr, sizeof(u_.ip4.s_addr));
-  return IPAddress(v6addr);
-}
-
 bool InterfaceAddress::operator==(const InterfaceAddress& other) const {
   return ipv6_flags_ == other.ipv6_flags() &&
          static_cast<const IPAddress&>(*this) == other;
@@ -256,22 +247,6 @@ in_addr ExtractMappedAddress(const in6_addr& in6) {
   in_addr ipv4;
   ::memcpy(&ipv4.s_addr, &in6.s6_addr[12], sizeof(ipv4.s_addr));
   return ipv4;
-}
-
-bool IPFromAddrInfo(struct addrinfo* info, IPAddress* out) {
-  if (!info || !info->ai_addr) {
-    return false;
-  }
-  if (info->ai_addr->sa_family == AF_INET) {
-    sockaddr_in* addr = reinterpret_cast<sockaddr_in*>(info->ai_addr);
-    *out = IPAddress(addr->sin_addr);
-    return true;
-  } else if (info->ai_addr->sa_family == AF_INET6) {
-    sockaddr_in6* addr = reinterpret_cast<sockaddr_in6*>(info->ai_addr);
-    *out = IPAddress(addr->sin6_addr);
-    return true;
-  }
-  return false;
 }
 
 bool IPFromString(absl::string_view str, IPAddress* out) {
@@ -401,61 +376,6 @@ IPAddress TruncateIP(const IPAddress& ip, int length) {
   return IPAddress();
 }
 
-int CountIPMaskBits(const IPAddress& mask) {
-  uint32_t word_to_count = 0;
-  int bits = 0;
-  switch (mask.family()) {
-    case AF_INET: {
-      word_to_count = NetworkToHost32(mask.ipv4_address().s_addr);
-      break;
-    }
-    case AF_INET6: {
-      in6_addr v6addr = mask.ipv6_address();
-      const uint32_t* v6_as_ints =
-          reinterpret_cast<const uint32_t*>(&v6addr.s6_addr);
-      int i = 0;
-      for (; i < 4; ++i) {
-        if (v6_as_ints[i] != 0xFFFFFFFF) {
-          break;
-        }
-      }
-      if (i < 4) {
-        word_to_count = NetworkToHost32(v6_as_ints[i]);
-      }
-      bits = (i * 32);
-      break;
-    }
-    default: {
-      return 0;
-    }
-  }
-  if (word_to_count == 0) {
-    return bits;
-  }
-
-  // Public domain bit-twiddling hack from:
-  // http://graphics.stanford.edu/~seander/bithacks.html
-  // Counts the trailing 0s in the word.
-  unsigned int zeroes = 32;
-  // This could also be written word_to_count &= -word_to_count, but
-  // MSVC emits warning C4146 when negating an unsigned number.
-  word_to_count &= ~word_to_count + 1;  // Isolate lowest set bit.
-  if (word_to_count)
-    zeroes--;
-  if (word_to_count & 0x0000FFFF)
-    zeroes -= 16;
-  if (word_to_count & 0x00FF00FF)
-    zeroes -= 8;
-  if (word_to_count & 0x0F0F0F0F)
-    zeroes -= 4;
-  if (word_to_count & 0x33333333)
-    zeroes -= 2;
-  if (word_to_count & 0x55555555)
-    zeroes -= 1;
-
-  return bits + (32 - zeroes);
-}
-
 bool IPIsHelper(const IPAddress& ip, const in6_addr& tomatch, int length) {
   // Helper method for checking IP prefix matches (but only on whole byte
   // lengths). Length is in bits.
@@ -550,26 +470,6 @@ int IPAddressPrecedence(const IPAddress& ip) {
     }
   }
   return 0;
-}
-
-IPAddress GetLoopbackIP(int family) {
-  if (family == AF_INET) {
-    return IPAddress(INADDR_LOOPBACK);
-  }
-  if (family == AF_INET6) {
-    return IPAddress(in6addr_loopback);
-  }
-  return IPAddress();
-}
-
-IPAddress GetAnyIP(int family) {
-  if (family == AF_INET) {
-    return IPAddress(INADDR_ANY);
-  }
-  if (family == AF_INET6) {
-    return IPAddress(in6addr_any);
-  }
-  return IPAddress();
 }
 
 }  // namespace webrtc

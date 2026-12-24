@@ -45,9 +45,6 @@ struct CAPTURE_EXPORT VideoCaptureFeedback {
     return !(*this == other);
   }
 
-  VideoCaptureFeedback& WithUtilization(float utilization);
-  VideoCaptureFeedback& WithMaxFramerate(float max_framerate_fps);
-  VideoCaptureFeedback& WithMaxPixels(int max_pixels);
   VideoCaptureFeedback& RequireMapped(bool require);
 
   // Combine constraints of two different sinks resulting in constraints fitting

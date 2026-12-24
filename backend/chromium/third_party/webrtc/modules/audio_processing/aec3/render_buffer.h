@@ -77,9 +77,6 @@ class RenderBuffer {
                     std::array<float, kFftLengthBy2Plus1>* X2_shorter,
                     std::array<float, kFftLengthBy2Plus1>* X2_longer) const;
 
-  // Gets the recent activity seen in the render signal.
-  bool GetRenderActivity() const { return render_activity_; }
-
   // Specifies the recent activity seen in the render signal.
   void SetRenderActivity(bool activity) { render_activity_ = activity; }
 

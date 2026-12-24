@@ -50,14 +50,6 @@ void ScreenCapturerHelper::TakeInvalidRegion(DesktopRegion* invalid_region) {
   }
 }
 
-void ScreenCapturerHelper::SetLogGridSize(int log_grid_size) {
-  log_grid_size_ = log_grid_size;
-}
-
-const DesktopSize& ScreenCapturerHelper::size_most_recent() const {
-  return size_most_recent_;
-}
-
 void ScreenCapturerHelper::set_size_most_recent(const DesktopSize& size) {
   size_most_recent_ = size;
 }

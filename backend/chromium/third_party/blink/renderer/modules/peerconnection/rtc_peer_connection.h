@@ -302,8 +302,6 @@ class MODULES_EXPORT RTCPeerConnection final
   }
 
   // For testing; exported to testing/InternalWebRTCPeerConnection
-  static int PeerConnectionCount();
-  static int PeerConnectionCountLimit();
 
   static void GenerateCertificateCompleted(
       ScriptPromiseResolver<RTCCertificate>* resolver,
@@ -353,7 +351,6 @@ class MODULES_EXPORT RTCPeerConnection final
   void ScheduleDispatchEvent(Event*);
   void ScheduleDispatchEvent(Event*, BoolFunction);
   void DispatchScheduledEvents();
-  MediaStreamTrack* GetTrackForTesting(MediaStreamComponent*) const;
   RTCRtpSender* FindSenderForTrackAndStream(MediaStreamTrack*, MediaStream*);
   HeapVector<Member<RTCRtpSender>>::iterator FindSender(
       const RTCRtpSenderPlatform& web_sender);

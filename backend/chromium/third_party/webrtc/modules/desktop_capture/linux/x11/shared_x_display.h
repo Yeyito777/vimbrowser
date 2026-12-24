@@ -60,8 +60,6 @@ class RTC_EXPORT SharedXDisplay : public RefCountedNonVirtual<SharedXDisplay> {
   // Processes pending XEvents, calling corresponding event handlers.
   void ProcessPendingXEvents();
 
-  void IgnoreXServerGrabs();
-
   ~SharedXDisplay();
 
   SharedXDisplay(const SharedXDisplay&) = delete;

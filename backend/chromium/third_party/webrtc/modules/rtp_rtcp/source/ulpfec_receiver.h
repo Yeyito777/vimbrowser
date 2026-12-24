@@ -53,8 +53,6 @@ class UlpfecReceiver {
 
   void ProcessReceivedFec();
 
-  FecPacketCounter GetPacketCounter() const;
-
  private:
   const uint32_t ssrc_;
   const int ulpfec_payload_type_;

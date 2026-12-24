@@ -150,10 +150,6 @@ void ModuleRtpRtcpImpl2::SetRtxSendStatus(int mode) {
   rtp_sender_->packet_generator.SetRtxStatus(mode);
 }
 
-int ModuleRtpRtcpImpl2::RtxSendStatus() const {
-  return rtp_sender_ ? rtp_sender_->packet_generator.RtxStatus() : kRtxOff;
-}
-
 void ModuleRtpRtcpImpl2::SetRtxSendPayloadType(int payload_type,
                                                int associated_payload_type) {
   rtp_sender_->packet_generator.SetRtxPayloadType(payload_type,
@@ -175,20 +171,8 @@ void ModuleRtpRtcpImpl2::RegisterSendPayloadFrequency(int payload_type,
   rtcp_sender_.SetRtpClockRate(payload_type, payload_frequency);
 }
 
-int32_t ModuleRtpRtcpImpl2::DeRegisterSendPayload(
-    const int8_t /* payload_type */) {
-  return 0;
-}
-
 uint32_t ModuleRtpRtcpImpl2::StartTimestamp() const {
   return rtp_sender_->packet_generator.TimestampOffset();
-}
-
-// Configure start timestamp, default is a random number.
-void ModuleRtpRtcpImpl2::SetStartTimestamp(const uint32_t timestamp) {
-  rtcp_sender_.SetTimestampOffset(timestamp);
-  rtp_sender_->packet_generator.SetTimestampOffset(timestamp);
-  rtp_sender_->packet_sender.SetTimestampOffset(timestamp);
 }
 
 uint16_t ModuleRtpRtcpImpl2::SequenceNumber() const {
@@ -377,16 +361,6 @@ void ModuleRtpRtcpImpl2::SendPacket(std::unique_ptr<RtpPacketToSend> packet,
   RTC_DCHECK_RUN_ON(&rtp_sender_->sequencing_checker);
   RTC_DCHECK(CanSendPacket(*packet));
   rtp_sender_->packet_sender.SendPacket(std::move(packet), pacing_info);
-}
-
-bool ModuleRtpRtcpImpl2::TrySendPacket(std::unique_ptr<RtpPacketToSend> packet,
-                                       const PacedPacketInfo& pacing_info) {
-  if (!packet || !CanSendPacket(*packet)) {
-    return false;
-  }
-  AssignSequenceNumber(*packet);
-  SendPacket(std::move(packet), pacing_info);
-  return true;
 }
 
 void ModuleRtpRtcpImpl2::OnBatchComplete() {
@@ -667,12 +641,6 @@ void ModuleRtpRtcpImpl2::SetRemoteSSRC(const uint32_t ssrc) {
   // Inform about the incoming SSRC.
   rtcp_sender_.SetRemoteSSRC(ssrc);
   rtcp_receiver_.SetRemoteSSRC(ssrc);
-}
-
-void ModuleRtpRtcpImpl2::SetLocalSsrc(uint32_t local_ssrc) {
-  RTC_DCHECK_RUN_ON(&rtcp_thread_checker_);
-  rtcp_receiver_.set_local_media_ssrc(local_ssrc);
-  rtcp_sender_.SetSsrc(local_ssrc);
 }
 
 RtpSendRates ModuleRtpRtcpImpl2::GetSendRates() const {

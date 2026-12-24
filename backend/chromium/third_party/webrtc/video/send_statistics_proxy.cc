@@ -1266,12 +1266,6 @@ void SendStatisticsProxy::OnEncoderInternalScalerUpdate(bool is_scaled) {
   UpdateAdaptationStats();
 }
 
-// TODO(asapersson): Include fps changes.
-void SendStatisticsProxy::OnInitialQualityResolutionAdaptDown() {
-  MutexLock lock(&mutex_);
-  ++uma_container_->initial_quality_changes_.down;
-}
-
 void SendStatisticsProxy::TryUpdateInitialQualityResolutionAdaptUp(
     std::optional<int> old_quality_downscales,
     std::optional<int> updated_quality_downscales) {

@@ -40,18 +40,6 @@ std::optional<int> MovingAverage::GetAverageRoundedDown() const {
   return sum_ / Size();
 }
 
-std::optional<int> MovingAverage::GetAverageRoundedToClosest() const {
-  if (count_ == 0)
-    return std::nullopt;
-  return (sum_ + Size() / 2) / Size();
-}
-
-std::optional<double> MovingAverage::GetUnroundedAverage() const {
-  if (count_ == 0)
-    return std::nullopt;
-  return sum_ / static_cast<double>(Size());
-}
-
 void MovingAverage::Reset() {
   count_ = 0;
   sum_ = 0;

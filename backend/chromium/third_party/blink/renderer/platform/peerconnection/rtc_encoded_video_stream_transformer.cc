@@ -362,21 +362,6 @@ void RTCEncodedVideoStreamTransformer::ResetTransformerCallback() {
   transformer_callback_.Reset();
 }
 
-bool RTCEncodedVideoStreamTransformer::HasTransformerCallback() {
-  base::AutoLock locker(source_lock_);
-  return !!transformer_callback_;
-}
-
-bool RTCEncodedVideoStreamTransformer::HasTransformedFrameSinkCallback(
-    uint32_t ssrc) const {
-  base::AutoLock locker(sink_lock_);
-  for (const auto& sink_callbacks : send_frame_to_sink_callbacks_) {
-    if (sink_callbacks.first == ssrc)
-      return true;
-  }
-  return false;
-}
-
 webrtc::scoped_refptr<webrtc::FrameTransformerInterface>
 RTCEncodedVideoStreamTransformer::Delegate() {
   return delegate_;

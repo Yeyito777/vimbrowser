@@ -238,14 +238,6 @@ class PLATFORM_EXPORT WebRtcVideoFrameAdapter
       int scaled_width,
       int scaled_height) override;
 
-  // If this exact size has been hard-applied by wrapping or using a pre-scaled
-  // media::VideoFrame, the associated media::VideoFrame is returned (the
-  // wrapping or original). If this size has not been hard-applied, or it was
-  // hard-applied by scaling a previously adapted webrtc::VideoFrameBuffer, then
-  // null is returned.
-  scoped_refptr<media::VideoFrame> GetAdaptedVideoBufferForTesting(
-      const ScaledBufferSize& size);
-
   std::string storage_representation() const override;
 
   void PrepareMappedBufferAsync(

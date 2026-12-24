@@ -110,14 +110,6 @@ PlatformThread PlatformThread::SpawnJoinable(
                      /*joinable=*/true);
 }
 
-PlatformThread PlatformThread::SpawnDetached(
-    absl::AnyInvocable<void() &&> thread_function,
-    absl::string_view name,
-    ThreadAttributes attributes) {
-  return SpawnThread(std::move(thread_function), name, attributes,
-                     /*joinable=*/false);
-}
-
 std::optional<PlatformThread::Handle> PlatformThread::GetHandle() const {
   return handle_;
 }

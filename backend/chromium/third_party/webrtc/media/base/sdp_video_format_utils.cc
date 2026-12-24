@@ -59,19 +59,6 @@ H264Level H264LevelMin(H264Level a, H264Level b) {
   return H264LevelIsLess(a, b) ? a : b;
 }
 
-std::optional<int> ParsePositiveNumberFromParams(
-    const CodecParameterMap& params,
-    const char* parameter_name) {
-  const auto max_frame_rate_it = params.find(parameter_name);
-  if (max_frame_rate_it == params.end())
-    return std::nullopt;
-
-  const std::optional<int> i = StringToNumber<int>(max_frame_rate_it->second);
-  if (!i.has_value() || i.value() <= 0)
-    return std::nullopt;
-  return i;
-}
-
 #ifdef RTC_ENABLE_H265
 // Compares two H265Level and return the smaller.
 H265Level H265LevelMin(H265Level a, H265Level b) {
@@ -166,17 +153,6 @@ void H264GenerateProfileLevelIdForAnswer(
   // Set the resulting profile-level-id in the answer parameters.
   (*answer_params)[kProfileLevelId] = *H264ProfileLevelIdToString(
       H264ProfileLevelId(local_profile_level_id->profile, answer_level));
-}
-
-std::optional<int> ParseSdpForVPxMaxFrameRate(const CodecParameterMap& params) {
-  return ParsePositiveNumberFromParams(params, kVPxFmtpMaxFrameRate);
-}
-
-std::optional<int> ParseSdpForVPxMaxFrameSize(const CodecParameterMap& params) {
-  const std::optional<int> i =
-      ParsePositiveNumberFromParams(params, kVPxFmtpMaxFrameSize);
-  return i ? std::make_optional(i.value() * kVPxFmtpFrameSizeSubBlockPixels)
-           : std::nullopt;
 }
 
 bool SupportsPerLayerPictureLossIndication(const CodecParameterMap& params) {

@@ -37,11 +37,6 @@ void WebRtcSpl_UpBy2ShortToInt(const int16_t* in,
                                int32_t* out,
                                int32_t* state);
 
-void WebRtcSpl_UpBy2IntToInt(const int32_t* in,
-                             int32_t len,
-                             int32_t* out,
-                             int32_t* state);
-
 void WebRtcSpl_UpBy2IntToShort(const int32_t* in,
                                int32_t len,
                                int16_t* out,

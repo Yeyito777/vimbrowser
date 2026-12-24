@@ -130,25 +130,16 @@ class RTC_EXPORT Socket {
                           absl::AnyInvocable<void(Socket*)> callback) {
     read_event_callbacks_.AddReceiver(tag, std::move(callback));
   }
-  void UnsubscribeReadEvent(void* tag) {
-    read_event_callbacks_.RemoveReceivers(tag);
-  }
   void NotifyReadEvent(Socket* socket) { read_event_callbacks_.Send(socket); }
   // ready to write
   void SubscribeWriteEvent(void* tag,
                            absl::AnyInvocable<void(Socket*)> callback) {
     write_event_callbacks_.AddReceiver(tag, std::move(callback));
   }
-  void UnsubscribeWriteEvent(void* tag) {
-    write_event_callbacks_.RemoveReceivers(tag);
-  }
   void NotifyWriteEvent(Socket* socket) { write_event_callbacks_.Send(socket); }
   void SubscribeConnectEvent(void* tag,
                              absl::AnyInvocable<void(Socket*)> callback) {
     connect_event_callbacks_.AddReceiver(tag, std::move(callback));
-  }
-  void UnsubscribeConnectEvent(void* tag) {
-    connect_event_callbacks_.RemoveReceivers(tag);
   }
   [[deprecated]] void SubscribeConnectEvent(
       absl::AnyInvocable<void(Socket*)> callback) {

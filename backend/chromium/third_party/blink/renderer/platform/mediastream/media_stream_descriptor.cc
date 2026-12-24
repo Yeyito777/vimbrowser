@@ -106,16 +106,6 @@ void MediaStreamDescriptor::AddRemoteTrack(MediaStreamComponent* component) {
   }
 }
 
-void MediaStreamDescriptor::RemoveRemoteTrack(MediaStreamComponent* component) {
-  if (client_) {
-    client_->RemoveTrackByComponentAndFireEvents(
-        component,
-        MediaStreamDescriptorClient::DispatchEventTiming::kScheduled);
-  } else {
-    RemoveComponent(component);
-  }
-}
-
 void MediaStreamDescriptor::SetActive(bool active) {
   if (active == active_)
     return;

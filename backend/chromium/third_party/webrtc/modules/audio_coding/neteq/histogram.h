@@ -44,11 +44,6 @@ class Histogram {
   const std::vector<int>& buckets() const { return buckets_; }
 
   // Accessors only intended for testing purposes.
-  int base_forget_factor_for_testing() const { return base_forget_factor_; }
-  int forget_factor_for_testing() const { return forget_factor_; }
-  std::optional<double> start_forget_weight_for_testing() const {
-    return start_forget_weight_;
-  }
 
  private:
   std::vector<int> buckets_;

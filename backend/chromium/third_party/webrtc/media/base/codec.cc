@@ -321,11 +321,6 @@ bool HasNack(const Codec& codec) {
       FeedbackParam(kRtcpFbParamNack, kParamValueEmpty));
 }
 
-bool HasRemb(const Codec& codec) {
-  return codec.HasFeedbackParam(
-      FeedbackParam(kRtcpFbParamRemb, kParamValueEmpty));
-}
-
 bool HasRrtr(const Codec& codec) {
   return codec.HasFeedbackParam(
       FeedbackParam(kRtcpFbParamRrtr, kParamValueEmpty));

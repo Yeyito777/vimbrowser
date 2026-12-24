@@ -59,24 +59,12 @@ enum VCMProtectionMethodEnum VCMProtectionMethod::Type() const {
   return _type;
 }
 
-uint8_t VCMProtectionMethod::RequiredPacketLossER() {
-  return _effectivePacketLoss;
-}
-
 uint8_t VCMProtectionMethod::RequiredProtectionFactorK() {
   return _protectionFactorK;
 }
 
 uint8_t VCMProtectionMethod::RequiredProtectionFactorD() {
   return _protectionFactorD;
-}
-
-bool VCMProtectionMethod::RequiredUepProtectionK() {
-  return _useUepProtectionK;
-}
-
-bool VCMProtectionMethod::RequiredUepProtectionD() {
-  return _useUepProtectionD;
 }
 
 int VCMProtectionMethod::MaxFramesFec() const {
@@ -275,11 +263,6 @@ uint8_t VCMFecMethod::ConvertFECRate(uint8_t codeRateRTP) const {
 // Update FEC with protectionFactorD
 void VCMFecMethod::UpdateProtectionFactorD(uint8_t protectionFactorD) {
   _protectionFactorD = protectionFactorD;
-}
-
-// Update FEC with protectionFactorK
-void VCMFecMethod::UpdateProtectionFactorK(uint8_t protectionFactorK) {
-  _protectionFactorK = protectionFactorK;
 }
 
 bool VCMFecMethod::ProtectionFactor(const VCMProtectionParameters* parameters) {

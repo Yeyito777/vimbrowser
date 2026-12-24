@@ -89,17 +89,6 @@ void StunRequestManager::FlushForTest(int msg_type) {
   }
 }
 
-bool StunRequestManager::HasRequestForTest(int msg_type) {
-  RTC_DCHECK_RUN_ON(thread_);
-  RTC_DCHECK_NE(msg_type, kAllRequestsForTest);
-  for (const auto& [unused, request] : requests_) {
-    if (msg_type == request->type()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 void StunRequestManager::Clear() {
   RTC_DCHECK_RUN_ON(thread_);
   requests_.clear();

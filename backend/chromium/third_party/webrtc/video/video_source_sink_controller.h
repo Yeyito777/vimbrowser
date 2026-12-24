@@ -47,7 +47,6 @@ class VideoSourceSinkController {
   void PushSourceSinkSettings();
 
   VideoSourceRestrictions restrictions() const;
-  std::optional<size_t> pixels_per_frame_upper_limit() const;
   std::optional<double> frame_rate_upper_limit() const;
   bool rotation_applied() const;
   int resolution_alignment() const;
@@ -58,8 +57,6 @@ class VideoSourceSinkController {
   // Updates the settings stored internally. In order for these settings to be
   // applied to the sink, PushSourceSinkSettings() must subsequently be called.
   void SetRestrictions(VideoSourceRestrictions restrictions);
-  void SetPixelsPerFrameUpperLimit(
-      std::optional<size_t> pixels_per_frame_upper_limit);
   void SetFrameRateUpperLimit(std::optional<double> frame_rate_upper_limit);
   void SetRotationApplied(bool rotation_applied);
   void SetResolutionAlignment(int resolution_alignment);

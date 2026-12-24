@@ -383,19 +383,10 @@ bool AudioProcessingImpl::SubmoduleStates::CaptureFullBandProcessingActive()
          gain_adjustment_enabled_;
 }
 
-bool AudioProcessingImpl::SubmoduleStates::CaptureAnalyzerActive() const {
-  return capture_analyzer_enabled_;
-}
-
 bool AudioProcessingImpl::SubmoduleStates::RenderMultiBandSubModulesActive()
     const {
   return RenderMultiBandProcessingActive() || mobile_echo_controller_enabled_ ||
          adaptive_gain_controller_enabled_ || echo_controller_enabled_;
-}
-
-bool AudioProcessingImpl::SubmoduleStates::RenderFullBandProcessingActive()
-    const {
-  return render_pre_processor_enabled_;
 }
 
 bool AudioProcessingImpl::SubmoduleStates::RenderMultiBandProcessingActive()
@@ -763,11 +754,6 @@ size_t AudioProcessingImpl::num_proc_channels() const {
 size_t AudioProcessingImpl::num_output_channels() const {
   // Used as callback from submodules, hence locking is not allowed.
   return formats_.api_format.output_stream().num_channels();
-}
-
-void AudioProcessingImpl::set_output_will_be_muted(bool muted) {
-  MutexLock lock(&mutex_capture_);
-  HandleCaptureOutputUsedSetting(!muted);
 }
 
 void AudioProcessingImpl::HandleCaptureOutputUsedSetting(
@@ -1447,36 +1433,6 @@ int AudioProcessingImpl::AnalyzeReverseStream(
   return AnalyzeReverseStreamLocked(data, reverse_config, reverse_config);
 }
 
-int AudioProcessingImpl::ProcessReverseStream(const float* const* src,
-                                              const StreamConfig& input_config,
-                                              const StreamConfig& output_config,
-                                              float* const* dest) {
-  TRACE_EVENT0("webrtc", "AudioProcessing::ProcessReverseStream_StreamConfig");
-  MutexLock lock(&mutex_render_);
-  DenormalDisabler denormal_disabler;
-  RETURN_ON_ERR(
-      HandleUnsupportedAudioFormats(src, input_config, output_config, dest));
-
-  MaybeInitializeRender(input_config, output_config);
-
-  RETURN_ON_ERR(AnalyzeReverseStreamLocked(src, input_config, output_config));
-
-  if (submodule_states_.RenderMultiBandProcessingActive() ||
-      submodule_states_.RenderFullBandProcessingActive()) {
-    render_.render_audio->CopyTo(formats_.api_format.reverse_output_stream(),
-                                 dest);
-  } else if (formats_.api_format.reverse_input_stream() !=
-             formats_.api_format.reverse_output_stream()) {
-    render_.render_converter->Convert(src, input_config.num_samples(), dest,
-                                      output_config.num_samples());
-  } else {
-    CopyAudioIfNeeded(src, input_config.num_frames(),
-                      input_config.num_channels(), dest);
-  }
-
-  return kNoError;
-}
-
 int AudioProcessingImpl::AnalyzeReverseStreamLocked(
     const float* const* src,
     const StreamConfig& /* input_config */,
@@ -1491,33 +1447,6 @@ int AudioProcessingImpl::AnalyzeReverseStreamLocked(
   render_.render_audio->CopyFrom(src,
                                  formats_.api_format.reverse_input_stream());
   return ProcessRenderStreamLocked();
-}
-
-int AudioProcessingImpl::ProcessReverseStream(const int16_t* const src,
-                                              const StreamConfig& input_config,
-                                              const StreamConfig& output_config,
-                                              int16_t* const dest) {
-  TRACE_EVENT0("webrtc", "AudioProcessing::ProcessReverseStream_AudioFrame");
-
-  MutexLock lock(&mutex_render_);
-  DenormalDisabler denormal_disabler;
-
-  RETURN_ON_ERR(
-      HandleUnsupportedAudioFormats(src, input_config, output_config, dest));
-  MaybeInitializeRender(input_config, output_config);
-
-  if (aec_dump_) {
-    aec_dump_->WriteRenderStreamMessage(src, input_config.num_frames(),
-                                        input_config.num_channels());
-  }
-
-  render_.render_audio->CopyFrom(src, input_config);
-  RETURN_ON_ERR(ProcessRenderStreamLocked());
-  if (submodule_states_.RenderMultiBandProcessingActive() ||
-      submodule_states_.RenderFullBandProcessingActive()) {
-    render_.render_audio->CopyTo(output_config, dest);
-  }
-  return kNoError;
 }
 
 int AudioProcessingImpl::ProcessRenderStreamLocked() {
@@ -1576,39 +1505,9 @@ int AudioProcessingImpl::set_stream_delay_ms(int delay) {
   return retval;
 }
 
-bool AudioProcessingImpl::GetLinearAecOutput(
-    ArrayView<std::array<float, 160>> linear_output) const {
-  MutexLock lock(&mutex_capture_);
-  AudioBuffer* linear_aec_buffer = capture_.linear_aec_output.get();
-
-  RTC_DCHECK(linear_aec_buffer);
-  if (linear_aec_buffer) {
-    RTC_DCHECK_EQ(1, linear_aec_buffer->num_bands());
-    RTC_DCHECK_EQ(linear_output.size(), linear_aec_buffer->num_channels());
-
-    for (size_t ch = 0; ch < linear_aec_buffer->num_channels(); ++ch) {
-      RTC_DCHECK_EQ(linear_output[ch].size(), linear_aec_buffer->num_frames());
-      ArrayView<const float> channel_view =
-          ArrayView<const float>(linear_aec_buffer->channels_const()[ch],
-                                 linear_aec_buffer->num_frames());
-      FloatS16ToFloat(channel_view.data(), channel_view.size(),
-                      linear_output[ch].data());
-    }
-    return true;
-  }
-  RTC_LOG(LS_ERROR) << "No linear AEC output available";
-  RTC_DCHECK_NOTREACHED();
-  return false;
-}
-
 int AudioProcessingImpl::stream_delay_ms() const {
   // Used as callback from submodules, hence locking is not allowed.
   return capture_nonlocked_.stream_delay_ms;
-}
-
-void AudioProcessingImpl::set_stream_key_pressed(bool key_pressed) {
-  MutexLock lock(&mutex_capture_);
-  capture_.key_pressed = key_pressed;
 }
 
 void AudioProcessingImpl::set_stream_analog_level(int level) {
@@ -1681,34 +1580,6 @@ void AudioProcessingImpl::UpdateRecommendedInputVolumeLocked() {
   }
 
   capture_.recommended_input_volume = capture_.applied_input_volume;
-}
-
-bool AudioProcessingImpl::CreateAndAttachAecDump(absl::string_view file_name,
-                                                 int64_t max_log_size_bytes,
-                                                 TaskQueueBase* absl_nonnull
-                                                     worker_queue) {
-  std::unique_ptr<AecDump> aec_dump =
-      AecDumpFactory::Create(file_name, max_log_size_bytes, worker_queue);
-  if (!aec_dump) {
-    return false;
-  }
-
-  AttachAecDump(std::move(aec_dump));
-  return true;
-}
-
-bool AudioProcessingImpl::CreateAndAttachAecDump(FILE* handle,
-                                                 int64_t max_log_size_bytes,
-                                                 TaskQueueBase* absl_nonnull
-                                                     worker_queue) {
-  std::unique_ptr<AecDump> aec_dump =
-      AecDumpFactory::Create(handle, max_log_size_bytes, worker_queue);
-  if (!aec_dump) {
-    return false;
-  }
-
-  AttachAecDump(std::move(aec_dump));
-  return true;
 }
 
 void AudioProcessingImpl::AttachAecDump(std::unique_ptr<AecDump> aec_dump) {

@@ -126,8 +126,4 @@ std::optional<RtpSequenceNumberMap::Info> RtpSequenceNumberMap::Get(
              : std::nullopt;
 }
 
-size_t RtpSequenceNumberMap::AssociationCountForTesting() const {
-  return associations_.size();
-}
-
 }  // namespace webrtc

@@ -26,20 +26,6 @@ class IceTransportAdapterImpl final : public IceTransportAdapter {
 
   ~IceTransportAdapterImpl() override;
 
-  // IceTransportAdapter overrides.
-  void StartGathering(
-      const webrtc::IceParameters& local_parameters,
-      const webrtc::ServerAddresses& stun_servers,
-      const std::vector<webrtc::RelayServerConfig>& turn_servers,
-      IceTransportPolicy policy) override;
-  void Start(
-      const webrtc::IceParameters& remote_parameters,
-      webrtc::IceRole role,
-      const Vector<webrtc::Candidate>& initial_remote_candidates) override;
-  void HandleRemoteRestart(
-      const webrtc::IceParameters& new_remote_parameters) override;
-  void AddRemoteCandidate(const webrtc::Candidate& candidate) override;
-
  private:
   webrtc::IceTransportInternal* ice_transport_channel() {
     return ice_transport_channel_->internal();

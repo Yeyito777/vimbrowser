@@ -77,7 +77,6 @@ class AudioCodingModuleImpl final : public AudioCodingModule {
   //   Statistics
   //
 
-
   int GetTargetBitrate() const override;
 
  private:
@@ -151,10 +150,6 @@ class AudioCodingModuleImpl final : public AudioCodingModule {
   // to `preprocess_frame_`.
   const AudioFrame* AddDataNoPreProcess(const AudioFrame& in_frame)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(acm_mutex_);
-
-  // Change required states after starting to receive the codec corresponding
-  // to `index`.
-  int UpdateUponReceivingCodec(int index);
 
   mutable Mutex acm_mutex_;
   Buffer encode_buffer_ RTC_GUARDED_BY(acm_mutex_);

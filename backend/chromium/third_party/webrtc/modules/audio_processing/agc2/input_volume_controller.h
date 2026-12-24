@@ -103,16 +103,6 @@ class InputVolumeController final {
   // controller disregards all incoming audio.
   void HandleCaptureOutputUsedChange(bool capture_output_used);
 
-  // Returns true if clipping prediction is enabled.
-  // TODO(bugs.webrtc.org/7494): Deprecate this method.
-  bool clipping_predictor_enabled() const { return !!clipping_predictor_; }
-
-  // Returns true if clipping prediction is used to adjust the input volume.
-  // TODO(bugs.webrtc.org/7494): Deprecate this method.
-  bool use_clipping_predictor_step() const {
-    return use_clipping_predictor_step_;
-  }
-
   // Only use for testing: Use `RecommendInputVolume()` elsewhere.
   // Returns the value of a member variable, needed for testing
   // `AnalyzeInputAudio()`.

@@ -131,21 +131,6 @@ class RTC_EXPORT DataChannelInterface : public RefCountInterface {
     kClosed
   };
 
-  static const char* DataStateString(DataState state) {
-    switch (state) {
-      case kConnecting:
-        return "connecting";
-      case kOpen:
-        return "open";
-      case kClosing:
-        return "closing";
-      case kClosed:
-        return "closed";
-    }
-    RTC_CHECK(false) << "Unknown DataChannel state: " << state;
-    return "";
-  }
-
   // Used to receive events from the data channel. Only one observer can be
   // registered at a time. UnregisterObserver should be called before the
   // observer object is destroyed.

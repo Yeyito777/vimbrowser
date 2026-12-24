@@ -101,9 +101,6 @@ class TCPConnection : public Connection {
 
   // Allow test cases to overwrite the default timeout period.
   int reconnection_timeout() const { return reconnection_timeout_; }
-  void set_reconnection_timeout(int timeout_in_ms) {
-    reconnection_timeout_ = timeout_in_ms;
-  }
 
  protected:
   // Set waiting_for_stun_binding_complete_ to false to allow data packets in
@@ -160,6 +157,5 @@ class TCPConnection : public Connection {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_TCP_PORT_H_

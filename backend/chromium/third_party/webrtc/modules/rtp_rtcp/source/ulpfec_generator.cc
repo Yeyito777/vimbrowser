@@ -244,12 +244,6 @@ std::vector<std::unique_ptr<RtpPacketToSend>> UlpfecGenerator::GetFecPackets() {
   return fec_packets;
 }
 
-DataRate UlpfecGenerator::CurrentFecRate() const {
-  MutexLock lock(&mutex_);
-  return fec_bitrate_.Rate(env_.clock().CurrentTime())
-      .value_or(DataRate::Zero());
-}
-
 int UlpfecGenerator::Overhead() const {
   RTC_DCHECK_RUNS_SERIALIZED(&race_checker_);
   RTC_DCHECK(!media_packets_.empty());

@@ -126,11 +126,6 @@ bool Point::operator==(const Point& other) const {
   return height_ == other.height_ && width_ == other.width_;
 }
 
-bool Point::IsApproximatelyEqualTo(const Point& other) const {
-  return AreApproximatelyEqual(height_, other.height_) &&
-         AreApproximatelyEqual(width_, other.width_);
-}
-
 Point Point::operator+(const Point& other) const {
   return Point(height_ + other.height_, width_ + other.width_);
 }
@@ -438,28 +433,13 @@ Vector<Point> ResolutionSet::GetClosestVertices(double (Point::*accessor)()
 }
 
 // static
-ResolutionSet ResolutionSet::FromHeight(int min, int max) {
-  return ResolutionSet(min, max, 0, kMaxDimension, 0.0, HUGE_VAL);
-}
-
-// static
 ResolutionSet ResolutionSet::FromExactHeight(int value) {
   return ResolutionSet(value, value, 0, kMaxDimension, 0.0, HUGE_VAL);
 }
 
 // static
-ResolutionSet ResolutionSet::FromWidth(int min, int max) {
-  return ResolutionSet(0, kMaxDimension, min, max, 0.0, HUGE_VAL);
-}
-
-// static
 ResolutionSet ResolutionSet::FromExactWidth(int value) {
   return ResolutionSet(0, kMaxDimension, value, value, 0.0, HUGE_VAL);
-}
-
-// static
-ResolutionSet ResolutionSet::FromAspectRatio(double min, double max) {
-  return ResolutionSet(0, kMaxDimension, 0, kMaxDimension, min, max);
 }
 
 // static

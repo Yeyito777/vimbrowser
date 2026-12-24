@@ -290,7 +290,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     bool operator!=(const RTCConfiguration& o) const;
 
     bool dscp() const { return media_config.enable_dscp; }
-    void set_dscp(bool enable) { media_config.enable_dscp = enable; }
 
     bool stats_timestamp_with_environment_clock() const {
       return media_config.stats_timestamp_with_environment_clock;
@@ -299,9 +298,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
       media_config.stats_timestamp_with_environment_clock = enable;
     }
 
-    bool prerenderer_smoothing() const {
-      return media_config.video.enable_prerenderer_smoothing;
-    }
     void set_prerenderer_smoothing(bool enable) {
       media_config.video.enable_prerenderer_smoothing = enable;
     }
@@ -883,9 +879,6 @@ class PeerConnectionObserver {
                                    const std::string& /* url */,
                                    int /* error_code */,
                                    const std::string& /* error_text */) {}
-
-  // Called when the ICE connection receiving status changes.
-  virtual void OnIceConnectionReceivingChange(bool /* receiving */) {}
 
   // Called when the selected candidate pair for the ICE connection changes.
   virtual void OnIceSelectedCandidatePairChanged(

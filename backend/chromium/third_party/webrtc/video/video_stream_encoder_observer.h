@@ -95,7 +95,6 @@ class VideoStreamEncoderObserver : public CpuOveruseMetricsObserver {
   virtual void UpdateAdaptationSettings(
       AdaptationSettings cpu_settings,
       AdaptationSettings quality_settings) = 0;
-  virtual void OnInitialQualityResolutionAdaptDown() = 0;
 
   virtual void OnSuspendChange(bool is_suspended) = 0;
 

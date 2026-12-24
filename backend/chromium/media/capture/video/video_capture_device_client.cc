@@ -37,7 +37,6 @@
 #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
 #include "third_party/libyuv/include/libyuv.h"
 
-
 namespace {
 
 bool IsFormatSupported(media::VideoPixelFormat pixel_format) {
@@ -398,7 +397,6 @@ void VideoCaptureDeviceClient::OnIncomingCapturedData(
   const gfx::ColorSpace color_space = OverrideColorSpaceForLibYuvConversion(
       data_color_space, format.pixel_format);
 
-
   // libyuv::ConvertToI420 uses Rec601 to convert RGB to YUV.
   if (libyuv::ConvertToI420(
           data, length, y_plane_data, yplane_stride, u_plane_data,
@@ -444,7 +442,6 @@ void VideoCaptureDeviceClient::OnIncomingCapturedImage(
         VideoCaptureFrameDropReason::kDeviceClientFrameHasInvalidFormat);
     return;
   }
-
 
   int destination_width = shared_image->size().width();
   int destination_height = shared_image->size().height();
@@ -511,51 +508,6 @@ void VideoCaptureDeviceClient::OnIncomingCapturedImage(
   OnIncomingCapturedBuffer(std::move(output_buffer), output_format,
                            reference_time, timestamp, capture_begin_timestamp,
                            metadata);
-}
-
-void VideoCaptureDeviceClient::OnIncomingCapturedImageZeroCopy(
-    scoped_refptr<gpu::ClientSharedImage> shared_image,
-    const VideoCaptureFormat& frame_format,
-    int clockwise_rotation,
-    base::TimeTicks reference_time,
-    base::TimeDelta timestamp,
-    std::optional<base::TimeTicks> capture_begin_timestamp,
-    const std::optional<VideoFrameMetadata>& metadata,
-    int frame_feedback_id) {
-  gfx::ColorSpace color_space = shared_image->color_space();
-  CapturedExternalVideoBuffer buffer = CapturedExternalVideoBuffer(
-      std::move(shared_image), frame_format, color_space);
-
-  VideoFrameMetadata new_metadata = metadata.value_or(VideoFrameMetadata());
-  media::VideoRotation video_rotation = media::VIDEO_ROTATION_0;
-  switch (clockwise_rotation) {
-    case 0:
-      video_rotation = media::VIDEO_ROTATION_0;
-      break;
-    case 90:
-      video_rotation = media::VIDEO_ROTATION_90;
-      break;
-    case 180:
-      video_rotation = media::VIDEO_ROTATION_180;
-      break;
-    case 270:
-      video_rotation = media::VIDEO_ROTATION_270;
-      break;
-  }
-  new_metadata.transformation = media::VideoTransformation(video_rotation);
-
-  const gfx::Size buffer_size = buffer.client_shared_image->size();
-  ReadyFrameInBuffer ready_frame;
-  if (CreateReadyFrameFromExternalBuffer(
-          std::move(buffer), reference_time, timestamp, capture_begin_timestamp,
-          gfx::Rect(buffer_size), new_metadata,
-          &ready_frame) != ReserveResult::kSucceeded) {
-    DVLOG(2) << __func__
-             << " CreateReadyFrameFromExternalBuffer failed: reservation "
-                "tracker failed.";
-    return;
-  }
-  receiver_->OnFrameReadyInBuffer(std::move(ready_frame));
 }
 
 void VideoCaptureDeviceClient::OnIncomingCapturedExternalBuffer(

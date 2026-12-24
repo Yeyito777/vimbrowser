@@ -347,8 +347,6 @@ class RTC_EXPORT Port : public PortInterface {
       const SocketAddress& addr,
       const std::vector<uint16_t>& unknown_types);
 
-  void EnablePortPackets() override;
-
   // Called if the port has no connections and is no longer useful.
   void Destroy();
 
@@ -362,9 +360,6 @@ class RTC_EXPORT Port : public PortInterface {
     RTC_DCHECK_RUN_ON(thread_);
     return max_port_;
   }
-
-  // Timeout shortening function to speed up unit tests.
-  void set_timeout_delay(int delay);
 
   // This method will return local and remote username fragments from the
   // stun username attribute if present.
@@ -418,16 +413,6 @@ class RTC_EXPORT Port : public PortInterface {
                             const std::string& rf,
                             bool port_muxed) override;
 
-  [[deprecated("Use SubscribeReadPacket(const void* tag, ...)")]]
-  void SubscribeReadPacket(
-      absl::AnyInvocable<
-          void(PortInterface*, const char*, size_t, const SocketAddress&)>
-          callback) override;
-  void SubscribeReadPacket(
-      const void* tag,
-      absl::AnyInvocable<
-          void(PortInterface*, const char*, size_t, const SocketAddress&)>
-          callback) override;
   void NotifyReadPacket(PortInterface* prot,
                         const char* data,
                         size_t size,
@@ -549,10 +534,6 @@ class RTC_EXPORT Port : public PortInterface {
       absl::AnyInvocable<void(LocalNetworkAccessPermissionStatus)> callback,
       LocalNetworkAccessPermissionStatus status);
 
-  void SendCandidateReadyCallbackList(Port*, const Candidate&);
-  void SendPortCompleteCallbackList(Port*);
-  void SendPortErrorCallbackList(Port*);
-
   const Environment env_;
   TaskQueueBase* const thread_;
   PacketSocketFactory* const factory_;
@@ -623,6 +604,5 @@ class RTC_EXPORT Port : public PortInterface {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_PORT_H_

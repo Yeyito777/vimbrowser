@@ -32,13 +32,6 @@ class TextPcapPacketObserver : public dcsctp::PacketObserver {
   void OnReceivedPacket(dcsctp::TimeMs now,
                         webrtc::ArrayView<const uint8_t> payload) override;
 
-  // Prints a packet to the log. Exposed to allow it to be used in compatibility
-  // tests suites that don't use PacketObserver.
-  static void PrintPacket(absl::string_view prefix,
-                          absl::string_view socket_name,
-                          dcsctp::TimeMs now,
-                          webrtc::ArrayView<const uint8_t> payload);
-
  private:
   const std::string name_;
 };

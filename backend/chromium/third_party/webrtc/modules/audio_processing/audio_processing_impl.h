@@ -77,14 +77,6 @@ class AudioProcessingImpl : public AudioProcessing {
   int Initialize() override;
   int Initialize(const ProcessingConfig& processing_config) override;
   void ApplyConfig(const AudioProcessing::Config& config) override;
-  bool CreateAndAttachAecDump(absl::string_view file_name,
-                              int64_t max_log_size_bytes,
-                              TaskQueueBase* absl_nonnull
-                                  worker_queue) override;
-  bool CreateAndAttachAecDump(FILE* handle,
-                              int64_t max_log_size_bytes,
-                              TaskQueueBase* absl_nonnull
-                                  worker_queue) override;
   // TODO(webrtc:5298) Deprecated variant.
   void AttachAecDump(std::unique_ptr<AecDump> aec_dump) override;
   void DetachAecDump() override;
@@ -101,29 +93,17 @@ class AudioProcessingImpl : public AudioProcessing {
                     const StreamConfig& input_config,
                     const StreamConfig& output_config,
                     float* const* dest) override;
-  bool GetLinearAecOutput(
-      ArrayView<std::array<float, 160>> linear_output) const override;
-  void set_output_will_be_muted(bool muted) override;
   void HandleCaptureOutputUsedSetting(bool capture_output_used)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_capture_);
   int set_stream_delay_ms(int delay) override;
-  void set_stream_key_pressed(bool key_pressed) override;
   void set_stream_analog_level(int level) override;
   int recommended_stream_analog_level() const
       RTC_LOCKS_EXCLUDED(mutex_capture_) override;
 
   // Render-side exclusive methods possibly running APM in a
   // multi-threaded manner. Acquire the render lock.
-  int ProcessReverseStream(const int16_t* const src,
-                           const StreamConfig& input_config,
-                           const StreamConfig& output_config,
-                           int16_t* const dest) override;
   int AnalyzeReverseStream(const float* const* data,
                            const StreamConfig& reverse_config) override;
-  int ProcessReverseStream(const float* const* src,
-                           const StreamConfig& input_config,
-                           const StreamConfig& output_config,
-                           float* const* dest) override;
 
   // Methods only accessed from APM submodules or
   // from AudioProcessing tests in a single-threaded manner.
@@ -149,11 +129,6 @@ class AudioProcessingImpl : public AudioProcessing {
   // Overridden in a mock.
   virtual void InitializeLocked()
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_render_, mutex_capture_);
-  void AssertLockedForTest()
-      RTC_ASSERT_EXCLUSIVE_LOCK(mutex_render_, mutex_capture_) {
-    mutex_render_.AssertHeld();
-    mutex_capture_.AssertHeld();
-  }
 
  private:
   // TODO(peah): These friend classes should be removed as soon as the new
@@ -211,9 +186,7 @@ class AudioProcessingImpl : public AudioProcessing {
     bool CaptureMultiBandProcessingPresent() const;
     bool CaptureMultiBandProcessingActive(bool ec_processing_active) const;
     bool CaptureFullBandProcessingActive() const;
-    bool CaptureAnalyzerActive() const;
     bool RenderMultiBandSubModulesActive() const;
-    bool RenderFullBandProcessingActive() const;
     bool RenderMultiBandProcessingActive() const;
     bool HighPassFilteringRequired() const;
     bool EchoControllerEnabled() const;

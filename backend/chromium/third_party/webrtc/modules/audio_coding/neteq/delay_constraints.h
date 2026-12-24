@@ -30,11 +30,6 @@ class DelayConstraints {
   bool SetBaseMinimumDelay(int delay_ms);
   int GetBaseMinimumDelay() const;
 
-  // These accessors are only intended for testing purposes.
-  int effective_minimum_delay_ms_for_test() const {
-    return effective_minimum_delay_ms_;
-  }
-
  private:
   // Provides value which minimum delay can't exceed based on current buffer
   // size and given `maximum_delay_ms_`. Lower bound is a constant 0.

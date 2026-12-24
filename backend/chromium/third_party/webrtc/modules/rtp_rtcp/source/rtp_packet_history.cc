@@ -209,29 +209,6 @@ void RtpPacketHistory::MarkPacketAsSent(uint16_t sequence_number) {
   packet->IncrementTimesRetransmitted();
 }
 
-bool RtpPacketHistory::GetPacketState(uint16_t sequence_number) const {
-  MutexLock lock(&lock_);
-  if (mode_ == StorageMode::kDisabled) {
-    return false;
-  }
-
-  int packet_index = GetPacketIndex(sequence_number);
-  if (packet_index < 0 ||
-      static_cast<size_t>(packet_index) >= packet_history_.size()) {
-    return false;
-  }
-  const StoredPacket& packet = packet_history_[packet_index];
-  if (packet.packet_ == nullptr) {
-    return false;
-  }
-
-  if (!VerifyRtt(packet)) {
-    return false;
-  }
-
-  return true;
-}
-
 bool RtpPacketHistory::VerifyRtt(
     const RtpPacketHistory::StoredPacket& packet) const {
   if (packet.times_retransmitted() > 0 &&

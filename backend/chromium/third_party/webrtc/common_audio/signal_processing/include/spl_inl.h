@@ -75,40 +75,8 @@ static __inline int16_t WebRtcSpl_SatW32ToW16(int32_t value32) {
   return out16;
 }
 
-static __inline int32_t WebRtcSpl_AddSatW32(int32_t a, int32_t b) {
-  // Do the addition in unsigned numbers, since signed overflow is undefined
-  // behavior.
-  const int32_t sum = (int32_t)((uint32_t)a + (uint32_t)b);
-
-  // a + b can't overflow if a and b have different signs. If they have the
-  // same sign, a + b also has the same sign iff it didn't overflow.
-  if ((a < 0) == (b < 0) && (a < 0) != (sum < 0)) {
-    // The direction of the overflow is obvious from the sign of a + b.
-    return sum < 0 ? INT32_MAX : INT32_MIN;
-  }
-  return sum;
-}
-
-static __inline int32_t WebRtcSpl_SubSatW32(int32_t a, int32_t b) {
-  // Do the subtraction in unsigned numbers, since signed overflow is undefined
-  // behavior.
-  const int32_t diff = (int32_t)((uint32_t)a - (uint32_t)b);
-
-  // a - b can't overflow if a and b have the same sign. If they have different
-  // signs, a - b has the same sign as a iff it didn't overflow.
-  if ((a < 0) != (b < 0) && (a < 0) != (diff < 0)) {
-    // The direction of the overflow is obvious from the sign of a - b.
-    return diff < 0 ? INT32_MAX : INT32_MIN;
-  }
-  return diff;
-}
-
 static __inline int16_t WebRtcSpl_AddSatW16(int16_t a, int16_t b) {
   return WebRtcSpl_SatW32ToW16((int32_t)a + (int32_t)b);
-}
-
-static __inline int16_t WebRtcSpl_SubSatW16(int16_t var1, int16_t var2) {
-  return WebRtcSpl_SatW32ToW16((int32_t)var1 - (int32_t)var2);
 }
 
 static __inline int16_t WebRtcSpl_GetSizeInBits(uint32_t n) {
@@ -125,13 +93,6 @@ static __inline int16_t WebRtcSpl_NormW32(int32_t a) {
 // or 0 if a == 0.
 static __inline int16_t WebRtcSpl_NormU32(uint32_t a) {
   return a == 0 ? 0 : WebRtcSpl_CountLeadingZeros32(a);
-}
-
-// Return the number of steps a can be left-shifted without overflow,
-// or 0 if a == 0.
-static __inline int16_t WebRtcSpl_NormW16(int16_t a) {
-  const int32_t a32 = a;
-  return a == 0 ? 0 : WebRtcSpl_CountLeadingZeros32(a < 0 ? ~a32 : a32) - 17;
 }
 
 static __inline int32_t WebRtc_MulAccumW16(int16_t a, int16_t b, int32_t c) {

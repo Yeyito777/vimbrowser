@@ -200,9 +200,6 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
   bool AddSendStream(const StreamParams& sp) override;
   bool RemoveSendStream(uint32_t ssrc) override;
 
-  void SetSsrcListChangedCallback(
-      absl::AnyInvocable<void(const std::set<uint32_t>&)> callback) override;
-
   // E2EE Frame API
   // Set a frame encryptor to a particular ssrc that will intercept all
   // outgoing audio payloads frames and attempt to encrypt them and forward the
@@ -229,7 +226,6 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
 
   bool SenderNackEnabled() const override;
   bool SenderNonSenderRttEnabled() const override;
-  bool SendCodecHasNack() const override { return SenderNackEnabled(); }
 
  private:
   bool SetSendCodecs(const std::vector<Codec>& codecs,
@@ -239,7 +235,6 @@ class WebRtcVoiceSendChannel final : public MediaChannelUtil,
 
   WebRtcVoiceEngine* engine() { return engine_; }
   bool SetMaxSendBitrate(int bps);
-  void SetupRecording();
   void FillSendCodecStats(VoiceMediaSendInfo* voice_media_info);
 
   const Environment env_;
@@ -377,7 +372,6 @@ class WebRtcVoiceReceiveChannel final
   bool MuteStream(uint32_t ssrc, bool mute);
 
   WebRtcVoiceEngine* engine() { return engine_; }
-  void SetupRecording();
 
   // Expected to be invoked once per packet that belongs to this channel that
   // can not be demuxed. Returns true if a default receive stream has been
@@ -451,6 +445,5 @@ class WebRtcVoiceReceiveChannel final
 };
 
 }  //  namespace webrtc
-
 
 #endif  // MEDIA_ENGINE_WEBRTC_VOICE_ENGINE_H_

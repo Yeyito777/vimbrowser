@@ -24,10 +24,6 @@ class EncoderInfoSettings {
   static std::vector<VideoEncoder::ResolutionBitrateLimits>
   GetDefaultSinglecastBitrateLimits(VideoCodecType codec_type);
 
-  static std::optional<VideoEncoder::ResolutionBitrateLimits>
-  GetDefaultSinglecastBitrateLimitsForResolution(VideoCodecType codec_type,
-                                                 int frame_size_pixels);
-
   static std::vector<VideoEncoder::ResolutionBitrateLimits>
   GetDefaultSinglecastBitrateLimitsWhenQpIsUntrusted(VideoCodecType codec_type);
 

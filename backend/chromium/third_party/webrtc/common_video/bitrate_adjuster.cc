@@ -45,56 +45,11 @@ BitrateAdjuster::BitrateAdjuster(Clock* absl_nonnull clock,
   Reset();
 }
 
-void BitrateAdjuster::SetTargetBitrateBps(uint32_t bitrate_bps) {
-  MutexLock lock(&mutex_);
-  // If the change in target bitrate is large, update the adjusted bitrate
-  // immediately since it's likely we have gained or lost a sizeable amount of
-  // bandwidth and we'll want to respond quickly.
-  // If the change in target bitrate fits within the existing tolerance of
-  // encoder output, wait for the next adjustment time to preserve
-  // existing penalties and not forcibly reset the adjusted bitrate to target.
-  // However, if we received many small deltas within an update time
-  // window and one of them exceeds the tolerance when compared to the last
-  // target we updated against, treat it as a large change in target bitrate.
-  if (!IsWithinTolerance(bitrate_bps, target_bitrate_bps_) ||
-      !IsWithinTolerance(bitrate_bps, last_adjusted_target_bitrate_bps_)) {
-    adjusted_bitrate_bps_ = bitrate_bps;
-    last_adjusted_target_bitrate_bps_ = bitrate_bps;
-  }
-  target_bitrate_bps_ = bitrate_bps;
-}
-
-uint32_t BitrateAdjuster::GetTargetBitrateBps() const {
-  MutexLock lock(&mutex_);
-  return target_bitrate_bps_;
-}
-
-uint32_t BitrateAdjuster::GetAdjustedBitrateBps() const {
-  MutexLock lock(&mutex_);
-  return adjusted_bitrate_bps_;
-}
-
-std::optional<uint32_t> BitrateAdjuster::GetEstimatedBitrateBps() {
-  MutexLock lock(&mutex_);
-  return bitrate_tracker_.Rate(clock_.TimeInMilliseconds());
-}
-
 void BitrateAdjuster::Update(size_t frame_size) {
   MutexLock lock(&mutex_);
   uint32_t current_time_ms = clock_.TimeInMilliseconds();
   bitrate_tracker_.Update(frame_size, current_time_ms);
   UpdateBitrate(current_time_ms);
-}
-
-bool BitrateAdjuster::IsWithinTolerance(uint32_t bitrate_bps,
-                                        uint32_t target_bitrate_bps) {
-  if (target_bitrate_bps == 0) {
-    return false;
-  }
-  float delta = std::abs(static_cast<float>(bitrate_bps) -
-                         static_cast<float>(target_bitrate_bps));
-  float delta_pct = delta / target_bitrate_bps;
-  return delta_pct < kBitrateTolerancePct;
 }
 
 uint32_t BitrateAdjuster::GetMinAdjustedBitrateBps() const {

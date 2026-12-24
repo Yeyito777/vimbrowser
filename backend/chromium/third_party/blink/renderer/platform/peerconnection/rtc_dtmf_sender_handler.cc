@@ -70,10 +70,6 @@ void RtcDtmfSenderHandler::SetClient(RtcDtmfSenderHandler::Client* client) {
   webkit_client_ = client;
 }
 
-String RtcDtmfSenderHandler::CurrentToneBuffer() {
-  return String::FromUTF8(dtmf_sender_->tones());
-}
-
 bool RtcDtmfSenderHandler::CanInsertDTMF() {
   return dtmf_sender_->CanInsertDtmf();
 }

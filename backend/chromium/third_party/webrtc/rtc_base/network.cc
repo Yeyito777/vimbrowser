@@ -212,15 +212,6 @@ void NetworkManager::UnsubscribeNetworksChanged(void* tag) {
   networks_changed_callbacks_.RemoveReceivers(tag);
 }
 
-void NetworkManager::SubscribeError(void* tag,
-                                    absl::AnyInvocable<void()> callback) {
-  error_callbacks_.AddReceiver(tag, std::move(callback));
-}
-
-void NetworkManager::UnsubscribeError(void* tag) {
-  error_callbacks_.RemoveReceivers(tag);
-}
-
 NetworkManagerBase::NetworkManagerBase()
     : enumeration_permission_(NetworkManager::ENUMERATION_ALLOWED) {}
 

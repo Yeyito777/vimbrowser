@@ -121,9 +121,6 @@ class NetEqController {
   virtual NetEq::Operation GetDecision(const NetEqStatus& status,
                                        bool* reset_decoder) = 0;
 
-  // Inform NetEqController that an empty packet has arrived.
-  virtual void RegisterEmptyPacket() = 0;
-
   // Sets the sample rate and the output block size.
   virtual void SetSampleRate(int fs_hz, size_t output_size_samples) = 0;
 
@@ -177,7 +174,6 @@ class NetEqController {
   virtual void set_sample_memory(int32_t value) = 0;
   virtual size_t noise_fast_forward() const = 0;
   virtual size_t packet_length_samples() const = 0;
-  virtual void set_packet_length_samples(size_t value) = 0;
   virtual void set_prev_time_scale(bool value) = 0;
 };
 

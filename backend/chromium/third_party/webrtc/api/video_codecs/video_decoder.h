@@ -67,7 +67,6 @@ class RTC_EXPORT VideoDecoder {
     // value is present and decoder doesn't have buffer pool the value will be
     // ignored.
     std::optional<int> buffer_pool_size() const;
-    void set_buffer_pool_size(std::optional<int> value);
 
     // When valid, user of the VideoDecoder interface shouldn't `Decode`
     // encoded images with render resolution larger than width and height
@@ -125,11 +124,6 @@ class RTC_EXPORT VideoDecoder {
 
 inline std::optional<int> VideoDecoder::Settings::buffer_pool_size() const {
   return buffer_pool_size_;
-}
-
-inline void VideoDecoder::Settings::set_buffer_pool_size(
-    std::optional<int> value) {
-  buffer_pool_size_ = value;
 }
 
 inline RenderResolution VideoDecoder::Settings::max_render_resolution() const {

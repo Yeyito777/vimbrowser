@@ -254,40 +254,6 @@ class MODULES_EXPORT AudioCaptureSettings {
   int num_channels_;
 };
 
-// Method to get boolean value of constraint with |name| from constraints.
-// Returns true if the constraint is specified in either mandatory or optional
-// constraints.
-MODULES_EXPORT bool GetConstraintValueAsBoolean(
-    const MediaConstraints& constraints,
-    const blink::BooleanConstraint MediaTrackConstraintSetPlatform::*picker,
-    bool* value);
-
-// Method to get int value of constraint with |name| from constraints.
-// Returns true if the constraint is specified in either mandatory or Optional
-// constraints.
-MODULES_EXPORT bool GetConstraintValueAsInteger(
-    const MediaConstraints& constraints,
-    const blink::LongConstraint MediaTrackConstraintSetPlatform::*picker,
-    int* value);
-
-MODULES_EXPORT bool GetConstraintMinAsInteger(
-    const MediaConstraints& constraints,
-    const blink::LongConstraint MediaTrackConstraintSetPlatform::*picker,
-    int* value);
-
-MODULES_EXPORT bool GetConstraintMaxAsInteger(
-    const MediaConstraints& constraints,
-    const blink::LongConstraint MediaTrackConstraintSetPlatform::*picker,
-    int* value);
-
-// Method to get double precision value of constraint with |name| from
-// constraints. Returns true if the constraint is specified in either mandatory
-// or Optional constraints.
-MODULES_EXPORT bool GetConstraintValueAsDouble(
-    const MediaConstraints& constraints,
-    const blink::DoubleConstraint MediaTrackConstraintSetPlatform::*picker,
-    double* value);
-
 bool IsPanTiltZoomConstraintPresentAndNotFalse(
     const MediaConstraints& constraints);
 

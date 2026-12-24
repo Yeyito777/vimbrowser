@@ -1976,15 +1976,6 @@ std::optional<std::string> PeerConnection::sctp_mid() const {
   return sctp_mid_s_;
 }
 
-CandidateStatsList PeerConnection::GetPooledCandidateStats() const {
-  RTC_DCHECK_RUN_ON(network_thread());
-  if (!network_thread_safety_->alive())
-    return {};
-  CandidateStatsList candidate_stats_list;
-  port_allocator_->GetCandidateStatsFromPooledSessions(&candidate_stats_list);
-  return candidate_stats_list;
-}
-
 std::map<std::string, TransportStats> PeerConnection::GetTransportStatsByNames(
     const std::set<std::string>& transport_names) {
   TRACE_EVENT0("webrtc", "PeerConnection::GetTransportStatsByNames");
@@ -2634,16 +2625,6 @@ void PeerConnection::ClearStatsCache() {
 bool PeerConnection::ShouldFireNegotiationNeededEvent(uint32_t event_id) {
   RTC_DCHECK_RUN_ON(signaling_thread());
   return sdp_handler_->ShouldFireNegotiationNeededEvent(event_id);
-}
-
-void PeerConnection::RequestUsagePatternReportForTesting() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  message_handler_.RequestUsagePatternReport(
-      [this]() {
-        RTC_DCHECK_RUN_ON(signaling_thread());
-        ReportUsagePattern();
-      },
-      /* delay_ms= */ 0);
 }
 
 int PeerConnection::FeedbackAccordingToTransportCcCountForTesting() const {

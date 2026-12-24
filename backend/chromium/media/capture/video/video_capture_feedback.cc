@@ -54,22 +54,6 @@ bool VideoCaptureFeedback::Empty() const {
          (resource_utilization < 0.0) && !require_mapped_frame;
 }
 
-VideoCaptureFeedback& VideoCaptureFeedback::WithUtilization(float utilization) {
-  resource_utilization = utilization;
-  return *this;
-}
-
-VideoCaptureFeedback& VideoCaptureFeedback::WithMaxFramerate(
-    float framerate_fps) {
-  max_framerate_fps = framerate_fps;
-  return *this;
-}
-
-VideoCaptureFeedback& VideoCaptureFeedback::WithMaxPixels(int pixels) {
-  max_pixels = pixels;
-  return *this;
-}
-
 VideoCaptureFeedback& VideoCaptureFeedback::RequireMapped(bool require) {
   require_mapped_frame = require;
   return *this;

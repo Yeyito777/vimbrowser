@@ -58,10 +58,6 @@ class RmsLevel {
   // internal state to start a new measurement period.
   int Average();
 
-  // Like Average() above, but also returns the RMS peak value. Resets the
-  // internal state to start a new measurement period.
-  Levels AverageAndPeak();
-
  private:
   // Compares `block_size` with `block_size_`. If they are different, calls
   // Reset() and stores the new size.

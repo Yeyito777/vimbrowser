@@ -592,35 +592,6 @@ void H265BitstreamParser::ParseSlice(ArrayView<const uint8_t> slice) {
   }
 }
 
-std::optional<uint32_t>
-H265BitstreamParser::ParsePpsIdFromSliceSegmentLayerRbsp(
-    ArrayView<const uint8_t> data,
-    uint8_t nalu_type) {
-  std::vector<uint8_t> unpacked_buffer = H265::ParseRbsp(data);
-  BitstreamReader slice_reader(unpacked_buffer);
-
-  // first_slice_segment_in_pic_flag: u(1)
-  slice_reader.ConsumeBits(1);
-  if (!slice_reader.Ok()) {
-    return std::nullopt;
-  }
-
-  if (nalu_type >= H265::NaluType::kBlaWLp &&
-      nalu_type <= H265::NaluType::kRsvIrapVcl23) {
-    // no_output_of_prior_pics_flag: u(1)
-    slice_reader.ConsumeBits(1);
-  }
-
-  // slice_pic_parameter_set_id: ue(v)
-  uint32_t slice_pic_parameter_set_id = slice_reader.ReadExponentialGolomb();
-  IN_RANGE_OR_RETURN_NULL(slice_pic_parameter_set_id, 0, 63);
-  if (!slice_reader.Ok()) {
-    return std::nullopt;
-  }
-
-  return slice_pic_parameter_set_id;
-}
-
 std::optional<bool> H265BitstreamParser::IsFirstSliceSegmentInPic(
     ArrayView<const uint8_t> data) {
   std::vector<uint8_t> unpacked_buffer = H265::ParseRbsp(data);

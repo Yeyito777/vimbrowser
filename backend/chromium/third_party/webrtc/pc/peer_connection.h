@@ -280,7 +280,6 @@ class PeerConnection : public PeerConnectionInternal,
   std::optional<std::string> sctp_transport_name() const override;
   std::optional<std::string> sctp_mid() const override;
 
-  CandidateStatsList GetPooledCandidateStats() const override;
   std::map<std::string, TransportStats> GetTransportStatsByNames(
       const std::set<std::string>& transport_names) override;
   Call::Stats GetCallStats() override;
@@ -415,12 +414,8 @@ class PeerConnection : public PeerConnectionInternal,
 
   // Functions made public for testing.
 
-  void RequestUsagePatternReportForTesting();
   int FeedbackAccordingToTransportCcCountForTesting() const;
 
-  PayloadTypePicker& payload_type_picker() override {
-    return payload_type_picker_;
-  }
   void DisableSdpMungingChecksForTesting() {
     if (!signaling_thread()->IsCurrent()) {
       signaling_thread()->BlockingCall(

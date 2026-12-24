@@ -74,12 +74,6 @@ class MODULES_EXPORT RTCIceTransport final
       RTCPeerConnection* peer_connection);
   ~RTCIceTransport() override;
 
-  // Returns true if start() has been called.
-  bool IsStarted() const { return role_ != webrtc::ICEROLE_UNKNOWN; }
-
-  // Returns the role specified in start().
-  webrtc::IceRole GetRole() const { return role_; }
-
   webrtc::IceTransportState GetState() const { return state_; }
 
   // Returns true if the RTCIceTransport is in a terminal state.
@@ -127,18 +121,14 @@ class MODULES_EXPORT RTCIceTransport final
   // This will transition the state to closed.
   void Close(CloseReason reason);
 
-  bool RaiseExceptionIfClosed(ExceptionState& exception_state) const;
   void Dispose();
 
-  webrtc::IceRole role_ = webrtc::ICEROLE_UNKNOWN;
   webrtc::IceTransportState state_ = webrtc::IceTransportState::kNew;
   webrtc::IceGatheringState gathering_state_ = webrtc::kIceGatheringNew;
 
   HeapVector<Member<RTCIceCandidate>> local_candidates_;
   HeapVector<Member<RTCIceCandidate>> remote_candidates_;
 
-  Member<RTCIceParameters> local_parameters_;
-  Member<RTCIceParameters> remote_parameters_;
   Member<RTCIceCandidatePair> selected_candidate_pair_;
 
   const WeakMember<RTCPeerConnection> peer_connection_;

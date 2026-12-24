@@ -12,20 +12,6 @@
 
 namespace media {
 
-CAPTURE_EXPORT
-void LogCaptureDeviceMetrics(
-    base::span<const media::VideoCaptureDeviceInfo> devices_info);
-
-CAPTURE_EXPORT
-void LogCaptureDeviceEffects(mojom::PhotoStatePtr photo_state);
-
-CAPTURE_EXPORT
-void LogCaptureCurrentDeviceResolution(int width, int height);
-
-CAPTURE_EXPORT
-void LogCaptureCurrentDevicePixelFormat(
-    const media::VideoPixelFormat pixel_format);
-
 }  // namespace media
 
 #endif  // MEDIA_CAPTURE_VIDEO_VIDEO_CAPTURE_METRICS_H_

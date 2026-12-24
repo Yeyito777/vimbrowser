@@ -44,29 +44,4 @@ int ProcessAudioFrame(AudioProcessing* ap, AudioFrame* frame) {
   return result;
 }
 
-int ProcessReverseAudioFrame(AudioProcessing* ap, AudioFrame* frame) {
-  if (!frame || !ap) {
-    return AudioProcessing::Error::kNullPointerError;
-  }
-
-  // Must be a native rate.
-  if (frame->sample_rate_hz_ != AudioProcessing::NativeRate::kSampleRate8kHz &&
-      frame->sample_rate_hz_ != AudioProcessing::NativeRate::kSampleRate16kHz &&
-      frame->sample_rate_hz_ != AudioProcessing::NativeRate::kSampleRate32kHz &&
-      frame->sample_rate_hz_ != AudioProcessing::NativeRate::kSampleRate48kHz) {
-    return AudioProcessing::Error::kBadSampleRateError;
-  }
-
-  if (frame->num_channels_ <= 0) {
-    return AudioProcessing::Error::kBadNumberChannelsError;
-  }
-
-  StreamConfig input_config(frame->sample_rate_hz_, frame->num_channels_);
-  StreamConfig output_config(frame->sample_rate_hz_, frame->num_channels_);
-
-  int result = ap->ProcessReverseStream(frame->data(), input_config,
-                                        output_config, frame->mutable_data());
-  return result;
-}
-
 }  // namespace webrtc

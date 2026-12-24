@@ -74,7 +74,6 @@ class RTC_EXPORT LowPrecisionTimer final {
 
    private:
     void MaybeRun();
-    void RemoveMetronomeListener();
 
     const scoped_refptr<base::SequencedTaskRunner> task_runner_;
     const base::RepeatingCallback<void()> callback_;

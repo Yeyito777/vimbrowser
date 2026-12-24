@@ -140,12 +140,6 @@ class BitrateAllocator : public BitrateAllocatorInterface {
   // calls LimitObserver::OnAllocationLimitsChanged.
   void UpdateAllocationLimits() RTC_RUN_ON(&sequenced_checker_);
 
-  // Allow packets to be transmitted in up to 2 times max video bitrate if the
-  // bandwidth estimate allows it.
-  // TODO(bugs.webrtc.org/8541): May be worth to refactor to keep this logic in
-  // video send stream.
-  static uint8_t GetTransmissionMaxBitrateMultiplier();
-
   RTC_NO_UNIQUE_ADDRESS SequenceChecker sequenced_checker_;
   LimitObserver* const limit_observer_ RTC_GUARDED_BY(&sequenced_checker_);
   // Stored in a list to keep track of the insertion order.

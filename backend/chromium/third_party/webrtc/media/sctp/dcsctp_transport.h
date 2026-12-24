@@ -102,7 +102,6 @@ class DcSctpTransport : public SctpTransportInternal,
 
   // Transport callbacks
   void ConnectTransportSignals();
-  void DisconnectTransportSignals();
   void OnTransportWritableState(PacketTransportInternal* transport);
   void OnTransportReadPacket(PacketTransportInternal* transport,
                              const ReceivedIpPacket& packet);

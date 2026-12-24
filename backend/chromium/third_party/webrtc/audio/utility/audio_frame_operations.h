@@ -53,10 +53,6 @@ class AudioFrameOperations {
   static void UpmixChannels(size_t target_number_of_channels,
                             AudioFrame* frame);
 
-  // Swap the left and right channels of `frame`. Fails silently if `frame` is
-  // not stereo.
-  static void SwapStereoChannels(AudioFrame* frame);
-
   // Conditionally zero out contents of `frame` for implementing audio mute:
   //  `previous_frame_muted` &&  `current_frame_muted` - Zero out whole frame.
   //  `previous_frame_muted` && !`current_frame_muted` - Fade-in at frame start.

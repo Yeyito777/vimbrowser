@@ -157,14 +157,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
 
   // Used for injected test resources.
   // TODO(eshr): Move all adaptation tests out of VideoStreamEncoder tests.
-  void InjectAdaptationResource(scoped_refptr<Resource> resource,
-                                VideoAdaptationReason reason);
-  void InjectAdaptationConstraint(AdaptationConstraint* adaptation_constraint);
-
-  void AddRestrictionsListenerForTesting(
-      VideoSourceRestrictionsListener* restrictions_listener);
-  void RemoveRestrictionsListenerForTesting(
-      VideoSourceRestrictionsListener* restrictions_listener);
 
  private:
   class CadenceCallback : public FrameCadenceAdapterInterface::Callback {
@@ -282,8 +274,6 @@ class VideoStreamEncoder : public VideoStreamEncoderInterface,
                      int temporal_index,
                      DataSize frame_size);
   void ReleaseEncoder() RTC_RUN_ON(encoder_queue_);
-  // After calling this function `resource_adaptation_processor_` will be null.
-  void ShutdownResourceAdaptationQueue();
 
   void RequestEncoderSwitch() RTC_RUN_ON(encoder_queue_);
 

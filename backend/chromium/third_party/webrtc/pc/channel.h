@@ -199,11 +199,6 @@ class BaseChannel : public ChannelInterface,
     remote_content_direction_ = direction;
   }
 
-  RtpTransceiverDirection remote_content_direction() const
-      RTC_RUN_ON(worker_thread()) {
-    return remote_content_direction_;
-  }
-
   RtpExtension::Filter extensions_filter() const { return extensions_filter_; }
 
   bool network_initialized() RTC_RUN_ON(network_thread()) {
@@ -401,12 +396,6 @@ class VoiceChannel : public BaseChannel {
 
   ~VoiceChannel() override;
 
-  VideoChannel* AsVideoChannel() override {
-    RTC_CHECK_NOTREACHED();
-    return nullptr;
-  }
-  VoiceChannel* AsVoiceChannel() override { return this; }
-
   VoiceMediaSendChannelInterface* send_channel() {
     return media_send_channel_->AsVoiceSendChannel();
   }
@@ -468,12 +457,6 @@ class VideoChannel : public BaseChannel {
       UniqueRandomIdGenerator* ssrc_generator);
   ~VideoChannel() override;
 
-  VideoChannel* AsVideoChannel() override { return this; }
-  VoiceChannel* AsVoiceChannel() override {
-    RTC_CHECK_NOTREACHED();
-    return nullptr;
-  }
-
   VideoMediaSendChannelInterface* send_channel() {
     return media_send_channel_->AsVideoSendChannel();
   }
@@ -521,6 +504,5 @@ class VideoChannel : public BaseChannel {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // PC_CHANNEL_H_

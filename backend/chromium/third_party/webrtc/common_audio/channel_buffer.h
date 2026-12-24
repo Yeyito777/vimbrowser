@@ -221,8 +221,6 @@ class IFChannelBuffer {
 
   ChannelBuffer<int16_t>* ibuf();
   ChannelBuffer<float>* fbuf();
-  const ChannelBuffer<int16_t>* ibuf_const() const;
-  const ChannelBuffer<float>* fbuf_const() const;
 
   size_t num_frames() const { return ibuf_.num_frames(); }
   size_t num_frames_per_band() const { return ibuf_.num_frames_per_band(); }

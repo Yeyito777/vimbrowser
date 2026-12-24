@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #include "media/capture/content/video_capture_oracle.h"
 
 #include <algorithm>
@@ -646,11 +645,6 @@ bool VideoCaptureOracle::HasSufficientRecentFeedback(
       accumulator.update_time() - accumulator.reset_time();
   return (amount_of_history >= min_size_change_period_) &&
          (now - accumulator.update_time() <= kMaxTimeSinceLastFeedbackUpdate);
-}
-
-void VideoCaptureOracle::SetLogCallback(
-    base::RepeatingCallback<void(const std::string&)> emit_log_cb) {
-  emit_log_message_cb_ = std::move(emit_log_cb);
 }
 
 }  // namespace media

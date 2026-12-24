@@ -466,30 +466,8 @@ void NetEqImpl::SetCodecs(const std::map<int, SdpAudioFormat>& codecs) {
   }
 }
 
-bool NetEqImpl::RegisterPayloadType(int rtp_payload_type,
-                                    const SdpAudioFormat& audio_format) {
-  RTC_LOG(LS_VERBOSE) << "NetEqImpl::RegisterPayloadType: payload type "
-                      << rtp_payload_type << ", codec "
-                      << absl::StrCat(audio_format);
-  return decoder_database_->RegisterPayload(rtp_payload_type, audio_format) ==
-         DecoderDatabase::kOK;
-}
-
 bool NetEqImpl::CreateDecoder(int rtp_payload_type) {
   return decoder_database_->GetDecoder(rtp_payload_type) != nullptr;
-}
-
-int NetEqImpl::RemovePayloadType(uint8_t rtp_payload_type) {
-  int ret = decoder_database_->Remove(rtp_payload_type);
-  if (ret == DecoderDatabase::kOK || ret == DecoderDatabase::kDecoderNotFound) {
-    packet_buffer_->DiscardPacketsWithPayloadType(rtp_payload_type);
-    return kOK;
-  }
-  return kFail;
-}
-
-void NetEqImpl::RemoveAllPayloadTypes() {
-  decoder_database_->RemoveAll();
 }
 
 bool NetEqImpl::SetMinimumDelay(int delay_ms) {
@@ -623,14 +601,6 @@ void NetEqImpl::FlushBuffers() {
 int NetEqImpl::SyncBufferSizeMs() const {
   return dchecked_cast<int>(sync_buffer_->FutureLength() /
                             CheckedDivExact(fs_hz_, 1000));
-}
-
-const SyncBuffer* NetEqImpl::sync_buffer_for_test() const {
-  return sync_buffer_.get();
-}
-
-NetEq::Operation NetEqImpl::last_operation_for_test() const {
-  return last_operation_;
 }
 
 // Methods below this line are private.

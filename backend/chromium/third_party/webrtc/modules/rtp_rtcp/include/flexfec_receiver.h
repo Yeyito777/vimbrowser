@@ -44,9 +44,6 @@ class FlexfecReceiver {
   // All newly recovered packets are sent back through the callback.
   void OnRtpPacket(const RtpPacketReceived& packet);
 
-  // Returns a counter describing the added and recovered packets.
-  FecPacketCounter GetPacketCounter() const;
-
   // Protected to aid testing.
  protected:
   std::unique_ptr<ForwardErrorCorrection::ReceivedPacket> AddReceivedPacket(

@@ -858,13 +858,6 @@ WebRtcVideoEngine::GetRtpHeaderExtensions(
   return result;
 }
 
-// Free function, exported for testing
-std::map<uint32_t, VideoSendStream::StreamStats>
-MergeInfoAboutOutboundRtpSubstreamsForTesting(
-    const std::map<uint32_t, VideoSendStream::StreamStats>& substreams) {
-  return MergeInfoAboutOutboundRtpSubstreams(substreams);
-}
-
 // --------------- WebRtcVideoSendChannel ----------------------
 WebRtcVideoSendChannel::WebRtcVideoSendChannel(
     const Environment& env,
@@ -3352,11 +3345,6 @@ VideoReceiveStreamInterface&
 WebRtcVideoReceiveChannel::WebRtcVideoReceiveStream::stream() {
   RTC_DCHECK(stream_);
   return *stream_;
-}
-
-FlexfecReceiveStream*
-WebRtcVideoReceiveChannel::WebRtcVideoReceiveStream::flexfec_stream() {
-  return flexfec_stream_;
 }
 
 const std::vector<uint32_t>&

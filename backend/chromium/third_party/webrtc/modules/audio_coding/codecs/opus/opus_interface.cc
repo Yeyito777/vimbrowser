@@ -228,45 +228,6 @@ int16_t WebRtcOpus_SetMaxPlaybackRate(OpusEncInst* inst, int32_t frequency_hz) {
   return ENCODER_CTL(inst, OPUS_SET_MAX_BANDWIDTH(set_bandwidth));
 }
 
-int16_t WebRtcOpus_GetMaxPlaybackRate(OpusEncInst* const inst,
-                                      int32_t* result_hz) {
-  if (inst->encoder) {
-    if (opus_encoder_ctl(inst->encoder, OPUS_GET_MAX_BANDWIDTH(result_hz)) ==
-        OPUS_OK) {
-      return 0;
-    }
-    return -1;
-  }
-
-  opus_int32 max_bandwidth;
-  int s;
-  int ret;
-
-  max_bandwidth = 0;
-  ret = OPUS_OK;
-  s = 0;
-  while (ret == OPUS_OK) {
-    OpusEncoder* enc;
-    opus_int32 bandwidth;
-
-    ret = ENCODER_CTL(inst, OPUS_MULTISTREAM_GET_ENCODER_STATE(s, &enc));
-    if (ret == OPUS_BAD_ARG)
-      break;
-    if (ret != OPUS_OK)
-      return -1;
-    if (opus_encoder_ctl(enc, OPUS_GET_MAX_BANDWIDTH(&bandwidth)) != OPUS_OK)
-      return -1;
-
-    if (max_bandwidth != 0 && max_bandwidth != bandwidth)
-      return -1;
-
-    max_bandwidth = bandwidth;
-    s++;
-  }
-  *result_hz = max_bandwidth;
-  return 0;
-}
-
 int16_t WebRtcOpus_EnableFec(OpusEncInst* inst) {
   if (inst) {
     return ENCODER_CTL(inst, OPUS_SET_INBAND_FEC(1));
@@ -299,16 +260,6 @@ int16_t WebRtcOpus_DisableDtx(OpusEncInst* inst) {
   }
 }
 
-int16_t WebRtcOpus_GetUseDtx(OpusEncInst* inst) {
-  if (inst) {
-    opus_int32 use_dtx;
-    if (ENCODER_CTL(inst, OPUS_GET_DTX(&use_dtx)) == 0) {
-      return use_dtx;
-    }
-  }
-  return -1;
-}
-
 int16_t WebRtcOpus_GetInDtx(OpusEncInst* inst) {
   if (inst) {
     opus_int32 in_dtx;
@@ -338,18 +289,6 @@ int16_t WebRtcOpus_DisableCbr(OpusEncInst* inst) {
 int16_t WebRtcOpus_SetComplexity(OpusEncInst* inst, int32_t complexity) {
   if (inst) {
     return ENCODER_CTL(inst, OPUS_SET_COMPLEXITY(complexity));
-  } else {
-    return -1;
-  }
-}
-
-int16_t WebRtcOpus_SetForceChannels(OpusEncInst* inst, size_t num_channels) {
-  if (!inst)
-    return -1;
-  if (num_channels == 0) {
-    return ENCODER_CTL(inst, OPUS_SET_FORCE_CHANNELS(OPUS_AUTO));
-  } else if (num_channels == 1 || num_channels == 2) {
-    return ENCODER_CTL(inst, OPUS_SET_FORCE_CHANNELS(num_channels));
   } else {
     return -1;
   }
@@ -437,10 +376,6 @@ int16_t WebRtcOpus_DecoderFree(OpusDecInst* inst) {
   } else {
     return -1;
   }
-}
-
-size_t WebRtcOpus_DecoderChannels(OpusDecInst* inst) {
-  return inst->channels;
 }
 
 void WebRtcOpus_DecoderInit(OpusDecInst* inst) {
@@ -706,48 +641,6 @@ int WebRtcOpus_PacketHasFec(const uint8_t* payload,
     // The LBRR bit for channel 1 is on the (`silk_frames` + 1)-th bit, and
     // that of channel 2 is on the |(`silk_frames` + 1) * 2 + 1|-th bit.
     if (frame_data[0][0] & (0x80 >> ((n + 1) * (silk_frames + 1) - 1)))
-      return 1;
-  }
-
-  return 0;
-}
-
-int WebRtcOpus_PacketHasVoiceActivity(const uint8_t* payload,
-                                      size_t payload_length_bytes) {
-  if (payload == nullptr || payload_length_bytes == 0)
-    return 0;
-
-  // In CELT_ONLY mode we can not determine whether there is VAD.
-  if (payload[0] & 0x80)
-    return -1;
-
-  int silk_frames = WebRtcOpus_NumSilkFrames(payload);
-  if (silk_frames == 0)
-    return -1;
-
-  const int channels = opus_packet_get_nb_channels(payload);
-  RTC_DCHECK(channels == 1 || channels == 2);
-
-  // Max number of frames in an Opus packet is 48.
-  opus_int16 frame_sizes[48];
-  const unsigned char* frame_data[48];
-
-  // Parse packet to get the frames.
-  int frames =
-      opus_packet_parse(payload, static_cast<opus_int32>(payload_length_bytes),
-                        nullptr, frame_data, frame_sizes, nullptr);
-  if (frames < 0)
-    return -1;
-
-  // Iterate over all Opus frames which may contain multiple SILK frames.
-  for (int frame = 0; frame < frames; frame++) {
-    if (frame_sizes[frame] < 1) {
-      continue;
-    }
-    if (frame_data[frame][0] >> (8 - silk_frames))
-      return 1;
-    if (channels == 2 &&
-        (frame_data[frame][0] << (silk_frames + 1)) >> (8 - silk_frames))
       return 1;
   }
 

@@ -45,11 +45,6 @@ bool IsRtcpPacket(std::span<const uint8_t> packet) {
          PayloadTypeIsReservedForRtcp(packet[1] & 0x7F);
 }
 
-int ParseRtpPayloadType(std::span<const uint8_t> rtp_packet) {
-  RTC_DCHECK(IsRtpPacket(rtp_packet));
-  return rtp_packet[1] & 0x7F;
-}
-
 uint16_t ParseRtpSequenceNumber(std::span<const uint8_t> rtp_packet) {
   RTC_DCHECK(IsRtpPacket(rtp_packet));
   return ByteReader<uint16_t>::ReadBigEndian(rtp_packet.data() + 2);

@@ -219,11 +219,6 @@ bool RTPSender::RegisterRtpHeaderExtension(absl::string_view uri, int id) {
   return registered;
 }
 
-bool RTPSender::IsRtpHeaderExtensionRegistered(RTPExtensionType type) const {
-  MutexLock lock(&send_mutex_);
-  return rtp_header_extension_map_.IsRegistered(type);
-}
-
 void RTPSender::DeregisterRtpHeaderExtension(absl::string_view uri) {
   MutexLock lock(&send_mutex_);
   rtp_header_extension_map_.Deregister(uri);

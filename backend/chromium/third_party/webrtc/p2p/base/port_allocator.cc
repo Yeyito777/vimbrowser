@@ -215,16 +215,6 @@ std::unique_ptr<PortAllocatorSession> PortAllocator::TakePooledSession(
   return ret;
 }
 
-const PortAllocatorSession* PortAllocator::GetPooledSession(
-    const IceParameters* ice_credentials) const {
-  CheckRunOnValidThreadAndInitialized();
-  auto it = FindPooledSession(ice_credentials);
-  if (it == pooled_sessions_.end()) {
-    return nullptr;
-  }
-  return it->get();
-}
-
 std::vector<std::unique_ptr<PortAllocatorSession>>::const_iterator
 PortAllocator::FindPooledSession(const IceParameters* ice_credentials) const {
   for (auto it = pooled_sessions_.begin(); it != pooled_sessions_.end(); ++it) {
@@ -245,14 +235,6 @@ void PortAllocator::DiscardCandidatePool() {
 void PortAllocator::SetCandidateFilter(uint32_t filter) {
   CheckRunOnValidThreadIfInitialized();
   candidate_filter_ = filter;
-}
-
-void PortAllocator::GetCandidateStatsFromPooledSessions(
-    CandidateStatsList* candidate_stats_list) {
-  CheckRunOnValidThreadAndInitialized();
-  for (const auto& session : pooled_sessions()) {
-    session->GetCandidateStatsFromReadyPorts(candidate_stats_list);
-  }
 }
 
 std::vector<IceParameters> PortAllocator::GetPooledIceCredentials() {

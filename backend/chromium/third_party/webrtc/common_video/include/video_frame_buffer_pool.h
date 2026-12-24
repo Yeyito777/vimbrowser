@@ -53,7 +53,6 @@ class VideoFrameBufferPool {
   scoped_refptr<I010Buffer> CreateI010Buffer(int width, int height);
   scoped_refptr<I210Buffer> CreateI210Buffer(int width, int height);
   scoped_refptr<I410Buffer> CreateI410Buffer(int width, int height);
-  scoped_refptr<NV12Buffer> CreateNV12Buffer(int width, int height);
 
   // Changes the max amount of buffers in the pool to the new value.
   // Returns true if change was successful and false if the amount of already

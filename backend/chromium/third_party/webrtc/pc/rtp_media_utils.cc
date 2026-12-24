@@ -55,13 +55,6 @@ RtpTransceiverDirection RtpTransceiverDirectionReversed(
   }
 }
 
-RtpTransceiverDirection RtpTransceiverDirectionWithSendSet(
-    RtpTransceiverDirection direction,
-    bool send) {
-  return RtpTransceiverDirectionFromSendRecv(
-      send, RtpTransceiverDirectionHasRecv(direction));
-}
-
 RtpTransceiverDirection RtpTransceiverDirectionWithRecvSet(
     RtpTransceiverDirection direction,
     bool recv) {

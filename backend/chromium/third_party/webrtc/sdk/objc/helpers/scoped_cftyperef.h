@@ -107,12 +107,6 @@ static ScopedCFTypeRef<T> AdoptCF(T cftype) {
   return ScopedCFTypeRef<T>(cftype, RetainPolicy::RETAIN);
 }
 
-template <typename T>
-static ScopedCFTypeRef<T> ScopedCF(T cftype) {
-  return ScopedCFTypeRef<T>(cftype);
-}
-
 }  // namespace webrtc
-
 
 #endif  // SDK_OBJC_HELPERS_SCOPED_CFTYPEREF_H_

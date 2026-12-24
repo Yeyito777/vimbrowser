@@ -20,11 +20,6 @@ namespace webrtc {
 unsigned char SimulcastStream::GetNumberOfTemporalLayers() const {
   return numberOfTemporalLayers;
 }
-void SimulcastStream::SetNumberOfTemporalLayers(unsigned char n) {
-  RTC_DCHECK_GE(n, 1);
-  RTC_DCHECK_LE(n, 3);
-  numberOfTemporalLayers = n;
-}
 
 std::optional<ScalabilityMode> SimulcastStream::GetScalabilityMode() const {
   static const ScalabilityMode scalability_modes[3] = {

@@ -119,7 +119,6 @@ class MODULES_EXPORT CaptureController final
       ScriptPromiseResolver<IDLUndefined>*,
       HTMLElement*,
       mojom::blink::CapturedSurfaceControlResult);
-  bool DoForwardWheel(ScriptState*, HTMLElement*);
 
   // Whether this CaptureController has been passed to a getDisplayMedia() call.
   // This helps enforce the requirement that any CaptureController may only

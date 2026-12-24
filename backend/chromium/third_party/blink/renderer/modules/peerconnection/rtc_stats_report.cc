@@ -70,20 +70,6 @@ String StatsConversionHelper(const std::string& value) {
         V8EnumType::Create(StatsConversionHelper(*webrtc_stat)).value()); \
   }
 
-template <typename T>
-v8::Local<v8::Value> HashMapToValue(ScriptState* script_state,
-                                    HashMap<String, T>&& map) {
-  V8ObjectBuilder builder(script_state);
-  for (auto& it : map) {
-    builder.Add(it.key, it.value);
-  }
-  v8::Local<v8::Object> v8_object = builder.V8Object();
-  if (v8_object.IsEmpty()) {
-    NOTREACHED();
-  }
-  return v8_object;
-}
-
 bool IsCapturing(LocalDOMWindow* window) {
   UserMediaClient* user_media_client = UserMediaClient::From(window);
   return user_media_client && user_media_client->IsCapturing();

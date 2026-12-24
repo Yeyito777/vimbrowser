@@ -73,8 +73,6 @@ class RTPSender {
   // RTP header extension
   bool RegisterRtpHeaderExtension(absl::string_view uri, int id)
       RTC_LOCKS_EXCLUDED(send_mutex_);
-  bool IsRtpHeaderExtensionRegistered(RTPExtensionType type) const
-      RTC_LOCKS_EXCLUDED(send_mutex_);
   void DeregisterRtpHeaderExtension(absl::string_view uri)
       RTC_LOCKS_EXCLUDED(send_mutex_);
 
@@ -154,8 +152,6 @@ class RTPSender {
  private:
   std::unique_ptr<RtpPacketToSend> BuildRtxPacket(
       const RtpPacketToSend& packet);
-
-  bool IsFecPacket(const RtpPacketToSend& packet) const;
 
   void UpdateHeaderSizes() RTC_EXCLUSIVE_LOCKS_REQUIRED(send_mutex_);
 

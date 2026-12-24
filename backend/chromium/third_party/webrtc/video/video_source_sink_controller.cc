@@ -78,12 +78,6 @@ VideoSourceRestrictions VideoSourceSinkController::restrictions() const {
   return restrictions_;
 }
 
-std::optional<size_t> VideoSourceSinkController::pixels_per_frame_upper_limit()
-    const {
-  RTC_DCHECK_RUN_ON(&sequence_checker_);
-  return pixels_per_frame_upper_limit_;
-}
-
 std::optional<double> VideoSourceSinkController::frame_rate_upper_limit()
     const {
   RTC_DCHECK_RUN_ON(&sequence_checker_);
@@ -121,12 +115,6 @@ void VideoSourceSinkController::SetRestrictions(
     VideoSourceRestrictions restrictions) {
   RTC_DCHECK_RUN_ON(&sequence_checker_);
   restrictions_ = std::move(restrictions);
-}
-
-void VideoSourceSinkController::SetPixelsPerFrameUpperLimit(
-    std::optional<size_t> pixels_per_frame_upper_limit) {
-  RTC_DCHECK_RUN_ON(&sequence_checker_);
-  pixels_per_frame_upper_limit_ = std::move(pixels_per_frame_upper_limit);
 }
 
 void VideoSourceSinkController::SetFrameRateUpperLimit(

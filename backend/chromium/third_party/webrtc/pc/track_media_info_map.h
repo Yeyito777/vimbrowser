@@ -58,9 +58,7 @@ class TrackMediaInfoMap {
   }
 
   const VoiceSenderInfo* GetVoiceSenderInfoBySsrc(uint32_t ssrc) const;
-  const VoiceReceiverInfo* GetVoiceReceiverInfoBySsrc(uint32_t ssrc) const;
   const VideoSenderInfo* GetVideoSenderInfoBySsrc(uint32_t ssrc) const;
-  const VideoReceiverInfo* GetVideoReceiverInfoBySsrc(uint32_t ssrc) const;
 
   std::optional<int> GetAttachmentIdBySsrc(uint32_t ssrc,
                                            MediaType media_type,

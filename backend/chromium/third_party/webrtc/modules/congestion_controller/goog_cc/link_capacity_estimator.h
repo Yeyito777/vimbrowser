@@ -22,7 +22,6 @@ class LinkCapacityEstimator {
   DataRate LowerBound() const;
   void Reset();
   void OnOveruseDetected(DataRate acknowledged_rate);
-  void OnProbeRate(DataRate probe_rate);
   bool has_estimate() const;
   DataRate estimate() const;
 

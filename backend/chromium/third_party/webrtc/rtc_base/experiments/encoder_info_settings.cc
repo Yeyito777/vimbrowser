@@ -67,16 +67,6 @@ EncoderInfoSettings::GetDefaultSinglecastBitrateLimits(
           {1920 * 1080, 2000000, 30000, 5000000}};
 }
 
-std::optional<VideoEncoder::ResolutionBitrateLimits>
-EncoderInfoSettings::GetDefaultSinglecastBitrateLimitsForResolution(
-    VideoCodecType codec_type,
-    int frame_size_pixels) {
-  VideoEncoder::EncoderInfo info;
-  info.resolution_bitrate_limits =
-      GetDefaultSinglecastBitrateLimits(codec_type);
-  return info.GetEncoderBitrateLimitsForResolution(frame_size_pixels);
-}
-
 // Return the suitable bitrate limits for specified resolution when qp is
 // untrusted, they are experimental values.
 std::vector<VideoEncoder::ResolutionBitrateLimits>

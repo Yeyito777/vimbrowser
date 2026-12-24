@@ -99,11 +99,6 @@ void MediaStreamAudioProcessor::Stop() {
   playout_listener_.reset();
 }
 
-const media::AudioParameters&
-MediaStreamAudioProcessor::GetInputFormatForTesting() const {
-  return audio_processor_->input_format();
-}
-
 void MediaStreamAudioProcessor::OnStartDump(base::File dump_file) {
   DCHECK(main_thread_runner_->BelongsToCurrentThread());
   audio_processor_->OnStartDump(std::move(dump_file));

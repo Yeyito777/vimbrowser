@@ -59,21 +59,6 @@ class ClockInterface {
 // that uses it, eliminating the need for a global variable and this function.
 RTC_EXPORT ClockInterface* SetClockForTesting(ClockInterface* clock);
 
-// Returns previously set clock, or nullptr if no custom clock is being used.
-RTC_EXPORT ClockInterface* GetClockForTesting();
-
-#if defined(WINUWP)
-// Synchronizes the current clock based upon an NTP server's epoch in
-// milliseconds.
-void SyncWithNtp(int64_t time_from_ntp_server_ms);
-
-// Returns the current time in nanoseconds. The clock is synchonized with the
-// system wall clock time upon instatiation. It may also be synchronized using
-// the SyncWithNtp() function above. Please note that the clock will most likely
-// drift away from the system wall clock time as time goes by.
-int64_t WinUwpSystemTimeNanos();
-#endif  // defined(WINUWP)
-
 // Returns the actual system time, even if a clock is set for testing.
 // Useful for timeouts while using a test clock, or for logging.
 int64_t SystemTimeMillis();
@@ -91,23 +76,9 @@ RTC_EXPORT int64_t TimeMicros();
 // Returns the current time in nanoseconds.
 RTC_EXPORT int64_t TimeNanos();
 
-// Returns a future timestamp, 'elapsed' milliseconds from now.
-int64_t TimeAfter(int64_t elapsed);
-
 // Number of milliseconds that would elapse between 'earlier' and 'later'
 // timestamps.  The value is negative if 'later' occurs before 'earlier'.
 int64_t TimeDiff(int64_t later, int64_t earlier);
-int32_t TimeDiff32(uint32_t later, uint32_t earlier);
-
-// The number of milliseconds that have elapsed since 'earlier'.
-inline int64_t TimeSince(int64_t earlier) {
-  return TimeMillis() - earlier;
-}
-
-// The number of milliseconds that will elapse between now and 'later'.
-inline int64_t TimeUntil(int64_t later) {
-  return later - TimeMillis();
-}
 
 // Convert from tm, which is relative to 1900-01-01 00:00 to number of
 // seconds from 1970-01-01 00:00 ("epoch"). Don't return time_t since that
@@ -131,6 +102,5 @@ RTC_EXPORT int64_t TimeUTCMicros();
 RTC_EXPORT int64_t TimeUTCMillis();
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_TIME_UTILS_H_

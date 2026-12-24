@@ -70,16 +70,6 @@ static __inline__ int top_bit(unsigned int bits) {
 /*! \brief Find the bit position of the lowest set bit in a word
     \param bits The word to be searched
     \return The bit number of the lowest set bit, or -1 if the word is zero. */
-static __inline__ int bottom_bit(unsigned int bits) {
-  int res;
-
-  __asm__ __volatile__(
-      " movl $-1,%%edx;\n"
-      " bsfl %%eax,%%edx;\n"
-      : "=d"(res)
-      : "a"(bits));
-  return res;
-}
 #elif defined(__x86_64__)
 static __inline__ int top_bit(unsigned int bits) {
   int res;
@@ -92,16 +82,6 @@ static __inline__ int top_bit(unsigned int bits) {
   return res;
 }
 
-static __inline__ int bottom_bit(unsigned int bits) {
-  int res;
-
-  __asm__ __volatile__(
-      " movq $-1,%%rdx;\n"
-      " bsfq %%rax,%%rdx;\n"
-      : "=d"(res)
-      : "a"(bits));
-  return res;
-}
 #else
 static __inline int top_bit(unsigned int bits) {
   int i;
@@ -133,35 +113,6 @@ static __inline int top_bit(unsigned int bits) {
   return i;
 }
 
-static __inline int bottom_bit(unsigned int bits) {
-  int i;
-
-  if (bits == 0) {
-    return -1;
-  }
-  i = 32;
-  if (bits & 0x0000FFFF) {
-    bits &= 0x0000FFFF;
-    i -= 16;
-  }
-  if (bits & 0x00FF00FF) {
-    bits &= 0x00FF00FF;
-    i -= 8;
-  }
-  if (bits & 0x0F0F0F0F) {
-    bits &= 0x0F0F0F0F;
-    i -= 4;
-  }
-  if (bits & 0x33333333) {
-    bits &= 0x33333333;
-    i -= 2;
-  }
-  if (bits & 0x55555555) {
-    bits &= 0x55555555;
-    i -= 1;
-  }
-  return i;
-}
 #endif
 
 /* N.B. It is tempting to use look-up tables for A-law and u-law conversion.
@@ -335,13 +286,11 @@ static __inline int16_t alaw_to_linear(uint8_t alaw) {
     \param alaw The A-law sample to transcode.
     \return The best matching u-law value.
 */
-uint8_t alaw_to_ulaw(uint8_t alaw);
 
 /*! \brief Transcode from u-law to A-law, using the procedure defined in G.711.
     \param alaw The u-law sample to transcode.
     \return The best matching A-law value.
 */
-uint8_t ulaw_to_alaw(uint8_t ulaw);
 
 #ifdef __cplusplus
 }

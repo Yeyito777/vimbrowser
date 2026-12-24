@@ -61,14 +61,6 @@ class SourceTracker {
   void OnFrameDelivered(const RtpPacketInfos& packet_infos,
                         Timestamp delivery_time = Timestamp::MinusInfinity());
 
-  // Sets the callback to be fired whenever the SSRC or CSRC changes. If the
-  // SSRC/CSRC is set prior to a callback being registered, that callback will
-  // be fired in response to setting this callback. To avoid reentrency issues,
-  // the callback is always fired inside of a PostTask().
-  // - Arguments: `bool ssrc_changed, bool csrcs_changed`
-  void SetOnSourceChangedCallback(
-      absl::AnyInvocable<void(bool, bool)> on_source_changed);
-
   // Returns an `RtpSource` for each unique SSRC and CSRC identifier updated in
   // the last `kTimeoutMs` milliseconds. Entries appear in reverse chronological
   // order (i.e. with the most recently updated entries appearing first).

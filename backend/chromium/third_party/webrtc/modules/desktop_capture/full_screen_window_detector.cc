@@ -113,20 +113,4 @@ void FullScreenWindowDetector::CreateApplicationHandlerIfNeeded(
   }
 }
 
-void FullScreenWindowDetector::SetEditorWasFoundForChosenSlideShow() {
-  if (!UseHeuristicForFindingEditor())
-    return;
-
-  found_editor_for_chosen_slide_show_ = true;
-}
-
-void FullScreenWindowDetector::CreateFullScreenApplicationHandlerForTest(
-    DesktopCapturer::SourceId source_id,
-    bool fullscreen_slide_show_started_after_capture_start,
-    bool use_heuristic_for_finding_editor) {
-  if (app_handler_) {
-    return;
-  }
-}
-
 }  // namespace webrtc

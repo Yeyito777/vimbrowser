@@ -52,8 +52,6 @@ class WebRtcTaskQueue : public base::RefCountedThreadSafe<WebRtcTaskQueue>,
   // Runs all ready PostDelayedTask-tasks that have been scheduled to run at
   // |scheduled_time_now|.
   void MaybeRunCoalescedTasks(base::TimeTicks scheduled_time_now);
-  // Runs a specific high precision task.
-  void RunHighPrecisionTask(int id);
 
   const scoped_refptr<base::SequencedTaskRunner> task_runner_;
 

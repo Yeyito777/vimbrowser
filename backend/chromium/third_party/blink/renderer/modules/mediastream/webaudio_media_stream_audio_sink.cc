@@ -193,16 +193,6 @@ void WebAudioMediaStreamAudioSink::ProvideInput(
   audio_converter_->Convert(output_wrapper_.get());
 }
 
-void WebAudioMediaStreamAudioSink::ResetFifoStatsForTesting() {
-  fifo_stats_ = std::make_unique<FifoStats>();
-}
-
-const WebAudioMediaStreamAudioSink::FifoStats&
-WebAudioMediaStreamAudioSink::GetFifoStatsForTesting() {
-  CHECK(fifo_stats_) << "Call ResetFifoStatsForTesting() to enable";
-  return *fifo_stats_;
-}
-
 // |lock_| needs to be acquired before this function is called. It's called by
 // AudioConverter which in turn is called by the above ProvideInput() function.
 // Thus thread safety analysis is disabled here and |lock_| acquire manually
@@ -240,6 +230,5 @@ double WebAudioMediaStreamAudioSink::ProvideInput(
 
   return 1.0;
 }
-
 
 }  // namespace blink

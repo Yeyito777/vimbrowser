@@ -43,18 +43,6 @@ void WebRtcSpl_MemSetW32(int32_t* ptr, int32_t set_value, size_t length) {
   }
 }
 
-void WebRtcSpl_MemCpyReversedOrder(int16_t* dest,
-                                   int16_t* source,
-                                   size_t length) {
-  size_t j;
-  int16_t* destPtr = dest;
-  int16_t* sourcePtr = source;
-
-  for (j = 0; j < length; j++) {
-    *destPtr-- = *sourcePtr++;
-  }
-}
-
 void WebRtcSpl_CopyFromEndW16(const int16_t* vector_in,
                               size_t length,
                               size_t samples,
@@ -63,10 +51,3 @@ void WebRtcSpl_CopyFromEndW16(const int16_t* vector_in,
   WEBRTC_SPL_MEMCPY_W16(vector_out, &vector_in[length - samples], samples);
 }
 
-void WebRtcSpl_ZerosArrayW16(int16_t* vector, size_t length) {
-  WebRtcSpl_MemSetW16(vector, 0, length);
-}
-
-void WebRtcSpl_ZerosArrayW32(int32_t* vector, size_t length) {
-  WebRtcSpl_MemSetW32(vector, 0, length);
-}
