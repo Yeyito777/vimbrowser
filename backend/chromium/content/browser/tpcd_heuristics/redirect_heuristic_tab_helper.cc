@@ -4,18 +4,17 @@
 
 #include "content/browser/tpcd_heuristics/redirect_heuristic_tab_helper.h"
 
-#include "base/functional/bind.h"
-#include "base/memory/weak_ptr.h"
-#include "components/content_settings/core/common/features.h"
-#include "content/browser/btm/btm_service_impl.h"
-#include "content/browser/tpcd_heuristics/opener_heuristic_utils.h"
-#include "content/common/features.h"
+#include <map>
+
+#include "base/time/time.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/common/content_client.h"
+#include "net/base/schemeful_site.h"
+#include "url/gurl.h"
 
 namespace content {
 
@@ -25,8 +24,7 @@ RedirectHeuristicTabHelper::RedirectHeuristicTabHelper(
     WebContents* web_contents)
     : WebContentsObserver(web_contents),
       WebContentsUserData<RedirectHeuristicTabHelper>(*web_contents),
-      detector_(RedirectChainDetector::FromWebContents(web_contents)),
-      dips_service_(BtmServiceImpl::Get(web_contents->GetBrowserContext())) {
+      detector_(RedirectChainDetector::FromWebContents(web_contents)) {
   obs_.Observe(detector_);
 }
 
@@ -41,76 +39,44 @@ void RedirectHeuristicTabHelper::OnNavigationCommitted(
 
 void RedirectHeuristicTabHelper::CreateAllRedirectHeuristicGrants(
     const GURL& first_party_url) {
-
-  base::TimeDelta grant_duration =
-      content_settings::features::kTpcdWriteRedirectHeuristicGrants.Get();
-  if (!base::FeatureList::IsEnabled(
-          content_settings::features::kTpcdHeuristicsGrants) ||
-      !grant_duration.is_positive()) {
+  const BtmRedirectContext& redirects = detector_->CommittedRedirectContext();
+  if (redirects.size() == 0) {
     return;
   }
 
-  std::optional<std::set<std::string>> sites_with_aba_flow = std::nullopt;
-  if (content_settings::features::kTpcdRedirectHeuristicRequireABAFlow.Get()) {
-    sites_with_aba_flow =
-        AllSitesFollowingFirstParty(web_contents(), first_party_url);
-  }
+  // Only sites that the user interacted with in this redirect chain, and that
+  // followed the first party in the tab history (an A-B-A flow), get a grant.
+  const std::set<std::string> sites_with_aba_flow =
+      AllSitesFollowingFirstParty(web_contents(), first_party_url);
+  const std::set<std::string> sites_with_current_interaction =
+      redirects.AllSitesWithUserActivationOrAuthn();
+  const std::string first_party_site = GetSiteForBtm(first_party_url);
 
-  std::map<std::string, std::pair<GURL, bool>>
-      sites_to_url_and_current_interaction = GetRedirectHeuristicURLs(
-          detector_->CommittedRedirectContext(), first_party_url,
-          sites_with_aba_flow,
-          content_settings::features::
-              kTpcdRedirectHeuristicRequireCurrentInteraction.Get());
-
-  for (const auto& kv : sites_to_url_and_current_interaction) {
-    auto [url, is_current_interaction] = kv.second;
-    // If there was a current interaction, there is no need to call BtmStorage
-    // to check the db for a past interaction.
-    if (is_current_interaction) {
-      CreateRedirectHeuristicGrant(url, first_party_url, grant_duration,
-                                   /*has_interaction=*/true);
-    } else {
-      // If `kTpcdRedirectHeuristicRequireCurrentInteraction` is true, then
-      // `GetRedirectHeuristicURLs` should not return any entries without a
-      // current interaction.
-      DCHECK(!content_settings::features::
-                  kTpcdRedirectHeuristicRequireCurrentInteraction.Get());
-      base::OnceCallback<void(std::optional<base::Time>)> create_grant =
-          base::BindOnce(
-              [](std::optional<base::Time> last_user_interaction_time) {
-                return last_user_interaction_time.has_value();
-              })
-              .Then(base::BindOnce(
-                  &RedirectHeuristicTabHelper::CreateRedirectHeuristicGrant,
-                  weak_factory_.GetWeakPtr(), url, first_party_url,
-                  grant_duration));
-
-      CHECK(dips_service_);
-      CHECK(!dips_service_->storage()->is_null());
-      dips_service_->storage()
-          ->AsyncCall(&BtmStorage::LastUserActivationOrAuthnAssertionTime)
-          .WithArgs(url)
-          .Then(std::move(create_grant));
+  std::map<std::string, GURL> urls_by_site;
+  for (size_t i = 0; i < redirects.size(); ++i) {
+    const BtmRedirect& redirect = redirects[i];
+    // The redirect heuristic does not apply for first-party cookie access.
+    if (redirect.site != first_party_site &&
+        sites_with_aba_flow.contains(redirect.site) &&
+        sites_with_current_interaction.contains(redirect.site)) {
+      // The first URL of a site in the chain wins, unless it is empty.
+      GURL& url = urls_by_site[redirect.site];
+      if (url.is_empty()) {
+        url = redirect.redirector_url;
+      }
     }
   }
-}
 
-void RedirectHeuristicTabHelper::CreateRedirectHeuristicGrant(
-    const GURL& url,
-    const GURL& first_party_url,
-    base::TimeDelta grant_duration,
-    bool has_interaction) {
-  if (has_interaction) {
-    // TODO(crbug.com/40282235): Make these grants lossy to avoid spamming
-    // profile prefs with blocking requests.
-    // TODO(crbug.com/40282235): Add bounds to these grants to avoid overflow.
-    // TODO(crbug.com/40282235): Consider applying these grants only to rSA
-    // calls.
+  // TODO(crbug.com/40282235): Make these grants lossy to avoid spamming
+  // profile prefs with blocking requests.
+  // TODO(crbug.com/40282235): Add bounds to these grants to avoid overflow.
+  // TODO(crbug.com/40282235): Consider applying these grants only to rSA
+  // calls.
+  for (const auto& [site, url] : urls_by_site) {
     GetContentClient()->browser()->GrantCookieAccessDueToHeuristic(
         web_contents()->GetBrowserContext(),
         net::SchemefulSite(first_party_url), net::SchemefulSite(url),
-        grant_duration, /*ignore_schemes=*/false);
+        base::Minutes(15), /*ignore_schemes=*/false);
   }
 }
 

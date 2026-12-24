@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 
-#include "base/feature_list.h"
 #include "base/functional/callback.h"
 #include "base/memory/weak_ptr.h"
 #include "base/sequence_checker.h"
@@ -20,19 +19,12 @@
 #include "content/public/browser/storage_partition.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
 
-class PrefService;
-
 namespace media_device_salt {
-
-BASE_DECLARE_FEATURE(kMediaDeviceIdPartitioning);
-
-class MediaDeviceIDSalt;
 
 // Service that manages salts used to generate media device IDs.
 class MediaDeviceSaltService : public KeyedService {
  public:
-  explicit MediaDeviceSaltService(PrefService* pref_service,
-                                  const base::FilePath& path);
+  explicit MediaDeviceSaltService(const base::FilePath& path);
   ~MediaDeviceSaltService() override;
 
   MediaDeviceSaltService(const MediaDeviceSaltService&) = delete;
@@ -67,17 +59,9 @@ class MediaDeviceSaltService : public KeyedService {
       base::OnceCallback<void(std::vector<blink::StorageKey>)> callback,
       std::vector<blink::StorageKey> storage_keys);
 
-  // TODO(crbug.com/40922096): Remove these operations.
-  std::string GetGlobalSalt();
-  void ResetGlobalSalt();
-
   // Ephemeral salt for opaque origins or if the database is broken.
   std::string fallback_salt_;
   base::Time fallback_salt_creation_time_;
-
-  // TODO(crbug.com/40922096): Remove these two fields.
-  const scoped_refptr<MediaDeviceIDSalt> media_device_id_salt_;
-  const raw_ptr<PrefService> pref_service_;
 
   SEQUENCE_CHECKER(sequence_checker_);
   base::SequenceBound<MediaDeviceSaltDatabase> db_
