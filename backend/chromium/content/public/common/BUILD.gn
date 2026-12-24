@@ -174,7 +174,6 @@ source_set("common_sources") {
 
   sources = [
     "bindings_policy.h",
-    "cdm_info.cc",
     "cdm_info.h",
     "child_process_id.h",
     "child_process_id_util.cc",

@@ -24,10 +24,6 @@ struct MEDIA_EXPORT CdmConfig {
 
   // Allows access to persistent state.
   bool allow_persistent_state = false;
-
-  // Uses hardware-secure codecs. Can only be set on platforms that support
-  // hardware secure decoding.
-  bool use_hw_secure_codecs = false;
 };
 
 MEDIA_EXPORT std::ostream& operator<<(std::ostream& os,

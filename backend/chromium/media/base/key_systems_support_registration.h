@@ -7,13 +7,12 @@
 
 #include "base/containers/flat_map.h"
 #include "base/functional/callback.h"
-#include "media/base/key_system_capability.h"
+#include "media/base/cdm_capability.h"
 #include "media/base/media_export.h"
 
 namespace media {
 
-using KeySystemCapabilities =
-    base::flat_map<std::string, media::KeySystemCapability>;
+using KeySystemCapabilities = base::flat_map<std::string, media::CdmCapability>;
 using KeySystemSupportCB = base::RepeatingCallback<void(KeySystemCapabilities)>;
 
 // A class that is used to keep the KeySystemSupport and

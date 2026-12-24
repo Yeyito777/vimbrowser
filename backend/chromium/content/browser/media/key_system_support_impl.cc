@@ -5,39 +5,14 @@
 #include "content/browser/media/key_system_support_impl.h"
 
 #include "base/logging.h"
-#include "content/browser/web_contents/web_contents_impl.h"
-#include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_frame_host.h"
 
 namespace content {
-
-namespace {
-
-// All key systems must have either software or hardware secure capability
-// supported.
-bool IsValidKeySystemCapabilities(KeySystemCapabilities capabilities) {
-  for (const auto& entry : capabilities) {
-    auto& capability = entry.second;
-    if (!capability.sw_cdm_capability_or_status.has_value() &&
-        !capability.hw_cdm_capability_or_status.has_value()) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-}  // namespace
 
 KeySystemSupportImpl::KeySystemSupportImpl(RenderFrameHost* render_frame_host)
     : DocumentUserData(render_frame_host) {}
 
 KeySystemSupportImpl::~KeySystemSupportImpl() = default;
-
-void KeySystemSupportImpl::SetGetKeySystemCapabilitiesUpdateCbForTesting(
-    GetKeySystemCapabilitiesUpdateCB get_support_cb_for_testing) {
-  get_support_cb_for_testing_ = std::move(get_support_cb_for_testing);
-}
 
 void KeySystemSupportImpl::Bind(
     mojo::PendingReceiver<media::mojom::KeySystemSupport> receiver) {
@@ -86,66 +61,17 @@ void KeySystemSupportImpl::SetObserver(
 
 // Initializes permission values from the
 // about://settings/content/protectedContent page.
-void KeySystemSupportImpl::InitializePermissions() {
-  DCHECK(!are_permissions_initialized_);
-
-  // Setup initial permission values.
-  auto* web_contents = WebContentsImpl::FromRenderFrameHostImpl(
-      static_cast<RenderFrameHostImpl*>(&render_frame_host()));
-  is_protected_content_allowed_ =
-      web_contents
-          ->GetRendererPrefs(static_cast<RenderViewHostImpl*>(
-              render_frame_host().GetRenderViewHost()))
-          .enable_encrypted_media;
-
-  are_permissions_initialized_ = true;
-  GetContentClient()->browser()->RegisterRendererPreferenceWatcher(
-      render_frame_host().GetBrowserContext(),
-      preference_watcher_receiver_.BindNewPipeAndPassRemote());
-  ObserveKeySystemCapabilities();
-}
-
-void KeySystemSupportImpl::NotifyUpdate(
-    const blink::RendererPreferences& new_prefs) {
-  if (is_protected_content_allowed_ == new_prefs.enable_encrypted_media) {
-    return;
-  }
-
-  is_protected_content_allowed_ = new_prefs.enable_encrypted_media;
-  ObserveKeySystemCapabilities();
-}
-
-bool KeySystemSupportImpl::allow_hw_secure_capability_check() const {
-  return true;
-}
-
 void KeySystemSupportImpl::ObserveKeySystemCapabilities() {
-  if (!are_permissions_initialized_) {
-    // Initialize permissions. Also, we'll continue to observe key system
-    // capabilities when permissions are initialized.
-    InitializePermissions();
-    return;
-  }
-
-  auto result_cb =
-      base::BindRepeating(&KeySystemSupportImpl::OnKeySystemCapabilitiesUpdated,
-                          weak_ptr_factory_.GetWeakPtr());
-
-  if (get_support_cb_for_testing_) {
-    get_support_cb_for_testing_.Run(allow_hw_secure_capability_check(),
-                                    std::move(result_cb));
-    return;
-  }
-
   cb_subscription_ =
       CdmRegistryImpl::GetInstance()->ObserveKeySystemCapabilities(
-          allow_hw_secure_capability_check(), std::move(result_cb));
+          base::BindRepeating(
+              &KeySystemSupportImpl::OnKeySystemCapabilitiesUpdated,
+              weak_ptr_factory_.GetWeakPtr()));
 }
 
 void KeySystemSupportImpl::OnKeySystemCapabilitiesUpdated(
     KeySystemCapabilities key_system_capabilities) {
   DVLOG(3) << __func__;
-  DCHECK(IsValidKeySystemCapabilities(key_system_capabilities));
 
   if (key_system_capabilities_.has_value() &&
       key_system_capabilities_.value() == key_system_capabilities) {

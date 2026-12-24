@@ -258,24 +258,9 @@ mojom("mojom") {
           mojom = "media.mojom.CdmCapability"
           cpp = "::media::CdmCapability"
         },
-        {
-          mojom = "media.mojom.CdmCapabilityQueryStatus"
-          cpp = "::media::CdmCapabilityQueryStatus"
-        },
       ]
       traits_headers = [ "cdm_capability_mojom_traits.h" ]
       traits_sources = [ "cdm_capability_mojom_traits.cc" ]
-      traits_public_deps = [ "//media" ]
-    },
-    {
-      types = [
-        {
-          mojom = "media.mojom.KeySystemCapability"
-          cpp = "::media::KeySystemCapability"
-        },
-      ]
-      traits_headers = [ "key_system_capability_mojom_traits.h" ]
-      traits_sources = [ "key_system_capability_mojom_traits.cc" ]
       traits_public_deps = [ "//media" ]
     },
   ]

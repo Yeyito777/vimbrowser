@@ -4,129 +4,22 @@
 
 #include "content/browser/media/cdm_registry_impl.h"
 
-#include <stddef.h>
-
-#include "base/check.h"
-#include "base/command_line.h"
-#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/no_destructor.h"
-#include "base/strings/string_split.h"
-#include "base/task/bind_post_task.h"
-#include "base/types/expected.h"
-#include "base/types/optional_util.h"
-#include "build/build_config.h"
-#include "content/public/common/cdm_info.h"
 #include "content/public/common/content_client.h"
-#include "content/public/common/content_switches.h"
-#include "media/base/cdm_capability.h"
-#include "media/base/key_system_capability.h"
-#include "media/base/key_system_names.h"
 #include "media/base/key_systems.h"
-#include "media/base/media_switches.h"
-#include "media/base/video_codecs.h"
-#include "media/media_buildflags.h"
-#include "media/mojo/buildflags.h"
-#include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
-
-
 
 namespace content {
 
 namespace {
 
-bool MatchKeySystem(const CdmInfo& cdm_info, const std::string& key_system) {
-  return cdm_info.key_system == key_system ||
-         (cdm_info.supports_sub_key_systems &&
-          media::IsSubKeySystemOf(key_system, cdm_info.key_system));
-}
-
-// Reports whether the software secure CDM is available.
-void ReportSoftwareSecureCdmAvailableUMA(const std::string& key_system,
-                                         bool available) {
-  // Use GetKeySystemNameForUMA() without specifying `use_hw_secure_codecs` for
-  // backward compatibility.
+// Reports whether the CDM is available.
+void ReportSoftwareSecureCdmAvailableUMA(const std::string& key_system) {
   base::UmaHistogramBoolean("Media.EME." +
                                 media::GetKeySystemNameForUMA(key_system) +
                                 ".LibraryCdmAvailable",
-                            available);
+                            true);
 }
-
-constexpr media::VideoCodec kVideoCodecsToReportToUma[] = {
-#if BUILDFLAG(USE_PROPRIETARY_CODECS)
-    media::VideoCodec::kH264,
-#if BUILDFLAG(ENABLE_PLATFORM_HEVC)
-    media::VideoCodec::kHEVC,
-#if BUILDFLAG(ENABLE_PLATFORM_DOLBY_VISION)
-    media::VideoCodec::kDolbyVision,
-#endif  // BUILDFLAG(ENABLE_PLATFORM_DOLBY_VISION)
-#endif  // BUILDFLAG(ENABLE_PLATFORM_HEVC)
-#endif  // BUILDFLAG(USE_PROPRIETARY_CODECS)
-    media::VideoCodec::kVP9, media::VideoCodec::kAV1};
-
-// Reports the status and capabilities of the hardware secure CDM. Only reported
-// once per browser session per `key_system`.
-void ReportHardwareSecureCapabilityStatusUMA(
-    const std::string& key_system,
-    CdmInfo::Status status,
-    const media::CdmCapability* hw_secure_capability) {
-  // Use a set to track whether the UMA has been reported for `key_system` to
-  // make sure we only report once.
-  static base::NoDestructor<absl::flat_hash_set<std::string>>
-      reported_key_systems;
-  if (!reported_key_systems->insert(key_system).second) {
-    return;
-  }
-
-  auto uma_prefix =
-      "Media.EME." +
-      media::GetKeySystemNameForUMA(key_system, /*use_hw_secure_codecs=*/true);
-
-  // Report whether hardware secure decryption is disabled and if so why.
-  base::UmaHistogramEnumeration(uma_prefix + ".CdmInfoStatus", status);
-
-  // When hardware secure decryption is enabled, report whether it is supported.
-  if (status == CdmInfo::Status::kEnabled) {
-    base::UmaHistogramBoolean(uma_prefix + ".Support", hw_secure_capability);
-    // When supported, report whether a particular video codec is supported.
-    if (hw_secure_capability) {
-      const auto& video_codecs = hw_secure_capability->video_codecs;
-      for (const auto& video_codec : kVideoCodecsToReportToUma) {
-        bool is_supported = video_codecs.count(video_codec);
-        base::UmaHistogramBoolean(
-            uma_prefix + ".Support." + media::GetCodecNameForUMA(video_codec),
-            is_supported);
-      }
-    }
-  }
-}
-
-// Reports the status of the hardware secure capability query. Only reported
-// once per browser session per `key_system`.
-void ReportHardwareSecureCapabilityQueryStatusUMA(
-    const std::string& key_system,
-    media::CdmCapabilityQueryStatus capability_query_status) {
-  // Use a set to track whether the UMA has been reported for `key_system` to
-  // make sure we only report once.
-  static base::NoDestructor<absl::flat_hash_set<std::string>>
-      reported_key_systems;
-  if (!reported_key_systems->insert(key_system).second) {
-    return;
-  }
-
-  auto uma_prefix =
-      "Media.EME." +
-      media::GetKeySystemNameForUMA(key_system, /*use_hw_secure_codecs=*/true);
-  base::UmaHistogramEnumeration(uma_prefix + ".CdmCapabilityQueryStatus",
-                                capability_query_status);
-}
-
-bool IsEnabled(CdmInfo::Status status) {
-  return status == CdmInfo::Status::kEnabled ||
-         status == CdmInfo::Status::kCommandLineOverridden;
-}
-
 
 }  // namespace
 
@@ -156,9 +49,7 @@ void CdmRegistryImpl::Init() {
 }
 
 void CdmRegistryImpl::RegisterCdm(const CdmInfo& info) {
-  DVLOG(1) << __func__ << ": key_system=" << info.key_system
-           << ", robustness=" << info.robustness
-           << ", status=" << static_cast<int>(info.status);
+  DVLOG(1) << __func__ << ": key_system=" << info.key_system;
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   // Always register new CDMs at the end of the list, so that the behavior is
@@ -174,48 +65,12 @@ void CdmRegistryImpl::RegisterCdm(const CdmInfo& info) {
   // times, which is okay.
   key_system_capabilities_.reset();
 
-  // If there are `key_system_capabilities_update_callbacks_` registered,
-  // finalize key system capabilities and notify the callbacks. Otherwise  we'll
-  // finalize key system capabilities in `ObserveKeySystemCapabilities()`.
+  // Notify the callbacks if there are any. Otherwise the capabilities are
+  // collected in `ObserveKeySystemCapabilities()`.
   if (!key_system_capabilities_update_callbacks_.empty()) {
-    FinalizeKeySystemCapabilities();
+    key_system_capabilities_ = GetKeySystemCapabilities();
+    key_system_capabilities_update_callbacks_.Notify(*key_system_capabilities_);
   }
-}
-
-void CdmRegistryImpl::SetHardwareSecureCdmStatus(CdmInfo::Status status) {
-  DVLOG(2) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(status != CdmInfo::Status::kUninitialized &&
-         status != CdmInfo::Status::kEnabled &&
-         status != CdmInfo::Status::kCommandLineOverridden);
-
-  bool updated = false;
-  for (auto& cdm_info : cdms_) {
-    if (cdm_info.robustness == CdmInfo::Robustness::kHardwareSecure) {
-      cdm_info.status = status;
-      updated = true;
-    }
-  }
-
-  if (!updated) {
-    DVLOG(1) << "No hardware secure CDMs to update";
-    return;
-  }
-
-  key_system_capabilities_.reset();
-
-  // If there are `key_system_capabilities_update_callbacks_` registered,
-  // finalize key system capabilities and notify the callbacks. Otherwise  we'll
-  // finalize key system capabilities in `ObserveKeySystemCapabilities()`.
-  if (!key_system_capabilities_update_callbacks_.empty()) {
-    FinalizeKeySystemCapabilities();
-  }
-}
-
-void CdmRegistryImpl::OnGpuInfoUpdate() {
-  DVLOG(2) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
 }
 
 const std::vector<CdmInfo>& CdmRegistryImpl::GetRegisteredCdms() const {
@@ -226,14 +81,12 @@ const std::vector<CdmInfo>& CdmRegistryImpl::GetRegisteredCdms() const {
 }
 
 std::unique_ptr<CdmInfo> CdmRegistryImpl::GetCdmInfo(
-    const std::string& key_system,
-    CdmInfo::Robustness robustness) const {
-  DVLOG(2) << __func__ << ": key_system=" << key_system
-           << ", robustness=" << robustness;
+    const std::string& key_system) const {
+  DVLOG(2) << __func__ << ": key_system=" << key_system;
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   for (const auto& cdm : cdms_) {
-    if (cdm.robustness == robustness && MatchKeySystem(cdm, key_system)) {
+    if (cdm.key_system == key_system) {
       return std::make_unique<CdmInfo>(cdm);
     }
   }
@@ -242,302 +95,31 @@ std::unique_ptr<CdmInfo> CdmRegistryImpl::GetCdmInfo(
 }
 
 base::CallbackListSubscription CdmRegistryImpl::ObserveKeySystemCapabilities(
-    bool allow_hw_secure_capability_check,
     KeySystemCapabilitiesUpdateCB cb) {
   DVLOG(2) << __func__;
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   auto subscription = key_system_capabilities_update_callbacks_.Add(cb);
 
-  // Re-trigger Hardware secure capability check when we encounter the first
-  // observer that allows the check.
-  if (allow_hw_secure_capability_check && !allow_hw_secure_capability_check_) {
-    allow_hw_secure_capability_check_ = true;
-    key_system_capabilities_.reset();
-    pending_lazy_initializations_.clear();
-    weak_ptr_factory_.InvalidateWeakPtrs();
-    FinalizeKeySystemCapabilities();
-    return subscription;
+  if (!key_system_capabilities_.has_value()) {
+    key_system_capabilities_ = GetKeySystemCapabilities();
   }
-
-  if (!pending_lazy_initializations_.empty()) {
-    // Lazy initializing some key systems. All callbacks will be notified when
-    // that's finished.
-    return subscription;
-  }
-
-  if (key_system_capabilities_.has_value()) {
-    cb.Run(key_system_capabilities_.value());
-    return subscription;
-  }
-
-  FinalizeKeySystemCapabilities();
+  cb.Run(key_system_capabilities_.value());
   return subscription;
 }
 
-std::pair<std::optional<media::CdmCapability>, CdmInfo::Status>
-CdmRegistryImpl::GetCapability(const std::string& key_system,
-                               CdmInfo::Robustness robustness) {
-  DVLOG(2) << __func__ << ": key_system=" << key_system
-           << ", robustness=" << robustness;
-  using Status = CdmInfo::Status;
-
-  auto cdm_info = GetCdmInfo(key_system, robustness);
-  if (!cdm_info) {
-    DVLOG(1) << "No " << robustness << " decryption CDM registered for "
-             << key_system;
-    return {std::nullopt, Status::kEnabled};
-  }
-
-  DCHECK(!(cdm_info->status == Status::kUninitialized && cdm_info->capability))
-      << "Capability for " << robustness << " " << key_system
-      << " should not have value if uninitialized.";
-
-  return {cdm_info->capability, cdm_info->status};
-}
-
-std::pair<std::optional<media::CdmCapability>, CdmInfo::Status>
-CdmRegistryImpl::GetFinalCapability(const std::string& key_system,
-                                    CdmInfo::Robustness robustness) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // `status` could be kUninitialized if HW secure capability checking is not
-  // allowed.
-  const auto [capability, status] = GetCapability(key_system, robustness);
-
-  return {IsEnabled(status) ? capability : std::nullopt, status};
-}
-
-void CdmRegistryImpl::FinalizeKeySystemCapabilities() {
-  DVLOG(2) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(!key_system_capabilities_.has_value());
-
-  // Abort existing pending LazyInitializeHardwareSecureCapability() operations
-  // to avoid updating the observer twice.
-  pending_lazy_initializations_.clear();
-  weak_ptr_factory_.InvalidateWeakPtrs();
-
-  // Get the set of supported key systems in case two CDMs are registered with
-  // the same key system and robustness; this also avoids updating `cdms_`
-  // while iterating through it.
-  absl::flat_hash_set<std::string> supported_key_systems =
-      GetSupportedKeySystems();
-
-  // Attempt to finalize capabilities for all key systems.
-  for (const auto& key_system : supported_key_systems) {
-    for (const auto robustness : {CdmInfo::Robustness::kSoftwareSecure,
-                                  CdmInfo::Robustness::kHardwareSecure}) {
-      AttemptToFinalizeKeySystemCapability(key_system, robustness);
-    }
-  }
-
-  // If not empty, we'll handle it in OnCapabilityInitialized().
-  if (pending_lazy_initializations_.empty()) {
-    UpdateAndNotifyKeySystemCapabilities();
-  }
-}
-
-void CdmRegistryImpl::AttemptToFinalizeKeySystemCapability(
-    const std::string& key_system,
-    CdmInfo::Robustness robustness) {
-  auto cdm_info = GetCdmInfo(key_system, robustness);
-  if (!cdm_info) {
-    DVLOG(1) << "No " << robustness << " CDM registered for " << key_system;
-    return;
-  }
-
-  if (cdm_info->status != CdmInfo::Status::kUninitialized) {
-    DVLOG(1) << robustness << " capability already finalized for "
-             << key_system;
-    return;
-  }
-
-  if (robustness == CdmInfo::Robustness::kHardwareSecure &&
-      !allow_hw_secure_capability_check_) {
-    DVLOG(1) << robustness
-             << " Not allowed to get hardware secure capability for "
-             << key_system;
-    return;
-  }
-
-  const auto [capability, status] = GetCapability(key_system, robustness);
-  if (status != CdmInfo::Status::kUninitialized) {
-    media::CdmCapabilityOrStatus cdm_capability_or_status =
-        base::unexpected(media::CdmCapabilityQueryStatus::kUnknown);
-    if (capability.has_value()) {
-      cdm_capability_or_status = std::move(capability.value());
-    }
-    FinalizeCapability(key_system, robustness, cdm_capability_or_status,
-                       status);
-    return;
-  }
-
-  // Needs lazy initialize. Use base::BindPostTaskToCurrentDefault() to force a
-  // post.
-  pending_lazy_initializations_.insert({key_system, robustness});
-  LazyInitializeCapability(
-      key_system, robustness,
-      base::BindPostTaskToCurrentDefault(base::BindOnce(
-          &CdmRegistryImpl::OnCapabilityInitialized,
-          weak_ptr_factory_.GetWeakPtr(), key_system, robustness)));
-}
-
-// TODO(xhwang): Find a way to register this as callbacks so we don't have to
-// hardcode platform-specific logic here.
-void CdmRegistryImpl::LazyInitializeCapability(
-    const std::string& key_system,
-    CdmInfo::Robustness robustness,
-    media::CdmCapabilityCB cdm_capability_cb) {
-  DVLOG(2) << __func__ << ": key_system=" << key_system
-           << ", robustness=" << robustness;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (capability_cb_for_testing_) {
-    capability_cb_for_testing_.Run(key_system, robustness,
-                                   std::move(cdm_capability_cb));
-    return;
-  }
-
-  std::move(cdm_capability_cb)
-      .Run(base::unexpected(media::CdmCapabilityQueryStatus::kUnknown));
-}
-
-void CdmRegistryImpl::OnCapabilityInitialized(
-    const std::string& key_system,
-    const CdmInfo::Robustness robustness,
-    media::CdmCapabilityOrStatus cdm_capability_or_status) {
-  DVLOG(1) << __func__ << ": key_system=" << key_system
-           << ", robustness=" << robustness << ", cdm_capability_or_status="
-           << cdm_capability_or_status.ToString();
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(pending_lazy_initializations_.count({key_system, robustness}));
-
-  // Report the status of the hardware secure capability query.
-  if (robustness == CdmInfo::Robustness::kHardwareSecure) {
-    ReportHardwareSecureCapabilityQueryStatusUMA(
-        key_system, cdm_capability_or_status.has_value()
-                        ? media::CdmCapabilityQueryStatus::kSuccess
-                        : cdm_capability_or_status.error());
-  }
-
-  FinalizeCapability(key_system, robustness,
-                     std::move(cdm_capability_or_status),
-                     CdmInfo::Status::kEnabled);
-
-  pending_lazy_initializations_.erase({key_system, robustness});
-  if (pending_lazy_initializations_.empty()) {
-    UpdateAndNotifyKeySystemCapabilities();
-  }
-}
-
-void CdmRegistryImpl::FinalizeCapability(
-    const std::string& key_system,
-    const CdmInfo::Robustness robustness,
-    media::CdmCapabilityOrStatus cdm_capability_or_status,
-    CdmInfo::Status status) {
-  DVLOG(2) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(status != CdmInfo::Status::kUninitialized);
-
-  auto itr = cdms_.begin();
-  for (; itr != cdms_.end(); itr++) {
-    if (itr->robustness == robustness && MatchKeySystem(*itr, key_system)) {
-      break;
-    }
-  }
-
-  if (itr == cdms_.end()) {
-    DLOG(ERROR) << __func__ << ": Cannot find CdmInfo to finalize for "
-                << key_system << " with robustness " << robustness;
-    return;
-  }
-
-  if (itr->status != CdmInfo::Status::kUninitialized) {
-    DLOG(ERROR) << __func__ << ": CdmCapability already finalized for "
-                << key_system << " with robustness " << robustness;
-    return;
-  }
-
-  itr->status = status;
-  if (cdm_capability_or_status.has_value()) {
-    itr->capability = std::move(cdm_capability_or_status).value();
-    itr->capability_query_status = std::nullopt;
-  } else {
-    itr->capability = std::nullopt;
-    itr->capability_query_status = std::move(cdm_capability_or_status).error();
-  }
-}
-
-void CdmRegistryImpl::UpdateAndNotifyKeySystemCapabilities() {
-  DVLOG(2) << __func__;
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(pending_lazy_initializations_.empty());
-
-  auto key_system_capabilities = GetKeySystemCapabilities();
-
-  if (key_system_capabilities_.has_value() &&
-      key_system_capabilities_.value() == key_system_capabilities) {
-    DVLOG(3) << "Same key system capabilities; no need to update";
-    return;
-  }
-
-  key_system_capabilities_ = key_system_capabilities;
-  key_system_capabilities_update_callbacks_.Notify(key_system_capabilities);
-}
-
-absl::flat_hash_set<std::string> CdmRegistryImpl::GetSupportedKeySystems()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  absl::flat_hash_set<std::string> supported_key_systems;
-  for (const auto& cdm : cdms_) {
-    supported_key_systems.insert(cdm.key_system);
-  }
-
-  return supported_key_systems;
-}
-
-KeySystemCapabilities CdmRegistryImpl::GetKeySystemCapabilities() {
+KeySystemCapabilities CdmRegistryImpl::GetKeySystemCapabilities() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   KeySystemCapabilities key_system_capabilities;
-
-  absl::flat_hash_set<std::string> supported_key_systems =
-      GetSupportedKeySystems();
-  for (const auto& key_system : supported_key_systems) {
-    CdmInfo::Status status;
-
-    // Software secure capability.
-    std::optional<media::CdmCapability> sw_cdm_capability;
-    std::tie(sw_cdm_capability, status) =
-        GetFinalCapability(key_system, CdmInfo::Robustness::kSoftwareSecure);
-    ReportSoftwareSecureCdmAvailableUMA(key_system,
-                                        sw_cdm_capability != std::nullopt);
-
-    // Hardware secure capability.
-    std::optional<media::CdmCapability> hw_cdm_capability;
-    std::tie(hw_cdm_capability, status) =
-        GetFinalCapability(key_system, CdmInfo::Robustness::kHardwareSecure);
-    ReportHardwareSecureCapabilityStatusUMA(
-        key_system, status, base::OptionalToPtr(hw_cdm_capability));
-
-    if (sw_cdm_capability || hw_cdm_capability) {
-      key_system_capabilities[key_system] = media::KeySystemCapability(
-          sw_cdm_capability.has_value()
-              ? media::CdmCapabilityOrStatus(sw_cdm_capability.value())
-              : base::unexpected(media::CdmCapabilityQueryStatus::kUnknown),
-          hw_cdm_capability.has_value()
-              ? media::CdmCapabilityOrStatus(hw_cdm_capability.value())
-              : base::unexpected(media::CdmCapabilityQueryStatus::kUnknown));
+  for (const auto& cdm : cdms_) {
+    // The first registered CDM of a key system is the one that is used.
+    if (key_system_capabilities.emplace(cdm.key_system, cdm.capability)
+            .second) {
+      ReportSoftwareSecureCdmAvailableUMA(cdm.key_system);
     }
   }
-
   return key_system_capabilities;
-}
-
-void CdmRegistryImpl::SetCapabilityCBForTesting(CapabilityCB cb) {
-  capability_cb_for_testing_ = std::move(cb);
 }
 
 }  // namespace content

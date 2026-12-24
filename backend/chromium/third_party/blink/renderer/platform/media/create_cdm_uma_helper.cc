@@ -13,7 +13,7 @@ namespace blink {
 
 std::string GetUMAPrefixForCdm(const media::CdmConfig& cdm_config) {
   auto key_system_name_for_uma = media::GetKeySystemNameForUMA(
-      cdm_config.key_system, cdm_config.use_hw_secure_codecs);
+      cdm_config.key_system, /*with_robustness=*/true);
   auto key_system_uma_prefix = "Media.EME." + key_system_name_for_uma + ".";
   return key_system_uma_prefix;
 }

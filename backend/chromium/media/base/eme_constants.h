@@ -203,11 +203,10 @@ enum class EmeConfigRuleState {
 struct MEDIA_EXPORT EmeConfig {
   using Rule = std::optional<EmeConfig>;
 
-  // Refer to the EME spec for definitions on what identifier, persistence, and
-  // hw_secure_codecs represent.
+  // Refer to the EME spec for definitions on what identifier and persistence
+  // represent.
   EmeConfigRuleState identifier = EmeConfigRuleState::kUnset;
   EmeConfigRuleState persistence = EmeConfigRuleState::kUnset;
-  EmeConfigRuleState hw_secure_codecs = EmeConfigRuleState::kUnset;
 
   // To represent an EmeConfig::Rule where the feature is supported without any
   // special requirements. This type adds nothing during the AddRule() function.
@@ -220,9 +219,7 @@ struct MEDIA_EXPORT EmeConfig {
 };
 
 inline bool operator==(EmeConfig const& lhs, EmeConfig const& rhs) {
-  return lhs.persistence == rhs.persistence &&
-         lhs.identifier == rhs.identifier &&
-         lhs.hw_secure_codecs == rhs.hw_secure_codecs;
+  return lhs.persistence == rhs.persistence && lhs.identifier == rhs.identifier;
 }
 
 }  // namespace media

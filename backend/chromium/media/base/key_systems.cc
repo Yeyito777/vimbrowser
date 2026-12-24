@@ -15,7 +15,6 @@ namespace media {
 namespace {
 // These names are used by UMA. Do not change them!
 const char kUnknownKeySystemNameForUMA[] = "Unknown";
-const char kHardwareSecureForUMA[] = "HardwareSecure";
 const char kSoftwareSecureForUMA[] = "SoftwareSecure";
 
 
@@ -28,21 +27,17 @@ enum KeySystemForUkm {
 };
 }  // namespace
 
-// Returns a name for `key_system` for UMA logging. When `use_hw_secure_codecs`
-// is specified (non-nullopt), names with robustness will be returned for
-// supported key systems.
 std::string GetKeySystemNameForUMA(const std::string& key_system,
-                                   std::optional<bool> use_hw_secure_codecs) {
+                                   bool with_robustness) {
   // Here we maintain a short list of known key systems to facilitate UMA
   // reporting. Mentioned key systems are not necessarily supported by
   // the current platform.
 
   if (key_system == kWidevineKeySystem) {
     std::string key_system_name = kWidevineKeySystemNameForUMA;
-    if (use_hw_secure_codecs.has_value()) {
+    if (with_robustness) {
       key_system_name += ".";
-      key_system_name += (use_hw_secure_codecs.value() ? kHardwareSecureForUMA
-                                                       : kSoftwareSecureForUMA);
+      key_system_name += kSoftwareSecureForUMA;
     }
     return key_system_name;
   }

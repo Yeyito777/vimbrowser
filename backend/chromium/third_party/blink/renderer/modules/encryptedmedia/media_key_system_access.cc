@@ -184,7 +184,7 @@ ScriptPromise<MediaKeys> MediaKeySystemAccess::createMediaKeys(
   // 1. Let promise be a new promise.
   // Note that the key system is used in the CDM so we should use the internal
   // key system (base key system if exists).
-  MediaKeysConfig config = {GetInternalKeySystem(), UseHardwareSecureCodecs()};
+  MediaKeysConfig config = {GetInternalKeySystem()};
   auto* resolver =
       MakeGarbageCollected<ScriptPromiseResolver<MediaKeys>>(script_state);
   NewCdmResultPromise* helper = MakeGarbageCollected<NewCdmResultPromise>(

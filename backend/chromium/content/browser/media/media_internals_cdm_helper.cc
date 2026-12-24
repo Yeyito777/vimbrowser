@@ -20,31 +20,6 @@ namespace content {
 
 namespace {
 
-std::string_view GetCdmInfoCapabilityStatusName(CdmInfo::Status status) {
-  switch (status) {
-    case CdmInfo::Status::kUninitialized:
-      return "Uninitialized";
-    case CdmInfo::Status::kEnabled:
-      return "Enabled";
-    case CdmInfo::Status::kCommandLineOverridden:
-      return "Overridden from command line";
-    case CdmInfo::Status::kHardwareSecureDecryptionDisabled:
-      return "Disabled because Hardware Secure Decryption is disabled";
-    case CdmInfo::Status::kAcceleratedVideoDecodeDisabled:
-      return "Disabled because Accelerated Video Decode is disabled";
-    case CdmInfo::Status::kGpuFeatureDisabled:
-      return "Disabled via GPU feature (e.g. bad GPU or driver)";
-    case CdmInfo::Status::kGpuCompositionDisabled:
-      return "Disabled because GPU (direct) composition is disabled";
-    case CdmInfo::Status::kDisabledByPref:
-      return "Disabled due to previous errors (stored in Local State)";
-    case CdmInfo::Status::kDisabledOnError:
-      return "Disabled after errors or crashes";
-    case CdmInfo::Status::kDisabledBySoftwareEmulatedGpu:
-      return "Disabled because software emulated GPU is enabled";
-  }
-}
-
 std::string_view GetCdmSessionTypeName(media::CdmSessionType session_type) {
   switch (session_type) {
     case media::CdmSessionType::kTemporary:
@@ -79,12 +54,8 @@ base::DictValue CdmCapabilityToDict(
   auto* video_codec_dict = dict.EnsureDict("Video Codecs");
   for (const auto& [video_codec, video_codec_info] :
        cdm_capability.video_codecs) {
-    auto codec_name = media::GetCodecName(video_codec);
-    // Codecs marked with "*" signals clear lead not supported.
-    if (!video_codec_info.supports_clear_lead) {
-      codec_name += "*";
-    }
-    video_codec_dict->Set(codec_name, VideoCodecInfoToList(video_codec_info));
+    video_codec_dict->Set(media::GetCodecName(video_codec),
+                          VideoCodecInfoToList(video_codec_info));
   }
 
   base::ListValue encryption_scheme_list;
@@ -106,32 +77,15 @@ base::DictValue CdmCapabilityToDict(
 base::DictValue CdmInfoToDict(const CdmInfo& cdm_info) {
   base::DictValue dict;
   dict.Set("key_system", cdm_info.key_system);
-  dict.Set("robustness", GetCdmInfoRobustnessName(cdm_info.robustness));
+  dict.Set("robustness", "Software Secure");
   dict.Set("name", cdm_info.name);
-  dict.Set("version",
-           cdm_info.version.IsValid() ? cdm_info.version.GetString() : "N/A");
+  dict.Set("version", cdm_info.capability.version.IsValid()
+                          ? cdm_info.capability.version.GetString()
+                          : "N/A");
   dict.Set("path",
            cdm_info.path.empty() ? "N/A" : cdm_info.path.AsUTF8Unsafe());
-  dict.Set("status", GetCdmInfoCapabilityStatusName(cdm_info.status));
-
-  if (cdm_info.capability) {
-    auto capability = cdm_info.capability.value();
-    dict.Set("capability", CdmCapabilityToDict(capability));
-    if (capability.version.IsValid()) {
-      // If version is specified, it overrides what may have been set in
-      // `cdm_info.version`.
-      dict.Set("version", capability.version.GetString());
-    }
-  } else {
-    // This could happen if hardware secure capabilities are overridden or
-    // hardware video decode is disabled from command line.
-    std::string message = "No Capability";
-    if (cdm_info.capability_query_status.has_value()) {
-      message += ": " + media::CdmCapabilityQueryStatusToString(
-                            cdm_info.capability_query_status.value());
-    }
-    dict.Set("capability", message);
-  }
+  dict.Set("status", "Enabled");
+  dict.Set("capability", CdmCapabilityToDict(cdm_info.capability));
 
   return dict;
 }
@@ -149,11 +103,8 @@ MediaInternalsCdmHelper::MediaInternalsCdmHelper() = default;
 MediaInternalsCdmHelper::~MediaInternalsCdmHelper() = default;
 
 void MediaInternalsCdmHelper::GetRegisteredCdms() {
-  // Ok to trigger hw secure capability check since this page is for debugging
-  // only and not part of the normal user flow.
   cb_subscription_ =
       CdmRegistryImpl::GetInstance()->ObserveKeySystemCapabilities(
-          /*allow_hw_secure_capability_check=*/true,
           base::BindRepeating(
               &MediaInternalsCdmHelper::OnKeySystemCapabilitiesUpdated,
               weak_factory_.GetWeakPtr()));
@@ -166,7 +117,6 @@ void MediaInternalsCdmHelper::OnKeySystemCapabilitiesUpdated(
 
   base::ListValue cdm_list;
   for (const auto& cdm_info : cdms) {
-    DCHECK(cdm_info.status != CdmInfo::Status::kUninitialized);
     cdm_list.Append(CdmInfoToDict(cdm_info));
   }
 

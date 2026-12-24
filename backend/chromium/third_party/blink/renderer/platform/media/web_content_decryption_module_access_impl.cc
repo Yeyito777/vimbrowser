@@ -94,8 +94,4 @@ void WebContentDecryptionModuleAccessImpl::CreateContentDecryptionModule(
                                         cdm_config_, std::move(result_copy)));
 }
 
-bool WebContentDecryptionModuleAccessImpl::UseHardwareSecureCodecs() const {
-  return cdm_config_.use_hw_secure_codecs;
-}
-
 }  // namespace blink

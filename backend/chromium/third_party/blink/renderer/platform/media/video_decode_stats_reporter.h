@@ -166,9 +166,6 @@ class PLATFORM_EXPORT VideoDecodeStatsReporter {
   // The name of the current key system. Empty for unencrypted playback.
   const String key_system_;
 
-  // From media::CdmConfig in constructor.
-  const bool use_hw_secure_codecs_;
-
   // Clock for |stats_cb_timer_| and getting current tick count (NowTicks()).
   // Tests may supply a mock clock via the constructor.
   raw_ptr<const base::TickClock> tick_clock_;
