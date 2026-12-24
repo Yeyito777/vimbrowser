@@ -43,6 +43,10 @@ class WindowAgentFactory final : public GarbageCollected<WindowAgentFactory> {
       bool has_potential_universal_access_privilege,
       const AgentClusterKey& agent_cluster_key);
 
+  AgentGroupScheduler& GetAgentGroupScheduler() const {
+    return *agent_group_scheduler_;
+  }
+
   void Trace(Visitor*) const;
 
  private:

@@ -32,6 +32,7 @@
 #include "services/network/public/cpp/single_request_url_loader_factory.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 #include "third_party/blink/renderer/core/dom/events/event_dispatch_forbidden_scope.h"
+#include "third_party/blink/renderer/core/execution_context/window_agent_factory.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_client.h"
 #include "third_party/blink/renderer/core/frame/settings.h"
@@ -82,7 +83,7 @@ class IsolatedSVGDocumentHost::LocalFrameClient : public EmptyLocalFrameClient {
 
 IsolatedSVGDocumentHost::IsolatedSVGDocumentHost(
     IsolatedSVGChromeClient& chrome_client,
-    AgentGroupScheduler& agent_group_scheduler,
+    WindowAgentFactory& agent_factory,
     scoped_refptr<const SharedBuffer> data,
     base::OnceClosure async_load_callback,
     const Settings* inherited_settings,
@@ -104,7 +105,8 @@ IsolatedSVGDocumentHost::IsolatedSVGDocumentHost(
   {
     TRACE_EVENT("blink",
                 "IsolatedSVGDocumentHost::IsolatedSVGDocumentHost::createPage");
-    page = Page::CreateNonOrdinary(chrome_client, agent_group_scheduler,
+    page = Page::CreateNonOrdinary(chrome_client,
+                                   agent_factory.GetAgentGroupScheduler(),
                                    inherited_color_maps);
 
     Settings& settings = page->GetSettings();
@@ -131,8 +133,8 @@ IsolatedSVGDocumentHost::IsolatedSVGDocumentHost(
     frame_client_ = MakeGarbageCollected<LocalFrameClient>(this);
     frame = MakeGarbageCollected<LocalFrame>(
         frame_client_, *page, nullptr, nullptr, nullptr,
-        FrameInsertType::kInsertInConstructor, LocalFrameToken(), nullptr,
-        nullptr, mojo::NullRemote());
+        FrameInsertType::kInsertInConstructor, LocalFrameToken(),
+        &agent_factory, nullptr, mojo::NullRemote());
     frame->SetView(MakeGarbageCollected<LocalFrameView>(*frame));
     frame->Init(/*opener=*/nullptr, DocumentToken(),
                 /*policy_container=*/nullptr, StorageKey(),

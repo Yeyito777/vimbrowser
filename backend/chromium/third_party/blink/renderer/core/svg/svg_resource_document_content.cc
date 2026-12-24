@@ -24,6 +24,7 @@
 
 #include "base/notreached.h"
 #include "base/task/single_thread_task_runner.h"
+#include "third_party/blink/renderer/core/execution_context/window_agent_factory.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/loader/resource/svg_document_resource.h"
 #include "third_party/blink/renderer/core/page/page.h"
@@ -141,7 +142,9 @@ SVGResourceDocumentContent::UpdateDocument(scoped_refptr<SharedBuffer> data,
   CHECK(!document_host_);
   auto* chrome_client = MakeGarbageCollected<ChromeClient>(this);
   document_host_ = MakeGarbageCollected<IsolatedSVGDocumentHost>(
-      *chrome_client, *agent_group_scheduler_, std::move(data),
+      *chrome_client,
+      *MakeGarbageCollected<WindowAgentFactory>(*agent_group_scheduler_),
+      std::move(data),
       BindOnce(&SVGResourceDocumentContent::AsyncLoadingFinished,
                WrapWeakPersistent(this)),
       /* inherited_settings */ nullptr, /* inherited_color_maps */ nullptr,
