@@ -188,24 +188,9 @@ CefRequestImpl::CefRequestImpl() {
   Reset();
 }
 
-bool CefRequestImpl::IsReadOnly() {
-  base::AutoLock lock_scope(lock_);
-  return read_only_;
-}
-
 CefString CefRequestImpl::GetURL() {
   base::AutoLock lock_scope(lock_);
   return url_.spec();
-}
-
-void CefRequestImpl::SetURL(const CefString& url) {
-  base::AutoLock lock_scope(lock_);
-  CHECK_READONLY_RETURN_VOID();
-  const GURL& new_url = GURL(url.ToString());
-  if (url_ != new_url) {
-    Changed(kChangedUrl);
-    url_ = new_url;
-  }
 }
 
 CefString CefRequestImpl::GetMethod() {
@@ -216,11 +201,7 @@ CefString CefRequestImpl::GetMethod() {
 void CefRequestImpl::SetMethod(const CefString& method) {
   base::AutoLock lock_scope(lock_);
   CHECK_READONLY_RETURN_VOID();
-  const std::string& new_method = method;
-  if (method_ != new_method) {
-    Changed(kChangedMethod);
-    method_ = new_method;
-  }
+  method_ = method.ToString();
 }
 
 CefRefPtr<CefPostData> CefRequestImpl::GetPostData() {
@@ -247,8 +228,6 @@ void CefRequestImpl::SetHeaderByName(const CefString& name,
     return;
   }
 
-  Changed(kChangedHeaderMap);
-
   // There may be multiple values, so remove any first.
   for (auto it = headermap_.begin(); it != headermap_.end();) {
     if (base::EqualsCaseInsensitiveASCII(it->first.ToString(), nameStr)) {
@@ -270,21 +249,9 @@ void CefRequestImpl::Set(const CefString& url,
                          const HeaderMap& headerMap) {
   base::AutoLock lock_scope(lock_);
   CHECK_READONLY_RETURN_VOID();
-  const GURL& new_url = GURL(url.ToString());
-  if (url_ != new_url) {
-    Changed(kChangedUrl);
-    url_ = new_url;
-  }
-  const std::string& new_method = method;
-  if (method_ != new_method) {
-    Changed(kChangedMethod);
-    method_ = new_method;
-  }
-  if (postdata_ != postData) {
-    Changed(kChangedPostData);
-    postdata_ = postData;
-  }
-  Changed(kChangedHeaderMap);
+  url_ = GURL(url.ToString());
+  method_ = method.ToString();
+  postdata_ = postData;
   ::GetHeaderMap(headerMap, headermap_);
 }
 
@@ -296,20 +263,13 @@ int CefRequestImpl::GetFlags() {
 void CefRequestImpl::SetFlags(int flags) {
   base::AutoLock lock_scope(lock_);
   CHECK_READONLY_RETURN_VOID();
-  if (flags_ != flags) {
-    Changed(kChangedFlags);
-    flags_ = flags;
-  }
+  flags_ = flags;
 }
 
 void CefRequestImpl::SetFirstPartyForCookies(const CefString& url) {
   base::AutoLock lock_scope(lock_);
   CHECK_READONLY_RETURN_VOID();
-  auto new_site = net::SiteForCookies::FromUrl(GURL(url.ToString()));
-  if (!new_site.IsEquivalent(site_for_cookies_)) {
-    Changed(kChangedSiteForCookies);
-    site_for_cookies_ = new_site;
-  }
+  site_for_cookies_ = net::SiteForCookies::FromUrl(GURL(url.ToString()));
 }
 
 CefRequestImpl::ResourceType CefRequestImpl::GetResourceType() {
@@ -361,71 +321,57 @@ void CefRequestImpl::Set(const network::ResourceRequest* request,
       static_cast<cef_transition_type_t>(request->transition_type);
 }
 
-void CefRequestImpl::Get(network::ResourceRequest* request,
-                         bool changed_only) const {
+void CefRequestImpl::Get(network::ResourceRequest* request) const {
   base::AutoLock lock_scope(lock_);
 
-  if (ShouldSet(kChangedUrl, changed_only)) {
-    request->url = url_;
+  request->url = url_;
+
+  request->method = method_;
+
+  request->referrer = referrer_url_;
+  request->referrer_policy =
+      static_cast<net::ReferrerPolicy>(referrer_policy_);
+
+  net::HttpRequestHeaders headers;
+  headers.AddHeadersFromString(HttpHeaderUtils::GenerateHeaders(headermap_));
+  request->headers.Swap(&headers);
+
+  if (postdata_.get()) {
+    request->request_body =
+        static_cast<CefPostDataImpl*>(postdata_.get())->GetBody();
+  } else if (request->request_body) {
+    request->request_body = nullptr;
   }
 
-  if (ShouldSet(kChangedMethod, changed_only)) {
-    request->method = method_;
-  }
-
-  if (ShouldSet(kChangedReferrer, changed_only)) {
-    request->referrer = referrer_url_;
-    request->referrer_policy =
-        static_cast<net::ReferrerPolicy>(referrer_policy_);
-  }
-
-  if (ShouldSet(kChangedHeaderMap, changed_only)) {
-    net::HttpRequestHeaders headers;
-    headers.AddHeadersFromString(HttpHeaderUtils::GenerateHeaders(headermap_));
-    request->headers.Swap(&headers);
-  }
-
-  if (ShouldSet(kChangedPostData, changed_only)) {
-    if (postdata_.get()) {
-      request->request_body =
-          static_cast<CefPostDataImpl*>(postdata_.get())->GetBody();
-    } else if (request->request_body) {
-      request->request_body = nullptr;
-    }
-  }
-
-  if (!site_for_cookies_.IsNull() &&
-      ShouldSet(kChangedSiteForCookies, changed_only)) {
+  if (!site_for_cookies_.IsNull()) {
     request->site_for_cookies = site_for_cookies_;
   }
 
-  if (ShouldSet(kChangedFlags, changed_only)) {
-    int flags = flags_;
-    if (!(flags & kURCachePolicyMask)) {
-      // Only consider the Cache-Control directives when a cache policy is not
-      // explicitly set on the request.
-      flags |= GetCacheControlHeaderPolicy(headermap_);
-    }
-
-    int net_flags = 0;
-
-    if (flags & UR_FLAG_SKIP_CACHE) {
-      net_flags |= net::LOAD_BYPASS_CACHE;
-    }
-    if (flags & UR_FLAG_ONLY_FROM_CACHE) {
-      net_flags |= net::LOAD_ONLY_FROM_CACHE | net::LOAD_SKIP_CACHE_VALIDATION;
-    }
-    if (flags & UR_FLAG_DISABLE_CACHE) {
-      net_flags |= net::LOAD_DISABLE_CACHE;
-    }
-
-    if (!(flags & UR_FLAG_ALLOW_STORED_CREDENTIALS)) {
-      // This will disable all credentials including cookies, auth tokens, etc.
-      request->credentials_mode = network::mojom::CredentialsMode::kOmit;
-    }
-
-    request->load_flags = net_flags;
+  int flags = flags_;
+  if (!(flags & kURCachePolicyMask)) {
+    // Only consider the Cache-Control directives when a cache policy is not
+    // explicitly set on the request.
+    flags |= GetCacheControlHeaderPolicy(headermap_);
   }
+
+  int net_flags = 0;
+
+  if (flags & UR_FLAG_SKIP_CACHE) {
+    net_flags |= net::LOAD_BYPASS_CACHE;
+  }
+  if (flags & UR_FLAG_ONLY_FROM_CACHE) {
+    net_flags |= net::LOAD_ONLY_FROM_CACHE | net::LOAD_SKIP_CACHE_VALIDATION;
+  }
+  if (flags & UR_FLAG_DISABLE_CACHE) {
+    net_flags |= net::LOAD_DISABLE_CACHE;
+  }
+
+  if (!(flags & UR_FLAG_ALLOW_STORED_CREDENTIALS)) {
+    // This will disable all credentials including cookies, auth tokens, etc.
+    request->credentials_mode = network::mojom::CredentialsMode::kOmit;
+  }
+
+  request->load_flags = net_flags;
 }
 
 void CefRequestImpl::Set(const net::RedirectInfo& redirect_info) {
@@ -552,75 +498,6 @@ void CefRequestImpl::SetReadOnly(bool read_only) {
   }
 }
 
-void CefRequestImpl::SetTrackChanges(bool track_changes,
-                                     bool backup_on_change) {
-  base::AutoLock lock_scope(lock_);
-  if (track_changes_ == track_changes) {
-    return;
-  }
-
-  if (!track_changes && backup_on_change_) {
-    backup_.reset();
-  }
-
-  track_changes_ = track_changes;
-  backup_on_change_ = track_changes ? backup_on_change : false;
-  changes_ = kChangedNone;
-
-  if (postdata_.get()) {
-    static_cast<CefPostDataImpl*>(postdata_.get())
-        ->SetTrackChanges(track_changes);
-  }
-}
-
-void CefRequestImpl::RevertChanges() {
-  base::AutoLock lock_scope(lock_);
-  DCHECK(!read_only_);
-  DCHECK(track_changes_);
-  DCHECK(backup_on_change_);
-  if (!backup_) {
-    return;
-  }
-
-  // Restore the original values if a backup exists.
-  if (backup_->backups_ & kChangedUrl) {
-    url_ = backup_->url_;
-  }
-  if (backup_->backups_ & kChangedMethod) {
-    method_ = backup_->method_;
-  }
-  if (backup_->backups_ & kChangedReferrer) {
-    referrer_url_ = backup_->referrer_url_;
-    referrer_policy_ = backup_->referrer_policy_;
-  }
-  if (backup_->backups_ & kChangedPostData) {
-    postdata_ = backup_->postdata_;
-  }
-  if (backup_->backups_ & kChangedHeaderMap) {
-    DCHECK(backup_->headermap_);
-    headermap_.swap(*backup_->headermap_);
-  }
-  if (backup_->backups_ & kChangedFlags) {
-    flags_ = backup_->flags_;
-  }
-  if (backup_->backups_ & kChangedSiteForCookies) {
-    site_for_cookies_ = backup_->site_for_cookies_;
-  }
-
-  backup_.reset();
-}
-
-uint8_t CefRequestImpl::GetChanges() const {
-  base::AutoLock lock_scope(lock_);
-
-  uint8_t changes = changes_;
-  if (postdata_.get() &&
-      static_cast<CefPostDataImpl*>(postdata_.get())->HasChanges()) {
-    changes |= kChangedPostData;
-  }
-  return changes;
-}
-
 // From content/child/web_url_loader_impl.cc
 // static
 network::mojom::ReferrerPolicy
@@ -677,88 +554,6 @@ cef_referrer_policy_t CefRequestImpl::BlinkReferrerPolicyToNetReferrerPolicy(
   return REFERRER_POLICY_DEFAULT;
 }
 
-void CefRequestImpl::Changed(uint8_t changes) {
-  lock_.AssertAcquired();
-  if (!track_changes_) {
-    return;
-  }
-
-  if (backup_on_change_) {
-    if (!backup_) {
-      backup_ = std::make_unique<Backup>();
-    }
-
-    // Set the backup values if not already set.
-    if ((changes & kChangedUrl) && !(backup_->backups_ & kChangedUrl)) {
-      backup_->url_ = url_;
-      backup_->backups_ |= kChangedUrl;
-    }
-    if ((changes & kChangedMethod) && !(backup_->backups_ & kChangedMethod)) {
-      backup_->method_ = method_;
-      backup_->backups_ |= kChangedMethod;
-    }
-    if ((changes & kChangedReferrer) &&
-        !(backup_->backups_ & kChangedReferrer)) {
-      backup_->referrer_url_ = referrer_url_;
-      backup_->referrer_policy_ = referrer_policy_;
-      backup_->backups_ |= kChangedReferrer;
-    }
-    if ((changes & kChangedPostData) &&
-        !(backup_->backups_ & kChangedPostData)) {
-      backup_->postdata_ = postdata_;
-      backup_->backups_ |= kChangedPostData;
-    }
-    if ((changes & kChangedHeaderMap) &&
-        !(backup_->backups_ & kChangedHeaderMap)) {
-      backup_->headermap_ = std::make_unique<HeaderMap>();
-      if (!headermap_.empty()) {
-        backup_->headermap_->insert(headermap_.begin(), headermap_.end());
-      }
-      backup_->backups_ |= kChangedHeaderMap;
-    }
-    if ((changes & kChangedFlags) && !(backup_->backups_ & kChangedFlags)) {
-      backup_->flags_ = flags_;
-      backup_->backups_ |= kChangedFlags;
-    }
-    if ((changes & kChangedSiteForCookies) &&
-        !(backup_->backups_ & kChangedSiteForCookies)) {
-      backup_->site_for_cookies_ = site_for_cookies_;
-      backup_->backups_ |= kChangedSiteForCookies;
-    }
-  }
-
-  changes_ |= changes;
-}
-
-bool CefRequestImpl::ShouldSet(uint8_t changes, bool changed_only) const {
-  lock_.AssertAcquired();
-
-  // Always change if changes are not being tracked.
-  if (!track_changes_) {
-    return true;
-  }
-
-  // Always change if changed-only was not requested.
-  if (!changed_only) {
-    return true;
-  }
-
-  // Change if the |changes| bit flag has been set.
-  if ((changes_ & changes) == changes) {
-    return true;
-  }
-
-  if ((changes & kChangedPostData) == kChangedPostData) {
-    // Change if the post data object was modified directly.
-    if (postdata_.get() &&
-        static_cast<CefPostDataImpl*>(postdata_.get())->HasChanges()) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 void CefRequestImpl::Reset() {
   lock_.AssertAcquired();
   DCHECK(!read_only_);
@@ -774,8 +569,6 @@ void CefRequestImpl::Reset() {
   identifier_ = 0U;
   flags_ = UR_FLAG_NONE;
   site_for_cookies_ = net::SiteForCookies();
-
-  changes_ = kChangedNone;
 }
 
 // CefPostData ----------------------------------------------------------------
@@ -821,7 +614,6 @@ bool CefPostDataImpl::AddElement(CefRefPtr<CefPostDataElement> element) {
 
   if (!found) {
     elements_.push_back(element);
-    Changed();
   }
 
   return !found;
@@ -866,43 +658,6 @@ void CefPostDataImpl::SetReadOnly(bool read_only) {
   }
 }
 
-void CefPostDataImpl::SetTrackChanges(bool track_changes) {
-  base::AutoLock lock_scope(lock_);
-  if (track_changes_ == track_changes) {
-    return;
-  }
-
-  track_changes_ = track_changes;
-  has_changes_ = false;
-
-  for (const auto& element : elements_) {
-    static_cast<CefPostDataElementImpl*>(element.get())
-        ->SetTrackChanges(track_changes);
-  }
-}
-
-bool CefPostDataImpl::HasChanges() const {
-  base::AutoLock lock_scope(lock_);
-  if (has_changes_) {
-    return true;
-  }
-
-  for (const auto& element : elements_) {
-    if (static_cast<CefPostDataElementImpl*>(element.get())->HasChanges()) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-void CefPostDataImpl::Changed() {
-  lock_.AssertAcquired();
-  if (track_changes_ && !has_changes_) {
-    has_changes_ = true;
-  }
-}
-
 // CefPostDataElement ---------------------------------------------------------
 
 // static
@@ -931,8 +686,6 @@ void CefPostDataElementImpl::SetToFile(const CefString& fileName) {
   // Assign the new data
   type_ = PDE_TYPE_FILE;
   cef_string_copy(fileName.c_str(), fileName.length(), &data_.filename);
-
-  Changed();
 }
 
 void CefPostDataElementImpl::SetToBytes(size_t size, const void* bytes) {
@@ -954,8 +707,6 @@ void CefPostDataElementImpl::SetToBytes(size_t size, const void* bytes) {
   type_ = PDE_TYPE_BYTES;
   data_.bytes.bytes = data;
   data_.bytes.size = size;
-
-  Changed();
 }
 
 CefPostDataElement::Type CefPostDataElementImpl::GetType() {
@@ -1032,28 +783,6 @@ void CefPostDataElementImpl::SetReadOnly(bool read_only) {
   }
 
   read_only_ = read_only;
-}
-
-void CefPostDataElementImpl::SetTrackChanges(bool track_changes) {
-  base::AutoLock lock_scope(lock_);
-  if (track_changes_ == track_changes) {
-    return;
-  }
-
-  track_changes_ = track_changes;
-  has_changes_ = false;
-}
-
-bool CefPostDataElementImpl::HasChanges() const {
-  base::AutoLock lock_scope(lock_);
-  return has_changes_;
-}
-
-void CefPostDataElementImpl::Changed() {
-  lock_.AssertAcquired();
-  if (track_changes_ && !has_changes_) {
-    has_changes_ = true;
-  }
 }
 
 void CefPostDataElementImpl::Cleanup() {

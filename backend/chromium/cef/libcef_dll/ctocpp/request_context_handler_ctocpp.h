@@ -9,7 +9,7 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=6e6b4720244be210cf8dfa9e5b20d4e68ee319ea$
+// $hash=e017768520c26da5f6437e64d173223f06ca7078$
 //
 
 #ifndef CEF_LIBCEF_DLL_CTOCPP_REQUEST_CONTEXT_HANDLER_CTOCPP_H_
@@ -34,7 +34,6 @@ class CefRequestContextHandlerCToCpp
 
   // CefRequestContextHandler methods.
   void OnRequestContextInitialized(CefRefPtr<CefRequestContext> request_context) override;
-  CefRefPtr<CefResourceRequestHandler> GetResourceRequestHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_navigation, bool is_download, const CefString& request_initiator, bool& disable_default_handling) override;
 };
 
 constexpr auto CefRequestContextHandlerCToCpp_Wrap = CefRequestContextHandlerCToCpp::Wrap;

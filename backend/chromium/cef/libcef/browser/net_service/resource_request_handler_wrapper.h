@@ -31,7 +31,6 @@ class InterceptedRequestHandler;
 std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
     content::BrowserContext* browser_context,
     content::RenderFrameHost* frame,
-    int render_process_id,
     bool is_navigation,
     bool is_download,
     const url::Origin& request_initiator);
@@ -43,8 +42,7 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
 std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
     content::WebContents::Getter web_contents_getter,
     content::FrameTreeNodeId frame_tree_node_id,
-    const network::ResourceRequest& request,
-    const base::RepeatingClosure& unhandled_request_callback);
+    const network::ResourceRequest& request);
 
 }  // namespace net_service
 

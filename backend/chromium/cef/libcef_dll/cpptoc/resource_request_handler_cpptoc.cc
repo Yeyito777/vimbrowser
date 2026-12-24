@@ -9,15 +9,12 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=ec4a106c4f7d8c1f2daeccd6423486700440b1cb$
+// $hash=b977a387d407b32d51b94b99c392fd9cc90a5186$
 //
 
-#include "libcef_dll/cpptoc/cookie_access_filter_cpptoc.h"
-#include "libcef_dll/cpptoc/resource_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/resource_request_handler_cpptoc.h"
 #include "libcef_dll/cpptoc/response_filter_cpptoc.h"
 #include "libcef_dll/ctocpp/browser_ctocpp.h"
-#include "libcef_dll/ctocpp/callback_ctocpp.h"
 #include "libcef_dll/ctocpp/frame_ctocpp.h"
 #include "libcef_dll/ctocpp/request_ctocpp.h"
 #include "libcef_dll/ctocpp/response_ctocpp.h"
@@ -25,120 +22,6 @@
 namespace {
 
 // MEMBER FUNCTIONS - Body may be edited by hand.
-
-struct _cef_cookie_access_filter_t* CEF_CALLBACK resource_request_handler_get_cookie_access_filter(struct _cef_resource_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, struct _cef_request_t* request) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Verify param: request; type: refptr_diff
-  DCHECK(request);
-  if (!request) {
-    return NULL;
-  }
-  // Unverified params: browser, frame
-
-  // Execute
-  CefRefPtr<CefCookieAccessFilter> _retval = CefResourceRequestHandlerCppToC::Get(self)->GetCookieAccessFilter(
-      CefBrowserCToCpp_Wrap(browser),
-      CefFrameCToCpp_Wrap(frame),
-      CefRequestCToCpp_Wrap(request));
-
-  // Return type: refptr_same
-  return CefCookieAccessFilterCppToC_Wrap(_retval);
-}
-
-cef_return_value_t CEF_CALLBACK resource_request_handler_on_before_resource_load(struct _cef_resource_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, struct _cef_request_t* request, struct _cef_callback_t* callback) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return RV_CONTINUE;
-  }
-  // Verify param: request; type: refptr_diff
-  DCHECK(request);
-  if (!request) {
-    return RV_CONTINUE;
-  }
-  // Verify param: callback; type: refptr_diff
-  DCHECK(callback);
-  if (!callback) {
-    return RV_CONTINUE;
-  }
-  // Unverified params: browser, frame
-
-  // Execute
-  cef_return_value_t _retval = CefResourceRequestHandlerCppToC::Get(self)->OnBeforeResourceLoad(
-      CefBrowserCToCpp_Wrap(browser),
-      CefFrameCToCpp_Wrap(frame),
-      CefRequestCToCpp_Wrap(request),
-      CefCallbackCToCpp_Wrap(callback));
-
-  // Return type: simple
-  return _retval;
-}
-
-struct _cef_resource_handler_t* CEF_CALLBACK resource_request_handler_get_resource_handler(struct _cef_resource_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, struct _cef_request_t* request) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return NULL;
-  }
-  // Verify param: request; type: refptr_diff
-  DCHECK(request);
-  if (!request) {
-    return NULL;
-  }
-  // Unverified params: browser, frame
-
-  // Execute
-  CefRefPtr<CefResourceHandler> _retval = CefResourceRequestHandlerCppToC::Get(self)->GetResourceHandler(
-      CefBrowserCToCpp_Wrap(browser),
-      CefFrameCToCpp_Wrap(frame),
-      CefRequestCToCpp_Wrap(request));
-
-  // Return type: refptr_same
-  return CefResourceHandlerCppToC_Wrap(_retval);
-}
-
-void CEF_CALLBACK resource_request_handler_on_resource_redirect(struct _cef_resource_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, struct _cef_request_t* request, struct _cef_response_t* response, cef_string_t* new_url) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: request; type: refptr_diff
-  DCHECK(request);
-  if (!request) {
-    return;
-  }
-  // Verify param: response; type: refptr_diff
-  DCHECK(response);
-  if (!response) {
-    return;
-  }
-  // Verify param: new_url; type: string_byref
-  DCHECK(new_url);
-  if (!new_url) {
-    return;
-  }
-  // Unverified params: browser, frame
-
-  // Translate param: new_url; type: string_byref
-  CefString new_urlStr(new_url);
-
-  // Execute
-  CefResourceRequestHandlerCppToC::Get(self)->OnResourceRedirect(
-      CefBrowserCToCpp_Wrap(browser),
-      CefFrameCToCpp_Wrap(frame),
-      CefRequestCToCpp_Wrap(request),
-      CefResponseCToCpp_Wrap(response),
-      new_urlStr);
-}
 
 int CEF_CALLBACK resource_request_handler_on_resource_response(struct _cef_resource_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, struct _cef_request_t* request, struct _cef_response_t* response) {
   // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
@@ -229,54 +112,14 @@ void CEF_CALLBACK resource_request_handler_on_resource_load_complete(struct _cef
       received_content_length);
 }
 
-void CEF_CALLBACK resource_request_handler_on_protocol_execution(struct _cef_resource_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, struct _cef_request_t* request, int* allow_os_execution) {
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  DCHECK(self);
-  if (!self) {
-    return;
-  }
-  // Verify param: request; type: refptr_diff
-  DCHECK(request);
-  if (!request) {
-    return;
-  }
-  // Verify param: allow_os_execution; type: bool_byref
-  DCHECK(allow_os_execution);
-  if (!allow_os_execution) {
-    return;
-  }
-  // Unverified params: browser, frame
-
-  // Translate param: allow_os_execution; type: bool_byref
-  bool allow_os_executionBool = (allow_os_execution && *allow_os_execution)?true:false;
-
-  // Execute
-  CefResourceRequestHandlerCppToC::Get(self)->OnProtocolExecution(
-      CefBrowserCToCpp_Wrap(browser),
-      CefFrameCToCpp_Wrap(frame),
-      CefRequestCToCpp_Wrap(request),
-      allow_os_executionBool);
-
-  // Restore param: allow_os_execution; type: bool_byref
-  if (allow_os_execution) {
-    *allow_os_execution = allow_os_executionBool?true:false;
-  }
-}
-
 }  // namespace
 
 // CONSTRUCTOR - Do not edit by hand.
 
 CefResourceRequestHandlerCppToC::CefResourceRequestHandlerCppToC() {
-  GetStruct()->get_cookie_access_filter = resource_request_handler_get_cookie_access_filter;
-  GetStruct()->on_before_resource_load = resource_request_handler_on_before_resource_load;
-  GetStruct()->get_resource_handler = resource_request_handler_get_resource_handler;
-  GetStruct()->on_resource_redirect = resource_request_handler_on_resource_redirect;
   GetStruct()->on_resource_response = resource_request_handler_on_resource_response;
   GetStruct()->get_resource_response_filter = resource_request_handler_get_resource_response_filter;
   GetStruct()->on_resource_load_complete = resource_request_handler_on_resource_load_complete;
-  GetStruct()->on_protocol_execution = resource_request_handler_on_protocol_execution;
 }
 
 // DESTRUCTOR - Do not edit by hand.

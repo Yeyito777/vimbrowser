@@ -125,39 +125,6 @@ class CefSelectClientCertificateCallbackImpl
   IMPLEMENT_REFCOUNTING_DELETE_ON_UIT(CefSelectClientCertificateCallbackImpl);
 };
 
-void HandleExternalProtocolHelper(
-    ChromeContentBrowserClientCef* self,
-    content::WebContents::Getter web_contents_getter,
-    content::FrameTreeNodeId frame_tree_node_id,
-    std::unique_ptr<content::NavigationUIData> navigation_data,
-    bool is_primary_main_frame,
-    bool is_in_fenced_frame_tree,
-    network::mojom::WebSandboxFlags sandbox_flags,
-    const network::ResourceRequest& resource_request,
-    const std::optional<url::Origin>& initiating_origin,
-    content::WeakDocumentPtr initiator_document,
-    const net::IsolationInfo& isolation_info) {
-  CEF_REQUIRE_UIT();
-
-  // May return nullptr if frame has been deleted or a cross-document navigation
-  // has committed in the same RenderFrameHost.
-  auto initiator_rfh = initiator_document.AsRenderFrameHostIfValid();
-  if (!initiator_rfh) {
-    return;
-  }
-
-  // Match the logic of the original call in
-  // NavigationURLLoaderImpl::PrepareForNonInterceptedRequest.
-  self->HandleExternalProtocol(
-      resource_request.url, web_contents_getter, frame_tree_node_id,
-      navigation_data.get(), is_primary_main_frame, is_in_fenced_frame_tree,
-      sandbox_flags,
-      static_cast<ui::PageTransition>(resource_request.transition_type),
-      resource_request.has_user_gesture, initiating_origin, initiator_rfh,
-      isolation_info, nullptr);
-}
-
-
 }  // namespace
 
 ChromeContentBrowserClientCef::ChromeContentBrowserClientCef() = default;
@@ -452,7 +419,7 @@ void ChromeContentBrowserClientCef::WillCreateURLLoaderFactory(
   }
 
   auto request_handler = net_service::CreateInterceptedRequestHandler(
-      browser_context, frame, render_process_id,
+      browser_context, frame,
       type == URLLoaderFactoryType::kNavigation,
       type == URLLoaderFactoryType::kDownload, request_initiator);
 
@@ -475,21 +442,9 @@ bool ChromeContentBrowserClientCef::HandleExternalProtocol(
     content::RenderFrameHost* initiator_document,
     const net::IsolationInfo& isolation_info,
     mojo::PendingRemote<network::mojom::URLLoaderFactory>* out_factory) {
-  // |out_factory| will be non-nullptr when this method is initially called
-  // from NavigationURLLoaderImpl::PrepareForNonInterceptedRequest.
-  if (out_factory) {
-    // Let the other HandleExternalProtocol variant handle the request.
-    return false;
-  }
-
-  // The request was unhandled and we've received a callback from
-  // HandleExternalProtocolHelper. Forward to the chrome layer for default
-  // handling.
-  return ChromeContentBrowserClient::HandleExternalProtocol(
-      url, web_contents_getter, frame_tree_node_id, navigation_data,
-      is_primary_main_frame, is_in_fenced_frame_tree, sandbox_flags,
-      page_transition, has_user_gesture, initiating_origin, initiator_document,
-      isolation_info, nullptr);
+  // Never offer the URL to the OS. The other HandleExternalProtocol variant
+  // handles the request.
+  return false;
 }
 
 bool ChromeContentBrowserClientCef::HandleExternalProtocol(
@@ -507,19 +462,9 @@ bool ChromeContentBrowserClientCef::HandleExternalProtocol(
   mojo::PendingReceiver<network::mojom::URLLoaderFactory> receiver =
       out_factory->InitWithNewPipeAndPassReceiver();
 
-  auto weak_initiator_document = initiator_document
-                                     ? initiator_document->GetWeakDocumentPtr()
-                                     : content::WeakDocumentPtr();
-
-  // HandleExternalProtocolHelper may be called if nothing handles the request.
+  // Lets the client see the request before it fails.
   auto request_handler = net_service::CreateInterceptedRequestHandler(
-      web_contents_getter, frame_tree_node_id, request,
-      base::BindRepeating(HandleExternalProtocolHelper, base::Unretained(this),
-                          web_contents_getter, frame_tree_node_id,
-                          base::Passed(navigation_data->Clone()),
-                          is_primary_main_frame, is_in_fenced_frame_tree,
-                          sandbox_flags, request, initiating_origin,
-                          std::move(weak_initiator_document), isolation_info));
+      web_contents_getter, frame_tree_node_id, request);
 
   net_service::ProxyURLLoaderFactory::CreateProxyForWebContents(
       web_contents_getter, std::move(receiver), std::move(request_handler));

@@ -6,7 +6,6 @@
 
 #include "base/functional/bind.h"
 #include "cef/libcef/browser/thread_util.h"
-#include "cef/libcef/common/net_service/net_service_util.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/url_constants.h"
@@ -37,8 +36,7 @@ network::mojom::CookieManager* GetCookieManager(
       ->GetCookieManagerForBrowserProcess();
 }
 
-net::CookieOptions GetCookieOptions(const network::ResourceRequest& request,
-                                    bool for_loading_cookies) {
+net::CookieOptions GetCookieOptions(const network::ResourceRequest& request) {
   // Match the logic from InterceptionJob::FetchCookies and
   // ChromeContentBrowserClient::ShouldIgnoreSameSiteCookieRestrictionsWhenTopLevel.
   bool should_treat_as_first_party =
@@ -61,54 +59,23 @@ net::CookieOptions GetCookieOptions(const network::ResourceRequest& request,
 
   net::CookieOptions options;
   options.set_include_httponly();
-  if (for_loading_cookies) {
-    // Match the logic from URLRequestHttpJob::AddCookieHeaderAndStart.
-    options.set_same_site_cookie_context(
-        net::cookie_util::ComputeSameSiteContextForRequest(
-            request.method, url_chain, request.site_for_cookies,
-            request.request_initiator, is_main_frame_navigation,
-            should_treat_as_first_party,
-            request.destination ==
-                network::mojom::RequestDestination::kWebIdentity));
-  } else {
-    // Match the logic from
-    // URLRequestHttpJob::SaveCookiesAndNotifyHeadersComplete.
-    options.set_same_site_cookie_context(
-        net::cookie_util::ComputeSameSiteContextForResponse(
-            url_chain, request.site_for_cookies, request.request_initiator,
-            is_main_frame_navigation, should_treat_as_first_party));
-  }
+  // Match the logic from URLRequestHttpJob::AddCookieHeaderAndStart.
+  options.set_same_site_cookie_context(
+      net::cookie_util::ComputeSameSiteContextForRequest(
+          request.method, url_chain, request.site_for_cookies,
+          request.request_initiator, is_main_frame_navigation,
+          should_treat_as_first_party,
+          request.destination ==
+              network::mojom::RequestDestination::kWebIdentity));
 
   return options;
 }
 
-//
-// LOADING COOKIES.
-//
-
-void ContinueWithLoadedCookies(const AllowCookieCallback& allow_cookie_callback,
-                               DoneCookieCallback done_callback,
-                               const net::CookieAccessResultList& cookies) {
-  CEF_REQUIRE_IOT();
-  net::CookieList allowed_cookies;
-  for (const auto& status : cookies) {
-    bool allow = false;
-    allow_cookie_callback.Run(status.cookie, &allow);
-    if (allow) {
-      allowed_cookies.push_back(status.cookie);
-    }
-  }
-  std::move(done_callback).Run(cookies.size(), std::move(allowed_cookies));
-}
-
-void GetCookieListCallback(const AllowCookieCallback& allow_cookie_callback,
-                           DoneCookieCallback done_callback,
+void GetCookieListCallback(LoadCookiesCallback callback,
                            const net::CookieAccessResultList& included_cookies,
                            const net::CookieAccessResultList&) {
   CEF_REQUIRE_UIT();
-  CEF_POST_TASK(CEF_IOT,
-                base::BindOnce(ContinueWithLoadedCookies, allow_cookie_callback,
-                               std::move(done_callback), included_cookies));
+  CEF_POST_TASK(CEF_IOT, base::BindOnce(std::move(callback), included_cookies));
 }
 
 void LoadCookiesOnUIThread(
@@ -116,14 +83,12 @@ void LoadCookiesOnUIThread(
     const GURL& url,
     const net::CookieOptions& options,
     net::CookiePartitionKeyCollection cookie_partition_key_collection,
-    const AllowCookieCallback& allow_cookie_callback,
-    DoneCookieCallback done_callback) {
+    LoadCookiesCallback callback) {
   auto cef_browser_context = GetBrowserContext(browser_context_getter);
   auto browser_context =
       cef_browser_context ? cef_browser_context->AsBrowserContext() : nullptr;
   if (!browser_context) {
-    GetCookieListCallback(allow_cookie_callback, std::move(done_callback),
-                          net::CookieAccessResultList(),
+    GetCookieListCallback(std::move(callback), net::CookieAccessResultList(),
                           net::CookieAccessResultList());
     return;
   }
@@ -131,83 +96,7 @@ void LoadCookiesOnUIThread(
   GetCookieManager(browser_context)
       ->GetCookieList(
           url, options, cookie_partition_key_collection,
-          base::BindOnce(GetCookieListCallback, allow_cookie_callback,
-                         std::move(done_callback)));
-}
-
-//
-// SAVING COOKIES.
-//
-
-struct SaveCookiesProgress {
-  DoneCookieCallback done_callback_;
-  int total_count_;
-  net::CookieList allowed_cookies_;
-  int num_cookie_lines_left_;
-};
-
-void SetCanonicalCookieCallback(SaveCookiesProgress* progress,
-                                const net::CanonicalCookie& cookie,
-                                net::CookieAccessResult access_result) {
-  CEF_REQUIRE_UIT();
-  progress->num_cookie_lines_left_--;
-  if (access_result.status.IsInclude()) {
-    progress->allowed_cookies_.push_back(cookie);
-  }
-
-  // If all the cookie lines have been handled the request can be continued.
-  if (progress->num_cookie_lines_left_ == 0) {
-    CEF_POST_TASK(CEF_IOT,
-                  base::BindOnce(std::move(progress->done_callback_),
-                                 progress->total_count_,
-                                 std::move(progress->allowed_cookies_)));
-    delete progress;
-  }
-}
-
-void SaveCookiesOnUIThread(
-    const CefBrowserContext::Getter& browser_context_getter,
-    const GURL& url,
-    const net::CookieOptions& options,
-    int total_count,
-    net::CookieList cookies,
-    DoneCookieCallback done_callback) {
-  DCHECK(!cookies.empty());
-
-  auto cef_browser_context = GetBrowserContext(browser_context_getter);
-  auto browser_context =
-      cef_browser_context ? cef_browser_context->AsBrowserContext() : nullptr;
-  if (!browser_context) {
-    std::move(done_callback).Run(0, net::CookieList());
-    return;
-  }
-
-  network::mojom::CookieManager* cookie_manager =
-      GetCookieManager(browser_context);
-
-  // |done_callback| needs to be executed once and only once after the list has
-  // been fully processed. |num_cookie_lines_left_| keeps track of how many
-  // async callbacks are currently pending.
-  auto progress = new SaveCookiesProgress;
-  progress->done_callback_ = std::move(done_callback);
-  progress->total_count_ = total_count;
-
-  // Make sure to wait for the loop to complete.
-  progress->num_cookie_lines_left_ = 1;
-
-  for (const auto& cookie : cookies) {
-    progress->num_cookie_lines_left_++;
-    cookie_manager->SetCanonicalCookie(
-        cookie, url, options,
-        base::BindOnce(&SetCanonicalCookieCallback, base::Unretained(progress),
-                       cookie));
-  }
-
-  net::CookieInclusionStatus status;
-  status.AddExclusionReason(
-      net::CookieInclusionStatus::ExclusionReason::EXCLUDE_UNKNOWN_ERROR);
-  SetCanonicalCookieCallback(progress, net::CanonicalCookie(),
-                             net::CookieAccessResult(std::move(status)));
+          base::BindOnce(GetCookieListCallback, std::move(callback)));
 }
 
 }  // namespace
@@ -238,15 +127,14 @@ bool IsCookieableScheme(
 
 void LoadCookies(const CefBrowserContext::Getter& browser_context_getter,
                  const network::ResourceRequest& request,
-                 const AllowCookieCallback& allow_cookie_callback,
-                 DoneCookieCallback done_callback) {
+                 LoadCookiesCallback callback) {
   CEF_REQUIRE_IOT();
 
   if ((request.load_flags & net::LOAD_DO_NOT_SEND_COOKIES) ||
       request.credentials_mode == network::mojom::CredentialsMode::kOmit ||
       request.url.IsAboutBlank()) {
     // Continue immediately without loading cookies.
-    std::move(done_callback).Run(0, {});
+    std::move(callback).Run({});
     return;
   }
 
@@ -264,66 +152,8 @@ void LoadCookies(const CefBrowserContext::Getter& browser_context_getter,
   CEF_POST_TASK(
       CEF_UIT,
       base::BindOnce(LoadCookiesOnUIThread, browser_context_getter, request.url,
-                     GetCookieOptions(request, /*for_loading_cookies=*/true),
-                     std::move(partition_key_collection), allow_cookie_callback,
-                     std::move(done_callback)));
-}
-
-void SaveCookies(const CefBrowserContext::Getter& browser_context_getter,
-                 const network::ResourceRequest& request,
-                 net::HttpResponseHeaders* headers,
-                 const AllowCookieCallback& allow_cookie_callback,
-                 DoneCookieCallback done_callback) {
-  CEF_REQUIRE_IOT();
-
-  if (request.credentials_mode == network::mojom::CredentialsMode::kOmit ||
-      request.url.IsAboutBlank() || !headers ||
-      !headers->HasHeader(net_service::kHTTPSetCookieHeaderName)) {
-    // Continue immediately without saving cookies.
-    std::move(done_callback).Run(0, {});
-    return;
-  }
-
-  // Match the logic in
-  // URLRequestHttpJob::SaveCookiesAndNotifyHeadersComplete.
-  const auto response_date = headers->GetDateValue();
-
-  const std::string_view name(net_service::kHTTPSetCookieHeaderName);
-  std::string cookie_string;
-  size_t iter = 0;
-  net::CookieList allowed_cookies;
-  int total_count = 0;
-
-  while (headers->EnumerateHeader(&iter, name, &cookie_string)) {
-    total_count++;
-
-    net::CookieInclusionStatus returned_status;
-    std::unique_ptr<net::CanonicalCookie> cookie = net::CanonicalCookie::Create(
-        request.url, cookie_string, base::Time::Now(), response_date,
-        /*cookie_partition_key=*/std::nullopt, net::CookieSourceType::kHTTP,
-        &returned_status);
-    if (!returned_status.IsInclude()) {
-      continue;
-    }
-
-    bool allow = false;
-    allow_cookie_callback.Run(*cookie, &allow);
-    if (allow) {
-      allowed_cookies.push_back(*cookie);
-    }
-  }
-
-  if (!allowed_cookies.empty()) {
-    CEF_POST_TASK(
-        CEF_UIT,
-        base::BindOnce(
-            SaveCookiesOnUIThread, browser_context_getter, request.url,
-            GetCookieOptions(request, /*for_loading_cookies=*/false),
-            total_count, std::move(allowed_cookies), std::move(done_callback)));
-
-  } else {
-    std::move(done_callback).Run(total_count, std::move(allowed_cookies));
-  }
+                     GetCookieOptions(request),
+                     std::move(partition_key_collection), std::move(callback)));
 }
 
 }  // namespace net_service::cookie_helper

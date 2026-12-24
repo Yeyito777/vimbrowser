@@ -130,12 +130,8 @@ class CefRequestHandler : public virtual CefBaseRefCounted {
   /// a navigation. |is_download| will be true if the resource request is a
   /// download. |request_initiator| is the origin (scheme + domain) of the page
   /// that initiated the request. Set |disable_default_handling| to true to
-  /// disable default handling of the request, in which case it will need to be
-  /// handled via CefResourceRequestHandler::GetResourceHandler or it will be
-  /// canceled. To allow the resource load to proceed with default handling
-  /// return NULL. To specify a handler for the resource return a
-  /// CefResourceRequestHandler object. If this callback returns NULL the same
-  /// method will be called on the associated CefRequestContextHandler, if any.
+  /// fail the request. To observe the request return a
+  /// CefResourceRequestHandler object, otherwise return NULL.
   ///
   /*--cef(optional_param=request_initiator)--*/
   virtual CefRefPtr<CefResourceRequestHandler> GetResourceRequestHandler(

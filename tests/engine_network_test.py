@@ -432,6 +432,37 @@ def verify_paths(b, server, root):
     until(lambda: other + "still" in recorded(named), "independent capture")
 
 
+def verify_unloadable(b, tab, root, net):
+    """Redirects are recorded per hop, and schemes nobody loads still finish."""
+    net("clear")
+    net("capture", "on", root)
+    hopped = resolve(b, tab, "fetch('/hop?recorded').then(r => r.json())"
+                             ".then(headers => headers.cookie)")
+    assert "hop=set" in hopped.get("value", ""), hopped
+    until(lambda: any(r["complete"] for r in net("list")["requests"]), "hop record")
+    first, last = net("list")["requests"]
+    assert first["url"] == root + "/hop?recorded", first
+    assert last["url"] == root + "/headers?hopped", last
+    assert first["cef_request_id"] == last["cef_request_id"], (first, last)
+    assert last["status"] == 200 and last["request_status"] == "success", last
+    for record in (first, last):
+        names = [h["name"].lower() for h in net("detail", record["id"])["request_headers"]]
+        assert names.count("accept-language") == 1, names
+    for url in ("vb-unknown://host/x", "mailto:nobody@example.invalid",
+                "ftp://127.0.0.1/x"):
+        net("clear")
+        net("capture", "on", url)
+        b.js(tab, f"""{{ const f = document.createElement('iframe');
+            f.id = 'unloadable'; f.src = {json.dumps(url)}; document.body.append(f); }} 1""")
+        until(lambda: any(r["complete"] for r in net("list")["requests"]), url)
+        record, = net("list")["requests"]
+        assert record["url"] == url and record["is_navigation"], record
+        assert record["request_status"] == "failed" and record["status"] == 0, record
+        b.js(tab, "document.getElementById('unloadable').remove(); 1")
+    assert b.js(tab, "document.title") == "Loopback"
+    net("capture", "on", root + "/echo")
+
+
 def verify_lifecycle(b, tab, server, root):
     """Requests that outlive their page, and a network process that dies."""
     import psutil
@@ -600,6 +631,7 @@ def run(binary, wrap):
             verify_record(b, tab, root, net)
             verify_wait(b, tab, server, root, net)
             verify_paths(b, server, root)
+            verify_unloadable(b, tab, root, net)
             if wrap:
                 count = 1008
                 batch = resolve(b, tab, f"""(async () => {{
@@ -645,7 +677,7 @@ def run(binary, wrap):
             assert "error" in get(tracker + "/unsafe") and not hit("/unsafe")
             assert "error" in get("/redirect") and hit("/redirect")
             assert not hit("/after-redirect")
-    print("PASS network blocking, redirect, DevTools requests, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, uploads, beacons, tab close, network restart, event wait, timeout, close, clear, global modes, blocking without the CORS loader"
+    print("PASS network blocking, redirect, DevTools requests, exemptions, per-tab capture, frames and workers, named contexts, cookies, CORS, uploads, beacons, tab close, network restart, event wait, timeout, close, clear, global modes, unloadable schemes, blocking without the CORS loader"
           + (", ring rollover" if wrap else ""))
 
 

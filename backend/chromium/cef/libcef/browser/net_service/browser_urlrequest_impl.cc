@@ -272,7 +272,7 @@ class CefBrowserURLRequest::Context
 
     auto resource_request = std::make_unique<network::ResourceRequest>();
     static_cast<CefRequestImpl*>(request_.get())
-        ->Get(resource_request.get(), false);
+        ->Get(resource_request.get());
 
     // Behave the same as a subresource load.
     resource_request->resource_type =

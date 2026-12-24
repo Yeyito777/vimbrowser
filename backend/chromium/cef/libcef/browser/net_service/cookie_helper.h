@@ -9,10 +9,6 @@
 #include "cef/libcef/browser/browser_context.h"
 #include "net/cookies/canonical_cookie.h"
 
-namespace net {
-class HttpResponseHeaders;
-}
-
 namespace network {
 struct ResourceRequest;
 }  // namespace network
@@ -26,36 +22,14 @@ bool IsCookieableScheme(
     const GURL& url,
     const std::optional<std::vector<std::string>>& cookieable_schemes);
 
-using AllowCookieCallback =
-    base::RepeatingCallback<void(const net::CanonicalCookie&,
-                                 bool* /* allow */)>;
-using DoneCookieCallback =
-    base::OnceCallback<void(int /* total_count */,
-                            net::CookieList /* allowed_cookies */)>;
-
-// Load cookies for |request|. |allow_cookie_callback| will be executed for each
-// cookie and should return true to allow it. |done_callback| will be executed
-// on completion with |total_count| representing the total number of cookies
-// retrieved, and |allowed_cookies| representing the list of cookies that were
-// both retrieved and allowed by |allow_cookie_callback|. The loaded cookies
-// will not be set on |request|; that should be done in |done_callback|. Must be
-// called on the IO thread.
+// Load the cookies that the browser would send with |request|. They will not be
+// set on |request|; that should be done in |callback|. Must be called on the IO
+// thread.
+using LoadCookiesCallback =
+    base::OnceCallback<void(const net::CookieAccessResultList& cookies)>;
 void LoadCookies(const CefBrowserContext::Getter& browser_context_getter,
                  const network::ResourceRequest& request,
-                 const AllowCookieCallback& allow_cookie_callback,
-                 DoneCookieCallback done_callback);
-
-// Save cookies from |head|. |allow_cookie_callback| will be executed for each
-// cookie and should return true to allow it. |done_callback| will be executed
-// on completion with |total_count| representing the total number of cookies
-// retrieved, and |allowed_cookies| representing the list of cookies that were
-// both allowed by |allow_cookie_callback| an successfully saved. Must be called
-// on the IO thread.
-void SaveCookies(const CefBrowserContext::Getter& browser_context_getter,
-                 const network::ResourceRequest& request,
-                 net::HttpResponseHeaders* headers,
-                 const AllowCookieCallback& allow_cookie_callback,
-                 DoneCookieCallback done_callback);
+                 LoadCookiesCallback callback);
 
 }  // namespace net_service::cookie_helper
 

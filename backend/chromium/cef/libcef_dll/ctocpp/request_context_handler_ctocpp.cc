@@ -9,15 +9,11 @@
 // implementations. See the translator.README.txt file in the tools directory
 // for more information.
 //
-// $hash=f28a88507cc880445e5db606ecc42f4445f09123$
+// $hash=ed10437296a809ac08b66cd9c2339d62307a8851$
 //
 
-#include "libcef_dll/cpptoc/browser_cpptoc.h"
-#include "libcef_dll/cpptoc/frame_cpptoc.h"
 #include "libcef_dll/cpptoc/request_context_cpptoc.h"
-#include "libcef_dll/cpptoc/request_cpptoc.h"
 #include "libcef_dll/ctocpp/request_context_handler_ctocpp.h"
-#include "libcef_dll/ctocpp/resource_request_handler_ctocpp.h"
 
 
 // VIRTUAL METHODS - Body may be edited by hand.
@@ -39,41 +35,6 @@ NO_SANITIZE("cfi-icall") void CefRequestContextHandlerCToCpp::OnRequestContextIn
   // Execute
   _struct->on_request_context_initialized(_struct,
       CefRequestContextCppToC_Wrap(request_context));
-}
-
-NO_SANITIZE("cfi-icall") CefRefPtr<CefResourceRequestHandler> CefRequestContextHandlerCToCpp::GetResourceRequestHandler(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> frame, CefRefPtr<CefRequest> request, bool is_navigation, bool is_download, const CefString& request_initiator, bool& disable_default_handling) {
-  auto* _struct = GetStruct();
-  if (!_struct->get_resource_request_handler) {
-    return nullptr;
-  }
-
-  // AUTO-GENERATED CONTENT - DELETE THIS COMMENT BEFORE MODIFYING
-
-  // Verify param: request; type: refptr_diff
-  DCHECK(request.get());
-  if (!request.get()) {
-    return nullptr;
-  }
-  // Unverified params: browser, frame, request_initiator
-
-  // Translate param: disable_default_handling; type: bool_byref
-  int disable_default_handlingInt = disable_default_handling;
-
-  // Execute
-  auto* _retval = _struct->get_resource_request_handler(_struct,
-      CefBrowserCppToC_Wrap(browser),
-      CefFrameCppToC_Wrap(frame),
-      CefRequestCppToC_Wrap(request),
-      is_navigation,
-      is_download,
-      request_initiator.GetStruct(),
-      &disable_default_handlingInt);
-
-  // Restore param:disable_default_handling; type: bool_byref
-  disable_default_handling = disable_default_handlingInt?true:false;
-
-  // Return type: refptr_same
-  return CefResourceRequestHandlerCToCpp_Wrap(_retval);
 }
 
 // CONSTRUCTOR - Do not edit by hand.

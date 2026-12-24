@@ -39,22 +39,9 @@ class ResourceRequestBody;
 // Implementation of CefRequest
 class CefRequestImpl : public CefRequest {
  public:
-  enum Changes {
-    kChangedNone = 0,
-    kChangedUrl = 1 << 0,
-    kChangedMethod = 1 << 1,
-    kChangedReferrer = 1 << 2,
-    kChangedPostData = 1 << 3,
-    kChangedHeaderMap = 1 << 4,
-    kChangedFlags = 1 << 5,
-    kChangedSiteForCookies = 1 << 6,
-  };
-
   CefRequestImpl();
 
-  bool IsReadOnly();
   CefString GetURL() override;
-  void SetURL(const CefString& url);
   CefString GetMethod() override;
   void SetMethod(const CefString& method);
   CefRefPtr<CefPostData> GetPostData() override;
@@ -76,8 +63,7 @@ class CefRequestImpl : public CefRequest {
   void Set(const network::ResourceRequest* request, uint64_t identifier);
 
   // Populate the ResourceRequest object from this object.
-  // If |changed_only| is true then only the changed fields will be updated.
-  void Get(network::ResourceRequest* request, bool changed_only) const;
+  void Get(network::ResourceRequest* request) const;
 
   // Populate this object from the RedirectInfo object.
   void Set(const net::RedirectInfo& redirect_info);
@@ -93,30 +79,12 @@ class CefRequestImpl : public CefRequest {
 
   void SetReadOnly(bool read_only);
 
-  // Enable or disable tracking of changes. If |track_changes| is true the
-  // status of changes will be tracked, and retrievable via GetChanges(). If
-  // |backup_on_change| is true the original value will be backed up before the
-  // first change. The original values can later be restored by calling
-  // RevertChanges() before calling SetTrackChanges(false).
-  void SetTrackChanges(bool track_changes, bool backup_on_change = false);
-  void RevertChanges();
-  uint8_t GetChanges() const;
-
   static network::mojom::ReferrerPolicy NetReferrerPolicyToBlinkReferrerPolicy(
       cef_referrer_policy_t net_policy);
   static cef_referrer_policy_t BlinkReferrerPolicyToNetReferrerPolicy(
       network::mojom::ReferrerPolicy blink_policy);
 
  private:
-  // Mark values as changed. Must be called before the new values are assigned.
-  void Changed(uint8_t changes);
-
-  // Used with the Set() methods that export data to other object types. Returns
-  // true if the values should be set on the export object. If |changed_only| is
-  // true then only return true if the value has been changed in combination
-  // with track changes.
-  bool ShouldSet(uint8_t changes, bool changed_only) const;
-
   void Reset();
 
   GURL url_;
@@ -133,33 +101,8 @@ class CefRequestImpl : public CefRequest {
   int flags_;
   net::SiteForCookies site_for_cookies_;
 
-  // Stores backup of values for use with track changes.
-  struct Backup {
-    // Bitmask of values that have been backed up.
-    uint8_t backups_ = kChangedNone;
-
-    GURL url_;
-    std::string method_;
-    GURL referrer_url_;
-    ReferrerPolicy referrer_policy_;
-    CefRefPtr<CefPostData> postdata_;
-    std::unique_ptr<HeaderMap> headermap_;
-    int flags_;
-    net::SiteForCookies site_for_cookies_;
-  };
-  std::unique_ptr<Backup> backup_;
-
   // True if this object is read-only.
   bool read_only_ = false;
-
-  // True if this object should track changes.
-  bool track_changes_ = false;
-
-  // True if original values should be backed up when |track_changes_| is true.
-  bool backup_on_change_ = false;
-
-  // Bitmask of |Changes| values which indicate which fields have changed.
-  uint8_t changes_ = kChangedNone;
 
   mutable base::Lock lock_;
 
@@ -181,12 +124,7 @@ class CefPostDataImpl : public CefPostData {
 
   void SetReadOnly(bool read_only);
 
-  void SetTrackChanges(bool track_changes);
-  bool HasChanges() const;
-
  private:
-  void Changed();
-
   ElementVector elements_;
 
   // True if this object is read-only.
@@ -194,12 +132,6 @@ class CefPostDataImpl : public CefPostData {
 
   // True if this object has excluded elements.
   bool has_excluded_elements_ = false;
-
-  // True if this object should track changes.
-  bool track_changes_ = false;
-
-  // True if this object has changes.
-  bool has_changes_ = false;
 
   mutable base::Lock lock_;
 
@@ -226,11 +158,7 @@ class CefPostDataElementImpl : public CefPostDataElement {
 
   void SetReadOnly(bool read_only);
 
-  void SetTrackChanges(bool track_changes);
-  bool HasChanges() const;
-
  private:
-  void Changed();
   void Cleanup();
 
   Type type_ = PDE_TYPE_EMPTY;
@@ -244,12 +172,6 @@ class CefPostDataElementImpl : public CefPostDataElement {
 
   // True if this object is read-only.
   bool read_only_ = false;
-
-  // True if this object should track changes.
-  bool track_changes_ = false;
-
-  // True if this object has changes.
-  bool has_changes_ = false;
 
   mutable base::Lock lock_;
 

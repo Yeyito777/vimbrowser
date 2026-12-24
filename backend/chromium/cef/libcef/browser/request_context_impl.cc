@@ -194,10 +194,6 @@ void CefRequestContextImpl::GetBrowserContext(
       std::move(callback)));
 }
 
-CefRefPtr<CefRequestContextHandler> CefRequestContextImpl::GetHandler() {
-  return config_.handler;
-}
-
 CefRefPtr<CefCookieManager> CefRequestContextImpl::GetCookieManager(
     CefRefPtr<CefCompletionCallback> callback) {
   CefRefPtr<CefCookieManagerImpl> cookie_manager = new CefCookieManagerImpl();

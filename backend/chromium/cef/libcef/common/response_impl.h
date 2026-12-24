@@ -23,7 +23,6 @@ class CefResponseImpl : public CefResponse {
   int GetStatus() override;
   CefString GetStatusText() override;
   CefString GetMimeType() override;
-  CefString GetCharset();
   void GetHeaderMap(HeaderMap& headerMap) override;
   CefString GetURL() override;
   void SetURL(const CefString& url);
@@ -37,7 +36,6 @@ class CefResponseImpl : public CefResponse {
   int status_code_ = 0;
   CefString status_text_;
   CefString mime_type_;
-  CefString charset_;
   CefString url_;
   HeaderMap header_map_;
   bool read_only_ = false;

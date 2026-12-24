@@ -49,11 +49,6 @@ CefString CefResponseImpl::GetMimeType() {
   return mime_type_;
 }
 
-CefString CefResponseImpl::GetCharset() {
-  base::AutoLock lock_scope(lock_);
-  return charset_;
-}
-
 CefString CefResponseImpl::GetURL() {
   base::AutoLock lock_scope(lock_);
   return url_;
@@ -89,12 +84,10 @@ void CefResponseImpl::SetResponseHeaders(
   if (headers.IsRedirect(nullptr)) {
     // Don't report Content-Type header values for redirects.
     mime_type_.clear();
-    charset_.clear();
   } else {
-    std::string mime_type, charset;
-    headers.GetMimeTypeAndCharset(&mime_type, &charset);
+    std::string mime_type;
+    headers.GetMimeType(&mime_type);
     mime_type_ = mime_type;
-    charset_ = charset;
   }
 }
 

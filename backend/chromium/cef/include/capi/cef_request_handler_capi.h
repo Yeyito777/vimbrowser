@@ -33,7 +33,7 @@
 // by hand. See the translator.README.txt file in the tools directory for
 // more information.
 //
-// $hash=948fbed3d2861585eaeea458d5646b56750a13e4$
+// $hash=00b4cbe09c0b5007334e34ce0dc85bea70ba3ce6$
 //
 
 #ifndef CEF_INCLUDE_CAPI_CEF_REQUEST_HANDLER_CAPI_H_
@@ -128,13 +128,8 @@ typedef struct _cef_request_handler_t {
   /// is a navigation. |is_download| will be true (1) if the resource request is
   /// a download. |request_initiator| is the origin (scheme + domain) of the
   /// page that initiated the request. Set |disable_default_handling| to true
-  /// (1) to disable default handling of the request, in which case it will need
-  /// to be handled via cef_resource_request_handler_t::GetResourceHandler or it
-  /// will be canceled. To allow the resource load to proceed with default
-  /// handling return NULL. To specify a handler for the resource return a
-  /// cef_resource_request_handler_t object. If this callback returns NULL the
-  /// same function will be called on the associated
-  /// cef_request_context_handler_t, if any.
+  /// (1) to fail the request. To observe the request return a
+  /// cef_resource_request_handler_t object, otherwise return NULL.
   ///
   struct _cef_resource_request_handler_t* (CEF_CALLBACK *get_resource_request_handler)(struct _cef_request_handler_t* self, struct _cef_browser_t* browser, struct _cef_frame_t* frame, struct _cef_request_t* request, int is_navigation, int is_download, const cef_string_t* request_initiator, int* disable_default_handling);
 

@@ -11,14 +11,11 @@
 #include "cef/libcef/browser/context.h"
 #include "cef/libcef/browser/net_service/cookie_helper.h"
 #include "cef/libcef/browser/net_service/proxy_url_loader_factory.h"
-#include "cef/libcef/browser/net_service/resource_handler_wrapper.h"
 #include "cef/libcef/browser/net_service/response_filter_wrapper.h"
 #include "cef/libcef/browser/prefs/browser_prefs.h"
 #include "cef/libcef/browser/thread_util.h"
 #include "cef/libcef/common/app_manager.h"
-#include "cef/libcef/common/frame_util.h"
 #include "cef/libcef/common/net/scheme_registration.h"
-#include "cef/libcef/common/net_service/net_service_util.h"
 #include "cef/libcef/common/request_impl.h"
 #include "cef/libcef/common/response_impl.h"
 #include "chrome/browser/profiles/profile.h"
@@ -29,11 +26,8 @@
 #include "content/browser/storage_partition_impl.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/render_frame_host.h"
-#include "content/public/browser/render_process_host.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/web_contents.h"
-#include "net/base/load_flags.h"
-#include "net/http/http_status_code.h"
 #include "services/network/public/cpp/originating_process_id.h"
 #include "services/network/public/cpp/tracker_list.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom-shared.h"
@@ -44,52 +38,6 @@ namespace net_service {
 
 namespace {
 
-const int kLoadNoCookiesFlags =
-    net::LOAD_DO_NOT_SEND_COOKIES | net::LOAD_DO_NOT_SAVE_COOKIES;
-
-class RequestCallbackWrapper : public CefCallback {
- public:
-  using Callback = base::OnceCallback<void(bool /* allow */)>;
-  explicit RequestCallbackWrapper(Callback callback)
-      : callback_(std::move(callback)),
-        work_thread_task_runner_(
-            base::SequencedTaskRunner::GetCurrentDefault()) {}
-
-  RequestCallbackWrapper(const RequestCallbackWrapper&) = delete;
-  RequestCallbackWrapper& operator=(const RequestCallbackWrapper&) = delete;
-
-  ~RequestCallbackWrapper() override {
-    if (!callback_.is_null()) {
-      // Make sure it executes on the correct thread.
-      work_thread_task_runner_->PostTask(
-          FROM_HERE, base::BindOnce(std::move(callback_), true));
-    }
-  }
-
-  void Continue() override { ContinueNow(true); }
-
-  void Cancel() override { ContinueNow(false); }
-
- private:
-  void ContinueNow(bool allow) {
-    if (!work_thread_task_runner_->RunsTasksInCurrentSequence()) {
-      work_thread_task_runner_->PostTask(
-          FROM_HERE,
-          base::BindOnce(&RequestCallbackWrapper::ContinueNow, this, allow));
-      return;
-    }
-    if (!callback_.is_null()) {
-      std::move(callback_).Run(allow);
-    }
-  }
-
-  Callback callback_;
-
-  scoped_refptr<base::SequencedTaskRunner> work_thread_task_runner_;
-
-  IMPLEMENT_REFCOUNTING(RequestCallbackWrapper);
-};
-
 class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
  public:
   struct RequestState {
@@ -98,25 +46,18 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     void Reset(CefRefPtr<CefResourceRequestHandler> handler,
                CefRefPtr<CefRequestImpl> pending_request,
                network::ResourceRequest* request,
-               bool request_was_redirected,
                CancelRequestCallback cancel_callback) {
       handler_ = handler;
-      cookie_filter_ = nullptr;
       pending_request_ = pending_request;
       pending_response_ = nullptr;
       request_ = request;
-      request_was_redirected_ = request_was_redirected;
-      was_custom_handled_ = false;
       cancel_callback_ = std::move(cancel_callback);
     }
 
     CefRefPtr<CefResourceRequestHandler> handler_;
-    CefRefPtr<CefCookieAccessFilter> cookie_filter_;
     CefRefPtr<CefRequestImpl> pending_request_;
     CefRefPtr<CefResponseImpl> pending_response_;
     raw_ptr<network::ResourceRequest> request_;
-    bool request_was_redirected_ = false;
-    bool was_custom_handled_ = false;
     bool accept_language_added_ = false;
     CancelRequestCallback cancel_callback_;
   };
@@ -124,12 +65,10 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
   struct PendingRequest {
     PendingRequest(int32_t request_id,
                    network::ResourceRequest* request,
-                   bool request_was_redirected,
                    OnBeforeRequestResultCallback callback,
                    CancelRequestCallback cancel_callback)
         : id_(request_id),
           request_(request),
-          request_was_redirected_(request_was_redirected),
           callback_(std::move(callback)),
           cancel_callback_(std::move(cancel_callback)) {}
 
@@ -140,14 +79,13 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     }
 
     void Run(InterceptedRequestHandlerWrapper* self) {
-      self->OnBeforeRequest(id_, request_, request_was_redirected_,
-                            std::move(callback_), std::move(cancel_callback_));
+      self->OnBeforeRequest(id_, request_, std::move(callback_),
+                            std::move(cancel_callback_));
       request_ = nullptr;
     }
 
     const int32_t id_;
     raw_ptr<network::ResourceRequest, DisableDanglingPtrDetection> request_;
-    const bool request_was_redirected_;
     OnBeforeRequestResultCallback callback_;
     CancelRequestCallback cancel_callback_;
   };
@@ -252,11 +190,9 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     void Initialize(content::BrowserContext* browser_context,
                     CefRefPtr<CefBrowserHostBase> browser,
                     CefRefPtr<CefFrame> frame,
-                    int render_process_id,
                     bool is_navigation,
                     bool is_download,
-                    const url::Origin& request_initiator,
-                    const base::RepeatingClosure& unhandled_request_callback) {
+                    const url::Origin& request_initiator) {
       CEF_REQUIRE_UIT();
 
       auto profile = Profile::FromBrowserContext(browser_context);
@@ -275,16 +211,11 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
         // These references will be released when the browser is destroyed.
         browser_ = browser;
         frame_ = frame;
-        context_handler_ = browser->request_context()->GetHandler();
-      } else if (frame_util::IsValidChildId(render_process_id)) {
-        // Made by a renderer but not by a browser's frame, e.g. by a worker.
-        sole_context_handler_ = cef_browser_context->sole_context_handler();
       }
 
       is_navigation_ = is_navigation;
       is_download_ = is_download;
       request_initiator_ = request_initiator.Serialize();
-      unhandled_request_callback_ = unhandled_request_callback;
 
       // Default values for standard headers.
       accept_language_ = browser_prefs::GetAcceptLanguageList(profile);
@@ -320,17 +251,9 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     CefRefPtr<CefBrowserHostBase> browser_;
     CefBrowserContext::CookieableSchemes cookieable_schemes_;
 
-    // At most one of these is set. A browser's requests hold the handler of its
-    // own context directly, and keepalive requests may use it after the browser
-    // is gone. Other requests lose access to the handler as soon as its context
-    // closes or starts sharing the profile.
-    CefRefPtr<CefRequestContextHandler> context_handler_;
-    scoped_refptr<CefSoleContextHandler> sole_context_handler_;
-
     bool is_navigation_ = true;
     bool is_download_ = false;
     CefString request_initiator_;
-    base::RepeatingClosure unhandled_request_callback_;
 
     // Default values for standard headers.
     std::string accept_language_;
@@ -530,7 +453,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
   // InterceptedRequestHandler methods:
   void OnBeforeRequest(int32_t request_id,
                        network::ResourceRequest* request,
-                       bool request_was_redirected,
                        OnBeforeRequestResultCallback callback,
                        CancelRequestCallback cancel_callback) override {
     CEF_REQUIRE_IOT();
@@ -544,7 +466,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     if (!init_state_) {
       // Queue requests until we're initialized.
       pending_requests_.push_back(std::make_unique<PendingRequest>(
-          request_id, request, request_was_redirected, std::move(callback),
+          request_id, request, std::move(callback),
           std::move(cancel_callback)));
       return;
     }
@@ -552,22 +474,22 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     if (request->trusted_params &&
         !request->trusted_params->url_loader_network_observer &&
         !init_state_->did_try_create_url_loader_network_observer_) {
-      // Restarted/redirected requests won't already have an observer, so we
-      // need to create one.
+      // Redirected requests won't already have an observer, so we need to create
+      // one.
       CEF_POST_TASK(
           CEF_UIT,
           base::BindOnce(&InterceptedRequestHandlerWrapper::
                              TryCreateURLLoaderNetworkObserver,
                          std::make_unique<PendingRequest>(
-                             request_id, request, request_was_redirected,
-                             std::move(callback), std::move(cancel_callback)),
+                             request_id, request, std::move(callback),
+                             std::move(cancel_callback)),
                          init_state_->GetFrame(),
                          init_state_->browser_context_getter_,
                          weak_ptr_factory_.GetWeakPtr()));
       return;
     }
 
-    // State may already exist for restarted requests.
+    // State already exists for redirected requests.
     RequestState* state = GetOrCreateState(request_id);
 
     if (init_state_->did_try_create_url_loader_network_observer_) {
@@ -577,7 +499,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       }
 
       // Reset state so that the observer will be recreated on the next
-      // restart/redirect.
+      // redirect.
       init_state_->did_try_create_url_loader_network_observer_ = false;
     }
 
@@ -591,10 +513,10 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     request->headers.SetHeaderIfMissing(net::HttpRequestHeaders::kUserAgent,
                                         init_state_->user_agent_);
 
-    const bool is_external = IsExternalRequest(request);
-
-    // External requests will not have a default handler.
-    bool intercept_only = is_external;
+    // Requests for schemes that Chromium doesn't handle always fail.
+    bool cancel_with_unknown_scheme =
+        !scheme::IsInternalHandledScheme(request->url.scheme());
+    const bool is_external = cancel_with_unknown_scheme;
 
     // Decide from the native request, before copying headers/body or creating
     // a CEF wrapper. Redirects re-enter here with the new URL. When capture
@@ -605,104 +527,54 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     const bool blocked = policy.block_trackers &&
                          network::IsTrackerRequest(request->url,
                                                    request->resource_type);
-    CefRefPtr<CefRequestImpl> requestPtr;
-    CefRefPtr<CefResourceRequestHandler> handler =
-        GetHandler(request_id, request, policy.capture, &intercept_only,
-                   requestPtr);
+    CefRefPtr<CefRequestImpl> request_ptr;
+    CefRefPtr<CefResourceRequestHandler> handler;
+    if (policy.capture) {
+      handler = GetHandler(request_id, request, &cancel_with_unknown_scheme,
+                           request_ptr);
+    }
+    state->Reset(handler, handler ? request_ptr : nullptr, request,
+                 std::move(cancel_callback));
     if (blocked) {
-      state->Reset(handler, requestPtr, request, request_was_redirected,
-                   std::move(cancel_callback));
       std::move(state->cancel_callback_).Run(net::ERR_ABORTED);
       return;
     }
 
-    // True if there's a possibility that the client might handle the request.
-    const bool maybe_intercept_request = !!handler;
-    if (!maybe_intercept_request && requestPtr) {
-      requestPtr = nullptr;
-    }
-
-    state->Reset(handler, requestPtr, request, request_was_redirected,
-                 std::move(cancel_callback));
-
-    if (handler) {
-      state->cookie_filter_ = handler->GetCookieAccessFilter(
-          init_state_->browser_, init_state_->GetFrame(), requestPtr.get());
-    }
-
     auto exec_callback =
-        base::BindOnce(std::move(callback), maybe_intercept_request,
-                       is_external ? true : intercept_only);
-
-    if (!maybe_intercept_request) {
+        base::BindOnce(std::move(callback), /*has_handler=*/!!handler,
+                       is_external || cancel_with_unknown_scheme);
+    if (!handler) {
       // Cookies will be handled by the NetworkService.
       std::move(exec_callback).Run();
       return;
     }
 
-    MaybeLoadCookies(request_id, state, std::move(exec_callback));
-  }
+    if (state->accept_language_added_) {
+      // The client has seen the "Accept-Language" header. Remove it so that it
+      // can be re-added in URLRequestHttpJob::AddExtraHeaders with correct
+      // ordering applied.
+      request->headers.RemoveHeader(net::HttpRequestHeaders::kAcceptLanguage);
+    }
 
-  void MaybeLoadCookies(int32_t request_id,
-                        RequestState* state,
-                        base::OnceClosure callback) {
-    CEF_REQUIRE_IOT();
-
-    if (!cookie_helper::IsCookieableScheme(state->request_->url,
+    if (!cookie_helper::IsCookieableScheme(request->url,
                                            init_state_->cookieable_schemes_)) {
       // The scheme does not support cookies.
-      std::move(callback).Run();
+      std::move(exec_callback).Run();
       return;
     }
 
-    // We need to load/save cookies ourselves for custom-handled requests, or
-    // if we're using a cookie filter.
-    auto allow_cookie_callback =
-        state->cookie_filter_
-            ? base::BindRepeating(
-                  &InterceptedRequestHandlerWrapper::AllowCookieLoad,
-                  weak_ptr_factory_.GetWeakPtr(), request_id)
-            : base::BindRepeating(
-                  &InterceptedRequestHandlerWrapper::AllowCookieAlways);
-    auto done_cookie_callback = base::BindOnce(
-        &InterceptedRequestHandlerWrapper::ContinueWithLoadedCookies,
-        weak_ptr_factory_.GetWeakPtr(), request_id, std::move(callback));
-    cookie_helper::LoadCookies(init_state_->browser_context_getter_,
-                               *(state->request_), allow_cookie_callback,
-                               std::move(done_cookie_callback));
-  }
-
-  static void AllowCookieAlways(const net::CanonicalCookie& cookie,
-                                bool* allow) {
-    *allow = true;
-  }
-
-  void AllowCookieLoad(int32_t request_id,
-                       const net::CanonicalCookie& cookie,
-                       bool* allow) {
-    CEF_REQUIRE_IOT();
-
-    RequestState* state = GetState(request_id);
-    if (!state) {
-      // The request may have been canceled while the async callback was
-      // pending.
-      return;
-    }
-
-    DCHECK(state->cookie_filter_);
-
-    CefCookie cef_cookie;
-    if (net_service::MakeCefCookie(cookie, cef_cookie)) {
-      *allow = state->cookie_filter_->CanSendCookie(
-          init_state_->browser_, init_state_->GetFrame(),
-          state->pending_request_.get(), cef_cookie);
-    }
+    // Load the cookies here so that the client sees them.
+    cookie_helper::LoadCookies(
+        init_state_->browser_context_getter_, *request,
+        base::BindOnce(
+            &InterceptedRequestHandlerWrapper::ContinueWithLoadedCookies,
+            weak_ptr_factory_.GetWeakPtr(), request_id,
+            std::move(exec_callback)));
   }
 
   void ContinueWithLoadedCookies(int32_t request_id,
                                  base::OnceClosure callback,
-                                 int total_count,
-                                 net::CookieList allowed_cookies) {
+                                 const net::CookieAccessResultList& cookies) {
     CEF_REQUIRE_IOT();
 
     RequestState* state = GetState(request_id);
@@ -712,16 +584,9 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       return;
     }
 
-    if (state->cookie_filter_) {
-      // Also add/save cookies ourselves for default-handled network requests
-      // so that we can filter them. This will be a no-op for custom-handled
-      // requests.
-      state->request_->load_flags |= kLoadNoCookiesFlags;
-    }
-
-    if (!allowed_cookies.empty()) {
+    if (!cookies.empty()) {
       const std::string& cookie_line =
-          net::CanonicalCookie::BuildCookieLine(allowed_cookies);
+          net::CanonicalCookie::BuildCookieLine(cookies);
       state->request_->headers.SetHeader(net::HttpRequestHeaders::kCookie,
                                          cookie_line);
 
@@ -734,140 +599,14 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     std::move(callback).Run();
   }
 
-  void ShouldInterceptRequest(
-      int32_t request_id,
-      network::ResourceRequest* request,
-      ShouldInterceptRequestResultCallback callback) override {
+  void OnResponse(int32_t request_id,
+                  const net::HttpResponseHeaders* headers,
+                  const net::RedirectInfo* redirect_info) override {
     CEF_REQUIRE_IOT();
 
     RequestState* state = GetState(request_id);
-    if (!state) {
+    if (!state || !state->handler_) {
       // The request may have been canceled during destruction.
-      return;
-    }
-
-    // Must have a handler, unless the browser is gone.
-    DCHECK(state->handler_ || browser_destroyed_);
-    DCHECK(state->pending_request_);
-
-    if (state->handler_) {
-      // The client may modify |pending_request_| before executing the callback.
-      state->pending_request_->SetReadOnly(false);
-      state->pending_request_->SetTrackChanges(true,
-                                               true /* backup_on_change */);
-
-      CefRefPtr<RequestCallbackWrapper> callbackPtr =
-          new RequestCallbackWrapper(base::BindOnce(
-              &InterceptedRequestHandlerWrapper::ContinueShouldInterceptRequest,
-              weak_ptr_factory_.GetWeakPtr(), request_id, std::move(callback)));
-
-      cef_return_value_t retval = state->handler_->OnBeforeResourceLoad(
-          init_state_->browser_, init_state_->GetFrame(),
-          state->pending_request_.get(), callbackPtr.get());
-      if (retval != RV_CONTINUE_ASYNC) {
-        if (retval == RV_CONTINUE) {
-          // Continue the request immediately.
-          callbackPtr->Continue();
-        } else {
-          // Cancel the request immediately.
-          callbackPtr->Cancel();
-        }
-      }
-    } else {
-      // The browser was closed and with it went the handler.
-      ContinueShouldInterceptRequest(request_id, std::move(callback), true);
-    }
-  }
-
-  void ContinueShouldInterceptRequest(
-      int32_t request_id,
-      ShouldInterceptRequestResultCallback callback,
-      bool allow) {
-    CEF_REQUIRE_IOT();
-
-    RequestState* state = GetState(request_id);
-    if (!state) {
-      // The request may have been canceled while the async callback was
-      // pending.
-      return;
-    }
-
-    // Must have a handler, unless the browser is gone.
-    DCHECK(state->handler_ || browser_destroyed_);
-    DCHECK(state->pending_request_);
-
-    bool redirect = false;
-    if (state->handler_) {
-      if (allow) {
-        // Apply any |requestPtr| changes to |request|.
-        state->pending_request_->Get(state->request_, true /* changed_only */);
-      }
-
-      redirect =
-          (state->pending_request_->GetChanges() & CefRequestImpl::kChangedUrl);
-      if (redirect) {
-        // Revert any changes for now. We'll get them back after the redirect.
-        state->pending_request_->RevertChanges();
-      }
-
-      state->pending_request_->SetReadOnly(true);
-      state->pending_request_->SetTrackChanges(false);
-    }
-
-    if (!allow) {
-      // Cancel the request, even if the browser went away while the client was
-      // deciding.
-      if (state->cancel_callback_) {
-        std::move(state->cancel_callback_).Run(net::ERR_ABORTED);
-      }
-      return;
-    }
-
-    if (redirect) {
-      // Performing a redirect.
-      std::move(callback).Run(nullptr);
-      return;
-    }
-
-    CefRefPtr<CefResourceHandler> resource_handler;
-
-    if (state->handler_) {
-      // Does the client want to handle the request?
-      resource_handler = state->handler_->GetResourceHandler(
-          init_state_->browser_, init_state_->GetFrame(),
-          state->pending_request_.get());
-    }
-
-    std::unique_ptr<ResourceResponse> resource_response;
-    if (resource_handler) {
-      resource_response = CreateResourceResponse(request_id, resource_handler);
-      DCHECK(resource_response);
-      state->was_custom_handled_ = true;
-    } else if (state->accept_language_added_) {
-      // The request will be handled by the NetworkService. Remove the
-      // "Accept-Language" header here so that it can be re-added in
-      // URLRequestHttpJob::AddExtraHeaders with correct ordering applied.
-      state->request_->headers.RemoveHeader(
-          net::HttpRequestHeaders::kAcceptLanguage);
-    }
-
-    // Continue the request.
-    std::move(callback).Run(std::move(resource_response));
-  }
-
-  void ProcessResponseHeaders(int32_t request_id,
-                              const network::ResourceRequest& request,
-                              const GURL& redirect_url,
-                              net::HttpResponseHeaders* headers) override {
-    CEF_REQUIRE_IOT();
-
-    RequestState* state = GetState(request_id);
-    if (!state) {
-      // The request may have been canceled during destruction.
-      return;
-    }
-
-    if (!state->handler_) {
       return;
     }
 
@@ -876,206 +615,25 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     } else {
       state->pending_response_->SetReadOnly(false);
     }
-
     if (headers) {
       state->pending_response_->SetResponseHeaders(*headers);
     }
-
     state->pending_response_->SetReadOnly(true);
-  }
 
-  void OnRequestResponse(int32_t request_id,
-                         network::ResourceRequest* request,
-                         net::HttpResponseHeaders* headers,
-                         std::optional<net::RedirectInfo> redirect_info,
-                         OnRequestResponseResultCallback callback) override {
-    CEF_REQUIRE_IOT();
-
-    RequestState* state = GetState(request_id);
-    if (!state) {
-      // The request may have been canceled during destruction.
-      return;
-    }
-
-    if (state->cookie_filter_) {
-      // Remove the flags that were added in ContinueWithLoadedCookies.
-      request->load_flags &= ~kLoadNoCookiesFlags;
-    }
-
-    if (!state->handler_) {
-      // Cookies may come from a scheme handler.
-      MaybeSaveCookies(
-          request_id, state, headers,
-          base::BindOnce(
-              std::move(callback), ResponseMode::CONTINUE, nullptr,
-              redirect_info.has_value() ? redirect_info->new_url : GURL()));
-      return;
-    }
-
-    DCHECK(state->pending_request_);
-    DCHECK(state->pending_response_);
-
-    if (redirect_info.has_value()) {
-      HandleRedirect(request_id, state, headers, *redirect_info,
-                     std::move(callback));
+    if (redirect_info) {
+      // Update the |pending_request_| object with the new info.
+      state->pending_request_->SetReadOnly(false);
+      state->pending_request_->Set(*redirect_info);
+      state->pending_request_->SetReadOnly(true);
     } else {
-      HandleResponse(request_id, state, headers, std::move(callback));
-    }
-  }
-
-  void HandleRedirect(int32_t request_id,
-                      RequestState* state,
-                      net::HttpResponseHeaders* headers,
-                      const net::RedirectInfo& redirect_info,
-                      OnRequestResponseResultCallback callback) {
-    GURL new_url = redirect_info.new_url;
-    CefString newUrl = redirect_info.new_url.spec();
-    CefString oldUrl = newUrl;
-    bool url_changed = false;
-    state->handler_->OnResourceRedirect(
-        init_state_->browser_, init_state_->GetFrame(),
-        state->pending_request_.get(), state->pending_response_.get(), newUrl);
-    if (newUrl != oldUrl) {
-      // Also support relative URLs.
-      const GURL& url = redirect_info.new_url.Resolve(newUrl.ToString());
-      if (url.is_valid()) {
-        url_changed = true;
-        new_url = url;
-      }
-    }
-
-    // Update the |pending_request_| object with the new info.
-    state->pending_request_->SetReadOnly(false);
-    state->pending_request_->Set(redirect_info);
-    if (url_changed) {
-      state->pending_request_->SetURL(new_url.spec());
-    }
-    state->pending_request_->SetReadOnly(true);
-
-    auto exec_callback = base::BindOnce(
-        std::move(callback), ResponseMode::CONTINUE, nullptr, new_url);
-
-    MaybeSaveCookies(request_id, state, headers, std::move(exec_callback));
-  }
-
-  void HandleResponse(int32_t request_id,
-                      RequestState* state,
-                      net::HttpResponseHeaders* headers,
-                      OnRequestResponseResultCallback callback) {
-    // The client may modify |pending_request_| in OnResourceResponse.
-    state->pending_request_->SetReadOnly(false);
-    state->pending_request_->SetTrackChanges(true, true /* backup_on_change */);
-
-    auto response_mode = ResponseMode::CONTINUE;
-    GURL new_url;
-
-    if (state->handler_->OnResourceResponse(
-            init_state_->browser_, init_state_->GetFrame(),
-            state->pending_request_.get(), state->pending_response_.get())) {
-      // The request may have been modified.
-      const auto changes = state->pending_request_->GetChanges();
-      if (changes) {
-        state->pending_request_->Get(state->request_, true /* changed_only */);
-
-        if (changes & CefRequestImpl::kChangedUrl) {
-          // Redirect to the new URL.
-          new_url = GURL(state->pending_request_->GetURL().ToString());
-        } else {
-          // Restart the request.
-          response_mode = ResponseMode::RESTART;
-        }
-      }
-    }
-
-    // Revert any changes for now. We'll get them back after the redirect or
-    // restart.
-    state->pending_request_->RevertChanges();
-
-    state->pending_request_->SetReadOnly(true);
-    state->pending_request_->SetTrackChanges(false);
-
-    auto exec_callback =
-        base::BindOnce(std::move(callback), response_mode, nullptr, new_url);
-
-    if (response_mode == ResponseMode::RESTART) {
-      // Get any cookies after the restart.
-      std::move(exec_callback).Run();
-      return;
-    }
-
-    MaybeSaveCookies(request_id, state, headers, std::move(exec_callback));
-  }
-
-  void MaybeSaveCookies(int32_t request_id,
-                        RequestState* state,
-                        net::HttpResponseHeaders* headers,
-                        base::OnceClosure callback) {
-    CEF_REQUIRE_IOT();
-
-    if (!state->cookie_filter_ && !state->was_custom_handled_) {
-      // The NetworkService saves the cookies for default-handled requests.
-      std::move(callback).Run();
-      return;
-    }
-
-    if (!cookie_helper::IsCookieableScheme(state->request_->url,
-                                           init_state_->cookieable_schemes_)) {
-      // The scheme does not support cookies.
-      std::move(callback).Run();
-      return;
-    }
-
-    // We need to load/save cookies ourselves for custom-handled requests, or
-    // if we're using a cookie filter.
-    auto allow_cookie_callback =
-        state->cookie_filter_
-            ? base::BindRepeating(
-                  &InterceptedRequestHandlerWrapper::AllowCookieSave,
-                  weak_ptr_factory_.GetWeakPtr(), request_id)
-            : base::BindRepeating(
-                  &InterceptedRequestHandlerWrapper::AllowCookieAlways);
-    auto done_cookie_callback = base::BindOnce(
-        &InterceptedRequestHandlerWrapper::ContinueWithSavedCookies,
-        weak_ptr_factory_.GetWeakPtr(), request_id, std::move(callback));
-    cookie_helper::SaveCookies(
-        init_state_->browser_context_getter_, *(state->request_), headers,
-        allow_cookie_callback, std::move(done_cookie_callback));
-  }
-
-  void AllowCookieSave(int32_t request_id,
-                       const net::CanonicalCookie& cookie,
-                       bool* allow) {
-    CEF_REQUIRE_IOT();
-
-    RequestState* state = GetState(request_id);
-    if (!state) {
-      // The request may have been canceled while the async callback was
-      // pending.
-      return;
-    }
-
-    DCHECK(state->cookie_filter_);
-
-    CefCookie cef_cookie;
-    if (net_service::MakeCefCookie(cookie, cef_cookie)) {
-      *allow = state->cookie_filter_->CanSaveCookie(
+      state->handler_->OnResourceResponse(
           init_state_->browser_, init_state_->GetFrame(),
-          state->pending_request_.get(), state->pending_response_.get(),
-          cef_cookie);
+          state->pending_request_.get(), state->pending_response_.get());
     }
-  }
-
-  void ContinueWithSavedCookies(int32_t request_id,
-                                base::OnceClosure callback,
-                                int total_count,
-                                net::CookieList allowed_cookies) {
-    CEF_REQUIRE_IOT();
-    std::move(callback).Run();
   }
 
   mojo::ScopedDataPipeConsumerHandle OnFilterResponseBody(
       int32_t request_id,
-      const network::ResourceRequest& request,
       mojo::ScopedDataPipeConsumerHandle body) override {
     CEF_REQUIRE_IOT();
 
@@ -1115,10 +673,9 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     }
   }
 
-  void OnRequestComplete(int32_t request_id,
-                         const network::ResourceRequest& request,
-                         const network::URLLoaderCompletionStatus& status,
-                         bool& handled_externally) override {
+  void OnRequestComplete(
+      int32_t request_id,
+      const network::URLLoaderCompletionStatus& status) override {
     CEF_REQUIRE_IOT();
 
     RequestState* state = GetState(request_id);
@@ -1139,35 +696,7 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       return;
     }
 
-    const bool is_external = IsExternalRequest(&request);
-
-    // Redirection of standard custom schemes is handled with a restart, so we
-    // get completion notifications for both the original (redirected) request
-    // and the final request. Don't report completion of the redirected request.
-    const bool ignore_result = is_external && request.url.IsStandard() &&
-                               status.error_code == net::ERR_ABORTED &&
-                               state->pending_response_.get() &&
-                               net::HttpResponseHeaders::IsRedirectResponseCode(
-                                   state->pending_response_->GetStatus());
-
-    if (state->handler_ && !ignore_result) {
-      DCHECK(state->pending_request_);
-
-      CallHandlerOnComplete(state, status);
-
-      if (status.error_code != 0 && status.error_code != ERR_ABORTED &&
-          is_external) {
-        bool allow_os_execution = false;
-        state->handler_->OnProtocolExecution(
-            init_state_->browser_, init_state_->GetFrame(),
-            state->pending_request_.get(), allow_os_execution);
-        if (allow_os_execution && init_state_->unhandled_request_callback_) {
-          handled_externally = true;
-          CEF_POST_TASK(TID_UI, init_state_->unhandled_request_callback_);
-        }
-      }
-    }
-
+    CallHandlerOnComplete(state, status);
     RemoveState(request_id);
   }
 
@@ -1178,12 +707,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
                              const network::URLLoaderCompletionStatus& status) {
     if (!state->handler_ || !state->pending_request_) {
       return;
-    }
-
-    // The request object may be currently flagged as writable in cases where we
-    // abort a request that is waiting on a pending callack.
-    if (!state->pending_request_->IsReadOnly()) {
-      state->pending_request_->SetReadOnly(true);
     }
 
     if (!state->pending_response_) {
@@ -1203,51 +726,29 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
         status.encoded_body_length);
   }
 
-  // Returns the handler, if any, that should be used for this request.
+  // Returns the client's handler, if any, that should be used for this request.
   CefRefPtr<CefResourceRequestHandler> GetHandler(
       int32_t request_id,
-      network::ResourceRequest* request,
-      bool dispatch_client,
-      bool* intercept_only,
-      CefRefPtr<CefRequestImpl>& requestPtr) const {
-    CefRefPtr<CefResourceRequestHandler> handler;
-
-    if (dispatch_client && init_state_->browser_) {
-      // Maybe the browser's client wants to handle it?
-      CefRefPtr<CefClient> client = init_state_->browser_->GetClient();
-      if (client) {
-        CefRefPtr<CefRequestHandler> request_handler =
-            client->GetRequestHandler();
-        if (request_handler) {
-          requestPtr = MakeRequest(request, request_id, true);
-
-          handler = request_handler->GetResourceRequestHandler(
-              init_state_->browser_, init_state_->GetFrame(), requestPtr.get(),
-              init_state_->is_navigation_, init_state_->is_download_,
-              init_state_->request_initiator_, *intercept_only);
-        }
-      }
+      const network::ResourceRequest* request,
+      bool* disable_default_handling,
+      CefRefPtr<CefRequestImpl>& request_ptr) const {
+    if (!init_state_->browser_) {
+      return nullptr;
+    }
+    CefRefPtr<CefClient> client = init_state_->browser_->GetClient();
+    CefRefPtr<CefRequestHandler> request_handler =
+        client ? client->GetRequestHandler() : nullptr;
+    if (!request_handler) {
+      return nullptr;
     }
 
-    if (!handler) {
-      // Maybe the request context wants to handle it?
-      CefRefPtr<CefRequestContextHandler> context_handler =
-          init_state_->sole_context_handler_
-              ? init_state_->sole_context_handler_->Get()
-              : init_state_->context_handler_;
-      if (context_handler) {
-        if (!requestPtr) {
-          requestPtr = MakeRequest(request, request_id, true);
-        }
-
-        handler = context_handler->GetResourceRequestHandler(
-            init_state_->browser_, init_state_->GetFrame(), requestPtr.get(),
-            init_state_->is_navigation_, init_state_->is_download_,
-            init_state_->request_initiator_, *intercept_only);
-      }
-    }
-
-    return handler;
+    request_ptr = new CefRequestImpl();
+    request_ptr->Set(request, request_id);
+    request_ptr->SetReadOnly(true);
+    return request_handler->GetResourceRequestHandler(
+        init_state_->browser_, init_state_->GetFrame(), request_ptr.get(),
+        init_state_->is_navigation_, init_state_->is_download_,
+        init_state_->request_initiator_, *disable_default_handling);
   }
 
   RequestState* GetOrCreateState(int32_t request_id) {
@@ -1275,11 +776,9 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     }
   }
 
-  // Returns true if the request can finish without the client. Requests that
-  // the client serves itself, or whose cookies it filters, still need it.
+  // Returns true if the request can finish without the client.
   static bool CanOutliveBrowser(const RequestState& state) {
-    return state.cancel_callback_ && state.request_->keepalive &&
-           !state.cookie_filter_ && !state.was_custom_handled_;
+    return state.cancel_callback_ && state.request_->keepalive;
   }
 
   // Detach from the associated browser when it's destroyed. As without this
@@ -1356,8 +855,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
       init_state_->browser_ = nullptr;
       init_state_->ResetFrame();
     }
-    init_state_->context_handler_ = nullptr;
-    init_state_->sole_context_handler_ = nullptr;
 
     // Execute cancel callbacks and delete pending and in-progress requests.
     // This may result in the request being torn down sooner, or it may be
@@ -1384,25 +881,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
     }
   }
 
-  static CefRefPtr<CefRequestImpl> MakeRequest(
-      const network::ResourceRequest* request,
-      int64_t request_id,
-      bool read_only) {
-    CefRefPtr<CefRequestImpl> requestPtr = new CefRequestImpl();
-    requestPtr->Set(request, request_id);
-    if (read_only) {
-      requestPtr->SetReadOnly(true);
-    } else {
-      requestPtr->SetTrackChanges(true);
-    }
-    return requestPtr;
-  }
-
-  // Returns true if |request| cannot be handled internally.
-  static bool IsExternalRequest(const network::ResourceRequest* request) {
-    return !scheme::IsInternalHandledScheme(request->url.scheme());
-  }
-
   scoped_refptr<InitHelper> init_helper_;
   std::unique_ptr<InitState> init_state_;
 
@@ -1426,7 +904,6 @@ class InterceptedRequestHandlerWrapper : public InterceptedRequestHandler {
 std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
     content::BrowserContext* browser_context,
     content::RenderFrameHost* frame,
-    int render_process_id,
     bool is_navigation,
     bool is_download,
     const url::Origin& request_initiator) {
@@ -1450,9 +927,8 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
 
   auto init_state =
       std::make_unique<InterceptedRequestHandlerWrapper::InitState>();
-  init_state->Initialize(browser_context, browserPtr, framePtr,
-                         render_process_id, is_navigation, is_download,
-                         request_initiator, base::RepeatingClosure());
+  init_state->Initialize(browser_context, browserPtr, framePtr, is_navigation,
+                         is_download, request_initiator);
 
   auto wrapper = std::make_unique<InterceptedRequestHandlerWrapper>();
   wrapper->init_helper()->MaybeSetInitialized(std::move(init_state));
@@ -1463,8 +939,7 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
 std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
     content::WebContents::Getter web_contents_getter,
     content::FrameTreeNodeId frame_tree_node_id,
-    const network::ResourceRequest& request,
-    const base::RepeatingClosure& unhandled_request_callback) {
+    const network::ResourceRequest& request) {
   CEF_REQUIRE_UIT();
 
   content::WebContents* web_contents = web_contents_getter.Run();
@@ -1523,10 +998,8 @@ std::unique_ptr<InterceptedRequestHandler> CreateInterceptedRequestHandler(
 
   auto init_state =
       std::make_unique<InterceptedRequestHandlerWrapper::InitState>();
-  init_state->Initialize(browser_context, browserPtr, framePtr,
-                         frame->GetProcess()->GetDeprecatedID(), is_navigation,
-                         is_download, request_initiator,
-                         unhandled_request_callback);
+  init_state->Initialize(browser_context, browserPtr, framePtr, is_navigation,
+                         is_download, request_initiator);
 
   auto wrapper = std::make_unique<InterceptedRequestHandlerWrapper>();
   wrapper->init_helper()->MaybeSetInitialized(std::move(init_state));

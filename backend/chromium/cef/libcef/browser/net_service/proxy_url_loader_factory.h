@@ -12,7 +12,6 @@
 #include "base/containers/unique_ptr_adapters.h"
 #include "base/functional/callback.h"
 #include "base/hash/hash.h"
-#include "cef/libcef/browser/net_service/stream_reader_url_loader.h"
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/web_contents.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
@@ -20,6 +19,11 @@
 #include "services/network/public/cpp/url_loader_factory_builder.h"
 #include "services/network/public/mojom/network_context.mojom.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
+
+namespace net {
+class HttpResponseHeaders;
+struct RedirectInfo;
+}  // namespace net
 
 namespace net_service {
 
@@ -36,101 +40,43 @@ constexpr ContextId kInvalidContextId = 0;
 // the IO thread, and all callbacks must be executed on the IO thread.
 class InterceptedRequestHandler {
  public:
-  InterceptedRequestHandler();
+  InterceptedRequestHandler() = default;
 
   InterceptedRequestHandler(const InterceptedRequestHandler&) = delete;
   InterceptedRequestHandler& operator=(const InterceptedRequestHandler&) =
       delete;
 
-  virtual ~InterceptedRequestHandler();
+  virtual ~InterceptedRequestHandler() = default;
 
   // Optionally modify |request| and execute |callback| to continue the request.
-  // Set |intercept_request| to false if the request will not be intercepted.
-  // Set |intercept_only| to true if the loader should not proceed unless the
-  // request is intercepted. Keep a reference to |cancel_callback| and execute
-  // at any time to cancel the request.
+  // Set |has_handler| to true to see the headers that the network service
+  // normally keeps to itself. Set |cancel_with_unknown_scheme| to true to fail
+  // the request. Keep a reference to |cancel_callback| and execute at any time
+  // to cancel the request.
   using OnBeforeRequestResultCallback =
-      base::OnceCallback<void(bool /* intercept_request */,
-                              bool /* intercept_only */)>;
+      base::OnceCallback<void(bool /* has_handler */,
+                              bool /* cancel_with_unknown_scheme */)>;
   using CancelRequestCallback = base::OnceCallback<void(int /* error_code */)>;
   virtual void OnBeforeRequest(int32_t request_id,
                                network::ResourceRequest* request,
-                               bool request_was_redirected,
                                OnBeforeRequestResultCallback callback,
-                               CancelRequestCallback cancel_callback);
+                               CancelRequestCallback cancel_callback) = 0;
 
-  // Optionally modify |request| and execute |callback| after determining if the
-  // request hould be intercepted.
-  using ShouldInterceptRequestResultCallback =
-      base::OnceCallback<void(std::unique_ptr<ResourceResponse>)>;
-  virtual void ShouldInterceptRequest(
-      int32_t request_id,
-      network::ResourceRequest* request,
-      ShouldInterceptRequestResultCallback callback);
-
-  // Called to evaluate and optionally modify request headers. |request| is the
-  // current request information. |redirect_url| will be non-empty if this
-  // method is called in response to a redirect. The |modified_headers| and
-  // |removed_headers| may be modified. If non-empty the |modified_headers|
-  // values will be merged first, and then any |removed_headers| values will be
-  // removed. This comparison is case sensitive.
-  virtual void ProcessRequestHeaders(
-      int32_t request_id,
-      const network::ResourceRequest& request,
-      const GURL& redirect_url,
-      net::HttpRequestHeaders* modified_headers,
-      std::vector<std::string>* removed_headers) {}
-
-  // Called to evaluate and optionally modify response headers. |request| is the
-  // current request information. |redirect_url| will be non-empty if this
-  // method is called in response to a redirect. Even though |head| is const the
-  // |head.headers| value is non-const and any changes will be passed to the
-  // client.
-  virtual void ProcessResponseHeaders(int32_t request_id,
-                                      const network::ResourceRequest& request,
-                                      const GURL& redirect_url,
-                                      net::HttpResponseHeaders* headers) {}
-
-  enum class ResponseMode {
-    // Continue the request.
-    CONTINUE,
-    // Restart the request.
-    RESTART,
-    // Cancel the request.
-    CANCEL
-  };
-
-  // Called on response. |request| is the current request information.
-  // |redirect_info| will be non-empty for redirect responses.
-  // Optionally modify |request| and execute the callback as appropriate.
-  using OnRequestResponseResultCallback = base::OnceCallback<void(
-      ResponseMode /* response_mode */,
-      scoped_refptr<net::HttpResponseHeaders> /* override_headers */,
-      const GURL& /* redirect_url */)>;
-  virtual void OnRequestResponse(int32_t request_id,
-                                 network::ResourceRequest* request,
-                                 net::HttpResponseHeaders* headers,
-                                 std::optional<net::RedirectInfo> redirect_info,
-                                 OnRequestResponseResultCallback callback);
+  // Called on response. |redirect_info| will be nullptr unless this is a
+  // redirect.
+  virtual void OnResponse(int32_t request_id,
+                          const net::HttpResponseHeaders* headers,
+                          const net::RedirectInfo* redirect_info) = 0;
 
   // Called to optionally filter the response body.
   virtual mojo::ScopedDataPipeConsumerHandle OnFilterResponseBody(
       int32_t request_id,
-      const network::ResourceRequest& request,
-      mojo::ScopedDataPipeConsumerHandle body);
+      mojo::ScopedDataPipeConsumerHandle body) = 0;
 
   // Called on completion notification from the loader (successful or not).
   virtual void OnRequestComplete(
       int32_t request_id,
-      const network::ResourceRequest& request,
-      const network::URLLoaderCompletionStatus& status,
-      bool& handled_externally) {}
-
-  // Called on error.
-  virtual void OnRequestError(int32_t request_id,
-                              const network::ResourceRequest& request,
-                              int error_code,
-                              bool safebrowsing_hit) {}
+      const network::URLLoaderCompletionStatus& status) = 0;
 };
 
 // URL Loader Factory that supports request/response interception, processing
