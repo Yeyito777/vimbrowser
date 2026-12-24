@@ -1231,16 +1231,6 @@ void ContentBrowserClient::GetMediaDeviceIDSalt(
   std::move(callback).Run(false, rfh->GetBrowserContext()->UniqueId());
 }
 
-base::OnceClosure ContentBrowserClient::FetchRemoteSms(
-    content::WebContents* web_contents,
-    const std::vector<url::Origin>& origin_list,
-    base::OnceCallback<void(std::optional<std::vector<url::Origin>>,
-                            std::optional<std::string>,
-                            std::optional<content::SmsFetchFailureType>)>
-        callback) {
-  return base::NullCallback();
-}
-
 void ContentBrowserClient::ReportLegacyTechEvent(
     content::RenderFrameHost* render_frame_host,
     const std::string& type,
