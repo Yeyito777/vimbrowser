@@ -70,7 +70,10 @@ def still_waiting(b, tab, why, seconds=1.0):
 
 
 def decisions(b):
-    lines = (b.profile / "state").read_text().splitlines()
+    # A sandboxed request can be refused before the first profile save.
+    state = b.profile / "state"
+    until(state.is_file, "initial permission state")
+    lines = state.read_text().splitlines()
     return {line.split("\t")[0]: line.split("\t")[1] for line in lines
             if line.startswith("media_permission_")}
 
