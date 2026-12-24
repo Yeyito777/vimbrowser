@@ -102,7 +102,6 @@ class WebString;
 class WebURL;
 class WebView;
 struct FramePolicy;
-struct Impression;
 struct WebAssociatedURLLoaderOptions;
 struct WebConsoleMessage;
 struct WebIsolatedWorldInfo;

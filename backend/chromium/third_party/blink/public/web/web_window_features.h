@@ -61,14 +61,6 @@ struct WebWindowFeatures {
   bool noreferrer = false;
   bool background = false;
   bool persistent = false;
-
-  // If `std::nullopt`, no impression should be set on the navigation.
-  // If `std::vector::empty()`, an impression should be set but no background
-  // request should be made. Otherwise, an impression should be set and a
-  // background request should be made to the contained relative URL.
-  //
-  // TODO(apaseltiner): Investigate moving this field to a non-public struct
-  // since it is only needed within //third_party/blink.
 };
 
 }  // namespace blink

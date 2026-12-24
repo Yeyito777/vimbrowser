@@ -27,8 +27,6 @@ source_set("browser_sources") {
     "allow_service_worker_result.cc",
     "allow_service_worker_result.h",
     "anchor_element_preconnect_delegate.h",
-    "attribution_data_model.cc",
-    "attribution_data_model.h",
     "auction_result.h",
     "audio_service.h",
     "audio_service_info.cc",

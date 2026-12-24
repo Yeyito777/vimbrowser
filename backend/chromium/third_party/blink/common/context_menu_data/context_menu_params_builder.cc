@@ -80,9 +80,6 @@ UntrustworthyContextMenuParams ContextMenuParamsBuilder::Build(
 
   params.link_text = base::UTF8ToUTF16(data.link_text);
 
-  if (data.impression)
-    params.impression = data.impression;
-
   // TODO(crbug.com/373340199): Remove `WebMenuSourceType` and static_cast
   params.source_type = static_cast<ui::mojom::MenuSourceType>(data.source_type);
 
