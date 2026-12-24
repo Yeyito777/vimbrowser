@@ -543,6 +543,15 @@ SkColor GetBgColorFromStyleContext(GtkCssContext context) {
   return surface.GetAveragePixelValue(false);
 }
 
+bool ContextHasClass(GtkCssContext context, const std::string& style_class) {
+  bool has_class = gtk_style_context_has_class(context, style_class.c_str());
+  if (!GtkCheckVersion(4)) {
+    has_class |= gtk_widget_path_iter_has_class(
+        gtk_style_context_get_path(context), -1, style_class.c_str());
+  }
+  return has_class;
+}
+
 namespace {
 
 SkColor ComputeFgColor(const std::string& css_selector) {
@@ -682,15 +691,6 @@ SkColor GetBgColor(const std::string& css_selector) {
 
 SkColor GetBorderColor(const std::string& css_selector) {
   return GetCachedColor("border ", css_selector, &ComputeBorderColor);
-}
-
-bool ContextHasClass(GtkCssContext context, const std::string& style_class) {
-  bool has_class = gtk_style_context_has_class(context, style_class.c_str());
-  if (!GtkCheckVersion(4)) {
-    has_class |= gtk_widget_path_iter_has_class(
-        gtk_style_context_get_path(context), -1, style_class.c_str());
-  }
-  return has_class;
 }
 
 SkColor GetSeparatorColor(const std::string& css_selector) {
