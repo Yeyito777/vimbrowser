@@ -2404,7 +2404,7 @@ if (is_apple) {
     common_optimize_on_cflags += [ "-fno-unique-section-names" ]
   }
 
-  if (is_official_build || chrome_pgo_phase == 2) {
+  if (is_official_build || !is_debug) {
     common_optimize_on_ldflags += [
       # Specifically tell the linker to perform optimizations.
       # See http://lwn.net/Articles/192624/.
