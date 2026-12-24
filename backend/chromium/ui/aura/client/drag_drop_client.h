@@ -45,13 +45,6 @@ class AURA_EXPORT DragDropClient {
       ui::mojom::DragEventSource source) = 0;
 
 #if BUILDFLAG(IS_LINUX)
-  // Updates the drag image. An empty |image| may be used to hide a previously
-  // set non-empty drag image, and a non-empty |image| shows the drag image
-  // again if it was previously hidden.
-  //
-  // This must be called during an active drag and drop session.
-  virtual void UpdateDragImage(const gfx::ImageSkia& image,
-                               const gfx::Vector2d& offset) = 0;
 #endif  // BUILDFLAG(IS_LINUX)
 
   // Called when a drag and drop session is cancelled.

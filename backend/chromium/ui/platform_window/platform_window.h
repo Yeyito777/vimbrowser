@@ -143,10 +143,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   virtual void FlashFrame(bool flash_frame);
 
   using ShapeRects = std::vector<gfx::Rect>;
-  // Sets shape of the PlatformWindow. ShapeRects corresponds to the
-  // Widget::ShapeRects that is a vector of gfx::Rects that describe the shape.
-  virtual void SetShape(std::unique_ptr<ShapeRects> native_shape,
-                        const gfx::Transform& transform);
 
   // Sets the aspect ratio of the Platform Window, which will be
   // maintained during interactive resizing. This size disregards title bar and
@@ -180,11 +176,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindow
   // to a more reasonable (10px) area.  If |region_px| is nullopt, then any
   // existing region will be reset.
   virtual void SetInputRegion(std::optional<std::vector<gfx::Rect>> region_px);
-
-  // Whether the platform supports client-controlled window movement. Under
-  // Wayland, for example, this returns false, unless the required protocol
-  // extension is supported by the compositor.
-  virtual bool IsClientControlledWindowMovementSupported() const;
 };
 
 }  // namespace ui

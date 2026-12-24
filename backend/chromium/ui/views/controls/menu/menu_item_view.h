@@ -215,10 +215,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
   // Returns true if this menu item has a submenu and it is showing
   bool SubmenuIsShowing() const;
 
-  // Sets the identifier of the submenu, if there is one, or to a future submenu
-  // that would be created.
-  void SetSubmenuId(ui::ElementIdentifier submenu_id);
-
   // Returns the parent menu item.
   MenuItemView* GetParentMenuItem() { return parent_menu_item_; }
   const MenuItemView* GetParentMenuItem() const { return parent_menu_item_; }
@@ -326,9 +322,6 @@ class VIEWS_EXPORT MenuItemView : public View, public LayoutDelegate {
   // Returns the mnemonic for this MenuItemView, or 0 if this MenuItemView
   // doesn't have a mnemonic.
   char16_t GetMnemonic();
-
-  // Returns the descendant with the specified command.
-  MenuItemView* GetMenuItemByID(int id);
 
   // Invoke if you remove/add children to the menu while it's showing. This
   // recalculates the bounds.

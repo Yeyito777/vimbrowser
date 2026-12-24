@@ -789,15 +789,6 @@ bool AXNodeData::IsRangeValueSupported() const {
   return ui::IsRangeValueSupported(role);
 }
 
-bool AXNodeData::SupportsExpandCollapse() const {
-  if (GetHasPopup() != ax::mojom::HasPopup::kFalse ||
-      HasState(ax::mojom::State::kExpanded) ||
-      HasState(ax::mojom::State::kCollapsed))
-    return true;
-
-  return ui::SupportsExpandCollapse(role);
-}
-
 // TODO(accessibility) Consider reusing code from AXTreeFormatterBlink, where
 // the |verbose| parameter alters the property filter. Would remove ~800 lines.
 std::string AXNodeData::ToString(bool verbose) const {

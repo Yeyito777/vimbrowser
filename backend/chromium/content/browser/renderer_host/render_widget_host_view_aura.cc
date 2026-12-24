@@ -1610,12 +1610,6 @@ void RenderWidgetHostViewAura::OnWindowDestroyed(aura::Window* window) {
 void RenderWidgetHostViewAura::OnWindowTargetVisibilityChanged(bool visible) {
 }
 
-bool RenderWidgetHostViewAura::HasHitTestMask() const {
-  return false;
-}
-
-void RenderWidgetHostViewAura::GetHitTestMask(SkPath* mask) const {}
-
 ////////////////////////////////////////////////////////////////////////////////
 // RenderWidgetHostViewAura, ui::EventHandler implementation:
 

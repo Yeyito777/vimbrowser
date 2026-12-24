@@ -12,7 +12,6 @@
 #include "ui/events/event_handler.h"
 #include "ui/gfx/native_ui_types.h"
 
-class SkPath;
 
 namespace gfx {
 class Point;
@@ -95,16 +94,6 @@ class AURA_EXPORT WindowDelegate : public ui::EventHandler {
   virtual void OnWindowOcclusionChanged(
       Window::OcclusionState old_occlusion_state,
       Window::OcclusionState new_occlusion_state) {}
-
-  // Called from Window::HitTest to check if the window has a custom hit test
-  // mask. It works similar to the views counterparts. That is, if the function
-  // returns true, GetHitTestMask below will be called to get the mask.
-  // Otherwise, Window will hit-test against its bounds.
-  virtual bool HasHitTestMask() const = 0;
-
-  // Called from Window::HitTest to retrieve hit test mask when HasHitTestMask
-  // above returns true.
-  virtual void GetHitTestMask(SkPath* mask) const = 0;
 
   // Returns whether the window wants to receive and handle double tap gesture
   // events. Defaults to false.

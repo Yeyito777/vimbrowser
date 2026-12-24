@@ -63,10 +63,6 @@ void InkDropRipple::SnapToState(InkDropState ink_drop_state) {
   // AnimationEndedCallback which can delete |this|.
 }
 
-void InkDropRipple::SnapToActivated() {
-  SnapToState(InkDropState::ACTIVATED);
-}
-
 bool InkDropRipple::IsVisible() {
   return GetRootLayer()->visible();
 }

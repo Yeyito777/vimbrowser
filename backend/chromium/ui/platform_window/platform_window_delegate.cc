@@ -93,12 +93,6 @@ int64_t PlatformWindowDelegate::OnStateUpdate(const State& old,
   NOTREACHED();
 }
 
-bool PlatformWindowDelegate::OnRotateFocus(
-    PlatformWindowDelegate::RotateDirection direction,
-    bool reset) {
-  return false;
-}
-
 gfx::Rect PlatformWindowDelegate::ConvertRectToPixels(
     const gfx::Rect& rect_in_dip) const {
   return rect_in_dip;
@@ -117,11 +111,6 @@ gfx::PointF PlatformWindowDelegate::ConvertScreenPointToLocalDIP(
 gfx::Insets PlatformWindowDelegate::ConvertInsetsToPixels(
     const gfx::Insets& insets_dip) const {
   return insets_dip;
-}
-
-void PlatformWindowDelegate::OnDisplayColorSpacesChanged(
-    scoped_refptr<gfx::DisplayColorSpacesRef> color_spaces) {
-  NOTIMPLEMENTED_LOG_ONCE();
 }
 
 }  // namespace ui

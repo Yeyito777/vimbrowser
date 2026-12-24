@@ -94,13 +94,6 @@ class VIEWS_EXPORT DialogClientView : public ClientView,
   // from this point onward, input event will be ignored.
   void UpdateInputProtectorTimeStamp();
 
-  void set_minimum_size(const gfx::Size& size) { minimum_size_ = size; }
-
-  // Resets the time when view has been shown. Tests may need to call this
-  // method if they use events that could be otherwise treated as unintended.
-  // See IsPossiblyUnintendedInteraction().
-  void ResetViewShownTimeStampForTesting();
-
   bool IsPossiblyUnintendedInteraction(const ui::Event& event,
                                        bool allow_key_events);
 
@@ -164,10 +157,6 @@ class VIEWS_EXPORT DialogClientView : public ClientView,
 
   // How much to inset the button row.
   gfx::Insets button_row_insets_;
-
-  // The minimum size of this dialog, regardless of the size of its content
-  // view.
-  gfx::Size minimum_size_;
 
   // The dialog buttons.
   raw_ptr<MdTextButton> ok_button_ = nullptr;

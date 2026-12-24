@@ -386,11 +386,6 @@ Button::ScopedAnchorHighlight Button::AddAnchorHighlight() {
   return ScopedAnchorHighlight(GetWeakPtr());
 }
 
-base::CallbackListSubscription Button::AddStateChangedCallback(
-    PropertyChangedCallback callback) {
-  return AddPropertyChangedCallback(&state_, std::move(callback));
-}
-
 Button::KeyClickAction Button::GetKeyClickActionForEvent(
     const ui::KeyEvent& event) {
   if (event.key_code() == ui::VKEY_SPACE) {

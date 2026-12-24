@@ -67,13 +67,6 @@ struct COMPONENT_EXPORT(GEOMETRY_SKIA) TransformOperation {
                                        const TransformOperation* to,
                                        SkScalar progress,
                                        TransformOperation* result);
-
-  static bool BlendedBoundsForBox(const gfx::BoxF& box,
-                                  const TransformOperation* from,
-                                  const TransformOperation* to,
-                                  SkScalar min_progress,
-                                  SkScalar max_progress,
-                                  gfx::BoxF* bounds);
 };
 
 }  // namespace gfx

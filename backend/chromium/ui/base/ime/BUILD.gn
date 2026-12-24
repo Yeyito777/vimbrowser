@@ -17,7 +17,6 @@ component("ime_types") {
   output_name = "ui_base_ime_types"
   sources = [
     "autocorrect_info.h",
-    "candidate_window.h",
     "composition_text.cc",
     "composition_text.h",
     "ime_text_span.cc",
@@ -65,7 +64,6 @@ component("ime") {
     "input_method_minimal.h",
     "mock_input_method.cc",
     "mock_input_method.h",
-    "surrounding_text_tracker.h",
     "text_input_client.cc",
     "text_input_client.h",
   ]

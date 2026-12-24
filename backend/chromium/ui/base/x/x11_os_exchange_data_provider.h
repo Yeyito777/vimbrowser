@@ -70,12 +70,10 @@ class COMPONENT_EXPORT(UI_BASE_X) XOSExchangeDataProvider
   std::unique_ptr<OSExchangeDataProvider> Clone() const override;
   void MarkRendererTaintedFromOrigin(const url::Origin& origin) override;
   bool IsRendererTainted() const override;
-  std::optional<url::Origin> GetRendererTaintedOrigin() const override;
   void MarkAsFromPrivileged() override;
   bool IsFromPrivileged() const override;
   void SetString(std::u16string_view data) override;
   void SetURLs(base::span<const ClipboardUrlInfo> url_infos) override;
-  void SetFilename(const base::FilePath& path) override;
   void SetFilenames(const std::vector<FileInfo>& filenames) override;
   void SetPickledData(const ClipboardFormatType& format,
                       const base::Pickle& pickle) override;

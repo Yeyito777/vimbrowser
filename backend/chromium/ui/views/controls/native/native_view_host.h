@@ -63,28 +63,15 @@ class VIEWS_EXPORT NativeViewHost : public View {
   // SetCustomMask internally.
   bool SetCornerRadii(const gfx::RoundedCornersF& corner_radii);
 
-  // Sets the height of the top region where the gfx::NativeView shouldn't be
-  // targeted. This will be used when another view is covering there
-  // temporarily, like the immersive fullscreen mode of ChromeOS.
-  void SetHitTestTopInset(int top_inset);
-  int GetHitTestTopInset() const;
-
   // Sets the size for the NativeView that may or may not match the size of this
   // View when it is being captured. If the size does not match, scaling will
   // occur. Pass an empty size to revert to the default behavior, where the
   // NatieView's size always equals this View's size.
   void SetNativeViewSize(const gfx::Size& size);
 
-  // Returns the container that contains this host's native view. Returns null
-  // if there's no attached native view or it has no container.
-  gfx::NativeView GetNativeViewContainer() const;
-
   // Pass the parent accessible object to this host's native view so that
   // it can return this value when querying its parent accessible.
   void SetParentAccessible(gfx::NativeViewAccessible);
-
-  // Returns the parent accessible object to this host's native view.
-  gfx::NativeViewAccessible GetParentAccessible();
 
   bool fast_resize() const { return fast_resize_; }
 
@@ -95,9 +82,6 @@ class VIEWS_EXPORT NativeViewHost : public View {
   // Sets the desired background color for repainting when the view is clipped.
   // Defaults to transparent color if unset.
   void SetBackgroundColorWhenClipped(std::optional<SkColor> color);
-
-  // Returns the ui::Layer backing the attached gfx::NativeView.
-  ui::Layer* GetUILayer();
 
   // Overridden from View:
   void Layout(PassKey) override;

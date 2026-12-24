@@ -15,14 +15,6 @@ namespace wm {
 
 class COMPONENT_EXPORT(UI_WM) TransientWindowObserver {
  public:
-  // Called when a transient child is added to |window|.
-  virtual void OnTransientChildAdded(aura::Window* window,
-                                     aura::Window* transient) {}
-
-  // Called when a transient child is removed from |window|.
-  virtual void OnTransientChildRemoved(aura::Window* window,
-                                       aura::Window* transient) {}
-
   virtual void OnTransientParentChanged(aura::Window* new_parent) {}
 
  protected:

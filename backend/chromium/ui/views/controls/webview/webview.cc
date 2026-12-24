@@ -99,7 +99,6 @@ void WebView::SetWebContents(content::WebContents* replacement) {
   if (replacement == web_contents()) {
     return;
   }
-  SetCrashedOverlayView(nullptr);
   DetachWebContentsNativeView();
   WebContentsObserver::Observe(replacement);
 
@@ -164,92 +163,10 @@ void WebView::SetResizeBackgroundColor(SkColor resize_background_color) {
   holder_->SetBackgroundColorWhenClipped(resize_background_color);
 }
 
-void WebView::SetCrashedOverlayView(View* crashed_overlay_view) {
-  if (crashed_overlay_view_.view() == crashed_overlay_view) {
-    return;
-  }
-
-  if (crashed_overlay_view_.view()) {
-    View* old_view = crashed_overlay_view_.view();
-    if (old_view->owned_by_client()) {
-      RemoveChildView(old_view);
-    } else {
-      std::move(return_crashed_overlay_to_owner_)
-          .Run(RemoveChildViewT(old_view));
-    }
-    // Show the hosted web contents view iff the crashed
-    // overlay is NOT showing, to ensure hit testing is
-    // correct on Mac. See https://crbug.com/896508
-    holder_->SetVisible(true);
-  }
-
-  crashed_overlay_view_.SetView(crashed_overlay_view);
-
-  if (crashed_overlay_view_.view()) {
-    CHECK(crashed_overlay_view_.view()->owned_by_client());
-    AddChildViewRaw(crashed_overlay_view_.view());
-    holder_->SetVisible(false);
-    crashed_overlay_view_.view()->SetBoundsRect(GetLocalBounds());
-  }
-
-  UpdateCrashedOverlayView();
-}
-
-void WebView::TakeCrashedOverlayViewImpl(
-    std::unique_ptr<View> crashed_overlay_view,
-    ReturnCrashOverlayToOwnerCallback return_to_owner) {
-  if (crashed_overlay_view.get()) {
-    CHECK(!crashed_overlay_view->owned_by_client());
-  }
-
-  // TODO(http://crbug.com/486052969): Remove code below that depends on a
-  // transitory set_owned_by_client and non-set_owned_by_client state after
-  // SadTabView drops set_owned_by_client().
-  if (crashed_overlay_view_.view() == crashed_overlay_view.get()) {
-    return;
-  }
-
-  if (crashed_overlay_view_.view()) {
-    View* old_view = crashed_overlay_view_.view();
-    if (old_view->owned_by_client()) {
-      RemoveChildView(old_view);
-    } else {
-      std::move(return_crashed_overlay_to_owner_)
-          .Run(RemoveChildViewT(old_view));
-    }
-    // Show the hosted web contents view iff the crashed
-    // overlay is NOT showing, to ensure hit testing is
-    // correct on Mac. See https://crbug.com/896508
-    holder_->SetVisible(true);
-  }
-
-  if (crashed_overlay_view) {
-    crashed_overlay_view_.SetView(
-        AddChildView(std::move(crashed_overlay_view)));
-    return_crashed_overlay_to_owner_ = std::move(return_to_owner);
-    holder_->SetVisible(false);
-    crashed_overlay_view_.view()->SetBoundsRect(GetLocalBounds());
-  } else {
-    crashed_overlay_view_.SetView(nullptr);
-  }
-
-  UpdateCrashedOverlayView();
-}
-
-std::nullptr_t WebView::TakeCrashedOverlayView(std::nullptr_t) {
-  TakeCrashedOverlayView(std::unique_ptr<View>());
-  return nullptr;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // WebView, View overrides:
 
 void WebView::OnBoundsChanged(const gfx::Rect& previous_bounds) {
-  View* overlay = crashed_overlay_view_.view();
-  if (overlay) {
-    overlay->SetBoundsRect(GetLocalBounds());
-  }
-
   // In most cases, the holder is simply sized to fill this WebView's bounds.
   // Only WebContentses that are in fullscreen mode and being screen-captured
   // will engage the special layout/sizing behavior.
@@ -262,10 +179,6 @@ void WebView::OnBoundsChanged(const gfx::Rect& previous_bounds) {
     // Reset the native view size.
     holder_->SetNativeViewSize(gfx::Size());
     holder_->SetBoundsRect(holder_bounds);
-    if (is_letterboxing_) {
-      is_letterboxing_ = false;
-      OnLetterboxingChanged();
-    }
     return;
   }
 
@@ -284,10 +197,6 @@ void WebView::OnBoundsChanged(const gfx::Rect& previous_bounds) {
         static_cast<int>(x / capture_size.height()), holder_bounds.height()));
   }
 
-  if (!is_letterboxing_) {
-    is_letterboxing_ = true;
-    OnLetterboxingChanged();
-  }
   holder_->SetNativeViewSize(capture_size);
   holder_->SetBoundsRect(holder_bounds);
 }
@@ -548,20 +457,9 @@ void WebView::DetachWebContentsNativeView() {
   }
 }
 
-void WebView::UpdateCrashedOverlayView() {
-  View* overlay = crashed_overlay_view_.view();
-  if (web_contents() && web_contents()->IsCrashed() && overlay) {
-    SetFocusBehavior(FocusBehavior::NEVER);
-    overlay->SetVisible(true);
-    return;
-  }
-
+void WebView::UpdateFocusBehavior() {
   SetFocusBehavior(web_contents() ? FocusBehavior::ALWAYS
                                   : FocusBehavior::NEVER);
-
-  if (overlay) {
-    overlay->SetVisible(false);
-  }
 }
 
 void WebView::UpdateNativeViewHostAccessibleParent() {
@@ -614,7 +512,7 @@ std::unique_ptr<content::WebContents> WebView::CreateWebContents(
 
 void WebView::SetUpNewMainFrame(content::RenderFrameHost* frame_host) {
   MaybeEnableAutoResize(frame_host);
-  UpdateCrashedOverlayView();
+  UpdateFocusBehavior();
   NotifyAccessibilityWebContentsChanged();
   if (HasFocus()) {
     OnFocus();
@@ -622,7 +520,7 @@ void WebView::SetUpNewMainFrame(content::RenderFrameHost* frame_host) {
 }
 
 void WebView::LostMainFrame() {
-  UpdateCrashedOverlayView();
+  UpdateFocusBehavior();
   NotifyAccessibilityWebContentsChanged();
 }
 

@@ -34,20 +34,8 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatform {
     virtual AXMode GetAccessibilityMode() = 0;
 
 
-    // A very basic accessible property was used, such as role, name or
-    // location. Only enables AXMode::kNativeAPIs unless the screen reader
-    // honeypot is used.
-    virtual void OnMinimalPropertiesUsed() {}
-    // An a11y property was used in the browser UI. Enable AXMode::kNativeAPIs.
-    virtual void OnPropertiesUsedInBrowserUI() {}
-    // A basic property was used in web content. Enable AXMode::kWebContents.
-    virtual void OnPropertiesUsedInWebContent() {}
-    // Inline textboxes were used. Enable AXMode::kInlineTextBoxes.
-    virtual void OnInlineTextBoxesUsedInWebContent() {}
     // Extended properties were used. Enable AXMode::kExtendedProperties.
     virtual void OnExtendedPropertiesUsedInWebContent() {}
-    // HTML properties were used. Enable AXMode::kHTML.
-    virtual void OnHTMLAttributesUsed() {}
     // An a11y action was used in web content.
     virtual void OnActionFromAssistiveTech() {}
 
@@ -100,22 +88,8 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatform {
   void SetCaretBrowsingState(bool enabled);
 
 
-  // A very basic accessible property was used, such as role, name or location.
-  // Always enables AXMode::kNativeAPIs by calling OnMinimalPropertiesUsed() on
-  // the delegate. If the screen reader honeypot is used (currently windows
-  // only), OnPropertiesUsedInWebContent() will also be called, enabling web
-  // content accessibility via AXMode::kWebContents.
-  void OnMinimalPropertiesUsed(bool is_name_used = false);
-  // An a11y property was used in the browser UI. Enable AXMode::kNativeAPIs.
-  void OnPropertiesUsedInBrowserUI();
-  // A basic property was used in web content. Enable AXMode::kWebContents.
-  void OnPropertiesUsedInWebContent();
-  // Inline textboxes were used. Enable AXMode::kInlineTextBoxes.
-  void OnInlineTextBoxesUsedInWebContent();
   // Extended properties were used. Enable AXMode::kExtendedProperties.
   void OnExtendedPropertiesUsedInWebContent();
-  // HTML properties were used. Enable AXMode::kHTML.
-  void OnHTMLAttributesUsed();
   // An a11y action was used in web content.
   void OnActionFromAssistiveTech();
 

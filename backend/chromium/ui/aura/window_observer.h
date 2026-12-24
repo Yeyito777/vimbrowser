@@ -180,10 +180,6 @@ class AURA_EXPORT WindowObserver : public base::CheckedObserver {
   // Called when the occlusion state of |window| changes.
   virtual void OnWindowOcclusionChanged(Window* window) {}
 
-  // Called when the window manager ends an interactive window drag move. This
-  // is not called if the window is destroyed during the drag.
-  virtual void OnMoveLoopEnded(Window* window) {}
-
  protected:
   ~WindowObserver() override;
 };

@@ -802,11 +802,6 @@ const std::string& AXNode::GetInheritedStringAttribute(
   return base::EmptyString();
 }
 
-std::u16string AXNode::GetInheritedString16Attribute(
-    ax::mojom::StringAttribute attribute) const {
-  return base::UTF8ToUTF16(GetInheritedStringAttribute(attribute));
-}
-
 bool AXNode::HasIntListAttribute(ax::mojom::IntListAttribute attribute) const {
   if (data().HasIntListAttribute(attribute)) {
     return true;
@@ -1126,15 +1121,6 @@ std::optional<int> AXNode::GetTableAriaRowCount() const {
   if (!table_info)
     return std::nullopt;
   return std::make_optional(table_info->aria_row_count);
-}
-
-std::optional<int> AXNode::GetTableCellCount() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  const AXTableInfo* table_info = GetAncestorTableInfo();
-  if (!table_info)
-    return std::nullopt;
-
-  return static_cast<int>(table_info->unique_cell_ids.size());
 }
 
 AXNode* AXNode::GetTableCellFromIndex(int index) const {

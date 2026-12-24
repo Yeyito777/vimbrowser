@@ -60,8 +60,6 @@ class EVENTS_EXPORT GestureProviderAura : public GestureProviderClient {
   const MotionEventAura& pointer_state() { return pointer_state_; }
   std::vector<std::unique_ptr<GestureEvent>> GetAndResetPendingGestures();
 
-  void ResetGestureHandlingState();
-
   // Synthesizes gesture end events and sends to the associated consumer.
   void SendSynthesizedEndEvents();
 

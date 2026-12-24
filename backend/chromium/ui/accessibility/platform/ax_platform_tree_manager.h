@@ -26,12 +26,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) AXPlatformTreeManager
   AXPlatformTreeManager& operator=(const AXPlatformTreeManager&) = delete;
   ~AXPlatformTreeManager() override;
 
-  // Returns an AXPlatformNode with the specified and |node_id|.
-  virtual AXPlatformNode* GetPlatformNodeFromTree(AXNodeID node_id) const = 0;
-
-  // Returns an AXPlatformNode that corresponds to the given |node|.
-  virtual AXPlatformNode* GetPlatformNodeFromTree(const AXNode& node) const = 0;
-
   base::WeakPtr<AXPlatformTreeManager> GetWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
   }

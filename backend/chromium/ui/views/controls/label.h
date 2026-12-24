@@ -195,28 +195,13 @@ class VIEWS_EXPORT Label : public View,
   bool GetObscured() const;
   void SetObscured(bool obscured);
 
-  // Returns true if some portion of the text is not displayed because of
-  // clipping.
-  bool IsDisplayTextClipped() const;
-
-  // Returns true if some portion of the text is not displayed, either because
-  // of eliding or clipping.
-  bool IsDisplayTextTruncated() const;
-
   void SetAllowCharacterBreak(bool allow_character_break);
-
-  // For the provided line index, gets the corresponding rendered line and
-  // returns the text position of the first character of that line.
-  size_t GetTextIndexOfLine(size_t line) const;
 
   // Gets/Sets the eliding or fading behavior, applied as necessary. The default
   // is to elide at the end. Eliding is not well-supported for multi-line
   // labels.
   gfx::ElideBehavior GetElideBehavior() const;
   void SetElideBehavior(gfx::ElideBehavior elide_behavior);
-
-  // Get or set the flags that control display of accelerator characters.
-  void SetDrawStringsFlags(int flags);
 
   // Sets the custom local tooltip text.  Default behavior for a label
   // (single-line) is to show the full text if it is wider than its bounds.
@@ -300,10 +285,6 @@ class VIEWS_EXPORT Label : public View,
  protected:
   // Create a single RenderText instance to actually be painted.
   virtual std::unique_ptr<gfx::RenderText> CreateRenderText() const;
-
-  // Returns the preferred size and position of the text in local coordinates,
-  // which may exceed the local bounds of the label.
-  gfx::Rect GetTextBounds() const;
 
   void PaintText(gfx::Canvas* canvas);
 

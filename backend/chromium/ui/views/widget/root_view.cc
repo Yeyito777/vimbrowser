@@ -341,15 +341,6 @@ void RootView::NotifyNativeViewHierarchyChanged() {
 
 // Focus -----------------------------------------------------------------------
 
-void RootView::SetFocusTraversableParent(FocusTraversable* focus_traversable) {
-  DCHECK(focus_traversable != this);
-  focus_traversable_parent_ = focus_traversable;
-}
-
-void RootView::SetFocusTraversableParentView(View* view) {
-  focus_traversable_parent_view_ = view;
-}
-
 // System events ---------------------------------------------------------------
 
 void RootView::ThemeChanged() {

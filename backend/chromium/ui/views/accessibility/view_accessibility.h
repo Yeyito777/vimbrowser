@@ -106,9 +106,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   // needs to be turned on.
   virtual bool IsAccessibilityFocusable() const;
 
-  // Used for testing. Returns true if this view is considered focused.
-  virtual bool IsFocusedForTesting() const;
-
   // Call when this is the active descendant of a popup view that temporarily
   // takes over focus. It is only necessary to use this for menus like autofill,
   // where the actual focus is in content.
@@ -142,10 +139,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   void SetReadOnly(bool read_only);
 
   const std::vector<int32_t>& GetCharacterOffsets() const;
-
-  const std::vector<int32_t>& GetWordStarts() const;
-
-  const std::vector<int32_t>& GetWordEnds() const;
 
   void SetClassName(const std::string& class_name);
 
@@ -523,66 +516,6 @@ class VIEWS_EXPORT ViewAccessibility : public WidgetObserver {
   bool is_initialized() const {
     return initialization_state_ == State::kInitialized;
   }
-
-  // This mechanism allows views to listen for changes in the accessibility
-  // attributes of other views. It facilitates communication between views that
-  // depend on each other's accessibility attributes, ensuring they can respond
-  // to updates effectively. For examples of how to do this, see
-  // view_accessibility_unittest.cc.
-  // Here's an example:
-  //
-  // class MyLabel : public View {
-  // public:
-  //  void SetAccessibleName(const std::string& name) {
-  //    GetViewAccessibility().SetName(name);
-  //  }
-  // };
-  //
-  // class MyButton : public View {
-  // public:
-  // explicit MyButton(MyLabel* label) {
-  // // Subscribe to label's accessible name changes.
-  //  name_changed_subscription_ =
-  //    label->GetViewAccessibility().AddStringAttributeChangedCallback(
-  //    ax::mojom::StringAttribute::kName,
-  //    base::BindRepeating(&MyButton::OnLabelNameChanged,
-  //    base::Unretained(this)));
-  // }
-  //
-  // private:
-  // void OnLabelNameChanged(ax::mojom::StringAttribute attribute,
-  // const std::optional<std::string>& name) {
-  //   // The call to SetName()/RemoveName() below will trigger an
-  //   // accessibility event. In most cases, this would be the expected
-  //   // behavior. However, if we don't want to trigger another one, we can
-  //   // block the event temporarily by uncommenting the following line.
-  //   // ScopedAccessibilityEventBlocker blocker(GetViewAccessibility());
-  //   if (name.has_value()) {
-  //     GetViewAccessibility().SetName(name.value());
-  //   } else {
-  //     GetViewAccessibility().RemoveName();
-  //   }
-  // }
-  //
-  // base::CallbackListSubscription name_changed_subscription_;
-  // };
-  base::CallbackListSubscription AddRoleChangedCallback(
-      RoleCallbackList::CallbackType callback);
-  base::CallbackListSubscription AddIntAttributeChangedCallback(
-      ax::mojom::IntAttribute attribute,
-      IntAttributeCallbackList::CallbackType callback);
-  base::CallbackListSubscription AddStringAttributeChangedCallback(
-      ax::mojom::StringAttribute attribute,
-      StringAttributeCallbackList::CallbackType callback);
-  base::CallbackListSubscription AddBoolAttributeChangedCallback(
-      ax::mojom::BoolAttribute attribute,
-      BoolAttributeCallbackList::CallbackType callback);
-  base::CallbackListSubscription AddStateChangedCallback(
-      ax::mojom::State state,
-      StateCallbackList::CallbackType callback);
-  base::CallbackListSubscription AddIntListAttributeChangedCallback(
-      ax::mojom::IntListAttribute attribute,
-      IntListAttributeCallbackList::CallbackType callback);
 
  protected:
   explicit ViewAccessibility(View* view);

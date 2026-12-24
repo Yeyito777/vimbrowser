@@ -14,14 +14,6 @@ FillLayout::FillLayout() = default;
 
 FillLayout::~FillLayout() = default;
 
-FillLayout& FillLayout::SetMinimumSizeEnabled(bool minimum_size_enabled) {
-  if (minimum_size_enabled != minimum_size_enabled_) {
-    minimum_size_enabled_ = minimum_size_enabled;
-    InvalidateHost(true);
-  }
-  return *this;
-}
-
 FillLayout& FillLayout::SetIncludeInsets(bool include_insets) {
   if (include_insets != include_insets_) {
     include_insets_ = include_insets;
@@ -105,28 +97,7 @@ gfx::Size FillLayout::GetPreferredSize(const View* host,
 gfx::Size FillLayout::GetMinimumSize(const View* host) const {
   DCHECK_EQ(host_view(), host);
 
-  if (!minimum_size_enabled_) {
-    return host->GetPreferredSize(GetContentsSizeBounds(host));
-  }
-
-  gfx::Size result;
-
-  bool has_child = false;
-  for (const View* child : host->children()) {
-    if (!child->GetProperty(kViewIgnoredByLayoutKey)) {
-      has_child = true;
-      result.SetToMax(child->GetMinimumSize());
-    }
-  }
-
-  // For backwards compatibility, do not include insets if there are no
-  // children.
-  if (has_child && include_insets_) {
-    const gfx::Insets insets = host->GetInsets();
-    result.Enlarge(insets.width(), insets.height());
-  }
-
-  return result;
+  return host->GetPreferredSize(GetContentsSizeBounds(host));
 }
 
 int FillLayout::GetPreferredHeightForWidth(const View* host, int width) const {

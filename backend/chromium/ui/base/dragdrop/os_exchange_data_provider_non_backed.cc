@@ -44,16 +44,6 @@ bool OSExchangeDataProviderNonBacked::IsRendererTainted() const {
   return tainted_by_renderer_origin_.has_value();
 }
 
-std::optional<url::Origin>
-OSExchangeDataProviderNonBacked::GetRendererTaintedOrigin() const {
-  // Platform-specific implementations of OSExchangeDataProvider do not
-  // roundtrip opaque origins, so match that behavior here.
-  if (tainted_by_renderer_origin_ && tainted_by_renderer_origin_->opaque()) {
-    return url::Origin();
-  }
-  return tainted_by_renderer_origin_;
-}
-
 void OSExchangeDataProviderNonBacked::MarkAsFromPrivileged() {
   is_from_privileged_ = true;
 }
@@ -81,12 +71,6 @@ void OSExchangeDataProviderNonBacked::SetURLs(
   formats_ |= OSExchangeData::URL;
 
   SetString(base::UTF8ToUTF16(url_.spec()));
-}
-
-void OSExchangeDataProviderNonBacked::SetFilename(const base::FilePath& path) {
-  filenames_.clear();
-  filenames_.push_back(FileInfo(path, base::FilePath()));
-  formats_ |= OSExchangeData::FILE_NAME;
 }
 
 void OSExchangeDataProviderNonBacked::SetFilenames(

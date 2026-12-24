@@ -94,7 +94,6 @@ class VIEWS_EXPORT NativeWidgetPrivate : public NativeWidget {
 
   virtual bool ShouldUseNativeFrame() const = 0;
   virtual bool ShouldWindowContentsBeTransparent() const = 0;
-  virtual void FrameTypeChanged() = 0;
 
   // Returns the Widget associated with this NativeWidget. May return nullptr
   // for a brief period on shutdown between the `Widget`'s destruction and
@@ -192,21 +191,17 @@ class VIEWS_EXPORT NativeWidgetPrivate : public NativeWidget {
   virtual gfx::Rect GetWindowBoundsInScreen() const = 0;
   virtual gfx::Rect GetClientAreaBoundsInScreen() const = 0;
   virtual gfx::Rect GetRestoredBounds() const = 0;
-  virtual std::string GetWorkspace() const = 0;
   virtual void SetBounds(const gfx::Rect& bounds) = 0;
   virtual void SetBoundsConstrained(const gfx::Rect& bounds) = 0;
   virtual void SetSize(const gfx::Size& size) = 0;
   virtual void StackAbove(gfx::NativeView native_view) = 0;
   virtual void StackAtTop() = 0;
-  virtual bool IsStackedAbove(gfx::NativeView native_view) = 0;
-  virtual void SetShape(std::unique_ptr<Widget::ShapeRects> shape) = 0;
   virtual void Close() = 0;
   virtual void CloseNow() = 0;
   virtual void Show(ui::mojom::WindowShowState show_state,
                     const gfx::Rect& restore_bounds) = 0;
   virtual void Hide() = 0;
   virtual bool IsVisible() const = 0;
-  virtual bool IsVisibleOnScreen() const = 0;
   virtual void Activate() = 0;
   virtual void Deactivate() = 0;
   virtual bool IsActive() const = 0;
@@ -217,7 +212,6 @@ class VIEWS_EXPORT NativeWidgetPrivate : public NativeWidget {
   virtual void SetActivationIndependence(bool independence) = 0;
 #endif
   virtual void SetVisibleOnAllWorkspaces(bool always_visible) = 0;
-  virtual bool IsVisibleOnAllWorkspaces() const = 0;
 #if BUILDFLAG(IS_MAC)
   virtual void MoveToActiveFullscreenSpace() = 0;
 #endif  // BUILDFLAG(IS_MAC)
@@ -247,7 +241,6 @@ class VIEWS_EXPORT NativeWidgetPrivate : public NativeWidget {
                             const gfx::Point& location,
                             int operation,
                             ui::mojom::DragEventSource source) = 0;
-  virtual void CancelShellDrag(View* view) = 0;
   virtual void SchedulePaintInRect(const gfx::Rect& rect) = 0;
   virtual void ScheduleLayout() = 0;
   virtual void SetCursor(const ui::Cursor& cursor) = 0;
@@ -257,15 +250,12 @@ class VIEWS_EXPORT NativeWidgetPrivate : public NativeWidget {
   virtual bool IsMouseButtonDown() const = 0;
   virtual void ClearNativeFocus() = 0;
   virtual gfx::Rect GetWorkAreaBoundsInScreen() const = 0;
-  virtual bool IsMoveLoopSupported() const;
   virtual Widget::MoveLoopResult RunMoveLoop(
       const gfx::Vector2d& drag_offset,
       Widget::MoveLoopSource source,
       Widget::MoveLoopEscapeBehavior escape_behavior) = 0;
   virtual void EndMoveLoop() = 0;
   virtual void SetVisibilityChangedAnimationsEnabled(bool value) = 0;
-  virtual void SetVisibilityAnimationDuration(
-      const base::TimeDelta& duration) = 0;
   virtual void SetVisibilityAnimationTransition(
       Widget::VisibilityTransition transition) = 0;
   virtual ui::GestureRecognizer* GetGestureRecognizer() = 0;
@@ -277,7 +267,6 @@ class VIEWS_EXPORT NativeWidgetPrivate : public NativeWidget {
   // Returns false if the setter did not use `allow` to change screenshot
   // availability.
   virtual bool SetAllowScreenshots(bool allow) = 0;
-  virtual bool AreScreenshotsAllowed() = 0;
   virtual bool IsDesktopNativeWidget() const = 0;
   // Returns an internal name that matches the name of the associated Widget.
   virtual std::string GetName() const = 0;

@@ -209,7 +209,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) Transform {
   // |this|, i.e. this = scaling * this.
   void PostScale(float scale) { PostScale(scale, scale); }
   void PostScale(float x, float y);
-  void PostScale3d(float x, float y, float z);
 
   // Applies the current transformation on a translation and assigns the result
   // to |this|, i.e. this = this * translation.

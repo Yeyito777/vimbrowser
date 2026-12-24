@@ -190,13 +190,6 @@ std::unique_ptr<ui::LayerTreeOwner> RecreateLayersWithClosure(
   return old_layer;
 }
 
-std::unique_ptr<ui::LayerTreeOwner> MirrorLayers(
-    ui::LayerOwner* root, bool sync_bounds) {
-  auto mirror = std::make_unique<ui::LayerTreeOwner>(root->layer()->Mirror());
-  MirrorChildren(root->layer(), mirror->root(), sync_bounds);
-  return mirror;
-}
-
 aura::Window* GetTransientParent(aura::Window* window) {
   return const_cast<aura::Window*>(GetTransientParent(
                                  const_cast<const aura::Window*>(window)));

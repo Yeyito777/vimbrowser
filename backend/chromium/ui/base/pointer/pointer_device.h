@@ -108,8 +108,6 @@ std::pair<int, int> GetAvailablePointerAndHoverTypes();
 COMPONENT_EXPORT(UI_BASE) PointerType GetPrimaryPointerType();
 COMPONENT_EXPORT(UI_BASE) HoverType GetPrimaryHoverType();
 
-COMPONENT_EXPORT(UI_BASE)
-std::optional<PointerDevice> GetPointerDevice(PointerDevice::Key key);
 COMPONENT_EXPORT(UI_BASE) std::vector<PointerDevice> GetPointerDevices();
 
 inline constexpr bool operator==(const PointerDevice& left,

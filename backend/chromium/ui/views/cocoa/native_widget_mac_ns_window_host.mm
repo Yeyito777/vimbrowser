@@ -1110,7 +1110,6 @@ void NativeWidgetMacNSWindowHost::OnApplicationHostDestroying(
 // remote_cocoa::mojom::NativeWidgetNSWindowHost:
 
 void NativeWidgetMacNSWindowHost::OnVisibilityChanged(bool window_visible) {
-  const bool was_visible_on_screen = IsVisibleOnScreen();
   is_visible_ = window_visible;
   if (compositor_) {
     layer()->SetVisible(window_visible || compositing_holds_);
@@ -1129,20 +1128,11 @@ void NativeWidgetMacNSWindowHost::OnVisibilityChanged(bool window_visible) {
   }
 
   widget->OnNativeWidgetVisibilityChanged(window_visible);
-
-  if (was_visible_on_screen != IsVisibleOnScreen()) {
-    widget->OnNativeWidgetVisibilityOnScreenChanged(IsVisibleOnScreen());
-  }
 }
 
 void NativeWidgetMacNSWindowHost::OnSpaceActivationChanged(
     bool is_on_active_space) {
-  const bool was_visible_on_screen = IsVisibleOnScreen();
   is_on_active_space_ = is_on_active_space;
-
-  if (was_visible_on_screen != IsVisibleOnScreen() && GetWidget()) {
-    GetWidget()->OnNativeWidgetVisibilityOnScreenChanged(IsVisibleOnScreen());
-  }
 }
 
 void NativeWidgetMacNSWindowHost::OnWindowNativeThemeChanged() {
@@ -1463,13 +1453,7 @@ void NativeWidgetMacNSWindowHost::OnWindowZoomedChanged(bool zoomed) {
 
 void NativeWidgetMacNSWindowHost::OnVisibleOnAllWorkspacesChanged(
     bool visible) {
-  if (is_visible_on_all_workspaces_ == visible) {
-    return;
-  }
   is_visible_on_all_workspaces_ = visible;
-  if (Widget* widget = GetWidget()) {
-    widget->OnNativeWidgetWorkspaceChanged();
-  }
 }
 
 void NativeWidgetMacNSWindowHost::OnWindowDisplayChanged(
@@ -1534,24 +1518,13 @@ void NativeWidgetMacNSWindowHost::OnWindowKeyStatusChanged(
                                                is_content_first_responder);
 }
 
-void NativeWidgetMacNSWindowHost::OnSheetModalShown() {
-  if (Widget* widget = GetWidget()) {
-    widget->OnWindowModalVisibilityChanged(true);
-  }
-}
+void NativeWidgetMacNSWindowHost::OnSheetModalShown() {}
 
-void NativeWidgetMacNSWindowHost::OnSheetModalClosed() {
-  if (Widget* widget = GetWidget()) {
-    widget->OnWindowModalVisibilityChanged(false);
-  }
-}
+void NativeWidgetMacNSWindowHost::OnSheetModalClosed() {}
 
 void NativeWidgetMacNSWindowHost::OnWindowStateRestorationDataChanged(
     const std::vector<uint8_t>& data) {
   state_restoration_data_ = data;
-  if (Widget* widget = GetWidget()) {
-    widget->OnNativeWidgetWorkspaceChanged();
-  }
 }
 
 void NativeWidgetMacNSWindowHost::OnImmersiveFullscreenToolbarRevealChanged(

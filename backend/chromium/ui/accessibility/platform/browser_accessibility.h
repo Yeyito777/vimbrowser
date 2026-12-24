@@ -435,8 +435,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   // errors are present.
   TextAttributeMap GetSpellingAndGrammarAttributes() const;
 
-  std::string SubtreeToStringHelper(size_t level) override;
-
   // The UIA tree formatter needs access to GetUniqueId() to identify the
   // starting point for tree dumps.
   friend class AccessibilityTreeFormatterUia;

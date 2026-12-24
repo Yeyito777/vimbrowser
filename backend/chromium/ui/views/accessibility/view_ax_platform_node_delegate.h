@@ -55,7 +55,6 @@ class VIEWS_EXPORT ViewAXPlatformNodeDelegate
   // ViewAccessibility:
   void EnsureAtomicViewAXTreeManager() override;
   bool IsAccessibilityFocusable() const override;
-  bool IsFocusedForTesting() const override;
   void SetPopupFocusOverride() override;
   void EndPopupFocusOverride() override;
   void FireFocusAfterMenuClose() override;

@@ -229,13 +229,6 @@ void FocusManager::ClearNativeFocus() {
   widget_->ClearNativeFocus();
 }
 
-bool FocusManager::RotatePaneFocus(Direction direction,
-                                   FocusCycleWrapping wrapping) {
-  return widget_->widget_delegate()->RotatePaneFocusFromView(
-      GetFocusedView(), direction == Direction::kForward,
-      wrapping == FocusCycleWrapping::kEnabled);
-}
-
 View* FocusManager::GetNextFocusableView(View* original_starting_view,
                                          Widget* starting_widget,
                                          bool reverse,

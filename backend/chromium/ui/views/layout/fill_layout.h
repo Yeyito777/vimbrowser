@@ -27,8 +27,6 @@ class VIEWS_EXPORT FillLayout : public LayoutManagerBase {
 
   ~FillLayout() override;
 
-  bool minimum_size_enabled() const { return minimum_size_enabled_; }
-  FillLayout& SetMinimumSizeEnabled(bool minimum_size_enabled);
 
   bool include_insets() const { return include_insets_; }
   FillLayout& SetIncludeInsets(bool include_insets);
@@ -45,13 +43,6 @@ class VIEWS_EXPORT FillLayout : public LayoutManagerBase {
  private:
   // Returns the size bounds of the content area of the view.
   SizeBounds GetContentsSizeBounds(const View* host) const;
-
-  // Whether to compute minimum size separately, as the maximum of all of the
-  // included child views' minimum size (true), or to simply return the
-  // preferred size (false).
-  //
-  // Off by default for backwards-compatibility with legacy uses of FillLayout.
-  bool minimum_size_enabled_ = false;
 
   // TODO (crbug.com/327247047): Should this even be necessary?
   // Whether to include the host insets in the preferred size calculations.

@@ -69,10 +69,6 @@ void FlexLayoutView::SetInteriorMargin(const gfx::Insets& interior_margin) {
   OnPropertyChanged(&interior_margin_, PropertyEffects::kLayout);
 }
 
-const gfx::Insets& FlexLayoutView::GetInteriorMargin() const {
-  return interior_margin_;
-}
-
 void FlexLayoutView::SetMinimumCrossAxisSize(int size) {
   if (minimum_cross_axis_size_ == size) {
     return;
@@ -80,25 +76,6 @@ void FlexLayoutView::SetMinimumCrossAxisSize(int size) {
   layout_->SetMinimumCrossAxisSize(size);
   minimum_cross_axis_size_ = size;
   OnPropertyChanged(&minimum_cross_axis_size_, PropertyEffects::kLayout);
-}
-
-void FlexLayoutView::SetCollapseMargins(bool collapse_margins) {
-  if (collapse_margins_ == collapse_margins) {
-    return;
-  }
-  layout_->SetCollapseMargins(collapse_margins);
-  collapse_margins_ = collapse_margins;
-  OnPropertyChanged(&collapse_margins_, PropertyEffects::kLayout);
-}
-
-void FlexLayoutView::SetIncludeHostInsetsInLayout(
-    bool include_host_insets_in_layout) {
-  if (include_host_insets_in_layout_ == include_host_insets_in_layout) {
-    return;
-  }
-  layout_->SetIncludeHostInsetsInLayout(include_host_insets_in_layout);
-  include_host_insets_in_layout_ = include_host_insets_in_layout;
-  OnPropertyChanged(&include_host_insets_in_layout_, PropertyEffects::kLayout);
 }
 
 void FlexLayoutView::SetIgnoreDefaultMainAxisMargins(
@@ -110,20 +87,6 @@ void FlexLayoutView::SetIgnoreDefaultMainAxisMargins(
   ignore_default_main_axis_margins_ = ignore_default_main_axis_margins;
   OnPropertyChanged(&ignore_default_main_axis_margins_,
                     PropertyEffects::kLayout);
-}
-
-void FlexLayoutView::SetFlexAllocationOrder(
-    FlexAllocationOrder flex_allocation_order) {
-  if (flex_allocation_order_ == flex_allocation_order) {
-    return;
-  }
-  layout_->SetFlexAllocationOrder(flex_allocation_order);
-  flex_allocation_order_ = flex_allocation_order;
-  OnPropertyChanged(&flex_allocation_order_, PropertyEffects::kLayout);
-}
-
-FlexRule FlexLayoutView::GetDefaultFlexRule() const {
-  return layout_->GetDefaultFlexRule();
 }
 
 BEGIN_METADATA(FlexLayoutView)

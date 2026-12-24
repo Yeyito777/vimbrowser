@@ -89,11 +89,8 @@ class VIEWS_EXPORT FlexLayout : public LayoutManagerBase {
   FlexLayout& SetCrossAxisAlignment(LayoutAlignment cross_axis_alignment);
   FlexLayout& SetInteriorMargin(const gfx::Insets& interior_margin);
   FlexLayout& SetMinimumCrossAxisSize(int size);
-  FlexLayout& SetCollapseMargins(bool collapse_margins);
-  FlexLayout& SetIncludeHostInsetsInLayout(bool include_host_insets_in_layout);
   FlexLayout& SetIgnoreDefaultMainAxisMargins(
       bool ignore_default_main_axis_margins);
-  FlexLayout& SetFlexAllocationOrder(FlexAllocationOrder flex_allocation_order);
 
   LayoutOrientation orientation() const { return orientation_; }
   bool collapse_margins() const { return collapse_margins_; }
@@ -112,10 +109,6 @@ class VIEWS_EXPORT FlexLayout : public LayoutManagerBase {
   FlexAllocationOrder flex_allocation_order() const {
     return flex_allocation_order_;
   }
-
-  // Returns a flex rule that allows flex layouts to be nested with expected
-  // behavior.
-  FlexRule GetDefaultFlexRule() const;
 
   // Moves and uses |value| as the default value for layout property |key|.
   template <class T, class U>
@@ -309,10 +302,6 @@ class VIEWS_EXPORT FlexLayout : public LayoutManagerBase {
   T* GetDefault(const ui::ClassProperty<T*>* key) const {
     return layout_defaults_.GetProperty(key);
   }
-
-  static gfx::Size DefaultFlexRuleImpl(const FlexLayout* flex_layout,
-                                       const View* view,
-                                       const SizeBounds& size_bounds);
 
   LayoutOrientation orientation_ = LayoutOrientation::kHorizontal;
 

@@ -81,13 +81,6 @@ std::unique_ptr<ImageButton> CreateVectorImageButtonWithNativeTheme(
   return button;
 }
 
-std::unique_ptr<ImageButton> CreateVectorImageButton(
-    Button::PressedCallback callback) {
-  auto button = std::make_unique<ImageButton>(std::move(callback));
-  ConfigureVectorImageButton(button.get());
-  return button;
-}
-
 IconColors::IconColors(ui::ColorVariant color,
                        ui::ColorVariant disabled_color,
                        ui::ColorId hovered_color)

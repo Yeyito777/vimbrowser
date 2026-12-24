@@ -54,8 +54,6 @@ struct EVENTS_DEVICES_EXPORT TouchscreenDevice : public InputDevice {
   // DeviceDataManager::AreTouchscreenTargetDisplaysValid() for details.
   int64_t target_display_id = display::kInvalidDisplayId;
 
-  std::ostream& DescribeForLog(std::ostream& os) const override;
-
   // NOTE: If adding fields please update mojo/input_devices.mojom.
 };
 

@@ -211,10 +211,6 @@ enum class UMALinuxWindowManager {
 };
 COMPONENT_EXPORT(UI_BASE_X) UMALinuxWindowManager GetWindowManagerUMA();
 
-// Returns a buest-effort guess as to whether |window_manager| is tiling (true)
-// or stacking (false).
-COMPONENT_EXPORT(UI_BASE_X) bool IsWmTiling(WindowManagerName window_manager);
-
 // Suspends or resumes the X screen saver, and returns whether the operation was
 // successful.  Must be called on the UI thread. If called multiple times with
 // |suspend| set to true, the screen saver is not un-suspended until this method

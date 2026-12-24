@@ -354,10 +354,6 @@ struct AX_BASE_EXPORT AXNodeData final {
   // range-based values.
   bool IsRangeValueSupported() const;
 
-  // Helper to determine if the data belongs to a node that supports
-  // expand/collapse.
-  bool SupportsExpandCollapse() const;
-
   bool HasChildTreeID() const;
   std::optional<AXTreeID> GetChildTreeID() const;
 

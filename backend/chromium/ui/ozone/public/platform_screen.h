@@ -122,10 +122,6 @@ class COMPONENT_EXPORT(OZONE_BASE) PlatformScreen {
   virtual void AddObserver(display::DisplayObserver* observer) = 0;
   virtual void RemoveObserver(display::DisplayObserver* observer) = 0;
 
-  // Returns currently used workspace. If a platform does not support this, the
-  // empty string is returned.
-  virtual std::string GetCurrentWorkspace();
-
   // Returns human readable description of the window manager, desktop, and
   // other system properties related to the compositing.
   virtual base::ListValue GetGpuExtraInfo(

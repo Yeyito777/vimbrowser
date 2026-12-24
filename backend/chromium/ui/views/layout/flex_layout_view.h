@@ -34,21 +34,10 @@ class VIEWS_EXPORT FlexLayoutView : public View {
   void SetCrossAxisAlignment(LayoutAlignment cross_axis_alignment);
 
   void SetInteriorMargin(const gfx::Insets& interior_margin);
-  const gfx::Insets& GetInteriorMargin() const;
 
   void SetMinimumCrossAxisSize(int size);
 
-  void SetCollapseMargins(bool collapse_margins);
-
-  void SetIncludeHostInsetsInLayout(bool include_host_insets_in_layout);
-
   void SetIgnoreDefaultMainAxisMargins(bool ignore_default_main_axis_margins);
-
-  void SetFlexAllocationOrder(FlexAllocationOrder flex_allocation_order);
-
-  // Returns a flex rule that allows flex layouts to be nested with expected
-  // behavior.
-  FlexRule GetDefaultFlexRule() const;
 
   // Uses `value` as the default value for layout property `key`.
   template <typename T, typename U>

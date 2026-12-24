@@ -660,12 +660,6 @@ bool AXPlatformNodeDelegate::GetFloatAttribute(
   return false;
 }
 
-const AXIntAttributes& AXPlatformNodeDelegate::GetIntAttributes() const {
-  if (node_)
-    return node_->GetIntAttributes();
-  return GetData().int_attributes;
-}
-
 bool AXPlatformNodeDelegate::HasIntAttribute(
     ax::mojom::IntAttribute attribute) const {
   if (node_)
@@ -687,12 +681,6 @@ bool AXPlatformNodeDelegate::GetIntAttribute(ax::mojom::IntAttribute attribute,
     return true;
   }
   return false;
-}
-
-const AXStringAttributes& AXPlatformNodeDelegate::GetStringAttributes() const {
-  if (node_)
-    return node_->GetStringAttributes();
-  return GetData().string_attributes;
 }
 
 bool AXPlatformNodeDelegate::HasStringAttribute(
@@ -743,22 +731,6 @@ const std::string& AXPlatformNodeDelegate::GetInheritedStringAttribute(
 
   NOTIMPLEMENTED();
   return GetData().GetStringAttribute(attribute);
-}
-
-std::u16string AXPlatformNodeDelegate::GetInheritedString16Attribute(
-    ax::mojom::StringAttribute attribute) const {
-  if (node_)
-    return node_->GetInheritedString16Attribute(attribute);
-
-  NOTIMPLEMENTED();
-  return GetData().GetString16Attribute(attribute);
-}
-
-const AXIntListAttributes& AXPlatformNodeDelegate::GetIntListAttributes()
-    const {
-  if (node_)
-    return node_->GetIntListAttributes();
-  return GetData().intlist_attributes;
 }
 
 bool AXPlatformNodeDelegate::HasIntListAttribute(
@@ -945,12 +917,6 @@ std::optional<int> AXPlatformNodeDelegate::GetTableColCount() const {
   if (node_)
     return node_->GetTableColCount();
   return GetIntAttribute(ax::mojom::IntAttribute::kTableColumnCount);
-}
-
-std::optional<int> AXPlatformNodeDelegate::GetTableCellCount() const {
-  if (node_)
-    return node_->GetTableCellCount();
-  return std::nullopt;
 }
 
 std::optional<int> AXPlatformNodeDelegate::GetTableAriaColCount() const {
@@ -1207,26 +1173,6 @@ std::string AXPlatformNodeDelegate::GetRootURL() const {
   }
 
   return std::string();
-}
-
-std::string AXPlatformNodeDelegate::SubtreeToStringHelper(size_t level) {
-  std::string result(level * 2, '+');
-  result += ToString();
-  result += '\n';
-
-  // We can't use ChildrenBegin() and ChildrenEnd() here, because they both
-  // return an std::unique_ptr<ChildIterator> which is an abstract class.
-  //
-  // TODO(accessibility): CHildrenBegin and ChildrenEnd can now be used, use
-  // here.
-  auto iter_start = ChildIteratorBase(this, 0);
-  auto iter_end = ChildIteratorBase(this, GetChildCount());
-  for (auto iter = iter_start; iter != iter_end; ++iter) {
-    AXPlatformNodeDelegate& child = static_cast<AXPlatformNodeDelegate&>(*iter);
-    result += child.SubtreeToStringHelper(level + 1);
-  }
-
-  return result;
 }
 
 }  // namespace ui

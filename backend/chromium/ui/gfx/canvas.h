@@ -161,8 +161,6 @@ class COMPONENT_EXPORT(GFX) Canvas {
   using StringWidthCache =
       base::LRUCache<StringWidthCacheKey, float, StringWidthCacheKeyCompare>;
 
-  static StringWidthCache& GetStringWidthCacheForTesting();
-
   // Unscales by the image scale factor (aka device scale factor), and returns
   // that factor.  This is useful when callers want to draw directly in the
   // native scale.

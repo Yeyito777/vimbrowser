@@ -41,14 +41,4 @@ TouchscreenDevice::TouchscreenDevice(const TouchscreenDevice& other) = default;
 
 TouchscreenDevice::~TouchscreenDevice() = default;
 
-std::ostream& TouchscreenDevice::DescribeForLog(std::ostream& os) const {
-  os << "class=ui::TouchscreenDevice id=" << id << std::endl
-     << " size=" << size.ToString() << std::endl
-     << " touch_points=" << touch_points << std::endl
-     << " has_stylus=" << has_stylus << std::endl
-     << " has_stylus_garage_switch=" << has_stylus_garage_switch << std::endl
-     << "base ";
-  return InputDevice::DescribeForLog(os);
-}
-
 }  // namespace ui

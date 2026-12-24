@@ -192,15 +192,9 @@ void NativeWidgetMac::OnWindowKeyStatusChanged(
 }
 
 void NativeWidgetMac::OnWindowWillStartLiveResize() {
-  if (delegate_) {
-    delegate_->OnNativeWidgetUserResizeStarted();
-  }
 }
 
 void NativeWidgetMac::OnWindowDidEndLiveResize() {
-  if (delegate_) {
-    delegate_->OnNativeWidgetUserResizeEnded();
-  }
 }
 
 int32_t NativeWidgetMac::SheetOffsetY() {
@@ -404,16 +398,6 @@ bool NativeWidgetMac::ShouldWindowContentsBeTransparent() const {
   return false;
 }
 
-void NativeWidgetMac::FrameTypeChanged() {
-  if (!GetWidget()) {
-    return;
-  }
-  // This is called when the Theme has changed; forward the event to the root
-  // widget.
-  GetWidget()->ThemeChanged();
-  GetWidget()->GetRootView()->SchedulePaint();
-}
-
 Widget* NativeWidgetMac::GetWidget() {
   return delegate_ ? delegate_->AsWidget() : nullptr;
 }
@@ -597,12 +581,6 @@ gfx::Rect NativeWidgetMac::GetRestoredBounds() const {
   return ns_window_host_ ? ns_window_host_->GetRestoredBounds() : gfx::Rect();
 }
 
-std::string NativeWidgetMac::GetWorkspace() const {
-  return ns_window_host_ ? base::Base64Encode(
-                               ns_window_host_->GetWindowStateRestorationData())
-                         : std::string();
-}
-
 gfx::Rect NativeWidgetMac::ConvertBoundsToScreenIfNeeded(
     const gfx::Rect& bounds) const {
   // If there isn't a parent widget, then bounds cannot be relative to the
@@ -691,32 +669,6 @@ void NativeWidgetMac::StackAtTop() {
   }
 }
 
-bool NativeWidgetMac::IsStackedAbove(gfx::NativeView native_view) {
-  if (!GetNSWindowMojo()) {
-    return false;
-  }
-
-  // -[NSApplication orderedWindows] are ordered front-to-back.
-  NSWindow* first = GetNativeWindow().GetNativeNSWindow();
-  NSWindow* second = [native_view.GetNativeNSView() window];
-
-  for (NSWindow* window in [NSApp orderedWindows]) {
-    if (window == second) {
-      return !first;
-    }
-
-    if (window == first) {
-      first = nil;
-    }
-  }
-
-  return false;
-}
-
-void NativeWidgetMac::SetShape(std::unique_ptr<Widget::ShapeRects> shape) {
-  NOTIMPLEMENTED();
-}
-
 void NativeWidgetMac::Close() {
   if (GetNSWindowMojo()) {
     GetNSWindowMojo()->CloseWindow();
@@ -779,10 +731,6 @@ bool NativeWidgetMac::IsVisible() const {
   return ns_window_host_ && ns_window_host_->IsVisible();
 }
 
-bool NativeWidgetMac::IsVisibleOnScreen() const {
-  return ns_window_host_ && ns_window_host_->IsVisibleOnScreen();
-}
-
 void NativeWidgetMac::Activate() {
   if (!GetNSWindowHost()) {
     return;
@@ -823,10 +771,6 @@ void NativeWidgetMac::SetVisibleOnAllWorkspaces(bool always_visible) {
     return;
   }
   GetNSWindowMojo()->SetVisibleOnAllSpaces(always_visible);
-}
-
-bool NativeWidgetMac::IsVisibleOnAllWorkspaces() const {
-  return ns_window_host_ ? ns_window_host_->IsVisibleOnAllWorkspaces() : false;
 }
 
 void NativeWidgetMac::MoveToActiveFullscreenSpace() {
@@ -924,13 +868,6 @@ void NativeWidgetMac::RunShellDrag(std::unique_ptr<ui::OSExchangeData> data,
                                                         operation, source);
 }
 
-void NativeWidgetMac::CancelShellDrag(View* view) {
-  if (!ns_window_host_) {
-    return;
-  }
-  ns_window_host_->drag_drop_client()->EndDrag();
-}
-
 void NativeWidgetMac::SchedulePaintInRect(const gfx::Rect& rect) {
   // |rect| is relative to client area of the window.
   NSWindow* window = GetNativeWindow().GetNativeNSWindow();
@@ -1019,11 +956,6 @@ void NativeWidgetMac::SetVisibilityChangedAnimationsEnabled(bool value) {
   }
 }
 
-void NativeWidgetMac::SetVisibilityAnimationDuration(
-    const base::TimeDelta& duration) {
-  NOTIMPLEMENTED();
-}
-
 void NativeWidgetMac::SetVisibilityAnimationTransition(
     Widget::VisibilityTransition widget_transitions) {
   remote_cocoa::mojom::VisibilityTransition transitions =
@@ -1090,13 +1022,6 @@ bool NativeWidgetMac::SetAllowScreenshots(bool allow) {
     return true;
   }
   return false;
-}
-
-bool NativeWidgetMac::AreScreenshotsAllowed() {
-  if (ns_window_host_) {
-    return ns_window_host_->AllowScreenshots();
-  }
-  return true;
 }
 
 bool NativeWidgetMac::IsDesktopNativeWidget() const {

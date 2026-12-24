@@ -85,8 +85,6 @@ class COMPONENT_EXPORT(UI_BASE) TouchUiController {
 
 #if BUILDFLAG(USE_BLINK)
   virtual int MaxTouchPoints() const;
-  virtual std::optional<PointerDevice> GetPointerDevice(
-      PointerDevice::Key key) const;
   virtual std::vector<PointerDevice> GetPointerDevices() const;
 #endif  // BUILDFLAG(USE_BLINK)
 

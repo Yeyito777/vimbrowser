@@ -18,10 +18,6 @@ DesktopWindowTreeHost::GetOwnedWindowTreeHosts() {
   return WindowTreeHosts();
 }
 
-bool DesktopWindowTreeHost::IsMoveLoopSupported() const {
-  return true;
-}
-
 void DesktopWindowTreeHost::UpdateWindowShapeIfNeeded(
     const ui::PaintContext& context) {}
 

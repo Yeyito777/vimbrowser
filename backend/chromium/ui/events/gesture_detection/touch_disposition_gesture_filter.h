@@ -65,8 +65,6 @@ class GESTURE_DETECTION_EXPORT TouchDispositionGestureFilter {
   // Whether there are any active gesture sequences still queued in the filter.
   bool IsEmpty() const;
 
-  void ResetGestureHandlingState();
-
  protected:
   friend class GestureScrollUpdatesCompensatedTest;
 

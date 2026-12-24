@@ -137,17 +137,6 @@ void WindowEventDispatcher::ProcessedTouchEvent(
     return;
 }
 
-void WindowEventDispatcher::HoldPointerMoves() {
-  if (!move_hold_count_) {
-    // |synthesize_mouse_events_| is explicitly not changed. It is handled and
-    // reset in ReleasePointerMoves.
-    held_event_factory_.InvalidateWeakPtrs();
-  }
-  ++move_hold_count_;
-  TRACE_EVENT_BEGIN("ui", "WindowEventDispatcher::HoldPointerMoves",
-                    perfetto::Track::FromPointer(this));
-}
-
 gfx::Point WindowEventDispatcher::GetLastMouseLocationInRoot() const {
   gfx::Point location = Env::GetInstance()->last_mouse_location();
   ConvertPointFromScreen(&location);

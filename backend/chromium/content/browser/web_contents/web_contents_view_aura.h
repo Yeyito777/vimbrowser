@@ -265,8 +265,6 @@ class CONTENT_EXPORT WebContentsViewAura
   void OnWindowOcclusionChanged(
       aura::Window::OcclusionState old_occlusion_state,
       aura::Window::OcclusionState new_occlusion_state) override;
-  bool HasHitTestMask() const override;
-  void GetHitTestMask(SkPath* mask) const override;
 
   // Overridden from ui::EventHandler:
   void OnKeyEvent(ui::KeyEvent* event) override;

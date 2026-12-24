@@ -121,7 +121,6 @@ component("base") {
     "dragdrop/os_exchange_data.h",
     "dragdrop/os_exchange_data_provider_factory.cc",
     "dragdrop/os_exchange_data_provider_factory.h",
-    "ime/utf_offset.h",
     "l10n/l10n_util.cc",
     "l10n/l10n_util.h",
     "l10n/l10n_util_collator.h",
@@ -252,8 +251,6 @@ component("base") {
   }
 
   sources += [
-    "user_activity/user_activity_detector.h",
-    "user_activity/user_activity_observer.h",
   ]
 
   if (use_blink) {

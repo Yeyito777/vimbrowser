@@ -923,17 +923,6 @@ bool ResourceBundle::LoadBitmap(int resource_id,
   return false;
 }
 
-gfx::Image& ResourceBundle::GetEmptyImage() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (empty_image_.IsEmpty()) {
-    // The placeholder bitmap is bright red so people notice the problem.
-    SkBitmap bitmap = CreateEmptyBitmap();
-    empty_image_ = gfx::Image::CreateFrom1xBitmap(bitmap);
-  }
-  return empty_image_;
-}
-
 std::u16string ResourceBundle::GetLocalizedStringImpl(int resource_id) const {
   // Ensure that ReloadLocaleResources() doesn't drop the resources while
   // we're using them.

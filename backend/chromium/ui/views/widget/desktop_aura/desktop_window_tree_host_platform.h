@@ -19,7 +19,6 @@
 #include "ui/base/mojom/ui_base_types.mojom-shared.h"
 #include "ui/base/mojom/window_show_state.mojom-forward.h"
 #include "ui/base/ui_base_types.h"
-#include "ui/platform_window/extensions/workspace_extension_delegate.h"
 #include "ui/views/views_export.h"
 #include "ui/views/widget/desktop_aura/desktop_window_tree_host.h"
 #include "ui/views/widget/desktop_aura/window_move_client_platform.h"
@@ -32,8 +31,7 @@ namespace views {
 
 class VIEWS_EXPORT DesktopWindowTreeHostPlatform
     : public aura::WindowTreeHostPlatform,
-      public DesktopWindowTreeHost,
-      public ui::WorkspaceExtensionDelegate {
+      public DesktopWindowTreeHost {
  public:
   DesktopWindowTreeHostPlatform(
       internal::NativeWidgetDelegate* native_widget_delegate,
@@ -82,7 +80,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   void SetSize(const gfx::Size& size) override;
   void StackAbove(aura::Window* window) override;
   void StackAtTop() override;
-  bool IsStackedAbove(aura::Window* window) override;
   void CenterWindow(const gfx::Size& size) override;
   void GetWindowPlacement(
       gfx::Rect* bounds,
@@ -90,9 +87,7 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   gfx::Rect GetWindowBoundsInScreen() const override;
   gfx::Rect GetClientAreaBoundsInScreen() const override;
   gfx::Rect GetRestoredBounds() const override;
-  std::string GetWorkspace() const override;
   gfx::Rect GetWorkAreaBoundsInScreen() const override;
-  void SetShape(std::unique_ptr<Widget::ShapeRects> native_shape) override;
   void SetParent(gfx::AcceleratedWidget parent) override;
   void Activate() override;
   void Deactivate() override;
@@ -107,10 +102,8 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   void SetZOrderLevel(ui::ZOrderLevel order) override;
   ui::ZOrderLevel GetZOrderLevel() const override;
   void SetVisibleOnAllWorkspaces(bool always_visible) override;
-  bool IsVisibleOnAllWorkspaces() const override;
   bool SetWindowTitle(const std::u16string& title) override;
   void ClearNativeFocus() override;
-  bool IsMoveLoopSupported() const override;
   Widget::MoveLoopResult RunMoveLoop(
       const gfx::Vector2d& drag_offset,
       Widget::MoveLoopSource source,
@@ -120,7 +113,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   std::unique_ptr<FrameView> CreateFrameView() override;
   bool ShouldUseNativeFrame() const override;
   bool ShouldWindowContentsBeTransparent() const override;
-  void FrameTypeChanged() override;
   void SetFullscreen(bool fullscreen, int64_t display_id) override;
   bool IsFullscreen() const override;
   void SetOpacity(float opacity) override;
@@ -139,7 +131,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   void UpdateWindowShapeIfNeeded(const ui::PaintContext& context) override;
   void SetBoundsInDIP(const gfx::Rect& bounds) override;
   void SetAllowScreenshots(bool allow) override;
-  bool AreScreenshotsAllowed() override;
 
   // WindowTreeHost:
   gfx::Transform GetRootTransform() const override;
@@ -165,8 +156,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
                             ui::PlatformWindowState new_state) override;
   void OnCloseRequest() override;
   void OnAcceleratedWidgetAvailable(gfx::AcceleratedWidget widget) override;
-  bool OnRotateFocus(ui::PlatformWindowDelegate::RotateDirection direction,
-                     bool reset) override;
   void OnActivationChanged(bool active) override;
   std::optional<gfx::Size> GetMinimumSizeForWindow() const override;
   std::optional<gfx::Size> GetMaximumSizeForWindow() const override;
@@ -179,9 +168,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
       const gfx::Point& screen_in_pixels) const override;
   gfx::Insets ConvertInsetsToPixels(
       const gfx::Insets& insets_dip) const override;
-
-  // ui::WorkspaceExtensionDelegate:
-  void OnWorkspaceChanged() override;
 
   // Tells the window manager to lower the |platform_window()| owned by this
   // host down the stack so that it does not obscure any sibling windows.
@@ -228,12 +214,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
 
   // Helper method that returns the display for the |window()|.
   display::Display GetDisplayNearestRootWindow() const;
-
-  // Impl for rotation logic.
-  static bool RotateFocusForWidget(
-      Widget& widget,
-      ui::PlatformWindowDelegate::RotateDirection direction,
-      bool reset);
 
   const base::WeakPtr<internal::NativeWidgetDelegate> native_widget_delegate_;
   const raw_ptr<DesktopNativeWidgetAura> desktop_native_widget_aura_;

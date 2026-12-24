@@ -64,10 +64,6 @@ void GestureProviderAura::OnTouchEventAck(
       is_source_touch_event_set_blocking);
 }
 
-void GestureProviderAura::ResetGestureHandlingState() {
-  filtered_gesture_provider_.ResetGestureHandlingState();
-}
-
 void GestureProviderAura::SendSynthesizedEndEvents() {
   filtered_gesture_provider_.SendSynthesizedEndEvents();
 }

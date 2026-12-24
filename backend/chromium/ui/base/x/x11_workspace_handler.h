@@ -38,9 +38,6 @@ class COMPONENT_EXPORT(UI_BASE_X) X11WorkspaceHandler
   X11WorkspaceHandler(const X11WorkspaceHandler&) = delete;
   X11WorkspaceHandler& operator=(const X11WorkspaceHandler&) = delete;
 
-  // Gets the current workspace ID.
-  std::string GetCurrentWorkspace();
-
  private:
   // x11::EventObserver
   void OnEvent(const x11::Event& event) override;

@@ -331,7 +331,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
 
   // For obscured (password) fields, the extra spacing between glyphs.
   int obscured_glyph_spacing() const { return obscured_glyph_spacing_; }
-  void SetObscuredGlyphSpacing(int spacing);
 
   bool multiline() const { return multiline_; }
   void SetMultiline(bool multiline);
@@ -343,10 +342,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
 
   // Returns the actual number of lines, broken by |lines_|.
   size_t GetNumLines();
-
-  // Returns the text index of the given line |line|. Returns the text length
-  // for any |line| above the number of lines.
-  size_t GetTextIndexOfLine(size_t line);
 
   // TODO(mukai): ELIDE_LONG_WORDS is not supported.
   WordWrapBehavior word_wrap_behavior() const { return word_wrap_behavior_; }
@@ -365,9 +360,6 @@ class COMPONENT_EXPORT(GFX) RenderText {
   // The display text will be elided to fit |display_rect| using this behavior.
   void SetElideBehavior(ElideBehavior elide_behavior);
   ElideBehavior elide_behavior() const { return elide_behavior_; }
-
-  // Get or set the flags that control display of accelerator characters.
-  void SetDrawStringsFlags(int flags);
 
   const Rect& display_rect() const { return display_rect_; }
   void SetDisplayRect(const Rect& r);

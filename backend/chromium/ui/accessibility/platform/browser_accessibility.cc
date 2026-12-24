@@ -910,21 +910,6 @@ AXPlatformNodeId BrowserAccessibility::GetUniqueId() const {
   return unique_id_;
 }
 
-std::string BrowserAccessibility::SubtreeToStringHelper(size_t level) {
-  std::string result(level * 2, '+');
-  result += ToString();
-  result += '\n';
-
-  for (InternalChildIterator it = InternalChildrenBegin();
-       it != InternalChildrenEnd(); ++it) {
-    BrowserAccessibility* child = it.get();
-    DCHECK(child);
-    result += child->SubtreeToStringHelper(level + 1);
-  }
-
-  return result;
-}
-
 //
 // AXPlatformNodeDelegate.
 //

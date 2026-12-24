@@ -99,15 +99,6 @@ class AURA_EXPORT WindowEventDispatcher : public ui::EventProcessor,
                                    ui::EventResult result,
                                    bool is_source_touch_event_set_blocking);
 
-  // These methods are used to defer the processing of mouse/touch events
-  // related to resize. A client (typically a RenderWidgetHostViewAura) can call
-  // HoldPointerMoves when an resize is initiated and then ReleasePointerMoves
-  // once the resize is completed.
-  //
-  // More than one hold can be invoked and each hold must be cancelled by a
-  // release before we resume normal operation.
-  void HoldPointerMoves();
-
   // Gets the last location seen in a mouse event in this root window's
   // coordinates. This may return a point outside the root window's bounds.
   gfx::Point GetLastMouseLocationInRoot() const;

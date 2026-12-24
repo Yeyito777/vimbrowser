@@ -54,15 +54,10 @@ class EVENTS_DEVICES_EXPORT DeviceDataManager
   void SetTouchscreensEnabled(bool enabled);
 
   const std::vector<TouchscreenDevice>& GetTouchscreenDevices() const;
-  const std::vector<KeyboardDevice>& GetKeyboardDevices() const;
   const std::vector<InputDevice>& GetMouseDevices() const;
   const std::vector<InputDevice>& GetPointingStickDevices() const;
   const std::vector<TouchpadDevice>& GetTouchpadDevices() const;
-  const std::vector<InputDevice>& GetGraphicsTabletDevices() const;
 
-  // Returns all the uncategorized input devices, which means input devices
-  // besides keyboards, touchscreens, mice and touchpads.
-  const std::vector<InputDevice>& GetUncategorizedDevices() const;
   bool AreTouchscreensEnabled() const;
 
   void AddObserver(InputDeviceEventObserver* observer);

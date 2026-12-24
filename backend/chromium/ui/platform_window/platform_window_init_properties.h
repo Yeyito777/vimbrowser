@@ -44,7 +44,6 @@ enum class PlatformWindowShadowType {
   kDrop,
 };
 
-class WorkspaceExtensionDelegate;
 
 #if BUILDFLAG(IS_LINUX)
 class X11ExtensionDelegate;
@@ -84,8 +83,6 @@ struct COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowInitProperties {
   bool remove_standard_frame = false;
   std::string workspace;
   ZOrderLevel z_order = ZOrderLevel::kNormal;
-
-  raw_ptr<WorkspaceExtensionDelegate> workspace_extension_delegate = nullptr;
 
   PlatformWindowShadowType shadow_type = PlatformWindowShadowType::kDefault;
 

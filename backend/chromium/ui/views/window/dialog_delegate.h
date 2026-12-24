@@ -568,10 +568,6 @@ class VIEWS_EXPORT DialogDelegate : public WidgetDelegate {
   // TODO(crbug.com/40101916): Delete this.
   bool Close();
 
-  // Reset the dialog's shown timestamp, for tests that are subject to the
-  // "unintended interaction" detection mechanism.
-  void ResetViewShownTimeStampForTesting();
-
   // Set the insets used for the dialog's button row. This should be used only
   // rarely.
   // TODO(ellyjones): Investigate getting rid of this entirely and having all

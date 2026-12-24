@@ -26,7 +26,6 @@
 #include "ui/views/controls/webview/webview_export.h"
 #include "ui/views/metadata/view_factory.h"
 #include "ui/views/view.h"
-#include "ui/views/view_tracker.h"
 #include "ui/views/view_utils.h"
 
 class GURL;
@@ -69,8 +68,6 @@ class WEBVIEW_EXPORT WebView : public View,
     kNoUpgrade,
   };
 
-  using ReturnCrashOverlayToOwnerCallback =
-      base::OnceCallback<void(std::unique_ptr<View>)>;
   using WebContentsAttachedCallback = base::RepeatingCallback<void(WebView*)>;
   using WebContentsDetachedCallback = base::RepeatingCallback<void(WebView*)>;
   using WebContentsFocusedCallback = base::RepeatingCallback<void(WebView*)>;
@@ -120,32 +117,6 @@ class WEBVIEW_EXPORT WebView : public View,
   // by default.
   void SetResizeBackgroundColor(SkColor resize_background_color);
 
-  // If provided, this View will be shown in place of the web contents
-  // when the web contents is in a crashed state. This is cleared automatically
-  // if the web contents is changed. The passed-in overlay view must be owned by
-  // the client; this method never takes ownership of it.
-  //
-  // TODO(crbug.com/40278361): This method should take ownership of
-  // `crashed_overlay_view`.
-  void SetCrashedOverlayView(View* crashed_overlay_view);
-
-  // Takes ownership of `crashed_overlay_view` and shows it when the web
-  // contents is in a crashed state. If the web_contents is cleared, the view
-  // is returned to the caller via `return_to_owner`. By default, ownership is
-  // not returned in any the view is destroyed. Returns the raw pointer for
-  // callers that may want to hold a pointer to the view.
-  template <typename T>
-  T* TakeCrashedOverlayView(
-      std::unique_ptr<T> crashed_overlay_view,
-      ReturnCrashOverlayToOwnerCallback return_to_owner = base::DoNothing()) {
-    T* view_ptr = crashed_overlay_view.get();
-    TakeCrashedOverlayViewImpl(std::move(crashed_overlay_view),
-                               std::move(return_to_owner));
-    return view_ptr;
-  }
-
-  std::nullptr_t TakeCrashedOverlayView(std::nullptr_t);
-
   // Sets whether this is the primary web contents for the window.
   void set_is_primary_web_contents_for_window(bool is_primary) {
     is_primary_web_contents_for_window_ = is_primary;
@@ -181,10 +152,6 @@ class WEBVIEW_EXPORT WebView : public View,
   };
 
  protected:
-  // Called when letterboxing (scaling the native view to preserve aspect
-  // ratio) is enabled or disabled.
-  virtual void OnLetterboxingChanged() {}
-
   const gfx::Size& min_size() const { return min_size_; }
   const gfx::Size& max_size() const { return max_size_; }
 
@@ -220,13 +187,9 @@ class WEBVIEW_EXPORT WebView : public View,
  private:
   friend class WebViewUnitTest;
 
-  void TakeCrashedOverlayViewImpl(
-      std::unique_ptr<View> crashed_overlay_view,
-      ReturnCrashOverlayToOwnerCallback return_to_owner);
-
   void AttachWebContentsNativeView();
   void DetachWebContentsNativeView();
-  void UpdateCrashedOverlayView();
+  void UpdateFocusBehavior();
   void UpdateNativeViewHostAccessibleParent();
   void NotifyAccessibilityWebContentsChanged();
 
@@ -254,14 +217,8 @@ class WEBVIEW_EXPORT WebView : public View,
       ax_mode_observation_{this};
   // Non-NULL if |web_contents()| was created and is owned by this WebView.
   std::unique_ptr<content::WebContents> wc_owner_;
-  // Returns ownership of a crashed overlay view.
-  ReturnCrashOverlayToOwnerCallback return_crashed_overlay_to_owner_;
-  // Set to true when |holder_| is letterboxed (scaled to be smaller than this
-  // view, to preserve its aspect ratio).
-  bool is_letterboxing_ = false;
   raw_ptr<content::BrowserContext> browser_context_;
   bool allow_accelerators_ = false;
-  ViewTracker crashed_overlay_view_;
   bool is_primary_web_contents_for_window_ = false;
 
   bool lock_child_ax_tree_id_override_ = false;

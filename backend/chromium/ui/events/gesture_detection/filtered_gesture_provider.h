@@ -53,8 +53,6 @@ class GESTURE_DETECTION_EXPORT FilteredGestureProvider final
                        bool event_consumed,
                        bool is_source_touch_event_set_blocking);
 
-  void ResetGestureHandlingState();
-
   // Synthesizes and propagates gesture end events.
   void SendSynthesizedEndEvents();
 
@@ -65,8 +63,6 @@ class GESTURE_DETECTION_EXPORT FilteredGestureProvider final
   void SetDoubleTapSupportForPageEnabled(bool enabled);
   const ui::MotionEvent* GetCurrentDownEvent() const;
   void OnUnconfirmedTapConvertedToTap();
-
-  GestureDetector* GetGestureDetectorForTesting();
 
  private:
   // GestureProviderClient implementation.

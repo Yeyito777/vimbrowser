@@ -198,13 +198,9 @@ const int kWindowAnimation_Bounce_GrowShrinkDurationPercent = 40;
 
 base::TimeDelta GetWindowVisibilityAnimationDuration(
     const aura::Window& window) {
-  base::TimeDelta duration =
-      window.GetProperty(kWindowVisibilityAnimationDurationKey);
-  if (duration.is_zero() &&
-      window.GetType() == aura::client::WINDOW_TYPE_MENU) {
-    return base::Milliseconds(kDefaultAnimationDurationForMenuMS);
-  }
-  return duration;
+  return window.GetType() == aura::client::WINDOW_TYPE_MENU
+             ? base::Milliseconds(kDefaultAnimationDurationForMenuMS)
+             : base::TimeDelta();
 }
 
 // Gets/sets the WindowVisibilityAnimationType associated with a window.
@@ -633,16 +629,6 @@ bool HasWindowVisibilityAnimationTransition(
   WindowVisibilityAnimationTransition prop = window->GetProperty(
       kWindowVisibilityAnimationTransitionKey);
   return (prop & transition) != 0;
-}
-
-void SetWindowVisibilityAnimationDuration(aura::Window* window,
-                                          const base::TimeDelta& duration) {
-  window->SetProperty(kWindowVisibilityAnimationDurationKey, duration);
-}
-
-base::TimeDelta GetWindowVisibilityAnimationDuration(
-    const aura::Window& window) {
-  return window.GetProperty(kWindowVisibilityAnimationDurationKey);
 }
 
 bool AnimateOnChildWindowVisibilityChanged(aura::Window* window, bool visible) {

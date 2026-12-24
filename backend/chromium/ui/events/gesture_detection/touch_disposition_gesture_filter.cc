@@ -293,10 +293,6 @@ bool TouchDispositionGestureFilter::IsEmpty() const {
   return sequences_.empty();
 }
 
-void TouchDispositionGestureFilter::ResetGestureHandlingState() {
-  state_ = GestureHandlingState();
-}
-
 void TouchDispositionGestureFilter::FilterAndSendPacket(
     const GestureEventDataPacket& packet) {
   TRACE_EVENT("input", "TouchDispositionGestureFilter::FilterAndSendPacket",

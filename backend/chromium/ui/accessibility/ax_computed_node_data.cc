@@ -25,16 +25,6 @@ AXComputedNodeData::AXComputedNodeData(const AXNode& node) : owner_(&node) {}
 
 AXComputedNodeData::~AXComputedNodeData() = default;
 
-const std::vector<AXNodeID>& AXComputedNodeData::GetOrComputeUnignoredChildIDs()
-    const {
-  DCHECK(!owner_->IsIgnored())
-      << "Ignored nodes cannot have `unignored child IDs`.\n"
-      << *owner_;
-  if (!unignored_child_ids_)
-    ComputeUnignoredValues();
-  return *unignored_child_ids_;
-}
-
 const std::string& AXComputedNodeData::ComputeAttributeUTF8(
     const ax::mojom::StringAttribute attribute) const {
   DCHECK(owner_->CanComputeStringAttribute(attribute));
@@ -162,59 +152,6 @@ int AXComputedNodeData::GetOrComputeTextContentLengthUTF16() const {
     utf16_length_ = ComputeTextContentUTF16().length();
   }
   return utf16_length_.value();
-}
-
-void AXComputedNodeData::ComputeUnignoredValues(
-    AXNodeID unignored_parent_id,
-    int starting_index_in_parent) const {
-  DCHECK_GE(starting_index_in_parent, 0);
-  // Reset any previously computed values.
-  unignored_index_in_parent_ = std::nullopt;
-  unignored_parent_id_ = std::nullopt;
-  unignored_child_count_ = std::nullopt;
-  unignored_child_ids_ = std::nullopt;
-
-  AXNodeID unignored_parent_id_for_child = unignored_parent_id;
-  if (!owner_->IsIgnored())
-    unignored_parent_id_for_child = owner_->id();
-  int unignored_child_count = 0;
-  std::vector<AXNodeID> unignored_child_ids;
-  for (AXNode* child : owner_->GetAllChildren()) {
-    const AXComputedNodeData& computed_data = child->GetComputedNodeData();
-    int new_index_in_parent = starting_index_in_parent + unignored_child_count;
-
-    if (child->IsIgnored()) {
-      // Skip the ignored node and recursively look at its children.
-      computed_data.ComputeUnignoredValues(unignored_parent_id_for_child,
-                                           new_index_in_parent);
-      DCHECK(computed_data.unignored_child_count_);
-      unignored_child_count += *computed_data.unignored_child_count_;
-      DCHECK(computed_data.unignored_child_ids_);
-      unignored_child_ids.insert(unignored_child_ids.end(),
-                                 computed_data.unignored_child_ids_->begin(),
-                                 computed_data.unignored_child_ids_->end());
-    } else {
-      // Setting `unignored_index_in_parent_` and `unignored_parent_id_` is the
-      // responsibility of the parent node, since only the parent node can
-      // calculate these values. This is in contrast to `unignored_child_count_`
-      // and `unignored_child_ids_` that are only set if this method is called
-      // on the node itself.
-      computed_data.unignored_index_in_parent_ = new_index_in_parent;
-      if (unignored_parent_id_for_child != kInvalidAXNodeID)
-        computed_data.unignored_parent_id_ = unignored_parent_id_for_child;
-
-      ++unignored_child_count;
-      unignored_child_ids.push_back(child->id());
-    }
-  }
-
-  if (unignored_parent_id != kInvalidAXNodeID)
-    unignored_parent_id_ = unignored_parent_id;
-  // Ignored nodes store unignored child information in order to propagate it to
-  // their parents, but do not expose it directly. The latter is guarded via a
-  // DCHECK.
-  unignored_child_count_ = unignored_child_count;
-  unignored_child_ids_ = unignored_child_ids;
 }
 
 void AXComputedNodeData::ComputeLineOffsetsIfNeeded() const {

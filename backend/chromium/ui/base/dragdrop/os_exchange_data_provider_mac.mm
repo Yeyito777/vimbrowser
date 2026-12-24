@@ -153,21 +153,6 @@ bool OSExchangeDataProviderMac::IsRendererTainted() const {
       containsObject:kUTTypeChromiumRendererInitiatedDrag];
 }
 
-std::optional<url::Origin> OSExchangeDataProviderMac::GetRendererTaintedOrigin()
-    const {
-  NSString* item =
-      [GetPasteboard() stringForType:kUTTypeChromiumRendererInitiatedDrag];
-  if (!item) {
-    return std::nullopt;
-  }
-
-  if (0 == [item length]) {
-    return url::Origin();
-  }
-
-  return url::Origin::Create(GURL(base::SysNSStringToUTF8(item)));
-}
-
 void OSExchangeDataProviderMac::MarkAsFromPrivileged() {
   [GetPasteboard() setData:[NSData data]
                    forType:kUTTypeChromiumPrivilegedInitiatedDrag];
@@ -195,11 +180,6 @@ void OSExchangeDataProviderMac::SetURLs(
       @[ base::SysUTF8ToNSString(url_info.url.spec()) ],
       @[ base::SysUTF16ToNSString(url_info.title) ]);
   clipboard_util::AddDataToPasteboard(GetPasteboard(), items.firstObject);
-}
-
-void OSExchangeDataProviderMac::SetFilename(const base::FilePath& path) {
-  std::vector<FileInfo> filenames(1, FileInfo(path, base::FilePath()));
-  clipboard_util::WriteFilesToPasteboard(GetPasteboard(), filenames);
 }
 
 void OSExchangeDataProviderMac::SetFilenames(

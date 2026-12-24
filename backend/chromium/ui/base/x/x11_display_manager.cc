@@ -134,8 +134,4 @@ void XDisplayManager::DispatchDelayedDisplayListUpdate() {
       FROM_HERE, update_task_.callback());
 }
 
-std::string XDisplayManager::GetCurrentWorkspace() {
-  return workspace_handler_.GetCurrentWorkspace();
-}
-
 }  // namespace ui

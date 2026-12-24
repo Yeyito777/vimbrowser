@@ -257,7 +257,6 @@ class VIEWS_EXPORT WidgetDelegate {
   using ClientViewFactory =
       base::OnceCallback<std::unique_ptr<ClientView>(Widget*,
                                                      /*contents_view=*/View*)>;
-  using OverlayViewFactory = base::OnceCallback<std::unique_ptr<View>()>;
 
   // FrameViewFactory is a RepeatingCallback because the
   // FrameView is rebuilt on Aura platforms when WindowTreeHost
@@ -481,22 +480,8 @@ class VIEWS_EXPORT WidgetDelegate {
   // Sets the return value of CanActivate(). Default is true.
   void SetCanActivate(bool can_activate);
 
-  // Called whenever the widget's position changes.
-  virtual void OnWidgetMove();
-
   // Called when the widget's initialization is complete.
   virtual void OnWidgetInitialized() {}
-
-  // Called when the window has been requested to close, after all other checks
-  // have run. Returns whether the window should be allowed to close (default is
-  // true).
-  //
-  // Can be used as an alternative to specifying a custom ClientView with
-  // the CanClose() method, or in widget types which do not support a
-  // ClientView.
-  //
-  // DEPRECATED. Don't use this. See Widget::MakeCloseSynchronous().
-  virtual bool OnCloseRequested(Widget::ClosedReason close_reason);
 
   // Returns the view that should have the focus when the widget is shown.  If
   // nullptr no view is focused.
@@ -551,10 +536,6 @@ class VIEWS_EXPORT WidgetDelegate {
 
   // Returns true if a window icon should be shown.
   virtual bool ShouldShowWindowIcon() const;
-
-  // Execute a command in the window's controller. Returns true if the command
-  // was handled, false if it was not.
-  virtual bool ExecuteWindowsCommand(int command_id);
 
   // Returns the window's name identifier. Used to identify this window for
   // state restoration.
@@ -619,8 +600,6 @@ class VIEWS_EXPORT WidgetDelegate {
   // deleted or a new instance created.
   virtual void WidgetIsZombie(Widget* widget) {}
 
-  virtual void OnWindowEndUserBoundsChange() {}
-
   // Returns the Widget associated with this delegate.
   virtual Widget* GetWidget();
   virtual const Widget* GetWidget() const;
@@ -669,27 +648,11 @@ class VIEWS_EXPORT WidgetDelegate {
   // Return NULL to use the default one.
   virtual std::unique_ptr<FrameView> CreateFrameView(Widget* widget);
 
-  // Called by the Widget to create the overlay View for this widget. Return
-  // NULL for no overlay. The overlay View will fill the Widget and sit on top
-  // of the ClientView and FrameView (both visually and wrt click
-  // targeting).
-  virtual View* CreateOverlayView();
-
-  // Returns true if window has a hit-test mask.
-  virtual bool WidgetHasHitTestMask() const;
-
-  // Provides the hit-test mask if HasHitTestMask above returns true.
-  virtual void GetWidgetHitTestMask(SkPath* mask) const;
-
   // Returns true if event handling should descend into |child|.
   // |location| is in terms of the Window.
   virtual bool ShouldDescendIntoChildForEventHandling(
       gfx::NativeView child,
       const gfx::Point& location);
-
-  // Populates |panes| with accessible panes in this window that can
-  // be cycled through with keyboard focus.
-  virtual void GetAccessiblePanes(std::vector<View*>* panes) {}
 
   // Called when the widget wants to resize itself.
   // Default origin is the widget origin.
@@ -753,16 +716,6 @@ class VIEWS_EXPORT WidgetDelegate {
   bool enable_arrow_key_traversal() const {
     return params_.enable_arrow_key_traversal;
   }
-  // Rotates focus for panes contained in the current widget from the provided
-  // view. If wrapping is enabled, rotation will continue after reaching the
-  // end. This method will return  true if a rotation was performed and false
-  // otherwise.
-  // If the provided |focused_view| is not included by the widget's panes,
-  // the method will not perform any rotation unless |enable_wrapping| is
-  // set to true.
-  virtual bool RotatePaneFocusFromView(views::View* focused_view,
-                                       bool forward,
-                                       bool enable_wrapping);
 
   void SetTitleChangedCallback(TitleChangedCallback callback);
   void SetAccessibleTitleChangedCallback(
@@ -841,7 +794,6 @@ class VIEWS_EXPORT WidgetDelegate {
 
   ClientViewFactory client_view_factory_;
   FrameViewFactory frame_view_factory_;
-  OverlayViewFactory overlay_view_factory_;
 
   TitleChangedCallback title_changed_callback_;
   AccessibleTitleChangedCallback accessible_title_changed_callback_;

@@ -41,13 +41,6 @@ X11WorkspaceHandler::~X11WorkspaceHandler() {
   x11::Connection::Get()->RemoveEventObserver(this);
 }
 
-std::string X11WorkspaceHandler::GetCurrentWorkspace() {
-  if (workspace_.empty()) {
-    OnWorkspaceResponse(GetWorkspace().Sync());
-  }
-  return workspace_;
-}
-
 void X11WorkspaceHandler::OnEvent(const x11::Event& xev) {
   auto* prop = xev.As<x11::PropertyNotifyEvent>();
   if (prop && prop->window == x_root_window_ &&

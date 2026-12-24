@@ -97,8 +97,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementTrackerFrameworkDelegate {
   virtual void NotifyElementShown(TrackedElement* element) = 0;
   virtual void NotifyElementActivated(TrackedElement* element) = 0;
   virtual void NotifyElementHidden(TrackedElement* element) = 0;
-  virtual void NotifyCustomEvent(TrackedElement* element,
-                                 CustomElementEventType event_type) = 0;
 };
 
 // Tracks elements as they become visible, are activated by the user, and
@@ -243,8 +241,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementTracker
   void NotifyElementShown(TrackedElement* element) override;
   void NotifyElementActivated(TrackedElement* element) override;
   void NotifyElementHidden(TrackedElement* element) override;
-  void NotifyCustomEvent(TrackedElement* element,
-                         CustomElementEventType event_type) override;
 
   ElementData* GetOrAddElementData(internal::UniqueIdentifier id,
                                    ElementContext context);

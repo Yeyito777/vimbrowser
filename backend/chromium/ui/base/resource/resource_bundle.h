@@ -385,10 +385,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
                         SkBitmap* bitmap,
                         bool* fell_back_to_1x);
 
-  // Returns an empty image for when a resource cannot be loaded. This is a
-  // bright red bitmap.
-  gfx::Image& GetEmptyImage();
-
   // If mangling of localized strings is enabled, mangles |str| to make it
   // longer and to add begin and end markers so that any truncation of it is
   // visible and returns the mangled string. If not, returns |str|.

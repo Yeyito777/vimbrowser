@@ -36,10 +36,6 @@ std::unique_ptr<FrameView> CreateDefaultFrameView(Widget* widget) {
   return nullptr;
 }
 
-std::unique_ptr<View> CreateDefaultOverlayView() {
-  return nullptr;
-}
-
 }  // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -51,8 +47,7 @@ WidgetDelegate::Params::~Params() = default;
 WidgetDelegate::WidgetDelegate()
     : widget_initialized_callbacks_(std::make_unique<ClosureVector>()),
       client_view_factory_(base::BindOnce(&CreateDefaultClientView)),
-      frame_view_factory_(base::BindRepeating(&CreateDefaultFrameView)),
-      overlay_view_factory_(base::BindOnce(&CreateDefaultOverlayView)) {}
+      frame_view_factory_(base::BindRepeating(&CreateDefaultFrameView)) {}
 
 WidgetDelegate::~WidgetDelegate() {
   CHECK(can_delete_this_) << "A WidgetDelegate must outlive its Widget";
@@ -65,12 +60,6 @@ WidgetDelegate::~WidgetDelegate() {
 
 void WidgetDelegate::SetCanActivate(bool can_activate) {
   can_activate_ = can_activate;
-}
-
-void WidgetDelegate::OnWidgetMove() {}
-
-bool WidgetDelegate::OnCloseRequested(Widget::ClosedReason close_reason) {
-  return true;
 }
 
 View* WidgetDelegate::GetInitiallyFocusedView() {
@@ -130,63 +119,6 @@ bool WidgetDelegate::ShouldShowWindowTitle() const {
   return params_.show_title;
 }
 
-// TODO(ffred): refactor this method.
-bool WidgetDelegate::RotatePaneFocusFromView(View* focused_view,
-                                             bool forward,
-                                             bool enable_wrapping) {
-  // Get the list of all accessible panes.
-  std::vector<View*> panes;
-  GetAccessiblePanes(&panes);
-
-  // Count the number of panes and set the default index if no pane
-  // is initially focused.
-  const size_t count = panes.size();
-  if (!count) {
-    return false;
-  }
-
-  // Initialize |index| to an appropriate starting index if nothing is
-  // focused initially.
-  size_t index = forward ? (count - 1) : 0;
-
-  // Check to see if a pane already has focus and update the index accordingly.
-  if (focused_view) {
-    const auto i =
-        std::ranges::find_if(panes, [focused_view](const auto* pane) {
-          return pane && pane->Contains(focused_view);
-        });
-    if (i != panes.cend()) {
-      index = static_cast<size_t>(i - panes.cbegin());
-    }
-  }
-
-  // Rotate focus.
-  for (const size_t start_index = index;;) {
-    index = (!forward ? (index + count - 1) : (index + 1)) % count;
-
-    if (!enable_wrapping && (index == (forward ? 0 : (count - 1)))) {
-      return false;
-    }
-
-    // Ensure that we don't loop more than once.
-    if (index == start_index) {
-      return false;
-    }
-
-    views::View* pane = panes[index];
-    DCHECK(pane);
-    if (pane->GetVisible()) {
-      pane->RequestFocus();
-      // |pane| may be in a different widget, so don't assume its focus manager
-      // is |this|.
-      focused_view = pane->GetWidget()->GetFocusManager()->GetFocusedView();
-      if (pane == focused_view || pane->Contains(focused_view)) {
-        return true;
-      }
-    }
-  }
-}
-
 void WidgetDelegate::SetTitleChangedCallback(TitleChangedCallback callback) {
   title_changed_callback_ = std::move(callback);
 }
@@ -216,10 +148,6 @@ ui::ImageModel WidgetDelegate::GetWindowIcon() {
 
 bool WidgetDelegate::ShouldShowWindowIcon() const {
   return params_.show_icon;
-}
-
-bool WidgetDelegate::ExecuteWindowsCommand(int command_id) {
-  return false;
 }
 
 std::string WidgetDelegate::GetWindowName() const {
@@ -363,19 +291,6 @@ ClientView* WidgetDelegate::CreateClientView(Widget* widget) {
 std::unique_ptr<FrameView> WidgetDelegate::CreateFrameView(Widget* widget) {
   CHECK(frame_view_factory_);
   return frame_view_factory_.Run(widget);
-}
-
-View* WidgetDelegate::CreateOverlayView() {
-  DCHECK(overlay_view_factory_);
-  return std::move(overlay_view_factory_).Run().release();
-}
-
-bool WidgetDelegate::WidgetHasHitTestMask() const {
-  return false;
-}
-
-void WidgetDelegate::GetWidgetHitTestMask(SkPath* mask) const {
-  DCHECK(mask);
 }
 
 bool WidgetDelegate::ShouldDescendIntoChildForEventHandling(

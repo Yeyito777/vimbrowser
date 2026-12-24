@@ -31,7 +31,6 @@
 #include "components/viz/host/host_frame_sink_manager.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
-#include "third_party/skia/include/core/SkPath.h"
 #include "ui/aura/client/aura_constants.h"
 #include "ui/aura/client/capture_client.h"
 #include "ui/aura/client/cursor_client.h"
@@ -493,22 +492,6 @@ bool Window::Contains(const Window* other) const {
   return false;
 }
 
-Window* Window::GetChildById(int id) {
-  return const_cast<Window*>(const_cast<const Window*>(this)->GetChildById(id));
-}
-
-const Window* Window::GetChildById(int id) const {
-  Windows::const_iterator i;
-  for (i = children_.begin(); i != children_.end(); ++i) {
-    if ((*i)->GetId() == id)
-      return *i;
-    const Window* result = (*i)->GetChildById(id);
-    if (result)
-      return result;
-  }
-  return nullptr;
-}
-
 // static
 void Window::ConvertPointToTarget(const Window* source,
                                   const Window* target,
@@ -550,29 +533,6 @@ void Window::ConvertRectToTarget(const Window* source,
   gfx::Point origin = rect->origin();
   ConvertPointToTarget(source, target, &origin);
   rect->set_origin(origin);
-}
-
-// static
-void Window::ConvertNativePointToTargetHost(const Window* source,
-                                            const Window* target,
-                                            gfx::PointF* point) {
-  if (!source || !target)
-    return;
-
-  if (source->GetHost() == target->GetHost())
-    return;
-
-  point->Offset(-target->GetHost()->GetBoundsInPixels().x(),
-                -target->GetHost()->GetBoundsInPixels().y());
-}
-
-// static
-void Window::ConvertNativePointToTargetHost(const Window* source,
-                                            const Window* target,
-                                            gfx::Point* point) {
-  gfx::PointF point_float(*point);
-  ConvertNativePointToTargetHost(source, target, &point_float);
-  *point = gfx::ToFlooredPoint(point_float);
 }
 
 void Window::MoveCursorTo(const gfx::Point& point_in_window) {
@@ -848,19 +808,7 @@ void Window::SetEmbedFrameSinkIdImpl(const viz::FrameSinkId& frame_sink_id) {
 }
 
 bool Window::HitTest(const gfx::Point& local_point) {
-  gfx::Rect local_bounds(bounds().size());
-  if (!delegate_ || !delegate_->HasHitTestMask())
-    return local_bounds.Contains(local_point);
-
-  SkPath mask;
-  delegate_->GetHitTestMask(&mask);
-
-  SkRegion clip_region;
-  clip_region.setRect({local_bounds.x(), local_bounds.y(), local_bounds.width(),
-                       local_bounds.height()});
-  SkRegion mask_region;
-  return mask_region.setPath(mask, clip_region) &&
-      mask_region.contains(local_point.x(), local_point.y());
+  return gfx::Rect(bounds().size()).Contains(local_point);
 }
 
 void Window::SetBoundsInternal(const gfx::Rect& new_bounds) {

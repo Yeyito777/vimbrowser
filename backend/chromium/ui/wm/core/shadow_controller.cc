@@ -85,8 +85,6 @@ class ShadowController::Impl :
   void set_delegate(std::unique_ptr<ShadowControllerDelegate> delegate) {
     delegate_ = std::move(delegate);
   }
-  bool IsShadowVisibleForWindow(aura::Window* window);
-  void UpdateShadowForWindow(aura::Window* window);
 
   // aura::EnvObserver override:
   void OnWindowInitialized(aura::Window* window) override;
@@ -137,8 +135,6 @@ class ShadowController::Impl :
   // The shadow's bounds are initialized and it is added to the window's layer.
   void CreateShadowForWindow(aura::Window* window);
 
-  bool IsObservingWindowForTest(aura::Window* window) const;  // IN-TEST
-
   const raw_ptr<aura::Env> env_;
   base::ScopedMultiSourceObservation<aura::Window, aura::WindowObserver>
       observation_manager_{this};
@@ -154,18 +150,6 @@ ShadowController::Impl* ShadowController::Impl::GetInstance(aura::Env* env) {
   }
 
   return new Impl(env);
-}
-
-bool ShadowController::Impl::IsShadowVisibleForWindow(aura::Window* window) {
-  if (!observation_manager_.IsObservingSource(window))
-    return false;
-  ui::Shadow* shadow = GetShadowForWindow(window);
-  return shadow && shadow->layer()->visible();
-}
-
-void ShadowController::Impl::UpdateShadowForWindow(aura::Window* window) {
-  DCHECK(observation_manager_.IsObservingSource(window));
-  HandlePossibleShadowVisibilityChange(window);
 }
 
 void ShadowController::Impl::OnWindowInitialized(aura::Window* window) {
@@ -357,11 +341,6 @@ void ShadowController::Impl::CreateShadowForWindow(aura::Window* window) {
   }
 }
 
-bool ShadowController::Impl::IsObservingWindowForTest(
-    aura::Window* window) const {
-  return observation_manager_.IsObservingSource(window);
-}
-
 ShadowController::Impl::Impl(aura::Env* env)
     : env_(env), observation_manager_(this) {
   GetInstances()->insert(this);
@@ -402,22 +381,10 @@ ShadowController::~ShadowController() {
   activation_client_->RemoveObserver(this);
 }
 
-bool ShadowController::IsShadowVisibleForWindow(aura::Window* window) {
-  return impl_->IsShadowVisibleForWindow(window);
-}
-
-void ShadowController::UpdateShadowForWindow(aura::Window* window) {
-  impl_->UpdateShadowForWindow(window);
-}
-
 void ShadowController::OnWindowActivated(ActivationReason reason,
                                          aura::Window* gained_active,
                                          aura::Window* lost_active) {
   impl_->OnWindowActivated(reason, gained_active, lost_active);
-}
-
-bool ShadowController::IsObservingWindowForTest(aura::Window* window) const {
-  return impl_->IsObservingWindowForTest(window);  // IN-TEST
 }
 
 }  // namespace wm

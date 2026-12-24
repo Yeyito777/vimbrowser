@@ -9,7 +9,6 @@
 
 #include "base/observer_list.h"
 #include "ui/events/platform/platform_event_dispatcher.h"
-#include "ui/events/platform/platform_event_observer.h"
 #include "ui/events/platform/scoped_event_dispatcher.h"
 
 namespace ui {
@@ -32,7 +31,6 @@ PlatformEventSource::PlatformEventSource()
 
 PlatformEventSource::~PlatformEventSource() {
   CHECK_EQ(this, event_source);
-  observers_.Notify(&PlatformEventObserver::PlatformEventSourceDestroying);
 }
 
 PlatformEventSource* PlatformEventSource::GetInstance() {
@@ -64,21 +62,9 @@ std::unique_ptr<ScopedEventDispatcher> PlatformEventSource::OverrideDispatcher(
                                                  dispatcher);
 }
 
-void PlatformEventSource::AddPlatformEventObserver(
-    PlatformEventObserver* observer) {
-  CHECK(observer);
-  observers_.AddObserver(observer);
-}
-
-void PlatformEventSource::RemovePlatformEventObserver(
-    PlatformEventObserver* observer) {
-  observers_.RemoveObserver(observer);
-}
-
 uint32_t PlatformEventSource::DispatchEvent(PlatformEvent platform_event) {
   uint32_t action = POST_DISPATCH_PERFORM_DEFAULT;
 
-  observers_.Notify(&PlatformEventObserver::WillProcessEvent, platform_event);
   // Give the overridden dispatcher a chance to dispatch the event first.
   if (overridden_dispatcher_)
     action = overridden_dispatcher_->DispatchEvent(platform_event);
@@ -91,7 +77,6 @@ uint32_t PlatformEventSource::DispatchEvent(PlatformEvent platform_event) {
         break;
     }
   }
-  observers_.Notify(&PlatformEventObserver::DidProcessEvent, platform_event);
 
   overridden_dispatcher_restored_ = false;
 

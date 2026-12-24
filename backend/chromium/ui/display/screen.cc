@@ -94,11 +94,6 @@ bool Screen::GetDisplayWithDisplayId(int64_t display_id,
   return false;
 }
 
-std::string Screen::GetCurrentWorkspace() {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return {};
-}
-
 base::ListValue Screen::GetGpuExtraInfo(
     const gfx::GpuExtraInfo& gpu_extra_info) {
   return base::ListValue();

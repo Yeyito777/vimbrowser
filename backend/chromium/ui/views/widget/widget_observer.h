@@ -31,10 +31,6 @@ class VIEWS_EXPORT WidgetObserver : public base::CheckedObserver {
   // details.
   virtual void OnWidgetClosing(Widget* widget) {}
 
-  // Invoked after notification is received from the event loop that the native
-  // widget has been created.
-  virtual void OnWidgetCreated(Widget* widget) {}
-
   // The destroying event occurs immediately before the widget is destroyed.
   // This typically occurs asynchronously with respect the the close request, as
   // a result of a later invocation from the event loop.
@@ -53,38 +49,15 @@ class VIEWS_EXPORT WidgetObserver : public base::CheckedObserver {
   // constructors.
   virtual void OnWidgetDestroyed(Widget* widget) {}
 
-  // Called before RunShellDrag() is called and after it returns.
-  virtual void OnWidgetDragWillStart(Widget* widget) {}
-  virtual void OnWidgetDragComplete(Widget* widget) {}
-
   // Called when Widget::IsVisible() changed.
   virtual void OnWidgetVisibilityChanged(Widget* widget, bool visible) {}
 
-  // Called when Widget::IsVisibleOnScreen() changed. Only supported on macOS.
-  // TODO(crbug.com/410938804): supports other platforms.
-  virtual void OnWidgetVisibilityOnScreenChanged(Widget* widget, bool visible) {
-  }
-
   virtual void OnWidgetActivationChanged(Widget* widget, bool active) {}
-
-  // Invoked when any widget within the tree, rooted at `root_widget`, becomes
-  // active. A widget tree is considered active if any widget in the tree is
-  // active. `active_widget` is the widget that has just become active.
-  virtual void OnWidgetTreeActivated(Widget* root_widget,
-                                     Widget* active_widget) {}
 
   virtual void OnWidgetBoundsChanged(Widget* widget,
                                      const gfx::Rect& new_bounds) {}
 
-  // Invoked when the user started resizing the window.
-  virtual void OnWidgetUserResizeStarted() {}
-
-  // Invoked when the user stopped resizing the window.
-  virtual void OnWidgetUserResizeEnded() {}
-
   virtual void OnWidgetThemeChanged(Widget* widget) {}
-
-  virtual void OnWidgetSizeConstraintsChanged(Widget* widget) {}
 
   // Invoked when a display-state affecting change happens. This can happen when
   // either `ui::mojom::WindowShowState` or `ui::PlatformWindowState` changes
@@ -97,10 +70,6 @@ class VIEWS_EXPORT WidgetObserver : public base::CheckedObserver {
   // Called when `widget` stopes being the parent of `child`, including when
   // `child` is destroying.
   virtual void OnWidgetChildRemoved(Widget* widget, Widget* child) {}
-
-  // Called when a window-modal child widget's visibility changes.
-  virtual void OnWidgetWindowModalVisibilityChanged(Widget* widget,
-                                                    bool visible) {}
 
  protected:
   ~WidgetObserver() override = default;

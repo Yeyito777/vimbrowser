@@ -75,9 +75,6 @@ struct EVENTS_DEVICES_EXPORT InputDevice {
   uint16_t vendor_id;
   uint16_t product_id;
   uint16_t version;
-
-  // Describe internal state for system log.
-  virtual std::ostream& DescribeForLog(std::ostream& os) const;
 };
 
 }  // namespace ui

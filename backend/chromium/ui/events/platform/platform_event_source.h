@@ -18,7 +18,6 @@
 namespace ui {
 
 class PlatformEventDispatcher;
-class PlatformEventObserver;
 class ScopedEventDispatcher;
 
 // PlatformEventSource receives events from a source and dispatches the events
@@ -60,22 +59,12 @@ class EVENTS_EXPORT PlatformEventSource {
   std::unique_ptr<ScopedEventDispatcher> OverrideDispatcher(
       PlatformEventDispatcher* dispatcher);
 
-  void AddPlatformEventObserver(PlatformEventObserver* observer);
-  void RemovePlatformEventObserver(PlatformEventObserver* observer);
-
   // Creates PlatformEventSource and sets it as a thread-local singleton.
   static std::unique_ptr<PlatformEventSource> CreateDefault();
 
   virtual void ResetStateForTesting() {}
 
  protected:
-  // TODO(crbug.com/484371187): Investigate if reentrancy can be removed.
-  // See comment for `PlatformEventDispatcherList`.
-  using PlatformEventObserverList = base::ObserverList<
-      PlatformEventObserver,
-      /*check_empty=*/false,
-      base::ObserverListReentrancyPolicy::kAllowReentrancyUntriaged>::Unchecked;
-
   PlatformEventSource();
 
   // Dispatches |platform_event| to the dispatchers. If there is an override
@@ -84,8 +73,6 @@ class EVENTS_EXPORT PlatformEventSource {
   // returned value if the event-source should stop dispatching events at the
   // current message-loop iteration.
   virtual uint32_t DispatchEvent(PlatformEvent platform_event);
-
-  PlatformEventObserverList& observers() { return observers_; }
 
  private:
   friend class ScopedEventDispatcher;
@@ -117,8 +104,6 @@ class EVENTS_EXPORT PlatformEventSource {
   bool overridden_dispatcher_restored_;
 
   static bool ignore_native_platform_events_;
-
-  PlatformEventObserverList observers_;
 };
 
 }  // namespace ui

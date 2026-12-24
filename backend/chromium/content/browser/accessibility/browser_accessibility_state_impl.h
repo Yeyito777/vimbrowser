@@ -70,13 +70,7 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   void SetActivationFromPlatformEnabled(bool enabled) override;
   void NotifyWebContentsPreferencesChanged() const override;
 
-  // ui::AXPlatform::Delegate:
-  void OnMinimalPropertiesUsed() override;
-  void OnPropertiesUsedInBrowserUI() override;
-  void OnPropertiesUsedInWebContent() override;
-  void OnInlineTextBoxesUsedInWebContent() override;
   void OnExtendedPropertiesUsedInWebContent() override;
-  void OnHTMLAttributesUsed() override;
   void OnActionFromAssistiveTech() override;
 
   // Notifies listeners that the focused element changed inside a WebContents.

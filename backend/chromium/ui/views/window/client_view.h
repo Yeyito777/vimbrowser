@@ -55,14 +55,6 @@ class VIEWS_EXPORT ClientView : public View {
   // corner of resizable dialog boxes.
   virtual int NonClientHitTest(const gfx::Point& point);
 
-  // Updates the ClientView's contents as part of rounding the window.
-  // Some platforms, such as ChromeOS, do not have borders surrounding
-  // ClientView part of the FrameView. Therefore, the
-  // FrameView has to delegate part of the rounding logic to the
-  // ClientView.
-  virtual void UpdateWindowRoundedCorners(
-      const gfx::RoundedCornersF& window_radii);
-
   // Overridden from View:
   gfx::Size CalculatePreferredSize(
       const SizeBounds& available_size) const override;

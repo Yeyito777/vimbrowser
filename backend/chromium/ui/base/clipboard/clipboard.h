@@ -247,9 +247,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) Clipboard
   // time is unknown, returns Time::Time().
   virtual base::Time GetLastModifiedTime() const;
 
-  // Resets the clipboard last modified time to Time::Time().
-  virtual void ClearLastModifiedTime();
-
   // Reads the web custom format map (which is in JSON format) from the
   // clipboard if it's available. Parses the JSON string that has the mapping of
   // MIME type to custom format name and fetches the list of custom MIME types.

@@ -1072,12 +1072,6 @@ void WebContentsViewAura::OnWindowOcclusionChanged(
   UpdateWebContentsVisibility();
 }
 
-bool WebContentsViewAura::HasHitTestMask() const {
-  return false;
-}
-
-void WebContentsViewAura::GetHitTestMask(SkPath* mask) const {}
-
 ////////////////////////////////////////////////////////////////////////////////
 // WebContentsViewAura, ui::EventHandler implementation:
 

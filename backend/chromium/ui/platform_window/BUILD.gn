@@ -8,7 +8,6 @@ component("platform_window") {
   sources = [
     "extensions/workspace_extension.cc",
     "extensions/workspace_extension.h",
-    "extensions/workspace_extension_delegate.h",
     "platform_window.cc",
     "platform_window.h",
     "platform_window_delegate.cc",

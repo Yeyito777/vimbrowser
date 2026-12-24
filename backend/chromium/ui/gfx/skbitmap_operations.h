@@ -69,10 +69,6 @@ class COMPONENT_EXPORT(GFX) SkBitmapOperations {
                                     int src_x, int src_y,
                                     int dst_w, int dst_h);
 
-  // Makes a bitmap half has large in each direction by averaging groups of
-  // 4 pixels. This is one step in generating a mipmap.
-  static SkBitmap DownsampleByTwo(const SkBitmap& bitmap);
-
   // Create a bitmap by combining alpha channel of |bitmap| and color |c|.
   // The image must use the kARGB_8888_Config config.
   static SkBitmap CreateColorMask(const SkBitmap& bitmap, SkColor c);

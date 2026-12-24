@@ -46,8 +46,6 @@ class NativeViewHostMac : public NativeViewHostWrapper,
   void AddedToWidget() override;
   void RemovedFromWidget() override;
   bool SetCornerRadii(const gfx::RoundedCornersF& corner_radii) override;
-  void SetHitTestTopInset(int top_inset) override;
-  int GetHitTestTopInset() const override;
   void InstallClip(int x, int y, int w, int h) override;
   bool HasInstalledClip() override;
   void UninstallClip() override;
@@ -55,13 +53,10 @@ class NativeViewHostMac : public NativeViewHostWrapper,
       override;
   void HideWidget() override;
   void SetFocus() override;
-  gfx::NativeView GetNativeViewContainer() const override;
   gfx::NativeViewAccessible GetNativeViewAccessible() override;
   ui::Cursor GetCursor(int x, int y) override;
   void SetVisible(bool visible) override;
   void SetParentAccessible(gfx::NativeViewAccessible) override;
-  gfx::NativeViewAccessible GetParentAccessible() override;
-  ui::Layer* GetUILayer() override;
 
  private:
   // Return the NativeWidgetMacNSWindowHost for this hosted view.

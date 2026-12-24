@@ -22,16 +22,8 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) X11Extension {
   // Returns whether an XSync extension is available at the current platform.
   virtual bool IsSyncExtensionAvailable() const = 0;
 
-  // Returns a best-effort guess as to whether the WM is tiling (true) or
-  // stacking (false).
-  virtual bool IsWmTiling() const = 0;
-
   // Handles CompleteSwapAfterResize event coming from the compositor observer.
   virtual void OnCompleteSwapAfterResize(const gfx::Size& new_size) = 0;
-
-  // Returns the current bounds in terms of the X11 Root Window including the
-  // borders provided by the window manager (if any).
-  virtual gfx::Rect GetXRootWindowOuterBounds() const = 0;
 
   // Asks X11 to lower the Xwindow down the stack so that it does not obscure
   // any sibling windows.

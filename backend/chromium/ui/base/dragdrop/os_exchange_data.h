@@ -85,7 +85,6 @@ class COMPONENT_EXPORT(UI_BASE) OSExchangeData {
   // - track the origin where the drag data came from.
   void MarkRendererTaintedFromOrigin(const url::Origin& origin);
   bool IsRendererTainted() const;
-  std::optional<url::Origin> GetRendererTaintedOrigin() const;
 
   // Marks drag data as from privileged WebContents. This is used to
   // make sure non-privileged WebContents will not accept drop data from
@@ -106,8 +105,6 @@ class COMPONENT_EXPORT(UI_BASE) OSExchangeData {
   void SetString(std::u16string_view data);
   // A URL can have an optional title in some exchange formats.
   void SetURL(const GURL& url, std::u16string_view title);
-  // A full path to a file.
-  void SetFilename(const base::FilePath& path);
   // Full path to one or more files. See also SetFilenames() in Provider.
   void SetFilenames(
       const std::vector<FileInfo>& file_names);
