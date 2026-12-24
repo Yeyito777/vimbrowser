@@ -51,8 +51,8 @@ if (enable_nasm) {
 config("public_dav1d_config") {
   include_dirs = [ "version" ]
 
-  # Disable internal dav1d logs in the official build to save storage.
-  if (is_official_build) {
+  # Disable internal dav1d logs in release builds to save storage.
+  if (is_official_build || !is_debug) {
     defines = [ "CONFIG_LOG=0" ]
   } else {
     defines = [ "CONFIG_LOG=1" ]

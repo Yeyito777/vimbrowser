@@ -205,8 +205,8 @@ target(link_target_type, "ffmpeg_internal") {
     configs += [ "//build/config/sanitizers:cfi_icall_disable" ]
   }
 
-  # Disable internal ffmpeg logs in the official build; this saves ~158kb.
-  if (is_official_build) {
+  # Disable internal ffmpeg logs in release builds; this saves ~158kb.
+  if (is_official_build || !is_debug) {
     defines += [ "CHROMIUM_NO_LOGGING" ]
   }
 
