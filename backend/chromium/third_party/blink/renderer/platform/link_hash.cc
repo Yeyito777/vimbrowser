@@ -58,16 +58,6 @@ static bool ResolveRelative(const KURL& base,
                               relative.View16(), nullptr, buffer, &parsed);
 }
 
-LinkHash VisitedLinkHash(const KURL& base, const AtomicString& relative) {
-  if (relative.IsNull())
-    return 0;
-  url::RawCanonOutput<2048> buffer;
-  if (!ResolveRelative(base, relative.GetString(), &buffer))
-    return 0;
-
-  return Platform::Current()->VisitedLinkHash(buffer.view());
-}
-
 LinkHash PartitionedVisitedLinkFingerprint(
     const KURL& base_link_url,
     const AtomicString& relative_link_url,

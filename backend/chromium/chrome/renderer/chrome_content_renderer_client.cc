@@ -516,12 +516,6 @@ bool ChromeContentRendererClient::IsPrefetchOnly(
   return prerender::NoStatePrefetchHelper::IsPrefetching(render_frame);
 }
 
-uint64_t ChromeContentRendererClient::VisitedLinkHash(
-    std::string_view canonical_url) {
-  return chrome_observer_->visited_link_reader()->ComputeURLFingerprint(
-      canonical_url);
-}
-
 uint64_t ChromeContentRendererClient::PartitionedVisitedLinkFingerprint(
     std::string_view canonical_link_url,
     const net::SchemefulSite& top_level_site,

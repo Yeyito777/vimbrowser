@@ -77,7 +77,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
   // blink::Platform implementation.
   blink::WebSandboxSupport* GetSandboxSupport() override;
   virtual bool sandboxEnabled();
-  uint64_t VisitedLinkHash(std::string_view canonical_url) override;
   uint64_t PartitionedVisitedLinkFingerprint(
       std::string_view canonical_link_url,
       const net::SchemefulSite& top_level_site,

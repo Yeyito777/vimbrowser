@@ -32,7 +32,6 @@
 
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
-#include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/platform/platform.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element_traversal.h"
@@ -66,20 +65,10 @@ static inline const AtomicString& LinkAttribute(const Element& element) {
   return SVGURIReference::LegacyHrefString(To<SVGElement>(element));
 }
 
-static inline LinkHash UnpartitionedLinkHashForElement(
+static inline LinkHash LinkHashForElement(
     const Element& element,
-    const AtomicString& attribute) {
-  // TODO(crbug.com/369219144): Should this be DynamicTo<HTMLAnchorElementBase>?
-  if (auto* anchor = DynamicTo<HTMLAnchorElement>(element))
-    return anchor->VisitedLinkHash();
-  return VisitedLinkHash(
-      element.GetDocument().BaseURL(),
-      attribute.IsNull() ? LinkAttribute(element) : attribute);
-}
-
-static inline LinkHash PartitionedLinkHashForElement(
-    const Element& element,
-    const AtomicString& attribute) {
+    const AtomicString& attribute = AtomicString()) {
+  DCHECK(attribute.IsNull() || LinkAttribute(element) == attribute);
   // TODO(crbug.com/369219144): Should this be DynamicTo<HTMLAnchorElementBase>?
   if (auto* anchor = DynamicTo<HTMLAnchorElement>(element)) {
     return anchor->PartitionedVisitedLinkFingerprint();
@@ -104,16 +93,6 @@ static inline LinkHash PartitionedLinkHashForElement(
   // sometimes be referred to as a LinkHash.
   return PartitionedVisitedLinkFingerprint(base_link_url, relative_link_url,
                                            top_level_site, frame_origin);
-}
-
-static inline LinkHash LinkHashForElement(
-    const Element& element,
-    const AtomicString& attribute = AtomicString()) {
-  DCHECK(attribute.IsNull() || LinkAttribute(element) == attribute);
-  return base::FeatureList::IsEnabled(
-             blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks)
-             ? PartitionedLinkHashForElement(element, attribute)
-             : UnpartitionedLinkHashForElement(element, attribute);
 }
 
 VisitedLinkState::VisitedLinkState(const Document& document)
@@ -186,27 +165,20 @@ EInsideLink VisitedLinkState::DetermineLinkStateSlowCase(
   if (attribute.IsNull())
     return EInsideLink::kNotInsideLink;  // This can happen for <img usemap>
 
-  // Cache the feature status to avoid frequent calculation.
-  static const bool are_partitioned_visited_links_enabled =
-      base::FeatureList::IsEnabled(
-          blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks);
-
-  if (are_partitioned_visited_links_enabled) {
-    // In a partitioned :visited model, we don't want to display :visited-ness
-    // inside credentialless iframes.
-    if (GetDocument()
-            .GetExecutionContext()
-            ->GetPolicyContainer()
-            ->GetPolicies()
-            .is_credentialless) {
-      return EInsideLink::kNotInsideLink;
-    }
-    // In a partitioned :visited model, we don't want to display :visited-ness
-    // inside Fenced Frames or any frame which has a Fenced Frame in its
-    // FrameTree.
-    if (GetDocument().GetFrame()->IsInFencedFrameTree()) {
-      return EInsideLink::kNotInsideLink;
-    }
+  // In a partitioned :visited model, we don't want to display :visited-ness
+  // inside credentialless iframes.
+  if (GetDocument()
+          .GetExecutionContext()
+          ->GetPolicyContainer()
+          ->GetPolicies()
+          .is_credentialless) {
+    return EInsideLink::kNotInsideLink;
+  }
+  // In a partitioned :visited model, we don't want to display :visited-ness
+  // inside Fenced Frames or any frame which has a Fenced Frame in its
+  // FrameTree.
+  if (GetDocument().GetFrame()->IsInFencedFrameTree()) {
+    return EInsideLink::kNotInsideLink;
   }
 
   // An empty attribute refers to the document itself which is always

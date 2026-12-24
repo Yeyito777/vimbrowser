@@ -34,8 +34,8 @@ VisitedLinkNavigationThrottle::WillProcessResponse() {
   // <origin, salt> pair to the map, and assign that new salt value to
   // 'commit_params`. If the visited link hashtable is in the middle of being
   // built on the DB thread at the time of our request, `salt` will be set to
-  // std::nullopt. In this case, VisitedLinkWriter will handle sending the
-  // correct salt value after hashtable initialization is complete.
+  // std::nullopt. In this case, PartitionedVisitedLinkWriter will handle sending
+  // the correct salt value after hashtable initialization is complete.
   const std::optional<uint64_t> salt =
       history_service_->GetOrAddOriginSalt(origin_to_commit.value());
   if (salt.has_value()) {

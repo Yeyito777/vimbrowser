@@ -281,11 +281,6 @@ bool RendererBlinkPlatformImpl::sandboxEnabled() {
       switches::kSingleProcess);
 }
 
-uint64_t RendererBlinkPlatformImpl::VisitedLinkHash(
-    std::string_view canonical_url) {
-  return GetContentClient()->renderer()->VisitedLinkHash(canonical_url);
-}
-
 uint64_t RendererBlinkPlatformImpl::PartitionedVisitedLinkFingerprint(
     std::string_view canonical_link_url,
     const net::SchemefulSite& top_level_site,

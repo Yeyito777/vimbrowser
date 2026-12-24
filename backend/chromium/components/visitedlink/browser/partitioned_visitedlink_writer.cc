@@ -8,7 +8,6 @@
 #include <array>
 
 #include "base/compiler_specific.h"
-#include "base/feature_list.h"
 #include "base/logging.h"
 #include "base/memory/read_only_shared_memory_region.h"
 #include "base/memory/scoped_refptr.h"
@@ -24,7 +23,6 @@
 #include "content/public/browser/browser_thread.h"
 #include "net/base/schemeful_site.h"
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
-#include "third_party/blink/public/common/features.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 
@@ -139,19 +137,15 @@ void PartitionedVisitedLinkWriter::TableBuilder::OnVisitedLink(
   // Attempt to add this visited link to the partitioned hashtable.
   const uint64_t salt = GetOrAddLocalOriginSalt(frame_origin);
   fingerprints_.push_back(
-      VisitedLinkWriter::ComputePartitionedFingerprint(link, salt));
+      VisitedLinkCommon::ComputePartitionedFingerprint(link, salt));
 
   // Attempt to add the self-link version of this visited links to the
   // partitioned hashtable if the feature is enabled.
-  if (base::FeatureList::IsEnabled(
-          blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks)) {
-    std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
-    if (self_link.has_value()) {
-      const uint64_t self_salt =
-          GetOrAddLocalOriginSalt(self_link->frame_origin);
-      fingerprints_.push_back(VisitedLinkWriter::ComputePartitionedFingerprint(
-          self_link.value(), self_salt));
-    }
+  std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
+  if (self_link.has_value()) {
+    const uint64_t self_salt = GetOrAddLocalOriginSalt(self_link->frame_origin);
+    fingerprints_.push_back(VisitedLinkCommon::ComputePartitionedFingerprint(
+        self_link.value(), self_salt));
   }
 }
 
@@ -361,7 +355,7 @@ bool PartitionedVisitedLinkWriter::BuildTableFromDelegate() {
 }
 
 // NOTE: Keep VisitedLinkCommon::IsVisited in sync with this algorithm!
-VisitedLinkWriter::Hash PartitionedVisitedLinkWriter::AddFingerprint(
+VisitedLinkCommon::Hash PartitionedVisitedLinkWriter::AddFingerprint(
     Fingerprint fingerprint,
     bool send_notifications) {
   if (!hash_table_ || table_length_ == 0) {
@@ -585,18 +579,14 @@ void PartitionedVisitedLinkWriter::AddVisitedLink(const VisitedLink& link) {
   // record whether we returned a valid hash index.
   bool did_add_link = (TryToAddVisitedLink(link) != kNullHash);
 
-  // When kPartitionVisitedLinkDatabaseWithSelfLinks is enabled, we attempt to
-  // add <link_url, link_url, link_url> to the in-memory partitioned hashtable
-  // as well.
+  // We also attempt to add <link_url, link_url, link_url> to the in-memory
+  // partitioned hashtable as well.
   bool did_add_self_link = false;
-  if (base::FeatureList::IsEnabled(
-          blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks)) {
-    std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
-    if (self_link.has_value()) {
-      // Attempt to add the self-link and record whether we returned a valid
-      // hash index.
-      did_add_self_link = (TryToAddVisitedLink(self_link.value()) != kNullHash);
-    }
+  std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
+  if (self_link.has_value()) {
+    // Attempt to add the self-link and record whether we returned a valid
+    // hash index.
+    did_add_self_link = (TryToAddVisitedLink(self_link.value()) != kNullHash);
   }
 
   // If we have added a link and/or a self-link, we need to call
@@ -609,7 +599,7 @@ void PartitionedVisitedLinkWriter::AddVisitedLink(const VisitedLink& link) {
   }
 }
 
-VisitedLinkWriter::Hash PartitionedVisitedLinkWriter::TryToAddVisitedLink(
+VisitedLinkCommon::Hash PartitionedVisitedLinkWriter::TryToAddVisitedLink(
     const VisitedLink& link) {
   // Extra check that we are not incognito. This should not happen.
   // TODO(boliu): Move this check to HistoryService when IsOffTheRecord is
@@ -675,10 +665,6 @@ void PartitionedVisitedLinkWriter::DeleteVisitedLinks(
     return;
   }
 
-  // Cache the feature status to avoid frequent calculation.
-  const bool are_self_links_enabled = base::FeatureList::IsEnabled(
-      blink::features::kPartitionVisitedLinkDatabaseWithSelfLinks);
-
   // Notify reader instances that hashtable state has changed.
   listener_->Reset(false);
 
@@ -696,17 +682,15 @@ void PartitionedVisitedLinkWriter::DeleteVisitedLinks(
       // list.
       added_during_build_.erase(link);
 
-      // If self-links are enabled, we have added links to the in-memory
+      // We have added self-links to the in-memory
       // partitioned hashtable that do not exist in the VisitedLinkDatabase. As
       // a result, we must construct the self-link counterpart to each of these
       // VisitedLinks deleted from the VisitedLinkDatabase, so that both the
       // link and self-link are removed from the partitioned hashtable.
-      if (are_self_links_enabled) {
-        std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
-        if (self_link.has_value()) {
-          deleted_during_build_.insert(self_link.value());
-          added_during_build_.erase(self_link.value());
-        }
+      std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
+      if (self_link.has_value()) {
+        deleted_during_build_.insert(self_link.value());
+        added_during_build_.erase(self_link.value());
       }
     }
     return;
@@ -725,22 +709,20 @@ void PartitionedVisitedLinkWriter::DeleteVisitedLinks(
     deleted_fingerprints.insert(
         ComputePartitionedFingerprint(link, salt.value()));
 
-    // If self-links are enabled, we have added links to the in-memory
+    // We have added self-links to the in-memory
     // partitioned hashtable that do not exist in the VisitedLinkDatabase. As
     // a result, we must construct the self-link counterpart to each of these
     // VisitedLinks deleted from the VisitedLinkDatabase, so that both the
     // link and self-link are removed from the partitioned hashtable.
-    if (are_self_links_enabled) {
-      std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
-      if (self_link.has_value()) {
-        const std::optional<uint64_t> self_salt =
-            GetOrAddOriginSalt(self_link->frame_origin);
-        if (!self_salt.has_value()) {
-          continue;
-        }
-        deleted_fingerprints.insert(ComputePartitionedFingerprint(
-            self_link.value(), self_salt.value()));
+    std::optional<VisitedLink> self_link = link.MaybeCreateSelfLink();
+    if (self_link.has_value()) {
+      const std::optional<uint64_t> self_salt =
+          GetOrAddOriginSalt(self_link->frame_origin);
+      if (!self_salt.has_value()) {
+        continue;
       }
+      deleted_fingerprints.insert(
+          ComputePartitionedFingerprint(self_link.value(), self_salt.value()));
     }
   }
   DeleteFingerprintsFromCurrentTable(deleted_fingerprints);

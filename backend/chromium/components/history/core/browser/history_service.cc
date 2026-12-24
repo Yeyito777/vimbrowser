@@ -292,20 +292,9 @@ void HistoryService::AddPage(HistoryAddPageArgs add_page_args) {
   std::erase_if(add_page_args.redirects,
                 [this](const GURL& url) { return !CanAddURL(url); });
 
-  // Inform `visit_delegate_` of all links and redirects for the unpartitioned
-  // table. The `visit_delegate_` is informed of partitioned links and redirects
-  // via HistoryBackend::AddPage.
+  // The `visit_delegate_` is informed of partitioned links and redirects via
+  // HistoryBackend::AddPage.
   if (visit_delegate_) {
-    if (!add_page_args.redirects.empty()) {
-      // We should not be asked to add a page in the middle of a redirect chain,
-      // and thus add_page_args.url should be the last element in the array
-      // add_page_args.redirects which mean we can use VisitDelegate::AddURLs()
-      // with the whole array.
-      DCHECK_EQ(add_page_args.url, add_page_args.redirects.back());
-      visit_delegate_->AddURLs(add_page_args.redirects);
-    } else {
-      visit_delegate_->AddURL(add_page_args.url);
-    }
     LogTransitionMetricsForVisit(add_page_args.transition);
   }
 
@@ -833,28 +822,11 @@ void HistoryService::NotifyDeletions(const DeletionInfo& deletion_info) {
   if (!backend_task_runner_)
     return;
 
-  // Inform the VisitDelegate of the deleted URLs. We will inform the delegate
-  // of added URLs as soon as we get the add notification (we don't have to wait
-  // for the backend, which allows us to be faster to update the state).
-  //
-  // For deleted URLs, we don't typically know what will be deleted since
-  // delete notifications are by time. We would also like to be more
-  // respectful of privacy and never tell the user something is gone when it
-  // isn't. Therefore, we update the delete URLs after the fact.
-  if (visit_delegate_) {
-    if (deletion_info.IsAllHistory()) {
-      visit_delegate_->DeleteAllURLs();
-      visit_delegate_->DeleteAllVisitedLinks();
-    } else {
-      std::vector<GURL> urls;
-      urls.reserve(deletion_info.deleted_rows().size());
-      for (const auto& row : deletion_info.deleted_rows())
-        urls.push_back(row.url());
-      visit_delegate_->DeleteURLs(urls);
-      // The deletion of individual VisitedLinks is completed by the
-      // ExpireHistoryBackend class, so we don't need to duplicate that behavior
-      // here.
-    }
+  // The deletion of individual VisitedLinks is completed by the
+  // ExpireHistoryBackend class, so we don't need to duplicate that behavior
+  // here.
+  if (visit_delegate_ && deletion_info.IsAllHistory()) {
+    visit_delegate_->DeleteAllVisitedLinks();
   }
 
   for (HistoryServiceObserver& observer : observers_)

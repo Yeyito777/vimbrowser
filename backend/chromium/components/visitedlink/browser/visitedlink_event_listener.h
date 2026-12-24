@@ -13,7 +13,6 @@
 #include "base/scoped_multi_source_observation.h"
 #include "base/timer/timer.h"
 #include "components/visitedlink/browser/partitioned_visitedlink_writer.h"
-#include "components/visitedlink/browser/visitedlink_writer.h"
 #include "content/public/browser/render_process_host_creation_observer.h"
 #include "content/public/browser/render_process_host_observer.h"
 #include "content/public/browser/render_widget_host_observer.h"
@@ -31,13 +30,10 @@ class VisitedLinkUpdater;
 // messages to the renderers.
 class VisitedLinkEventListener
     : public PartitionedVisitedLinkWriter::Listener,
-      public VisitedLinkWriter::Listener,
       public content::RenderProcessHostCreationObserver,
       public content::RenderProcessHostObserver,
       public content::RenderWidgetHostObserver {
  public:
-  explicit VisitedLinkEventListener(content::BrowserContext* browser_context);
-
   // Used by PartitionedVisitedLinkWriter to provide and store a raw pointer to
   // the owning object.
   VisitedLinkEventListener(content::BrowserContext* browser_context,
@@ -48,9 +44,9 @@ class VisitedLinkEventListener
 
   ~VisitedLinkEventListener() override;
 
-  // (Partitioned)VisitedLinkWriter::Listener overrides.
+  // PartitionedVisitedLinkWriter::Listener overrides.
   void NewTable(base::ReadOnlySharedMemoryRegion* table_region) override;
-  void Add(VisitedLinkWriter::Fingerprint fingerprint) override;
+  void Add(VisitedLinkCommon::Fingerprint fingerprint) override;
   void Reset(bool invalidate_hashes) override;
   void UpdateOriginSalts() override;
 
@@ -94,10 +90,8 @@ class VisitedLinkEventListener
 
   base::ReadOnlySharedMemoryRegion table_region_;
 
-  // When constructed by a PartitionedVisitedLinkWriter, serves as pointer
-  // to owner - client is responsible for keeping this pointer valid
-  // during the lifetime of this VisitedLinkEventListener. Pointer is null if
-  // constructed by an unpartitioned VisitedLinkWriter.
+  // Pointer to owner - client is responsible for keeping this pointer valid
+  // during the lifetime of this VisitedLinkEventListener.
   raw_ptr<PartitionedVisitedLinkWriter> partitioned_writer_;
 
   // Used to filter RENDERER_PROCESS_CREATED notifications to renderers that

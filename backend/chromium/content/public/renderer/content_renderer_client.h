@@ -256,7 +256,6 @@ class CONTENT_EXPORT ContentRendererClient {
   virtual bool IsPrefetchOnly(RenderFrame* render_frame);
 
   // See blink::Platform.
-  virtual uint64_t VisitedLinkHash(std::string_view canonical_url);
   virtual uint64_t PartitionedVisitedLinkFingerprint(
       std::string_view canonical_link_url,
       const net::SchemefulSite& top_level_site,

@@ -9,8 +9,6 @@
 #include <optional>
 #include <vector>
 
-class GURL;
-
 namespace url {
 class Origin;
 }
@@ -41,18 +39,6 @@ class VisitDelegate {
   // Called once HistoryService initialization is complete. Returns true if the
   // initialization succeeded, false otherwise.
   virtual bool Init(HistoryService* history_service) = 0;
-
-  // Called when an URL is recorded by HistoryService.
-  virtual void AddURL(const GURL& url) = 0;
-
-  // Called when a list of URLs are recorded by HistoryService.
-  virtual void AddURLs(const std::vector<GURL>& urls) = 0;
-
-  // Called when a list of URLs are removed from HistoryService.
-  virtual void DeleteURLs(const std::vector<GURL>& urls) = 0;
-
-  // Called when all URLs are removed from HistoryService.
-  virtual void DeleteAllURLs() = 0;
 
   // Called when a partitioned visited link is recorded by HistoryService.
   virtual void AddVisitedLink(const VisitedLink& link) = 0;

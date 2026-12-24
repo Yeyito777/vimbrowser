@@ -28,11 +28,9 @@ class Origin;
 
 namespace visitedlink {
 
-using LinkSalt = std::array<uint8_t, 8>;
-
 // A multiprocess-safe database of the visited links for the browser. There
 // should be exactly one process that has write access (implemented by
-// VisitedLinkWriter), while all other processes should be read-only
+// PartitionedVisitedLinkWriter), while all other processes should be read-only
 // (implemented by VisitedLinkReader). These other processes add links by
 // calling the writer process to add them for it. The writer may also notify the
 // readers to replace their table when the table is resized.
@@ -76,15 +74,8 @@ class VisitedLinkCommon {
 
   virtual ~VisitedLinkCommon();
 
-  // Returns the fingerprint for the given URL.
-  Fingerprint ComputeURLFingerprint(std::string_view canonical_url) const {
-    return ComputeURLFingerprint(canonical_url, salt_);
-  }
-
   // Looks up the given key in the table. Returns true if found. Does not
   // modify the hashtable.
-  bool IsVisited(std::string_view canonical_url) const;
-  bool IsVisited(const GURL& url) const;
   // To check if a link is visited in a partitioned table, callers MUST
   // provide <link url, top-level site, frame origin> AND the origin salt.
   bool IsVisited(const VisitedLink& link, uint64_t salt);
@@ -104,23 +95,6 @@ class VisitedLinkCommon {
 #endif
 
  protected:
-  // This structure is at the beginning of the unpartitioned shared memory so
-  // that the readers can get stats on the table.
-  struct SharedHeader {
-    // see goes into table_length_
-    uint32_t length;
-
-    // goes into salt_
-    LinkSalt salt;
-
-    // Padding to ensure the Fingerprint table is aligned. Without this, reading
-    // from the table causes unaligned reads.
-    uint8_t padding[4];
-  };
-
-  static_assert(sizeof(SharedHeader) % alignof(Fingerprint) == 0,
-                "Fingerprint must be aligned when placed after SharedHeader");
-
   // This structure is at the beginning of the partitioned shared memory so that
   // the readers can get stats on the table. We do not include a salt in this
   // shared header, as the salts are generated per-origin for the partitioned
@@ -147,13 +121,6 @@ class VisitedLinkCommon {
       return kNullFingerprint;
     return UNSAFE_TODO(hash_table_[table_offset]);
   }
-
-  // Computes the fingerprint of the given canonical URL. It is static so the
-  // same algorithm can be re-used by the table rebuilder, so you will have to
-  // pass the salt as a parameter. See the non-static version above if you
-  // want to use the current class' salt.
-  static Fingerprint ComputeURLFingerprint(std::string_view canonical_url,
-                                           LinkSalt salt);
 
   // Computes the fingerprint of the given VisitedLink using the provided
   // per-origin `salt`.
@@ -188,9 +155,6 @@ class VisitedLinkCommon {
 
   // the number of items in the hash table
   int32_t table_length_ = 0;
-
-  // salt used for each URL when computing the fingerprint
-  LinkSalt salt_ = {};
 };
 
 }  // namespace visitedlink

@@ -9,8 +9,6 @@ static_library("browser") {
     "visitedlink_delegate.h",
     "visitedlink_event_listener.cc",
     "visitedlink_event_listener.h",
-    "visitedlink_writer.cc",
-    "visitedlink_writer.h",
   ]
 
   deps = [

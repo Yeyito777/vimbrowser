@@ -83,7 +83,6 @@ class CORE_EXPORT HTMLAnchorElementBase : public HTMLElement,
     return static_cast<DOMTokenList&>(*rel_list_);
   }
 
-  LinkHash VisitedLinkHash() const;
   LinkHash PartitionedVisitedLinkFingerprint() const;
   void InvalidateCachedVisitedLinkHash() { cached_visited_link_hash_ = 0; }
 
@@ -160,14 +159,6 @@ struct DowncastTraits<HTMLAnchorElementBase> {
            IsA<HTMLAnchorElementBase>(UnsafeTo<HTMLElement>(node));
   }
 };
-
-inline LinkHash HTMLAnchorElementBase::VisitedLinkHash() const {
-  if (!cached_visited_link_hash_) {
-    cached_visited_link_hash_ = blink::VisitedLinkHash(
-        GetDocument().BaseURL(), FastGetAttribute(html_names::kHrefAttr));
-  }
-  return cached_visited_link_hash_;
-}
 
 inline LinkHash HTMLAnchorElementBase::PartitionedVisitedLinkFingerprint()
     const {
