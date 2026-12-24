@@ -298,7 +298,7 @@ AtomicStringTable& AtomicStringTable::Instance() {
 
 AtomicStringTable::AtomicStringTable() {
   base::AutoLock auto_lock(lock_);
-  for (StringImpl* string : StringImpl::AllStaticStrings().Values()) {
+  for (StringImpl* string : StringImpl::AllStaticStrings()) {
     DCHECK(string->length());
     AddNoLock(string);
   }

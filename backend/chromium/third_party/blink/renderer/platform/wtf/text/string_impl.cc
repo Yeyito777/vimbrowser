@@ -274,11 +274,10 @@ StringImpl* StringImpl::CreateStatic(base::span<const char> string) {
   unsigned hash =
       StringHasher::ComputeHashAndMaskTop8Bits(string.data(), string.size());
 
-  StaticStringsTable::const_iterator it = StaticStrings().find(hash);
+  auto it = StaticStrings().Find<StaticStringTranslator>(
+      StaticStringKey<LChar>{base::as_bytes(string), hash});
   if (it != StaticStrings().end()) {
-    DCHECK_EQ(base::as_string_view(it->value->Span8()),
-              base::as_string_view(string));
-    return it->value;
+    return *it;
   }
   const wtf_size_t narrowed_length = static_cast<wtf_size_t>(string.size());
 
@@ -298,7 +297,7 @@ StringImpl* StringImpl::CreateStatic(base::span<const char> string) {
   DCHECK(IsMainThread());
   highest_static_string_length_ =
       std::max(highest_static_string_length_, narrowed_length);
-  StaticStrings().insert(hash, impl);
+  StaticStrings().insert(impl);
   WTF_ANNOTATE_BENIGN_RACE(impl,
                            "Benign race on the reference counter of a static "
                            "string created by StringImpl::createStatic");
