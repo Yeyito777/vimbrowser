@@ -1,5 +1,96 @@
 # Desktop engine measurements
 
+## Linux release at `38eda64767`
+
+The shipped runtime shrank **22%**, from 223.9 to 174.6 MB. The clean
+engine build took **4m 38s**, down from 6m 44s. Both builds ran on the
+same 192-vCPU AMD EPYC 9R14 machine with empty output directories and the
+action cache disabled. Each revision had one timed build. The timer covers
+GN and `libcef`, excluding packaging and the shell. The runtime includes
+every shipped file in `Release` and excludes test executables.
+
+| Measure | `78795030d4` | `38eda64767` |
+| --- | ---: | ---: |
+| Runtime | 223,874,605 B | 174,596,351 B |
+| Stripped `libcef.so` | 185,412,496 B | 141,241,304 B |
+| Build commands | 31,871 | 30,127 |
+| C and C++ compilations in the graph | 24,279 | 23,252 |
+| Precompiled headers | 9 | 30 |
+| CPU seconds summed over Siso actions | 69,518 | 44,781 |
+
+The largest build gains came from reusing headers and doing less work in
+generators. The [earlier measurements](#desktop-engine-follow-up) cover
+the relocation and unwind changes. Later work shared Blink collection
+growth and tracing code, removed unused imports and language models, and
+applied size optimization to selected browser and UI targets. An experiment
+applying it across the engine slowed DOM and layout work by 16–25%, so that
+configuration was dropped.
+
+### Sessions, layout and workers
+
+The [340-tab fixture](#session-memory) ran in 20 alternating pairs on the
+same host with no other browser or build jobs. The updated browser used
+less total proportional set size (PSS) at every stage in all 20 pairs.
+
+| Median | `78795030d4` | `38eda64767` |
+| --- | ---: | ---: |
+| One page loaded | 281.27 MiB | 255.78 MiB |
+| 12 pages loaded | 532.17 MiB | 486.96 MiB |
+| 12 pages edited | 630.11 MiB | 574.22 MiB |
+| Load the other 11 pages | 1,154 ms | 1,127 ms |
+| Switch and edit | 88.92 ms | 81.59 ms |
+| IPC ready | 223.33 ms | 223.57 ms |
+
+Four alternating runs of the 1,600-card layout probe reduced live Blink
+heap after GC from 9.90 to 8.72 MB on first layout and from 36.31 to
+22.79 MB after eight widths. Repeating a width took 25.95 → 24.50 ms.
+The [text position index](engine.md#layout-memory) accounted for about
+1 MB of the saving in a separate comparison with `a30eafb9b8`.
+
+Across 40 pairs with 32 workers, median private memory growth per worker
+went from 1,015 to 779 KiB at idle and from 1,433 to 1,309 KiB while
+active. Starting the workers took 33.2 → 30.1 ms. The warm JS loop took
+15.4 → 15.3 ms and warm Wasm took 13.05 ms in both builds. First-run JS
+times clustered around 17 and 20 ms in both builds. The median rose from
+19.1 to 20.2 ms, while the mean moved from 18.97 to 19.08 ms. The share
+at or above 19 ms was 20 of 40 versus 22 of 40.
+
+To repeat, use the [commands below](#reproduce) with `--pairs 20` for the
+session test and `--runs 40 --workers 32` for V8. For layout, alternate
+the two binaries in `scripts/measure-engine-resize.py`.
+
+With the shader off, six additional pairs restored 1,000 tabs and loaded
+40 inboxes. Median PSS fell from 1,135 to 1,048 MiB after loading and
+from 1,465 to 1,381 MiB after editing. Five of the six pairs used less
+memory at both stages. Use `--shader off --restore 1000 --tabs 40 --pairs 6`
+with the session test to reproduce this larger workload.
+
+### Component update memory
+
+A separate one-page test measured browser-process anonymous memory just
+before and after loading the same 8.56 MB certificate revocation list.
+Growth fell from 29.2 to 15.2 MiB with short serial numbers stored inline.
+The corresponding 12-page run went from 29.9 to 16.0 MiB. This saving is
+per browser process. The measurements compare `b539371304` and `a1bd0b87ab`
+at 58 and 84 seconds after launch. The update timing and list size can
+vary, so these figures are separate from the session comparisons.
+
+### Shell builds and test turnaround
+
+Two build and test changes followed the engine release. On Linux, with
+12 compile jobs, the static CEF wrapper went from 147 to 118 translation
+units. In a cold build without ccache, wrapper compilation took 7.31 →
+3.86 seconds. With ccache, cold builds took 9.07 → 6.91 seconds and the
+second builds in new directories took 0.18 → 0.15 seconds. Each timing
+is a single sample. Both fresh GCC builds at the same build timestamp
+produced byte-identical browser executables.
+
+The [Linux suite](engine.md#test-a-linux-build) ran the same 80 groups in
+11m 12s serially and 2m 18s with `VIMBROWSER_TEST_JOBS=8`. These times
+include upgrade tests, API exposure comparison, the external CLI and
+the backend checks.
+The build outputs were already present for both runs.
+
 ## Desktop engine follow-up
 
 On the same Linux x64 machine, the runtime went from **223.9 MB to
