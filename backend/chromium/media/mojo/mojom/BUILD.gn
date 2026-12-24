@@ -344,10 +344,6 @@ mojom("media_types") {
           cpp = "::blink::WebFullscreenVideoStatus"
         },
         {
-          mojom = "media.mojom.MediaContainerName"
-          cpp = "::media::container_names::MediaContainerName"
-        },
-        {
           mojom = "media.mojom.MediaContentType"
           cpp = "::media::MediaContentType"
         },
