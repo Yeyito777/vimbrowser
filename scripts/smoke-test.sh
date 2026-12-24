@@ -266,9 +266,11 @@ privacy_sandbox_absent() {
   local r
   r=$(ipc js-base64 "${tab2}" "$(b64 "(()=>{const n=navigator,d=document,w=window;
     const present=[['joinAdInterestGroup',n],['runAdAuction',n],['createAuctionNonce',n],
-      ['sharedStorage',w],['fence',w],['HTMLFencedFrameElement',w],['browsingTopics',d],
+      ['sharedStorage',w],['fence',w],['HTMLFencedFrameElement',w],['FencedFrameConfig',w],
+      ['browsingTopics',d],
       ['hasPrivateToken',d],['attributionSrc',HTMLAnchorElement.prototype]]
       .filter(([k,o])=>k in o).map(([k])=>k);
+    if (!(d.createElement('fencedframe') instanceof HTMLUnknownElement)) present.push('fencedframe');
     return isSecureContext ? (present.length ? 'present:'+present.join(',') : 'absent')
                            : 'insecure';})()")")
   [[ "${r}" == *'"result":"absent"'* ]] || { echo "${r:-<none>}"; return 1; }

@@ -131,7 +131,7 @@ enum SerializationTag : uint8_t {
   kDeprecatedDetectedFaceTag = 'F',
   kDeprecatedDetectedTextTag = 't',
 
-  kFencedFrameConfigTag = 'C',
+  // 'C' was FencedFrameConfig, which was never written to storage.
 
   kDOMExceptionTag = 'x',  // name:String,message:String,stack:String
 

@@ -506,9 +506,6 @@ bool OriginTrialContext::CanEnableTrialFromName(const StringView& trial_name) {
                features::kFledgeBiddingAndAuctionServer);
   }
 
-  if (trial_name == "FencedFrames")
-    return base::FeatureList::IsEnabled(features::kFencedFrames);
-
   if (trial_name == "AdInterestGroupAPI") {
     return base::FeatureList::IsEnabled(
         network::features::kInterestGroupStorage);

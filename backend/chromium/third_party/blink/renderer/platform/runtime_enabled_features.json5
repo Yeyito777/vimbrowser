@@ -2415,20 +2415,6 @@
       status: "test",
     },
     {
-      name: "FencedFramesAPIChanges",
-      // Various new IDL attributes on the <fencedframe> element (such as
-      // `config`, `sandbox`, and `allow`).
-      base_feature_status: "enabled",
-      copied_from_base_feature_if: "enabled_or_overridden",
-      status: "stable",
-    },
-    {
-      name: "FencedFramesDefaultMode",
-      base_feature_status: "disabled",
-      copied_from_base_feature_if: "enabled_or_overridden",
-      public: true,
-    },
-    {
       // Allows fenced frames to access unpartioned data via Shared Storage in
       // exchange for disabling untrusted network access. This is the Blink
       // counterpart of the base::Feature with the same name. Because local

@@ -98,7 +98,6 @@ core_binding_groups = [
     "shadow_root",
   ],
   [
-    "fenced_frame_config",
     "animation",
     "animation_effect",
     "animation_timeline",
@@ -214,7 +213,6 @@ core_binding_groups = [
     "html_title_element",
   ],
   [
-    "html_fenced_frame_element",
     "performance_resource_timing",
     "request",
     "response",
@@ -360,7 +358,6 @@ core_binding_groups = [
   ],
   [
     "navigation",
-    "fence",
     "html_frame_set_element",
     "layout_worklet_global_scope",
     "performance_script_timing",

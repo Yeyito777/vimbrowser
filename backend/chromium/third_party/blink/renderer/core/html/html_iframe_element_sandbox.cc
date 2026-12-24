@@ -6,7 +6,6 @@
 
 #include <algorithm>
 
-#include "third_party/blink/renderer/core/html/fenced_frame/html_fenced_frame_element.h"
 #include "third_party/blink/renderer/core/html/html_frame_owner_element.h"
 #include "third_party/blink/renderer/core/html/html_iframe_element.h"
 #include "third_party/blink/renderer/platform/runtime_enabled_features.h"
@@ -51,8 +50,7 @@ bool IsTokenSupported(const AtomicString& token) {
 HTMLIFrameElementSandbox::HTMLIFrameElementSandbox(
     HTMLFrameOwnerElement* element)
     : DOMTokenList(*element, html_names::kSandboxAttr) {
-  DCHECK(IsA<HTMLIFrameElement>(element) ||
-         IsA<HTMLFencedFrameElement>(element));
+  DCHECK(IsA<HTMLIFrameElement>(element));
 }
 
 bool HTMLIFrameElementSandbox::ValidateTokenValue(

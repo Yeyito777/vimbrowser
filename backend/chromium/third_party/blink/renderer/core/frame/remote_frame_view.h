@@ -92,8 +92,6 @@ class CORE_EXPORT RemoteFrameView final
 
   void Trace(Visitor*) const override;
 
-  void ResetFrozenSize() { frozen_size_ = std::nullopt; }
-
  protected:
   bool NeedsViewportOffset() const override { return true; }
   // This is used to service IntersectionObservers in an OOPIF child document.
@@ -103,9 +101,7 @@ class CORE_EXPORT RemoteFrameView final
 
  private:
   // This function returns the LocalFrameView associated with the parent frame's
-  // local root, or nullptr if the parent frame is not a local frame. For
-  // fenced frames, this will return the local root associated with the fenced
-  // frame's owner.
+  // local root, or nullptr if the parent frame is not a local frame.
   LocalFrameView* ParentLocalRootFrameView() const;
 
   // This provides the rectangle that the embedded compositor should raster
@@ -114,9 +110,6 @@ class CORE_EXPORT RemoteFrameView final
   // animations.
   gfx::Rect ComputeCompositingRect() const;
 
-  // Fetch the frozen size, if any, from the associated LayoutObject.
-  void UpdateFrozenSize();
-
   // The properties and handling of the cycle between RemoteFrame
   // and its RemoteFrameView corresponds to that between LocalFrame
   // and LocalFrameView. Please see the LocalFrameView::frame_ comment for
@@ -124,7 +117,6 @@ class CORE_EXPORT RemoteFrameView final
   Member<RemoteFrame> remote_frame_;
   mojom::blink::ViewportIntersectionState last_intersection_state_;
   gfx::Rect compositing_rect_;
-  std::optional<gfx::Size> frozen_size_;
   float compositing_scale_factor_ = 1.0f;
 
   std::optional<NaturalSizingInfo> natural_sizing_info_;

@@ -38,6 +38,8 @@ JSON5 = f"{BLINK}/platform/runtime_enabled_features.json5"
 # The last revision in which every feature could be switched.
 CONTROL = "86128c35f5"
 PLATFORMS = {"linux": "IS_LINUX", "mac": "IS_MAC"}
+# Features that were on but only applied inside an interface that was off.
+INNER = {"FencedFramesAPIChanges": "HTMLFencedFrameElement"}
 
 STUBS = {
     "build/build_config.h": "",
@@ -341,7 +343,7 @@ def compare_features(platform, control, new):
               for x in (control, new)]
     problems += [f"removed feature {n} was on"
                  for n in sorted(values[0].keys() - values[1].keys())
-                 if values[0][n] == "1"]
+                 if values[0][n] == "1" and n not in INNER]
     names = [n for n in new["names"] if n in values[0]]
 
     def common(side, state):

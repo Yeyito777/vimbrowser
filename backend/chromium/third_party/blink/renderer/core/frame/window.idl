@@ -212,7 +212,6 @@
 
     // Collection of fenced frame APIs
     // https://github.com/shivanigithub/fenced-frame/issues/14
-    [RuntimeEnabled=FencedFrames] readonly attribute Fence? fence;
 
     // See
     // https://github.com/WICG/crash-reporting/blob/gh-pages/crashStorage-explainer.md.

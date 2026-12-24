@@ -75,7 +75,6 @@ class CrashReportContext;
 class Element;
 class ExceptionState;
 class External;
-class Fence;
 class FrameConsole;
 class History;
 class InputMethodController;
@@ -529,7 +528,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   bool IsInFencedFrame() const override;
 
-  Fence* fence();
 
   CrashReportContext* crashReport();
 
@@ -697,7 +695,6 @@ class CORE_EXPORT LocalDOMWindow final : public DOMWindow,
 
   // Collection of fenced frame APIs.
   // https://github.com/shivanigithub/fenced-frame/issues/14
-  Member<Fence> fence_;
 
   Member<CrashReportContext> crash_report_storage_;
 

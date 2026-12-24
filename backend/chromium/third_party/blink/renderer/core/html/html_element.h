@@ -193,9 +193,6 @@ class CORE_EXPORT HTMLElement : public Element {
                                               TextDirection& direction_result);
 
   virtual bool IsHTMLBodyElement() const { return false; }
-  // TODO(crbug.com/1123606): Remove this virtual method once the fenced frame
-  // origin trial is over.
-  virtual bool IsHTMLFencedFrameElement() const { return false; }
   virtual bool IsHTMLFrameSetElement() const { return false; }
   // TODO(crbug.com/443013457): Remove these 2 methods when the
   // permission/usermedia trials are over.
