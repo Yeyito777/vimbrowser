@@ -172,7 +172,13 @@ config("pgo_optimization_flags") {
         "-fsanitize-ignorelist=" + rebase_path(_cfi_ignorelist, root_build_dir),
       ]
       if (use_thin_lto) {
-        ldflags = [ "-Wl,-mllvm,-lowertypetests-drop-type-tests=all" ]
+        ldflags = [
+          "-Wl,-mllvm,-lowertypetests-drop-type-tests=all",
+
+          # Branch funnels need the vtable layout that goes with the checks.
+          # Only retpolines call them.
+          "-Wl,-mllvm,-wholeprogramdevirt-branch-funnel-threshold=0",
+        ]
       } else {
         # Nothing reads the bitcode. The linker skips it.
         cflags += [
