@@ -1016,8 +1016,20 @@ if (is_mac) {
 
     if (!is_component_build) {
       # Rust and V8 would otherwise export about a thousand symbols of their own
-      # and keep the linker from dropping code that only they reach.
-      _exports_file = "//cef/libcef_dll/libcef.exports"
+      # and keep the linker from dropping code that only they reach. The shell
+      # and its helpers look up what the loader's table names, and nothing else.
+      _exports = [ "_vimbrowser_*" ]
+      foreach(
+          line,
+          filter_include(
+              read_file("libcef_dll/wrapper/libcef_dll_dylib.cc", "list lines"),
+              [ "INIT_ENTRY(*" ])) {
+        _exports += [ string_replace(string_replace(line, "INIT_ENTRY(", "_"),
+                                     ");",
+                                     "") ]
+      }
+      _exports_file = "$target_gen_dir/libcef.exports"
+      write_file(_exports_file, _exports)
       inputs = [ _exports_file ]
       ldflags += [ "-Wl,-exported_symbols_list," +
                    rebase_path(_exports_file, root_build_dir) ]

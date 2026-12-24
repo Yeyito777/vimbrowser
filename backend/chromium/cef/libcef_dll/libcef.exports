@@ -1,3 +1,0 @@
-# The macOS counterpart of libcef.lst: the only symbols the framework exports.
-_cef_*
-_vimbrowser_*
