@@ -88,7 +88,6 @@ CONTENT_EXPORT extern const char kEnableLogging[];
 CONTENT_EXPORT extern const char kEnablePluginPlaceholderTesting[];
 CONTENT_EXPORT extern const char kEnableSmoothScrolling[];
 CONTENT_EXPORT extern const char kEnableStrictMixedContentChecking[];
-CONTENT_EXPORT extern const char kEnableViewport[];
 CONTENT_EXPORT extern const char kEnableVtune[];
 CONTENT_EXPORT extern const char kFileUrlPathAlias[];
 extern const char kGpuLauncher[];

@@ -97,33 +97,11 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   int available_hover_types = 0;
   blink::mojom::HoverType primary_hover_type =
       blink::mojom::HoverType::kHoverNone;
-  blink::mojom::OutputDeviceUpdateAbilityType
-      output_device_update_ability_type =
-          blink::mojom::OutputDeviceUpdateAbilityType::kFastType;
 
-  bool viewport_enabled = false;
-  bool viewport_meta_enabled = BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
-
-  // If true - Blink will clamp the minimum scale factor to the content width,
-  // preventing zoom beyond the visible content. This is really only needed if
-  // `viewport_enabled` is on.
-  bool shrinks_viewport_contents_to_fit = false;
-
-  blink::mojom::ViewportStyle viewport_style =
-      mojom::ViewportStyle::kDefault;
-  bool main_frame_resizes_are_orientation_changes =
-      BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
   bool smart_insert_delete_enabled = BUILDFLAG(IS_MAC);
   blink::mojom::V8CacheOptions v8_cache_options =
       blink::mojom::V8CacheOptions::kDefault;
   bool record_whole_document = false;
-
-  // This flags corresponds to a Page's Settings' setCookieEnabled state. It
-  // only controls whether or not the "document.cookie" field is properly
-  // connected to the backing store, for instance if you wanted to be able to
-  // define custom getters and setters from within a unique security content
-  // without raising a DOM security exception.
-  bool cookie_enabled = true;
 
   // These fields specify the foreground and background color for WebVTT text
   // tracks. Their values can be any legal CSS color descriptor.
@@ -145,11 +123,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   std::string text_track_window_color;
   // Window radius is in pixels.
   std::string text_track_window_radius;
-
-  bool double_tap_to_zoom_enabled =
-      BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_APPLE);
-
-  bool text_autosizing_enabled = BUILDFLAG(IS_ANDROID);
 
   // Enable forcibly modifying content rendering to result in a light on dark
   // color scheme.

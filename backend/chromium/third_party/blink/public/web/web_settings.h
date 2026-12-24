@@ -49,7 +49,6 @@ class WebString;
 // WebCore/page/Settings.h.
 class WebSettings {
  public:
-  virtual bool ShrinksViewportContentToFit() const = 0;
   virtual bool ViewportEnabled() const = 0;
   virtual void SetLCDTextPreference(LCDTextPreference) = 0;
   virtual void SetAllowFileAccessFromFileURLs(bool) = 0;
@@ -65,7 +64,6 @@ class WebSettings {
   virtual void SetRequireTransientActivationForShowFileOrDirectoryPicker(
       bool) = 0;
   virtual void SetCaretBrowsingEnabled(bool) = 0;
-  virtual void SetCookieEnabled(bool) = 0;
   virtual void SetCursiveFontFamily(const WebString&,
                                     UScriptCode = USCRIPT_COMMON) = 0;
   virtual void SetDOMPasteAllowed(bool) = 0;
@@ -75,7 +73,6 @@ class WebSettings {
   void SetDeferred2dCanvasEnabled(bool) {}  // temporary stub
   virtual void SetDeviceScaleAdjustment(float) = 0;
   virtual void SetDisableReadingFromCanvas(bool) = 0;
-  virtual void SetDoubleTapToZoomEnabled(bool) = 0;
   virtual void SetDownloadableBinaryFontsEnabled(bool) = 0;
   virtual void SetEnableScrollAnimator(bool) = 0;
   virtual void SetPrefersReducedMotion(bool) = 0;
@@ -100,7 +97,6 @@ class WebSettings {
   virtual void SetLoadsImagesAutomatically(bool) = 0;
   virtual void SetLocalStorageEnabled(bool) = 0;
   virtual void SetMainFrameClipsContent(bool) = 0;
-  virtual void SetMainFrameResizesAreOrientationChanges(bool) = 0;
   virtual void SetMaxTouchPoints(int) = 0;
   virtual void SetMinimumFontSize(int) = 0;
   virtual void SetMinimumLogicalFontSize(int) = 0;
@@ -111,14 +107,11 @@ class WebSettings {
   virtual void SetPrimaryPointerType(blink::mojom::PointerType) = 0;
   virtual void SetAvailableHoverTypes(int) = 0;
   virtual void SetPrimaryHoverType(blink::mojom::HoverType) = 0;
-  virtual void SetOutputDeviceUpdateAbilityType(
-      blink::mojom::OutputDeviceUpdateAbilityType) = 0;
   virtual void SetShouldProtectAgainstIpcFlooding(bool) = 0;
   virtual void SetSansSerifFontFamily(const WebString&,
                                       UScriptCode = USCRIPT_COMMON) = 0;
   virtual void SetSerifFontFamily(const WebString&,
                                   UScriptCode = USCRIPT_COMMON) = 0;
-  virtual void SetShrinksViewportContentToFit(bool) = 0;
   virtual void SetSmartInsertDeleteEnabled(bool) = 0;
   virtual void SetStandardFontFamily(const WebString&,
                                      UScriptCode = USCRIPT_COMMON) = 0;
@@ -126,7 +119,6 @@ class WebSettings {
   virtual void SetStrictMixedContentCheckingForPlugin(bool) = 0;
   virtual void SetStrictlyBlockBlockableMixedContent(bool) = 0;
   virtual void SetTextAreasAreResizable(bool) = 0;
-  virtual void SetTextAutosizingEnabled(bool) = 0;
   virtual void SetAccessibilityFontScaleFactor(float) = 0;
   virtual void SetAccessibilityAlwaysShowFocus(bool) = 0;
   virtual void SetAccessibilityViewportCollapse(bool) = 0;
@@ -140,10 +132,7 @@ class WebSettings {
   virtual void SetTextTrackWindowRadius(const WebString&) = 0;
   virtual void SetTouchDragDropEnabled(bool) = 0;
   virtual void SetTouchDragEndContextMenu(bool) = 0;
-  virtual void SetViewportStyle(mojom::ViewportStyle) = 0;
   virtual void SetV8CacheOptions(mojom::V8CacheOptions) = 0;
-  virtual void SetViewportEnabled(bool) = 0;
-  virtual void SetViewportMetaEnabled(bool) = 0;
   virtual void SetWebSecurityEnabled(bool) = 0;
   virtual void SetMediaControlsEnabled(bool) = 0;
   virtual void SetLazyLoadEnabled(bool) = 0;
