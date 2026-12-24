@@ -126,6 +126,7 @@ shell_test storage_locks --require-bfcache
 shell_tests=(
   fast_call
   wasm_trap
+  wasm_jspi
   session
   frame_rate
   popup
