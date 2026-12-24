@@ -26,6 +26,7 @@ from engine_harness import MAC, launch, unused_port, until
 # Each page is ready once its script has filled in something from the browser,
 # so a missing script, string table or binding can't pass.
 PAGES = {
+    "blob-internals": "document.title === 'Blob Storage Internals'",
     "version": """document.querySelector('#logo img').naturalWidth > 0 &&
         document.querySelector('#executable_path').textContent &&
         [...document.querySelectorAll('td.label')].every(e => e.textContent.trim())""",
@@ -49,14 +50,15 @@ PAGES = {
 if not MAC:
     PAGES["sandbox"] = "document.querySelector('#evaluation').textContent.trim()"
 
-# Shipped, but closed until chrome://chrome-urls turns on the debugging pages.
+# chrome://chrome-urls links these once its switch is on. The address bar opens
+# them either way: the engine doesn't register the handler that would refuse.
 INTERNAL = {
     "network-errors": "document.querySelectorAll('#pages li a').length > 100",
     "tracing": "window.profilingView && document.body.contains(profilingView)",
 }
 
 # In the engine's list of allowed hosts, with no page behind them.
-EMPTY = ["accessibility", "blob-internals", "system", "terms"]
+EMPTY = ["accessibility", "system", "terms"]
 
 # Registered pages that aren't on that list, then pages that aren't shipped.
 CLOSED = ["quota-internals", "traces-internals", "view-cert"]
@@ -296,10 +298,13 @@ def check_closed(page, root):
     frames = [f["frame"]["url"] for f in
               page.call("Page.getFrameTree")["frameTree"].get("childFrames", [])]
     assert not any(url.startswith("chrome:") for url in frames), frames
-    # The debugging pages are off in a new profile.
-    for host in [*CLOSED, *REMOVED, *INTERNAL, *EMPTY]:
-        assert page.refused(f"chrome://{host}/"), f"chrome://{host} opened"
-        assert page.eval("location.protocol") != "chrome:", f"chrome://{host} opened"
+    # Blocked ones keep the current page; the empty ones show an error instead.
+    opened = []
+    for host in [*CLOSED, *REMOVED, *EMPTY]:
+        refused = page.refused(f"chrome://{host}/")
+        if not refused or page.eval("location.protocol") == "chrome:":
+            opened.append(host)
+    assert not opened, f"opened: {opened}"
     print("PASS pages that aren't shipped stay closed")
 
 
@@ -358,6 +363,7 @@ def check_errors(page, secure, directory):
 
 
 def run(binary):
+    failures = []
     with tempfile.TemporaryDirectory(prefix="vb-resources-") as certs, \
             tempfile.TemporaryDirectory(prefix="vb-listing-") as listing, \
             serve() as plain, serve(self_signed(certs)) as secure:
@@ -367,15 +373,23 @@ def run(binary):
         with launch(binary, url=root + "/", switches=["--remote-allow-origins=*"]) as b:
             page = Page(b, b.json("status")["active_tabid"], root)
             try:
-                check_console(b, page, root)
-                check_closed(page, root)
-                check_pages(page, root, PAGES)
-                check_urls(page)
-                check_pages(page, root, INTERNAL)
-                check_errors(page, secure, listing)
+                # Each opens its own pages, so one failure needn't hide the rest.
+                for check, *arguments in (
+                        (check_console, b, page, root),
+                        (check_closed, page, root),
+                        (check_pages, page, root, {**PAGES, **INTERNAL}),
+                        (check_urls, page),
+                        (check_errors, page, secure, listing)):
+                    try:
+                        check(*arguments)
+                    except (AssertionError, RuntimeError) as error:
+                        failures.append(f"{check.__name__}: {error}")
+                        print("FAIL", failures[-1])
             finally:
                 page.close()
             b.close_window()
+    if failures:
+        raise SystemExit(f"{len(failures)} checks failed")
 
 
 if __name__ == "__main__":
