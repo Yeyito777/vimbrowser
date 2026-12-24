@@ -7,7 +7,6 @@
 #include "base/no_destructor.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/webid/federated_identity_permission_context.h"
 
 // static
@@ -43,7 +42,6 @@ FederatedIdentityPermissionContextFactory::
               .WithAshInternals(ProfileSelection::kOwnInstance)
               .Build()) {
   DependsOn(HostContentSettingsMapFactory::GetInstance());
-  DependsOn(IdentityManagerFactory::GetInstance());
 }
 
 FederatedIdentityPermissionContextFactory::
@@ -53,10 +51,4 @@ std::unique_ptr<KeyedService> FederatedIdentityPermissionContextFactory::
     BuildServiceInstanceForBrowserContext(
         content::BrowserContext* profile) const {
   return std::make_unique<FederatedIdentityPermissionContext>(profile);
-}
-
-bool FederatedIdentityPermissionContextFactory::
-    ServiceIsCreatedWithBrowserContext() const {
-  // So that we can observe the identity manager.
-  return true;
 }

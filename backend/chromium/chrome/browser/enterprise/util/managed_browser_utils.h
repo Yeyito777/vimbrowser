@@ -13,53 +13,22 @@
 #include "base/functional/callback_helpers.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
-#include "components/signin/public/base/signin_buildflags.h"
-#include "components/signin/public/base/signin_metrics.h"
 #include "net/base/host_port_pair.h"
 #include "net/ssl/client_cert_identity.h"
 #include "ui/gfx/image/image.h"
 #include "url/gurl.h"
 
-struct AccountInfo;
-struct CoreAccountId;
 class GURL;
 class PrefRegistrySimple;
 class Profile;
 
 namespace enterprise_util {
 
-enum EnterpriseProfileBadgingTemporarySetting : int {
-  kHide = 0,
-  kShowOnUnmanagedDevices = 1,
-  kShowOnAllDevices = 2,
-  kShowOnManagedDevices = 3
-};
-
-// Represents which type of managed environment we have.
-enum class ManagementEnvironment { kNone, kSchool, kWork };
-
-// Represents the state of the browser management notice in the NTP footer.
-enum class BrowserManagementNoticeState {
-  kEnabled,
-  kDisabled,
-  kEnabledByPolicy,
-  kNotApplicable,
-};
-
 // Represents the management scope for which the enterprise logo applies.
 enum class EnterpriseLogoUrlScope {
   kBrowser,
   kProfile
 };
-
-// Determines whether the browser with `profile` as its primary profile is
-// managed. This is determined by looking it there are any policies applied or
-// if `profile` is an enterprise profile.
-bool IsBrowserManaged(Profile* profile);
-
-// Extracts the domain from provided |email| if it's an email address and
-// returns an empty string, otherwise.
-std::string GetDomainFromEmail(const std::string& email);
 
 // Returns an HTTPS URL for the host and port identified by `host_port_pair`.
 // This is intended to be used to build a `requesting_url` for
@@ -79,52 +48,11 @@ void AutoSelectCertificates(
     net::ClientCertIdentityList* matching_client_certs,
     net::ClientCertIdentityList* nonmatching_client_certs);
 
-// Returns true if the given pref is set through a machine-scope policy.
-bool IsMachinePolicyPref(const std::string& pref_name);
-
 void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
-
-// Sets attribute entry 'user_accepted_account_management' of `profile` to
-// `accepted`.
-void SetUserAcceptedAccountManagement(Profile* profile, bool accepted);
-
-// Returns true is the user has accepted account management through the
-// enterprise account confirmation dialog.
-bool UserAcceptedAccountManagement(Profile* profile);
-
-// Returns true if the user has consented to sync or has accepted account
-// management through the enterprise account confirmation dialog.
-bool ProfileCanBeManaged(Profile* profile);
-
-ManagementEnvironment GetManagementEnvironment(Profile* profile,
-                                               const AccountInfo& account_info);
-
-// Returns false if the toolbar enterprise badging is disabled by policy.
-bool IsEnterpriseBadgingEnabledForToolbar(Profile* profile);
-
-bool CanShowEnterpriseBadgingForAvatar(Profile* profile);
-
-bool CanShowEnterpriseBadgingForMenu(Profile* profile);
-
-bool CanShowEnterpriseProfileUI(Profile* profile);
-
-// Returns true if the enterprise badging can be shown inside the NTP footer,
-// irrespective of whether the footer itself can show.
-bool CanShowEnterpriseBadgingForNTPFooter(Profile* profile);
-
-BrowserManagementNoticeState GetManagementNoticeStateForNTPFooter(
-    Profile* profile);
 
 // Sets the enterprise label if an `EnterpriseCustomLabel` has been set which
 // will replace the profile name where it is used.
 void SetEnterpriseProfileLabel(Profile* profile);
-
-// Checks `email_domain` against the list of pre-defined known consumer domains.
-// Use this for optimization purposes when you want to skip some code paths for
-// most non-managed (=consumer) users with domains like gmail.com. Note that it
-// can still return `false` for consumer domains which are not hardcoded in
-// implementation.
-bool IsKnownConsumerDomain(const std::string& email_domain);
 
 // Returns an enterprise icon hosted at `url` for `profile` using `callback`.
 // An empty image is returned in case `url` is invalid or we fail to fetch the
@@ -133,12 +61,6 @@ void GetManagementIcon(const GURL& url,
                        Profile* profile,
                        EnterpriseLogoUrlScope url_scope,
                        base::OnceCallback<void(const gfx::Image&)> callback);
-
-// Returns the default enterprise label "Work"/"School" or the
-// `EnterpriseCustomLabel` set by policy if present.
-// `truncated` indicates whether the label returned needs to be truncated.
-std::u16string GetEnterpriseLabel(Profile* profile, bool truncated = false);
-
 
 }  // namespace enterprise_util
 

@@ -27,10 +27,6 @@
 #include "components/browsing_data/content/browsing_data_helper.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
-#include "components/signin/public/base/signin_switches.h"
-#include "components/signin/public/identity_manager/account_info.h"
-#include "components/signin/public/identity_manager/signin_constants.h"
-#include "components/signin/public/identity_manager/tribool.h"
 #include "content/public/browser/browsing_data_remover.h"
 #include "ui/base/l10n/l10n_util.h"
 
@@ -39,9 +35,6 @@
 #include <optional>
 #include <string_view>
 
-#include "chrome/browser/profiles/gaia_info_update_service.h"
-#include "chrome/browser/profiles/gaia_info_update_service_factory.h"
-#include "components/signin/public/base/signin_pref_names.h"
 
 namespace profiles {
 
@@ -228,17 +221,6 @@ bool IsProfileLocked(const base::FilePath& profile_path) {
   return entry->IsSigninRequired();
 }
 
-void UpdateGaiaProfileInfoIfNeeded(Profile* profile) {
-  DCHECK(profile);
-
-  GAIAInfoUpdateService* service =
-      GAIAInfoUpdateServiceFactory::GetInstance()->GetForProfile(profile);
-  // The service may be null, for example during unit tests.
-  if (service)
-    service->UpdatePrimaryAccount();
-}
-
-
 void RemoveBrowsingDataForProfile(const base::FilePath& profile_path) {
 
   Profile* profile =
@@ -260,41 +242,5 @@ bool IsDemoSession() {
 bool IsChromeAppKioskSession() {
   return false;
 }
-
-std::u16string GetDefaultNameForNewEnterpriseProfile(
-    std::optional<std::string_view> hosted_domain) {
-  std::u16string name;
-  if (hosted_domain.has_value() && !hosted_domain->empty()) {
-    name = base::UTF8ToUTF16(*hosted_domain);
-  } else {
-    name = l10n_util::GetStringUTF16(
-        IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME);
-  }
-  CHECK(!name.empty());
-  return name;
-}
-
-std::u16string GetDefaultNameForNewSignedInProfile(
-    const AccountInfo& account_info) {
-  DCHECK(account_info.IsValid());
-  if (account_info.IsManaged() != signin::Tribool::kTrue) {
-    std::u16string given_name = base::UTF8ToUTF16(*account_info.GetGivenName());
-    CHECK(!given_name.empty());
-    return given_name;
-  }
-  std::u16string default_name =
-      GetDefaultNameForNewEnterpriseProfile(account_info.GetHostedDomain());
-  CHECK(!default_name.empty());
-  return default_name;
-}
-
-std::u16string GetDefaultNameForNewSignedInProfileWithIncompleteInfo(
-    const CoreAccountInfo& account_info) {
-  // As a fallback, use the email of the user as the profile name when extended
-  // account info is not available.
-  CHECK(!account_info.email.empty());
-  return base::UTF8ToUTF16(account_info.email);
-}
-
 
 }  // namespace profiles

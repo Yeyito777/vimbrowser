@@ -12,7 +12,6 @@
 #include "base/observer_list.h"
 #include "components/keyed_service/core/keyed_service.h"
 #include "components/permissions/object_permission_context_base.h"
-#include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/webid/federated_identity_data_model.h"
 #include "content/public/browser/webid/federated_identity_permission_context_delegate.h"
 #include "net/base/schemeful_site.h"
@@ -28,13 +27,13 @@ struct LoginStatusOptions;
 class FederatedIdentityAccountKeyedPermissionContext;
 class FederatedIdentityIdentityProviderRegistrationContext;
 class FederatedIdentityIdentityProviderSigninStatusContext;
+class GoogleLoginStatusWatcher;
 
 // Context for storing permissions associated with the ability for a relying
 // party site to pass an identity request to an identity provider through a
 // Javascript API.
 class FederatedIdentityPermissionContext
     : public content::FederatedIdentityPermissionContextDelegate,
-      public signin::IdentityManager::Observer,
       public KeyedService,
       public webid::FederatedIdentityDataModel {
  public:
@@ -46,6 +45,9 @@ class FederatedIdentityPermissionContext
       const FederatedIdentityPermissionContext&) = delete;
   FederatedIdentityPermissionContext& operator=(
       const FederatedIdentityPermissionContext&) = delete;
+
+  // Keeps Google's login status up to date from now on.
+  void WatchGoogleLoginStatus(content::BrowserContext& browser_context);
 
   // KeyedService:
   void Shutdown() override;
@@ -91,11 +93,6 @@ class FederatedIdentityPermissionContext
   void OnSetRequiresUserMediation(const url::Origin& relying_party,
                                   base::OnceClosure callback) override;
 
-  // signin::IdentityManager::Observer:
-  void OnAccountsInCookieUpdated(
-      const signin::AccountsInCookieJarInfo& accounts_in_cookie_jar_info,
-      const GoogleServiceAuthError& error) override;
-
   // FederatedIdentityDataModel:
   void GetAllDataKeys(
       base::OnceCallback<void(std::vector<DataKey>)> callback) override;
@@ -129,11 +126,9 @@ class FederatedIdentityPermissionContext
       idp_signin_context_;
   std::unique_ptr<FederatedIdentityIdentityProviderRegistrationContext>
       idp_registration_context_;
-  base::ScopedObservation<signin::IdentityManager,
-                          signin::IdentityManager::Observer>
-      obs_{this};
 
   base::ObserverList<IdpSigninStatusObserver> idp_signin_status_observer_list_;
+  std::unique_ptr<GoogleLoginStatusWatcher> google_login_status_watcher_;
 };
 
 #endif  // CHROME_BROWSER_WEBID_FEDERATED_IDENTITY_PERMISSION_CONTEXT_H_

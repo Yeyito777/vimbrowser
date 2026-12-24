@@ -19,9 +19,7 @@ namespace policy {
 class ManagementService;
 class PolicyService;
 }
-namespace signin {
-class IdentityManager;
-}
+
 namespace variations {
 struct CountryCodes;
 }
@@ -108,7 +106,6 @@ class SearchEngineChoiceService : public KeyedService {
       PrefService* local_state,
       regional_capabilities::RegionalCapabilitiesService& regional_capabilities,
       TemplateURLPrepopulateData::Resolver& prepopulate_data_resolver,
-      signin::IdentityManager& identity_manager,
       policy::ManagementService& platform_management_service);
   ~SearchEngineChoiceService() override;
 
@@ -291,7 +288,6 @@ class SearchEngineChoiceService : public KeyedService {
       regional_capabilities_service_;
   const raw_ref<TemplateURLPrepopulateData::Resolver>
       prepopulate_data_resolver_;
-  const raw_ref<signin::IdentityManager> identity_manager_;
   const raw_ref<policy::ManagementService> platform_management_service_;
   base::ObserverList<Observer> observers_;
 

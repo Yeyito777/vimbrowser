@@ -56,9 +56,9 @@
 #include "chrome/browser/profiles/profile_selections.h"
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
-#include "chrome/browser/signin/signin_util.h"
 #include "chrome/browser/ui/ui_features.h"
+#include "chrome/browser/webid/federated_identity_permission_context.h"
+#include "chrome/browser/webid/federated_identity_permission_context_factory.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/chrome_constants.h"
@@ -76,20 +76,14 @@
 #include "components/policy/core/common/policy_pref_names.h"
 #include "components/prefs/pref_service.h"
 #include "components/search_engines/default_search_manager.h"
-#include "components/signin/public/base/consent_level.h"
-#include "components/signin/public/base/signin_buildflags.h"
-#include "components/signin/public/base/signin_metrics.h"
 #include "components/signin/public/base/signin_pref_names.h"
-#include "components/signin/public/identity_manager/identity_manager.h"
-#include "components/signin/public/identity_manager/primary_account_mutator.h"
-#include "components/signin/public/identity_manager/tribool.h"
 #include "components/supervised_user/core/common/pref_names.h"
 #include "components/supervised_user/core/common/supervised_user_constants.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/storage_partition.h"
 #include "content/public/common/content_switches.h"
-#include "google_apis/gaia/gaia_auth_util.h"
+#include "google_apis/gaia/gaia_id.h"
 #include "ui/base/l10n/l10n_util.h"
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -97,13 +91,6 @@
 #include "chrome/browser/sessions/session_data_service_factory.h"
 #endif
 
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
-#include "chrome/browser/signin/signin_util_win.h"
-#endif  // BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
-
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service_factory.h"
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 
 using content::BrowserThread;
 
@@ -199,20 +186,6 @@ void RunCallbacks(std::vector<base::OnceCallback<void(Profile*)>>& callbacks,
   for (base::OnceCallback<void(Profile*)>& callback : callbacks)
     std::move(callback).Run(profile);
 }
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-void ClearPrimaryAccountForProfile(
-    base::WeakPtr<Profile> weak_profile,
-    signin_metrics::ProfileSignout signout_source_metric) {
-  Profile* profile = weak_profile.get();
-  if (!profile)
-    return;
-
-  IdentityManagerFactory::GetForProfile(profile)
-      ->GetPrimaryAccountMutator()
-      ->ClearPrimaryAccount(signout_source_metric);
-}
-#endif
 
 std::string GetKeepAliveOriginName(ProfileKeepAliveOrigin origin) {
   std::ostringstream oss;
@@ -813,16 +786,12 @@ void ProfileManager::DoFinalInitForServices(Profile* profile,
 
   TRACE_EVENT0("browser", "ProfileManager::DoFinalInitForServices");
 
-  IdentityManagerFactory::GetForProfile(profile)->OnNetworkInitialized();
-
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  BoundSessionCookieRefreshServiceFactory::GetForProfile(profile);
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(ENABLE_DICE_SUPPORT)
-  signin_util::SigninWithCredentialProviderIfPossible(profile);
-#endif
-
+  // vimbrowser: there is no browser sign-in. All that is left of it is telling
+  // FedCM whether the user is signed in to Google on the web.
+  if (!profile->IsOffTheRecord()) {
+    FederatedIdentityPermissionContextFactory::GetForProfile(profile)
+        ->WatchGoogleLoginStatus(*profile);
+  }
 }
 
 ProfileManager::ProfileInfo::ProfileInfo() {
@@ -1060,15 +1029,6 @@ void ProfileManager::AddProfileToStorage(Profile* profile) {
     return;
   }
 
-  signin::IdentityManager* identity_manager =
-      IdentityManagerFactory::GetForProfile(profile);
-  bool is_consented_primary_account =
-      identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSync);
-  CoreAccountInfo account_info =
-      identity_manager->GetPrimaryAccountInfo(signin::ConsentLevel::kSignin);
-
-  std::u16string username = base::UTF8ToUTF16(account_info.email);
-
   ProfileAttributesStorage& storage = GetProfileAttributesStorage();
   // |entry| below is put inside a pair of brackets for scoping, to avoid
   // potential clashes of variable names.
@@ -1076,32 +1036,12 @@ void ProfileManager::AddProfileToStorage(Profile* profile) {
     ProfileAttributesEntry* entry =
         storage.GetProfileAttributesWithPath(profile->GetPath());
     if (entry) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-      bool could_be_managed_status = entry->CanBeManaged();
-#endif
-      // The ProfileAttributesStorage's info must match the Identity Manager.
-      entry->SetAuthInfo(account_info.gaia, username,
-                         is_consented_primary_account);
+      // A profile never has a signed-in Google account.
+      entry->SetAuthInfo(GaiaId(), std::u16string(),
+                         /*is_consented_primary_account=*/false);
 
       entry->SetSignedInWithCredentialProvider(profile->GetPrefs()->GetBoolean(
           prefs::kSignedInWithCredentialProvider));
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-      // Sign out if force-sign-in policy is enabled and profile is not signed
-      // in.
-      VLOG(1) << "ForceSigninCheck: " << signin_util::IsForceSigninEnabled()
-              << ", " << could_be_managed_status << ", "
-              << !entry->CanBeManaged();
-      if (signin_util::IsForceSigninEnabled() && could_be_managed_status &&
-          !entry->CanBeManaged()) {
-        content::GetUIThreadTaskRunner({})->PostTask(
-            FROM_HERE,
-            base::BindOnce(&ClearPrimaryAccountForProfile,
-                           profile->GetWeakPtr(),
-                           signin_metrics::ProfileSignout::
-                               kAuthenticationFailedWithForceSignin));
-      }
-#endif
       return;
     }
   }
@@ -1120,10 +1060,6 @@ void ProfileManager::AddProfileToStorage(Profile* profile) {
   init_params.supervised_user_id =
       profile->GetPrefs()->GetString(prefs::kSupervisedUserId);
 
-  init_params.gaia_id = account_info.gaia;
-  init_params.user_name = username;
-  init_params.is_consented_primary_account = is_consented_primary_account;
-
   init_params.is_ephemeral = IsForceEphemeralProfilesEnabled(profile);
   init_params.is_signed_in_with_credential_provider =
       profile->GetPrefs()->GetBoolean(prefs::kSignedInWithCredentialProvider);
@@ -1133,7 +1069,6 @@ void ProfileManager::AddProfileToStorage(Profile* profile) {
 
 void ProfileManager::SetNonPersonalProfilePrefs(Profile* profile) {
   PrefService* prefs = profile->GetPrefs();
-  prefs->SetBoolean(prefs::kSigninAllowed, false);
   prefs->SetBoolean(bookmarks::prefs::kEditBookmarksEnabled, false);
   prefs->SetBoolean(bookmarks::prefs::kShowBookmarkBar, false);
   prefs->ClearPref(DefaultSearchManager::kDefaultSearchProviderDataPrefName);

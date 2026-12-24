@@ -53,7 +53,6 @@ compiled_action("generate_chrome_colors_info") {
   visibility = [
     ":chrome_colors",
     "//chrome/browser",
-    "//chrome/browser/signin:impl",
     "//chrome/browser/ui",
     "//chrome/browser/ui/profiles:impl",
     "//chrome/browser/ui/profiles:unit_tests",

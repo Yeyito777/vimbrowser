@@ -116,10 +116,7 @@
 #include "components/sessions/core/session_id_generator.h"
 #include "components/send_tab_to_self/pref_names.h"
 #include "components/sharing_message/pref_names.h"
-#include "components/signin/core/browser/active_primary_accounts_metrics_recorder.h"
 #include "components/signin/public/base/signin_pref_names.h"
-#include "components/signin/public/base/signin_prefs.h"
-#include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/site_engagement/content/site_engagement_service.h"
 #include "components/supervised_user/core/browser/supervised_user_preferences.h"
 #include "components/supervised_user/core/common/pref_names.h"
@@ -147,7 +144,6 @@
 #include "chrome/browser/media/unified_autoplay_config.h"
 
 #include "chrome/browser/nearby_sharing/common/nearby_share_prefs.h"
-#include "chrome/browser/signin/signin_promo.h"
 #include "chrome/browser/themes/theme_service_utils.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
 #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
@@ -188,10 +184,6 @@
 
 #if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
 #include "chrome/browser/downgrade/downgrade_prefs.h"
-#endif
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-#include "chrome/browser/device_identity/device_oauth2_token_store_desktop.h"
 #endif
 
 #if defined(TOOLKIT_VIEWS)
@@ -723,6 +715,10 @@ void RegisterProfilePrefsForMigration(
 
   // Deprecated 03/2026.
   registry->RegisterIntegerPref(kTabDeclutterUsageCount, 0);
+
+  // vimbrowser, deprecated 12/2026: the Google accounts found in the cookies.
+  registry->RegisterStringPref(prefs::kGaiaCookieLastListAccountsBinaryData,
+                               std::string());
 }
 
 }  // namespace
@@ -755,7 +751,9 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   ExternalProtocolHandler::RegisterPrefs(registry);
   flags_ui::PrefServiceFlagsStorage::RegisterPrefs(registry);
   GpuModeManager::RegisterPrefs(registry);
-  signin::IdentityManager::RegisterLocalStatePrefs(registry);
+  // vimbrowser: there is no browser sign-in; its policy pref stays registered.
+  registry->RegisterStringPref(prefs::kGoogleServicesUsernamePattern,
+                               std::string());
   memory::EnterpriseMemoryLimitPrefObserver::RegisterPrefs(registry);
   network_time::NetworkTimeTracker::RegisterPrefs(registry);
   omnibox::RegisterLocalStatePrefs(registry);
@@ -781,8 +779,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
   registry->RegisterListPref(
       prefs::kManagedWebHidAllowDevicesWithHidUsagesForUrls);
   sessions::SessionIdGenerator::RegisterPrefs(registry);
-  signin::ActivePrimaryAccountsMetricsRecorder::RegisterLocalStatePrefs(
-      registry);
   SSLConfigServiceManager::RegisterPrefs(registry);
   SystemNetworkContextManager::RegisterPrefs(registry);
   tpcd::metadata::RegisterLocalStatePrefs(registry);
@@ -844,7 +840,6 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
                                std::string());
   registry->RegisterStringPref(prefs::kDefaultBrowserPromptRefreshStudyGroup,
                                std::string());
-  DeviceOAuth2TokenStoreDesktop::RegisterPrefs(registry);
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
@@ -990,7 +985,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // vimbrowser: SharingSyncPreference is not built; keep its prefs registered.
   registry->RegisterDictionaryPref(prefs::kSharingFCMRegistration);
   registry->RegisterDictionaryPref(prefs::kSharingLocalSharingInfo);
-  SigninPrefs::RegisterProfilePrefs(registry);
   site_engagement::SiteEngagementService::RegisterProfilePrefs(registry);
   subscription_eligibility::prefs::RegisterProfilePrefs(registry);
   supervised_user::RegisterProfilePrefs(registry);
@@ -1085,7 +1079,15 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   // vimbrowser: send-tab-to-self is not built; keep its pref registered.
   registry->RegisterBooleanPref(
       send_tab_to_self::prefs::kInitialSendAnimationShown, false);
-  signin::RegisterProfilePrefs(registry);
+  // vimbrowser: there is no browser sign-in. What stays registered is read by
+  // the profile attributes, set by policy or tracked by the preference hashes.
+  registry->RegisterStringPref(prefs::kGoogleServicesAccountId, std::string());
+  registry->RegisterStringPref(prefs::kGoogleServicesLastSignedInUsername,
+                               std::string());
+  registry->RegisterStringPref(prefs::kGoogleServicesLastSyncingUsername,
+                               std::string());
+  registry->RegisterBooleanPref(prefs::kSignedInWithCredentialProvider, false);
+  registry->RegisterBooleanPref(prefs::kSigninAllowedOnNextStartup, true);
   tab_search_prefs::RegisterProfilePrefs(registry);
   ThemeService::RegisterProfilePrefs(registry);
   toolbar::RegisterProfilePrefs(registry);
@@ -1411,8 +1413,6 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
   // Added 09/2025.
   profile_prefs->ClearPref(kLensOverlayEduActionChipShownCount);
 
-  SigninPrefs(*profile_prefs).MigrateObsoleteSigninPrefs();
-
   // Added 10/2025.
   profile_prefs->ClearPref(kLegacySyncSessionsGUID);
 
@@ -1445,6 +1445,9 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
 
   // Added 03/2026.
   profile_prefs->ClearPref(kTabDeclutterUsageCount);
+
+  // vimbrowser, added 12/2026.
+  profile_prefs->ClearPref(prefs::kGaiaCookieLastListAccountsBinaryData);
 
   // Please don't delete the following line. It is used by PRESUBMIT.py.
   // END_MIGRATE_OBSOLETE_PROFILE_PREFS

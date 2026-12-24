@@ -4,29 +4,23 @@
 
 source_set("btm") {
   sources = [
-    "btm_browser_signin_detector.h",
-    "btm_browser_signin_detector_factory.h",
     "stateful_bounce_counter.h",
   ]
   public_deps = [
     "//base",
     "//components/keyed_service/content",
     "//components/keyed_service/core",
-    "//components/signin/public/identity_manager",
     "//content/public/browser",
   ]
 }
 
 source_set("impl") {
   sources = [
-    "btm_browser_signin_detector.cc",
-    "btm_browser_signin_detector_factory.cc",
     "stateful_bounce_counter.cc",
   ]
   deps = [
     ":btm",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/signin",
     "//components/content_settings/browser",
     "//content/public/common",
   ]

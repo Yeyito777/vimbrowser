@@ -13,6 +13,7 @@ source_set("webid") {
     "federated_identity_identity_provider_signin_status_context.h",
     "federated_identity_permission_context.h",
     "federated_identity_permission_context_factory.h",
+    "google_login_status_watcher.h",
     "identity_provider_permission_request.h",
   ]
 
@@ -22,9 +23,10 @@ source_set("webid") {
     "//components/content_settings/core/browser:cookie_settings",
     "//components/content_settings/core/common",
     "//components/permissions",
-    "//components/signin/public/identity_manager",
     "//components/webid",
     "//content/public/browser",
+    "//net",
+    "//services/network/public/mojom:cookies_mojom",
     "//third_party/blink/public/common",
     "//url",
   ]
@@ -41,6 +43,7 @@ source_set("impl") {
     "federated_identity_identity_provider_signin_status_context.cc",
     "federated_identity_permission_context.cc",
     "federated_identity_permission_context_factory.cc",
+    "google_login_status_watcher.cc",
     "identity_provider_permission_request.cc",
   ]
 
@@ -50,16 +53,14 @@ source_set("impl") {
     "//chrome/browser/content_settings:content_settings_factory",
     "//chrome/browser/permissions",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/signin",
     "//components/content_settings/core/browser",
     "//components/content_settings/core/common",
     "//components/permissions",
-    "//components/signin/public/identity_manager",
     "//content/public/browser",
     "//content/public/common",
     "//google_apis",
     "//net",
-    "//services/network/public/mojom:cookies_mojom",
+    "//services/network/public/cpp",
     "//third_party/blink/public:runtime_features_for_public",
     "//third_party/blink/public/common",
     "//third_party/blink/public/common:headers",

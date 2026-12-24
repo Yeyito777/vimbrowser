@@ -25,6 +25,5 @@ source_set("management_identity_impl") {
     "//components/policy/core/common",
     "//components/policy/core/common:common_constants",
     "//components/prefs",
-    "//components/signin/public/identity_manager",
   ]
 }

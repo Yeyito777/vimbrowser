@@ -134,8 +134,6 @@ class BrowserProcessImpl : public BrowserProcess,
   GetOriginTrialsSettingsStorage() override;
   ProfileManager* profile_manager() override;
   PrefService* local_state() override;
-  signin::ActivePrimaryAccountsMetricsRecorder*
-  active_primary_accounts_metrics_recorder() override;
   const variations::CountryCodes* country_codes() override;
   BrowserProcessPlatformPart* platform_part() override;
   NotificationUIManager* notification_ui_manager() override;
@@ -210,10 +208,6 @@ class BrowserProcessImpl : public BrowserProcess,
 
   const std::unique_ptr<PrefService> local_state_;
   const variations::CountryCodes country_codes_;
-
-  // Must be destroyed before |local_state_|.
-  std::unique_ptr<signin::ActivePrimaryAccountsMetricsRecorder>
-      active_primary_accounts_metrics_recorder_;
 
   metrics::ClonedInstallDetector cloned_install_detector_;
 

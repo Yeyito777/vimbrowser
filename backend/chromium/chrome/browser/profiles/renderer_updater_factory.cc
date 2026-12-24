@@ -7,11 +7,7 @@
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/renderer_updater.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service_factory.h"
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 
 RendererUpdaterFactory::RendererUpdaterFactory()
     : ProfileKeyedServiceFactory(
@@ -25,11 +21,7 @@ RendererUpdaterFactory::RendererUpdaterFactory()
               // Ash Internals.
               .WithAshInternals(ProfileSelection::kOwnInstance)
               .Build()) {
-  DependsOn(IdentityManagerFactory::GetInstance());
   DependsOn(HostContentSettingsMapFactory::GetInstance());
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  DependsOn(BoundSessionCookieRefreshServiceFactory::GetInstance());
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 }
 
 RendererUpdaterFactory::~RendererUpdaterFactory() = default;

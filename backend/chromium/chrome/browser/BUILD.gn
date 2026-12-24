@@ -500,25 +500,6 @@ static_library("browser") {
     "sessions/session_tab_helper_factory.cc",
     "sessions/session_tab_helper_factory.h",
     "shell_integration.cc",
-    "signin/account_consistency_mode_manager.cc",
-    "signin/account_consistency_mode_manager.h",
-    "signin/account_consistency_mode_manager_factory.cc",
-    "signin/account_consistency_mode_manager_factory.h",
-    "signin/account_id_from_account_info.cc",
-    "signin/account_id_from_account_info.h",
-    "signin/chrome_device_id_helper.cc",
-    "signin/chrome_device_id_helper.h",
-    "signin/chrome_signin_client.cc",
-    "signin/chrome_signin_client.h",
-    "signin/chrome_signin_client_factory.cc",
-    "signin/chrome_signin_client_factory.h",
-    "signin/chrome_signin_helper.h",
-    "signin/chrome_signin_pref_names.h",
-    "signin/chrome_signin_proxying_url_loader_factory.h",
-    "signin/chrome_signin_url_loader_throttle.h",
-    "signin/header_modification_delegate.h",
-    "signin/header_modification_delegate_impl.h",
-    "signin/identity_manager_factory.cc",
     "signin/signin_util.cc",
     "signin/signin_util.h",
     "site_isolation/about_flags.h",
@@ -655,7 +636,6 @@ static_library("browser") {
     "//chrome/browser/safe_browsing:metrics_collector",
     "//chrome/browser/search",
     "//chrome/browser/search_engine_choice:impl",
-    "//chrome/browser/signin:impl",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui",
@@ -888,7 +868,6 @@ static_library("browser") {
     "//chrome/browser/privacy_sandbox:headers",
     "//chrome/browser/profiles",
     "//chrome/browser/profiles:profile",
-    "//chrome/browser/profiles:profile_downloader",
     "//chrome/browser/profiles:profile_io_data",
     "//chrome/browser/profiles:profile_util",
     "//chrome/browser/profiles:profile_util_impl",
@@ -906,10 +885,6 @@ static_library("browser") {
     "//chrome/browser/search_engine_choice",
     "//chrome/browser/search_engine_choice:impl",
     "//chrome/browser/search_engines",
-    "//chrome/browser/signin",
-    "//chrome/browser/signin:identity_manager_provider",
-    "//chrome/browser/signin:impl",
-    "//chrome/browser/signin:signin_promo",
     "//chrome/browser/site_protection",
     "//chrome/browser/site_protection:utils",
     "//chrome/browser/status_icons",
@@ -1150,10 +1125,8 @@ static_library("browser") {
     "//components/sessions",
     "//components/shared_highlighting/core/common",
     "//components/sharing_message:buildflags",
-    "//components/signin/core/browser",
     "//components/signin/public/base:signin_buildflags",
     "//components/signin/public/identity_manager",
-    "//components/signin/public/webdata",
     "//components/site_engagement/content",
     "//components/site_engagement/core/mojom:mojo_bindings",
     "//components/site_isolation",
@@ -1363,8 +1336,6 @@ static_library("browser") {
     "resources_integrity.h",
     "sessions/restore_on_startup_policy_handler.cc",
     "sessions/restore_on_startup_policy_handler.h",
-    "signin/signin_promo.cc",  # signin_promo.h is included in
-                               # //chrome/browser/signin:signin_promo
     "ssl/ssl_client_auth_observer.cc",
     "ssl/ssl_client_auth_observer.h",
     "storage/storage_notification_service_factory.cc",
@@ -1385,7 +1356,6 @@ static_library("browser") {
     "//chrome/browser/apps/app_service",
     "//chrome/browser/apps/app_service/publishers",
     "//chrome/browser/apps/link_capturing",
-    "//chrome/browser/device_identity",
     "//chrome/browser/device_notifications",
     "//chrome/browser/feedback:feedback_enum",
     "//chrome/browser/icon_transcoder",
@@ -1407,9 +1377,6 @@ static_library("browser") {
     "//chrome/browser/ui/webui/metrics_reporter:impl",
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
     "//chrome/browser/ui/webui/privacy_sandbox/related_website_sets:mojo_bindings",
-    "//chrome/browser/ui/webui/signin",
-    "//chrome/browser/ui/webui/signin:signin_utils",
-    "//chrome/browser/ui/webui/signin:signin_utils_impl",
     "//chrome/browser/upgrade_detector",
     "//chrome/browser/upgrade_detector:build_state_observer",
     "//chrome/browser/upgrade_detector:impl",
@@ -1422,7 +1389,6 @@ static_library("browser") {
     "//components/app_constants",
     "//components/cbor",
     "//components/constrained_window",
-    "//components/endpoint_fetcher",
     "//components/enterprise/buildflags",
     "//components/headless/clipboard",
     "//components/headless/policy",
@@ -1442,10 +1408,6 @@ static_library("browser") {
     "//ui/webui/resources/cr_components/app_management:mojo_bindings",
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
   ]
-
-  if (is_win || is_chromeos) {
-    deps += [ "//chrome/browser/ui/webui/signin:inline_login_impl" ]
-  }
 
   #!is_android
   # Any circular includes must depend on the target
@@ -1486,7 +1448,6 @@ static_library("browser") {
     # - c/b/command_observer.h
 
     "//chrome/browser/picture_in_picture:impl",
-    "//chrome/browser/ui/webui/signin:signin_utils_impl",
 
     # TODO(crbug.com/437811373): Remove this circular dependency when
     # c/b/password_manager/password_store_utils.h gets componentized.
@@ -1522,11 +1483,6 @@ static_library("browser") {
     # c/b/net/system_network_context_manager.h gets componentized.
   ]
 
-  if (is_win || is_chromeos) {
-    allow_circular_includes_from +=
-        [ "//chrome/browser/ui/webui/signin:inline_login_impl" ]
-  }
-
   #!is_android
   sources += [
     "external_protocol/auto_launch_protocols_policy_handler.cc",
@@ -1545,10 +1501,6 @@ static_library("browser") {
   deps += [
     "//chrome/browser/default_browser",
     "//chrome/browser/shortcuts",
-
-    # TODO(crbug.com/369883710): Remove this dependency when profiles/profile_manager.h
-    # gets componentized.
-    "//chrome/browser/ui/webui/signin:profile",
   ]
 
   if (is_linux) {
@@ -1598,12 +1550,6 @@ static_library("browser") {
     "fullscreen.h",
     "policy/browser_signin_policy_handler.cc",
     "policy/browser_signin_policy_handler.h",
-    "profiles/gaia_info_update_service.cc",
-    "profiles/gaia_info_update_service.h",
-    "profiles/gaia_info_update_service_factory.cc",
-    "profiles/gaia_info_update_service_factory.h",
-    "signin/wait_for_network_callback_helper_chrome.cc",
-    "signin/wait_for_network_callback_helper_chrome.h",
   ]
 
   if (is_mac || is_win) {
@@ -1785,11 +1731,7 @@ static_library("browser") {
       "enterprise/profile_management/profile_management_navigation_throttle.h",
       "enterprise/signin/enterprise_signin_prefs.cc",
       "enterprise/signin/enterprise_signin_prefs.h",
-      "enterprise/signin/managed_profile_creator.h",
       "enterprise/signin/managed_profile_required_navigation_throttle.h",
-      "enterprise/signin/oidc_authentication_signin_interceptor_factory.h",
-      "enterprise/signin/profile_token_web_signin_interceptor_factory.h",
-      "enterprise/signin/user_policy_oidc_signin_service_factory.h",
       "policy/local_sync_policy_handler.cc",
       "policy/local_sync_policy_handler.h",
       "profiles/guest_mode_policy_handler.cc",
@@ -1947,62 +1889,6 @@ static_library("browser") {
 
   if (enable_captive_portal_detection) {
     deps += [ "//chrome/browser/captive_portal" ]
-  }
-
-  if (enable_bound_session_credentials) {
-    sources += [
-      "signin/bound_session_credentials/bound_session_cookie_controller.cc",
-      "signin/bound_session_credentials/bound_session_cookie_controller.h",
-      "signin/bound_session_credentials/bound_session_cookie_controller_impl.cc",
-      "signin/bound_session_credentials/bound_session_cookie_controller_impl.h",
-      "signin/bound_session_credentials/bound_session_cookie_observer.cc",
-      "signin/bound_session_credentials/bound_session_cookie_observer.h",
-      "signin/bound_session_credentials/bound_session_cookie_refresh_service.h",
-      "signin/bound_session_credentials/bound_session_cookie_refresh_service_factory.cc",
-      "signin/bound_session_credentials/bound_session_cookie_refresh_service_factory.h",
-      "signin/bound_session_credentials/bound_session_cookie_refresh_service_impl.cc",
-      "signin/bound_session_credentials/bound_session_cookie_refresh_service_impl.h",
-      "signin/bound_session_credentials/bound_session_debug_info.cc",
-      "signin/bound_session_credentials/bound_session_debug_info.h",
-      "signin/bound_session_credentials/bound_session_key.h",
-      "signin/bound_session_credentials/bound_session_params_storage.cc",
-      "signin/bound_session_credentials/bound_session_params_storage.h",
-      "signin/bound_session_credentials/bound_session_params_util.cc",
-      "signin/bound_session_credentials/bound_session_params_util.h",
-      "signin/bound_session_credentials/bound_session_refresh_cookie_debug_report_fetcher.cc",
-      "signin/bound_session_credentials/bound_session_refresh_cookie_debug_report_fetcher.h",
-      "signin/bound_session_credentials/bound_session_refresh_cookie_fetcher.cc",
-      "signin/bound_session_credentials/bound_session_refresh_cookie_fetcher.h",
-      "signin/bound_session_credentials/bound_session_refresh_cookie_fetcher_impl.cc",
-      "signin/bound_session_credentials/bound_session_refresh_cookie_fetcher_impl.h",
-      "signin/bound_session_credentials/bound_session_registration_fetcher.h",
-      "signin/bound_session_credentials/bound_session_registration_fetcher_impl.cc",
-      "signin/bound_session_credentials/bound_session_registration_fetcher_impl.h",
-      "signin/bound_session_credentials/bound_session_registration_fetcher_param.cc",
-      "signin/bound_session_credentials/bound_session_registration_fetcher_param.h",
-      "signin/bound_session_credentials/bound_session_request_throttled_handler_browser_impl.cc",
-      "signin/bound_session_credentials/bound_session_request_throttled_handler_browser_impl.h",
-      "signin/bound_session_credentials/bound_session_switches.cc",
-      "signin/bound_session_credentials/bound_session_switches.h",
-      "signin/bound_session_credentials/session_binding_helper.cc",
-      "signin/bound_session_credentials/session_binding_helper.h",
-      "signin/bound_session_credentials/throttled_gaia_auth_fetcher.cc",
-      "signin/bound_session_credentials/throttled_gaia_auth_fetcher.h",
-      "signin/bound_session_credentials/unexportable_key_obsolete_profile_garbage_collector.cc",
-      "signin/bound_session_credentials/unexportable_key_obsolete_profile_garbage_collector.h",
-      "signin/bound_session_credentials/unexportable_key_profile_garbage_collection_service_factory.h",
-      "signin/bound_session_credentials/unexportable_key_provider_config.cc",
-      "signin/bound_session_credentials/unexportable_key_provider_config.h",
-      "signin/bound_session_credentials/unexportable_key_service_factory.cc",
-      "signin/bound_session_credentials/unexportable_key_service_factory.h",
-    ]
-
-    public_deps += [ ":bound_session_credentials_proto" ]
-
-    deps += [
-      "//chrome/common",
-      "//components/unexportable_keys",
-    ]
   }
 
   if (enable_library_cdms) {
@@ -2296,9 +2182,6 @@ static_library("browser_public_dependencies") {
     "//ui/webui/resources/cr_components/help_bubble:mojo_bindings",
   ]
 
-  if (enable_bound_session_credentials) {
-    public_deps += [ ":bound_session_credentials_proto" ]
-  }
   if (enable_offline_pages) {
     public_deps += [
       "//components/offline_pages/core",
@@ -2356,12 +2239,6 @@ static_library("browser_generated_files") {
   if (is_win || is_mac || is_linux || is_chromeos) {
     public_deps +=
         [ "//ui/webui/resources/cr_components/help_bubble:mojo_bindings" ]
-  }
-  if (enable_bound_session_credentials) {
-    public_deps += [
-      # TODO: Use //chrome/browser/ui instead after fixing cyclic dependency.
-      "//chrome/browser:bound_session_credentials_proto",
-    ]
   }
 
   if (is_win || is_mac || is_linux) {
@@ -2426,15 +2303,6 @@ source_set("font_pref") {
 source_set("active_use_util") {
   sources = [ "active_use_util.h" ]
   public_deps = [ "//chrome/install_static:buildflags" ]
-}
-
-if (enable_bound_session_credentials) {
-  proto_library("bound_session_credentials_proto") {
-    sources = [
-      "signin/bound_session_credentials/bound_session_params.proto",
-      "signin/bound_session_credentials/rotation_debug_info.proto",
-    ]
-  }
 }
 
 grit("resources") {

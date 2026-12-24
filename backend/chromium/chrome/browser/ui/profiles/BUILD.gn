@@ -20,7 +20,6 @@ source_set("profiles") {
 
   if (is_win || is_mac || is_linux) {
     sources += [
-      "profile_customization_util.h",
       "profile_picker.h",
     ]
 
@@ -50,7 +49,6 @@ source_set("impl") {
     "//chrome/browser:browser_process",
     "//chrome/browser/new_tab_page/chrome_colors:generate_chrome_colors_info",
     "//chrome/browser/prefs",
-    "//chrome/browser/signin",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_navigator_params_headers",
     "//chrome/browser/ui:layout_constants",
@@ -62,7 +60,6 @@ source_set("impl") {
 
   if (is_win || is_mac || is_linux) {
     sources += [
-      "profile_customization_util.cc",
       "profile_picker.cc",
     ]
     deps += [

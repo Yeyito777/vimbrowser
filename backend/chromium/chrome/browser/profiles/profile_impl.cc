@@ -76,7 +76,6 @@
 #include "chrome/browser/profiles/profile_selections.h"
 #include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
 #include "chrome/browser/sessions/exit_type_service.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
 #include "chrome/browser/storage/storage_notification_service_factory.h"
@@ -118,9 +117,6 @@
 #include "components/profile_metrics/browser_profile_type.h"
 #include "components/safe_search_api/safe_search_util.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
-#include "components/signin/public/base/signin_pref_names.h"
-#include "components/signin/public/base/signin_switches.h"
-#include "components/signin/public/identity_manager/identity_manager.h"
 #include "components/site_isolation/site_isolation_policy.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "components/supervised_user/core/common/pref_names.h"
@@ -533,14 +529,7 @@ ProfileImpl::~ProfileImpl() {
 }
 
 std::string ProfileImpl::GetProfileUserName() const {
-  const signin::IdentityManager* identity_manager =
-      IdentityManagerFactory::GetForProfileIfExists(this);
-  if (identity_manager) {
-    return identity_manager
-        ->GetPrimaryAccountInfo(signin::ConsentLevel::kSignin)
-        .email;
-  }
-
+  // vimbrowser: a profile never has a signed-in Google account.
   return std::string();
 }
 
@@ -634,11 +623,6 @@ void ProfileImpl::OnLocaleReady(CreateMode create_mode) {
 
 
   SimpleDependencyManager::GetInstance()->CreateServices(GetProfileKey());
-
-  // Check that the IdentityManager was not created before the browser context
-  // services were created. This ensures that browser tests can override the
-  // IdentityManager with a fake.
-  CHECK(!IdentityManagerFactory::GetForProfileIfExists(this));
 
   BrowserContextDependencyManager::GetInstance()->CreateBrowserContextServices(
       this);
@@ -849,14 +833,7 @@ void ProfileImpl::SetCreationTimeForTesting(base::Time creation_time) {
 }
 
 bool ProfileImpl::IsSignedIn() {
-  signin::IdentityManager* identity_manager =
-      IdentityManagerFactory::GetForProfile(this);
-  // TODO(crbug.com/348368545): Switch to ConsentLevel::kSignin on ChromeOS.
-  signin::ConsentLevel consent_level =
-      base::FeatureList::IsEnabled(syncer::kReplaceSyncPromosWithSignInPromos)
-          ? signin::ConsentLevel::kSignin
-          : signin::ConsentLevel::kSync;
-  return identity_manager && identity_manager->HasPrimaryAccount(consent_level);
+  return false;
 }
 
 GURL ProfileImpl::GetHomePage() {

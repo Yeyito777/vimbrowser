@@ -16,45 +16,27 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/enterprise/browser_management/management_service_factory.h"
 #include "chrome/browser/image_fetcher/image_fetcher_service_factory.h"
-#include "chrome/browser/policy/chrome_browser_policy_connector.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
 #include "chrome/browser/profiles/profile_key.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "chrome/common/pref_names.h"
-#include "chrome/grit/generated_resources.h"
 #include "components/certificate_matching/certificate_principal_pattern.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/pref_names.h"
-#include "components/device_signals/core/browser/pref_names.h"
 #include "components/image_fetcher/core/image_fetcher.h"
 #include "components/image_fetcher/core/image_fetcher_service.h"
 #include "components/image_fetcher/core/image_fetcher_types.h"
 #include "components/image_fetcher/core/request_metadata.h"
-#include "components/policy/core/common/policy_namespace.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
-#include "components/signin/public/base/signin_metrics.h"
-#include "components/signin/public/identity_manager/account_info.h"
-#include "components/signin/public/identity_manager/account_managed_status_finder.h"
-#include "components/signin/public/identity_manager/identity_manager.h"
-#include "google_apis/gaia/gaia_auth_util.h"
 #include "net/base/host_port_pair.h"
 #include "net/cert/x509_certificate.h"
 #include "net/ssl/client_cert_identity.h"
-#include "ui/base/l10n/l10n_util.h"
-#include "ui/gfx/text_elider.h"
 #include "url/gurl.h"
 
 namespace enterprise_util {
-
-// Enterprise custom labels have a limit of 16 characters, so they will be cut
-// at the 17th characters.
-constexpr int kMaximumEnterpriseCustomLabelLengthCutOff = 17;
 
 namespace {
 
@@ -124,23 +106,6 @@ void OnManagementIconReceived(
                  << metadata.mime_type;
   }
   std::move(callback).Run(icon);
-}
-
-// Expected to be called when Management is set and enterprise badging is
-// enabled. Returns:
-// - true for Work.
-// - false for School.
-bool IsManagementWork(Profile* profile) {
-  CHECK(enterprise_util::CanShowEnterpriseBadgingForAvatar(profile));
-  auto* identity_manager = IdentityManagerFactory::GetForProfile(profile);
-  auto management_environment = enterprise_util::GetManagementEnvironment(
-      profile, identity_manager->FindExtendedAccountInfoByAccountId(
-                   identity_manager->GetPrimaryAccountId(
-                       signin::ConsentLevel::kSignin)));
-  CHECK_NE(management_environment,
-           enterprise_util::ManagementEnvironment::kNone);
-  return management_environment ==
-         enterprise_util::ManagementEnvironment::kWork;
 }
 
 // Helper function to get the correct annotation based on the policy name.
@@ -225,22 +190,6 @@ net::NetworkTrafficAnnotationTag GetTrafficAnnotationForPolicy(
 }
 }  // namespace
 
-bool IsBrowserManaged(Profile* profile) {
-  DCHECK(profile);
-  return policy::ManagementServiceFactory::GetForProfile(profile)->IsManaged();
-}
-
-std::string GetDomainFromEmail(const std::string& email) {
-  size_t email_separator_pos = email.find('@');
-  bool is_email = email_separator_pos != std::string::npos &&
-                  email_separator_pos < email.length() - 1;
-
-  if (!is_email)
-    return std::string();
-
-  return gaia::ExtractDomainName(email);
-}
-
 GURL GetRequestingUrl(const net::HostPortPair host_port_pair) {
   return GURL("https://" + host_port_pair.ToString());
 }
@@ -263,49 +212,8 @@ void AutoSelectCertificates(
   }
 }
 
-bool IsMachinePolicyPref(const std::string& pref_name) {
-  const PrefService::Preference* pref =
-      g_browser_process->local_state()->FindPreference(pref_name);
-
-  return pref && pref->IsManaged();
-}
-
 void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
   registry->RegisterListPref(prefs::kManagedAutoSelectCertificateForUrls);
-}
-
-void SetUserAcceptedAccountManagement(Profile* profile, bool accepted) {
-  // Some tests do not have a profile manager.
-  if (!g_browser_process->profile_manager())
-    return;
-  // The updated consent screen also ask the user for consent to share device
-  // signals.
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  profile->GetPrefs()->SetBoolean(
-      device_signals::prefs::kDeviceSignalsPermanentConsentReceived, accepted);
-#endif
-  ProfileManager* profile_manager = g_browser_process->profile_manager();
-  ProfileAttributesEntry* entry =
-      profile_manager->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile->GetPath());
-  if (entry) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-    SetEnterpriseProfileLabel(profile);
-#endif
-    entry->SetUserAcceptedAccountManagement(accepted);
-  }
-}
-
-bool UserAcceptedAccountManagement(Profile* profile) {
-  // Some tests do not have a profile manager.
-  if (!g_browser_process->profile_manager())
-    return false;
-  ProfileAttributesEntry* entry =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile->GetPath());
-  return entry && entry->UserAcceptedAccountManagement();
 }
 
 void SetEnterpriseProfileLabel(Profile* profile) {
@@ -320,132 +228,14 @@ void SetEnterpriseProfileLabel(Profile* profile) {
   if (!entry) {
     return;
   }
-  std::string label = IsEnterpriseBadgingEnabledForToolbar(profile)
+  // The label is empty when policy disables the toolbar enterprise badging.
+  std::string label = profile->GetPrefs()->GetInteger(
+                          prefs::kEnterpriseProfileBadgeToolbarSettings) == 0
                           ? profile->GetPrefs()->GetString(
                                 prefs::kEnterpriseCustomLabelForProfile)
                           : std::string();
   entry->SetEnterpriseProfileLabel(base::UTF8ToUTF16(label));
 }
-
-bool ProfileCanBeManaged(Profile* profile) {
-  // Some tests do not have a profile manager.
-  if (!g_browser_process->profile_manager() || !profile) {
-    return false;
-  }
-  ProfileAttributesEntry* entry =
-      g_browser_process->profile_manager()
-          ->GetProfileAttributesStorage()
-          .GetProfileAttributesWithPath(profile->GetPath());
-  return entry && entry->CanBeManaged();
-}
-
-ManagementEnvironment GetManagementEnvironment(
-    Profile* profile,
-    const AccountInfo& account_info) {
-  if (!UserAcceptedAccountManagement(profile)) {
-    return ManagementEnvironment::kNone;
-  }
-  return account_info.IsEduAccount() ? ManagementEnvironment::kSchool
-                                     : ManagementEnvironment::kWork;
-}
-
-bool IsEnterpriseBadgingEnabledForToolbar(Profile* profile) {
-  return profile->GetPrefs()->GetInteger(
-             prefs::kEnterpriseProfileBadgeToolbarSettings) == 0;
-}
-
-bool CanShowEnterpriseBadgingForMenu(Profile* profile) {
-  if (!CanShowEnterpriseProfileUI(profile) && !profile->IsChild()) {
-    return false;
-  }
-  if (base::FeatureList::IsEnabled(
-          features::kEnterpriseProfileBadgingForMenu)) {
-    return true;
-  }
-
-  // The check for supervised users is here as a precaution since the
-  // kEnterpriseLogoUrlForProfile should be set by policy.
-  return !profile->GetPrefs()
-              ->GetString(prefs::kEnterpriseLogoUrlForProfile)
-              .empty() &&
-         !profile->IsChild();
-}
-
-bool CanShowEnterpriseBadgingForAvatar(Profile* profile) {
-  return CanShowEnterpriseProfileUI(profile) &&
-         IsEnterpriseBadgingEnabledForToolbar(profile);
-}
-
-bool CanShowEnterpriseProfileUI(Profile* profile) {
-  if (profile->IsOffTheRecord()) {
-    return false;
-  }
-  if (!UserAcceptedAccountManagement(profile) ||
-      !policy::ManagementServiceFactory::GetForProfile(profile)
-           ->IsAccountManaged()) {
-    return false;
-  }
-  return true;
-}
-
-bool CanShowEnterpriseBadgingForNTPFooter(Profile* profile) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  BrowserManagementNoticeState management_notice_state =
-      GetManagementNoticeStateForNTPFooter(profile);
-  switch (management_notice_state) {
-    case BrowserManagementNoticeState::kNotApplicable:
-      return false;
-    case BrowserManagementNoticeState::kEnabled:
-    case BrowserManagementNoticeState::kDisabled:
-    case BrowserManagementNoticeState::kEnabledByPolicy:
-      return true;
-  }
-#else
-  return false;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-}
-
-BrowserManagementNoticeState GetManagementNoticeStateForNTPFooter(
-    Profile* profile) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  auto* management_service =
-      policy::ManagementServiceFactory::GetForProfile(profile);
-  if (!management_service->IsBrowserManaged() ||
-      !g_browser_process->local_state()->GetBoolean(
-          prefs::kNTPFooterManagementNoticeEnabled)) {
-    return BrowserManagementNoticeState::kNotApplicable;
-  }
-
-  bool has_custom_badging =
-      !g_browser_process->local_state()
-           ->GetString(prefs::kEnterpriseCustomLabelForBrowser)
-           .empty() ||
-      !g_browser_process->local_state()
-           ->GetString(prefs::kEnterpriseLogoUrlForBrowser)
-           .empty();
-  if (has_custom_badging &&
-      base::FeatureList::IsEnabled(features::kNTPFooterBadgingPolicies)) {
-    return BrowserManagementNoticeState::kEnabledByPolicy;
-  }
-
-  const bool is_low_trust =
-      management_service->GetManagementAuthorityTrustworthiness() <=
-      policy::ManagementAuthorityTrustworthiness::LOW;
-
-  if (!is_low_trust) {
-    return profile->GetPrefs()->GetBoolean(prefs::kNtpFooterVisible)
-               ? BrowserManagementNoticeState::kEnabled
-               : BrowserManagementNoticeState::kDisabled;
-  }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-  return BrowserManagementNoticeState::kNotApplicable;
-}
-
-bool IsKnownConsumerDomain(const std::string& email_domain) {
-  return !signin::AccountManagedStatusFinder::MayBeEnterpriseDomain(
-      email_domain);
-}
-
 
 void GetManagementIcon(const GURL& url,
                        Profile* profile,
@@ -467,26 +257,5 @@ void GetManagementIcon(const GURL& url,
           traffic_annotation,
           /*uma_client_name=*/"BrowserManagementMetadata"));
 }
-
-std::u16string GetEnterpriseLabel(Profile* profile, bool truncated) {
-  if (!CanShowEnterpriseBadgingForAvatar(profile)) {
-    return std::u16string();
-  }
-  const std::string enterprise_custom_label =
-      profile->GetPrefs()->GetString(prefs::kEnterpriseCustomLabelForProfile);
-  if (!enterprise_custom_label.empty()) {
-    return truncated
-               ? gfx::TruncateString(base::UTF8ToUTF16(enterprise_custom_label),
-                                     kMaximumEnterpriseCustomLabelLengthCutOff,
-                                     gfx::CHARACTER_BREAK)
-               : base::UTF8ToUTF16(enterprise_custom_label);
-  } else if (IsManagementWork(profile)) {
-    return l10n_util::GetStringUTF16(IDS_AVATAR_BUTTON_WORK);
-  } else {
-    // School.
-    return l10n_util::GetStringUTF16(IDS_AVATAR_BUTTON_SCHOOL);
-  }
-}
-
 
 }  // namespace enterprise_util

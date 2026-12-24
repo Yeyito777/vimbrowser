@@ -14,7 +14,6 @@
 #include "chrome/browser/profiles/sql_init_error_message_ids.h"
 #include "chrome/browser/ui/profiles/profile_error_dialog.h"
 #include "components/search_engines/keyword_web_data_service.h"
-#include "components/signin/public/webdata/token_web_data.h"
 #include "components/webdata_services/web_data_service_wrapper.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
@@ -103,16 +102,6 @@ WebDataServiceFactory::GetKeywordWebDataForProfile(
 }
 
 // static
-scoped_refptr<TokenWebData> WebDataServiceFactory::GetTokenWebDataForProfile(
-    Profile* profile,
-    ServiceAccessType access_type) {
-  WebDataServiceWrapper* wrapper =
-      WebDataServiceFactory::GetForProfile(profile, access_type);
-  // |wrapper| can be null in tests.
-  return wrapper ? wrapper->GetTokenWebData()
-                 : scoped_refptr<TokenWebData>(nullptr);
-}
-
 // static
 WebDataServiceFactory* WebDataServiceFactory::GetInstance() {
   static base::NoDestructor<WebDataServiceFactory> instance;

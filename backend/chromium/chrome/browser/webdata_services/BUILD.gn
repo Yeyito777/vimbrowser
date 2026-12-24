@@ -23,8 +23,6 @@ source_set("impl") {
     "//chrome/browser/ui/profiles",
     "//components/prefs",
     "//components/search_engines",
-    "//components/signin/public/base",
-    "//components/signin/public/webdata",
     "//content/public/browser",
   ]
 }

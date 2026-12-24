@@ -14,8 +14,6 @@
 #include <string_view>
 #include <vector>
 
-struct AccountInfo;
-struct CoreAccountInfo;
 class PrefRegistrySimple;
 class PrefService;
 class Profile;
@@ -87,10 +85,6 @@ bool IsGuestModeEnabled(const Profile& profile);
 // ProfileAttributesStorage::IsSigninRequired to call here instead.
 bool IsProfileLocked(const base::FilePath& profile_path);
 
-// Starts an update for a new version of the Gaia profile picture and other
-// profile info.
-void UpdateGaiaProfileInfoIfNeeded(Profile* profile);
-
 // If the profile given by |profile_path| is loaded in the ProfileManager, use
 // a BrowsingDataRemover to delete all the Profile's data.
 void RemoveBrowsingDataForProfile(const base::FilePath& profile_path);
@@ -100,25 +94,6 @@ bool IsDemoSession();
 
 // Returns true if the current session is a Chrome App Kiosk session.
 bool IsChromeAppKioskSession();
-
-// Returns the default name for a new enterprise profile. Never returns an empty
-// string.
-// The type of `hosted_domain` matches `AccountInfo::GetHostedDomain()`:
-// - std::nullopt means that the account's hosted domain is unknown.
-// - Empty string means that an account does not have hosted domain.
-std::u16string GetDefaultNameForNewEnterpriseProfile(
-    std::optional<std::string_view> hosted_domain = std::nullopt);
-
-// Returns the default name for a new signed-in profile, based on
-// `account_info`. Never returns an empty string.
-std::u16string GetDefaultNameForNewSignedInProfile(
-    const AccountInfo& account_info);
-
-// The same as above but using incomplete account info. `account_info` must be
-// valid. Never returns an empty string.
-std::u16string GetDefaultNameForNewSignedInProfileWithIncompleteInfo(
-    const CoreAccountInfo& account_info);
-
 
 }  // namespace profiles
 

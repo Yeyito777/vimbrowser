@@ -6,7 +6,8 @@ import("//build/config/chrome_build.gni")
 
 declare_args() {
   # Compile time flag for Bound Session Credentials.
-  # vimbrowser: always off. It needs net/device_bound_sessions, which is gone.
+  # vimbrowser: always off. The browser sign-in it belongs to and
+  # net/device_bound_sessions are gone.
   enable_bound_session_credentials = false
 }
 

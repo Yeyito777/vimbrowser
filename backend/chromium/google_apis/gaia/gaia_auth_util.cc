@@ -10,7 +10,6 @@
 #include <string_view>
 
 #include "base/base64.h"
-#include "base/base64url.h"
 #include "base/functional/bind.h"
 #include "base/logging.h"
 #include "base/notreached.h"
@@ -18,11 +17,9 @@
 #include "base/strings/string_util.h"
 #include "base/supports_user_data.h"
 #include "base/values.h"
-#include "google_apis/gaia/bound_oauth_token.pb.h"
 #include "google_apis/gaia/gaia_id.h"
 #include "google_apis/gaia/gaia_urls.h"
 #include "google_apis/gaia/list_accounts_response.pb.h"
-#include "google_apis/gaia/oauth2_mint_token_consent_result.pb.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 #include "url/scheme_host_port.h"
@@ -62,14 +59,6 @@ ListedAccount::ListedAccount(const ListedAccount&) = default;
 ListedAccount& ListedAccount::operator=(const ListedAccount&) = default;
 
 ListedAccount::~ListedAccount() = default;
-
-MultiloginAccountAuthCredentials::MultiloginAccountAuthCredentials(
-    GaiaId gaia_id,
-    std::string token,
-    std::string token_binding_assertion)
-    : gaia_id(std::move(gaia_id)),
-      token(std::move(token)),
-      token_binding_assertion(std::move(token_binding_assertion)) {}
 
 std::string CanonicalizeEmail(std::string_view email_address) {
   // CanonicalizeEmail() is called to process email strings that are eventually
@@ -185,71 +174,6 @@ bool ParseBinaryListAccountsData(const std::string& data,
   }
 
   return true;
-}
-
-bool ParseOAuth2MintTokenConsentResult(std::string_view consent_result,
-                                       bool* approved,
-                                       GaiaId* gaia_id) {
-  DCHECK(approved);
-  DCHECK(gaia_id);
-
-  std::string decoded_result;
-  if (!base::Base64UrlDecode(consent_result,
-                             base::Base64UrlDecodePolicy::DISALLOW_PADDING,
-                             &decoded_result)) {
-    VLOG(1) << "Base64UrlDecode() failed to decode the consent result";
-    return false;
-  }
-
-  OAuth2MintTokenConsentResult parsed_result;
-  if (!parsed_result.ParseFromString(decoded_result)) {
-    VLOG(1) << "Failed to parse the consent result protobuf message";
-    return false;
-  }
-
-  *approved = parsed_result.approved();
-  *gaia_id = GaiaId(parsed_result.obfuscated_id());
-  return true;
-}
-
-std::string CreateBoundOAuthToken(const GaiaId& gaia_id,
-                                  const std::string& refresh_token,
-                                  const std::string& binding_key_assertion) {
-  BoundOAuthToken bound_oauth_token;
-  bound_oauth_token.set_gaia_id(gaia_id.ToString());
-  bound_oauth_token.set_token(refresh_token);
-  bound_oauth_token.set_token_binding_assertion(binding_key_assertion);
-
-  std::string serialized = bound_oauth_token.SerializeAsString();
-  if (serialized.empty()) {
-    VLOG(1) << "Failed to serialize bound OAuth token to protobuf message";
-    return std::string();
-  }
-
-  std::string base64_encoded;
-  base::Base64UrlEncode(serialized, base::Base64UrlEncodePolicy::OMIT_PADDING,
-                        &base64_encoded);
-  return base64_encoded;
-}
-
-std::string CreateMultiOAuthHeader(
-    const std::vector<MultiloginAccountAuthCredentials>& accounts) {
-  gaia::MultiOAuthHeader header;
-  for (const MultiloginAccountAuthCredentials& account : accounts) {
-    gaia::MultiOAuthHeader::AccountRequest request;
-    request.set_gaia_id(account.gaia_id.ToString());
-    request.set_token(account.token);
-    if (!account.token_binding_assertion.empty()) {
-      request.set_token_binding_assertion(account.token_binding_assertion);
-    }
-    header.mutable_account_requests()->Add(std::move(request));
-  }
-
-  std::string base64_encoded_header;
-  base::Base64UrlEncode(header.SerializeAsString(),
-                        base::Base64UrlEncodePolicy::OMIT_PADDING,
-                        &base64_encoded_header);
-  return base64_encoded_header;
 }
 
 }  // namespace gaia

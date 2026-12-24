@@ -48,21 +48,9 @@ source_set("configs") {
     "//third_party/abseil-cpp:absl",
   ]
 
-  if (is_win || is_chromeos) {
-    deps += [ "//chrome/browser/ui/webui/signin:inline_login" ]
-  }
-
   deps += [
     "//chrome/browser/ui/webui/privacy_sandbox:mojo_bindings",
   ]
-
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    deps += [
-      "//chrome/browser/ui/webui/signin",
-    ]
-
-    deps += [ "//chrome/browser/ui/webui/signin:profile" ]
-  }
 
 
   if (enable_session_service) {

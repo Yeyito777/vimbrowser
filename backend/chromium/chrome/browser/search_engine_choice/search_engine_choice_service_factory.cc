@@ -14,7 +14,6 @@
 #include "chrome/browser/regional_capabilities/regional_capabilities_service_factory.h"
 #include "chrome/browser/search_engine_choice/search_engine_choice_service_client.h"
 #include "chrome/browser/search_engines/template_url_prepopulate_data_resolver_factory.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 #include "components/search_engines/search_engine_choice/search_engine_choice_service.h"
 #include "components/search_engines/search_engines_switches.h"
 
@@ -31,7 +30,6 @@ std::unique_ptr<KeyedService> BuildSearchEngineChoiceService(
                       GetForProfile(&profile)),
       CHECK_DEREF(
           TemplateURLPrepopulateData::ResolverFactory::GetForProfile(&profile)),
-      CHECK_DEREF(IdentityManagerFactory::GetForProfile(&profile)),
       CHECK_DEREF(policy::ManagementServiceFactory::GetForPlatform()));
   service->Init();
   return service;
@@ -52,7 +50,6 @@ SearchEngineChoiceServiceFactory::SearchEngineChoiceServiceFactory()
   DependsOn(
       regional_capabilities::RegionalCapabilitiesServiceFactory::GetInstance());
   DependsOn(TemplateURLPrepopulateData::ResolverFactory::GetInstance());
-  DependsOn(IdentityManagerFactory::GetInstance());
   DependsOn(policy::ManagementServiceFactory::GetInstance());
 }
 

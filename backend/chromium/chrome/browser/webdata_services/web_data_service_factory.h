@@ -17,7 +17,6 @@ class NoDestructor;
 
 class KeywordWebDataService;
 class Profile;
-class TokenWebData;
 class WebDataServiceWrapper;
 
 // Singleton that owns all WebDataServiceWrappers and associates them with
@@ -38,11 +37,6 @@ class WebDataServiceFactory
 
   // Returns the KeywordWebDataService associated with the |profile|.
   static scoped_refptr<KeywordWebDataService> GetKeywordWebDataForProfile(
-      Profile* profile,
-      ServiceAccessType access_type);
-
-  // Returns the TokenWebData associated with the |profile|.
-  static scoped_refptr<TokenWebData> GetTokenWebDataForProfile(
       Profile* profile,
       ServiceAccessType access_type);
 

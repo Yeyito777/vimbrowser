@@ -59,7 +59,6 @@
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_model_delegate.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
-#include "chrome/browser/btm/btm_browser_signin_detector.h"
 #include "chrome/browser/btm/stateful_bounce_counter.h"
 #include "chrome/browser/chrome_browser_main.h"
 #include "chrome/browser/vimbrowser_host.h"
@@ -120,9 +119,6 @@
 #include "chrome/browser/renderer_preferences_util.h"
 #include "chrome/browser/safe_browsing/url_checker_delegate_impl.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
-#include "chrome/browser/signin/chrome_signin_proxying_url_loader_factory.h"
-#include "chrome/browser/signin/chrome_signin_url_loader_throttle.h"
-#include "chrome/browser/signin/header_modification_delegate_impl.h"
 #include "chrome/browser/site_protection/site_familiarity_process_selection_deferring_condition.h"
 #include "chrome/browser/site_protection/site_familiarity_process_selection_user_data.h"
 #include "chrome/browser/site_protection/site_familiarity_utils.h"
@@ -385,12 +381,6 @@
 #include "chrome/browser/component_updater/hyphenation_component_installer.h"
 #endif
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service.h"
-#include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service_factory.h"
-#include "chrome/browser/signin/bound_session_credentials/bound_session_request_throttled_handler_browser_impl.h"
-#include "chrome/common/bound_session_request_throttled_handler.h"
-#endif  // BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
 #include "services/device/public/cpp/geolocation/geolocation_system_permission_manager.h"
@@ -3422,37 +3412,15 @@ base::FilePath ChromeContentBrowserClient::GetLoggingFileName(
 
 std::unique_ptr<blink::URLLoaderThrottle> CreateGoogleURLLoaderThrottle(
     Profile* profile) {
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  BoundSessionCookieRefreshService* bound_session_cookie_refresh_service =
-      BoundSessionCookieRefreshServiceFactory::GetForProfile(profile);
-  std::unique_ptr<BoundSessionRequestThrottledHandler>
-      bound_session_request_throttled_handler;
-  std::vector<chrome::mojom::BoundSessionThrottlerParamsPtr>
-      bound_session_throttler_params;
-
-  if (bound_session_cookie_refresh_service) {
-    bound_session_request_throttled_handler =
-        std::make_unique<BoundSessionRequestThrottledHandlerBrowserImpl>(
-            *bound_session_cookie_refresh_service);
-    bound_session_throttler_params =
-        bound_session_cookie_refresh_service->GetBoundSessionThrottlerParams();
-  }
-#endif
 
   chrome::mojom::DynamicParamsPtr dynamic_params =
       chrome::mojom::DynamicParams::New(
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-          std::move(bound_session_throttler_params),
-#endif
           profile->GetPrefs()->GetBoolean(
               policy::policy_prefs::kForceGoogleSafeSearch),
           profile->GetPrefs()->GetInteger(
               policy::policy_prefs::kForceYouTubeRestrict),
           profile->GetPrefs()->GetString(prefs::kAllowedDomainsForApps));
   return std::make_unique<GoogleURLLoaderThrottle>(
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-      std::move(bound_session_request_throttled_handler),
-#endif
       std::move(dynamic_params));
 }
 
@@ -4802,8 +4770,6 @@ bool ShouldBrowserContextEnableBtm(content::BrowserContext* browser_context) {
 void ChromeContentBrowserClient::OnBtmServiceCreated(
     content::BrowserContext* browser_context,
     content::BtmService* btm_service) {
-  // Create BtmBrowserSigninDetector.
-  CHECK(BtmBrowserSigninDetector::Get(browser_context));
   btm::StatefulBounceCounter::CreateFor(btm_service);
 }
 

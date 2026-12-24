@@ -42,8 +42,6 @@ class PrivacySandboxSettingsDelegate
 #endif
 
  private:
-  bool PrivacySandboxRestrictedNoticeRequired() const;
-  bool IsSubjectToEnterpriseFeatures() const;
   raw_ptr<Profile> profile_;
 
   raw_ptr<PrivacySandboxCountries> privacy_sandbox_countries_;

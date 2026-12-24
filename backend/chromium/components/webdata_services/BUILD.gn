@@ -17,7 +17,6 @@ static_library("webdata_services") {
     "//build:blink_buildflags",
     "//components/keyed_service/core",
     "//components/search_engines",
-    "//components/signin/public/webdata",
     "//components/webdata/common",
     "//sql",
   ]

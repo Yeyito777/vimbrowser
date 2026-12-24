@@ -57,11 +57,6 @@ class SharedURLLoaderFactory;
 }  // namespace network
 
 
-namespace signin {
-class ActivePrimaryAccountsMetricsRecorder;
-}
-
-
 namespace variations {
 struct CountryCodes;
 }
@@ -134,8 +129,6 @@ class BrowserProcess {
   virtual PrefService* local_state() = 0;
   virtual scoped_refptr<network::SharedURLLoaderFactory>
   shared_url_loader_factory() = 0;
-  virtual signin::ActivePrimaryAccountsMetricsRecorder*
-  active_primary_accounts_metrics_recorder() = 0;
   virtual const variations::CountryCodes* country_codes() = 0;
 
   virtual BrowserProcessPlatformPart* platform_part() = 0;

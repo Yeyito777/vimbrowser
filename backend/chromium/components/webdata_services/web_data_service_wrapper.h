@@ -15,7 +15,6 @@
 #include "sql/init_status.h"
 
 class KeywordWebDataService;
-class TokenWebData;
 class WebDatabaseService;
 
 namespace base {
@@ -72,7 +71,6 @@ class WebDataServiceWrapper : public KeyedService {
 
   // Access the various types of service instances.
   scoped_refptr<KeywordWebDataService> GetKeywordWebData();
-  scoped_refptr<TokenWebData> GetTokenWebData();
 
  protected:
   // For testing.
@@ -82,7 +80,6 @@ class WebDataServiceWrapper : public KeyedService {
   scoped_refptr<WebDatabaseService> profile_database_;
 
   scoped_refptr<KeywordWebDataService> keyword_web_data_;
-  scoped_refptr<TokenWebData> token_web_data_;
 
 };
 

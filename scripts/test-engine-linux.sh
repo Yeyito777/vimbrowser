@@ -144,6 +144,7 @@ shell_tests=(
   resources
   permission
   https_first
+  google_login
   dialog_keys
   crash
   download

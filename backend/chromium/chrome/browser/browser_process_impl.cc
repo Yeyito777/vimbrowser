@@ -105,7 +105,6 @@
 #include "components/prefs/pref_service.h"
 #include "components/safe_browsing/content/browser/safe_browsing_service_interface.h"
 #include "components/sessions/core/session_id_generator.h"
-#include "components/signin/core/browser/active_primary_accounts_metrics_recorder.h"
 #include "components/update_client/net/network_chromium.h"
 #include "components/update_client/update_query_params.h"
 #include "components/variations/service/country_codes.h"
@@ -191,9 +190,6 @@ BrowserProcessImpl::BrowserProcessImpl(ChromeFeatureListCreator& startup)
     : browser_policy_connector_(startup.TakeChromeBrowserPolicyConnector()),
       local_state_(startup.TakePrefService()),
       country_codes_(*local_state_),
-      active_primary_accounts_metrics_recorder_(
-          std::make_unique<signin::ActivePrimaryAccountsMetricsRecorder>(
-              *local_state_)),
       platform_part_(std::make_unique<BrowserProcessPlatformPart>()),
       network_time_tracker_(startup.TakeNetworkTimeTracker()) {
   CHECK(!g_browser_process);
@@ -543,12 +539,6 @@ ProfileManager* BrowserProcessImpl::profile_manager() {
 PrefService* BrowserProcessImpl::local_state() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return local_state_.get();
-}
-
-signin::ActivePrimaryAccountsMetricsRecorder*
-BrowserProcessImpl::active_primary_accounts_metrics_recorder() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return active_primary_accounts_metrics_recorder_.get();
 }
 
 const variations::CountryCodes* BrowserProcessImpl::country_codes() {

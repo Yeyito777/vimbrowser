@@ -13,7 +13,6 @@
 #include "chrome/browser/bookmarks/bookmark_model_factory.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_lifetime_manager_factory.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate_factory.h"
-#include "chrome/browser/btm/btm_browser_signin_detector_factory.h"
 #include "chrome/browser/client_hints/client_hints_factory.h"
 #include "chrome/browser/content_settings/cookie_settings_factory.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
@@ -58,9 +57,6 @@
 #include "chrome/browser/search_engines/template_url_prepopulate_data_resolver_factory.h"
 #include "chrome/browser/search_engines/template_url_service_factory.h"
 #include "chrome/browser/sessions/session_data_service_factory.h"
-#include "chrome/browser/signin/account_consistency_mode_manager_factory.h"
-#include "chrome/browser/signin/chrome_signin_client_factory.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/sct_reporting_service_factory.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
@@ -85,7 +81,6 @@
 #include "components/policy/core/browser/url_list/policy_blocklist_service.h"
 #include "components/safe_browsing/buildflags.h"
 #include "components/safe_browsing/core/common/features.h"
-#include "components/signin/public/base/signin_switches.h"
 #include "components/site_engagement/content/site_engagement_service.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
 #include "content/public/common/buildflags.h"
@@ -110,7 +105,6 @@
 #include "chrome/browser/enterprise/idle/idle_service_factory.h"
 #endif
 
-#include "chrome/browser/profiles/gaia_info_update_service_factory.h"
 
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
@@ -120,10 +114,6 @@
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 #include "chrome/browser/browser_switcher/browser_switcher_service_factory.h"
-#include "chrome/browser/enterprise/signin/oidc_authentication_signin_interceptor_factory.h"
-#include "chrome/browser/enterprise/signin/profile_token_web_signin_interceptor_factory.h"
-#include "chrome/browser/enterprise/signin/user_policy_oidc_signin_service_factory.h"
-#include "chrome/browser/signin/accounts_policy_manager_factory.h"
 
 #endif
 
@@ -133,22 +123,8 @@
 #include "chrome/browser/net/server_certificate_database_service_factory.h"
 #endif
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#include "chrome/browser/signin/bound_session_credentials/bound_session_cookie_refresh_service_factory.h"
-#include "chrome/browser/signin/bound_session_credentials/unexportable_key_profile_garbage_collection_service_factory.h"
-
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-#include "chrome/browser/signin/bound_session_credentials/dice_bound_session_cookie_service_factory.h"
-#endif
-#endif
-
 #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
 #include "chrome/browser/captive_portal/captive_portal_service_factory.h"
-#endif
-
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-#include "chrome/browser/signin/dice_response_handler_factory.h"
-#include "chrome/browser/signin/dice_web_signin_interceptor_factory.h"
 #endif
 
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -167,15 +143,8 @@ void RegisterVimbrowserProfileServices() {
   // ---------------------------------------------------------------------------
   // Common factory registrations (Please keep this list ordered without taking
   // into consideration buildflags, repeating buildflags is ok):
-  AccountConsistencyModeManagerFactory::GetInstance();
   apps::AppServiceProxyFactory::GetInstance();
   BookmarkModelFactory::GetInstance();
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  BoundSessionCookieRefreshServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  DiceBoundSessionCookieServiceFactory::GetInstance();
-#endif
-#endif
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
   browser_switcher::BrowserSwitcherServiceFactory::GetInstance();
 #endif
@@ -186,17 +155,12 @@ void RegisterVimbrowserProfileServices() {
   ChromeBrowsingDataLifetimeManagerFactory::GetInstance();
   ChromeBrowsingDataRemoverDelegateFactory::GetInstance();
   ChromePolicyBlocklistServiceFactory::GetInstance();
-  ChromeSigninClientFactory::GetInstance();
   ClientHintsFactory::GetInstance();
   ClipboardRestrictionServiceFactory::GetInstance();
 #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
     BUILDFLAG(IS_WIN)
 #endif
   CookieSettingsFactory::GetInstance();
-#if BUILDFLAG(ENABLE_DICE_SUPPORT)
-  DiceWebSigninInterceptorFactory::GetInstance();
-#endif
-  BtmBrowserSigninDetectorFactory::GetInstance();
   policy::DeveloperToolsPolicyCheckerFactory::GetInstance();
   DownloadCoreServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
@@ -215,11 +179,9 @@ void RegisterVimbrowserProfileServices() {
   FindBarStateFactory::GetInstance();
   first_party_sets::FirstPartySetsPolicyServiceFactory::GetInstance();
   FontPrefChangeNotifierFactory::GetInstance();
-  GAIAInfoUpdateServiceFactory::GetInstance();
   HistoryServiceFactory::GetInstance();
   HostContentSettingsMapFactory::GetInstance();
   HttpsFirstModeServiceFactory::GetInstance();
-  IdentityManagerFactory::EnsureFactoryAndDependeeFactoriesBuilt();
   LookalikeUrlServiceFactory::GetInstance();
   MediaDeviceSaltServiceFactory::GetInstance();
   if (MediaEngagementService::IsEnabled()) {
@@ -273,10 +235,6 @@ void RegisterVimbrowserProfileServices() {
   TemplateURLPrepopulateData::ResolverFactory::GetInstance();
   TemplateURLServiceFactory::GetInstance();
   ThemeServiceFactory::GetInstance();
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  unexportable_keys::UnexportableKeyProfileGarbageCollectionServiceFactory::
-      GetInstance();
-#endif
   UrlLanguageHistogramFactory::GetInstance();
   WebDataServiceFactory::GetInstance();
 }

@@ -11,7 +11,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
-#include "chrome/browser/enterprise/util/managed_browser_utils.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_attributes_entry.h"
 #include "chrome/browser/profiles/profile_attributes_storage.h"
@@ -20,7 +19,6 @@
 #include "chrome/common/pref_names.h"
 #include "components/policy/core/common/management/management_service.h"
 #include "components/prefs/pref_service.h"
-#include "components/signin/public/identity_manager/account_managed_status_finder.h"
 
 
 namespace {
@@ -52,13 +50,8 @@ std::optional<std::string> GetEnterpriseAccountDomain(const Profile& profile) {
     }
   }
 
-  const std::string domain =
-      enterprise_util::GetDomainFromEmail(profile.GetProfileUserName());
-  if (!signin::AccountManagedStatusFinder::MayBeEnterpriseUserBasedOnEmail(
-          profile.GetProfileUserName())) {
-    return std::nullopt;
-  }
-  return domain;
+  // vimbrowser: a profile has no signed-in account whose email could tell.
+  return std::nullopt;
 }
 
 std::optional<std::string> GetDeviceManagerIdentity() {

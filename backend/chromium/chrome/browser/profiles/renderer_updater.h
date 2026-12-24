@@ -20,10 +20,6 @@
 #include "mojo/public/cpp/bindings/remote.h"
 
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-class BoundSessionCookieRefreshService;
-#endif
-
 class Profile;
 
 namespace content {
@@ -60,12 +56,6 @@ class RendererUpdater : public KeyedService
   // Update all renderers due to a configuration change.
   void UpdateAllRenderers();
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  // Creates bound session throttler parameters that are subset of the dynamic
-  // renderer parameters.
-  std::vector<chrome::mojom::BoundSessionThrottlerParamsPtr>
-  GetBoundSessionThrottlerParams() const;
-#endif
 
   // Create renderer configuration that changes at runtime.
   chrome::mojom::DynamicParamsPtr CreateRendererDynamicParams() const;
@@ -74,10 +64,6 @@ class RendererUpdater : public KeyedService
   const bool is_off_the_record_;
   const raw_ptr<Profile> original_profile_;
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-  const raw_ptr<BoundSessionCookieRefreshService>
-      bound_session_cookie_refresh_service_ = nullptr;
-#endif
 
   PrefChangeRegistrar pref_change_registrar_;
 

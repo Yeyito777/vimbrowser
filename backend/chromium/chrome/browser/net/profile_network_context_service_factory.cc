@@ -30,8 +30,6 @@
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 #endif
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#endif
 
 ProfileNetworkContextService*
 ProfileNetworkContextServiceFactory::GetForContext(
@@ -77,8 +75,6 @@ ProfileNetworkContextServiceFactory::ProfileNetworkContextServiceFactory()
       first_party_sets::FirstPartySetsPolicyServiceFactory::GetInstance());
   DependsOn(SCTReportingServiceFactory::GetInstance());
 
-#if BUILDFLAG(ENABLE_BOUND_SESSION_CREDENTIALS)
-#endif
 }
 
 ProfileNetworkContextServiceFactory::~ProfileNetworkContextServiceFactory() =

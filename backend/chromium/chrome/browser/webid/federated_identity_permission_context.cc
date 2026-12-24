@@ -4,13 +4,12 @@
 
 #include "chrome/browser/webid/federated_identity_permission_context.h"
 
+#include "base/functional/bind.h"
 #include "base/memory/scoped_refptr.h"
-#include "chrome/browser/profiles/profile.h"
-#include "chrome/browser/signin/identity_manager_factory.h"
 #include "chrome/browser/webid/federated_identity_account_keyed_permission_context.h"
 #include "chrome/browser/webid/federated_identity_identity_provider_registration_context.h"
 #include "chrome/browser/webid/federated_identity_identity_provider_signin_status_context.h"
-#include "components/signin/public/identity_manager/accounts_in_cookie_jar_info.h"
+#include "chrome/browser/webid/google_login_status_watcher.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/webid/identity_request_account.h"
 #include "google_apis/gaia/gaia_urls.h"
@@ -28,24 +27,28 @@ FederatedIdentityPermissionContext::FederatedIdentityPermissionContext(
               browser_context)),
       idp_registration_context_(
           new FederatedIdentityIdentityProviderRegistrationContext(
-              browser_context)) {
-  if (!browser_context->IsOffTheRecord()) {
-    Profile* profile = Profile::FromBrowserContext(browser_context);
-    signin::IdentityManager* mgr =
-        IdentityManagerFactory::GetForProfile(profile);
-    if (mgr) {
-      obs_.Observe(mgr);
-    }
-  }
-}
+              browser_context)) {}
 
 FederatedIdentityPermissionContext::~FederatedIdentityPermissionContext() =
     default;
 
 void FederatedIdentityPermissionContext::Shutdown() {
-  obs_.Reset();
+  google_login_status_watcher_.reset();
   FlushScheduledSaveSettingsCalls();
   KeyedService::Shutdown();
+}
+
+void FederatedIdentityPermissionContext::WatchGoogleLoginStatus(
+    content::BrowserContext& browser_context) {
+  CHECK(!browser_context.IsOffTheRecord());
+  google_login_status_watcher_ = std::make_unique<GoogleLoginStatusWatcher>(
+      browser_context,
+      base::BindRepeating(
+          [](FederatedIdentityPermissionContext* self, bool logged_in) {
+            self->SetIdpSigninStatus(GaiaUrls::GetInstance()->gaia_origin(),
+                                     logged_in, std::nullopt);
+          },
+          base::Unretained(this)));
 }
 
 void FederatedIdentityPermissionContext::AddIdpSigninStatusObserver(
@@ -200,14 +203,4 @@ void FederatedIdentityPermissionContext::FlushScheduledSaveSettingsCalls() {
   sharing_context_->FlushScheduledSaveSettingsCalls();
   idp_signin_context_->FlushScheduledSaveSettingsCalls();
   idp_registration_context_->FlushScheduledSaveSettingsCalls();
-}
-
-void FederatedIdentityPermissionContext::OnAccountsInCookieUpdated(
-    const signin::AccountsInCookieJarInfo& accounts_in_cookie_jar_info,
-    const GoogleServiceAuthError& error) {
-  bool logged_in =
-      !accounts_in_cookie_jar_info.GetValidSignedInAccounts().empty();
-  GURL gaia_url = GaiaUrls::GetInstance()->gaia_url();
-  url::Origin origin = url::Origin::Create(gaia_url);
-  SetIdpSigninStatus(origin, logged_in, std::nullopt);
 }

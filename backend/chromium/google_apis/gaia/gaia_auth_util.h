@@ -38,16 +38,6 @@ struct COMPONENT_EXPORT(GOOGLE_APIS) ListedAccount {
                          const ListedAccount& rhs) = default;
 };
 
-struct COMPONENT_EXPORT(GOOGLE_APIS) MultiloginAccountAuthCredentials {
-  GaiaId gaia_id;
-  std::string token;
-  std::string token_binding_assertion;
-
-  MultiloginAccountAuthCredentials(GaiaId gaia_id,
-                                   std::string token,
-                                   std::string token_binding_assertion);
-};
-
 // Perform basic canonicalization of |email_address|, taking into account that
 // gmail does not consider '.' or caps inside a username to matter.
 // If |email_address| is not a valid, returns it in lower case without
@@ -97,31 +87,6 @@ COMPONENT_EXPORT(GOOGLE_APIS) bool HasGaiaSchemeHostPort(const GURL& url);
 COMPONENT_EXPORT(GOOGLE_APIS)
 bool ParseBinaryListAccountsData(const std::string& data,
                                  std::vector<ListedAccount>* accounts);
-
-// Parses base64url encoded protobuf message returned by the remote consent
-// flow, returning whether the consent was approved and the gaia id of the user
-// that was shown the consent page.
-// Returns false if the method failed to decode the protobuf.
-// |approved| and |gaia_id| must not be null.
-COMPONENT_EXPORT(GOOGLE_APIS)
-bool ParseOAuth2MintTokenConsentResult(std::string_view consent_result,
-                                       bool* approved,
-                                       GaiaId* gaia_id);
-
-// Creates a base64url encoded value representing a bound OAuth token that can
-// be used in an Authorization header with the "BoundOAuthToken" type.
-// Returns an empty string if the token creation fails.
-COMPONENT_EXPORT(GOOGLE_APIS)
-std::string CreateBoundOAuthToken(const GaiaId& gaia_id,
-                                  const std::string& refresh_token,
-                                  const std::string& binding_key_assertion);
-
-// Creates a base64url encoded value representing a list of bound OAuth tokens
-// that can be used in an Authorization header with the "MultiOAuth" type.
-// Returns an empty string if the header creation fails.
-COMPONENT_EXPORT(GOOGLE_APIS)
-std::string CreateMultiOAuthHeader(
-    const std::vector<MultiloginAccountAuthCredentials>& accounts);
 
 }  // namespace gaia
 
