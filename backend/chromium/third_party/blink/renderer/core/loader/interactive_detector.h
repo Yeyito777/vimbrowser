@@ -126,7 +126,6 @@ class CORE_EXPORT InteractiveDetector
   const base::TickClock* clock_;
 
   base::TimeTicks interactive_time_;
-  base::TimeTicks interactive_detection_time_;
 
   // Page event times that Interactive Detector depends on.
   // Null base::TimeTicks values indicate the event has not been detected yet.
@@ -187,7 +186,6 @@ class CORE_EXPORT InteractiveDetector
   base::TimeDelta ComputeTotalBlockingTime();
 
   Vector<VisibilityChangeEvent> visibility_change_events_;
-  bool initially_hidden_;
 
   // Finds a window of length kTimeToInteractiveWindowSeconds after lower_bound
   // such that both main thread and network are quiet. Returns the end of last

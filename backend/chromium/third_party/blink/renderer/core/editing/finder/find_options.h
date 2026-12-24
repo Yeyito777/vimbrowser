@@ -67,11 +67,6 @@ class FindOptions {
     return *this;
   }
 
-  constexpr FindOptions& SetFindApiCall(bool flag) {
-    find_api_call_ = flag;
-    return *this;
-  }
-
   bool IsRubySupported() const { return ruby_supported_; }
   constexpr FindOptions& SetRubySupported(bool flag) {
     ruby_supported_ = flag;
@@ -84,7 +79,6 @@ class FindOptions {
   bool wrapping_around_ : 1 = false;
   bool starting_in_selection_ : 1 = false;
   bool whole_word_ : 1 = false;
-  bool find_api_call_ : 1 = false;
   bool ruby_supported_ : 1 = false;
 };
 

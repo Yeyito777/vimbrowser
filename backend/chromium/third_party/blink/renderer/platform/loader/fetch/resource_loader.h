@@ -233,9 +233,6 @@ class PLATFORM_EXPORT ResourceLoader final
   Member<DataPipeBytesConsumer::CompletionNotifier>
       data_pipe_completion_notifier_;
 
-  // https://fetch.spec.whatwg.org/#concept-request-response-tainting
-  network::mojom::FetchResponseType response_tainting_ =
-      network::mojom::FetchResponseType::kBasic;
   uint32_t inflight_keepalive_bytes_;
   bool is_cache_aware_loading_activated_;
 

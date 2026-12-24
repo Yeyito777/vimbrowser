@@ -642,7 +642,6 @@ void ThrottlingURLLoader::OnReceiveResponse(
                               true);
   }
   base::ElapsedTimer timer;
-  did_receive_response_ = true;
   body_ = std::move(body);
   cached_metadata_ = std::move(cached_metadata);
 
@@ -963,8 +962,6 @@ void ThrottlingURLLoader::InterceptResponse(
     mojo::PendingReceiver<network::mojom::URLLoaderClient>*
         original_client_receiver,
     mojo::ScopedDataPipeConsumerHandle* body) {
-  response_intercepted_ = true;
-
   body->swap(body_);
   if (original_loader) {
     *original_loader = url_loader_.Unbind();

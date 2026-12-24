@@ -267,7 +267,6 @@ class FragmentTreeDumper {
       if (fragment && fragment == target_fragment_) {
         builder_->Append("*");
         start_idx = 1;
-        target_fragment_found_ = true;
       }
       for (unsigned i = start_idx; i < indent; i++)
         builder_->Append(" ");
@@ -277,7 +276,6 @@ class FragmentTreeDumper {
   StringBuilder* builder_;
   const PhysicalFragment* target_fragment_ = nullptr;
   PhysicalFragment::DumpFlags flags_;
-  bool target_fragment_found_ = false;
 };
 
 OofContainingBlock<PhysicalOffset> PhysicalContainingBlock(

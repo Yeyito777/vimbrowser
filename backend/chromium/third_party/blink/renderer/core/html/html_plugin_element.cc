@@ -759,7 +759,6 @@ bool HTMLPlugInElement::LoadPlugin(const KURL& url,
 
   VLOG(1) << this << " Plugin URL: " << url_;
   VLOG(1) << "Loaded URL: " << url.GetString();
-  loaded_url_ = url;
 
   if (persisted_plugin_) {
     auto* plugin = persisted_plugin_.Get();

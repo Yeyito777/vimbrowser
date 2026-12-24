@@ -117,7 +117,6 @@ class MODULES_EXPORT CanvasCaptureHandler {
   // Destroyed on |frame_callback_task_runner_| after the class is destroyed.
   class CanvasCaptureHandlerDelegate;
 
-  media::VideoCaptureFormat capture_format_;
   bool can_discard_alpha_ = false;
   bool ask_for_new_frame_ = false;
   std::optional<base::TimeTicks> first_frame_ticks_;

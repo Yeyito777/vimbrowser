@@ -222,7 +222,6 @@ class BLINK_PLATFORM_EXPORT WebURLResponse {
 
   // Whether service worker navigation preload occurred.
   // See network.mojom.URLResponseHead.did_navigation_preload.
-  void SetDidServiceWorkerNavigationPreload(bool);
 
   // Remote IP endpoint of the socket which fetched this resource.
   net::IPEndPoint RemoteIPEndpoint() const;

@@ -1691,7 +1691,6 @@ void AudioContext::OnRenderError() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(main_thread_sequence_checker_);
 
   CHECK(GetExecutionContext());
-  render_error_occurred_ = true;
   GetExecutionContext()
       ->GetTaskRunner(TaskType::kMediaElementEvent)
       ->PostTask(FROM_HERE, blink::BindOnce(&AudioContext::HandleRenderError,

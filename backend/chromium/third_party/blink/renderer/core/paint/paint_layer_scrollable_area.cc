@@ -149,7 +149,6 @@ PaintLayerScrollableArea::PaintLayerScrollableArea(PaintLayer& layer)
       scrolls_overflow_(false),
       needs_scroll_offset_clamp_(false),
       needs_relayout_(false),
-      had_horizontal_scrollbar_before_relayout_(false),
       had_vertical_scrollbar_before_relayout_(false),
       had_resizer_before_relayout_(false),
       scroll_origin_changed_(false),

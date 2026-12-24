@@ -55,7 +55,6 @@ class CORE_EXPORT AsyncTaskContext {
   // `std::nullopt`. `ad_identifier` is for developer debugging purposes and
   // providing an accurate identifier is best effort.
   void SetAdTask(const std::optional<AdScriptIdentifier>& ad_identifier) {
-    ad_task_ = true;
     ad_identifier_ = ad_identifier;
   }
 
@@ -69,9 +68,6 @@ class CORE_EXPORT AsyncTaskContext {
 
  private:
   friend class AsyncTask;
-
-  // Whether or not this async task was created by ad script.
-  bool ad_task_ = false;
 
   // If this async task was created by ad-related script, the identifier
   // specifies which ad script it was in many cases, but not always (e.g., not

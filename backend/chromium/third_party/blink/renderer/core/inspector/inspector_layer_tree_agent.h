@@ -118,7 +118,6 @@ class CORE_EXPORT InspectorLayerTreeAgent final
 
   typedef HashMap<String, scoped_refptr<PictureSnapshot>> SnapshotById;
   SnapshotById snapshot_by_id_;
-  bool suppress_layer_paint_events_;
 };
 
 }  // namespace blink

@@ -144,8 +144,6 @@ class NetworkResourcesData final
       downloaded_file_blob_ = std::move(blob);
     }
 
-    void SetRawHeaderSize(int64_t size) { raw_header_size_ = size; }
-
     net::X509Certificate* Certificate() { return certificate_.get(); }
     void SetCertificate(scoped_refptr<net::X509Certificate> certificate) {
       certificate_ = std::move(certificate);
@@ -192,7 +190,6 @@ class NetworkResourcesData final
 
     String mime_type_;
     String text_encoding_name_;
-    int64_t raw_header_size_;
     int64_t pending_encoded_data_length_;
 
     // We use UntracedMember<> here to do custom weak processing.

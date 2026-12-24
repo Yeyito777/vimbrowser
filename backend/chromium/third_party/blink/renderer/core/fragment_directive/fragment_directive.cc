@@ -36,7 +36,6 @@ KURL FragmentDirective::ConsumeFragmentDirective(const KURL& url) {
       fragment.find(shared_highlighting::kFragmentsUrlDelimiter);
 
   last_navigation_had_fragment_directive_ = start_pos != kNotFound;
-  fragment_directive_string_length_ = 0;
   if (!last_navigation_had_fragment_directive_)
     return url;
 
@@ -49,7 +48,6 @@ KURL FragmentDirective::ConsumeFragmentDirective(const KURL& url) {
   else
     new_url.SetFragmentIdentifier(fragment.substr(0, start_pos).ToString());
 
-  fragment_directive_string_length_ = fragment_directive.length();
   ParseDirectives(fragment_directive);
 
   return new_url;

@@ -36,7 +36,7 @@
 namespace blink {
 
 ReverbAccumulationBuffer::ReverbAccumulationBuffer(uint32_t length)
-    : buffer_(length), read_index_(0), read_time_frame_(0) {}
+    : buffer_(length), read_index_(0) {}
 
 void ReverbAccumulationBuffer::ReadAndClear(float* destination,
                                             uint32_t number_of_frames) {
@@ -63,7 +63,6 @@ void ReverbAccumulationBuffer::ReadAndClear(float* destination,
   }
 
   read_index_ = (read_index_ + number_of_frames) % buffer_length;
-  read_time_frame_ += number_of_frames;
 }
 
 void ReverbAccumulationBuffer::UpdateReadIndex(
@@ -110,7 +109,6 @@ uint32_t ReverbAccumulationBuffer::Accumulate(float* source,
 void ReverbAccumulationBuffer::Reset() {
   buffer_.Zero();
   read_index_ = 0;
-  read_time_frame_ = 0;
 }
 
 }  // namespace blink

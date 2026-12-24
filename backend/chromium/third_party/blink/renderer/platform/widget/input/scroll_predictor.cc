@@ -158,7 +158,6 @@ void ScrollPredictor::Reset() {
   current_event_accumulated_delta_ = gfx::PointF();
   last_predicted_accumulated_delta_ = gfx::PointF();
   last_real_delta_ = gfx::Vector2dF();
-  last_resample_time_ = base::TimeTicks();
   last_raw_synthetic_pos_ = gfx::PointF();
   last_raw_linear_pos_ = gfx::PointF();
   last_prediction_update_timestamp_ = base::TimeTicks();  // Reset the timestamp
@@ -320,8 +319,6 @@ void ScrollPredictor::ResampleEvent(base::TimeTicks frame_time,
   last_predicted_accumulated_delta_.Offset(
       gesture_event->data.scroll_update.delta_x,
       gesture_event->data.scroll_update.delta_y);
-
-  last_resample_time_ = gesture_event->TimeStamp();
 }
 
 }  // namespace blink
