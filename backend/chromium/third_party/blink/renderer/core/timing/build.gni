@@ -20,8 +20,6 @@ blink_core_sources_timing = [
   "largest_contentful_paint.h",
   "interaction_contentful_paint.cc",
   "interaction_contentful_paint.h",
-  "interaction_effects_monitor.cc",
-  "interaction_effects_monitor.h",
   "layout_shift.cc",
   "layout_shift.h",
   "layout_shift_attribution.cc",
@@ -118,7 +116,6 @@ blink_core_sources_timing = [
 ]
 
 blink_core_tests_timing = [
-  "interaction_effects_monitor_test.cc",
   "memory_info_test.cc",
   "performance_timeline_entry_id_generator_test.cc",
   "performance_mark_test.cc",

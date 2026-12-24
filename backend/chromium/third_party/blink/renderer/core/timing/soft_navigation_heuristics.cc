@@ -13,6 +13,7 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/not_fatal_until.h"
 #include "base/numerics/safe_conversions.h"
+#include "base/trace_event/trace_event.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_binding_for_core.h"
 #include "third_party/blink/renderer/bindings/core/v8/v8_navigation_type.h"
@@ -30,7 +31,6 @@
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_detector.h"
 #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
-#include "third_party/blink/renderer/core/timing/interaction_effects_monitor.h"
 #include "third_party/blink/renderer/core/timing/performance_timing_for_reporting.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_context.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_paint_attribution_tracker.h"
@@ -154,6 +154,16 @@ SoftNavigationHeuristics* GetHeuristicsForNodeIfShouldTrack(const Node& node) {
   return window->GetSoftNavigationHeuristics();
 }
 
+// Following what an interaction changes and paints costs work for every node it
+// touches. Pages see the result only through the performance entries and the
+// navigation ID, which the same origin trial exposes, and the DevTools
+// Performance panel through trace events. Without either there is no reader.
+bool ShouldTrackNewInteraction(const LocalDOMWindow* window) {
+  return RuntimeEnabledFeatures::SoftNavigationHeuristicsEnabled(window) ||
+         RuntimeEnabledFeatures::NavigationIdEnabled(window) ||
+         TRACE_EVENT_CATEGORY_ENABLED("scheduler,devtools.timeline,loading");
+}
+
 }  // namespace
 
 SoftNavigationHeuristics::SoftNavigationHeuristics(LocalDOMWindow* window)
@@ -205,11 +215,6 @@ void SoftNavigationHeuristics::Shutdown() {
                                         required_paint_area);
     context->Shutdown();
   }
-
-  for (const auto& monitor : interaction_effects_monitors_) {
-    monitor->Shutdown();
-  }
-  interaction_effects_monitors_.clear();
 
   interaction_id_to_context_.clear();
 }
@@ -486,7 +491,6 @@ void SoftNavigationHeuristics::Trace(Visitor* visitor) const {
   visitor->Trace(window_);
   visitor->Trace(paint_attribution_tracker_);
   visitor->Trace(contexts_waiting_for_paint_timestamp_);
-  visitor->Trace(interaction_effects_monitors_);
   visitor->Trace(interaction_id_to_context_);
 }
 
@@ -520,6 +524,9 @@ SoftNavigationHeuristics::MaybeCreateTaskScopeForEvent(
   // the set of continuations that follow, so we may also want to report all
   // event timings with each ICP.
   if (!context) {
+    if (!ShouldTrackNewInteraction(window_)) {
+      return std::nullopt;
+    }
     context = MakeGarbageCollected<SoftNavigationContext>(*window_, entry);
     interaction_id_to_context_.insert(interaction_id.id, context);
   }
@@ -556,33 +563,6 @@ uint64_t SoftNavigationHeuristics::CalculateRequiredPaintArea() const {
     return required_paint_area;
   }
   return kMinRequiredArea;
-}
-
-void SoftNavigationHeuristics::ForEachInteractionEffectsMonitor(
-    base::FunctionRef<void(InteractionEffectsMonitor&)> callback) {
-  for (const auto& monitor : interaction_effects_monitors_) {
-    callback(*monitor.Get());
-  }
-}
-
-void SoftNavigationHeuristics::RegisterInteractionEffectsMonitor(
-    InteractionEffectsMonitor* monitor) {
-  // This should not be called after detach.
-  CHECK(window_->GetFrame());
-  auto result = interaction_effects_monitors_.insert(monitor);
-  CHECK(result.is_new_entry);
-}
-
-void SoftNavigationHeuristics::UnregisterInteractionEffectsMonitor(
-    InteractionEffectsMonitor* monitor) {
-  // `interaction_effects_monitors_` is cleared on detach, and the observer
-  // might be unregistered after that.
-  if (!window_->GetFrame()) {
-    return;
-  }
-  auto iter = interaction_effects_monitors_.find(monitor);
-  CHECK_NE(iter, interaction_effects_monitors_.end());
-  interaction_effects_monitors_.erase(monitor);
 }
 
 // static

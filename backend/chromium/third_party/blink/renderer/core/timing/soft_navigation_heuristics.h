@@ -7,7 +7,6 @@
 
 #include <optional>
 
-#include "base/functional/function_ref.h"
 #include "base/gtest_prod_util.h"
 #include "base/memory/stack_allocated.h"
 #include "base/unguessable_token.h"
@@ -24,7 +23,6 @@
 
 namespace blink {
 class Element;
-class InteractionEffectsMonitor;
 class HTMLVideoElement;
 class PerformanceEventTiming;
 class QualifiedName;
@@ -40,7 +38,7 @@ class CORE_EXPORT SoftNavigationHeuristics
                            EarlyReturnOnInvalidPendingInteractionTimestamp);
 
   // Returns a TaskScope for the given EventTiming entry if it has an
-  // interactionId.
+  // interactionId and something can read what is tracked for it.
   std::optional<scheduler::TaskAttributionTracker::TaskScope>
   MaybeCreateTaskScopeForEvent(PerformanceEventTiming* entry);
 
@@ -104,11 +102,6 @@ class CORE_EXPORT SoftNavigationHeuristics
     return !interaction_id_to_context_.empty();
   }
 
-  void RegisterInteractionEffectsMonitor(InteractionEffectsMonitor*);
-  void UnregisterInteractionEffectsMonitor(InteractionEffectsMonitor*);
-  void ForEachInteractionEffectsMonitor(
-      base::FunctionRef<void(InteractionEffectsMonitor&)>);
-
   void OnContextDisposed(SoftNavigationContext*);
 
  private:
@@ -170,8 +163,6 @@ class CORE_EXPORT SoftNavigationHeuristics
   // Used to map DOM modifications to `SoftNavigationContext`s for paint
   // attribution. Only set when `IsPrePaintBasedAttributionEnabled()` is true.
   Member<SoftNavigationPaintAttributionTracker> paint_attribution_tracker_;
-
-  HeapHashSet<Member<InteractionEffectsMonitor>> interaction_effects_monitors_;
 
   // This count is incremented when a soft navigation is sent to the
   // frame client for reporting, so that it will be monotonically increasing

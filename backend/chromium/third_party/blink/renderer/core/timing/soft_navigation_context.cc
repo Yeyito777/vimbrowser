@@ -14,7 +14,6 @@
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_record.h"
 #include "third_party/blink/renderer/core/timing/dom_window_performance.h"
 #include "third_party/blink/renderer/core/timing/interaction_contentful_paint.h"
-#include "third_party/blink/renderer/core/timing/interaction_effects_monitor.h"
 #include "third_party/blink/renderer/core/timing/soft_navigation_heuristics.h"
 #include "third_party/blink/renderer/core/timing/window_performance.h"
 
@@ -35,11 +34,6 @@ SoftNavigationContext::SoftNavigationContext(
 
   TRACE_EVENT_BEGIN("loading", "SoftNavigation",
                     perfetto::Track::FromPointer(this));
-
-  GetSoftNavigationHeuristics()->ForEachInteractionEffectsMonitor(
-      [&](InteractionEffectsMonitor& monitor) {
-        monitor.OnSoftNavigationContextCreated();
-      });
 }
 
 PerformanceTimelineEntryIdInfo SoftNavigationContext::GetInteractionIdInfo()
@@ -163,13 +157,6 @@ bool SoftNavigationContext::OnPaintFinished() {
                         perfetto::Track::FromPointer(this), "context", this,
                         "numModdedNewNodes", num_modded_new_nodes,
                         "newPaintedArea", new_painted_area);
-  }
-
-  if (new_painted_area > 0) {
-    GetSoftNavigationHeuristics()->ForEachInteractionEffectsMonitor(
-        [&](InteractionEffectsMonitor& monitor) {
-          monitor.OnContentfulPaint(this, new_painted_area);
-        });
   }
 
   num_modified_dom_nodes_last_animation_frame_ = num_modified_dom_nodes_;
