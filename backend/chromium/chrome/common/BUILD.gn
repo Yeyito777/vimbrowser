@@ -220,10 +220,6 @@ static_library("common_lib") {
     public_deps += [ "//components/cdm/common" ]
   }
 
-  if (is_mac) {
-    public_deps += [ ":app_mode_app_support" ]
-  }
-
   # Non-Android.
   sources += [
     "media_galleries/metadata_types.h",
