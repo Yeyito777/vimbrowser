@@ -687,7 +687,6 @@ class CORE_EXPORT ScrollableArea : public GarbageCollectedMixin {
   virtual int LineStep(ScrollbarOrientation) const;
   virtual int PageStep(ScrollbarOrientation) const;
   virtual int DocumentStep(ScrollbarOrientation) const;
-  virtual float PixelStep(ScrollbarOrientation) const;
 
   gfx::Size PageSize() const;
 

@@ -148,8 +148,6 @@ PaintLayerScrollableArea::PaintLayerScrollableArea(PaintLayer& layer)
       in_resize_mode_(false),
       scrolls_overflow_(false),
       needs_scroll_offset_clamp_(false),
-      needs_relayout_(false),
-      had_vertical_scrollbar_before_relayout_(false),
       had_resizer_before_relayout_(false),
       scroll_origin_changed_(false),
       is_scrollbar_freeze_root_(false),
@@ -1364,8 +1362,6 @@ bool PaintLayerScrollableArea::HasHorizontalOverflow() const {
   // are more common and annoying.
   LayoutUnit client_width = LayoutContentRect(kIncludeScrollbars).Width() -
                             VerticalScrollbarWidth(kIgnoreOverlayScrollbarSize);
-  if (NeedsRelayout() && !HadVerticalScrollbarBeforeRelayout())
-    client_width += VerticalScrollbarWidth();
   return ScrollWidth().Round() > client_width.Round();
 }
 

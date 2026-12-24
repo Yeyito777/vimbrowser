@@ -202,7 +202,7 @@ float ScrollableArea::ScrollStep(ui::ScrollGranularity granularity,
       return DocumentStep(orientation);
     case ui::ScrollGranularity::kScrollByPixel:
     case ui::ScrollGranularity::kScrollByPrecisePixel:
-      return PixelStep(orientation);
+      return 1;
     default:
       NOTREACHED();
   }
@@ -993,10 +993,6 @@ int ScrollableArea::PageStep(ScrollbarOrientation orientation) const {
 
 int ScrollableArea::DocumentStep(ScrollbarOrientation orientation) const {
   return ScrollSize(orientation);
-}
-
-float ScrollableArea::PixelStep(ScrollbarOrientation) const {
-  return 1;
 }
 
 int ScrollableArea::VerticalScrollbarWidth(
