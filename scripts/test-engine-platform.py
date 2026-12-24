@@ -628,8 +628,11 @@ def wait_for_prediction_database(profile, learned=False):
         path = next(Path(profile).rglob('Network Action Predictor'), None)
         if path and path.stat().st_size:
             # Chromium holds an exclusive lock and coalesces writes for 30s.
-            # Wait for the rows to reach disk, then verify SQLite after exit.
-            if not learned or b'hero' in path.read_bytes():
+            # Wait for the rows to reach the write-ahead log or the database,
+            # then verify SQLite after exit.
+            log = path.with_name(path.name + '-wal')
+            if not learned or b'hero' in path.read_bytes() or (
+                    log.exists() and b'hero' in log.read_bytes()):
                 return
         time.sleep(0.25)
     raise TimeoutError('Loading predictor database did not flush')
@@ -638,7 +641,8 @@ def wait_for_prediction_database(profile, learned=False):
 def check_prediction_database(profile):
     import sqlite3
     path = next(Path(profile).rglob('Network Action Predictor'))
-    with sqlite3.connect(f'file:{path}?mode=ro', uri=True) as db:
+    # Not read-only: after a kill SQLite has to replay the log.
+    with sqlite3.connect(path) as db:
         origins = db.execute('SELECT * FROM resource_prefetch_predictor_origin').fetchall()
         locators = db.execute('SELECT * FROM lcp_critical_path_predictor').fetchall()
     if not any(row[0] == 'learn.test' and b'static.test' in row[1] for row in origins):

@@ -121,7 +121,7 @@ class KeyValueData {
   base::WeakPtr<KeyValueTable<T>> backend_table_;
   std::unique_ptr<std::map<std::string, T>> data_cache_;
   std::unordered_map<std::string, DeferredOperation> deferred_updates_;
-  base::RepeatingTimer flush_timer_;
+  base::OneShotTimer flush_timer_;
   const base::TimeDelta flush_delay_;
   const std::optional<size_t> max_num_entries_;
   EntryCompare entry_compare_;
@@ -240,6 +240,7 @@ void KeyValueData<T, Compare>::FlushDataToDisk() {
   if (deferred_updates_.empty())
     return;
 
+  std::vector<std::pair<std::string, T>> updates;
   std::vector<std::string> keys_to_delete;
   for (const auto& entry : deferred_updates_) {
     const std::string& key = entry.first;
@@ -247,9 +248,7 @@ void KeyValueData<T, Compare>::FlushDataToDisk() {
       case DeferredOperation::kUpdate: {
         auto it = data_cache_->find(key);
         if (it != data_cache_->end()) {
-          manager_->ScheduleDBTask(
-              FROM_HERE, base::BindOnce(&KeyValueTable<T>::UpdateData,
-                                        backend_table_, key, it->second));
+          updates.emplace_back(key, it->second);
         }
         break;
       }
@@ -258,11 +257,10 @@ void KeyValueData<T, Compare>::FlushDataToDisk() {
     }
   }
 
-  if (!keys_to_delete.empty()) {
-    manager_->ScheduleDBTask(
-        FROM_HERE, base::BindOnce(&KeyValueTable<T>::DeleteData, backend_table_,
-                                  std::move(keys_to_delete)));
-  }
+  manager_->ScheduleDBTask(
+      FROM_HERE,
+      base::BindOnce(&KeyValueTable<T>::WriteBatch, backend_table_,
+                     std::move(updates), std::move(keys_to_delete)));
 
   deferred_updates_.clear();
 }

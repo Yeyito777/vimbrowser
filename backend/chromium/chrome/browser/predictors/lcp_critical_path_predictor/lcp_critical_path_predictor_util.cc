@@ -749,6 +749,8 @@ void LcppDataMap::DeleteUrls(const std::vector<GURL>& urls) {
     for (const auto& it : needs_update) {
       origin_map_->UpdateData(it.first, it.second);
     }
+    // The user asked for this deletion: do not wait for the timer.
+    origin_map_->FlushDataToDisk();
   }
 }
 

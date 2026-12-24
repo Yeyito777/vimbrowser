@@ -71,6 +71,10 @@ PredictorDatabaseInternal::PredictorDatabaseInternal(
       db_(std::make_unique<sql::Database>(
           sql::DatabaseOptions()
               .set_preload(true)
+              // The tables hold only hints for faster page loads. With a
+              // write-ahead log a commit needs no fsync: a power cut can lose
+              // the last hints, but it cannot damage the file.
+              .set_wal_mode(true)
               // TODO(pwnall): Add a meta table and remove this option.
               .set_mmap_alt_status_discouraged(true)
               .set_enable_views_discouraged(

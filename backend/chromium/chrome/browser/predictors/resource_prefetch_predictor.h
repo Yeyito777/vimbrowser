@@ -142,6 +142,9 @@ class ResourcePrefetchPredictor : public history::HistoryServiceObserver {
   // predictor database and caches.
   void DeleteUrls(const history::URLRows& urls);
 
+  // Removes what was just deleted from the database file and its log too.
+  void EraseDeletedDataFromDisk();
+
   // Try to ensure that DataMaps are available, and returns true iff they are
   // available now.
   bool TryEnsureRecordingPrecondition();

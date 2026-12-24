@@ -21,6 +21,7 @@
 #include "components/history/core/browser/history_database.h"
 #include "content/public/browser/browser_thread.h"
 #include "net/base/network_anonymization_key.h"
+#include "sql/database.h"
 #include "url/origin.h"
 
 using content::BrowserThread;
@@ -296,6 +297,7 @@ void ResourcePrefetchPredictor::DeleteAllUrls() {
   host_redirect_data_->DeleteAllData();
   origin_data_->DeleteAllData();
   lcpp_data_->DeleteAllData();
+  EraseDeletedDataFromDisk();
 }
 
 void ResourcePrefetchPredictor::DeleteUrls(const history::URLRows& urls) {
@@ -309,6 +311,15 @@ void ResourcePrefetchPredictor::DeleteUrls(const history::URLRows& urls) {
   host_redirect_data_->DeleteData(hosts_to_delete);
   origin_data_->DeleteData(hosts_to_delete);
   lcpp_data_->DeleteUrls(urls_to_delete);
+  EraseDeletedDataFromDisk();
+}
+
+void ResourcePrefetchPredictor::EraseDeletedDataFromDisk() {
+  // Until a checkpoint, the database file and the write-ahead log still have
+  // the rows as they were before the deletion.
+  tables_->ScheduleDBTask(FROM_HERE, base::BindOnce([](sql::Database* db) {
+                            db->CheckpointDatabase(/*truncate=*/true);
+                          }));
 }
 
 void ResourcePrefetchPredictor::LearnRedirect(const std::string& key,

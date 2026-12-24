@@ -7,10 +7,13 @@
 
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "base/memory/weak_ptr.h"
+#include "sql/database.h"
 #include "sql/statement.h"
+#include "sql/transaction.h"
 
 namespace google {
 namespace protobuf {
@@ -71,6 +74,11 @@ class KeyValueTable {
                           sql::Database* db);
   virtual void DeleteAllData(sql::Database* db);
 
+  // Writes |updates| and deletes |keys_to_delete| in one transaction.
+  void WriteBatch(const std::vector<std::pair<std::string, T>>& updates,
+                  const std::vector<std::string>& keys_to_delete,
+                  sql::Database* db);
+
   base::WeakPtr<KeyValueTable<T>> AsWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
   }
@@ -123,6 +131,24 @@ void KeyValueTable<T>::DeleteAllData(sql::Database* db) {
   sql::Statement deleter(db->GetUniqueStatement(
       ::sqlite_proto::internal::GetDeleteAllSql(table_name_)));
   deleter.Run();
+}
+
+template <typename T>
+void KeyValueTable<T>::WriteBatch(
+    const std::vector<std::pair<std::string, T>>& updates,
+    const std::vector<std::string>& keys_to_delete,
+    sql::Database* db) {
+  sql::Transaction transaction(db);
+  if (!transaction.Begin()) {
+    return;
+  }
+  for (const auto& [key, data] : updates) {
+    UpdateData(key, data, db);
+  }
+  if (!keys_to_delete.empty()) {
+    DeleteData(keys_to_delete, db);
+  }
+  transaction.Commit();
 }
 
 }  // namespace sqlite_proto
