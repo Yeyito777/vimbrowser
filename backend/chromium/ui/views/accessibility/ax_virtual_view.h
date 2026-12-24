@@ -25,10 +25,6 @@
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/views_export.h"
 
-#if defined(USE_AURA)
-#include "ui/views/accessibility/ax_virtual_view_wrapper.h"
-#endif
-
 namespace ui {
 
 struct AXActionData;
@@ -37,8 +33,6 @@ struct AXActionData;
 
 namespace views {
 
-class AXAuraObjCache;
-class AXVirtualViewWrapper;
 class View;
 class ViewAXPlatformNodeDelegate;
 
@@ -172,9 +166,6 @@ class VIEWS_EXPORT AXVirtualView : public ViewAccessibility,
   // Otherwise, returns nullptr.
   ViewAXPlatformNodeDelegate* GetDelegate() const;
 
-  // Gets or creates a wrapper suitable for use with tree sources.
-  AXAuraObjWrapper* GetOrCreateWrapper(AXAuraObjCache* cache) override;
-
   // Handle a request from assistive technology to perform an action on this
   // virtual view. Returns true on success, but note that the success/failure is
   // not propagated to the client that requested the action, since the
@@ -211,7 +202,6 @@ class VIEWS_EXPORT AXVirtualView : public ViewAccessibility,
   // `ViewAccessibility` overrides.
   void NotifyEvent(ax::mojom::Event event_type,
                    bool send_native_event) override;
-  void NotifyDataChanged() override;
   void UpdateFocusableState() override;
   void UpdateInvisibleState() override;
   void UpdateReadyToNotifyEvents() override;
@@ -227,18 +217,10 @@ class VIEWS_EXPORT AXVirtualView : public ViewAccessibility,
   bool HandleAccessibleActionInOwnerView(const ui::AXActionData& action_data);
 
  private:
-  // Needed in order to access set_cache(), so that AXAuraObjCache can
-  // track when an AXVirtualViewWrapper is deleted.
-  friend class AXAuraObjCache;
-  friend class AXVirtualViewWrapper;
   friend class views::test::AXVirtualViewTest;
 
   // Internal class name.
   static const char kViewClassName[];
-
-  // The AXAuraObjCache associated with our wrapper, if any. This is
-  // called by friend classes AXAuraObjCache and AXVirtualViewWrapper.
-  void set_cache(AXAuraObjCache* cache);
 
   // Sets the parent ViewAccessibility if the parent is a real View and not an
   // AXVirtualView. It is invalid to set both |parent_view_| and
@@ -266,10 +248,6 @@ class VIEWS_EXPORT AXVirtualView : public ViewAccessibility,
   // Weak. Owns us if not nullptr.
   // Either |parent_view_| or |virtual_parent_view_| should be set but not both.
   raw_ptr<AXVirtualView> virtual_parent_view_ = nullptr;
-
-  // The AXAuraObjCache that owns the AXVirtualViewWrapper associated with
-  // this object, if any.
-  raw_ptr<AXAuraObjCache> ax_aura_obj_cache_ = nullptr;
 
   std::optional<bool> should_be_focusable_ = std::nullopt;
 
