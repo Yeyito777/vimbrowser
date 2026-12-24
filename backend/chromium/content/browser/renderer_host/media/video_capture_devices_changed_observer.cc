@@ -51,10 +51,4 @@ void MediaDevicesManager::VideoCaptureDevicesChangedObserver::
   EnsureConnectedToService();
 }
 
-void MediaDevicesManager::VideoCaptureDevicesChangedObserver::
-    DisconnectVideoSourceProvider() {
-  mojo_device_notifier_.reset();
-  receiver_.reset();
-}
-
 }  // namespace content

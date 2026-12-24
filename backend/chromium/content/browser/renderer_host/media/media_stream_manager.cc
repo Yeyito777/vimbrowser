@@ -108,11 +108,6 @@ using ::blink::mojom::MediaStreamType;
 using ::blink::mojom::StreamSelectionInfo;
 using ::blink::mojom::StreamSelectionInfoPtr;
 
-// If enabled, the device name is also used when comparing devices in
-// FindExistingRequestedDevice.
-BASE_FEATURE(kEnumerateDevicesUseNameInDeviceComparison,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 namespace {
 // Turns off available audio effects (removes the flag) if the options
 // explicitly turn them off.
@@ -1292,13 +1287,6 @@ MediaStreamManager::MediaStreamManager(
 
   audio_service_listener_ = std::make_unique<AudioServiceListener>();
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
-    video_capture_hosts_.set_disconnect_handler(base::BindRepeating(
-        &MediaStreamManager::OnVideoCaptureHostConnectionError,
-        base::Unretained(this)));
-  }
-#endif
 }
 
 MediaStreamManager::~MediaStreamManager() {
@@ -1369,7 +1357,7 @@ std::string MediaStreamManager::MakeMediaAccessRequest(
       MediaDeviceSaltAndOrigin(
           /*device_id_salt=*/std::string(), /*origin=*/security_origin,
           /*group_id_salt=*/std::string(),
-          /*has_focus=*/true, /*is_background=*/false),
+          /*is_background=*/false),
       std::move(callback));
   const std::string& label = AddRequest(std::move(request))->first;
 
@@ -2425,15 +2413,12 @@ bool MediaStreamManager::FindExistingRequestedDevice(
           const blink::MediaStreamDevice& device = device_ptr->value();
           bool is_same_device =
               device.id == hashed_source_id && device.type == new_device.type;
-          if (base::FeatureList::IsEnabled(
-                  kEnumerateDevicesUseNameInDeviceComparison)) {
-            if (is_same_device) {
-              base::UmaHistogramBoolean(
-                  "Media.MediaDevices.FindExistingRequestedDevice.NameMatched",
-                  device.name == new_device.name);
-            }
-            is_same_device = is_same_device && device.name == new_device.name;
+          if (is_same_device) {
+            base::UmaHistogramBoolean(
+                "Media.MediaDevices.FindExistingRequestedDevice.NameMatched",
+                device.name == new_device.name);
           }
+          is_same_device = is_same_device && device.name == new_device.name;
           // If `audio_stream_selection_info` is `search_only_by_device_id`, the
           // search is performed only based on the `device.id`. If, however,
           // `audio_stream_selection_info` is `session_id_map`, the
@@ -3688,12 +3673,6 @@ void MediaStreamManager::RegisterVideoCaptureHost(
     mojo::PendingReceiver<media::mojom::VideoCaptureHost> receiver) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
   video_capture_hosts_.Add(std::move(host), std::move(receiver));
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-  if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
-    media_devices_manager_->UpdateVideoCaptureHostsEmptyState(
-        video_capture_hosts_.empty());
-  }
-#endif
 }
 
 std::optional<url::Origin> MediaStreamManager::GetOriginByVideoSessionId(
@@ -3999,13 +3978,5 @@ std::unique_ptr<MediaStreamUIProxy> MediaStreamManager::MakeFakeUIProxy(
 
   return fake_ui;
 }
-
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-void MediaStreamManager::OnVideoCaptureHostConnectionError() {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  media_devices_manager_->UpdateVideoCaptureHostsEmptyState(
-      video_capture_hosts_.empty());
-}
-#endif
 
 }  // namespace content

@@ -65,12 +65,6 @@ namespace {
 // not on hardware performance.
 const int kMaxNumberOfBuffers = media::kVideoCaptureDefaultMaxBufferPoolSize;
 
-#if BUILDFLAG(IS_MAC)
-// If this feature is enabled, ScreenCaptureKit will be used for screen
-// capturing.
-BASE_FEATURE(kScreenCaptureKitMacScreen, base::FEATURE_ENABLED_BY_DEFAULT);
-#endif
-
 void IncrementDesktopCaptureCounters(const DesktopMediaID& device_id) {
   switch (device_id.type) {
     case DesktopMediaID::TYPE_SCREEN:
@@ -172,8 +166,7 @@ DesktopCaptureImplementation CreatePlatformDependentVideoCaptureDevice(
   // Prefer using ScreenCaptureKit. After that try DesktopCaptureDeviceMac, and
   // if both fail, use the generic DesktopCaptureDevice.
   if (desktop_id.type == DesktopMediaID::TYPE_WINDOW ||
-      (desktop_id.type == DesktopMediaID::TYPE_SCREEN &&
-       base::FeatureList::IsEnabled(kScreenCaptureKitMacScreen))) {
+      (desktop_id.type == DesktopMediaID::TYPE_SCREEN)) {
     device_out = CreateScreenCaptureKitDeviceMac(
         desktop_id, std::move(pip_screen_capture_coordinator_proxy));
     if (device_out) {

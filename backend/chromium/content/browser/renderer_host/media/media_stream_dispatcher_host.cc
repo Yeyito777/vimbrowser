@@ -66,24 +66,6 @@ void BindMediaStreamDeviceObserverReceiver(
   }
 }
 
-std::unique_ptr<MediaStreamWebContentsObserver, BrowserThread::DeleteOnUIThread>
-StartObservingWebContents(GlobalRenderFrameHostId render_frame_host_id,
-                          base::RepeatingClosure focus_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  WebContents* const web_contents = WebContents::FromRenderFrameHost(
-      RenderFrameHost::FromID(render_frame_host_id));
-  std::unique_ptr<MediaStreamWebContentsObserver,
-                  BrowserThread::DeleteOnUIThread>
-      web_contents_observer;
-  if (web_contents) {
-    web_contents_observer.reset(new MediaStreamWebContentsObserver(
-        web_contents, base::BindPostTask(GetIOThreadTaskRunner({}),
-                                         std::move(focus_callback))));
-  }
-  return web_contents_observer;
-}
-
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 // Checks whether a track living in the WebContents indicated by
 // (render_process_id, render_frame_id) may be cropped or restricted
@@ -115,17 +97,9 @@ bool MayApplySubCaptureTarget(GlobalRenderFrameHostId capturing_id,
   if (capturing_wc != captured_wc) {
     switch (type) {
       case media::mojom::SubCaptureTargetType::kCropTarget:
-        if (!base::FeatureList::IsEnabled(
-                features::kRegionCaptureOfOtherTabs)) {
-          return false;
-        }
         break;
       case media::mojom::SubCaptureTargetType::kRestrictionTarget:
-        if (!base::FeatureList::IsEnabled(
-                features::kElementCaptureOfOtherTabs)) {
-          return false;
-        }
-        break;
+        return false;
     }
   }
 
@@ -183,33 +157,6 @@ bool AllowedStreamTypeCombination(
 
 int MediaStreamDispatcherHost::next_requester_id_ = 0;
 
-// Holds pending request information so that we process requests only when the
-// Webcontent is in focus.
-struct MediaStreamDispatcherHost::PendingAccessRequest {
-  PendingAccessRequest(
-      int32_t page_request_id,
-      const blink::StreamControls& controls,
-      bool user_gesture,
-      blink::mojom::StreamSelectionInfoPtr audio_stream_selection_info_ptr,
-      GenerateStreamsCallback callback,
-      MediaDeviceSaltAndOrigin salt_and_origin)
-      : page_request_id(page_request_id),
-        controls(controls),
-        user_gesture(user_gesture),
-        audio_stream_selection_info_ptr(
-            std::move(audio_stream_selection_info_ptr)),
-        callback(std::move(callback)),
-        salt_and_origin(salt_and_origin) {}
-  ~PendingAccessRequest() = default;
-
-  int32_t page_request_id;
-  const blink::StreamControls controls;
-  bool user_gesture;
-  blink::mojom::StreamSelectionInfoPtr audio_stream_selection_info_ptr;
-  GenerateStreamsCallback callback;
-  MediaDeviceSaltAndOrigin salt_and_origin;
-};
-
 MediaStreamDispatcherHost::MediaStreamDispatcherHost(
     GlobalRenderFrameHostId render_frame_host_id,
     MediaStreamManager* media_stream_manager)
@@ -220,22 +167,11 @@ MediaStreamDispatcherHost::MediaStreamDispatcherHost(
           base::BindRepeating(&GetMediaDeviceSaltAndOrigin)) {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-  // TODO(crbug.com/40203744): Register focus_callback only when needed.
-  base::RepeatingClosure focus_callback =
-      base::BindRepeating(&MediaStreamDispatcherHost::OnWebContentsFocused,
-                          weak_factory_.GetWeakPtr());
-  GetUIThreadTaskRunner({})->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      base::BindOnce(&StartObservingWebContents, render_frame_host_id_,
-                     std::move(focus_callback)),
-      base::BindOnce(&MediaStreamDispatcherHost::SetWebContentsObserver,
-                     weak_factory_.GetWeakPtr()));
 }
 
 MediaStreamDispatcherHost::~MediaStreamDispatcherHost() {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-  web_contents_observer_.reset();
   CancelAllRequests();
 }
 
@@ -249,14 +185,6 @@ void MediaStreamDispatcherHost::Create(
       std::make_unique<MediaStreamDispatcherHost>(render_frame_host_id,
                                                   media_stream_manager),
       std::move(receiver));
-}
-
-void MediaStreamDispatcherHost::SetWebContentsObserver(
-    std::unique_ptr<MediaStreamWebContentsObserver,
-                    BrowserThread::DeleteOnUIThread> web_contents_observer) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  web_contents_observer_ = std::move(web_contents_observer);
 }
 
 void MediaStreamDispatcherHost::OnDeviceStopped(
@@ -317,37 +245,6 @@ void MediaStreamDispatcherHost::OnZoomLevelChange(
   }
 
   GetMediaStreamDeviceObserver()->OnZoomLevelChange(label, device, zoom_level);
-}
-
-void MediaStreamDispatcherHost::OnWebContentsFocused() {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  while (!pending_requests_.empty()) {
-    std::unique_ptr<PendingAccessRequest> request =
-        std::move(pending_requests_.front());
-    media_stream_manager_->GenerateStreams(
-        render_frame_host_id_, requester_id_, request->page_request_id,
-        request->controls, std::move(request->salt_and_origin),
-        request->user_gesture,
-        std::move(request->audio_stream_selection_info_ptr),
-        std::move(request->callback),
-        base::BindRepeating(&MediaStreamDispatcherHost::OnDeviceStopped,
-                            weak_factory_.GetWeakPtr()),
-        base::BindRepeating(&MediaStreamDispatcherHost::OnDeviceChanged,
-                            weak_factory_.GetWeakPtr()),
-        base::BindRepeating(
-            &MediaStreamDispatcherHost::OnDeviceRequestStateChange,
-            weak_factory_.GetWeakPtr()),
-        base::BindRepeating(
-            &MediaStreamDispatcherHost::OnDeviceCaptureConfigurationChange,
-            weak_factory_.GetWeakPtr()),
-        base::BindRepeating(
-            &MediaStreamDispatcherHost::OnDeviceCaptureHandleChange,
-            weak_factory_.GetWeakPtr()),
-        base::BindRepeating(&MediaStreamDispatcherHost::OnZoomLevelChange,
-                            weak_factory_.GetWeakPtr()));
-    pending_requests_.pop_front();
-  }
 }
 
 void MediaStreamDispatcherHost::GenerateStreamsChecksOnUIThread(
@@ -448,14 +345,6 @@ void MediaStreamDispatcherHost::OnMediaStreamDeviceObserverConnectionError() {
 void MediaStreamDispatcherHost::CancelAllRequests() {
   DCHECK_CURRENTLY_ON(BrowserThread::IO);
 
-  for (auto& pending_request : pending_requests_) {
-    std::move(pending_request->callback)
-        .Run(MediaStreamRequestResult::FAILED_DUE_TO_SHUTDOWN,
-             /*label=*/std::string(),
-             /*stream_devices_set=*/nullptr,
-             /*pan_tilt_zoom_allowed=*/false);
-  }
-  pending_requests_.clear();
   media_stream_manager_->CancelAllRequests(render_frame_host_id_,
                                            requester_id_);
 }
@@ -514,24 +403,6 @@ void MediaStreamDispatcherHost::DoGenerateStreams(
                             /*label=*/std::string(),
                             /*stream_devices_set=*/nullptr,
                             /*pan_tilt_zoom_allowed=*/false);
-    return;
-  }
-
-  bool is_gum_request = (controls.audio.stream_type ==
-                         blink::mojom::MediaStreamType::DEVICE_AUDIO_CAPTURE) ||
-                        (controls.video.stream_type ==
-                         blink::mojom::MediaStreamType::DEVICE_VIDEO_CAPTURE);
-  bool needs_focus =
-      is_gum_request &&
-      base::FeatureList::IsEnabled(features::kUserMediaCaptureOnFocus) &&
-      !base::CommandLine::ForCurrentProcess()->HasSwitch(
-          switches::kUseFakeUIForMediaStream) &&
-      !salt_and_origin.is_background();
-  if (needs_focus && !salt_and_origin.has_focus()) {
-    pending_requests_.push_back(std::make_unique<PendingAccessRequest>(
-        page_request_id, controls, user_gesture,
-        std::move(audio_stream_selection_info_ptr), std::move(callback),
-        salt_and_origin));
     return;
   }
 

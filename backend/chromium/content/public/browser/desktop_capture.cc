@@ -37,8 +37,7 @@ webrtc::DesktopCaptureOptions CreateDesktopCaptureOptions() {
   // Enabling IO surface capturer means that we will be using the
   // CGDisplayStreamCreate() API. This is marked as deprecated from macOS 14
   // (Sonoma), only use it if it's available.
-  if (base::FeatureList::IsEnabled(features::kIOSurfaceCapturer) &&
-      CGDisplayStreamCreateIsAvailable()) {
+  if (CGDisplayStreamCreateIsAvailable()) {
     options.set_allow_iosurface(true);
   }
 #endif

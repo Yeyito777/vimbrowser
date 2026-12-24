@@ -23,7 +23,7 @@ namespace {
 std::unique_ptr<ThumbnailCapturer> MakeScreenCapturer(
     content::WebContents* web_contents) {
 #if BUILDFLAG(IS_MAC)
-  if (ShouldUseThumbnailCapturerMac(DesktopMediaList::Type::kScreen)) {
+  if (ShouldUseThumbnailCapturerMac()) {
     return CreateThumbnailCapturerMac(DesktopMediaList::Type::kScreen,
                                       web_contents);
   }
@@ -41,7 +41,7 @@ std::unique_ptr<ThumbnailCapturer> MakeScreenCapturer(
 std::unique_ptr<ThumbnailCapturer> MakeWindowCapturer(
     content::WebContents* web_contents) {
 #if BUILDFLAG(IS_MAC)
-  if (ShouldUseThumbnailCapturerMac(DesktopMediaList::Type::kWindow)) {
+  if (ShouldUseThumbnailCapturerMac()) {
     return CreateThumbnailCapturerMac(DesktopMediaList::Type::kWindow,
                                       web_contents);
   }

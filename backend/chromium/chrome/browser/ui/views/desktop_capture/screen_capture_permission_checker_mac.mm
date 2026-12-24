@@ -11,48 +11,10 @@
 #include "ui/base/cocoa/permissions_utils.h"
 #include "ui/base/ui_base_features.h"
 
-// If enabled, a `ScreenCapturePermissionChecker` will be instantiated.
-// * The `ScreenCapturePermissionChecker` object *will* record the initial
-//   screen-sharing permission status.
-// * Depending on the state of the `kDesktopCapturePermissionChecker*` features
-//   defined below, the `ScreenCapturePermissionChecker` object may additionally
-//   send updates on the system's screen-recording permission-state, which may
-//   be used to display a permission notification and a button to open the
-//   screen-recording settings when the permission is missing.
-BASE_FEATURE(kDesktopCapturePermissionCheckerKillSwitch,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Only has an effect if `kDesktopCapturePermissionCheckerKillSwitch` is enabled
-// and macOS 14.4+ is used, in which case:
-// * If the user is missing screen-sharing permissions, then when
-//   `kDesktopCapturePermissionCheckerMacos14_4Plus` is enabled, users will be
-//   presented with a button letting them quickly jump into the OS settings
-//   where they can grant the missing permission.
-// * If the user has screen-sharing permission,
-// `kDesktopCapturePermissionCheckerMacos14_4Plus` will not have any
-// user-visible effect.
-BASE_FEATURE(kDesktopCapturePermissionCheckerMacos14_4Plus,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// This feature is the same as `kDesktopCapturePermissionCheckerMacos14_4Plus`
-// but only affects macOS <14.4.
-BASE_FEATURE(kDesktopCapturePermissionCheckerPreMacos14_4,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-const base::FeatureParam<int> kDesktopCapturePermissionCheckerUpdateIntervalMs{
-    &kDesktopCapturePermissionCheckerMacos14_4Plus, "update_interval_ms", 1000};
-
 namespace {
 bool IsDesktopCapturePermissionCheckerEnabled() {
   const int macos_version = base::mac::MacOSVersion();
-  if (macos_version >= 14'04'00 &&
-      !base::FeatureList::IsEnabled(
-          kDesktopCapturePermissionCheckerMacos14_4Plus)) {
-    return false;
-  }
-  if (macos_version < 14'04'00 &&
-      !base::FeatureList::IsEnabled(
-          kDesktopCapturePermissionCheckerPreMacos14_4)) {
+  if (macos_version < 14'04'00) {
     return false;
   }
   return true;
@@ -66,9 +28,7 @@ ScreenCapturePermissionCheckerMac::MaybeCreate(
     return nullptr;
   }
 
-  if (base::FeatureList::IsEnabled(
-          kDesktopCapturePermissionCheckerKillSwitch) &&
-      base::mac::MacOSMajorVersion() >= 13) {
+  if (base::mac::MacOSMajorVersion() >= 13) {
     return std::make_unique<ScreenCapturePermissionCheckerMac>(
         callback, base::BindRepeating(&ui::IsScreenCaptureAllowed));
   }
@@ -87,10 +47,7 @@ ScreenCapturePermissionCheckerMac::ScreenCapturePermissionCheckerMac(
   }
 
   // Passing `this` to `timer_.Start` is safe since `timer_` is owned by `this`.
-  timer_.Start(FROM_HERE,
-               base::Milliseconds(
-                   kDesktopCapturePermissionCheckerUpdateIntervalMs.Get()),
-               this,
+  timer_.Start(FROM_HERE, base::Milliseconds(1000), this,
                &ScreenCapturePermissionCheckerMac::OnRecurrentPermissionCheck);
 }
 

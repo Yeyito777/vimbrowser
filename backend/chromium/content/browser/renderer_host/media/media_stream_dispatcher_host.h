@@ -17,7 +17,6 @@
 #include "build/build_config.h"
 #include "content/browser/bad_message.h"
 #include "content/browser/media/media_devices_util.h"
-#include "content/browser/media/media_stream_web_contents_observer.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/common/buildflags.h"
@@ -52,7 +51,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
       MediaStreamManager* media_stream_manager,
       mojo::PendingReceiver<blink::mojom::MediaStreamDispatcherHost> receiver);
 
-  void OnWebContentsFocused();
   void set_get_salt_and_origin_cb_for_testing(
       GetMediaDeviceSaltAndOriginCallback callback) {
     get_salt_and_origin_cb_ = std::move(callback);
@@ -76,11 +74,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
   using GenerateStreamsUIThreadCheckResult =
       ::base::expected<::content::MediaDeviceSaltAndOrigin,
                        ::blink::mojom::MediaStreamRequestResult>;
-
-  struct PendingAccessRequest;
-  using RequestsQueue =
-      base::circular_deque<std::unique_ptr<PendingAccessRequest>>;
-  RequestsQueue pending_requests_;
 
   // Performs checks / computations that need to be done on the UI
   // thread (i.e. if a select all screens request is permitted and
@@ -177,10 +170,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
                          const blink::MediaStreamDevice& device,
                          int zoom_level);
 
-  void SetWebContentsObserver(
-      std::unique_ptr<MediaStreamWebContentsObserver,
-                      BrowserThread::DeleteOnUIThread> web_contents_observer);
-
   // If valid, std::nullopt is returned.
   // If invalid, the relevant BadMessageReason is returned.
   std::optional<bad_message::BadMessageReason>
@@ -201,10 +190,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
   mojo::Remote<blink::mojom::MediaStreamDeviceObserver>
       media_stream_device_observer_;
   GetMediaDeviceSaltAndOriginCallback get_salt_and_origin_cb_;
-
-  std::unique_ptr<MediaStreamWebContentsObserver,
-                  BrowserThread::DeleteOnUIThread>
-      web_contents_observer_;
 
   base::RepeatingCallback<void(ChildProcessId, bad_message::BadMessageReason)>
       bad_message_callback_for_testing_;
