@@ -56,7 +56,13 @@ class HTMLOListElement final : public HTMLElement {
     return is_reversed_;
   }
 
-  void ItemCountChanged() { should_recalculate_initial_counter_ = true; }
+  // Returns whether the initial counter follows from the number of items and
+  // has been used since the last change.
+  bool ItemCountChanged() {
+    const bool was_valid = !should_recalculate_initial_counter_;
+    should_recalculate_initial_counter_ = true;
+    return was_valid && IsReversed() && !HasExplicitStart();
+  }
 
  private:
   void InvalidateItemValues();

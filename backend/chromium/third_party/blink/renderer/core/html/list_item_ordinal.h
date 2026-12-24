@@ -60,8 +60,6 @@ class CORE_EXPORT ListItemOrdinal {
 
   // Invalidate items that are affected by an insertion or a removal.
   static void ItemInsertedOrRemoved(const LayoutObject*);
-  // Invalidate items that are affected by counter style update.
-  static void ItemCounterStyleUpdated(const LayoutObject&);
 
  private:
   enum ValueType { kNeedsUpdate, kUpdated, kExplicit };
@@ -93,19 +91,13 @@ class CORE_EXPORT ListItemOrdinal {
   static NodeAndOrdinalWithIntermediateSum PreviousListItem(
       const Node* list_node,
       const Node* item_node);
-  static NodeAndOrdinal NextOrdinalItem(bool is_reversed,
-                                        const Node* list_node,
-                                        const Node* item_node = nullptr);
 
   int CalcValue(const Node&) const;
 
   void InvalidateSelf(const Node&, ValueType = kNeedsUpdate);
   static void InvalidateAfter(const Node* list_node, const Node* item_node);
-  static void InvalidateOrdinalsAfter(bool is_reversed,
-                                      const Node* list_node,
+  static void InvalidateOrdinalsAfter(const Node* list_node,
                                       const Node* item_node);
-  enum UpdateType { kInsertedOrRemoved, kCounterStyle };
-  static void ItemUpdated(const LayoutObject*, UpdateType type);
 
   mutable int value_ = 0;
   // `explicit_value_` represents the value of li elements. When the `type` is

@@ -923,19 +923,13 @@ void StyleEngine::UpdateCounters(const Element& element,
   if (layout_object) {
     context.EnterObject(*layout_object);
     if (auto* ng_list_item = DynamicTo<LayoutListItem>(layout_object)) {
-      if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() ||
-          !ng_list_item->Ordinal().UseExplicitValue()) {
-        if (ng_list_item->Ordinal().Refresh(element)) {
-          ng_list_item->OrdinalValueChanged();
-        }
+      if (ng_list_item->Ordinal().Refresh(element)) {
+        ng_list_item->OrdinalValueChanged();
       }
     } else if (auto* inline_list_item =
                    DynamicTo<LayoutInlineListItem>(layout_object)) {
-      if (RuntimeEnabledFeatures::CSSListCounterAccountingEnabled() ||
-          !inline_list_item->Ordinal().UseExplicitValue()) {
-        if (inline_list_item->Ordinal().Refresh(element)) {
-          inline_list_item->OrdinalValueChanged();
-        }
+      if (inline_list_item->Ordinal().Refresh(element)) {
+        inline_list_item->OrdinalValueChanged();
       }
     }
     if (element.GetComputedStyle() &&
