@@ -134,24 +134,6 @@ bool GetRtcpType(const void* data, size_t len, int* value) {
   return GetUint8(data, kRtcpPayloadTypeOffset, value);
 }
 
-// This method returns SSRC first of RTCP packet, except if packet is SDES.
-// TODO(mallinath) - Fully implement RFC 5506. This standard doesn't restrict
-// to send non-compound packets only to feedback messages.
-bool GetRtcpSsrc(const void* data, size_t len, uint32_t* value) {
-  // Packet should be at least of 8 bytes, to get SSRC from a RTCP packet.
-  if (!data || len < kMinRtcpPacketLen + 4 || !value)
-    return false;
-  int pl_type;
-  if (!GetRtcpType(data, len, &pl_type))
-    return false;
-  // SDES packet parsing is not supported.
-  if (pl_type == kRtcpTypeSDES)
-    return false;
-  *value = GetBE32(
-      ArrayView<const uint8_t>(static_cast<const uint8_t*>(data) + 4, 4));
-  return true;
-}
-
 bool IsValidRtpPayloadType(int payload_type) {
   return payload_type >= 0 && payload_type <= 127;
 }

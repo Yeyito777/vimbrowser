@@ -67,11 +67,6 @@ void VadCircularBuffer::Insert(double value) {
     index_ = 0;
   }
 }
-int VadCircularBuffer::BufferLevel() {
-  if (is_full_)
-    return buffer_size_;
-  return index_;
-}
 
 int VadCircularBuffer::Get(int index, double* value) const {
   int err = ConvertToLinearIndex(&index);

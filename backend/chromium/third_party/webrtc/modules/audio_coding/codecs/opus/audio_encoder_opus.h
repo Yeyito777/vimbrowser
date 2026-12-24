@@ -89,7 +89,6 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
     return config_.application;
   }
   bool fec_enabled() const { return config_.fec_enabled; }
-  int next_frame_length_ms() const { return next_frame_length_ms_; }
 
  protected:
   EncodedInfo EncodeImpl(uint32_t rtp_timestamp,

@@ -35,8 +35,6 @@ class RtpDemuxerCriteria {
   RtpDemuxerCriteria();
   ~RtpDemuxerCriteria();
 
-  static RtpDemuxerCriteria MatchAny() { return RtpDemuxerCriteria(true); }
-
   bool operator==(const RtpDemuxerCriteria& other) const;
   bool operator!=(const RtpDemuxerCriteria& other) const;
 

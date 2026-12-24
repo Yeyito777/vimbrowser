@@ -22,9 +22,6 @@ namespace webrtc {
 
 VideoCodecType GetVideoCodecType(absl::string_view codec_name);
 
-scoped_refptr<I420Buffer> GetAsI420Buffer(
-    scoped_refptr<I420BufferInterface> i420_buffer_interface);
-
 // Returns effective spatial layer id. Since spatial layers can be implemented
 // either using simulcast or using SVC, this helper picks the one in use.
 int GetSpatialLayerId(const EncodedImage& encoded_image);

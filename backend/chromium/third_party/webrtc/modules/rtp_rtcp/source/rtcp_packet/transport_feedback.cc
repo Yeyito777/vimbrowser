@@ -389,10 +389,6 @@ void TransportFeedback::ForAllPackets(
   RTC_DCHECK(received_it == received_packets_.end());
 }
 
-uint16_t TransportFeedback::GetBaseSequence() const {
-  return base_seq_no_;
-}
-
 Timestamp TransportFeedback::BaseTime() const {
   // Add an extra kTimeWrapPeriod to allow add received packets arrived earlier
   // than the first added packet (and thus allow to record negative deltas)

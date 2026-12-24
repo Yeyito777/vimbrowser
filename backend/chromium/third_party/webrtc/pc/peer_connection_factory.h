@@ -90,7 +90,6 @@ class PeerConnectionFactory : public PeerConnectionFactoryInterface {
   const FieldTrialsView& field_trials() const { return env_.field_trials(); }
 
   const MediaEngineInterface* media_engine() const;
-  CodecVendor& CodecVendorForTesting() { return codec_vendor_; }
 
  protected:
   // Constructor used by the static Create() method. Modifies the dependencies.

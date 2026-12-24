@@ -41,19 +41,12 @@ class CallStatistics {
   // frame was produced in muted state.
   void DecodedByNetEq(AudioFrame::SpeechType speech_type, bool muted);
 
-  // Call this method to indicate that a decoding call resulted in generating
-  // silence, i.e. call to NetEq is bypassed and the output audio is zero.
-  void DecodedBySilenceGenerator();
-
   // Get statistics for decoding. The statistics include the number of calls to
   // NetEq and silence generator, as well as the type of speech pulled of off
   // NetEq, c.f. declaration of AudioDecodingCallStats for detailed description.
   const AudioDecodingCallStats& GetDecodingStatistics() const;
 
  private:
-  // Reset the decoding statistics.
-  void ResetDecodingStatistics();
-
   AudioDecodingCallStats decoding_stat_;
 };
 

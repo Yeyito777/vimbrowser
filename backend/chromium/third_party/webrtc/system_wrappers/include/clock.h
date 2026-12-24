@@ -45,9 +45,6 @@ class RTC_EXPORT Clock {
 
   // Converts between a relative timestamp returned by this clock, to NTP time.
   virtual NtpTime ConvertTimestampToNtpTime(Timestamp timestamp) = 0;
-  int64_t ConvertTimestampToNtpTimeInMilliseconds(int64_t timestamp_ms) {
-    return ConvertTimestampToNtpTime(Timestamp::Millis(timestamp_ms)).ToMs();
-  }
 
   // Converts NtpTime to a Timestamp with UTC epoch.
   // A `Minus Infinity` Timestamp is returned if the NtpTime is invalid.

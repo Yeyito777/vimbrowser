@@ -31,11 +31,6 @@ bool RtpTransceiverDirectionHasRecv(RtpTransceiverDirection direction);
 RtpTransceiverDirection RtpTransceiverDirectionReversed(
     RtpTransceiverDirection direction);
 
-// Returns the RtpTransceiverDirection with its send component set to `send`.
-RtpTransceiverDirection RtpTransceiverDirectionWithSendSet(
-    RtpTransceiverDirection direction,
-    bool send = true);
-
 // Returns the RtpTransceiverDirection with its recv component set to `recv`.
 RtpTransceiverDirection RtpTransceiverDirectionWithRecvSet(
     RtpTransceiverDirection direction,

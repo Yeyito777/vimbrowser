@@ -186,9 +186,6 @@ class RRSendQueue : public SendQueue {
     // Resets this stream, meaning MIDs and SSNs are set to zero.
     void Reset();
 
-    // Indicates if this stream has a partially sent message in it.
-    bool has_partially_sent_message() const;
-
     StreamPriority priority() const { return scheduler_stream_->priority(); }
     void SetPriority(StreamPriority priority) {
       scheduler_stream_->SetPriority(priority);

@@ -485,17 +485,4 @@ void AudioBuffer::ExportSplitChannelData(
   }
 }
 
-void AudioBuffer::ImportSplitChannelData(
-    size_t channel,
-    const int16_t* const* split_band_data) {
-  for (size_t k = 0; k < num_bands(); ++k) {
-    float* band_data = split_bands(channel)[k];
-    RTC_DCHECK(split_band_data[k]);
-    RTC_DCHECK(band_data);
-    for (size_t i = 0; i < num_frames_per_band(); ++i) {
-      band_data[i] = split_band_data[k][i];
-    }
-  }
-}
-
 }  // namespace webrtc

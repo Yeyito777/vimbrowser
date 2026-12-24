@@ -248,21 +248,6 @@ constexpr bool IsMono(const MonoView<T>& /* view */) {
 }
 
 template <typename T>
-constexpr bool IsInterleavedView(const MonoView<T>& /* view */) {
-  return true;
-}
-
-template <typename T>
-constexpr bool IsInterleavedView(const InterleavedView<T>& /* view */) {
-  return true;
-}
-
-template <typename T>
-constexpr bool IsInterleavedView(const DeinterleavedView<const T>& /* view */) {
-  return false;
-}
-
-template <typename T>
 bool IsMono(const InterleavedView<T>& view) {
   return NumChannels(view) == 1u;
 }

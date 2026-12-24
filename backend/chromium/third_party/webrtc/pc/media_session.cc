@@ -1388,25 +1388,8 @@ RTCError MediaSessionDescriptionFactory::AddUnsupportedContentForAnswer(
   return RTCError::OK();
 }
 
-bool IsMediaContent(const ContentInfo* content) {
-  return (content && (content->type == MediaProtocolType::kRtp ||
-                      content->type == MediaProtocolType::kSctp));
-}
-
-bool IsAudioContent(const ContentInfo* content) {
-  return IsMediaContentOfType(content, MediaType::AUDIO);
-}
-
 bool IsVideoContent(const ContentInfo* content) {
   return IsMediaContentOfType(content, MediaType::VIDEO);
-}
-
-bool IsDataContent(const ContentInfo* content) {
-  return IsMediaContentOfType(content, MediaType::DATA);
-}
-
-bool IsUnsupportedContent(const ContentInfo* content) {
-  return IsMediaContentOfType(content, MediaType::UNSUPPORTED);
 }
 
 const ContentInfo* GetFirstMediaContent(const ContentInfos& contents,

@@ -40,10 +40,6 @@ class StreamSynchronization {
                                    const Measurements& video_measurement,
                                    int* relative_delay_ms);
 
-  // Set target buffering delay. Audio and video will be delayed by at least
-  // `target_delay_ms`.
-  void SetTargetBufferingDelay(int target_delay_ms);
-
   // Lowers the audio delay by 10%. Can be used to recover from errors.
   void ReduceAudioDelay();
 

@@ -59,9 +59,6 @@ class VideoSourceRestrictions {
       std::optional<size_t> target_pixels_per_frame);
   void set_max_frame_rate(std::optional<double> max_frame_rate);
 
-  // Update `this` with min(`this`, `other`).
-  void UpdateMin(const VideoSourceRestrictions& other);
-
  private:
   // These map to VideoSinkWants's `max_pixel_count` and
   // `target_pixel_count`.
@@ -70,18 +67,10 @@ class VideoSourceRestrictions {
   std::optional<double> max_frame_rate_;
 };
 
-bool DidRestrictionsIncrease(VideoSourceRestrictions before,
-                             VideoSourceRestrictions after);
-bool DidRestrictionsDecrease(VideoSourceRestrictions before,
-                             VideoSourceRestrictions after);
 bool DidIncreaseResolution(VideoSourceRestrictions restrictions_before,
                            VideoSourceRestrictions restrictions_after);
 bool DidDecreaseResolution(VideoSourceRestrictions restrictions_before,
                            VideoSourceRestrictions restrictions_after);
-bool DidIncreaseFrameRate(VideoSourceRestrictions restrictions_before,
-                          VideoSourceRestrictions restrictions_after);
-bool DidDecreaseFrameRate(VideoSourceRestrictions restrictions_before,
-                          VideoSourceRestrictions restrictions_after);
 
 }  // namespace webrtc
 

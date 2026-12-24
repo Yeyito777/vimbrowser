@@ -41,14 +41,6 @@ class RouteEndpoint {
   RouteEndpoint& operator=(const RouteEndpoint&) = default;
 
   // Used by tests.
-  static RouteEndpoint CreateWithNetworkId(uint16_t network_id) {
-    return RouteEndpoint(ADAPTER_TYPE_UNKNOWN,
-                         /* adapter_id = */ 0, network_id,
-                         /* uses_turn = */ false);
-  }
-  RouteEndpoint CreateWithTurn(bool uses_turn) const {
-    return RouteEndpoint(adapter_type_, adapter_id_, network_id_, uses_turn);
-  }
 
   AdapterType adapter_type() const { return adapter_type_; }
   uint16_t adapter_id() const { return adapter_id_; }
@@ -92,6 +84,5 @@ struct NetworkRoute {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_NETWORK_ROUTE_H_

@@ -51,8 +51,6 @@ class VadCircularBuffer {
   int Get(int index, double* value) const;
   // Set a given position to `value`. `index` is interpreted as above.
   int Set(int index, double value);
-  // Return the number of valid elements in the buffer.
-  int BufferLevel();
 
   // Convert an index with the interpretation as get() method to the
   // corresponding linear index.

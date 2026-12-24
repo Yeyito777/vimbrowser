@@ -207,14 +207,11 @@ class TurnPort : public Port {
   AsyncPacketSocket* socket() const { return socket_; }
   StunRequestManager& request_manager() { return request_manager_; }
 
-  bool HasRequests() { return !request_manager_.empty(); }
   void set_credentials(const RelayCredentials& credentials) {
     credentials_ = credentials;
   }
 
   void HandleConnectionDestroyed(Connection* conn) override;
-
-  void CloseForTest() { Close(); }
 
   // TODO(solenberg): Tests should be refactored to not peek at internal state.
   class CallbacksForTest {
@@ -361,6 +358,5 @@ class TurnPort : public Port {
 };
 
 }  // namespace webrtc
-
 
 #endif  // P2P_BASE_TURN_PORT_H_

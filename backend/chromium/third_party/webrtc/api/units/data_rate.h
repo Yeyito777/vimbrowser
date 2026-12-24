@@ -63,12 +63,6 @@ class DataRate final : public rtc_units_impl::RelativeUnit<DataRate> {
   constexpr T kbps() const {
     return ToFraction<1000, T>();
   }
-  constexpr int64_t bps_or(int64_t fallback_value) const {
-    return ToValueOr(fallback_value);
-  }
-  constexpr int64_t kbps_or(int64_t fallback_value) const {
-    return ToFractionOr<1000>(fallback_value);
-  }
 
  private:
   // Bits per second used internally to simplify debugging by making the value

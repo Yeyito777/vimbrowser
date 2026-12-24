@@ -77,19 +77,6 @@ class VideoEncoderFactory;
 
 namespace webrtc {
 
-// Public for testing.
-// Inputs StreamStats for all types of substreams (kMedia, kRtx) and
-// merges any non-kMedia substream stats object into its referenced kMedia-type
-// substream. The resulting substreams are all kMedia. This means, for example,
-// that packet and byte counters of RTX and FlexFEC streams are accounted for in
-// the relevant RTP media stream's stats. This makes the resulting StreamStats
-// objects ready to be turned into "outbound-rtp" stats objects for GetStats()
-// which does not create separate stream stats objects for complementary
-// streams.
-std::map<uint32_t, VideoSendStream::StreamStats>
-MergeInfoAboutOutboundRtpSubstreamsForTesting(
-    const std::map<uint32_t, VideoSendStream::StreamStats>& substreams);
-
 // WebRtcVideoEngine is used for the new native WebRTC Video API (webrtc:1667).
 class WebRtcVideoEngine : public VideoEngineInterface {
  public:
@@ -225,11 +212,6 @@ class WebRtcVideoSendChannel : public MediaChannelUtil,
       uint32_t ssrc,
       VideoEncoderFactory::EncoderSelectorInterface* encoder_selector) override;
 
-  void SetSsrcListChangedCallback(
-      absl::AnyInvocable<void(const std::set<uint32_t>&)> callback) override {
-    ssrc_list_changed_callback_ = std::move(callback);
-  }
-
   void SetParametersChangedCallback(
       absl::AnyInvocable<void()> callback) override {
     RTC_DCHECK_RUN_ON(&thread_checker_);
@@ -262,34 +244,6 @@ class WebRtcVideoSendChannel : public MediaChannelUtil,
   void SetEncoderToPacketizerFrameTransformer(
       uint32_t ssrc,
       scoped_refptr<FrameTransformerInterface> frame_transformer) override;
-  // Information queries to support SetReceiverFeedbackParameters
-  RtcpMode SendCodecRtcpMode() const override {
-    RTC_DCHECK_RUN_ON(&thread_checker_);
-    return send_params_.rtcp.reduced_size ? RtcpMode::kReducedSize
-                                          : RtcpMode::kCompound;
-  }
-
-  bool SendCodecHasLntf() const override {
-    RTC_DCHECK_RUN_ON(&thread_checker_);
-    if (!send_codec()) {
-      return false;
-    }
-    return HasLntf(send_codec()->codec);
-  }
-  bool SendCodecHasNack() const override {
-    RTC_DCHECK_RUN_ON(&thread_checker_);
-    if (!send_codec()) {
-      return false;
-    }
-    return HasNack(send_codec()->codec);
-  }
-  std::optional<int> SendCodecRtxTime() const override {
-    RTC_DCHECK_RUN_ON(&thread_checker_);
-    if (!send_codec()) {
-      return std::nullopt;
-    }
-    return send_codec()->rtx_time;
-  }
 
  private:
   struct ChangedSenderParameters {
@@ -434,9 +388,6 @@ class WebRtcVideoSendChannel : public MediaChannelUtil,
 
   void FillSenderStats(VideoMediaSendInfo* info, bool log_stats)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(thread_checker_);
-  void FillBandwidthEstimationStats(const Call::Stats& stats,
-                                    VideoMediaInfo* info)
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(thread_checker_);
   void FillSendCodecStats(VideoMediaSendInfo* video_media_info)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(thread_checker_);
 
@@ -534,10 +485,6 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
   RtpParameters GetDefaultRtpReceiveParameters() const override;
   void SetReceive(bool receive) override;
   bool AddRecvStream(const StreamParams& sp) override;
-  bool AddDefaultRecvStreamForTesting(const StreamParams& sp) override {
-    // Invokes private AddRecvStream variant function
-    return AddRecvStream(sp, true);
-  }
   bool RemoveRecvStream(uint32_t ssrc) override;
   void ResetUnsignaledRecvStream() override;
   std::optional<uint32_t> GetUnsignaledSsrc() const override;
@@ -586,7 +533,6 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
   WebRtcVideoReceiveStream* FindReceiveStream(uint32_t ssrc)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(thread_checker_);
 
-
   // Expected to be invoked once per packet that belongs to this channel that
   // can not be demuxed.
   // Returns true if a new default stream has been created.
@@ -621,8 +567,6 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
     ~WebRtcVideoReceiveStream() override;
 
     VideoReceiveStreamInterface& stream();
-    // Return value may be nullptr.
-    FlexfecReceiveStream* flexfec_stream();
 
     const std::vector<uint32_t>& GetSsrcs() const;
 
@@ -633,10 +577,6 @@ class WebRtcVideoReceiveChannel : public MediaChannelUtil,
     RtpParameters GetRtpParameters() const;
 
     // TODO(deadbeef): Move these feedback parameters into the recv parameters.
-    void SetFeedbackParameters(bool lntf_enabled,
-                               bool nack_enabled,
-                               RtcpMode rtcp_mode,
-                               std::optional<int> rtx_time);
     void SetReceiverParameters(const ChangedReceiverParameters& recv_params);
 
     void OnFrame(const VideoFrame& frame) override;

@@ -160,10 +160,6 @@ struct RTC_EXPORT VideoFormat : VideoFormatPod {
     fourcc = cc;
   }
 
-  static int64_t FpsToInterval(int fps) {
-    return fps ? kNumNanosecsPerSec / fps : kMinimumInterval;
-  }
-
   static int IntervalToFps(int64_t interval) {
     if (!interval) {
       return 0;
@@ -199,21 +195,10 @@ struct RTC_EXPORT VideoFormat : VideoFormatPod {
 
   int framerate() const { return IntervalToFps(interval); }
 
-  // Check if both width and height are 0.
-  bool IsSize0x0() const { return 0 == width && 0 == height; }
-
-  // Check if this format is less than another one by comparing the resolution
-  // and frame rate.
-  bool IsPixelRateLess(const VideoFormat& format) const {
-    return width * height * framerate() <
-           format.width * format.height * format.framerate();
-  }
-
   // Get a string presentation in the form of "fourcc width x height x fps"
   std::string ToString() const;
 };
 
 }  //  namespace webrtc
-
 
 #endif  // MEDIA_BASE_VIDEO_COMMON_H_

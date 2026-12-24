@@ -36,15 +36,6 @@ class RTC_EXPORT SharedDesktopFrame final : public DesktopFrame {
   // TODO(sergeyu): remove this method.
   static SharedDesktopFrame* Wrap(DesktopFrame* desktop_frame);
 
-  // Deprecated. Clients do not need to know the underlying DesktopFrame
-  // instance.
-  // TODO(zijiehe): Remove this method.
-  // Returns the underlying instance of DesktopFrame.
-  DesktopFrame* GetUnderlyingFrame();
-
-  // Returns whether `this` and `other` share the underlying DesktopFrame.
-  bool ShareFrameWith(const SharedDesktopFrame& other) const;
-
   // Creates a clone of this object.
   std::unique_ptr<SharedDesktopFrame> Share();
 

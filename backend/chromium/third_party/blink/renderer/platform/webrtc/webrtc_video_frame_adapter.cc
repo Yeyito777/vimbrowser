@@ -277,7 +277,6 @@ WebRtcVideoFrameAdapter::SharedResources::ConstructVideoFrameFromTexture(
         auto* ri = raster_context_provider->RasterInterface();
         DCHECK(ri);
 
-
         // RI::Finish() makes sure that CopyRGBATextureToVideoFrame() finished
         // texture copy before we call ConstructVideoFrameFromGpu(). It's not
         // the best way to wait for completion, but it's the only sync way
@@ -722,17 +721,6 @@ WebRtcVideoFrameAdapter::AdaptedFrame WebRtcVideoFrameAdapter::AdaptBestFrame(
   webrtc::scoped_refptr<webrtc::VideoFrameBuffer> adapted_webrtc_frame =
       ConvertToWebRtcVideoFrameBuffer(media_frame, shared_resources_);
   return AdaptedFrame(size, media_frame, adapted_webrtc_frame);
-}
-
-scoped_refptr<media::VideoFrame>
-WebRtcVideoFrameAdapter::GetAdaptedVideoBufferForTesting(
-    const ScaledBufferSize& size) {
-  base::AutoLock auto_lock(adapted_frames_lock_);
-  for (const auto& adapted_frame : adapted_frames_) {
-    if (adapted_frame.size == size)
-      return adapted_frame.video_frame;
-  }
-  return nullptr;
 }
 
 std::string WebRtcVideoFrameAdapter::storage_representation() const {

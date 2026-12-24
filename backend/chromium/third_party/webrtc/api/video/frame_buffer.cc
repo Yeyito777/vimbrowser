@@ -156,10 +156,6 @@ std::optional<int64_t> FrameBuffer::LastContinuousFrameId() const {
   return last_continuous_frame_id_;
 }
 
-std::optional<int64_t> FrameBuffer::LastContinuousTemporalUnitFrameId() const {
-  return last_continuous_temporal_unit_frame_id_;
-}
-
 std::optional<FrameBuffer::DecodabilityInfo>
 FrameBuffer::DecodableTemporalUnitsInfo() const {
   return decodable_temporal_units_info_;

@@ -209,16 +209,6 @@ class RTC_EXPORT EncodedImage {
   const uint8_t* begin() const { return data(); }
   const uint8_t* end() const { return data() + size(); }
 
-  // Returns whether the encoded image can be considered to be of target
-  // quality.
-  [[deprecated]] bool IsAtTargetQuality() const { return at_target_quality_; }
-
-  // Sets that the encoded image can be considered to be of target quality to
-  // true or false.
-  [[deprecated]] void SetAtTargetQuality(bool at_target_quality) {
-    at_target_quality_ = at_target_quality;
-  }
-
   // Returns whether the frame that was encoded is a steady-state refresh frame
   // intended to improve the visual quality.
   bool IsSteadyStateRefreshFrame() const {

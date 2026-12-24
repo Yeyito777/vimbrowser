@@ -141,21 +141,6 @@ std::vector<int> DecoderDatabase::SetCodecs(
   return changed_payload_types;
 }
 
-int DecoderDatabase::RegisterPayload(int rtp_payload_type,
-                                     const SdpAudioFormat& audio_format) {
-  if (rtp_payload_type < 0 || rtp_payload_type > 0x7f) {
-    return kInvalidRtpPayloadType;
-  }
-  const auto ret = decoders_.insert(
-      std::make_pair(rtp_payload_type,
-                     DecoderInfo(env_, audio_format, decoder_factory_.get())));
-  if (ret.second == false) {
-    // Database already contains a decoder with type `rtp_payload_type`.
-    return kDecoderExists;
-  }
-  return kOK;
-}
-
 int DecoderDatabase::Remove(uint8_t rtp_payload_type) {
   if (decoders_.erase(rtp_payload_type) == 0) {
     // No decoder with that `rtp_payload_type`.

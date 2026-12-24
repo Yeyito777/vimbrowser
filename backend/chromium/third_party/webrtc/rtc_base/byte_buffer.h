@@ -48,12 +48,6 @@ class ByteBufferWriterT {
   // Intended to provide access for existing users that expect char*
   // when the underlying type changes to uint8_t.
   // TODO(bugs.webrtc.org/15665): Delete when users are converted.
-  absl::string_view DataAsStringView() const {
-    return absl::string_view(reinterpret_cast<const char*>(Data()), Length());
-  }
-  const char* DataAsCharPointer() const {
-    return reinterpret_cast<const char*>(Data());
-  }
 
   // Write value to the buffer. Resizes the buffer when it is
   // neccessary.
@@ -81,17 +75,6 @@ class ByteBufferWriterT {
   // Serializes an unsigned varint in the format described by
   // https://developers.google.com/protocol-buffers/docs/encoding#varints
   // with the caveat that integers are 64-bit, not 128-bit.
-  void WriteUVarint(uint64_t val) {
-    while (val >= 0x80) {
-      // Write 7 bits at a time, then set the msb to a continuation byte
-      // (msb=1).
-      value_type byte = static_cast<value_type>(val) | 0x80;
-      WriteBytesInternal(&byte, 1);
-      val >>= 7;
-    }
-    value_type last_byte = static_cast<value_type>(val);
-    WriteBytesInternal(&last_byte, 1);
-  }
   void WriteString(absl::string_view val) {
     WriteBytesInternal(reinterpret_cast<const value_type*>(val.data()),
                        val.size());
@@ -104,14 +87,6 @@ class ByteBufferWriterT {
 
   void Write(ArrayView<const value_type> data) {
     WriteBytesInternal(data.data(), data.size());
-  }
-
-  // Reserves the given number of bytes and returns a value_type* that can be
-  // written into. Useful for functions that require a value_type* buffer and
-  // not a ByteBufferWriter.
-  value_type* ReserveWriteBuffer(size_t len) {
-    buffer_.SetSize(buffer_.size() + len);
-    return buffer_.data();
   }
 
   // Resize the buffer to the specified `size`.
@@ -206,6 +181,5 @@ class ByteBufferReader {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_BYTE_BUFFER_H_

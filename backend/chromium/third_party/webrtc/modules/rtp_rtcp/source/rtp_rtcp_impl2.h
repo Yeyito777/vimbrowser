@@ -101,13 +101,9 @@ class ModuleRtpRtcpImpl2 final : public RtpRtcpInterface,
 
   void SetRemoteSSRC(uint32_t ssrc) override;
 
-  void SetLocalSsrc(uint32_t local_ssrc) override;
-
   // Sender part.
   void RegisterSendPayloadFrequency(int payload_type,
                                     int payload_frequency) override;
-
-  int32_t DeRegisterSendPayload(int8_t payload_type) override;
 
   void SetExtmapAllowMixed(bool extmap_allow_mixed) override;
 
@@ -119,9 +115,6 @@ class ModuleRtpRtcpImpl2 final : public RtpRtcpInterface,
 
   // Get start timestamp.
   uint32_t StartTimestamp() const override;
-
-  // Configure start timestamp, default is a random number.
-  void SetStartTimestamp(uint32_t timestamp) override;
 
   uint16_t SequenceNumber() const override;
 
@@ -147,7 +140,6 @@ class ModuleRtpRtcpImpl2 final : public RtpRtcpInterface,
   RTCPSender::FeedbackState GetFeedbackState();
 
   void SetRtxSendStatus(int mode) override;
-  int RtxSendStatus() const override;
   std::optional<uint32_t> RtxSsrc() const override;
 
   void SetRtxSendPayloadType(int payload_type,
@@ -179,8 +171,6 @@ class ModuleRtpRtcpImpl2 final : public RtpRtcpInterface,
   void SendPacket(std::unique_ptr<RtpPacketToSend> packet,
                   const PacedPacketInfo& pacing_info) override;
 
-  bool TrySendPacket(std::unique_ptr<RtpPacketToSend> packet,
-                     const PacedPacketInfo& pacing_info) override;
   void OnBatchComplete() override;
 
   void SetFecProtectionParams(const FecProtectionParams& delta_params,

@@ -160,38 +160,6 @@ scoped_refptr<I420ABufferInterface> ScaleI420ABuffer(
   return merged_buffer;
 }
 
-scoped_refptr<I420BufferInterface> ScaleVideoFrameBuffer(
-    const I420BufferInterface& source,
-    int dst_width,
-    int dst_height) {
-  scoped_refptr<I420Buffer> scaled_buffer =
-      I420Buffer::Create(dst_width, dst_height);
-  scaled_buffer->ScaleFrom(source);
-  return scaled_buffer;
-}
-
-double I420SSE(const I420BufferInterface& ref_buffer,
-               const I420BufferInterface& test_buffer) {
-  RTC_DCHECK_EQ(ref_buffer.width(), test_buffer.width());
-  RTC_DCHECK_EQ(ref_buffer.height(), test_buffer.height());
-  const uint64_t width = test_buffer.width();
-  const uint64_t height = test_buffer.height();
-  const uint64_t sse_y = libyuv::ComputeSumSquareErrorPlane(
-      ref_buffer.DataY(), ref_buffer.StrideY(), test_buffer.DataY(),
-      test_buffer.StrideY(), width, height);
-  const int width_uv = (width + 1) >> 1;
-  const int height_uv = (height + 1) >> 1;
-  const uint64_t sse_u = libyuv::ComputeSumSquareErrorPlane(
-      ref_buffer.DataU(), ref_buffer.StrideU(), test_buffer.DataU(),
-      test_buffer.StrideU(), width_uv, height_uv);
-  const uint64_t sse_v = libyuv::ComputeSumSquareErrorPlane(
-      ref_buffer.DataV(), ref_buffer.StrideV(), test_buffer.DataV(),
-      test_buffer.StrideV(), width_uv, height_uv);
-  const double samples = width * height + 2 * (width_uv * height_uv);
-  const double sse = sse_y + sse_u + sse_v;
-  return sse / (samples * 255.0 * 255.0);
-}
-
 // Compute PSNR for an I420A frame (all planes). Can upscale test frame.
 double I420APSNR(const I420ABufferInterface& ref_buffer,
                  const I420ABufferInterface& test_buffer) {
@@ -422,49 +390,5 @@ void NV12Scale(uint8_t* tmp_buffer,
 
 NV12ToI420Scaler::NV12ToI420Scaler() = default;
 NV12ToI420Scaler::~NV12ToI420Scaler() = default;
-
-void NV12ToI420Scaler::NV12ToI420Scale(const uint8_t* src_y,
-                                       int src_stride_y,
-                                       const uint8_t* src_uv,
-                                       int src_stride_uv,
-                                       int src_width,
-                                       int src_height,
-                                       uint8_t* dst_y,
-                                       int dst_stride_y,
-                                       uint8_t* dst_u,
-                                       int dst_stride_u,
-                                       uint8_t* dst_v,
-                                       int dst_stride_v,
-                                       int dst_width,
-                                       int dst_height) {
-  if (src_width == dst_width && src_height == dst_height) {
-    // No scaling.
-    tmp_uv_planes_.clear();
-    tmp_uv_planes_.shrink_to_fit();
-    libyuv::NV12ToI420(src_y, src_stride_y, src_uv, src_stride_uv, dst_y,
-                       dst_stride_y, dst_u, dst_stride_u, dst_v, dst_stride_v,
-                       src_width, src_height);
-    return;
-  }
-
-  // Scaling.
-  // Allocate temporary memory for spitting UV planes.
-  const int src_uv_width = (src_width + 1) / 2;
-  const int src_uv_height = (src_height + 1) / 2;
-  tmp_uv_planes_.resize(src_uv_width * src_uv_height * 2);
-  tmp_uv_planes_.shrink_to_fit();
-
-  // Split source UV plane into separate U and V plane using the temporary data.
-  uint8_t* const src_u = tmp_uv_planes_.data();
-  uint8_t* const src_v = tmp_uv_planes_.data() + src_uv_width * src_uv_height;
-  libyuv::SplitUVPlane(src_uv, src_stride_uv, src_u, src_uv_width, src_v,
-                       src_uv_width, src_uv_width, src_uv_height);
-
-  // Scale the planes into the destination.
-  libyuv::I420Scale(src_y, src_stride_y, src_u, src_uv_width, src_v,
-                    src_uv_width, src_width, src_height, dst_y, dst_stride_y,
-                    dst_u, dst_stride_u, dst_v, dst_stride_v, dst_width,
-                    dst_height, libyuv::kFilterBox);
-}
 
 }  // namespace webrtc

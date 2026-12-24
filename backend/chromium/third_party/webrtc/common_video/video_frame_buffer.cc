@@ -312,32 +312,6 @@ scoped_refptr<I444BufferInterface> WrapI444Buffer(
           v_stride, no_longer_used));
 }
 
-scoped_refptr<PlanarYuvBuffer> WrapYuvBuffer(
-    VideoFrameBuffer::Type type,
-    int width,
-    int height,
-    const uint8_t* y_plane,
-    int y_stride,
-    const uint8_t* u_plane,
-    int u_stride,
-    const uint8_t* v_plane,
-    int v_stride,
-    std::function<void()> no_longer_used) {
-  switch (type) {
-    case VideoFrameBuffer::Type::kI420:
-      return WrapI420Buffer(width, height, y_plane, y_stride, u_plane, u_stride,
-                            v_plane, v_stride, no_longer_used);
-    case VideoFrameBuffer::Type::kI422:
-      return WrapI422Buffer(width, height, y_plane, y_stride, u_plane, u_stride,
-                            v_plane, v_stride, no_longer_used);
-    case VideoFrameBuffer::Type::kI444:
-      return WrapI444Buffer(width, height, y_plane, y_stride, u_plane, u_stride,
-                            v_plane, v_stride, no_longer_used);
-    default:
-      RTC_CHECK_NOTREACHED();
-  }
-}
-
 scoped_refptr<I010BufferInterface> WrapI010Buffer(
     int width,
     int height,

@@ -74,8 +74,6 @@ class GainController2 {
 
   static bool Validate(const AudioProcessing::Config::GainController2& config);
 
-  AvailableCpuFeatures GetCpuFeatures() const { return cpu_features_; }
-
   std::optional<int> recommended_input_volume() const {
     return recommended_input_volume_;
   }

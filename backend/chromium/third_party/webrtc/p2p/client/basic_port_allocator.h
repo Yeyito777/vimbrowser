@@ -229,7 +229,6 @@ class RTC_EXPORT BasicPortAllocatorSession : public PortAllocatorSession {
   void OnCandidateError(Port* port, const IceCandidateErrorEvent& event);
   void OnPortComplete(Port* port);
   void OnPortError(Port* port);
-  void OnProtocolEnabled(AllocationSequence* seq, ProtocolType proto);
   void OnPortDestroyed(PortInterface* port);
   void MaybeSignalCandidatesAllocationDone();
   void OnPortAllocationComplete();
@@ -383,6 +382,5 @@ class AllocationSequence {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_CLIENT_BASIC_PORT_ALLOCATOR_H_

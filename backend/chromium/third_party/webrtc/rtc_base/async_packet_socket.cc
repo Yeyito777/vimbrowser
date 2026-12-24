@@ -79,11 +79,4 @@ void AsyncPacketSocket::SubscribeSentPacket(
   sent_packet_callbacks_.AddReceiver(tag, std::move(callback));
 }
 
-void CopySocketInformationToPacketInfo(size_t packet_size_bytes,
-                                       const AsyncPacketSocket& socket_from,
-                                       PacketInfo* info) {
-  info->packet_size_bytes = packet_size_bytes;
-  info->ip_overhead_bytes = socket_from.GetLocalAddress().ipaddr().overhead();
-}
-
 }  // namespace webrtc

@@ -127,8 +127,6 @@ size_t WebRtcG711_DecodeU(const uint8_t* encoded,
  *
  */
 
-int16_t WebRtcG711_Version(char* version, int16_t lenBytes);
-
 #ifdef __cplusplus
 }
 #endif

@@ -43,12 +43,6 @@ class RTC_EXPORT DesktopAndCursorComposer
   DesktopAndCursorComposer(const DesktopAndCursorComposer&) = delete;
   DesktopAndCursorComposer& operator=(const DesktopAndCursorComposer&) = delete;
 
-  // Creates a new composer that relies on an external source for cursor shape
-  // and position information via the MouseCursorMonitor::Callback interface.
-  static std::unique_ptr<DesktopAndCursorComposer>
-  CreateWithoutMouseCursorMonitor(
-      std::unique_ptr<DesktopCapturer> desktop_capturer);
-
   // DesktopCapturer interface.
   void Start(DesktopCapturer::Callback* callback) override;
   void CaptureFrame() override;

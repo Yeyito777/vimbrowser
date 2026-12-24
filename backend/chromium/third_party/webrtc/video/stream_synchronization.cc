@@ -171,20 +171,6 @@ bool StreamSynchronization::ComputeDelays(int relative_delay_ms,
   return true;
 }
 
-void StreamSynchronization::SetTargetBufferingDelay(int target_delay_ms) {
-  // Initial extra delay for audio (accounting for existing extra delay).
-  audio_delay_.extra_ms += target_delay_ms - base_target_delay_ms_;
-  audio_delay_.last_ms += target_delay_ms - base_target_delay_ms_;
-
-  // The video delay is compared to the last value (and how much we can update
-  // is limited by that as well).
-  video_delay_.last_ms += target_delay_ms - base_target_delay_ms_;
-  video_delay_.extra_ms += target_delay_ms - base_target_delay_ms_;
-
-  // Video is already delayed by the desired amount.
-  base_target_delay_ms_ = target_delay_ms;
-}
-
 void StreamSynchronization::ReduceAudioDelay() {
   audio_delay_.extra_ms *= 0.9f;
 }

@@ -83,9 +83,6 @@ class PLATFORM_EXPORT RTCVideoDecoderAdapter : public webrtc::VideoDecoder {
 
   // Gets / adjusts the current decoder count.
   // They are must be executed on media thread.
-  static int GetCurrentDecoderCountForTesting();
-  static void IncrementCurrentDecoderCountForTesting();
-  static void DecrementCurrentDecoderCountForTesting();
 
   static std::atomic<int> g_num_decoders_;
 
@@ -107,7 +104,6 @@ class PLATFORM_EXPORT RTCVideoDecoderAdapter : public webrtc::VideoDecoder {
                          const media::VideoDecoderConfig& config,
                          std::unique_ptr<ResolutionMonitor> resolution_monitor);
 
-  void FinishAsyncInit(bool result);
   bool InitializeSync(const media::VideoDecoderConfig& config);
   std::optional<DecodeResult> DecodeInternal(
       const webrtc::EncodedImage& input_image,

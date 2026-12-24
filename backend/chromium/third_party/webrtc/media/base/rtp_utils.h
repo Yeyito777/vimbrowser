@@ -42,7 +42,6 @@ enum class RtpPacketType {
 };
 
 bool GetRtcpType(const void* data, size_t len, int* value);
-bool GetRtcpSsrc(const void* data, size_t len, uint32_t* value);
 
 // Checks the packet header to determine if it can be an RTP or RTCP packet.
 RtpPacketType InferRtpPacketType(ArrayView<const uint8_t> packet);
@@ -72,6 +71,5 @@ ApplyPacketOptions(ArrayView<uint8_t> data,
                    uint64_t time_us);
 
 }  //  namespace webrtc
-
 
 #endif  // MEDIA_BASE_RTP_UTILS_H_

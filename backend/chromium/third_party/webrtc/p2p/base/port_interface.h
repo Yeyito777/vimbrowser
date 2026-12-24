@@ -142,17 +142,6 @@ class PortInterface {
   // Normally, packets arrive through a connection (or they result signaling of
   // unknown address).  Calling this method turns off delivery of packets
   // through this port.
-  virtual void EnablePortPackets() = 0;
-  [[deprecated("Use SubscribeReadPacket(const void* tag, ...)")]]
-  virtual void SubscribeReadPacket(
-      absl::AnyInvocable<
-          void(PortInterface*, const char*, size_t, const SocketAddress&)>
-          callback) = 0;
-  virtual void SubscribeReadPacket(
-      const void* tag,
-      absl::AnyInvocable<
-          void(PortInterface*, const char*, size_t, const SocketAddress&)>
-          callback) = 0;
   virtual void NotifyReadPacket(PortInterface* port_interface,
                                 const char*,
                                 size_t,

@@ -86,21 +86,7 @@ static uint32_t IncreaseSeed(uint32_t* seed) {
   return seed[0];
 }
 
-int16_t WebRtcSpl_RandU(uint32_t* seed) {
-  return (int16_t)(IncreaseSeed(seed) >> 16);
-}
-
 int16_t WebRtcSpl_RandN(uint32_t* seed) {
   return kRandNTable[IncreaseSeed(seed) >> 23];
 }
 
-// Creates an array of uniformly distributed variables.
-int16_t WebRtcSpl_RandUArray(int16_t* vector,
-                             int16_t vector_length,
-                             uint32_t* seed) {
-  int i;
-  for (i = 0; i < vector_length; i++) {
-    vector[i] = WebRtcSpl_RandU(seed);
-  }
-  return vector_length;
-}

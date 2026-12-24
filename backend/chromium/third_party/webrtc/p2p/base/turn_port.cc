@@ -110,7 +110,6 @@ class TurnAllocateRequest : public StunRequest {
   // Handles authentication challenge from the server.
   void OnAuthChallenge(StunMessage* response, int code);
   void OnTryAlternate(StunMessage* response, int code);
-  void OnUnknownAttribute(StunMessage* response);
 
   TurnPort* port_;
 };

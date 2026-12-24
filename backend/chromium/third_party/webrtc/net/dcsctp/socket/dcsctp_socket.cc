@@ -523,27 +523,6 @@ SendStatus DcSctpSocket::Send(DcSctpMessage message,
   return SendStatus::kSuccess;
 }
 
-std::vector<SendStatus> DcSctpSocket::SendMany(
-    webrtc::ArrayView<DcSctpMessage> messages,
-    const SendOptions& send_options) {
-  CallbackDeferrer::ScopedDeferrer deferrer(callbacks_);
-  Timestamp now = callbacks_.Now();
-  std::vector<SendStatus> send_statuses;
-  send_statuses.reserve(messages.size());
-  for (DcSctpMessage& message : messages) {
-    SendStatus send_status = InternalSend(message, send_options);
-    send_statuses.push_back(send_status);
-    if (send_status != SendStatus::kSuccess)
-      continue;
-    ++metrics_.tx_messages_count;
-    send_queue_.Add(now, std::move(message), send_options);
-  }
-  if (tcb_ != nullptr)
-    tcb_->SendBufferedPackets(now);
-  RTC_DCHECK(IsConsistent());
-  return send_statuses;
-}
-
 SendStatus DcSctpSocket::InternalSend(const DcSctpMessage& message,
                                       const SendOptions& send_options) {
   LifecycleId lifecycle_id = send_options.lifecycle_id;
@@ -1848,28 +1827,6 @@ HandoverReadinessStatus DcSctpSocket::GetHandoverReadiness() const {
     status.Add(tcb_->GetHandoverReadiness());
   }
   return status;
-}
-
-std::optional<DcSctpSocketHandoverState>
-DcSctpSocket::GetHandoverStateAndClose() {
-  CallbackDeferrer::ScopedDeferrer deferrer(callbacks_);
-
-  if (!GetHandoverReadiness().IsReady()) {
-    return std::nullopt;
-  }
-
-  DcSctpSocketHandoverState state;
-
-  if (state_ == State::kClosed) {
-    state.socket_state = DcSctpSocketHandoverState::SocketState::kClosed;
-  } else if (state_ == State::kEstablished) {
-    state.socket_state = DcSctpSocketHandoverState::SocketState::kConnected;
-    tcb_->AddHandoverState(state);
-    send_queue_.AddHandoverState(state);
-    InternalClose(ErrorKind::kNoError, "handover");
-  }
-
-  return std::move(state);
 }
 
 }  // namespace dcsctp

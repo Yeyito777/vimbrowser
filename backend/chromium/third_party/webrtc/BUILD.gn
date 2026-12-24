@@ -147,19 +147,6 @@ config("common_inherited_config") {
     defines += [ "WEBRTC_ENABLE_AVX2" ]
   }
 
-  if (!rtc_use_perfetto) {
-    # Some tests need to declare their own trace event handlers. If this define is
-    # not set, the first time TRACE_EVENT_* is called it will store the return
-    # value for the current handler in an static variable, so that subsequent
-    # changes to the handler for that TRACE_EVENT_* will be ignored.
-    # So when tests are included, we set this define, making it possible to use
-    # different event handlers in different tests.
-    if (rtc_include_tests) {
-      defines += [ "WEBRTC_NON_STATIC_TRACE_EVENT_HANDLERS=1" ]
-    } else {
-      defines += [ "WEBRTC_NON_STATIC_TRACE_EVENT_HANDLERS=0" ]
-    }
-  }
   if (build_with_chromium) {
     defines += [ "WEBRTC_CHROMIUM_BUILD" ]
     include_dirs = [
@@ -276,10 +263,6 @@ config("common_config") {
     defines += [ "RTC_DISABLE_LOGGING" ]
   }
 
-  if (rtc_disable_trace_events) {
-    defines += [ "RTC_DISABLE_TRACE_EVENTS" ]
-  }
-
   if (rtc_disable_metrics) {
     defines += [ "RTC_DISABLE_METRICS" ]
   }
@@ -348,10 +331,6 @@ config("common_config") {
   if (use_fuzzing_engine) {
     # Used in Chromium's overrides to disable logging
     defines += [ "WEBRTC_UNSAFE_FUZZER_MODE" ]
-  }
-
-  if (rtc_use_perfetto) {
-    defines += [ "RTC_USE_PERFETTO" ]
   }
 }
 

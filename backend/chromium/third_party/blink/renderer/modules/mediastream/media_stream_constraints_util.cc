@@ -17,86 +17,6 @@ namespace blink {
 
 namespace {
 
-template <typename P, typename T>
-bool ScanConstraintsForExactValue(const MediaConstraints& constraints,
-                                  P picker,
-                                  T* value) {
-  if (constraints.IsNull())
-    return false;
-
-  const auto& the_field = constraints.Basic().*picker;
-  if (the_field.HasExact()) {
-    *value = the_field.Exact();
-    return true;
-  }
-  for (const auto& advanced_constraint : constraints.Advanced()) {
-    const auto& advanced_field = advanced_constraint.*picker;
-    if (advanced_field.HasExact()) {
-      *value = advanced_field.Exact();
-      return true;
-    }
-  }
-  return false;
-}
-
-template <typename P, typename T>
-bool ScanConstraintsForMaxValue(const MediaConstraints& constraints,
-                                P picker,
-                                T* value) {
-  if (constraints.IsNull())
-    return false;
-  const auto& the_field = constraints.Basic().*picker;
-  if (the_field.HasMax()) {
-    *value = the_field.Max();
-    return true;
-  }
-  if (the_field.HasExact()) {
-    *value = the_field.Exact();
-    return true;
-  }
-  for (const auto& advanced_constraint : constraints.Advanced()) {
-    const auto& advanced_field = advanced_constraint.*picker;
-    if (advanced_field.HasMax()) {
-      *value = advanced_field.Max();
-      return true;
-    }
-    if (advanced_field.HasExact()) {
-      *value = advanced_field.Exact();
-      return true;
-    }
-  }
-  return false;
-}
-
-template <typename P, typename T>
-bool ScanConstraintsForMinValue(const MediaConstraints& constraints,
-                                P picker,
-                                T* value) {
-  if (constraints.IsNull())
-    return false;
-  const auto& the_field = constraints.Basic().*picker;
-  if (the_field.HasMin()) {
-    *value = the_field.Min();
-    return true;
-  }
-  if (the_field.HasExact()) {
-    *value = the_field.Exact();
-    return true;
-  }
-  for (const auto& advanced_constraint : constraints.Advanced()) {
-    const auto& advanced_field = advanced_constraint.*picker;
-    if (advanced_field.HasMin()) {
-      *value = advanced_field.Min();
-      return true;
-    }
-    if (advanced_field.HasExact()) {
-      *value = advanced_field.Exact();
-      return true;
-    }
-  }
-  return false;
-}
-
 }  // namespace
 
 const double kMinDeviceCaptureFrameRate = std::numeric_limits<double>::min();
@@ -176,41 +96,6 @@ AudioCaptureSettings::AudioCaptureSettings(AudioCaptureSettings&& other) =
     default;
 AudioCaptureSettings& AudioCaptureSettings::operator=(
     AudioCaptureSettings&& other) = default;
-
-bool GetConstraintValueAsBoolean(
-    const MediaConstraints& constraints,
-    const BooleanConstraint MediaTrackConstraintSetPlatform::*picker,
-    bool* value) {
-  return ScanConstraintsForExactValue(constraints, picker, value);
-}
-
-bool GetConstraintValueAsInteger(
-    const MediaConstraints& constraints,
-    const LongConstraint MediaTrackConstraintSetPlatform::*picker,
-    int* value) {
-  return ScanConstraintsForExactValue(constraints, picker, value);
-}
-
-bool GetConstraintMinAsInteger(
-    const MediaConstraints& constraints,
-    const LongConstraint MediaTrackConstraintSetPlatform::*picker,
-    int* value) {
-  return ScanConstraintsForMinValue(constraints, picker, value);
-}
-
-bool GetConstraintMaxAsInteger(
-    const MediaConstraints& constraints,
-    const LongConstraint MediaTrackConstraintSetPlatform::*picker,
-    int* value) {
-  return ScanConstraintsForMaxValue(constraints, picker, value);
-}
-
-bool GetConstraintValueAsDouble(
-    const MediaConstraints& constraints,
-    const DoubleConstraint MediaTrackConstraintSetPlatform::*picker,
-    double* value) {
-  return ScanConstraintsForExactValue(constraints, picker, value);
-}
 
 bool IsPanTiltZoomConstraintPresentAndNotFalse(
     const MediaConstraints& constraints) {

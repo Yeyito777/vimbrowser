@@ -152,10 +152,6 @@ class VideoStreamEncoderResourceManager::InitialFrameDropper {
                : std::nullopt;
   }
 
-  bool last_stream_configuration_changed() const {
-    return last_stream_configuration_changed_;
-  }
-
   // Input signals.
   void SetBandwidthAllocation(DataRate bandwidth_allocation) {
     bandwidth_allocation_ = bandwidth_allocation;

@@ -64,7 +64,6 @@ class RtpPacketToSend : public RtpPacket {
   // If this is a retransmission, indicates the SSRC of the original
   // media packet that this packet represents.
   void set_original_ssrc(uint32_t ssrc) { original_ssrc_ = ssrc; }
-  std::optional<uint32_t> original_ssrc() const { return original_ssrc_; }
 
   void set_allow_retransmission(bool allow_retransmission) {
     allow_retransmission_ = allow_retransmission;
@@ -90,12 +89,6 @@ class RtpPacketToSend : public RtpPacket {
     SetExtension<VideoTimingExtension>(
         VideoSendTiming::GetDeltaCappedMs(time - capture_time_),
         VideoTimingExtension::kPacerExitDeltaOffset);
-  }
-
-  void set_network_time(class Timestamp time) {
-    SetExtension<VideoTimingExtension>(
-        VideoSendTiming::GetDeltaCappedMs(time - capture_time_),
-        VideoTimingExtension::kNetworkTimestampDeltaOffset);
   }
 
   void set_network2_time(class Timestamp time) {

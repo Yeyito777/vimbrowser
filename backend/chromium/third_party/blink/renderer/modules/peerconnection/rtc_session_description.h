@@ -62,8 +62,6 @@ class RTCSessionDescription final : public ScriptWrappable {
 
   ScriptObject toJSONForBinding(ScriptState*);
 
-  RTCSessionDescriptionPlatform* WebSessionDescription();
-
   void Trace(Visitor*) const override;
 
  private:

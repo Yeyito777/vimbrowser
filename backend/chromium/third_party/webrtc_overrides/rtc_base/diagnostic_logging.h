@@ -90,8 +90,6 @@ class RTC_EXPORT DiagnosticLogMessage {
                        const char* module);
   ~DiagnosticLogMessage();
 
-  void CreateTimestamp();
-
   DiagnosticLogMessage& stream() { return *this; }
 
  private:

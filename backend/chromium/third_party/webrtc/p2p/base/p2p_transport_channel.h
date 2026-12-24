@@ -119,7 +119,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   IceGatheringState gathering_state() const override;
   void ResolveHostnameCandidate(const Candidate& candidate);
   void AddRemoteCandidate(const Candidate& candidate) override;
-  void RemoveAllRemoteCandidates() override;
 
   // From TransportChannel:
   int SendPacket(const char* data,
@@ -152,11 +151,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
     return selected_connection_;
   }
 
-  void set_incoming_only(bool value) {
-    RTC_DCHECK_RUN_ON(&network_thread_);
-    incoming_only_ = value;
-  }
-
   // Note: These are only for testing purpose.
   // `ports_` and `pruned_ports` should not be changed from outside.
   const std::vector<PortInterface*>& ports() {
@@ -174,19 +168,14 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
   }
 
   void PruneAllPorts();
-  TimeDelta check_receiving_interval() const;
   std::optional<NetworkRoute> network_route() const override;
 
   void RemoveConnection(Connection* connection);
-
-  // Helper method used only in unittest.
-  DiffServCodePoint DefaultDscpValue() const;
 
   void MarkConnectionPinged(Connection* conn);
 
   // Public for unit tests.
   ArrayView<Connection* const> connections() const;
-  void RemoveConnectionForTest(Connection* connection);
 
   // Public for unit tests.
   PortAllocatorSession* allocator_session() const {
@@ -195,12 +184,6 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
       return nullptr;
     }
     return allocator_sessions_.back().get();
-  }
-
-  // Public for unit tests.
-  const std::vector<RemoteCandidate>& remote_candidates() const {
-    RTC_DCHECK_RUN_ON(&network_thread_);
-    return remote_candidates_;
   }
 
   std::string ToString() const {
@@ -461,6 +444,5 @@ class RTC_EXPORT P2PTransportChannel : public IceTransportInternal,
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_P2P_TRANSPORT_CHANNEL_H_

@@ -84,11 +84,6 @@ void FlexfecReceiver::OnRtpPacket(const RtpPacketReceived& packet) {
   ProcessReceivedPacket(*received_packet);
 }
 
-FecPacketCounter FlexfecReceiver::GetPacketCounter() const {
-  RTC_DCHECK_RUN_ON(&sequence_checker_);
-  return packet_counter_;
-}
-
 // TODO(eladalon): Consider using packet.recovered() to avoid processing
 // recovered packets here.
 std::unique_ptr<ForwardErrorCorrection::ReceivedPacket>

@@ -79,11 +79,6 @@ UlpfecReceiver::~UlpfecReceiver() {
   fec_->ResetState(&recovered_packets_);
 }
 
-FecPacketCounter UlpfecReceiver::GetPacketCounter() const {
-  RTC_DCHECK_RUN_ON(&sequence_checker_);
-  return packet_counter_;
-}
-
 //     0                   1                    2                   3
 //     0 1 2 3 4 5 6 7 8 9 0 1 2 3  4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
 //    +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+

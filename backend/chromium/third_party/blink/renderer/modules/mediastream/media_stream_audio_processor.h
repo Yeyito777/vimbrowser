@@ -102,9 +102,6 @@ class MODULES_EXPORT MediaStreamAudioProcessor
   class PlayoutListener;
   friend class MediaStreamAudioProcessorTest;
 
-  // Format of input to ProcessCapturedAudio().
-  const media::AudioParameters& GetInputFormatForTesting() const;
-
   // WebRtcPlayoutDataSource::Sink implementation.
   void OnPlayoutData(media::AudioBus* audio_bus,
                      int sample_rate,

@@ -24,11 +24,6 @@ namespace webrtc {
 RTC_EXPORT std::optional<int> ScalabilityModeStringToNumSpatialLayers(
     absl::string_view scalability_mode_string);
 
-// Returns the number of temporal layers from the `scalability_mode_string`
-// or nullopt if the given mode is unknown.
-RTC_EXPORT std::optional<int> ScalabilityModeStringToNumTemporalLayers(
-    absl::string_view scalability_mode_string);
-
 // Convert the `scalability_mode_string` to the scalability mode enum value
 // or nullopt if the given mode is unknown.
 RTC_EXPORT std::optional<ScalabilityMode> ScalabilityModeStringToEnum(

@@ -62,9 +62,6 @@ class Pffft {
   // Returns true if the FFT size is supported.
   static bool IsValidFftSize(size_t fft_size, FftType fft_type);
 
-  // Returns true if SIMD code optimizations are being used.
-  static bool IsSimdEnabled();
-
   // Creates a buffer of the right size.
   std::unique_ptr<FloatBuffer> CreateBuffer() const;
 

@@ -33,12 +33,6 @@ V FindValueOrNull(const flat_map<K, V>& map, const K& key) {
   return (it != map.end()) ? it->second : nullptr;
 }
 
-template <typename K, typename V>
-const V* FindAddressOrNull(const flat_map<K, V>& map, const K& key) {
-  auto it = map.find(key);
-  return (it != map.end()) ? &it->second : nullptr;
-}
-
 flat_map<uint32_t, int> GetSenderAttachmentIds(
     std::span<const TrackMediaInfoMap::RtpSenderSignalInfo> senders,
     std::span<const RtpParameters> sender_parameters,

@@ -193,8 +193,6 @@ class RTC_EXPORT AsyncPacketSocket {
     connect_callbacks_.RemoveReceivers(tag);
   }
 
-  void NotifyClosedForTest(int err) { NotifyClosed(err); }
-
  protected:
   void NotifyClosed(int err) {
     RTC_DCHECK_RUN_ON(&network_checker_);
@@ -218,10 +216,6 @@ class RTC_EXPORT AsyncPacketSocket {
   CallbackList<AsyncPacketSocket*, const SocketAddress&>
       address_ready_callbacks_;
 };
-
-void CopySocketInformationToPacketInfo(size_t packet_size_bytes,
-                                       const AsyncPacketSocket& socket_from,
-                                       PacketInfo* info);
 
 }  //  namespace webrtc
 

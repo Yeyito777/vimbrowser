@@ -132,11 +132,6 @@ class DecoderDatabase {
   virtual std::vector<int> SetCodecs(
       const std::map<int, SdpAudioFormat>& codecs);
 
-  // Registers a decoder for the given payload type. Returns kOK on success;
-  // otherwise an error code.
-  virtual int RegisterPayload(int rtp_payload_type,
-                              const SdpAudioFormat& audio_format);
-
   // Removes the entry for `rtp_payload_type` from the database.
   // Returns kDecoderNotFound or kOK depending on the outcome of the operation.
   virtual int Remove(uint8_t rtp_payload_type);

@@ -319,11 +319,6 @@ NetEq::Operation DecisionLogic::FuturePacketAvailable(
   }
 }
 
-bool DecisionLogic::UnderTargetLevel() const {
-  return buffer_level_filter_->filtered_current_level() <
-         TargetLevelMs() * sample_rate_khz_;
-}
-
 bool DecisionLogic::PostponeDecode(NetEqController::NetEqStatus status) const {
   // Make sure we don't restart audio too soon after CNG or expand to avoid
   // running out of data right away again.

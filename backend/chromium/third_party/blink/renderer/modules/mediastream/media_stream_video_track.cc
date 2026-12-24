@@ -1014,10 +1014,6 @@ bool MediaStreamVideoTrack::UsingAlpha() const {
          only_sinks_with_alpha_depending_on_other_sinks;
 }
 
-gfx::Size MediaStreamVideoTrack::GetVideoSize() const {
-  return gfx::Size(width_, height_);
-}
-
 void MediaStreamVideoTrack::SetSinkNotifyFrameDroppedCallback(
     WebMediaStreamSink* sink,
     const VideoCaptureNotifyFrameDroppedCB& callback) {
@@ -1088,11 +1084,6 @@ void MediaStreamVideoTrack::SetEnabled(bool enabled) {
     sink->OnEnabledChanged(enabled);
   for (auto* encoded_sink : encoded_sinks_)
     encoded_sink->OnEnabledChanged(enabled);
-}
-
-size_t MediaStreamVideoTrack::CountSinks() const {
-  DCHECK_CALLED_ON_VALID_THREAD(main_render_thread_checker_);
-  return sinks_.size();
 }
 
 size_t MediaStreamVideoTrack::CountEncodedSinks() const {

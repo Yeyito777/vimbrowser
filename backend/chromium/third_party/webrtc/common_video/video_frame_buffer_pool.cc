@@ -209,36 +209,6 @@ scoped_refptr<I422Buffer> VideoFrameBufferPool::CreateI422Buffer(int width,
   return buffer;
 }
 
-scoped_refptr<NV12Buffer> VideoFrameBufferPool::CreateNV12Buffer(int width,
-                                                                 int height) {
-  RTC_DCHECK_RUNS_SERIALIZED(&race_checker_);
-
-  scoped_refptr<VideoFrameBuffer> existing_buffer =
-      GetExistingBuffer(width, height, VideoFrameBuffer::Type::kNV12);
-  if (existing_buffer) {
-    // Cast is safe because the only way kI420 buffer is created is
-    // in the same function below, where `RefCountedObject<I420Buffer>` is
-    // created.
-    RefCountedObject<NV12Buffer>* raw_buffer =
-        static_cast<RefCountedObject<NV12Buffer>*>(existing_buffer.get());
-    // Creates a new scoped_refptr, which is also pointing to the same
-    // RefCountedObject as buffer, increasing ref count.
-    return scoped_refptr<NV12Buffer>(raw_buffer);
-  }
-
-  if (buffers_.size() >= max_number_of_buffers_)
-    return nullptr;
-  // Allocate new buffer.
-  scoped_refptr<NV12Buffer> buffer =
-      make_ref_counted<NV12Buffer>(width, height);
-
-  if (zero_initialize_)
-    buffer->InitializeData();
-
-  buffers_.push_back(buffer);
-  return buffer;
-}
-
 scoped_refptr<I010Buffer> VideoFrameBufferPool::CreateI010Buffer(int width,
                                                                  int height) {
   RTC_DCHECK_RUNS_SERIALIZED(&race_checker_);

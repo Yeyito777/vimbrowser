@@ -357,15 +357,6 @@ void AudioProcessor::ProcessCapturedAudio(const media::AudioBus& audio_source,
   }
 }
 
-void AudioProcessor::SetOutputWillBeMuted(bool muted) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(owning_sequence_);
-  SendLogMessage(
-      base::StringPrintf("%s({muted=%s})", __func__, base::ToString(muted)));
-  if (webrtc_audio_processing_) {
-    webrtc_audio_processing_->set_output_will_be_muted(muted);
-  }
-}
-
 void AudioProcessor::OnStartDump(base::File dump_file) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(owning_sequence_);
   DCHECK(dump_file.IsValid());

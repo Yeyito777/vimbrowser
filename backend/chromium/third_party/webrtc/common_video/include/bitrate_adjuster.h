@@ -52,14 +52,6 @@ class RTC_EXPORT BitrateAdjuster {
 
   // Sets the desired bitrate in bps (bits per second).
   // Should be called at least once before Update.
-  void SetTargetBitrateBps(uint32_t bitrate_bps);
-  uint32_t GetTargetBitrateBps() const;
-
-  // Returns the adjusted bitrate in bps.
-  uint32_t GetAdjustedBitrateBps() const;
-
-  // Returns what we think the current bitrate is.
-  std::optional<uint32_t> GetEstimatedBitrateBps();
 
   // This should be called after each frame is encoded. The timestamp at which
   // it is called is used to estimate the output bitrate of the encoder.
@@ -67,9 +59,6 @@ class RTC_EXPORT BitrateAdjuster {
   void Update(size_t frame_size);
 
  private:
-  // Returns true if the bitrate is within kBitrateTolerancePct of bitrate_bps.
-  bool IsWithinTolerance(uint32_t bitrate_bps, uint32_t target_bitrate_bps);
-
   // Returns smallest possible adjusted value.
   uint32_t GetMinAdjustedBitrateBps() const
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_);

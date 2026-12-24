@@ -142,36 +142,6 @@ WebRtcMediaStreamTrackAdapterMap::GetOrCreateLocalTrackAdapter(
       new AdapterRef(this, AdapterRef::Type::kLocal, new_adapter));
 }
 
-size_t WebRtcMediaStreamTrackAdapterMap::GetLocalTrackCount() const {
-  base::AutoLock scoped_lock(lock_);
-  return local_track_adapters_.PrimarySize();
-}
-
-std::unique_ptr<WebRtcMediaStreamTrackAdapterMap::AdapterRef>
-WebRtcMediaStreamTrackAdapterMap::GetRemoteTrackAdapter(
-    MediaStreamComponent* component) {
-  base::AutoLock scoped_lock(lock_);
-  scoped_refptr<blink::WebRtcMediaStreamTrackAdapter>* adapter_ptr =
-      remote_track_adapters_.FindBySecondary(component->UniqueId());
-  if (!adapter_ptr)
-    return nullptr;
-  DCHECK((*adapter_ptr)->is_initialized());
-  return base::WrapUnique(
-      new AdapterRef(this, AdapterRef::Type::kRemote, *adapter_ptr));
-}
-
-std::unique_ptr<WebRtcMediaStreamTrackAdapterMap::AdapterRef>
-WebRtcMediaStreamTrackAdapterMap::GetRemoteTrackAdapter(
-    webrtc::MediaStreamTrackInterface* webrtc_track) {
-  base::AutoLock scoped_lock(lock_);
-  scoped_refptr<blink::WebRtcMediaStreamTrackAdapter>* adapter_ptr =
-      remote_track_adapters_.FindByPrimary(webrtc_track);
-  if (!adapter_ptr)
-    return nullptr;
-  return base::WrapUnique(
-      new AdapterRef(this, AdapterRef::Type::kRemote, *adapter_ptr));
-}
-
 std::unique_ptr<WebRtcMediaStreamTrackAdapterMap::AdapterRef>
 WebRtcMediaStreamTrackAdapterMap::GetOrCreateRemoteTrackAdapter(
     scoped_refptr<webrtc::MediaStreamTrackInterface> webrtc_track) {
@@ -209,11 +179,6 @@ WebRtcMediaStreamTrackAdapterMap::GetOrCreateRemoteTrackAdapter(
           std::move(adapter_ref)));
   return base::WrapUnique(
       new AdapterRef(this, AdapterRef::Type::kRemote, new_adapter));
-}
-
-size_t WebRtcMediaStreamTrackAdapterMap::GetRemoteTrackCount() const {
-  base::AutoLock scoped_lock(lock_);
-  return remote_track_adapters_.PrimarySize();
 }
 
 }  // namespace blink

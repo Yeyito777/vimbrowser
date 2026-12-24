@@ -13,7 +13,6 @@
 
 #include <stddef.h>
 
-
 #include "api/audio/echo_canceller3_config.h"
 #include "modules/audio_processing/aec3/block.h"
 #include "modules/audio_processing/aec3/downsampled_render_buffer.h"
@@ -68,9 +67,6 @@ class RenderDelayBuffer {
 
   // Returns the downsampled render buffer.
   virtual const DownsampledRenderBuffer& GetDownsampledRenderBuffer() const = 0;
-
-  // Returns the maximum non calusal offset that can occur in the delay buffer.
-  static int DelayEstimatorOffset(const EchoCanceller3Config& config);
 
   // Provides an optional external estimate of the audio buffer delay.
   virtual void SetAudioBufferDelay(int delay_ms) = 0;

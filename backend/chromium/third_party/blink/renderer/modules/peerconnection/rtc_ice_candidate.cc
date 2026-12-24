@@ -94,10 +94,6 @@ std::optional<uint16_t> RTCIceCandidate::sdpMLineIndex() const {
   return platform_candidate_->SdpMLineIndex();
 }
 
-RTCIceCandidatePlatform* RTCIceCandidate::PlatformCandidate() const {
-  return platform_candidate_.Get();
-}
-
 void RTCIceCandidate::Trace(Visitor* visitor) const {
   visitor->Trace(platform_candidate_);
   ScriptWrappable::Trace(visitor);

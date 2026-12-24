@@ -58,10 +58,6 @@ void MediaChannelUtil::SetInterface(MediaChannelNetworkInterface* iface) {
   transport_.SetInterface(iface);
 }
 
-int MediaChannelUtil::GetRtpSendTimeExtnId() const {
-  return -1;
-}
-
 bool MediaChannelUtil::SendPacket(CopyOnWriteBuffer* packet,
                                   const AsyncSocketPacketOptions& options) {
   return transport_.DoSendPacket(packet, false, options);

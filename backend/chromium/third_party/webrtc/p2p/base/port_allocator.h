@@ -410,11 +410,6 @@ class RTC_EXPORT PortAllocator {
       absl::string_view ice_ufrag,
       absl::string_view ice_pwd);
 
-  // Returns the next session that would be returned by TakePooledSession
-  // optionally restricting it to sessions with specified ice credentials.
-  const PortAllocatorSession* GetPooledSession(
-      const IceParameters* ice_credentials = nullptr) const;
-
   // Discard any remaining pooled sessions.
   virtual void DiscardCandidatePool();
 
@@ -470,17 +465,6 @@ class RTC_EXPORT PortAllocator {
   //
   // Sessions already taken keep the filter they were given.
   void SetCandidateFilter(uint32_t filter);
-  // Deprecated.
-  // TODO(qingsi): Remove this after Chromium migrates to the new method.
-  void set_candidate_filter(uint32_t filter) { SetCandidateFilter(filter); }
-
-  // Collect candidate stats from pooled allocator sessions. This can be used to
-  // collect candidate stats without creating an offer/answer or setting local
-  // description. After the local description is set, the ownership of the
-  // pooled session is taken by P2PTransportChannel, and the
-  // candidate stats can be collected from P2PTransportChannel::GetStats.
-  virtual void GetCandidateStatsFromPooledSessions(
-      CandidateStatsList* candidate_stats_list);
 
   // Return IceParameters of the pooled sessions.
   std::vector<IceParameters> GetPooledIceCredentials();
@@ -493,10 +477,6 @@ class RTC_EXPORT PortAllocator {
       int component,
       absl::string_view ice_ufrag,
       absl::string_view ice_pwd) = 0;
-
-  const std::vector<std::unique_ptr<PortAllocatorSession>>& pooled_sessions() {
-    return pooled_sessions_;
-  }
 
   // Returns true if there is an mDNS responder attached to the network manager.
   virtual bool MdnsObfuscationEnabled() const { return false; }

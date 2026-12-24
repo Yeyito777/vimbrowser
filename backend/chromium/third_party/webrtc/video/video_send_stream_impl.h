@@ -122,10 +122,6 @@ class VideoSendStreamImpl : public webrtc::VideoSendStream,
 
   std::map<uint32_t, RtpPayloadState> GetRtpPayloadStates() const;
 
-  const std::optional<float>& configured_pacing_factor() const {
-    return configured_pacing_factor_;
-  }
-
  private:
   friend class test::VideoSendStreamPeer;
   class OnSendPacketObserver : public SendPacketObserver {
@@ -148,7 +144,6 @@ class VideoSendStreamImpl : public webrtc::VideoSendStream,
     SendDelayStats& send_delay_stats_;
   };
 
-  std::optional<float> GetPacingFactorOverride() const;
   // Implements BitrateAllocatorObserver.
   uint32_t OnBitrateUpdated(BitrateAllocationUpdate update) override;
 
@@ -183,7 +178,6 @@ class VideoSendStreamImpl : public webrtc::VideoSendStream,
   // encoder of the bitrate update.
   void StopVideoSendStream() RTC_RUN_ON(thread_checker_);
 
-  void ConfigureProtection();
   void ConfigureSsrcs();
   void SignalEncoderTimedOut();
   void SignalEncoderActive();

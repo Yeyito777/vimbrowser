@@ -149,9 +149,6 @@ class RTC_EXPORT NetworkManager : public DefaultLocalAddressProvider,
   void SubscribeNetworksChanged(void* tag, absl::AnyInvocable<void()> callback);
   void UnsubscribeNetworksChanged(void* tag);
   void NotifyNetworksChanged() { networks_changed_callbacks_.Send(); }
-  [[deprecated]] void SubscribeError(absl::AnyInvocable<void()> callback);
-  void SubscribeError(void* tag, absl::AnyInvocable<void()> callback);
-  void UnsubscribeError(void* tag);
   void NotifyError() { error_callbacks_.Send(); }
 
  private:
@@ -265,8 +262,6 @@ class RTC_EXPORT Network {
   bool SetIPs(const std::vector<InterfaceAddress>& ips, bool already_changed);
   // Get the list of IP Addresses associated with this network.
   const std::vector<InterfaceAddress>& GetIPs() const { return ips_; }
-  // Clear the network's list of addresses.
-  void ClearIPs() { ips_.clear(); }
   // Returns the mDNS responder that can be used to obfuscate the local IP
   // addresses of host candidates by mDNS names in ICE gathering. After a
   // name-address mapping is created by the mDNS responder, queries for the
@@ -281,7 +276,6 @@ class RTC_EXPORT Network {
   // Indicates whether this network should be ignored, perhaps because
   // the IP is 0, or the interface is one we know is invalid.
   bool ignored() const { return ignored_; }
-  void set_ignored(bool ignored) { ignored_ = ignored; }
 
   AdapterType type() const { return type_; }
   // When type() is ADAPTER_TYPE_VPN, this returns the type of the underlying

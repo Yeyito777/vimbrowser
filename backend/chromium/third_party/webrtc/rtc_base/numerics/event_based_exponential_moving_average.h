@@ -39,16 +39,6 @@ class EventBasedExponentialMovingAverage {
   double GetAverage() const { return value_; }
   double GetVariance() const { return sample_variance_; }
 
-  // Compute 95% confidence interval assuming that
-  // - variance of samples are normal distributed.
-  // - variance of estimator is normal distributed.
-  //
-  // The returned values specifies the distance from the average,
-  // i.e if X = GetAverage(), m = GetConfidenceInterval()
-  // then a there is 95% likelihood that the observed variables is inside
-  // [ X +/- m ].
-  double GetConfidenceInterval() const;
-
   // Reset
   void Reset();
 
@@ -66,6 +56,5 @@ class EventBasedExponentialMovingAverage {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_NUMERICS_EVENT_BASED_EXPONENTIAL_MOVING_AVERAGE_H_

@@ -347,9 +347,6 @@ class Call final : public webrtc::Call,
                                  MediaType media_type)
       RTC_RUN_ON(worker_thread_);
 
-  bool RegisterReceiveStream(uint32_t ssrc, ReceiveStreamInterface* stream);
-  bool UnregisterReceiveStream(uint32_t ssrc);
-
   void UpdateAggregateNetworkState();
 
   // Ensure that necessary process threads are started, and any required

@@ -91,7 +91,6 @@ class LibvpxVp9Encoder : public VideoEncoder {
   vpx_svc_ref_frame_config_t SetReferences(bool is_key_pic,
                                            int first_active_spatial_layer_id);
 
-  bool ExplicitlyConfiguredSpatialLayers() const;
   bool SetSvcRates(const VideoBitrateAllocation& bitrate_allocation);
 
   // Adjust sclaing factors assuming that the top active SVC layer

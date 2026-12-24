@@ -496,11 +496,6 @@ void AudioSendStream::UpdateOverheadPerPacket() {
   }
 }
 
-size_t AudioSendStream::TestOnlyGetPerPacketOverheadBytes() const {
-  RTC_DCHECK_RUN_ON(&worker_thread_checker_);
-  return overhead_per_packet_;
-}
-
 RtpState AudioSendStream::GetRtpState() const {
   return rtp_rtcp_module_->GetRtpState();
 }

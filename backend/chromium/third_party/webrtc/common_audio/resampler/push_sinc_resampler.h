@@ -56,19 +56,12 @@ class PushSincResampler : public SincResamplerCallback {
                   float* destination,
                   size_t destination_capacity);
 
-  // Delay due to the filter kernel. Essentially, the time after which an input
-  // sample will appear in the resampled output.
-  static float AlgorithmicDelaySeconds(int source_rate_hz) {
-    return 1.f / source_rate_hz * SincResampler::kKernelSize / 2;
-  }
-
  protected:
   // Implements SincResamplerCallback.
   void Run(size_t frames, float* destination) override;
 
  private:
   friend class PushSincResamplerTest;
-  SincResampler* get_resampler_for_testing() { return resampler_.get(); }
 
   std::unique_ptr<SincResampler> resampler_;
   std::unique_ptr<float[]> float_buffer_;

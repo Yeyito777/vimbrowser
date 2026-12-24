@@ -179,14 +179,6 @@ std::unique_ptr<StunAttribute> StunMessage::RemoveAttribute(int type) {
   return attribute;
 }
 
-void StunMessage::ClearAttributes() {
-  for (auto it = attrs_.rbegin(); it != attrs_.rend(); ++it) {
-    (*it)->SetOwner(nullptr);
-  }
-  attrs_.clear();
-  length_ = 0;
-}
-
 std::vector<uint16_t> StunMessage::GetNonComprehendedAttributes() const {
   std::vector<uint16_t> unknown_attributes;
   for (auto& attr : attrs_) {
@@ -240,11 +232,6 @@ const StunErrorCodeAttribute* StunMessage::GetErrorCode() const {
 int StunMessage::GetErrorCodeValue() const {
   const StunErrorCodeAttribute* error_attribute = GetErrorCode();
   return error_attribute ? error_attribute->code() : STUN_ERROR_GLOBAL_FAILURE;
-}
-
-const StunUInt16ListAttribute* StunMessage::GetUnknownAttributes() const {
-  return static_cast<const StunUInt16ListAttribute*>(
-      GetAttribute(STUN_ATTR_UNKNOWN_ATTRIBUTES));
 }
 
 StunMessage::IntegrityStatus StunMessage::ValidateMessageIntegrity(
@@ -685,10 +672,6 @@ StunMessage* StunMessage::CreateNew() const {
   return new StunMessage();
 }
 
-void StunMessage::SetStunMagicCookie(uint32_t val) {
-  stun_magic_cookie_ = val;
-}
-
 void StunMessage::SetTransactionIdForTesting(absl::string_view transaction_id) {
   RTC_DCHECK(IsValidTransactionId(transaction_id));
   transaction_id_ = std::string(transaction_id);
@@ -762,44 +745,6 @@ bool StunMessage::IsValidTransactionId(absl::string_view transaction_id) {
          transaction_id.size() == kStunLegacyTransactionIdLength;
 }
 
-bool StunMessage::EqualAttributes(
-    const StunMessage* other,
-    std::function<bool(int type)> attribute_type_mask) const {
-  RTC_DCHECK(other != nullptr);
-  ByteBufferWriter tmp_buffer_ptr1;
-  ByteBufferWriter tmp_buffer_ptr2;
-  for (const auto& attr : attrs_) {
-    if (attribute_type_mask(attr->type())) {
-      const StunAttribute* other_attr = other->GetAttribute(attr->type());
-      if (other_attr == nullptr) {
-        return false;
-      }
-      tmp_buffer_ptr1.Clear();
-      tmp_buffer_ptr2.Clear();
-      attr->Write(&tmp_buffer_ptr1);
-      other_attr->Write(&tmp_buffer_ptr2);
-      if (tmp_buffer_ptr1.Length() != tmp_buffer_ptr2.Length()) {
-        return false;
-      }
-      if (memcmp(tmp_buffer_ptr1.Data(), tmp_buffer_ptr2.Data(),
-                 tmp_buffer_ptr1.Length()) != 0) {
-        return false;
-      }
-    }
-  }
-
-  for (const auto& attr : other->attrs_) {
-    if (attribute_type_mask(attr->type())) {
-      const StunAttribute* own_attr = GetAttribute(attr->type());
-      if (own_attr == nullptr) {
-        return false;
-      }
-      // we have already compared all values...
-    }
-  }
-  return true;
-}
-
 // StunAttribute
 
 StunAttribute::StunAttribute(uint16_t type, uint16_t length)
@@ -844,29 +789,9 @@ StunAttribute* StunAttribute::Create(StunAttributeValueType value_type,
   }
 }
 
-std::unique_ptr<StunAddressAttribute> StunAttribute::CreateAddress(
-    uint16_t type) {
-  return std::make_unique<StunAddressAttribute>(type, 0);
-}
-
-std::unique_ptr<StunXorAddressAttribute> StunAttribute::CreateXorAddress(
-    uint16_t type) {
-  return std::make_unique<StunXorAddressAttribute>(type, 0, nullptr);
-}
-
-std::unique_ptr<StunUInt64Attribute> StunAttribute::CreateUInt64(
-    uint16_t type) {
-  return std::make_unique<StunUInt64Attribute>(type);
-}
-
 std::unique_ptr<StunUInt32Attribute> StunAttribute::CreateUInt32(
     uint16_t type) {
   return std::make_unique<StunUInt32Attribute>(type);
-}
-
-std::unique_ptr<StunByteStringAttribute> StunAttribute::CreateByteString(
-    uint16_t type) {
-  return std::make_unique<StunByteStringAttribute>(type, 0);
 }
 
 std::unique_ptr<StunErrorCodeAttribute> StunAttribute::CreateErrorCode() {
@@ -1428,33 +1353,6 @@ bool ComputeStunCredentialHash(const std::string& username,
 
   *hash = std::string(digest, size);
   return true;
-}
-
-std::unique_ptr<StunAttribute> CopyStunAttribute(
-    const StunAttribute& attribute,
-    ByteBufferWriter* tmp_buffer_ptr) {
-  ByteBufferWriter tmpBuffer;
-  if (tmp_buffer_ptr == nullptr) {
-    tmp_buffer_ptr = &tmpBuffer;
-  }
-
-  std::unique_ptr<StunAttribute> copy(StunAttribute::Create(
-      attribute.value_type(), attribute.type(),
-      static_cast<uint16_t>(attribute.length()), nullptr));
-
-  if (!copy) {
-    return nullptr;
-  }
-  tmp_buffer_ptr->Clear();
-  if (!attribute.Write(tmp_buffer_ptr)) {
-    return nullptr;
-  }
-  ByteBufferReader reader(*tmp_buffer_ptr);
-  if (!copy->Read(&reader)) {
-    return nullptr;
-  }
-
-  return copy;
 }
 
 StunAttributeValueType TurnMessage::GetAttributeValueType(int type) const {

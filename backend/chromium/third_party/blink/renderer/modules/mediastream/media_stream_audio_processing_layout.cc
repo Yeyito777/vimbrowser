@@ -110,22 +110,6 @@ media::AudioProcessingSettings ComputeWebrtcProcessingSettings(
 }  // namespace
 
 // static
-bool MediaStreamAudioProcessingLayout::IsIndependentSystemNsAllowedForTests() {
-  return IsIndependentSystemNsAllowed();
-}
-
-// static
-media::AudioProcessingSettings
-MediaStreamAudioProcessingLayout::ComputeWebrtcProcessingSettingsForTests(
-    const AudioProcessingProperties& properties,
-    int enabled_platform_effects,
-    bool multichannel_processing) {
-  return ComputeWebrtcProcessingSettings(
-      EchoCanceller::From(properties, enabled_platform_effects), properties,
-      enabled_platform_effects, multichannel_processing);
-}
-
-// static
 MediaStreamAudioProcessingLayout MediaStreamAudioProcessingLayout::None() {
   return MediaStreamAudioProcessingLayout(
       AudioProcessingProperties::Disabled(),
@@ -178,20 +162,6 @@ MediaStreamAudioProcessingLayout::MakeForUnprocessedLocalSource(
   return MediaStreamAudioProcessingLayout(properties_aec_only, echo_canceller,
                                           platform_effects,
                                           kDummyWebrtcSettings);
-}
-
-// static
-MediaStreamAudioProcessingLayout
-MediaStreamAudioProcessingLayout::MakeForUnprocessedLocalSourceForTests(
-    bool platform_aec,
-    int available_platform_effects) {
-  AudioProcessingProperties properties(AudioProcessingProperties::Disabled());
-  if (platform_aec) {
-    CHECK(available_platform_effects & media::AudioParameters::ECHO_CANCELLER);
-    properties.echo_cancellation_mode = EchoCancellationMode::kAll;
-  }
-
-  return MakeForUnprocessedLocalSource(properties, available_platform_effects);
 }
 
 MediaStreamAudioProcessingLayout::MediaStreamAudioProcessingLayout(

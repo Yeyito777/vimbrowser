@@ -39,8 +39,6 @@ class FrameInstrumentationGenerator {
   // Returns `std::nullopt` if there is no context for the given layer.
   // The layer id is the simulcast id or SVC spatial layer id depending on
   // which structure is used, or zero if no spatial scalability is used.
-  virtual std::optional<int> GetHaltonSequenceIndex(int layer_id) const = 0;
-  virtual void SetHaltonSequenceIndex(int index, int layer_id) = 0;
 
  protected:
   FrameInstrumentationGenerator() = default;

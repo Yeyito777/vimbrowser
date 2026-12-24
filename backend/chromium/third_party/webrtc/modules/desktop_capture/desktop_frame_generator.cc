@@ -139,34 +139,6 @@ DesktopSize* PainterDesktopFrameGenerator::size() {
   return &size_;
 }
 
-void PainterDesktopFrameGenerator::set_return_frame(bool return_frame) {
-  return_frame_ = return_frame;
-}
-
-void PainterDesktopFrameGenerator::set_provide_updated_region_hints(
-    bool provide_updated_region_hints) {
-  provide_updated_region_hints_ = provide_updated_region_hints;
-}
-
-void PainterDesktopFrameGenerator::set_enlarge_updated_region(
-    bool enlarge_updated_region) {
-  enlarge_updated_region_ = enlarge_updated_region;
-}
-
-void PainterDesktopFrameGenerator::set_enlarge_range(int enlarge_range) {
-  enlarge_range_ = enlarge_range;
-}
-
-void PainterDesktopFrameGenerator::set_add_random_updated_region(
-    bool add_random_updated_region) {
-  add_random_updated_region_ = add_random_updated_region;
-}
-
-void PainterDesktopFrameGenerator::set_desktop_frame_painter(
-    DesktopFramePainter* painter) {
-  painter_ = painter;
-}
-
 BlackWhiteDesktopFramePainter::BlackWhiteDesktopFramePainter() {}
 BlackWhiteDesktopFramePainter::~BlackWhiteDesktopFramePainter() {}
 

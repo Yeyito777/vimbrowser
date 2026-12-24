@@ -53,8 +53,6 @@ class DtlsIceTransportAdapterCrossThreadFactory
   explicit DtlsIceTransportAdapterCrossThreadFactory(
       webrtc::scoped_refptr<webrtc::IceTransportInterface> ice_transport)
       : ice_transport_(ice_transport) {}
-  void InitializeOnMainThread(LocalFrame& frame) override {
-  }
 
   std::unique_ptr<IceTransportAdapter> ConstructOnWorkerThread(
       IceTransportAdapter::Delegate* delegate) override {
@@ -114,15 +112,7 @@ RTCIceTransport::~RTCIceTransport() {
 }
 
 std::optional<V8RTCIceRole> RTCIceTransport::role() const {
-  switch (role_) {
-    case webrtc::ICEROLE_CONTROLLING:
-      return V8RTCIceRole(V8RTCIceRole::Enum::kControlling);
-    case webrtc::ICEROLE_CONTROLLED:
-      return V8RTCIceRole(V8RTCIceRole::Enum::kControlled);
-    case webrtc::ICEROLE_UNKNOWN:
-      return std::nullopt;
-  }
-  NOTREACHED();
+  return std::nullopt;
 }
 
 V8RTCIceTransportState RTCIceTransport::state() const {
@@ -173,11 +163,11 @@ RTCIceCandidatePair* RTCIceTransport::getSelectedCandidatePair() const {
 }
 
 RTCIceParameters* RTCIceTransport::getLocalParameters() const {
-  return local_parameters_.Get();
+  return nullptr;
 }
 
 RTCIceParameters* RTCIceTransport::getRemoteParameters() const {
-  return remote_parameters_.Get();
+  return nullptr;
 }
 
 void RTCIceTransport::OnGatheringStateChanged(
@@ -246,17 +236,6 @@ void RTCIceTransport::Close(CloseReason reason) {
   proxy_.reset();
 }
 
-bool RTCIceTransport::RaiseExceptionIfClosed(
-    ExceptionState& exception_state) const {
-  if (IsClosed()) {
-    exception_state.ThrowDOMException(
-        DOMExceptionCode::kInvalidStateError,
-        "The RTCIceTransport's state is 'closed'.");
-    return true;
-  }
-  return false;
-}
-
 const AtomicString& RTCIceTransport::InterfaceName() const {
   return event_target_names::kRTCIceTransport;
 }
@@ -278,8 +257,6 @@ bool RTCIceTransport::HasPendingActivity() const {
 void RTCIceTransport::Trace(Visitor* visitor) const {
   visitor->Trace(local_candidates_);
   visitor->Trace(remote_candidates_);
-  visitor->Trace(local_parameters_);
-  visitor->Trace(remote_parameters_);
   visitor->Trace(selected_candidate_pair_);
   visitor->Trace(peer_connection_);
   EventTarget::Trace(visitor);

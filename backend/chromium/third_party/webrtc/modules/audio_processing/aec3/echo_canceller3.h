@@ -154,16 +154,6 @@ class EchoCanceller3 : public EchoControl {
   void SetBlockProcessorForTesting(
       std::unique_ptr<BlockProcessor> block_processor);
 
-  // Only for testing. Returns whether stereo processing is active.
-  bool StereoRenderProcessingActiveForTesting() const {
-    return multichannel_content_detector_.IsProperMultiChannelContentDetected();
-  }
-
-  // Only for testing.
-  const EchoCanceller3Config& GetActiveConfigForTesting() const {
-    return config_selector_.active_config();
-  }
-
   // Empties the render SwapQueue.
   void EmptyRenderQueue();
 

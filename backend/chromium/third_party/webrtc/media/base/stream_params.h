@@ -97,12 +97,6 @@ struct StreamParams {
   StreamParams& operator=(const StreamParams&);
   StreamParams& operator=(StreamParams&&);
 
-  static StreamParams CreateLegacy(uint32_t ssrc) {
-    StreamParams stream;
-    stream.ssrcs.push_back(ssrc);
-    return stream;
-  }
-
   bool operator==(const StreamParams& other) const;
   bool operator!=(const StreamParams& other) const { return !(*this == other); }
 
@@ -118,7 +112,6 @@ struct StreamParams {
     return absl::c_linear_search(ssrcs, ssrc);
   }
   void add_ssrc(uint32_t ssrc) { ssrcs.push_back(ssrc); }
-  bool has_ssrc_groups() const { return !ssrc_groups.empty(); }
   bool has_ssrc_group(absl::string_view semantics) const {
     return (get_ssrc_group(semantics) != NULL);
   }
@@ -141,12 +134,6 @@ struct StreamParams {
   // Returns false if primary_ssrc not found or FID not defined for it.
   bool GetFidSsrc(uint32_t primary_ssrc, uint32_t* fid_ssrc) const {
     return GetSecondarySsrc(kFidSsrcGroupSemantics, primary_ssrc, fid_ssrc);
-  }
-
-  // Convenience function to add an FEC-FR ssrc for a primary_ssrc
-  // that's already been added.
-  bool AddFecFrSsrc(uint32_t primary_ssrc, uint32_t fecfr_ssrc) {
-    return AddSecondarySsrc(kFecFrSsrcGroupSemantics, primary_ssrc, fecfr_ssrc);
   }
 
   // Convenience function to lookup the FEC-FR ssrc for a primary_ssrc.
@@ -307,16 +294,7 @@ inline bool RemoveStream(StreamParamsVec* streams,
     return selector.Matches(sp);
   });
 }
-inline bool RemoveStreamBySsrc(StreamParamsVec* streams, uint32_t ssrc) {
-  return RemoveStream(
-      streams, [&ssrc](const StreamParams& sp) { return sp.has_ssrc(ssrc); });
-}
-inline bool RemoveStreamByIds(StreamParamsVec* streams, absl::string_view id) {
-  return RemoveStream(streams,
-                      [&id](const StreamParams& sp) { return sp.id == id; });
-}
 
 }  //  namespace webrtc
-
 
 #endif  // MEDIA_BASE_STREAM_PARAMS_H_

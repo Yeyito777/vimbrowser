@@ -138,8 +138,6 @@ class RtpTransportInternal {
       absl::string_view mid,
       const RtpHeaderExtensions& header_extensions) = 0;
 
-  virtual void UnregisterRtpHeaderExtensionMap(absl::string_view mid) = 0;
-
   virtual bool IsSrtpActive() const = 0;
 
   virtual bool RegisterRtpDemuxerSink(const RtpDemuxerCriteria& criteria,

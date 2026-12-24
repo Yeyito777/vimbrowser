@@ -76,8 +76,6 @@ class TransportFeedback : public Rtpfb {
       FunctionView<void(uint16_t sequence_number, TimeDelta delta_since_base)>
           handler) const;
 
-  uint16_t GetBaseSequence() const;
-
   // Returns number of packets (including missing) this feedback describes.
   size_t GetPacketStatusCount() const { return num_seq_no_; }
 
@@ -86,9 +84,6 @@ class TransportFeedback : public Rtpfb {
 
   // Get the unwrapped delta between current base time and `prev_timestamp`.
   TimeDelta GetBaseDelta(Timestamp prev_timestamp) const;
-
-  // Does the feedback packet contain timestamp information?
-  bool IncludeTimestamps() const { return include_timestamps_; }
 
   bool Parse(const CommonHeader& packet);
   static std::unique_ptr<TransportFeedback> ParseFrom(const uint8_t* buffer,

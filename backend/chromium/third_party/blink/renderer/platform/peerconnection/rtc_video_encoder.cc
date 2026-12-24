@@ -860,11 +860,6 @@ class RTCVideoEncoder::Impl : public media::VideoEncodeAccelerator::Client {
   // of the completed frame in |input_buffers_|.
   void InputBufferReleased(int index);
 
-  // Return an encoded output buffer to WebRTC.
-  void ReturnEncodedImage(const webrtc::EncodedImage& image,
-                          const webrtc::CodecSpecificInfo& info,
-                          int32_t bitstream_buffer_id);
-
   // Gets ActiveSpatialLayers that are currently active,
   // meaning the are configured, have active=true and have non-zero bandwidth
   // allocated to them.

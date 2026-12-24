@@ -761,12 +761,6 @@ class ImageCaptureDeviceState {
   }
 
  private:
-  bool IsPanTiltZoomPresentAndNotFalse(
-      const MediaTrackConstraintSetPlatform& constraint_set) const {
-    return constraint_set.pan.IsPresentAndNotFalse() ||
-           constraint_set.tilt.IsPresentAndNotFalse() ||
-           constraint_set.zoom.IsPresentAndNotFalse();
-  }
 
   double PanTiltZoomFitness(
       const MediaTrackConstraintSetPlatform& basic_constraint_set) {

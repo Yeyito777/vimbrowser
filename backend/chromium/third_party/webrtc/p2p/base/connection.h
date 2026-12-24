@@ -111,10 +111,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   bool connected() const;
   bool weak() const;
   bool active() const;
-  bool pending_delete() const {
-    RTC_DCHECK_RUN_ON(network_thread_);
-    return !port_;
-  }
 
   // A connection is dead if it can be safely deleted.
   bool dead(Timestamp now) const;
@@ -248,7 +244,6 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   // Handles the binding request; sends a response if this is a valid request.
   void HandleStunBindingOrGoogPingRequest(IceMessage* msg);
   // Timestamp when data was last sent (or attempted to be sent).
-  Timestamp LastSendData() const;
   Timestamp LastDataReceived() const;
 
   // Debugging description of this connection
@@ -323,36 +318,14 @@ class RTC_EXPORT Connection : public CandidatePairInterface {
   void SendResponseMessage(const StunMessage& response);
 
   // An accessor for unit tests.
-  PortInterface* PortForTest() {
-    RTC_DCHECK_RUN_ON(network_thread_);
-    return port_.get();
-  }
-  const PortInterface* PortForTest() const {
-    RTC_DCHECK_RUN_ON(network_thread_);
-    return port_.get();
-  }
-
-  std::unique_ptr<IceMessage> BuildPingRequestForTest() {
-    RTC_DCHECK_RUN_ON(network_thread_);
-    return BuildPingRequest();
-  }
 
   // Public for unit tests.
   uint32_t acked_nomination() const;
   void set_remote_nomination(uint32_t remote_nomination);
 
-  const std::string& remote_password_for_test() const {
-    return remote_candidate().password();
-  }
   void set_remote_password_for_test(absl::string_view pwd) {
     remote_candidate_.set_password(pwd);
   }
-
-  void NotifyNominatedForTesting(Connection* connection) {
-    NotifyNominated(connection);
-  }
-
-  bool set_writable_for_fake_ice_lite() const;
 
  protected:
   // A ConnectionRequest is a simple STUN ping used to determine writability.
@@ -530,6 +503,5 @@ class ProxyConnection : public Connection {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_CONNECTION_H_

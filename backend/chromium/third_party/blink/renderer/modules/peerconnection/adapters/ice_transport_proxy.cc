@@ -34,7 +34,6 @@ IceTransportProxy::IceTransportProxy(
   DCHECK(delegate_);
   DCHECK(adapter_factory);
   DCHECK(proxy_thread_->BelongsToCurrentThread());
-  adapter_factory->InitializeOnMainThread(frame);
   // Wait to initialize the host until the weak_ptr_factory_ is initialized.
   // The IceTransportHost is constructed on the proxy thread but should only be
   // interacted with via PostTask to the host thread. The OnTaskRunnerDeleter

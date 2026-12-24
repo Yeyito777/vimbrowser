@@ -50,7 +50,6 @@ class PLATFORM_EXPORT PerSessionWebRTCAPIMetrics {
   // Increment/decrement the number of streams being sent or received
   // over any current PeerConnection.
   void IncrementStreamCounter();
-  void DecrementStreamCounter();
 
  protected:
   friend struct base::DefaultSingletonTraits<PerSessionWebRTCAPIMetrics>;

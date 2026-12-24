@@ -85,13 +85,6 @@ class PlatformThread final {
       absl::string_view name,
       ThreadAttributes attributes = ThreadAttributes());
 
-  // Creates a started detached thread. The caller has to use external
-  // synchronization as nothing is provided by the PlatformThread construct.
-  static PlatformThread SpawnDetached(
-      absl::AnyInvocable<void() &&> thread_function,
-      absl::string_view name,
-      ThreadAttributes attributes = ThreadAttributes());
-
   // Returns the base platform thread handle of this thread.
   std::optional<Handle> GetHandle() const;
 

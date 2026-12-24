@@ -86,11 +86,6 @@ void AudioEncoder::DisableAudioNetworkAdaptor() {}
 void AudioEncoder::OnReceivedUplinkPacketLossFraction(
     float /* uplink_packet_loss_fraction */) {}
 
-void AudioEncoder::OnReceivedUplinkRecoverablePacketLossFraction(
-    float /* uplink_recoverable_packet_loss_fraction */) {
-  RTC_DCHECK_NOTREACHED();
-}
-
 void AudioEncoder::OnReceivedTargetAudioBitrate(int target_audio_bitrate_bps) {
   OnReceivedUplinkBandwidth(target_audio_bitrate_bps, std::nullopt);
 }

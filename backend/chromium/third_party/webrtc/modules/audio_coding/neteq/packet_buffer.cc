@@ -137,25 +137,6 @@ int PacketBuffer::NextTimestamp(uint32_t* next_timestamp) const {
   return kOK;
 }
 
-int PacketBuffer::NextHigherTimestamp(uint32_t timestamp,
-                                      uint32_t* next_timestamp) const {
-  if (Empty()) {
-    return kBufferEmpty;
-  }
-  if (!next_timestamp) {
-    return kInvalidPointer;
-  }
-  PacketList::const_iterator it;
-  for (it = buffer_.begin(); it != buffer_.end(); ++it) {
-    if (it->timestamp >= timestamp) {
-      // Found a packet matching the search.
-      *next_timestamp = it->timestamp;
-      return kOK;
-    }
-  }
-  return kNotFound;
-}
-
 const Packet* PacketBuffer::PeekNextPacket() const {
   return buffer_.empty() ? nullptr : &buffer_.front();
 }

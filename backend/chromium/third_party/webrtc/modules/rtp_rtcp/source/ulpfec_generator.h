@@ -52,9 +52,6 @@ class UlpfecGenerator {
 
   std::vector<std::unique_ptr<RtpPacketToSend>> GetFecPackets();
 
-  // Current rate of FEC packets generated, including all RTP-level headers.
-  DataRate CurrentFecRate() const;
-
   // Currently used protection params.
   const FecProtectionParams& CurrentParams() const;
 

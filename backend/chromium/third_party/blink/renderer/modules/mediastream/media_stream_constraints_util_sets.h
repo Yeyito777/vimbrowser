@@ -356,10 +356,6 @@ class MODULES_EXPORT ResolutionSet {
     // Exact equality/inequality operators.
     bool operator==(const Point& other) const;
 
-    // Returns true if the coordinates of this point and |other| are
-    // approximately equal.
-    bool IsApproximatelyEqualTo(const Point& other) const;
-
     // Vector-style addition and subtraction operators.
     Point operator+(const Point& other) const;
     Point operator-(const Point& other) const;
@@ -478,11 +474,8 @@ class MODULES_EXPORT ResolutionSet {
       int default_width) const;
 
   // Utilities that return ResolutionSets constrained on a specific variable.
-  static ResolutionSet FromHeight(int min, int max);
   static ResolutionSet FromExactHeight(int value);
-  static ResolutionSet FromWidth(int min, int max);
   static ResolutionSet FromExactWidth(int value);
-  static ResolutionSet FromAspectRatio(double min, double max);
   static ResolutionSet FromExactAspectRatio(double value);
 
   // Returns a ResolutionSet containing only the specified width and height.

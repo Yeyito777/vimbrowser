@@ -77,9 +77,6 @@ class MODULES_EXPORT WebAudioMediaStreamAudioSink
     int underruns = 0;
   };
 
-  void ResetFifoStatsForTesting();
-  const FifoStats& GetFifoStatsForTesting();
-
   // media::AudioConverter::InputCallback implementation.
   // This function is triggered by the above ProvideInput() on the WebAudio
   // audio thread, so it has be called under the protection of |lock_|.

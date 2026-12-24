@@ -177,11 +177,6 @@ int WebRtcAgc_Analyze(void* agcInst,
  *                          :  0 - Normal operation.
  *                          : -1 - Error
  */
-int WebRtcAgc_Process(const void* agcInst,
-                      const int32_t gains[11],
-                      const int16_t* const* in_near,
-                      size_t num_bands,
-                      int16_t* const* out);
 
 /*
  * This function sets the config parameters (targetLevelDbfs,
@@ -213,7 +208,6 @@ int WebRtcAgc_set_config(void* agcInst, WebRtcAgcConfig config);
  *                          :  0 - Normal operation.
  *                          : -1 - Error
  */
-int WebRtcAgc_get_config(void* agcInst, WebRtcAgcConfig* config);
 
 /*
  * This function creates and returns an AGC instance, which will contain the

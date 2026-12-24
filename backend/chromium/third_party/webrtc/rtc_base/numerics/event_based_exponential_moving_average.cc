@@ -77,9 +77,4 @@ void EventBasedExponentialMovingAverage::AddSample(int64_t now, int sample) {
   last_observation_timestamp_ = now;
 }
 
-double EventBasedExponentialMovingAverage::GetConfidenceInterval() const {
-  return ninetyfive_percent_confidence *
-         sqrt(sample_variance_ * estimator_variance_);
-}
-
 }  // namespace webrtc

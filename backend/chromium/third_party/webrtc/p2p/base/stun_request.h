@@ -58,12 +58,6 @@ class StunRequestManager {
   // production code.
   void FlushForTest(int msg_type);
 
-  // Returns true if at least one request with `msg_type` is scheduled for
-  // transmission. For testing only.
-  // TODO(tommi): Remove this method and update tests that use it to simulate
-  // production code.
-  bool HasRequestForTest(int msg_type);
-
   // Removes all stun requests that were added previously.
   void Clear();
 
@@ -171,6 +165,5 @@ class StunRequest {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_STUN_REQUEST_H_

@@ -184,7 +184,6 @@ class RTC_EXPORT SocketAddress {
   // v4 or mapped addresses, and AF_INET6 addresses for others.
   // Returns the size of the sockaddr_in or sockaddr_in6 structure that is
   // written to the sockaddr_storage, or zero on failure.
-  size_t ToDualStackSockAddrStorage(sockaddr_storage* saddr) const;
   size_t ToSockAddrStorage(sockaddr_storage* saddr) const;
 
  private:
@@ -200,6 +199,5 @@ RTC_EXPORT bool SocketAddressFromSockAddrStorage(const sockaddr_storage& saddr,
 SocketAddress EmptySocketAddressWithFamily(int family);
 
 }  //  namespace webrtc
-
 
 #endif  // RTC_BASE_SOCKET_ADDRESS_H_

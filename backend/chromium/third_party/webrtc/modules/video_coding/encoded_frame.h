@@ -65,7 +65,6 @@ class RTC_EXPORT VCMEncodedFrame : public EncodedImage {
   /**
    *   True if there's a frame missing before this frame
    */
-  bool MissingFrame() const { return _missingFrame; }
   /**
    *   Payload type of the encoded payload
    */

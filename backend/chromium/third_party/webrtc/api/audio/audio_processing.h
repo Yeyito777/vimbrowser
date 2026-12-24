@@ -400,52 +400,6 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
     RuntimeSetting() : type_(Type::kNotSpecified), value_(0.0f) {}
     ~RuntimeSetting() = default;
 
-    static RuntimeSetting CreateCapturePreGain(float gain) {
-      return {Type::kCapturePreGain, gain};
-    }
-
-    static RuntimeSetting CreateCapturePostGain(float gain) {
-      return {Type::kCapturePostGain, gain};
-    }
-
-    // Corresponds to Config::GainController1::compression_gain_db, but for
-    // runtime configuration.
-    static RuntimeSetting CreateCompressionGainDb(int gain_db) {
-      RTC_DCHECK_GE(gain_db, 0);
-      RTC_DCHECK_LE(gain_db, 90);
-      return {Type::kCaptureCompressionGain, static_cast<float>(gain_db)};
-    }
-
-    // Corresponds to Config::GainController2::fixed_digital::gain_db, but for
-    // runtime configuration.
-    static RuntimeSetting CreateCaptureFixedPostGain(float gain_db) {
-      RTC_DCHECK_GE(gain_db, 0.0f);
-      RTC_DCHECK_LE(gain_db, 90.0f);
-      return {Type::kCaptureFixedPostGain, gain_db};
-    }
-
-    // Creates a runtime setting to notify play-out (aka render) audio device
-    // changes.
-    static RuntimeSetting CreatePlayoutAudioDeviceChange(
-        PlayoutAudioDeviceInfo audio_device) {
-      return {Type::kPlayoutAudioDeviceChange, audio_device};
-    }
-
-    // Creates a runtime setting to notify play-out (aka render) volume changes.
-    // `volume` is the unnormalized volume, the maximum of which
-    static RuntimeSetting CreatePlayoutVolumeChange(int volume) {
-      return {Type::kPlayoutVolumeChange, volume};
-    }
-
-    static RuntimeSetting CreateCustomRenderSetting(float payload) {
-      return {Type::kCustomRenderProcessingRuntimeSetting, payload};
-    }
-
-    static RuntimeSetting CreateCaptureOutputUsedSetting(
-        bool capture_output_used) {
-      return {Type::kCaptureOutputUsed, capture_output_used};
-    }
-
     Type type() const { return type_; }
     // Getters do not return a value but instead modify the argument to protect
     // from implicit casting.
@@ -522,13 +476,6 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
   virtual size_t num_output_channels() const = 0;
   virtual size_t num_reverse_channels() const = 0;
 
-  // Set to true when the output of AudioProcessing will be muted or in some
-  // other way not used. Ideally, the captured audio would still be processed,
-  // but some components may change behavior based on this information.
-  // Default false. This method takes a lock. To achieve this in a lock-less
-  // manner the PostRuntimeSetting can instead be used.
-  virtual void set_output_will_be_muted(bool muted) = 0;
-
   // Enqueues a runtime setting.
   virtual void SetRuntimeSetting(RuntimeSetting setting) = 0;
 
@@ -556,33 +503,11 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
                             const StreamConfig& output_config,
                             float* const* dest) = 0;
 
-  // Accepts and produces a ~10 ms frame of interleaved 16 bit integer audio for
-  // the reverse direction audio stream as specified in `input_config` and
-  // `output_config`. `src` and `dest` may use the same memory, if desired.
-  virtual int ProcessReverseStream(const int16_t* const src,
-                                   const StreamConfig& input_config,
-                                   const StreamConfig& output_config,
-                                   int16_t* const dest) = 0;
-
-  // Accepts deinterleaved float audio with the range [-1, 1]. Each element of
-  // `data` points to a channel buffer, arranged according to `reverse_config`.
-  virtual int ProcessReverseStream(const float* const* src,
-                                   const StreamConfig& input_config,
-                                   const StreamConfig& output_config,
-                                   float* const* dest) = 0;
-
   // Accepts deinterleaved float audio with the range [-1, 1]. Each element
   // of `data` points to a channel buffer, arranged according to
   // `reverse_config`.
   virtual int AnalyzeReverseStream(const float* const* data,
                                    const StreamConfig& reverse_config) = 0;
-
-  // Returns the most recently produced ~10 ms of the linear AEC output at a
-  // rate of 16 kHz. If there is more than one capture channel, a mono
-  // representation of the input is returned. Returns true/false to indicate
-  // whether an output returned.
-  virtual bool GetLinearAecOutput(
-      ArrayView<std::array<float, 160>> linear_output) const = 0;
 
   // This must be called prior to ProcessStream() if and only if adaptive analog
   // gain control is enabled, to pass the current analog level from the audio
@@ -611,10 +536,6 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
   virtual int set_stream_delay_ms(int delay) = 0;
   virtual int stream_delay_ms() const = 0;
 
-  // Call to signal that a key press occurred (true) or did not occur (false)
-  // with this chunk of audio.
-  virtual void set_stream_key_pressed(bool key_pressed) = 0;
-
   // Creates and attaches an AecDump for recording debugging
   // information.
   // The `worker_queue` may not be null and must outlive the created
@@ -624,14 +545,6 @@ class RTC_EXPORT AudioProcessing : public RefCountInterface {
   // return value of true indicates that the file has been
   // sucessfully opened, while a value of false indicates that
   // opening the file failed.
-  virtual bool CreateAndAttachAecDump(absl::string_view file_name,
-                                      int64_t max_log_size_bytes,
-                                      TaskQueueBase* absl_nonnull
-                                          worker_queue) = 0;
-  virtual bool CreateAndAttachAecDump(FILE* absl_nonnull handle,
-                                      int64_t max_log_size_bytes,
-                                      TaskQueueBase* absl_nonnull
-                                          worker_queue) = 0;
 
   // TODO(webrtc:5298) Deprecated variant.
   // Attaches provided AecDump for recording debugging
@@ -775,10 +688,6 @@ class StreamConfig {
         num_channels_(num_channels),
         num_frames_(calculate_frames(sample_rate_hz)) {}
 
-  void set_sample_rate_hz(int value) {
-    sample_rate_hz_ = value;
-    num_frames_ = calculate_frames(value);
-  }
   void set_num_channels(size_t value) { num_channels_ = value; }
 
   int sample_rate_hz() const { return sample_rate_hz_; }

@@ -100,9 +100,6 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
   // the functionality.
   bool use_rtx() const { return use_rtx_; }
 
-  // For use by tests.
-  void set_use_rtx(bool use_rtx) { use_rtx_ = use_rtx; }
-
  protected:
   friend class MediaEngineReference;
   // Registers a media engine usage. Calls Init() to initialize the media engine

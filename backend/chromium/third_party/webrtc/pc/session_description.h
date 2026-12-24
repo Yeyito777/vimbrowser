@@ -175,14 +175,6 @@ class MediaContentDescription {
     send_streams_.push_back(stream);
   }
   // Legacy streams have an ssrc, but nothing else.
-  void AddLegacyStream(uint32_t ssrc) {
-    AddStream(StreamParams::CreateLegacy(ssrc));
-  }
-  void AddLegacyStream(uint32_t ssrc, uint32_t fid_ssrc) {
-    StreamParams sp = StreamParams::CreateLegacy(ssrc);
-    sp.AddFidSsrc(ssrc, fid_ssrc);
-    AddStream(sp);
-  }
 
   uint32_t first_ssrc() const {
     if (send_streams_.empty()) {
@@ -530,11 +522,6 @@ class SessionDescription {
   ContentInfos& contents() { return contents_; }
   const ContentInfo* GetContentByName(absl::string_view name) const;
   ContentInfo* GetContentByName(absl::string_view name);
-  const MediaContentDescription* GetContentDescriptionByName(
-      absl::string_view name) const;
-  MediaContentDescription* GetContentDescriptionByName(absl::string_view name);
-  const ContentInfo* FirstContentByType(MediaProtocolType type) const;
-  const ContentInfo* FirstContent() const;
 
   // Content mutators.
   // Adds a content to this description. Takes ownership of ContentDescription*.
@@ -552,8 +539,6 @@ class SessionDescription {
                   std::unique_ptr<MediaContentDescription> description);
   void AddContent(ContentInfo&& content);
 
-  bool RemoveContentByName(absl::string_view name);
-
   // Transport accessors.
   const TransportInfos& transport_infos() const { return transport_infos_; }
   TransportInfos& transport_infos() { return transport_infos_; }
@@ -565,17 +550,11 @@ class SessionDescription {
     return tinfo ? &tinfo->description : NULL;
   }
 
-  // Transport mutators.
-  void set_transport_infos(const TransportInfos& transport_infos) {
-    transport_infos_ = transport_infos;
-  }
   // Adds a TransportInfo to this description.
   void AddTransportInfo(const TransportInfo& transport_info);
-  bool RemoveTransportInfoByName(absl::string_view name);
 
   // Group accessors.
   const ContentGroups& groups() const { return content_groups_; }
-  const ContentGroup* GetGroupByName(absl::string_view name) const;
   std::vector<const ContentGroup*> GetGroupsByName(
       absl::string_view name) const;
   bool HasGroup(absl::string_view name) const;
@@ -626,6 +605,5 @@ class SessionDescription {
 enum ContentSource { CS_LOCAL, CS_REMOTE };
 
 }  //  namespace webrtc
-
 
 #endif  // PC_SESSION_DESCRIPTION_H_

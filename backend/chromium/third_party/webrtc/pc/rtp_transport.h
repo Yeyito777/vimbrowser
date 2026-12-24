@@ -96,13 +96,6 @@ class RtpTransport : public RtpTransportInternal {
       absl::string_view mid,
       const RtpHeaderExtensions& header_extensions) override;
 
-  // Currently only used for testing. In production, unregistration isn't needed
-  // because leaving the registered extensions in `RtpTransport` is harmless
-  // when a channel/transceiver is stopped or disconnected. The negotiated
-  // extension IDs are typically stable for the lifetime of the transport, and
-  // the transport itself will be destroyed when the PeerConnection is closed.
-  void UnregisterRtpHeaderExtensionMap(absl::string_view mid) override;
-
   bool RegisterRtpDemuxerSink(const RtpDemuxerCriteria& criteria,
                               RtpPacketSinkInterface* sink) override;
 

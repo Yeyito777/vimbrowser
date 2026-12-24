@@ -50,7 +50,6 @@ class SenderReport : public RtcpPacket {
   }
   bool AddReportBlock(const ReportBlock& block);
   bool SetReportBlocks(std::vector<ReportBlock> blocks);
-  void ClearReportBlocks() { report_blocks_.clear(); }
 
   NtpTime ntp() const { return ntp_; }
   uint32_t rtp_timestamp() const { return rtp_timestamp_; }

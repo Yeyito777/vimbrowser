@@ -62,29 +62,6 @@ inline bool operator!=(const NtpTime& n1, const NtpTime& n2) {
   return !(n1 == n2);
 }
 
-// Converts `int64_t` milliseconds to Q32.32-formatted fixed-point seconds.
-// Performs clamping if the result overflows or underflows.
-inline int64_t Int64MsToQ32x32(int64_t milliseconds) {
-  // TODO(bugs.webrtc.org/10893): Change to use `saturated_cast` once
-  // the bug has been fixed.
-  double result =
-      std::round(milliseconds * (NtpTime::kFractionsPerSecond / 1000.0));
-
-  // Explicitly cast values to double to avoid implicit conversion warnings
-  // The conversion of the std::numeric_limits<int64_t>::max() triggers
-  // -Wimplicit-int-float-conversion warning in clang 10.0.0 without explicit
-  // cast
-  if (result <= static_cast<double>(std::numeric_limits<int64_t>::min())) {
-    return std::numeric_limits<int64_t>::min();
-  }
-
-  if (result >= static_cast<double>(std::numeric_limits<int64_t>::max())) {
-    return std::numeric_limits<int64_t>::max();
-  }
-
-  return dchecked_cast<int64_t>(result);
-}
-
 // Converts `int64_t` milliseconds to UQ32.32-formatted fixed-point seconds.
 // Performs clamping if the result overflows or underflows.
 inline uint64_t Int64MsToUQ32x32(int64_t milliseconds) {

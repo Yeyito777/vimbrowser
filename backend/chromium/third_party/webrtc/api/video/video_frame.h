@@ -59,22 +59,6 @@ class RTC_EXPORT VideoFrame {
     }
 
     bool operator!=(const UpdateRect& other) const { return !(*this == other); }
-
-    // Scales update_rect given original frame dimensions.
-    // Cropping is applied first, then rect is scaled down.
-    // Update rect is snapped to 2x2 grid due to possible UV subsampling and
-    // then expanded by additional 2 pixels in each direction to accommodate any
-    // possible scaling artifacts.
-    // Note, close but not equal update_rects on original frame may result in
-    // the same scaled update rects.
-    UpdateRect ScaleWithFrame(int frame_width,
-                              int frame_height,
-                              int crop_x,
-                              int crop_y,
-                              int crop_width,
-                              int crop_height,
-                              int scaled_width,
-                              int scaled_height) const;
   };
 
   struct RTC_EXPORT ProcessingTime {
@@ -109,9 +93,6 @@ class RTC_EXPORT VideoFrame {
         const scoped_refptr<VideoFrameBuffer>& buffer);
     Builder& set_timestamp_ms(int64_t timestamp_ms);
     Builder& set_timestamp_us(int64_t timestamp_us);
-    [[deprecated("Use set_presentation_timestamp instead")]] Builder&
-    set_capture_time_identifier(
-        const std::optional<Timestamp>& presentation_timestamp);
     Builder& set_presentation_timestamp(
         const std::optional<Timestamp>& presentation_timestamp);
     Builder& set_reference_time(const std::optional<Timestamp>& reference_time);
@@ -181,12 +162,6 @@ class RTC_EXPORT VideoFrame {
   // System monotonic clock, same timebase as TimeMicros().
   int64_t timestamp_us() const { return timestamp_us_; }
   void set_timestamp_us(int64_t timestamp_us) { timestamp_us_ = timestamp_us; }
-
-  // TODO(https://bugs.webrtc.org/373365537): Remove this once its usage is
-  // removed from blink.
-  const std::optional<Timestamp>& capture_time_identifier() const {
-    return presentation_timestamp_;
-  }
 
   const std::optional<Timestamp>& presentation_timestamp() const {
     return presentation_timestamp_;

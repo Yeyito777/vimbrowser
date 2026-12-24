@@ -207,8 +207,6 @@ class NetEq {
     return InsertPacket(rtp_header, payload);
   }
 
-  [[deprecated]] virtual void InsertEmptyPacket(const RTPHeader& rtp_header) {}
-
   // Instructs NetEq to deliver 10 ms of audio data. The data is written to
   // `audio_frame`. All data in `audio_frame` is wiped; `data_`, `speech_type_`,
   // `num_channels_`, `sample_rate_hz_` and `samples_per_channel_` are updated
@@ -232,20 +230,10 @@ class NetEq {
   // Replaces the current set of decoders with the given one.
   virtual void SetCodecs(const std::map<int, SdpAudioFormat>& codecs) = 0;
 
-  // Associates `rtp_payload_type` with the given codec, which NetEq will
-  // instantiate when it needs it. Returns true if successful.
-  virtual bool RegisterPayloadType(int rtp_payload_type,
-                                   const SdpAudioFormat& audio_format) = 0;
-
   // Creates a decoder for `rtp_payload_type`. Can be used to instantiate a
   // decoder ahead of time to avoid blocking when needed. Returns true if
   // successful.
   virtual bool CreateDecoder(int rtp_payload_type) { return false; }
-
-  // Removes `rtp_payload_type` from the codec database. Returns 0 on success,
-  // -1 on failure. Removing a payload type that is not registered is ok and
-  // will not result in an error.
-  virtual int RemovePayloadType(uint8_t rtp_payload_type) = 0;
 
   // Set the maximum number of packets to hold in the IO packet buffer.
   virtual void SetMaximumBufferPackets(size_t max_packets) = 0;
@@ -253,9 +241,6 @@ class NetEq {
   // Set if the FastAccelerate feature (accelerate based on arrival time) is
   // enabled.
   virtual void SetFastAccelerate(bool enable) = 0;
-
-  // Removes all payload types from the codec database.
-  virtual void RemoveAllPayloadTypes() = 0;
 
   // Sets a minimum delay in millisecond for packet buffer. The minimum is
   // maintained unless a higher latency is dictated by channel condition.
@@ -312,12 +297,6 @@ class NetEq {
   // (Config::sample_rate_hz) is returned.
   virtual int last_output_sample_rate_hz() const = 0;
 
-  [[deprecated(
-      "Use GetCurrentDecoderFormat")]] virtual std::optional<DecoderFormat>
-  GetDecoderFormat(int /* payload_type */) const {
-    return std::nullopt;
-  }
-
   // Returns info for the most recently used decoder.
   virtual std::optional<DecoderFormat> GetCurrentDecoderFormat() const {
     return std::nullopt;
@@ -325,12 +304,6 @@ class NetEq {
 
   // Flushes both the packet buffer and the sync buffer.
   virtual void FlushBuffers() = 0;
-
-  [[deprecated("NACK support has been moved from NetEq.")]] virtual void
-  EnableNack(size_t max_nack_list_size) {}
-
-  [[deprecated("NACK support has been moved from NetEq.")]] virtual void
-  DisableNack() {}
 
   [[deprecated(
       "NACK support has been moved from NetEq.")]] virtual std::vector<uint16_t>

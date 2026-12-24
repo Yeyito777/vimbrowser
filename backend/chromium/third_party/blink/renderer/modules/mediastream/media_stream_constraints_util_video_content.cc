@@ -119,7 +119,6 @@ class VideoContentCaptureCandidates {
   const BoolSet& noise_reduction_set() const { return noise_reduction_set_; }
   const BoolSet& rescale_set() const { return rescale_set_; }
   void set_resolution_set(const ResolutionSet& set) { resolution_set_ = set; }
-  void set_frame_rate_set(const DoubleRangeSet& set) { frame_rate_set_ = set; }
 
  private:
   ResolutionSet resolution_set_;

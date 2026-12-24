@@ -39,12 +39,6 @@ class MovingAverage {
   // no elements added.
   std::optional<int> GetAverageRoundedDown() const;
 
-  // Same as above but rounded to the closest integer.
-  std::optional<int> GetAverageRoundedToClosest() const;
-
-  // Returns unrounded average over the window.
-  std::optional<double> GetUnroundedAverage() const;
-
   // Resets to the initial state before any elements were added.
   void Reset();
 

@@ -83,7 +83,6 @@ class RtpSenderEgress {
   void ForceIncludeSendPacketsInAllocation(bool part_of_allocation);
 
   bool MediaHasBeenSent() const;
-  void SetMediaHasBeenSent(bool media_sent);
   void SetTimestampOffset(uint32_t timestamp);
 
   // For each sequence number in `sequence_number`, recall the last RTP packet

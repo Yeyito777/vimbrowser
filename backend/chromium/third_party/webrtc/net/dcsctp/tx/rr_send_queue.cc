@@ -352,13 +352,6 @@ void RRSendQueue::OutgoingStream::Reset() {
   RTC_DCHECK(IsConsistent());
 }
 
-bool RRSendQueue::OutgoingStream::has_partially_sent_message() const {
-  if (items_.empty()) {
-    return false;
-  }
-  return items_.front().mid.has_value();
-}
-
 void RRSendQueue::Add(Timestamp now,
                       DcSctpMessage message,
                       const SendOptions& send_options) {

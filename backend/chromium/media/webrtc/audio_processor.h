@@ -135,11 +135,6 @@ class COMPONENT_EXPORT(MEDIA_WEBRTC) AudioProcessor {
     return !!webrtc_audio_processing_;
   }
 
-  // Instructs the Audio Processing Module (APM) to reduce its complexity when
-  // |muted| is true. This mode is triggered when all audio tracks are disabled.
-  // The default APM complexity mode is restored by |muted| set to false.
-  void SetOutputWillBeMuted(bool muted);
-
   // Starts a new diagnostic audio recording (aecdump). If an aecdump recording
   // is already ongoing, it is stopped before starting the new one.
   void OnStartDump(base::File dump_file);

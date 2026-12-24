@@ -26,7 +26,6 @@ struct RTC_EXPORT SimulcastStream {
   // setting to ScalabilityMode.
   unsigned char GetNumberOfTemporalLayers() const;
   std::optional<ScalabilityMode> GetScalabilityMode() const;
-  void SetNumberOfTemporalLayers(unsigned char n);
 
   bool operator==(const SimulcastStream& other) const;
   bool operator!=(const SimulcastStream& other) const {

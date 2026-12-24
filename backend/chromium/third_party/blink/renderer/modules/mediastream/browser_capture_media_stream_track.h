@@ -34,13 +34,6 @@ class MODULES_EXPORT BrowserCaptureMediaStreamTrack
 
   void Trace(Visitor*) const override;
 
-  // Allows tests to invoke OnCaptureVersionObserved() directly, since
-  // triggering it via mocks would be prohibitively difficult.
-  void OnCaptureVersionObservedForTesting(
-      media::CaptureVersion capture_version) {
-    OnCaptureVersionObserved(capture_version);
-  }
-
   ScriptPromise<IDLUndefined> cropTo(ScriptState*,
                                      CropTarget*,
                                      ExceptionState&);

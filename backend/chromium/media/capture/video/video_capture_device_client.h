@@ -91,15 +91,6 @@ class CAPTURE_EXPORT VideoCaptureDeviceClient
       const std::optional<VideoFrameMetadata>& metadata,
       int frame_feedback_id) override;
 
-  void OnIncomingCapturedImageZeroCopy(
-      scoped_refptr<gpu::ClientSharedImage> shared_image,
-      const VideoCaptureFormat& frame_format,
-      int clockwise_rotation,
-      base::TimeTicks reference_time,
-      base::TimeDelta timestamp,
-      std::optional<base::TimeTicks> capture_begin_timestamp,
-      const std::optional<VideoFrameMetadata>& metadata,
-      int frame_feedback_id);
   void OnIncomingCapturedExternalBuffer(
       CapturedExternalVideoBuffer buffer,
       base::TimeTicks reference_time,
@@ -161,7 +152,6 @@ class CAPTURE_EXPORT VideoCaptureDeviceClient
   // The receiver to which we post events.
   const std::unique_ptr<VideoFrameReceiver> receiver_;
   std::vector<int> buffer_ids_known_by_receiver_;
-
 
   // The pool of shared-memory buffers used for capturing.
   const scoped_refptr<VideoCaptureBufferPool> buffer_pool_;

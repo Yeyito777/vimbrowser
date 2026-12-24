@@ -929,16 +929,4 @@ void RTCVideoDecoderAdapter::ChangeStatus(Status new_status) {
     status_ = new_status;
 }
 
-int RTCVideoDecoderAdapter::GetCurrentDecoderCountForTesting() {
-  return g_num_decoders_;
-}
-
-void RTCVideoDecoderAdapter::IncrementCurrentDecoderCountForTesting() {
-  g_num_decoders_++;
-}
-
-void RTCVideoDecoderAdapter::DecrementCurrentDecoderCountForTesting() {
-  g_num_decoders_--;
-}
-
 }  // namespace blink

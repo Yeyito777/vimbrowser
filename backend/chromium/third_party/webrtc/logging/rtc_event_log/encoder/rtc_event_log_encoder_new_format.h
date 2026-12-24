@@ -103,10 +103,6 @@ class RtcEventLogEncoderNewFormat final : public RtcEventLogEncoder {
   void EncodeIceCandidatePairEvent(
       ArrayView<const RtcEventIceCandidatePair*> batch,
       rtclog2::EventStream* event_stream);
-  void EncodeLoggingStarted(ArrayView<const RtcEventLoggingStarted*> batch,
-                            rtclog2::EventStream* event_stream);
-  void EncodeLoggingStopped(ArrayView<const RtcEventLoggingStopped*> batch,
-                            rtclog2::EventStream* event_stream);
   void EncodeNetEqSetMinimumDelay(
       ArrayView<const RtcEventNetEqSetMinimumDelay*> batch,
       rtclog2::EventStream* event_stream);

@@ -48,13 +48,11 @@ class RTC_EXPORT RtpPacketInfo {
   void set_ssrc(uint32_t value) { ssrc_ = value; }
 
   const std::vector<uint32_t>& csrcs() const { return csrcs_; }
-  void set_csrcs(std::vector<uint32_t> value) { csrcs_ = std::move(value); }
 
   uint32_t rtp_timestamp() const { return rtp_timestamp_; }
   void set_rtp_timestamp(uint32_t value) { rtp_timestamp_ = value; }
 
   Timestamp receive_time() const { return receive_time_; }
-  void set_receive_time(Timestamp value) { receive_time_ = value; }
 
   std::optional<uint8_t> audio_level() const { return audio_level_; }
   RtpPacketInfo& set_audio_level(std::optional<uint8_t> value) {

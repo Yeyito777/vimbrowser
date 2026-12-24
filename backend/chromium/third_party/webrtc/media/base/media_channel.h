@@ -236,10 +236,6 @@ class MediaSendChannelInterface {
       uint32_t /* ssrc */,
       VideoEncoderFactory::EncoderSelectorInterface* /* encoder_selector */) {}
   virtual RtpParameters GetRtpSendParameters(uint32_t ssrc) const = 0;
-  virtual bool SendCodecHasNack() const = 0;
-  // Called whenever the list of sending SSRCs changes.
-  virtual void SetSsrcListChangedCallback(
-      absl::AnyInvocable<void(const std::set<uint32_t>&)> callback) = 0;
   // Called whenever the parameters change autonomously on the worker thread.
   // This is used for cache invalidation on the signaling thread.
   virtual void SetParametersChangedCallback(
@@ -976,9 +972,6 @@ class VideoMediaSendChannelInterface : public MediaSendChannelInterface {
   // GetStats(), and merges with BandwidthEstimationInfo by itself.
   virtual void FillBitrateInfo(BandwidthEstimationInfo* bwe_info) = 0;
   // Information queries to support SetReceiverFeedbackParameters
-  virtual RtcpMode SendCodecRtcpMode() const = 0;
-  virtual bool SendCodecHasLntf() const = 0;
-  virtual std::optional<int> SendCodecRtxTime() const = 0;
 };
 
 class VideoMediaReceiveChannelInterface : public MediaReceiveChannelInterface {
@@ -1007,10 +1000,8 @@ class VideoMediaReceiveChannelInterface : public MediaReceiveChannelInterface {
   // Clear recordable encoded frame callback for `ssrc`
   virtual void ClearRecordableEncodedFrameCallback(uint32_t ssrc) = 0;
   virtual bool GetStats(VideoMediaReceiveInfo* stats) = 0;
-  virtual bool AddDefaultRecvStreamForTesting(const StreamParams& sp) = 0;
 };
 
 }  // namespace webrtc
-
 
 #endif  // MEDIA_BASE_MEDIA_CHANNEL_H_

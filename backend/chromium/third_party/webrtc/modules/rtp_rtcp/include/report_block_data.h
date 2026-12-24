@@ -91,22 +91,8 @@ class ReportBlockData {
   size_t num_rtts() const { return num_rtts_; }
   bool has_rtt() const { return num_rtts_ != 0; }
 
-  void set_sender_ssrc(uint32_t ssrc) { sender_ssrc_ = ssrc; }
-  void set_source_ssrc(uint32_t ssrc) { source_ssrc_ = ssrc; }
-  void set_fraction_lost_raw(uint8_t lost) { fraction_lost_raw_ = lost; }
-  void set_cumulative_lost(int lost) { cumulative_lost_ = lost; }
-  void set_extended_highest_sequence_number(uint32_t sn) {
-    extended_highest_sequence_number_ = sn;
-  }
-  void set_jitter(uint32_t jitter) { jitter_ = jitter; }
   // TODO: bugs.webrtc.org/370535296 - Remove the utc timestamp when linked
   // issue is fixed.
-  void set_report_block_timestamp_utc(Timestamp arrival_time) {
-    report_block_timestamp_utc_ = arrival_time;
-  }
-  void set_report_block_timestamp(Timestamp arrival_time) {
-    report_block_timestamp_ = arrival_time;
-  }
 
   void SetReportBlock(uint32_t sender_ssrc,
                       const rtcp::ReportBlock& report_block,

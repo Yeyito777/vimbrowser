@@ -20,12 +20,6 @@ namespace blink {
 // AudioProcessingSettings for WebRTC processing.
 class MODULES_EXPORT MediaStreamAudioProcessingLayout {
  public:
-  static bool IsIndependentSystemNsAllowedForTests();
-
-  static media::AudioProcessingSettings ComputeWebrtcProcessingSettingsForTests(
-      const AudioProcessingProperties& properties,
-      int enabled_platform_effects,
-      bool multichannel_processing);
 
   static MediaStreamAudioProcessingLayout None();
 
@@ -36,10 +30,6 @@ class MODULES_EXPORT MediaStreamAudioProcessingLayout {
 
   static MediaStreamAudioProcessingLayout MakeForUnprocessedLocalSource(
       const AudioProcessingProperties& properties,
-      int available_platform_effects);
-
-  static MediaStreamAudioProcessingLayout MakeForUnprocessedLocalSourceForTests(
-      bool platform_aec,
       int available_platform_effects);
 
   MediaStreamAudioProcessingLayout(const AudioProcessingProperties& properties,

@@ -350,15 +350,6 @@ class DcSctpSocketCallbacks {
   // callback.
   virtual uint32_t GetRandomInt(uint32_t low, uint32_t high) = 0;
 
-  // Triggered when the outgoing message buffer is empty, meaning that there are
-  // no more queued messages, but there can still be packets in-flight or to be
-  // retransmitted. (in contrast to SCTP_SENDER_DRY_EVENT).
-  //
-  // Note that it's NOT ALLOWED to call into this library from within this
-  // callback.
-  ABSL_DEPRECATED("Use OnTotalBufferedAmountLow instead")
-  virtual void NotifyOutgoingMessageBufferEmpty() {}
-
   // Called when the library has received an SCTP message in full and delivers
   // it to the upper layer, given that `DcSctpOptions::enable_receive_pull_mode`
   // isn't enabled.
@@ -609,16 +600,6 @@ class DcSctpSocketInterface {
   virtual SendStatus Send(DcSctpMessage message,
                           const SendOptions& send_options) = 0;
 
-  // Sends the messages `messages` using the provided send options.
-  // Sending a message is an asynchronous operation, and the `OnError` callback
-  // may be invoked to indicate any errors in sending the message.
-  //
-  // This has identical semantics to Send, except that it may coalesce many
-  // messages into a single SCTP packet if they would fit.
-  virtual std::vector<SendStatus> SendMany(
-      webrtc::ArrayView<DcSctpMessage> messages,
-      const SendOptions& send_options) = 0;
-
   // Resetting streams is an asynchronous operation and the results will
   // be notified using `DcSctpSocketCallbacks::OnStreamsResetDone()` on success
   // and `DcSctpSocketCallbacks::OnStreamsResetFailed()` on failure. Note that
@@ -661,15 +642,6 @@ class DcSctpSocketInterface {
   // the state can be made by `GetHandoverStateAndClose()`. Return value is
   // invalidated by a call to any non-const method.
   virtual HandoverReadinessStatus GetHandoverReadiness() const = 0;
-
-  // Collects a snapshot of the socket state that can be used to reconstruct
-  // this socket in another process. On success this socket object is closed
-  // synchronously and no callbacks will be made after the method has returned.
-  // The method fails if the socket is not in a state ready for handover.
-  // nullopt indicates the failure. `DcSctpSocketCallbacks::OnClosed` will be
-  // called on success.
-  virtual std::optional<DcSctpSocketHandoverState>
-  GetHandoverStateAndClose() = 0;
 
   // Returns the detected SCTP implementation of the peer. As this is not
   // explicitly signalled during the connection establishment, heuristics is

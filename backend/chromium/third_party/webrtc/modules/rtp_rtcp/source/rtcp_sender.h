@@ -154,8 +154,6 @@ class RTCPSender final {
 
   void UnsetRemb() RTC_LOCKS_EXCLUDED(mutex_rtcp_sender_);
 
-  bool TMMBR() const RTC_LOCKS_EXCLUDED(mutex_rtcp_sender_);
-
   void SetMaxRtpPacketSize(size_t max_packet_size)
       RTC_LOCKS_EXCLUDED(mutex_rtcp_sender_);
 
@@ -209,8 +207,6 @@ class RTCPSender final {
   void BuildTMMBR(const RtcpContext& context, PacketSender& sender)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_rtcp_sender_);
   void BuildTMMBN(const RtcpContext& context, PacketSender& sender)
-      RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_rtcp_sender_);
-  void BuildAPP(const RtcpContext& context, PacketSender& sender)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_rtcp_sender_);
   void BuildLossNotification(const RtcpContext& context, PacketSender& sender)
       RTC_EXCLUSIVE_LOCKS_REQUIRED(mutex_rtcp_sender_);

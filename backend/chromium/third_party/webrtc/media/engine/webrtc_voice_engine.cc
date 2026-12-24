@@ -1312,13 +1312,6 @@ bool WebRtcVoiceSendChannel::RemoveSendStream(uint32_t ssrc) {
   return true;
 }
 
-void WebRtcVoiceSendChannel::SetSsrcListChangedCallback(
-    absl::AnyInvocable<void(const std::set<uint32_t>&)> callback) {
-  RTC_DCHECK_RUN_ON(worker_thread_);
-  RTC_DCHECK(!ssrc_list_changed_callback_);
-  ssrc_list_changed_callback_ = std::move(callback);
-}
-
 bool WebRtcVoiceSendChannel::SetLocalSource(uint32_t ssrc,
                                             AudioSource* source) {
   RTC_DCHECK_RUN_ON(worker_thread_);

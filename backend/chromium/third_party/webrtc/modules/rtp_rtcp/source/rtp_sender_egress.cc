@@ -352,11 +352,6 @@ bool RtpSenderEgress::MediaHasBeenSent() const {
   return media_has_been_sent_;
 }
 
-void RtpSenderEgress::SetMediaHasBeenSent(bool media_sent) {
-  RTC_DCHECK_RUN_ON(worker_queue_);
-  media_has_been_sent_ = media_sent;
-}
-
 void RtpSenderEgress::SetTimestampOffset(uint32_t timestamp) {
   RTC_DCHECK_RUN_ON(worker_queue_);
   timestamp_offset_ = timestamp;

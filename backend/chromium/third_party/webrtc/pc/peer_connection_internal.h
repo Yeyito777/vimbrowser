@@ -150,9 +150,6 @@ class PeerConnectionSdpMethods {
   virtual const FieldTrialsView& trials() const = 0;
 
   virtual void ClearStatsCache() = 0;
-  // Keeps track of assigned payload types and comes up with reasonable
-  // suggestions when new PTs need to be assigned.
-  virtual PayloadTypePicker& payload_type_picker() = 0;
 };
 
 // Functions defined in this class are called by other objects,
@@ -177,8 +174,6 @@ class PeerConnectionInternal : public PeerConnectionInterface,
   }
 
   virtual std::optional<std::string> sctp_transport_name() const = 0;
-
-  virtual CandidateStatsList GetPooledCandidateStats() const = 0;
 
   // Returns a map from transport name to transport stats for all given
   // transport names.

@@ -60,10 +60,6 @@ void AnimatedContentSampler::SetMinCapturePeriod(base::TimeDelta period) {
   min_capture_period_ = period;
 }
 
-void AnimatedContentSampler::SetTargetSamplingPeriod(base::TimeDelta period) {
-  target_sampling_period_ = period;
-}
-
 void AnimatedContentSampler::ConsiderPresentationEvent(
     const gfx::Rect& damage_rect,
     base::TimeTicks event_time) {

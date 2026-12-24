@@ -93,12 +93,6 @@ class VCMProtectionMethod {
   // Return value                 : The protection type
   VCMProtectionMethodEnum Type() const;
 
-  // Returns the effective packet loss for ER, required by this protection
-  // method
-  //
-  // Return value                 : Required effective packet loss
-  virtual uint8_t RequiredPacketLossER();
-
   // Extracts the FEC protection factor for Key frame, required by this
   // protection method
   //
@@ -110,17 +104,6 @@ class VCMProtectionMethod {
   //
   // Return value                 : Required protectionFactor for delta frame
   virtual uint8_t RequiredProtectionFactorD();
-
-  // Extracts whether the FEC Unequal protection (UEP) is used for Key frame.
-  //
-  // Return value                 : Required Unequal protection on/off state.
-  virtual bool RequiredUepProtectionK();
-
-  // Extracts whether the the FEC Unequal protection (UEP) is used for Delta
-  // frame.
-  //
-  // Return value                 : Required Unequal protection on/off state.
-  virtual bool RequiredUepProtectionD();
 
   virtual int MaxFramesFec() const;
 
@@ -161,12 +144,8 @@ class VCMFecMethod : public VCMProtectionMethod {
                            uint8_t packetFrameKey) const;
   // Convert the rates: defined relative to total# packets or source# packets
   uint8_t ConvertFECRate(uint8_t codeRate) const;
-  // Get the average effective recovery from FEC: for random loss model
-  float AvgRecoveryFEC(const VCMProtectionParameters* parameters) const;
   // Update FEC with protectionFactorD
   void UpdateProtectionFactorD(uint8_t protectionFactorD);
-  // Update FEC with protectionFactorK
-  void UpdateProtectionFactorK(uint8_t protectionFactorK);
   // Compute the bits per frame. Account for temporal layers when applicable.
   int BitsPerFrame(const VCMProtectionParameters* parameters);
 
@@ -272,18 +251,6 @@ class VCMLossProtectionLogic {
   // Input:
   //          - numLayers    : Number of layers used.
   void UpdateNumLayers(int numLayers);
-
-  // The amount of packet loss to cover for with FEC.
-  //
-  // Input:
-  //          - fecRateKey      : Packet loss to cover for with FEC when
-  //                              sending key frames.
-  //          - fecRateDelta    : Packet loss to cover for with FEC when
-  //                              sending delta frames.
-  void UpdateFECRates(uint8_t fecRateKey, uint8_t fecRateDelta) {
-    _fecRateKey = fecRateKey;
-    _fecRateDelta = fecRateDelta;
-  }
 
   // Update the protection methods with the current VCMProtectionParameters
   // and set the requested protection settings.

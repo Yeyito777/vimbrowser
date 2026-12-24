@@ -91,9 +91,6 @@ class VCMFrameTypeCallback {
 //                 and use NackSender instead.
 class VCMPacketRequestCallback {
  public:
-  virtual int32_t ResendPackets(const uint16_t* sequenceNumbers,
-                                uint16_t length) = 0;
-
  protected:
   virtual ~VCMPacketRequestCallback() {}
 };

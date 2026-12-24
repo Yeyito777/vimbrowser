@@ -216,23 +216,4 @@ void FrameInstrumentationGeneratorImpl::OnFrameReleased(
   }
 }
 
-std::optional<int> FrameInstrumentationGeneratorImpl::GetHaltonSequenceIndex(
-    int layer_id) const {
-  MutexLock lock(&mutex_);
-  auto it = contexts_.find(layer_id);
-  if (it == contexts_.end()) {
-    return std::nullopt;
-  }
-  return it->second.frame_sampler.GetCurrentIndex();
-}
-
-void FrameInstrumentationGeneratorImpl::SetHaltonSequenceIndex(int index,
-                                                               int layer_id) {
-  MutexLock lock(&mutex_);
-  if (index <= 0x3FFF) {
-    contexts_[layer_id].frame_sampler.SetCurrentIndex(index);
-  }
-  RTC_DCHECK_LE(index, 0x3FFF) << "Index must not be larger than 0x3FFF";
-}
-
 }  // namespace webrtc

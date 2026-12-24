@@ -28,16 +28,6 @@ std::optional<int> ScalabilityModeStringToNumSpatialLayers(
   return ScalabilityModeToNumSpatialLayers(*scalability_mode);
 }
 
-std::optional<int> ScalabilityModeStringToNumTemporalLayers(
-    absl::string_view scalability_mode_string) {
-  std::optional<ScalabilityMode> scalability_mode =
-      ScalabilityModeFromString(scalability_mode_string);
-  if (!scalability_mode.has_value()) {
-    return std::nullopt;
-  }
-  return ScalabilityModeToNumTemporalLayers(*scalability_mode);
-}
-
 std::optional<ScalabilityMode> ScalabilityModeStringToEnum(
     absl::string_view scalability_mode_string) {
   return ScalabilityModeFromString(scalability_mode_string);

@@ -31,14 +31,6 @@ SharedDesktopFrame* SharedDesktopFrame::Wrap(DesktopFrame* desktop_frame) {
   return Wrap(std::unique_ptr<DesktopFrame>(desktop_frame)).release();
 }
 
-DesktopFrame* SharedDesktopFrame::GetUnderlyingFrame() {
-  return core_->get();
-}
-
-bool SharedDesktopFrame::ShareFrameWith(const SharedDesktopFrame& other) const {
-  return core_->get() == other.core_->get();
-}
-
 std::unique_ptr<SharedDesktopFrame> SharedDesktopFrame::Share() {
   std::unique_ptr<SharedDesktopFrame> result(new SharedDesktopFrame(core_));
   result->CopyFrameInfoFrom(*this);

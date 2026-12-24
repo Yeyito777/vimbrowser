@@ -105,7 +105,6 @@ class PLATFORM_EXPORT MediaStreamDescriptor final
   void RemoveComponent(MediaStreamComponent*);
 
   void AddRemoteTrack(MediaStreamComponent*);
-  void RemoveRemoteTrack(MediaStreamComponent*);
 
   bool Active() const { return active_; }
   void SetActive(bool active);

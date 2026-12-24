@@ -83,10 +83,6 @@ bool Pffft::IsValidFftSize(size_t fft_size, FftType fft_type) {
   return factorization[0] >= a_min && n == 1;
 }
 
-bool Pffft::IsSimdEnabled() {
-  return pffft_simd_size() > 1;
-}
-
 std::unique_ptr<Pffft::FloatBuffer> Pffft::CreateBuffer() const {
   // Cannot use make_unique from absl because Pffft is the only friend of
   // Pffft::FloatBuffer.

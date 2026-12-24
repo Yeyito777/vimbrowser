@@ -28,10 +28,6 @@ ClockInterface* SetClockForTesting(ClockInterface* clock) {
   return prev;
 }
 
-ClockInterface* GetClockForTesting() {
-  return g_clock;
-}
-
 int64_t SystemTimeMillis() {
   return static_cast<int64_t>(SystemTimeNanos() / kNumNanosecsPerMillisec);
 }
@@ -49,15 +45,6 @@ int64_t TimeMillis() {
 
 int64_t TimeMicros() {
   return TimeNanos() / kNumNanosecsPerMicrosec;
-}
-
-int64_t TimeAfter(int64_t elapsed) {
-  RTC_DCHECK_GE(elapsed, 0);
-  return TimeMillis() + elapsed;
-}
-
-int32_t TimeDiff32(uint32_t later, uint32_t earlier) {
-  return later - earlier;
 }
 
 int64_t TimeDiff(int64_t later, int64_t earlier) {

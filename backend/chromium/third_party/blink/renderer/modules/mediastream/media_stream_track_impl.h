@@ -147,8 +147,6 @@ class MODULES_EXPORT MediaStreamTrackImpl : public MediaStreamTrack,
 
   void Trace(Visitor*) const override;
 
-  std::optional<int> GetZoomLevelForTesting() const { return zoom_level_; }
-
   bool IsCapturedSurfaceResolutionActive(
       const MediaStreamTrackPlatform::Settings& platform_settings) const;
 

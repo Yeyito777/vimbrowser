@@ -58,7 +58,6 @@ class FrameBuffer {
   void DropNextDecodableTemporalUnit();
 
   std::optional<int64_t> LastContinuousFrameId() const;
-  std::optional<int64_t> LastContinuousTemporalUnitFrameId() const;
   std::optional<DecodabilityInfo> DecodableTemporalUnitsInfo() const;
 
   int GetTotalNumberOfContinuousTemporalUnits() const;

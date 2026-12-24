@@ -165,8 +165,6 @@ size_t WebRtcG722_Decode(G722DecInst* G722dec_inst,
  * Get a string with the current version of the codec
  */
 
-int16_t WebRtcG722_Version(char* versionStr, short len);
-
 #ifdef __cplusplus
 }
 #endif

@@ -80,8 +80,6 @@ class DcSctpSocket : public DcSctpSocketInterface {
   void Close() override;
   SendStatus Send(DcSctpMessage message,
                   const SendOptions& send_options) override;
-  std::vector<SendStatus> SendMany(webrtc::ArrayView<DcSctpMessage> messages,
-                                   const SendOptions& send_options) override;
   ResetStreamsStatus ResetStreams(
       webrtc::ArrayView<const StreamID> outgoing_streams) override;
   SocketState state() const override;
@@ -94,7 +92,6 @@ class DcSctpSocket : public DcSctpSocketInterface {
   void SetBufferedAmountLowThreshold(StreamID stream_id, size_t bytes) override;
   std::optional<Metrics> GetMetrics() const override;
   HandoverReadinessStatus GetHandoverReadiness() const override;
-  std::optional<DcSctpSocketHandoverState> GetHandoverStateAndClose() override;
   SctpImplementation peer_implementation() const override {
     return metrics_.peer_implementation;
   }

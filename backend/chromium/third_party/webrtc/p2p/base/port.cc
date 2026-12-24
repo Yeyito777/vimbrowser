@@ -636,16 +636,6 @@ void Port::DestroyAllConnections() {
   connections_.clear();
 }
 
-void Port::set_timeout_delay(int delay) {
-  RTC_DCHECK_RUN_ON(thread_);
-  // Although this method is meant to only be used by tests, some downstream
-  // projects have started using it. Ideally we should update our tests to not
-  // require to modify this state and instead use a testing harness that allows
-  // adjusting the clock and then just use the kPortTimeoutDelay constant
-  // directly.
-  timeout_delay_ = delay;
-}
-
 bool Port::ParseStunUsername(const StunMessage* stun_msg,
                              std::string* local_ufrag,
                              std::string* remote_ufrag) const {
@@ -937,11 +927,6 @@ void Port::UpdateNetworkCost() {
     connection->SetLocalCandidateNetworkCost(network_cost_);
 }
 
-void Port::EnablePortPackets() {
-  RTC_DCHECK_RUN_ON(thread_);
-  enable_port_packets_ = true;
-}
-
 bool Port::OnConnectionDestroyed(Connection* conn) {
   RTC_DCHECK_RUN_ON(thread_);
   if (connections_.erase(conn->remote_candidate().address()) == 0) {
@@ -1091,21 +1076,6 @@ void Port::NotifyUnknownAddress(PortInterface* port,
                                 const std::string& rf,
                                 bool port_muxed) {
   unknown_address_callbacks_.Send(port, address, proto, msg, rf, port_muxed);
-}
-
-[[deprecated]] void Port::SubscribeReadPacket(
-    absl::AnyInvocable<
-        void(PortInterface*, const char*, size_t, const SocketAddress&)>
-        callback) {
-  read_packet_callbacks_.AddReceiver(std::move(callback));
-}
-
-void Port::SubscribeReadPacket(
-    const void* tag,
-    absl::AnyInvocable<
-        void(PortInterface*, const char*, size_t, const SocketAddress&)>
-        callback) {
-  read_packet_callbacks_.AddReceiver(tag, std::move(callback));
 }
 
 void Port::NotifyReadPacket(PortInterface* port,

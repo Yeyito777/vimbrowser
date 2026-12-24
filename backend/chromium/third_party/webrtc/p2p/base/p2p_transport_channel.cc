@@ -448,11 +448,6 @@ const Connection* P2PTransportChannel::selected_connection() const {
   return selected_connection_;
 }
 
-TimeDelta P2PTransportChannel::check_receiving_interval() const {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  return std::max(kMinCheckReceivingInterval, kReceivingTimeout / 10);
-}
-
 void P2PTransportChannel::MaybeStartGathering() {
   RTC_DCHECK_RUN_ON(&network_thread_);
   // TODO(bugs.webrtc.org/14605): ensure tie_breaker_ is set.
@@ -980,11 +975,6 @@ void P2PTransportChannel::FinishAddingRemoteCandidate(
       IceSwitchReason::NEW_CONNECTION_FROM_REMOTE_CANDIDATE);
 }
 
-void P2PTransportChannel::RemoveAllRemoteCandidates() {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  remote_candidates_.clear();
-}
-
 // Creates connections from all of the ports that we care about to the given
 // remote candidate.  The return value is true if we created a connection from
 // the origin port.
@@ -1257,29 +1247,9 @@ std::optional<NetworkRoute> P2PTransportChannel::network_route() const {
   return network_route_;
 }
 
-DiffServCodePoint P2PTransportChannel::DefaultDscpValue() const {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  OptionMap::const_iterator it = options_.find(Socket::OPT_DSCP);
-  if (it == options_.end()) {
-    return DSCP_NO_CHANGE;
-  }
-  return static_cast<DiffServCodePoint>(it->second);
-}
-
 ArrayView<Connection* const> P2PTransportChannel::connections() const {
   RTC_DCHECK_RUN_ON(&network_thread_);
   return ArrayView<Connection* const>(connections_.data(), connections_.size());
-}
-
-void P2PTransportChannel::RemoveConnectionForTest(Connection* connection) {
-  RTC_DCHECK_RUN_ON(&network_thread_);
-  RTC_DCHECK(FindConnection(connection));
-  connection->UnsubscribeDestroyed(this);
-  RemoveConnection(connection);
-  RTC_DCHECK(!FindConnection(connection));
-  if (selected_connection_ == connection)
-    selected_connection_ = nullptr;
-  connection->Destroy();
 }
 
 // Monitor connection states.

@@ -46,9 +46,6 @@ struct VideoCodecVP8 {
   }
   // Temporary utility method for transition deleting numberOfTemporalLayers
   // setting (replaced by ScalabilityMode).
-  void SetNumberOfTemporalLayers(unsigned char n) {
-    numberOfTemporalLayers = n;
-  }
   unsigned char numberOfTemporalLayers;
   bool denoisingOn;
   bool automaticResizeOn;
@@ -69,9 +66,6 @@ struct VideoCodecVP9 {
   }
   // Temporary utility method for transition deleting numberOfTemporalLayers
   // setting (replaced by ScalabilityMode).
-  void SetNumberOfTemporalLayers(unsigned char n) {
-    numberOfTemporalLayers = n;
-  }
   unsigned char numberOfTemporalLayers;
   bool denoisingOn;
   int keyFrameInterval;
@@ -90,9 +84,6 @@ struct VideoCodecH264 {
   }
   // Temporary utility method for transition deleting numberOfTemporalLayers
   // setting (replaced by ScalabilityMode).
-  void SetNumberOfTemporalLayers(unsigned char n) {
-    numberOfTemporalLayers = n;
-  }
   int keyFrameInterval;
   uint8_t numberOfTemporalLayers;
 };
@@ -142,7 +133,6 @@ class RTC_EXPORT VideoCodec {
   void SetFrameDropEnabled(bool enabled);
 
   bool IsSinglecast() const { return numberOfSimulcastStreams <= 1; }
-  bool IsSimulcast() const { return !IsSinglecast(); }
   // Returns true if the codec is a mixed-codec simulcast.
   bool IsMixedCodec() const;
 

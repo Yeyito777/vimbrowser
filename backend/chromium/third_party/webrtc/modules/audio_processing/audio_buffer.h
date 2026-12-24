@@ -139,23 +139,12 @@ class AudioBuffer {
   void ExportSplitChannelData(size_t channel,
                               int16_t* const* split_band_data) const;
 
-  // Copies the data in the integer two-dimensional array into the split_bands
-  // data.
-  void ImportSplitChannelData(size_t channel,
-                              const int16_t* const* split_band_data);
-
   static const size_t kMaxSplitFrameLength = 160;
   static const size_t kMaxNumBands = 3;
 
   // Deprecated methods, will be removed soon.
-  float* const* channels_f() { return channels(); }
-  const float* const* channels_const_f() const { return channels_const(); }
   const float* const* split_bands_const_f(size_t channel) const {
     return split_bands_const(channel);
-  }
-  float* const* split_bands_f(size_t channel) { return split_bands(channel); }
-  const float* const* split_channels_const_f(Band band) const {
-    return split_channels_const(band);
   }
 
  private:

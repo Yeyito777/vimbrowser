@@ -20,12 +20,6 @@ void WebRtcIsac_PitchfilterPre(double* indat,
                                double* lags,
                                double* gains);
 
-void WebRtcIsac_PitchfilterPost(double* indat,
-                                double* outdat,
-                                PitchFiltstr* pfp,
-                                double* lags,
-                                double* gains);
-
 void WebRtcIsac_PitchfilterPre_la(double* indat,
                                   double* outdat,
                                   PitchFiltstr* pfp,

@@ -169,11 +169,7 @@ class MediaSessionDescriptionFactory {
 };
 
 // Convenience functions.
-bool IsMediaContent(const ContentInfo* content);
-bool IsAudioContent(const ContentInfo* content);
 bool IsVideoContent(const ContentInfo* content);
-bool IsDataContent(const ContentInfo* content);
-bool IsUnsupportedContent(const ContentInfo* content);
 const ContentInfo* GetFirstMediaContent(const ContentInfos& contents,
                                         webrtc::MediaType media_type);
 const ContentInfo* GetFirstDataContent(const ContentInfos& contents);

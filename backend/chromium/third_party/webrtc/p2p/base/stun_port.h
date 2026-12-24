@@ -101,9 +101,6 @@ class RTC_EXPORT UDPPort : public Port {
 
   // Visible for testing.
   TimeDelta stun_keepalive_lifetime() const { return stun_keepalive_lifetime_; }
-  void set_stun_keepalive_lifetime(TimeDelta lifetime) {
-    stun_keepalive_lifetime_ = lifetime;
-  }
 
   StunRequestManager& request_manager() { return request_manager_; }
 
@@ -242,6 +239,5 @@ class RTC_EXPORT UDPPort : public Port {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // P2P_BASE_STUN_PORT_H_

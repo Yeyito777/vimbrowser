@@ -35,9 +35,6 @@ class PitchEstimator {
 
  private:
   FRIEND_TEST_ALL_PREFIXES(RnnVadTest, PitchSearchWithinTolerance);
-  float GetLastPitchStrengthForTesting() const {
-    return last_pitch_48kHz_.strength;
-  }
 
   const AvailableCpuFeatures cpu_features_;
   PitchInfo last_pitch_48kHz_{};

@@ -28,8 +28,6 @@ namespace webrtc {
 
 enum class IceCandidateType : int { kHost, kSrflx, kPrflx, kRelay };
 RTC_EXPORT absl::string_view IceCandidateTypeToString(IceCandidateType);
-RTC_EXPORT std::optional<IceCandidateType> StringToIceCandidateType(
-    absl::string_view);
 
 // RFC 6544, TCP candidate encoding rules.
 static constexpr int DISCARD_PORT = 9;
@@ -176,20 +174,12 @@ class RTC_EXPORT Candidate {
 
   // An ID assigned to the network hosting the candidate.
   uint16_t network_id() const { return network_id_; }
-  void set_network_id(uint16_t network_id) { network_id_ = network_id; }
 
   // From RFC 5245, section-7.2.1.3:
   // The foundation of the candidate is set to an arbitrary value, different
   // from the foundation for all other remote candidates.
   // Note: Use ComputeFoundation to populate this value.
   const std::string& foundation() const { return foundation_; }
-
-  // TODO(tommi): Deprecate in favor of ComputeFoundation.
-  // For situations where serializing/deserializing a candidate is needed,
-  // the constructor can be used to inject a value for the foundation.
-  void set_foundation(absl::string_view foundation) {
-    Assign(foundation_, foundation);
-  }
 
   const SocketAddress& related_address() const { return related_address_; }
   void set_related_address(const SocketAddress& related_address) {
@@ -288,6 +278,5 @@ class RTC_EXPORT Candidate {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // API_CANDIDATE_H_

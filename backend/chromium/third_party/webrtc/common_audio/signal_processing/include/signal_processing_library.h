@@ -105,15 +105,10 @@ void WebRtcSpl_MemSetW16(int16_t* vector,
 void WebRtcSpl_MemSetW32(int32_t* vector,
                          int32_t set_value,
                          size_t vector_length);
-void WebRtcSpl_MemCpyReversedOrder(int16_t* out_vector,
-                                   int16_t* in_vector,
-                                   size_t vector_length);
 void WebRtcSpl_CopyFromEndW16(const int16_t* in_vector,
                               size_t in_vector_length,
                               size_t samples,
                               int16_t* out_vector);
-void WebRtcSpl_ZerosArrayW16(int16_t* vector, size_t vector_length);
-void WebRtcSpl_ZerosArrayW32(int32_t* vector, size_t vector_length);
 // End: Copy and set operations.
 
 // Minimum and maximum operation functions and their pointers.
@@ -222,18 +217,6 @@ void WebRtcSpl_MinMaxW16Neon(const int16_t* vector,
                              int16_t* max_val);
 #endif
 
-// Returns the vector index to the largest absolute value of a 16-bit vector.
-//
-// Input:
-//      - vector : 16-bit input vector.
-//      - length : Number of samples in vector.
-//
-// Return value  : Index to the maximum absolute value in vector.
-//                 If there are multiple equal maxima, return the index of the
-//                 first. -32768 will always have precedence over 32767 (despite
-//                 -32768 presenting an int16 absolute value of 32767).
-size_t WebRtcSpl_MaxAbsIndexW16(const int16_t* vector, size_t length);
-
 // Returns the element with the largest absolute value of a 16-bit vector. Note
 // that this function can return a negative value.
 //
@@ -265,26 +248,6 @@ size_t WebRtcSpl_MaxIndexW16(const int16_t* vector, size_t length);
 //                 indexes have the maximum, return the first).
 size_t WebRtcSpl_MaxIndexW32(const int32_t* vector, size_t length);
 
-// Returns the vector index to the minimum sample value of a 16-bit vector.
-//
-// Input:
-//      - vector : 16-bit input vector.
-//      - length : Number of samples in vector.
-//
-// Return value  : Index to the mimimum value in vector  (if multiple
-//                 indexes have the minimum, return the first).
-size_t WebRtcSpl_MinIndexW16(const int16_t* vector, size_t length);
-
-// Returns the vector index to the minimum sample value of a 32-bit vector.
-//
-// Input:
-//      - vector : 32-bit input vector.
-//      - length : Number of samples in vector.
-//
-// Return value  : Index to the mimimum value in vector  (if multiple
-//                 indexes have the minimum, return the first).
-size_t WebRtcSpl_MinIndexW32(const int32_t* vector, size_t length);
-
 // End: Minimum and maximum operations.
 
 // Vector scaling operations. Implementation in vector_scaling_operations.c.
@@ -292,10 +255,6 @@ size_t WebRtcSpl_MinIndexW32(const int32_t* vector, size_t length);
 void WebRtcSpl_VectorBitShiftW16(int16_t* out_vector,
                                  size_t vector_length,
                                  const int16_t* in_vector,
-                                 int16_t right_shifts);
-void WebRtcSpl_VectorBitShiftW32(int32_t* out_vector,
-                                 size_t vector_length,
-                                 const int32_t* in_vector,
                                  int16_t right_shifts);
 void WebRtcSpl_VectorBitShiftW32ToW16(int16_t* out_vector,
                                       size_t vector_length,
@@ -306,19 +265,6 @@ void WebRtcSpl_ScaleVector(const int16_t* in_vector,
                            int16_t gain,
                            size_t vector_length,
                            int16_t right_shifts);
-void WebRtcSpl_ScaleVectorWithSat(const int16_t* in_vector,
-                                  int16_t* out_vector,
-                                  int16_t gain,
-                                  size_t vector_length,
-                                  int16_t right_shifts);
-void WebRtcSpl_ScaleAndAddVectors(const int16_t* in_vector1,
-                                  int16_t gain1,
-                                  int right_shifts1,
-                                  const int16_t* in_vector2,
-                                  int16_t gain2,
-                                  int right_shifts2,
-                                  int16_t* out_vector,
-                                  size_t vector_length);
 
 // The functions (with related pointer) perform the vector operation:
 //   out_vector[k] = ((scale1 * in_vector1[k]) + (scale2 * in_vector2[k])
@@ -356,29 +302,6 @@ int WebRtcSpl_ScaleAndAddVectorsWithRoundC(const int16_t* in_vector1,
 // End: Vector scaling operations.
 
 //
-// WebRtcSpl_ReverseOrderMultArrayElements(...)
-//
-// Performs the vector operation:
-//  out_vector[n] = (in_vector[n]*window[-n])>>right_shifts
-//
-// Input:
-//      - in_vector     : Input vector
-//      - window        : Window vector (should be reversed). The pointer
-//                        should be set to the last value in the vector
-//      - right_shifts  : Number of right bit shift to be applied after the
-//                        multiplication
-//      - vector_length : Number of elements in `in_vector`
-//
-// Output:
-//      - out_vector    : Output vector (can be same as `in_vector`)
-//
-void WebRtcSpl_ReverseOrderMultArrayElements(int16_t* out_vector,
-                                             const int16_t* in_vector,
-                                             const int16_t* window,
-                                             size_t vector_length,
-                                             int16_t right_shifts);
-
-//
 // WebRtcSpl_ElementwiseVectorMult(...)
 //
 // Performs the vector operation:
@@ -399,53 +322,6 @@ void WebRtcSpl_ElementwiseVectorMult(int16_t* out_vector,
                                      const int16_t* window,
                                      size_t vector_length,
                                      int16_t right_shifts);
-
-//
-// WebRtcSpl_AddVectorsAndShift(...)
-//
-// Performs the vector operation:
-//  out_vector[k] = (in_vector1[k] + in_vector2[k])>>right_shifts
-//
-// Input:
-//      - in_vector1    : Input vector 1
-//      - in_vector2    : Input vector 2
-//      - right_shifts  : Number of right bit shift to be applied after the
-//                        multiplication
-//      - vector_length : Number of elements in `in_vector1` and `in_vector2`
-//
-// Output:
-//      - out_vector    : Output vector (can be same as `in_vector1`)
-//
-void WebRtcSpl_AddVectorsAndShift(int16_t* out_vector,
-                                  const int16_t* in_vector1,
-                                  const int16_t* in_vector2,
-                                  size_t vector_length,
-                                  int16_t right_shifts);
-
-//
-// WebRtcSpl_AddAffineVectorToVector(...)
-//
-// Adds an affine transformed vector to another vector `out_vector`, i.e,
-// performs
-//  out_vector[k] += (in_vector[k]*gain+add_constant)>>right_shifts
-//
-// Input:
-//      - in_vector     : Input vector
-//      - gain          : Gain value, used to multiply the in vector with
-//      - add_constant  : Constant value to add (usually 1<<(right_shifts-1),
-//                        but others can be used as well
-//      - right_shifts  : Number of right bit shifts (0-16)
-//      - vector_length : Number of samples in `in_vector` and `out_vector`
-//
-// Output:
-//      - out_vector    : Vector with the output
-//
-void WebRtcSpl_AddAffineVectorToVector(int16_t* out_vector,
-                                       const int16_t* in_vector,
-                                       int16_t gain,
-                                       int32_t add_constant,
-                                       int16_t right_shifts,
-                                       size_t vector_length);
 
 //
 // WebRtcSpl_AffineTransformVector(...)
@@ -575,11 +451,7 @@ void WebRtcSpl_GetHanningWindow(int16_t* window, size_t size);
 
 // Randomization functions. Implementations collected in
 // randomization_functions.c and descriptions at bottom of this file.
-int16_t WebRtcSpl_RandU(uint32_t* seed);
 int16_t WebRtcSpl_RandN(uint32_t* seed);
-int16_t WebRtcSpl_RandUArray(int16_t* vector,
-                             int16_t vector_length,
-                             uint32_t* seed);
 // End: Randomization functions.
 
 // Math functions
@@ -587,10 +459,8 @@ int32_t WebRtcSpl_Sqrt(int32_t value);
 
 // Divisions. Implementations collected in division_operations.c and
 // descriptions at bottom of this file.
-uint32_t WebRtcSpl_DivU32U16(uint32_t num, uint16_t den);
 int32_t WebRtcSpl_DivW32W16(int32_t num, int16_t den);
 int16_t WebRtcSpl_DivW32W16ResW16(int32_t num, int16_t den);
-int32_t WebRtcSpl_DivResultInQ31(int32_t num, int32_t den);
 int32_t WebRtcSpl_DivW32HiLow(int32_t num, int16_t den_hi, int16_t den_low);
 // End: Divisions.
 
@@ -837,13 +707,6 @@ typedef struct {
   int32_t S_12_24[8];
   int32_t S_24_48[8];
 } WebRtcSpl_State8khzTo48khz;
-
-void WebRtcSpl_Resample8khzTo48khz(const int16_t* in,
-                                   int16_t* out,
-                                   WebRtcSpl_State8khzTo48khz* state,
-                                   int32_t* tmpmem);
-
-void WebRtcSpl_ResetResample8khzTo48khz(WebRtcSpl_State8khzTo48khz* state);
 
 /*******************************************************************
  * resample_by_2.c

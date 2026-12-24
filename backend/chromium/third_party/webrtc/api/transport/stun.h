@@ -188,12 +188,6 @@ class StunMessage {
   bool IsLegacy() const;
 
   [[deprecated]] void SetType(int type) { type_ = static_cast<uint16_t>(type); }
-  [[deprecated]] bool SetTransactionID(absl::string_view transaction_id) {
-    if (!IsValidTransactionId(transaction_id))
-      return false;
-    SetTransactionIdForTesting(transaction_id);
-    return true;
-  }
 
   // Get a list of all of the attribute types in the "comprehension required"
   // range that were not recognized.
@@ -211,16 +205,12 @@ class StunMessage {
   // Returns the code inside the error code attribute, if present, and
   // STUN_ERROR_GLOBAL_FAILURE otherwise.
   int GetErrorCodeValue() const;
-  const StunUInt16ListAttribute* GetUnknownAttributes() const;
 
   // Takes ownership of the specified attribute and adds it to the message.
   void AddAttribute(std::unique_ptr<StunAttribute> attr);
 
   // Remove the last occurrence of an attribute.
   std::unique_ptr<StunAttribute> RemoveAttribute(int type);
-
-  // Remote all attributes and releases them.
-  void ClearAttributes();
 
   // Validates that a STUN message has a correct MESSAGE-INTEGRITY value.
   // This uses the buffered raw-format message stored by Read().
@@ -279,20 +269,11 @@ class StunMessage {
   // Creates an empty message. Overridable by derived classes.
   virtual StunMessage* CreateNew() const;
 
-  // Modify the stun magic cookie used for this STUN message.
-  // This is used for testing.
-  [[deprecated]] void SetStunMagicCookie(uint32_t val);
-
   // Change the internal transaction id. Used only for testing.
   void SetTransactionIdForTesting(absl::string_view transaction_id);
 
   // Contruct a copy of `this`.
   std::unique_ptr<StunMessage> Clone() const;
-
-  // Check if the attributes of this StunMessage equals those of `other`
-  // for all attributes that `attribute_type_mask` return true
-  bool EqualAttributes(const StunMessage* other,
-                       std::function<bool(int type)> attribute_type_mask) const;
 
   // Expose raw-buffer ValidateMessageIntegrity function for testing.
   static bool ValidateMessageIntegrityForTesting(const char* data,
@@ -362,13 +343,7 @@ class StunAttribute {
                                StunMessage* owner);
   // TODO(?): Allow these create functions to take parameters, to reduce
   // the amount of work callers need to do to initialize attributes.
-  static std::unique_ptr<StunAddressAttribute> CreateAddress(uint16_t type);
-  static std::unique_ptr<StunXorAddressAttribute> CreateXorAddress(
-      uint16_t type);
   static std::unique_ptr<StunUInt32Attribute> CreateUInt32(uint16_t type);
-  static std::unique_ptr<StunUInt64Attribute> CreateUInt64(uint16_t type);
-  static std::unique_ptr<StunByteStringAttribute> CreateByteString(
-      uint16_t type);
   static std::unique_ptr<StunUInt16ListAttribute> CreateUInt16ListAttribute(
       uint16_t type);
   static std::unique_ptr<StunErrorCodeAttribute> CreateErrorCode();
@@ -629,18 +604,6 @@ bool ComputeStunCredentialHash(const std::string& username,
                                const std::string& password,
                                std::string* hash);
 
-// Make a copy af `attribute` and return a new StunAttribute.
-//   This is useful if you don't care about what kind of attribute you
-//   are handling.
-//
-// The implementation copies by calling Write() followed by Read().
-//
-// If `tmp_buffer` is supplied this buffer will be used, otherwise
-// a buffer will created in the method.
-std::unique_ptr<StunAttribute> CopyStunAttribute(
-    const StunAttribute& attribute,
-    ByteBufferWriter* tmp_buffer_ptr = 0);
-
 // Defined in TURN RFC 5766.
 enum TurnMessageType : uint16_t {
   STUN_ALLOCATE_REQUEST = 0x0003,
@@ -761,6 +724,5 @@ class IceMessage : public StunMessage {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // API_TRANSPORT_STUN_H_

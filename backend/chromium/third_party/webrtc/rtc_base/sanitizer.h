@@ -127,21 +127,6 @@ constexpr bool IsTriviallyCopyable() {
 }  // namespace sanitizer_impl
 
 template <typename T>
-inline void AsanPoison(const T& mem) {
-  rtc_AsanPoison(mem.data(), sizeof(mem.data()[0]), mem.size());
-}
-
-template <typename T>
-inline void AsanUnpoison(const T& mem) {
-  rtc_AsanUnpoison(mem.data(), sizeof(mem.data()[0]), mem.size());
-}
-
-template <typename T>
-inline void MsanMarkUninitialized(const T& mem) {
-  rtc_MsanMarkUninitialized(mem.data(), sizeof(mem.data()[0]), mem.size());
-}
-
-template <typename T>
 inline T MsanUninitialized(T t) {
 #if RTC_HAS_MSAN
   // TODO(bugs.webrtc.org/8762): Switch to std::is_trivially_copyable when it
@@ -158,7 +143,6 @@ inline void MsanCheckInitialized(const T& mem) {
 }
 
 }  //  namespace webrtc
-
 
 #endif  // __cplusplus
 

@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #include "third_party/blink/renderer/platform/mediastream/webrtc_uma_histograms.h"
 
 #include "base/logging.h"
@@ -31,13 +30,6 @@ PerSessionWebRTCAPIMetrics* PerSessionWebRTCAPIMetrics::GetInstance() {
 void PerSessionWebRTCAPIMetrics::IncrementStreamCounter() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   ++num_streams_;
-}
-
-void PerSessionWebRTCAPIMetrics::DecrementStreamCounter() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  if (--num_streams_ == 0) {
-    ResetUsage();
-  }
 }
 
 PerSessionWebRTCAPIMetrics::PerSessionWebRTCAPIMetrics() : num_streams_(0) {

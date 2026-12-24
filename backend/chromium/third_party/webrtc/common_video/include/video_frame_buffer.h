@@ -66,18 +66,6 @@ scoped_refptr<I420ABufferInterface> WrapI420ABuffer(
     int a_stride,
     std::function<void()> no_longer_used);
 
-scoped_refptr<PlanarYuvBuffer> WrapYuvBuffer(
-    VideoFrameBuffer::Type type,
-    int width,
-    int height,
-    const uint8_t* y_plane,
-    int y_stride,
-    const uint8_t* u_plane,
-    int u_stride,
-    const uint8_t* v_plane,
-    int v_stride,
-    std::function<void()> no_longer_used);
-
 scoped_refptr<I010BufferInterface> WrapI010Buffer(
     int width,
     int height,

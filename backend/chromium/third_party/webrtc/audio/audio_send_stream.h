@@ -94,9 +94,6 @@ class AudioSendStream final : public webrtc::AudioSendStream,
   RtpState GetRtpState() const;
   const voe::ChannelSendInterface* GetChannel() const;
 
-  // Returns combined per-packet overhead.
-  size_t TestOnlyGetPerPacketOverheadBytes() const;
-
  private:
   class TimedTransport;
   // Constraints including overhead.

@@ -49,12 +49,6 @@ int32_t WebRtcAgc_ComputeDigitalGains(DigitalAgc* digitalAgcInst,
                                       int16_t lowLevelSignal,
                                       int32_t gains[11]);
 
-int32_t WebRtcAgc_ApplyDigitalGains(const int32_t gains[11],
-                                    size_t num_bands,
-                                    uint32_t FS,
-                                    const int16_t* const* in_near,
-                                    int16_t* const* out);
-
 int32_t WebRtcAgc_AddFarendToDigital(DigitalAgc* digitalAgcInst,
                                      const int16_t* inFar,
                                      size_t nrSamples);

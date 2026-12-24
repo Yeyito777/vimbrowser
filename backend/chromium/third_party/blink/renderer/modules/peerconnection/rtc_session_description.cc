@@ -94,10 +94,6 @@ ScriptObject RTCSessionDescription::toJSONForBinding(
   return result.ToScriptObject();
 }
 
-RTCSessionDescriptionPlatform* RTCSessionDescription::WebSessionDescription() {
-  return platform_session_description_.Get();
-}
-
 void RTCSessionDescription::Trace(Visitor* visitor) const {
   visitor->Trace(platform_session_description_);
   ScriptWrappable::Trace(visitor);

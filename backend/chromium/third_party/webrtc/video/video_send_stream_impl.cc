@@ -513,10 +513,6 @@ void VideoSendStreamImpl::SetCsrcs(std::span<const uint32_t> csrcs) {
   rtp_video_sender_->SetCsrcs(csrcs);
 }
 
-std::optional<float> VideoSendStreamImpl::GetPacingFactorOverride() const {
-  return configured_pacing_factor_;
-}
-
 void VideoSendStreamImpl::StopPermanentlyAndGetRtpStates(
     VideoSendStreamImpl::RtpStateMap* rtp_state_map,
     VideoSendStreamImpl::RtpPayloadStateMap* payload_state_map) {

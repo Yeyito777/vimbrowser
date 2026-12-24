@@ -46,7 +46,6 @@ class PLATFORM_EXPORT RtcDtmfSenderHandler final {
   ~RtcDtmfSenderHandler();
 
   void SetClient(RtcDtmfSenderHandler::Client* client);
-  String CurrentToneBuffer();
   bool CanInsertDTMF();
   bool InsertDTMF(const String& tones, int duration, int inter_tone_gap);
 

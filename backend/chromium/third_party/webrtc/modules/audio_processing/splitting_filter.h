@@ -59,7 +59,6 @@ class SplittingFilter {
                           ChannelBuffer<float>* bands);
   void ThreeBandsSynthesis(const ChannelBuffer<float>* bands,
                            ChannelBuffer<float>* data);
-  void InitBuffers();
 
   const size_t num_bands_;
   std::vector<TwoBandsStates> two_bands_states_;

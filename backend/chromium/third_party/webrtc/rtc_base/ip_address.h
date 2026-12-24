@@ -107,10 +107,6 @@ class RTC_EXPORT IPAddress {
   // Returns the same address if this isn't a mapped address.
   IPAddress Normalized() const;
 
-  // Returns this address as an IPv6 address.
-  // Maps v4 addresses (as ::ffff:a.b.c.d), returns v6 addresses unchanged.
-  IPAddress AsIPv6Address() const;
-
   // For socketaddress' benefit. Returns the IP in host byte order.
   uint32_t v4AddressAsHostOrderInteger() const;
 
@@ -157,7 +153,6 @@ class RTC_EXPORT InterfaceAddress : public IPAddress {
   int ipv6_flags_;
 };
 
-bool IPFromAddrInfo(struct addrinfo* info, IPAddress* out);
 RTC_EXPORT bool IPFromString(absl::string_view str, IPAddress* out);
 RTC_EXPORT bool IPFromString(absl::string_view str,
                              int flags,
@@ -193,14 +188,6 @@ int IPAddressPrecedence(const IPAddress& ip);
 
 // Returns 'ip' truncated to be 'length' bits long.
 RTC_EXPORT IPAddress TruncateIP(const IPAddress& ip, int length);
-
-IPAddress GetLoopbackIP(int family);
-IPAddress GetAnyIP(int family);
-
-// Returns the number of contiguously set bits, counting from the MSB in network
-// byte order, in this IPAddress. Bits after the first 0 encountered are not
-// counted.
-int CountIPMaskBits(const IPAddress& mask);
 
 }  //  namespace webrtc
 

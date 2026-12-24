@@ -75,16 +75,6 @@ class FullScreenWindowDetector
       DesktopCapturer::SourceId original_source_id,
       FunctionView<bool(DesktopCapturer::SourceList*)> get_sources);
 
-  void SetEditorWasFoundForChosenSlideShow();
-  static scoped_refptr<FullScreenWindowDetector>
-  CreateFullScreenWindowDetector();
-
-  // Used for tests.
-  void CreateFullScreenApplicationHandlerForTest(
-      DesktopCapturer::SourceId source_id,
-      bool fullscreen_slide_show_started_after_capture_start,
-      bool use_heuristic_for_finding_editor);
-
  protected:
   std::unique_ptr<FullScreenApplicationHandler> app_handler_;
 

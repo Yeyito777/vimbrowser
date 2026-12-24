@@ -136,27 +136,6 @@ int32_t WebRtcSpl_MinValueW32C(const int32_t* vector, size_t length) {
   return minimum;
 }
 
-// Index of maximum absolute value in a word16 vector.
-size_t WebRtcSpl_MaxAbsIndexW16(const int16_t* vector, size_t length) {
-  // Use type int for local variables, to accomodate the value of abs(-32768).
-
-  size_t i = 0, index = 0;
-  int absolute = 0, maximum = 0;
-
-  RTC_DCHECK_GT(length, 0);
-
-  for (i = 0; i < length; i++) {
-    absolute = abs((int)vector[i]);
-
-    if (absolute > maximum) {
-      maximum = absolute;
-      index = i;
-    }
-  }
-
-  return index;
-}
-
 int16_t WebRtcSpl_MaxAbsElementW16(const int16_t* vector, size_t length) {
   int16_t min_val, max_val;
   WebRtcSpl_MinMaxW16(vector, length, &min_val, &max_val);
@@ -193,40 +172,6 @@ size_t WebRtcSpl_MaxIndexW32(const int32_t* vector, size_t length) {
   for (i = 0; i < length; i++) {
     if (vector[i] > maximum) {
       maximum = vector[i];
-      index = i;
-    }
-  }
-
-  return index;
-}
-
-// Index of minimum value in a word16 vector.
-size_t WebRtcSpl_MinIndexW16(const int16_t* vector, size_t length) {
-  size_t i = 0, index = 0;
-  int16_t minimum = WEBRTC_SPL_WORD16_MAX;
-
-  RTC_DCHECK_GT(length, 0);
-
-  for (i = 0; i < length; i++) {
-    if (vector[i] < minimum) {
-      minimum = vector[i];
-      index = i;
-    }
-  }
-
-  return index;
-}
-
-// Index of minimum value in a word32 vector.
-size_t WebRtcSpl_MinIndexW32(const int32_t* vector, size_t length) {
-  size_t i = 0, index = 0;
-  int32_t minimum = WEBRTC_SPL_WORD32_MAX;
-
-  RTC_DCHECK_GT(length, 0);
-
-  for (i = 0; i < length; i++) {
-    if (vector[i] < minimum) {
-      minimum = vector[i];
       index = i;
     }
   }

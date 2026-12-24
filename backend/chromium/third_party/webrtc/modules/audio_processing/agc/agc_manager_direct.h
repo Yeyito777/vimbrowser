@@ -106,14 +106,6 @@ class AgcManagerDirect final {
   // chosen.
   std::optional<int> GetDigitalCompressionGain();
 
-  // Returns true if clipping prediction is enabled.
-  bool clipping_predictor_enabled() const { return !!clipping_predictor_; }
-
-  // Returns true if clipping prediction is used to adjust the input volume.
-  bool use_clipping_predictor_step() const {
-    return use_clipping_predictor_step_;
-  }
-
  private:
   friend class AgcManagerDirectTestHelper;
 

@@ -71,14 +71,6 @@ class PacketBuffer {
   // PacketBuffer::kOK otherwise.
   virtual int NextTimestamp(uint32_t* next_timestamp) const;
 
-  // Gets the timestamp for the first packet in the buffer with a timestamp no
-  // lower than the input limit `timestamp`. The result is written to the output
-  // variable `next_timestamp`.
-  // Returns PacketBuffer::kBufferEmpty if the buffer is empty,
-  // PacketBuffer::kOK otherwise.
-  virtual int NextHigherTimestamp(uint32_t timestamp,
-                                  uint32_t* next_timestamp) const;
-
   // Returns a (constant) pointer to the first packet in the buffer. Returns
   // NULL if the buffer is empty.
   virtual const Packet* PeekNextPacket() const;

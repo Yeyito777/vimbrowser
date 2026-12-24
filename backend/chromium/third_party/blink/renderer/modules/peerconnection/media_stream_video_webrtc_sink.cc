@@ -291,9 +291,4 @@ void MediaStreamVideoWebRtcSink::OnVideoConstraintsChanged(
       webrtc::VideoTrackSourceConstraints{min_fps, max_fps});
 }
 
-std::optional<bool> MediaStreamVideoWebRtcSink::SourceNeedsDenoisingForTesting()
-    const {
-  return video_source_->needs_denoising();
-}
-
 }  // namespace blink
