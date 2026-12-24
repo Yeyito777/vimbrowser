@@ -33,6 +33,7 @@
 #include "content/public/browser/download_manager.h"
 #include "content/public/browser/download_request_utils.h"
 #include "content/public/browser/file_select_listener.h"
+#include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/render_view_host.h"
 #include "content/public/browser/render_widget_host.h"
@@ -1059,7 +1060,8 @@ void CefBrowserHostBase::LoadMainFrameURL(
     return;
   }
 
-  if (Navigate(params)) {
+  // A page that navigates must not take the focus from the browser's own UI.
+  if (Navigate(params) && !params.is_renderer_initiated) {
     OnSetFocus(FOCUS_SOURCE_NAVIGATION);
   }
 }
@@ -1095,13 +1097,18 @@ bool CefBrowserHostBase::Navigate(const content::OpenURLParams& params) {
   CEF_REQUIRE_UIT();
   auto web_contents = GetWebContents();
   if (web_contents) {
-    GURL gurl = params.url;
-    if (!url_util::FixupGURL(gurl)) {
+    // A navigation of a frame that has gone since must not load in the page.
+    if (params.frame_tree_node_id &&
+        !web_contents->UnsafeFindFrameByFrameTreeNodeId(
+            params.frame_tree_node_id)) {
+      return false;
+    }
+    content::NavigationController::LoadURLParams load(params);
+    if (!url_util::FixupGURL(load.url)) {
       return false;
     }
 
-    web_contents->GetController().LoadURL(
-        gurl, params.referrer, params.transition, params.extra_headers);
+    web_contents->GetController().LoadURLWithParams(load);
     return true;
   }
   return false;

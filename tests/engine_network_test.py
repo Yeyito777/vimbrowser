@@ -27,7 +27,10 @@ AGENT = """const answer = e => fetch(e.data).then(r => r.text(), () => 'failed')
 SCRIPTS = {
     "/worker.js": AGENT + "onmessage = answer;",
     "/shared.js": AGENT + "onconnect = e => { e.ports[0].onmessage = answer; };",
-    "/service.js": AGENT + "onmessage = e => e.waitUntil(answer(e));",
+    "/service.js": AGENT + """onmessage = e => e.waitUntil(e.data.navigate
+        ? clients.matchAll({includeUncontrolled: true}).then(all => all
+            .find(client => client.url.endsWith(e.data.navigate)).navigate(e.data.to))
+        : answer(e));""",
 }
 PEERS = "page frame framed_worker worker shared service".split()
 
@@ -546,6 +549,42 @@ def restart_network_process(b, tab):
     assert network_process().pid != old.pid
 
 
+def verify_client_navigation(b, server, root):
+    """A service worker can navigate a frame without touching the page around
+    it. When it navigates the page, the request is the worker's, not the user's."""
+    tab = b.json("open-background-tab", root + "/page?clients")["tabs"][-1]["id"]
+    until(lambda: b.js(tab, "document.title") == "Loopback", "clients page")
+    # The worker controls only pages loaded after it started.
+    b.js(tab, """(async () => {
+        await navigator.serviceWorker.register('/service.js', {scope: '/page'});
+        window.worker = (await navigator.serviceWorker.ready).active;
+        const frame = document.createElement('iframe');
+        frame.src = '/page?inner';
+        const loaded = new Promise(done => frame.onload = done);
+        document.body.append(frame);
+        await loaded;
+        worker.postMessage({navigate: '/page?inner', to: '/page?moved'});
+    })(); 1""")
+    places = lambda: b.js(tab, """location.search +
+        (frames[0] ? frames[0].location.search : '')""")
+    until(lambda: "?moved" in places(), "navigated frame")
+    assert places() == "?clients?moved", places()
+    server.headers.pop("client", None)
+    b.js(tab, """frames[0].navigator.serviceWorker.controller.postMessage(
+        {navigate: '/page?moved', to: '/headers?client'}); 1""")
+    until(lambda: "client" in server.headers, "frame's request")
+    assert server.headers["client"]["sec-fetch-dest"] == "iframe", server.headers["client"]
+    controlled = b.json("open-background-tab", root + "/page?controlled")["tabs"][-1]["id"]
+    until(lambda: b.js(controlled, "document.title") == "Loopback", "controlled page")
+    server.headers.pop("client", None)
+    b.js(controlled, """navigator.serviceWorker.controller.postMessage(
+        {navigate: '/page?controlled', to: '/headers?client'}); 1""")
+    until(lambda: "client" in server.headers, "page's request")
+    seen = server.headers["client"]
+    assert (seen["sec-fetch-dest"], seen["sec-fetch-site"]) == (
+        "document", "same-origin"), seen
+
+
 def verify_written_cookies(b, tab, url):
     """A request carries the cookie its page has just written, even when the
     write is the first thing the page asks of a new network process. Such a
@@ -790,6 +829,7 @@ def run(binary, wrap):
             verify_record(b, tab, root, net)
             verify_wait(b, tab, server, root, net)
             verify_paths(b, server, root)
+            verify_client_navigation(b, server, root)
             verify_unloadable(b, tab, root, net)
             if wrap:
                 count = 1008

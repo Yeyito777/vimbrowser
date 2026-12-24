@@ -277,8 +277,7 @@ content::WebContents* CefBrowserHostBase::OpenURLFromTab(
     return nullptr;
   }
 
-  // Start a navigation in the current browser that will result in the
-  // creation of a new render process.
+  // Navigate this browser, or the frame of it that |params| names.
   // TODO: Do something with |navigation_handle_callback|.
   LoadMainFrameURL(params);
   return web_contents();
