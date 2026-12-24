@@ -92,17 +92,6 @@ class FirstPartySetsPolicyService : public KeyedService {
   // KeyedService:
   void Shutdown() override;
 
-  // Invokes `callback` when the first call to `Init` has fully completed, i.e.
-  // when this instance first receives its config. If this instance has already
-  // received its config, this immediately invokes `callback`.
-  //
-  // This is intended as a workaround for the inability to use a test-only
-  // factory for FirstPartySetsPolicyService instances in tests, so every
-  // instance calls into the prod logic to eagerly initialize itself. This
-  // method allows tests to wait for that eager initialization to complete, then
-  // reset state, and re-run initialization via `Init`.
-  void WaitForFirstInitCompleteForTesting(base::OnceClosure callback);
-
   // Exposes `Init` for use in tests.
   void InitForTesting();
 
@@ -156,12 +145,6 @@ class FirstPartySetsPolicyService : public KeyedService {
   bool ForEachEffectiveSetEntry(
       base::FunctionRef<bool(const net::SchemefulSite&,
                              const net::FirstPartySetEntry&)> f) const;
-
-  // Checks if ownership of `site` is managed by an enterprise.
-  //
-  // Note: this doesn't consider `site` as managed if it was removed by an
-  // enterprise using policy.
-  bool IsSiteInManagedSet(const net::SchemefulSite& site) const;
 
   content::BrowserContext* browser_context() const {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);

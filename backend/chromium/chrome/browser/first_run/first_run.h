@@ -43,38 +43,10 @@ enum ProcessInitialPreferencesResult {
   EULA_EXIT_NOW,          // Should immediately exit due to EULA flow.
 };
 
-// See ProcessInitialPreferences for more info about this structure.
-struct MasterPrefs {
-  MasterPrefs();
-  ~MasterPrefs();
-
-  // TODO(macourteau): as part of the initial preferences refactoring effort,
-  // remove items from here which are being stored temporarily only to be later
-  // dumped into local_state. Also see related TODO in chrome_browser_main.cc.
-
-  bool make_chrome_default_for_user = false;
-  std::vector<GURL> new_tabs;
-  std::vector<GURL> bookmarks;
-  std::string import_bookmarks_path;
-  std::string suppress_default_browser_prompt_for_version;
-  base::DictValue import_bookmarks_dict;
-#if BUILDFLAG(IS_MAC)
-  bool confirm_to_quit;
-#endif
-#if BUILDFLAG(IS_LINUX)
-  bool eula_required = false;
-#endif
-};
-
 // Returns true if Chrome should behave as if this is the first time Chrome is
 // run for this user.
 bool IsChromeFirstRun();
 
-#if BUILDFLAG(IS_MAC)
-// Returns true if |command_line|'s switches explicitly specify that first run
-// should be suppressed in the current run.
-bool IsFirstRunSuppressed(const base::CommandLine& command_line);
-#endif
 
 // Creates the first run sentinel if needed. This should only be called after
 // the process singleton has been grabbed by the current process.
@@ -88,31 +60,10 @@ base::Time GetFirstRunSentinelCreationTime();
 // This is needed for unit tests which are runned in the same process.
 void ResetCachedSentinelDataForTesting();
 
-// Set a initial preferences file path that overrides platform defaults.
-void SetInitialPrefsPathForTesting(const base::FilePath& master_prefs);
-
 // Loads initial preferences from the initial preference file into the installer
 // initial preferences. Returns the pointer to installer::InitialPreferences
 // object if successful; otherwise, returns nullptr.
 std::unique_ptr<installer::InitialPreferences> LoadInitialPrefs();
-
-// The master_preferences is a JSON file with the same entries as the
-// 'Default\Preferences' file. This function locates this file from a standard
-// location, processes it, and uses its content to initialize the preferences
-// for the profile pointed to by |user_data_dir|. After processing the file,
-// this function returns a value from the ProcessInitialPreferencesResult enum,
-// indicating whether the first run flow should be shown, skipped, or whether
-// the browser should exit.
-//
-// This function overwrites any existing Preferences file and is only meant to
-// be invoked on first run.
-//
-// See chrome/installer/util/initial_preferences.h for a description of
-// 'master_preferences' file.
-ProcessInitialPreferencesResult ProcessInitialPreferences(
-    const base::FilePath& user_data_dir,
-    std::unique_ptr<installer::InitialPreferences> initial_prefs,
-    MasterPrefs* out_prefs);
 
 #if BUILDFLAG(IS_LINUX)
 // Shows the EULA dialog if required. Returns true if the EULA is accepted

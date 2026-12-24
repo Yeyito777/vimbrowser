@@ -161,24 +161,9 @@ AcceleratorsCocoa::AcceleratorsCocoa() {
 
 AcceleratorsCocoa::~AcceleratorsCocoa() {}
 
-// static
-void AcceleratorsCocoa::CreateForPWA(bool flag) {
-  is_for_pwa = flag;
-
-  if (singleton_exists) {
-    GetInstance()->accelerators_[IDC_CLOSE_WINDOW] =
-        AcceleratorForCloseWindow();
-  }
-}
-
 AcceleratorsCocoa* AcceleratorsCocoa::GetInstance() {
   singleton_exists = true;
 
   return base::Singleton<AcceleratorsCocoa>::get();
 }
 
-const ui::Accelerator* AcceleratorsCocoa::GetAcceleratorForCommand(
-    int command_id) {
-  AcceleratorMap::iterator it = accelerators_.find(command_id);
-  return it != accelerators_.end() ? &it->second : NULL;
-}

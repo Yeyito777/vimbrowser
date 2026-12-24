@@ -37,8 +37,7 @@ class ChromeContentRendererClientCef : public ChromeContentRendererClient {
   void RenderThreadStarted() override;
   void RenderFrameCreated(content::RenderFrame* render_frame) override;
   void WebViewCreated(blink::WebView* web_view,
-                      bool was_created_by_renderer,
-                      const url::Origin* outermost_origin) override;
+                      bool was_created_by_renderer) override;
 
  private:
   scoped_refptr<base::SingleThreadTaskRunner> render_task_runner_;

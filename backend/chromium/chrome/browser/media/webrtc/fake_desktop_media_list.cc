@@ -63,8 +63,6 @@ void FakeDesktopMediaList::SetSourcePreview(int index, gfx::ImageSkia preview) {
   observer_->OnSourcePreviewChanged(index);
 }
 
-void FakeDesktopMediaList::SetUpdatePeriod(base::TimeDelta period) {}
-
 void FakeDesktopMediaList::SetThumbnailSize(const gfx::Size& thumbnail_size) {}
 
 void FakeDesktopMediaList::SetViewDialogWindowId(

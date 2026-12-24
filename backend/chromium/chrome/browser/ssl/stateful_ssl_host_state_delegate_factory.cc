@@ -35,12 +35,6 @@ StatefulSSLHostStateDelegateFactory::GetInstance() {
   return instance.get();
 }
 
-// static
-BrowserContextKeyedServiceFactory::TestingFactory
-StatefulSSLHostStateDelegateFactory::GetDefaultFactoryForTesting() {
-  return base::BindRepeating(&BuildStatefulSSLHostStateDelegate);
-}
-
 StatefulSSLHostStateDelegateFactory::StatefulSSLHostStateDelegateFactory()
     : ProfileKeyedServiceFactory(
           "StatefulSSLHostStateDelegate",

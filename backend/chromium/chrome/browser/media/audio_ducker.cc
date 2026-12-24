@@ -20,18 +20,6 @@ AudioDucker::~AudioDucker() {
   StopDuckingOtherAudio();
 }
 
-bool AudioDucker::StartDuckingOtherAudio() {
-  if (ducking_state_ == AudioDuckingState::kDucking) {
-    return true;
-  }
-  if (!BindToAudioFocusManagerIfNecessary()) {
-    return false;
-  }
-  StartDuckingImpl();
-  ducking_state_ = AudioDuckingState::kDucking;
-  return true;
-}
-
 bool AudioDucker::StopDuckingOtherAudio() {
   if (ducking_state_ == AudioDuckingState::kNoDucking) {
     return true;

@@ -45,12 +45,8 @@ class ChromeZoomLevelPrefs : public content::ZoomLevelDelegate {
 
   ~ChromeZoomLevelPrefs() override;
 
-  static std::string GetPartitionKeyForTesting(
-      const base::FilePath& relative_path);
-
   void SetDefaultZoomLevelPref(double level);
   double GetDefaultZoomLevelPref() const;
-  double GetDefaultZoomFactor() const;
   base::CallbackListSubscription RegisterDefaultZoomLevelCallback(
       base::RepeatingClosure callback);
 

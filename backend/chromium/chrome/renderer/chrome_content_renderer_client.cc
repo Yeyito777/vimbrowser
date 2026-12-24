@@ -308,18 +308,9 @@ void ChromeContentRendererClient::RenderFrameCreated(
   // vimbrowser: no commerce page extractor (shopping is not built).
 }
 
-void ChromeContentRendererClient::WebViewCreated(
-    blink::WebView* web_view,
-    bool was_created_by_renderer,
-    const url::Origin* outermost_origin) {
+void ChromeContentRendererClient::WebViewCreated(blink::WebView* web_view,
+                                                 bool was_created_by_renderer) {
   new prerender::NoStatePrefetchClient(web_view);
-
-}
-
-SkBitmap* ChromeContentRendererClient::GetSadPluginBitmap() {
-  return const_cast<SkBitmap*>(ui::ResourceBundle::GetSharedInstance()
-                                   .GetImageNamed(IDR_SAD_PLUGIN)
-                                   .ToSkBitmap());
 }
 
 SkBitmap* ChromeContentRendererClient::GetSadWebViewBitmap() {

@@ -15,7 +15,4 @@ interface NetErrorPageSupport {
   [EnableIf=enable_offline_pages]
   SetIsShowingDownloadButtonInErrorPage(bool showing_download_button);
 
-  // Called to show the captive portal signin page.
-  [EnableIf=is_chromeos]
-  ShowPortalSignin();
 };

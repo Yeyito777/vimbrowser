@@ -35,15 +35,6 @@ CEF_LABEL_BUTTON_VIEW_T class CefLabelButtonView : public CEF_BUTTON_VIEW_D {
     ParentClass::SetFontList(gfx::FontList(view_util::kDefaultFontList));
   }
 
-  // Returns the CefLabelButton associated with this view. See comments on
-  // CefViewView::GetCefView.
-  CefRefPtr<CefLabelButton> GetCefLabelButton() const {
-    CefRefPtr<CefLabelButton> label_button =
-        ParentClass::GetCefButton()->AsLabelButton();
-    DCHECK(label_button);
-    return label_button;
-  }
-
   // CefViewView methods:
   bool HasMinimumSize() const override { return true; }
 };

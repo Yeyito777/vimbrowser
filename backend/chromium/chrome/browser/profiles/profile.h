@@ -85,12 +85,6 @@ class Profile : public content::BrowserContext {
     // Creates a unique OTR profile id to be used for DevTools browser contexts.
     static OTRProfileID CreateUniqueForDevTools();
 
-    // Creates a unique OTR profile id to be used for media router.
-    static OTRProfileID CreateUniqueForMediaRouter();
-
-    // Creates a unique OTR profile id for tests.
-    static OTRProfileID CreateUniqueForTesting();
-
     friend constexpr bool operator==(const OTRProfileID&,
                                      const OTRProfileID&) = default;
     friend constexpr auto operator<=>(const OTRProfileID&,
@@ -228,12 +222,6 @@ class Profile : public content::BrowserContext {
   // True if an OffTheRecord profile with given id exists.
   virtual bool HasOffTheRecordProfile(const OTRProfileID& otr_profile_id) = 0;
 
-  // Returns true if the profile has any OffTheRecord profiles.
-  virtual bool HasAnyOffTheRecordProfile() = 0;
-
-  // True if the primary OffTheRecord profile exists.
-  bool HasPrimaryOTRProfile();
-
   // Return the original "recording" profile. This method returns this if the
   // profile is not OffTheRecord.
   virtual Profile* GetOriginalProfile() = 0;
@@ -262,10 +250,6 @@ class Profile : public content::BrowserContext {
   // level and the per-host zoom levels for this user profile.
   // TODO(wjmaclean): Remove this when HostZoomMap migrates to StoragePartition.
   virtual ChromeZoomLevelPrefs* GetZoomLevelPrefs();
-
-  // Gives a read-only view of prefs that can be used even if there's no OTR
-  // profile at the moment (i.e. HasOffTheRecordProfile is false).
-  virtual PrefService* GetReadOnlyOffTheRecordPrefs();
 
   // Returns the main URLLoaderFactory.
   virtual scoped_refptr<network::SharedURLLoaderFactory>
@@ -334,40 +318,12 @@ class Profile : public content::BrowserContext {
     return profile_type_ == profile_metrics::BrowserProfileType::kSystem;
   }
 
-  // Returns true if this OffTheRecord profile was created via the
-  // "createBrowsingContext" Chrome DevTools Protocol command.
-  bool IsDevToolsOTRProfile() const;
-
   bool CanUseDiskWhenOffTheRecord() override;
-
-  // Did the user restore the last session? This is set by SessionRestore.
-  void set_restored_last_session(bool restored_last_session) {
-    restored_last_session_ = restored_last_session;
-  }
-  bool restored_last_session() const {
-    return restored_last_session_;
-  }
 
   // Returns whether session cookies are restored and saved. The value is
   // ignored for in-memory profiles.
   virtual bool ShouldRestoreOldSessionCookies();
   virtual bool ShouldPersistSessionCookies() const;
-
-  // Stop sending accessibility events until ResumeAccessibilityEvents().
-  // Calls to Pause nest; no events will be sent until the number of
-  // Resume calls matches the number of Pause calls received.
-  void PauseAccessibilityEvents() {
-    accessibility_pause_level_++;
-  }
-
-  void ResumeAccessibilityEvents() {
-    DCHECK_GT(accessibility_pause_level_, 0);
-    accessibility_pause_level_--;
-  }
-
-  bool ShouldSendAccessibilityEvents() {
-    return 0 == accessibility_pause_level_;
-  }
 
   // Returns whether the profile is new.  A profile is new if the browser has
   // not been shut down since the profile was created.
@@ -378,14 +334,8 @@ class Profile : public content::BrowserContext {
   // destroyed by ProfileDestroyer, but in tests, some are not.
   void MaybeSendDestroyedNotification();
 
-  // Convenience method to retrieve the default zoom level for the default
-  // storage partition.
-  double GetDefaultZoomLevelForProfile();
-
   // Wipes all data for this profile.
   void Wipe();
-
-  virtual void SetCreationTimeForTesting(base::Time creation_time) = 0;
 
   virtual void RecordPrimaryMainFrameNavigation() = 0;
 
@@ -408,29 +358,14 @@ class Profile : public content::BrowserContext {
   // Returns whether the user has signed in this profile to an account.
   virtual bool IsSignedIn() = 0;
 
-  void set_allows_browser_windows_for_testing(bool allows_browser_windows) {
-    allows_browser_windows_for_testing_ = allows_browser_windows;
-  }
-
   const std::optional<OTRProfileID> otr_profile_id_;
 
  private:
   const profile_metrics::BrowserProfileType profile_type_;
-  bool restored_last_session_ = false;
 
   // Used to prevent the notification that this Profile is destroyed from
   // being sent twice.
   bool sent_destroyed_notification_ = false;
-
-  // Accessibility events will only be propagated when the pause
-  // level is zero.  PauseAccessibilityEvents and ResumeAccessibilityEvents
-  // increment and decrement the level, respectively, rather than set it to
-  // true or false, so that calls can be nested.
-  int accessibility_pause_level_ = 0;
-
-  // Optional test param that allows tests to override the behavior of
-  // `AllowsBrowserWindows()`
-  std::optional<bool> allows_browser_windows_for_testing_;
 
   base::ObserverList<ProfileObserver,
                      /*check_empty=*/true,
@@ -438,11 +373,6 @@ class Profile : public content::BrowserContext {
       observers_;
 
   base::WeakPtrFactory<Profile> weak_factory_{this};
-};
-
-// The comparator for profile pointers as key in a map.
-struct ProfileCompare {
-  bool operator()(Profile* a, Profile* b) const;
 };
 
 std::ostream& operator<<(std::ostream& out,

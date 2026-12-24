@@ -116,11 +116,6 @@ class HttpAuthCoordinator {
     base::WeakPtr<Flow> GetWeakPtr();
 
    private:
-    // Called by the extension subsystem with a response from the extension.
-    void OnExtensionResponse(
-        const std::optional<net::AuthCredentials>& credentials,
-        bool should_cancel);
-
     // Called by LoginHandler when credentials are obtained or cancelled.
     void OnCredentials(const std::optional<net::AuthCredentials>& credentials);
 

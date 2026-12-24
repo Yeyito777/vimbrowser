@@ -163,64 +163,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   gfx::Rect GetHangUpButtonBounds();
   gfx::Rect GetProgressViewBounds();
 
-  PlaybackImageButton* play_pause_controls_view_for_testing() const;
-  SimpleOverlayWindowImageButton* replay_10_seconds_button_for_testing() const;
-  SimpleOverlayWindowImageButton* forward_10_seconds_button_for_testing() const;
-  SimpleOverlayWindowImageButton* next_track_controls_view_for_testing() const;
-  SimpleOverlayWindowImageButton* previous_track_controls_view_for_testing()
-      const;
-  ToggleMicrophoneButton* toggle_microphone_button_for_testing() const;
-  ToggleCameraButton* toggle_camera_button_for_testing() const;
-  HangUpButton* hang_up_button_for_testing() const;
-  global_media_controls::MediaProgressView* progress_view_for_testing() const;
-  views::Label* timestamp_for_testing() const;
-  views::Label* live_status_for_testing() const;
-  views::ImageView* favicon_view_for_testing() const;
-  views::Label* origin_for_testing() const;
-  CloseImageButton* close_button_for_testing() const;
-  OverlayWindowMinimizeButton* minimize_button_for_testing() const;
-  OverlayWindowBackToTabButton* back_to_tab_button_for_testing() const;
-  gfx::Point close_image_position_for_testing() const;
-  gfx::Point resize_handle_position_for_testing() const;
-  PlaybackState playback_state_for_testing() const;
-  ui::Layer* video_layer_for_testing() const;
-  views::View* window_background_view_for_testing() const {
-    return window_background_view_;
-  }
-  views::View* playback_controls_container_for_testing() const {
-    return playback_controls_container_view_;
-  }
-  views::View* title_view_for_testing() const;
-  views::View* controls_top_scrim_view_for_testing() const;
-  base::OneShotTimer& initial_title_hide_timer_for_testing();
-
-  void ForceControlsVisibleForTesting(
-      bool controls_visible,
-      std::optional<bool> title_and_scrim_visible = std::nullopt);
-  void StopForcingControlsVisibleForTesting();
-
-  void FireEnableControlsAfterMoveTimerForTesting();
-
-  PictureInPictureWidgetFadeAnimator* get_fade_animator_for_testing() {
-    return fade_animator_.get();
-  }
-
-  // Determines whether a layout of the window controls has been scheduled but
-  // is not done yet.
-  bool IsLayoutPendingForTesting() const;
-
-  void set_minimum_size_for_testing(const gfx::Size& min_size) {
-    min_size_ = min_size;
-  }
-
-  void set_meets_user_interaction_for_testing(bool meets_user_interaction) {
-    meets_user_interaction_ = meets_user_interaction;
-  }
-
-  void FinishTuckAnimationForTesting();
-
-  bool AreTitleAndScrimVisibleForTesting() const;
-
  protected:
   explicit VideoOverlayWindowViews(
       content::VideoPictureInPictureWindowController* controller);
@@ -274,27 +216,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   // |video_view_| from its parent frame sink if the frame sink hierarchy has
   // been registered before.
   void MaybeUnregisterFrameSinkHierarchy();
-
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  enum class OverlayWindowControl {
-    kBackToTab = 0,
-    kMuteDeprecated,
-    kSkipAd,
-    kClose,
-    kPlayPause,
-    kNextTrack,
-    kPreviousTrack,
-    kToggleMicrophone,
-    kToggleCamera,
-    kHangUp,
-    kPreviousSlide,
-    kNextSlide,
-    kMinimize,
-    kMaxValue = kMinimize
-  };
-  void RecordButtonPressed(OverlayWindowControl);
-  void RecordTapGesture(OverlayWindowControl);
 
   // Re-enables controls after moving. Controls are hidden while the pip window
   // is in motion. This will change the move status and set the control

@@ -27,11 +27,6 @@ void PlatformNotificationServiceImpl::Shutdown() {
   profile_ = nullptr;
 }
 
-bool PlatformNotificationServiceImpl::WasClosedProgrammatically(
-    const std::string& notification_id) {
-  return false;
-}
-
 void PlatformNotificationServiceImpl::DisplayNotification(
     const std::string& notification_id,
     const GURL& origin,
@@ -64,10 +59,6 @@ void PlatformNotificationServiceImpl::GetDisplayedNotificationsForOrigin(
 }
 
 void PlatformNotificationServiceImpl::ScheduleTrigger(base::Time timestamp) {}
-
-base::Time PlatformNotificationServiceImpl::ReadNextTriggerTimestamp() {
-  return base::Time::Max();
-}
 
 int64_t PlatformNotificationServiceImpl::ReadNextPersistentNotificationId() {
   if (!profile_)

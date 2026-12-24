@@ -27,10 +27,6 @@ class ChromeRLZTrackerDelegate : public rlz::RLZTrackerDelegate {
 
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
-  static bool IsGoogleDefaultSearch(Profile* profile);
-  static bool IsGoogleHomepage(Profile* profile);
-  static bool IsGoogleInStartpages(Profile* profile);
-
   // RLZTrackerDelegate implementation.
   void Cleanup() override;
   bool IsOnUIThread() override;

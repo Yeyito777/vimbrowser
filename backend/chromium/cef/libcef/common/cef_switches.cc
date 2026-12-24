@@ -43,16 +43,11 @@ const char kDisableJavascriptCloseWindows[] =
 const char kDisableJavascriptAccessClipboard[] =
     "disable-javascript-access-clipboard";
 
-// Disable DOM paste via JavaScript execCommand("paste").
-const char kDisableJavascriptDomPaste[] = "disable-javascript-dom-paste";
 
 // Allow universal access from file URLs.
 const char kAllowUniversalAccessFromFileUrls[] =
     "allow-universal-access-from-files";
 
-// Disable loading of images from the network. A cached image will still be
-// rendered if requested.
-const char kDisableImageLoading[] = "disable-image-loading";
 
 // Shrink stand-alone images to fit.
 const char kImageShrinkStandaloneToFit[] = "image-shrink-standalone-to-fit";
@@ -60,8 +55,6 @@ const char kImageShrinkStandaloneToFit[] = "image-shrink-standalone-to-fit";
 // Disable resizing of text areas.
 const char kDisableTextAreaResize[] = "disable-text-area-resize";
 
-// Disable using the tab key to advance focus to links.
-const char kDisableTabToLinks[] = "disable-tab-to-links";
 
 // Persist session cookies.
 const char kPersistSessionCookies[] = "persist-session-cookies";
@@ -69,23 +62,11 @@ const char kPersistSessionCookies[] = "persist-session-cookies";
 // Enable media (WebRTC audio/video) streaming.
 const char kEnableMediaStream[] = "enable-media-stream";
 
-// Enable speech input (x-webkit-speech).
-const char kEnableSpeechInput[] = "enable-speech-input";
 
-// Enable the speech input profanity filter.
-const char kEnableProfanityFilter[] = "enable-profanity-filter";
 
-// Disable scroll bounce (rubber-banding) on OS X Lion and newer.
-const char kDisableScrollBounce[] = "disable-scroll-bounce";
 
-// Disable the PDF extension.
-const char kDisablePdfExtension[] = "disable-pdf-extension";
 
-// Enable print preview.
-const char kEnablePrintPreview[] = "enable-print-preview";
 
-// File used for logging DevTools protocol messages.
-const char kDevToolsProtocolLogFile[] = "devtools-protocol-log-file";
 
 // Delegate all login requests to the client GetAuthCredentials callback.
 const char kDisableChromeLoginPrompt[] = "disable-chrome-login-prompt";

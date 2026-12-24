@@ -139,15 +139,6 @@ bool SessionStartupPref::URLsAreManaged(const PrefService* prefs) {
 }
 
 // static
-bool SessionStartupPref::TypeHasRecommendedValue(const PrefService* prefs) {
-  DCHECK(prefs);
-  const PrefService::Preference* pref_restore =
-      prefs->FindPreference(prefs::kRestoreOnStartup);
-  DCHECK(pref_restore);
-  return pref_restore->GetRecommendedValue() != nullptr;
-}
-
-// static
 bool SessionStartupPref::TypeIsDefault(const PrefService* prefs) {
   DCHECK(prefs);
   const PrefService::Preference* pref_restore =
@@ -185,13 +176,3 @@ bool SessionStartupPref::ShouldOpenUrls() const {
   return type == URLS || type == LAST_AND_URLS;
 }
 
-StartupTabs SessionStartupPref::ToStartupTabs() const {
-  StartupTabs startup_tabs;
-  for (const GURL& url : urls) {
-    startup_tabs.emplace_back(
-        url, type == LAST_AND_URLS
-                 ? StartupTab::Type::kFromLastAndUrlsStartupPref
-                 : StartupTab::Type::kNormal);
-  }
-  return startup_tabs;
-}

@@ -7,19 +7,3 @@
 #include "build/build_config.h"
 #include "ui/gfx/geometry/size.h"
 
-// static
-SkAlpha WindowFrameUtil::CalculateWindowsCaptionButtonBackgroundAlpha(
-    SkAlpha theme_alpha) {
-  return theme_alpha == SK_AlphaOPAQUE ? 0xCC : theme_alpha;
-}
-
-// static
-gfx::Size WindowFrameUtil::GetWindowsCaptionButtonAreaSize() {
-  // TODO(crbug.com/40200697): Fix uses of this to dynamically compute the size
-  // of the caption button area.
-  constexpr int kNumButtons = 3;
-
-  return gfx::Size((kNumButtons * kWindowsCaptionButtonWidth) +
-                       ((kNumButtons - 1) * kWindowsCaptionButtonVisualSpacing),
-                   kWindowsCaptionButtonHeightRestored);
-}

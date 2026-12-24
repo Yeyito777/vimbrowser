@@ -58,12 +58,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
   // Called by parent (DesktopMediaPickerImpl) when it's destroyed.
   void DetachParent();
 
-#if BUILDFLAG(IS_MAC)
-  void SetAudioCapturePermissionCheckerForTest(
-      std::unique_ptr<AudioCapturePermissionChecker> checker) {
-    audio_capture_permission_checker_ = std::move(checker);
-  }
-#endif
 
   // Called by DesktopMediaListController.
   void OnSelectionChanged();
@@ -146,8 +140,6 @@ class DesktopMediaPickerDialogView : public views::DialogDelegateView,
       bool audio_checked,
       bool supports_reselect_button,
       std::unique_ptr<views::View> content_view);
-
-  void OnSourceTypeSwitched(int index);
 
   int GetSelectedTabIndex() const;
 
@@ -264,10 +256,6 @@ class DesktopMediaPickerImpl : public DesktopMediaPicker {
   void Show(const DesktopMediaPicker::Params& params,
             std::vector<std::unique_ptr<DesktopMediaList>> source_lists,
             DoneCallback done_callback) override;
-
-  DesktopMediaPickerDialogView* GetDialogViewForTesting() const {
-    return dialog_;
-  }
 
  private:
   friend class DesktopMediaPickerViewsTestApi;

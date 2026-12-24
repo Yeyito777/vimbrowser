@@ -17,11 +17,4 @@ bool HandleChromeAboutAndChromeSyncRewrite(
     GURL* url,
     content::BrowserContext* browser_context);
 
-// Handles special about: URLs that trigger actions instead of navigation.
-// If |context|, URL blocking policies are checked first; if blocked, the
-// action is prevented. Returns true if handled (action occurred or was
-// policy-blocked), so normal navigation is skipped.
-bool HandleNonNavigationAboutURL(const GURL& url,
-                                 content::BrowserContext* context);
-
 #endif  // CHROME_BROWSER_BROWSER_ABOUT_HANDLER_H_

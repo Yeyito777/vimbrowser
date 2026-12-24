@@ -46,9 +46,6 @@ class ChromeContentClient : public content::ContentClient {
   blink::OriginTrialPolicy* GetOriginTrialPolicy() override;
   bool IsFilePickerAllowedForCrossOriginSubframe(
       const url::Origin& origin) override;
-#if BUILDFLAG(IS_ANDROID)
-  media::MediaDrmBridgeClient* GetMediaDrmBridgeClient() override;
-#endif  // BUILDFLAG(IS_ANDROID)
 
  private:
   // Used to lock when |origin_trial_policy_| is initialized.

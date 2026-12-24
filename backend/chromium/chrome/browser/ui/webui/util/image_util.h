@@ -14,10 +14,6 @@ class ImageSkia;
 }  // namespace gfx
 
 namespace webui {
-std::string MakeDataURIForImage(base::span<const uint8_t> image_data,
-                                std::string_view mime_subtype);
-
-std::string EncodePNGAndMakeDataURI(gfx::ImageSkia image, float scale_factor);
 }  // namespace webui
 
 #endif  // CHROME_BROWSER_UI_WEBUI_UTIL_IMAGE_UTIL_H_

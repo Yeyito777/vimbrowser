@@ -86,32 +86,6 @@ void MediaCaptureDevicesDispatcher::RemoveObserver(Observer* observer) {
   observers_.RemoveObserver(observer);
 }
 
-void MediaCaptureDevicesDispatcher::ProcessMediaAccessRequest(
-    content::WebContents* web_contents,
-    const content::MediaStreamRequest& request,
-    content::MediaResponseCallback callback,
-    const extensions::Extension* extension) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-
-  auto* render_frame_host = content::RenderFrameHost::FromID(
-      request.render_process_id, request.render_frame_id);
-
-  for (const auto& handler : media_access_handlers_) {
-    if (handler->SupportsStreamType(render_frame_host, request.video_type,
-                                    extension) ||
-        handler->SupportsStreamType(render_frame_host, request.audio_type,
-                                    extension)) {
-      handler->HandleRequest(web_contents, request, std::move(callback),
-                             extension);
-      return;
-    }
-  }
-  std::move(callback).Run(blink::mojom::StreamDevicesSet(),
-                          blink::mojom::MediaStreamRequestResult::NOT_SUPPORTED,
-                          nullptr);
-}
-
 bool MediaCaptureDevicesDispatcher::CheckMediaAccessPermission(
     content::RenderFrameHost* render_frame_host,
     const url::Origin& security_origin,
@@ -134,10 +108,6 @@ bool MediaCaptureDevicesDispatcher::CheckMediaAccessPermission(
     }
   }
   return false;
-}
-
-void MediaCaptureDevicesDispatcher::DisableDeviceEnumerationForTesting() {
-  is_device_enumeration_disabled_ = true;
 }
 
 const MediaStreamDevices&
@@ -304,16 +274,6 @@ bool MediaCaptureDevicesDispatcher::IsInsecureCapturingInProgress(
       return true;
   }
   return false;
-}
-
-void MediaCaptureDevicesDispatcher::SetTestAudioCaptureDevices(
-    const MediaStreamDevices& devices) {
-  test_audio_devices_ = devices;
-}
-
-void MediaCaptureDevicesDispatcher::SetTestVideoCaptureDevices(
-    const MediaStreamDevices& devices) {
-  test_video_devices_ = devices;
 }
 
 void MediaCaptureDevicesDispatcher::OnSetCapturingLinkSecured(

@@ -27,13 +27,8 @@ class DeveloperToolsPolicyChecker : public KeyedService {
   DeveloperToolsPolicyChecker& operator=(const DeveloperToolsPolicyChecker&) =
       delete;
   ~DeveloperToolsPolicyChecker() override;
-  // Returns true if the given |url| matches the Allowlisted URL patterns.
-  bool IsUrlAllowedByPolicy(const GURL& url) const;
 
   base::CallbackListSubscription AddObserver(base::RepeatingClosure callback);
-
-  // Returns true if the given |url| matches the Blocklisted URL patterns.
-  bool IsUrlBlockedByPolicy(const GURL& url) const;
 
   // Returns whether the DevTools are allowed, disallowed or not set for the
   // given |url|. The Allowlist takes precedence over the Blocklist if a URL

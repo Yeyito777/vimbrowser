@@ -33,10 +33,6 @@ class DevToolsTargetsUIHandler {
 
   std::string source_id() const { return source_id_; }
 
-  static std::unique_ptr<DevToolsTargetsUIHandler> CreateForLocal(
-      Callback callback,
-      Profile* profile);
-
   static std::unique_ptr<DevToolsTargetsUIHandler> CreateForAdb(
       Callback callback,
       Profile* profile);
@@ -45,9 +41,6 @@ class DevToolsTargetsUIHandler {
       const std::string& target_id);
 
   virtual void Open(const std::string& browser_id, const std::string& url);
-
-  virtual scoped_refptr<content::DevToolsAgentHost> GetBrowserAgentHost(
-      const std::string& browser_id);
 
   virtual void ForceUpdate();
 

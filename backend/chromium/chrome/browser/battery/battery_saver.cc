@@ -16,24 +16,11 @@
 #endif
 
 namespace {
-std::optional<bool> g_override_battery_saver_mode_for_testing;
 }  // namespace
 
 namespace battery {
 
-void OverrideIsBatterySaverEnabledForTesting(bool is_battery_saver_mode) {
-  g_override_battery_saver_mode_for_testing = is_battery_saver_mode;
-}
-
-void ResetIsBatterySaverEnabledForTesting() {
-  g_override_battery_saver_mode_for_testing.reset();
-}
-
 bool IsBatterySaverEnabled() {
-  if (g_override_battery_saver_mode_for_testing.has_value()) {
-    CHECK_IS_TEST();
-    return g_override_battery_saver_mode_for_testing.value();
-  }
 #if BUILDFLAG(IS_ANDROID)
   JNIEnv* env = jni_zero::AttachCurrentThread();
   return battery::android::Java_BatterySaverOSSetting_isBatterySaverEnabled(

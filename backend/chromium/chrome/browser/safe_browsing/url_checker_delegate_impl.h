@@ -63,7 +63,6 @@ class UrlCheckerDelegateImpl : public UrlCheckerDelegate {
   scoped_refptr<SafeBrowsingDatabaseManager> database_manager_;
   scoped_refptr<SafeBrowsingUIManager> ui_manager_;
   // A list of domains allowlisted by the enterprise policy.
-  std::vector<std::string> allowlist_domains_;
   SBThreatTypeSet threat_types_;
 };
 

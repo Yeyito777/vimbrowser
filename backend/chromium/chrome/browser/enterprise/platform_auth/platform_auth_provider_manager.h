@@ -67,8 +67,6 @@ class PlatformAuthProviderManager {
   // synchronously) with the results.
   void GetData(const GURL& url, GetDataCallback callback) const;
 
-  const base::flat_set<url::Origin>& GetOriginsForTesting() { return origins_; }
-
  private:
   friend class ScopedSetProviderForTesting;
   FRIEND_TEST_ALL_PREFIXES(PlatformAuthProviderManagerTest, DefaultDisabled);

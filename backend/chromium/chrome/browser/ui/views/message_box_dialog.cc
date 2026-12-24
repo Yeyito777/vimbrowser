@@ -142,10 +142,6 @@ chrome::MessageBoxResult MessageBoxDialog::Show(
   }
 
   startup_metric_utils::GetBrowser().SetNonBrowserUIDisplayed();
-  if (chrome::internal::g_should_skip_message_box_for_test) {
-    std::move(callback).Run(chrome::MESSAGE_BOX_RESULT_YES);
-    return chrome::MESSAGE_BOX_RESULT_DEFERRED;
-  }
 
   // Use a native message box if views is not available or no parent is given.
   // This typically is used during browser startup and shutdown when there is
@@ -296,33 +292,6 @@ void ShowWarningMessageBoxAsync(
       parent, title, message, chrome::MESSAGE_BOX_TYPE_WARNING,
       /*yes_text=*/std::u16string(),
       /*no_text=*/std::u16string(), std::move(callback));
-}
-
-MessageBoxResult ShowWarningMessageBoxSync(gfx::NativeWindow parent,
-                                           const std::u16string& title,
-                                           const std::u16string& message) {
-  return MessageBoxDialog::Show(parent, title, message,
-                                chrome::MESSAGE_BOX_TYPE_WARNING,
-                                /*yes_text=*/std::u16string(),
-                                /*no_text=*/std::u16string());
-}
-
-MessageBoxResult ShowQuestionMessageBoxSync(gfx::NativeWindow parent,
-                                            const std::u16string& title,
-                                            const std::u16string& message) {
-  return MessageBoxDialog::Show(parent, title, message,
-                                chrome::MESSAGE_BOX_TYPE_QUESTION,
-                                std::u16string(), std::u16string());
-}
-
-void ShowQuestionMessageBoxAsync(
-    gfx::NativeWindow parent,
-    const std::u16string& title,
-    const std::u16string& message,
-    base::OnceCallback<void(MessageBoxResult)> callback) {
-  MessageBoxDialog::Show(parent, title, message,
-                         chrome::MESSAGE_BOX_TYPE_QUESTION, std::u16string(),
-                         std::u16string(), std::move(callback));
 }
 
 MessageBoxResult ShowMessageBoxWithButtonTextSync(

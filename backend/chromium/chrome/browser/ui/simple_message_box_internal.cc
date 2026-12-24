@@ -6,6 +6,4 @@
 
 namespace chrome::internal {
 
-bool g_should_skip_message_box_for_test = false;
-
 }  // namespace chrome::internal

@@ -120,21 +120,6 @@ bool IsBalancedModeInterstitialEnabledByHeuristics(
          state.enabled_by_typically_secure_browsing;
 }
 
-bool IsBalancedModeUniquelyEnabled(const HttpInterstitialState& state) {
-  // Balance mode is _uniquely_ enabled only when other HFM variants aren't
-  // enabled.
-  if (state.enabled_by_pref) {
-    return false;
-  }
-  if (state.enabled_by_incognito) {
-    return false;
-  }
-
-  // ...then ensure balanced mode is enabled.
-  return state.enabled_in_balanced_mode ||
-         IsBalancedModeInterstitialEnabledByHeuristics(state);
-}
-
 bool IsInterstitialEnabled(const HttpInterstitialState& state) {
   // Interstitials are enabled when "strict" interstitials are enabled...
   if (IsStrictInterstitialEnabled(state)) {
@@ -164,17 +149,6 @@ bool ShouldExemptNonUniqueHostnames(const HttpInterstitialState& state) {
   // goes over the network. Any other mode ignores non-unique hostnames.
   // Advanced Protection users are also treated as "strict".
   return !state.enabled_by_pref && !state.enabled_by_advanced_protection;
-}
-
-bool ShouldExcludeUrlFromInterstitial(const HttpInterstitialState& state,
-                                      const GURL& url) {
-  // In balanced mode, single-label hostnames and URLs with non-default ports
-  // are excluded from interstitials. This also applies if one of the HFM
-  // heuristics enabled Balanced Mode.
-  return IsBalancedModeUniquelyEnabled(state) &&
-         (net::GetSuperdomain(url.GetHost()).empty() ||
-          (url.has_port() &&
-           url.IntPort() != HttpsUpgradesInterceptor::GetHttpPortForTesting()));
 }
 
 bool MustDisableSiteEngagementHeuristic(Profile* profile) {

@@ -36,23 +36,9 @@ class ScopedObservation {
   virtual ~ScopedObservation() = default;
 };
 
-// For testing purposes only. Sets a fake / mock instance of
-// `PlatformHandle` to be used instead of the real implementation.
-// This allows tests to control the behavior of system permission checks and
-// requests.
-void SetInstanceForTesting(PlatformHandle* instance_for_testing);
-
 // Returns `true` if Chrome can request system-level permission. Returns
 // `false` otherwise.
 bool CanPrompt(ContentSettingsType type);
-
-// For testing purposes only. Mocks that Chrome can request system-level
-// permissions.
-base::AutoReset<bool> MockSystemPromptForTesting();
-
-// For testing purposes only. Mocks that Chrome doesn't have access to a system
-// level permission.
-base::AutoReset<bool> MockShowSystemSettingsForTesting();
 
 // Check whether the system blocks the access to the specified content type /
 // permission.
@@ -76,15 +62,6 @@ void Request(ContentSettingsType type,
 
 std::unique_ptr<ScopedObservation> Observe(
     SystemPermissionChangedCallback observer);
-
-class ScopedSettingsForTesting {
- public:
-  ScopedSettingsForTesting(ContentSettingsType type, bool blocked);
-  ~ScopedSettingsForTesting();
-
- private:
-  ContentSettingsType type_;
-};
 
 }  // namespace system_permission_settings
 

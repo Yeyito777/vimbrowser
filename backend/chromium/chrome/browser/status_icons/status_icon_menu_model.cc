@@ -33,38 +33,8 @@ StatusIconMenuModel::StatusIconMenuModel(Delegate* delegate)
 
 StatusIconMenuModel::~StatusIconMenuModel() = default;
 
-void StatusIconMenuModel::SetCommandIdChecked(int command_id, bool checked) {
-  item_states_[command_id].checked = checked;
-  NotifyMenuStateChanged();
-}
-
 void StatusIconMenuModel::SetCommandIdEnabled(int command_id, bool enabled) {
   item_states_[command_id].enabled = enabled;
-  NotifyMenuStateChanged();
-}
-
-void StatusIconMenuModel::SetCommandIdVisible(int command_id, bool visible) {
-  item_states_[command_id].visible = visible;
-  NotifyMenuStateChanged();
-}
-
-void StatusIconMenuModel::SetAcceleratorForCommandId(
-    int command_id, const ui::Accelerator* accelerator) {
-  item_states_[command_id].accelerator = *accelerator;
-  NotifyMenuStateChanged();
-}
-
-void StatusIconMenuModel::ChangeLabelForCommandId(int command_id,
-                                                  const std::u16string& label) {
-  item_states_[command_id].is_dynamic = true;
-  item_states_[command_id].label = label;
-  NotifyMenuStateChanged();
-}
-
-void StatusIconMenuModel::ChangeIconForCommandId(
-    int command_id, const gfx::Image& icon) {
-  item_states_[command_id].is_dynamic = true;
-  item_states_[command_id].icon = icon;
   NotifyMenuStateChanged();
 }
 

@@ -39,18 +39,7 @@ class ActionRunner {
   // typically the value of a *Actions policy, e.g. IdleTimeoutActions.
   ActionQueue GetActions();
 
-  // Helper function for Run() and OnActionFinished(). Run the first action in
-  // the queue, and schedules the rest of the actions to run when the first
-  // action is done.
-  void RunNextAction(ActionQueue actions);
-
-  // Callback used by RunSingleAction. Runs when an action finishes, and kicks
-  // off the next action (if there's one).
-  void OnActionFinished(ActionQueue remaining_actions, bool succeeded);
-
-  base::TimeTicks actions_start_time_;
   raw_ptr<Profile> profile_;
-  raw_ptr<ActionFactory> action_factory_;
   base::WeakPtrFactory<ActionRunner> weak_ptr_factory_{this};
 };
 

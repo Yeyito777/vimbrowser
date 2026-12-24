@@ -153,9 +153,6 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   void OnViewLayoutInvalidated(views::View* observed_view) override;
   void OnViewIsDeleting(views::View* observed_view) override;
 
-  void SetInputEventActivationProtectorForTesting(
-      std::unique_ptr<views::InputEventActivationProtector>);
-
   // AccountSelectionBubbleView::Observer:
   content::WebContents* ShowModalDialog(const GURL& url,
                                         blink::mojom::RpMode rp_mode) override;
@@ -203,9 +200,6 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   // dialog.
   void OnMoreDetails(const ui::Event& event);
 
-  // Called when the user clicks on the 'Choose an account' button
-  void OnChooseAnAccountClicked();
-
   // Public for testing.
   AccountSelectionViewBase* account_selection_view() {
     return account_selection_view_.get();
@@ -224,15 +218,6 @@ class FedCmAccountSelectionView : public AccountSelectionView,
   // Gets the dialog widget from the account selection view, if available.
   // Otherwise, return a nullptr.
   views::Widget* GetDialogWidget();
-
-  // Returns whether the dialog widget exists and is visible.
-  bool IsDialogWidgetVisible() const;
-
-  // Returns whether the dialog had been created but is no longer visible and
-  // may be made visible again with the same contents. Used for Testing.
-  bool HasDialogContentsViewForTesting() const;
-
-  FedCmModalDialogView* GetPopupWindowForTesting();
 
  protected:
   friend class FedCmAccountSelectionViewBrowserTest;

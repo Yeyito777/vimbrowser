@@ -411,14 +411,6 @@ std::string StringOrEmpty(const std::string* s) {
   return s ? *s : std::string();
 }
 
-bool PathInfosContains(const std::vector<content::PathInfo>& path_infos,
-                       const base::FilePath& path) {
-  return std::ranges::any_of(path_infos,
-                             [&path](const content::PathInfo& path_info) {
-                               return path_info.path == path;
-                             });
-}
-
 }  // namespace
 
 ChromeFileSystemAccessPermissionContext::Grants::Grants() = default;
@@ -1053,10 +1045,6 @@ void ChromeFileSystemAccessPermissionContext::InitializeBlockPathsInternal() {
                      weak_factory_.GetWeakPtr()));
 }
 
-void ChromeFileSystemAccessPermissionContext::ResetBlockPathsForTesting() {
-  InitializeBlockPathsInternal();
-}
-
 void ChromeFileSystemAccessPermissionContext::UpdateBlockPaths(
     std::unique_ptr<BlockPathRules> block_path_rules) {
   block_path_rules_ = std::move(block_path_rules);
@@ -1324,21 +1312,6 @@ ChromeFileSystemAccessPermissionContext::GetWritePermissionGrant(
   return grant;
 }
 
-// Return extended permission grants for an origin.
-std::vector<std::unique_ptr<permissions::ObjectPermissionContextBase::Object>>
-ChromeFileSystemAccessPermissionContext::GetExtendedPersistedObjects(
-    const url::Origin& origin) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (GetPersistedGrantType(origin) == PersistedGrantType::kExtended) {
-    // When the origin has extended permission enabled, all permissions objects
-    // represent extended grants.
-    return ObjectPermissionContextBase::GetGrantedObjects(origin);
-  }
-
-  return {};
-}
-
 // Returns extended grants or active grants for an origin.
 std::vector<std::unique_ptr<permissions::ObjectPermissionContextBase::Object>>
 ChromeFileSystemAccessPermissionContext::GetGrantedObjects(
@@ -1491,19 +1464,6 @@ ChromeFileSystemAccessPermissionContext::GetWriteGuardContentSetting(
   return content_settings_->GetContentSetting(
       origin.GetURL(), origin.GetURL(),
       ContentSettingsType::FILE_SYSTEM_WRITE_GUARD);
-}
-
-std::vector<base::FilePath>
-ChromeFileSystemAccessPermissionContext::GetGrantedPaths(
-    const url::Origin& origin) {
-  std::vector<base::FilePath> granted_paths;
-  auto granted_objects = GetGrantedObjects(origin);
-  for (auto& granted_object : granted_objects) {
-    auto* const optional_path = granted_object->value.Find(kPermissionPathKey);
-    DCHECK(optional_path);
-    granted_paths.push_back(base::ValueToFilePath(optional_path).value());
-  }
-  return granted_paths;
 }
 
 bool ChromeFileSystemAccessPermissionContext::CanObtainReadPermission(
@@ -1978,62 +1938,6 @@ base::CallbackListSubscription ChromeFileSystemAccessPermissionContext::
       std::move(callback));
 }
 
-ChromeFileSystemAccessPermissionContext::Grants
-ChromeFileSystemAccessPermissionContext::ConvertObjectsToGrants(
-    std::vector<std::unique_ptr<Object>> objects) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  ChromeFileSystemAccessPermissionContext::Grants grants;
-
-  for (const auto& object : objects) {
-    if (!IsValidObject(object->value)) {
-      continue;
-    }
-
-    const base::DictValue& object_dict = object->value;
-    const base::FilePath path =
-        base::ValueToFilePath(object_dict.Find(kPermissionPathKey)).value();
-    std::string display_name =
-        StringOrEmpty(object_dict.FindString(kPermissionDisplayNameKey));
-    if (display_name.empty()) {
-      display_name = path.BaseName().AsUTF8Unsafe();
-    }
-    if (path.empty() || display_name.empty()) {
-      continue;
-    }
-    HandleType handle_type =
-        object_dict.FindBool(kPermissionIsDirectoryKey).value()
-            ? HandleType::kDirectory
-            : HandleType::kFile;
-    bool is_write_grant =
-        object_dict.FindBool(kPermissionWritableKey).value_or(false);
-    bool is_read_grant =
-        object_dict.FindBool(kPermissionReadableKey).value_or(false);
-
-    if (handle_type == HandleType::kDirectory) {
-      if (is_write_grant &&
-          !PathInfosContains(grants.directory_write_grants, path)) {
-        grants.directory_write_grants.emplace_back(path, display_name);
-      }
-      if (is_read_grant &&
-          !PathInfosContains(grants.directory_read_grants, path)) {
-        grants.directory_read_grants.emplace_back(path, display_name);
-      }
-    }
-    if (handle_type == HandleType::kFile) {
-      if (is_write_grant &&
-          !PathInfosContains(grants.file_write_grants, path)) {
-        grants.file_write_grants.emplace_back(path, display_name);
-      }
-      if (is_read_grant && !PathInfosContains(grants.file_read_grants, path)) {
-        grants.file_read_grants.emplace_back(path, display_name);
-      }
-    }
-  }
-
-  return grants;
-}
-
 void ChromeFileSystemAccessPermissionContext::
     CreatePersistedGrantsFromActiveGrants(const url::Origin& origin) {
   auto origin_it = active_permissions_map_.find(origin);
@@ -2068,65 +1972,6 @@ void ChromeFileSystemAccessPermissionContext::RevokeGrant(
   }
 
   RevokeActiveGrants(origin, file_path);
-}
-
-void ChromeFileSystemAccessPermissionContext::RevokeGrants(
-    const url::Origin& origin) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  ObjectPermissionContextBase::RevokeObjectPermissions(origin);
-  content_settings_->SetContentSettingDefaultScope(
-      origin.GetURL(), origin.GetURL(),
-      ContentSettingsType::FILE_SYSTEM_ACCESS_EXTENDED_PERMISSION,
-      ContentSetting::CONTENT_SETTING_DEFAULT);
-
-  RevokeActiveGrants(origin);
-}
-
-bool ChromeFileSystemAccessPermissionContext::OriginHasReadAccess(
-    const url::Origin& origin) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // First, check if an origin has read access granted via active permissions.
-  auto it = active_permissions_map_.find(origin);
-  if (it != active_permissions_map_.end()) {
-    return std::ranges::any_of(it->second.read_grants, [&](const auto& grant) {
-      return HasGrantedActivePermissionStatus(grant.second);
-    });
-  }
-
-  // Check if an origin has read access granted via extended permissions.
-  std::vector<std::unique_ptr<Object>> extended_grant_objects =
-      GetExtendedPersistedObjects(origin);
-  if (extended_grant_objects.empty()) {
-    return false;
-  }
-  return std::ranges::any_of(extended_grant_objects, [&](const auto& grant) {
-    return grant->value.FindBool(kPermissionReadableKey).value_or(false);
-  });
-}
-
-bool ChromeFileSystemAccessPermissionContext::OriginHasWriteAccess(
-    const url::Origin& origin) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // First, check if an origin has write access granted via active permissions.
-  auto it = active_permissions_map_.find(origin);
-  if (it != active_permissions_map_.end()) {
-    return std::ranges::any_of(it->second.write_grants, [&](const auto& grant) {
-      return HasGrantedActivePermissionStatus(grant.second);
-    });
-  }
-
-  // Check if an origin has write access granted via extended permissions.
-  std::vector<std::unique_ptr<Object>> extended_grant_objects =
-      GetExtendedPersistedObjects(origin);
-  if (extended_grant_objects.empty()) {
-    return false;
-  }
-  return std::ranges::any_of(extended_grant_objects, [&](const auto& grant) {
-    return grant->value.FindBool(kPermissionWritableKey).value_or(false);
-  });
 }
 
 // All tabs for a given origin have been backgrounded or cleared in the past
@@ -2266,13 +2111,6 @@ ChromeFileSystemAccessPermissionContext::
   return grant;
 }
 
-base::AutoReset<std::optional<base::FilePath>>
-ChromeFileSystemAccessPermissionContext::OverrideProfilePathForTesting(
-    const base::FilePath& profile_path_override) {
-  return base::AutoReset<std::optional<base::FilePath>>(&profile_path_override_,
-                                                        profile_path_override);
-}
-
 void ChromeFileSystemAccessPermissionContext::Shutdown() {
   FlushScheduledSaveSettingsCalls();
   permissions::ObjectPermissionContextBase::Shutdown();
@@ -2349,20 +2187,6 @@ bool ChromeFileSystemAccessPermissionContext::OriginHasExtendedPermission(
   return false;
 }
 
-void ChromeFileSystemAccessPermissionContext::SetOriginExtendedPermissionByUser(
-    const url::Origin& origin) {
-  const bool has_extended_permission = OriginHasExtendedPermission(origin);
-  content_settings_->SetContentSettingDefaultScope(
-      origin.GetURL(), origin.GetURL(),
-      ContentSettingsType::FILE_SYSTEM_ACCESS_EXTENDED_PERMISSION,
-      ContentSetting::CONTENT_SETTING_ALLOW);
-  // Only update object permissions in the case that the origin did not
-  // already have extended permissions.
-  if (!has_extended_permission) {
-    UpgradeToExtendedPermission(origin);
-  }
-}
-
 void ChromeFileSystemAccessPermissionContext::
     RemoveOriginExtendedPermissionByUser(const url::Origin& origin) {
   const bool has_extended_permission = OriginHasExtendedPermission(origin);
@@ -2388,29 +2212,6 @@ void ChromeFileSystemAccessPermissionContext::RemoveExtendedPermission(
   // Re-create shadow grants based on active grants.
   RevokeObjectPermissions(origin);
   CreatePersistedGrantsFromActiveGrants(origin);
-  origin_state.persisted_grant_status = PersistedGrantStatus::kCurrent;
-}
-
-void ChromeFileSystemAccessPermissionContext::UpgradeToExtendedPermission(
-    const url::Origin& origin) {
-  auto origin_it = active_permissions_map_.find(origin);
-  if (origin_it == active_permissions_map_.end()) {
-    // Ignore the origin if it does not have any active permissions.
-    return;
-  }
-  OriginState& origin_state = origin_it->second;
-  if (origin_state.persisted_grant_status == PersistedGrantStatus::kCurrent) {
-    // Previously, the given origin's persisted grants were shadow grants, and
-    // installing a WebApp or enabling extended permissions from the Page Info
-    // UI promotes these grants to extended grants.
-    // The persisted grants are not affected, given that they are now
-    // considered extended grants.
-    return;
-  }
-  // Previously, the given origin's persisted grants were dormant grants and
-  // therefore should not be promoted to extended grants. The dormant grants
-  // are cleared so that they cannot be considered extended grants.
-  RevokeObjectPermissions(origin);
   origin_state.persisted_grant_status = PersistedGrantStatus::kCurrent;
 }
 

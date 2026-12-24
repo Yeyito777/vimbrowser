@@ -53,33 +53,6 @@ void PictureInPictureOcclusionTracker::OnPictureInPictureWidgetOpened(
   UpdateAllObserverStates();
 }
 
-void PictureInPictureOcclusionTracker::RemovePictureInPictureWidget(
-    views::Widget* picture_in_picture_widget) {
-  auto iter = observed_widget_data_.find(picture_in_picture_widget);
-  if (iter == observed_widget_data_.end()) {
-    // If we're not currently tracking this widget, then there's nothing to do.
-    return;
-  }
-
-  // We're no longer tracking this widget as a picture-in-picture widget.
-  iter->second.is_picture_in_picture_widget = false;
-
-  // As long as we're not also observing this an an occludable widget, we can
-  // stop observing the widget.
-  if (iter->second.number_of_dependent_observers == 0) {
-    // If `number_of_dependent_observers` == 0, then
-    // `number_of_direct_observers` must also be zero since dependent observers
-    // includes direct observers.
-    CHECK_EQ(iter->second.number_of_direct_observers, 0);
-    observed_widget_data_.erase(iter);
-    widget_observations_.RemoveObservation(picture_in_picture_widget);
-  }
-
-  // Update all observers since some previously occluded widgets may no longer
-  // be occluded.
-  UpdateAllObserverStates();
-}
-
 void PictureInPictureOcclusionTracker::AddObserver(
     PictureInPictureOcclusionTrackerObserver* observer) {
   observers_.AddObserver(observer);
@@ -188,30 +161,6 @@ void PictureInPictureOcclusionTracker::OnWidgetBoundsChanged(
       FROM_HERE, kBoundsChangedUpdateDelay,
       base::BindOnce(&PictureInPictureOcclusionTracker::UpdateAllObserverStates,
                      base::Unretained(this)));
-}
-
-std::vector<views::Widget*>
-PictureInPictureOcclusionTracker::GetPictureInPictureWidgetsForTesting() {
-  std::vector<views::Widget*> pip_widgets;
-  for (const auto& [widget, observed_widget_data] : observed_widget_data_) {
-    if (observed_widget_data.is_picture_in_picture_widget) {
-      pip_widgets.push_back(widget);
-    }
-  }
-  return pip_widgets;
-}
-
-void PictureInPictureOcclusionTracker::SetWidgetOcclusionStateForTesting(
-    views::Widget* observed_widget,
-    bool occluded) {
-  auto iter = observed_widget_data_.find(observed_widget);
-
-  // Only observed widgets should have a manual occlusion state set for testing.
-  CHECK(iter != observed_widget_data_.end());
-
-  iter->second.forced_occlusion_state = occluded;
-
-  UpdateObserverStateForWidget(observed_widget, /*force_update=*/true);
 }
 
 void PictureInPictureOcclusionTracker::

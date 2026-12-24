@@ -161,15 +161,6 @@ DevToolsTargetsUIHandler::~DevToolsTargetsUIHandler() = default;
 
 // static
 std::unique_ptr<DevToolsTargetsUIHandler>
-DevToolsTargetsUIHandler::CreateForLocal(
-    DevToolsTargetsUIHandler::Callback callback,
-    Profile* profile) {
-  return std::unique_ptr<DevToolsTargetsUIHandler>(
-      new LocalTargetsUIHandler(callback, profile));
-}
-
-// static
-std::unique_ptr<DevToolsTargetsUIHandler>
 DevToolsTargetsUIHandler::CreateForAdb(
     DevToolsTargetsUIHandler::Callback callback,
     Profile*) {
@@ -187,11 +178,6 @@ scoped_refptr<DevToolsAgentHost> DevToolsTargetsUIHandler::GetTarget(
 
 void DevToolsTargetsUIHandler::Open(const std::string& browser_id,
                                     const std::string& url) {
-}
-
-scoped_refptr<DevToolsAgentHost>
-DevToolsTargetsUIHandler::GetBrowserAgentHost(const std::string& browser_id) {
-  return nullptr;
 }
 
 base::DictValue DevToolsTargetsUIHandler::Serialize(DevToolsAgentHost* host) {

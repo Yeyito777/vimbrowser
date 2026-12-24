@@ -20,8 +20,6 @@ class GpuModeManager {
 
   ~GpuModeManager();
 
-  bool initial_gpu_mode_pref() const;
-
  private:
   static bool IsGpuModePrefEnabled();
 

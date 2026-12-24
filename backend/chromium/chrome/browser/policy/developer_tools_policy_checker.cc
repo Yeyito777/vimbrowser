@@ -22,14 +22,6 @@ DeveloperToolsPolicyChecker::DeveloperToolsPolicyChecker(
                              prefs::kDeveloperToolsAvailabilityBlocklist,
                              prefs::kDeveloperToolsAvailabilityAllowlist) {}
 DeveloperToolsPolicyChecker::~DeveloperToolsPolicyChecker() = default;
-bool DeveloperToolsPolicyChecker::IsUrlAllowedByPolicy(const GURL& url) const {
-  return url_blocklist_manager_.GetURLBlocklistState(url) ==
-         URLBlocklist::URLBlocklistState::URL_IN_ALLOWLIST;
-}
-bool DeveloperToolsPolicyChecker::IsUrlBlockedByPolicy(const GURL& url) const {
-  return url_blocklist_manager_.GetURLBlocklistState(url) ==
-         URLBlocklist::URLBlocklistState::URL_IN_BLOCKLIST;
-}
 
 base::CallbackListSubscription DeveloperToolsPolicyChecker::AddObserver(
     base::RepeatingClosure callback) {

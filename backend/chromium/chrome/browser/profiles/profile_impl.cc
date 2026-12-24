@@ -501,10 +501,6 @@ bool ProfileImpl::HasOffTheRecordProfile(const OTRProfileID& otr_profile_id) {
   return otr_profiles_.contains(otr_profile_id);
 }
 
-bool ProfileImpl::HasAnyOffTheRecordProfile() {
-  return !otr_profiles_.empty();
-}
-
 Profile* ProfileImpl::GetOriginalProfile() {
   return this;
 }
@@ -586,15 +582,6 @@ const PrefService* ProfileImpl::GetPrefs() const {
 ChromeZoomLevelPrefs* ProfileImpl::GetZoomLevelPrefs() {
   return static_cast<ChromeZoomLevelPrefs*>(
       GetDefaultStoragePartition()->GetZoomLevelDelegate());
-}
-
-// TODO(crbug.com/40526371): Remove this function.
-PrefService* ProfileImpl::GetReadOnlyOffTheRecordPrefs() {
-  if (!dummy_otr_prefs_) {
-    dummy_otr_prefs_ = prefs_->CreateIncognitoOverlay(
-        prefs::GetIncognitoPersistentPrefsAllowlist());
-  }
-  return dummy_otr_prefs_.get();
 }
 
 policy::ProfilePolicyConnector* ProfileImpl::GetProfilePolicyConnector() {
@@ -713,10 +700,6 @@ bool ProfileImpl::IsNewProfile() const {
 
   return GetPrefs()->GetInitializationStatus() ==
          PrefService::INITIALIZATION_STATUS_CREATED_NEW_PREF_STORE;
-}
-
-void ProfileImpl::SetCreationTimeForTesting(base::Time creation_time) {
-  prefs_->SetTime(prefs::kProfileCreationTime, creation_time);
 }
 
 bool ProfileImpl::IsSignedIn() {

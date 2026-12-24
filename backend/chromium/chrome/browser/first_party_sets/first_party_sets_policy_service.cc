@@ -233,18 +233,6 @@ void FirstPartySetsPolicyService::Shutdown() {
   weak_factory_.InvalidateWeakPtrs();
 }
 
-void FirstPartySetsPolicyService::WaitForFirstInitCompleteForTesting(
-    base::OnceClosure callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(!on_first_init_complete_for_testing_.has_value());
-  if (first_initialization_complete_for_testing_) {
-    CHECK(config_.has_value());
-    std::move(callback).Run();
-    return;
-  }
-  on_first_init_complete_for_testing_ = std::move(callback);
-}
-
 void FirstPartySetsPolicyService::OnProfileConfigReady(
     ServiceState initial_state,
     net::FirstPartySetsContextConfig config) {
@@ -293,18 +281,6 @@ std::optional<net::FirstPartySetEntry> FirstPartySetsPolicyService::FindEntry(
 
   return content::FirstPartySetsHandler::GetInstance()->FindEntry(
       site, config_.value());
-}
-
-bool FirstPartySetsPolicyService::IsSiteInManagedSet(
-    const net::SchemefulSite& site) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!config_.has_value() || !is_enabled()) {
-    return false;
-  }
-
-  std::optional<net::FirstPartySetEntryOverride> maybe_override =
-      config_->FindOverride(site);
-  return maybe_override.has_value() && !maybe_override->IsDeletion();
 }
 
 bool FirstPartySetsPolicyService::ForEachEffectiveSetEntry(

@@ -39,7 +39,6 @@ class NetworkAnnotationBlocklistHandler : public ConfigurationPolicyHandler {
   static void RegisterPrefs(PrefRegistrySimple* registry);
 
  private:
-  AnnotationControlProvider annotation_control_provider_;
 };
 
 }  // namespace policy

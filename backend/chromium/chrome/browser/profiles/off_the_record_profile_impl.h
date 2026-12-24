@@ -47,7 +47,6 @@ class OffTheRecordProfileImpl : public Profile {
   std::vector<Profile*> GetAllOffTheRecordProfiles() override;
   void DestroyOffTheRecordProfile(Profile* otr_profile) override;
   bool HasOffTheRecordProfile(const OTRProfileID& otr_profile_id) override;
-  bool HasAnyOffTheRecordProfile() override;
   Profile* GetOriginalProfile() override;
   const Profile* GetOriginalProfile() const override;
   bool IsChild() const override;
@@ -69,7 +68,6 @@ class OffTheRecordProfileImpl : public Profile {
   bool IsNewProfile() const override;
 
   GURL GetHomePage() override;
-  void SetCreationTimeForTesting(base::Time creation_time) override;
 
   // content::BrowserContext implementation:
   base::FilePath GetPath() const override;

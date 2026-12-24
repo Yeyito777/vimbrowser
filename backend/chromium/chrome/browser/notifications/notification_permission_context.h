@@ -18,10 +18,6 @@ class GURL;
 class NotificationPermissionContext
     : public permissions::ContentSettingPermissionContextBase {
  public:
-  static void UpdatePermission(content::BrowserContext* browser_context,
-                               const GURL& origin,
-                               ContentSetting setting);
-
   explicit NotificationPermissionContext(
       content::BrowserContext* browser_context);
   ~NotificationPermissionContext() override;

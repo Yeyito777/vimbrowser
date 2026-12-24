@@ -61,13 +61,6 @@ GURL UrlFromString(const std::string& in) {
   return GURL(in);
 }
 
-void ConvertStringVectorToGURLVector(
-    const std::vector<std::string>& src,
-    std::vector<GURL>* ret) {
-  ret->resize(src.size());
-  std::ranges::transform(src, ret->begin(), &UrlFromString);
-}
-
 base::FilePath& GetInitialPrefsPathForTesting() {
   static base::NoDestructor<base::FilePath> s;
   return *s;
@@ -127,43 +120,6 @@ bool IsFirstRunSentinelPresent() {
 namespace first_run {
 namespace internal {
 
-void SetupInitialPrefsFromInstallPrefs(
-    const installer::InitialPreferences& install_prefs,
-    MasterPrefs* out_prefs) {
-  ConvertStringVectorToGURLVector(
-      install_prefs.GetFirstRunTabs(), &out_prefs->new_tabs);
-
-  bool value = false;
-  if (install_prefs.GetBool(
-          installer::initial_preferences::kMakeChromeDefaultForUser, &value) &&
-      value) {
-    out_prefs->make_chrome_default_for_user = true;
-  }
-
-  install_prefs.GetString(
-      installer::initial_preferences::kDistroImportBookmarksFromFilePref,
-      &out_prefs->import_bookmarks_path);
-
-  install_prefs.GetString(
-      installer::initial_preferences::kDistroSuppressDefaultBrowserPromptPref,
-      &out_prefs->suppress_default_browser_prompt_for_version);
-
-  const base::DictValue* bookmarks_dict = install_prefs.GetBookmarksBlock();
-  if (bookmarks_dict) {
-    out_prefs->import_bookmarks_dict = bookmarks_dict->Clone();
-  }
-
-#if BUILDFLAG(IS_MAC)
-  if (install_prefs.GetBool(prefs::kConfirmToQuitEnabled, &value) && value)
-    out_prefs->confirm_to_quit = true;
-#endif  // BUILDFLAG(IS_MAC)
-
-#if BUILDFLAG(IS_LINUX)
-  install_prefs.GetBool(installer::initial_preferences::kRequireEula,
-                        &out_prefs->eula_required);
-#endif  // BUILDFLAG(IS_LINUX)
-}
-
 FirstRunState DetermineFirstRunState(bool has_sentinel,
                                      bool force_first_run,
                                      bool no_first_run) {
@@ -173,10 +129,6 @@ FirstRunState DetermineFirstRunState(bool has_sentinel,
 }
 
 }  // namespace internal
-
-MasterPrefs::MasterPrefs() = default;
-
-MasterPrefs::~MasterPrefs() = default;
 
 bool IsChromeFirstRun() {
   if (g_first_run == internal::FIRST_RUN_UNKNOWN) {
@@ -190,11 +142,6 @@ bool IsChromeFirstRun() {
   return g_first_run == internal::FIRST_RUN_TRUE;
 }
 
-#if BUILDFLAG(IS_MAC)
-bool IsFirstRunSuppressed(const base::CommandLine& command_line) {
-  return command_line.HasSwitch(switches::kNoFirstRun);
-}
-#endif
 
 void CreateSentinelIfNeeded() {
   if (IsChromeFirstRun()) {
@@ -219,10 +166,6 @@ void ResetCachedSentinelDataForTesting() {
   g_first_run = first_run::internal::FIRST_RUN_UNKNOWN;
 }
 
-void SetInitialPrefsPathForTesting(const base::FilePath& initial_prefs) {
-  GetInitialPrefsPathForTesting() = initial_prefs;
-}
-
 std::unique_ptr<installer::InitialPreferences> LoadInitialPrefs() {
   base::FilePath initial_prefs_path;
   if (!GetInitialPrefsPathForTesting().empty()) {
@@ -239,44 +182,6 @@ std::unique_ptr<installer::InitialPreferences> LoadInitialPrefs() {
   if (!initial_prefs->read_from_file())
     return nullptr;
   return initial_prefs;
-}
-
-ProcessInitialPreferencesResult ProcessInitialPreferences(
-    const base::FilePath& user_data_dir,
-    std::unique_ptr<installer::InitialPreferences> initial_prefs,
-    MasterPrefs* out_prefs) {
-  DCHECK(!user_data_dir.empty());
-
-  if (initial_prefs.get()) {
-    // Don't show EULA when running in headless mode since this would
-    // effectively block the UI because there is no one to accept it.
-    // On Linux, the EULA dialog is shown in ShowEulaDialog after
-    // UI is initialized.
-    if (!headless::IsHeadlessMode() &&
-        !internal::ShowPostInstallEULAIfNeeded(initial_prefs.get())) {
-      return EULA_EXIT_NOW;
-    }
-
-    base::DictValue initial_dictionary =
-        initial_prefs->initial_dictionary().Clone();
-    // The distribution dictionary (and any prefs below it) are never registered
-    // for use in Chrome's PrefService. Strip them from the initial dictionary
-    // before mapping it to prefs.
-    initial_dictionary.Remove(installer::initial_preferences::kDistroDict);
-
-    initial_dictionary.Remove(installer::initial_preferences::kBookmarksBlock);
-
-    if (!chrome_prefs::InitializePrefsFromMasterPrefs(
-            profiles::GetDefaultProfileDir(user_data_dir),
-            std::move(initial_dictionary),
-            g_browser_process->os_crypt_async())) {
-      DLOG(ERROR) << "Failed to initialize from initial preferences.";
-    }
-
-    internal::SetupInitialPrefsFromInstallPrefs(*initial_prefs, out_prefs);
-  }
-
-  return FIRST_RUN_PROCEED;
 }
 
 #if BUILDFLAG(IS_LINUX)

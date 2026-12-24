@@ -53,11 +53,6 @@ class TouchToFillView {
                     base::span<const Credential> credentials,
                     int flags) = 0;
 
-  // Invoked in case the user chooses an entry from the credential list
-  // presented to them.
-  virtual void OnCredentialSelected(
-      const password_manager::UiCredential& credential) = 0;
-
   // Invoked if the user dismissed the Touch To Fill sheet without choosing a
   // credential.
   virtual void OnDismiss() = 0;

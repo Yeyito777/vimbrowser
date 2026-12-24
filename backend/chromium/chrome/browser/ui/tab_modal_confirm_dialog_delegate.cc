@@ -85,14 +85,6 @@ std::u16string TabModalConfirmDialogDelegate::GetLinkText() const {
   return std::u16string();
 }
 
-const char* TabModalConfirmDialogDelegate::GetAcceptButtonIcon() {
-  return nullptr;
-}
-
-const char* TabModalConfirmDialogDelegate::GetCancelButtonIcon() {
-  return nullptr;
-}
-
 void TabModalConfirmDialogDelegate::OnAccepted() {}
 
 void TabModalConfirmDialogDelegate::OnCanceled() {}

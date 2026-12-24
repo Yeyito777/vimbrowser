@@ -31,10 +31,6 @@ bool GetDefaultUserDataDirectory(base::FilePath* result);
 // calls failed.
 std::optional<bool> IsUsingDefaultDataDirectory();
 
-// Overrides whether or not the `IsUsingDefaultDataDirectory` API returns a fake
-// value for testing. Set to `std::nullopt` to restore the default behavior.
-void SetUsingDefaultUserDataDirectoryForTesting(std::optional<bool> is_default);
-
 
 // Get the path to the user's cache directory.  This is normally the
 // same as the profile directory, but on Linux it can also be
@@ -73,9 +69,6 @@ bool GetUserVideosDirectory(base::FilePath* result);
 // the full path to the versioned sub-directory of the framework, i.e.:
 // Chromium.app/Contents/Frameworks/Chromium Framework.framework/Versions/X.
 base::FilePath GetFrameworkBundlePath();
-
-// Get the local library directory.
-bool GetLocalLibraryDirectory(base::FilePath* result);
 
 // Get the global Application Support directory (under /Library/).
 bool GetGlobalApplicationSupportDirectory(base::FilePath* result);

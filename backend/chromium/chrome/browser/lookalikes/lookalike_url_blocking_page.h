@@ -40,8 +40,6 @@ class LookalikeUrlBlockingPage
   security_interstitials::SecurityInterstitialPage::TypeID GetTypeForTesting()
       override;
 
-  bool is_signed_exchange_for_testing() const { return is_signed_exchange_; }
-
  protected:
   // SecurityInterstitialPage implementation:
   void CommandReceived(const std::string& command) override;

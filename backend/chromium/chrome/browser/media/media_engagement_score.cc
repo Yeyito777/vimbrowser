@@ -129,14 +129,6 @@ MediaEngagementScore::MediaEngagementScore(base::Clock* clock,
     Commit();
 }
 
-// TODO(beccahughes): Add typemap.
-media::mojom::MediaEngagementScoreDetailsPtr
-MediaEngagementScore::GetScoreDetails() const {
-  return media::mojom::MediaEngagementScoreDetails::New(
-      origin_, actual_score(), visits(), media_playbacks(),
-      last_media_playback_time().InMillisecondsFSinceUnixEpoch(), high_score());
-}
-
 MediaEngagementScore::~MediaEngagementScore() = default;
 
 MediaEngagementScore::MediaEngagementScore(MediaEngagementScore&&) = default;

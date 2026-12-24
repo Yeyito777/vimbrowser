@@ -40,10 +40,5 @@ using ShowSSLClientCertificateSelectorTestingHook =
         net::SSLCertRequestInfo* cert_request_info,
         net::ClientCertIdentityList client_certs,
         std::unique_ptr<content::ClientCertificateDelegate> delegate)>;
-// Sets a test-only hook to substitute the default implementation of
-// `ShowSSLClientCertificateSelector()`. Pass null as `hook` in order to unset
-// the hook and switch back to the default implementation.
-void SetShowSSLClientCertificateSelectorHookForTest(
-    ShowSSLClientCertificateSelectorTestingHook hook);
 
 #endif  // CHROME_BROWSER_SSL_SSL_CLIENT_CERTIFICATE_SELECTOR_H_

@@ -63,15 +63,6 @@ class IconManager {
 
   ~IconManager();
 
-  // Synchronous call to examine the internal caches for the icon. Returns the
-  // icon if we have already loaded it, or null if we don't have it and must
-  // load it via LoadIcon(). The returned bitmap is owned by the IconManager and
-  // must not be free'd by the caller. If the caller needs to modify the icon,
-  // it must make a copy and modify the copy.
-  gfx::Image* LookupIconFromFilepath(const base::FilePath& file_path,
-                                     IconLoader::IconSize size,
-                                     float scale);
-
   using IconRequestCallback = base::OnceCallback<void(gfx::Image)>;
 
   // Asynchronous call to lookup and return the icon associated with file. The
@@ -92,10 +83,6 @@ class IconManager {
       base::CancelableTaskTracker* tracker);
 
  private:
-  gfx::Image* DoLookupIconFromFilepath(const base::FilePath& file_path,
-                                       IconLoader::IconSize size,
-                                       float scale);
-
   void OnIconLoaded(IconRequestCallback callback,
                     base::FilePath file_path,
                     IconLoader::IconSize size,

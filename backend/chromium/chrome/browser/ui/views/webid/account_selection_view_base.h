@@ -76,8 +76,6 @@ inline constexpr int kModalIconSpinnerSize = 28;
 // row, continue button or use other account button.
 inline constexpr int kModalButtonSpinnerSize = 20;
 
-inline constexpr char kImageFetcherUmaClient[] = "FedCMAccountChooser";
-
 using AccountSelectionCallback =
     base::RepeatingCallback<bool(const ui::Event&)>;
 
@@ -122,7 +120,6 @@ class AccountHoverButton : public HoverButton {
   // Changes the opacity of elements in the button to appear disabled. Used when
   // the button is disabled in the verifying sheet.
   void SetDisabledOpacity();
-  bool HasDisabledOpacity();
 
   // Should only be invoked when the button has a secondary view.
   void ReplaceSecondaryViewWithSpinner();

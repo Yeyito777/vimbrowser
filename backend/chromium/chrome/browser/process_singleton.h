@@ -116,19 +116,8 @@ class ProcessSingleton {
   // Clear any lock state during shutdown.
   void Cleanup();
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  static void DisablePromptForTesting();
-  static void SkipIsChromeProcessCheckForTesting(bool skip);
-  static void SetUserOptedUnlockInUseProfileForTesting(bool set_unlock);
-#endif
 
  protected:
-  // Notify another process, if available.
-  // Returns true if another process was found and notified, false if we should
-  // continue with the current process.
-  // On Windows, Create() has to be called before this.
-  NotifyResult NotifyOtherProcess();
-
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
   // Exposed for testing.  We use a timeout on Linux, and in tests we want
   // this timeout to be short.
@@ -141,9 +130,6 @@ class ProcessSingleton {
       const base::CommandLine& command_line,
       int retry_attempts,
       const base::TimeDelta& timeout);
-  void OverrideCurrentPidForTesting(base::ProcessId pid);
-  void OverrideKillCallbackForTesting(
-      const base::RepeatingCallback<void(int)>& callback);
 #endif
 
  private:

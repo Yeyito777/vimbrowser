@@ -28,40 +28,9 @@ class PageSpecificContentSettingsDelegate
   static PageSpecificContentSettingsDelegate* FromWebContents(
       content::WebContents* web_contents);
 
-  // Call to indicate that there is a protocol handler pending user approval.
-  void set_pending_protocol_handler(
-      const custom_handlers::ProtocolHandler& handler) {
-    pending_protocol_handler_ = handler;
-  }
-
-  const custom_handlers::ProtocolHandler& pending_protocol_handler() const {
-    return pending_protocol_handler_;
-  }
-
   void ClearPendingProtocolHandler() {
     pending_protocol_handler_ =
         custom_handlers::ProtocolHandler::EmptyProtocolHandler();
-  }
-
-  // Sets the previous protocol handler which will be replaced by the
-  // pending protocol handler.
-  void set_previous_protocol_handler(
-      const custom_handlers::ProtocolHandler& handler) {
-    previous_protocol_handler_ = handler;
-  }
-
-  const custom_handlers::ProtocolHandler& previous_protocol_handler() const {
-    return previous_protocol_handler_;
-  }
-
-  // Set whether the setting for the pending handler is DEFAULT (ignore),
-  // ALLOW, or DENY.
-  void set_pending_protocol_handler_setting(ContentSetting setting) {
-    pending_protocol_handler_setting_ = setting;
-  }
-
-  ContentSetting pending_protocol_handler_setting() const {
-    return pending_protocol_handler_setting_;
   }
 
   // MediaStreamCaptureIndicator::Observer
@@ -116,9 +85,6 @@ class PageSpecificContentSettingsDelegate
                           MediaStreamCaptureIndicator::Observer>
       media_observation_{this};
 
-  // The setting on the pending protocol handler registration. Persisted in case
-  // the user opens the bubble and makes changes multiple times.
-  ContentSetting pending_protocol_handler_setting_ = CONTENT_SETTING_DEFAULT;
 };
 
 #endif  // CHROME_BROWSER_CONTENT_SETTINGS_PAGE_SPECIFIC_CONTENT_SETTINGS_DELEGATE_H_

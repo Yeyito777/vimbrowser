@@ -69,14 +69,4 @@ size_t GetOauthLoggedInSitesMaxSize() {
                                           "oauth_loggedin_sites_max_size", 100);
 }
 
-std::vector<std::string> GetLoggedInSitesFromFieldTrial() {
-  // Get the field trial parameter which is a list of comma separated sites.
-  std::string param =
-      GetFieldTrialParamValueByFeature(kLoginDetection, "logged_in_sites");
-  if (param.empty())
-    return std::vector<std::string>();
-  return base::SplitString(param, ",", base::TRIM_WHITESPACE,
-                           base::SPLIT_WANT_NONEMPTY);
-}
-
 }  // namespace login_detection

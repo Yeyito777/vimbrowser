@@ -157,7 +157,6 @@ static_library("browser") {
     "chrome_content_browser_client_receiver_bindings.cc",
     "chrome_resource_bundle_helper.cc",
     "chrome_resource_bundle_helper.h",
-    "command_observer.h",
     "component_updater/chrome_component_updater_configurator.cc",
     "component_updater/chrome_component_updater_configurator.h",
     "component_updater/chrome_origin_trials_component_installer.cc",
@@ -226,14 +225,8 @@ static_library("browser") {
     "enterprise/browser_management/browser_management_status_provider.h",
     "enterprise/browser_management/management_service_factory.cc",
     "enterprise/browser_management/management_service_factory.h",
-    "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.cc",
-    "enterprise/reporting/legacy_tech/legacy_tech_report_policy_handler.h",
-    "enterprise/reporting/prefs.cc",
-    "enterprise/reporting/prefs.h",
     "enterprise/util/managed_browser_utils.cc",
     "enterprise/util/managed_browser_utils.h",
-    "external_protocol/constants.cc",
-    "external_protocol/constants.h",
     "file_select_helper.cc",
     "file_select_helper.h",
     "first_party_sets/first_party_sets_navigation_throttle.cc",
@@ -563,7 +556,6 @@ static_library("browser") {
     "//chrome/browser/profiles:profile_util_impl",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/safe_browsing:metrics_collector",
-    "//chrome/browser/search",
     "//chrome/browser/storage_access_api",
     "//chrome/browser/top_level_storage_access_api:permissions",
     "//chrome/browser/ui",
@@ -787,7 +779,6 @@ static_library("browser") {
     "//chrome/browser/profiles/keep_alive:impl",
     "//chrome/browser/safe_browsing",
     "//chrome/browser/safe_browsing:metrics_collector",
-    "//chrome/browser/search",
     "//chrome/browser/site_protection",
     "//chrome/browser/site_protection:utils",
     "//chrome/browser/status_icons",
@@ -811,7 +802,6 @@ static_library("browser") {
     "//chrome/browser/ui/prefs",
     "//chrome/browser/ui/prefs:impl",
     "//chrome/browser/ui/profiles",
-    "//chrome/browser/ui/side_search",
     "//chrome/browser/ui/startup",
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/webid",
@@ -824,7 +814,6 @@ static_library("browser") {
 
     # TODO(crbug.com/369436587): Remove this dependency when
     # c/b/policy/configuration_policy_handler_list_factory.cc gets modularized.
-    "//chrome/browser/ui/toolbar/chrome_labs",
 
     # TODO(crbug.com/417228688): Remove this dependency when c/b/profiles/profile_manager.h gets
     # modularized.
@@ -871,8 +860,6 @@ static_library("browser") {
     "//components/content_settings/core/browser",
     "//components/content_settings/core/browser:cookie_settings",
     "//components/content_settings/core/common",
-    "//components/contextual_search:policy_handler",
-    "//components/contextual_search:prefs",
     "//components/cookie_config",
     "//components/country_codes",
     "//components/crash/core/browser",
@@ -889,7 +876,6 @@ static_library("browser") {
     "//components/embedder_support/origin_trials",
     "//components/encrypted_messages",
     "//components/enterprise",
-    "//components/enterprise/browser/data_region",
     "//components/enterprise/common/proto:connectors_proto",
     "//components/enterprise/content",
     "//components/error_page/common",
@@ -1185,8 +1171,6 @@ static_library("browser") {
     "new_tab_page/modules/modules_constants.h",
     "new_tab_page/modules/modules_switches.cc",
     "new_tab_page/modules/modules_switches.h",
-    "policy/managed_account_policy_handler.cc",
-    "policy/managed_account_policy_handler.h",
     "process_singleton_startup_lock.cc",
     "process_singleton_startup_lock.h",
     "sessions/restore_on_startup_policy_handler.cc",
@@ -1218,7 +1202,6 @@ static_library("browser") {
     "//chrome/browser/ui/color:color_headers",
     "//chrome/browser/ui/page_action:icon_type",
     "//chrome/browser/ui/tab_sharing",
-    "//chrome/browser/web_applications",
     "//components/cbor",
     "//components/constrained_window",
     "//components/enterprise/buildflags",
@@ -1255,10 +1238,6 @@ static_library("browser") {
     # - //c/b/file_system_access/file_system_access_permission_request_manager.h
     # ... and more. Remove circular include entry when these directories get modularized.
 
-    # TODO(crbug.com/434882143): Remove this circular dependency when the following files get
-    # componentized:
-    # - c/b/command_observer.h
-
     "//chrome/browser/picture_in_picture:impl",
 
     # TODO(crbug.com/437811373): Remove this circular dependency when
@@ -1291,8 +1270,6 @@ static_library("browser") {
 
   #!is_android
   sources += [
-    "external_protocol/auto_launch_protocols_policy_handler.cc",
-    "external_protocol/auto_launch_protocols_policy_handler.h",
     "first_run/upgrade_util.cc",
     "first_run/upgrade_util.h",
     "lifetime/switch_utils.cc",
@@ -1496,10 +1473,6 @@ static_library("browser") {
       "enterprise/signin/enterprise_signin_prefs.cc",
       "enterprise/signin/enterprise_signin_prefs.h",
       "enterprise/signin/managed_profile_required_navigation_throttle.h",
-      "policy/local_sync_policy_handler.cc",
-      "policy/local_sync_policy_handler.h",
-      "profiles/guest_mode_policy_handler.cc",
-      "profiles/guest_mode_policy_handler.h",
     ]
     deps += [
       "//components/themes:policy",
@@ -1560,8 +1533,6 @@ static_library("browser") {
 
   if (enable_downgrade_processing) {
     sources += [
-      "downgrade/downgrade_prefs.cc",
-      "downgrade/downgrade_prefs.h",
       "downgrade/downgrade_utils.cc",
       "downgrade/downgrade_utils.h",
       "downgrade/snapshot_file_collector.cc",

@@ -18,13 +18,4 @@ std::unique_ptr<BrowserDelegate> BrowserDelegate::Create(
   return nullptr;
 }
 
-// static
-Browser* BrowserDelegate::CreateDevToolsBrowser(
-    Profile* profile,
-    Browser* opener,
-    content::WebContents* inspected_web_contents,
-    std::unique_ptr<content::WebContents>& devtools_contents) {
-  return nullptr;
-}
-
 }  // namespace cef

@@ -110,7 +110,6 @@ static_library("ui") {
     "//chrome/browser/feedback",
     "//chrome/browser/headless",
     "//chrome/browser/media/webrtc",
-    "//chrome/browser/search",
     "//chrome/browser/ui/tabs:tab_enums",
   ]
 
@@ -198,7 +197,6 @@ static_library("ui") {
     "//chrome/browser/ui/startup:impl",
     "//chrome/browser/ui/tab_contents",
     "//chrome/browser/ui/tab_contents:impl",
-    "//chrome/browser/ui/toolbar/chrome_labs",
     "//chrome/browser/ui/webid",
     "//chrome/browser/ui/webui",
     "//chrome/browser/ui/webui/about",
@@ -406,7 +404,6 @@ static_library("ui") {
     "//chrome/browser/feedback:feedback_impl",
 
     "//chrome/browser/permissions",
-    "//chrome/browser/search",
 
     # TODO(crbug.com/344921703): Remove circular dependencies.
 
@@ -461,7 +458,6 @@ static_library("ui") {
     "accelerator_table.h",
     "tab_modal_confirm_dialog_delegate.cc",
     "tab_modal_confirm_dialog_delegate.h",
-    "views/eye_dropper/eye_dropper.h",
     "webui/chrome_content_browser_client_webui_part.cc",
     "webui/chrome_content_browser_client_webui_part.h",
     "webui/chrome_web_contents_handler.cc",
@@ -686,8 +682,6 @@ static_library("ui") {
       "cocoa/simple_message_box_cocoa.h",
       "cocoa/simple_message_box_cocoa.mm",
       "views/certificate_viewer_mac_views.mm",
-      "views/eye_dropper/eye_dropper_view_mac.h",
-      "views/eye_dropper/eye_dropper_view_mac.mm",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.mm",
     ]
@@ -895,7 +889,6 @@ static_library("ui") {
     deps += [
       "//base",
       "//chrome/browser/profiles/keep_alive",
-      "//chrome/browser/ui/side_search",
       "//chrome/browser/ui/views",
 
       # TODO(crbug.com/432061436) Remove this dependency when the following headers get
@@ -1062,7 +1055,6 @@ static_library("ui") {
     public_deps += [ "//ui/base/mojom:ui_base_types" ]
 
     deps += [
-      "//components/eye_dropper",
       "//ui/aura",
       "//ui/wm",
     ]

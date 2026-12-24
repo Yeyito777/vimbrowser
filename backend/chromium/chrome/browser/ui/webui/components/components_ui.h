@@ -17,14 +17,6 @@ class RefCountedMemory;
 
 class ComponentsUI;
 
-// WebUIConfig for chrome://components
-class ComponentsUIConfig : public content::DefaultWebUIConfig<ComponentsUI> {
- public:
-  ComponentsUIConfig()
-      : DefaultWebUIConfig(content::kChromeUIScheme,
-                           chrome::kChromeUIComponentsHost) {}
-};
-
 class ComponentsUI : public content::WebUIController {
  public:
   explicit ComponentsUI(content::WebUI* web_ui);

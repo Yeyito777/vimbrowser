@@ -104,9 +104,6 @@ class ProfileNetworkContextService
     std::vector<std::vector<uint8_t>> full_distrusted_certs;
   };
 
-  // Get enterprise certificate policies for viewing by end users.
-  CertificatePoliciesForView GetCertificatePolicyForView();
-
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
   static void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
 
@@ -121,15 +118,6 @@ class ProfileNetworkContextService
   void FlushCachedClientCertIfNeeded(
       const net::HostPortPair& host,
       const scoped_refptr<net::X509Certificate>& certificate);
-
-  // Flushes all pending proxy configuration changes.
-  void FlushProxyConfigMonitorForTesting();
-
-  void set_client_cert_store_factory_for_testing(
-      base::RepeatingCallback<std::unique_ptr<net::ClientCertStore>()>
-          factory) {
-    client_cert_store_factory_for_testing_ = std::move(factory);
-  }
 
   // Get platform ClientCertStore. May return nullptr.
   std::unique_ptr<net::ClientCertStore> CreateClientCertStore();
@@ -237,9 +225,6 @@ class ProfileNetworkContextService
 #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
   base::CallbackListSubscription server_cert_database_observer_;
 #endif
-
-  base::RepeatingCallback<std::unique_ptr<net::ClientCertStore>()>
-      client_cert_store_factory_for_testing_;
 
 
   base::WeakPtrFactory<ProfileNetworkContextService> weak_factory_{this};

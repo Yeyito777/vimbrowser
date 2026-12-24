@@ -53,10 +53,6 @@ class AppProvisioningComponentInstallerPolicy
       const base::FilePath& base);
 };
 
-// Call once during startup to make the component update service aware of
-// the App Provisioning Policies component.
-void RegisterAppProvisioningComponent(ComponentUpdateService* cus);
-
 }  // namespace component_updater
 
 #endif  // CHROME_BROWSER_COMPONENT_UPDATER_APP_PROVISIONING_COMPONENT_INSTALLER_H_

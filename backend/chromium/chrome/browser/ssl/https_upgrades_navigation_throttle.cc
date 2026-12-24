@@ -249,8 +249,3 @@ const char* HttpsUpgradesNavigationThrottle::GetNameForLogging() {
   return "HttpsUpgradesNavigationThrottle";
 }
 
-// static
-void HttpsUpgradesNavigationThrottle::set_timeout_for_testing(
-    base::TimeDelta timeout) {
-  g_fallback_delay = timeout;
-}

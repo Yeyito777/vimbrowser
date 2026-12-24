@@ -133,29 +133,6 @@ TabUnderNavigationThrottle::MaybeBlockNavigation() {
   return content::NavigationThrottle::PROCEED;
 }
 
-void TabUnderNavigationThrottle::ShowUI() {
-  content::WebContents* web_contents = navigation_handle()->GetWebContents();
-  const GURL& url = navigation_handle()->GetURL();
-#if BUILDFLAG(IS_ANDROID)
-  blocked_content::FramebustBlockedMessageDelegate::CreateForWebContents(
-      web_contents);
-  blocked_content::FramebustBlockedMessageDelegate*
-      framebust_blocked_message_delegate =
-          blocked_content::FramebustBlockedMessageDelegate::FromWebContents(
-              web_contents);
-  framebust_blocked_message_delegate->ShowMessage(
-      url,
-      HostContentSettingsMapFactory::GetForProfile(
-          web_contents->GetBrowserContext()),
-      base::NullCallback());
-#else
-  if (auto* tab_helper =
-          FramebustBlockTabHelper::FromWebContents(web_contents)) {
-    tab_helper->AddBlockedUrl(url, base::NullCallback());
-  }
-#endif
-}
-
 bool TabUnderNavigationThrottle::HasOpenedPopupSinceLastUserGesture() const {
   content::WebContents* contents = navigation_handle()->GetWebContents();
   auto* popup_opener =

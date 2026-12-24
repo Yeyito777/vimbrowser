@@ -27,7 +27,6 @@
 
 class Profile;
 class ScopedProfileKeepAlive;
-class WebappRegistry;
 
 namespace content {
 class BrowserContext;

@@ -40,8 +40,6 @@ class PlatformNotificationServiceImpl
 
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
-  bool WasClosedProgrammatically(const std::string& notification_id);
-
   void DisplayNotification(
       const std::string& notification_id,
       const GURL& origin,
@@ -62,7 +60,6 @@ class PlatformNotificationServiceImpl
       const GURL& origin,
       DisplayedNotificationsCallback callback) override;
   void ScheduleTrigger(base::Time timestamp) override;
-  base::Time ReadNextTriggerTimestamp() override;
   int64_t ReadNextPersistentNotificationId() override;
   void RecordNotificationUkmEvent(
       const content::NotificationDatabaseData& data) override;

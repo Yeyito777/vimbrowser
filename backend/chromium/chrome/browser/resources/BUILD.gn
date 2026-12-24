@@ -64,7 +64,6 @@ if (is_chrome_branded) {
 group("dev_ui_resources") {
   public_deps = [
     "net_internals:resources",
-    "//components/resources:dev_ui_components_resources",
     "//content/browser/resources/gpu:resources",
     "//content/browser/resources/media:resources",
     "//content/browser/resources/net:resources",
@@ -87,7 +86,6 @@ repack("dev_ui_paks") {
 
   sources = [
     "$root_gen_dir/chrome/net_internals_resources.pak",
-    "$root_gen_dir/components/dev_ui_components_resources.pak",
     "$root_gen_dir/content/browser/resources/media/media_internals_resources.pak",
     "$root_gen_dir/content/browser/webrtc/resources/webrtc_internals_resources.pak",
     "$root_gen_dir/content/gpu_resources.pak",

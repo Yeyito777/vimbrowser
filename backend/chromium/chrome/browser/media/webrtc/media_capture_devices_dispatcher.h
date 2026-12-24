@@ -71,22 +71,11 @@ class MediaCaptureDevicesDispatcher
   // Registers the preferences related to Media Stream default devices.
   static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
-  // Returns true if the security origin is associated with casting.
-  static bool IsOriginForCasting(const GURL& origin);
-
   // Methods for observers. Called on UI thread.
   // Observers should add themselves on construction and remove themselves
   // on destruction.
   void AddObserver(Observer* observer);
   void RemoveObserver(Observer* observer);
-
-  // Method called from WebCapturerDelegate implementations to process access
-  // requests. |extension| is set to NULL if request was made from a drive-by
-  // page.
-  void ProcessMediaAccessRequest(content::WebContents* web_contents,
-                                 const content::MediaStreamRequest& request,
-                                 content::MediaResponseCallback callback,
-                                 const extensions::Extension* extension);
 
   // Method called from WebCapturerDelegate implementations to check media
   // access permission. Note that this does not query the user.
@@ -99,11 +88,6 @@ class MediaCaptureDevicesDispatcher
                                   const url::Origin& security_origin,
                                   blink::mojom::MediaStreamType type,
                                   const extensions::Extension* extension);
-
-  // Unittests that do not require actual device enumeration should call this
-  // API on the singleton. It is safe to call this multiple times on the
-  // signleton.
-  void DisableDeviceEnumerationForTesting();
 
   // webrtc::MediaStreamDeviceEnumeratorImpl:
   const blink::MediaStreamDevices& GetAudioCaptureDevices() const override;
@@ -141,14 +125,6 @@ class MediaCaptureDevicesDispatcher
   // extension is trusted.
   bool IsInsecureCapturingInProgress(int render_process_id,
                                      int render_frame_id);
-
-  // Only for testing.
-  void SetTestAudioCaptureDevices(const blink::MediaStreamDevices& devices);
-  void SetTestVideoCaptureDevices(const blink::MediaStreamDevices& devices);
-
-  DesktopCaptureAccessHandler* desktop_capture_access_handler_for_test() {
-    return desktop_capture_access_handler_for_test_;
-  }
 
  private:
   friend class MediaCaptureDevicesDispatcherTest;

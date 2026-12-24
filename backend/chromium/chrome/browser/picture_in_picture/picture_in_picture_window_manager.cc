@@ -107,46 +107,6 @@ PictureInPictureWindowManager* PictureInPictureWindowManager::GetInstance() {
   return base::Singleton<PictureInPictureWindowManager>::get();
 }
 
-void PictureInPictureWindowManager::EnterPictureInPictureWithController(
-    content::PictureInPictureWindowController* pip_window_controller) {
-  // If there was already a controller, close the existing window before
-  // creating the next one.
-  if (pip_window_controller_)
-    CloseWindowInternal();
-
-  pip_window_controller_ = pip_window_controller;
-
-  pip_window_controller_->Show();
-
-  MaybeRecordPictureInPictureChanged(true);
-}
-
-void PictureInPictureWindowManager::EnterDocumentPictureInPicture(
-    content::WebContents* parent_web_contents,
-    content::WebContents* child_web_contents) {
-  // If there was already a controller, close the existing window before
-  // creating the next one. This needs to happen before creating the new
-  // controller so that its precondition (no child_web_contents_) remains
-  // valid.
-  if (pip_window_controller_)
-    CloseWindowInternal();
-
-  // Start observing the parent web contents.
-  document_web_contents_observer_ =
-      std::make_unique<DocumentWebContentsObserver>(this, parent_web_contents);
-
-  auto* controller = content::PictureInPictureWindowController::
-      GetOrCreateDocumentPictureInPictureController(parent_web_contents);
-
-  controller->SetChildWebContents(child_web_contents);
-
-  // Show the new window. As a side effect, this also first closes any
-  // pre-existing PictureInPictureWindowController's window (if any).
-  EnterPictureInPictureWithController(controller);
-
-  NotifyObserversOnEnterPictureInPicture();
-}
-
 content::PictureInPictureResult
 PictureInPictureWindowManager::EnterVideoPictureInPicture(
     content::WebContents* web_contents) {
@@ -200,16 +160,6 @@ bool PictureInPictureWindowManager::ExitPictureInPicture() {
   MaybeRecordPictureInPictureChanged(false);
 
   return false;
-}
-
-// static
-void PictureInPictureWindowManager::ExitPictureInPictureSoon() {
-  // Unretained is safe because we're a singleton.
-  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE,
-      base::BindOnce(base::IgnoreResult(
-                         &PictureInPictureWindowManager::ExitPictureInPicture),
-                     base::Unretained(GetInstance())));
 }
 
 void PictureInPictureWindowManager::FocusInitiator() {
@@ -340,13 +290,6 @@ gfx::Size PictureInPictureWindowManager::AdjustRequestedSizeIfNecessary(
   output_size.SetToMin(maximum_size);
 
   return output_size;
-}
-
-std::optional<gfx::Rect>
-PictureInPictureWindowManager::GetPictureInPictureWindowBoundsInScreen() const {
-  return pip_window_controller_
-             ? pip_window_controller_->GetWindowBoundsInScreen()
-             : std::nullopt;
 }
 
 gfx::Rect PictureInPictureWindowManager::CalculateOuterWindowBounds(
@@ -507,31 +450,6 @@ gfx::Size PictureInPictureWindowManager::GetMinimumInnerWindowSize() {
 gfx::Size PictureInPictureWindowManager::GetMaximumWindowSize(
     const display::Display& display) {
   return gfx::ScaleToRoundedSize(display.size(), kMaxWindowSizeRatio);
-}
-
-// static
-void PictureInPictureWindowManager::SetWindowParams(NavigateParams& params) {
-  // Always show document picture-in-picture in a new, focused window.
-  CHECK(params.source_contents);
-  params.window_action = NavigateParams::WindowAction::kShowWindow;
-}
-
-// static
-bool PictureInPictureWindowManager::IsSupportedForDocumentPictureInPicture(
-    const GURL& url) {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-  // Only allow document PiP to be opened if the URL is of a type that we know
-  // how to display in the title bar.  Otherwise, the title bar might be
-  // misleading in certain scenarios.  See https://crbug.com/1460025 .
-
-  return url.SchemeIs(url::kHttpsScheme) || url.SchemeIsFile() ||
-         net::IsLocalhost(url) || url.SchemeIs(content::kChromeUIScheme) ||
-         url.SchemeIs(webapps::kIsolatedAppScheme);
-#else
-  return false;
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 }
 
 void PictureInPictureWindowManager::CreateWindowInternal(

@@ -139,15 +139,6 @@ class LookalikeUrlService : public KeyedService {
   // adding to the profile-wide allowlist).
   void SetUserIgnore(const GURL& url);
 
-  // Tells the service that the user has the UI disabled, and thus the warning
-  // should be ignored.  This ensures that subsequent loads of the page are not
-  // seen as flagged in metrics. This only impacts metrics for control groups.
-  void OnUIDisabledFirstVisit(const GURL& url);
-
-  // Reset set of eTLD+1s to forget the user action that ignores warning. Only
-  // for testing.
-  void ResetWarningDismissedETLDPlusOnesForTesting();
-
  private:
   // Called when an async engaged site computation is finished.
   void OnUpdateEngagedSitesCompleted(

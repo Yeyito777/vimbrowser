@@ -23,26 +23,9 @@ namespace upgrade_util {
 // launched, returns false.
 bool RelaunchChromeBrowser(const base::CommandLine& command_line);
 
-#if !BUILDFLAG(IS_MAC)
-
-// Sets a command line to be used to relaunch the browser upon exit.
-void SetNewCommandLine(std::unique_ptr<base::CommandLine> new_command_line);
-
-// Launches a new instance of the browser using a command line previously
-// provided to SetNewCommandLine. This is typically used to finalize an in-use
-// update that was detected while the browser was in persistent mode.
-void RelaunchChromeBrowserWithNewCommandLineIfNeeded();
-
-#endif  // !BUILDFLAG(IS_MAC)
 
 using RelaunchChromeBrowserCallback =
     base::RepeatingCallback<bool(const base::CommandLine&)>;
-
-// Sets |callback| to be run to process a RelaunchChromeBrowser request. This
-// is a test seam for whole-browser tests. See
-// ScopedRelaunchChromeBrowserOverride for convenience.
-RelaunchChromeBrowserCallback SetRelaunchChromeBrowserCallbackForTesting(
-    RelaunchChromeBrowserCallback callback);
 
 }  // namespace upgrade_util
 

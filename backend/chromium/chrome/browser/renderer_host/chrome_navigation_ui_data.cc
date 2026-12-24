@@ -28,20 +28,6 @@ ChromeNavigationUIData::ChromeNavigationUIData(
 
 ChromeNavigationUIData::~ChromeNavigationUIData() = default;
 
-// static
-std::unique_ptr<ChromeNavigationUIData>
-ChromeNavigationUIData::CreateForMainFrameNavigation(
-    content::WebContents* web_contents,
-    bool is_using_https_as_default_scheme,
-    bool force_no_https_upgrade) {
-  auto navigation_ui_data = std::make_unique<ChromeNavigationUIData>();
-  navigation_ui_data->is_using_https_as_default_scheme_ =
-      is_using_https_as_default_scheme;
-  navigation_ui_data->force_no_https_upgrade_ = force_no_https_upgrade;
-
-  return navigation_ui_data;
-}
-
 std::unique_ptr<content::NavigationUIData> ChromeNavigationUIData::Clone() {
   auto copy = std::make_unique<ChromeNavigationUIData>();
 

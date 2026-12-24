@@ -46,8 +46,6 @@ class ChromeProcessSingleton {
   void Unlock(
       const ProcessSingleton::NotificationCallback& notification_callback);
 
-  bool IsSingletonInstanceForTesting() const { return is_singleton_instance_; }
-
 
   // Create the chrome process singleton instance for the current process.
   static void CreateInstance(const base::FilePath& user_data_dir);
@@ -55,11 +53,6 @@ class ChromeProcessSingleton {
   static void DeleteInstance();
   // Retrieve the chrome process singleton instance for the current process.
   static ChromeProcessSingleton* GetInstance();
-
-  // Returns true if this process is the singleton instance (i.e., a
-  // ProcessSingleton has been created and NotifyOtherProcessOrCreate() has
-  // returned PROCESS_NONE).
-  static bool IsSingletonInstance();
 
  private:
   bool NotificationCallback(base::CommandLine command_line,

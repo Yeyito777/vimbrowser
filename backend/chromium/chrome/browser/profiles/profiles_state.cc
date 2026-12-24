@@ -25,7 +25,6 @@ void RegisterPrefs(PrefRegistrySimple* registry) {
   // ephemeral or malformed ones.
   registry->RegisterDictionaryPref(prefs::kProfileAttributes);
   // Preferences about the user manager.
-  registry->RegisterBooleanPref(prefs::kBrowserGuestModeEnabled, true);
   registry->RegisterBooleanPref(prefs::kBrowserGuestModeEnforced, false);
   registry->RegisterBooleanPref(prefs::kForceBrowserSignin, false);
 }
