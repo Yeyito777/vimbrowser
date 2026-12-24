@@ -86,28 +86,6 @@ namespace viz {
 
 namespace {
 
-#if !BUILDFLAG(IS_APPLE)
-DBG_FLAG_FBOOL("delegated.fd.usage", usage_every_frame)
-
-void LogFDUsage() {
-  if (!usage_every_frame()) {
-    return;
-  }
-
-  base::TimeDelta delta_time_taken;
-  int fd_max;
-  int active_fd_count;
-  int rlim_cur;
-
-  if (!GatherFDStats(&delta_time_taken, &fd_max, &active_fd_count, &rlim_cur)) {
-    return;
-  }
-
-  DBG_LOG("delegated.fd.usage", "FD usage: %d / %d - time us: %f",
-          active_fd_count, fd_max, delta_time_taken.InMicrosecondsF());
-}
-#endif
-
 gfx::PresentationFeedback SanitizePresentationFeedback(
     const gfx::PresentationFeedback& feedback,
     base::TimeTicks draw_time) {
@@ -491,80 +469,41 @@ void Display::OnContextLost() {
 
 namespace {
 
-DBG_FLAG_FBOOL("frame.debug.non_root_passes", debug_non_root_passes)
-
-DBG_FLAG_FBOOL("frame.render_pass.non_root_passes_in_root_space",
-               non_root_passes_in_root_space)
-
 void DebugDrawFrame(
     const AggregatedFrame& frame,
     const std::unique_ptr<DisplayResourceProvider>& resource_provider) {
-  bool is_debugger_connected = false;
-  DBG_CONNECTED_OR_TRACING(is_debugger_connected);
-  if (!is_debugger_connected) {
+  bool is_tracing = false;
+  DBG_TRACING(is_tracing);
+  if (!is_tracing) {
     return;
   }
 
-  for (auto& render_pass : frame.render_pass_list) {
-    if (render_pass != frame.render_pass_list.back() &&
-        !debug_non_root_passes()) {
-      continue;
-    }
-
-    auto output_rect = render_pass->output_rect;
-    auto damage_rect = render_pass->damage_rect;
-    if (non_root_passes_in_root_space()) {
-      output_rect = render_pass->transform_to_root_target.MapRect(output_rect);
-      damage_rect = render_pass->transform_to_root_target.MapRect(damage_rect);
-    }
-
-    DBG_DRAW_RECT_OPT("frame.render_pass.output_rect", DBG_OPT_BLUE,
-                      output_rect);
-    DBG_DRAW_RECT_OPT("frame.render_pass.damage", DBG_OPT_RED, damage_rect);
-
-    DBG_LOG_OPT("frame.render_pass.meta", DBG_OPT_BLUE,
-                "Render pass id=%" PRIu64
-                ", output_rect=(%s), damage_rect=(%s), "
-                "quad_list.size=%zu",
-                render_pass->id.value(),
-                render_pass->output_rect.ToString().c_str(),
-                render_pass->damage_rect.ToString().c_str(),
-                render_pass->quad_list.size());
-    DBG_LOG_OPT(
-        "frame.render_pass.transform_to_root_target", DBG_OPT_BLUE,
-        "Render pass transform=%s",
-        render_pass->transform_to_root_target.ToDecomposedString().c_str());
+  if (!frame.render_pass_list.empty()) {
+    auto& render_pass = frame.render_pass_list.back();
+    DBG_DRAW_RECT("frame.render_pass.output_rect", render_pass->output_rect);
+    DBG_DRAW_RECT("frame.render_pass.damage", render_pass->damage_rect);
 
     for (auto* quad : render_pass->quad_list) {
       auto* sqs = quad->shared_quad_state;
-      auto quad_to_root_transform = sqs->quad_to_target_transform;
-      if (non_root_passes_in_root_space()) {
-        quad_to_root_transform.PostConcat(
-            render_pass->transform_to_root_target);
-      }
       auto display_rect =
-          quad_to_root_transform.MapRect(gfx::RectF(quad->rect));
-      DBG_DRAW_TEXT_OPT("frame.render_pass.material", DBG_OPT_GREEN,
-                        display_rect.origin(),
-                        base::NumberToString(static_cast<int>(quad->material)));
-      DBG_DRAW_TEXT_OPT(
-          "frame.render_pass.layer_id", DBG_OPT_BLUE, display_rect.origin(),
+          sqs->quad_to_target_transform.MapRect(gfx::RectF(quad->rect));
+      DBG_DRAW_TEXT("frame.render_pass.material", display_rect.origin(),
+                    base::NumberToString(static_cast<int>(quad->material)));
+      DBG_DRAW_TEXT(
+          "frame.render_pass.layer_id", display_rect.origin(),
           base::StringPrintf("%u:%u:%u", sqs->layer_namespace_id.first,
                              sqs->layer_namespace_id.second, sqs->layer_id));
-      DBG_DRAW_TEXT_OPT("frame.render_pass.display_rect", DBG_OPT_GREEN,
-                        display_rect.origin(), display_rect.ToString());
-      DBG_DRAW_TEXT_OPT(
-          "frame.render_pass.resource_id", DBG_OPT_RED, display_rect.origin(),
-          base::NumberToString(quad->resource_id.GetUnsafeValue()));
+      DBG_DRAW_TEXT("frame.render_pass.display_rect", display_rect.origin(),
+                    display_rect.ToString());
+      DBG_DRAW_TEXT("frame.render_pass.resource_id", display_rect.origin(),
+                    base::NumberToString(quad->resource_id.GetUnsafeValue()));
 
       if (quad->resource_id != kInvalidResourceId) {
-        DBG_DRAW_TEXT_OPT(
-            "frame.render_pass.buf_format", DBG_OPT_BLUE, display_rect.origin(),
-            resource_provider->GetSharedImageFormat(quad->resource_id)
-                .ToString());
-        DBG_DRAW_TEXT_OPT(
-            "frame.render_pass.buf_color_space", DBG_OPT_GREEN,
-            display_rect.origin(),
+        DBG_DRAW_TEXT("frame.render_pass.buf_format", display_rect.origin(),
+                      resource_provider->GetSharedImageFormat(quad->resource_id)
+                          .ToString());
+        DBG_DRAW_TEXT(
+            "frame.render_pass.buf_color_space", display_rect.origin(),
             resource_provider->GetColorSpace(quad->resource_id).ToString());
       }
       DBG_DRAW_RECT("frame.render_pass.quad", display_rect);
@@ -573,36 +512,28 @@ void DebugDrawFrame(
 }
 
 void DebugDrawFrameVisible(const AggregatedFrame& frame) {
-  bool is_debugger_connected = false;
-  DBG_CONNECTED_OR_TRACING(is_debugger_connected);
-  if (!is_debugger_connected) {
+  bool is_tracing = false;
+  DBG_TRACING(is_tracing);
+  if (!is_tracing) {
     return;
   }
 
   auto& root_render_pass = *frame.render_pass_list.back();
-  [[maybe_unused]] int num_quad_empty = 0;
   for (auto* quad : root_render_pass.quad_list) {
     auto& transform = quad->shared_quad_state->quad_to_target_transform;
     auto display_rect = transform.MapRect(gfx::RectF(quad->visible_rect));
-    DBG_DRAW_TEXT_OPT("frame.root.display_rect_visible", DBG_OPT_GREEN,
-                      display_rect.origin(), display_rect.ToString());
+    DBG_DRAW_TEXT("frame.root.display_rect_visible", display_rect.origin(),
+                  display_rect.ToString());
     DBG_DRAW_RECT("frame.root.visible", display_rect);
-
-    if (quad->visible_rect.IsEmpty()) {
-      num_quad_empty++;
-    }
   }
-
-  DBG_LOG_OPT("frame.root.num_empty_visible", DBG_OPT_BLUE,
-              "Num quads that have empty visibility =%d", num_quad_empty);
 }
 
 void VisualDebuggerSync(gfx::OverlayTransform current_display_transform,
                         gfx::Size current_surface_size,
                         int64_t last_presented_trace_id) {
-  bool is_debugger_connected = false;
-  DBG_CONNECTED_OR_TRACING(is_debugger_connected);
-  if (!is_debugger_connected) {
+  bool is_tracing = false;
+  DBG_TRACING(is_tracing);
+  if (!is_tracing) {
     return;
   }
 
@@ -617,18 +548,12 @@ void VisualDebuggerSync(gfx::OverlayTransform current_display_transform,
                "visual_debugger_sync", "last_presented_trace_id",
                last_presented_trace_id, "display_size",
                current_surface_size.ToString());
-  VizDebugger::GetInstance()->CompleteFrame(
-      last_presented_trace_id, current_surface_size, base::TimeTicks::Now());
 }
 
 }  // namespace
 
 bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
   TRACE_EVENT0("viz", "Display::DrawAndSwap");
-#if !BUILDFLAG(IS_APPLE)
-  LogFDUsage();
-#endif
-
   if (debug_settings_->show_aggregated_damage !=
       aggregator_->HasFrameAnnotator()) {
     if (debug_settings_->show_aggregated_damage) {
@@ -789,9 +714,6 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
                       perfetto::Track(display_trace_id));
     occlusion_culler_->RemoveOverdrawQuads(&frame);
     DebugDrawFrameVisible(frame);
-
-    DBG_LOG("renderer.ptr", "renderer = %p%s", this,
-            renderer_.get() == software_renderer_ ? " (software)" : "");
 
     draw_start_time = base::TimeTicks::Now();
     renderer_->DrawFrame(&frame.render_pass_list, device_scale_factor_,

@@ -35,7 +35,6 @@
 #include "components/viz/common/quads/texture_draw_quad.h"
 #include "components/viz/common/surfaces/surface_range.h"
 #include "components/viz/common/viz_utils.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/aggregated_frame.h"
 #include "components/viz/service/display/display_resource_provider.h"
 #include "components/viz/service/display/overlay_candidate.h"
@@ -1570,7 +1569,6 @@ gfx::Rect SurfaceAggregator::PrewalkSurface(ResolvedFrameData& resolved_frame,
   if (!resolved_frame.is_valid())
     return gfx::Rect();
 
-  DebugLogSurface(surface, resolved_frame.WillDraw());
 
   auto& root_resolved_pass = resolved_frame.GetRootRenderPassData();
   if (parent_pass) {
@@ -2038,15 +2036,6 @@ void SurfaceAggregator::TransformAndStoreDelegatedInkMetadata(
       "viz", "SurfaceAggregator::TransformAndStoreDelegatedInkMetadata",
       TRACE_EVENT_SCOPE_THREAD, "original metadata", metadata->ToString(),
       "transformed metadata", delegated_ink_metadata_->ToString());
-}
-
-void SurfaceAggregator::DebugLogSurface(const Surface* surface,
-                                        bool will_draw) {
-  DBG_LOG("aggregator.surface.log", "D%d - %s, %s draws=%s",
-          static_cast<int>(referenced_surfaces_.size()),
-          surface->surface_id().ToString().c_str(),
-          surface->size_in_pixels().ToString().c_str(),
-          base::ToString(will_draw).c_str());
 }
 
 }  // namespace viz

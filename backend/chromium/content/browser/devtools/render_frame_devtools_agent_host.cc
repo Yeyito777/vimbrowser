@@ -17,7 +17,6 @@
 #include "base/no_destructor.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
-#include "components/viz/common/buildflags.h"
 #include "content/browser/bad_message.h"
 #include "content/browser/child_process_security_policy_impl.h"
 #include "content/browser/devtools/devtools_manager.h"
@@ -76,10 +75,6 @@
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/mojom/devtools/devtools_agent.mojom.h"
 
-
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-#include "content/browser/devtools/protocol/visual_debugger_handler.h"
-#endif
 
 namespace content {
 
@@ -354,9 +349,6 @@ bool RenderFrameDevToolsAgentHost::AttachSession(DevToolsSession* session) {
   session->CreateAndAddHandler<protocol::InspectorHandler>();
   session->CreateAndAddHandler<protocol::IOHandler>(GetIOContext());
   session->CreateAndAddHandler<protocol::MemoryHandler>();
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-  session->CreateAndAddHandler<protocol::VisualDebuggerHandler>();
-#endif
   if (is_main_frame) {
     session->CreateAndAddHandler<protocol::OverlayHandler>();
   }

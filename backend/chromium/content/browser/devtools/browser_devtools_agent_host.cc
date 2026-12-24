@@ -13,7 +13,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/uuid.h"
 #include "build/config/compiler/compiler_buildflags.h"
-#include "components/viz/common/buildflags.h"
 #include "content/browser/devtools/devtools_session.h"
 #include "content/browser/devtools/protocol/browser_handler.h"
 #include "content/browser/devtools/protocol/fetch_handler.h"
@@ -32,10 +31,6 @@
 #include "content/browser/devtools/shared_worker_devtools_manager.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
 #include "content/browser/web_contents/web_contents_impl.h"
-
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-#include "content/browser/devtools/protocol/visual_debugger_handler.h"
-#endif
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX) && BUILDFLAG(CLANG_PGO_PROFILING)
 #include "content/browser/devtools/protocol/native_profiling_handler.h"
@@ -232,9 +227,6 @@ bool BrowserDevToolsAgentHost::AttachSession(DevToolsSession* session) {
 
   session->CreateAndAddHandler<protocol::BrowserHandler>(
       session->GetClient()->MayWriteLocalFiles());
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-  session->CreateAndAddHandler<protocol::VisualDebuggerHandler>();
-#endif
   session->CreateAndAddHandler<protocol::IOHandler>(GetIOContext());
   session->CreateAndAddHandler<protocol::FetchHandler>(
       GetIOContext(),

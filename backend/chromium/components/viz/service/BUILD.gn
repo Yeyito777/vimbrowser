@@ -25,7 +25,6 @@ source_set("viz_service_export") {
 
 static_library("viz_debugger") {
   sources = [
-    "debugger/rwlock.h",
     "debugger/viz_debugger.cc",
     "debugger/viz_debugger.h",
   ]
@@ -40,11 +39,6 @@ static_library("viz_debugger") {
   deps = [
     ":viz_service_export",
     "//base",
-    "//components/viz/common:buildflags",
-    "//components/viz/service/debugger/mojom",
-    "//mojo/public/cpp/bindings",
-    "//skia",
-    "//skia:skia_core_public_headers",
     "//ui/gfx/geometry",
   ]
 }
@@ -146,7 +140,6 @@ viz_component("service") {
     "display_embedder/skia_output_surface_impl.h",
     "display_embedder/skia_output_surface_impl_on_gpu.cc",
     "display_embedder/skia_output_surface_impl_on_gpu.h",
-    "display_embedder/skia_output_surface_impl_on_gpu_debug_capture.h",
     "display_embedder/skia_output_surface_shared_image_interface.cc",
     "display_embedder/skia_output_surface_shared_image_interface.h",
     "display_embedder/skia_render_copy_results.cc",

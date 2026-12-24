@@ -16,8 +16,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/memory_dump_manager.h"
 #include "build/build_config.h"
-#include "components/viz/common/buildflags.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/gl/gpu_log_message_manager.h"
 #include "gpu/command_buffer/common/shm_count.h"
 #include "gpu/config/gpu_finch_features.h"
@@ -109,7 +107,6 @@ VizMainImpl::VizMainImpl(Delegate* delegate,
       gpu_init_->gpu_feature_info(), gpu_init_->gpu_info_for_hardware_gpu(),
       gpu_init_->gpu_feature_info_for_hardware_gpu(),
       gpu_init_->gpu_extra_info(), std::move(init_params));
-  VizDebugger::GetInstance();
 }
 
 VizMainImpl::~VizMainImpl() {
@@ -241,21 +238,6 @@ void VizMainImpl::CreateFrameSinkManagerInternal(
   viz_compositor_thread_runner_->CreateFrameSinkManager(std::move(params),
                                                         gpu_service_.get());
 }
-
-#if BUILDFLAG(USE_VIZ_DEBUGGER)
-void VizMainImpl::FilterDebugStream(base::DictValue filter_data) {
-  VizDebugger::GetInstance()->FilterDebugStream(std::move(filter_data));
-}
-
-void VizMainImpl::StartDebugStream(
-    mojo::PendingRemote<mojom::VizDebugOutput> pending_debug_output) {
-  VizDebugger::GetInstance()->StartDebugStream(std::move(pending_debug_output));
-}
-
-void VizMainImpl::StopDebugStream() {
-  VizDebugger::GetInstance()->StopDebugStream();
-}
-#endif
 
 void VizMainImpl::ExitProcess(ExitCode immediate_exit_code) {
   DCHECK(gpu_thread_task_runner_->BelongsToCurrentThread());

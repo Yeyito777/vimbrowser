@@ -33,7 +33,6 @@
 #include "components/viz/common/resources/shared_image_format.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/viz_utils.h"
-#include "components/viz/service/debugger/viz_debugger.h"
 #include "components/viz/service/display/bsp_tree.h"
 #include "components/viz/service/display/bsp_walk_action.h"
 #include "components/viz/service/display/output_surface.h"
@@ -275,7 +274,6 @@ void DirectRenderer::DrawFrame(
                                       skip_root_render_pass_allocation);
 
   // Draw all non-root render passes except for the root render pass.
-  total_pixels_rendered_this_frame_ = 0;
   for (const auto& pass : *render_passes_in_draw_order) {
     if (pass.get() == root_render_pass)
       break;
@@ -301,9 +299,6 @@ void DirectRenderer::DrawFrame(
   if (!skip_drawing_root_render_pass) {
     DrawRenderPassAndExecuteCopyRequests(root_render_pass);
   }
-
-  DBG_LOG("direct.renderer.total_pixels", "Total Pixels: %" PRIu64,
-          total_pixels_rendered_this_frame_);
 
   FinishDrawingFrame();
 
@@ -564,9 +559,6 @@ void DirectRenderer::DrawRenderPass(const AggregatedRenderPass* render_pass) {
   if (!is_root_render_pass && !IsRenderPassResourceAllocated(render_pass->id)) {
     return;
   }
-
-  total_pixels_rendered_this_frame_ +=
-      render_pass_scissor_in_draw_space.size().Area64();
 
   const bool render_pass_is_clipped =
       !render_pass_scissor_in_draw_space.Contains(surface_rect_in_draw_space);

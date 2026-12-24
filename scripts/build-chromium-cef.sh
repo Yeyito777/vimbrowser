@@ -177,7 +177,6 @@ angle_enable_wgpu=false
 angle_enable_null=false
 enable_ipc_fuzzer=false
 angle_has_frame_capture=false
-use_viz_debugger=false
 v8_wasm_random_fuzzers=false
 is_unsafe_developer_build=false
 enable_pseudolocales=false
