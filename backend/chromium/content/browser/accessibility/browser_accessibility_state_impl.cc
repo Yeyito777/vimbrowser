@@ -308,10 +308,6 @@ void BrowserAccessibilityStateImpl::EnableAXModeFromPlatform(
   }
 }
 
-void BrowserAccessibilityStateImpl::OnExtendedPropertiesUsedInWebContent() {
-  EnableAXModeFromPlatform(ui::kAXModeBasic | ui::AXMode::kExtendedProperties);
-}
-
 void BrowserAccessibilityStateImpl::OnActionFromAssistiveTech() {
   if (has_recently_checked_for_screen_reader_) {
     return;

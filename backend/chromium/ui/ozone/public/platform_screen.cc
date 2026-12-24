@@ -36,16 +36,6 @@ PlatformScreen::SuspendScreenSaver() {
   return nullptr;
 }
 
-bool PlatformScreen::IsScreenSaverActive() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return false;
-}
-
-base::TimeDelta PlatformScreen::CalculateIdleTime() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return base::Seconds(0);
-}
-
 base::ListValue PlatformScreen::GetGpuExtraInfo(
     const gfx::GpuExtraInfo& gpu_extra_info) {
   return base::ListValue();

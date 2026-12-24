@@ -69,7 +69,6 @@ VIEW_BUILDER_PROPERTY(BoxLayout::CrossAxisAlignment, CrossAxisAlignment)
 VIEW_BUILDER_PROPERTY(const gfx::Insets, InsideBorderInsets)
 VIEW_BUILDER_PROPERTY(int, MinimumCrossAxisSize)
 VIEW_BUILDER_PROPERTY(int, BetweenChildSpacing)
-VIEW_BUILDER_PROPERTY(int, CollapseMarginsSpacing)
 VIEW_BUILDER_PROPERTY(int, DefaultFlex)
 END_VIEW_BUILDER
 

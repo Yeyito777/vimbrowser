@@ -568,12 +568,6 @@ class VIEWS_EXPORT DialogDelegate : public WidgetDelegate {
   // TODO(crbug.com/40101916): Delete this.
   bool Close();
 
-  // Set the insets used for the dialog's button row. This should be used only
-  // rarely.
-  // TODO(ellyjones): Investigate getting rid of this entirely and having all
-  // dialogs use the same button row insets.
-  void SetButtonRowInsets(const gfx::Insets& insets);
-
   // Callback for WidgetDelegate when the window this dialog is hosted in is
   // closing. Don't call this yourself.
   void WindowWillClose();
@@ -802,8 +796,6 @@ class VIEWS_EXPORT DialogDelegateView : public DialogDelegate, public View {
   friend class ::webid::AccountSelectionModalView;
 
   DialogDelegateView();
-
-  static DdvPassKey CreatePassKey() { return DdvPassKey(); }
 };
 
 // Explicitly instantiate the following templates to ensure proper linking,
@@ -813,8 +805,6 @@ template View* DialogDelegate::SetFootnoteView<View>(std::unique_ptr<View>);
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, DialogDelegateView, View)
 VIEW_BUILDER_PROPERTY(std::u16string, AccessibleTitle)
-VIEW_BUILDER_PROPERTY(bool, CanMaximize)
-VIEW_BUILDER_PROPERTY(bool, CanMinimize)
 VIEW_BUILDER_PROPERTY(bool, CanResize)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, ExtraView)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, FootnoteView)
@@ -842,7 +832,6 @@ VIEW_BUILDER_METHOD(set_fixed_width, int)
 VIEW_BUILDER_PROPERTY(base::OnceClosure, AcceptCallback)
 VIEW_BUILDER_PROPERTY(base::OnceClosure, CancelCallback)
 VIEW_BUILDER_PROPERTY(base::OnceClosure, CloseCallback)
-VIEW_BUILDER_PROPERTY(const gfx::Insets&, ButtonRowInsets)
 END_VIEW_BUILDER
 
 }  // namespace views

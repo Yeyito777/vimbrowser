@@ -85,8 +85,6 @@ class VIEWS_EXPORT LayoutManagerBase : public LayoutManager,
   std::vector<raw_ptr<View, VectorExperimental>> GetChildViewsInPaintOrder(
       const View* host) const override;
 
-  const ProposedLayout& cached_layout() const { return cached_layout_; }
-
   // Returns the size available to the host view from its parent.
   SizeBounds GetAvailableHostSize() const;
 

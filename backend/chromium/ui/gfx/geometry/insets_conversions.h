@@ -11,14 +11,8 @@ namespace gfx {
 class Insets;
 class InsetsF;
 
-// Returns an Insets with each component from the input InsetsF floored.
-COMPONENT_EXPORT(GEOMETRY) Insets ToFlooredInsets(const InsetsF& insets);
-
 // Returns an Insets with each component from the input InsetsF ceiled.
 COMPONENT_EXPORT(GEOMETRY) Insets ToCeiledInsets(const InsetsF& insets);
-
-// Returns a Point with each component from the input PointF rounded.
-COMPONENT_EXPORT(GEOMETRY) Insets ToRoundedInsets(const InsetsF& insets);
 
 }  // namespace gfx
 

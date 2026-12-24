@@ -491,15 +491,6 @@ size_t TableView::ViewToModel(size_t view_index) const {
   return view_to_model_[view_index];
 }
 
-void TableView::SetSelectOnRemove(bool select_on_remove) {
-  if (select_on_remove_ == select_on_remove) {
-    return;
-  }
-
-  select_on_remove_ = select_on_remove;
-  OnPropertyChanged(&select_on_remove_, PropertyEffects::kNone);
-}
-
 ax::mojom::SortDirection TableView::GetFirstSortDescriptorDirection() const {
   DCHECK(!sort_descriptors().empty());
   if (sort_descriptors()[0].ascending) {
@@ -990,13 +981,6 @@ void TableView::OnThemeChanged() {
   // Update the color by resolving the the color token.
   hover_layer_.SetColor(
       GetColorProvider()->GetColor(ui::kColorTableRowHighlight));
-}
-
-void TableView::OnModelChanged() {
-  selection_model_.Clear();
-  GetViewAccessibility().SetTableRowCount(static_cast<int32_t>(GetRowCount()));
-  RebuildVirtualAccessibilityChildren();
-  PreferredSizeChanged();
 }
 
 void TableView::OnItemsChanged(size_t start, size_t length) {

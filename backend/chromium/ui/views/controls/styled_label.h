@@ -130,15 +130,12 @@ class VIEWS_EXPORT StyledLabel : public View {
 
   void SetDefaultTextStyle(int text_style);
 
-  void SetDefaultEnabledColorId(std::optional<ui::ColorId> enabled_color_id);
-
   // Get or set the distance in pixels between baselines of multi-line text.
   // Default is 0, indicating the distance between lines should be the standard
   // one for the label's text, font list, and platform.
   int GetLineHeight() const;
   void SetLineHeight(int height);
 
-  bool GetAutoColorReadabilityEnabled() const;
   void SetAutoColorReadabilityEnabled(bool auto_color_readability);
 
   void SetSubpixelRenderingEnabled(bool subpixel_rendering_enabled);
@@ -269,7 +266,6 @@ VIEW_BUILDER_PROPERTY(int, DefaultTextStyle)
 VIEW_BUILDER_PROPERTY(int, LineHeight)
 VIEW_BUILDER_PROPERTY(bool, AutoColorReadabilityEnabled)
 VIEW_BUILDER_PROPERTY(gfx::HorizontalAlignment, HorizontalAlignment)
-VIEW_BUILDER_PROPERTY(std::optional<ui::ColorId>, DefaultEnabledColorId)
 VIEW_BUILDER_METHOD(SizeToFit, int)
 VIEW_BUILDER_METHOD(AddStyleRange, gfx::Range, StyledLabel::RangeStyleInfo)
 END_VIEW_BUILDER

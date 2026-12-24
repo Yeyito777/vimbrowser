@@ -229,12 +229,4 @@ bool RRectF::ApproximatelyEqual(const RRectF& rect, float tolerance) const {
   return true;
 }
 
-gfx::RoundedCornersF RRectF::GetRoundedCorners() const {
-  auto upper_left = GetCornerRadii(Corner::kUpperLeft);
-  auto upper_right = GetCornerRadii(Corner::kUpperRight);
-  auto lower_right = GetCornerRadii(Corner::kLowerRight);
-  auto lower_left = GetCornerRadii(Corner::kLowerLeft);
-  return {upper_left.x(), upper_right.x(), lower_right.x(), lower_left.x()};
-}
-
 }  // namespace gfx

@@ -158,12 +158,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
     const raw_ptr<const BrowserAccessibility> parent_;
   };
 
-  // Returns a range for platform children which can be used in range-based for
-  // loops, for example, for (const auto& child : PlatformChildren()) {}.
-  PlatformChildrenRange PlatformChildren() const {
-    return PlatformChildrenRange(this);
-  }
-
   PlatformChildIterator PlatformChildrenBegin() const;
   PlatformChildIterator PlatformChildrenEnd() const;
 
@@ -321,13 +315,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   // See AXNodeData::IsNonAtomicTextField().
   bool IsNonAtomicTextField() const;
 
-  // |offset| could only be a character offset. Depending on the platform, the
-  // character offset could be either in the object's text content (Android and
-  // Mac), or an offset in the object's hypertext (Linux ATK and Windows IA2).
-  // Converts to a leaf text position if you pass a character offset on a
-  // non-leaf node.
-  AXPosition CreatePositionForSelectionAt(int offset) const;
-
   std::u16string GetNameAsString16() const;
 
   // `AXPlatformNodeDelegate` implementation.
@@ -349,14 +336,7 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   std::unique_ptr<ChildIterator> ChildrenBegin() const override;
   std::unique_ptr<ChildIterator> ChildrenEnd() const override;
 
-  bool SetHypertextSelection(int start_offset, int end_offset) override;
   gfx::Rect GetBoundsRect(
-      const AXCoordinateSystem coordinate_system,
-      const AXClippingBehavior clipping_behavior,
-      AXOffscreenResult* offscreen_result = nullptr) const override;
-  gfx::Rect GetHypertextRangeBoundsRect(
-      const int start_offset,
-      const int end_offset,
       const AXCoordinateSystem coordinate_system,
       const AXClippingBehavior clipping_behavior,
       AXOffscreenResult* offscreen_result = nullptr) const override;
@@ -366,13 +346,9 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
       const AXCoordinateSystem coordinate_system,
       const AXClippingBehavior clipping_behavior,
       AXOffscreenResult* offscreen_result = nullptr) const override;
-  gfx::NativeViewAccessible HitTestSync(int physical_pixel_x,
-                                        int physical_pixel_y) const override;
   gfx::NativeViewAccessible GetFocus() const override;
   AXPlatformNode* GetFromNodeID(int32_t id) override;
   std::optional<size_t> GetIndexInParent() const override;
-
-  AXPlatformNode* GetTableCaption() const override;
 
   bool AccessibilityPerformAction(const AXActionData& data) override;
 
@@ -384,8 +360,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   std::u16string GetLocalizedRoleDescriptionForUnlabeledImage() const override;
   std::u16string GetLocalizedStringForRoleDescription() const override;
 
-  TextAttributeMap ComputeTextAttributeMap(
-      const TextAttributeList& default_attributes) const override;
   bool IsOffscreen() const override;
   bool IsWebContent() const override;
   bool HasVisibleCaretOrSelection() const override;
@@ -405,20 +379,11 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   // collapsed.
   BrowserAccessibility* GetCollapsedMenuListSelectAncestor() const;
 
-  // Some platforms require extra nodes to be created in order to support aria
-  // notify.
-  // These extra nodes will be created by the AXTree but only the
-  // BrowserAccessibility/platform trees will be aware of them.
-  BrowserAccessibility* GetExtraAnnouncementNode(
-      ax::mojom::AriaNotificationPriority priority_property) const;
-
   // Returns a string representation of this object for debugging purposes.
   std::string ToString() const;
 
  protected:
   BrowserAccessibility(BrowserAccessibilityManager* manager, AXNode* node);
-
-  virtual TextAttributeList ComputeTextAttributes() const;
 
   // The manager of this tree of accessibility objects. Weak, owns us.
   const raw_ptr<BrowserAccessibilityManager> manager_;
@@ -429,11 +394,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
   // which is only unique to the Blink process.
   // Does need to be called by subclasses such as BrowserAccessibilityAndroid.
   AXPlatformNodeId GetUniqueId() const override;
-
-  // Returns a text attribute map indicating the offsets in the text of a leaf
-  // object, such as a text field or static text, where spelling and grammar
-  // errors are present.
-  TextAttributeMap GetSpellingAndGrammarAttributes() const;
 
   // The UIA tree formatter needs access to GetUniqueId() to identify the
   // starting point for tree dumps.
@@ -482,26 +442,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
 
   // Determines whether this object is valid.
   bool IsValid() const;
-
-  // On Windows IA2 and older versions of linux, we must
-  // use extra announcement nodes to provide a fallback for aria notify.
-  bool HasExtraAnnouncementNodes() const;
-  size_t PlatformChildCountWithoutAnnouncementNodes() const;
-
-  // Given a set of map of spelling text attributes and a start offset, merge
-  // them into the given map of existing text attributes. Merges the given
-  // spelling attributes, i.e. document marker information, into the given
-  // text attributes starting at the given character offset. This is required
-  // because document markers that are present on text leaves need to be
-  // propagated to their parent object for compatibility with Firefox.
-  static void MergeSpellingAndGrammarIntoTextAttributes(
-      const TextAttributeMap& spelling_attributes,
-      int start_offset,
-      TextAttributeMap* text_attributes);
-
-  // Return true is the list of text attributes already includes an invalid
-  // attribute originating from ARIA.
-  static bool HasInvalidAttribute(const TextAttributeList& attributes);
 
   // Disable hover state - needed just to avoid flaky tests.
   // Accessibility objects can have the "hot tracked" state set when

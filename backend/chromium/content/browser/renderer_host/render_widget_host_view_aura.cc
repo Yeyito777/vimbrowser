@@ -1233,15 +1233,6 @@ gfx::Point RenderWidgetHostViewAura::ConvertPointFromScreen(
   return result;
 }
 
-gfx::Rect RenderWidgetHostViewAura::ConvertRectFromScreen(
-    const gfx::Rect& rect) const {
-  gfx::Rect result = rect;
-  if (window_->GetRootWindow() &&
-      aura::client::GetScreenPositionClient(window_->GetRootWindow()))
-    wm::ConvertRectFromScreen(window_, &result);
-  return result;
-}
-
 gfx::Rect RenderWidgetHostViewAura::GetCaretBounds() const {
   if (!text_input_manager_ || !text_input_manager_->GetActiveWidget())
     return gfx::Rect();

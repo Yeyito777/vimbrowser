@@ -80,9 +80,4 @@ AXSerializableTree::AXSerializableTree(
 AXSerializableTree::~AXSerializableTree() {
 }
 
-AXTreeSource<const AXNode*, AXTreeData*, AXNodeData>*
-AXSerializableTree::CreateTreeSource() {
-  return new AXTreeSourceAdapter(this);
-}
-
 }  // namespace ui

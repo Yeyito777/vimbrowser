@@ -61,10 +61,6 @@ class COMPONENT_EXPORT(GEOMETRY_SKIA) TransformOperations {
   // Returns false if the operations affect 2d axis alignment.
   bool PreservesAxisAlignment() const;
 
-  // Returns true if this operation and its descendants have the same types
-  // as other and its descendants.
-  bool MatchesTypes(const TransformOperations& other) const;
-
   // Returns the number of matching transform operations at the start of the
   // transform lists. If one list is shorter but pairwise compatible, it will be
   // extended with matching identity operators per spec

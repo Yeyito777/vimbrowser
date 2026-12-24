@@ -83,17 +83,6 @@ DisplayColorSpaces::DisplayColorSpaces(const ColorSpace& c,
   }
 }
 
-void DisplayColorSpaces::SetOutputFormats(
-    viz::SharedImageFormat format_no_alpha,
-    viz::SharedImageFormat format_with_alpha) {
-  for (const auto& color_usage : kAllColorUsages) {
-    size_t i_no_alpha = GetIndex(color_usage, false);
-    size_t i_needs_alpha = GetIndex(color_usage, true);
-    formats_[i_no_alpha] = format_no_alpha;
-    formats_[i_needs_alpha] = format_with_alpha;
-  }
-}
-
 void DisplayColorSpaces::SetOutputColorSpaceAndFormat(
     ContentColorUsage color_usage,
     bool needs_alpha,

@@ -107,9 +107,4 @@ ui::ContextFactory* ViewsDelegate::GetContextFactory() {
 }
 #endif
 
-std::string ViewsDelegate::GetApplicationName() {
-  base::FilePath program = base::CommandLine::ForCurrentProcess()->GetProgram();
-  return program.BaseName().AsUTF8Unsafe();
-}
-
 }  // namespace views

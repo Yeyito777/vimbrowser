@@ -78,11 +78,6 @@ void AXPlatform::SetCaretBrowsingState(bool enabled) {
   caret_browsing_enabled_ = enabled;
 }
 
-void AXPlatform::OnExtendedPropertiesUsedInWebContent() {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  delegate_->OnExtendedPropertiesUsedInWebContent();
-}
-
 void AXPlatform::OnActionFromAssistiveTech() {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   delegate_->OnActionFromAssistiveTech();

@@ -124,17 +124,12 @@ class DISPLAY_TYPES_EXPORT DisplaySnapshot {
   PanelOrientation panel_orientation() const { return panel_orientation_; }
   const std::vector<uint8_t>& edid() const { return edid_; }
   const DisplayMode* current_mode() const { return current_mode_; }
-  void set_current_mode(const DisplayMode* mode);
   const DisplayMode* native_mode() const { return native_mode_; }
   int64_t product_code() const { return product_code_; }
   int32_t year_of_manufacture() const { return year_of_manufacture_; }
   const gfx::Size& maximum_cursor_size() const { return maximum_cursor_size_; }
   VariableRefreshRateState variable_refresh_rate_state() const {
     return variable_refresh_rate_state_;
-  }
-  void set_variable_refresh_rate_state(
-      VariableRefreshRateState variable_refresh_rate_state) {
-    variable_refresh_rate_state_ = variable_refresh_rate_state;
   }
   const DrmFormatsAndModifiers& GetDRMFormatsAndModifiers() const {
     return drm_formats_and_modifiers_;
@@ -148,19 +143,6 @@ class DISPLAY_TYPES_EXPORT DisplaySnapshot {
 
   // Used when no |product_code_| known.
   static const int64_t kInvalidProductCode = -1;
-
-  // Returns the SharedImageFormat to be used for the primary plane buffer.
-  static viz::SharedImageFormat PrimaryFormat();
-
-  // Adds |connector_index_| to bits 33-48 of |edid_display_id_|. This function
-  // is not plumbed via mojom to limit and control usage across processes.
-  void AddIndexToDisplayId();
-
-  // Returns whether the display is capable of enabling variable refresh rates.
-  bool IsVrrCapable() const;
-
-  // Returns whether the display has variable refresh rates enabled.
-  bool IsVrrEnabled() const;
 
  private:
   // Display id for this output.

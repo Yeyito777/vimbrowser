@@ -17,8 +17,6 @@ namespace ui {
 // GBM_BO_USE_HW_VIDEO_ENCODER on desktop linux).
 uint32_t BufferUsageToGbmFlags(gfx::BufferUsage usage);
 
-uint32_t NativePixmapUsageToGbmFlags(NativePixmapUsageSet usage);
-
 }  // namespace ui
 
 #endif  // UI_GFX_LINUX_GBM_UTIL_H_

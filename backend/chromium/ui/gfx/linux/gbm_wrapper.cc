@@ -174,21 +174,7 @@ class Buffer final : public ui::GbmBuffer {
   viz::SharedImageFormat GetSharedImageFormat() const override {
     return ui::GetSharedImageFormatFromFourCCFormat(format_);
   }
-  bool AreFdsValid() const override {
-    if (handle_.planes.empty())
-      return false;
-
-    for (const auto& plane : handle_.planes) {
-      if (!plane.fd.is_valid())
-        return false;
-    }
-    return true;
-  }
   size_t GetNumPlanes() const override { return handle_.planes.size(); }
-  int GetPlaneFd(size_t plane) const override {
-    DCHECK_LT(plane, handle_.planes.size());
-    return handle_.planes[plane].fd.get();
-  }
 
   bool SupportsZeroCopyWebGPUImport() const override {
     // NOT supported if the buffer is multi-planar and its planes are disjoint.
@@ -204,14 +190,6 @@ class Buffer final : public ui::GbmBuffer {
     return true;
   }
 
-  uint32_t GetPlaneStride(size_t plane) const override {
-    DCHECK_LT(plane, handle_.planes.size());
-    return handle_.planes[plane].stride;
-  }
-  size_t GetPlaneOffset(size_t plane) const override {
-    DCHECK_LT(plane, handle_.planes.size());
-    return handle_.planes[plane].offset;
-  }
   size_t GetPlaneSize(size_t plane) const override {
     DCHECK_LT(plane, handle_.planes.size());
     return static_cast<size_t>(handle_.planes[plane].size);
@@ -223,23 +201,6 @@ class Buffer final : public ui::GbmBuffer {
   uint32_t GetHandle() const override { return gbm_bo_get_handle(bo_).u32; }
   gfx::NativePixmapHandle ExportHandle() const override {
     return CloneHandleForIPC(handle_);
-  }
-
-  sk_sp<SkSurface> GetSurface() override {
-    DCHECK(!mmap_data_);
-    uint32_t stride;
-    void* addr = gbm_bo_map(bo_, 0, 0, gbm_bo_get_width(bo_),
-                            gbm_bo_get_height(bo_), GBM_BO_TRANSFER_READ_WRITE,
-                            &stride, &mmap_data_.AsEphemeralRawAddr());
-
-    if (addr == nullptr || addr == MAP_FAILED) {
-      return nullptr;
-    }
-    SkImageInfo info =
-        SkImageInfo::MakeN32Premul(size_.width(), size_.height());
-    SkSurfaceProps props = skia::LegacyDisplayGlobals::GetSkSurfaceProps();
-    return SkSurfaces::WrapPixels(info, addr, stride, &Buffer::UnmapGbmBo, this,
-                                  &props);
   }
 
  private:
@@ -324,91 +285,6 @@ class Device final : public ui::GbmDevice {
     }
 
     return CreateBufferForBO(bo, format, size, flags);
-  }
-
-  std::unique_ptr<ui::GbmBuffer> CreateBufferWithModifiers(
-      uint32_t format,
-      const gfx::Size& requested_size,
-      uint32_t flags,
-      const std::vector<uint64_t>& modifiers) override {
-    if (modifiers.empty()) {
-      return CreateBuffer(format, requested_size, flags);
-    }
-
-    // Buggy drivers prevent us from getting plane FDs from a BO which had its
-    // previously imported BO destroyed. E.g: Nvidia. Thus, on Linux Desktop, we
-    // do the create/import modifiers validation loop below using a separate set
-    // of 1x1 BOs which are destroyed before creating the final BO creation used
-    // to instantiate the returned GbmBuffer.
-    gfx::Size size_for_verification =
-#if BUILDFLAG(IS_LINUX)
-        gfx::Size(1, 1);
-#else
-        requested_size;
-#endif
-    auto filtered_modifiers = GetFilteredModifiers(format, flags, modifiers);
-    struct gbm_bo* created_bo = nullptr;
-    bool valid_modifiers = false;
-
-    while (!valid_modifiers && !filtered_modifiers.empty()) {
-      created_bo = gbm_bo_create_with_modifiers(
-          device_.get(), size_for_verification.width(),
-          size_for_verification.height(), format, filtered_modifiers.data(),
-          filtered_modifiers.size());
-      if (!created_bo) {
-        return nullptr;
-      }
-
-      const int planes_count = gbm_bo_get_plane_count(created_bo);
-      struct gbm_import_fd_modifier_data fd_data = {
-          .width = base::checked_cast<uint32_t>(size_for_verification.width()),
-          .height =
-              base::checked_cast<uint32_t>(size_for_verification.height()),
-          .format = format,
-          .num_fds = base::checked_cast<uint32_t>(planes_count),
-          .modifier = gbm_bo_get_modifier(created_bo)};
-      // Store fds in a base::ScopedFDs vector. Will be released automatically.
-      std::vector<base::ScopedFD> fds;
-      for (size_t i = 0; i < static_cast<size_t>(fd_data.num_fds); ++i) {
-        fds.emplace_back(GetPlaneFdForBo(created_bo, i));
-        UNSAFE_TODO(fd_data.fds[i]) = fds.back().get();
-        UNSAFE_TODO(fd_data.strides[i]) =
-            gbm_bo_get_stride_for_plane(created_bo, i);
-        UNSAFE_TODO(fd_data.offsets[i]) = gbm_bo_get_offset(created_bo, i);
-      }
-
-      struct gbm_bo* imported_bo = gbm_bo_import(
-          device_.get(), GBM_BO_IMPORT_FD_MODIFIER, &fd_data, flags);
-
-      if (imported_bo) {
-        valid_modifiers = true;
-        gbm_bo_destroy(imported_bo);
-      } else {
-        AddModifierToBlocklist(format, flags, fd_data.modifier);
-        filtered_modifiers =
-            GetFilteredModifiers(format, flags, filtered_modifiers);
-      }
-
-      if (!valid_modifiers || size_for_verification != requested_size) {
-        gbm_bo_destroy(created_bo);
-        created_bo = nullptr;
-      }
-    }
-
-    // If modifiers were successfully verified though `created_bo` is null here,
-    // it it means that the buffer created for verification could not be reused,
-    // ie: different size, so create it now with the `requested_size`.
-    if (valid_modifiers && !created_bo) {
-      created_bo = gbm_bo_create_with_modifiers(
-          device_.get(), requested_size.width(), requested_size.height(),
-          format, filtered_modifiers.data(), filtered_modifiers.size());
-      PLOG_IF(ERROR, !created_bo) << "Failed to create BO with modifiers.";
-    }
-
-    // TODO(327768768): Add a test for this about size.
-    return created_bo
-               ? CreateBufferForBO(created_bo, format, requested_size, flags)
-               : nullptr;
   }
 
   std::unique_ptr<ui::GbmBuffer> CreateBufferFromHandle(

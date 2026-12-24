@@ -255,13 +255,6 @@ bool Display::IsInternal() const {
   return is_valid() && display::IsInternalDisplayId(id_);
 }
 
-// static
-int64_t Display::InternalDisplayId() {
-  auto& ids = GetInternalDisplayIds();
-  DCHECK_EQ(1u, ids.size());
-  return ids.size() ? *ids.begin() : kInvalidDisplayId;
-}
-
 bool Display::operator==(const Display& rhs) const {
   return EqualExceptForHdrHeadroom(*this, rhs) &&
          (color_spaces_ == rhs.color_spaces_ ||

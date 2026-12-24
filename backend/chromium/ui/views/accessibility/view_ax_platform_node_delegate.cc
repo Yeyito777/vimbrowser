@@ -667,78 +667,6 @@ gfx::RectF ViewAXPlatformNodeDelegate::RelativeToContainerBounds(
   return intersection;
 }
 
-gfx::NativeViewAccessible ViewAXPlatformNodeDelegate::HitTestSync(
-    int screen_physical_pixel_x,
-    int screen_physical_pixel_y) const {
-  if (!view() || !view()->GetWidget()) {
-    return gfx::NativeViewAccessible();
-  }
-
-  if (IsLeaf()) {
-    return GetNativeViewAccessible();
-  }
-
-  gfx::Point point = ScreenToDIPPoint(
-      gfx::Point(screen_physical_pixel_x, screen_physical_pixel_y));
-
-  // Search child widgets first, since they're on top in the z-order.
-  for (Widget* child_widget : GetChildWidgets().child_widgets) {
-    View* child_root_view = child_widget->GetRootView();
-    // Use a per-iteration copy; don't mutate `point` so later iterations and
-    // the view() hit test use the original ScreenToDIPPoint result.
-    gfx::Point point_for_child = point;
-    View::ConvertPointFromScreen(child_root_view, &point_for_child);
-    if (child_root_view->HitTestPoint(point_for_child)) {
-      return child_root_view->GetNativeViewAccessible();
-    }
-  }
-
-  View::ConvertPointFromScreen(view(), &point);
-  if (!view()->HitTestPoint(point)) {
-    return gfx::NativeViewAccessible();
-  }
-
-  // Check if the point is within any of the virtual children of this view.
-  // AXVirtualView's HitTestSync is a recursive function that will return the
-  // deepest child, since it does not support relative bounds.
-  if (!virtual_children().empty()) {
-    // Search the greater indices first, since they're on top in the z-order.
-    for (const std::unique_ptr<AXVirtualView>& child :
-         base::Reversed(virtual_children())) {
-      gfx::NativeViewAccessible result =
-          child->HitTestSync(screen_physical_pixel_x, screen_physical_pixel_y);
-      if (result) {
-        return result;
-      }
-    }
-    // If it's not inside any of our virtual children, it's inside this view.
-    return GetNativeViewAccessible();
-  }
-
-  // Check if the point is within any of the immediate children of this
-  // view. We don't have to search further because AXPlatformNode will
-  // do a recursive hit test if we return anything other than |this| or NULL.
-  View* v = view();
-  const auto is_point_in_child = [point, v](View* child) {
-    if (!child->GetVisible()) {
-      return false;
-    }
-    ui::AXNodeData child_data;
-    child->GetViewAccessibility().GetAccessibleNodeData(&child_data);
-    if (child_data.IsInvisible()) {
-      return false;
-    }
-    gfx::Point point_in_child_coords = point;
-    v->ConvertPointToTarget(v, child, &point_in_child_coords);
-    return child->HitTestPoint(point_in_child_coords);
-  };
-  const auto i =
-      std::ranges::find_if(base::Reversed(v->children()), is_point_in_child);
-  // If it's not inside any of our children, it's inside this view.
-  return (i == v->children().rend()) ? GetNativeViewAccessible()
-                                     : (*i)->GetNativeViewAccessible();
-}
-
 gfx::NativeViewAccessible ViewAXPlatformNodeDelegate::GetFocus() const {
   gfx::NativeViewAccessible focus_override =
       ui::AXPlatformNode::GetPopupFocusOverride();
@@ -812,23 +740,6 @@ bool ViewAXPlatformNodeDelegate::IsReadOnlyOrDisabled() const {
 
 ui::AXPlatformNodeId ViewAXPlatformNodeDelegate::GetUniqueId() const {
   return ViewAccessibility::GetUniqueId();
-}
-
-gfx::Point ViewAXPlatformNodeDelegate::ScreenToDIPPoint(
-    const gfx::Point& screen_point) const {
-  if (!view() || !view()->GetWidget()) {
-    return screen_point;
-  }
-
-  gfx::NativeView native_view = view()->GetWidget()->GetNativeView();
-  float scale_factor = 1.0;
-  if (native_view) {
-    scale_factor = ui::GetScaleFactorForNativeView(native_view);
-    scale_factor = scale_factor <= 0 ? 1.0 : scale_factor;
-  }
-
-  return gfx::Point(screen_point.x() / scale_factor,
-                    screen_point.y() / scale_factor);
 }
 
 std::vector<int32_t> ViewAXPlatformNodeDelegate::GetColHeaderNodeIds() const {

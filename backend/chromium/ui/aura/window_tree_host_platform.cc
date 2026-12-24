@@ -76,14 +76,6 @@ WindowTreeHostPlatform::WindowTreeHostPlatform(std::unique_ptr<Window> window)
       widget_(gfx::kNullAcceleratedWidget),
       current_cursor_(ui::mojom::CursorType::kNull) {}
 
-// static
-WindowTreeHostPlatform* WindowTreeHostPlatform::GetHostForWindow(
-    aura::Window* window) {
-  return reinterpret_cast<WindowTreeHostPlatform*>(
-      ui::ViewProp::GetValue(window->GetHost()->GetAcceleratedWidget(),
-                             kWindowTreeHostPlatformForAcceleratedWidget));
-}
-
 void WindowTreeHostPlatform::CreateAndSetPlatformWindow(
     ui::PlatformWindowInitProperties properties) {
   // Cache initial size used to create |platform_window_| so that it does not
@@ -305,12 +297,6 @@ void WindowTreeHostPlatform::OnAcceleratedWidgetAvailable(
   // This may be called before the Compositor has been created.
   if (compositor())
     WindowTreeHost::OnAcceleratedWidgetAvailable();
-}
-
-void WindowTreeHostPlatform::OnAcceleratedWidgetDestroyed() {
-  gfx::AcceleratedWidget widget = compositor()->ReleaseAcceleratedWidget();
-  DCHECK_EQ(widget, widget_);
-  widget_ = gfx::kNullAcceleratedWidget;
 }
 
 void WindowTreeHostPlatform::OnActivationChanged(bool active) {}

@@ -81,7 +81,6 @@ class GESTURE_DETECTION_EXPORT ScaleGestureDetector {
   float GetPreviousSpanY() const;
   float GetScaleFactor() const;
   float GetAngleChange() const;
-  base::TimeDelta GetTimeDelta() const;
   base::TimeTicks GetEventTime() const;
 
  private:

@@ -66,9 +66,6 @@ AX_BASE_EXPORT bool IsContainerWithSelectableChildren(
 // Returns true if the provided role is a control.
 AX_BASE_EXPORT bool IsControl(const ax::mojom::Role role);
 
-// Returns true for an <input> used for a date or time.
-AX_BASE_EXPORT bool IsDateOrTimeInput(const ax::mojom::Role role);
-
 // Returns true if the provided role represents a dialog.
 AX_BASE_EXPORT bool IsDialog(const ax::mojom::Role role);
 
@@ -223,15 +220,9 @@ AX_BASE_EXPORT bool ShouldHaveReadonlyStateByDefault(
 // Returns true if the role supports hierarchical level.
 AX_BASE_EXPORT bool SupportsHierarchicalLevel(const ax::mojom::Role role);
 
-// Returns true if the provided role can have an orientation.
-AX_BASE_EXPORT bool SupportsOrientation(const ax::mojom::Role role);
-
 // Returns true if the provided role can have the required attribute,
 // e.g. <div contenteditable aria-required></div> or <input required>
 AX_BASE_EXPORT bool SupportsRequired(const ax::mojom::Role role);
-
-// Returns true if the provided role supports toggle.
-AX_BASE_EXPORT bool SupportsToggle(const ax::mojom::Role role);
 
 // Returns true if the provided role is one of the roles considered plain
 // elements. Check AXObject::IsPlainContent()

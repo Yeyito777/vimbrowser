@@ -141,8 +141,6 @@ class VIEWS_EXPORT TableLayout : public LayoutManagerBase {
   // When sizing linked columns, columns wider than |size_limit| are ignored.
   TableLayout& SetLinkedColumnSizeLimit(int size_limit);
 
-  TableLayout& SetMinimumSize(const gfx::Size& size);
-
  protected:
   ProposedLayout CalculateProposedLayout(
       const SizeBounds& size_bounds) const override;
@@ -197,7 +195,6 @@ class VIEWS_EXPORT TableLayout : public LayoutManagerBase {
   std::optional<int> linked_column_size_limit_;
 
   // Minimum preferred size.
-  gfx::Size minimum_size_;
 
   mutable std::vector<ViewState> view_states_;
 };

@@ -58,7 +58,6 @@ class GESTURE_DETECTION_EXPORT GestureConfiguration {
   }
   int max_tap_count() const { return max_tap_count_; }
   float max_fling_velocity() const { return max_fling_velocity_; }
-  void set_max_fling_velocity(float val) { max_fling_velocity_ = val; }
   float max_gesture_bounds_length() const { return max_gesture_bounds_length_; }
   float max_separation_for_gesture_touches_in_pixels() const {
     return max_separation_for_gesture_touches_in_pixels_;

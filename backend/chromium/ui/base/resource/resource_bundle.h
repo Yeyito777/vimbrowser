@@ -134,9 +134,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
       const std::string& pref_locale,
       LoadResources load_resources);
 
-  // Initialize the ResourceBundle using given data pack path for testing.
-  static void InitSharedInstanceWithPakPath(const base::FilePath& path);
-
   // Delete the ResourceBundle for this process if it exists.
   static void CleanupSharedInstance();
 
@@ -338,11 +335,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
   // is terminated if a candidate locale file could not be loaded.
   std::string LoadLocaleResources(const std::string& pref_locale,
                                   bool crash_on_failure);
-
-  // Load test resources in given paths. If either path is empty an empty
-  // resource pack is loaded.
-  void LoadTestResources(const base::FilePath& path,
-                         const base::FilePath& locale_path);
 
   // Unload the locale specific strings and prepares to load new ones. See
   // comments for ReloadLocaleResources().

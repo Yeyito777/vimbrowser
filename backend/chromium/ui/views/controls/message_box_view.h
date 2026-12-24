@@ -64,9 +64,6 @@ class VIEWS_EXPORT MessageBoxView : public BoxLayoutView {
   // no visible prompt field.
   std::u16string_view GetInputText();
 
-  // Returns true if this message box has a visible checkbox, false otherwise.
-  bool HasVisibleCheckBox() const;
-
   // Returns true if a checkbox is selected, false otherwise. (And false if
   // the message box has no checkbox.)
   bool IsCheckBoxSelected();

@@ -803,14 +803,10 @@ class VIEWS_EXPORT BubbleDialogDelegateView : public View,
       BubbleBorder::Arrow arrow = views::BubbleBorder::TOP_LEFT,
       BubbleBorder::Shadow shadow = BubbleBorder::DIALOG_SHADOW,
       bool autosize = false);
-
-  static BddvPassKey CreatePassKey() { return BddvPassKey(); }
 };
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, BubbleDialogDelegateView, View)
 VIEW_BUILDER_PROPERTY(std::u16string, AccessibleTitle)
-VIEW_BUILDER_PROPERTY(bool, CanMaximize)
-VIEW_BUILDER_PROPERTY(bool, CanMinimize)
 VIEW_BUILDER_PROPERTY(bool, CanResize)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, ExtraView)
 VIEW_BUILDER_VIEW_TYPE_PROPERTY(views::View, FootnoteView)
@@ -839,7 +835,6 @@ VIEW_BUILDER_METHOD(set_highlight_button_when_shown, bool)
 VIEW_BUILDER_PROPERTY(base::OnceClosure, AcceptCallback)
 VIEW_BUILDER_PROPERTY(base::OnceClosure, CancelCallback)
 VIEW_BUILDER_PROPERTY(base::OnceClosure, CloseCallback)
-VIEW_BUILDER_PROPERTY(const gfx::Insets&, ButtonRowInsets)
 END_VIEW_BUILDER
 
 }  // namespace views

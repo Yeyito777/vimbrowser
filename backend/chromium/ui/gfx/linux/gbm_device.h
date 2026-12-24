@@ -24,11 +24,6 @@ class GbmDevice {
   virtual std::unique_ptr<GbmBuffer> CreateBuffer(uint32_t format,
                                                   const gfx::Size& size,
                                                   uint32_t flags) = 0;
-  virtual std::unique_ptr<GbmBuffer> CreateBufferWithModifiers(
-      uint32_t format,
-      const gfx::Size& size,
-      uint32_t flags,
-      const std::vector<uint64_t>& modifiers) = 0;
   virtual std::unique_ptr<GbmBuffer> CreateBufferFromHandle(
       uint32_t format,
       const gfx::Size& size,

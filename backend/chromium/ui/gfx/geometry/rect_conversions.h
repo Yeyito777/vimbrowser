@@ -39,23 +39,8 @@ COMPONENT_EXPORT(GEOMETRY) Rect ToEnclosedRect(const RectF& rect);
 COMPONENT_EXPORT(GEOMETRY)
 Rect ToEnclosedRectIgnoringError(const RectF& rect, float error);
 
-// Returns the Rect after snapping the corners of the RectF to an integer grid.
-// This should only be used when the RectF you provide is expected to be an
-// integer rect with floating point error. If it is an arbitrary RectF, then
-// you should use a different method.
-COMPONENT_EXPORT(GEOMETRY) Rect ToNearestRect(const RectF& rect);
-
-// Returns true if the Rect produced after snapping the corners of the RectF
-// to an integer grid is withing |distance|.
-COMPONENT_EXPORT(GEOMETRY)
-bool IsNearestRectWithinDistance(const gfx::RectF& rect, float distance);
-
 // Returns the Rect after rounding the corners of the RectF to an integer grid.
 COMPONENT_EXPORT(GEOMETRY) gfx::Rect ToRoundedRect(const gfx::RectF& rect);
-
-// Returns a Rect obtained by flooring the values of the given RectF.
-// Please prefer the previous two functions in new code.
-COMPONENT_EXPORT(GEOMETRY) Rect ToFlooredRectDeprecated(const RectF& rect);
 
 }  // namespace gfx
 

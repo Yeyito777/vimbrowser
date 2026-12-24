@@ -990,17 +990,6 @@ void NativeWidgetMacNSWindowHost::SetAllowScreenshots(bool allow) {
   allow_screenshots_ = allow;
 }
 
-bool NativeWidgetMacNSWindowHost::AllowScreenshots() const {
-  // The `setSharingType` call in `SetAllowScreenshots()` doesn't actually
-  // change the value returned by NSWindow::sharingType. The official
-  // documentation doesn't even mention setSharingType, see
-  // https://developer.apple.com/documentation/appkit/nswindow/1419729-sharingtype
-  //
-  // Using `allow_screenshots_` is a workaround to be able to know the actual
-  // value `SetAllowScreenshots()` was called with.
-  return allow_screenshots_;
-}
-
 void NativeWidgetMacNSWindowHost::SetColorMode(
     ui::ColorProviderKey::ColorMode color_mode) {
   GetNSWindowMojo()->SetColorMode(color_mode);

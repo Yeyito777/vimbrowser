@@ -389,7 +389,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   }
 
   int progress() const { return optional_fields_.progress; }
-  void set_progress(int progress) { optional_fields_.progress = progress; }
 
   std::u16string progress_status() const {
     return optional_fields_.progress_status;
@@ -404,9 +403,7 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   const gfx::Image& image() const { return optional_fields_.image; }
   void SetImage(const gfx::Image& image);
 
-
   const gfx::Image& small_image() const { return optional_fields_.small_image; }
-  void SetSmallImage(const gfx::Image& image);
 
   bool small_image_needs_additional_masking() const {
     return optional_fields_.small_image_needs_additional_masking;
@@ -414,12 +411,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
 
   const gfx::VectorIcon& vector_small_image() const {
     return *optional_fields_.vector_small_image;
-  }
-  // Due to the restriction of CreateVectorIcon, this should be a pointer to
-  // globally defined VectorIcon instance e.g. kNotificationCapsLockIcon.
-  // See detailed comment in RichNotificationData::vector_small_image.
-  void set_vector_small_image(const gfx::VectorIcon& image) {
-    optional_fields_.vector_small_image = &image;
   }
 
   const gfx::VectorIcon& parent_vector_small_image() const {
@@ -430,10 +421,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
   const std::vector<ButtonInfo>& buttons() const {
     return optional_fields_.buttons;
   }
-  void set_buttons(const std::vector<ButtonInfo>& buttons) {
-    optional_fields_.buttons = buttons;
-  }
-  void SetButtonIcon(size_t index, const gfx::Image& icon);
 
   // Used to keep the order of notifications with the same timestamp.
   // The notification with lesser serial_number is considered 'older'.
@@ -441,9 +428,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
 
   // Gets and sets whether the notifiction should remain onscreen permanently.
   bool never_timeout() const { return optional_fields_.never_timeout; }
-  void set_never_timeout(bool never_timeout) {
-    optional_fields_.never_timeout = never_timeout;
-  }
 
   bool pinned() const {
     return false;
@@ -460,13 +444,6 @@ class MESSAGE_CENTER_PUBLIC_EXPORT Notification {
 
   std::optional<ui::ColorId> accent_color_id() const {
     return optional_fields_.accent_color_id;
-  }
-  void set_accent_color_id(ui::ColorId accent_color_id) {
-    optional_fields_.accent_color_id = accent_color_id;
-  }
-
-  void set_settings_button_handler(SettingsButtonHandler handler) {
-    optional_fields_.settings_button_handler = handler;
   }
 
   bool should_show_snooze_button() const {

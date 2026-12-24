@@ -79,12 +79,6 @@ ImageModel ImageModel::FromResourceId(int resource_id) {
       ResourceBundle::GetSharedInstance().GetImageNamed(resource_id));
 }
 
-// static
-ImageModel ImageModel::FromImageGenerator(ImageGenerator generator,
-                                          gfx::Size size) {
-  return ImageModel(ImageGeneratorAndSize(generator, size));
-}
-
 bool ImageModel::IsEmpty() const {
   return !IsVectorIcon() && !IsImage() && !IsImageGenerator();
 }

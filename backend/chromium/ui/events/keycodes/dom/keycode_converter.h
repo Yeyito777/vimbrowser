@@ -62,17 +62,7 @@ class KeycodeConverter {
   static int DomCodeToNativeKeycode(DomCode code);
 
 #if BUILDFLAG(IS_LINUX)
-  // Convert a XKB keycode into a DomCode.
-  static DomCode XkbKeycodeToDomCode(uint32_t xkb_keycode);
 
-  // Convert a DomCode into a XKB keycode.
-  static uint32_t DomCodeToXkbKeycode(DomCode code);
-
-  // Convert an evdev code into DomCode.
-  static DomCode EvdevCodeToDomCode(int evdev_code);
-
-  // Convert a DomCode into an evdev code.
-  static int DomCodeToEvdevCode(DomCode code);
 #endif
 
 

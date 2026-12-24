@@ -125,11 +125,6 @@ EdidParser::EdidParser(EdidParser&& other) = default;
 EdidParser& EdidParser::operator=(EdidParser&& other) = default;
 EdidParser::~EdidParser() = default;
 
-uint32_t EdidParser::GetProductCode() const {
-  return ((static_cast<uint32_t>(manufacturer_id_) << 16) |
-          (static_cast<uint32_t>(product_id_)));
-}
-
 int64_t EdidParser::GetIndexBasedDisplayId(uint8_t output_index) const {
   // Generates product specific value from product_name instead of product code.
   // See https://crbug.com/240341
@@ -137,62 +132,6 @@ int64_t EdidParser::GetIndexBasedDisplayId(uint8_t output_index) const {
       display_name_.empty() ? 0 : base::Hash(display_name_);
   // An ID based on display's index will be assigned later if this call fails.
   return GenerateDisplayID(manufacturer_id_, product_code_hash, output_index);
-}
-
-int64_t EdidParser::GetEdidBasedDisplayId() const {
-  const std::string string_to_hash =
-      base::NumberToString(manufacturer_id_) +
-      base::NumberToString(product_id_) + display_name_ +
-      base::NumberToString(week_of_manufacture()) +
-      base::NumberToString(year_of_manufacture_) + max_image_size().ToString() +
-      block_zero_serial_number_hash() + descriptor_block_serial_number_hash();
-  return static_cast<int64_t>(base::PersistentHash(string_to_hash));
-}
-
-// static
-void EdidParser::SplitProductCodeInManufacturerIdAndProductId(
-    int64_t product_code,
-    uint16_t* manufacturer_id,
-    uint16_t* product_id) {
-  DCHECK(manufacturer_id);
-  DCHECK(product_id);
-  // Undo GetProductCode() packing.
-  *product_id = product_code & 0xFFFF;
-  *manufacturer_id = (product_code >> 16) & 0xFFFF;
-}
-
-// static
-std::string EdidParser::ManufacturerIdToString(uint16_t manufacturer_id) {
-  // Constants are taken from "VESA Enhanced EDID Standard" Release A, Revision
-  // 2, Sep 2006, Sec 3.4.1 "ID Manufacturer Name: 2 Bytes". Essentially these
-  // are 3 5-bit ASCII characters packed in 2 bytes, where 1 means 'A', etc.
-  constexpr uint8_t kFiveBitAsciiMask = 0x1F;
-  constexpr char kFiveBitToAsciiOffset = 'A' - 1;
-  constexpr size_t kSecondLetterOffset = 5;
-  constexpr size_t kFirstLetterOffset = 10;
-
-  char out[4] = {};
-  out[2] = (manufacturer_id & kFiveBitAsciiMask) + kFiveBitToAsciiOffset;
-  out[1] = ((manufacturer_id >> kSecondLetterOffset) & kFiveBitAsciiMask) +
-           kFiveBitToAsciiOffset;
-  out[0] = ((manufacturer_id >> kFirstLetterOffset) & kFiveBitAsciiMask) +
-           kFiveBitToAsciiOffset;
-  return out;
-}
-
-// static
-std::string EdidParser::ProductIdToString(uint16_t product_id) {
-  // From "VESA Enhanced EDID Standard" Release A, Revision 2, Sep 2006, Sec
-  // 3.4.2 "ID Product Code: 2 Bytes": "The ID product code field, [...]
-  // contains a 2-byte manufacturer assigned product code. [...] The 2 byte
-  // number is stored in hex with the least significant byte listed first."
-  uint8_t lower_char = (product_id >> 8) & 0xFF;
-  uint8_t upper_char = product_id & 0xFF;
-  return base::StringPrintf("%02X%02X", upper_char, lower_char);
-}
-
-bool EdidParser::TileCanScaleToFit() const {
-  return tile_can_scale_to_fit_;
 }
 
 void EdidParser::ParseEdid(const std::vector<uint8_t>& edid) {

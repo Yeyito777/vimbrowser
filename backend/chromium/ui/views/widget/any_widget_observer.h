@@ -107,14 +107,6 @@ class VIEWS_EXPORT AnyWidgetObserver : public base::CheckedObserver {
     // Check out NamedWidgetShownWaiter for an alternative to this method.
     shown_callback_ = callback;
   }
-  void set_hidden_callback(const AnyWidgetCallback& callback) {
-    hidden_callback_ = callback;
-  }
-
-  // This sets the callback for when the widget becomes active.
-  void set_activated_callback(const AnyWidgetCallback& callback) {
-    activated_callback_ = callback;
-  }
 
   // These two methods deliberately don't exist:
   //   void set_created_callback(...)

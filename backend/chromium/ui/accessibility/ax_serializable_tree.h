@@ -16,11 +16,6 @@ class AX_EXPORT AXSerializableTree : public AXTree {
   explicit AXSerializableTree(
       const AXTreeUpdate& initial_state);
   ~AXSerializableTree() override;
-
-  // Create a TreeSource adapter for this tree. The client gets ownership
-  // of the return value and should delete it when done.
-  virtual AXTreeSource<const AXNode*, AXTreeData*, AXNodeData>*
-  CreateTreeSource();
 };
 
 }  // namespace ui

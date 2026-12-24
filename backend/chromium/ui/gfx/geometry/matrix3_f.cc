@@ -64,13 +64,6 @@ Matrix3F Matrix3F::Zeros() {
 }
 
 // static
-Matrix3F Matrix3F::Ones() {
-  Matrix3F matrix;
-  matrix.set(1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f);
-  return matrix;
-}
-
-// static
 Matrix3F Matrix3F::Identity() {
   Matrix3F matrix;
   matrix.set(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -88,15 +81,6 @@ Matrix3F Matrix3F::FromOuterProduct(const Vector3dF& a, const Vector3dF& bt) {
 
 bool Matrix3F::IsEqual(const Matrix3F& rhs) const {
   return data_ == rhs.data_;
-}
-
-bool Matrix3F::IsNear(const Matrix3F& rhs, float precision) const {
-  DCHECK(precision >= 0);
-  for (int i = 0; i < M_END; ++i) {
-    if (std::abs(data_[i] - rhs.data_[i]) > precision)
-      return false;
-  }
-  return true;
 }
 
 Matrix3F Matrix3F::Add(const Matrix3F& rhs) const {

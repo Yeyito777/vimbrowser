@@ -112,12 +112,6 @@ class COMPONENT_EXPORT(OZONE_BASE) PlatformScreen {
   // all returned |PlatformScreenSaverSuspender| instances have been destructed.
   virtual std::unique_ptr<PlatformScreenSaverSuspender> SuspendScreenSaver();
 
-  // Returns whether the screensaver is currently running.
-  virtual bool IsScreenSaverActive() const;
-
-  // Calculates idle time.
-  virtual base::TimeDelta CalculateIdleTime() const;
-
   // Adds/Removes display observers.
   virtual void AddObserver(display::DisplayObserver* observer) = 0;
   virtual void RemoveObserver(display::DisplayObserver* observer) = 0;

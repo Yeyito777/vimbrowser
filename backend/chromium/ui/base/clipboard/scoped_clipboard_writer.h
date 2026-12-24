@@ -85,9 +85,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ScopedClipboardWriter {
 
   void WriteImage(const SkBitmap& bitmap);
 
-  // Mark the data to be written as confidential.
-  void MarkAsConfidential();
-
   // Data is copied from an incognito window.
   void MarkAsOffTheRecord();
 

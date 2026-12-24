@@ -121,21 +121,6 @@ bool TransformOperations::ScaleComponent(SkScalar* scale) const {
   return true;
 }
 
-bool TransformOperations::MatchesTypes(const TransformOperations& other) const {
-  if (operations_.size() == 0 || other.operations_.size() == 0)
-    return true;
-
-  if (operations_.size() != other.operations_.size())
-    return false;
-
-  for (size_t i = 0; i < operations_.size(); ++i) {
-    if (operations_[i].type != other.operations_[i].type)
-      return false;
-  }
-
-  return true;
-}
-
 size_t TransformOperations::MatchingPrefixLength(
     const TransformOperations& other) const {
   size_t num_operations =

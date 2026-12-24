@@ -70,7 +70,6 @@ class CONTENT_EXPORT BrowserAccessibilityStateImpl
   void SetActivationFromPlatformEnabled(bool enabled) override;
   void NotifyWebContentsPreferencesChanged() const override;
 
-  void OnExtendedPropertiesUsedInWebContent() override;
   void OnActionFromAssistiveTech() override;
 
   // Notifies listeners that the focused element changed inside a WebContents.

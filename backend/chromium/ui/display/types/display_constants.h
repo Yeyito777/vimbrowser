@@ -337,10 +337,6 @@ inline constexpr DisplayData oled_display_configs[] = {
 // formats and modifiers
 using DrmFormatsAndModifiers = base::flat_map<uint32_t, std::vector<uint64_t>>;
 
-// Converts the display connection type from enum to string.
-DISPLAY_TYPES_EXPORT std::string DisplayConnectionTypeString(
-    DisplayConnectionType type);
-
 }  // namespace display
 
 #endif  // UI_DISPLAY_TYPES_DISPLAY_CONSTANTS_H_

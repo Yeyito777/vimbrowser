@@ -48,7 +48,6 @@ class COMPONENT_EXPORT(COLOR) ColorProviderManager {
   ColorProviderManager& operator=(const ColorProviderManager&) = delete;
 
   static ColorProviderManager& Get();
-  static ColorProviderManager& GetForTesting();
   static void ResetForTesting();
 
   // Resets the current `initializer_list_`.

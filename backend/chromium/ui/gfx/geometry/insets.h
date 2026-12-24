@@ -59,10 +59,6 @@ COMPONENT_EXPORT(GEOMETRY)
 Insets ScaleToCeiledInsets(const Insets& insets, float x_scale, float y_scale);
 COMPONENT_EXPORT(GEOMETRY)
 Insets ScaleToCeiledInsets(const Insets& insets, float scale);
-COMPONENT_EXPORT(GEOMETRY)
-Insets ScaleToRoundedInsets(const Insets& insets, float x_scale, float y_scale);
-COMPONENT_EXPORT(GEOMETRY)
-Insets ScaleToRoundedInsets(const Insets& insets, float scale);
 
 // This is declared here for use in gtest-based unit tests but is defined in
 // the //ui/gfx:test_support target. Depend on that to use this in your unit

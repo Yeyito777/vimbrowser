@@ -57,7 +57,6 @@
 #include "ui/native_theme/native_theme.h"
 #include "ui/strings/grit/ui_strings.h"
 #include "ui/views/accessibility/view_accessibility.h"
-#include "ui/views/accessibility/views_utilities_aura.h"
 #include "ui/views/animation/ink_drop.h"
 #include "ui/views/animation/ink_drop_highlight.h"
 #include "ui/views/animation/ink_drop_impl.h"
@@ -434,10 +433,6 @@ void Textfield::SetBackgroundColor(SkColor color) {
   if (GetWidget()) {
     UpdateBackgroundColor();
   }
-}
-
-void Textfield::SetBackgroundEnabled(bool enabled) {
-  is_background_enabled_ = enabled;
 }
 
 SkColor Textfield::GetSelectionTextColor() const {

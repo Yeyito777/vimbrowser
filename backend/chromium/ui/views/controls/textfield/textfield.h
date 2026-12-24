@@ -211,8 +211,6 @@ class VIEWS_EXPORT Textfield : public View,
   SkColor GetBackgroundColor() const;
   void SetBackgroundColor(SkColor color);
 
-  void SetBackgroundEnabled(bool enabled);
-
   // Gets/sets the selection text color to be used when painting the Textfield.
   SkColor GetSelectionTextColor() const;
   void SetSelectionTextColor(SkColor color);
@@ -238,9 +236,6 @@ class VIEWS_EXPORT Textfield : public View,
 
   int placeholder_text_draw_flags() const {
     return placeholder_text_draw_flags_;
-  }
-  void set_placeholder_text_draw_flags(int flags) {
-    placeholder_text_draw_flags_ = flags;
   }
 
   bool force_text_directionality() const { return force_text_directionality_; }
@@ -820,7 +815,6 @@ class VIEWS_EXPORT Textfield : public View,
 
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, Textfield, View)
 VIEW_BUILDER_PROPERTY(SkColor, BackgroundColor)
-VIEW_BUILDER_PROPERTY(bool, BackgroundEnabled)
 VIEW_BUILDER_PROPERTY(TextfieldController*, Controller)
 VIEW_BUILDER_PROPERTY(bool, CursorEnabled)
 VIEW_BUILDER_PROPERTY(gfx::FontList, FontList)

@@ -18,9 +18,6 @@ class COMPONENT_EXPORT(UI_NATIVE_WINDOW_TRACKER) NativeWindowTracker {
   virtual ~NativeWindowTracker() = default;
 
   static std::unique_ptr<NativeWindowTracker> Create(gfx::NativeWindow window);
-
-  // Returns true if the native window passed to Create() has been closed.
-  virtual bool WasNativeWindowDestroyed() const = 0;
 };
 
 }  // namespace ui

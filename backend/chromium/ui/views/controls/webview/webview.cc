@@ -134,20 +134,6 @@ void WebView::SetBrowserContext(content::BrowserContext* browser_context) {
   browser_context_ = browser_context;
 }
 
-void WebView::LoadInitialURL(const GURL& url,
-                             HttpsUpgradePolicy https_upgrade_policy,
-                             base::Location invoke_location) {
-  content::NavigationController::LoadURLParams params(url);
-  params.referrer = content::Referrer();
-  params.transition_type = ui::PAGE_TRANSITION_AUTO_TOPLEVEL;
-  params.force_no_https_upgrade =
-      https_upgrade_policy == HttpsUpgradePolicy::kNoUpgrade;
-
-  content::WebContents* web_contents = GetWebContents(url, invoke_location);
-  DCHECK(web_contents);
-  web_contents->GetController().LoadURLWithParams(params);
-}
-
 void WebView::EnableSizingFromWebContents(const gfx::Size& min_size,
                                           const gfx::Size& max_size) {
   DCHECK(!max_size.IsEmpty());

@@ -79,9 +79,6 @@ class ACCELERATED_WIDGET_MAC_EXPORT CARendererLayerTree {
                                const gfx::Size& pixel_size,
                                float scale_factor);
 
-  // Returns the contents used for a given solid color.
-  id ContentsForSolidColorForTesting(SkColor4f color);
-
   // If there exists only a single content layer, return the IOSurface of that
   // layer.
   IOSurfaceRef GetContentIOSurface() const;

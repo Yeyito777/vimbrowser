@@ -65,10 +65,7 @@ VIEW_BUILDER_PROPERTY(LayoutAlignment, MainAxisAlignment)
 VIEW_BUILDER_PROPERTY(LayoutAlignment, CrossAxisAlignment)
 VIEW_BUILDER_PROPERTY(const gfx::Insets, InteriorMargin)
 VIEW_BUILDER_PROPERTY(int, MinimumCrossAxisSize)
-VIEW_BUILDER_PROPERTY(bool, CollapseMargins)
-VIEW_BUILDER_PROPERTY(bool, IncludeHostInsetsInLayout)
 VIEW_BUILDER_PROPERTY(bool, IgnoreDefaultMainAxisMargins)
-VIEW_BUILDER_PROPERTY(FlexAllocationOrder, FlexAllocationOrder)
 VIEW_BUILDER_TEMPLATED_PROPERTY((<typename T, typename U>),
                                 Default,
                                 const ui::ClassProperty<T>*,

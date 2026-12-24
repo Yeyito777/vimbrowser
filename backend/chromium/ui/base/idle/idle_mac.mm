@@ -92,21 +92,6 @@ void InitIdleMonitor() {
     g_screenMonitor = [[MacScreenMonitor alloc] init];
 }
 
-base::CallbackListSubscription AddScreenLockCallback(
-    base::RepeatingCallback<void(bool)> callback) {
-  if (GetScreenLockCallbacks().empty()) {
-    InitIdleMonitor();
-  }
-  return GetScreenLockCallbacks().Add(std::move(callback));
-}
-
-int CalculateIdleTime() {
-  CFTimeInterval idle_time = CGEventSourceSecondsSinceLastEventType(
-      kCGEventSourceStateCombinedSessionState,
-      kCGAnyInputEventType);
-  return static_cast<int>(idle_time);
-}
-
 bool CheckIdleStateIsLocked() {
   return g_screenMonitor.screensaverRunning || g_screenMonitor.screenLocked;
 }

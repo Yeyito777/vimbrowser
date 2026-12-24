@@ -27,14 +27,6 @@ SkPoint PointToSkPoint(const Point& point) {
   return SkPoint::Make(SkIntToScalar(point.x()), SkIntToScalar(point.y()));
 }
 
-SkIPoint PointToSkIPoint(const Point& point) {
-  return SkIPoint::Make(point.x(), point.y());
-}
-
-Point SkIPointToPoint(const SkIPoint& point) {
-  return Point(point.x(), point.y());
-}
-
 SkPoint PointFToSkPoint(const PointF& point) {
   return SkPoint::Make(SkFloatToScalar(point.x()), SkFloatToScalar(point.y()));
 }

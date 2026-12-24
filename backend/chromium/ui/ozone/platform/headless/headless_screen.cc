@@ -220,16 +220,6 @@ Display HeadlessScreen::GetDisplayMatching(const gfx::Rect& match_rect) const {
   return GetPrimaryDisplay();
 }
 
-bool HeadlessScreen::IsScreenSaverActive() const {
-  // Headless has no screen saver.
-  return false;
-}
-
-base::TimeDelta HeadlessScreen::CalculateIdleTime() const {
-  // Headless never gets idle.
-  return base::Seconds(0);
-}
-
 void HeadlessScreen::AddObserver(DisplayObserver* observer) {
   display_list_.AddObserver(observer);
 }

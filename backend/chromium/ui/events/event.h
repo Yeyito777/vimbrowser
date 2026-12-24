@@ -880,7 +880,6 @@ class EVENTS_EXPORT KeyEvent : public Event {
   // of top row keys from Actions back to F-Keys on new Chrome OS keyboards
   // that supply the mapping via the kernel.
   uint32_t scan_code() const { return scan_code_; }
-  void set_scan_code(uint32_t scan_code) { scan_code_ = scan_code; }
 #endif  // BUILDFLAG(IS_OZONE)
 
   // Returns true for [Alt]+<num-pad digit> Unicode alt key codes used by Win.

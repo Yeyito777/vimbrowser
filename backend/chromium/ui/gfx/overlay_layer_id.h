@@ -48,22 +48,12 @@ class COMPONENT_EXPORT(GFX) OverlayLayerId {
     kBackgroundColorLayer,
   };
 
-  // Create a named `OverlayLayerId` that is namespaced for internal viz use.
-  static OverlayLayerId MakeVizInternal(VizInternalId layer_id);
-
-  // We are currently using the `SharedQuadState` layer ID, which is unique if a
-  // layer only contains one quad. In the case a layer contains more than one
-  // quad, use this function to derive unique IDs for the children.
-  OverlayLayerId MakeForChildOfSharedQuadStateLayer(
-      uint32_t non_zero_z_order) const;
-
   auto operator<=>(const OverlayLayerId&) const = default;
 
   std::string ToString() const;
 
   // TODO(crbug.com/324460866): remove when we remove partial delegation.
   using SharedQuadStateLayerId = std::tuple<NamespaceId, uint32_t, uint32_t>;
-  std::optional<SharedQuadStateLayerId> shared_quad_state_layer_id() const;
 
  private:
   // Represents a layer ID that is constructed from a `cc::Layer` and the frame

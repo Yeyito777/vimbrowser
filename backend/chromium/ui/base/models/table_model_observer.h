@@ -13,9 +13,6 @@ namespace ui {
 // observer.
 class COMPONENT_EXPORT(UI_BASE) TableModelObserver {
  public:
-  // Invoked when the model has been completely changed.
-  virtual void OnModelChanged() = 0;
-
   // Invoked when a range of items has changed.
   virtual void OnItemsChanged(size_t start, size_t length) = 0;
 

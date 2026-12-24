@@ -67,16 +67,6 @@ std::unique_ptr<Screen::ScreenSaverSuspender> Screen::SuspendScreenSaver() {
 }
 #endif  // BUILDFLAG(IS_LINUX)
 
-bool Screen::IsScreenSaverActive() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return false;
-}
-
-base::TimeDelta Screen::CalculateIdleTime() const {
-  NOTIMPLEMENTED_LOG_ONCE();
-  return base::Seconds(0);
-}
-
 gfx::Rect Screen::ScreenToDIPRectInWindow(gfx::NativeWindow window,
                                           const gfx::Rect& screen_rect) const {
   float scale = GetDisplayNearestWindow(window).device_scale_factor();
@@ -118,18 +108,6 @@ std::optional<float> Screen::GetPreferredScaleFactorForView(
 
 bool Screen::IsHeadless() const {
   return false;
-}
-
-
-void Screen::SetScopedDisplayForNewWindows(int64_t display_id) {
-  if (display_id == scoped_display_id_for_new_windows_)
-    return;
-  // Only allow set and clear, not switch.
-  DCHECK(display_id == kInvalidDisplayId ^
-         scoped_display_id_for_new_windows_ == kInvalidDisplayId)
-      << "display_id=" << display_id << ", scoped_display_id_for_new_windows_="
-      << scoped_display_id_for_new_windows_;
-  scoped_display_id_for_new_windows_ = display_id;
 }
 
 ScreenInfos Screen::GetScreenInfosNearestDisplay(int64_t nearest_id) const {

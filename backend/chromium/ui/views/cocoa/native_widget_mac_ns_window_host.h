@@ -260,7 +260,6 @@ class VIEWS_EXPORT NativeWidgetMacNSWindowHost
   // Accessors to control screenshot availability of the in-process/remote
   // window associated to this host.
   void SetAllowScreenshots(bool allow);
-  bool AllowScreenshots() const;
 
   // Set the color mode of the window.
   void SetColorMode(ui::ColorProviderKey::ColorMode color_mode);

@@ -54,7 +54,6 @@ class COMPONENT_EXPORT(UI_BASE_CLIPBOARD) ClipboardMac
   bool IsFormatAvailable(const ClipboardFormatType& format,
                          ClipboardBuffer buffer,
                          const DataTransferEndpoint* data_dst) const override;
-  bool IsMarkedByOriginatorAsConfidential() const override;
   void Clear(ClipboardBuffer buffer) override;
   void ReadAvailableTypes(ClipboardBuffer buffer,
                           const std::optional<DataTransferEndpoint>& data_dst,

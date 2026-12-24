@@ -138,65 +138,6 @@ void ImageButton::OnThemeChanged() {
   SchedulePaint();
 }
 
-// static
-std::unique_ptr<ImageButton> ImageButton::CreateIconButton(
-    PressedCallback callback,
-    const gfx::VectorIcon& icon,
-    const std::u16string& accessible_name,
-    MaterialIconStyle icon_style,
-    std::optional<gfx::Insets> insets) {
-  const int kSmallIconSize = 16;
-  const int kLargeIconSize = 20;
-  int icon_size = (icon_style == MaterialIconStyle::kLarge) ? kLargeIconSize
-                                                            : kSmallIconSize;
-  std::unique_ptr<ImageButton> icon_button =
-      std::make_unique<ImageButton>(std::move(callback));
-  icon_button->SetImageModel(
-      ButtonState::STATE_NORMAL,
-      ui::ImageModel::FromVectorIcon(icon, ui::kColorIcon, icon_size));
-  icon_button->SetImageModel(
-      ButtonState::STATE_HOVERED,
-      ui::ImageModel::FromVectorIcon(icon, ui::kColorIcon, icon_size));
-  icon_button->SetImageModel(
-      ButtonState::STATE_PRESSED,
-      ui::ImageModel::FromVectorIcon(icon, ui::kColorIcon, icon_size));
-  icon_button->SetImageModel(
-      ButtonState::STATE_DISABLED,
-      ui::ImageModel::FromVectorIcon(icon, ui::kColorIconDisabled, icon_size));
-
-  const gfx::Insets target_insets =
-      insets.has_value() ? insets.value()
-                         : LayoutProvider::Get()->GetInsetsMetric(
-                               InsetsMetric::INSETS_ICON_BUTTON);
-  icon_button->SetBorder(views::CreateEmptyBorder(target_insets));
-
-  const int kSmallIconButtonSize = 24;
-  const int kLargeIconButtonSize = 28;
-  int button_size = (icon_style == MaterialIconStyle::kLarge)
-                        ? kLargeIconButtonSize
-                        : kSmallIconButtonSize;
-  const int highlight_radius = LayoutProvider::Get()->GetCornerRadiusMetric(
-      views::Emphasis::kMaximum, gfx::Size(button_size, button_size));
-  views::InstallRoundRectHighlightPathGenerator(
-      icon_button.get(), gfx::Insets(), highlight_radius);
-
-  InkDrop::Get(icon_button.get())->SetMode(views::InkDropHost::InkDropMode::ON);
-  icon_button->SetHasInkDropActionOnClick(true);
-  icon_button->SetShowInkDropWhenHotTracked(true);
-  InkDrop::Get(icon_button.get())
-      ->SetBaseColorCallback(base::BindRepeating(
-          [](ImageButton* host) {
-            return host->GetColorProvider()->GetColor(
-                ui::kColorSysOnSurfaceSubtle);
-          },
-          icon_button.get()));
-
-  icon_button->GetViewAccessibility().SetName(accessible_name);
-  icon_button->SetTooltipText(accessible_name);
-
-  return icon_button;
-}
-
 void ImageButton::PaintButtonContents(gfx::Canvas* canvas) {
   // TODO(estade|tdanderson|bruthig): The ink drop layer should be positioned
   // behind the button's image which means the image needs to be painted to its

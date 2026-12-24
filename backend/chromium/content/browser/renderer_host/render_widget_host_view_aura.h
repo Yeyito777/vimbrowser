@@ -550,9 +550,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   gfx::Point ConvertPointFromScreen(
       const gfx::Point& screen_point_in_dips) const;
 
-  // Converts |rect| from screen coordinate to window coordinate.
-  gfx::Rect ConvertRectFromScreen(const gfx::Rect& rect) const;
-
   // Called when the bounds of `window_` relative to the root change.
   void HandleBoundsInRootChanged();
 

@@ -9,8 +9,6 @@
 #include "base/containers/flat_set.h"
 #include "ui/base/linux/linux_desktop.h"
 #include "ui/base/x/x11_display_util.h"
-#include "ui/base/x/x11_idle_query.h"
-#include "ui/base/x/x11_screensaver.h"
 #include "ui/base/x/x11_util.h"
 #include "ui/display/display.h"
 #include "ui/display/display_finder.h"
@@ -232,16 +230,6 @@ X11ScreenOzone::X11ScreenSaverSuspender::~X11ScreenSaverSuspender() {
 std::unique_ptr<PlatformScreen::PlatformScreenSaverSuspender>
 X11ScreenOzone::SuspendScreenSaver() {
   return X11ScreenSaverSuspender::Create();
-}
-
-bool X11ScreenOzone::IsScreenSaverActive() const {
-  // Usually the screensaver is used to lock the screen.
-  return IsXScreensaverActive();
-}
-
-base::TimeDelta X11ScreenOzone::CalculateIdleTime() const {
-  IdleQueryX11 idle_query;
-  return base::Seconds(idle_query.IdleTime());
 }
 
 void X11ScreenOzone::AddObserver(display::DisplayObserver* observer) {

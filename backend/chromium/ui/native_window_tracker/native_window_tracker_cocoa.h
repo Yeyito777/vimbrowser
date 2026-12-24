@@ -22,9 +22,6 @@ class COMPONENT_EXPORT(UI_NATIVE_WINDOW_TRACKER) NativeWindowTrackerCocoa
 
   ~NativeWindowTrackerCocoa() override;
 
-  // NativeWindowTracker:
-  bool WasNativeWindowDestroyed() const override;
-
  private:
   struct ObjCStorage;
   std::unique_ptr<ObjCStorage> objc_storage_;

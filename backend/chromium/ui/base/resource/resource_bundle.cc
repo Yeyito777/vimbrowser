@@ -274,14 +274,6 @@ std::string ResourceBundle::InitSharedInstanceWithLocale(
 }
 
 // static
-void ResourceBundle::InitSharedInstanceWithPakPath(const base::FilePath& path) {
-  InitSharedInstance();
-  g_shared_instance_->LoadTestResources(path, path);
-
-  g_shared_instance_->InitDefaultFontList();
-}
-
-// static
 void ResourceBundle::CleanupSharedInstance() {
   delete g_shared_instance_;
   g_shared_instance_ = nullptr;
@@ -412,32 +404,6 @@ std::string ResourceBundle::LoadLocaleResources(const std::string& pref_locale,
   locale_resources_data_.push_back(std::move(data_pack));
   loaded_locale_ = pref_locale;
   return app_locale;
-}
-
-void ResourceBundle::LoadTestResources(const base::FilePath& path,
-                                       const base::FilePath& locale_path) {
-  is_test_resources_ = true;
-  // Use the given resource pak for both common and localized resources.
-
-  if (!path.empty()) {
-    const ResourceScaleFactor scale_factor =
-        ui::GetSupportedResourceScaleFactors()[0];
-    auto data_pack = std::make_unique<DataPack>(scale_factor);
-    CHECK(data_pack->LoadFromPath(path));
-    AddResourceHandle(std::move(data_pack));
-  }
-
-  auto data_pack = std::make_unique<DataPack>(ui::kScaleFactorNone);
-  if (!locale_path.empty() && data_pack->LoadFromPath(locale_path)) {
-    locale_resources_data_.push_back(std::move(data_pack));
-  } else {
-    locale_resources_data_.push_back(
-        std::make_unique<DataPack>(ui::kScaleFactorNone));
-  }
-
-  // This is necessary to initialize ICU since we won't be calling
-  // LoadLocaleResources in this case.
-  l10n_util::GetApplicationLocale(std::string());
 }
 
 void ResourceBundle::UnloadLocaleResources() {

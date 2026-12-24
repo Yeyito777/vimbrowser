@@ -268,8 +268,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
 
   int GetRowHeight() const { return row_height_; }
 
-  void SetSelectOnRemove(bool select_on_remove);
-
   // TODO(crbug.com/406294165): Experimental, do not use in prod until bug is
   // fixed. If enabled, hovering over a row causes the row's background color to
   // change.
@@ -322,8 +320,6 @@ class VIEWS_EXPORT TableView : public View, public ui::TableModelObserver {
   void OnBoundsChanged(const gfx::Rect& previous_bounds) override;
   void OnThemeChanged() override;
 
-  // ui::TableModelObserver overrides:
-  void OnModelChanged() override;
   void OnItemsChanged(size_t start, size_t length) override;
   void OnItemsAdded(size_t start, size_t length) override;
   void OnItemsRemoved(size_t start, size_t length) override;
@@ -699,7 +695,6 @@ VIEW_BUILDER_PROPERTY(ui::TableModel*, Model)
 VIEW_BUILDER_PROPERTY(TableType, TableType)
 VIEW_BUILDER_PROPERTY(bool, SingleSelection)
 VIEW_BUILDER_PROPERTY(TableViewObserver*, Observer)
-VIEW_BUILDER_PROPERTY(bool, SelectOnRemove)
 VIEW_BUILDER_METHOD(SetColumnVisibility, int, bool)
 VIEW_BUILDER_METHOD(SetVisibleColumnWidth, int, int)
 END_VIEW_BUILDER

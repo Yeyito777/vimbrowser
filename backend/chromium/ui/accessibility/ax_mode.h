@@ -251,14 +251,6 @@ inline constexpr AXMode kAXModeInspector(AXMode::kWebContents |
                                          AXMode::kExtendedProperties |
                                          AXMode::kScreenReader);
 
-// The default for tests is to include kScreenReader mode, ensuring that the
-// entire tree is built, rather than the default for API consumers, which
-// assumes there is no screen reader present, enabling optimizations such as
-// removal of AXNodes that are not currently relevant.
-inline constexpr AXMode kAXModeDefaultForTests(
-    AXMode::kNativeAPIs | AXMode::kWebContents | AXMode::kInlineTextBoxes |
-    AXMode::kExtendedProperties | AXMode::kHTML | AXMode::kScreenReader);
-
 // Used when tools that only need autofill functionality are present.
 inline constexpr AXMode kAXModeFormControls(AXMode::kNativeAPIs |
                                                 AXMode::kWebContents,

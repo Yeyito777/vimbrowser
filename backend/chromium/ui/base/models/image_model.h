@@ -94,11 +94,6 @@ class COMPONENT_EXPORT(UI_BASE) ImageModel {
   static ImageModel FromImageSkia(const gfx::ImageSkia& image_skia);
   // |FromResourceId| does not support color theming.
   static ImageModel FromResourceId(int resource_id);
-  // `size` must be the size of the image the `generator` returns.
-  // NOTE: If this proves onerous, we could allow autodetection, at the cost of
-  // requiring `generator` to be runnable with a null ColorProvider*.
-  static ImageModel FromImageGenerator(ImageGenerator generator,
-                                       gfx::Size size);
 
   bool IsEmpty() const;
   bool IsVectorIcon() const;

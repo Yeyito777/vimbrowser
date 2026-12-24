@@ -48,8 +48,6 @@ class AURA_EXPORT ScreenOzone : public display::Screen {
   std::unique_ptr<display::Screen::ScreenSaverSuspender> SuspendScreenSaver()
       override;
 #endif  // BUILDFLAG(IS_LINUX)
-  bool IsScreenSaverActive() const override;
-  base::TimeDelta CalculateIdleTime() const override;
   void AddObserver(display::DisplayObserver* observer) override;
   void RemoveObserver(display::DisplayObserver* observer) override;
   base::ListValue GetGpuExtraInfo(

@@ -59,10 +59,6 @@ class SHELL_DIALOGS_EXPORT SelectFileDialogLinuxPortal
                       const GURL* caller) override;
   bool HasMultipleFileTypeChoicesImpl() override;
 
-  base::WeakPtr<SelectFileDialogLinuxPortal> GetWeakPtrForTesting() {
-    return weak_factory_.GetWeakPtr();
-  }
-
  private:
   // Glob-style patterns are indicated by 0, MIME types by 1. Patterns are
   // case-sensitive.

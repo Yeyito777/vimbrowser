@@ -158,11 +158,6 @@ gfx::Transform WindowTreeHost::GetRootTransform() const {
   return transform;
 }
 
-void WindowTreeHost::SetRootTransform(const gfx::Transform& transform) {
-  window()->SetTransform(transform);
-  UpdateRootWindowSize();
-}
-
 gfx::Transform WindowTreeHost::GetInverseRootTransform() const {
   gfx::Transform invert;
   gfx::Transform transform = GetRootTransform();

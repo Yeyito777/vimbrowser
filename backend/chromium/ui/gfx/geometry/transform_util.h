@@ -39,10 +39,6 @@ DecomposedTransform AccumulateDecomposedTransforms(
     const DecomposedTransform& to,
     const DecomposedTransform& from);
 
-// Calculates a transform which would transform |src| to |dst|.
-COMPONENT_EXPORT(GEOMETRY_SKIA)
-Transform TransformBetweenRects(const RectF& src, const RectF& dst);
-
 // Returns the 2d axis transform that maps the clipping frustum to the square
 // from [-1, -1] (the original bottom-left corner) to [1, 1] (the original
 // top-right corner).

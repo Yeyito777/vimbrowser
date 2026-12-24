@@ -79,9 +79,6 @@ class VIEWS_EXPORT LabelButton : public Button,
   std::u16string_view GetText() const;
   virtual void SetText(std::u16string_view text);
 
-  // Set the text style of the label.
-  void SetLabelStyle(views::style::TextStyle text_style);
-
   // Sets the text color shown for the specified button |for_state| to |color|.
   void SetTextColor(ButtonState for_state, ui::ColorVariant color);
 
@@ -318,7 +315,6 @@ class VIEWS_EXPORT LabelButton : public Button,
 BEGIN_VIEW_BUILDER(VIEWS_EXPORT, LabelButton, Button)
 VIEW_BUILDER_PROPERTY(std::u16string, Text)
 VIEW_BUILDER_PROPERTY(gfx::HorizontalAlignment, HorizontalAlignment)
-VIEW_BUILDER_PROPERTY(views::style::TextStyle, LabelStyle)
 VIEW_BUILDER_PROPERTY(gfx::Size, MinSize)
 VIEW_BUILDER_PROPERTY(gfx::Size, MaxSize)
 VIEW_BUILDER_PROPERTY(std::optional<ui::ColorVariant>, EnabledTextColors)

@@ -359,9 +359,6 @@ class AX_EXPORT AXNode final {
   std::u16string GetString16Attribute(
       ax::mojom::StringAttribute attribute) const;
 
-  const std::string& GetInheritedStringAttribute(
-      ax::mojom::StringAttribute attribute) const;
-
   bool HasIntListAttribute(ax::mojom::IntListAttribute attribute) const;
   bool CanComputeIntListAttribute(ax::mojom::IntListAttribute attribute) const;
   const std::vector<int32_t>& GetIntListAttribute(
@@ -375,15 +372,9 @@ class AX_EXPORT AXNode final {
     return data().GetStringListAttribute(attribute);
   }
 
-  const base::StringPairs& GetHtmlAttributes() const {
-    return data().html_attributes;
-  }
-
   AXTextAttributes GetTextAttributes() const {
     return data().GetTextAttributes();
   }
-
-  AXStates GetStates() const { return data().GetStates(); }
 
   bool HasState(ax::mojom::State state) const { return data().HasState(state); }
 
@@ -531,8 +522,6 @@ class AX_EXPORT AXNode final {
   std::optional<int> GetTableRowCount() const;
   std::optional<int> GetTableAriaColCount() const;
   std::optional<int> GetTableAriaRowCount() const;
-  AXNode* GetTableCaption() const;
-  AXNode* GetTableCellFromIndex(int index) const;
   AXNode* GetTableCellFromCoords(int row_index, int col_index) const;
   // Get all the column header node ids of the table.
   std::vector<AXNodeID> GetTableColHeaderNodeIds() const;
@@ -548,8 +537,6 @@ class AX_EXPORT AXNode final {
       const;
 
 #if BUILDFLAG(IS_LINUX)
-  AXNode* GetExtraAnnouncementNode(
-      ax::mojom::AriaNotificationPriority priority_property) const;
 #endif  // BUILDFLAG(IS_LINUX)
 
   // Return true for mock nodes added to the map, such as extra mac nodes.

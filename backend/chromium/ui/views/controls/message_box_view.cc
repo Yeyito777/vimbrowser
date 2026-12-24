@@ -200,10 +200,6 @@ std::u16string_view MessageBoxView::GetInputText() {
                                                       : std::u16string_view();
 }
 
-bool MessageBoxView::HasVisibleCheckBox() const {
-  return checkbox_ && checkbox_->GetVisible();
-}
-
 bool MessageBoxView::IsCheckBoxSelected() {
   return checkbox_ && checkbox_->GetVisible() && checkbox_->GetChecked();
 }

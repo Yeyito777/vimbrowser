@@ -354,41 +354,6 @@ gfx::Rect AXVirtualView::GetBoundsRect(
   }
 }
 
-gfx::NativeViewAccessible AXVirtualView::HitTestSync(
-    int screen_physical_pixel_x,
-    int screen_physical_pixel_y) const {
-  if (GetData().IsInvisible()) {
-    return gfx::NativeViewAccessible();
-  }
-
-  // Check if the point is within any of the virtual children of this view.
-  // AXVirtualView's HitTestSync is a recursive function that will return the
-  // deepest child, since it does not support relative bounds.
-  // Search the greater indices first, since they're on top in the z-order.
-  for (const std::unique_ptr<AXVirtualView>& child :
-       base::Reversed(virtual_children_)) {
-    gfx::NativeViewAccessible result =
-        child->HitTestSync(screen_physical_pixel_x, screen_physical_pixel_y);
-    if (result) {
-      return result;
-    }
-  }
-
-  // If it's not inside any of our virtual children, and it's inside the bounds
-  // of this virtual view, then it's inside this virtual view.
-  gfx::Rect bounds_in_screen_physical_pixels =
-      GetBoundsRect(ui::AXCoordinateSystem::kScreenPhysicalPixels,
-                    ui::AXClippingBehavior::kUnclipped);
-  if (bounds_in_screen_physical_pixels.Contains(
-          static_cast<float>(screen_physical_pixel_x),
-          static_cast<float>(screen_physical_pixel_y)) &&
-      !IsIgnored()) {
-    return GetNativeObject();
-  }
-
-  return gfx::NativeViewAccessible();
-}
-
 gfx::NativeViewAccessible AXVirtualView::GetFocus() const {
   View* owner_view = GetOwnerView();
   if (owner_view) {

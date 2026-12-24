@@ -131,40 +131,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementTracker
   // Gets the delegate to be used by specific UI frameworks to send events.
   static ElementTrackerFrameworkDelegate* GetFrameworkDelegate();
 
-  // Returns the same result as GetUniqueElement() except that no error is
-  // generated if there is more than one matching element.
-  //
-  // Use when you just need *an* element in the given context, and don't care if
-  // there's more than one.
-  TrackedElement* GetFirstMatchingElement(ElementIdentifier id,
-                                          ElementContext context);
-
-  // Returns an element with identifier `id` from any context, or null if not
-  // found. Contexts are not guaranteed to be searched in any particular order.
-  TrackedElement* GetElementInAnyContext(ElementIdentifier id);
-
-  // Adds a callback that will be called whenever an element with identifier
-  // `id` in `context` becomes visible.
-  Subscription AddElementShownCallback(ElementIdentifier id,
-                                       ElementContext context,
-                                       Callback callback);
-
-  // Adds a callback that will be called whenever an element with identifier
-  // `id` becomes visible in any context.
-  Subscription AddElementShownInAnyContextCallback(ElementIdentifier id,
-                                                   Callback callback);
-
-  // Adds a callback that will be called whenever an element with identifier
-  // `id` in `context` is activated by the user.
-  Subscription AddElementActivatedCallback(ElementIdentifier id,
-                                           ElementContext context,
-                                           Callback callback);
-
-  // Adds a callback that will be called whenever an element with identifier
-  // `id` is activated in any context.
-  Subscription AddElementActivatedInAnyContextCallback(ElementIdentifier id,
-                                                       Callback callback);
-
   // Adds a callback that will be called whenever an element with identifier
   // `id` in `context` is hidden.
   //
@@ -174,56 +140,6 @@ class COMPONENT_EXPORT(UI_BASE_INTERACTION) ElementTracker
   Subscription AddElementHiddenCallback(ElementIdentifier id,
                                         ElementContext context,
                                         Callback callback);
-
-  // Adds a callback that will be called whenever an element with identifier
-  // `id` is hidden in any context.
-  //
-  // Note: the TrackedElement* passed to the callback may not remain
-  // valid after the call, even if the same element object in its UI framework
-  // is re-shown (a new TrackedElement may be generated).
-  Subscription AddElementHiddenInAnyContextCallback(ElementIdentifier id,
-                                                    Callback callback);
-
-  // Adds a callback that will be called whenever an event of `event_type` is
-  // generated within `context` by any element.
-  Subscription AddCustomEventCallback(CustomElementEventType event_type,
-                                      ElementContext context,
-                                      Callback callback);
-
-  // Adds a callback that will be called whenever an event of `event_type` is
-  // generated within any context by any element.
-  Subscription AddCustomEventInAnyContextCallback(
-      CustomElementEventType event_type,
-      Callback callback);
-
-  // Adds a callback that will be called whenever an event of `event_type` is
-  // generated within `context` by an element with identifier `id`.
-  Subscription AddCustomEventCallback(CustomElementEventType event_type,
-                                      ElementIdentifier id,
-                                      ElementContext context,
-                                      Callback callback);
-
-  // Adds a callback that will be called whenever an event of `event_type` is
-  // generated within any context by an element with identifier `id`.
-  Subscription AddCustomEventInAnyContextCallback(
-      CustomElementEventType event_type,
-      ElementIdentifier id,
-      Callback callback);
-
-  // Returns all known contexts.
-  Contexts GetAllContextsForTesting() const;
-
-  // Returns a list of all elements. Should only be used in a meta-testing
-  // context, e.g. for testing the tracker itself, or for getting lists of
-  // candidate elements for fuzzing input.
-  //
-  // If `in_context` is specified, only elements in that context will be
-  // returned.
-  ElementList GetAllElementsForTesting(
-      std::optional<ElementContext> in_context = std::nullopt);
-
-  // Adds a callback when any element is shown.
-  Subscription AddAnyElementShownCallbackForTesting(Callback callback);
 
  private:
   friend class base::NoDestructor<ElementTracker>;

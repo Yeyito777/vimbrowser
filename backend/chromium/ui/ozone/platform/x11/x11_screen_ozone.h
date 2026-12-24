@@ -64,8 +64,6 @@ class X11ScreenOzone : public PlatformScreen,
       const gfx::Rect& match_rect) const override;
   std::unique_ptr<PlatformScreen::PlatformScreenSaverSuspender>
   SuspendScreenSaver() override;
-  bool IsScreenSaverActive() const override;
-  base::TimeDelta CalculateIdleTime() const override;
   void AddObserver(display::DisplayObserver* observer) override;
   void RemoveObserver(display::DisplayObserver* observer) override;
   base::ListValue GetGpuExtraInfo(

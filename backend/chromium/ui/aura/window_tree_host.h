@@ -122,7 +122,6 @@ class AURA_EXPORT WindowTreeHost : public ui::ImeKeyEventDispatcher,
 
   // Gets/Sets the root window's transform.
   virtual gfx::Transform GetRootTransform() const;
-  virtual void SetRootTransform(const gfx::Transform& transform);
   virtual gfx::Transform GetInverseRootTransform() const;
 
   void SetDisplayTransformHint(gfx::OverlayTransform transform);
