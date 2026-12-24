@@ -45,9 +45,6 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
 
   ~BrowsingDataRemoverImpl() override;
 
-  // Is the BrowsingDataRemoverImpl currently in the process of removing data?
-  bool IsRemovingForTesting() { return is_removing_; }
-
   // Removes storage buckets of a storage key.
   // If |storage_partition_config| is null, the operation will take place
   // on the profile's default storage partition.
@@ -60,20 +57,10 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
   // BrowsingDataRemover implementation:
   void SetEmbedderDelegate(
       BrowsingDataRemoverDelegate* embedder_delegate) override;
-  bool DoesOriginMatchMaskForTesting(
-      uint64_t origin_type_mask,
-      const url::Origin& origin,
-      storage::SpecialStoragePolicy* special_storage_policy) override;
   void Remove(const base::Time& delete_begin,
               const base::Time& delete_end,
               uint64_t remove_mask,
               uint64_t origin_type_mask) override;
-  void RemoveWithFilter(
-      const base::Time& delete_begin,
-      const base::Time& delete_end,
-      uint64_t remove_mask,
-      uint64_t origin_type_mask,
-      std::unique_ptr<BrowsingDataFilterBuilder> filter_builder) override;
   void RemoveAndReply(const base::Time& delete_begin,
                       const base::Time& delete_end,
                       uint64_t remove_mask,
@@ -90,24 +77,10 @@ class CONTENT_EXPORT BrowsingDataRemoverImpl
   void AddObserver(Observer* observer) override;
   void RemoveObserver(Observer* observer) override;
 
-  void SetWouldCompleteCallbackForTesting(
-      const base::RepeatingCallback<
-          void(base::OnceClosure continue_to_completion)>& callback) override;
-
-  const base::Time& GetLastUsedBeginTimeForTesting() override;
-  uint64_t GetLastUsedRemovalMaskForTesting() override;
-  uint64_t GetLastUsedOriginTypeMaskForTesting() override;
-  std::optional<StoragePartitionConfig>
-  GetLastUsedStoragePartitionConfigForTesting() override;
   uint64_t GetPendingTaskCountForTesting() override;
 
   void ClearClientHintCacheAndReply(const url::Origin& origin,
                                     base::OnceClosure callback);
-
-  // Used for testing.
-  void OverrideStoragePartitionForTesting(
-      const StoragePartitionConfig& storage_partition_config,
-      StoragePartition* storage_partition);
 
  protected:
   // A common reduction of all public Remove[WithFilter][AndReply] methods.

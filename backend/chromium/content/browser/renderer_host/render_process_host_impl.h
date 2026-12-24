@@ -134,7 +134,6 @@ class PermissionServiceContext;
 class ProcessLock;
 class RenderProcessHostCreationObserver;
 class RenderProcessHostFactory;
-class RenderProcessHostPriorityClients;
 class RenderProcessHostTestBase;
 class RenderWidgetHelper;
 class SiteInfo;
@@ -212,14 +211,12 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void UpdateClientPriority(RenderProcessHostPriorityClient* client) override;
   int VisibleClientCount() override;
   unsigned int GetFrameDepth() override;
-  bool GetIntersectsViewport() override;
   bool IsForGuestsOnly() override;
   bool IsJitDisabled() override;
   bool AreV8OptimizationsDisabled() override;
   bool IsPdf() override;
   StoragePartitionImpl* GetStoragePartition() override;
   bool Shutdown(int exit_code) override;
-  bool ShutdownRequested() override;
   bool FastShutdownIfPossible(
       size_t page_count = 0,
       bool skip_unload_handlers = false,
@@ -250,12 +247,9 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void RemovePriorityClient(
       RenderProcessHostPriorityClient* priority_client) override;
   void SetPriorityOverride(base::Process::Priority priority) override;
-  bool HasPriorityOverride() override;
-  void ClearPriorityOverride() override;
   void SetSuddenTerminationAllowed(bool enabled) override;
   IPC::ChannelProxy* GetChannel() override;
   bool FastShutdownStarted() override;
-  base::TimeDelta GetChildProcessIdleTime() override;
   viz::GpuClient* GetGpuClient();
   FilterURLResult FilterURL(bool empty_allowed, GURL* url) override;
   void EnableAudioDebugRecordings(const base::FilePath& file) override;
@@ -279,7 +273,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void DecrementWorkerRefCount() override;
   void IncrementPendingReuseRefCount() override;
   void DecrementPendingReuseRefCount() override;
-  int GetPendingReuseRefCountForTesting() const override;
   void DisableRefCounts() override;
   bool AreRefCountsDisabled() override;
   mojom::Renderer* GetRendererInterface() override;
@@ -295,7 +288,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void SetProcessLock(const IsolationContext& isolation_context,
                       const ProcessLock& process_lock) override;
   ProcessLock GetProcessLock() const override;
-  bool IsProcessLockedToSiteForTesting() override;
   void BindCacheStorage(
       const network::CrossOriginEmbedderPolicy& cross_origin_embedder_policy,
       mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
@@ -312,7 +304,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   void BindBucketManagerHost(
       base::WeakPtr<BucketContext> bucket_context,
       mojo::PendingReceiver<blink::mojom::BucketManagerHost> receiver) override;
-  void ForceCrash() override;
   std::string GetInfoForBrowserContextDestructionCrashReporting() override;
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> proto) const override;
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)
@@ -571,15 +562,8 @@ class CONTENT_EXPORT RenderProcessHostImpl
   };
   // LINT.ThenChange(//tools/metrics/histograms/metadata/browser/histograms.xml:RenderProcessHostDelayShutdownReason)
 
-  static scoped_refptr<base::SingleThreadTaskRunner>
-  GetInProcessRendererThreadTaskRunnerForTesting();
-
   // Gets the platform-specific limit. Used by GetMaxRendererProcessCount().
   static size_t GetPlatformMaxRendererProcessCount();
-
-  // Returns whether the current platform has no known process limit, in which
-  // case `GetPlatformMaxRendererProcessCount()` will use a fallback value.
-  static bool IsPlatformProcessLimitUnknownForTesting();
 
   // This forces a renderer that is running "in process" to shut down.
   static void ShutDownInProcessRenderer();
@@ -592,41 +576,22 @@ class CONTENT_EXPORT RenderProcessHostImpl
   using DomStorageBinder = base::RepeatingCallback<void(
       RenderProcessHostImpl* rph,
       mojo::PendingReceiver<blink::mojom::DomStorage> receiver)>;
-  static void SetDomStorageBinderForTesting(DomStorageBinder binder);
   static bool HasDomStorageBinderForTesting();
 
   using BadMojoMessageCallbackForTesting =
       base::RepeatingCallback<void(ChildProcessId render_process_host_id,
                                    const std::string& error)>;
-  static void SetBadMojoMessageCallbackForTesting(
-      BadMojoMessageCallbackForTesting callback);
-
-  // Sets this RenderProcessHost to be guest only. For Testing only.
-  void SetForGuestsOnlyForTesting();
 
   // Called when a video capture stream or an audio stream is added or removed
   // and used to determine if the process should be backgrounded or not.
   void OnMediaStreamAdded() override;
   void OnMediaStreamRemoved() override;
-  int get_media_stream_count_for_testing() const { return media_stream_count_; }
 
   void OnForegroundServiceWorkerAdded() override;
   void OnForegroundServiceWorkerRemoved() override;
 
   void OnBoostForLoadingAdded() override;
   void OnBoostForLoadingRemoved() override;
-
-  // Sets the global factory used to create new RenderProcessHosts in unit
-  // tests.  It may be nullptr, in which case the default RenderProcessHost will
-  // be created (this is the behavior if you don't call this function).  The
-  // factory must be set back to nullptr before it's destroyed; ownership is not
-  // transferred.
-  static void set_render_process_host_factory_for_testing(
-      RenderProcessHostFactory* rph_factory);
-  // Gets the global factory used to create new RenderProcessHosts in unit
-  // tests.
-  static RenderProcessHostFactory*
-  get_render_process_host_factory_for_testing();
 
   // Tracks which sites' frames are hosted in which RenderProcessHosts.
   // TODO(ericrobinson): These don't need to be static.
@@ -673,7 +638,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       const base::TimeDelta& subframe_shutdown_timeout,
       const base::TimeDelta& unload_handler_timeout,
       const SiteInfo& site_info) override;
-  bool IsProcessShutdownDelayedForTesting();
   // Remove the host from the delayed-shutdown tracker, if present. This does
   // not decrement |shutdown_delay_ref_count_|; if it was incremented by a
   // shutdown delay, it will be decremented when the delay expires. This ensures
@@ -705,10 +669,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       const std::vector<std::string>& directory_path_components,
       blink::mojom::FileSystemAccessManager::GetSandboxedFileSystemCallback
           callback) override;
-
-  FileSystemManagerImpl* GetFileSystemManagerForTesting() {
-    return file_system_manager_impl_.get();
-  }
 
   // Binds |receiver| to the RestrictedCookieManager instance owned by
   // |storage_partition_impl_|, and is used by a service worker via
@@ -781,19 +741,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
       GlobalRenderFrameHostId render_frame_host_id);
 #endif  // BUILDFLAG(IS_P2P_ENABLED)
 
-
-  void GetBoundInterfacesForTesting(std::vector<std::string>& out);
-
-  void SetPrivateMemoryFootprintForTesting(
-      uint64_t private_memory_footprint_bytes);
-
-  mojo::AssociatedReceiver<mojom::RendererHost>&
-  renderer_host_receiver_for_testing() {
-    return renderer_host_receiver_;
-  }
-
-  // Override the default subframe process reuse memory threshold, in bytes.
-  static void SetSubframeProcessReuseThresholdForTesting(uint64_t threshold);
 
  protected:
   // A proxy for our IPC::Channel that lives on the IO thread.
@@ -935,7 +882,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
   // mojom::RendererHost
   void SuddenTerminationAllowedChanged(bool enabled) override;
   void RecordUserMetricsAction(const std::string& action) override;
-  void HasGpuProcess(HasGpuProcessCallback callback) override;
 
   void CreateEmbeddedFrameSinkProvider(
       mojo::PendingReceiver<blink::mojom::EmbeddedFrameSinkProvider> receiver);
@@ -1265,7 +1211,6 @@ class CONTENT_EXPORT RenderProcessHostImpl
 
   // Indicates whether OnRendererProcessLockedStateUpdated() has been called for
   // the renderer process.
-  bool did_update_renderer_locked_state_ = false;
 
 #if BUILDFLAG(IS_P2P_ENABLED)
   std::unique_ptr<P2PSocketDispatcherHost> p2p_socket_dispatcher_host_;

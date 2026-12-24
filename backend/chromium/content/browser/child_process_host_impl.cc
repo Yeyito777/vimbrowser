@@ -97,9 +97,6 @@ base::FilePath ChildProcessHost::GetChildPath(int flags) {
       child_base_name += kMacHelperSuffix_gpu;
     } else if (flags == CHILD_PLUGIN) {
       child_base_name += kMacHelperSuffix_plugin;
-    } else if (flags > CHILD_EMBEDDER_FIRST) {
-      child_base_name +=
-          GetContentClient()->browser()->GetChildProcessSuffix(flags);
     } else {
       NOTREACHED();
     }
@@ -201,10 +198,6 @@ void ChildProcessHostImpl::OnDisconnectedFromChildProcess() {
 
   // This will delete host_, which will also destroy this!
   delegate_->OnChildDisconnected();
-}
-
-bool ChildProcessHostImpl::IsChannelOpening() {
-  return opening_channel_;
 }
 
 // static

@@ -106,7 +106,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
   static RenderFrameProxyHost* FromFrameToken(
       int process_id,
       const blink::RemoteFrameToken& frame_token);
-  static bool IsFrameTokenInUse(const blink::RemoteFrameToken& frame_token);
 
   RenderFrameProxyHost(SiteInstanceGroup* site_instance_group,
                        scoped_refptr<RenderViewHostImpl> render_view_host,
@@ -145,10 +144,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
   // transition correctly, MPArch will remove references from this class to
   // FrameTree/FrameTreeNode.
   FrameTreeNode* frame_tree_node() const { return frame_tree_node_; }
-
-  void set_frame_tree_node(FrameTreeNode& frame_tree_node) {
-    frame_tree_node_ = &frame_tree_node;
-  }
 
   // Associates the RenderWidgetHostViewChildFrame |view| with this
   // RenderFrameProxyHost. If |initial_frame_size| isn't specified at this time,
@@ -248,13 +243,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
   void DidUpdateVisualProperties(const cc::RenderFrameMetadata& metadata);
   void ChildProcessGone();
 
-  bool IsInertForTesting();
-
-  mojo::PendingAssociatedReceiver<blink::mojom::RemoteFrame>
-  BindRemoteFrameReceiverForTesting();
-  mojo::PendingAssociatedReceiver<blink::mojom::RemoteMainFrame>
-  BindRemoteMainFrameReceiverForTesting();
-
   const blink::RemoteFrameToken& GetFrameToken() const { return frame_token_; }
 
   // Bind mojo endpoints of the Remote/RemoteMainFrame in blink and pass unbound
@@ -301,12 +289,6 @@ class CONTENT_EXPORT RenderFrameProxyHost
   // Helper to retrieve the |AgentSchedulingGroup| this proxy host is associated
   // with.
   AgentSchedulingGroupHost& GetAgentSchedulingGroup();
-
-  // Needed for tests to be able to swap the implementation and intercept calls.
-  mojo::AssociatedReceiver<blink::mojom::RemoteFrameHost>&
-  frame_host_receiver_for_testing() {
-    return remote_frame_host_receiver_;
-  }
 
   // This RenderFrameProxyHost's routing id.
   int routing_id_;

@@ -137,15 +137,7 @@ void BrowserTaskExecutor::CreateInternal(
             ->EnableAllExceptBestEffortQueues();
       });
 
-  // Most tests don't have ContentClient set before BrowserTaskExecutor is
-  // created, so call the callback directly.
-  if (GetContentClient() && GetContentClient()->browser()) {
-    GetContentClient()->browser()->OnUiTaskRunnerReady(
-        std::move(enable_native_ui_task_execution_callback));
-  } else {
-    std::move(enable_native_ui_task_execution_callback).Run();
-  }
-
+  std::move(enable_native_ui_task_execution_callback).Run();
 }
 
 // static
@@ -236,10 +228,6 @@ std::unique_ptr<BrowserProcessIOThread> BrowserTaskExecutor::CreateIOThread() {
   TRACE_EVENT0("startup", "BrowserTaskExecutor::CreateIOThread");
 
   auto io_thread = std::make_unique<BrowserProcessIOThread>();
-
-  if (Get()->browser_io_thread_delegate_->allow_blocking_for_testing()) {
-    io_thread->AllowBlockingForTesting();
-  }
 
   base::Thread::Options options;
   options.message_pump_type = base::MessagePumpType::IO;

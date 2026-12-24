@@ -35,7 +35,6 @@ class DevToolsAgentHostImpl;
 class RenderFrameHostImpl;
 class RenderWidgetHostImpl;
 class ScopedVirtualSensorForDevTools;
-class ScopedVirtualPressureSourceForDevTools;
 class WebContentsImpl;
 
 namespace protocol {

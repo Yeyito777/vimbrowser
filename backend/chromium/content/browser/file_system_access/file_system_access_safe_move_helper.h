@@ -48,14 +48,6 @@ class CONTENT_EXPORT FileSystemAccessSafeMoveHelper {
 
   using HashCallback = base::OnceCallback<
       void(base::File::Error error, const std::string& hash, int64_t size)>;
-  void ComputeHashForSourceFileForTesting(HashCallback callback) {
-    ComputeHashForSourceFile(std::move(callback));
-  }
-
-  bool RequireAfterWriteChecksForTesting() const {
-    return RequireAfterWriteChecks();
-  }
-  bool RequireQuarantineForTesting() const { return RequireQuarantine(); }
 
  private:
   SEQUENCE_CHECKER(sequence_checker_);

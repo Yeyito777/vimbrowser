@@ -303,10 +303,6 @@ class CONTENT_EXPORT ServiceWorkerRegistry {
       mojo::PendingReceiver<storage::mojom::ServiceWorkerStorageControl>
           receiver);
 
-  // Call storage::mojom::ServiceWorkerStorageControl::Disable() immediately.
-  // This method sends an IPC message without using the queuing mechanism.
-  void DisableStorageForTesting(base::OnceClosure callback);
-
  private:
   friend class ServiceWorkerRegistryTest;
   FRIEND_TEST_ALL_PREFIXES(ServiceWorkerRegistryTest, StoragePolicyChange);

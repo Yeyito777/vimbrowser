@@ -53,10 +53,6 @@ std::unique_ptr<webrtc::DesktopCapturer> CreateWindowCapturer(
   return webrtc::DesktopCapturer::CreateWindowCapturer(options);
 }
 
-bool CanUsePipeWire() {
-  return false;
-}
-
 bool ShouldEnumerateCurrentProcessWindows() {
   return true;
 }

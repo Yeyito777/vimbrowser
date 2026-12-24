@@ -59,21 +59,6 @@ void CommitDeferringConditionRunner::ProcessChecks() {
   ProcessConditions();
 }
 
-void CommitDeferringConditionRunner::AddConditionForTesting(
-    std::unique_ptr<CommitDeferringCondition> condition) {
-  AddCondition(std::move(condition));
-}
-
-CommitDeferringCondition*
-CommitDeferringConditionRunner::GetDeferringConditionForTesting() const {
-  if (!is_deferred_) {
-    return nullptr;
-  }
-
-  DCHECK(!conditions_.empty());
-  return (*conditions_.begin()).get();
-}
-
 void CommitDeferringConditionRunner::ResumeProcessing() {
   DCHECK(is_deferred_);
   is_deferred_ = false;
@@ -124,22 +109,6 @@ void CommitDeferringConditionRunner::RegisterDeferringConditions(
     AddCondition(generator_order_pair.first.Run(navigation_request),
                  generator_order_pair.second);
   }
-}
-
-// static
-int CommitDeferringConditionRunner::InstallConditionGeneratorForTesting(
-    ConditionGenerator generator,
-    InsertOrder order) {
-  static int generator_id = 0;
-  GetConditionGenerators().emplace(generator_id,
-                                   std::make_pair(std::move(generator), order));
-  return generator_id++;
-}
-
-// static
-void CommitDeferringConditionRunner::UninstallConditionGeneratorForTesting(
-    int generator_id) {
-  GetConditionGenerators().erase(generator_id);
 }
 
 void CommitDeferringConditionRunner::ProcessConditions() {

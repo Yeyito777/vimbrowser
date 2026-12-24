@@ -95,8 +95,6 @@ class CONTENT_EXPORT FakeIdentityRequestDialogController
 
   void WebContentsDestroyed() override;
 
-  bool DidShowUi() const override;
-
  private:
   void PostTask(const base::Location& from_here, base::OnceClosure task);
 

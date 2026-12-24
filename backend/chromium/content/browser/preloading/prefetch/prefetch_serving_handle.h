@@ -71,16 +71,9 @@ class CONTENT_EXPORT PrefetchServingHandle final {
   // shouldn't be called, because the current `SingleRedirectHop` doesn't exist.
   bool IsEnd() const;
 
-  // Whether or not an isolated network context is required to serve.
-  bool IsIsolatedNetworkContextRequiredToServe() const;
-
   bool HaveDefaultContextCookiesChanged() const;
 
-  bool IsIsolatedCookieCopyInProgressForTesting() const;
-  void OnIsolatedCookieCopyStartForTesting();
   void OnIsolatedCookiesReadCompleteAndWriteStartForTesting();
-  void OnIsolatedCookieCopyCompleteForTesting();
-  void OnInterceptorCheckCookieCopyForTesting();
   void SetOnCookieCopyCompleteCallbackForTesting(base::OnceClosure callback);
 
   // Marks the prefetch as used once its last redirect hop is served.
@@ -91,10 +84,6 @@ class CONTENT_EXPORT PrefetchServingHandle final {
 
   // Returns the URL that can be served next.
   const GURL& GetCurrentURLToServe() const;
-
-  // Gets the current PrefetchResponseReader.
-  base::WeakPtr<PrefetchResponseReader>
-  GetCurrentResponseReaderToServeForTesting();
 
   // Called when one element of |redirect_chain_| is served and the next
   // element can now be served.
@@ -134,12 +123,6 @@ class CONTENT_EXPORT PrefetchServingHandle final {
   struct OnGotPrefetchToServeState;
   void ContinueOnGotPrefetchToServe(
       std::unique_ptr<OnGotPrefetchToServeState> state) &&;
-  void StartCookieValidation(
-      std::unique_ptr<OnGotPrefetchToServeState> state) &&;
-  void OnGotCookiesForValidation(
-      std::unique_ptr<OnGotPrefetchToServeState> state,
-      const std::vector<net::CookieWithAccessResult>& cookies,
-      const std::vector<net::CookieWithAccessResult>& excluded_cookies) &&;
   void OnCookieCopyComplete(std::unique_ptr<OnGotPrefetchToServeState> state,
                             base::TimeTicks cookie_copy_start_time) &&;
 

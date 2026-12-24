@@ -22,10 +22,6 @@ class CONTENT_EXPORT V8ValueConverterImpl : public V8ValueConverter {
   // V8ValueConverter implementation.
   void SetDateAllowed(bool val) override;
   void SetRegExpAllowed(bool val) override;
-  void SetFunctionAllowed(bool val) override;
-  void SetStripNullFromObjects(bool val) override;
-  void SetConvertNegativeZeroToInt(bool val) override;
-  void SetStrategy(Strategy* strategy) override;
   v8::Local<v8::Value> ToV8Value(base::ValueView value,
                                  v8::Local<v8::Context> context) override;
   std::unique_ptr<base::Value> FromV8Value(

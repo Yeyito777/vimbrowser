@@ -135,20 +135,11 @@ class WebUIDataSource {
       network::mojom::CSPDirectiveName directive,
       const std::string& value) = 0;
 
-  // Using OverrideCrossOriginOpenerPolicy will result in the creation of double
-  // WebUIControllers. See https://crbug.com/328741392. Until this bug is fixed,
-  // usage of this API is discouraged.
-  // Adds cross origin opener, embedder, and resource policy headers.
-  virtual void OverrideCrossOriginOpenerPolicy(const std::string& value) = 0;
-  virtual void OverrideCrossOriginEmbedderPolicy(const std::string& value) = 0;
-  virtual void OverrideCrossOriginResourcePolicy(const std::string& value) = 0;
-
   // Removes directives related to Trusted Types from the CSP header.
   virtual void DisableTrustedTypesCSP() = 0;
 
   // This method is deprecated and AddFrameAncestors should be used instead.
   virtual void DisableDenyXFrameOptions() = 0;
-  virtual void AddFrameAncestor(const GURL& frame_ancestor) = 0;
 
   // Replace i18n template strings in JS files. Needed for Web UIs that are
   // using Polymer 3.
@@ -164,9 +155,6 @@ class WebUIDataSource {
   // | some-host                     | chrome://some-host           |
   // | chrome-untrusted://some-host/ | chrome-untrusted://some-host |
   virtual url::Origin GetOrigin() = 0;
-
-  // Set supported scheme if not one of the default supported schemes.
-  virtual void SetSupportedScheme(std::string_view scheme) = 0;
 };
 
 }  // namespace content

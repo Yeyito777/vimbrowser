@@ -374,8 +374,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       CodeCacheHostImpl*,
       mojo::ReceiverId,
       mojo::UniqueReceiverSet<blink::mojom::CodeCacheHost>&)>;
-  static void SetCodeCacheHostReceiverHandlerForTesting(
-      CodeCacheHostReceiverHandler handler);
 
   // Get the PolicyContainerHost associated with `frame_token`.
   static PolicyContainerHost* GetPolicyContainerHost(
@@ -442,7 +440,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   const base::UnguessableToken& GetDevToolsFrameToken() override;
   std::optional<base::UnguessableToken> GetEmbeddingToken() override;
   const std::string& GetFrameName() override;
-  bool IsFrameDisplayNone() override;
   const std::optional<gfx::Size>& GetFrameSize() override;
   size_t GetFrameDepth() override;
   bool IsCrossProcessSubframe() override;
@@ -461,19 +458,9 @@ class CONTENT_EXPORT RenderFrameHostImpl
                                JavaScriptResultCallback callback) override;
   void ExecuteJavaScript(const std::u16string& javascript,
                          JavaScriptResultCallback callback) override;
-  void ExecuteJavaScriptInIsolatedWorld(const std::u16string& javascript,
-                                        JavaScriptResultCallback callback,
-                                        int32_t world_id) override;
   void ExecuteJavaScriptForTests(const std::u16string& javascript,
                                  JavaScriptResultCallback callback,
                                  int32_t world_id) override;
-  void ExecuteJavaScriptWithUserGestureForTests(
-      const std::u16string& javascript,
-      JavaScriptResultCallback callback,
-      int32_t world_id) override;
-  void ExecutePluginActionAtLocalLocation(
-      const gfx::Point& location,
-      blink::mojom::PluginActionType plugin_action) override;
   void ActivateFindInPageResultForAccessibility(int request_id) override;
   void InsertVisualStateCallback(VisualStateCallback callback) override;
   void CopyImageAt(int x, int y) override;
@@ -482,7 +469,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void BindRemoteInterface(mojo::GenericPendingReceiver receiver) override;
   blink::AssociatedInterfaceProvider* GetRemoteAssociatedInterfaces() override;
   content::PageVisibilityState GetVisibilityState() override;
-  bool IsLastCommitIPAddressPubliclyRoutable() const override;
   bool IsRenderFrameLive() override;
   LifecycleState GetLifecycleState() override;
   bool IsInLifecycleState(LifecycleState lifecycle_state) override;
@@ -491,9 +477,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   size_t GetProxyCount() override;
   bool HasSelection() override;
   const network::mojom::URLResponseHead* GetLastResponseHead() override;
-  void RequestTextSurroundingSelection(
-      blink::mojom::LocalFrame::GetTextSurroundingSelectionCallback callback,
-      int max_length) override;
   void SendInterventionReport(const std::string& id,
                               const std::string& message,
                               RenderFrameHost* child_frame) override;
@@ -502,18 +485,12 @@ class CONTENT_EXPORT RenderFrameHostImpl
   BindingsPolicySet GetEnabledBindings() override;
   void SetWebUIProperty(const std::string& name,
                         const std::string& value) override;
-  void DisableBeforeUnloadHangMonitorForTesting() override;
-  bool IsBeforeUnloadHangMonitorDisabledForTesting() override;
   bool GetSuddenTerminationDisablerState(
       blink::mojom::SuddenTerminationDisablerType disabler_type) override;
   bool IsFeatureEnabled(
       network::mojom::PermissionsPolicyFeature feature) override;
   const network::PermissionsPolicy* GetPermissionsPolicy() override;
-  const network::ParsedPermissionsPolicy& GetPermissionsPolicyHeader() override;
   void ViewSource() override;
-  void ExecuteMediaPlayerActionAtLocation(
-      const gfx::Point&,
-      const blink::mojom::MediaPlayerAction& action) override;
   void RequestVideoFrameAtWithBoundsHint(
       const gfx::Point& viewport_position,
       const gfx::Size& max_size,
@@ -523,12 +500,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
   bool CreateNetworkServiceDefaultFactory(
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver) override;
-  void MarkIsolatedWorldsAsRequiringSeparateURLLoaderFactory(
-      const base::flat_set<url::Origin>& isolated_world_origins,
-      bool push_to_renderer_now) override;
   bool IsSandboxed(network::mojom::WebSandboxFlags flags) override;
-  void FlushNetworkAndNavigationInterfacesForTesting(
-      bool do_nothing_if_no_network_service_connection) override;
   blink::FrameOwnerElementType GetFrameOwnerElementType() override;
   bool HasTransientUserActivation() override;
   bool FocusSourceHasTransientUserActivation();
@@ -536,26 +508,20 @@ class CONTENT_EXPORT RenderFrameHostImpl
       blink::mojom::UserActivationNotificationType notification_type) override;
   bool Reload() override;
   bool IsDOMContentLoaded() override;
-  void UpdateIsAdFrame(bool is_ad_frame) override;
   bool IsAdFrame() const override;
   ukm::SourceId GetPageUkmSourceId() override;
   StoragePartitionImpl* GetStoragePartition() override;
   BrowserContext* GetBrowserContext() override;
   void ReportInspectorIssue(blink::mojom::InspectorIssueInfoPtr info) override;
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> context) const override;
-  void GetCanonicalUrl(
-      base::OnceCallback<void(const std::optional<GURL>&)> callback) override;
   void GetOpenGraphMetadata(
       base::OnceCallback<void(blink::mojom::OpenGraphMetadataPtr)> callback)
       override;
   bool IsErrorDocument() const override;
-  DocumentRef GetDocumentRef() override;
   WeakDocumentPtr GetWeakDocumentPtr() override;
   void EnableMojoJsBindings(
       content::mojom::ExtraMojoJsFeaturesPtr features) override;
   bool ShouldChangeRenderFrameHostOnSameSiteNavigation() const override;
-  void IsClipboardOwner(ui::ClipboardSequenceNumberToken seqno,
-                        base::OnceCallback<void(bool)> callback) const override;
   bool IsUntrustedNetworkDisabled() const override;
   bool HasPolicyContainerHost() const override;
   const network::CrossOriginEmbedderPolicy& GetCrossOriginEmbedderPolicy()
@@ -612,11 +578,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   void ReinitializeDocumentAssociatedDataForReuseAfterCrash(
       base::PassKey<RenderFrameHostManager>);
 
-  // Immediately reinitializes DocumentUserData for testing a corner case crash
-  // scenario. See usage in
-  // ManifestBrowserTest.GetManifestInterruptedByDestruction.
-  void ReinitializeDocumentAssociatedDataForTesting();
-
   // Determines if a clipboard paste using |data| of type |data_type| is allowed
   // in this renderer frame.  The implementation delegates to
   // RenderFrameHostDelegate::IsClipboardPasteAllowedByPolicy().  See the
@@ -664,11 +625,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // stickiness is required, otherwise
   // BackForwardCacheBrowserTest::AddBlocklistedFeature should be used.
   void UseDummyStickyBackForwardCacheDisablingFeatureForTesting();
-
-  const blink::mojom::BackForwardCacheNotRestoredReasonsPtr&
-  NotRestoredReasonsForTesting() {
-    return not_restored_reasons_for_testing_;
-  }
 
   // Returns the current WebPreferences for the WebContents associated with this
   // RenderFrameHost. Will create one if it does not exist (and update all the
@@ -987,9 +943,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // shared/service workers) are accessible.
   net::SiteForCookies ComputeSiteForCookies();
 
-  // Allows overriding the last committed origin in tests.
-  void SetLastCommittedOriginForTesting(const url::Origin& origin);
-
   // Returns the associated WebUI or null if none applies.
   WebUIImpl* web_ui() const { return web_ui_.get(); }
   WebUI::TypeID web_ui_type() const { return web_ui_type_; }
@@ -1149,20 +1102,10 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Postcondition: |IsPendingDeletion()| is true.
   void DetachFromProxy();
 
-  // Whether an ongoing navigation in this frame is waiting for a BeforeUnload
-  // completion callback either from this RenderFrame or from one of its
-  // subframes.
-  bool is_waiting_for_beforeunload_completion() const {
-    return is_waiting_for_beforeunload_completion_;
-  }
-
   // True if more than |beforeunload_timeout_delay_| has elapsed since starting
   // beforeunload. This may be true before |beforeunload_timeout_| actually
   // fires, as the task can be delayed by task scheduling. See crbug.com/1056257
   bool BeforeUnloadTimedOut() const;
-
-  // Whether the RFH is waiting for an unload ACK from the renderer.
-  bool IsWaitingForUnloadACK() const;
 
   // Called when either the Unload() request has been acknowledged or has timed
   // out.
@@ -1328,10 +1271,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // only checks the frame's descendants but not the frame itself.
   bool ShouldDispatchBeforeUnload(bool check_subframes_only);
 
-  // Allow tests to override how long to wait for beforeunload completion
-  // callbacks to be invoked before timing out.
-  void SetBeforeUnloadTimeoutDelayForTesting(const base::TimeDelta& timeout);
-
   // Set this frame as focused in the renderer process.  This supports
   // cross-process window.focus() calls.
   void SetFocusedFrame();
@@ -1351,15 +1290,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // the accessibility mode.
   void RequestAXTreeSnapshot(AXTreeSnapshotCallback callback,
                              mojom::SnapshotAccessibilityTreeParamsPtr params);
-
-  // Resets the accessibility serializer in the renderer.
-  void AccessibilityReset();
-
-  // Turn on accessibility testing. The given callback will be run
-  // every time an accessibility notification is received from the
-  // renderer process.
-  void SetAccessibilityCallbackForTesting(
-      const AccessibilityCallbackForTesting& callback);
 
   // Called when the metadata about the accessibility tree for this frame
   // changes due to a browser-side change, as opposed to due to an IPC from
@@ -1387,15 +1317,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // this frame, or create one if it doesn't exist yet, otherwise return
   // null.
   ui::BrowserAccessibilityManager* GetOrCreateBrowserAccessibilityManager();
-
-  void set_no_create_browser_accessibility_manager_for_testing(bool flag) {
-    no_create_browser_accessibility_manager_for_testing_ = flag;
-  }
-
-  void set_on_process_before_unload_completed_for_testing(
-      base::OnceClosure callback) {
-    on_process_before_unload_completed_for_testing_ = std::move(callback);
-  }
 
   // Listens to the change events of the cookies associated with the domain of
   // the specified URL during initialization. It also contains the information
@@ -1591,31 +1512,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingAssociatedReceiver<
           blink::mojom::AssociatedInterfaceProvider>);
 
-  // Expose Mojo receivers to tests for use with
-  // `mojo::test::ScopedSwapImplForTesting`.
-  mojo::AssociatedReceiver<blink::mojom::BackForwardCacheControllerHost>&
-  back_forward_cache_controller_host_receiver_for_testing() {
-    return back_forward_cache_controller_host_associated_receiver_;
-  }
-  mojo::AssociatedReceiver<mojom::FrameHost>&
-  frame_host_receiver_for_testing() {
-    return frame_host_associated_receiver_;
-  }
-  mojo::AssociatedReceiver<blink::mojom::LocalFrameHost>&
-  local_frame_host_receiver_for_testing() {
-    return local_frame_host_receiver_;
-  }
-  mojo::AssociatedReceiver<blink::mojom::LocalMainFrameHost>&
-  local_main_frame_host_receiver_for_testing() {
-    return local_main_frame_host_receiver_;
-  }
-  mojo::Receiver<blink::mojom::BrowserInterfaceBroker>&
-  browser_interface_broker_receiver_for_testing() {
-    CHECK(broker_holder_);
-    return broker_holder_->broker_receiver();
-  }
-  void SetKeepAliveTimeoutForTesting(base::TimeDelta timeout);
-
   network::mojom::WebSandboxFlags active_sandbox_flags();
   bool is_mhtml_document() const { return is_mhtml_document_; }
 
@@ -1644,10 +1540,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Returns the current size for this frame.
   const std::optional<gfx::Size>& frame_size() const { return frame_size_; }
-
-  // Allow tests to override the timeout used to keep subframe processes alive
-  // for unload handler processing.
-  void SetSubframeUnloadTimeoutForTesting(const base::TimeDelta& timeout);
 
   // Called when the WebAudio AudioContext given by |audio_context_id| has
   // started (or stopped) playing audible audio.
@@ -1685,14 +1577,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   back_forward_cache_disabled_reasons() const {
     return back_forward_cache_disabled_reasons_;
   }
-
-  bool was_restored_from_back_forward_cache_for_debugging() {
-    return was_restored_from_back_forward_cache_for_debugging_;
-  }
-
-  // Prevents this frame to do a proactive BrowsingInstance swap (for all
-  // navigations on this frame - cross-site and same-site).
-  void DisableProactiveBrowsingInstanceSwapForTesting();
 
   bool HasTestDisabledProactiveBrowsingInstanceSwap() const {
     return has_test_disabled_proactive_browsing_instance_swap_;
@@ -1734,16 +1618,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
             interface_params) = 0;
   };
 
-  // Sets the specified |interceptor|. The caller is responsible for ensuring
-  // |interceptor| remains live as long as it is set as the interceptor.
-  void SetCommitCallbackInterceptorForTesting(
-      CommitCallbackInterceptor* interceptor);
-
   using UnloadACKCallbackForTesting = base::RepeatingCallback<bool()>;
-
-  // Set a callback to listen to the |OnUnloadACK| for testing.
-  void SetUnloadACKCallbackForTesting(
-      const UnloadACKCallbackForTesting& callback);
 
   // Posts a message from a frame in another process to the current renderer.
   void PostMessageEvent(
@@ -1755,9 +1630,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // Requests to swap the current frame into the frame tree, replacing the
   // `blink::RemoteFrame` it is associated with.
   void SwapIn();
-
-  // Manual RTTI to ensure safe downcasts in tests.
-  virtual bool IsTestRenderFrameHost() const;
 
   using BackForwardCacheDisablingFeatures =
       blink::scheduler::WebSchedulerTrackedFeatures;
@@ -1938,9 +1810,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       mojo::PendingReceiver<blink::mojom::NonAssociatedLocalFrameHost>
           receiver);
 
-  void CreateOriginTrialStateHost(
-      mojo::PendingReceiver<blink::mojom::OriginTrialStateHost> receiver);
-
   // https://mikewest.github.io/corpp/#initialize-embedder-policy-for-global
   const network::CrossOriginEmbedderPolicy& cross_origin_embedder_policy()
       const {
@@ -1977,8 +1846,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   bool IsCredentialless() const override;
 
-  bool IsLastCrossDocumentNavigationStartedByUser() const override;
-
   std::vector<base::SafeRef<NavigationHandle>>
   GetPendingCommitCrossDocumentNavigations() const override;
 
@@ -1995,12 +1862,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // early commit.
   void SetPolicyContainerForEarlyCommitAfterCrash(
       scoped_refptr<PolicyContainerHost> policy_container_host);
-
-  // A counter which is incremented by one every time `CommitNavigation` or
-  // `CommitFailedNavigation` is sent to the renderer.
-  int commit_navigation_sent_counter() {
-    return commit_navigation_sent_counter_;
-  }
 
   // This function mimics DidCommitProvisionalLoad for page activation
   // (back-forward cache restore).
@@ -2043,17 +1904,8 @@ class CONTENT_EXPORT RenderFrameHostImpl
     must_be_replaced_for_webtest_ = true;
   }
 
-  int renderer_exit_count() const { return renderer_exit_count_; }
-
   std::unique_ptr<base::UnguessableToken> TakeSandboxOriginToken() {
     return std::move(sandbox_origin_token_);
-  }
-
-  // Returns the sandbox origin token that was last consumed by
-  // `SetOriginDependentStateOfNewFrame()`, for verification in tests.
-  const std::optional<base::UnguessableToken>&
-  last_sandbox_origin_token_for_testing() const {
-    return last_sandbox_origin_token_for_testing_;
   }
 
   // Re-creates loader factories and pushes them to |RenderFrame|.
@@ -2307,26 +2159,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       const url::Origin& origin,
       NavigationRequest* navigation_request_to_exclude);
 
-  // Force the RenderFrameHost to be left in pending deletion state instead of
-  // being actually deleted after navigating away:
-  // - Force waiting for unload handler result regardless of whether an
-  //   unload handler is present or not.
-  // - Disable unload timeout monitor.
-  // - Ignore any OnUnloadACK sent by the renderer process.
-  void DoNotDeleteForTesting();
-
-  // This method will unset the flag |do_not_delete_for_testing_| to resume
-  // deletion on the RenderFrameHost. Deletion will only be triggered if
-  // RenderFrameHostImpl::Detach() is called for the RenderFrameHost. This is a
-  // counterpart for DoNotDeleteForTesting() which sets the flag
-  // |do_not_delete_for_testing_|.
-  void ResumeDeletionForTesting();
-
-  // This method will detach forcely RenderFrameHost with setting the states,
-  // |do_not_delete_for_testing_| and |detach_state_|, to resume deletion on
-  // the RenderFrameHost.
-  void DetachForTesting();
-
   // Document-associated data. This is cleared whenever a new document is hosted
   // by this RenderFrameHost. Please refer to the description at
   // content/public/browser/document_user_data.h for more details.
@@ -2464,10 +2296,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     return last_response_head_;
   }
 
-  NavigationEarlyHintsManager* early_hints_manager() {
-    return early_hints_manager_.get();
-  }
-
   // Create a bundle of subresource factories for an initial empty document.
   // Used for browser-initiated (e.g. no opener) creation of a new main frame.
   // Example scenarios:
@@ -2541,10 +2369,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
     return browsing_context_state_;
   }
 
-  // Returns true if the back/forward cache eviction timer has been started, and
-  // false otherwise.
-  bool IsBackForwardCacheEvictionTimeRunningForTesting() const;
-
   // Retrieve proxies in a way that is no longer dependent on access to
   // FrameTreeNode or RenderFrameHostManager.
   RenderFrameProxyHost* GetProxyToParent();
@@ -2572,14 +2396,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Call |HandleAXEvents()| for tests.
   uint32_t kAccessibilityResetTokenForTesting = -1;
-  void HandleAXEventsForTesting(
-      const ui::AXTreeID& tree_id,
-      ui::AXUpdatesAndEvents updates_and_events,
-      ui::AXLocationAndScrollUpdates location_and_scroll_updates) {
-    HandleAXEvents(tree_id, std::move(updates_and_events),
-                   std::move(location_and_scroll_updates),
-                   kAccessibilityResetTokenForTesting, {});
-  }
 
   // BucketContext:
   blink::StorageKey GetBucketStorageKey() override;
@@ -2740,35 +2556,11 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // beforeunload is currently in progress.
   RenderFrameHostImpl* GetBeforeUnloadInitiator();
 
-  const base::WeakPtr<PageImpl> auction_initiator_page() const {
-    return auction_initiator_page_;
-  }
-
-  void set_auction_initiator_page(base::WeakPtr<PageImpl> page_impl) {
-    auction_initiator_page_ = page_impl;
-  }
-
-  base::Uuid GetBaseAuctionNonce() const { return base_auction_nonce_; }
-
-  void GetBoundInterfacesForTesting(std::vector<std::string>& out);
-
-  void GetBoundAssociatedInterfacesForTesting(std::vector<std::string>& out) {
-    associated_registry_->GetInterfacesForTesting(out);
-  }
-
-  // Returns the number of accessibility platform node identifiers maintained by
-  // this instance's AXNodeIdDelegate implementation.
-  size_t GetAxUniqueIdCountForTesting() const { return ax_unique_ids_.size(); }
-
   // Query necessary permission statues in order to propagate to the renderer.
   // Right now, we're only caring about permissions for Geolocation, Camera, and
   // Microphone. The permission statuses already take into account the device's
   // status.
   CachedPermissionMap GetCachedPermissionStatuses();
-
-  // Allows tests to disable the unload event timer to simulate bugs that
-  // happen before it fires (to avoid flakiness).
-  void DisableUnloadTimerForTesting();
 
   bool IsFullCookieAccessAllowed() override;
 
@@ -2776,11 +2568,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // with `frame_origin` (or its precursor if opaque).
   bool AncestorsAllowSameSiteNoneCookiesOverride(
       const url::Origin& frame_origin) const;
-
-  const std::map<std::string, base::WeakPtr<ServiceWorkerClient>>&
-  service_worker_clients_for_testing() const {
-    return service_worker_clients_;
-  }
 
   // Called when a fetch keepalive request is created in this RenderFrameHost.
   void OnKeepAliveRequestCreated(
@@ -3053,12 +2840,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   FrameTreeNode* FindAndVerifyChildInternal(
       RenderFrameHostOrProxy child_frame_or_proxy,
       bad_message::BadMessageReason reason);
-
-  // IPC Message handlers.
-  void OnForwardResourceTimingToParent(
-      const ResourceTimingInfo& resource_timing);
-  void OnSetNeedsOcclusionTracking(bool needs_tracking);
-  void OnSaveImageFromDataURL(const std::string& url_str);
 
   // Computes the IsolationInfo for both navigations and subresources.
   //
@@ -3637,7 +3418,7 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   bool has_unload_handlers() const {
     return has_unload_handler_ || has_pagehide_handler_ ||
-           has_visibilitychange_handler_ || do_not_delete_for_testing_;
+           has_visibilitychange_handler_;
   }
 
   // Converts a content-internal RenderFrameHostImpl::LifecycleStateImpl into a
@@ -3645,13 +3426,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // outside of content.
   static RenderFrameHost::LifecycleState GetLifecycleStateFromImpl(
       LifecycleStateImpl state);
-
-  // Check the renderer provided sandbox flags matches with what the browser
-  // process computed on its own. This triggers DCHECK and DumpWithoutCrashing()
-  //
-  // TODO(crbug.com/40051217) Remove this when we are confident the value
-  // computed from the browser is always matching.
-  void CheckSandboxFlags();
 
   // Sets the embedding token corresponding to the document in this
   // RenderFrameHost.
@@ -3814,9 +3588,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // committed NavigationEntry. Must be called when this frame transitions to
   // kRunningUnloadHandlers or kReadyToBeDeleted, when the frame is detaching.
   void CleanupLastCommittedNavigationEntry();
-
-  void OnReadClipboardData(base::OnceCallback<void(bool)> callback,
-                           std::string result) const;
 
   // The RenderViewHost that this RenderFrameHost is associated with.
   //
@@ -4195,9 +3966,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   // Callback when an event is received, for testing.
   AccessibilityCallbackForTesting accessibility_testing_callback_;
-  // Flag to not create a BrowserAccessibilityManager, for testing. If one
-  // already exists it will still be used.
-  bool no_create_browser_accessibility_manager_for_testing_ = false;
 
   // Remotes must be reset in TearDownMojoConnection().
   // Holder of Mojo connection with ImageDownloader service in Blink.
@@ -4582,10 +4350,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // when it gets deleted.
   LifecycleStateImpl lifecycle_state_;
 
-  // If true, RenderFrameHost should not be actually deleted and should be left
-  // stuck in pending deletion.
-  bool do_not_delete_for_testing_ = false;
-
   // Contains NotRestoredReasons for the navigation. Gets reset whenever
   // |SendCommitNavigation()| is called.
   blink::mojom::BackForwardCacheNotRestoredReasonsPtr
@@ -4780,17 +4544,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   std::unique_ptr<CookieChangeListener> cookie_change_listener_;
 
 
-  // Tracks the page that initiates Protected Audience auction. This is set
-  // when AdAuctionServiceImpl is constructed, which is when the first call to
-  // Protected Audience API takes place on the frame.
-  //
-  // See crbug.com/1422301 for why this is needed.
-  //
-  // TODO(crbug.com/40615943): Once RenderDocument is launched, the `PageImpl`
-  // will not change. Remove this weak pointer and corresponding verification
-  // logics.
-  base::WeakPtr<PageImpl> auction_initiator_page_;
-
   // The base auction nonce used to generate all auction nonces returned by
   // `navigator.createAuctionNonce`. This base auction nonce is generated here
   // in the browser process so that it can later verify that all auctions that
@@ -4807,8 +4560,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // reports will be grouped under `crash-reporting`.
   // See for https://github.com/WICG/crash-reporting/issues/24 more details.
   std::string crash_reporting_group_ = "default";
-
-  base::OnceClosure on_process_before_unload_completed_for_testing_;
 
   // Tracing track used to emit async event related to lifecycle.
   const perfetto::NamedTrack tracing_track_;

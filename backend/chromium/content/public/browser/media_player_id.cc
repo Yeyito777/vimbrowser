@@ -10,8 +10,4 @@ MediaPlayerId::MediaPlayerId(GlobalRenderFrameHostId frame_routing_id,
                              int player_id)
     : frame_routing_id(frame_routing_id), player_id(player_id) {}
 
-MediaPlayerId MediaPlayerId::CreateMediaPlayerIdForTests() {
-  return MediaPlayerId(GlobalRenderFrameHostId(), 0);
-}
-
 }  // namespace content

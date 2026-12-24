@@ -89,9 +89,6 @@ class CONTENT_EXPORT DOMStorageContextWrapper
                           base::OnceClosure callback) override;
   void DeleteSessionStorage(const SessionStorageUsageInfo& usage_info,
                             base::OnceClosure callback) override;
-  scoped_refptr<SessionStorageNamespace> RecreateSessionStorage(
-      const std::string& namespace_id) override;
-  void StartScavengingUnusedSessionStorage() override;
 
   // Used by content settings to alter the behavior around
   // what data to keep and what data to discard at shutdown.

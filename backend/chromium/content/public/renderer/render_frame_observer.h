@@ -33,7 +33,6 @@ class WebDocumentLoader;
 class WebElement;
 class WebString;
 class WebURLRequest;
-class WebWorkerFetchContext;
 enum class BFCacheStateChange;
 enum class DetachReason;
 }  // namespace blink
@@ -115,7 +114,6 @@ class CONTENT_EXPORT RenderFrameObserver {
   // DidCommitProvisionalLoad is only called for new-document navigations.
   // Use DidFinishSameDocumentNavigation for same-document navigations.
   virtual void DidCommitProvisionalLoad(ui::PageTransition transition) {}
-  virtual void DidFailProvisionalLoad() {}
   virtual void DidFinishLoad() {}
   virtual void DidDispatchDOMContentLoadedEvent() {}
   virtual void DidHandleOnloadEvents() {}
@@ -157,12 +155,6 @@ class CONTENT_EXPORT RenderFrameObserver {
 
   // Called when the focused element has changed to |element|.
   virtual void FocusedElementChanged(const blink::WebElement& element) {}
-
-  // Called when accessibility is enabled or disabled.
-  virtual void AccessibilityModeChanged(const ui::AXMode& mode) {}
-
-  // Called when a worker fetch context will be created.
-  virtual void WillCreateWorkerFetchContext(blink::WebWorkerFetchContext*) {}
 
   // For the main frame, called when the main frame's dimensions have changed,
   // e.g. resizing a tab causes the document width to change; loading additional

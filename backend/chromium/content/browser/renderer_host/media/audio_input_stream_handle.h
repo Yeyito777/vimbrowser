@@ -53,7 +53,6 @@ class CONTENT_EXPORT AudioInputStreamHandle {
   DeleterCallback deleter_callback_;
   mojo::Remote<blink::mojom::RendererAudioInputStreamFactoryClient>
       client_remote_;
-  mojo::PendingRemote<media::mojom::AudioInputStream> pending_stream_;
   mojo::PendingReceiver<media::mojom::AudioInputStreamClient>
       pending_stream_client_;
   media::MojoAudioInputStream stream_;

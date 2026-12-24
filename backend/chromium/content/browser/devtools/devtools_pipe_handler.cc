@@ -277,10 +277,6 @@ class PipeReaderCBOR : public PipeReaderBase {
       : PipeReaderBase(std::move(devtools_handler), read_fd) {}
 
  private:
-  static uint32_t UInt32FromCBOR(base::span<const uint8_t> buf) {
-    return (buf[0] << 24) + (buf[1] << 16) + (buf[2] << 8) + buf[3];
-  }
-
   void ReadLoopInternal() override {
     while (true) {
       const size_t kPeekSize =

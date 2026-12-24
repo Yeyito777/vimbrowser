@@ -84,8 +84,6 @@ class ServiceWorkerRegisterJob : public ServiceWorkerRegisterJobBase {
   bool Equals(ServiceWorkerRegisterJobBase* job) const override;
   RegistrationJobType GetType() const override;
 
-  void DoomInstallingWorker();
-
  private:
   enum Phase {
     INITIAL,
@@ -191,8 +189,6 @@ class ServiceWorkerRegisterJob : public ServiceWorkerRegisterJobBase {
 
   void AddRegistrationToMatchingContainerHosts(
       ServiceWorkerRegistration* registration);
-
-  void OnPausedAfterDownload();
 
   void BumpLastUpdateCheckTimeIfNeeded();
 

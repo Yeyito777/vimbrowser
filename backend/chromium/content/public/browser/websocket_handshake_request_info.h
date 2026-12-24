@@ -18,10 +18,6 @@ namespace content {
 class WebSocketHandshakeRequestInfo {
  public:
   virtual ~WebSocketHandshakeRequestInfo() {}
-  // Returns the ID of the child process where the WebSocket connection lives.
-  virtual int GetChildId() = 0;
-  // Returns the ID of the renderer frame where the WebSocket connection lives.
-  virtual int GetRenderFrameId() = 0;
 
   // Returns the WebSocketHandshakeRequestInfo instance attached to the given
   // URLRequest. Returns nullptr when no instance is attached.

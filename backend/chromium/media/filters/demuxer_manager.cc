@@ -58,12 +58,10 @@ enum class MimeType {
 DemuxerManager::DemuxerManager(
     Client* client,
     scoped_refptr<base::SequencedTaskRunner> media_task_runner,
-    MediaLog* log,
-    std::unique_ptr<Demuxer> demuxer_override)
+    MediaLog* log)
     : client_(client),
       media_task_runner_(std::move(media_task_runner)),
-      media_log_(log->Clone()),
-      demuxer_override_(std::move(demuxer_override)) {
+      media_log_(log->Clone()) {
   DCHECK(client_);
 }
 
@@ -238,11 +236,7 @@ PipelineStatus DemuxerManager::CreateDemuxer(
   // caching layer such situations are broken already. http://crbug.com/593159
   bool is_static = true;
 
-  if (demuxer_override_) {
-    // TODO(crbug.com/40128583): Should everything else after this block
-    // run in the demuxer override case?
-    SetDemuxer(std::move(demuxer_override_));
-  } else if (!load_media_source) {
+  if (!load_media_source) {
 #if BUILDFLAG(ENABLE_FFMPEG)
     SetDemuxer(CreateFFmpegDemuxer());
 #else
@@ -326,10 +320,6 @@ bool DemuxerManager::HasDataSource() const {
 
 bool DemuxerManager::HasDemuxer() const {
   return !!demuxer_;
-}
-
-bool DemuxerManager::HasDemuxerOverride() const {
-  return !!demuxer_override_;
 }
 
 std::optional<GURL> DemuxerManager::GetDataSourceUrlAfterRedirects() const {

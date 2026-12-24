@@ -13,9 +13,6 @@
 
 namespace content {
 
-CONTENT_EXPORT blink::mojom::FetchCacheMode
-GetFetchCacheModeFromLoadFlagsForTest(int load_flags);
-
 }  // namespace content
 
 namespace mojo {

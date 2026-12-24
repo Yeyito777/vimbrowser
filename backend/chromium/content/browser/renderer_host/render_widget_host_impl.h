@@ -116,7 +116,6 @@ class RenderWidgetHostFactory;
 class RenderWidgetHostOwnerDelegate;
 class SiteInstanceGroup;
 class SyntheticGestureController;
-class TrackedElementObserver;
 class VisibleTimeRequestTrigger;
 
 // This implements the RenderWidgetHost interface that is exposed to
@@ -196,11 +195,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // Similar to RenderWidgetHost::FromID, but returning the Impl object.
   static RenderWidgetHostImpl* FromID(int32_t process_id, int32_t routing_id);
 
-  // Returns all RenderWidgetHosts including swapped out ones for
-  // internal use. The public interface
-  // RenderWidgetHost::GetRenderWidgetHosts only returns active ones.
-  static std::unique_ptr<RenderWidgetHostIterator> GetAllRenderWidgetHosts();
-
   // Use RenderWidgetHostImpl::From(rwh) to downcast a RenderWidgetHost to a
   // RenderWidgetHostImpl.
   static RenderWidgetHostImpl* From(RenderWidgetHost* rwh);
@@ -216,7 +210,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // transition correctly, MPArch will remove references from this class to
   // FrameTree/FrameTreeNode.
   FrameTree* frame_tree() const { return frame_tree_; }
-  void SetFrameTree(FrameTree& frame_tree) { frame_tree_ = &frame_tree; }
 
   void set_owner_delegate(RenderWidgetHostOwnerDelegate* owner_delegate) {
     owner_delegate_ = owner_delegate;
@@ -252,22 +245,12 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   const RenderWidgetHostViewBase* GetView() const override;
   bool IsCurrentlyUnresponsive() override;
   bool SynchronizeVisualProperties() override;
-  void AddKeyPressEventCallback(const KeyPressEventCallback& callback) override;
-  void RemoveKeyPressEventCallback(
-      const KeyPressEventCallback& callback) override;
   void AddMouseEventCallback(const MouseEventCallback& callback) override;
   void RemoveMouseEventCallback(const MouseEventCallback& callback) override;
-  void AddSuppressShowingImeCallback(
-      const SuppressShowingImeCallback& callback) override;
-  void RemoveSuppressShowingImeCallback(
-      const SuppressShowingImeCallback& callback,
-      bool trigger_ime) override;
   void AddInputEventObserver(
       RenderWidgetHost::InputEventObserver* observer) override;
   void RemoveInputEventObserver(
       RenderWidgetHost::InputEventObserver* observer) override;
-  void AddTrackedElementObserver(TrackedElementObserver* observer) override;
-  void RemoveTrackedElementObserver(TrackedElementObserver* observer) override;
   void AddObserver(RenderWidgetHostObserver* observer) override;
   void RemoveObserver(RenderWidgetHostObserver* observer) override;
   display::ScreenInfo GetScreenInfo() const override;
@@ -381,7 +364,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
                        blink::mojom::InputEventResultSource ack_source,
                        blink::mojom::InputEventResultState ack_result) override;
   bool IsInitializedAndNotDead() override;
-  void OnInputEventPreDispatch(const blink::WebInputEvent& event) override;
   void OnInvalidInputEventSource() override;
   void OnInputIgnored(const blink::WebInputEvent& event) override;
   input::StylusInterface* GetStylusInterface() override;
@@ -446,9 +428,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // satisfied we are notified through Init(). This will always happen after
   // RendererWidgetCreated().
   void Init();
-
-  // Returns true if the frame content needs be stored before being evicted.
-  bool ShouldShowStaleContentOnEviction();
 
   void SetFrameDepth(unsigned int depth);
   void SetIntersectsViewport(bool intersects);
@@ -517,19 +496,11 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // Notifies the RenderWidget that it lost the pointer lock.
   void SendPointerLockLost();
 
-  bool is_last_unlocked_by_target() const {
-    return is_last_unlocked_by_target_;
-  }
-
   // Notifies the RenderWidget of the current mouse cursor visibility state.
   void OnCursorVisibilityStateChanged(bool is_visible);
 
   // Notifies the RenderWidgetHost that the View was destroyed.
   void ViewDestroyed();
-
-  bool visual_properties_ack_pending_for_testing() {
-    return visual_properties_ack_pending_;
-  }
 
   // Requests the generation of a new CompositorFrame from the renderer
   // by forcing a new surface id.
@@ -549,9 +520,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // activation (for prerender pages).
   // TODO(mustaq@chromium.org): Is this still correct for prerendered pages?
   void InitializePaintHolding(bool active);
-
-  // Customize the value of `new_content_rendering_delay_` for testing.
-  void SetNewContentRenderingTimeoutForTesting(base::TimeDelta timeout);
 
   // Forwards the keyboard event with optional commands to the renderer. If
   // |key_event| is not forwarded for any reason, then |commands| are ignored.
@@ -593,13 +561,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
       base::OnceCallback<void(SyntheticGesture::Result)> on_complete);
   void QueueSyntheticGestureCompleteImmediately(
       std::unique_ptr<SyntheticGesture> synthetic_gesture);
-
-  // Ensures the renderer is in a state ready to receive synthetic input. The
-  // SyntheticGestureController will normally ensure this before sending the
-  // first gesture; however, in some tests that may be a bad time (e.g. the
-  // gesture is sent while the main thread is blocked) so this allows the
-  // caller to do so manually.
-  void EnsureReadyForSyntheticGestures(base::OnceClosure on_ready);
 
   // Update the composition node of the renderer (or WebKit).
   // WebKit has a special node (a composition node) for input method to change
@@ -687,9 +648,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   const gfx::Size& max_size_for_auto_resize() const {
     return max_size_for_auto_resize_;
   }
-
-  // Don't check whether we expected a resize ack during web tests.
-  static void DisableResizeAckCheckForTesting();
 
   // TODO(mustaq@chromium.org): Fix the odd name, should be capitalized!
   input::InputRouter* input_router();
@@ -835,7 +793,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
 
   void ProgressFlingIfNeeded(base::TimeTicks current_time);
   void StopFling();
-  void SetCompositorForFlingScheduler(ui::Compositor* compositor);
 
   RenderWidgetHostViewBase* GetRenderWidgetHostViewBase();
 
@@ -845,9 +802,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // arriving, this call can be used for force a timeout, to avoid showing the
   // content of the old page under UI from the new page.
   void ForceFirstFrameAfterNavigationTimeout();
-
-  void SetScreenOrientationForTesting(uint16_t angle,
-                                      display::mojom::ScreenOrientation type);
 
   // Requests keyboard lock. If `codes` has no value then all keys will be
   // locked, otherwise only the keys specified will be intercepted and routed to
@@ -892,24 +846,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   GetAssociatedFrameWidget();
 
   blink::mojom::FrameWidgetInputHandler* GetFrameWidgetInputHandler();
-
-  // Exposed so that tests can swap the implementation and intercept calls.
-  mojo::AssociatedReceiver<blink::mojom::FrameWidgetHost>&
-  frame_widget_host_receiver_for_testing() {
-    return blink_frame_widget_host_receiver_;
-  }
-
-  // Exposed so that tests can swap the implementation and intercept calls.
-  mojo::AssociatedReceiver<blink::mojom::PopupWidgetHost>&
-  popup_widget_host_receiver_for_testing() {
-    return blink_popup_widget_host_receiver_;
-  }
-
-  // Exposed so that tests can swap the implementation and intercept calls.
-  mojo::AssociatedReceiver<blink::mojom::WidgetHost>&
-  widget_host_receiver_for_testing() {
-    return blink_widget_host_receiver_;
-  }
 
   std::optional<blink::VisualProperties> LastComputedVisualProperties() const;
 
@@ -997,19 +933,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
 
   virtual input::RenderInputRouter*
   GetRenderInputRouter();  // virtual for testing.
-
-  // Requests a commit and forced redraw in the renderer compositor.
-  void ForceRedrawForTesting();
-
-  // Indicates the page is discarding. The renderer process will get
-  // cpu-priority boosted to run discard logic.
-  void SetIsDiscarding(bool is_discarding);
-
-  SyntheticGestureController* SyntheticGestureControllerForTesting() {
-    return synthetic_gesture_controller_.get();
-  }
-
-  base::TimeDelta GetHungRendererDelayForTesting();
 
  protected:
   // |routing_id| must not be IPC::mojom::kRoutingIdNone.
@@ -1388,9 +1311,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
       input_event_observers_;
 
 
-  // The observers watching for tracked element changes.
-  base::ObserverList<TrackedElementObserver> tracked_element_observers_;
-
   // The observers watching us.
   base::ObserverList<RenderWidgetHostObserver> observers_;
 
@@ -1487,10 +1407,6 @@ class CONTENT_EXPORT RenderWidgetHostImpl
   // Stash a request to create a CompositorFrameSink if it arrives before we
   // have a view.
   base::OnceCallback<void(const viz::FrameSinkId&)> create_frame_sink_callback_;
-
-  std::optional<uint16_t> screen_orientation_angle_for_testing_;
-  std::optional<display::mojom::ScreenOrientation>
-      screen_orientation_type_for_testing_;
 
   RenderFrameMetadataProviderImpl render_frame_metadata_provider_;
   bool surface_id_allocation_suppressed_ = false;

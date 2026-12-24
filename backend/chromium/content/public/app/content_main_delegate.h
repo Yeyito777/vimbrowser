@@ -88,25 +88,6 @@ class CONTENT_EXPORT ContentMainDelegate {
   virtual void ZygoteForked() {}
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
-  // Fatal errors during initialization are reported by this function, so that
-  // the embedder can implement graceful exit by displaying some message and
-  // returning initialization error code. Default behavior is NOTREACHED().
-  virtual int TerminateForFatalInitializationError();
-
-  // Allows the embedder to prevent locking the scheme registry. The scheme
-  // registry is the list of URL schemes we recognize, with some additional
-  // information about each scheme such as whether it expects a host. The
-  // scheme registry is not thread-safe, so by default it is locked before any
-  // threads are created to ensure single-threaded access. An embedder can
-  // override this to prevent the scheme registry from being locked during
-  // startup, but if they do so then they are responsible for making sure that
-  // the registry is only accessed in a thread-safe way, and for calling
-  // url::LockSchemeRegistries() when initialization is complete. If possible,
-  // prefer registering additional schemes through
-  // ContentClient::AddAdditionalSchemes over preventing the scheme registry
-  // from being locked.
-  virtual bool ShouldLockSchemeRegistry();
-
   // Allows the embedder to perform platform-specific initialization before
   // BrowserMain() is invoked (i.e. before BrowserMainRunner, BrowserMainLoop,
   // BrowserMainParts, etc. are created). Return an error code if the process
@@ -155,24 +136,9 @@ class CONTENT_EXPORT ContentMainDelegate {
   virtual std::optional<int> PostEarlyInitialization(InvokedIn invoked_in);
 
 
-  // Returns true if content should initialize Perfetto. Returns true by
-  // default. If this returns false, the embedder must initialize Perfetto.
-  // Embedders may wish to override this to control when Perfetto is
-  // initialized.
-  virtual bool ShouldInitializePerfetto(InvokedIn invoked_in);
-
   // Do we want to initialize feature list early?
   // This is an experimental feature and its tracking bug is crbug.com/423925400
   virtual bool IsInitFeatureListEarly();
-
-  // Returns true if PartitionAlloc should be reconfigured after the feature
-  // list has been initialized. Default is true.
-  virtual bool ShouldReconfigurePartitionAlloc();
-
-  // Returns true if content should load the V8 snapshot. The default
-  // implementation returns false for the GPU process and for the browser
-  // process unless it's in single process mode.
-  virtual bool ShouldLoadV8Snapshot(const std::string& process_type);
 
  protected:
   friend class ContentClientCreator;

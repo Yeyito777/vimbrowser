@@ -17,8 +17,6 @@
 
 namespace content {
 
-// The MIME type used for the browser plugin.
-CONTENT_EXPORT extern const char kBrowserPluginMimeType[];
 
 // The maximum number of characters in the URL that we're willing to accept or
 // display in the browser process. It is set low enough to avoid damage to the
@@ -33,7 +31,6 @@ CONTENT_EXPORT extern const char kBrowserPluginMimeType[];
 // url::kMaxURLChars. "Max displayed" is still kMaxURLDisplayChars here.
 CONTENT_EXPORT extern const size_t kMaxURLDisplayChars;
 
-extern const char kStatsFilename[];
 extern const int kStatsMaxThreads;
 extern const int kStatsMaxCounters;
 

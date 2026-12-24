@@ -185,15 +185,6 @@ class MediaSessionImpl : public MediaSession,
   void DidReceiveAction(
       media_session::mojom::MediaSessionAction action) override;
 
-  // Set the volume multiplier applied during ducking.
-  CONTENT_EXPORT void SetDuckingVolumeMultiplier(double multiplier) override;
-
-  // Set the audio focus group id for this media session. Sessions in the same
-  // group can share audio focus. Setting this to null will use the browser
-  // default value.
-  CONTENT_EXPORT void SetAudioFocusGroupId(
-      const base::UnguessableToken& group_id) override;
-
   // Returns the `RenderFrameHost` for the currently MediaSession routed
   // service, if the routed service exists, otherwise returns the top most frame
   // with an active media player.
@@ -202,14 +193,6 @@ class MediaSessionImpl : public MediaSession,
   // Returns the current media session info synchronously for a one-off request.
   CONTENT_EXPORT media_session::mojom::MediaSessionInfoPtr
   GetMediaSessionInfoSync() override;
-
-  // Returns the current media session position for a one-off request.
-  CONTENT_EXPORT std::optional<media_session::MediaPosition>
-  GetMediaSessionPosition() override;
-
-  // Returns the current media session metadata for a one-off request.
-  CONTENT_EXPORT const media_session::MediaMetadata& GetMediaSessionMetadata()
-      override;
 
   // Suspend the media session.
   // |type| represents the origin of the request.

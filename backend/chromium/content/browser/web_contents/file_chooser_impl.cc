@@ -131,14 +131,6 @@ void FileChooserImpl::Create(
 }
 
 // static
-mojo::Remote<blink::mojom::FileChooser> FileChooserImpl::CreateBoundForTesting(
-    RenderFrameHostImpl* render_frame_host) {
-  mojo::Remote<blink::mojom::FileChooser> chooser;
-  Create(render_frame_host, chooser.BindNewPipeAndPassReceiver());
-  return chooser;
-}
-
-// static
 std::pair<FileChooserImpl*, mojo::Remote<blink::mojom::FileChooser>>
 FileChooserImpl::CreateForTesting(RenderFrameHostImpl* render_frame_host) {
   mojo::Remote<blink::mojom::FileChooser> chooser;

@@ -745,16 +745,6 @@ bool ShouldAddClientHints(const url::Origin& origin,
          (!frame_tree_node || IsJavascriptEnabled(frame_tree_node));
 }
 
-unsigned long RoundRttForTesting(const std::string& host,
-                                 const std::optional<base::TimeDelta>& rtt) {
-  return RoundRtt(host, rtt);
-}
-
-double RoundKbpsToMbpsForTesting(const std::string& host,
-                                 const std::optional<int32_t>& downlink_kbps) {
-  return RoundKbpsToMbps(host, downlink_kbps);
-}
-
 void UpdateNavigationRequestClientUaHeaders(
     const url::Origin& origin,
     ClientHintsControllerDelegate* delegate,

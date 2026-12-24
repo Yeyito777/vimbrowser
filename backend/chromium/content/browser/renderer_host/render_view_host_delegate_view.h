@@ -29,7 +29,6 @@ class Vector2d;
 
 #if BUILDFLAG(IS_ANDROID)
 namespace ui {
-class OverscrollRefreshHandler;
 }
 #endif
 
@@ -155,9 +154,6 @@ class CONTENT_EXPORT RenderViewHostDelegateView {
       bool allow_multiple_selection) {}
 #endif
 
-#if BUILDFLAG(IS_ANDROID)
-  virtual ui::OverscrollRefreshHandler* GetOverscrollRefreshHandler() const;
-#endif
 
  protected:
   virtual ~RenderViewHostDelegateView() {}

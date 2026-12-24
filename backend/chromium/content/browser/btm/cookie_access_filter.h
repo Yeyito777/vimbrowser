@@ -38,12 +38,6 @@ class CONTENT_EXPORT CookieAccessFilter {
   // Returns true iff AddAccess() has never been called.
   bool is_empty() const { return accesses_.empty(); }
 
-  // Returns a vector containing the URLs of added cookie accesses.
-  //
-  // TODO - crbug.com/406841434: Remove once we identify the source of
-  // mismatched cookie accesses.
-  std::vector<GURL> GetUrlsForDebuging() const;
-
  private:
   struct CookieAccess {
     GURL url;

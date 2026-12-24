@@ -50,9 +50,6 @@ class CONTENT_EXPORT StartupTaskRunner {
   // Add a task to the queue of startup tasks to be run.
   void AddTask(StartupTask callback);
 
-  // Start running the tasks asynchronously.
-  void StartRunningTasksAsync();
-
   // Run all tasks, or all remaining tasks, synchronously
   // `was_posted` means the caller had posted this task to the task_runner
   // instead of executing it inline.

@@ -591,11 +591,7 @@ void Database::GetAllResultSinkWrapper::SetUpSink(
     std::vector<blink::mojom::IDBRecordPtr> initial_records) {
   mojo::PendingAssociatedReceiver<blink::mojom::IDBDatabaseGetAllResultSink>
       pending_receiver;
-  if (use_dedicated_receiver_for_testing_) {
-    pending_receiver = result_sink_.BindNewEndpointAndPassDedicatedReceiver();
-  } else {
-    pending_receiver = result_sink_.BindNewEndpointAndPassReceiver();
-  }
+  pending_receiver = result_sink_.BindNewEndpointAndPassReceiver();
   std::move(callback_).Run(std::move(initial_records),
                            std::move(pending_receiver));
 }
@@ -970,10 +966,6 @@ static_assert(
     blink::mojom::kIDBMaxMessageSize <= IPC::mojom::kChannelMaximumMessageSize,
     "kIDBMaxMessageSize is bigger than IPC::mojom::kChannelMaximumMessageSize");
 
-void Database::CallUpgradeTransactionStartedForTesting(int64_t old_version) {
-  connection_coordinator_.OnUpgradeTransactionStarted(old_version);
-}
-
 Status Database::OpenInternal() {
   auto result = LOG_RESULT(backing_store()->CreateOrOpenDatabase(name_),
                            "IndexedDB.BackingStore.CreateOrOpenDatabase",
@@ -1006,10 +998,6 @@ std::unique_ptr<Connection> Database::CreateConnection(
 
 void Database::VersionChangeIgnored() {
   connection_coordinator_.OnVersionChangeIgnored();
-}
-
-bool Database::HasNoConnections() const {
-  return connections().empty();
 }
 
 void Database::SendVersionChangeToAllConnections(int64_t old_version,

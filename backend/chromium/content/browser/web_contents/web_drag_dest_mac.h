@@ -20,7 +20,6 @@ class RenderViewHost;
 class RenderWidgetHostImpl;
 class RenderWidgetHostViewBase;
 class WebContentsImpl;
-class WebDragDestDelegate;
 }  // namespace content
 
 // A typedef for a RenderViewHost used for comparison purposes only.
@@ -72,8 +71,6 @@ CONTENT_EXPORT
 - (id)initWithWebContentsImpl:(content::WebContentsImpl*)contents;
 
 - (content::DropData*)currentDropData;
-
-- (void)setDragDelegate:(content::WebDragDestDelegate*)delegate;
 
 // Sets the current operation negotiated by the source and destination,
 // which determines whether or not we should allow the drop. Takes effect the

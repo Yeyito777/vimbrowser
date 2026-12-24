@@ -70,17 +70,6 @@ class ChildProcessSecurityPolicy {
   virtual void GrantReadFile(ChildProcessId child_id,
                              const base::FilePath& file) = 0;
 
-  // This permission grants creation, read, and full write access to a file,
-  // including attributes.
-  virtual void GrantCreateReadWriteFile(int child_id,
-                                        const base::FilePath& file) = 0;
-
-  // This permission grants copy-into permission for |dir|.
-  virtual void GrantCopyInto(int child_id, const base::FilePath& dir) = 0;
-
-  // This permission grants delete permission for |dir|.
-  virtual void GrantDeleteFrom(int child_id, const base::FilePath& dir) = 0;
-
   // Determine whether the process has the capability to request the URL.
   // Before servicing a child process's request for a URL, the content layer
   // calls this method to determine whether it is safe. CanRequestURL() allows
@@ -101,8 +90,6 @@ class ChildProcessSecurityPolicy {
   // capability to upload the requested file.
   virtual bool CanReadFile(ChildProcessId child_id,
                            const base::FilePath& file) = 0;
-  virtual bool CanCreateReadWriteFile(int child_id,
-                                      const base::FilePath& file) = 0;
 
   // Grants read access permission to the given isolated file system
   // identified by |filesystem_id|. An isolated file system can be
@@ -140,23 +127,6 @@ class ChildProcessSecurityPolicy {
       int child_id,
       const std::string& filesystem_id) = 0;
 
-  // Grants create, read and write access permissions to the given isolated
-  // file system identified by |filesystem_id|.  See comments for
-  // GrantReadFileSystem for more details.  You do NOT need to give direct
-  // permission to individual file paths.
-  //
-  // This must be called with a great care as this gives create, read and write
-  // permissions to all files/directories included in the file system.
-  virtual void GrantCreateReadWriteFileSystem(
-      int child_id,
-      const std::string& filesystem_id) = 0;
-
-  // Grants permission to copy-into filesystem |filesystem_id|. 'copy-into'
-  // is used to allow copying files into the destination filesystem without
-  // granting more general create and write permissions.
-  virtual void GrantCopyIntoFileSystem(int child_id,
-                                       const std::string& filesystem_id) = 0;
-
   // Grants permission to delete from filesystem |filesystem_id|. 'delete-from'
   // is used to allow deleting files into the destination filesystem without
   // granting more general create and write permissions.
@@ -182,29 +152,10 @@ class ChildProcessSecurityPolicy {
   // scheme.
   virtual void GrantRequestScheme(int child_id, const std::string& scheme) = 0;
 
-  // Returns true if read access has been granted to |filesystem_id|.
-  virtual bool CanReadFileSystem(int child_id,
-                                 const std::string& filesystem_id) = 0;
-
-  // Returns true if read and write access has been granted to |filesystem_id|.
-  virtual bool CanReadWriteFileSystem(int child_id,
-                                      const std::string& filesystem_id) = 0;
-
-  // Returns true if copy-into access has been granted to |filesystem_id|.
-  virtual bool CanCopyIntoFileSystem(int child_id,
-                                     const std::string& filesystem_id) = 0;
-
-  // Returns true if delete-from access has been granted to |filesystem_id|.
-  virtual bool CanDeleteFromFileSystem(int child_id,
-                                       const std::string& filesystem_id) = 0;
-
   // Returns true if the specified child_id has been granted WebUI bindings.
   // The browser should check this property before assuming the child process
   // is allowed to use WebUI bindings.
   virtual bool HasWebUIBindings(int child_id) = 0;
-
-  // Grants permission to send messages to any MIDI devices.
-  virtual void GrantSendMidiMessage(int child_id) = 0;
 
   // Grants permission to send system exclusive (SysEx) messages to any MIDI
   // devices.
@@ -344,10 +295,6 @@ class ChildProcessSecurityPolicy {
       IsolatedOriginSource source,
       BrowserContext* browser_context = nullptr) = 0;
 
-  // Returns true if |origin| is a globally (not per-profile) isolated origin.
-  virtual bool IsGloballyIsolatedOriginForTesting(
-      const url::Origin& origin) = 0;
-
   // Returns the set of currently active isolated origins, optionally filtered
   // by the source of how they were added and/or by BrowserContext.
   //
@@ -370,14 +317,6 @@ class ChildProcessSecurityPolicy {
   virtual std::vector<url::Origin> GetIsolatedOrigins(
       std::optional<IsolatedOriginSource> source = std::nullopt,
       BrowserContext* browser_context = nullptr) = 0;
-
-  // Returns whether the site of |origin| is isolated and was added by the
-  // |source| to be isolated.
-  virtual bool IsIsolatedSiteFromSource(const url::Origin& origin,
-                                        IsolatedOriginSource source) = 0;
-
-  // Clears all isolated origins.  This is unsafe to use outside of testing.
-  virtual void ClearIsolatedOriginsForTesting() = 0;
 };
 
 }  // namespace content

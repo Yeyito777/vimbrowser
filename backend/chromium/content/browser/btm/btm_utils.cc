@@ -74,18 +74,6 @@ bool UpdateTimestampRange(TimestampRange& range, base::Time time) {
   return false;
 }
 
-bool IsNullOrWithin(const TimestampRange& inner, const TimestampRange& outer) {
-  if (!inner.has_value()) {
-    return true;
-  }
-
-  if (!outer.has_value()) {
-    return false;
-  }
-
-  return outer->first <= inner->first && inner->second <= outer->second;
-}
-
 std::ostream& operator<<(std::ostream& os, TimestampRange range) {
   if (!range.has_value()) {
     return os << "[NULL, NULL]";

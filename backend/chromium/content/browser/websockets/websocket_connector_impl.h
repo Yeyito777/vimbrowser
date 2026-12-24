@@ -26,8 +26,6 @@ namespace content {
 
 class WebSocketConnectorImpl final : public blink::mojom::WebSocketConnector {
  public:
-  using WebSocketFactory = ContentBrowserClient::WebSocketFactory;
-
   // Called on the UI thread.
   // - For frames, |frame_id| should be their own id.
   // - For dedicated workers, |frame_id| should be its response document's
@@ -50,25 +48,6 @@ class WebSocketConnectorImpl final : public blink::mojom::WebSocketConnector {
                    handshake_client,
                const std::optional<base::UnguessableToken>&
                    throttling_profile_id) override;
-
- private:
-  static void ConnectCalledByContentBrowserClient(
-      const std::vector<std::string>& requested_protocols,
-      net::StorageAccessApiStatus storage_access_api_status,
-      const net::IsolationInfo& isolation_info,
-      const content::GlobalRenderFrameHostId& frame_id,
-      const url::Origin& origin,
-      network::mojom::ClientSecurityStatePtr client_security_state,
-      uint32_t options,
-      std::optional<base::UnguessableToken> throttling_profile_id,
-      const GURL& url,
-      std::vector<network::mojom::HttpHeaderPtr> additional_headers,
-      mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
-          handshake_client,
-      mojo::PendingRemote<network::mojom::WebSocketAuthenticationHandler>
-          auth_handler,
-      mojo::PendingRemote<network::mojom::TrustedHeaderClient>
-          trusted_header_client);
 
   const content::GlobalRenderFrameHostId frame_id_;
   const url::Origin origin_;

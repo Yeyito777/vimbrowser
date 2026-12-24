@@ -1179,11 +1179,6 @@ void TracingHandler::FrameDeleted(FrameTreeNodeId frame_tree_node_id) {
 }
 
 // static
-bool TracingHandler::IsStartupTracingActive() {
-  return ::tracing::TraceStartupConfig::GetInstance().IsEnabled();
-}
-
-// static
 base::trace_event::TraceConfig TracingHandler::GetTraceConfigFromDevToolsConfig(
     const base::Value& devtools_config) {
   base::Value config = ConvertDictKeyStyle(devtools_config);

@@ -49,10 +49,6 @@ std::string URLDataSource::URLToRequestPath(const GURL& url) {
   return std::string();
 }
 
-bool URLDataSource::ShouldReplaceExistingSource() {
-  return true;
-}
-
 bool URLDataSource::AllowCaching() {
   return true;
 }

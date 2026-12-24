@@ -14,7 +14,6 @@
 
 namespace content {
 
-class BackForwardTransitionAnimationManager;
 class RenderViewHost;
 class RenderViewHostDelegateView;
 class RenderWidgetHost;
@@ -105,9 +104,6 @@ class CONTENT_EXPORT WebContentsView {
   virtual void RenderViewHostChanged(RenderViewHost* old_host,
                                      RenderViewHost* new_host) = 0;
 
-  // Invoked to enable/disable overscroll gesture navigation.
-  virtual void SetOverscrollControllerEnabled(bool enabled) = 0;
-
   // Called when the capturer-count of the WebContents changes.
   virtual void OnCapturerCountChanged() = 0;
 
@@ -121,15 +117,6 @@ class CONTENT_EXPORT WebContentsView {
 #endif
 
   virtual void FullscreenStateChanged(bool is_fullscreen) = 0;
-
-  // Returns an animation manager that displays a preview of the history page
-  // during a session history navigation gesture. Only non-null if supported for
-  // the platform.
-  virtual BackForwardTransitionAnimationManager*
-  GetBackForwardTransitionAnimationManager() = 0;
-
-  // Reset the above animation manager.
-  virtual void DestroyBackForwardTransitionAnimationManager() = 0;
 };
 
 // Factory function to create `WebContentsView`s. Implemented in the platform

@@ -26,16 +26,4 @@ SyntheticPointerActionListParams::GetGestureType() const {
   return POINTER_ACTION_LIST;
 }
 
-void SyntheticPointerActionListParams::PushPointerActionParams(
-    const SyntheticPointerActionParams& param) {
-  ParamList param_list;
-  param_list.push_back(param);
-  params.push_back(param_list);
-}
-
-void SyntheticPointerActionListParams::PushPointerActionParamsList(
-    const ParamList& param_list) {
-  params.push_back(param_list);
-}
-
 }  // namespace content

@@ -255,19 +255,6 @@ class CompressedTraceDataEndpoint
 }  // namespace
 
 scoped_refptr<TracingController::TraceDataEndpoint>
-TracingController::CreateStringEndpoint(CompletionCallback callback) {
-  return new StringTraceDataEndpoint(std::move(callback));
-}
-
-scoped_refptr<TracingController::TraceDataEndpoint>
-TracingController::CreateFileEndpoint(const base::FilePath& file_path,
-                                      base::OnceClosure callback,
-                                      base::TaskPriority write_priority) {
-  return new FileTraceDataEndpoint(file_path, std::move(callback),
-                                   write_priority);
-}
-
-scoped_refptr<TracingController::TraceDataEndpoint>
 TracingControllerImpl::CreateCompressedStringEndpoint(
     scoped_refptr<TraceDataEndpoint> endpoint,
     bool compress_with_background_priority) {

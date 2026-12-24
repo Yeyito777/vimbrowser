@@ -83,10 +83,6 @@ base::WeakPtr<Page> PageImpl::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }
 
-base::WeakPtr<PageImpl> PageImpl::GetWeakPtrImpl() {
-  return weak_factory_.GetWeakPtr();
-}
-
 bool PageImpl::IsPageScaleFactorOne() {
   return GetPageScaleFactor() == 1.f;
 }
@@ -231,13 +227,7 @@ void PageImpl::ShowInterestInElement(int nodeID) {
 }
 
 void PageImpl::SetVirtualKeyboardMode(ui::mojom::VirtualKeyboardMode mode) {
-  if (virtual_keyboard_mode_ == mode) {
-    return;
-  }
-
   virtual_keyboard_mode_ = mode;
-
-  delegate_->OnVirtualKeyboardModeChanged(*this);
 }
 
 base::flat_map<std::string, std::string> PageImpl::GetKeyboardLayoutMap() {

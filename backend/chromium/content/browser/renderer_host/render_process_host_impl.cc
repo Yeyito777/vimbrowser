@@ -136,7 +136,6 @@
 #include "content/public/browser/network_service_instance.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host_creation_observer.h"
-#include "content/public/browser/render_process_host_factory.h"
 #include "content/public/browser/render_process_host_observer.h"
 #include "content/public/browser/render_process_host_priority_client.h"
 #include "content/public/browser/render_widget_host.h"
@@ -261,7 +260,6 @@ RendererMainThreadFactoryFunction g_renderer_main_thread_factory = nullptr;
 
 base::Thread* g_in_process_thread = nullptr;
 
-RenderProcessHostFactory* g_render_process_host_factory_ = nullptr;
 const char kSiteProcessMapKeyName[] = "content_site_process_map";
 
 const void* const kProcessPerSiteUmaLoggedKey = &kProcessPerSiteUmaLoggedKey;
@@ -797,18 +795,6 @@ class SiteProcessCountTracker : public base::SupportsUserData::Data,
            counts_per_process.end();
   }
 
-  // Returns true if |render_process_host_id| is present for any site in |map_|.
-  bool ContainsHost(ChildProcessId render_process_host_id) {
-    for (auto iter : map_) {
-      const auto& counts_per_process = iter.second;
-      if (counts_per_process.find(render_process_host_id) !=
-          counts_per_process.end()) {
-        return true;
-      }
-    }
-    return false;
-  }
-
  private:
   using Count = int;
   using HostIdToSiteMap =
@@ -1299,12 +1285,6 @@ void RenderProcessHostImpl::IOThreadHostImpl::Ping(PingCallback callback) {
 }
 
 // static
-scoped_refptr<base::SingleThreadTaskRunner>
-RenderProcessHostImpl::GetInProcessRendererThreadTaskRunnerForTesting() {
-  return g_in_process_thread->task_runner();
-}
-
-// static
 size_t RenderProcessHostImpl::GetPlatformMaxRendererProcessCount() {
   // Set the limit to half of the system limit to leave room for other programs.
   size_t limit = GetPlatformProcessLimit() / 2;
@@ -1318,19 +1298,9 @@ size_t RenderProcessHostImpl::GetPlatformMaxRendererProcessCount() {
 }
 
 // static
-bool RenderProcessHostImpl::IsPlatformProcessLimitUnknownForTesting() {
-  return GetPlatformProcessLimit() == kUnknownPlatformProcessLimit;
-}
-
-// static
 size_t RenderProcessHost::GetMaxRendererProcessCount() {
   if (g_max_renderer_count_override)
     return g_max_renderer_count_override;
-
-  size_t client_override =
-      GetContentClient()->browser()->GetMaxRendererProcessCountOverride();
-  if (client_override)
-    return client_override;
 
 
   // On other platforms, calculate the maximum number of renderer process hosts
@@ -1391,29 +1361,10 @@ void RenderProcessHost::SetMaxRendererProcessCount(size_t count) {
 }
 
 // static
-int RenderProcessHost::GetCurrentRenderProcessCountForTesting() {
-  RenderProcessHost::iterator it = RenderProcessHost::AllHostsIterator();
-  int count = 0;
-  while (!it.IsAtEnd()) {
-    RenderProcessHost* host = it.GetCurrentValue();
-    if (host->IsInitializedAndNotDead() && !host->IsSpare()) {
-      count++;
-    }
-    it.Advance();
-  }
-  return count;
-}
-
-// static
 RenderProcessHost* RenderProcessHostImpl::CreateRenderProcessHost(
     BrowserContext* browser_context,
     SiteInstanceImpl* site_instance,
     bool is_spare_renderer) {
-  if (g_render_process_host_factory_) {
-    return g_render_process_host_factory_->CreateRenderProcessHost(
-        browser_context, site_instance);
-  }
-
   StoragePartitionImpl* storage_partition_impl =
       static_cast<StoragePartitionImpl*>(
           browser_context->GetStoragePartition(site_instance));
@@ -1553,29 +1504,8 @@ void RenderProcessHostImpl::RegisterRendererMainThreadFactory(
   g_renderer_main_thread_factory = create;
 }
 
-void RenderProcessHostImpl::SetDomStorageBinderForTesting(
-    DomStorageBinder binder) {
-  GetDomStorageBinder() = std::move(binder);
-}
-
 bool RenderProcessHostImpl::HasDomStorageBinderForTesting() {
   return !GetDomStorageBinder().is_null();
-}
-
-// static
-void RenderProcessHostImpl::SetBadMojoMessageCallbackForTesting(
-    BadMojoMessageCallbackForTesting callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // No support for setting the global callback twice.
-  DCHECK_NE(callback.is_null(),
-            GetBadMojoMessageCallbackForTesting().is_null());
-
-  GetBadMojoMessageCallbackForTesting() = callback;
-}
-
-void RenderProcessHostImpl::SetForGuestsOnlyForTesting() {
-  flags_ |= RenderProcessFlags::kForGuestsOnly;
 }
 
 RenderProcessHostImpl::~RenderProcessHostImpl() {
@@ -1988,10 +1918,6 @@ void RenderProcessHostImpl::BindBucketManagerHost(
       mojo::GetBadMessageCallback());
 }
 
-void RenderProcessHostImpl::ForceCrash() {
-  child_process_->CrashHungProcess();
-}
-
 void RenderProcessHostImpl::BindFileSystemManager(
     const blink::StorageKey& storage_key,
     mojo::PendingReceiver<blink::mojom::FileSystemManager> receiver) {
@@ -2193,15 +2119,6 @@ base::ScopedClosureRunner RenderProcessHostImpl::DelayProcessShutdown(
   time_spent_running_unload_handlers_ = unload_handler_timeout;
 
   return base::ScopedClosureRunner(callback);
-}
-
-bool RenderProcessHostImpl::IsProcessShutdownDelayedForTesting() {
-  SiteProcessCountTracker* delayed_shutdown_tracker =
-      SiteProcessCountTracker::GetInstance(
-          GetBrowserContext(),
-          content::kDelayedShutdownSiteProcessCountTrackerKey);
-
-  return delayed_shutdown_tracker->ContainsHost(GetID());
 }
 
 std::string
@@ -2479,13 +2396,6 @@ void RenderProcessHostImpl::DecrementPendingReuseRefCount() {
   }
 }
 
-int RenderProcessHostImpl::GetPendingReuseRefCountForTesting() const {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK(!are_ref_counts_disabled_);
-  CHECK(!deleting_soon_);
-  return pending_reuse_ref_count_;
-}
-
 std::string RenderProcessHostImpl::GetKeepAliveDurations() const {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   std::stringstream result;
@@ -2742,10 +2652,6 @@ unsigned int RenderProcessHostImpl::GetFrameDepth() {
   return frame_depth_;
 }
 
-bool RenderProcessHostImpl::GetIntersectsViewport() {
-  return intersects_viewport_;
-}
-
 
 void RenderProcessHostImpl::OnMediaStreamAdded() {
   CHECK_NE(media_stream_count_, std::numeric_limits<int>::max());
@@ -2797,18 +2703,6 @@ void RenderProcessHostImpl::OnBoostForLoadingRemoved() {
   if (boost_for_loading_count_ == 0) {
     UpdateProcessPriority();
   }
-}
-
-// static
-void RenderProcessHostImpl::set_render_process_host_factory_for_testing(
-    RenderProcessHostFactory* rph_factory) {
-  g_render_process_host_factory_ = rph_factory;
-}
-
-// static
-RenderProcessHostFactory*
-RenderProcessHostImpl::get_render_process_host_factory_for_testing() {
-  return g_render_process_host_factory_;
 }
 
 // static
@@ -2965,10 +2859,6 @@ void RenderProcessHostImpl::SetProcessLock(
                   ChromeTrackEvent::kRenderProcessHost, *this);
 }
 
-bool RenderProcessHostImpl::IsProcessLockedToSiteForTesting() {
-  return GetProcessLock().IsLockedToSite();
-}
-
 void RenderProcessHostImpl::NotifyRendererOfLockedStateUpdate() {
   ProcessLock process_lock = GetProcessLock();
 
@@ -2984,16 +2874,6 @@ void RenderProcessHostImpl::NotifyRendererOfLockedStateUpdate() {
   if (process_lock.IsASiteOrOrigin()) {
     CHECK(process_lock.IsLockedToSite());
     GetRendererInterface()->SetIsLockedToSite();
-  }
-
-  // Only notify the renderer once to avoid reapplying static renderer
-  // settings that are intended to be set once.
-  // TODO(http://crbug.com/434735272): — Handle other settings that are
-  // also meant to be applied once but may currently be updated dynamically.
-  if (!did_update_renderer_locked_state_) {
-    GetContentClient()->browser()->OnRendererProcessLockedStateUpdated(
-        this, process_lock.site_url());
-    did_update_renderer_locked_state_ = true;
   }
 }
 
@@ -3375,10 +3255,6 @@ bool RenderProcessHostImpl::Shutdown(int exit_code) {
   return child_process_launcher_->Terminate(exit_code);
 }
 
-bool RenderProcessHostImpl::ShutdownRequested() {
-  return shutdown_requested_;
-}
-
 bool RenderProcessHostImpl::FastShutdownIfPossible(
     size_t page_count,
     bool skip_unload_handlers,
@@ -3655,14 +3531,8 @@ void RenderProcessHostImpl::Cleanup() {
 
   // Check whether there are only non-live RenderFrameHosts remaining (with at
   // least one). If so, it is safe for the process to exit even if we keep the
-  // RenderProcessHost around for non-live listeners_. Allow embedders to skip
-  // this check (e.g., Android WebView does not yet cleanly handle this exit for
-  // its sole RenderProcessHost).
-  // TODO(crbug.com/40803531): Support this on Android WebView as well and
-  // remove the ContentBrowserClient method.
-  bool has_only_non_live_rfhs =
-      GetContentClient()->browser()->ShouldAllowNoLongerUsedProcessToExit() &&
-      HasOnlyNonLiveRenderFrameHosts();
+  // RenderProcessHost around for non-live listeners_.
+  bool has_only_non_live_rfhs = HasOnlyNonLiveRenderFrameHosts();
 
   // Until there are no other owners of this object, we can't delete
   // ourselves. Note that it may be safe for the renderer process to exit even
@@ -3859,21 +3729,8 @@ void RenderProcessHostImpl::SetPriorityOverride(
   UpdateProcessPriority();
 }
 
-bool RenderProcessHostImpl::HasPriorityOverride() {
-  return priority_override_.has_value();
-}
-
-void RenderProcessHostImpl::ClearPriorityOverride() {
-  priority_override_.reset();
-  UpdateProcessPriority();
-}
-
 void RenderProcessHostImpl::SetSuddenTerminationAllowed(bool allowed) {
   sudden_termination_allowed_ = allowed;
-}
-
-base::TimeDelta RenderProcessHostImpl::GetChildProcessIdleTime() {
-  return base::TimeTicks::Now() - child_process_activity_time_;
 }
 
 viz::GpuClient* RenderProcessHostImpl::GetGpuClient() {
@@ -4646,10 +4503,6 @@ void RenderProcessHostImpl::ProcessDied(
   // it has died.
   ResetIPC();
 
-  // Make sure we can call update the setting for the renderer process
-  // when the process is respawned after a crash.
-  did_update_renderer_locked_state_ = false;
-
   UpdateProcessPriority();
 
   // RenderProcessExited relies on the exit code set during shutdown.
@@ -4662,15 +4515,6 @@ void RenderProcessHostImpl::ProcessDied(
     observer.RenderProcessExited(this, info);
 
   within_process_died_observer_ = false;
-
-  if (!sent_process_launched_) {
-    // Observers who listen for process creation will not get the
-    // RenderProcessExited event if the process fails to launch and dies
-    // before creation, so we send a different event to the creation observers.
-    for (auto* observer : GetAllCreationObservers()) {
-      observer->OnRenderProcessHostCreationFailed(this, info);
-    }
-  }
 
   // Initialize a new ChannelProxy in case this host is reused for a new
   // process. This ensures that new messages can be sent on the host ASAP
@@ -4764,12 +4608,6 @@ void RenderProcessHost::PostTaskWhenProcessIsReady(base::OnceClosure task) {
   new RenderProcessHostIsReadyObserver(this, std::move(task));
 }
 
-// static
-void RenderProcessHost::SetHungRendererAnalysisFunction(
-    AnalyzeHungRendererFunction analyze_hung_renderer) {
-  g_analyze_hung_renderer = analyze_hung_renderer;
-}
-
 void RenderProcessHostImpl::SuddenTerminationAllowedChanged(bool allowed) {
   SetSuddenTerminationAllowed(allowed);
 }
@@ -4778,13 +4616,6 @@ void RenderProcessHostImpl::RecordUserMetricsAction(const std::string& action) {
   base::RecordComputedAction(action);
 }
 
-
-void RenderProcessHostImpl::SetPrivateMemoryFootprintForTesting(
-    uint64_t private_memory_footprint_bytes) {
-  private_memory_footprint_bytes_ = private_memory_footprint_bytes;
-  private_memory_footprint_valid_until_ =
-      base::TimeTicks::Now() + base::Hours(1);
-}
 
 uint64_t RenderProcessHostImpl::GetPrivateMemoryFootprint() {
   // If we don't have a process yet or have died, our memory footprint is 0.
@@ -4840,16 +4671,6 @@ uint64_t RenderProcessHostImpl::GetPrivateMemoryFootprint() {
   private_memory_footprint_valid_until_ =
       now + kPrivateMemoryFootprintCacheValidTime;
   return total_size;
-}
-
-// static
-void RenderProcessHostImpl::SetSubframeProcessReuseThresholdForTesting(
-    uint64_t threshold) {
-  g_subframe_process_reuse_memory_threshold = threshold;  // IN-TEST
-}
-
-void RenderProcessHostImpl::HasGpuProcess(HasGpuProcessCallback callback) {
-  GpuProcessHost::GetHasGpuProcess(std::move(callback));
 }
 
 void RenderProcessHostImpl::UpdateProcessPriorityInputs() {
@@ -4932,8 +4753,7 @@ void RenderProcessHostImpl::UpdateProcessPriority() {
   // tasks executing at lowered priority ahead of it or simply by not being
   // swiftly scheduled by the OS per the low process priority
   // (http://crbug.com/398103).
-  if (!run_renderer_in_process() &&
-      GetContentClient()->browser()->IsRendererProcessPriorityEnabled()) {
+  if (!run_renderer_in_process()) {
     DCHECK(child_process_launcher_.get());
     DCHECK(!child_process_launcher_->IsStarting());
     auto process_priority = priority_.GetProcessPriority();
@@ -5271,13 +5091,6 @@ void RenderProcessHostImpl::ProvideSwapFileForRenderer() {
               allocator->ProvideTemporaryFile(std::move(file));
           },
           std::move(allocator)));
-}
-
-void RenderProcessHostImpl::GetBoundInterfacesForTesting(
-    std::vector<std::string>& out) {
-  io_thread_host_impl_->AsyncCall(&IOThreadHostImpl::GetInterfacesForTesting)
-      .WithArgs(std::ref(out));
-  io_thread_host_impl_->FlushPostedTasksForTesting();  // IN-TEST
 }
 
 }  // namespace content

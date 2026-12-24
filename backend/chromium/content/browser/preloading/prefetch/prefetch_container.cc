@@ -672,11 +672,6 @@ PrefetchContainer::GetStreamingURLLoader() const {
   return streaming_loader_;
 }
 
-bool PrefetchContainer::IsStreamingURLLoaderDeletionScheduledForTesting()
-    const {
-  return streaming_loader_ && streaming_loader_->IsDeletionScheduledForCHECK();
-}
-
 const PrefetchResponseReader* PrefetchContainer::GetNonRedirectResponseReader()
     const {
   CHECK(!redirect_chain_.empty());
@@ -778,13 +773,6 @@ void PrefetchContainer::StartTimeoutTimerIfNeeded(
     timeout_timer_ = std::make_unique<base::OneShotTimer>();
     timeout_timer_->Start(FROM_HERE, ttl, std::move(on_timeout_callback));
   }
-}
-
-// static
-void PrefetchContainer::SetPrefetchResponseCompletedCallbackForTesting(
-    PrefetchResponseCompletedCallbackForTesting callback) {
-  GetPrefetchResponseCompletedCallbackForTesting() =  // IN-TEST
-      std::move(callback);
 }
 
 void PrefetchContainer::OnPrefetchCompleteInternal(
@@ -903,51 +891,6 @@ const PrefetchSingleRedirectHop&
 PrefetchContainer::GetPreviousSingleRedirectHopToPrefetch() const {
   CHECK(redirect_chain_.size() > 1);
   return *redirect_chain_[redirect_chain_.size() - 2];
-}
-
-void PrefetchContainer::SimulatePrefetchEligibleForTest() {
-  CHECK_EQ(redirect_chain_.size(), 1u);
-  OnEligibilityCheckComplete(PreloadingEligibility::kEligible);
-}
-
-void PrefetchContainer::SimulatePrefetchStartedForTest() {
-  OnPrefetchStarted();
-}
-
-// Simulates successful cases of
-// `PrefetchService::OnGotEligibilityForRedirect()`.
-void PrefetchContainer::SimulatePrefetchRedirectedForTest(  // IN-TEST
-    const GURL& redirect_url,
-    PreloadingEligibility eligibility) {
-  // Add a redirect hop with dummy redirect info that should be good enough in
-  // most cases.
-  net::RedirectInfo redirect_info;
-  redirect_info.status_code = 302;
-  redirect_info.new_method = "GET";
-  redirect_info.new_url = redirect_url;
-  redirect_info.new_site_for_cookies =
-      net::SiteForCookies::FromUrl(redirect_info.new_url);
-
-  CHECK_GE(redirect_chain_.size(), 1u);
-
-  AddRedirectHop(redirect_info.new_url);
-
-  OnEligibilityCheckComplete(eligibility);
-
-  auto [updates_for_resource_request, updates_for_follow_redirect] =
-      PrepareUpdateHeaders(redirect_info.new_url);
-  UpdateResourceRequest(redirect_info, std::move(updates_for_resource_request));
-}
-
-void PrefetchContainer::SimulatePrefetchCompletedForTest() {
-  SetPrefetchStatus(PrefetchStatus::kPrefetchSuccessful);
-}
-
-void PrefetchContainer::SimulatePrefetchFailedIneligibleForTest(
-    PreloadingEligibility eligibility) {
-  CHECK_NE(PreloadingEligibility::kEligible, eligibility);
-  CHECK_EQ(redirect_chain_.size(), 1u);
-  OnEligibilityCheckComplete(eligibility);
 }
 
 void PrefetchContainer::OnDetectedCookiesChange(

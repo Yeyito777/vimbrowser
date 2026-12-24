@@ -92,31 +92,8 @@ class CONTENT_EXPORT FileSystemAccessWatcherManager
                                ukm::SourceId ukm_source_id,
                                GetObservationCallback get_observation_callback);
 
-  // Subscribe this instance to raw changes from `source`.
-  void RegisterSourceForTesting(FileSystemAccessChangeSource* source);
-
-  bool HasObservationGroupsForTesting() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return !observation_groups_.empty();
-  }
-  bool HasObservationGroupForTesting(
-      const FileSystemAccessObservationGroup* observation_group) {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return observation_groups_.HasObserver(observation_group);
-  }
-
-  FileSystemAccessObserverQuotaManager::Handle
-  GetOrCreateQuotaManagerForTesting(const blink::StorageKey& storage_key,
-                                    ukm::SourceId ukm_source_id);
   FileSystemAccessObserverQuotaManager* GetQuotaManagerForTesting(
       const blink::StorageKey& storage_key);
-
-  bool HasSourceForTesting(FileSystemAccessChangeSource* source) const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return source_observations_.IsObservingSource(source);
-  }
-  bool HasSourceContainingScopeForTesting(
-      const FileSystemAccessWatchScope& scope) const;
 
  private:
   friend FileSystemAccessObservationGroup;

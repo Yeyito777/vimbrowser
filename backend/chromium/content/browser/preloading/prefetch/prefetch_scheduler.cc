@@ -131,10 +131,6 @@ bool PrefetchScheduler::IsInActiveSet(
 
 PrefetchSchedulerPriority PrefetchScheduler::CalculatePriority(
     const PrefetchContainer& prefetch_container) {
-  if (calculate_priority_for_test_) {
-    return calculate_priority_for_test_.Run(prefetch_container);
-  }
-
   return PrefetchSchedulerPriority::kBase;
 }
 
@@ -322,12 +318,6 @@ void PrefetchScheduler::ProgressOne(
   prefetch_service_->StartSinglePrefetch(base::PassKey<PrefetchScheduler>(),
                                          *prefetch_container);
   active_set_.push_back(prefetch_container);
-}
-
-void PrefetchScheduler::SetCalculatePriorityForTesting(
-    base::RepeatingCallback<PrefetchSchedulerPriority(const PrefetchContainer&)>
-        callback) {
-  calculate_priority_for_test_ = std::move(callback);
 }
 
 }  // namespace content

@@ -106,7 +106,6 @@ class CONTENT_EXPORT RenderFrameDevToolsAgentHost
   bool CanAccessOpener() override;
   std::string GetType() override;
   std::string GetTitle() override;
-  std::string GetDescription() override;
   GURL GetURL() override;
   GURL GetFaviconURL() override;
   bool Activate() override;
@@ -123,8 +122,6 @@ class CONTENT_EXPORT RenderFrameDevToolsAgentHost
   content_security_policy(const std::string& id) override;
 
   void SetFrameTreeNode(FrameTreeNode* frame_tree_node);
-
-  RenderFrameHostImpl* GetFrameHostForTesting() { return frame_host_; }
 
  private:
   friend class DevToolsAgentHost;

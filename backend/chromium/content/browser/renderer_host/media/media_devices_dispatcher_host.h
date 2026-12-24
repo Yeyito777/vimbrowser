@@ -147,18 +147,6 @@ class CONTENT_EXPORT MediaDevicesDispatcherHost
   using AuthorizationHandlerCreateFactoryCallback = base::RepeatingCallback<
       std::unique_ptr<AudioOutputAuthorizationHandler>()>;
 
-  void SetBadMessageCallbackForTesting(
-      base::RepeatingCallback<void(ChildProcessId,
-                                   bad_message::BadMessageReason)> callback);
-
-  void SetCaptureHandleConfigCallbackForTesting(
-      base::RepeatingCallback<
-          void(ChildProcessId, int, blink::mojom::CaptureHandleConfigPtr)>
-          callback);
-
-  void SetAuthorizationForTesting(
-      AuthorizationHandlerCreateFactoryCallback authorization_handler);
-
   // The following const fields can be accessed on any thread.
   const GlobalRenderFrameHostToken main_frame_host_token_;
 
@@ -177,13 +165,6 @@ class CONTENT_EXPORT MediaDevicesDispatcherHost
       current_audio_input_capabilities_;
 
   std::vector<uint32_t> subscription_ids_;
-
-  base::RepeatingCallback<void(ChildProcessId, bad_message::BadMessageReason)>
-      bad_message_callback_for_testing_;
-
-  base::RepeatingCallback<
-      void(ChildProcessId, int, blink::mojom::CaptureHandleConfigPtr)>
-      capture_handle_config_callback_for_testing_;
 
   // The callback to create AudioOutputAuthorizationHandler.
   AuthorizationHandlerCreateFactoryCallback

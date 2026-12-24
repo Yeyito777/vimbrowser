@@ -152,10 +152,6 @@ class CONTENT_EXPORT SiteInstance : public base::RefCounted<SiteInstance> {
   virtual RenderProcessHost* GetOrCreateProcess(
       base::PassKey<SiteInstanceProcessCreationClient>) = 0;
 
-  // Test-only function that returns the current RenderProcessHost for this
-  // SiteInstance and creates one if there is no RenderProcessHost.
-  virtual RenderProcessHost* GetOrCreateProcessForTesting() = 0;
-
   // Returns the ID of the SiteInstanceGroup this SiteInstance belongs to. If
   // the SiteInstance has no group, return 0, which is an invalid
   // SiteInstanceGroup ID.

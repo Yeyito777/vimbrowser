@@ -123,9 +123,6 @@ class CONTENT_EXPORT DedicatedWorkerHost final
     return ancestor_render_frame_host_id_;
   }
   DedicatedWorkerCreator GetCreator() const { return creator_; }
-  const std::optional<GURL>& GetFinalResponseURL() const {
-    return final_response_url_;
-  }
 
   void CreateContentSecurityNotifier(
       mojo::PendingReceiver<blink::mojom::ContentSecurityNotifier> receiver);
@@ -196,12 +193,6 @@ class CONTENT_EXPORT DedicatedWorkerHost final
     return service_worker_handle_.get();
   }
 
-
-  // Exposed so that tests can swap the implementation and intercept calls.
-  mojo::Receiver<blink::mojom::BrowserInterfaceBroker>&
-  browser_interface_broker_receiver_for_testing() {
-    return broker_receiver_;
-  }
 
   // blink::mojom::BackForwardCacheControllerHost:
   void EvictFromBackForwardCache(

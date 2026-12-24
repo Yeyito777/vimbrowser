@@ -3138,12 +3138,6 @@ bool HTMLMediaElement::ShouldShowControls() const {
     return false;
   }
 
-  // If the user has explicitly shown or hidden the controls, then force that
-  // choice.
-  if (user_wants_controls_visible_.has_value()) {
-    return *user_wants_controls_visible_;
-  }
-
   if (FastHasAttribute(html_names::kControlsAttr) || IsFullscreen()) {
     return true;
   }
@@ -3156,11 +3150,8 @@ bool HTMLMediaElement::ShouldShowControls() const {
 }
 
 bool HTMLMediaElement::ShouldShowAllControls() const {
-  // If the user has explicitly shown or hidden the controls, then force that
-  // choice. Otherwise returns whether controls should be shown and no controls
-  // are meant to be hidden.
-  return user_wants_controls_visible_.value_or(
-      ShouldShowControls() && !ControlsListInternal()->CanShowAllControls());
+  // Whether controls should be shown and no controls are meant to be hidden.
+  return ShouldShowControls() && !ControlsListInternal()->CanShowAllControls();
 }
 
 DOMTokenList* HTMLMediaElement::controlsList() const {
@@ -3247,15 +3238,6 @@ void HTMLMediaElement::setMuted(bool muted) {
     web_media_player_->SetVolume(EffectiveMediaVolume());
 
   autoplay_policy_->StopAutoplayMutedWhenVisible();
-}
-
-void HTMLMediaElement::SetUserWantsControlsVisible(bool visible) {
-  user_wants_controls_visible_ = visible;
-  UpdateControlsVisibility();
-}
-
-bool HTMLMediaElement::UserWantsControlsVisible() const {
-  return user_wants_controls_visible_.value_or(false);
 }
 
 double HTMLMediaElement::EffectiveMediaVolume() const {

@@ -92,8 +92,7 @@ class MEDIA_EXPORT DemuxerManager {
 
   DemuxerManager(Client* client,
                  scoped_refptr<base::SequencedTaskRunner> media_task_runner,
-                 MediaLog* log,
-                 std::unique_ptr<Demuxer> demuxer_override);
+                 MediaLog* log);
   ~DemuxerManager();
   void InvalidateWeakPtrs();
 
@@ -136,7 +135,6 @@ class MEDIA_EXPORT DemuxerManager {
   bool WouldTaintOrigin() const;
   bool HasDataSource() const;
   bool HasDemuxer() const;
-  bool HasDemuxerOverride() const;
   std::optional<GURL> GetDataSourceUrlAfterRedirects() const;
   bool DataSourceFullyBuffered() const;
   bool IsStreaming() const;
@@ -201,7 +199,6 @@ class MEDIA_EXPORT DemuxerManager {
 
   // Holds an optional demuxer that can be passed in at time of creation,
   // which becomes the default demuxer to use.
-  std::unique_ptr<Demuxer> demuxer_override_;
 
 #if BUILDFLAG(ENABLE_HLS_DEMUXER)
   bool hls_fallback_ = false;

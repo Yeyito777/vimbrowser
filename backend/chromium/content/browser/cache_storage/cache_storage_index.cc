@@ -105,14 +105,6 @@ bool CacheStorageIndex::SetCachePadding(const std::u16string& cache_name,
   return true;
 }
 
-int64_t CacheStorageIndex::GetCachePaddingForTesting(
-    const std::u16string& cache_name) const {
-  const auto& it = cache_metadata_map_.find(cache_name);
-  if (it == cache_metadata_map_.end())
-    return CacheStorage::kSizeUnknown;
-  return it->second->padding;
-}
-
 int64_t CacheStorageIndex::GetPaddedStorageSize() {
   if (storage_size_ == CacheStorage::kSizeUnknown)
     UpdateStorageSize();

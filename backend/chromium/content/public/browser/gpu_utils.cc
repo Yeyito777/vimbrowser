@@ -31,12 +31,6 @@
 
 namespace {
 
-void KillGpuProcessImpl(content::GpuProcessHost* host) {
-  if (host) {
-    host->ForceShutdown();
-  }
-}
-
 bool GetUintFromSwitch(const base::CommandLine* command_line,
                        const std::string_view& switch_string,
                        uint32_t* value) {
@@ -105,15 +99,6 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
   // Some of these preferences are set or adjusted in
   // GpuDataManagerImplPrivate::AppendGpuCommandLine.
   return gpu_preferences;
-}
-
-void KillGpuProcess() {
-  GpuProcessHost::CallOnUI(FROM_HERE, false /* force_create */,
-                           base::BindOnce(&KillGpuProcessImpl));
-}
-
-gpu::GpuChannelEstablishFactory* GetGpuChannelEstablishFactory() {
-  return BrowserMainLoop::GetInstance()->gpu_channel_establish_factory();
 }
 
 #if BUILDFLAG(CLANG_PROFILING_INSIDE_SANDBOX)

@@ -72,8 +72,6 @@ CONTENT_EXPORT void EncodeIDBKey(const blink::IndexedDBKey& value,
 // collation operation. Unlike `EncodeIDBKey`, which makes use of length bytes,
 // this operation re-encodes variable-length values in a way that supports
 // sentinels.
-CONTENT_EXPORT std::string EncodeSortableIDBKey(
-    const blink::IndexedDBKey& value);
 CONTENT_EXPORT void EncodeIDBKeyPath(const blink::IndexedDBKeyPath& value,
                                      std::string* into);
 CONTENT_EXPORT void EncodeBlobJournal(const BlobJournalType& journal,
@@ -103,8 +101,6 @@ CONTENT_EXPORT void EncodeBlobJournal(const BlobJournalType& journal,
 [[nodiscard]] CONTENT_EXPORT blink::IndexedDBKey DecodeIDBKey(
     std::string_view* slice);
 // Will return an invalid key if deserialization fails.
-[[nodiscard]] CONTENT_EXPORT blink::IndexedDBKey DecodeSortableIDBKey(
-    std::string_view serialized);
 [[nodiscard]] CONTENT_EXPORT bool DecodeIDBKeyPath(
     std::string_view* slice,
     blink::IndexedDBKeyPath* value);
@@ -129,9 +125,6 @@ CONTENT_EXPORT int Compare(std::string_view a,
 CONTENT_EXPORT int CompareKeys(std::string_view a, std::string_view b);
 
 CONTENT_EXPORT int CompareIndexKeys(std::string_view a, std::string_view b);
-
-// Logging support.
-std::string IndexedDBKeyToDebugString(std::string_view key);
 
 // TODO(dmurph): Modify all decoding methods to return something more sensible,
 // as it is not obvious that they modify the input slice to remove the decoded

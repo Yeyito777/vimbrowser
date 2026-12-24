@@ -90,13 +90,4 @@ bool CookieAccessFilter::Filter(const std::vector<GURL>& urls,
   return false;
 }
 
-std::vector<GURL> CookieAccessFilter::GetUrlsForDebuging() const {
-  std::vector<GURL> urls;
-  for (const CookieAccess& access : accesses_) {
-    urls.push_back(access.url);
-  }
-
-  return urls;
-}
-
 }  // namespace content

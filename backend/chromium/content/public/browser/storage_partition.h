@@ -139,7 +139,6 @@ class CONTENT_EXPORT StoragePartition {
   virtual DOMStorageContext* GetDOMStorageContext() = 0;
   virtual storage::mojom::LocalStorageControl* GetLocalStorageControl() = 0;
   virtual storage::mojom::IndexedDBControl& GetIndexedDBControl() = 0;
-  virtual FileSystemAccessEntryFactory* GetFileSystemAccessEntryFactory() = 0;
   virtual ServiceWorkerContext* GetServiceWorkerContext() = 0;
   virtual DedicatedWorkerService* GetDedicatedWorkerService() = 0;
   virtual SharedWorkerService* GetSharedWorkerService() = 0;
@@ -148,19 +147,11 @@ class CONTENT_EXPORT StoragePartition {
   virtual DevToolsBackgroundServicesContext*
   GetDevToolsBackgroundServicesContext() = 0;
   virtual HostZoomMap* GetHostZoomMap() = 0;
-  virtual HostZoomLevelContext* GetHostZoomLevelContext() = 0;
   virtual ZoomLevelDelegate* GetZoomLevelDelegate() = 0;
   virtual PlatformNotificationContext* GetPlatformNotificationContext() = 0;
-  virtual InterestGroupManager* GetInterestGroupManager() = 0;
-  virtual PrivateAggregationDataModel* GetPrivateAggregationDataModel() = 0;
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   virtual CdmStorageDataModel* GetCdmStorageDataModel() = 0;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
-  // This clears stale session cookies/storage from the current profile. This
-  // must only be called after session restore has completed to ensure active
-  // session cookies/storage are not cleared.
-  virtual void DeleteStaleSessionData() = 0;
 
   virtual leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProvider() = 0;
   // Must be set before the first call to GetProtoDatabaseProvider(), or a new
@@ -253,19 +244,6 @@ class CONTENT_EXPORT StoragePartition {
   using StorageKeyMatcherFunction =
       base::RepeatingCallback<bool(const blink::StorageKey&)>;
 
-  // Observer interface that is notified of specific data clearing events which
-  // which were facilitated by the StoragePartition. Notification occurs on the
-  // UI thread, observer life time is not managed by the StoragePartition.
-  class DataRemovalObserver : public base::CheckedObserver {
-   public:
-    // Called on a deletion event for storage keyed storage APIs.
-    virtual void OnStorageKeyDataCleared(
-        uint32_t remove_mask,
-        StorageKeyMatcherFunction storage_key_policy_matcher,
-        const base::Time begin,
-        const base::Time end) = 0;
-  };
-
   // Similar to ClearDataForOrigin().
   // Deletes all data out for the StoragePartition if |storage_key|'s origin is
   // opaque. |callback| is called when data deletion is done or at least the
@@ -325,37 +303,9 @@ class CONTENT_EXPORT StoragePartition {
   // Resets all URLLoaderFactories bound to this partition's network context.
   virtual void ResetURLLoaderFactories() = 0;
 
-  virtual void AddObserver(DataRemovalObserver* observer) = 0;
-
-  virtual void RemoveObserver(DataRemovalObserver* observer) = 0;
-
-  // Call |FlushForTesting()| on Network Service related interfaces. For test
-  // use only.
-  virtual void FlushNetworkInterfaceForTesting() = 0;
-
-  // Call |FlushForTesting()| on Cert Verifier Service related interfaces. For
-  // test use only.
-  virtual void FlushCertVerifierInterfaceForTesting() = 0;
-
-  // Wait until all deletions tasks are finished. For test use only.
-  virtual void WaitForDeletionTasksForTesting() = 0;
-
   virtual void SetNetworkContextForTesting(
       mojo::PendingRemote<network::mojom::NetworkContext>
           network_context_remote) = 0;
-
-  // Returns the same provider as GetProtoDatabaseProvider() but doesn't create
-  // a new instance and returns nullptr instead.
-  virtual leveldb_proto::ProtoDatabaseProvider*
-  GetProtoDatabaseProviderForTesting() = 0;
-
-  // The value pointed to by |settings| should remain valid until the
-  // the function is called again with a new value or a nullptr.
-  static void SetDefaultQuotaSettingsForTesting(
-      const storage::QuotaSettings* settings);
-
-  virtual void OverrideDeleteStaleSessionOnlyCookiesDelayForTesting(
-      const base::TimeDelta& delay) = 0;
 
  protected:
   virtual ~StoragePartition() {}

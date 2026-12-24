@@ -34,10 +34,6 @@ class SandboxIPCHandler : public base::DelegateSimpleThread::Delegate {
  private:
   void HandleRequestFromChild(int fd);
 
-  void SendRendererReply(const std::vector<base::ScopedFD>& fds,
-                         const base::Pickle& reply,
-                         int reply_fd);
-
   const int lifeline_fd_;
   const int browser_socket_;
 };

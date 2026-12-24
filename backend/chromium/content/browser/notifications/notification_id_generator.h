@@ -57,10 +57,6 @@ class CONTENT_EXPORT NotificationIdGenerator {
   // Returns whether |notification_id| belongs to a persistent notification.
   static bool IsPersistentNotification(const std::string_view& notification_id);
 
-  // Returns whether |notification_id| belongs to a non-persistent notification.
-  static bool IsNonPersistentNotification(
-      const std::string_view& notification_id);
-
   // Generates an id for a persistent notification given the notification's
   // origin, tag, is_shown_by_browser and persistent notification id. The
   // persistent notification id will have been created by the persistent

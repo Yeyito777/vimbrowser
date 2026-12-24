@@ -111,15 +111,6 @@ void FirstPartySetsHandlerDatabaseHelper::PersistSets(
     DVLOG(1) << "Failed to write sets into the database.";
 }
 
-std::optional<
-    std::pair<net::GlobalFirstPartySets, net::FirstPartySetsContextConfig>>
-FirstPartySetsHandlerDatabaseHelper::GetGlobalSetsAndConfigForTesting(
-    const std::string& browser_context_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(!browser_context_id.empty());
-  return db_->GetGlobalSetsAndConfig(browser_context_id);
-}
-
 // Wraps FirstPartySetsDatabase::HasEntryInBrowserContextsClearedForTesting.
 bool FirstPartySetsHandlerDatabaseHelper::
     HasEntryInBrowserContextsClearedForTesting(

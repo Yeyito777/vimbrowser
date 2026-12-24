@@ -130,7 +130,6 @@ class CONTENT_EXPORT RenderViewHostImpl
   RenderWidgetHostImpl* GetWidget() const override;
   RenderProcessHost* GetProcess() const override;
   int GetRoutingID() const override;
-  void EnablePreferredSizeMode() override;
   void WriteIntoTrace(perfetto::TracedProto<TraceProto> context) const override;
 
   void SendWebPreferencesToRenderer();
@@ -256,18 +255,6 @@ class CONTENT_EXPORT RenderViewHostImpl
   // Marks all views in the frame tree as evicted.
   std::vector<viz::SurfaceId> CollectSurfaceIdsForEviction();
 
-  // Manual RTTI to ensure safe downcasts in tests.
-  virtual bool IsTestRenderViewHost() const;
-
-  void SetWillEnterBackForwardCacheCallbackForTesting(
-      const WillEnterBackForwardCacheCallbackForTesting& callback);
-
-  void SetWillSendRendererPreferencesCallbackForTesting(
-      const WillSendRendererPreferencesCallbackForTesting& callback);
-
-  void SetWillSendWebPreferencesCallbackForTesting(
-      const WillSendWebPreferencesCallbackForTesting& callback);
-
   void BindPageBroadcast(
       mojo::PendingAssociatedRemote<blink::mojom::PageBroadcast>
           page_broadcast);
@@ -323,12 +310,6 @@ class CONTENT_EXPORT RenderViewHostImpl
   blink::web_pref::WebPreferences GetWebkitPreferencesForWidget() override;
 
   // IPC message handlers.
-  void OnShowView(int route_id,
-                  WindowOpenDisposition disposition,
-                  const gfx::Rect& initial_rect,
-                  bool user_gesture);
-  void OnShowWidget(int widget_route_id, const gfx::Rect& initial_rect);
-  void OnPasteFromSelectionClipboard();
   void OnTakeFocus(bool reverse);
   void OnFocus();
 
@@ -387,15 +368,6 @@ class CONTENT_EXPORT RenderViewHostImpl
 
   // BackForwardCache:
   bool is_in_back_forward_cache_ = false;
-
-  WillEnterBackForwardCacheCallbackForTesting
-      will_enter_back_forward_cache_callback_for_testing_;
-
-  WillSendRendererPreferencesCallbackForTesting
-      will_send_renderer_preferences_callback_for_testing_;
-
-  WillSendWebPreferencesCallbackForTesting
-      will_send_web_preferences_callback_for_testing_;
 
   mojo::AssociatedRemote<blink::mojom::PageBroadcast> page_broadcast_;
 

@@ -467,11 +467,6 @@ base::StrictNumeric<uint64_t> GetNetLogMaximumFileSizeFromCommandLine(
 
 }  // namespace
 
-uint64_t GetNetLogMaximumFileSizeFromCommandLineForTesting(  // IN-TEST
-    const base::CommandLine& command_line) {
-  return GetNetLogMaximumFileSizeFromCommandLine(command_line);
-}
-
 class NetworkServiceInstancePrivate {
  public:
   // Opens the specified file, blocking until the file is open. Used to open
@@ -635,21 +630,6 @@ network::mojom::NetworkService* GetNetworkService() {
   return g_network_service_remote->get();
 }
 
-base::CallbackListSubscription RegisterNetworkServiceProcessGoneHandler(
-    NetworkServiceProcessGoneHandler handler) {
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-  DCHECK(!handler.is_null());
-
-  return GetProcessGoneHandlersList().Add(std::move(handler));
-}
-
-
-void FlushNetworkServiceInstanceForTesting() {
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-
-  if (g_network_service_remote)
-    g_network_service_remote->FlushForTesting();
-}
 
 network::NetworkConnectionTracker* GetNetworkConnectionTracker() {
   DCHECK(!BrowserThread::IsThreadInitialized(BrowserThread::UI) ||
@@ -661,45 +641,9 @@ network::NetworkConnectionTracker* GetNetworkConnectionTracker() {
   return g_network_connection_tracker;
 }
 
-void GetNetworkConnectionTrackerFromUIThread(
-    base::OnceCallback<void(network::NetworkConnectionTracker*)> callback) {
-  GetUIThreadTaskRunner({base::TaskPriority::BEST_EFFORT})
-      ->PostTaskAndReplyWithResult(FROM_HERE,
-                                   base::BindOnce(&GetNetworkConnectionTracker),
-                                   std::move(callback));
-}
-
-network::NetworkConnectionTrackerAsyncGetter
-CreateNetworkConnectionTrackerAsyncGetter() {
-  return base::BindRepeating(&content::GetNetworkConnectionTrackerFromUIThread);
-}
-
-void SetNetworkConnectionTrackerForTesting(
-    network::NetworkConnectionTracker* network_connection_tracker) {
-  DCHECK(!BrowserThread::IsThreadInitialized(BrowserThread::UI) ||
-         BrowserThread::CurrentlyOn(BrowserThread::UI));
-  if (g_network_connection_tracker != network_connection_tracker) {
-    DCHECK(!g_network_connection_tracker || !network_connection_tracker);
-    g_network_connection_tracker = network_connection_tracker;
-  }
-}
-
 const scoped_refptr<base::SequencedTaskRunner>& GetNetworkTaskRunner() {
   DCHECK(IsInProcessNetworkService());
   return GetNetworkTaskRunnerStorage();
-}
-
-void ForceCreateNetworkServiceDirectlyForTesting() {
-  ForceInProcessNetworkService();
-  g_force_create_network_service_directly = true;
-}
-
-void SetNetworkServiceCrashOnNextStartupImplForTesting() {
-  g_network_service_crashes_on_next_startup = true;
-}
-
-void ResetNetworkServiceForTesting() {
-  ShutDownNetworkService();
 }
 
 void ShutDownNetworkService() {
@@ -774,32 +718,6 @@ GetCertVerifierServiceFactory() {
   return factory_remote_storage.get();
 }
 
-mojo::Remote<cert_verifier::mojom::CertVerifierServiceFactory>&
-GetCertVerifierServiceFactoryRemoteForTesting() {
-  CHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-
-  // The Remote isn't used if g_cert_verifier_service_factory_for_testing is
-  // registered, so any test trying to do both is doing something wrong.
-  CHECK(!g_cert_verifier_service_factory_for_testing);
-
-  return GetCertVerifierServiceFactoryRemoteStorage();
-}
-
-cert_verifier::CertVerifierServiceFactoryImpl*
-GetCertVerifierServiceFactoryForTesting() {
-  // The same comment about CHECK(!g_cert_verifier_service_factory_for_testing)
-  // from GetCertVerifierServiceFactoryRemoteForTesting() applies here, but
-  // since this method could be called on the IO thread, it is not CHECKed here.
-
-  // TODO(crbug.com/40693524): This depends on the cert verifier service
-  // and the network service both being in the same process as the unit test.
-  // The network service is taken care of by `UnitTestTestSuite` calling
-  // `ForceCreateNetworkServiceDirectlyForTesting()`, but if the cert verifier
-  // service is moved to a separate process as well, something similar will
-  // need to be done for that to be testable.
-  return GetCertVerifierServiceFactoryImplStorage().get();
-}
-
 network::mojom::CertVerifierServiceRemoteParamsPtr GetCertVerifierParams(
     cert_verifier::mojom::CertVerifierCreationParamsPtr
         cert_verifier_creation_params) {
@@ -826,11 +744,6 @@ GetCertVerifierParamsWithUpdater(
 
   return network::mojom::CertVerifierServiceRemoteParams::New(
       std::move(cert_verifier_remote), std::move(cert_verifier_client));
-}
-
-void SetCertVerifierServiceFactoryForTesting(
-    cert_verifier::mojom::CertVerifierServiceFactory* service_factory) {
-  g_cert_verifier_service_factory_for_testing = service_factory;
 }
 
 void CreateNetworkContextInNetworkService(

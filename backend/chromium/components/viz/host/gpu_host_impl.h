@@ -76,7 +76,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
         const gfx::GpuExtraInfo& gpu_extra_info) = 0;
     virtual void DidFailInitialize() = 0;
     virtual void DidCreateContextSuccessfully() = 0;
-    virtual void MaybeShutdownGpuProcess() = 0;
     virtual void DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) = 0;
     virtual void BlockDomainsFrom3DAPIs(const std::set<GURL>& urls,
                                         gpu::DomainGuilt guilt) = 0;
@@ -230,7 +229,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
       const gpu::GPUInfo& gpu_info,
       const gpu::GpuFeatureInfo& gpu_feature_info,
       const gpu::SharedImageCapabilities& shared_image_capabilities);
-  void MaybeShutdownGpuProcess();
 
   // mojom::GpuHost:
   void DidInitialize(
@@ -304,7 +302,6 @@ class VIZ_HOST_EXPORT GpuHostImpl : public mojom::GpuHost,
   // service, but haven't heard back about yet.
   base::flat_map<int, EstablishChannelCallback> channel_requests_;
 
-  base::OneShotTimer shutdown_timeout_;
 
   SEQUENCE_CHECKER(sequence_checker_);
 

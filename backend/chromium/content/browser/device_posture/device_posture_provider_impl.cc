@@ -77,19 +77,6 @@ void DevicePostureProviderImpl::DisableDevicePostureOverrideForEmulation() {
   }
 }
 
-void DevicePostureProviderImpl::OnDevicePostureChanged(
-    const blink::mojom::DevicePostureType& posture) {
-  // If we receive a posture change from the platform but we're emulating it we
-  // shouldn't notify the clients.
-  if (is_posture_emulated_) {
-    return;
-  }
-
-  for (auto& client : posture_clients_) {
-    client->OnPostureChanged(posture);
-  }
-}
-
 void DevicePostureProviderImpl::OnRemoteDisconnect(
     mojo::RemoteSetElementId id) {
   if (posture_clients_.empty()) {

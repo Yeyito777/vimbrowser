@@ -71,22 +71,8 @@ class CONTENT_EXPORT MouseWheelPhaseHandler {
   void SendWheelEndForTouchpadScrollingIfNeeded(bool should_route_event);
   void TouchpadScrollingMayBegin();
 
-  // Used to set the timer timeout for testing.
-  void set_mouse_wheel_end_dispatch_timeout(base::TimeDelta timeout) {
-    mouse_wheel_end_dispatch_timeout_ = timeout;
-  }
-
-  bool HasPendingWheelEndEvent() const {
-    return mouse_wheel_end_dispatch_timer_.IsRunning();
-  }
   void GestureEventAck(const blink::WebGestureEvent& event,
                        blink::mojom::InputEventResultState ack_result);
-
-  // Used to verify the correctness of touchpad_scroll_phase_state_'s value in
-  // testing.
-  TouchpadScrollPhaseState touchpad_scroll_phase_state_for_test() const {
-    return touchpad_scroll_phase_state_;
-  }
 
   // Used in testing for setting the max time to wait for momentum phase began
   // after a scroll phase end.

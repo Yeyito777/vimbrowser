@@ -24,9 +24,6 @@ class IndexedDBDataFormatVersion {
       : v8_version_(v8_version), blink_version_(blink_version) {}
 
   static IndexedDBDataFormatVersion GetCurrent() { return current_; }
-  static IndexedDBDataFormatVersion& GetMutableCurrentForTesting() {
-    return current_;
-  }
 
   uint32_t v8_version() const { return v8_version_; }
   uint32_t blink_version() const { return blink_version_; }

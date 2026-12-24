@@ -132,11 +132,6 @@ UrlInfoInit& UrlInfoInit::WithOACHeaderRequest(
   return *this;
 }
 
-UrlInfoInit& UrlInfoInit::WithCOOPSiteIsolation(bool requests_coop_isolation) {
-  requests_coop_isolation_ = requests_coop_isolation;
-  return *this;
-}
-
 UrlInfoInit& UrlInfoInit::WithCrossSitePrefetchContamination(
     bool contaminated) {
   is_prefetch_with_cross_site_contamination_ = contaminated;

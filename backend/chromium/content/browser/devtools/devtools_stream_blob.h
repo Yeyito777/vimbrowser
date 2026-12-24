@@ -66,7 +66,6 @@ class DevToolsStreamBlob : public DevToolsIOContext::Stream {
                 const std::string& uuid,
                 OpenCallback callback);
   void ReadOnIO(std::unique_ptr<ReadRequest> request);
-  void CloseOnIO(bool invoke_pending_callbacks);
 
   void FailOnIO();
   void FailOnIO(OpenCallback callback);

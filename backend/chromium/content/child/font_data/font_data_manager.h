@@ -76,12 +76,6 @@ class CONTENT_EXPORT FontDataManager : public SkFontMgr {
   sk_sp<SkTypeface> onLegacyMakeTypeface(const char familyName[],
                                          SkFontStyle) const override;
 
-  void SetFontServiceForTesting(
-      mojo::PendingRemote<font_data_service::mojom::FontDataService>
-          font_data_service);
-
-  size_t GetMappedFilesCountForTesting() const;
-
  private:
   font_data_service::mojom::FontDataService& GetRemoteFontDataService() const;
 

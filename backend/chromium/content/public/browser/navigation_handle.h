@@ -214,10 +214,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // browser process. Corresponds to Navigation Timing API.
   virtual base::TimeTicks NavigationStart() = 0;
 
-  // The time the input leading to the navigation started. Will not be
-  // set if unknown.
-  virtual base::TimeTicks NavigationInputStart() = 0;
-
   // Whether or not the navigation was started within a context menu.
   virtual bool WasStartedFromContextMenu() = 0;
 
@@ -239,11 +235,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // schemes like data: or file:).  Therefore //content public API exposes only
   // |bool IsPost()| as opposed to |const std::string& GetMethod()| method.
   virtual bool IsPost() = 0;
-
-  // Gets the request method for the initial network request. Unlike `IsPost()`,
-  // This will not change during the navigation (e.g. after encountering a
-  // server redirect).
-  virtual std::string GetRequestMethod() = 0;
 
   // Returns a sanitized version of the referrer for this request.
   virtual const blink::mojom::Referrer& GetReferrer() = 0;
@@ -279,10 +270,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // Returns the NavigationUIData associated with the navigation.
   virtual NavigationUIData* GetNavigationUIData() = 0;
 
-  // Whether the target URL cannot be handled by the browser's internal protocol
-  // handlers.
-  virtual bool IsExternalProtocol() = 0;
-
   // Whether the navigation is restoring a page from back-forward cache.
   virtual bool IsServedFromBackForwardCache() const = 0;
 
@@ -296,17 +283,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // was aborted by the embedder (eg. tab closure, killed renderer). Otherwise
   // it will be net::OK.
   virtual net::Error GetNetErrorCode() = 0;
-
-  // The details why `net::Error` was emitted.
-  virtual int GetNetExtendedErrorCode() = 0;
-
-  // The trigger for early cancellation of a navigation. Note that despite the
-  // name, this might be set even when `GetNetErrorCode()` is returning
-  // `net::OK`, and this might not be set even when `GetNetErrorCode()` is not
-  // returning `net::OK`. Currently, this returns non-nullopt in mostly
-  // `net::ERR_ABORTED` cases or navigation discards caused by
-  // `kInternalCancellation` for investigation purposes.
-  virtual std::optional<ErrorNavigationTrigger> GetErrorNavigationTrigger() = 0;
 
   // Returns the RenderFrameHost this navigation is committing in.  The
   // RenderFrameHost returned will be the final host for the navigation. (Use
@@ -352,18 +328,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // * pushState/replaceState
   // * same page history navigation
   virtual bool IsSameDocument() const = 0;
-
-  // Uniquely identifies a committed same-document navigation.  This is used for
-  // attributing soft navigation metrics to the correct UKM Source ID. Note:
-  // * The value is set by the renderer process, and thus not trustworthy for
-  //   security critical uses. It's OK only for the metrics use case.
-  // * The value is set at "did commit" time. This means any browser-initiated
-  //   same-document navigations will not have this value set for most of the
-  //   life of the NavigationHandle.
-  // * This is different from the "item sequence number" in the session history
-  //   item, because it must be unique for each visit and not per history item.
-  virtual std::optional<base::UnguessableToken> GetSameDocumentMetricsToken()
-      const = 0;
 
   // Whether the navigation is a history traversal navigation, which navigates
   // to a pre-existing NavigationEntry. Note that this will return false for
@@ -506,10 +470,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // Returns true if the target is an inner response of a signed exchange.
   virtual bool IsSignedExchangeInnerResponse() = 0;
 
-  // Returns true if prefetched alternative subresource signed exchange was sent
-  // to the renderer process.
-  virtual bool HasPrefetchedAlternativeSubresourceSignedExchange() = 0;
-
   // Returns true if the navigation response was cached.
   virtual bool WasResponseCached() = 0;
 
@@ -553,10 +513,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // the connection, in no particular order.
   virtual const std::vector<std::string>& GetDnsAliases() = 0;
 
-  // Whether the new document will be hosted in the same process as the current
-  // document or not. Set only when the navigation commits.
-  virtual bool IsSameProcess() = 0;
-
   // Returns a pointer to the ProcessSelectionUserData instance associated with
   // this navigation. This object is a container for embedder-specific data that
   // can be populated by a ProcessSelectionDeferringCondition and later used by
@@ -583,19 +539,9 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   virtual void RegisterSubresourceOverride(
       blink::mojom::TransferrableURLLoaderPtr transferrable_loader) = 0;
 
-  // Force enables the given origin trials for this navigation. This needs to
-  // be called from WebContents::ReadyToCommitNavigation or earlier to have an
-  // effect.
-  virtual void ForceEnableOriginTrials(
-      const std::vector<std::string>& trials) = 0;
-
   // Store whether or not we're overriding the user agent. This may only be
   // called from DidStartNavigation().
   virtual void SetIsOverridingUserAgent(bool override_ua) = 0;
-
-  // Suppress any errors during a navigation and behave as if the user cancelled
-  // the navigation: no error page will commit.
-  virtual void SetSilentlyIgnoreErrors() = 0;
 
   // The :visited link hashtable is stored in shared memory and contains salted
   // hashes for all visits. Each salt corresponds to a unique origin, and
@@ -611,24 +557,6 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   // for sending salt values to the renderer after the :visited link hashtable
   // has been initialized.
   virtual void SetVisitedLinkSalt(uint64_t salt) = 0;
-
-  // The sandbox flags of the initiator of the navigation, if any.
-  // WebSandboxFlags::kNone otherwise.
-  virtual network::mojom::WebSandboxFlags SandboxFlagsInitiator() = 0;
-
-  // The sandbox flags inherited at the beginning of the navigation.
-  //
-  // This is the sandbox flags intersection of:
-  // - The parent document.
-  // - The iframe.sandbox attribute.
-  //
-  // Contrary to `SandboxFlagsToCommit()`, this can be called at the beginning
-  // of the navigation. However, this doesn't include the sandbox flags a
-  // document applies on itself, via the "Content-Security-Policy: sandbox"
-  // response header.
-  //
-  // See also: content/browser/renderer_host/sandbox_flags.md
-  virtual network::mojom::WebSandboxFlags SandboxFlagsInherited() = 0;
 
   // The sandbox flags of the new document created by this navigation. This
   // function can only be called for cross-document navigations after receiving
@@ -715,64 +643,11 @@ class CONTENT_EXPORT NavigationHandle : public base::SupportsUserData {
   //
   // The following methods should be used exclusively for writing unit tests.
 
-  // Registers a NavigationThrottle for tests. The throttle can
-  // modify the request, pause the request or cancel the request. This will
-  // take ownership of the NavigationThrottle.
-  // Note: in non-test cases, NavigationThrottles should not be added directly
-  // but returned by the implementation of
-  // ContentBrowserClient::CreateThrottlesForNavigation. This ensures proper
-  // ordering of the throttles.
-  virtual void RegisterThrottleForTesting(
-      std::unique_ptr<NavigationThrottle> navigation_throttle) = 0;
-
-  // Returns whether this navigation is currently deferred.
-  virtual bool IsDeferredForTesting() = 0;
-  virtual bool IsCommitDeferringConditionDeferredForTesting() = 0;
-
-#if BUILDFLAG(IS_ANDROID)
-  // Returns a reference to NavigationHandle Java counterpart.
-  virtual const base::android::JavaRef<jobject>& GetJavaNavigationHandle() = 0;
-#endif
-
-  // Returns the CommitDeferringCondition that is currently preventing this
-  // navigation from committing, or nullptr if the navigation isn't currently
-  // blocked on a CommitDeferringCondition.
-  virtual CommitDeferringCondition* GetCommitDeferringConditionForTesting() = 0;
-
-  // Returns true if the navigation is a reload due to the existing document
-  // represented by the FrameTreeNode being previously discarded by the browser.
-  // This can be used as soon as the navigation begins.
-  virtual bool ExistingDocumentWasDiscarded() const = 0;
-
-  // Returns a mutable reference to a blink::RuntimeFeatureStateContext object,
-  // which exposes the getters and setters for Blink Runtime-Enabled Features to
-  // the browser process. Any feature set using the RuntimeFeatureStateContext
-  // before navigation commit will be communicated back to the renderer process.
-  //
-  // This function should be used from
-  // `WebContentsObserver::ReadyToCommitNavigation()` or earlier. It cannot be
-  // called after `READY_TO_COMMIT`.
-  //
-  // NOTE: These feature changes will apply to the "to-be-created" document and
-  // cleared on redirects i.e. any RFSC's alterations prior to the final URL
-  // will be lost.
-  virtual blink::RuntimeFeatureStateContext&
-  GetMutableRuntimeFeatureStateContext() = 0;
 
   // Some content settings must be enforced by the renderer (e.g. whether
   // running javascript is allowed). See ContentSettingsType for more details.
   virtual void SetContentSettings(
       blink::mojom::RendererContentSettingsPtr content_settings) = 0;
-
-  // Makes a copy of the content settings.
-  virtual blink::mojom::RendererContentSettingsPtr
-  GetContentSettingsForTesting() = 0;
-
-  // Allows the embedder to mark whether this navigation handle is being used
-  // for advertising purposes. This is expected to be best-effort, and may be
-  // inaccurate. Notably, this defers from the status from `StartedByAd()` as it
-  // can include other signals outside of the initiator.
-  virtual void SetIsAdTagged() = 0;
 
   // If the navigation is discarded without committing, returns the reason for
   // the discarding. See `NavigationDiscardReason` for the various cases.

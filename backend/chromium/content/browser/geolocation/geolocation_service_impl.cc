@@ -90,16 +90,12 @@ GeolocationServiceImpl::GeolocationServiceImpl(
   DCHECK(render_frame_host);
 }
 
-GeolocationServiceImpl::~GeolocationServiceImpl() {
-  DecrementActivityCount();
-}
+GeolocationServiceImpl::~GeolocationServiceImpl() = default;
 
 void GeolocationServiceImpl::Bind(
     mojo::PendingReceiver<blink::mojom::GeolocationService> receiver) {
   receiver_set_.Add(this, std::move(receiver),
                     std::make_unique<GeolocationServiceImplContext>());
-  receiver_set_.set_disconnect_handler(base::BindRepeating(
-      &GeolocationServiceImpl::OnDisconnected, base::Unretained(this)));
 }
 
 void GeolocationServiceImpl::CreateGeolocation(
@@ -145,7 +141,6 @@ void GeolocationServiceImpl::CreateGeolocationWithPermissionResult(
   }
 
   std::move(callback).Run(blink::mojom::PermissionStatus::GRANTED);
-  IncrementActivityCount();
 
   requesting_origin_ =
       render_frame_host_->GetMainFrame()->GetLastCommittedOrigin();
@@ -188,32 +183,9 @@ void GeolocationServiceImpl::HandlePermissionResultChange(
     PermissionControllerImpl::FromBrowserContext(
         render_frame_host_->GetBrowserContext())
         ->UnsubscribeFromPermissionResultChange(subscription_id_);
-    DecrementActivityCount();
   }
   geolocation_context->OnPermissionUpdated(requesting_origin_,
                                            permission_level);
-}
-
-void GeolocationServiceImpl::OnDisconnected() {
-  if (receiver_set_.empty()) {
-    DecrementActivityCount();
-  }
-}
-
-void GeolocationServiceImpl::IncrementActivityCount() {
-  is_sending_updates_ = true;
-  auto* web_contents = WebContents::FromRenderFrameHost(render_frame_host_);
-  static_cast<WebContentsImpl*>(web_contents)
-      ->IncrementGeolocationActiveFrameCount();
-}
-
-void GeolocationServiceImpl::DecrementActivityCount() {
-  if (is_sending_updates_) {
-    is_sending_updates_ = false;
-    auto* web_contents = WebContents::FromRenderFrameHost(render_frame_host_);
-    static_cast<WebContentsImpl*>(web_contents)
-        ->DecrementGeolocationActiveFrameCount();
-  }
 }
 
 // Fetches the GeolocationContext from the WebContents. This is done on-demand

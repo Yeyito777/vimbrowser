@@ -75,14 +75,6 @@ class CONTENT_EXPORT TouchEmulatorImpl : public input::TouchEmulator {
   // Cancel any touches, for example, when focus is lost.
   void CancelTouch();
 
-  // This is needed because SyntheticGestureSmoothDrag doesn't support setting
-  // key-modifiers on the drag sequence.
-  // https://crbug.com/901374.
-  void SetPinchGestureModeForTesting(bool pinch_gesture_mode);
-  bool suppress_next_fling_cancel_for_testing() const {
-    return suppress_next_fling_cancel_;
-  }
-
  private:
   // ui::GestureProviderClient implementation.
   void OnGestureEvent(const ui::GestureEventData& gesture) override;

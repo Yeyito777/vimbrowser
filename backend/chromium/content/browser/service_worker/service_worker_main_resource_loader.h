@@ -105,7 +105,6 @@ class CONTENT_EXPORT ServiceWorkerMainResourceLoader
   base::WeakPtr<ServiceWorkerMainResourceLoader> AsWeakPtr();
 
  private:
-  class RaceNetworkRequestURLLoaderClient;
   class StreamWaiter;
 
   enum class Status {

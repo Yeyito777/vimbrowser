@@ -12,9 +12,6 @@
 namespace content {
 
 // static
-RenderWidgetHostFactory* RenderWidgetHostFactory::factory_ = nullptr;
-
-// static
 std::unique_ptr<RenderWidgetHostImpl> RenderWidgetHostFactory::Create(
     FrameTree* frame_tree,
     RenderWidgetHostDelegate* delegate,
@@ -23,11 +20,6 @@ std::unique_ptr<RenderWidgetHostImpl> RenderWidgetHostFactory::Create(
     int32_t routing_id,
     bool hidden,
     bool renderer_initiated_creation) {
-  if (factory_) {
-    return factory_->CreateRenderWidgetHost(
-        frame_tree, delegate, frame_sink_id, std::move(site_instance_group),
-        routing_id, hidden, renderer_initiated_creation);
-  }
   return RenderWidgetHostImpl::Create(
       {}, frame_tree, delegate, frame_sink_id, std::move(site_instance_group),
       routing_id, hidden, renderer_initiated_creation);
@@ -40,53 +32,9 @@ RenderWidgetHostImpl* RenderWidgetHostFactory::CreateSelfOwned(
     base::SafeRef<SiteInstanceGroup> site_instance_group,
     int32_t routing_id,
     bool hidden) {
-  if (factory_) {
-    return factory_->CreateSelfOwnedRenderWidgetHost(
-        frame_tree, delegate, std::move(site_instance_group), routing_id,
-        hidden);
-  }
-
   return RenderWidgetHostImpl::CreateSelfOwned({}, frame_tree, delegate,
                                                std::move(site_instance_group),
                                                routing_id, hidden);
-}
-
-std::unique_ptr<RenderWidgetHostImpl>
-RenderWidgetHostFactory::CreateRenderWidgetHost(
-    FrameTree* frame_tree,
-    RenderWidgetHostDelegate* delegate,
-    viz::FrameSinkId frame_sink_id,
-    base::SafeRef<SiteInstanceGroup> site_instance_group,
-    int32_t routing_id,
-    bool hidden,
-    bool renderer_initiated_creation) {
-  return RenderWidgetHostImpl::Create(
-      {}, frame_tree, delegate, frame_sink_id, std::move(site_instance_group),
-      routing_id, hidden, renderer_initiated_creation);
-}
-
-RenderWidgetHostImpl* RenderWidgetHostFactory::CreateSelfOwnedRenderWidgetHost(
-    FrameTree* frame_tree,
-    RenderWidgetHostDelegate* delegate,
-    base::SafeRef<SiteInstanceGroup> site_instance_group,
-    int32_t routing_id,
-    bool hidden) {
-  return RenderWidgetHostImpl::CreateSelfOwned({}, frame_tree, delegate,
-                                               std::move(site_instance_group),
-                                               routing_id, hidden);
-}
-
-// static
-void RenderWidgetHostFactory::RegisterFactory(
-    RenderWidgetHostFactory* factory) {
-  DCHECK(!factory_) << "Can't register two factories at once.";
-  factory_ = factory;
-}
-
-// static
-void RenderWidgetHostFactory::UnregisterFactory() {
-  DCHECK(factory_) << "No factory to unregister.";
-  factory_ = nullptr;
 }
 
 }  // namespace content

@@ -509,18 +509,6 @@ PreloadingDeciderObserverForTesting* PreloadingDecider::SetObserverForTesting(
   return std::exchange(observer_for_testing_, observer);
 }
 
-bool PreloadingDecider::IsOnStandByForTesting(
-    const GURL& url,
-    blink::mojom::SpeculationAction action) const {
-  return on_standby_candidates_.contains({url, action});
-}
-
-bool PreloadingDecider::HasCandidatesForTesting() const {
-  return !on_standby_candidates_.empty() ||
-         !no_vary_search_hint_on_standby_candidates_.empty() ||
-         !processed_candidates_.empty();
-}
-
 void PreloadingDecider::OnPreloadDiscarded(SpeculationCandidateKey key) {
   auto it = processed_candidates_.find(key);
   // If the preload is triggered outside of `PreloadingDecider`, ignore it.

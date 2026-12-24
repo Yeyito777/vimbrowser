@@ -71,20 +71,8 @@ namespace content {
 //  ** BrowserMainLoop::CreateStartupTasks() and can even be run eagerly (e.g.
 //  ** Android app warmup attempts to run these async.
 //
-//  - WillRunMainMessageLoop: The main thread's RunLoop will be run
-//    *immediately* upon returning from this method. While PreMainMessageLoopRun
-//    gives that impression, in practice it's part of initialization phases
-//    which are triggered independently from MainMessageLoopRun (and can even
-//    happen async). In browser tests, PreMainMessageLoopRun() will run before
-//    entering test bodies whereas WillRunMainMessageLoop() won't (the control
-//    is given to the test rather running the loop). Furthermore, this is only
-//    called on platforms where BrowserMainLoop::RunMainMessageLoop is called.
-//    Thus, very few things should be done at this stage. It's mostly intended
-//    as a way for embedders to override or cancel the default RunLoop if
-//    needed.
-//
 //  - OnFirstIdle: The main thread reached idle for the first time since
-//    WillRunMainMessageLoop(). In other words, it's done running any tasks
+//    entering the main message loop, i.e. it's done running any tasks
 //    posted as part of the above phases and anything else posted from these.
 //
 //  - PostMainMessageLoopRun: stop and cleanup things that can/should be cleaned
@@ -143,16 +131,6 @@ class CONTENT_EXPORT BrowserMainParts {
   // method is still relevant to control whether InterceptMainMessageLoopRun()
   // is allowed to take control of the browser main loop (browser tests).
   virtual bool ShouldInterceptMainMessageLoopRun();
-
-  // This gives BrowserMainParts one last opportunity to tweak the upcoming main
-  // message loop run. The embedder may replace |run_loop| to alter the default
-  // RunLoop about to be run (must not be nullified, override
-  // ShouldInterceptMainMessageLoopRun to cancel the run). Note: This point is
-  // never reached on Android as it never invokes MainMessageLoopRun(),
-  // InterceptMainMessageLoopRun() is Android's last chance at altering the
-  // default native loop run.
-  virtual void WillRunMainMessageLoop(
-      std::unique_ptr<base::RunLoop>& run_loop) {}
 
   virtual void OnFirstIdle() {}
   virtual void PostMainMessageLoopRun() {}

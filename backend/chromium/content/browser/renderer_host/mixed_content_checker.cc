@@ -425,11 +425,4 @@ bool MixedContentChecker::ShouldBlockFetchKeepAlive(
       for_redirect, kMixedContentContextType);
 }
 
-// static
-bool MixedContentChecker::IsMixedContentForTesting(const GURL& origin_url,
-                                                   const GURL& url) {
-  const url::Origin origin = url::Origin::Create(origin_url);
-  return IsMixedContent(origin, url);
-}
-
 }  // namespace content

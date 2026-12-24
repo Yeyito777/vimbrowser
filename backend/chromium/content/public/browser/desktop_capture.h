@@ -25,11 +25,6 @@ CONTENT_EXPORT std::unique_ptr<webrtc::DesktopCapturer> CreateScreenCapturer(
 CONTENT_EXPORT std::unique_ptr<webrtc::DesktopCapturer> CreateWindowCapturer(
     webrtc::DesktopCaptureOptions options);
 
-// Returns whether we can use PipeWire capturer based on:
-// 1) We run Linux Wayland session
-// 2) WebRTC is built with PipeWire enabled
-CONTENT_EXPORT bool CanUsePipeWire();
-
 // Whether the capturer should find windows owned by the current process.
 CONTENT_EXPORT bool ShouldEnumerateCurrentProcessWindows();
 

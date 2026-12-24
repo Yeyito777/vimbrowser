@@ -52,8 +52,6 @@ class CONTENT_EXPORT Transaction : public blink::mojom::IDBTransaction {
     FINISHED,    // Either aborted or committed.
   };
 
-  static void DisableInactivityTimeoutForTesting();
-
   Transaction(
       int64_t id,
       Connection* connection,
@@ -173,8 +171,6 @@ class CONTENT_EXPORT Transaction : public blink::mojom::IDBTransaction {
   int64_t id() const { return id_; }
 
   Connection* connection() const { return connection_.get(); }
-  bool is_commit_pending() const { return is_commit_pending_; }
-  int64_t num_errors_sent() const { return num_errors_sent_; }
   int64_t num_errors_handled() const { return num_errors_handled_; }
   void IncrementNumErrorsSent() { ++num_errors_sent_; }
 

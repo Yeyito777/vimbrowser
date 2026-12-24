@@ -72,7 +72,6 @@ class CONTENT_EXPORT WebUI {
   // override, the string will be empty which should trigger the default title
   // behavior for the tab.
   virtual const std::u16string& GetOverriddenTitle() = 0;
-  virtual void OverrideTitle(const std::u16string& title) = 0;
 
   // Allows a controller to override the BindingsPolicy that should be enabled
   // for this page.
@@ -81,7 +80,6 @@ class CONTENT_EXPORT WebUI {
 
   // Allows a scheme to be requested which is provided by the WebUIController.
   virtual const std::vector<std::string>& GetRequestableSchemes() = 0;
-  virtual void AddRequestableScheme(const char* scheme) = 0;
 
   virtual void AddMessageHandler(
       std::unique_ptr<WebUIMessageHandler> handler) = 0;
@@ -91,16 +89,6 @@ class CONTENT_EXPORT WebUI {
   using MessageCallback = base::RepeatingCallback<void(const base::ListValue&)>;
   virtual void RegisterMessageCallback(std::string_view message,
                                        MessageCallback callback) = 0;
-
-  template <typename... Args>
-  void RegisterHandlerCallback(
-      std::string_view message,
-      base::RepeatingCallback<void(Args...)> callback) {
-    RegisterMessageCallback(
-        message, base::BindRepeating(
-                     &Call<std::index_sequence_for<Args...>, Args...>::Impl,
-                     callback, message));
-  }
 
   // This is only needed if an embedder overrides handling of a WebUIMessage and
   // then later wants to undo that, or to route it to a different WebUI object.
@@ -140,10 +128,6 @@ class CONTENT_EXPORT WebUI {
 
   // Returns the WebUIConfig for the WebUI, if one exists.
   virtual WebUIConfig* GetWebUIConfig() = 0;
-
-  // Allows mutable access to this WebUI's message handlers for testing.
-  virtual std::vector<std::unique_ptr<WebUIMessageHandler>>*
-  GetHandlersForTesting() = 0;
 
  private:
   template <typename T>

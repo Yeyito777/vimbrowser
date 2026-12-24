@@ -337,7 +337,6 @@ blink::mojom::InputEventResultState RenderInputRouter::FilterInputEvent(
     return blink::mojom::InputEventResultState::kUnknown;
   }
 
-  delegate_->OnInputEventPreDispatch(event);
 
   return view_input_ ? view_input_->FilterInputEvent(event)
                      : blink::mojom::InputEventResultState::kNotConsumed;

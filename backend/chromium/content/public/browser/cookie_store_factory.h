@@ -74,10 +74,6 @@ struct CONTENT_EXPORT CookieStoreConfig {
   std::vector<std::string> cookieable_schemes;
 };
 
-CONTENT_EXPORT std::unique_ptr<net::CookieStore> CreateCookieStore(
-    CookieStoreConfig config,
-    net::NetLog* net_log);
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_COOKIE_STORE_FACTORY_H_

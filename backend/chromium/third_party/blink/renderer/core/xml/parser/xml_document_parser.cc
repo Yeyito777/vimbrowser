@@ -1180,8 +1180,6 @@ void XMLDocumentParser::StartElementNs(
   } else if (!parsing_fragment_ && is_first_element &&
              GetDocument()->GetFrame()) {
     GetDocument()->GetFrame()->Loader().DispatchDocumentElementAvailable();
-    GetDocument()->GetFrame()->Loader().RunScriptsAtDocumentElementAvailable();
-    // runScriptsAtDocumentElementAvailable might have invalidated the document.
   }
 }
 

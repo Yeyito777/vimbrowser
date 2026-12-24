@@ -22,11 +22,6 @@ std::map<int, WakeLockContextHost*>& GetIdToContextHostMap() {
   return *id_to_context_host;
 }
 
-WakeLockContextHost* ContextHostFromId(int id) {
-  auto it = GetIdToContextHostMap().find(id);
-  return it != GetIdToContextHostMap().end() ? it->second : nullptr;
-}
-
 }  // namespace
 
 WakeLockContextHost::WakeLockContextHost(WebContents* web_contents)
@@ -43,14 +38,6 @@ WakeLockContextHost::WakeLockContextHost(WebContents* web_contents)
 
 WakeLockContextHost::~WakeLockContextHost() {
   GetIdToContextHostMap().erase(id_);
-}
-
-// static
-gfx::NativeView WakeLockContextHost::GetNativeViewForContext(int context_id) {
-  WakeLockContextHost* context_host = ContextHostFromId(context_id);
-  if (context_host)
-    return context_host->web_contents_->GetNativeView();
-  return gfx::NativeView();
 }
 
 }  // namespace content

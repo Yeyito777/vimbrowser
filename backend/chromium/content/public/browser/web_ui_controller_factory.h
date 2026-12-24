@@ -26,9 +26,6 @@ class CONTENT_EXPORT WebUIControllerFactory {
   // Call to register a factory.
   static void RegisterFactory(WebUIControllerFactory* factory);
 
-  // Returns the number of registered factories.
-  static int GetNumRegisteredFactoriesForTesting();
-
   // Returns a WebUIController instance for the given URL, or nullptr if the URL
   // doesn't correspond to a WebUI.
   virtual std::unique_ptr<WebUIController> CreateWebUIControllerForURL(
@@ -49,8 +46,6 @@ class CONTENT_EXPORT WebUIControllerFactory {
 
  private:
   friend class ScopedWebUIControllerFactoryRegistration;
-
-  static void UnregisterFactoryForTesting(WebUIControllerFactory* factory);
 };
 
 }  // namespace content

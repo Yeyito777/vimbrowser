@@ -98,12 +98,6 @@ WebContentsSensorProviderProxy::CreateVirtualSensorForDevTools(
       new ScopedVirtualSensorForDevTools(type, std::move(metadata), this));
 }
 
-// static
-void WebContentsSensorProviderProxy::OverrideSensorProviderBinderForTesting(
-    SensorProviderBinder binder) {
-  GetBinderOverride() = std::move(binder);
-}
-
 void WebContentsSensorProviderProxy::AddObserver(Observer* observer) {
   observers_.AddObserver(observer);
 }

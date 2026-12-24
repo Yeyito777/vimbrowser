@@ -175,7 +175,6 @@ CapturedSurfaceControlResult DoSendWheel(
     captured_rwhi->ForwardWheelEvent(event);
   }
 
-  capturer_wci->DidCapturedSurfaceControl();
 
   return CapturedSurfaceControlResult::kSuccess;
 }
@@ -274,7 +273,6 @@ CapturedSurfaceControlResult DoUpdateZoomLevel(
       captured_wc->GetPrimaryMainFrame()->GetGlobalId(),
       new_zoom_level.value());
 
-  capturer_wci->DidCapturedSurfaceControl();
 
   return CapturedSurfaceControlResult::kSuccess;
 }
@@ -312,7 +310,6 @@ CapturedSurfaceControlResult FinalizeRequestPermission(
     return CapturedSurfaceControlResult::kDisallowedForSelfCaptureError;
   }
 
-  capturer_wci->DidCapturedSurfaceControl();
 
   return CapturedSurfaceControlResult::kSuccess;
 }

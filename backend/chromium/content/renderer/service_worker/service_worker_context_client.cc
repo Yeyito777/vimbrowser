@@ -311,11 +311,6 @@ void ServiceWorkerContextClient::WorkerContextStarted(
   DCHECK(pending_interface_provider_receiver_.is_valid());
   interface_provider_receiver_.Bind(
       std::move(pending_interface_provider_receiver_));
-
-  GetContentClient()
-      ->renderer()
-      ->DidInitializeServiceWorkerContextOnWorkerThread(
-          proxy_, service_worker_scope_, script_url_);
 }
 
 void ServiceWorkerContextClient::WillEvaluateScript(
@@ -334,11 +329,6 @@ void ServiceWorkerContextClient::WillEvaluateScript(
            start_timing_->script_evaluation_start_time);
 
   instance_host_->OnScriptEvaluationStart();
-
-  DCHECK(proxy_);
-  GetContentClient()->renderer()->WillEvaluateServiceWorkerOnWorkerThread(
-      proxy_, v8_context, service_worker_version_id_, service_worker_scope_,
-      script_url_, service_worker_token_);
 }
 
 void ServiceWorkerContextClient::DidEvaluateScript(bool success) {
@@ -385,10 +375,6 @@ void ServiceWorkerContextClient::WillDestroyWorkerContext(
   // We have to clear callbacks now, as they need to be freed on the
   // same thread.
   context_.reset();
-
-  GetContentClient()->renderer()->WillDestroyServiceWorkerContextOnWorkerThread(
-      context, service_worker_version_id_, service_worker_scope_, script_url_,
-      service_worker_token_);
 }
 
 void ServiceWorkerContextClient::WorkerContextDestroyed() {
@@ -508,15 +494,6 @@ void ServiceWorkerContextClient::SendWorkerStarted(
   DCHECK(worker_task_runner_->RunsTasksInCurrentSequence());
   // |context_| is valid because this task was posted to |worker_task_runner_|.
   DCHECK(context_);
-
-  if (GetContentClient()->renderer()) {  // nullptr in unit_tests.
-    // TODO(crbug.com/389971360) Remove this once the bug is fixed.
-    SCOPED_CRASH_KEY_NUMBER("extensions", "service_worker_start_status",
-                            static_cast<int>(status));
-    GetContentClient()->renderer()->DidStartServiceWorkerContextOnWorkerThread(
-        service_worker_version_id_, service_worker_scope_, script_url_,
-        service_worker_token_);
-  }
 
   // Temporary DCHECK for https://crbug.com/881100
   int64_t t0 =

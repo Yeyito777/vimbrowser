@@ -891,26 +891,9 @@ void PermissionControllerImpl::UnsubscribeFromPermissionResultChange(
   subscriptions_.Remove(subscription_id);
 }
 
-bool PermissionControllerImpl::IsSubscribedToPermissionChangeEvent(
-    blink::PermissionType permission,
-    RenderFrameHost* render_frame_host) {
-  PermissionServiceContext* permission_service_context =
-      PermissionServiceContext::GetForCurrentDocument(render_frame_host);
-  if (!permission_service_context) {
-    return false;
-  }
-
-  return permission_service_context->GetOnchangeEventListeners().find(
-             permission) !=
-         permission_service_context->GetOnchangeEventListeners().end();
-}
-
 std::optional<gfx::Rect>
 PermissionControllerImpl::GetExclusionAreaBoundsInScreen(
     WebContents* web_contents) const {
-  if (exclusion_area_bounds_for_tests_.has_value()) {
-    return exclusion_area_bounds_for_tests_;
-  }
   PermissionControllerDelegate* delegate =
       browser_context_->GetPermissionControllerDelegate();
   return delegate ? delegate->GetExclusionAreaBoundsInScreen(web_contents)
@@ -918,9 +901,6 @@ PermissionControllerImpl::GetExclusionAreaBoundsInScreen(
 }
 
 void PermissionControllerImpl::NotifyEventListener() {
-  if (onchange_listeners_callback_for_tests_) {
-    onchange_listeners_callback_for_tests_.Run();
-  }
 }
 
 }  // namespace content

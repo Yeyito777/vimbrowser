@@ -236,38 +236,6 @@ void TextInputClientMac::SetFirstRectAndSignal(
   condition_.Signal();
 }
 
-void TextInputClientMac::SetAsyncRequestDelegateForTesting(
-    std::unique_ptr<AsyncRequestDelegate> delegate) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  async_request_delegate_ =
-      delegate ? std::move(delegate)
-               : std::make_unique<DefaultAsyncRequestDelegate>();
-}
-
-void TextInputClientMac::SetCharacterIndexWhileLockedForTesting(
-    const RequestToken& request_token,
-    uint32_t index) {
-  // Drop the lock to signal the condition variable. Tests use this to simulate
-  // a GetCharacterIndexAtPoint() response that arrives before the
-  // `condition_.Wait()` call, so it must run on the same thread (not just
-  // sequence) that calls Wait() to preserve ordering.
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  base::AutoUnlock unlock(lock_);
-  SetCharacterIndexAndSignal(request_token, index);
-}
-
-void TextInputClientMac::SetFirstRectWhileLockedForTesting(
-    const RequestToken& request_token,
-    const gfx::Rect& first_rect) {
-  // Drop the lock to signal the condition variable. Tests use this to simulate
-  // a GetFirstRectForRange() response that arrives before the
-  // `condition_.Wait()` call, so it must run on the same thread (not just
-  // sequence) that calls Wait() to preserve ordering.
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-  base::AutoUnlock unlock(lock_);
-  SetFirstRectAndSignal(request_token, first_rect);
-}
-
 void TextInputClientMac::BeforeRequest() {
   CHECK(!in_sync_request_);
   in_sync_request_ = true;

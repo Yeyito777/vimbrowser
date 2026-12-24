@@ -144,11 +144,6 @@ class CONTENT_EXPORT ChildProcessHost {
   // otherwise should not be called.
   virtual void CreateChannel() = 0;
 
-  // Returns true iff the IPC channel is currently being opened; this means
-  // CreateChannel() has been called, but OnChannelConnected() has not yet
-  // been invoked.
-  virtual bool IsChannelOpening() = 0;
-
   // Bind an interface exposed by the child process. Whether or not the
   // interface in |receiver| can be bound depends on the process type and
   // potentially on the Content embedder.

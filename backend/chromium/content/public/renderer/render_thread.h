@@ -75,9 +75,6 @@ class CONTENT_EXPORT RenderThread : virtual public ChildThread {
   // Post task to all worker threads. Returns number of workers.
   virtual int PostTaskToAllWebWorkers(base::RepeatingClosure closure) = 0;
 
-  // Gets the shutdown event for the process.
-  virtual base::WaitableEvent* GetShutdownEvent() = 0;
-
   // Retrieve the process ID of the browser process.
   virtual int32_t GetClientId() = 0;
 

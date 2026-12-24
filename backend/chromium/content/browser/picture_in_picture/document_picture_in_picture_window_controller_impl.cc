@@ -43,21 +43,6 @@ DocumentPictureInPictureWindowControllerImpl::
 DocumentPictureInPictureWindowControllerImpl::
     ~DocumentPictureInPictureWindowControllerImpl() = default;
 
-void DocumentPictureInPictureWindowControllerImpl::SetChildWebContents(
-    WebContents* child_contents) {
-  // This method should only be called once for a given controller.
-  DCHECK(!child_contents_);
-  child_contents_ = child_contents;
-  // Start observing immediately, so that we don't miss a destruction event.
-  child_contents_observer_ = std::make_unique<ChildContentsObserver>(
-      GetChildWebContents(),
-      base::BindOnce(&DocumentPictureInPictureWindowControllerImpl::Close,
-                     weak_factory_.GetWeakPtr(), /*should_pause_video=*/true),
-      base::BindOnce(&DocumentPictureInPictureWindowControllerImpl::
-                         OnChildContentsDestroyed,
-                     weak_factory_.GetWeakPtr()));
-}
-
 WebContents*
 DocumentPictureInPictureWindowControllerImpl::GetChildWebContents() {
   return child_contents_;
@@ -178,12 +163,6 @@ void DocumentPictureInPictureWindowControllerImpl::NotifyClosedAndStopObserving(
   // API and/or onleavepictureinpicture event once that's implemented.
   web_contents_impl->ExitPictureInPicture();
   Observe(/*web_contents=*/nullptr);
-}
-
-void DocumentPictureInPictureWindowControllerImpl::OnChildContentsDestroyed() {
-  NotifyClosedAndStopObserving(true);
-  // Make extra sure that the raw pointer is cleared, to avoid UAF.
-  CHECK(!child_contents_);
 }
 
 WebContentsImpl*

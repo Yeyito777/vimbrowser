@@ -74,14 +74,6 @@ void RenderAccessibilityManager::SetMode(const ui::AXMode& new_mode,
     render_accessibility_->set_reset_token(reset_token);
     render_accessibility_->NotifyAccessibilityModeChange(new_mode);
   }
-
-  // Notify the RenderFrame when the accessibility mode is changes to ensure it
-  // notifies the relevant observers (subclasses of RenderFrameObserver). This
-  // does not include the RenderAccessibilityImpl instance owned by |this| which
-  // already received the mode change above. It must go first because it sets up
-  // or tears down Blink accessibility ensuring subsequent observers can reason
-  // accurately about accessibility.
-  render_frame_->NotifyAccessibilityModeChange(new_mode);
 }
 
 void RenderAccessibilityManager::HitTest(

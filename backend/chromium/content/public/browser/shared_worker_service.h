@@ -70,27 +70,6 @@ class CONTENT_EXPORT SharedWorkerService {
   virtual void AddObserver(Observer* observer) = 0;
   virtual void RemoveObserver(Observer* observer) = 0;
 
-  // Invokes OnWorkerCreated() on |observer| for all existing shared workers.
-  //
-  // This function must be invoked in conjunction with AddObserver(). It is
-  // meant to be used by an observer that dynamically subscribe to the
-  // SharedWorkerService while some workers already exist. It avoids
-  // receiving a OnBeforeWorkerDestroyed() event without having received the
-  // corresponding OnWorkerCreated() event.
-  //
-  // Note: Due to current callers not needing it, this function does NOT call
-  //       OnClientAdded() for each worker's clients.
-  virtual void EnumerateSharedWorkers(Observer* observer) = 0;
-
-  // Terminates the given shared worker identified by its name, the URL of its
-  // main script resource, the storage key, and the same_site_cookies setting.
-  // Returns true on success.
-  virtual bool TerminateWorker(
-      const GURL& url,
-      const std::string& name,
-      const blink::StorageKey& storage_key,
-      const blink::mojom::SharedWorkerSameSiteCookies same_site_cookies) = 0;
-
   // Drops all shared workers and references to processes for shared workers
   // synchronously.
   virtual void Shutdown() = 0;

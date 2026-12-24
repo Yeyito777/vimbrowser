@@ -19,14 +19,6 @@ perfetto::Track GetChildProcessTracingTrack(ChildProcessId process_id) {
       kProcessTrackMagic, std::hash<ChildProcessId>()(process_id)));
 }
 
-perfetto::NamedTrack CreateTracingTrackUnderChildProcess(
-    ChildProcessId process_id,
-    perfetto::StaticString name,
-    uint64_t id) {
-  return perfetto::NamedTrack(name, id,
-                              GetChildProcessTracingTrack(process_id));
-}
-
 perfetto::NamedTrack GetLocalFrameTracingTrack(
     const blink::LocalFrameToken& frame_token,
     bool is_main_frame,

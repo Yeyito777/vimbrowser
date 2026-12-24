@@ -661,16 +661,4 @@ size_t KeepAliveURLLoaderService::NumLoadersAttemptingRetryForTesting(
              include_failed_retry);  // IN-TEST
 }
 
-void KeepAliveURLLoaderService::SetLoaderObserverForTesting(
-    scoped_refptr<KeepAliveURLLoader::TestObserver> observer) {
-  loader_test_observer_ = observer;
-}
-
-void KeepAliveURLLoaderService::SetURLLoaderThrottlesGetterForTesting(
-    KeepAliveURLLoader::URLLoaderThrottlesGetter
-        url_loader_throttles_getter_for_testing) {
-  url_loader_throttles_getter_for_testing_ =
-      std::move(url_loader_throttles_getter_for_testing);
-}
-
 }  // namespace content

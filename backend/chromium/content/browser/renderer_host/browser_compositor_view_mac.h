@@ -123,7 +123,6 @@ class CONTENT_EXPORT BrowserCompositorMac : public DelegatedFrameHostClient,
   float GetDeviceScaleFactor() const override;
   void InvalidateLocalSurfaceIdOnEviction() override;
   viz::FrameEvictorClient::EvictIds CollectSurfaceIdsForEviction() override;
-  bool ShouldShowStaleContentOnEviction() override;
   cc::DeadlinePolicy GetResizeDeadlinePolicy() const override;
 
   base::WeakPtr<BrowserCompositorMac> GetWeakPtr() {
@@ -142,8 +141,6 @@ class CONTENT_EXPORT BrowserCompositorMac : public DelegatedFrameHostClient,
   void ActivatedOrEvictedFromBackForwardCache();
 
   void DidNavigate();
-
-  void ForceNewSurfaceForTesting();
 
   ui::Compositor* GetCompositor() const;
 

@@ -69,21 +69,6 @@ bool PrefetchResponseReader::Servable(
   }
 }
 
-bool PrefetchResponseReader::IsWaitingForResponse() const {
-  switch (load_state()) {
-    case LoadState::kStarted:
-      return true;
-
-    case LoadState::kResponseReceived:
-    case LoadState::kRedirectHandled:
-    case LoadState::kCompleted:
-    case LoadState::kFailedResponseReceived:
-    case LoadState::kFailed:
-    case LoadState::kFailedRedirect:
-      return false;
-  }
-}
-
 bool PrefetchResponseReader::VariesOnCookieIndices() const {
   return cookie_indices_.has_value();
 }
@@ -121,11 +106,6 @@ void PrefetchResponseReader::SetStreamingURLLoader(
     base::WeakPtr<PrefetchStreamingURLLoader> streaming_url_loader) {
   CHECK(!streaming_url_loader_);
   streaming_url_loader_ = std::move(streaming_url_loader);
-}
-
-base::WeakPtr<PrefetchStreamingURLLoader>
-PrefetchResponseReader::GetStreamingLoader() const {
-  return streaming_url_loader_;
 }
 
 void PrefetchResponseReader::MaybeReleaseSoonSelfPointer() {

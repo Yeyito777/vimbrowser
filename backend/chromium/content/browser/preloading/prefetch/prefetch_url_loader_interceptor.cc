@@ -60,12 +60,6 @@ void OnGotPrefetchToServe(
 
 }  // namespace
 
-// static
-void PrefetchURLLoaderInterceptor::SetPrefetchCompleteCallbackForTesting(
-    PrefetchCompleteCallbackForTesting callback) {
-  GetPrefetchCompleteCallbackForTesting() = std::move(callback);  // IN-TEST
-}
-
 PrefetchURLLoaderInterceptor::PrefetchURLLoaderInterceptor(
     PrefetchServiceWorkerState expected_service_worker_state,
     base::WeakPtr<ServiceWorkerMainResourceHandle>

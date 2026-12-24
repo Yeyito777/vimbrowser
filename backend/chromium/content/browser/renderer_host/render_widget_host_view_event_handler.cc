@@ -14,7 +14,6 @@
 #include "components/input/switches.h"
 #include "components/viz/common/features.h"
 #include "content/browser/renderer_host/input/touch_selection_controller_client_aura.h"
-#include "content/browser/renderer_host/overscroll_controller.h"
 #include "content/browser/renderer_host/render_view_host_delegate.h"
 #include "content/browser/renderer_host/render_view_host_delegate_view.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
@@ -297,25 +296,6 @@ void RenderWidgetHostViewEventHandler::OnMouseEvent(ui::MouseEvent* event) {
 
   if (mouse_locked_) {
     HandleMouseEventWhileLocked(event);
-    return;
-  }
-
-  // As the overscroll is handled during scroll events from the trackpad, the
-  // RWHVA window is transformed by the overscroll controller. This transform
-  // triggers a synthetic mouse-move event to be generated (by the aura
-  // RootWindow). Also, with a touchscreen, we may get a synthetic mouse-move
-  // caused by a pointer grab. But these events interfere with the overscroll
-  // gesture. So, ignore such synthetic mouse-move events if an overscroll
-  // gesture is in progress.
-  OverscrollController* overscroll_controller =
-      delegate_->overscroll_controller();
-  if (overscroll_controller &&
-      overscroll_controller->overscroll_mode() != OVERSCROLL_NONE &&
-      event->flags() & ui::EF_IS_SYNTHESIZED &&
-      (event->type() == ui::EventType::kMouseEntered ||
-       event->type() == ui::EventType::kMouseExited ||
-       event->type() == ui::EventType::kMouseMoved)) {
-    event->StopPropagation();
     return;
   }
 

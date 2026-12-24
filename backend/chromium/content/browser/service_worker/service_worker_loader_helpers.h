@@ -83,16 +83,6 @@ CONTENT_EXPORT bool IsPathRestrictionSatisfied(
     const std::optional<std::string_view>& service_worker_allowed_header_value,
     std::string* error_message);
 
-// Same as above IsPathRestrictionSatisfied, but without considering
-// 'Service-Worker-Allowed' header.
-CONTENT_EXPORT bool IsPathRestrictionSatisfiedWithoutHeader(
-    const GURL& scope,
-    const GURL& script_url,
-    std::string* error_message);
-
-// Returns the set of hash strings of fetch handlers which can be bypassed.
-const base::flat_set<std::string> FetchHandlerBypassedHashStrings();
-
 }  // namespace service_worker_loader_helpers
 
 }  // namespace content

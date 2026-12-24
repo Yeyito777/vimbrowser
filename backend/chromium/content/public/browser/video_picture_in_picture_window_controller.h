@@ -19,7 +19,6 @@ class VideoOverlayWindow;
 class VideoPictureInPictureWindowController
     : public PictureInPictureWindowController {
  public:
-  virtual VideoOverlayWindow* GetWindowForTesting() = 0;
   virtual void UpdateLayerBounds() = 0;
   virtual bool IsPlayerActive() = 0;
 
@@ -60,10 +59,6 @@ class VideoPictureInPictureWindowController
 
   // Called when the user interacts with the progress bar control.
   virtual void SeekTo(base::TimeDelta time) = 0;
-
-  // Returns the source bounds of the video, in the WebContents top-level
-  // coordinate space, of the video before it enters picture in picture.
-  virtual const gfx::Rect& GetSourceBounds() const = 0;
 
   // Retrieves the SkBitmap of the given media_session::MediaImage.
   virtual void GetMediaImage(

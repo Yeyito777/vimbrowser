@@ -36,14 +36,6 @@ void ContentMainDelegate::ZygoteStarting(
 
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
-int ContentMainDelegate::TerminateForFatalInitializationError() {
-  NOTREACHED();
-}
-
-
-bool ContentMainDelegate::ShouldLockSchemeRegistry() {
-  return true;
-}
 
 std::optional<int> ContentMainDelegate::PreBrowserMain() {
   return std::nullopt;
@@ -86,29 +78,8 @@ ContentUtilityClient* ContentMainDelegate::CreateContentUtilityClient() {
   return new ContentUtilityClient();
 }
 
-bool ContentMainDelegate::ShouldInitializePerfetto(InvokedIn invoked_in) {
-  return true;
-}
-
 bool ContentMainDelegate::IsInitFeatureListEarly() {
   return false;
-}
-
-bool ContentMainDelegate::ShouldReconfigurePartitionAlloc() {
-  return true;
-}
-
-bool ContentMainDelegate::ShouldLoadV8Snapshot(
-    const std::string& process_type) {
-  // The gpu does not need v8, and the browser only needs v8 when in single
-  // process mode.
-  if (process_type == switches::kGpuProcess ||
-      (process_type.empty() &&
-       !base::CommandLine::ForCurrentProcess()->HasSwitch(
-           switches::kSingleProcess))) {
-    return false;
-  }
-  return true;
 }
 
 }  // namespace content

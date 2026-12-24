@@ -39,7 +39,6 @@
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/download_item_utils.h"
-#include "content/public/browser/interest_group_manager.h"
 #include "content/public/common/content_client.h"
 #include "content/public/common/content_switches.h"
 #include "net/base/filename_util.h"
@@ -709,19 +708,13 @@ void BrowserHandler::AddPrivacySandboxCoordinatorKeyConfig(
     return;
   }
 
-  std::optional<InterestGroupManager::TrustedServerAPIType> api;
-  if (in_api ==
-      protocol::Browser::PrivacySandboxAPIEnum::BiddingAndAuctionServices) {
-    api = InterestGroupManager::TrustedServerAPIType::kBiddingAndAuction;
-  } else if (in_api ==
-             protocol::Browser::PrivacySandboxAPIEnum::TrustedKeyValue) {
-    api = InterestGroupManager::TrustedServerAPIType::kTrustedKeyValue;
-  } else {
+  if (in_api !=
+          protocol::Browser::PrivacySandboxAPIEnum::BiddingAndAuctionServices &&
+      in_api != protocol::Browser::PrivacySandboxAPIEnum::TrustedKeyValue) {
     callback->sendFailure(Response::InvalidParams("Unrecognized API target"));
     return;
   }
 
-  CHECK(api.has_value());
   // vimbrowser: Protected Audience is removed.
   callback->sendFailure(Response::ServerError("Protected Audience is removed"));
 }

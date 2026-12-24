@@ -61,11 +61,6 @@ class CONTENT_EXPORT RenderWidgetHostViewMacEditCommandHelper {
   // The class passed in must conform to the RenderWidgetHostNSViewHostOwner
   static void AddEditingSelectorsToClass(Class klass);
 
-  // Gets a list of all the selectors that AddEditingSelectorsToClass adds to
-  // the aforementioned class.
-  // returns an array of NSStrings WITHOUT the trailing ':'s.
-  static NSArray* GetEditSelectorNamesForTesting();
-
  protected:
  private:
   std::unordered_set<std::string> edit_command_set_;

@@ -199,22 +199,6 @@ std::optional<base::Time> BtmStorage::LastUserActivationTime(const GURL& url) {
   return state.user_activation_times()->second;
 }
 
-std::optional<base::Time> BtmStorage::LastWebAuthnAssertionTime(
-    const GURL& url) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const BtmState state = Read(url);
-  if (!state.web_authn_assertion_times().has_value()) {
-    return std::nullopt;
-  }
-  return state.web_authn_assertion_times()->second;
-}
-
-std::optional<base::Time> BtmStorage::LastUserActivationOrAuthnAssertionTime(
-    const GURL& url) {
-  // An empty optional compares less than any time.
-  return std::max(LastUserActivationTime(url), LastWebAuthnAssertionTime(url));
-}
-
 /* static */
 void BtmStorage::DeleteDatabaseFiles(base::FilePath path,
                                      base::OnceClosure on_complete) {

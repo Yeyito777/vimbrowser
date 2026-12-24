@@ -79,10 +79,6 @@ class RenderFrameAudioOutputStreamFactory::Core final
   void SetAuthorizedDeviceIdForGlobalMediaControls(
       std::string hashed_device_id);
 
-  size_t current_number_of_providers_for_testing() {
-    return stream_providers_.size();
-  }
-
  private:
   // This class implements media::mojom::AudioOutputStreamProvider for a single
   // streams and cleans itself up (using the |owner| pointer) when done.
@@ -217,11 +213,6 @@ void RenderFrameAudioOutputStreamFactory::
     SetAuthorizedDeviceIdForGlobalMediaControls(std::string hashed_device_id) {
   core_->SetAuthorizedDeviceIdForGlobalMediaControls(
       std::move(hashed_device_id));
-}
-
-size_t
-RenderFrameAudioOutputStreamFactory::CurrentNumberOfProvidersForTesting() {
-  return core_->current_number_of_providers_for_testing();
 }
 
 RenderFrameAudioOutputStreamFactory::Core::Core(

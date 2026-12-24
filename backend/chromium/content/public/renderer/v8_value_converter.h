@@ -85,22 +85,6 @@ class CONTENT_EXPORT V8ValueConverter : public blink::WebV8ValueConverter {
   // properties has been set on them.
   void SetRegExpAllowed(bool val) override = 0;
 
-  // If true, Function objects are converted into DictionaryValues with whatever
-  // additional properties has been set on them.
-  //
-  // Otherwise they are treated as unsupported, see FromV8Value.
-  virtual void SetFunctionAllowed(bool val) = 0;
-
-  // If true, null values are stripped from objects. This is often useful when
-  // converting arguments to extension APIs.
-  virtual void SetStripNullFromObjects(bool val) = 0;
-
-  // If true, treats -0 as an integer. Otherwise, -0 is converted to a double.
-  virtual void SetConvertNegativeZeroToInt(bool val) = 0;
-
-  // Extend default behavior of V8ValueConverter.
-  virtual void SetStrategy(Strategy* strategy) = 0;
-
   // Converts a base::Value to a v8::Value.
   //
   // Unsupported types are replaced with null.  If an array or object throws

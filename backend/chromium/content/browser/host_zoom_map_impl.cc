@@ -73,11 +73,6 @@ GURL HostZoomMap::GetURLForRenderFrameHost(GlobalRenderFrameHostId rfh_id) {
 }
 
 // static
-GURL HostZoomMap::GetURLForWebContents(WebContents* web_contents) {
-  return GetURLForRenderFrameHostPtr(web_contents->GetPrimaryMainFrame());
-}
-
-// static
 HostZoomMap* HostZoomMap::GetDefaultForBrowserContext(BrowserContext* context) {
   return GetForStoragePartition(context->GetDefaultStoragePartition());
 }
@@ -419,12 +414,6 @@ bool HostZoomMapImpl::UsesTemporaryZoomLevel(
     const GlobalRenderFrameHostId& rfh_id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   return temporary_zoom_levels_.contains(rfh_id);
-}
-
-void HostZoomMapImpl::SetNoLongerUsesTemporaryZoomLevel(
-    const GlobalRenderFrameHostId& rfh_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  temporary_zoom_levels_.erase(rfh_id);
 }
 
 double HostZoomMapImpl::GetTemporaryZoomLevel(

@@ -220,13 +220,6 @@ void AudioOutputAuthorizationHandler::RequestDeviceAuthorization(
                          std::move(cb), device_id))));
 }
 
-void AudioOutputAuthorizationHandler::OverridePermissionsForTesting(
-    bool override_value) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  override_permissions_ = true;
-  permissions_override_value_ = override_value;
-}
-
 void AudioOutputAuthorizationHandler::
     SetAuthorizedDeviceIdForGlobalMediaControls(std::string hashed_device_id) {
   hashed_device_id_for_global_media_controls_ = std::move(hashed_device_id);

@@ -27,7 +27,6 @@ class CONTENT_EXPORT DedicatedWorkerServiceImpl
   // DedicatedWorkerService:
   void AddObserver(Observer* observer) override;
   void RemoveObserver(Observer* observer) override;
-  void EnumerateDedicatedWorkers(Observer* observer) override;
 
   // Notifies all observers about a new worker.
   void NotifyWorkerCreated(DedicatedWorkerHost* host);

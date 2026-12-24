@@ -31,8 +31,6 @@ class DevToolsFrontendHostImpl : public DevToolsFrontendHost,
   CreateForTesting(RenderFrameHost* frame_host,
                    const HandleMessageCallback& handle_message_callback);
 
-  void BadMessageReceived() override;
-
  private:
   // blink::mojom::DevToolsFrontendHost implementation.
   void DispatchEmbedderMessage(base::DictValue message) override;

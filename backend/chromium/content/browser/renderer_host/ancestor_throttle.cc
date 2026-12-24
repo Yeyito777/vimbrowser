@@ -200,22 +200,6 @@ void AncestorThrottle::ParseXFrameOptionsError(
                       std::move(message));
 }
 
-void AncestorThrottle::ConsoleErrorEmbeddingRequiresOptIn() {
-  DCHECK(false);
-  std::string message = base::StringPrintf(
-      "Refused to display '%s' in a frame: It did not opt-into cross-origin "
-      "embedding by setting either an 'X-Frame-Options' header, or a "
-      "'Content-Security-Policy' header containing a 'frame-ancestors' "
-      "directive.",
-      url::Origin::Create(navigation_handle()->GetURL())
-          .GetURL()
-          .spec()
-          .c_str());
-
-  AddMessageToConsole(blink::mojom::ConsoleMessageLevel::kError,
-                      std::move(message));
-}
-
 void AncestorThrottle::ConsoleErrorXFrameOptions(
     network::mojom::XFrameOptionsValue disposition) {
   DCHECK(disposition == network::mojom::XFrameOptionsValue::kDeny ||

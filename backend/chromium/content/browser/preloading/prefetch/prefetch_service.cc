@@ -71,20 +71,8 @@ namespace content {
 
 namespace {
 
-static ServiceWorkerContext* g_service_worker_context_for_testing = nullptr;
-
-static network::SharedURLLoaderFactory* g_url_loader_factory_for_testing =
-    nullptr;
-
 static network::mojom::NetworkContext*
     g_network_context_for_proxy_lookup_for_testing = nullptr;
-
-PrefetchService::InjectedEligibilityCheckForTesting&
-GetInjectedEligibilityCheckForTesting() {
-  static base::NoDestructor<PrefetchService::InjectedEligibilityCheckForTesting>
-      prefetch_injected_eligibility_check_for_testing;
-  return *prefetch_injected_eligibility_check_for_testing;
-}
 
 bool ShouldStartSpareRenderer() {
   if (!PrefetchStartsSpareRenderer()) {
@@ -173,16 +161,6 @@ PrefetchService* PrefetchService::GetFromFrameTreeNodeId(
   return BrowserContextImpl::From(browser_context)->GetPrefetchService();
 }
 
-void PrefetchService::SetFromFrameTreeNodeIdForTesting(
-    FrameTreeNodeId frame_tree_node_id,
-    std::unique_ptr<PrefetchService> prefetch_service) {
-  BrowserContext* browser_context =
-      BrowserContextFromFrameTreeNodeId(frame_tree_node_id);
-  CHECK(browser_context);
-  return BrowserContextImpl::From(browser_context)
-      ->SetPrefetchServiceForTesting(std::move(prefetch_service));  // IN-TEST
-}
-
 PrefetchService::PrefetchService(BrowserContext* browser_context)
     : browser_context_(browser_context),
       delegate_(GetContentClient()->browser()->CreatePrefetchServiceDelegate(
@@ -200,12 +178,6 @@ PrefetchService::~PrefetchService() {  // NOLINT(modernize-use-equals-default)
       iter.second->RemoveObserver(this);
     }
   }
-}
-
-void PrefetchService::SetPrefetchServiceDelegateForTesting(
-    std::unique_ptr<PrefetchServiceDelegate> delegate) {
-  DCHECK(!delegate_);
-  delegate_ = std::move(delegate);
 }
 
 base::WeakPtr<PrefetchContainer> PrefetchService::AddPrefetchRequestInternal(
@@ -382,12 +354,6 @@ PrefetchService::AddPrefetchRequestWithHandle(
   return std::make_unique<PrefetchHandleImpl>(GetWeakPtr(), prefetch_container);
 }
 
-base::WeakPtr<PrefetchContainer>
-PrefetchService::AddPrefetchRequestWithoutStartingPrefetchForTesting(
-    std::unique_ptr<const PrefetchRequest> prefetch_request) {
-  return AddPrefetchRequestInternal(std::move(prefetch_request));
-}
-
 void PrefetchService::PrefetchUrl(
     base::WeakPtr<PrefetchContainer> prefetch_container) {
   CHECK(prefetch_container);
@@ -425,32 +391,6 @@ void PrefetchService::PrefetchUrl(
     }
   }
 
-  if (GetInjectedEligibilityCheckForTesting()) {
-    GetInjectedEligibilityCheckForTesting().Run(  // IN-TEST
-        base::BindOnce(
-            &PrefetchService::InjectedEligibilityCheckCompletedForTesting,
-            weak_method_factory_.GetWeakPtr(), std::move(params)));
-    return;
-  }
-
-  CheckEligibilityOfPrefetch(std::move(params));
-}
-
-void PrefetchService::InjectedEligibilityCheckCompletedForTesting(
-    CheckEligibilityParams params,
-    PreloadingEligibility eligibility) {
-  if (!params.IsAlive()) {
-    // The eligibility check can be paused and resumed via
-    // `GetInjectedEligibilityCheckForTesting()`, so `prefetch_container` might
-    // be already gone.
-    std::move(params).Finish(PreloadingEligibility::kEligible);
-    return;
-  }
-
-  if (eligibility != PreloadingEligibility::kEligible) {
-    std::move(params).Finish(eligibility);
-    return;
-  }
   CheckEligibilityOfPrefetch(std::move(params));
 }
 
@@ -551,10 +491,7 @@ void PrefetchService::CheckHasServiceWorker(CheckEligibilityParams params) {
   // that is true but if it ever changes then the StorageKey will need to be
   // constructed with the top-level site to ensure correct partitioning.
   ServiceWorkerContext* service_worker_context =
-      g_service_worker_context_for_testing
-          ? g_service_worker_context_for_testing
-          : browser_context_->GetDefaultStoragePartition()
-                ->GetServiceWorkerContext();
+      browser_context_->GetDefaultStoragePartition()->GetServiceWorkerContext();
   CHECK(service_worker_context);
   auto key =
       blink::StorageKey::CreateFirstParty(url::Origin::Create(params.url));
@@ -935,15 +872,6 @@ void PrefetchService::ScheduleAndProgress(
   scheduler_->PushAndProgress(*prefetch_container);
 }
 
-void PrefetchService::ScheduleAndProgressAsync(
-    base::WeakPtr<PrefetchContainer> prefetch_container) {
-  CHECK(prefetch_container);
-
-  scheduler_->PushAndProgressAsync(*prefetch_container);
-
-  // `PrefetchScheduler::Progress()` will be called asynchronously.
-}
-
 void PrefetchService::ResetPrefetchContainerAndProgressAsync(
     base::WeakPtr<PrefetchContainer> prefetch_container) {
   ResetPrefetchContainer(std::move(prefetch_container));
@@ -1123,19 +1051,9 @@ PrefetchService::CreateIsolatedNetworkContext() {
   return network_context;
 }
 
-mojo::Remote<network::mojom::NetworkContext>
-PrefetchService::CreateIsolatedNetworkContextForTesting(  // IN-TEST
-) {
-  return CreateIsolatedNetworkContext();
-}
-
 scoped_refptr<network::SharedURLLoaderFactory>
 PrefetchService::GetURLLoaderFactoryForCurrentPrefetch(
     PrefetchContainer& prefetch_container) {
-  if (g_url_loader_factory_for_testing) {
-    return base::WrapRefCounted(g_url_loader_factory_for_testing);
-  }
-
   if (!prefetch_container
            .IsIsolatedNetworkContextRequiredForCurrentPrefetch()) {
     return prefetch_container
@@ -1223,14 +1141,6 @@ void PrefetchService::OnPrefetchRedirect(
       prefetch_container->request().IsIsolatedNetworkContextRequired(
           redirect_info.new_url));
 
-  if (GetInjectedEligibilityCheckForTesting()) {
-    GetInjectedEligibilityCheckForTesting().Run(  // IN-TEST
-        base::BindOnce(
-            &PrefetchService::InjectedEligibilityCheckCompletedForTesting,
-            weak_method_factory_.GetWeakPtr(), std::move(params)));
-    return;
-  }
-
   CheckEligibilityOfPrefetch(std::move(params));
 }
 
@@ -1308,20 +1218,6 @@ void PrefetchService::OnPrefetchCompletedOrFailed(
   RemoveFromSchedulerAndProgressAsync(prefetch_container);
 }
 
-void PrefetchService::DumpPrefetchesForDebug() const {
-#if DCHECK_IS_ON()
-  std::ostringstream ss;
-  ss << "PrefetchService[" << this << "]:" << std::endl;
-
-  ss << "Owned:" << std::endl;
-  for (const auto& entry : owned_prefetches()) {
-    ss << *entry.second << std::endl;
-  }
-
-  DVLOG(1) << ss.str();
-#endif  // DCHECK_IS_ON()
-}
-
 std::pair<std::vector<PrefetchContainer*>,
           base::flat_map<PrefetchKey, PrefetchServableState>>
 PrefetchService::CollectMatchCandidates(const PrefetchKey& key) {
@@ -1338,31 +1234,6 @@ PrefetchService::GetAllForUrlWithoutRefAndQueryForTesting(
     const PrefetchKey& key) const {
   return no_vary_search::GetAllForUrlWithoutRefAndQueryForTesting(
       key, owned_prefetches());
-}
-
-// static
-void PrefetchService::SetServiceWorkerContextForTesting(
-    ServiceWorkerContext* context) {
-  g_service_worker_context_for_testing = context;
-}
-
-// static
-void PrefetchService::SetURLLoaderFactoryForTesting(
-    network::SharedURLLoaderFactory* url_loader_factory) {
-  g_url_loader_factory_for_testing = url_loader_factory;
-}
-
-// static
-void PrefetchService::SetNetworkContextForProxyLookupForTesting(
-    network::mojom::NetworkContext* network_context) {
-  g_network_context_for_proxy_lookup_for_testing = network_context;
-}
-
-// static
-void PrefetchService::SetInjectedEligibilityCheckForTesting(
-    InjectedEligibilityCheckForTesting callback) {
-  GetInjectedEligibilityCheckForTesting() =  // IN-TEST
-      std::move(callback);
 }
 
 base::WeakPtr<PrefetchService> PrefetchService::GetWeakPtr() {

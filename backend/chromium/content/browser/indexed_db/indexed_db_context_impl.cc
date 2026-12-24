@@ -739,11 +739,6 @@ const base::FilePath IndexedDBContextImpl::GetLegacyDataPath() const {
              : base_data_path_.Append(storage::kIndexedDbDirectory);
 }
 
-const base::FilePath IndexedDBContextImpl::GetFirstPartyDataPathForTesting()
-    const {
-  return GetLegacyDataPath();
-}
-
 void IndexedDBContextImpl::OnFilesWritten(const BucketLocator& bucket_locator,
                                           bool flushed) {
   NotifyOfBucketModification(bucket_locator);
@@ -985,10 +980,6 @@ IndexedDBContextImpl::FindBucketsWithIndexedDBDirs() const {
     }
   }
   return bucket_ids;
-}
-
-size_t IndexedDBContextImpl::GetOpenBucketCountForTesting() const {
-  return bucket_contexts_.size();
 }
 
 base::SequenceBound<BucketContext>*

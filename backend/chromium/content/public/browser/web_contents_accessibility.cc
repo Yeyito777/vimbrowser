@@ -9,13 +9,4 @@
 
 namespace content {
 
-void SetWebContentsAccessibilityMode(WebContents* web_contents,
-                                     const ui::AXMode& mode) {
-  if (!web_contents) {
-    return;
-  }
-
-  static_cast<WebContentsImpl*>(web_contents)->SetAccessibilityMode(mode);
-}
-
 }  // namespace content

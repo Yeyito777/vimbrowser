@@ -181,8 +181,6 @@ class CONTENT_EXPORT ClipboardHostImpl
       const ClipboardPasteData& data,
       std::optional<std::u16string> replacement_data);
 
-  using CopyAllowedCallback = base::OnceCallback<void()>;
-
   void OnReadAvailableTypes(ui::ClipboardBuffer clipboard_buffer,
                             ReadAvailableTypesCallback callback,
                             std::vector<std::u16string> types);

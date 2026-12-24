@@ -96,8 +96,6 @@ tracing::mojom::TracingService& TracingServiceController::GetService() {
           /*pid=*/entry.first, std::move(remote_process)));
     }
     service_->Initialize(std::move(initial_clients));
-
-    GetContentClient()->browser()->OnTracingServiceStarted();
   }
 
   return *service_.get();
@@ -106,7 +104,6 @@ tracing::mojom::TracingService& TracingServiceController::GetService() {
 void TracingServiceController::OnTracingServiceDisconnected() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   service_.reset();
-  GetContentClient()->browser()->OnTracingServiceStopped();
 }
 
 void TracingServiceController::RegisterClientOnUIThread(

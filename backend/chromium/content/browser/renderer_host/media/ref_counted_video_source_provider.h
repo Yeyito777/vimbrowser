@@ -35,8 +35,6 @@ class CONTENT_EXPORT RefCountedVideoSourceProvider
     return source_provider_;
   }
 
-  void ReleaseProviderForTesting();
-
  private:
   friend class base::RefCounted<RefCountedVideoSourceProvider>;
   ~RefCountedVideoSourceProvider();

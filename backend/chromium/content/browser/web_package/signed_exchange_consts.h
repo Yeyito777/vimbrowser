@@ -19,7 +19,6 @@ constexpr char kCertSha256Key[] = "cert-sha256";
 constexpr char kCertUrl[] = "cert-url";
 constexpr char kDateKey[] = "date";
 constexpr char kExpiresKey[] = "expires";
-constexpr char kHeadersKey[] = "headers";
 constexpr char kIntegrity[] = "integrity";
 constexpr char kSig[] = "sig";
 constexpr char kStatusKey[] = ":status";

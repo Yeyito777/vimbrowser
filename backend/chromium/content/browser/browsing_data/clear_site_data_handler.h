@@ -57,10 +57,6 @@ class CONTENT_EXPORT ClearSiteDataHandler {
     // Outputs stored messages to the console of WebContents.
     virtual void OutputMessages(base::WeakPtr<WebContents> web_contents);
 
-    const std::vector<Message>& GetMessagesForTesting() const {
-      return messages_;
-    }
-
    protected:
     void SetOutputFormattedMessageFunctionForTesting(
         const OutputFormattedMessageFunction& function);
@@ -149,25 +145,6 @@ class CONTENT_EXPORT ClearSiteDataHandler {
 
   // Run the callback to resume loading. No clearing actions were conducted.
   void RunCallbackNotDeferred();
-
-  const StoragePartitionConfig& StoragePartitionConfigForTesting() const {
-    return storage_partition_config_;
-  }
-
-  const GURL& GetURLForTesting();
-
-  const std::optional<net::CookiePartitionKey> CookiePartitionKeyForTesting()
-      const {
-    return cookie_partition_key_;
-  }
-
-  const std::optional<blink::StorageKey> StorageKeyForTesting() const {
-    return storage_key_;
-  }
-
-  bool PartitionedStateOnlyForTesting() const {
-    return partitioned_state_allowed_only_;
-  }
 
  private:
   // Required to clear the data.

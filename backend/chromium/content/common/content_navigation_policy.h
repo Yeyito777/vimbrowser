@@ -21,10 +21,6 @@ CONTENT_EXPORT bool IsBackForwardCacheEnabled();
 
 CONTENT_EXPORT bool IsBackForwardCacheDisabledByCommandLine();
 
-// Whether proactive BrowsingInstance swap can happen on cross-site navigations.
-// This can be caused by the BackForwardCache flag.
-CONTENT_EXPORT bool CanCrossSiteNavigationsProactivelySwapBrowsingInstances();
-
 // Returns true if non-isolated sites should be put in a default
 // SiteInstanceGroup in separate SiteInstances, rather than sharing a default
 // SiteInstance.

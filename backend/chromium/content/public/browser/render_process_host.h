@@ -180,10 +180,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // Get computed frame depth from RenderProcessHostPriorityClients.
   virtual unsigned int GetFrameDepth() = 0;
 
-  // Get computed viewport intersection state from
-  // RenderProcessHostPriorityClients.
-  virtual bool GetIntersectsViewport() = 0;
-
   // Called when a video capture stream or an audio stream is added or removed
   // and used to determine if the process should be backgrounded or not.
   virtual void OnMediaStreamAdded() = 0;
@@ -233,9 +229,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // RenderProcessHostObserver::RenderProcessExited may never be called since
   // Shutdown() will race with child process startup.
   virtual bool Shutdown(int exit_code) = 0;
-
-  // Returns true if shutdown was started by calling |Shutdown()|.
-  virtual bool ShutdownRequested() = 0;
 
   // Try to shut down the associated renderer process as fast as possible. If a
   // non-zero |page_count| value is provided, then a fast shutdown will only
@@ -363,8 +356,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // priority setting mechanism for the process.
   // TODO(pmonette): Make this work well on Android.
   virtual void SetPriorityOverride(base::Process::Priority priority) = 0;
-  virtual bool HasPriorityOverride() = 0;
-  virtual void ClearPriorityOverride() = 0;
 
 
   virtual void PauseSocketManagerForRenderFrameHost(
@@ -374,11 +365,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
 
   // Sets a flag indicating that the process can be fast shutdown.
   virtual void SetSuddenTerminationAllowed(bool allowed) = 0;
-  // Returns how long the child has been idle. The definition of idle
-  // depends on when a derived class calls mark_child_process_activity_time().
-  // This is a rough indicator and its resolution should not be better than
-  // 10 milliseconds.
-  virtual base::TimeDelta GetChildProcessIdleTime() = 0;
 
   // Checks that the given renderer is allowed to request `url`; if not, `url`
   // will be set to "about:blank#blocked".
@@ -498,9 +484,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   virtual void IncrementPendingReuseRefCount() = 0;
   virtual void DecrementPendingReuseRefCount() = 0;
 
-  // Returns the pending reuse ref count.
-  virtual int GetPendingReuseRefCountForTesting() const = 0;
-
   // Sets all the various process lifetime ref counts to zero (e.g., keep alive,
   // worker, etc). Called when the browser context will be destroyed so this
   // RenderProcessHost can immediately die.
@@ -558,10 +541,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // used by MockRenderProcessHost. It isn't meant to be called outside of
   // //content.
   virtual ProcessLock GetProcessLock() const = 0;
-
-  // Returns true if this process is locked to a particular site-specific
-  // ProcessLock.  See the SetProcessLock() call above.
-  virtual bool IsProcessLockedToSiteForTesting() = 0;
 
   // The following several methods are for internal use only, and are only
   // exposed here to support MockRenderProcessHost usage in tests.
@@ -662,9 +641,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // be posted back on the UI thread).
   void PostTaskWhenProcessIsReady(base::OnceClosure task);
 
-  // Forces the renderer process to crash ASAP.
-  virtual void ForceCrash() {}
-
   // Returns a string that contains information useful for debugging
   // crashes related to RenderProcessHost objects staying alive longer than
   // the BrowserContext they are associated with.
@@ -728,12 +704,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   // version above.
   static RenderProcessHost* FromID(int render_process_id);
 
-  // Returns the RenderProcessHost given its renderer's service instance ID,
-  // generated randomly when launching the renderer. Returns nullptr if the
-  // instance does not correspond to a live RenderProcessHost.
-  static RenderProcessHost* FromRendererInstanceId(
-      const base::Token& instance_id);
-
   // Returns true if the process limit is reached. In that case, site instances
   // will be assigned to an existing process host instead of a new one when
   // possible (see MayReuseAndIsSuitable).
@@ -752,11 +722,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
 
   // TODO(siggi): Remove once https://crbug.com/806661 is resolved.
   using AnalyzeHungRendererFunction = void (*)(const base::Process& renderer);
-  static void SetHungRendererAnalysisFunction(
-      AnalyzeHungRendererFunction analyze_hung_renderer);
-
-  // Counts current RenderProcessHost(s), ignoring all spare processes.
-  static int GetCurrentRenderProcessCountForTesting();
 
   // Allows tests to override host interface binding behavior. Any interface
   // binding request which would normally pass through the RPH's internal
@@ -765,8 +730,6 @@ class CONTENT_EXPORT RenderProcessHost : public IPC::Listener,
   using BindHostReceiverInterceptor =
       base::RepeatingCallback<void(ChildProcessId render_process_id,
                                    mojo::GenericPendingReceiver* receiver)>;
-  static void InterceptBindHostReceiverForTesting(
-      BindHostReceiverInterceptor callback);
 };
 
 }  // namespace content

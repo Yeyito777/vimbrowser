@@ -33,7 +33,6 @@ namespace signed_exchange_utils {
 
 namespace {
 constexpr char kLoadResultHistogram[] = "SignedExchange.LoadResult2";
-std::optional<base::Time> g_verification_time_for_testing;
 }  // namespace
 
 void RecordLoadResultHistogram(SignedExchangeLoadResult result) {
@@ -261,14 +260,7 @@ int MakeRequestID() {
 }
 
 base::Time GetVerificationTime() {
-  if (g_verification_time_for_testing)
-    return *g_verification_time_for_testing;
   return base::Time::Now();
-}
-
-void SetVerificationTimeForTesting(
-    std::optional<base::Time> verification_time_for_testing) {
-  g_verification_time_for_testing = verification_time_for_testing;
 }
 
 bool IsCookielessOnlyExchange(const net::HttpResponseHeaders& inner_headers) {

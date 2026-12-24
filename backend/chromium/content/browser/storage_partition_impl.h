@@ -118,18 +118,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   static storage::QuotaClientTypes GenerateQuotaClientTypes(
       uint32_t remove_mask);
 
-  // Forces Storage Service instances to be run in-process.
-  static void ForceInProcessStorageServiceForTesting();
-
-  void OverrideQuotaManagerForTesting(storage::QuotaManager* quota_manager);
-  void OverrideSpecialStoragePolicyForTesting(
-      storage::SpecialStoragePolicy* special_storage_policy);
-  void ShutdownBackgroundSyncContextForTesting();
-  void OverrideBackgroundSyncContextForTesting(
-      BackgroundSyncContextImpl* background_sync_context);
-  void OverrideSharedWorkerServiceForTesting(
-      std::unique_ptr<SharedWorkerServiceImpl> shared_worker_service);
-
   // StoragePartition interface.
   const StoragePartitionConfig& GetConfig() const override;
   const base::FilePath& GetPath() const override;
@@ -156,7 +144,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   LockManager<storage::BucketId>*
   GetLockManager();  // override; TODO: Add to interface
   storage::mojom::IndexedDBControl& GetIndexedDBControl() override;
-  FileSystemAccessEntryFactory* GetFileSystemAccessEntryFactory() override;
   storage::mojom::CacheStorageControl* GetCacheStorageControl() override;
   ServiceWorkerContextWrapper* GetServiceWorkerContext() override;
   DedicatedWorkerServiceImpl* GetDedicatedWorkerService() override;
@@ -165,23 +152,15 @@ class CONTENT_EXPORT StoragePartitionImpl
   DevToolsBackgroundServicesContext* GetDevToolsBackgroundServicesContext()
       override;
   HostZoomMap* GetHostZoomMap() override;
-  HostZoomLevelContext* GetHostZoomLevelContext() override;
   ZoomLevelDelegate* GetZoomLevelDelegate() override;
   PlatformNotificationContextImpl* GetPlatformNotificationContext() override;
-  InterestGroupManager* GetInterestGroupManager() override;
   leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProvider() override;
-  // Use outside content.
-  PrivateAggregationDataModel* GetPrivateAggregationDataModel() override;
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS)
   CdmStorageDataModel* GetCdmStorageDataModel() override;
 #endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
 
-  void DeleteStaleSessionData() override;
-
   void SetProtoDatabaseProvider(
       std::unique_ptr<leveldb_proto::ProtoDatabaseProvider> proto_db_provider)
-      override;
-  leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProviderForTesting()
       override;
   void ClearDataForOrigin(uint32_t remove_mask,
                           const GURL& storage_origin,
@@ -214,20 +193,9 @@ class CONTENT_EXPORT StoragePartitionImpl
   // NetworkContext. Subscribers still build their own document-bound pipes.
   base::CallbackListSubscription OnURLLoaderFactoriesReset(
       base::RepeatingClosure callback);
-  void AddObserver(DataRemovalObserver* observer) override;
-  void RemoveObserver(DataRemovalObserver* observer) override;
-  void FlushNetworkInterfaceForTesting() override;
-  void FlushCertVerifierInterfaceForTesting() override;
-  void WaitForDeletionTasksForTesting() override;
   void SetNetworkContextForTesting(
       mojo::PendingRemote<network::mojom::NetworkContext>
           network_context_remote) override;
-  void OverrideDeleteStaleSessionOnlyCookiesDelayForTesting(
-      const base::TimeDelta& delay) override;
-
-  // TODO(crbug.com/352651664): Consider merging to
-  // `FlushNetworkInterfaceForTesting()` if possible.
-  void FlushNetworkInterfaceOnIOThreadForTesting();
 
   base::WeakPtr<StoragePartitionImpl> GetWeakPtr();
   BroadcastChannelService* GetBroadcastChannelService();
@@ -240,8 +208,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   BucketManager* GetBucketManager();
   QuotaContext* GetQuotaContext();
   // Use inside content.
-  void SetFontAccessManagerForTesting(
-      std::unique_ptr<FontAccessManager> font_access_manager);
   FontAccessManager* GetFontAccessManager();
 
 
@@ -345,8 +311,6 @@ class CONTENT_EXPORT StoragePartitionImpl
 
   // Remove a receiver created by a previous BindDomStorage() call.
   void UnbindDomStorage(mojo::ReceiverId receiver_id);
-
-  auto& dom_storage_receivers_for_testing() { return dom_storage_receivers_; }
 
   std::vector<std::string> cors_exempt_header_list() const {
     return cors_exempt_header_list_;
@@ -619,8 +583,6 @@ class CONTENT_EXPORT StoragePartitionImpl
       const url::Origin& origin,
       const base::UnguessableToken* nonce);
 
-  void DeleteStaleSessionOnlyCookiesAfterDelay();
-
   // The callback for BindLockManager, invoked after bucket info is resolved.
   void CreateLockManagerWithBucketInfo(
       mojo::PendingReceiver<blink::mojom::LockManager> receiver,
@@ -723,8 +685,6 @@ class CONTENT_EXPORT StoragePartitionImpl
   // Track number of running deletion. For test use only.
   int deletion_helpers_running_;
 
-  base::ObserverList<DataRemovalObserver> data_removal_observers_;
-
   // Called when all deletions are done. For test use only.
   base::OnceClosure on_deletion_helpers_done_callback_;
 
@@ -770,11 +730,6 @@ class CONTENT_EXPORT StoragePartitionImpl
 #if DCHECK_IS_ON()
   bool on_browser_context_will_be_destroyed_called_ = false;
 #endif
-
-  // We need to delay deleting stale session cookies until after the cookie db
-  // has initialized, otherwise we will bypass lazy loading and block.
-  // See crbug.com/40285083 for more info.
-  base::TimeDelta delete_stale_session_only_cookies_delay_{base::Minutes(1)};
 
   // Tracks the number of active documents within the same StoragePartition,
   // keyed by NetworkIsolationKeys.

@@ -111,7 +111,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   NavigationEntryImpl* GetLastCommittedEntry() override;
   const NavigationEntryImpl* GetLastCommittedEntry() const override;
   int GetLastCommittedEntryIndex() override;
-  bool CanViewSource() override;
   int GetEntryCount() override;
   NavigationEntryImpl* GetEntryAtIndex(int index) override;
   NavigationEntryImpl* GetEntryAtOffset(int offset) override;
@@ -126,35 +125,21 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   base::WeakPtr<NavigationHandle> LoadURLWithParams(
       const LoadURLParams& params) override;
   void LoadIfNecessary() override;
-  void LoadOriginalRequestURL() override;
-  base::WeakPtr<NavigationHandle> LoadPostCommitErrorPage(
-      RenderFrameHost* render_frame_host,
-      const GURL& url,
-      const std::string& error_page_html) override;
-  void NavigateFrameToErrorPage(RenderFrameHost* render_frame_host,
-                                const GURL& url,
-                                const std::string& error_page_html) override;
   bool CanGoBack() override;
   bool CanGoForward() override;
   bool CanGoToOffset(int offset) override;
-  bool ShouldEnableBackButton() override;
-  bool ShouldEnableForwardButton() override;
   WeakNavigationHandleVector GoBack() override;
   WeakNavigationHandleVector GoForward() override;
   WeakNavigationHandleVector GoToIndex(int index) override;
-  void GoToOffset(int offset) override;
   bool RemoveEntryAtIndex(int index) override;
   void PruneForwardEntries() override;
-  const SessionStorageNamespaceMap& GetSessionStorageNamespaceMap() override;
   SessionStorageNamespace* GetDefaultSessionStorageNamespace() override;
-  bool NeedsReload() override;
   void SetNeedsReload() override;
   void CancelPendingReload() override;
   void ContinuePendingReload() override;
   bool IsInitialNavigation() override;
   bool IsInitialBlankNavigation() override;
   void Reload(ReloadType reload_type, bool check_for_repost) override;
-  void NotifyEntryChanged(NavigationEntry* entry) override;
   void CopyStateFrom(NavigationController* source, bool needs_reload) override;
   bool CanPruneAllButLastCommitted() override;
   void PruneAllButLastCommitted() override;
@@ -169,13 +154,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   // what this means.
   void CreateInitialEntry();
 
-#if BUILDFLAG(IS_ANDROID)
-  // Gets the `NavigationEntryScreenshotCache` for this `NavigationController`.
-  // Due to MPArch there can be multiple `FrameTree`s within a single tab. This
-  // should only be called for the primary FrameTree.  This cache is
-  // lazy-initialized when this method is first called.
-  NavigationEntryScreenshotCache* GetNavigationEntryScreenshotCache();
-#endif  // BUILDFLAG(IS_ANDROID)
 
   // Starts a navigation in a newly created subframe as part of a history
   // navigation. Returns true if the history navigation could start, false
@@ -204,20 +182,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
                                   soft_navigation_heuristics_task_id,
                               base::TimeTicks actual_navigation_start);
 
-  // A variation of `NavigationController::GoToIndex()`, that also returns all
-  // the created `NavigationRequest`s. If no navigation request is created, the
-  // vector is empty.
-  std::vector<base::WeakPtr<NavigationRequest>> GoToIndexAndReturnAllRequests(
-      int index);
-
-#if BUILDFLAG(IS_ANDROID)
-  // The difference between (Can)GoToOffsetWithSkipping and
-  // (Can)GoToOffset/(Can)GoToOffsetInSandboxedFrame is that this respects the
-  // history manipulation intervention and will exclude skippable entries.
-  // These should only be used for browser-initiated navigaitons.
-  bool CanGoToOffsetWithSkipping(int offset);
-  void GoToOffsetWithSkipping(int offset);
-#endif
 
   // Called when a document requests a navigation through a
   // RenderFrameProxyHost.
@@ -400,14 +364,7 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
 
   SSLManager* ssl_manager() { return &ssl_manager_; }
 
-  // Maximum number of entries before we start removing entries from the front.
-  static void set_max_entry_count_for_testing(size_t max_entry_count) {
-    max_entry_count_for_testing_ = max_entry_count;
-  }
   static size_t max_entry_count();
-
-  void SetGetTimestampCallbackForTest(
-      const base::RepeatingCallback<base::Time()>& get_timestamp_callback);
 
   // Discards only the pending entry. |was_failure| should be set if the pending
   // entry is being discarded because it failed to load.
@@ -419,10 +376,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
 
 // Returns true if the string corresponds to a valid data URL, false
 // otherwise.
-#if BUILDFLAG(IS_ANDROID)
-  static bool ValidateDataURLAsString(
-      const scoped_refptr<const base::RefCountedString>& data_url_as_string);
-#endif
 
   // Invoked when a user activation occurs within the page, so that relevant
   // entries can be updated as needed.
@@ -480,14 +433,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   // Returns whether the last NavigationEntry encountered a post-commit error.
   bool has_post_commit_error_entry() const {
     return entry_replaced_by_post_commit_error_ != nullptr;
-  }
-
-  // Whether the current call stack includes NavigateToPendingEntry, to avoid
-  // re-entrant calls to NavigateToPendingEntry.
-  // TODO(crbug.com/40841494): Don't expose this once we figure out the
-  // root cause for the navigation re-entrancy case in the linked bug.
-  bool in_navigate_to_pending_entry() const {
-    return in_navigate_to_pending_entry_;
   }
 
   // Whether to maintain a session history with just one entry.
@@ -931,17 +876,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   // entry exists.
   std::optional<int> GetIndexForGoForwardWithSkipping(int from_index);
 
-#if BUILDFLAG(IS_ANDROID)
-  // Helper used by CanGoToOffsetWithSkipping()` and GoToOffsetWithSkipping().
-  //
-  // Returns the index of the entry at the specified `offset` from the current
-  // entry, skipping entries that are marked to be skipped on back/forward UI
-  // (e.g., due to the history manipulation intervention).
-  //
-  // Returns std::nullopt if the offset cannot be traversed (e.g., if there are
-  // not enough non-skippable entries).
-  std::optional<int> GetIndexForOffsetWithSkipping(int offset);
-#endif
 
   // History Manipulation intervention:
   // The previous document that started this navigation needs to be skipped in
@@ -1059,21 +993,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
       FrameNavigationEntry* target_entry,
       const std::string& navigation_api_key);
 
-  // Creates a NavigationRequest to use for browser-initiated error page
-  // navigations. When the request is started, it will navigate the
-  // FrameTreeNode corresponding to |render_frame_host_impl| to an error page,
-  // with |url| as the URL and |error_page_html| as the content. If
-  // |is_post_commit_error_page| is true, the entire NavigationEntry will be
-  // temporarily replaced when the navigation completes, otherwise it will be
-  // fully replaced. See |NavigationController::LoadPostCommitErrorPage()| and
-  // |NavigationControllerImpl::NavigateFrameToErrorPage()| for more details on
-  // this distinction.
-  std::unique_ptr<NavigationRequest> CreateNavigationRequestForErrorPage(
-      RenderFrameHostImpl* render_frame_host_impl,
-      const GURL& url,
-      const std::string& error_page_html,
-      bool is_post_commit_error_page);
-
   // Finds the target FrameTreeNode for navigation. Returns the node specified
   // by |params| via ID or name, or the root node if none specified.
   FrameTreeNode* GetTargetFrameTreeNodeForNavigation(
@@ -1179,10 +1098,6 @@ class CONTENT_EXPORT NavigationControllerImpl : public NavigationController {
   BackForwardCacheImpl back_forward_cache_;
 
 #if BUILDFLAG(IS_ANDROID)
-  // Stores captured screenshots for this `NavigationController`. The
-  // screenshots are used to present the user with the previews of the
-  // previously visited pages when the back/forward navigations occur.
-  std::unique_ptr<NavigationEntryScreenshotCache> nav_entry_screenshot_cache_;
 #endif  // BUILDFLAG(IS_ANDROID)
 
   // Holds the entry that was committed at the time an error page was triggered

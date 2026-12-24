@@ -56,13 +56,7 @@ class CONTENT_EXPORT BrowsingDataFilterBuilderImpl
       override;
   Mode GetMode() override;
   const std::set<url::Origin>& GetOrigins() const override;
-  const std::set<std::string>& GetRegisterableDomains() const override;
   std::unique_ptr<BrowsingDataFilterBuilder> Copy() override;
-
-  OriginMatchingMode GetOriginModeForTesting() const;
-
-  const net::CookiePartitionKeyCollection&
-  GetCookiePartitionKeyCollectionForTesting() const;
 
  private:
   bool IsEqual(const BrowsingDataFilterBuilder& other) const override;

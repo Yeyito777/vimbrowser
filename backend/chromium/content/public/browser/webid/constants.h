@@ -18,7 +18,6 @@ inline constexpr char kAccountPictureKey[] = "picture";
 inline constexpr char kAccountApprovedClientsKey[] = "approved_clients";
 inline constexpr char kHintsKey[] = "login_hints";
 inline constexpr char kDomainHintsKey[] = "domain_hints";
-inline constexpr char kLabelsKey[] = "labels";
 inline constexpr char kLabelHintsKey[] = "label_hints";
 }  // namespace content::webid
 

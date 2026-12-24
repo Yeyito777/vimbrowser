@@ -48,13 +48,6 @@ class CONTENT_EXPORT PrefetchURLLoaderServiceContext final
       mojo::PendingRemote<network::mojom::URLLoaderClient> client,
       const net::MutableNetworkTrafficAnnotationTag& traffic_annotation);
 
-  // Register a callback that is fired right before a prefetch load is started
-  // by this service.
-  void RegisterPrefetchLoaderCallbackForTest(
-      const base::RepeatingClosure& prefetch_load_callback) {
-    prefetch_load_callback_for_testing_ = prefetch_load_callback;
-  }
-
   void SetAcceptLanguages(const std::string& accept_langs) {
     accept_langs_ = accept_langs;
   }
@@ -100,8 +93,6 @@ class CONTENT_EXPORT PrefetchURLLoaderServiceContext final
   // Used in the IO thread.
   mojo::Receiver<blink::mojom::RendererPreferenceWatcher>
       preference_watcher_receiver_{this};
-
-  base::RepeatingClosure prefetch_load_callback_for_testing_;
 
   std::string accept_langs_;
 };

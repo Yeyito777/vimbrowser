@@ -22,24 +22,9 @@ gfx::NativeWindow WebContentsViewDelegate::GetNativeWindow() {
   return gfx::NativeWindow();
 }
 
-WebDragDestDelegate* WebContentsViewDelegate::GetDragDestDelegate() {
-  return nullptr;
-}
-
 void WebContentsViewDelegate::ShowContextMenu(
     RenderFrameHost& render_frame_host,
     const ContextMenuParams& params) {}
-
-void WebContentsViewDelegate::DismissContextMenu() {}
-
-void WebContentsViewDelegate::ExecuteCommandForTesting(int command_id,
-                                                       int event_flags) {
-  NOTREACHED();
-}
-
-bool WebContentsViewDelegate::IsContextMenuShowingForTesting() {
-  return false;
-}
 
 void WebContentsViewDelegate::StoreFocus() {
 }
@@ -70,13 +55,5 @@ void WebContentsViewDelegate::OnPerformingDrop(
   return std::move(callback).Run(drop_data);
 }
 
-void WebContentsViewDelegate::WebContentsDragEnded() {}
-
-#if BUILDFLAG(IS_ANDROID)
-bool WebContentsViewDelegate::ShouldShowBlurTransitionAnimation(
-    NavigationHandle* navigation_handle) {
-  return false;
-}
-#endif
 
 }  // namespace content

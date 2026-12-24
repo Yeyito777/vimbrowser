@@ -109,10 +109,6 @@ class NavigationTransitionData {
   NavigationTransitionData(const NavigationTransitionData&) = delete;
   NavigationTransitionData& operator=(const NavigationTransitionData&) = delete;
 
-  void SetSameDocumentNavigationEntryScreenshotToken(
-      const std::optional<blink::SameDocNavigationScreenshotDestinationToken>&
-          token);
-
   const std::optional<blink::SameDocNavigationScreenshotDestinationToken>&
   same_document_navigation_entry_screenshot_token() const {
     return same_document_navigation_entry_screenshot_token_;
@@ -122,24 +118,12 @@ class NavigationTransitionData {
   constexpr static UniqueId kInvalidId = UniqueId(-1);
   UniqueId unique_id() const { return unique_id_; }
 
-  void set_is_copied_from_embedder(bool is_copied_from_embedder) {
-    is_copied_from_embedder_ = is_copied_from_embedder;
-  }
-  bool is_copied_from_embedder() const { return is_copied_from_embedder_; }
-
   void set_cache_hit_or_miss_reason(
       std::optional<CacheHitOrMissReason> cache_hit_or_miss_reason) {
     cache_hit_or_miss_reason_ = cache_hit_or_miss_reason;
   }
   std::optional<CacheHitOrMissReason> cache_hit_or_miss_reason() const {
     return cache_hit_or_miss_reason_;
-  }
-
-  int copy_output_request_sequence() const {
-    return copy_output_request_sequence_number_;
-  }
-  void increment_copy_output_request_sequence() {
-    ++copy_output_request_sequence_number_;
   }
 
   const SkBitmap& favicon() const { return favicon_; }
@@ -155,9 +139,6 @@ class NavigationTransitionData {
   // behavior.
   const UniqueId unique_id_;
 
-  // Whether this screenshot is supplied by the embedder.
-  bool is_copied_from_embedder_ = false;
-
   // Used to map a screenshot for the last frame of this navigation entry
   // captured in Viz and sent back to the browser process. The token is set when
   // `DidCommitSameDocumentNavigation` is received in the browser process from
@@ -165,12 +146,6 @@ class NavigationTransitionData {
   // the browser process from Viz.
   std::optional<blink::SameDocNavigationScreenshotDestinationToken>
       same_document_navigation_entry_screenshot_token_;
-
-  // Tracks copy output requests sent for this navigation entry. The embedder
-  // increments this number when the entry is committed so that the results of
-  // stale copy output requests will be ignored, preventing them from
-  // interfering with future requests.
-  int copy_output_request_sequence_number_ = 0;
 
   // TODO(https://crbug.com/40262175): We might want to move the
   // `NavigationEntryScreenshot` here as well when we make the screenshot

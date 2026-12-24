@@ -65,22 +65,6 @@ struct CONTENT_EXPORT ContentMainParams {
   STACK_ALLOCATED_IGNORE("https://crbug.com/1424190")
   base::apple::ScopedNSAutoreleasePool* autorelease_pool = nullptr;
 #endif
-
-  // Returns a copy of this ContentMainParams without the move-only data
-  // (which is expected to be null when calling this). Used by the TestLauncher
-  // to launch main multiple times under the same conditions.
-  ContentMainParams ShallowCopyForTesting() const {
-    ContentMainParams copy(delegate);
-    copy.argc = argc;
-    copy.argv = argv;
-    DCHECK(!ui_task);
-    DCHECK(!created_main_parts_closure);
-    copy.minimal_browser_mode = minimal_browser_mode;
-#if BUILDFLAG(IS_MAC)
-    copy.autorelease_pool = autorelease_pool;
-#endif
-    return copy;
-  }
 };
 
 // Split RunContentProcess() into separate stages.

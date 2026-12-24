@@ -347,16 +347,6 @@ bool RendererBlinkPlatformImpl::ShouldUseCodeCacheWithHashing(
       request_url);
 }
 
-bool RendererBlinkPlatformImpl::IsolateStartsInBackground() {
-  if (auto* renderer = GetContentClient()->renderer()) {
-    // Isolates start in the background if we do not handle hidden/visibility
-    // changes for this process. See `RenderThreadImpl::OnRendererHidden` and
-    // `RenderThreadImpl::OnRendererVisible`.
-    return !renderer->RunIdleHandlerWhenWidgetsHidden();
-  }
-  return BlinkPlatformImpl::IsolateStartsInBackground();
-}
-
 WebString RendererBlinkPlatformImpl::DefaultLocale() {
   return WebString::FromASCII(RenderThread::Get()->GetLocale());
 }
@@ -837,12 +827,6 @@ void RendererBlinkPlatformImpl::DidStartWorkerThread() {
 
 void RendererBlinkPlatformImpl::WillStopWorkerThread() {
   WorkerThreadRegistry::Instance()->WillStopCurrentWorkerThread();
-}
-
-void RendererBlinkPlatformImpl::WorkerContextCreated(
-    const v8::Local<v8::Context>& worker) {
-  GetContentClient()->renderer()->DidInitializeWorkerContextOnWorkerThread(
-      worker);
 }
 
 bool RendererBlinkPlatformImpl::AllowScriptExtensionForServiceWorker(

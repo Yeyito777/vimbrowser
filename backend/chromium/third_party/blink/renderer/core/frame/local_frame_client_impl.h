@@ -69,7 +69,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
   // parsing begins.
   void DispatchDidClearWindowObjectInMainWorld(LocalDOMWindow*) override;
   void DocumentElementAvailable() override;
-  void RunScriptsAtDocumentElementAvailable() override;
   void RunScriptsAtDocumentReady(bool document_is_empty) override;
   void RunScriptsAtDocumentIdle() override;
 

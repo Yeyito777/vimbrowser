@@ -89,10 +89,6 @@ bool RenderWidgetHostDelegate::IsFullscreen() {
   return false;
 }
 
-bool RenderWidgetHostDelegate::ShouldShowStaleContentOnEviction() {
-  return false;
-}
-
 blink::mojom::DisplayMode RenderWidgetHostDelegate::GetDisplayMode() const {
   return blink::mojom::DisplayMode::kBrowser;
 }
@@ -133,10 +129,6 @@ bool RenderWidgetHostDelegate::RequestKeyboardLock(RenderWidgetHostImpl* host,
   return false;
 }
 
-RenderWidgetHostImpl* RenderWidgetHostDelegate::GetKeyboardLockWidget() {
-  return nullptr;
-}
-
 TextInputManager* RenderWidgetHostDelegate::GetTextInputManager() {
   return nullptr;
 }
@@ -153,10 +145,6 @@ bool RenderWidgetHostDelegate::IsWidgetForPrimaryMainFrame(
 gfx::mojom::DelegatedInkPointRenderer*
 RenderWidgetHostDelegate::GetDelegatedInkRenderer(ui::Compositor* compositor) {
   return nullptr;
-}
-
-ukm::SourceId RenderWidgetHostDelegate::GetCurrentPageUkmSourceId() {
-  return ukm::kInvalidSourceId;
 }
 
 bool RenderWidgetHostDelegate::IsShowingContextMenuOnPage() const {

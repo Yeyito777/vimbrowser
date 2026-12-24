@@ -33,10 +33,6 @@ bool IsBackForwardCacheEnabled() {
   return true;
 }
 
-bool CanCrossSiteNavigationsProactivelySwapBrowsingInstances() {
-  return IsBackForwardCacheEnabled();
-}
-
 bool ShouldUseDefaultSiteInstanceGroup() {
   return GetContentClient()->ShouldAllowDefaultSiteInstanceGroup();
 }

@@ -322,14 +322,6 @@ bool BtmDatabase::CheckDBInit() {
   return true;
 }
 
-bool BtmDatabase::ExecuteSqlForTesting(const base::cstring_view sql) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CheckDBInit()) {
-    return false;
-  }
-  return db_->ExecuteScriptForTesting(sql);  // IN-TEST
-}
-
 bool BtmDatabase::Write(const std::string& site,
                         const TimestampRange& user_activation_times,
                         const TimestampRange& bounce_times,
@@ -449,38 +441,6 @@ std::optional<StateValue> BtmDatabase::Read(const std::string& site) {
 
   return StateValue{user_activation_times, bounce_times,
                     web_authn_assertion_times};
-}
-
-std::vector<std::string> BtmDatabase::GetAllSitesForTesting(
-    BtmDatabaseTable table) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CheckDBInit()) {
-    return {};
-  }
-
-  std::vector<std::string> sites;
-
-  if (table == BtmDatabaseTable::kBounces) {
-    static constexpr char kReadBounceTableSqlStr[] = "SELECT site FROM bounces";
-    DCHECK(db_->IsSQLValid(kReadBounceTableSqlStr));
-    sql::Statement s_bounces(
-        db_->GetCachedStatement(SQL_FROM_HERE, kReadBounceTableSqlStr));
-    while (s_bounces.Step()) {
-      sites.push_back(s_bounces.ColumnString(0));
-    }
-  } else if (table == BtmDatabaseTable::kPopups) {
-    static constexpr char kReadPopupTableSqlStr[] =
-        "SELECT opener_site,popup_site FROM popups";
-    DCHECK(db_->IsSQLValid(kReadPopupTableSqlStr));
-    sql::Statement s_popups(
-        db_->GetCachedStatement(SQL_FROM_HERE, kReadPopupTableSqlStr));
-    while (s_popups.Step()) {
-      sites.push_back(s_popups.ColumnString(0));
-      sites.push_back(s_popups.ColumnString(1));
-    }
-  }
-
-  return sites;
 }
 
 std::vector<std::string> BtmDatabase::GetSitesThatBounced(
@@ -1149,53 +1109,6 @@ size_t BtmDatabase::GarbageCollectOldest(const BtmDatabaseTable table,
   // This should never be called - both BtmDatabaseTable types are handled and
   // return above.
   return false;
-}
-
-std::vector<std::string> BtmDatabase::GetGarbageCollectOldestSitesForTesting(
-    BtmDatabaseTable table) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!CheckDBInit()) {
-    return {};
-  }
-
-  std::vector<std::string> sites;
-  if (table == BtmDatabaseTable::kBounces) {
-    static constexpr char kReadSql[] =  // clang-format off
-    "SELECT site FROM bounces "
-    "ORDER BY "
-      "MAX("
-        "COALESCE("
-          "last_user_activation_time,"
-          "last_web_authn_assertion_time"
-        "),"
-        "COALESCE("
-          "last_web_authn_assertion_time,"
-          "last_user_activation_time"
-        ")"
-      ") ASC,"
-      "last_user_activation_time ASC,"
-      "last_web_authn_assertion_time ASC";
-    // clang-format on
-    DCHECK(db_->IsSQLValid(kReadSql));
-
-    sql::Statement statement(db_->GetCachedStatement(SQL_FROM_HERE, kReadSql));
-    while (statement.Step()) {
-      sites.push_back(statement.ColumnString(0));
-    }
-  } else if (table == BtmDatabaseTable::kPopups) {
-    static constexpr char kReadSql[] =
-        "SELECT opener_site,popup_site "
-        "FROM popups "
-        "ORDER BY last_popup_time ASC";
-    DCHECK(db_->IsSQLValid(kReadSql));
-
-    sql::Statement statement(db_->GetCachedStatement(SQL_FROM_HERE, kReadSql));
-    while (statement.Step()) {
-      sites.push_back(statement.ColumnString(0));
-    }
-  }
-
-  return sites;
 }
 
 bool BtmDatabase::SetConfigValue(std::string_view key, int64_t value) {

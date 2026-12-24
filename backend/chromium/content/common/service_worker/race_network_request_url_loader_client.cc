@@ -786,51 +786,6 @@ void ServiceWorkerRaceNetworkRequestURLLoaderClient::CancelWriteData(
   }
 }
 
-ServiceWorkerRaceNetworkRequestURLLoaderClient::MojoResultForUMA
-ServiceWorkerRaceNetworkRequestURLLoaderClient::ConvertMojoResultForUMA(
-    MojoResult mojo_result) {
-  switch (mojo_result) {
-    case MOJO_RESULT_OK:
-      return MojoResultForUMA::MOJO_RESULT_OK;
-    case MOJO_RESULT_CANCELLED:
-      return MojoResultForUMA::MOJO_RESULT_CANCELLED;
-    case MOJO_RESULT_UNKNOWN:
-      return MojoResultForUMA::MOJO_RESULT_UNKNOWN;
-    case MOJO_RESULT_INVALID_ARGUMENT:
-      return MojoResultForUMA::MOJO_RESULT_INVALID_ARGUMENT;
-    case MOJO_RESULT_DEADLINE_EXCEEDED:
-      return MojoResultForUMA::MOJO_RESULT_DEADLINE_EXCEEDED;
-    case MOJO_RESULT_NOT_FOUND:
-      return MojoResultForUMA::MOJO_RESULT_NOT_FOUND;
-    case MOJO_RESULT_ALREADY_EXISTS:
-      return MojoResultForUMA::MOJO_RESULT_ALREADY_EXISTS;
-    case MOJO_RESULT_PERMISSION_DENIED:
-      return MojoResultForUMA::MOJO_RESULT_PERMISSION_DENIED;
-    case MOJO_RESULT_RESOURCE_EXHAUSTED:
-      return MojoResultForUMA::MOJO_RESULT_RESOURCE_EXHAUSTED;
-    case MOJO_RESULT_FAILED_PRECONDITION:
-      return MojoResultForUMA::MOJO_RESULT_FAILED_PRECONDITION;
-    case MOJO_RESULT_ABORTED:
-      return MojoResultForUMA::MOJO_RESULT_ABORTED;
-    case MOJO_RESULT_OUT_OF_RANGE:
-      return MojoResultForUMA::MOJO_RESULT_OUT_OF_RANGE;
-    case MOJO_RESULT_UNIMPLEMENTED:
-      return MojoResultForUMA::MOJO_RESULT_UNIMPLEMENTED;
-    case MOJO_RESULT_INTERNAL:
-      return MojoResultForUMA::MOJO_RESULT_INTERNAL;
-    case MOJO_RESULT_UNAVAILABLE:
-      return MojoResultForUMA::MOJO_RESULT_UNAVAILABLE;
-    case MOJO_RESULT_DATA_LOSS:
-      return MojoResultForUMA::MOJO_RESULT_DATA_LOSS;
-    case MOJO_RESULT_BUSY:
-      return MojoResultForUMA::MOJO_RESULT_BUSY;
-    case MOJO_RESULT_SHOULD_WAIT:
-      return MojoResultForUMA::MOJO_RESULT_SHOULD_WAIT;
-    default:
-      NOTREACHED();
-  }
-}
-
 void ServiceWorkerRaceNetworkRequestURLLoaderClient::
     RecordDataTransferCompletionResult() {
   CHECK(simple_buffer_manager_.has_value());

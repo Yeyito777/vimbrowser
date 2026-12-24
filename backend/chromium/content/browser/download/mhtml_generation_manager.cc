@@ -150,10 +150,6 @@ class MHTMLGenerationManager::Job {
   // or an error occurred while creating a new file.
   void OnFinished(const CloseFileResult& result);
 
-  // Notifies Job of frame write completion and sends request to next render
-  // frame if the response was blocked by the write operation.
-  void DoneWritingToDisk(mojom::MhtmlSaveStatus save_status);
-
   // Called when the message pipe to the renderer is disconnected.
   void OnConnectionError();
 
@@ -364,19 +360,6 @@ mojom::MhtmlSaveStatus MHTMLGenerationManager::Job::SendToNextRenderFrame() {
                     perfetto::Track::FromPointer(this), "frame tree node id",
                     frame_tree_node_id_of_busy_frame_);
   return mojom::MhtmlSaveStatus::kSuccess;
-}
-
-void MHTMLGenerationManager::Job::DoneWritingToDisk(
-    mojom::MhtmlSaveStatus save_status) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // If the Job has prematurely finalized and marked as finished, make this
-  // response no-op.
-  if (is_finished_)
-    return;
-
-  waiting_on_data_streaming_ = false;
-  MaybeSendToNextRenderFrame(save_status);
 }
 
 void MHTMLGenerationManager::Job::OnConnectionError() {

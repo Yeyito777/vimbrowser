@@ -161,12 +161,6 @@ class CONTENT_EXPORT CookieStoreManager
       base::span<const std::unique_ptr<CookieChangeSubscription>>
           subscriptions);
 
-  // Sends a cookie change to interested service workers.
-  //
-  // Must only be called after the on-disk subscription data is successfully
-  // loaded.
-  void DispatchCookieChange(const net::CookieChangeInfo& change);
-
   // Sends a cookie change event to one service worker.
   void DispatchChangeEvent(
       scoped_refptr<ServiceWorkerRegistration> registration,
