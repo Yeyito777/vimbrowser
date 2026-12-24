@@ -597,9 +597,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
   GetActiveTopLevelDocumentsInBrowsingContextGroup(
       RenderFrameHostImpl* render_frame_host);
 
-  // The load progress for the main frame was changed.
-  virtual void DidChangeLoadProgressForMainFrame(RenderFrameHostImpl* source) {}
-
   // Document load in |render_frame_host| failed.
   virtual void DidFailLoadWithError(RenderFrameHostImpl* render_frame_host,
                                     const GURL& url,

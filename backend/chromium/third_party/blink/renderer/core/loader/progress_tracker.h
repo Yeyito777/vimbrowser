@@ -49,9 +49,8 @@ struct ProgressItem {
   int64_t estimated_length = 0;
 };
 
-// FIXME: This is only used on Android. Android is the only Chrome
-// browser which shows a progress bar during loading.
-// We should find a better way for Android to get this data and remove this!
+// Estimates how much of the frame has loaded, for accessibility, and tells
+// the frame client when loading starts and stops.
 class CORE_EXPORT ProgressTracker final
     : public GarbageCollected<ProgressTracker> {
  public:
@@ -82,15 +81,12 @@ class CORE_EXPORT ProgressTracker final
                           int64_t bytes_received,
                           int64_t estimated_length);
 
-  void MaybeSendProgress();
-  void SendFinalProgress();
+  void UpdateProgress();
   void Reset();
 
   bool HaveParsedAndPainted();
 
   Member<LocalFrame> frame_;
-  double last_notified_progress_value_;
-  double last_notified_progress_time_;
   bool finished_parsing_;
   bool did_first_contentful_paint_;
   double progress_value_;

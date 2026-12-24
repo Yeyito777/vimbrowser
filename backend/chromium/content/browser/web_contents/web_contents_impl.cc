@@ -1748,12 +1748,6 @@ bool WebContentsImpl::IsLoading() {
       /*exclude_ad_subframes=*/false);
 }
 
-double WebContentsImpl::GetLoadProgress() {
-  // TODO(crbug.com/40177943): Make this MPArch friendly considering primary
-  // frame tree and its descendants.
-  return primary_frame_tree_.GetLoadProgress();
-}
-
 bool WebContentsImpl::ShouldShowLoadingUI() {
   return primary_frame_tree_.GetLoadingState() ==
          LoadingState::LOADING_UI_REQUESTED;
@@ -5306,7 +5300,6 @@ void WebContentsImpl::DidNavigateMainFramePostCommit(
     }
     OnThemeColorChanged(page);
     OnBackgroundColorChanged(page);
-    DidInferColorScheme(page);
     AXTreeIDForMainFrameHasChanged();
   }
 }
@@ -5381,26 +5374,6 @@ void WebContentsImpl::OnBackgroundColorChanged(PageImpl& page) {
     if (auto* view = GetRenderWidgetHostView()) {
       static_cast<RenderWidgetHostViewBase*>(view)->SetContentBackgroundColor(
           page.background_color().value());
-    }
-  }
-}
-
-void WebContentsImpl::DidInferColorScheme(PageImpl& page) {
-  // If the page is primary, notify embedders that the current inferred color
-  // scheme for this WebContents has changed.
-  if (page.IsPrimary()) {
-    observers_.NotifyObservers(&WebContentsObserver::InferredColorSchemeUpdated,
-                               page.inferred_color_scheme());
-    if (page.inferred_color_scheme().has_value()) {
-      bool dark = page.inferred_color_scheme().value() ==
-                  blink::mojom::PreferredColorScheme::kDark;
-      base::UmaHistogramBoolean("Power.DarkMode.InferredDarkPageColorScheme",
-                                dark);
-      if (web_preferences_ && web_preferences_->preferred_color_scheme ==
-                                  blink::mojom::PreferredColorScheme::kDark) {
-        base::UmaHistogramBoolean(
-            "Power.DarkMode.DarkColorScheme.InferredDarkPageColorScheme", dark);
-      }
     }
   }
 }
@@ -5926,23 +5899,6 @@ NavigationEntry* WebContentsImpl::GetNavigationEntryForTitle() {
   }
 
   return entry;
-}
-
-void WebContentsImpl::SendChangeLoadProgress() {
-  OPTIONAL_TRACE_EVENT1("content", "WebContentsImpl::SendChangeLoadProgress",
-                        "load_progress", GetLoadProgress());
-  loading_last_progress_update_ = base::TimeTicks::Now();
-
-  SCOPED_UMA_HISTOGRAM_TIMER("WebContentsObserver.LoadProgressChanged");
-  observers_.NotifyObservers(&WebContentsObserver::LoadProgressChanged,
-                             GetLoadProgress());
-}
-
-void WebContentsImpl::ResetLoadProgressState() {
-  OPTIONAL_TRACE_EVENT0("content", "WebContentsImpl::ResetLoadProgressState");
-  GetPrimaryPage().set_load_progress(0.0);
-  loading_weak_factory_.InvalidateWeakPtrs();
-  loading_last_progress_update_ = base::TimeTicks();
 }
 
 // Notifies the RenderWidgetHost instance about the fact that the page is
@@ -6521,12 +6477,6 @@ void WebContentsImpl::RenderViewTerminated(RenderViewHost* rvh,
 
   audio_stream_monitor_.RenderProcessGone(rvh_impl->GetProcess()->GetID());
 
-  // Reset the loading progress. TODO(avi): What does it mean to have a
-  // "renderer crash" when there is more than one renderer process serving a
-  // webpage? Once this function is called at a more granular frame level, we
-  // probably will need to more granularly reset the state here.
-  ResetLoadProgressState();
-
   SetPrimaryMainFrameProcessStatus(status, error_code);
 
   TRACE_EVENT0(
@@ -6707,64 +6657,6 @@ void WebContentsImpl::RecursivelyConstructAXTree(
 
   for (ui::AXNode* child : node->GetAllChildren()) {
     RecursivelyConstructAXTree(child, nodes);
-  }
-}
-
-void WebContentsImpl::DidChangeLoadProgressForMainFrame(
-    RenderFrameHostImpl* render_frame_host) {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::DidChangeLoadProgressForMainFrame");
-  if (IsBeingDestroyed() ||
-      render_frame_host->frame_tree()->IsBeingDestroyed()) {
-    return;
-  }
-
-  DCHECK(render_frame_host->is_main_frame());
-  if (!render_frame_host->IsOutermostMainFrame()) {
-    // If this main frame isn't an outermost main frame but an embedded
-    // main frame then return. i.e. a fenced frame.
-    return;
-  }
-
-  if (render_frame_host->IsInPrimaryMainFrame()) {
-    double load_progress = GetLoadProgress();
-
-    // The delegate is notified immediately for the first and last updates.
-    // Also, since the message loop may be pretty busy when a page is loaded, it
-    // might not execute a posted task in a timely manner so the progress report
-    // is sent immediately if enough time has passed.
-    base::TimeDelta min_delay = minimum_delay_between_loading_updates_ms_;
-    bool delay_elapsed =
-        loading_last_progress_update_.is_null() ||
-        base::TimeTicks::Now() - loading_last_progress_update_ > min_delay;
-
-    if (load_progress == 0.0 || load_progress == 1.0 || delay_elapsed) {
-      // If there is a pending task to send progress, it is now obsolete.
-      loading_weak_factory_.InvalidateWeakPtrs();
-
-      // Notify the load progress change.
-      SendChangeLoadProgress();
-
-      // Clean-up the states if needed.
-      if (load_progress == 1.0) {
-        ResetLoadProgressState();
-      }
-      return;
-    }
-
-    if (loading_weak_factory_.HasWeakPtrs()) {
-      return;
-    }
-
-    if (min_delay == base::Milliseconds(0)) {
-      SendChangeLoadProgress();
-    } else {
-      base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
-          FROM_HERE,
-          base::BindOnce(&WebContentsImpl::SendChangeLoadProgress,
-                         loading_weak_factory_.GetWeakPtr()),
-          min_delay);
-    }
   }
 }
 

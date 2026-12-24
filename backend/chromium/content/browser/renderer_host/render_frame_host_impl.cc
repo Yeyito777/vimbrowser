@@ -6784,13 +6784,6 @@ void RenderFrameHostImpl::UpdateApplicationTitle(
   delegate_->UpdateApplicationTitle(this, application_title);
 }
 
-void RenderFrameHostImpl::DidInferColorScheme(
-    blink::mojom::PreferredColorScheme color_scheme) {
-  if (is_main_frame()) {
-    GetPage().DidInferColorScheme(color_scheme);
-  }
-}
-
 void RenderFrameHostImpl::OnFirstContentfulPaint(base::TimeDelta duration) {
   GetPage().SetFirstContentfulPaintInMainDocumentDuration(duration);
   NotifyFirstContentfulPaint();
@@ -6997,20 +6990,6 @@ void RenderFrameHostImpl::DidBlockNavigation(
 
   delegate_->OnDidBlockNavigation(validated_blocked_url, GetLastCommittedURL(),
                                   reason);
-}
-
-void RenderFrameHostImpl::DidChangeLoadProgress(double load_progress) {
-  if (!is_main_frame()) {
-    return;
-  }
-
-  if (load_progress < GetPage().load_progress()) {
-    return;
-  }
-
-  GetPage().set_load_progress(load_progress);
-
-  delegate_->DidChangeLoadProgressForMainFrame(this);
 }
 
 void RenderFrameHostImpl::DidFinishLoad(const GURL& validated_url) {

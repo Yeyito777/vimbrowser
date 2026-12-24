@@ -25,7 +25,6 @@
 #include "services/network/public/mojom/fetch_api.mojom-forward.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
-#include "third_party/blink/public/mojom/css/preferred_color_scheme.mojom.h"
 #include "third_party/blink/public/mojom/devtools/console_message.mojom.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom-forward.h"
 #include "third_party/blink/public/mojom/frame/lifecycle.mojom.h"
@@ -368,10 +367,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
   virtual void DidStartLoading() {}
   virtual void DidStopLoading() {}
 
-  // The page has made some progress loading. |progress| is a value between 0.0
-  // (nothing loaded) to 1.0 (page fully loaded).
-  virtual void LoadProgressChanged(double progress) {}
-
   // This method is invoked once the window.document element of the primary main
   // frame's current document (i.e., |render_frame_host|) is ready. This happens
   // when the document's main HTML resource has finished parsing. Here
@@ -530,12 +525,6 @@ class CONTENT_EXPORT WebContentsObserver : public base::CheckedObserver {
 
   // Invoked when the primary main frame changes size.
   virtual void PrimaryMainFrameWasResized(bool width_changed) {}
-
-  // Invoked when the color scheme of the primary main document of the
-  // WebContents is updated (either because the primary main document's color
-  // has been inferred or the primary main document has changed).
-  virtual void InferredColorSchemeUpdated(
-      std::optional<blink::mojom::PreferredColorScheme> color_scheme) {}
 
   // Called when a frame receives user activation. This may be called multiple
   // times for the same frame. This should not be used to determine a
