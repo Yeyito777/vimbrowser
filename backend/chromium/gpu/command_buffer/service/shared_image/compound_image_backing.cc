@@ -11,7 +11,6 @@
 #include "base/logging.h"
 #include "base/memory/ptr_util.h"
 #include "base/memory/scoped_refptr.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/trace_event/memory_allocator_dump_guid.h"
 #include "base/trace_event/process_memory_dump.h"
@@ -57,10 +56,6 @@ base::trace_event::MemoryAllocatorDumpGuid GetSubBackingGUIDForTracing(
       base::StringPrintf("gpu-shared-image/%s/sub-backing/%d",
                          mailbox.ToDebugString().c_str(), backing_index));
 }
-
-// LINT.IfChange(ContentSyncReason)
-enum class ContentSyncReason { kRead = 0, kWrite = 1, kMaxValue = kWrite };
-// LINT.ThenChange(//tools/metrics/histograms/metadata/gpu/enums.xml:ContentSyncReason)
 
 constexpr bool kAllowShmOverlays = false;
 
@@ -672,7 +667,6 @@ CompoundImageBacking::CompoundImageBacking(
                      base::Unretained(this), std::move(gpu_backing_factory),
                      std::move(debug_label), GetGpuSharedImageUsage(usage));
   elements_.push_back(std::move(gpu_element));
-  max_elements_allocated_ = 2;
 }
 
 CompoundImageBacking::CompoundImageBacking(
@@ -724,12 +718,9 @@ CompoundImageBacking::CompoundImageBacking(
   element.content_id_ = latest_content_id_;
   elements_.push_back(std::move(element));
   CHECK_EQ(elements_.size(), 1u);
-  max_elements_allocated_ = 1;
 }
 
 CompoundImageBacking::~CompoundImageBacking() {
-  UMA_HISTOGRAM_COUNTS_100("GPU.CompoundImageBacking.TotalElementsAllocated",
-                           max_elements_allocated_);
   if (pending_copy_to_gmb_callback_) {
     std::move(pending_copy_to_gmb_callback_).Run(/*success=*/false);
   }
@@ -760,9 +751,8 @@ void CompoundImageBacking::NotifyBeginAccess(SharedImageBacking* backing,
   // content and copy from it.
   ElementHolder* latest_content_element = GetElementWithLatestContent();
   bool updated_backing = false;
-  bool copy_succeeded = false;
   if (latest_content_element) {
-    copy_succeeded = copy_manager_->CopyImage(
+    const bool copy_succeeded = copy_manager_->CopyImage(
         /*src_backing=*/latest_content_element->GetBacking(),
         /*dst_backing=*/access_element->GetBacking());
     if (copy_succeeded) {
@@ -786,23 +776,6 @@ void CompoundImageBacking::NotifyBeginAccess(SharedImageBacking* backing,
                  << ". Backing can be using stale data";
     }
 
-    UMA_HISTOGRAM_BOOLEAN("GPU.CompoundImageBacking.ContentSync.Success",
-                          copy_succeeded);
-    UMA_HISTOGRAM_ENUMERATION(
-        "GPU.CompoundImageBacking.ContentSync.SourceBackingType",
-        latest_content_element->GetBacking()->GetType());
-    UMA_HISTOGRAM_ENUMERATION(
-        "GPU.CompoundImageBacking.ContentSync.DestBackingType",
-        access_element->GetBacking()->GetType());
-    UMA_HISTOGRAM_ENUMERATION("GPU.CompoundImageBacking.ContentSync.Reason",
-                              mode == RepresentationAccessMode::kRead
-                                  ? ContentSyncReason::kRead
-                                  : ContentSyncReason::kWrite);
-    UMA_HISTOGRAM_ENUMERATION(
-        "GPU.CompoundImageBacking.ContentSync.TriggeringAccessStream", stream);
-    UMA_HISTOGRAM_SPARSE(
-        "GPU.CompoundImageBacking.ContentSync.InitialSharedImageUsage",
-        static_cast<int32_t>(static_cast<uint32_t>(this->usage())));
   }
 
   // Update content IDs. In case of write, we are updating the
@@ -1331,10 +1304,6 @@ void CompoundImageBacking::CreateBackingFromBackingFactory(
     DLOG(ERROR) << "Failed to allocate GPU backing";
     return;
   }
-
-  // Since the owned GPU backing is never registered with SharedImageManager
-  // it's not recorded in UMA histogram there.
-  UMA_HISTOGRAM_ENUMERATION("GPU.SharedImage.BackingType", backing->GetType());
 
   backing->SetNotRefCounted();
 

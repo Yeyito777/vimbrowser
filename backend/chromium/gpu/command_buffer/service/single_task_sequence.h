@@ -34,17 +34,12 @@ class GPU_GLES2_EXPORT SingleTaskSequence {
   // For scheduling from viz thread, due to limitations in Android WebView,
   // ScheduleTask is only available to be called inside initialization,
   // teardown, and DrawAndSwap.
-  // |report_callback| will be called on the same thread and before |task| runs.
-  virtual void ScheduleTask(
-      gpu::TaskCallback task,
-      std::vector<SyncToken> sync_token_fences,
-      const SyncToken& release,
-      ReportingCallback report_callback = ReportingCallback()) = 0;
-  virtual void ScheduleTask(
-      base::OnceClosure task,
-      std::vector<SyncToken> sync_token_fences,
-      const SyncToken& release,
-      ReportingCallback report_callback = ReportingCallback()) = 0;
+  virtual void ScheduleTask(gpu::TaskCallback task,
+                            std::vector<SyncToken> sync_token_fences,
+                            const SyncToken& release) = 0;
+  virtual void ScheduleTask(base::OnceClosure task,
+                            std::vector<SyncToken> sync_token_fences,
+                            const SyncToken& release) = 0;
 
   // If |ScheduleGpuTask| is available, then this is equivalent to
   // ScheduleGpuTask. Otherwise, the |task|, |sync_token_fences| and |release|
@@ -52,12 +47,9 @@ class GPU_GLES2_EXPORT SingleTaskSequence {
   // tasks in |ScheduleTask| and |ScheduleOrRetainTask| are sequenced by the
   // call order; calling this instead of |ScheduleTask| can only delay but not
   // reorder tasks.
-  // |report_callback| will be called on the same thread and before |task| runs.
-  virtual void ScheduleOrRetainTask(
-      base::OnceClosure task,
-      std::vector<SyncToken> sync_token_fences,
-      const SyncToken& release,
-      ReportingCallback report_callback = ReportingCallback()) = 0;
+  virtual void ScheduleOrRetainTask(base::OnceClosure task,
+                                    std::vector<SyncToken> sync_token_fences,
+                                    const SyncToken& release) = 0;
 
   // Continue running the current task after yielding execution.
   virtual void ContinueTask(gpu::TaskCallback task) = 0;

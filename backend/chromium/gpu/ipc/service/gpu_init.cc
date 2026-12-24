@@ -16,7 +16,6 @@
 #include "base/logging.h"
 #include "base/memory/raw_ptr.h"
 #include "base/metrics/field_trial_params.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/path_service.h"
 #include "base/strings/pattern.h"
 #include "base/strings/string_number_conversions.h"
@@ -716,7 +715,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
 #endif  // BUILDFLAG(ENABLE_VULKAN)
 #endif  // BUILDFLAG(IS_OZONE)
 
-  RecordUMA();
   if (!watchdog_thread_) {
     watchdog_init.SetGpuWatchdogPtr(nullptr);
   }
@@ -882,22 +880,6 @@ void GpuInit::InitializeInProcess(base::CommandLine* command_line,
   }
 
   SetSkiaBackendType();
-  RecordUMA();
-}
-
-void GpuInit::RecordUMA() {
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CASTOS)
-  IntelGpuSeriesType intel_gpu_series_type = GetIntelGpuSeriesType(
-      gpu_info_.active_gpu().vendor_id, gpu_info_.active_gpu().device_id);
-  UMA_HISTOGRAM_ENUMERATION("GPU.IntelGpuSeriesType", intel_gpu_series_type);
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CASTOS)
-
-  UMA_HISTOGRAM_ENUMERATION("GPU.GLImplementation", gl::GetGLImplementation());
-
-  UMA_HISTOGRAM_BOOLEAN("GPU.Sandboxed", gpu_info_.sandboxed);
-  // Record the Skia backend type on GPU initialization.
-  UMA_HISTOGRAM_ENUMERATION("GPU.SkiaBackendType", gpu_info_.skia_backend_type);
 }
 
 void GpuInit::SaveHardwareGpuInfoAndGpuFeatureInfo() {

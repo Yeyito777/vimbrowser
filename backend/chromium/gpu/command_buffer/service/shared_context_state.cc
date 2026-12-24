@@ -7,7 +7,6 @@
 #include "base/compiler_specific.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/immediate_crash.h"
-#include "base/metrics/histogram_functions.h"
 #include "base/notimplemented.h"
 #include "base/notreached.h"
 #include "base/observer_list.h"
@@ -672,8 +671,6 @@ void SharedContextState::FlushAndSubmit(bool sync_to_cpu) {
 
 void SharedContextState::FlushWriteAccess(
     SkiaImageRepresentation::ScopedWriteAccess* access) {
-  static int flush_count = 0;
-  const base::TimeTicks start = base::TimeTicks::Now();
   if (graphite_shared_context()) {
     // The only way to flush GPU work with Graphite is to snap and insert a
     // recording here. It's also necessary to submit before dropping the scoped
@@ -695,12 +692,6 @@ void SharedContextState::FlushWriteAccess(
         skgpu::ganesh::Flush(surface);
       }
     }
-  }
-  if (flush_count < 100) {
-    ++flush_count;
-    base::UmaHistogramCustomMicrosecondsTimes(
-        "GPU.RasterDecoder.TimeToFlush", base::TimeTicks::Now() - start,
-        base::Microseconds(1), base::Seconds(1), 100);
   }
 }
 

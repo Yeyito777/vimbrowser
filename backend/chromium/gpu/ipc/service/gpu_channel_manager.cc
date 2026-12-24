@@ -15,7 +15,6 @@
 #include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/run_loop.h"
 #include "base/strings/stringprintf.h"
 #include "base/system/sys_info.h"
@@ -156,7 +155,6 @@ GpuChannelManager::GpuChannelManager(
            .status_values[GPU_FEATURE_TYPE_GPU_TILE_RASTERIZATION] ==
        gpu::kGpuFeatureStatusEnabled) &&
       !gpu_preferences_.disable_gpu_shader_disk_cache;
-  UMA_HISTOGRAM_BOOLEAN("Gpu.GrShaderCacheEnabled", enable_gr_shader_cache);
   if (enable_gr_shader_cache) {
     size_t gr_shader_cache_size = gpu_preferences.gpu_program_cache_size;
     gr_shader_cache_.emplace(gr_shader_cache_size, this);

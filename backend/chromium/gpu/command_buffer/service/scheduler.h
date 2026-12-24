@@ -39,19 +39,16 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT Scheduler {
     Task(SequenceId sequence_id,
          TaskCallback task_callback,
          std::vector<SyncToken> sync_token_fences,
-         const SyncToken& release,
-         ReportingCallback report_callback = ReportingCallback());
+         const SyncToken& release);
 
     Task(SequenceId sequence_id,
          base::OnceClosure task_closure,
          std::vector<SyncToken> sync_token_fences,
-         const SyncToken& release,
-         ReportingCallback report_callback = ReportingCallback());
+         const SyncToken& release);
 
     Task(SequenceId sequence_id,
          base::OnceClosure task_closure,
-         std::vector<SyncToken> sync_token_fences,
-         ReportingCallback report_callback = ReportingCallback());
+         std::vector<SyncToken> sync_token_fences);
 
     Task(Task&& other);
     ~Task();
@@ -67,8 +64,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT Scheduler {
 
     // The release that is expected to be reached after execution of this task.
     SyncToken release;
-
-    ReportingCallback report_callback;
   };
 
   struct GPU_COMMAND_BUFFER_SERVICE_EXPORT ScopedSetSequencePriority {
@@ -302,8 +297,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT Scheduler {
     // Indicates if the scheduler is actively running tasks on this thread.
     bool running = false;
 
-    // Indicates when the next task run was scheduled
-    base::TimeTicks run_next_task_scheduled;
   };
 
   base::Lock& lock() const LOCK_RETURNED(task_graph_.lock()) {
@@ -363,13 +356,8 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT Scheduler {
   base::flat_map<SequenceId, Sequence*> scheduler_sequence_map_
       GUARDED_BY(lock());
 
-  base::MetricsSubSampler metrics_subsampler_ GUARDED_BY(lock());
-
   base::flat_map<base::SingleThreadTaskRunner*, PerThreadState>
       per_thread_state_map_ GUARDED_BY(lock());
-
-  // Accumulated time the thread was blocked during running task
-  base::TimeDelta total_blocked_time_ GUARDED_BY(lock());
 
  private:
   FRIEND_TEST_ALL_PREFIXES(SchedulerTest, StreamPriorities);

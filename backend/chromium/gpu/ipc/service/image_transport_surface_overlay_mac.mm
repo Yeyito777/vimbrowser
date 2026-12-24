@@ -48,21 +48,6 @@
 namespace gpu {
 
 namespace {
-constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
-constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(16);
-constexpr int kHistogramTimeBuckets = 50;
-
-#if BUILDFLAG(IS_MAC)
-
-// Record the delay from the system CVDisplayLink or CADisplaylink source to
-// CrGpuMain OnVSyncPresentation().
-void RecordVSyncCallbackDelay(base::TimeDelta delay) {
-  UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-      "GPU.Presentation.VSyncCallbackDelay", delay,
-      /*min=*/base::Microseconds(10),
-      /*max=*/base::Milliseconds(33), /*bucket_count=*/50);
-}
-#endif  // BUILDFLAG(IS_MAC)
 
 id<MTLDevice> GetMTLDevice(scoped_refptr<SharedContextState> context_state) {
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -220,13 +205,7 @@ void ImageTransportSurfaceOverlayMacEGL::Present(
 
 void ImageTransportSurfaceOverlayMacEGL::CommitPresentedFrameToCA() {
   //  Do a GL fence for flush to apply back-pressure before drawing.
-  {
-    base::TimeTicks start_time = base::TimeTicks::Now();
-    ca_layer_tree_coordinator_->ApplyBackpressure();
-    UMA_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(
-        "Gpu.Mac.BackpressureUs", base::TimeTicks::Now() - start_time,
-        kHistogramMinTime, kHistogramMaxTime, kHistogramTimeBuckets);
-  }
+  ca_layer_tree_coordinator_->ApplyBackpressure();
 
   // Update the CALayer tree in the GPU process.
   {
@@ -343,11 +322,6 @@ void ImageTransportSurfaceOverlayMacEGL::OnVSyncPresentation(
   if (params.display_times_valid) {
     next_display_time_ = params.display_timebase;
     frame_interval_ = params.display_interval;
-  }
-
-  if (params.callback_times_valid &&
-      base::ShouldRecordSubsampledMetric(0.001)) {
-    RecordVSyncCallbackDelay(base::TimeTicks::Now() - params.callback_timebase);
   }
 
   if (ca_layer_tree_coordinator_->NumPendingSwaps()) {

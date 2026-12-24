@@ -14,7 +14,6 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/logging.h"
 #include "base/memory/stack_allocated.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/memory_dump_manager.h"
@@ -27,7 +26,6 @@
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "ui/gl/trace_util.h"
-
 
 #if BUILDFLAG(IS_OZONE)
 #include "components/viz/common/gpu/vulkan_context_provider.h"
@@ -132,10 +130,6 @@ SharedImageManager::Register(std::unique_ptr<SharedImageBacking> backing,
     backing->MarkForDestruction();
     return nullptr;
   }
-
-  UMA_HISTOGRAM_ENUMERATION("GPU.SharedImage.BackingType", backing->GetType());
-  UMA_HISTOGRAM_ENUMERATION("GPU.SharedImage.SharedImageFormat",
-                            viz::GetSharedImageFormatUMA(backing->format()));
 
   // TODO(jonross): Determine how the direct destruction of a
   // SharedImageRepresentationFactoryRef leads to ref-counting issues as
@@ -340,8 +334,6 @@ std::unique_ptr<VulkanImageRepresentation> SharedImageManager::ProduceVulkan(
                                 needs_detiling);
 }
 #endif
-
-
 
 std::optional<SharedImageUsageSet> SharedImageManager::GetUsageForMailbox(
     const Mailbox& mailbox) {

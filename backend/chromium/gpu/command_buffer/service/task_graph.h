@@ -58,10 +58,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT FenceSyncReleaseDelegate {
 using TaskCallback =
     base::OnceCallback<void(FenceSyncReleaseDelegate* release_delegate)>;
 
-// A callback to be used for reporting when the task is ready to run (when the
-// dependencies have been solved).
-using ReportingCallback = base::OnceCallback<void(base::TimeTicks task_ready)>;
-
 // ScopedSyncPointClientState (if valid) destroys the corresponding
 // SyncPointClientState when it is destructed. It is move-only to avoid
 // calling destroy multiple times.
@@ -165,14 +161,12 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
     // Enqueues a task in the sequence and returns the generated order number.
     uint32_t AddTask(TaskCallback task_callback,
                      std::vector<SyncToken> wait_fences,
-                     const SyncToken& release,
-                     ReportingCallback report_callback)
+                     const SyncToken& release)
         EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
 
     virtual uint32_t AddTask(base::OnceClosure task_closure,
                              std::vector<SyncToken> wait_fences,
-                             const SyncToken& release,
-                             ReportingCallback report_callback)
+                             const SyncToken& release)
         EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
 
     virtual uint32_t BeginTask(base::OnceClosure* task_closure)
@@ -196,21 +190,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
     // - It is called while holding `TaskGraph::lock_`.
     virtual void OnFrontTaskUnblocked(uint32_t order_num)
         EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_) {}
-
-    // Sets the first dependency added time on the last task if it wasn't
-    // already set, no-op otherwise.
-    void SetLastTaskFirstDependencyTimeIfNeeded()
-        EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
-
-    // The time delta it took for the front task's dependencies to be completed.
-    base::TimeDelta FrontTaskWaitingDependencyDelta()
-        EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
-
-    // The delay between when the front task was ready to run (no more
-    // dependencies) and now. This is used when the task is actually started to
-    // check for low scheduling delays.
-    base::TimeDelta FrontTaskSchedulingDelay()
-        EXCLUSIVE_LOCKS_REQUIRED(&TaskGraph::lock_);
 
     // Removes a waiting sync token fence.
     void RemoveWaitFence(const SyncToken& sync_token,
@@ -270,8 +249,7 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
       Task(Task&& other);
       Task(base::OnceClosure task_closure,
            uint32_t order_num,
-           const SyncToken& release,
-           ReportingCallback report_callback);
+           const SyncToken& release);
       ~Task();
       Task& operator=(Task&& other);
 
@@ -280,12 +258,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT TaskGraph {
       base::OnceClosure task_closure;
       uint32_t order_num;
       SyncToken release;
-
-      ReportingCallback report_callback;
-      // Note: this time is only correct once the last fence has been removed,
-      // as it is updated for all fences.
-      base::TimeTicks running_ready = base::TimeTicks::Now();
-      base::TimeTicks first_dependency_added;
     };
 
     // Must NOT be accessed under `&TaskGraph::lock_`.

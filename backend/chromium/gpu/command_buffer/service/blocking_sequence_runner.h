@@ -37,15 +37,11 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT BlockingSequenceRunner {
 
   uint32_t AddTask(TaskCallback task_calback,
                    std::vector<SyncToken> wait_fences,
-                   const SyncToken& release,
-                   ReportingCallback report_callback = {})
-      LOCKS_EXCLUDED(lock());
+                   const SyncToken& release) LOCKS_EXCLUDED(lock());
 
   uint32_t AddTask(base::OnceClosure task_closure,
                    std::vector<SyncToken> wait_fences,
-                   const SyncToken& release,
-                   ReportingCallback report_callback = {})
-      LOCKS_EXCLUDED(lock());
+                   const SyncToken& release) LOCKS_EXCLUDED(lock());
 
   [[nodiscard]] ScopedSyncPointClientState CreateSyncPointClientState(
       CommandBufferNamespace namespace_id,

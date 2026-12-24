@@ -13,7 +13,6 @@
 #include "base/base64.h"
 #include "base/compiler_specific.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/metrics/histogram_macros.h"
 #include "base/strings/string_view_util.h"
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_display.h"
@@ -152,9 +151,6 @@ size_t PassthroughProgramCache::Get(const Key& key,
   base::AutoLock auto_lock(lock_);
 
   ProgramLRUCache::iterator found = store_.Get(key);
-
-  UMA_HISTOGRAM_BOOLEAN("Gpu.PassthroughProgramCacheLoadHitInCache",
-                        found != store_.end());
 
   if (found == store_.end()) {
     return 0;
