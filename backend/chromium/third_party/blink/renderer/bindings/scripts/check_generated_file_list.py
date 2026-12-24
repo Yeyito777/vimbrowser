@@ -18,7 +18,6 @@ from bind_gen.path_manager import PathManager
 
 def parse_output_reldirs(reldirs):
     required = ["core", "modules"]
-    valid = required + ["extensions_chromeos", "extensions_webview"]
     result = {}
     for key_value_pair in reldirs:
         key, value = key_value_pair.split("=", 1)
@@ -30,7 +29,7 @@ def parse_output_reldirs(reldirs):
             c)
 
     for c in result.keys():
-        assert c in valid, "invalid --output_reldir \"{0}\"".format(c)
+        assert c in required, "invalid --output_reldir \"{0}\"".format(c)
 
     return result
 
