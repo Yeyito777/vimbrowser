@@ -404,12 +404,6 @@ DedicatedOrSharedWorkerGlobalScopeContextImpl::TopFrameOrigin() const {
   return top_frame_origin_;
 }
 
-void DedicatedOrSharedWorkerGlobalScopeContextImpl::SetSubresourceFilterBuilder(
-    std::unique_ptr<WebDocumentSubresourceFilter::Builder>
-        subresource_filter_builder) {
-  subresource_filter_builder_ = std::move(subresource_filter_builder);
-}
-
 std::unique_ptr<WebDocumentSubresourceFilter>
 DedicatedOrSharedWorkerGlobalScopeContextImpl::TakeSubresourceFilter() {
   if (!subresource_filter_builder_) {

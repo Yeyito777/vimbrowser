@@ -380,14 +380,6 @@ void ScrollAnimator::UpdateCompositorAnimations() {
   }
 }
 
-void ScrollAnimator::NotifyCompositorAnimationAborted(int group_id) {
-  // An animation aborted by the compositor is treated as a finished
-  // animation.
-  ScrollAnimatorCompositorCoordinator::CompositorAnimationFinished(group_id);
-  if (on_finish_)
-    std::move(on_finish_).Run(ScrollableArea::ScrollCompletionMode::kFinished);
-}
-
 void ScrollAnimator::NotifyCompositorAnimationFinished(int group_id) {
   ScrollAnimatorCompositorCoordinator::CompositorAnimationFinished(group_id);
   if (on_finish_)

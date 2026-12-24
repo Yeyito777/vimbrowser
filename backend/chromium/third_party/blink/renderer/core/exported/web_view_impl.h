@@ -155,25 +155,16 @@ class CORE_EXPORT WebViewImpl final : public WebView,
   const WebFrame* MainFrame() const override;
   WebLocalFrame* FocusedFrame() override;
   void SetFocusedFrame(WebFrame*) override;
-  void SmoothScroll(int target_x,
-                    int target_y,
-                    base::TimeDelta duration) override;
   void AdvanceFocus(bool reverse) override;
   float PageScaleFactor() const override;
   float MinimumPageScaleFactor() const override;
   float MaximumPageScaleFactor() const override;
   void SetDefaultPageScaleLimits(float min_scale, float max_scale) override;
-  void SetInitialPageScaleOverride(float) override;
   void SetPageScaleFactor(float) override;
   void SetVisualViewportOffset(const gfx::PointF&) override;
   gfx::PointF VisualViewportOffset() const override;
-  gfx::SizeF VisualViewportSize() const override;
-  void SetScreenOrientationOverrideForTesting(
-      std::optional<display::mojom::blink::ScreenOrientation> orientation)
-      override;
   void SetWindowRectSynchronouslyForTesting(
       const gfx::Rect& new_window_rect) override;
-  void ResetScrollAndScaleState() override;
   gfx::Size ContentsPreferredMinimumSize() override;
   void UpdatePreferredSize() override;
   void EnablePreferredSizeChangedMode() override;
@@ -195,13 +186,8 @@ class CORE_EXPORT WebViewImpl final : public WebView,
                : zoom_factor_for_device_scale_factor_;
   }
   bool AutoResizeMode() override;
-  void EnableAutoResizeForTesting(const gfx::Size& min_window_size,
-                                  const gfx::Size& max_window_size) override;
-  void DisableAutoResizeForTesting(const gfx::Size& new_window_size) override;
   void EnableDeviceEmulation(const DeviceEmulationParams&) override;
   void DisableDeviceEmulation() override;
-  void PerformCustomContextMenuAction(unsigned action) override;
-  void DidCloseContextMenu() override;
   void CancelPagePopup() override;
   WebPagePopupImpl* GetPagePopup() const override { return page_popup_.get(); }
   void SetPageFrozen(bool frozen) override;
@@ -513,8 +499,6 @@ class CORE_EXPORT WebViewImpl final : public WebView,
 
   void AddAutoplayFlags(int32_t) override;
   void ClearAutoplayFlags() override;
-  int32_t AutoplayFlagsForTest() const override;
-  gfx::Size GetPreferredSizeForTest() override;
 
   gfx::Size Size();
   gfx::Size MainFrameSize();

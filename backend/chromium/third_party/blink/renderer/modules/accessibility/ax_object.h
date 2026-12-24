@@ -357,8 +357,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
   virtual bool IsAXNodeObject() const;
   virtual bool IsAXInlineTextBox() const;
   virtual bool IsList() const;
-  virtual bool IsProgressIndicator() const;
-  virtual bool IsAXRadioInput() const;
   virtual bool IsSlider() const;
   virtual bool IsValidationMessage() const;
 
@@ -696,7 +694,6 @@ class MODULES_EXPORT AXObject : public GarbageCollected<AXObject> {
     *text_underline_style = ax::mojom::blink::TextDecorationStyle::kNone;
   }
 
-  virtual AXObject* GetChildFigcaption() const;
   virtual bool IsDescendantOfLandmarkDisallowedElement() const;
 
   virtual AXObjectVector RadioButtonsInGroup() const {

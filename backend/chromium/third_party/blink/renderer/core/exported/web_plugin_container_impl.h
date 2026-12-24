@@ -119,18 +119,11 @@ class CORE_EXPORT WebPluginContainerImpl final
   void Invalidate() override;
   void ScheduleAnimation() override;
   void ReportGeometry() override;
-  v8::Local<v8::Object> V8ObjectForElement() override;
-  void LoadFrameRequest(const WebURLRequest&, const WebString& target) override;
-  bool IsRectTopmost(const gfx::Rect&) override;
   void RequestTouchEventType(TouchEventRequestType) override;
   void SetWantsWheelEvents(bool) override;
-  gfx::Point RootFrameToLocalPoint(const gfx::Point&) override;
-  gfx::Point LocalToRootFramePoint(const gfx::Point&) override;
-  bool WasTargetForLastMouseEvent() override;
   // Non-Oilpan, this cannot be null. With Oilpan, it will be
   // null when in a disposed state, pending finalization during the next GC.
   WebPlugin* Plugin() override { return web_plugin_; }
-  void SetPlugin(WebPlugin*) override;
   void UsePluginAsFindHandler() override;
   void ReportFindInPageMatchCount(int identifier,
                                   int total,
@@ -143,7 +136,6 @@ class CORE_EXPORT WebPluginContainerImpl final
   void SetCcLayer(cc::Layer*) override;
   void RequestFullscreen() override;
   bool IsFullscreenElement() const override;
-  void CancelFullscreen() override;
   bool IsMouseLocked() override;
   bool LockMouse(bool request_unadjusted_movement) override;
   void UnlockMouse() override;

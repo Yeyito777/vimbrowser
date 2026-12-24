@@ -97,17 +97,6 @@ bool DocumentTimeline::IsActive() const {
   return document_->GetPage();
 }
 
-// Document-linked animations are initialized with start time of the document
-// timeline current time.
-std::optional<base::TimeDelta>
-DocumentTimeline::InitialStartTimeForAnimations() {
-  std::optional<double> current_time_ms = CurrentTimeMilliseconds();
-  if (current_time_ms.has_value()) {
-    return base::Milliseconds(current_time_ms.value());
-  }
-  return std::nullopt;
-}
-
 void DocumentTimeline::ScheduleNextService() {
   DCHECK_EQ(outdated_animation_count_, 0U);
 

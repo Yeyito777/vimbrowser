@@ -139,11 +139,6 @@ void CSSFontSelector::RegisterForInvalidationCallbacks(
   clients_.insert(client);
 }
 
-void CSSFontSelector::UnregisterForInvalidationCallbacks(
-    FontSelectorClient* client) {
-  clients_.erase(client);
-}
-
 void CSSFontSelector::DispatchInvalidationCallbacks(
     FontInvalidationReason reason) {
   HeapVector<Member<FontSelectorClient>> clients(clients_);

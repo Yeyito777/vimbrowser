@@ -449,7 +449,6 @@ class MODULES_EXPORT Canvas2DRecorderContext : public CanvasPath {
 
   virtual void DisableAcceleration() {}
 
-  virtual bool IsPaint2D() const { return false; }
   void WillOverwriteCanvas(OverdrawOp);
 
   void SetColorScheme(mojom::blink::ColorScheme color_scheme) {

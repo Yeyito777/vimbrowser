@@ -2264,10 +2264,6 @@ bool ReplaceSelectionCommand::PerformTrivialReplace(
   return true;
 }
 
-bool ReplaceSelectionCommand::IsReplaceSelectionCommand() const {
-  return true;
-}
-
 EphemeralRange ReplaceSelectionCommand::InsertedRange() const {
   return EphemeralRange(start_of_inserted_range_, end_of_inserted_range_);
 }

@@ -87,11 +87,6 @@ bool MediaRecorderEncoderWrapper::CanEncodeAlphaChannel() const {
                                    codec_ == media::VideoCodec::kVP9);
 }
 
-bool MediaRecorderEncoderWrapper::IsScreenContentEncodingForTesting() const {
-  return options_.content_hint.has_value() &&
-         *options_.content_hint == media::VideoEncoder::ContentHint::Screen;
-}
-
 void MediaRecorderEncoderWrapper::EnterErrorState(media::EncoderStatus status) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (state_ == State::kInError) {

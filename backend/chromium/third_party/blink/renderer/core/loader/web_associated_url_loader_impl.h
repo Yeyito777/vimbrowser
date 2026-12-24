@@ -34,7 +34,6 @@ class CORE_EXPORT WebAssociatedURLLoaderImpl final
                           WebAssociatedURLLoaderClient*) override;
   void Cancel() override;
   void SetDefersLoading(bool) override;
-  void SetLoadingTaskRunner(base::SingleThreadTaskRunner*) override;
 
   // Called by ClientAdapter to handle completion of loading.
   void ClientAdapterDone();

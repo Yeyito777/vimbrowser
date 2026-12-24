@@ -302,7 +302,6 @@ class CORE_EXPORT HTMLMediaElement
   using HTMLElement::GetExecutionContext;
 
   bool IsFullscreen() const;
-  virtual bool UsesOverlayFullscreenVideo() const { return false; }
 
   bool HasClosedCaptions() const;
   bool TextTracksVisible() const;
@@ -525,7 +524,6 @@ class CORE_EXPORT HTMLMediaElement
   bool HasSelectedVideoTrack() final;
   WebMediaPlayer::TrackId GetSelectedVideoTrackId() final;
   bool WasAlwaysMuted() final;
-  bool HasNativeControls() final;
   bool IsAudioElement() final;
   WebMediaPlayer::DisplayType GetDisplayType() const override;
   gfx::ColorSpace TargetColorSpace() override;

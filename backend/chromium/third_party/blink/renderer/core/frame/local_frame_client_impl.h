@@ -200,8 +200,6 @@ class CORE_EXPORT LocalFrameClientImpl final : public LocalFrameClient {
 
   base::UnguessableToken GetDevToolsFrameToken() const override;
 
-  String evaluateInInspectorOverlayForTesting(const String& script) override;
-
   bool HandleCurrentKeyboardEvent() override;
 
   void DidChangeSelection(bool is_selection_empty,

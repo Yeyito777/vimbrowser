@@ -1611,17 +1611,7 @@ void WebFrameWidgetImpl::ApplyVisualPropertiesSizing(
     const VisualProperties& visual_properties) {
   gfx::Rect new_compositor_viewport_pixel_rect =
       visual_properties.compositor_viewport_pixel_rect;
-  gfx::Size new_size;
-  new_size = visual_properties.new_size_device_px;
-  if (device_scale_factor_for_testing_) {
-    DCHECK(non_testing_device_scale_factor_);
-    new_size =
-        gfx::ScaleToFlooredSize(new_size, device_scale_factor_for_testing_ /
-                                              non_testing_device_scale_factor_);
-    new_compositor_viewport_pixel_rect = gfx::ScaleToEnclosedRect(
-        new_compositor_viewport_pixel_rect,
-        device_scale_factor_for_testing_ / non_testing_device_scale_factor_);
-  }
+  gfx::Size new_size = visual_properties.new_size_device_px;
 
   if (ForMainFrame()) {
     if (size_ != new_size) {
@@ -2017,9 +2007,6 @@ void WebFrameWidgetImpl::SetZoomLevel(double zoom_level) {
 void WebFrameWidgetImpl::SetZoomInternal(double zoom_level,
                                          double css_zoom_factor) {
   zoom_level = View()->ClampZoomLevel(zoom_level);
-  if (zoom_level_for_testing_ != -INFINITY) {
-    zoom_level = zoom_level_for_testing_;
-  }
   bool zoom_changed =
       (zoom_level != zoom_level_ || css_zoom_factor != css_zoom_factor_);
   zoom_level_ = zoom_level;
@@ -2185,13 +2172,6 @@ void WebFrameWidgetImpl::InitializeCompositing(
     const display::ScreenInfos& screen_infos,
     const cc::LayerTreeSettings* settings) {
   InitializeCompositingInternal(screen_infos, settings, nullptr);
-}
-
-void WebFrameWidgetImpl::InitializeCompositingFromPreviousWidget(
-    const display::ScreenInfos& screen_infos,
-    const cc::LayerTreeSettings* settings,
-    WebFrameWidget& previous_widget) {
-  InitializeCompositingInternal(screen_infos, settings, &previous_widget);
 }
 
 void WebFrameWidgetImpl::InitializeCompositingInternal(
@@ -2514,11 +2494,6 @@ WebTextInputType WebFrameWidgetImpl::GetTextInputType() {
 
 void WebFrameWidgetImpl::SetCursorVisibilityState(bool is_visible) {
   GetPage()->SetIsCursorVisible(is_visible);
-}
-
-void WebFrameWidgetImpl::ApplyViewportChangesForTesting(
-    const ApplyViewportChangesArgs& args) {
-  widget_base_->ApplyViewportChanges(args);
 }
 
 void WebFrameWidgetImpl::SetDisplayMode(mojom::blink::DisplayMode mode) {
@@ -3024,8 +2999,7 @@ void WebFrameWidgetImpl::SetDelegatedInkMetadata(
   widget_base_->LayerTreeHost()->SetDelegatedInkMetadata(std::move(metadata));
 }
 
-// Enables measuring and reporting both presentation times and swap times in
-// swap promises.
+// Reports when the frame of the swap promise was presented.
 class ReportTimeSwapPromise : public cc::SwapPromise {
  public:
   ReportTimeSwapPromise(WebFrameWidgetImpl::PromiseCallbacks callbacks,
@@ -3066,27 +3040,15 @@ class ReportTimeSwapPromise : public cc::SwapPromise {
       return DidNotSwapAction::KEEP_ACTIVE;
     }
 
-    DidNotSwapAction action = DidNotSwapAction::BREAK_PROMISE;
     WebFrameWidgetImpl::PromiseCallbacks promise_callbacks_on_failure = {
-        .swap_time_callback = std::move(promise_callbacks_.swap_time_callback),
         .presentation_time_callback =
             std::move(promise_callbacks_.presentation_time_callback)};
-
-#if BUILDFLAG(IS_APPLE)
-    if (reason == DidNotSwapReason::COMMIT_FAILS &&
-        promise_callbacks_.core_animation_error_code_callback) {
-      action = DidNotSwapAction::KEEP_ACTIVE;
-    } else {
-      promise_callbacks_on_failure.core_animation_error_code_callback =
-          std::move(promise_callbacks_.core_animation_error_code_callback);
-    }
-#endif
 
     if (!promise_callbacks_on_failure.IsEmpty()) {
       ReportSwapAndPresentationFailureOnTaskRunner(
           task_runner_, std::move(promise_callbacks_on_failure), timestamp);
     }
-    return action;
+    return DidNotSwapAction::BREAK_PROMISE;
   }
 
   int64_t GetTraceId() const override { return 0; }
@@ -3105,23 +3067,9 @@ class ReportTimeSwapPromise : public cc::SwapPromise {
           blink::BindOnce(&RunCallbackAfterPresentation,
                           std::move(callbacks.presentation_time_callback),
                           swap_time));
-      ReportTime(std::move(callbacks.swap_time_callback), swap_time);
-
-#if BUILDFLAG(IS_APPLE)
-      if (callbacks.core_animation_error_code_callback) {
-        widget->widget_base_->AddCoreAnimationErrorCodeCallback(
-            frame_token,
-            std::move(callbacks.core_animation_error_code_callback));
-      }
-#endif
     } else {
-      ReportTime(std::move(callbacks.swap_time_callback), swap_time);
       ReportPresentationTime(std::move(callbacks.presentation_time_callback),
                              swap_time);
-#if BUILDFLAG(IS_APPLE)
-      ReportErrorCode(std::move(callbacks.core_animation_error_code_callback),
-                      gfx::kCALayerUnknownNoWidget);
-#endif
     }
   }
 
@@ -3149,12 +3097,6 @@ class ReportTimeSwapPromise : public cc::SwapPromise {
     }
   }
 
-  static void ReportTime(base::OnceCallback<void(base::TimeTicks)> callback,
-                         base::TimeTicks time) {
-    if (callback)
-      std::move(callback).Run(time);
-  }
-
   static void ReportPresentationTime(
       base::OnceCallback<void(const viz::FrameTimingDetails&)> callback,
       base::TimeTicks time) {
@@ -3171,15 +3113,6 @@ class ReportTimeSwapPromise : public cc::SwapPromise {
     }
   }
 
-#if BUILDFLAG(IS_APPLE)
-  static void ReportErrorCode(
-      base::OnceCallback<void(gfx::CALayerResult)> callback,
-      gfx::CALayerResult error_code) {
-    if (callback)
-      std::move(callback).Run(error_code);
-  }
-#endif
-
   static void ReportSwapAndPresentationFailureOnTaskRunner(
       scoped_refptr<base::SingleThreadTaskRunner> task_runner,
       WebFrameWidgetImpl::PromiseCallbacks callbacks,
@@ -3192,13 +3125,8 @@ class ReportTimeSwapPromise : public cc::SwapPromise {
       return;
     }
 
-    ReportTime(std::move(callbacks.swap_time_callback), failure_time);
     ReportPresentationTime(std::move(callbacks.presentation_time_callback),
                            failure_time);
-#if BUILDFLAG(IS_APPLE)
-    ReportErrorCode(std::move(callbacks.core_animation_error_code_callback),
-                    gfx::kCALayerUnknownDidNotSwap);
-#endif
   }
 
   WebFrameWidgetImpl::PromiseCallbacks promise_callbacks_;
@@ -3208,11 +3136,6 @@ class ReportTimeSwapPromise : public cc::SwapPromise {
   uint32_t frame_token_ = 0;
 };
 
-void WebFrameWidgetImpl::NotifySwapAndPresentationTimeForTesting(
-    PromiseCallbacks callbacks) {
-  NotifySwapAndPresentationTime(std::move(callbacks));
-}
-
 void WebFrameWidgetImpl::NotifyPresentationTime(
     base::OnceCallback<void(const viz::FrameTimingDetails&)>
         presentation_callback) {
@@ -3220,16 +3143,6 @@ void WebFrameWidgetImpl::NotifyPresentationTime(
   NotifySwapAndPresentationTime(
       {.presentation_time_callback = std::move(presentation_callback)});
 }
-
-#if BUILDFLAG(IS_APPLE)
-void WebFrameWidgetImpl::NotifyCoreAnimationErrorCode(
-    base::OnceCallback<void(gfx::CALayerResult)>
-        core_animation_error_code_callback) {
-  NotifySwapAndPresentationTime(
-      {.core_animation_error_code_callback =
-           std::move(core_animation_error_code_callback)});
-}
-#endif
 
 void WebFrameWidgetImpl::NotifySwapAndPresentationTime(
     PromiseCallbacks callbacks) {
@@ -3254,11 +3167,6 @@ void WebFrameWidgetImpl::SetTextZoomFactor(float text_zoom_factor) {
 
 float WebFrameWidgetImpl::TextZoomFactor() {
   return local_root_->GetFrame()->TextZoomFactor();
-}
-
-void WebFrameWidgetImpl::AddEditCommandForNextKeyEvent(const WebString& name,
-                                                       const WebString& value) {
-  edit_commands_.push_back(mojom::blink::EditCommand::New(name, value));
 }
 
 bool WebFrameWidgetImpl::HandleCurrentKeyboardEvent() {
@@ -4346,15 +4254,6 @@ KURL WebFrameWidgetImpl::GetURLForDebugTrace() {
   return {};
 }
 
-float WebFrameWidgetImpl::GetTestingDeviceScaleFactorOverride() {
-  return device_scale_factor_for_testing_;
-}
-
-void WebFrameWidgetImpl::ReleaseMouseLockAndPointerCaptureForTesting() {
-  GetPage()->GetPointerLockController().ExitPointerLock();
-  MouseCaptureLost();
-}
-
 const viz::FrameSinkId& WebFrameWidgetImpl::GetFrameSinkId() {
   // It is valid to create a WebFrameWidget with an invalid frame sink id for
   // printing and placeholders. But if we go to use it, it should be valid.
@@ -4367,83 +4266,6 @@ WebHitTestResult WebFrameWidgetImpl::HitTestResultAt(const gfx::PointF& point) {
   hit_test_point.Scale(
       1 / GetPage()->GetChromeClient().InputEventsScaleForEmulation());
   return CoreHitTestResultAt(hit_test_point);
-}
-
-void WebFrameWidgetImpl::SetZoomLevelForTesting(double zoom_level) {
-  DCHECK(ForMainFrame());
-  DCHECK_NE(zoom_level, -INFINITY);
-  zoom_level_for_testing_ = zoom_level;
-  SetZoomLevel(zoom_level);
-}
-
-void WebFrameWidgetImpl::ResetZoomLevelForTesting() {
-  DCHECK(ForMainFrame());
-  zoom_level_for_testing_ = -INFINITY;
-  SetZoomLevel(0);
-}
-
-void WebFrameWidgetImpl::SetDeviceScaleFactorForTesting(float factor) {
-  DCHECK(ForMainFrame());
-  DCHECK_GE(factor, 0.f);
-
-  if (!device_scale_factor_for_testing_) {
-    non_testing_device_scale_factor_ =
-        widget_base_->GetOriginalDeviceScaleFactor();
-  }
-
-  // Stash the window size before we adjust the scale factor, as subsequent
-  // calls to convert will use the new scale factor.
-  gfx::Size size_in_dips = widget_base_->BlinkSpaceToFlooredDIPs(Size());
-  device_scale_factor_for_testing_ = factor;
-
-  // Receiving a 0 is used to reset between tests, it removes the override in
-  // order to listen to the browser for the next test.
-  if (!factor) {
-    non_testing_device_scale_factor_ = 0;
-    return;
-  }
-
-  // We are changing the device scale factor from the renderer, so allocate a
-  // new viz::LocalSurfaceId to avoid surface invariants violations in tests.
-  widget_base_->LayerTreeHost()->RequestNewLocalSurfaceId();
-
-  display::ScreenInfos screen_infos = widget_base_->screen_infos();
-  screen_infos.mutable_current().device_scale_factor = factor;
-  gfx::Size size_with_dsf = gfx::ScaleToCeiledSize(size_in_dips, factor);
-  widget_base_->UpdateCompositorViewportAndScreenInfo(gfx::Rect(size_with_dsf),
-                                                      screen_infos);
-  if (!AutoResizeMode()) {
-    // This picks up the new device scale factor as
-    // `UpdateCompositorViewportAndScreenInfo()` has applied a new value.
-    Resize(size_with_dsf);
-  }
-}
-
-FrameWidgetTestHelper*
-WebFrameWidgetImpl::GetFrameWidgetTestHelperForTesting() {
-  return nullptr;
-}
-
-void WebFrameWidgetImpl::PrepareForFinalLifecyclUpdateForTesting() {
-  ForEachLocalFrameControlledByWidget(
-      LocalRootImpl()->GetFrame(), [](WebLocalFrameImpl* local_frame) {
-        LocalFrame* core_frame = local_frame->GetFrame();
-        // A frame in the frame tree is fully attached and must always have a
-        // core frame.
-        DCHECK(core_frame);
-        Document* document = core_frame->GetDocument();
-        // Similarly, a fully attached frame must always have a document.
-        DCHECK(document);
-
-        // In a web test, a rendering update may not have occurred before the
-        // test finishes so ensure the transition moves out of rendering
-        // blocked state.
-        if (ViewTransition* transition =
-                ViewTransitionUtils::GetTransition(*document);
-            transition && transition->IsForNavigationOnNewDocument()) {
-          transition->ActivateFromSnapshot();
-        }
-      });
 }
 
 void WebFrameWidgetImpl::ApplyLocalSurfaceIdUpdate(
@@ -4587,14 +4409,6 @@ bool WebFrameWidgetImpl::ShouldAutoDetermineCompositingToLCDTextSetting() {
 
 bool WebFrameWidgetImpl::WillBeDestroyed() const {
   return widget_base_->WillBeDestroyed();
-}
-
-void WebFrameWidgetImpl::DispatchNonBlockingEventForTesting(
-    std::unique_ptr<WebCoalescedInputEvent> event) {
-  widget_base_->widget_input_handler_manager()
-      ->DispatchEventOnInputThreadForTesting(
-          std::move(event),
-          mojom::blink::WidgetInputHandler::DispatchEventCallback());
 }
 
 void WebFrameWidgetImpl::SetBrowserControlsTopHeightOverride(

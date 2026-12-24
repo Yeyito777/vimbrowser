@@ -92,7 +92,6 @@ class CORE_EXPORT ScrollAnimatorBase
   void TakeOverCompositorAnimation() override {}
   void UpdateCompositorAnimations() override {}
   void NotifyCompositorAnimationFinished(int group_id) override {}
-  void NotifyCompositorAnimationAborted(int group_id) override {}
 
   void Trace(Visitor*) const override;
 

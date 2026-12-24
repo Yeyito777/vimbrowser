@@ -362,9 +362,6 @@ class PLATFORM_EXPORT ImageDecoder {
   // ImageDecoder-owned pointer.
   ImageFrame* DecodeFrameBufferAtIndex(wtf_size_t);
 
-  // Whether the requested frame has alpha.
-  virtual bool FrameHasAlphaAtIndex(wtf_size_t) const;
-
   // Whether or not the frame is fully received.
   virtual bool FrameIsReceivedAtIndex(wtf_size_t) const;
 

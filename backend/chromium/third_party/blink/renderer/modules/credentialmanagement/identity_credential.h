@@ -35,7 +35,6 @@ class MODULES_EXPORT IdentityCredential final : public Credential {
                               const String& config_url);
 
   // Credential:
-  bool IsIdentityCredential() const override;
 
   // IdentityCredential.idl
   ScriptValue token(ScriptState* script_state) const;
