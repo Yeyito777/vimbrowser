@@ -140,6 +140,7 @@ shell_tests=(
   columns
   endless_layout
   inline_container
+  box_moves
   list_numbers
   tokenizer
   svg_image
