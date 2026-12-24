@@ -324,9 +324,7 @@ class TurboshaftGraphBuildingInterface
 
     if (v8_flags.wasm_inlining) {
       if (mode_ == kRegular) {
-        if (v8_flags.liftoff ||
-            (v8_flags.experimental_wasm_compilation_hints &&
-             !decoder->module_->instruction_frequencies.empty())) {
+        if (v8_flags.liftoff) {
           inlining_decisions_ = InliningTree::CreateRoot(
               decoder->zone_, decoder->module_, wire_bytes_, func_index_);
         }
@@ -861,10 +859,6 @@ class TurboshaftGraphBuildingInterface
   void BinOp(FullDecoder* decoder, WasmOpcode opcode, const Value& lhs,
              const Value& rhs, Value* result) {
     result->op = BinOpImpl(opcode, lhs.op, rhs.op);
-  }
-
-  void TraceInstruction(FullDecoder* decoder, uint32_t markid) {
-    // TODO(14108): Implement.
   }
 
   void I32Const(FullDecoder* decoder, Value* result, int32_t value) {
@@ -2605,9 +2599,7 @@ class TurboshaftGraphBuildingInterface
           if (!InlineTargetIsTypeCompatible(
                   decoder->module_, imm.sig,
                   decoder->module_->functions[inlined_index].sig)) {
-            if (v8_flags.trace_wasm_inlining ||
-                (v8_flags.trace_wasm_compilation_hints &&
-                 InliningTargetsProvidedByCustomSection())) {
+            if (v8_flags.trace_wasm_inlining) {
               PrintF(
                   "[function %d%s: Will not inline function %d: "
                   "wrong signature.%s]\n",
@@ -2770,9 +2762,7 @@ class TurboshaftGraphBuildingInterface
           if (!InlineTargetIsTypeCompatible(
                   decoder->module_, imm.sig,
                   decoder->module_->functions[inlined_index].sig)) {
-            if (v8_flags.trace_wasm_inlining ||
-                (v8_flags.trace_wasm_compilation_hints &&
-                 InliningTargetsProvidedByCustomSection())) {
+            if (v8_flags.trace_wasm_inlining) {
               PrintF(
                   "[function %d%s: Will not inline function %d: "
                   "wrong signature.%s]\n",
@@ -2874,8 +2864,7 @@ class TurboshaftGraphBuildingInterface
               decoder->module_->functions[inlined_index];
           if (!InlineTargetIsTypeCompatible(decoder->module_, sig,
                                             inlinee.sig)) {
-            if (v8_flags.trace_wasm_inlining ||
-                v8_flags.trace_wasm_compilation_hints) {
+            if (v8_flags.trace_wasm_inlining) {
               PrintF(
                   "[function %d%s: Ignoring inlining hint to function %d: "
                   "wrong signature]\n",
@@ -3020,8 +3009,7 @@ class TurboshaftGraphBuildingInterface
               decoder->module_->functions[inlined_index];
           if (!InlineTargetIsTypeCompatible(decoder->module_, sig,
                                             inlinee.sig)) {
-            if (v8_flags.trace_wasm_inlining ||
-                v8_flags.trace_wasm_compilation_hints) {
+            if (v8_flags.trace_wasm_inlining) {
               PrintF(
                   "[function %d%s: Ignoring inlining hint to function %d: "
                   "wrong signature]\n",

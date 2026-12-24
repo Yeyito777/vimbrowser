@@ -1055,11 +1055,6 @@ void VisitMinOrMax(InstructionSelector* selector, OpIndex node,
 }
 }  // namespace
 
-void InstructionSelector::VisitTraceInstruction(OpIndex node) {
-  // Currently not used by Turboshaft.
-  UNIMPLEMENTED();
-}
-
 void InstructionSelector::VisitStackSlot(OpIndex node) {
   const StackSlotOp& stack_slot = Cast<StackSlotOp>(node);
   int slot = frame_->AllocateSpillSlot(stack_slot.size, stack_slot.alignment,

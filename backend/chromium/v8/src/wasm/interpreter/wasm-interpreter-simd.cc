@@ -281,8 +281,7 @@ bool WasmBytecodeGenerator::DecodeSimdOp(WasmOpcode opcode,
 
   if ((opcode >= kExprS128LoadMem && opcode <= kExprS128StoreMem) ||
       opcode == kExprS128Load32Zero || opcode == kExprS128Load64Zero) {
-    bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);
-    MemoryAccessImmediate imm(decoder, code->at(pc + *len), 64, false, is_rmw,
+    MemoryAccessImmediate imm(decoder, code->at(pc + *len), 64,
                               Decoder::kNoValidation);
     optional->memory_access.offset = imm.offset;
     optional->memory_access.memory_index = imm.mem_index;
@@ -309,9 +308,8 @@ bool WasmBytecodeGenerator::DecodeSimdOp(WasmOpcode opcode,
     *len += 1;
   } else if ((opcode >= kExprS128Load8Lane) &&
              (opcode <= kExprS128Store64Lane)) {
-    bool is_rmw = WasmOpcodes::IsAtomicRmwOpcode(opcode);
-    MemoryAccessImmediate mem_imm(decoder, code->at(pc + *len), 64, false,
-                                  is_rmw, Decoder::kNoValidation);
+    MemoryAccessImmediate mem_imm(decoder, code->at(pc + *len), 64,
+                                  Decoder::kNoValidation);
     if (mem_imm.offset >= ((uint64_t)1 << 48)) {
       return false;
     }

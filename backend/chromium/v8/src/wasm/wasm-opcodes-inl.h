@@ -139,13 +139,6 @@ constexpr bool WasmOpcodes::IsRelaxedSimdOpcode(WasmOpcode opcode) {
   return (opcode & 0xfff00) == 0xfd100;
 }
 
-constexpr bool WasmOpcodes::IsAtomicRmwOpcode(WasmOpcode opcode) {
-  // Read-modify-write operations are the atomic binary operations
-  // (add, sub, and, or, xor, xchg) and compare-exchange.
-  return opcode >= kExprI32AtomicAdd &&
-         opcode <= kExprI64AtomicCompareExchange32U;
-}
-
 #if DEBUG
 // static
 constexpr bool WasmOpcodes::IsMemoryAccessOpcode(WasmOpcode opcode) {

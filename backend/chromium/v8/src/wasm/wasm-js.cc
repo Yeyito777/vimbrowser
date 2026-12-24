@@ -1443,24 +1443,6 @@ std::optional<uint64_t> GetInitialOrMinimumProperty(
 
   auto enabled_features =
       WasmEnabledFeatures::FromIsolate(reinterpret_cast<i::Isolate*>(isolate));
-  if (enabled_features.has_type_reflection()) {
-    auto maybe_maybe_minimum = GetOptionalAddressValue(
-        thrower, context, descriptor, v8_str(isolate, "minimum"), address_type,
-        0, upper_bound);
-    if (!maybe_maybe_minimum) return std::nullopt;
-    std::optional<uint64_t> maybe_minimum = *maybe_maybe_minimum;
-
-    if (maybe_initial && maybe_minimum) {
-      thrower->TypeError(
-          "The properties 'initial' and 'minimum' are not allowed at the same "
-          "time");
-      return std::nullopt;
-    }
-    if (maybe_minimum) {
-      // Only 'minimum' exists, so we use 'minimum' as 'initial'.
-      return *maybe_minimum;
-    }
-  }
   if (!maybe_initial) {
     // TODO(aseemgarg): update error message when the spec issue is resolved.
     thrower->TypeError("Property 'initial' is required");
@@ -1550,11 +1532,6 @@ void WebAssemblyTableImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
     auto enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
     // The JS api uses 'anyfunc' instead of 'funcref'.
     if (string->IsEqualTo(base::CStrVector("anyfunc"))) {
-      type = i::wasm::kWasmFuncRef;
-    } else if (enabled_features.has_type_reflection() &&
-               string->IsEqualTo(base::CStrVector("funcref"))) {
-      // With the type reflection proposal, "funcref" replaces "anyfunc",
-      // and anyfunc just becomes an alias for "funcref".
       type = i::wasm::kWasmFuncRef;
     } else if (string->IsEqualTo(base::CStrVector("externref"))) {
       type = i::wasm::kWasmExternRef;
@@ -1751,48 +1728,6 @@ void WebAssemblyMemoryImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
   info.GetReturnValue().Set(Utils::ToLocal(i::Cast<i::JSObject>(memory_obj)));
 }
 
-// new WebAssembly.MemoryMapDescriptor(size) -> WebAssembly.MemoryMapDescriptor
-void WebAssemblyMemoryMapDescriptorImpl(
-    const v8::FunctionCallbackInfo<v8::Value>& info) {
-  CHECK(i::v8_flags.experimental_wasm_memory_control);
-  WasmJSApiScope js_api_scope{info, "WebAssembly.MemoryMapDescriptor()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  if (!info.IsConstructCall()) {
-    thrower.TypeError(
-        "WebAssembly.MemoryMapDescriptor must be invoked with 'new'");
-    return js_api_scope.AssertException();
-  }
-
-  std::optional<uint32_t> size =
-      EnforceUint32("size", info[0], isolate->GetCurrentContext(), &thrower);
-
-  if (!size.has_value()) {
-    return js_api_scope.AssertException();
-  }
-
-  i::DirectHandle<i::JSObject> descriptor_obj;
-  if (!i::WasmMemoryMapDescriptor::NewFromAnonymous(i_isolate, size.value())
-           .ToHandle(&descriptor_obj)) {
-    thrower.RuntimeError("Failed to create a MemoryMapDescriptor");
-    return js_api_scope.AssertException();
-  }
-
-  // The infrastructure for `new Foo` calls allocates an object, which is
-  // available here as {info.This()}. We're going to discard this object
-  // and use {memory_obj} instead, but it does have the correct prototype,
-  // which we must harvest from it. This makes a difference when the JS
-  // constructor function wasn't {WebAssembly.Memory} directly, but some
-  // subclass: {memory_obj} has {WebAssembly.Memory}'s prototype at this
-  // point, so we must overwrite that with the correct prototype for {Foo}.
-  if (!TransferPrototype(i_isolate, descriptor_obj,
-                         Utils::OpenDirectHandle(*info.This()))) {
-    DCHECK(i_isolate->has_exception());
-    return js_api_scope.AssertException();
-  }
-
-  info.GetReturnValue().Set(Utils::ToLocal(descriptor_obj));
-}
-
 // Determines the type encoded in a value type property (e.g. type reflection).
 // Returns false if there was an exception, true upon success. On success the
 // outgoing {type} is set accordingly, or set to {wasm::kWasmVoid} in case the
@@ -1820,11 +1755,6 @@ std::optional<i::wasm::ValueType> GetValueType(
     return i::wasm::kWasmS128;
   } else if (string->IsEqualTo(base::CStrVector("externref"))) {
     return i::wasm::kWasmExternRef;
-  } else if (enabled_features.has_type_reflection() &&
-             string->IsEqualTo(base::CStrVector("funcref"))) {
-    // The type reflection proposal renames "anyfunc" to "funcref", and makes
-    // "anyfunc" an alias of "funcref".
-    return i::wasm::kWasmFuncRef;
   } else if (string->IsEqualTo(base::CStrVector("anyfunc"))) {
     // The JS api spec uses 'anyfunc' instead of 'funcref'.
     return i::wasm::kWasmFuncRef;
@@ -2349,119 +2279,6 @@ i::DirectHandle<i::JSFunction> NewPromisingWasmExportedFunction(
   return result;
 }
 
-// WebAssembly.Function
-void WebAssemblyFunction(const v8::FunctionCallbackInfo<v8::Value>& info) {
-  WasmJSApiScope js_api_scope{info, "WebAssembly.Function()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-
-  if (!info.IsConstructCall()) {
-    thrower.TypeError("WebAssembly.Function must be invoked with 'new'");
-    return;
-  }
-  if (!info[0]->IsObject()) {
-    thrower.TypeError("Argument 0 must be a function type");
-    return;
-  }
-  Local<Object> function_type = Local<Object>::Cast(info[0]);
-  Local<Context> context = isolate->GetCurrentContext();
-  auto enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
-
-  // Load the 'parameters' property of the function type.
-  Local<String> parameters_key = v8_str(isolate, "parameters");
-  v8::MaybeLocal<v8::Value> parameters_maybe =
-      function_type->Get(context, parameters_key);
-  v8::Local<v8::Value> parameters_value;
-  if (!parameters_maybe.ToLocal(&parameters_value) ||
-      !parameters_value->IsObject()) {
-    thrower.TypeError("Argument 0 must be a function type with 'parameters'");
-    return;
-  }
-  Local<Object> parameters = parameters_value.As<Object>();
-  uint32_t parameters_len = GetIterableLength(i_isolate, context, parameters);
-  if (parameters_len == i::kMaxUInt32) {
-    thrower.TypeError("Argument 0 contains parameters without 'length'");
-    return;
-  }
-  if (parameters_len > i::wasm::kV8MaxWasmFunctionParams) {
-    thrower.TypeError("Argument 0 contains too many parameters");
-    return;
-  }
-
-  // Load the 'results' property of the function type.
-  v8::Local<v8::Value> results_value;
-  if (!function_type->Get(context, v8_str(isolate, "results"))
-           .ToLocal(&results_value)) {
-    return js_api_scope.AssertException();
-  }
-  if (!results_value->IsObject()) {
-    thrower.TypeError("Argument 0 must be a function type with 'results'");
-    return;
-  }
-  Local<Object> results = results_value.As<Object>();
-  uint32_t results_len = GetIterableLength(i_isolate, context, results);
-  if (results_len == i::kMaxUInt32) {
-    thrower.TypeError("Argument 0 contains results without 'length'");
-    return;
-  }
-  if (results_len > i::wasm::kV8MaxWasmFunctionReturns) {
-    thrower.TypeError("Argument 0 contains too many results");
-    return;
-  }
-
-  // Decode the function type and construct a signature.
-  i::Zone zone(i_isolate->allocator(), ZONE_NAME);
-  i::wasm::FunctionSig::Builder builder(&zone, results_len, parameters_len);
-  for (uint32_t i = 0; i < parameters_len; ++i) {
-    MaybeLocal<Value> maybe = parameters->Get(context, i);
-    std::optional<i::wasm::ValueType> maybe_type =
-        GetValueType(isolate, maybe, context, enabled_features);
-    if (!maybe_type) return;
-    i::wasm::ValueType type = *maybe_type;
-    if (type == i::wasm::kWasmVoid) {
-      thrower.TypeError(
-          "Argument 0 parameter type at index #%u must be a value type", i);
-      return;
-    }
-    builder.AddParam(type);
-  }
-  for (uint32_t i = 0; i < results_len; ++i) {
-    MaybeLocal<Value> maybe = results->Get(context, i);
-    std::optional<i::wasm::ValueType> maybe_type =
-        GetValueType(isolate, maybe, context, enabled_features);
-    if (!maybe_type) return js_api_scope.AssertException();
-    i::wasm::ValueType type = *maybe_type;
-    if (type == i::wasm::kWasmVoid) {
-      thrower.TypeError(
-          "Argument 0 result type at index #%u must be a value type", i);
-      return;
-    }
-    builder.AddReturn(type);
-  }
-
-  if (!info[1]->IsObject()) {
-    thrower.TypeError("Argument 1 must be a function");
-    return;
-  }
-  const i::wasm::FunctionSig* sig = builder.Get();
-  i::wasm::Suspend suspend = i::wasm::kNoSuspend;
-
-  i::DirectHandle<i::JSReceiver> callable =
-      Utils::OpenDirectHandle(*info[1].As<Object>());
-  if (i::IsWasmSuspendingObject(*callable)) {
-    suspend = i::wasm::kSuspend;
-    callable = direct_handle(
-        i::Cast<i::WasmSuspendingObject>(*callable)->callable(), i_isolate);
-    DCHECK(i::IsCallable(*callable));
-  } else if (!i::IsCallable(*callable)) {
-    thrower.TypeError("Argument 1 must be a function");
-    return;
-  }
-
-  i::DirectHandle<i::JSFunction> result =
-      i::WasmJSFunction::New(i_isolate, sig, callable, suspend);
-  info.GetReturnValue().Set(Utils::ToLocal(result));
-}
-
 // WebAssembly.promising(Function) -> Function
 void WebAssemblyPromising(const v8::FunctionCallbackInfo<v8::Value>& info) {
   WasmJSApiScope js_api_scope{info, "WebAssembly.promising()"};
@@ -2522,70 +2339,8 @@ void WebAssemblySuspendingImpl(
   info.GetReturnValue().Set(Utils::ToLocal(i::Cast<i::JSObject>(result)));
 }
 
-// WebAssembly.Function.prototype.type() -> FunctionType
-void WebAssemblyFunctionType(const v8::FunctionCallbackInfo<v8::Value>& info) {
-  WasmJSApiScope js_api_scope{info, "WebAssembly.Function.type()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-
-  i::DirectHandle<i::JSObject> type;
-
-  i::DirectHandle<i::Object> fun = Utils::OpenDirectHandle(*info.This());
-  if (i::WasmExportedFunction::IsWasmExportedFunction(*fun)) {
-    auto wasm_exported_function = i::Cast<i::WasmExportedFunction>(fun);
-    i::Tagged<i::WasmExportedFunctionData> data =
-        wasm_exported_function->shared()->wasm_exported_function_data();
-    // Note: while {zone} is only referenced directly in the if-block below,
-    // its lifetime must exceed that of {sig}.
-    // TODO(42210967): Creating a Zone just to create a modified copy of a
-    // single signature is rather expensive. It would be good to find a more
-    // efficient approach, if this function is ever considered performance
-    // relevant.
-    i::Zone zone(i_isolate->allocator(), ZONE_NAME);
-    const i::wasm::FunctionSig* sig =
-        data->instance_data()->module()->functions[data->function_index()].sig;
-    i::wasm::Promise promise_flags =
-        i::WasmFunctionData::PromiseField::decode(data->js_promise_flags());
-    if (promise_flags == i::wasm::kPromise) {
-      // The wrapper function returns a promise as an externref instead of the
-      // original return type.
-      size_t param_count = sig->parameter_count();
-      i::wasm::FunctionSig::Builder builder(&zone, 1, param_count);
-      for (size_t i = 0; i < param_count; ++i) {
-        builder.AddParam(sig->GetParam(i));
-      }
-      builder.AddReturn(i::wasm::kWasmExternRef);
-      sig = builder.Get();
-    }
-    type = i::wasm::GetTypeForFunction(i_isolate, sig);
-  } else if (i::WasmJSFunction::IsWasmJSFunction(*fun)) {
-    const i::wasm::CanonicalSig* sig = i::Cast<i::WasmJSFunction>(fun)
-                                           ->shared()
-                                           ->wasm_js_function_data()
-                                           ->internal()
-                                           ->sig();
-    // As long as WasmJSFunctions cannot use indexed types, their canonical
-    // signatures are bit-compatible with module-specific signatures.
-#if DEBUG
-    for (i::wasm::CanonicalValueType t : sig->all()) {
-      DCHECK(!t.has_index());
-    }
-#endif
-    static_assert(sizeof(i::wasm::ValueType) ==
-                  sizeof(i::wasm::CanonicalValueType));
-    type = i::wasm::GetTypeForFunction(
-        i_isolate, reinterpret_cast<const i::wasm::FunctionSig*>(sig));
-  } else {
-    thrower.TypeError("Receiver must be a WebAssembly.Function");
-    return;
-  }
-
-  info.GetReturnValue().Set(Utils::ToLocal(type));
-}
-
 constexpr const char* kName_WasmGlobalObject = "WebAssembly.Global";
 constexpr const char* kName_WasmMemoryObject = "WebAssembly.Memory";
-constexpr const char* kName_WasmMemoryMapDescriptor =
-    "WebAssembly.MemoryMapDescriptor";
 constexpr const char* kName_WasmInstanceObject = "WebAssembly.Instance";
 constexpr const char* kName_WasmTableObject = "WebAssembly.Table";
 constexpr const char* kName_WasmTagObject = "WebAssembly.Tag";
@@ -2772,68 +2527,6 @@ void WebAssemblyTableSetImpl(const v8::FunctionCallbackInfo<v8::Value>& info) {
                           static_cast<uint32_t>(address), element);
 }
 
-// WebAssembly.Table.type() -> TableType
-void WebAssemblyTableType(const v8::FunctionCallbackInfo<v8::Value>& info) {
-  WasmJSApiScope js_api_scope{info, "WebAssembly.Table.type()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  EXTRACT_THIS(table, WasmTableObject);
-  std::optional<uint64_t> max_size = table->maximum_length_u64();
-  auto type = i::wasm::GetTypeForTable(i_isolate, table->unsafe_type(),
-                                       table->current_length(), max_size,
-                                       table->address_type());
-  info.GetReturnValue().Set(Utils::ToLocal(type));
-}
-
-// WebAssembly.MemoryMapDescriptor.map()
-void WebAssemblyMemoryMapDescriptorMapImpl(
-    const v8::FunctionCallbackInfo<v8::Value>& info) {
-  CHECK(i::v8_flags.experimental_wasm_memory_control);
-  WasmJSApiScope js_api_scope{info, "WebAssembly.MemoryMapDescriptor.map()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  EXTRACT_THIS(receiver, WasmMemoryMapDescriptor);
-
-  i::DirectHandle<i::WasmMemoryObject> memory;
-  {
-    i::DirectHandle<i::Object> memory_param = Utils::OpenDirectHandle(*info[0]);
-    if (!i::IsWasmMemoryObject(*memory_param)) {
-      thrower.TypeError("Parameter is not a WebAssembly.Memory");
-      return js_api_scope.AssertException();
-    }
-    memory = i::Cast<i::WasmMemoryObject>(memory_param);
-  }
-
-  Local<Context> context = isolate->GetCurrentContext();
-  std::optional<uint32_t> offset =
-      EnforceUint32("Argument 1", info[1], context, &thrower);
-  if (!offset.has_value()) {
-    return js_api_scope.AssertException();
-  }
-  size_t mapped_size = receiver->MapDescriptor(memory, offset.value());
-  if (!mapped_size) {
-    thrower.RuntimeError(
-        "Failed to map the MemoryMapDescriptor to WebAssembly memory.");
-    return js_api_scope.AssertException();
-  }
-  receiver->set_memory(MakeWeak(*memory));
-  receiver->set_offset(offset.value());
-  receiver->set_size(static_cast<uint32_t>(mapped_size));
-  info.GetReturnValue().Set(static_cast<int64_t>(mapped_size));
-}
-
-// WebAssembly.MemoryMapDescriptor.unmap()
-void WebAssemblyMemoryMapDescriptorUnmapImpl(
-    const v8::FunctionCallbackInfo<v8::Value>& info) {
-  CHECK(i::v8_flags.experimental_wasm_memory_control);
-  WasmJSApiScope js_api_scope{info, "WebAssembly.MemoryMapDescriptor.unmap()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  EXTRACT_THIS(receiver, WasmMemoryMapDescriptor);
-
-  if (!receiver->UnmapDescriptor()) {
-    thrower.RangeError("Failed to unmap the MemoryMapDescriptor.");
-    return;
-  }
-}
-
 // WebAssembly.Memory.grow(num) -> num
 void WebAssemblyMemoryGrowImpl(
     const v8::FunctionCallbackInfo<v8::Value>& info) {
@@ -2916,74 +2609,6 @@ void WebAssemblyMemoryToResizableBufferImpl(
       i::WasmMemoryObject::ChangeArrayBufferResizability(
           i_isolate, receiver, i::ResizableFlag::kResizable);
   info.GetReturnValue().Set(Utils::ToLocal(buffer));
-}
-
-// WebAssembly.Memory.type() -> MemoryType
-void WebAssemblyMemoryType(const v8::FunctionCallbackInfo<v8::Value>& info) {
-  WasmJSApiScope js_api_scope{info, "WebAssembly.Memory.type()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  EXTRACT_THIS(memory, WasmMemoryObject);
-
-  std::shared_ptr<i::BackingStore> backing_store = memory->backing_store();
-  size_t curr_size = backing_store->byte_length() / i::wasm::kWasmPageSize;
-  DCHECK_LE(curr_size, std::numeric_limits<uint32_t>::max());
-  uint32_t min_size = static_cast<uint32_t>(curr_size);
-  std::optional<uint32_t> max_size;
-  if (memory->has_maximum_pages()) {
-    uint64_t max_size64 = memory->maximum_pages();
-    DCHECK_LE(max_size64, std::numeric_limits<uint32_t>::max());
-    max_size.emplace(static_cast<uint32_t>(max_size64));
-  }
-  bool shared = backing_store->is_shared();
-  auto type = i::wasm::GetTypeForMemory(i_isolate, min_size, max_size, shared,
-                                        memory->address_type());
-  info.GetReturnValue().Set(Utils::ToLocal(type));
-}
-
-// WebAssembly.Tag.type() -> FunctionType
-void WebAssemblyTagType(const v8::FunctionCallbackInfo<v8::Value>& info) {
-  WasmJSApiScope js_api_scope{info, "WebAssembly.Tag.type()"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  EXTRACT_THIS(tag, WasmTagObject);
-
-  i::wasm::CanonicalTypeIndex type_index{
-      static_cast<uint32_t>(tag->canonical_type_index())};
-  const i::wasm::CanonicalSig* csig =
-      i::wasm::GetTypeCanonicalizer()->LookupFunctionSignature(type_index);
-  const i::wasm::FunctionSig* sig = nullptr;
-  bool has_indexed_types =
-      std::any_of(csig->all().begin(), csig->all().end(),
-                  [](i::wasm::CanonicalValueType c) { return c.has_index(); });
-  // We need the FunctionSig. If the CanonicalSig contains indexed types, we
-  // do a linear lookup of the FunctionSig in the module. Otherwise, the
-  // CanonicalSig can be reinterpret-casted as a FunctionSig.
-  if (has_indexed_types) {
-    DCHECK(tag->has_trusted_data());
-    const i::wasm::WasmModule* module =
-        tag->trusted_data(i::IsolateForSandbox(i_isolate))->module();
-    DCHECK_GE(i::kMaxUInt32, module->isorecursive_canonical_type_ids.size());
-    size_t num_types = module->types.size();
-    DCHECK_EQ(num_types, module->isorecursive_canonical_type_ids.size());
-    for (uint32_t local_id = 0; local_id < num_types; ++local_id) {
-      if (!module->has_signature(i::wasm::ModuleTypeIndex{local_id})) {
-        continue;
-      }
-      i::wasm::CanonicalTypeIndex canonical_id =
-          module->canonical_sig_id(i::wasm::ModuleTypeIndex{local_id});
-      if (canonical_id != csig->index()) {
-        continue;
-      }
-      sig = module->signature(i::wasm::ModuleTypeIndex{local_id});
-      break;
-    }
-    DCHECK_NOT_NULL(sig);
-  } else {
-    // This also handles the case where the tag does not have an instance.
-    sig = reinterpret_cast<const i::wasm::FunctionSig*>(csig);
-  }
-  constexpr bool kForException = true;
-  auto type = i::wasm::GetTypeForFunction(i_isolate, sig, kForException);
-  info.GetReturnValue().Set(Utils::ToLocal(type));
 }
 
 void WebAssemblyExceptionGetArgImpl(
@@ -3258,17 +2883,6 @@ void WebAssemblyGlobalSetValueImpl(
     case i::wasm::kVoid:
       UNREACHABLE();
   }
-}
-
-// WebAssembly.Global.type() -> GlobalType
-void WebAssemblyGlobalType(const v8::FunctionCallbackInfo<v8::Value>& info) {
-  WasmJSApiScope js_api_scope{info, "WebAssembly.Global.type())"};
-  auto [isolate, i_isolate, thrower] = js_api_scope.isolates_and_thrower();
-  EXTRACT_THIS(global, WasmGlobalObject);
-
-  auto type = i::wasm::GetTypeForGlobal(i_isolate, global->is_mutable(),
-                                        global->unsafe_type());
-  info.GetReturnValue().Set(Utils::ToLocal(type));
 }
 
 }  // namespace
@@ -3739,13 +3353,7 @@ void WasmJs::Install(Isolate* isolate) {
   // {WasmEnabledFeatures::FromFlags} instead.
   const auto enabled_features = wasm::WasmEnabledFeatures::FromFlags();
 
-  if (enabled_features.has_type_reflection()) {
-    InstallTypeReflection(isolate, native_context, webassembly);
-  }
 
-  if (enabled_features.has_memory_control()) {
-    InstallMemoryControl(isolate, native_context, webassembly);
-  }
 
   // Initialize and install JSPI feature.
   // JSPI is not supported by Wasm interpreter.
@@ -3823,116 +3431,6 @@ bool WasmJs::InstallJSPromiseIntegration(Isolate* isolate,
   InstallFunc(isolate, webassembly, "promising", WebAssemblyPromising, 1);
   InstallError(isolate, webassembly, isolate->factory()->SuspendError_string(),
                Context::WASM_SUSPEND_ERROR_FUNCTION_INDEX);
-  return true;
-}
-
-void WasmJs::InstallMemoryControl(Isolate* isolate,
-                                  DirectHandle<NativeContext> context,
-                                  DirectHandle<JSObject> webassembly) {
-  // Extensibility of the `WebAssembly` object should already have been checked
-  // by the caller.
-  DCHECK(webassembly->map()->is_extensible());
-
-  DirectHandle<JSFunction> descriptor_constructor =
-      InstallConstructorFunc(isolate, webassembly, "MemoryMapDescriptor",
-                             wasm::WebAssemblyMemoryMapDescriptor);
-  SetupConstructor(
-      isolate, descriptor_constructor, WASM_MEMORY_MAP_DESCRIPTOR_TYPE,
-      WasmMemoryMapDescriptor::kHeaderSize, "WebAssembly.MemoryMapDescriptor");
-  context->set_wasm_memory_map_descriptor_constructor(*descriptor_constructor);
-
-  DirectHandle<JSObject> descriptor_proto = direct_handle(
-      Cast<JSObject>(descriptor_constructor->instance_prototype()), isolate);
-
-  InstallFunc(isolate, descriptor_proto, "map",
-              wasm::WebAssemblyMemoryMapDescriptorMap, 2);
-  InstallFunc(isolate, descriptor_proto, "unmap",
-              wasm::WebAssemblyMemoryMapDescriptorUnmap, 0);
-}
-
-// Return true only if this call resulted in installation of type reflection.
-// static
-bool WasmJs::InstallTypeReflection(Isolate* isolate,
-                                   DirectHandle<NativeContext> context,
-                                   DirectHandle<JSObject> webassembly) {
-  // Extensibility of the `WebAssembly` object should already have been checked
-  // by the caller.
-  DCHECK(webassembly->map()->is_extensible());
-
-  // First check if any of the type reflection fields already exist. If so, bail
-  // out and don't install any new fields.
-  if (JSObject::HasRealNamedProperty(isolate, webassembly,
-                                     isolate->factory()->Function_string())
-          .FromMaybe(true)) {
-    return false;
-  }
-
-  auto GetProto = [isolate](Tagged<JSFunction> constructor) {
-    return handle(Cast<JSObject>(constructor->instance_prototype()), isolate);
-  };
-  DirectHandle<JSObject> table_proto =
-      GetProto(context->wasm_table_constructor());
-  DirectHandle<JSObject> global_proto =
-      GetProto(context->wasm_global_constructor());
-  DirectHandle<JSObject> memory_proto =
-      GetProto(context->wasm_memory_constructor());
-  DirectHandle<JSObject> tag_proto = GetProto(context->wasm_tag_constructor());
-
-  DirectHandle<String> type_string = v8_str(isolate, "type");
-  auto CheckProto = [isolate, type_string](DirectHandle<JSObject> proto) {
-    if (JSObject::HasRealNamedProperty(isolate, proto, type_string)
-            .FromMaybe(true)) {
-      return false;
-    }
-    // Also check extensibility, otherwise adding properties will fail.
-    if (!proto->map()->is_extensible()) return false;
-    return true;
-  };
-  if (!CheckProto(table_proto)) return false;
-  if (!CheckProto(global_proto)) return false;
-  if (!CheckProto(memory_proto)) return false;
-  if (!CheckProto(tag_proto)) return false;
-
-  // Checks are done, start installing the new fields.
-  InstallFunc(isolate, table_proto, type_string, WebAssemblyTableType, 0, false,
-              NONE, SideEffectType::kHasNoSideEffect);
-  InstallFunc(isolate, memory_proto, type_string, WebAssemblyMemoryType, 0,
-              false, NONE, SideEffectType::kHasNoSideEffect);
-  InstallFunc(isolate, global_proto, type_string, WebAssemblyGlobalType, 0,
-              false, NONE, SideEffectType::kHasNoSideEffect);
-  InstallFunc(isolate, tag_proto, type_string, WebAssemblyTagType, 0, false,
-              NONE, SideEffectType::kHasNoSideEffect);
-
-  // Create the Function object.
-  DirectHandle<JSFunction> function_constructor = InstallConstructorFunc(
-      isolate, webassembly, "Function", WebAssemblyFunction);
-  SetDummyInstanceTemplate(isolate, function_constructor);
-  JSFunction::EnsureHasInitialMap(isolate, function_constructor);
-  DirectHandle<JSObject> function_proto(
-      Cast<JSObject>(function_constructor->instance_prototype()), isolate);
-  DirectHandle<Map> function_map =
-      Map::Copy(isolate, isolate->sloppy_function_without_prototype_map(),
-                "WebAssembly.Function");
-  CHECK(JSObject::SetPrototype(
-            isolate, function_proto,
-            direct_handle(context->function_function()->prototype(), isolate),
-            false, kDontThrow)
-            .FromJust());
-  JSFunction::SetInitialMap(isolate, function_constructor, function_map,
-                            function_proto);
-
-  constexpr PropertyAttributes ro_attributes =
-      static_cast<PropertyAttributes>(DONT_ENUM | READ_ONLY);
-  JSObject::AddProperty(isolate, function_proto,
-                        isolate->factory()->to_string_tag_symbol(),
-                        v8_str(isolate, "WebAssembly.Function"), ro_attributes);
-
-  InstallFunc(isolate, function_proto, type_string, WebAssemblyFunctionType, 0);
-  SimpleInstallFunction(isolate, function_proto, "bind",
-                        Builtin::kWebAssemblyFunctionPrototypeBind, 1,
-                        kDontAdapt);
-  // Make all exported functions an instance of {WebAssembly.Function}.
-  context->set_wasm_exported_function_map(*function_map);
   return true;
 }
 

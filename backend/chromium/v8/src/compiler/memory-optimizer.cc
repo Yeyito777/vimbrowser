@@ -59,7 +59,6 @@ bool CanAllocate(const Node* node) {
     case IrOpcode::kStoreElement:
     case IrOpcode::kStoreField:
     case IrOpcode::kStoreToObject:
-    case IrOpcode::kTraceInstruction:
     case IrOpcode::kInitializeImmutableInObject:
     case IrOpcode::kTrapIf:
     case IrOpcode::kTrapUnless:

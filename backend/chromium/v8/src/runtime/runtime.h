@@ -784,7 +784,6 @@ constexpr bool CanTriggerGC(T... properties) {
   F(EstimateCurrentMemoryConsumption, 0, 1)                     \
   F(FlushLiftoffCode, 0, 1)                                     \
   F(FreezeWasmLazyCompilation, 1, 1)                            \
-  F(GenerateWasmCompilationHints, 1, 1)                         \
   F(GetWasmExceptionTagId, 2, 1)                                \
   F(GetWasmExceptionValues, 1, 1)                               \
   F(GetWasmRecoveredTrapCount, 0, 1)                            \

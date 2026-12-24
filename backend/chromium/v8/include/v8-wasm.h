@@ -296,34 +296,6 @@ class V8_EXPORT WasmModuleCompilation final {
   const std::unique_ptr<Impl> impl_;
 };
 
-/**
- * The V8 interface for a WebAssembly memory map descriptor. This is an
- * experimental feature that may change and be removed without further
- * communication.
- */
-class V8_EXPORT WasmMemoryMapDescriptor : public Object {
- public:
-  WasmMemoryMapDescriptor() = delete;
-
-  V8_INLINE static WasmMemoryMapDescriptor* Cast(Value* value) {
-#ifdef V8_ENABLE_CHECKS
-    CheckCast(value);
-#endif
-    return static_cast<WasmMemoryMapDescriptor*>(value);
-  }
-
-  using WasmFileDescriptor = int32_t;
-
-  static Local<WasmMemoryMapDescriptor> New(Isolate* isolate,
-                                            WasmFileDescriptor fd);
-
-  void Unmap();
-
-  size_t Map(Local<WasmMemoryObject> memory, uint32_t offset);
-
- private:
-  static void CheckCast(Value* object);
-};
 }  // namespace v8
 
 #endif  // INCLUDE_V8_WASM_H_

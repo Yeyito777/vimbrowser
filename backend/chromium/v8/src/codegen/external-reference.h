@@ -346,15 +346,9 @@ enum class IsolateFieldId : uint8_t;
           "wasm::WebAssemblyInstanceGetExports")                               \
   IF_WASM(V, wasm_WebAssemblyInstantiate, "wasm::WebAssemblyInstantiate")      \
   IF_WASM(V, wasm_WebAssemblyMemory, "wasm::WebAssemblyMemory")                \
-  IF_WASM(V, wasm_WebAssemblyMemoryMapDescriptor,                              \
-          "wasm::WebAssemblyMemoryMapDescriptor")                              \
   IF_WASM(V, wasm_WebAssemblyMemoryGetBuffer,                                  \
           "wasm::WebAssemblyMemoryGetBuffer")                                  \
   IF_WASM(V, wasm_WebAssemblyMemoryGrow, "wasm::WebAssemblyMemoryGrow")        \
-  IF_WASM(V, wasm_WebAssemblyMemoryMapDescriptorMap,                           \
-          "wasm::WebAssemblyMemoryMapDescriptorMap")                           \
-  IF_WASM(V, wasm_WebAssemblyMemoryMapDescriptorUnmap,                         \
-          "wasm::WebAssemblyMemoryMapDescriptorUnmap")                         \
   IF_WASM(V, wasm_WebAssemblyMemoryToFixedLengthBuffer,                        \
           "wasm::WebAssemblyMemoryToFixedLengthBuffer")                        \
   IF_WASM(V, wasm_WebAssemblyMemoryToResizableBuffer,                          \
