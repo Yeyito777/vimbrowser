@@ -261,12 +261,6 @@ void BackToBackBeginFrameSource::OnUpdateVSyncParameters(
   vsync_interval_ = interval;
 }
 
-void BackToBackBeginFrameSource::SetMaxVrrInterval(
-    const std::optional<base::TimeDelta>& max_vrr_interval) {
-  DCHECK(!max_vrr_interval.has_value() || max_vrr_interval->is_positive());
-  max_vrr_interval_ = max_vrr_interval;
-}
-
 void BackToBackBeginFrameSource::OnTimerTick() {
   if (RequestCallbackOnGpuAvailable())
     return;
@@ -274,10 +268,10 @@ void BackToBackBeginFrameSource::OnTimerTick() {
     return;
   }
   base::TimeTicks frame_time = time_source_->LastTickTime();
-  base::TimeDelta interval = max_vrr_interval_.value_or(vsync_interval_);
   BeginFrameArgs args = BeginFrameArgs::Create(
       BEGINFRAME_FROM_HERE, source_id(), next_sequence_number_, frame_time,
-      frame_time + interval, interval, BeginFrameArgs::NORMAL, vsync_interval_);
+      frame_time + vsync_interval_, vsync_interval_, BeginFrameArgs::NORMAL,
+      vsync_interval_);
   next_sequence_number_++;
 
   // This must happen after getting the LastTickTime() from the time source.
@@ -318,14 +312,11 @@ void DelayBasedBeginFrameSource::OnUpdateVSyncParameters(
 
 BeginFrameArgs DelayBasedBeginFrameSource::CreateBeginFrameArgs(
     base::TimeTicks frame_time) {
-  base::TimeDelta interval =
-      max_vrr_interval_.value_or(time_source_->Interval());
   // Use `Next-` instead of `LastTickTime` because it is snapped to the
   // timebase.
-  base::TimeTicks deadline =
-      time_source_->NextTickTime() - time_source_->Interval() + interval;
   return begin_frame_args_generator_.GenerateBeginFrameArgs(
-      source_id(), frame_time, deadline, interval, time_source_->Interval());
+      source_id(), frame_time, time_source_->NextTickTime(),
+      time_source_->Interval(), time_source_->Interval());
 }
 
 void DelayBasedBeginFrameSource::AddObserver(BeginFrameObserver* obs) {
@@ -345,9 +336,7 @@ void DelayBasedBeginFrameSource::AddObserver(BeginFrameObserver* obs) {
   base::TimeTicks last_or_missed_tick_time =
       time_source_->NextTickTime() - time_source_->Interval();
   const base::TimeDelta double_tick_margin =
-      max_vrr_interval_.has_value()
-          ? base::TimeDelta()
-          : time_source_->Interval() / kDoubleTickDivisor;
+      time_source_->Interval() / kDoubleTickDivisor;
   if (!last_begin_frame_args_.IsValid() ||
       last_or_missed_tick_time >
           last_begin_frame_args_.frame_time + double_tick_margin) {
@@ -369,13 +358,6 @@ void DelayBasedBeginFrameSource::RemoveObserver(BeginFrameObserver* obs) {
 
 void DelayBasedBeginFrameSource::OnGpuNoLongerBusy() {
   OnTimerTick();
-}
-
-void DelayBasedBeginFrameSource::SetMaxVrrInterval(
-    const std::optional<base::TimeDelta>& max_vrr_interval) {
-  DCHECK(!max_vrr_interval.has_value() || max_vrr_interval->is_positive());
-
-  max_vrr_interval_ = max_vrr_interval;
 }
 
 void DelayBasedBeginFrameSource::OnTimerTick() {
@@ -416,8 +398,7 @@ void DelayBasedBeginFrameSource::IssueBeginFrameToObserver(
   // Both cases can cause the double tick check below to fail and an unexpected
   // frame drop. To avoid this, we use the cached |last_vsync_interval_| here.
   const base::TimeDelta double_tick_margin =
-      max_vrr_interval_.has_value() ? base::TimeDelta()
-                                    : last_vsync_interval_ / kDoubleTickDivisor;
+      last_vsync_interval_ / kDoubleTickDivisor;
   if (!last_args.IsValid() ||
       (args.frame_time > last_args.frame_time + double_tick_margin)) {
     if (args.type == BeginFrameArgs::MISSED) {

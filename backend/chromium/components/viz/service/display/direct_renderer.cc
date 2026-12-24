@@ -206,7 +206,6 @@ void DirectRenderer::DrawFrame(
     // overlays.
     overlay_processor_->ProcessForOverlays(
         resource_provider_, render_passes_in_draw_order,
-        output_surface_->color_matrix(),
         OverlayProcessorInterface::PrimaryPlaneParams{
             .viewport_size = device_viewport_size,
             .resource_size_in_pixels = device_viewport_size,

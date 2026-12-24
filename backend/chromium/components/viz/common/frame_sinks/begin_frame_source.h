@@ -290,11 +290,6 @@ class VIZ_COMMON_EXPORT SyntheticBeginFrameSource : public BeginFrameSource {
 
   virtual void OnUpdateVSyncParameters(base::TimeTicks timebase,
                                        base::TimeDelta interval) = 0;
-  // Sets the maximum interval allowable for use with VRR (variable refresh
-  // rates). When set, this value should correspond to the maximum vsync
-  // interval supported by the display. Absent when VRR is not enabled.
-  virtual void SetMaxVrrInterval(
-      const std::optional<base::TimeDelta>& max_vrr_interval) = 0;
 };
 
 // A frame source which calls BeginFrame (at the next possible time) as soon as
@@ -321,8 +316,6 @@ class VIZ_COMMON_EXPORT BackToBackBeginFrameSource
   // SyntheticBeginFrameSource implementation.
   void OnUpdateVSyncParameters(base::TimeTicks timebase,
                                base::TimeDelta interval) override;
-  void SetMaxVrrInterval(
-      const std::optional<base::TimeDelta>& max_vrr_interval) override;
 
   // DelayBasedTimeSourceClient implementation.
   void OnTimerTick() override;
@@ -334,7 +327,6 @@ class VIZ_COMMON_EXPORT BackToBackBeginFrameSource
       pending_begin_frame_observers_;
   uint64_t next_sequence_number_;
   base::TimeDelta vsync_interval_ = BeginFrameArgs::DefaultInterval();
-  std::optional<base::TimeDelta> max_vrr_interval_ = std::nullopt;
 };
 
 // A frame source which is locked to an external parameters provides from a
@@ -361,8 +353,6 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
   // SyntheticBeginFrameSource implementation.
   void OnUpdateVSyncParameters(base::TimeTicks timebase,
                                base::TimeDelta interval) override;
-  void SetMaxVrrInterval(
-      const std::optional<base::TimeDelta>& max_vrr_interval) override;
 
   // DelayBasedTimeSourceClient implementation.
   void OnTimerTick() override;
@@ -382,7 +372,6 @@ class VIZ_COMMON_EXPORT DelayBasedBeginFrameSource
   std::unique_ptr<DelayBasedTimeSource> time_source_;
   base::flat_set<raw_ptr<BeginFrameObserver, CtnExperimental>> observers_;
   base::TimeDelta last_vsync_interval_;
-  std::optional<base::TimeDelta> max_vrr_interval_ = std::nullopt;
   BeginFrameArgs last_begin_frame_args_;
   BeginFrameArgsGenerator begin_frame_args_generator_;
 };
@@ -421,12 +410,6 @@ class VIZ_COMMON_EXPORT ExternalBeginFrameSource : public BeginFrameSource {
 
   void OnSetBeginFrameSourcePaused(bool paused);
   void OnBeginFrame(const BeginFrameArgs& args);
-
-#if BUILDFLAG(IS_ANDROID)
-  // Notifies when the refresh rate of the display is updated. |refresh_rate| is
-  // the rate in frames per second.
-  virtual void UpdateRefreshRate(float refresh_rate) {}
-#endif
 
   // Notifies the begin frame source of the desired frame interval for the
   // observers.

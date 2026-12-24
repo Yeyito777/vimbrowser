@@ -38,10 +38,6 @@
 #include "ui/gfx/swap_result.h"
 #include "ui/latency/latency_info.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "ui/gfx/android/surface_control_frame_rate.h"
-#endif
-
 namespace gfx {
 class Size;
 }
@@ -137,11 +133,9 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   // Sets the color matrix that will be used to transform the output of this
   // display. This is only supported for GPU compositing.
-  void SetColorMatrix(const SkM44& matrix);
 
   void SetDisplayColorSpaces(
       const gfx::DisplayColorSpaces& display_color_spaces);
-  void SetOutputIsSecure(bool secure);
 
   const SurfaceId& CurrentSurfaceId() const;
 
@@ -175,15 +169,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
 
   void ForceImmediateDrawAndSwapIfPossible();
   void SetNeedsOneBeginFrame();
-
-#if BUILDFLAG(IS_ANDROID)
-  bool OutputSurfaceSupportsSetFrameRate();
-  void SetFrameIntervalOnOutputSurface(gfx::SurfaceControlFrameRate frame_rate);
-#endif
-
-#if BUILDFLAG(IS_ANDROID)
-  base::ScopedClosureRunner GetCacheBackBufferCb();
-#endif
 
   bool IsRootFrameMissing() const;
   bool HasPendingSurfaces(const BeginFrameArgs& args) const;
@@ -258,7 +243,6 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   gfx::DisplayColorSpaces display_color_spaces_;
   bool visible_ = false;
   bool swapped_since_resize_ = false;
-  bool output_is_secure_ = false;
 
 #if DCHECK_IS_ON()
   std::unique_ptr<gpu::ScopedAllowScheduleGpuTask>

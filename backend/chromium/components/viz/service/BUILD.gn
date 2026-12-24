@@ -138,8 +138,6 @@ viz_component("service") {
     "display_embedder/skia_render_copy_results.h",
     "display_embedder/software_output_surface.cc",
     "display_embedder/software_output_surface.h",
-    "display_embedder/vsync_parameter_listener.cc",
-    "display_embedder/vsync_parameter_listener.h",
     "frame_sinks/begin_frame_tracker.cc",
     "frame_sinks/begin_frame_tracker.h",
     "frame_sinks/compositor_frame_sink_impl.cc",

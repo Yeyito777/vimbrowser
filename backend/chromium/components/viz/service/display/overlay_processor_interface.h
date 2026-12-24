@@ -66,7 +66,6 @@ class VIZ_SERVICE_EXPORT OverlayProcessorInterface {
   virtual void ProcessForOverlays(
       DisplayResourceProvider* resource_provider,
       AggregatedRenderPassList* render_passes,
-      const SkM44& output_color_matrix,
       const PrimaryPlaneParams& primary_plane_params,
       CandidateList* overlay_candidates,
       gfx::Rect* damage_rect,

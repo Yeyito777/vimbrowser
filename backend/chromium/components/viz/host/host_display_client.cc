@@ -16,7 +16,7 @@
 namespace viz {
 
 HostDisplayClient::HostDisplayClient(gfx::AcceleratedWidget widget) {
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   widget_ = widget;
 #endif
 }
@@ -39,10 +39,6 @@ void HostDisplayClient::OnDisplayReceivedCALayerParams(
     DLOG(WARNING) << "Received frame for non-existent widget.";
 }
 #endif
-
-void HostDisplayClient::CreateLayeredWindowUpdater(
-    mojo::PendingReceiver<mojom::LayeredWindowUpdater> receiver) {
-}
 
 
 #if BUILDFLAG(IS_LINUX) && BUILDFLAG(SUPPORTS_OZONE_X11)
