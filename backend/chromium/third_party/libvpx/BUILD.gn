@@ -5,6 +5,7 @@
 import("//build/config/android/config.gni")
 import("//build/config/arm.gni")
 import("//build/config/chromeos/ui_mode.gni")
+import("//build/config/vimbrowser_x64_v3.gni")
 import("//testing/test.gni")
 import("//third_party/libvpx/libvpx_srcs.gni")
 import("//third_party/libvpx/libvpx_test_srcs.gni")
@@ -52,11 +53,18 @@ if (is_ios && current_cpu == "arm") {
 }
 platform_include_dir = "source/config/$os_category/$cpu_arch_full"
 
+# The same configuration with *_rtcd.h generated for a CPU that has AVX2: calls
+# go straight to the best function and nothing is picked at run time.
+platform_include_dirs = []
+if (use_x64_v3) {
+  platform_include_dirs += [ "source/config/linux/x64-v3" ]
+}
+platform_include_dirs += [ platform_include_dir ]
+
 libvpx_include_dirs = [
-  "source/config",
-  "source/libvpx",
-  platform_include_dir,
-]
+                        "source/config",
+                        "source/libvpx",
+                      ] + platform_include_dirs
 
 # Private configuration used in building libvpx.
 config("libvpx_config") {
@@ -89,6 +97,10 @@ config("libvpx_config") {
       "-Wno-sign-compare",
     ]
   }
+  if (use_x64_v3) {
+    # The AVX2 baseline only unrolls the C loops, which is 23 KB more.
+    cflags += [ "-march=x86-64" ]
+  }
 }
 
 # This config is applied to targets that depend on libvpx.
@@ -99,8 +111,8 @@ config("libvpx_public_config") {
     # should use the vpx_codec_version*() functions and macros declared in the
     # public header vpx_codec.h.
     "source/libvpx",
-    platform_include_dir,
   ]
+  include_dirs += platform_include_dirs
 }
 
 source_set("libvpx_test_generic_headers") {
@@ -122,6 +134,9 @@ if (current_cpu == "x86" || (current_cpu == "x64" && !is_msan)) {
       "source/libvpx/vpx_ports/x86_abi_support.asm",
     ]
     defines = [ "CHROMIUM" ]
+    if (use_x64_v3) {
+      defines += [ "VPX_REQUIRE_AVX2" ]
+    }
 
     include_dirs = libvpx_include_dirs
   }

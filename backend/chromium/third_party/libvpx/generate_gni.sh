@@ -280,8 +280,8 @@ function gen_rtcd_header() {
     print_config_basic $1 > $BASE_DIR/$TEMP_DIR/libvpx.config
   else
     $BASE_DIR/lint_config.sh -p \
-      -h $BASE_DIR/$LIBVPX_CONFIG_DIR/$1/vpx_config.h \
-      -a $BASE_DIR/$LIBVPX_CONFIG_DIR/$1/vpx_config.asm \
+      -h $BASE_DIR/$LIBVPX_CONFIG_DIR/${4:-$1}/vpx_config.h \
+      -a $BASE_DIR/$LIBVPX_CONFIG_DIR/${4:-$1}/vpx_config.asm \
       -o $BASE_DIR/$TEMP_DIR/libvpx.config
   fi
 
@@ -477,6 +477,9 @@ require_neon="--require-neon"
 
 gen_rtcd_header linux/ia32 x86 "${require_sse3}"
 gen_rtcd_header linux/x64 x86_64
+gen_rtcd_header linux/x64-v3 x86_64 "--require-mmx --require-sse \
+  --require-sse2 --require-sse3 --require-ssse3 --require-sse4_1 \
+  --require-avx --require-avx2" linux/x64
 gen_rtcd_header linux/arm-neon armv7 "${require_neon}"
 gen_rtcd_header linux/arm64 armv8 "${require_neon}"
 gen_rtcd_header linux/arm-neon-highbd armv7 "${require_neon}"
