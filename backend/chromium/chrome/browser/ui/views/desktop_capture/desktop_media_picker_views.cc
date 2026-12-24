@@ -468,12 +468,8 @@ DesktopMediaPickerDialogView::DesktopMediaPickerDialogView(
 #endif
 
   SetModalType(params.modality);
-  int message_id = IDS_DESKTOP_MEDIA_PICKER_SHARE;
-  if (request_source_ == RequestSource::kGlic) {
-    message_id = IDS_GLIC_SCREEN_PICKER_CTA;
-  }
   SetButtonLabel(ui::mojom::DialogButton::kOk,
-                 l10n_util::GetStringUTF16(message_id));
+                 l10n_util::GetStringUTF16(IDS_DESKTOP_MEDIA_PICKER_SHARE));
   SetButtonStyle(ui::mojom::DialogButton::kCancel, ui::ButtonStyle::kTonal);
   RegisterDeleteDelegateCallback(
       RegisterDeleteCallbackPassKey(),
@@ -639,11 +635,6 @@ DesktopMediaPickerDialogView::DesktopMediaPickerDialogView(
           l10n_util::GetStringFUTF16(IDS_DESKTOP_MEDIA_PICKER_TEXT_DELEGATED,
                                      params.app_name, params.target_name));
     }
-  }
-
-  if (request_source_ == RequestSource::kGlic) {
-    description_label_->SetText(
-        l10n_util::GetStringUTF16(IDS_GLIC_SCREEN_PICKER_DESCRIPTION));
   }
 
   DCHECK(!categories_.empty());
@@ -1084,9 +1075,6 @@ std::u16string DesktopMediaPickerDialogView::GetWindowTitle() const {
   if (request_source_ == RequestSource::kGetDisplayMedia) {
     return l10n_util::GetStringFUTF16(IDS_DISPLAY_MEDIA_PICKER_TITLE,
                                       app_name_);
-  }
-  if (request_source_ == RequestSource::kGlic) {
-    return l10n_util::GetStringUTF16(IDS_GLIC_SCREEN_PICKER_HEADLINE);
   }
 
   int title_id = IDS_DESKTOP_MEDIA_PICKER_TITLE;

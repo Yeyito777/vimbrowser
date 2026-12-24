@@ -30,19 +30,14 @@ namespace viz {
 class FrameSinkId;
 }  // namespace viz
 
-class BackToTabLabelButton;
 class CloseImageButton;
 class HangUpButton;
 class OverlayControlsFadeAnimation;
 class OverlayWindowBackToTabButton;
-class OverlayWindowLiveCaptionButton;
-class OverlayWindowLiveCaptionDialog;
 class OverlayWindowMinimizeButton;
 class PictureInPictureTucker;
 class PlaybackImageButton;
-class ResizeHandleButton;
 class SimpleOverlayWindowImageButton;
-class SkipAdLabelButton;
 class ToggleMicrophoneButton;
 class ToggleCameraButton;
 
@@ -142,7 +137,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
 
   // Hides the live caption dialog on a gesture tap if it's shown and the tap is
   // outside of the dialog. Returns true if the dialog was hidden.
-  bool HideLiveCaptionDialogForGestureIfNecessary(ui::GestureEvent* event);
 
   // Returns true if the controls (e.g. close button, play/pause button) are
   // visible.
@@ -157,7 +151,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
 
   // Gets the bounds of the controls.
   gfx::Rect GetBackToTabControlsBounds();
-  gfx::Rect GetSkipAdControlsBounds();
   gfx::Rect GetCloseControlsBounds();
   gfx::Rect GetMinimizeControlsBounds();
   gfx::Rect GetPlayPauseControlsBounds();
@@ -169,8 +162,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   gfx::Rect GetToggleCameraButtonBounds();
   gfx::Rect GetHangUpButtonBounds();
   gfx::Rect GetProgressViewBounds();
-  gfx::Rect GetLiveCaptionButtonBounds();
-  gfx::Rect GetLiveCaptionDialogBounds();
 
   PlaybackImageButton* play_pause_controls_view_for_testing() const;
   SimpleOverlayWindowImageButton* replay_10_seconds_button_for_testing() const;
@@ -178,15 +169,12 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   SimpleOverlayWindowImageButton* next_track_controls_view_for_testing() const;
   SimpleOverlayWindowImageButton* previous_track_controls_view_for_testing()
       const;
-  SkipAdLabelButton* skip_ad_controls_view_for_testing() const;
   ToggleMicrophoneButton* toggle_microphone_button_for_testing() const;
   ToggleCameraButton* toggle_camera_button_for_testing() const;
   HangUpButton* hang_up_button_for_testing() const;
   global_media_controls::MediaProgressView* progress_view_for_testing() const;
   views::Label* timestamp_for_testing() const;
   views::Label* live_status_for_testing() const;
-  OverlayWindowLiveCaptionButton* live_caption_button_for_testing() const;
-  OverlayWindowLiveCaptionDialog* live_caption_dialog_for_testing() const;
   views::ImageView* favicon_view_for_testing() const;
   views::Label* origin_for_testing() const;
   CloseImageButton* close_button_for_testing() const;
@@ -323,8 +311,6 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   void UpdateTimestampLabel(base::TimeDelta current_time,
                             base::TimeDelta duration);
 
-  void OnLiveCaptionButtonPressed();
-  void SetLiveCaptionDialogVisibility(bool wanted_visibility);
 
   void OnFaviconReceived(const SkBitmap& image);
   void UpdateFavicon(const gfx::ImageSkia& favicon);
@@ -431,23 +417,18 @@ class VideoOverlayWindowViews : public content::VideoOverlayWindow,
   raw_ptr<CloseImageButton> close_controls_view_ = nullptr;
   raw_ptr<OverlayWindowMinimizeButton> minimize_button_ = nullptr;
   raw_ptr<OverlayWindowBackToTabButton> back_to_tab_button_ = nullptr;
-  raw_ptr<BackToTabLabelButton> back_to_tab_label_button_ = nullptr;
   raw_ptr<SimpleOverlayWindowImageButton> previous_track_controls_view_ =
       nullptr;
   raw_ptr<PlaybackImageButton> play_pause_controls_view_ = nullptr;
   raw_ptr<SimpleOverlayWindowImageButton> replay_10_seconds_button_ = nullptr;
   raw_ptr<SimpleOverlayWindowImageButton> forward_10_seconds_button_ = nullptr;
   raw_ptr<SimpleOverlayWindowImageButton> next_track_controls_view_ = nullptr;
-  raw_ptr<SkipAdLabelButton> skip_ad_controls_view_ = nullptr;
-  raw_ptr<ResizeHandleButton> resize_handle_view_ = nullptr;
   raw_ptr<ToggleMicrophoneButton> toggle_microphone_button_ = nullptr;
   raw_ptr<ToggleCameraButton> toggle_camera_button_ = nullptr;
   raw_ptr<HangUpButton> hang_up_button_ = nullptr;
   raw_ptr<global_media_controls::MediaProgressView> progress_view_ = nullptr;
   raw_ptr<views::Label> timestamp_ = nullptr;
   raw_ptr<views::Label> live_status_ = nullptr;
-  raw_ptr<OverlayWindowLiveCaptionButton> live_caption_button_ = nullptr;
-  raw_ptr<OverlayWindowLiveCaptionDialog> live_caption_dialog_ = nullptr;
   raw_ptr<views::View> title_view_ = nullptr;
 
 

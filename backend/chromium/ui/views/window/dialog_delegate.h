@@ -145,7 +145,6 @@ class SecurePaymentConfirmationNoCredsDialogView;
 }  // namespace payments
 
 namespace policy {
-class EnterpriseStartupDialogView;
 class IdleDialogView;
 class PolicyDialogBase;
 }  // namespace policy
@@ -794,7 +793,6 @@ class VIEWS_EXPORT DialogDelegateView : public DialogDelegate, public View {
   friend class ::payments::PaymentRequestDialogView;
   friend class ::payments::SecurePaymentConfirmationDialogView;
   friend class ::payments::SecurePaymentConfirmationNoCredsDialogView;
-  friend class ::policy::EnterpriseStartupDialogView;
   friend class ::policy::IdleDialogView;
   friend class ::policy::PolicyDialogBase;
   friend class ::remoting::MessageBoxCore;

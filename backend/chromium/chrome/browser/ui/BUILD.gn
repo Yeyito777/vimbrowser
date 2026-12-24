@@ -47,7 +47,6 @@ static_library("ui") {
     "chrome_select_file_policy.cc",
     "chrome_select_file_policy.h",
     "crypto_module_password_dialog.h",
-    "enterprise_startup_dialog.h",
     "recently_audible_helper.cc",
     "recently_audible_helper.h",
     "screen_capture_notification_ui.h",
@@ -269,8 +268,6 @@ static_library("ui") {
     "//components/keyed_service/core",
     "//components/language/core/browser",
     "//components/language/core/common",
-    "//components/live_caption:constants",
-    "//components/live_caption:utils",
     "//components/local_state",
     "//components/lookalikes/core",
     "//components/navigation_metrics",
@@ -498,15 +495,12 @@ static_library("ui") {
     "webui/chrome_web_contents_handler.h",
     "webui/downloads/downloads_list_tracker.h",
     "webui/downloads/downloads_ui.h",
-    "webui/help/version_updater.h",
     "webui/inspect/inspect_ui.h",
     "webui/new_tab_page/ntp_pref_names.cc",
     "webui/new_tab_page/ntp_pref_names.h",
     "webui/policy_indicator_localized_strings_provider.h",
     "webui/privacy_sandbox/private_state_tokens/private_state_tokens_handler.h",
     "webui/privacy_sandbox/related_website_sets/related_website_sets_handler.h",
-    "webui/settings/settings_utils.cc",
-    "webui/settings/settings_utils.h",
     "webui/tab_search/tab_search_prefs.cc",
     "webui/tab_search/tab_search_prefs.h",
     "webui/theme_source.cc",
@@ -731,11 +725,8 @@ static_library("ui") {
       "//chrome/browser/default_browser",
       "//chrome/browser/profiles",
       "//chrome/browser/shortcuts",
-      "//chrome/browser/ui/webui/updater:mojo_bindings",
-      "//chrome/browser/updater",
       "//chrome/enterprise_companion:constants_prod",
       "//chrome/enterprise_companion:installer_paths",
-      "//chrome/updater:browser_sources",
       "//components/capture_mode",
       "//components/country_codes",
       "//services/audio/public/mojom",
@@ -782,14 +773,10 @@ static_library("ui") {
       "views/eye_dropper/eye_dropper_view_mac.mm",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.h",
       "views/tab_contents/chrome_web_contents_view_delegate_views_mac.mm",
-      "webui/help/version_updater_mac.mm",
-      "webui/settings/settings_utils_mac.mm",
     ]
 
 
     deps += [
-      "//chrome/browser/updater",
-      "//chrome/updater:browser_sources",
       "//components/remote_cocoa/app_shim",
       "//components/remote_cocoa/app_shim:features",
       "//components/remote_cocoa/browser",
@@ -819,10 +806,6 @@ static_library("ui") {
   }
 
   if (is_linux) {
-    sources += [
-      "webui/settings/settings_utils_linux.cc",
-    ]
-
     public_deps += [ "//ui/base/mojom:ui_base_types" ]
 
     deps += [
@@ -922,7 +905,6 @@ static_library("ui") {
       "views/message_box_dialog.h",
       "views/overlay/back_to_tab_button.cc",
       "views/overlay/back_to_tab_button.h",
-      "views/overlay/back_to_tab_label_button.h",
       "views/overlay/close_image_button.cc",
       "views/overlay/close_image_button.h",
       "views/overlay/constants.h",
@@ -934,16 +916,10 @@ static_library("ui") {
       "views/overlay/overlay_controls_fade_animation.h",
       "views/overlay/overlay_window_image_button.cc",
       "views/overlay/overlay_window_image_button.h",
-      "views/overlay/overlay_window_live_caption_button.cc",
-      "views/overlay/overlay_window_live_caption_button.h",
-      "views/overlay/overlay_window_live_caption_dialog.cc",
-      "views/overlay/overlay_window_live_caption_dialog.h",
       "views/overlay/playback_image_button.cc",
       "views/overlay/playback_image_button.h",
-      "views/overlay/resize_handle_button.h",
       "views/overlay/simple_overlay_window_image_button.cc",
       "views/overlay/simple_overlay_window_image_button.h",
-      "views/overlay/skip_ad_label_button.h",
       "views/overlay/toggle_camera_button.cc",
       "views/overlay/toggle_camera_button.h",
       "views/overlay/toggle_microphone_button.cc",
@@ -955,7 +931,6 @@ static_library("ui") {
       "views/picture_in_picture/picture_in_picture_bounds_change_animation.h",
       "views/picture_in_picture/picture_in_picture_tucker.cc",
       "views/picture_in_picture/picture_in_picture_tucker.h",
-      "views/safe_browsing/tailored_security_desktop_dialog_manager.h",
       "views/screen_sharing_util.cc",
       "views/screen_sharing_util.h",
       "views/ssl_client_certificate_selector.cc",
@@ -1025,7 +1000,6 @@ static_library("ui") {
       "//components/global_media_controls/public/mojom:device_service",
       "//components/history/core/browser",
       "//components/input",
-      "//components/live_caption:constants",
       "//components/media_message_center",
       "//components/media_message_center/vector_icons",
       "//components/offline_items_collection/core",
@@ -1134,8 +1108,6 @@ static_library("ui") {
         "views/desktop_capture/screen_capture_permission_checker_mac.mm",
         "views/overlay/video_overlay_window_native_widget_mac.h",
         "views/overlay/video_overlay_window_native_widget_mac.mm",
-        "views/policy/enterprise_startup_dialog_mac_util.h",
-        "views/policy/enterprise_startup_dialog_mac_util.mm",
       ]
       deps += [
         "//components/crash/core/common:crash_key",
@@ -1168,8 +1140,6 @@ static_library("ui") {
 
     sources += [
       "idle_dialog.h",
-      "views/policy/enterprise_startup_dialog_view.cc",
-      "views/policy/enterprise_startup_dialog_view.h",
       "views/screen_capture_notification_ui_views.cc",
     ]
     deps += [
