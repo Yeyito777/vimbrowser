@@ -516,6 +516,11 @@ void NavigateEvent::Abort(ScriptState* script_state, ScriptValue error) {
   }
   navigation->ongoing_navigate_event_ = nullptr;
   delayed_load_start_task_handle_.Cancel();
+  if (!DomWindow()) {
+    // An abort listener removed the frame while the page was being unloaded.
+    // Nothing is left to tell.
+    return;
+  }
   if (!defaultPrevented()) {
     switch (intercept_state_) {
       case InterceptState::kIntercepted:
