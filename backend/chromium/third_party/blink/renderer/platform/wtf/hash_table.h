@@ -32,6 +32,7 @@
 #include <memory>
 
 #include "base/check_op.h"
+#include "base/compiler_specific.h"
 #include "base/dcheck_is_on.h"
 #include "base/memory/stack_allocated.h"
 #include "base/numerics/checked_math.h"
@@ -829,14 +830,25 @@ class GC_PLUGIN_IGNORE("crbug.com/428987863") HashTable final {
            table_size_ > KeyTraits::kMinimumTableSize &&
            Allocator::IsAllocationAllowed();
   }
-  ValueType* Expand(ValueType* entry = nullptr);
+  // Growing is rare compared to the lookups and insertions it is called from,
+  // which are instantiated a lot. Keep it out of them.
+  NOINLINE ValueType* Expand(ValueType* entry = nullptr);
   void Shrink() { Rehash(table_size_ / 2, nullptr); }
 
-  ValueType* ExpandBuffer(wtf_size_t new_table_size, ValueType* entry, bool&);
-  ValueType* RehashTo(ValueType* new_table,
-                      wtf_size_t new_table_size,
-                      ValueType* entry);
-  ValueType* Rehash(wtf_size_t new_table_size, ValueType* entry);
+  // Only `Rehash()` allocates, which is specific to the exact type of the table.
+  // The other two only depend on the layout of the buckets and on how those are
+  // hashed, so that the linker can share them, e.g. between all sets of Members.
+  // Do not allocate garbage collected tables in them.
+  NOINLINE ValueType* Rehash(wtf_size_t new_table_size, ValueType* entry);
+  NOINLINE ValueType* RehashTo(ValueType* new_table,
+                               wtf_size_t new_table_size,
+                               ValueType* entry);
+  // Rehashes the table whose allocation has already been enlarged to
+  // `new_table_size`. `temporary_table` is an empty table of the current size.
+  NOINLINE ValueType* RehashInPlace(ValueType* temporary_table,
+                                    wtf_size_t new_table_size,
+                                    ValueType* entry)
+    requires(Allocator::kIsGarbageCollected);
   ValueType* Reinsert(ValueType&&);
 
   static void ReinitializeBucket(ValueType& bucket);
@@ -967,6 +979,13 @@ inline wtf_size_t CalculateCapacity(wtf_size_t size) {
     size |= mask;         // 00110101010 -> 00111111111
   }
   return (size + 1) * 2;  // 00111111111 -> 10000000000
+}
+
+// Not a template to have the check only once.
+NOINLINE inline wtf_size_t DoubleHashTableSize(wtf_size_t size) {
+  const wtf_size_t new_size = size * 2;
+  CHECK_GT(new_size, size);
+  return new_size;
 }
 
 template <typename Key,
@@ -1619,8 +1638,7 @@ Value* HashTable<Key, Value, Extractor, Traits, KeyTraits, Allocator>::Expand(
   } else if (MustRehashInPlace()) {
     new_size = table_size_;
   } else {
-    new_size = table_size_ * 2;
-    CHECK_GT(new_size, table_size_);
+    new_size = DoubleHashTableSize(table_size_);
   }
 
   return Rehash(new_size, entry);
@@ -1633,25 +1651,19 @@ template <typename Key,
           typename KeyTraits,
           typename Allocator>
 Value*
-HashTable<Key, Value, Extractor, Traits, KeyTraits, Allocator>::ExpandBuffer(
+HashTable<Key, Value, Extractor, Traits, KeyTraits, Allocator>::RehashInPlace(
+    ValueType* temporary_table,
     wtf_size_t new_table_size,
-    Value* entry,
-    bool& success) {
-  success = false;
+    Value* entry)
+  requires(Allocator::kIsGarbageCollected)
+{
+  DCHECK(table_);
   DCHECK_LT(table_size_, new_table_size);
-  CHECK(Allocator::IsAllocationAllowed());
-  if (!table_ ||
-      !Allocator::template ExpandHashTableBacking<ValueType, HashTable>(
-          table_, new_table_size * sizeof(ValueType)))
-    return nullptr;
-
-  success = true;
 
   Value* new_entry = nullptr;
   wtf_size_t old_table_size = table_size_;
   ValueType* original_table = table_;
 
-  ValueType* temporary_table = AllocateTable(old_table_size);
   for (wtf_size_t i = 0; i < old_table_size; i++) {
     if (&table_[i] == entry)
       new_entry = &temporary_table[i];
@@ -1671,9 +1683,7 @@ HashTable<Key, Value, Extractor, Traits, KeyTraits, Allocator>::ExpandBuffer(
 
   HashTableBucketInitializer<Traits, Allocator, Value>::InitializeTable(
       original_table, new_table_size);
-  new_entry = RehashTo(original_table, new_table_size, new_entry);
-
-  return new_entry;
+  return RehashTo(original_table, new_table_size, new_entry);
 }
 
 template <typename Key,
@@ -1770,20 +1780,21 @@ Value* HashTable<Key, Value, Extractor, Traits, KeyTraits, Allocator>::Rehash(
     stats_->num_rehashes.fetch_add(1, std::memory_order_relaxed);
 #endif
 
-  // The Allocator::kIsGarbageCollected check is not needed.  The check is just
-  // a static hint for a compiler to indicate that Base::expandBuffer returns
-  // false if Allocator is a PartitionAllocator.
-  if (Allocator::kIsGarbageCollected && new_table_size > old_table_size) {
-    bool success;
-    Value* new_entry = ExpandBuffer(new_table_size, entry, success);
-    if (success)
-      return new_entry;
+  if constexpr (Allocator::kIsGarbageCollected) {
+    bool in_place = false;
+    if (new_table_size > old_table_size) {
+      CHECK(Allocator::IsAllocationAllowed());
+      in_place =
+          table_ &&
+          Allocator::template ExpandHashTableBacking<ValueType, HashTable>(
+              table_, new_table_size * sizeof(ValueType));
+    }
+    ValueType* table = AllocateTable(in_place ? old_table_size : new_table_size);
+    return in_place ? RehashInPlace(table, new_table_size, entry)
+                    : RehashTo(table, new_table_size, entry);
+  } else {
+    return RehashTo(AllocateTable(new_table_size), new_table_size, entry);
   }
-
-  ValueType* new_table = AllocateTable(new_table_size);
-  Value* new_entry = RehashTo(new_table, new_table_size, entry);
-
-  return new_entry;
 }
 
 template <typename Key,

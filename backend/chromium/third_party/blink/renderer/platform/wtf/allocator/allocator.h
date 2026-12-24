@@ -75,9 +75,10 @@ class __thisIsHereToForceASemicolonAfterThisMacro;
 //    };
 //
 
-// In official builds, do not include type info string literals to avoid
-// bloating the binary.
-#if defined(OFFICIAL_BUILD)
+// In release builds, do not include type info string literals. Besides the size
+// of the strings, a distinct one per type keeps the linker from sharing the
+// otherwise identical allocation code of collections of similar types.
+#if defined(OFFICIAL_BUILD) || defined(NDEBUG)
 #define WTF_HEAP_PROFILER_TYPE_NAME(T) nullptr
 #else
 #define WTF_HEAP_PROFILER_TYPE_NAME(T) ::blink::GetStringWithTypeName<T>()

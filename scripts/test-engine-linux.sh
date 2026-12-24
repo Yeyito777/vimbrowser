@@ -116,6 +116,7 @@ if (( backend )); then
   run python3 scripts/test-pdf-paint-aggregator.py
   run python3 scripts/test-update-pipeline.py
   run python3 scripts/test-engine-blink.py --out "$(realpath "$out")" --generated
+  run python3 scripts/test-engine-containers.py "$out"
   for mode in "" --roots --maglev-jobs --isolates; do
     run python3 scripts/test-engine-v8-snapshots.py "$out" ${mode:+"$mode"}
   done
