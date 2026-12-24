@@ -76,7 +76,6 @@
 #include "services/device/public/cpp/power_monitor/power_monitor_broadcast_source.h"
 #include "services/resource_coordinator/public/cpp/memory_instrumentation/client_process_impl.h"
 #include "services/resource_coordinator/public/mojom/memory_instrumentation/memory_instrumentation.mojom.h"
-#include "services/tracing/public/cpp/system_tracing_service.h"
 #include "services/tracing/public/cpp/traced_process.h"
 
 #if BUILDFLAG(IS_APPLE)
@@ -303,14 +302,6 @@ class ChildThreadImpl::IOThreadState
     mojo::PlatformHandle task_port(
         (base::apple::ScopedMachSendRight(task_self_trap())));
     std::move(callback).Run(std::move(task_port));
-  }
-#endif
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  void EnableSystemTracingService(
-      mojo::PendingRemote<tracing::mojom::SystemTracingService> remote)
-      override {
-    tracing::TracedProcess::EnableSystemTracingService(std::move(remote));
   }
 #endif
 

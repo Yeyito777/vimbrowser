@@ -114,7 +114,6 @@
 #include "services/network/public/cpp/features.h"
 #include "services/tracing/public/cpp/perfetto/perfetto_traced_process.h"
 #include "services/tracing/public/cpp/trace_startup.h"
-#include "services/tracing/public/cpp/tracing_features.h"
 #include "third_party/blink/public/common/origin_trials/trial_token_validator.h"
 #include "third_party/tflite/buildflags.h"
 #include "tools/v8_context_snapshot/buildflags.h"
@@ -390,12 +389,6 @@ mojo::ScopedMessagePipeHandle MaybeAcceptMojoInvitation() {
       mojo::PlatformChannel::RecoverPassedEndpointFromCommandLine(command_line);
   auto invitation = mojo::IncomingInvitation::Accept(std::move(endpoint));
   return invitation.ExtractMessagePipe(0);
-}
-
-
-bool ShouldAllowSystemTracingConsumer() {
-// System tracing consumer support is currently only supported on ChromeOS.
-  return false;
 }
 
 void CreateChildThreadPool(const std::string& process_type) {
@@ -1011,8 +1004,7 @@ int ContentMainRunnerImpl::RunBrowser(MainFunctionParams main_params,
     // it here.
     if (delegate_->ShouldInitializePerfetto(invoked_in_browser)) {
       tracing::InitTracingPostFeatureList(
-          /*enable_consumer=*/true, /*will_trace_thread_restart=*/false,
-          base::BindRepeating(&ShouldAllowSystemTracingConsumer));
+          /*enable_consumer=*/true, /*will_trace_thread_restart=*/false);
     }
 
     if (!delegate_->IsInitFeatureListEarly()) {

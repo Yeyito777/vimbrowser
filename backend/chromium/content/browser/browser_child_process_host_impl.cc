@@ -58,7 +58,6 @@
 #endif
 
 #if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-#include "services/tracing/public/cpp/system_tracing_service.h"
 #endif
 
 
@@ -481,12 +480,6 @@ void BrowserChildProcessHostImpl::OnProcessLaunched() {
   tracing_registration_ = TracingServiceController::Get().RegisterClient(
       process.Pid(), base::BindRepeating(&BindTracedProcessFromUIThread,
                                          weak_factory_.GetWeakPtr()));
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  system_tracing_service_ = std::make_unique<tracing::SystemTracingService>();
-  child_process()->EnableSystemTracingService(
-      system_tracing_service_->BindAndPassPendingRemote());
-#endif
 
   memory_pressure_listener_registration_.emplace(
       base::MemoryPressureListenerTag::kBrowserChildProcessHostImpl, this);

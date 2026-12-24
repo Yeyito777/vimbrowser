@@ -47,8 +47,7 @@ class TracingService;
 // * Register the data source with Perfetto in ProducerHost::OnConnect.
 // * Construct the new implementation when requested to
 //   in PerfettoProducer::StartDataSource.
-class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final
-    : public perfetto::TracingPolicy {
+class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
  public:
   // If not noted otherwise, a DataSourceBase's methods are only called on
   // PerfettoTracedProcess::GetTaskRunner()'s sequence.
@@ -185,7 +184,7 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final
   // legacy TraceLog to become the trace producer for this process.
   void ConnectProducer(mojo::PendingRemote<mojom::PerfettoService>);
 
-  ~PerfettoTracedProcess() override;
+  ~PerfettoTracedProcess();
 
   // Returns the task runner used by any Perfetto service. Can be called on any
   // thread.
@@ -202,21 +201,9 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final
   // |enable_consumer| should be true if the system consumer can be enabled.
   // Currently this is only the case if this is running in the browser process.
   // Called on the process's main thread once the thread pool is ready.
-  // |enable_system_backend| indicates if the system backend should be enabled
-  // on Posix platforms. It is ignored on other platforms.
   void SetupClientLibrary(
       bool enable_consumer,
-      bool enable_system_backend,
       std::optional<uint64_t> process_track_uuid = std::nullopt);
-
-  // Set a callback that returns whether a system tracing session is allowed.
-  // The callback will be executed on the sequence that set it. Only a single
-  // callback is supported. If no callback is set, all system consumer
-  // connections are denied.
-  void SetAllowSystemTracingConsumerCallback(base::RepeatingCallback<bool()>);
-
-  // Overrides SetAllowSystemTracingConsumerCallback() for testing.
-  static void SetAllowSystemTracingConsumerForTesting(bool allow);
 
   // Sets the task runner used by the tracing infrastructure in this process.
   // The returned handle will automatically tear down tracing when destroyed, so
@@ -232,10 +219,6 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final
     return platform_.get();
   }
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  void DeferOrConnectProducerSocket(perfetto::CreateSocketCallback cb);
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-
  private:
   friend class base::NoDestructor<PerfettoTracedProcess>;
 
@@ -244,29 +227,10 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final
   explicit PerfettoTracedProcess(
       scoped_refptr<base::SequencedTaskRunner> task_runner);
 
-  // perfetto::TracingPolicy implementation:
-  void ShouldAllowConsumerSession(
-      const perfetto::TracingPolicy::ShouldAllowConsumerSessionArgs&) override;
-
-  void ShouldAllowSystemConsumerSession(
-      std::function<void(bool)> result_callback);
-
-  base::Lock allow_system_consumer_lock_;
-  base::RepeatingCallback<bool()> allow_system_consumer_callback_
-      GUARDED_BY(allow_system_consumer_lock_);
-  scoped_refptr<base::SequencedTaskRunner>
-      allow_system_consumer_callback_runner_
-          GUARDED_BY(allow_system_consumer_lock_);
-  bool system_consumer_enabled_for_testing_
-      GUARDED_BY(allow_system_consumer_lock_) = false;
-
   std::unique_ptr<base::Thread> trace_process_thread_;
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
 
   bool will_trace_thread_restart_ = false;
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-  base::OnceClosure system_tracing_producer_socket_cb_;
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
 
   // Platform implementation for the Perfetto client library.
   std::unique_ptr<base::tracing::PerfettoPlatform> platform_;

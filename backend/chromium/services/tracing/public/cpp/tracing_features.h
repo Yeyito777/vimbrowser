@@ -8,27 +8,7 @@
 #ifndef SERVICES_TRACING_PUBLIC_CPP_TRACING_FEATURES_H_
 #define SERVICES_TRACING_PUBLIC_CPP_TRACING_FEATURES_H_
 
-#include "base/component_export.h"
-#include "base/feature_list.h"
-#include "base/metrics/field_trial_params.h"
-
-namespace features {
-
-// The features should be documented alongside the definition of their values
-// in the .cc file.
-extern const COMPONENT_EXPORT(TRACING_CPP) base::Feature
-    kTracingServiceInProcess;
-
-extern const COMPONENT_EXPORT(TRACING_CPP) base::Feature
-    kEnablePerfettoSystemTracing;
-
-COMPONENT_EXPORT(TRACING_CPP)
-BASE_DECLARE_FEATURE_PARAM(int, kPerfettoSMBPageSizeBytes);
-
-COMPONENT_EXPORT(TRACING_CPP)
-BASE_DECLARE_FEATURE_PARAM(int, kPerfettoSharedMemorySizeBytes);
-
-}  // namespace features
+#include <stddef.h>
 
 namespace tracing {
 
@@ -42,8 +22,6 @@ inline constexpr size_t kDefaultSMBPageSizeBytes = 4 * 1024;
 // can be influenced by the feature above or other situations (like debug
 // android builds).
 // This function is safe to call even if feature flags are not yet initialized.
-bool COMPONENT_EXPORT(TRACING_CPP) ShouldSetupSystemTracing();
-
 // Returns true if the system tracing backend is available for background
 // tracing scenarios.
 }  // namespace tracing

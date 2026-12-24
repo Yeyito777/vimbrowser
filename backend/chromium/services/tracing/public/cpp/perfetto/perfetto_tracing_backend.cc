@@ -646,9 +646,9 @@ PerfettoTracingBackend::ConnectProducer(const ConnectProducerArgs& args) {
   uint32_t shmem_size_hint = args.shmem_size_hint_bytes;
   uint32_t shmem_page_size_hint = args.shmem_page_size_hint_bytes;
   if (shmem_size_hint == 0)
-    shmem_size_hint = features::kPerfettoSharedMemorySizeBytes.Get();
+    shmem_size_hint = kDefaultSharedMemorySizeBytes;
   if (shmem_page_size_hint == 0)
-    shmem_page_size_hint = features::kPerfettoSMBPageSizeBytes.Get();
+    shmem_page_size_hint = kDefaultSMBPageSizeBytes;
 
   if (args.use_producer_provided_smb) {
     auto* command_line = base::CommandLine::ForCurrentProcess();

@@ -39,8 +39,7 @@ perfetto::TraceConfig COMPONENT_EXPORT(TRACING_CPP) GetDefaultPerfettoConfig(
 bool COMPONENT_EXPORT(TRACING_CPP) AdaptPerfettoConfigForChrome(
     perfetto::TraceConfig* perfetto_config,
     bool privacy_filtering_enabled = false,
-    bool enable_package_name_filter = false,
-    bool enable_system_backend = false);
+    bool enable_package_name_filter = false);
 
 }  // namespace tracing
 

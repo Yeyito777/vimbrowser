@@ -18,21 +18,12 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "services/tracing/public/cpp/traced_process.h"
-#include "services/tracing/public/cpp/tracing_features.h"
 #include "services/tracing/public/mojom/tracing_service.mojom.h"
 #include "services/tracing/tracing_service.h"
 
 namespace content {
 
-namespace {
-
-void BindNewInProcessInstance(
-    mojo::PendingReceiver<tracing::mojom::TracingService> receiver) {
-  mojo::MakeSelfOwnedReceiver(std::make_unique<tracing::TracingService>(),
-                              std::move(receiver));
-}
-
-}  // namespace
+namespace {}  // namespace
 
 TracingServiceController::ClientRegistration::ClientRegistration(
     base::PassKey<TracingServiceController>,
@@ -80,19 +71,10 @@ tracing::mojom::TracingService& TracingServiceController::GetService() {
 
   if (!service_) {
     auto receiver = service_.BindNewPipeAndPassReceiver();
-    if (base::FeatureList::IsEnabled(features::kTracingServiceInProcess)) {
-      base::ThreadPool::CreateSequencedTaskRunner(
-          {base::MayBlock(), base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN,
-           base::WithBaseSyncPrimitives(), base::TaskPriority::USER_BLOCKING})
-          ->PostTask(FROM_HERE, base::BindOnce(&BindNewInProcessInstance,
-                                               std::move(receiver)));
-    } else {
-      ServiceProcessHost::Launch(
-          std::move(receiver),
-          ServiceProcessHost::Options()
-              .WithDisplayName("Tracing Service")
-              .Pass());
-    }
+    ServiceProcessHost::Launch(std::move(receiver),
+                               ServiceProcessHost::Options()
+                                   .WithDisplayName("Tracing Service")
+                                   .Pass());
     // Unretained is safe because `this` owns `service_`.
     service_.set_disconnect_handler(
         base::BindOnce(&TracingServiceController::OnTracingServiceDisconnected,

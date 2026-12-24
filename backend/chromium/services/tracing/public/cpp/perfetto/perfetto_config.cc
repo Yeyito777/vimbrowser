@@ -203,29 +203,20 @@ void AdaptTrackEventConfig(perfetto::protos::gen::TrackEventConfig* config,
   }
 }
 
-void AdaptDataSourceConfig(
-    perfetto::DataSourceConfig* config,
-    bool privacy_filtering_enabled,
-    bool enable_package_name_filter,
-    bool enable_system_backend) {
+void AdaptDataSourceConfig(perfetto::DataSourceConfig* config,
+                           bool privacy_filtering_enabled,
+                           bool enable_package_name_filter) {
   if (!config->has_target_buffer()) {
     config->set_target_buffer(0);
   }
 
-  // Adapt data source config if
-  // 1. the scenario uses the default custom backend, or
-  // 2. the scenario uses the system backend. Only Chrome data source should be
-  // adapted. Other data source names are ignored.
-  if (!enable_system_backend || (config->name() == "track_event" ||
-                                 config->name().starts_with("org.chromium."))) {
-    auto* chrome_config = config->mutable_chrome_config();
-    chrome_config->set_privacy_filtering_enabled(privacy_filtering_enabled);
-    // There are no use case for legacy json, since this is used to adapt
-    // background tracing configs.
-    chrome_config->set_convert_to_legacy_json(false);
-    chrome_config->set_event_package_name_filter_enabled(
-        enable_package_name_filter);
-  }
+  auto* chrome_config = config->mutable_chrome_config();
+  chrome_config->set_privacy_filtering_enabled(privacy_filtering_enabled);
+  // There are no use case for legacy json, since this is used to adapt
+  // background tracing configs.
+  chrome_config->set_convert_to_legacy_json(false);
+  chrome_config->set_event_package_name_filter_enabled(
+      enable_package_name_filter);
 
   if (config->name() == tracing::mojom::kHistogramSampleSourceName) {
     perfetto::protos::gen::ChromiumHistogramSamplesConfig histogram_config;
@@ -328,11 +319,9 @@ perfetto::TraceConfig GetDefaultPerfettoConfig(
   return perfetto_config;
 }
 
-bool AdaptPerfettoConfigForChrome(
-    perfetto::TraceConfig* perfetto_config,
-    bool privacy_filtering_enabled,
-    bool enable_package_name_filter,
-    bool enable_system_backend) {
+bool AdaptPerfettoConfigForChrome(perfetto::TraceConfig* perfetto_config,
+                                  bool privacy_filtering_enabled,
+                                  bool enable_package_name_filter) {
   if (perfetto_config->buffers_size() < 1) {
     auto* buffer_config = perfetto_config->add_buffers();
     buffer_config->set_size_kb(GetDefaultTraceBufferSize().InKiB());
@@ -349,8 +338,8 @@ bool AdaptPerfettoConfigForChrome(
 
   for (auto& data_source_config : *perfetto_config->mutable_data_sources()) {
     AdaptDataSourceConfig(data_source_config.mutable_config(),
-                          privacy_filtering_enabled, enable_package_name_filter,
-                          enable_system_backend);
+                          privacy_filtering_enabled,
+                          enable_package_name_filter);
   }
   return true;
 }

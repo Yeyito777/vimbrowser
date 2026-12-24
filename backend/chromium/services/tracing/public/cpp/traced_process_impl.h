@@ -13,7 +13,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "services/tracing/public/mojom/system_tracing_service.mojom.h"
 #include "services/tracing/public/mojom/traced_process.mojom.h"
 
 namespace tracing {
@@ -33,13 +32,9 @@ class COMPONENT_EXPORT(TRACING_CPP) TracedProcessImpl
   void ResetTracedProcessReceiver();
   void OnTracedProcessRequest(
       mojo::PendingReceiver<mojom::TracedProcess> receiver);
-  void EnableSystemTracingService(
-      mojo::PendingRemote<mojom::SystemTracingService> remote);
 
   // Set which taskrunner to bind any incoming requests on.
   void SetTaskRunner(scoped_refptr<base::SequencedTaskRunner> task_runner);
-
-  mojo::Remote<mojom::SystemTracingService>& system_tracing_service();
 
  private:
   friend class base::NoDestructor<TracedProcessImpl>;
@@ -52,7 +47,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TracedProcessImpl
       ConnectToTracingServiceCallback callback) override;
 
   mojo::Receiver<tracing::mojom::TracedProcess> receiver_{this};
-  mojo::Remote<mojom::SystemTracingService> system_tracing_service_;
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
 
   SEQUENCE_CHECKER(sequence_checker_);
