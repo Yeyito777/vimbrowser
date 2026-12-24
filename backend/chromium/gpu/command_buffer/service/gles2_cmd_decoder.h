@@ -76,7 +76,7 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
   // Creates a decoder.
   static std::unique_ptr<GLES2Decoder> Create(
       DecoderClient* client,
-      CommandBufferServiceBase* command_buffer_service,
+      CommandBufferService* command_buffer_service,
       Outputter* outputter,
       ContextGroup* group);
 
@@ -158,7 +158,7 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
 
  protected:
   GLES2Decoder(DecoderClient* client,
-               CommandBufferServiceBase* command_buffer_service,
+               CommandBufferService* command_buffer_service,
                Outputter* outputter);
 
  private:

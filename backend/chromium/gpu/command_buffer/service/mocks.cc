@@ -17,7 +17,7 @@ namespace gpu {
 
 AsyncAPIMock::AsyncAPIMock(bool default_do_commands,
                            CommandBufferDirect* command_buffer,
-                           CommandBufferServiceBase* command_buffer_service)
+                           CommandBufferService* command_buffer_service)
     : command_buffer_(command_buffer),
       command_buffer_service_(command_buffer_service) {
   testing::DefaultValue<error::Error>::Set(

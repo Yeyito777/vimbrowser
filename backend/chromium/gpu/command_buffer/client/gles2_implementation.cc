@@ -190,12 +190,11 @@ GLES2Implementation::SingleThreadChecker::~SingleThreadChecker() {
   CHECK_EQ(0, gles2_implementation_->use_count_);
 }
 
-GLES2Implementation::GLES2Implementation(
-    GLES2CmdHelper* helper,
-    scoped_refptr<ShareGroup> share_group,
-    TransferBufferInterface* transfer_buffer,
-    bool lose_context_when_out_of_memory,
-    GpuControl* gpu_control)
+GLES2Implementation::GLES2Implementation(GLES2CmdHelper* helper,
+                                         scoped_refptr<ShareGroup> share_group,
+                                         TransferBuffer* transfer_buffer,
+                                         bool lose_context_when_out_of_memory,
+                                         GpuControl* gpu_control)
     : ImplementationBase(helper, transfer_buffer, gpu_control),
       helper_(helper),
       chromium_framebuffer_multisample_(kUnknownExtensionStatus),

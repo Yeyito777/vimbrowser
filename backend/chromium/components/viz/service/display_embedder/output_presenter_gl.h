@@ -17,12 +17,12 @@ class Presenter;
 
 namespace viz {
 
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 
 class VIZ_SERVICE_EXPORT OutputPresenterGL : public OutputPresenter {
  public:
   OutputPresenterGL(scoped_refptr<gl::Presenter> presenter,
-                    SkiaOutputSurfaceDependency* deps);
+                    SkiaOutputSurfaceDependencyImpl* deps);
   ~OutputPresenterGL() override;
 
   // OutputPresenter implementation:
@@ -42,7 +42,7 @@ class VIZ_SERVICE_EXPORT OutputPresenterGL : public OutputPresenter {
 
  private:
   scoped_refptr<gl::Presenter> presenter_;
-  raw_ptr<SkiaOutputSurfaceDependency> dependency_;
+  raw_ptr<SkiaOutputSurfaceDependencyImpl> dependency_;
 };
 
 }  // namespace viz

@@ -13,7 +13,7 @@ namespace webgpu {
 // static
 std::unique_ptr<WebGPUDecoder> WebGPUDecoder::Create(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     SharedImageManager* shared_image_manager,
     scoped_refptr<MemoryTracker> memory_tracker,
     gles2::Outputter* outputter,
@@ -29,7 +29,7 @@ std::unique_ptr<WebGPUDecoder> WebGPUDecoder::Create(
 }
 
 WebGPUDecoder::WebGPUDecoder(DecoderClient* client,
-                             CommandBufferServiceBase* command_buffer_service,
+                             CommandBufferService* command_buffer_service,
                              gles2::Outputter* outputter)
     : CommonDecoder(client, command_buffer_service) {}
 

@@ -84,7 +84,7 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
       std::unique_ptr<DisplayCompositorMemoryAndTaskController> gpu_dependency,
       std::unique_ptr<OutputSurface> output_surface,
       std::unique_ptr<OverlayProcessorInterface> overlay_processor,
-      std::unique_ptr<DisplaySchedulerBase> scheduler,
+      std::unique_ptr<DisplayScheduler> scheduler,
       scoped_refptr<base::SingleThreadTaskRunner> current_task_runner);
 
   Display(const Display&) = delete;
@@ -247,7 +247,7 @@ class VIZ_SERVICE_EXPORT Display : public DisplaySchedulerClient,
   std::unique_ptr<DisplayDamageTracker> damage_tracker_;
   // `scheduler_` depends on `damage_tracker_` so it must be declared last and
   // destroyed first.
-  std::unique_ptr<DisplaySchedulerBase> scheduler_;
+  std::unique_ptr<DisplayScheduler> scheduler_;
   std::unique_ptr<FrameIntervalDecider> frame_interval_decider_;
 
   // This may be null if the Display is on a thread without a MessageLoop.

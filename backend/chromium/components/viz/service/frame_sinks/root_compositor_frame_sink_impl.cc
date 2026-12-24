@@ -22,7 +22,8 @@
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/service/display/display.h"
 #include "components/viz/service/display/output_surface.h"
-#include "components/viz/service/display_embedder/output_surface_provider.h"
+#include "components/viz/service/display_embedder/output_surface_provider_impl.h"
+#include "components/viz/service/frame_sinks/external_begin_frame_source_mojo.h"
 #include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "components/viz/service/hit_test/hit_test_aggregator.h"
 #include "third_party/abseil-cpp/absl/functional/overload.h"
@@ -88,7 +89,7 @@ std::unique_ptr<RootCompositorFrameSinkImpl>
 RootCompositorFrameSinkImpl::Create(
     mojom::RootCompositorFrameSinkParamsPtr params,
     FrameSinkManagerImpl* frame_sink_manager,
-    OutputSurfaceProvider* output_surface_provider,
+    OutputSurfaceProviderImpl* output_surface_provider,
     uint32_t restart_id,
     bool run_all_compositor_stages_before_draw,
     const DebugRendererSettings* debug_settings) {

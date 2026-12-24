@@ -139,7 +139,7 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
       public ui::GpuSwitchingObserver {
  public:
   GLES2DecoderPassthroughImpl(DecoderClient* client,
-                              CommandBufferServiceBase* command_buffer_service,
+                              CommandBufferService* command_buffer_service,
                               Outputter* outputter,
                               ContextGroup* group);
   ~GLES2DecoderPassthroughImpl() override;

@@ -14,7 +14,7 @@
 #include "base/task/single_thread_task_runner.h"
 #include "build/build_config.h"
 #include "components/viz/common/features.h"
-#include "components/viz/service/display_embedder/skia_output_surface_dependency.h"
+#include "components/viz/service/display_embedder/skia_output_surface_dependency_impl.h"
 #include "gpu/command_buffer/service/shared_context_state.h"
 #include "ui/display/types/display_snapshot.h"
 #include "ui/gfx/geometry/rect_conversions.h"
@@ -43,7 +43,7 @@ std::unique_ptr<gfx::GpuFence> TakeGpuFence(gfx::GpuFenceHandle fence) {
 }  // namespace
 
 OutputPresenterGL::OutputPresenterGL(scoped_refptr<gl::Presenter> presenter,
-                                     SkiaOutputSurfaceDependency* deps)
+                                     SkiaOutputSurfaceDependencyImpl* deps)
     : presenter_(presenter), dependency_(deps) {}
 
 OutputPresenterGL::~OutputPresenterGL() = default;

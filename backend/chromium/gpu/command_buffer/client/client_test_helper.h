@@ -25,7 +25,7 @@
 
 namespace gpu {
 
-class FakeCommandBufferServiceBase : public CommandBufferServiceBase {
+class FakeCommandBufferServiceBase : public CommandBufferService {
  public:
   static const int32_t kTransferBufferBaseId = 0x123;
   static const int32_t kMaxTransferBuffers = 32;

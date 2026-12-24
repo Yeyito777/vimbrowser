@@ -565,7 +565,7 @@ void GLES2DecoderPassthroughImpl::EmulatedDefaultFramebuffer::Destroy(
 
 GLES2DecoderPassthroughImpl::GLES2DecoderPassthroughImpl(
     DecoderClient* client,
-    CommandBufferServiceBase* command_buffer_service,
+    CommandBufferService* command_buffer_service,
     Outputter* outputter,
     ContextGroup* group)
     : GLES2Decoder(client, command_buffer_service, outputter),

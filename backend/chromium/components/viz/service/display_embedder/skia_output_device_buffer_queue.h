@@ -28,7 +28,7 @@ class SharedImageRepresentationFactory;
 
 namespace viz {
 
-class SkiaOutputSurfaceDependency;
+class SkiaOutputSurfaceDependencyImpl;
 
 class VIZ_SERVICE_EXPORT SkiaOutputDeviceBufferQueue : public SkiaOutputDevice {
  public:
@@ -36,7 +36,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputDeviceBufferQueue : public SkiaOutputDevice {
 
   SkiaOutputDeviceBufferQueue(
       std::unique_ptr<OutputPresenter> presenter,
-      SkiaOutputSurfaceDependency* deps,
+      SkiaOutputSurfaceDependencyImpl* deps,
       gpu::SharedImageRepresentationFactory* representation_factory,
       scoped_refptr<gpu::MemoryTracker> memory_tracker,
       const DidSwapBufferCompleteCallback& did_swap_buffer_complete_callback,

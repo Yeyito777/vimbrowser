@@ -25,7 +25,7 @@ using GLint = int;
 
 namespace gpu {
 
-class CommandBufferServiceBase;
+class CommandBufferService;
 class DecoderClient;
 
 // This class is a helper base class for implementing the common parts of the
@@ -111,14 +111,14 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommonDecoder {
   };
 
   explicit CommonDecoder(DecoderClient* client,
-                         CommandBufferServiceBase* command_buffer_service);
+                         CommandBufferService* command_buffer_service);
 
   CommonDecoder(const CommonDecoder&) = delete;
   CommonDecoder& operator=(const CommonDecoder&) = delete;
 
   ~CommonDecoder();
 
-  CommandBufferServiceBase* command_buffer_service() const {
+  CommandBufferService* command_buffer_service() const {
     return command_buffer_service_;
   }
 
@@ -203,7 +203,7 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommonDecoder {
 
   #undef COMMON_COMMAND_BUFFER_CMD_OP
 
-  raw_ptr<CommandBufferServiceBase, DanglingUntriaged> command_buffer_service_;
+  raw_ptr<CommandBufferService, DanglingUntriaged> command_buffer_service_;
   raw_ptr<DecoderClient, DanglingUntriaged> client_;
   size_t max_bucket_size_;
 

@@ -52,8 +52,8 @@ namespace viz {
 class CapturableFrameSink;
 class CompositorFrameSinkSupport;
 class FrameSinkBundleImpl;
-class GmbVideoFramePoolContextProvider;
-class OutputSurfaceProvider;
+class GmbVideoFramePoolContextProviderImpl;
+class OutputSurfaceProviderImpl;
 class SharedImageInterfaceProvider;
 struct VideoCaptureTarget;
 #if BUILDFLAG(IS_MAC)
@@ -70,16 +70,17 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
  public:
   struct VIZ_SERVICE_EXPORT InitParams {
     explicit InitParams(
-        OutputSurfaceProvider* output_surface_provider = nullptr,
-        GmbVideoFramePoolContextProvider* gmb_context_provider = nullptr);
+        OutputSurfaceProviderImpl* output_surface_provider = nullptr,
+        GmbVideoFramePoolContextProviderImpl* gmb_context_provider = nullptr);
     InitParams(InitParams&& other);
     ~InitParams();
     InitParams& operator=(InitParams&& other);
 
     std::optional<uint32_t> activation_deadline_in_frames =
         kDefaultActivationDeadlineInFrames;
-    raw_ptr<OutputSurfaceProvider> output_surface_provider = nullptr;
-    raw_ptr<GmbVideoFramePoolContextProvider> gmb_context_provider = nullptr;
+    raw_ptr<OutputSurfaceProviderImpl> output_surface_provider = nullptr;
+    raw_ptr<GmbVideoFramePoolContextProviderImpl> gmb_context_provider =
+        nullptr;
     uint32_t restart_id = BeginFrameSource::kNotRestartableId;
     bool run_all_compositor_stages_before_draw = false;
     DebugRendererSettings debug_renderer_settings;
@@ -405,10 +406,9 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
   bool ThrottleIntervalHasEffect() const;
 
   // Provides an output surface for CreateRootCompositorFrameSink().
-  const raw_ptr<OutputSurfaceProvider> output_surface_provider_;
+  const raw_ptr<OutputSurfaceProviderImpl> output_surface_provider_;
 
-
-  const raw_ptr<GmbVideoFramePoolContextProvider> gmb_context_provider_;
+  const raw_ptr<GmbVideoFramePoolContextProviderImpl> gmb_context_provider_;
 
   SurfaceManager surface_manager_;
 

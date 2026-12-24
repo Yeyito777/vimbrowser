@@ -16,7 +16,7 @@
 
 namespace viz {
 
-class GmbVideoFramePoolContextProvider;
+class GmbVideoFramePoolContextProviderImpl;
 
 class VIZ_SERVICE_EXPORT MappableSharedImageVideoFramePool
     : public VideoFramePool {
@@ -27,7 +27,7 @@ class VIZ_SERVICE_EXPORT MappableSharedImageVideoFramePool
       int capacity,
       media::VideoPixelFormat format,
       const gfx::ColorSpace& color_space,
-      GmbVideoFramePoolContextProvider* context_provider,
+      GmbVideoFramePoolContextProviderImpl* context_provider,
       mojom::BufferFormatPreference buffer_format_preference);
   ~MappableSharedImageVideoFramePool() override;
 
@@ -64,7 +64,7 @@ class VIZ_SERVICE_EXPORT MappableSharedImageVideoFramePool
   const media::VideoPixelFormat format_;
   const gfx::ColorSpace color_space_;
 
-  raw_ptr<GmbVideoFramePoolContextProvider> context_provider_
+  raw_ptr<GmbVideoFramePoolContextProviderImpl> context_provider_
       GUARDED_BY_CONTEXT(sequence_checker_);
 
   std::unique_ptr<media::RenderableMappableSharedImageVideoFramePool>

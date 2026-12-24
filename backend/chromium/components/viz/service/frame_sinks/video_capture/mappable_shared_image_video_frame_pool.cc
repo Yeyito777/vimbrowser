@@ -6,7 +6,7 @@
 
 #include <utility>
 
-#include "components/viz/service/frame_sinks/gmb_video_frame_pool_context_provider.h"
+#include "components/viz/service/frame_sinks/gmb_video_frame_pool_context_provider_impl.h"
 
 namespace viz {
 
@@ -14,7 +14,7 @@ MappableSharedImageVideoFramePool::MappableSharedImageVideoFramePool(
     int capacity,
     media::VideoPixelFormat format,
     const gfx::ColorSpace& color_space,
-    GmbVideoFramePoolContextProvider* context_provider,
+    GmbVideoFramePoolContextProviderImpl* context_provider,
     mojom::BufferFormatPreference buffer_format_preference)
     : VideoFramePool(capacity),
       format_(format),

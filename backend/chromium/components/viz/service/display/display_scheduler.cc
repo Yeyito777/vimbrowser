@@ -22,6 +22,15 @@
 
 namespace viz {
 
+DrawAndSwapParams::DrawAndSwapParams() = default;
+DrawAndSwapParams::DrawAndSwapParams(const DrawAndSwapParams& other) = default;
+DrawAndSwapParams::DrawAndSwapParams(DrawAndSwapParams&& other) = default;
+DrawAndSwapParams& DrawAndSwapParams::operator=(
+    const DrawAndSwapParams& other) = default;
+DrawAndSwapParams& DrawAndSwapParams::operator=(DrawAndSwapParams&& other) =
+    default;
+DrawAndSwapParams::~DrawAndSwapParams() = default;
+
 class DisplayScheduler::BeginFrameObserver : public BeginFrameObserverBase {
  public:
   explicit BeginFrameObserver(DisplayScheduler* scheduler)
@@ -79,6 +88,13 @@ DisplayScheduler::~DisplayScheduler() {
   // in-flight swap. So always mark the gpu as not busy during destruction.
   begin_frame_source_->SetIsGpuBusy(false);
   StopObservingBeginFrames();
+  if (damage_tracker_) {
+    damage_tracker_->SetDelegate(nullptr);
+  }
+}
+
+void DisplayScheduler::SetClient(DisplaySchedulerClient* client) {
+  client_ = client;
 }
 
 void DisplayScheduler::SetTickClockForTesting(  // IN-TEST
@@ -91,8 +107,11 @@ base::TimeTicks DisplayScheduler::NowTicks() const {
 }
 
 void DisplayScheduler::SetDamageTracker(DisplayDamageTracker* damage_tracker) {
-  DisplaySchedulerBase::SetDamageTracker(damage_tracker);
-  damage_tracker->SetDisplayBeginFrameSourceId(
+  DCHECK(!damage_tracker_);
+  DCHECK(damage_tracker);
+  damage_tracker_ = damage_tracker;
+  damage_tracker_->SetDelegate(this);
+  damage_tracker_->SetDisplayBeginFrameSourceId(
       begin_frame_source_->source_id());
 }
 

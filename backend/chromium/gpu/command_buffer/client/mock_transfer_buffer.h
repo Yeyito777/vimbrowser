@@ -17,7 +17,7 @@ namespace gpu {
 
 class CommandBuffer;
 
-class MockTransferBuffer : public TransferBufferInterface {
+class MockTransferBuffer : public TransferBuffer {
  public:
   struct ExpectedMemoryInfo {
     STACK_ALLOCATED();

@@ -14,45 +14,31 @@
 #include "cc/raster/tile_task.h"
 
 namespace cc {
-// This interface provides the wrapper over TaskGraphRunner for scheduling and
-// collecting tasks. The client can call CheckForCompletedTasks() at any time to
-// process all completed tasks at the moment that have finished running or
-// cancelled.
+
 class CC_EXPORT TileTaskManager {
  public:
-  TileTaskManager();
-  virtual ~TileTaskManager();
+  TileTaskManager(const TileTaskManager&) = delete;
+  ~TileTaskManager();
+
+  TileTaskManager& operator=(const TileTaskManager&) = delete;
+
+  static std::unique_ptr<TileTaskManager> Create(
+      TaskGraphRunner* task_graph_runner);
 
   // Schedule running of tile tasks in |graph| and all dependencies.
   // Previously scheduled tasks that are not in |graph| will be canceled unless
   // already running. Once scheduled and if not canceled by next scheduling,
   // tasks are guaranteed to run.
-  virtual void ScheduleTasks(TaskGraph* graph) = 0;
+  void ScheduleTasks(TaskGraph* graph);
 
   // Check for completed tasks and call OnTaskCompleted() on them.
-  virtual void CheckForCompletedTasks() = 0;
+  void CheckForCompletedTasks();
 
   // Shutdown after canceling all previously scheduled tasks.
-  virtual void Shutdown() = 0;
-};
-
-class CC_EXPORT TileTaskManagerImpl : public TileTaskManager {
- public:
-  TileTaskManagerImpl(const TileTaskManagerImpl&) = delete;
-  ~TileTaskManagerImpl() override;
-
-  TileTaskManagerImpl& operator=(const TileTaskManagerImpl&) = delete;
-
-  static std::unique_ptr<TileTaskManagerImpl> Create(
-      TaskGraphRunner* task_graph_runner);
-
-  // Overridden from TileTaskManager:
-  void ScheduleTasks(TaskGraph* graph) override;
-  void CheckForCompletedTasks() override;
-  void Shutdown() override;
+  void Shutdown();
 
  private:
-  explicit TileTaskManagerImpl(TaskGraphRunner* task_graph_runner);
+  explicit TileTaskManager(TaskGraphRunner* task_graph_runner);
 
   raw_ptr<TaskGraphRunner> task_graph_runner_;
   const NamespaceToken namespace_token_;

@@ -12,29 +12,25 @@
 
 namespace cc {
 
-TileTaskManager::TileTaskManager() = default;
-
-TileTaskManager::~TileTaskManager() = default;
-
 // static
-std::unique_ptr<TileTaskManagerImpl> TileTaskManagerImpl::Create(
+std::unique_ptr<TileTaskManager> TileTaskManager::Create(
     TaskGraphRunner* task_graph_runner) {
-  return base::WrapUnique<TileTaskManagerImpl>(
-      new TileTaskManagerImpl(task_graph_runner));
+  return base::WrapUnique<TileTaskManager>(
+      new TileTaskManager(task_graph_runner));
 }
 
-TileTaskManagerImpl::TileTaskManagerImpl(TaskGraphRunner* task_graph_runner)
+TileTaskManager::TileTaskManager(TaskGraphRunner* task_graph_runner)
     : task_graph_runner_(task_graph_runner),
       namespace_token_(task_graph_runner->GenerateNamespaceToken()) {}
 
-TileTaskManagerImpl::~TileTaskManagerImpl() = default;
+TileTaskManager::~TileTaskManager() = default;
 
-void TileTaskManagerImpl::ScheduleTasks(TaskGraph* graph) {
+void TileTaskManager::ScheduleTasks(TaskGraph* graph) {
   TRACE_EVENT0("cc", "TileTaskManagerImpl::ScheduleTasks");
   task_graph_runner_->ScheduleTasks(namespace_token_, graph);
 }
 
-void TileTaskManagerImpl::CheckForCompletedTasks() {
+void TileTaskManager::CheckForCompletedTasks() {
   TRACE_EVENT0("cc", "TileTaskManagerImpl::CheckForCompletedTasks");
   Task::Vector completed_tasks;
   task_graph_runner_->CollectCompletedTasks(namespace_token_, &completed_tasks);
@@ -47,7 +43,7 @@ void TileTaskManagerImpl::CheckForCompletedTasks() {
   }
 }
 
-void TileTaskManagerImpl::Shutdown() {
+void TileTaskManager::Shutdown() {
   TRACE_EVENT0("cc", "TileTaskManagerImpl::Shutdown");
 
   // Cancel non-scheduled tasks and wait for running tasks to finish.

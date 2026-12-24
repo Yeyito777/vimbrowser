@@ -18,13 +18,38 @@
 #include "components/viz/common/frame_sinks/begin_frame_args.h"
 #include "components/viz/common/frame_sinks/begin_frame_source.h"
 #include "components/viz/common/surfaces/surface_id.h"
-#include "components/viz/service/display/display_scheduler_base.h"
+#include "components/viz/service/display/display_damage_tracker.h"
 #include "components/viz/service/viz_service_export.h"
 
 namespace viz {
 
+struct BeginFrameAck;
+
+// |frame_time| is the the start of the VSync interval of this frame.
+// |expected_display_time| is used as video timestamps for capturing frame
+// sinks. DisplayScheduler passes the end of current VSync interval.
+struct VIZ_SERVICE_EXPORT DrawAndSwapParams {
+  DrawAndSwapParams();
+  DrawAndSwapParams(const DrawAndSwapParams& other);
+  DrawAndSwapParams(DrawAndSwapParams&& other);
+  DrawAndSwapParams& operator=(const DrawAndSwapParams& other);
+  DrawAndSwapParams& operator=(DrawAndSwapParams&& other);
+  ~DrawAndSwapParams();
+
+  BeginFrameArgs begin_frame_args;
+  base::TimeTicks expected_display_time;
+};
+
+class VIZ_SERVICE_EXPORT DisplaySchedulerClient {
+ public:
+  virtual ~DisplaySchedulerClient() = default;
+
+  virtual bool DrawAndSwap(const DrawAndSwapParams& params) = 0;
+  virtual void DidFinishFrame(const BeginFrameAck& ack) = 0;
+};
+
 class VIZ_SERVICE_EXPORT DisplayScheduler
-    : public DisplaySchedulerBase,
+    : public DisplayDamageTracker::Delegate,
       public DynamicBeginFrameDeadlineOffsetSource {
  public:
   DisplayScheduler(BeginFrameSource* begin_frame_source,
@@ -37,14 +62,14 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
 
   ~DisplayScheduler() override;
 
-  // DisplaySchedulerBase implementation.
-  void SetDamageTracker(DisplayDamageTracker* damage_tracker) override;
-  void SetVisible(bool visible) override;
-  void ForceImmediateSwapIfPossible() override;
-  void SetNeedsOneBeginFrame() override;
-  void DidSwapBuffers() override;
-  void DidReceiveSwapBuffersAck() override;
-  void OutputSurfaceLost() override;
+  void SetClient(DisplaySchedulerClient* client);
+  void SetDamageTracker(DisplayDamageTracker* damage_tracker);
+  void SetVisible(bool visible);
+  void ForceImmediateSwapIfPossible();
+  void SetNeedsOneBeginFrame();
+  void DidSwapBuffers();
+  void DidReceiveSwapBuffersAck();
+  void OutputSurfaceLost();
 
   // DisplayDamageTracker::Delegate implementation.
   void OnDisplayDamaged(SurfaceId surface_id) override;
@@ -109,6 +134,9 @@ class VIZ_SERVICE_EXPORT DisplayScheduler
   void DidFinishFrame(bool did_draw);
   // Updates |has_pending_surfaces_| and returns whether its value changed.
   bool UpdateHasPendingSurfaces();
+
+  raw_ptr<DisplaySchedulerClient> client_ = nullptr;
+  raw_ptr<DisplayDamageTracker> damage_tracker_ = nullptr;
 
   std::unique_ptr<BeginFrameObserver> begin_frame_observer_;
   raw_ptr<BeginFrameSource> begin_frame_source_;

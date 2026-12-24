@@ -50,7 +50,7 @@ namespace viz {
 
 class CopyOutputResult;
 class FrameSinkVideoCapturerManager;
-class GmbVideoFramePoolContextProvider;
+class GmbVideoFramePoolContextProviderImpl;
 
 // Captures the frames of a CompositorFrameSink's surface as a video stream. See
 // mojom for usage details.
@@ -86,7 +86,8 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
   // unit testing.
   FrameSinkVideoCapturerImpl(
       FrameSinkVideoCapturerManager& frame_sink_manager,
-      GmbVideoFramePoolContextProvider* gmb_video_frame_pool_context_provider,
+      GmbVideoFramePoolContextProviderImpl*
+          gmb_video_frame_pool_context_provider,
       mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
       std::unique_ptr<media::VideoCaptureOracle> oracle,
       uint32_t capture_version_source);
@@ -481,7 +482,7 @@ class VIZ_SERVICE_EXPORT FrameSinkVideoCapturerImpl final
   // Note: This is always set, but the instance is overridden for unit testing.
   std::optional<base::OneShotTimer> refresh_frame_retry_timer_;
 
-  raw_ptr<GmbVideoFramePoolContextProvider>
+  raw_ptr<GmbVideoFramePoolContextProviderImpl>
       gmb_video_frame_pool_context_provider_;
 
   // Provides a pool of VideoFrames that can be efficiently delivered across
