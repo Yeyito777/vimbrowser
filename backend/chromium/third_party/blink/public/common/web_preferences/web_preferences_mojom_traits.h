@@ -120,10 +120,6 @@ struct BLINK_COMMON_EXPORT StructTraits<blink::mojom::WebPreferencesDataView,
     return r.javascript_can_access_clipboard;
   }
 
-  static bool data_saver_enabled(const blink::web_pref::WebPreferences& r) {
-    return r.data_saver_enabled;
-  }
-
   static bool local_storage_enabled(const blink::web_pref::WebPreferences& r) {
     return r.local_storage_enabled;
   }

@@ -196,7 +196,6 @@ static_library("ui") {
     "//chrome/browser/ui/zoom",
     "//chrome/common",
     "//chrome/common/net",
-    "//chrome/installer/util:with_no_strings",
     "//components/blocked_content",
     "//components/bookmarks/browser",
     "//components/bookmarks/managed",

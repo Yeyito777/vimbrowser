@@ -4,8 +4,6 @@
 
 #include "chrome/browser/preloading/prefetch/prefetch_service/chrome_prefetch_service_delegate.h"
 
-#include "chrome/browser/battery/battery_saver.h"
-#include "chrome/browser/data_saver/data_saver.h"
 #if BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/flags/android/chrome_feature_list.h"
 #endif  // BUILDFLAG(IS_ANDROID)
@@ -58,14 +56,6 @@ ChromePrefetchServiceDelegate::IsSomePreloadingEnabled() {
 bool ChromePrefetchServiceDelegate::IsPreloadingPrefEnabled() {
   return prefetch::IsSomePreloadingEnabled(*profile_->GetPrefs()) !=
          content::PreloadingEligibility::kPreloadingDisabled;
-}
-
-bool ChromePrefetchServiceDelegate::IsDataSaverEnabled() {
-  return data_saver::IsDataSaverEnabled();
-}
-
-bool ChromePrefetchServiceDelegate::IsBatterySaverEnabled() {
-  return battery::IsBatterySaverEnabled();
 }
 
 bool ChromePrefetchServiceDelegate::IsExtendedPreloadingEnabled() {

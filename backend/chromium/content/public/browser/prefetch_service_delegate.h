@@ -47,8 +47,6 @@ class CONTENT_EXPORT PrefetchServiceDelegate {
   virtual PreloadingEligibility IsSomePreloadingEnabled() = 0;
   virtual bool IsExtendedPreloadingEnabled() = 0;
   virtual bool IsPreloadingPrefEnabled() = 0;
-  virtual bool IsDataSaverEnabled() = 0;
-  virtual bool IsBatterySaverEnabled() = 0;
 
   // Checks if the referring page is in the allow list to make prefetches.
   virtual bool IsDomainInPrefetchAllowList(const GURL& referring_url) = 0;

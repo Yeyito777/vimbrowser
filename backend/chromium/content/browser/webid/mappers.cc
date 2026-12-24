@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "content/browser/renderer_host/render_frame_host_impl.h"
-#include "content/browser/webid/flags.h"
 #include "content/public/browser/webid/identity_request_dialog_controller.h"
 #include "third_party/blink/public/mojom/devtools/inspector_issue.mojom.h"
 #include "third_party/blink/public/mojom/webid/federated_auth_request.mojom.h"

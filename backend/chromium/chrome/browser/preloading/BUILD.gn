@@ -11,8 +11,6 @@ source_set("prefs") {
   public_deps = [ "//content/public/browser" ]
 
   deps = [
-    "//chrome/browser/battery",
-    "//chrome/browser/data_saver",
     "//chrome/browser/prefetch",
     "//components/pref_registry",
     "//components/prefs",

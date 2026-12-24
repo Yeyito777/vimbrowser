@@ -7,7 +7,6 @@
 #include "base/functional/callback.h"
 #include "base/trace_event/trace_event.h"
 #include "content/browser/renderer_host/render_frame_host_impl.h"
-#include "content/browser/webid/flags.h"
 #include "content/browser/webid/request_page_data.h"
 #include "content/browser/webid/webid_utils.h"
 #include "content/public/browser/render_frame_host.h"

@@ -38,68 +38,8 @@ enum class PreloadingEligibility {
   // Preloading operation was ineligible because preloading was disabled.
   kPreloadingDisabled = 2,
 
-  // Preloading operation was ineligible because it was triggered from the
-  // background or a hidden page.
-  kHidden = 3,
-
-  // Preloading operation was ineligible because it was invoked for cross origin
-  // navigation while preloading was restricted to same-origin navigations.
-  // (It's plausible that some preloading mechanisms in the future could work
-  // for cross-origin navigations as well.)
-  kCrossOrigin = 4,
-
-  // Preloading was ineligible due to low memory restrictions.
-  kLowMemory = 5,
-
-  // Preloading was ineligible as running JavaScript was disabled for the URL.
-  kJavascriptDisabled = 6,
-
-  // Preloading was ineligible because the Data Saver setting was enabled.
-  kDataSaverEnabled = 7,
-
-  // Preloading was ineligible because it was triggered from a page that has an
-  // effective url.
-  kHasEffectiveUrl = 8,
-
-  // Preloading was ineligible because only single renderer process is only
-  // allowed.
-  kSingleProcess = 9,
-
-  // Preloading was ineligible for link-rel:next URLs.
-  kLinkRelNext = 10,
-
-  // Preloading was ineligible due to the page having third party cookies.
-  kThirdPartyCookies = 11,
-
-  // Preloading was ineligible due to being called before we reached the time
-  // limit to invoke one more preloading operation.
-  kPreloadingInvokedWithinTimelimit = 12,
-
-  // Preloading was ineligible because we can't create a new renderer process
-  // for exceeding the renderer processes limit.
-  kRendererProcessLimitExceeded = 13,
-
-  // Preloading was ineligible because the Battery Saver setting was enabled.
-  kBatterySaverEnabled = 14,
-
   // Preloading was ineligible because it is not supported for WebContents.
   kPreloadingUnsupportedByWebContents = 15,
-
-  // Preloading was ineligible because it was triggered under memory pressure.
-  kMemoryPressure = 16,
-
-  // Preloading was ineligible because some DevTools client temporarily
-  // disabled.
-  kPreloadingDisabledByDevTools = 17,
-
-  // Preloading was ineligible because some triggers only allows https.
-  kHttpsOnly = 18,
-
-  // Preloading was ineligible for non-http(s).
-  kHttpOrHttpsOnly = 19,
-
-  // Preloading was ineligible because the network is too slow.
-  kSlowNetwork = 20,
 
   // Previously reserved for cases where prerendering was disabled because the
   // v8 optimizer was disabled by site settings. This was previously causing
@@ -126,35 +66,18 @@ enum class PreloadingEligibility {
   // ##########################################################################
   // The range 50-99 is reserved for corresponding values in `PrefetchStatus`.
   // See corresponding values in PrefetchStatus for documentation.
-  // Note: The values outside this range also can have corresponding values in
-  // `PrefetchStatus`, e.g. `kDataSaverEnabled`.
   // When adding a new prefetch-related `PreloadingEligibility` value, add it
   // outside this range, because this range 50-99 is already full.
   kUserHasCookies = 55,
   kUserHasServiceWorker = 56,
-  // This is similar to `kHttpsOnly`, but separately defined here to keep
-  // existing metrics values, for cases corresponding to
+  // Corresponds to
   // `PrefetchStatus::kPrefetchIneligibleSchemeIsNotHttps`.
   kSchemeIsNotHttps = 57,
   kNonDefaultStoragePartition = 59,
   kRetryAfter = 77,
   kPrefetchProxyNotAvailable = 78,
-  kHostIsNonUnique = 86,
   kExistingProxy = 88,
   //  OBSOLETE: kBrowserContextOffTheRecord = 89,
-  kSameSiteCrossOriginPrefetchRequiredProxy = 96,
-
-  // ##########################################################################
-  // The range 100-199 is reserved for embedders.
-  // This constant is used to define the value beyond which embedders can add
-  // more enums.
-  kPreloadingEligibilityContentEnd = 100,
-
-  // ##########################################################################
-  // The range 200-249 is another range reserved for content internal values,
-  // namely `PrerenderBackNavigationEligibility`.
-  kPreloadingEligibilityContentStart2 = 200,
-  kPreloadingEligibilityContentEnd2 = 250,
 };
 // LINT.ThenChange()
 

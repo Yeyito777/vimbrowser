@@ -39,12 +39,6 @@ bool IncognitoModePrefs::IntToAvailability(
 }
 
 // static
-IncognitoModeAvailability IncognitoModePrefs::GetAvailability(
-    const PrefService* pref_service) {
-  return GetAvailabilityInternal(pref_service, CHECK_PARENTAL_CONTROLS);
-}
-
-// static
 void IncognitoModePrefs::RegisterProfilePrefs(
     user_prefs::PrefRegistrySyncable* registry) {
   registry->RegisterIntegerPref(
@@ -53,27 +47,13 @@ void IncognitoModePrefs::RegisterProfilePrefs(
 }
 
 // static
-bool IncognitoModePrefs::ArePlatformParentalControlsEnabled() {
-  return false;
-}
-
-// static
-IncognitoModeAvailability IncognitoModePrefs::GetAvailabilityInternal(
-    const PrefService* pref_service,
-    GetAvailabilityMode mode) {
+IncognitoModeAvailability IncognitoModePrefs::GetAvailability(
+    const PrefService* pref_service) {
   DCHECK(pref_service);
   int pref_value = pref_service->GetInteger(
       policy::policy_prefs::kIncognitoModeAvailability);
   IncognitoModeAvailability result = kDefaultAvailability;
   bool valid = IntToAvailability(pref_value, &result);
   DCHECK(valid);
-  if (result != IncognitoModeAvailability::kDisabled &&
-      mode == CHECK_PARENTAL_CONTROLS && ArePlatformParentalControlsEnabled()) {
-    if (result == IncognitoModeAvailability::kForced) {
-      LOG(ERROR) << "Ignoring FORCED incognito. Parental control logging on";
-    }
-    return IncognitoModeAvailability::kDisabled;
-  }
   return result;
 }
-

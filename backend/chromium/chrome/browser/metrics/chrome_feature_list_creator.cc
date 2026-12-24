@@ -22,12 +22,10 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "chrome/browser/enterprise/browser_management/management_service_factory.h"
-#include "chrome/browser/first_run/first_run.h"
 #include "chrome/browser/prefs/browser_prefs.h"
 #include "chrome/browser/prefs/chrome_pref_service_factory.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
-#include "chrome/installer/util/initial_preferences.h"
 #include "components/network_time/network_time_tracker.h"
 #include "components/prefs/json_pref_store.h"
 #include "components/prefs/pref_registry_simple.h"
@@ -54,7 +52,6 @@ ChromeFeatureListCreator::~ChromeFeatureListCreator() = default;
 
 void ChromeFeatureListCreator::CreateFeatureList() {
   CreatePrefService();
-  SetupInitialPrefs();
   InstallFeatureList();
 }
 
@@ -172,22 +169,4 @@ void ChromeFeatureListCreator::InstallFeatureList() {
   }
 #endif
   base::FeatureList::SetInstance(std::move(feature_list));
-}
-
-void ChromeFeatureListCreator::SetupInitialPrefs() {
-// Android does first run in Java instead of native.
-// ChromeOS has its own out-of-box-experience code.
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
-  // On first run, we need to process the predictor preferences before the
-  // browser's profile_manager object is created, but after ResourceBundle
-  // is initialized.
-  // If the user specifies an initial preferences file, it is assumed that
-  // they want to reset the preferences regardless of whether it's the
-  // first run.
-  if (!first_run::IsChromeFirstRun()) {
-    return;
-  }
-
-  installer_initial_prefs_ = first_run::LoadInitialPrefs();
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 }

@@ -140,7 +140,6 @@ static_library("common_lib") {
     "//chrome/app/theme:theme_resources",
     "//chrome/common:constants",
     "//chrome/common/net",
-    "//chrome/installer/util:with_no_strings",
     "//components/client_hints/common",
     "//components/component_updater",
     "//components/content_settings/core/common",

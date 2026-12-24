@@ -54,10 +54,6 @@ bool IsSignedExchangeHandlingEnabled(BrowserContext* context) {
   return GetContentClient()->browser()->AllowSignedExchange(context);
 }
 
-bool IsSignedExchangeReportingForDistributorsEnabled() {
-  return true;
-}
-
 bool ShouldHandleAsSignedHTTPExchange(
     const GURL& request_url,
     const network::mojom::URLResponseHead& head) {
