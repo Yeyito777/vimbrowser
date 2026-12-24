@@ -227,10 +227,6 @@ D. Local Modifications
   - upstream bug:
     https://unicode-org.atlassian.net/browse/ICU-20251
 
-6. Enable tracing of file but not resource, only for Chromium
-    to reduce performance impact/risk.
-  - patches/restrace.patch
-
 7. Patch Arabic date time pattern back to 67 value to avoid test
    breakage in
    third_party/blink/web_tests/fast/forms/datetimelocal/datetimelocal-appearance-l10n.html
