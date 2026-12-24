@@ -113,15 +113,19 @@ def api(binary):
     with opened(binary, "/#:~:text=unique%20phrase", switches) as (b, tab, _):
         shown(b, tab, "first")
         assert b.js(tab, "document.fragmentDirective.items[0].textStart") == "unique phrase"
+        # Both ends are inside the text. A range that ends on an element, as from
+        # selectNodeContents(), is refused, and was before this round too.
         assert b.js(tab, """(() => {
             const range = document.createRange();
-            range.selectNodeContents(document.getElementById('second'));
+            const text = document.getElementById('second').firstChild;
+            range.setStart(text, 0);
+            range.setEnd(text, text.length);
             document.fragmentDirective.createSelectorDirective(range).then(
                 made => { window.made = made.textStart; },
                 error => { window.made = 'error ' + error; });
             return true; })()""")
         made = until(lambda: b.js(tab, "window.made"), "selector for a range")
-        assert made.lower().startswith("then"), made
+        assert made == "Then comes another passage of text", made
 
 
 def menu(binary):
