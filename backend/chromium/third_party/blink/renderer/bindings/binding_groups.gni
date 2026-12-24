@@ -853,7 +853,6 @@ modules_binding_groups = [
   ],
   [
     "path_2d",
-    "captured_mouse_event",
     "clipboard_change_event",
     "close_event",
     "device_orientation_event",

@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "base/functional/bind.h"
-#include "base/notimplemented.h"
 #include "base/task/single_thread_task_runner.h"
 #include "media/capture/mojom/video_capture_buffer.mojom.h"
 #include "media/capture/mojom/video_capture_types.mojom.h"
@@ -298,18 +297,6 @@ void ClientFrameSinkVideoCapturer::Overlay::SetBounds(
 
   bounds_ = bounds;
   overlay_->SetBounds(bounds_);
-}
-
-void ClientFrameSinkVideoCapturer::Overlay::OnCapturedMouseEvent(
-    const gfx::Point& coordinates) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!client_capturer_) {
-    return;
-  }
-
-  // TODO(crbug.com/40267829): Transmit the coordinates to the client_capturer_.
-  NOTIMPLEMENTED();
 }
 
 void ClientFrameSinkVideoCapturer::Overlay::DisconnectPermanently() {

@@ -64,9 +64,6 @@ class MODULES_EXPORT CaptureController final
   const AtomicString& InterfaceName() const override;
   ExecutionContext* GetExecutionContext() const override;
 
-  // https://screen-share.github.io/mouse-events/#capture-controller-extensions
-  DEFINE_ATTRIBUTE_EVENT_LISTENER(capturedmousechange, kCapturedmousechange)
-
   // https://w3c.github.io/mediacapture-surface-control/#dom-capturecontroller-onzoomlevelchange
   DEFINE_ATTRIBUTE_EVENT_LISTENER(zoomlevelchange, kZoomlevelchange)
 

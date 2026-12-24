@@ -701,7 +701,6 @@ blink_module_manifest = [
     interfaces = [
       "browser_capture_media_stream_track",
       "capture_controller",
-      "captured_mouse_event",
       "crop_target",
       "input_device_info",
       "media_device_info",
@@ -719,7 +718,6 @@ blink_module_manifest = [
     dictionaries = [
       "capture_handle",
       "capture_handle_config",
-      "captured_mouse_event_init",
       "captured_wheel_action",
       "constrain_boolean_parameters",
       "constrain_dom_string_parameters",

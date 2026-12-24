@@ -54,7 +54,6 @@
     "canmakepayment",
     "canplay",
     "canplaythrough",
-    "capturedmousechange",
     "capturehandlechange",
     "change",
     "characterboundsupdate",

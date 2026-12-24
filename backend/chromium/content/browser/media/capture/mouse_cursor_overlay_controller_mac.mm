@@ -133,9 +133,6 @@ class MouseCursorOverlayController::Observer {
       return;
     }
 
-    const bool cursor_within_surface =
-        NSPointInRect(location_in_window, [view_ bounds]);
-
     // Compute the location within the view using Aura conventions: (0,0) is the
     // upper-left corner. So, if the NSView is flipped in Cocoa, it's not
     // flipped in Aura.
@@ -145,12 +142,6 @@ class MouseCursorOverlayController::Observer {
       location_aura.y = NSHeight([view_ bounds]) - location_aura.y;
     }
     controller_->OnMouseMoved(gfx::PointF(location_aura.x, location_aura.y));
-    if (controller_->ShouldSendMouseEvents()) {
-      controller_->OnMouseCoordinatesUpdated(
-          cursor_within_surface ? gfx::Point(std::round(location_aura.x),
-                                             std::round(location_aura.y))
-                                : kOutsideSurface);
-    }
   }
 
   const raw_ptr<MouseCursorOverlayController> controller_;
