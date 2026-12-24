@@ -13,7 +13,6 @@ std::ostream& operator<<(std::ostream& os, const CdmConfig& cdm_config) {
             << ", allow_distinctive_identifier="
             << cdm_config.allow_distinctive_identifier
             << ", allow_persistent_state=" << cdm_config.allow_persistent_state
-            << ", use_hw_secure_codecs=" << cdm_config.use_hw_secure_codecs
             << "}";
 }
 

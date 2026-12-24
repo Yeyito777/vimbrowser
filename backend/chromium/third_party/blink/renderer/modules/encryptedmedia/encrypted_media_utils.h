@@ -35,7 +35,6 @@ enum class EmeApiType {
 // Config associated with a MediaKeys and its sessions.
 struct MediaKeysConfig {
   String key_system;
-  bool use_hardware_secure_codecs = false;
 };
 
 constexpr const char* kEncryptedMediaPermissionsPolicyConsoleWarning =

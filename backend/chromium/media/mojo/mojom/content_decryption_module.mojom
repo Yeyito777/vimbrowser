@@ -41,7 +41,6 @@ struct CdmConfig {
   string key_system;
   bool allow_distinctive_identifier;
   bool allow_persistent_state;
-  bool use_hw_secure_codecs;
 };
 
 // Transport layer of media::CdmPromise (see media/base/cdm_promise.h).

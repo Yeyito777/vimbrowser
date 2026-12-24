@@ -24,15 +24,10 @@ struct StructTraits<media::mojom::CdmConfigDataView, media::CdmConfig> {
     return input.allow_persistent_state;
   }
 
-  static bool use_hw_secure_codecs(const media::CdmConfig& input) {
-    return input.use_hw_secure_codecs;
-  }
-
   static bool Read(media::mojom::CdmConfigDataView input,
                    media::CdmConfig* output) {
     output->allow_distinctive_identifier = input.allow_distinctive_identifier();
     output->allow_persistent_state = input.allow_persistent_state();
-    output->use_hw_secure_codecs = input.use_hw_secure_codecs();
 
     return input.ReadKeySystem(&output->key_system);
   }

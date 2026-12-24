@@ -55,12 +55,6 @@ const char kAutoGrantCapturedSurfaceControlPrompt[] =
 // Command line flag name to set the autoplay policy.
 const char kAutoplayPolicy[] = "autoplay-policy";
 
-// Specifies the path to the Clear Key CDM for testing, which is necessary to
-// support External Clear Key key system when library CDM is enabled. Note that
-// External Clear Key key system support is also controlled by feature
-// kExternalClearKeyForTesting.
-const char kClearKeyCdmPathForTesting[] = "clear-key-cdm-path-for-testing";
-
 // Forces input and output stream creation to use fake audio streams.
 const char kDisableAudioInput[] = "disable-audio-input";
 const char kDisableAudioOutput[] = "disable-audio-output";

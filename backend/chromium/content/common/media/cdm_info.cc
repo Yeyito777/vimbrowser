@@ -10,55 +10,17 @@
 namespace content {
 
 CdmInfo::CdmInfo(const std::string& key_system,
-                 Robustness robustness,
-                 std::optional<media::CdmCapability> capability,
-                 bool supports_sub_key_systems,
+                 media::CdmCapability capability,
                  const std::string& name,
                  const media::CdmType& type,
-                 const base::Version& version,
                  const base::FilePath& path)
     : key_system(key_system),
-      robustness(robustness),
       capability(std::move(capability)),
-      supports_sub_key_systems(supports_sub_key_systems),
       name(name),
       type(type),
-      version(version),
       path(path) {
-  DCHECK(!this->capability || !this->capability->encryption_schemes.empty());
-
-  if (!this->capability.has_value())
-    this->status = Status::kUninitialized;
+  DCHECK(!this->capability.encryption_schemes.empty());
 }
-
-CdmInfo::CdmInfo(const std::string& key_system,
-                 Robustness robustness,
-                 std::optional<media::CdmCapability> capability,
-                 bool supports_sub_key_systems,
-                 const std::string& name,
-                 const media::CdmType& type,
-                 const base::FilePath& path)
-    : CdmInfo(key_system,
-              robustness,
-              std::move(capability),
-              supports_sub_key_systems,
-              name,
-              type,
-              base::Version(),
-              path) {}
-
-CdmInfo::CdmInfo(const std::string& key_system,
-                 Robustness robustness,
-                 std::optional<media::CdmCapability> capability,
-                 const media::CdmType& type)
-    : CdmInfo(key_system,
-              robustness,
-              std::move(capability),
-              /*supports_sub_key_systems=*/false,
-              /*name=*/"",
-              type,
-              base::Version(),
-              base::FilePath()) {}
 
 CdmInfo::CdmInfo(const CdmInfo& other) = default;
 

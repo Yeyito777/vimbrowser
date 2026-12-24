@@ -31,10 +31,6 @@ class WidevineKeySystemInfo : public media::KeySystemInfo {
   WidevineKeySystemInfo(
       media::SupportedCodecs codecs,
       base::flat_set<media::EncryptionScheme> encryption_schemes,
-      base::flat_set<media::CdmSessionType> session_types,
-      media::SupportedCodecs hw_secure_codecs,
-      base::flat_set<media::EncryptionScheme> hw_secure_encryption_schemes,
-      base::flat_set<media::CdmSessionType> hw_secure_session_types,
       Robustness max_audio_robustness,
       Robustness max_video_robustness,
       media::EmeFeatureSupport persistent_state_support,
@@ -42,20 +38,15 @@ class WidevineKeySystemInfo : public media::KeySystemInfo {
   ~WidevineKeySystemInfo() override;
 
   std::string GetBaseKeySystemName() const override;
-  bool IsSupportedKeySystem(const std::string& key_system) const override;
-  bool ShouldUseBaseKeySystemName() const override;
   bool IsSupportedInitDataType(
       media::EmeInitDataType init_data_type) const override;
   media::EmeConfig::Rule GetEncryptionSchemeConfigRule(
       media::EncryptionScheme encryption_scheme) const override;
   media::SupportedCodecs GetSupportedCodecs() const override;
-  media::SupportedCodecs GetSupportedHwSecureCodecs() const override;
   media::EmeConfig::Rule GetRobustnessConfigRule(
       const std::string& key_system,
       media::EmeMediaType media_type,
-      const std::string& requested_robustness,
-      const bool* hw_secure_requirement) const override;
-  media::EmeConfig::Rule GetPersistentLicenseSessionSupport() const override;
+      const std::string& requested_robustness) const override;
   media::EmeFeatureSupport GetPersistentStateSupport() const override;
   media::EmeFeatureSupport GetDistinctiveIdentifierSupport() const override;
 
@@ -63,10 +54,6 @@ class WidevineKeySystemInfo : public media::KeySystemInfo {
  private:
   const media::SupportedCodecs codecs_;
   const base::flat_set<media::EncryptionScheme> encryption_schemes_;
-  const base::flat_set<media::CdmSessionType> session_types_;
-  const media::SupportedCodecs hw_secure_codecs_;
-  const base::flat_set<media::EncryptionScheme> hw_secure_encryption_schemes_;
-  const base::flat_set<media::CdmSessionType> hw_secure_session_types_;
   const Robustness max_audio_robustness_;
   const Robustness max_video_robustness_;
   const media::EmeFeatureSupport persistent_state_support_;

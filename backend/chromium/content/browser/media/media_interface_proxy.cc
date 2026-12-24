@@ -199,9 +199,7 @@ media::mojom::CdmFactory* MediaInterfaceProxy::GetCdmFactory(
     const std::string& key_system) {
   DCHECK(thread_checker_.CalledOnValidThread());
 
-  // CdmService only supports software secure codecs.
-  auto cdm_info = CdmRegistryImpl::GetInstance()->GetCdmInfo(
-      key_system, CdmInfo::Robustness::kSoftwareSecure);
+  auto cdm_info = CdmRegistryImpl::GetInstance()->GetCdmInfo(key_system);
   if (!cdm_info) {
     DLOG(ERROR) << "No valid CdmInfo for " << key_system;
     return nullptr;

@@ -154,7 +154,7 @@ void* GetCdmHost(int host_interface_version, void* user_data) {
 void ReportSystemCodeUMA(const std::string& key_system, uint32_t system_code) {
   base::UmaHistogramSparse(
       "Media.EME." +
-          GetKeySystemNameForUMA(key_system, /*use_hw_secure_codecs=*/false) +
+          GetKeySystemNameForUMA(key_system, /*with_robustness=*/true) +
           ".SystemCode",
       system_code);
 }
@@ -319,7 +319,7 @@ void CdmAdapter::Initialize(std::unique_ptr<media::SimpleCdmPromise> promise) {
 
   if (!cdm_->Initialize(cdm_config_.allow_distinctive_identifier,
                         cdm_config_.allow_persistent_state,
-                        cdm_config_.use_hw_secure_codecs)) {
+                        /*use_hw_secure_codecs=*/false)) {
     // OnInitialized() will not be called by the CDM, which is the case for
     // CDM interfaces prior to CDM_10.
     OnInitialized(true);

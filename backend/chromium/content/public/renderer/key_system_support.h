@@ -11,13 +11,12 @@
 #include "base/functional/callback.h"
 #include "content/common/content_export.h"
 #include "content/public/renderer/render_frame.h"
-#include "media/base/key_system_capability.h"
+#include "media/base/cdm_capability.h"
 #include "media/base/key_systems_support_registration.h"
 
 namespace content {
 
-using KeySystemCapabilities =
-    base::flat_map<std::string, media::KeySystemCapability>;
+using KeySystemCapabilities = base::flat_map<std::string, media::CdmCapability>;
 using KeySystemSupportCB = base::RepeatingCallback<void(KeySystemCapabilities)>;
 
 // Observes key system support updates. The callback `cb` will be called with

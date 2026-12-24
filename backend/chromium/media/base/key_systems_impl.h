@@ -43,10 +43,7 @@ class MEDIA_EXPORT KeySystemsImpl : public KeySystems {
 
   // Implementation of KeySystems interface.
   void UpdateIfNeeded(base::OnceClosure done_cb) override;
-  std::string GetBaseKeySystemName(
-      const std::string& key_system) const override;
   bool IsSupportedKeySystem(const std::string& key_system) const override;
-  bool ShouldUseBaseKeySystemName(const std::string& key_system) const override;
   bool CanUseAesDecryptor(const std::string& key_system) const override;
   bool IsSupportedInitDataType(const std::string& key_system,
                                EmeInitDataType init_data_type) const override;
@@ -61,10 +58,7 @@ class MEDIA_EXPORT KeySystemsImpl : public KeySystems {
   EmeConfig::Rule GetRobustnessConfigRule(
       const std::string& key_system,
       EmeMediaType media_type,
-      const std::string& requested_robustness,
-      const bool* hw_secure_requirement) const override;
-  EmeConfig::Rule GetPersistentLicenseSessionSupport(
-      const std::string& key_system) const override;
+      const std::string& requested_robustness) const override;
   EmeFeatureSupport GetPersistentStateSupport(
       const std::string& key_system) const override;
   EmeFeatureSupport GetDistinctiveIdentifierSupport(

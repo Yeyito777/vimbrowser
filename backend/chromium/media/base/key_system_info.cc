@@ -6,20 +6,6 @@
 
 namespace media {
 
-bool KeySystemInfo::IsSupportedKeySystem(const std::string& key_system) const {
-  // By default, only support the base key system.
-  return key_system == GetBaseKeySystemName();
-}
-
-bool KeySystemInfo::ShouldUseBaseKeySystemName() const {
-  // By default, use the sub key system names for creating CDMs.
-  return false;
-}
-
-SupportedCodecs KeySystemInfo::GetSupportedHwSecureCodecs() const {
-  return EME_CODEC_NONE;
-}
-
 bool KeySystemInfo::UseAesDecryptor() const {
   return false;
 }

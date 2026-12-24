@@ -52,7 +52,6 @@ class PLATFORM_EXPORT WebContentDecryptionModuleAccessImpl
   void CreateContentDecryptionModule(
       WebContentDecryptionModuleResult result,
       scoped_refptr<base::SingleThreadTaskRunner> task_runner) override;
-  bool UseHardwareSecureCodecs() const override;
 
  private:
   const WebSecurityOrigin security_origin_;

@@ -9,26 +9,16 @@
 #include <utility>
 
 #include "base/check.h"
-#include "base/command_line.h"
-#include "base/feature_list.h"
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/logging.h"
 #include "base/path_service.h"
 #include "base/version.h"
 #include "build/build_config.h"
-#include "components/cdm/common/buildflags.h"
 #include "content/public/common/cdm_info.h"
 #include "media/base/cdm_capability.h"
-#include "media/base/media_switches.h"
 #include "media/cdm/cdm_type.h"
-#include "media/cdm/clear_key_cdm_common.h"
 #include "third_party/widevine/cdm/buildflags.h"
-
-#if BUILDFLAG(ENABLE_LIBRARY_CDMS)
-#include "media/base/video_codecs.h"
-#include "media/cdm/supported_audio_codecs.h"
-#endif
 
 #if BUILDFLAG(ENABLE_WIDEVINE)
 #include "components/cdm/common/cdm_manifest.h"
@@ -41,17 +31,7 @@
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 #endif  // BUILDFLAG(ENABLE_WIDEVINE)
 
-
-#if BUILDFLAG(ENABLE_PLAYREADY)
-#include "base/file_version_info_win.h"
-#include "base/win/windows_version.h"
-#include "components/cdm/common/playready_cdm_common.h"
-#include "media/base/win/mf_feature_checks.h"
-#endif  // BUILDFLAG(ENABLE_PLAYREADY)
-
 namespace {
-
-using Robustness = content::CdmInfo::Robustness;
 
 #if BUILDFLAG(ENABLE_WIDEVINE)
 #if (BUILDFLAG(BUNDLE_WIDEVINE_CDM) ||            \
@@ -63,8 +43,7 @@ std::unique_ptr<content::CdmInfo> CreateWidevineCdmInfo(
     const base::FilePath& cdm_library_path,
     media::CdmCapability capability) {
   return std::make_unique<content::CdmInfo>(
-      kWidevineKeySystem, Robustness::kSoftwareSecure, std::move(capability),
-      /*supports_sub_key_systems=*/false, kWidevineCdmDisplayName,
+      kWidevineKeySystem, std::move(capability), kWidevineCdmDisplayName,
       kWidevineCdmType, cdm_library_path);
 }
 
@@ -197,19 +176,19 @@ void AddSoftwareSecureWidevine(std::vector<content::CdmInfo>* cdms) {
   if (bundled_widevine && !hinted_widevine) {
     // Only a bundled version is available, so use it.
     VLOG(1) << "Registering bundled Widevine "
-            << bundled_widevine->capability->version;
+            << bundled_widevine->capability.version;
     cdms->push_back(*bundled_widevine);
   } else if (!bundled_widevine && hinted_widevine) {
     // Only a component updated version is available, so use it.
     VLOG(1) << "Registering hinted Widevine "
-            << hinted_widevine->capability->version;
+            << hinted_widevine->capability.version;
     cdms->push_back(*hinted_widevine);
   } else if (!bundled_widevine && !hinted_widevine) {
     VLOG(1) << "Widevine enabled but no library found";
   } else {
     // Both a bundled CDM and a hinted CDM found, so choose between them.
-    base::Version bundled_version = bundled_widevine->capability->version;
-    base::Version hinted_version = hinted_widevine->capability->version;
+    base::Version bundled_version = bundled_widevine->capability.version;
+    base::Version hinted_version = hinted_widevine->capability.version;
     DVLOG(1) << __func__ << " bundled: " << bundled_version;
     DVLOG(1) << __func__ << " hinted: " << hinted_version;
 
@@ -232,86 +211,7 @@ void AddSoftwareSecureWidevine(std::vector<content::CdmInfo>* cdms) {
   }
 #endif  // BUILDFLAG(IS_ANDROID)
 }
-
-void AddHardwareSecureWidevine(std::vector<content::CdmInfo>* cdms) {
-  DVLOG(1) << __func__;
-
-#if BUILDFLAG(USE_CHROMEOS_PROTECTED_MEDIA)
-  media::CdmCapability capability;
-
-  // The following audio formats are supported for decrypt-only.
-  capability.audio_codecs = media::GetCdmSupportedAudioCodecs();
-
-  // We currently support VP9, H264 and HEVC video formats with
-  // decrypt-and-decode. Not specifying any profiles to indicate that all
-  // relevant profiles should be considered supported.
-  const media::VideoCodecInfo kAllProfiles;
-  capability.video_codecs.emplace(media::VideoCodec::kVP9, kAllProfiles);
-#if BUILDFLAG(USE_PROPRIETARY_CODECS)
-  capability.video_codecs.emplace(media::VideoCodec::kH264, kAllProfiles);
-#endif
-#if BUILDFLAG(ENABLE_PLATFORM_HEVC)
-  capability.video_codecs.emplace(media::VideoCodec::kHEVC, kAllProfiles);
-#endif
-#if BUILDFLAG(USE_CHROMEOS_PROTECTED_AV1)
-  capability.video_codecs.emplace(media::VideoCodec::kAV1, kAllProfiles);
-#endif
-
-  // Both encryption schemes are supported on ChromeOS.
-  capability.encryption_schemes.insert(media::EncryptionScheme::kCenc);
-  capability.encryption_schemes.insert(media::EncryptionScheme::kCbcs);
-
-  // Both temporary and persistent sessions are supported on ChromeOS.
-  capability.session_types.insert(media::CdmSessionType::kTemporary);
-  capability.session_types.insert(media::CdmSessionType::kPersistentLicense);
-
-  cdms->push_back(
-      content::CdmInfo(kWidevineKeySystem, Robustness::kHardwareSecure,
-                       std::move(capability), content::kChromeOsCdmType));
-#endif  // BUILDFLAG(IS_ANDROID)
-}
-
-void AddWidevine(std::vector<content::CdmInfo>* cdms) {
-  AddSoftwareSecureWidevine(cdms);
-  AddHardwareSecureWidevine(cdms);
-}
 #endif  // BUILDFLAG(ENABLE_WIDEVINE)
-
-#if BUILDFLAG(ENABLE_LIBRARY_CDMS)
-void AddExternalClearKey(std::vector<content::CdmInfo>* cdms) {
-  // Register Clear Key CDM if specified in command line.
-  base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
-  base::FilePath clear_key_cdm_path =
-      command_line->GetSwitchValuePath(switches::kClearKeyCdmPathForTesting);
-  if (clear_key_cdm_path.empty() || !base::PathExists(clear_key_cdm_path)) {
-    return;
-  }
-
-  // Supported codecs are hard-coded in ExternalClearKeyKeySystemInfo.
-  media::CdmCapability capability(
-      {}, {}, {media::EncryptionScheme::kCenc, media::EncryptionScheme::kCbcs},
-      {media::CdmSessionType::kTemporary,
-       media::CdmSessionType::kPersistentLicense},
-      base::Version("0.1.0.0"));
-
-  // Register media::kExternalClearKeyDifferentCdmTypeTestKeySystem first
-  // separately. Otherwise, it'll be treated as a sub-key-system of normal
-  // media::kExternalClearKeyKeySystem. See MultipleCdmTypes test in
-  // ECKEncryptedMediaTest.
-  cdms->push_back(content::CdmInfo(
-      media::kExternalClearKeyDifferentCdmTypeTestKeySystem,
-      Robustness::kSoftwareSecure, capability,
-      /*supports_sub_key_systems=*/false, media::kClearKeyCdmDisplayName,
-      media::kClearKeyCdmDifferentCdmType, clear_key_cdm_path));
-
-  cdms->push_back(content::CdmInfo(
-      media::kExternalClearKeyKeySystem, Robustness::kSoftwareSecure,
-      capability,
-      /*supports_sub_key_systems=*/true, media::kClearKeyCdmDisplayName,
-      media::kClearKeyCdmType, clear_key_cdm_path));
-}
-#endif  // BUILDFLAG(ENABLE_LIBRARY_CDMS)
-
 
 }  // namespace
 
@@ -321,14 +221,8 @@ void RegisterCdmInfo(std::vector<content::CdmInfo>* cdms) {
   DCHECK(cdms->empty());
 
 #if BUILDFLAG(ENABLE_WIDEVINE)
-  AddWidevine(cdms);
+  AddSoftwareSecureWidevine(cdms);
 #endif
-
-#if BUILDFLAG(ENABLE_LIBRARY_CDMS)
-  AddExternalClearKey(cdms);
-#endif
-
-
 
   DVLOG(3) << __func__ << " done with " << cdms->size() << " cdms";
 }
