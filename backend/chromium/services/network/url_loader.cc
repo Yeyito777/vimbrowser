@@ -174,6 +174,16 @@ bool ShouldNotifyAboutCookie(net::CookieInclusionStatus status) {
                                        EXCLUDE_SCHEME_MISMATCH);
 }
 
+// True if all the observer learns from this sent cookie is that a cookie was
+// sent.
+bool IsPlainSentCookie(const net::CookieWithAccessResult& cookie) {
+  const net::CookieInclusionStatus& status = cookie.access_result.status;
+  return status.IsInclude() && !status.ShouldWarn() &&
+         status.exemption_reason() ==
+             net::CookieInclusionStatus::ExemptionReason::kNone &&
+         !cookie.cookie.IsPartitioned();
+}
+
 net::HttpRequestHeaders AttachCookies(const net::HttpRequestHeaders& headers,
                                       const std::string& cookies_from_browser) {
   DCHECK(!cookies_from_browser.empty());
@@ -1814,8 +1824,17 @@ void URLLoader::SetRawRequestHeadersAndNotify(
 
   if (cookie_observer_) {
     std::vector<mojom::CookieOrLineWithAccessResultPtr> reported_cookies;
+    // Sites send all their cookies with every request, so only the first of
+    // those that tell the observer the same thing is reported.
+    bool reported_plain_cookie = false;
     for (const auto& cookie_with_access_result :
          url_request_->maybe_sent_cookies()) {
+      if (IsPlainSentCookie(cookie_with_access_result)) {
+        if (reported_plain_cookie) {
+          continue;
+        }
+        reported_plain_cookie = true;
+      }
       if (ShouldNotifyAboutCookie(
               cookie_with_access_result.access_result.status)) {
         reported_cookies.push_back(mojom::CookieOrLineWithAccessResult::New(

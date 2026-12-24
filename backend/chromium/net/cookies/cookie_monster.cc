@@ -1401,16 +1401,28 @@ void CookieMonster::FilterCookiesWithOptions(
   const bool include_unpartitioned_cookies =
       IncludeUnpartitionedCookies(cookie_partition_key_collection);
 
+  // The delegate's answers depend only on the cookie's domain, and looking them
+  // up costs more than the rest of this loop. The cookies are all from one key,
+  // so they have few different domains.
+  base::flat_map<std::string_view, CookieAccessParams> params_by_domain;
+
   for (CanonicalCookie* cookie_ptr : cookie_ptrs) {
+    const std::string_view domain = cookie_ptr->Domain();
+    auto params = params_by_domain.find(domain);
+    if (params == params_by_domain.end()) {
+      params = params_by_domain
+                   .emplace(domain, CookieAccessParams(
+                                        GetAccessSemanticsForCookie(*cookie_ptr),
+                                        GetScopeSemanticsForCookieDomain(domain),
+                                        delegate_treats_url_as_trustworthy))
+                   .first;
+    }
+
     // Filter out cookies that should not be included for a request to the
     // given |url|. HTTP only cookies are filtered depending on the passed
     // cookie |options|.
-    CookieAccessResult access_result = cookie_ptr->IncludeForRequestURL(
-        url, options,
-        CookieAccessParams{
-            GetAccessSemanticsForCookie(*cookie_ptr),
-            GetScopeSemanticsForCookieDomain(cookie_ptr->Domain()),
-            delegate_treats_url_as_trustworthy});
+    CookieAccessResult access_result =
+        cookie_ptr->IncludeForRequestURL(url, options, params->second);
 
     if (!include_unpartitioned_cookies && !cookie_ptr->IsPartitioned()) {
       access_result.status.AddExclusionReason(
