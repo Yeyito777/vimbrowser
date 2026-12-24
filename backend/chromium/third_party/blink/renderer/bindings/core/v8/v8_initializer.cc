@@ -1014,8 +1014,7 @@ void V8Initializer::InitializeIsolateHolder(
   DEFINE_STATIC_LOCAL(ArrayBufferAllocator, array_buffer_allocator, ());
   gin::IsolateHolder::Initialize(
       gin::IsolateHolder::kNonStrictMode, &array_buffer_allocator,
-      reference_table, js_command_line_flags,
-      Platform::Current()->DisallowV8FeatureFlagOverrides(), ReportV8FatalError,
+      reference_table, js_command_line_flags, ReportV8FatalError,
       ReportV8OOMError);
 }
 

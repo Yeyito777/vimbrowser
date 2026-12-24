@@ -7,7 +7,6 @@
 #include "base/check_op.h"
 #include "base/feature_list.h"
 #include "build/build_config.h"
-#include "gin/gin_features.h"
 #include "gin/public/v8_platform.h"
 #include "v8/include/cppgc/platform.h"
 

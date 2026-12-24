@@ -551,9 +551,6 @@ BASE_FEATURE(kValidateNetworkServiceProcessIdentity,
 
 // Pre-warm up the network process on browser startup.
 
-// Enable WebAssembly dynamic tiering (only tier up hot functions).
-BASE_FEATURE(kWebAssemblyDynamicTiering, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enables in-process resource loading for WebUI renderer processes.
 BASE_FEATURE(kWebUIInProcessResourceLoading,
              base::FEATURE_ENABLED_BY_DEFAULT
