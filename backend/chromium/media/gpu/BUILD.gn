@@ -75,7 +75,6 @@ component("gpu") {
   sources = [
     "gpu_video_accelerator_util.cc",
     "gpu_video_accelerator_util.h",
-    "gpu_video_decode_accelerator_factory.h",
   ]
 
   configs += [
@@ -143,8 +142,6 @@ source_set("common") {
     "accelerated_video_decoder.h",
     "codec_picture.cc",
     "codec_picture.h",
-    "gpu_video_decode_accelerator_helpers.cc",
-    "gpu_video_decode_accelerator_helpers.h",
     "h264_decoder.cc",
     "h264_decoder.h",
     "h264_dpb.cc",

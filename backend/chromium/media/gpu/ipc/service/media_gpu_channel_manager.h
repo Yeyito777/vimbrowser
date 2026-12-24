@@ -14,7 +14,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "media/video/video_decode_accelerator.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 
 namespace gpu {

@@ -57,7 +57,6 @@
 #include "media/base/media_log.h"
 #include "media/base/media_switches.h"
 #include "media/gpu/buildflags.h"
-#include "media/gpu/gpu_video_accelerator_util.h"
 #include "media/gpu/ipc/service/media_gpu_channel_manager.h"
 #include "media/mojo/services/gpu_mojo_media_client.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"

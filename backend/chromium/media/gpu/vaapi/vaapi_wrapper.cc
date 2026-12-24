@@ -1311,9 +1311,8 @@ VaapiWrapper::CreateForVideoCodec(
 }
 
 // static
-VideoDecodeAccelerator::SupportedProfiles
-VaapiWrapper::GetSupportedDecodeProfiles() {
-  VideoDecodeAccelerator::SupportedProfiles profiles;
+SupportedVideoDecoderConfigs VaapiWrapper::GetSupportedDecoderConfigs() {
+  SupportedVideoDecoderConfigs configs;
 
   for (const auto& [media_profile, va_profile] : GetProfileCodecMap()) {
     DCHECK(va_profile != VAProfileNone);
@@ -1323,13 +1322,14 @@ VaapiWrapper::GetSupportedDecodeProfiles() {
     if (!profile_info)
       continue;
 
-    VideoDecodeAccelerator::SupportedProfile profile;
-    profile.profile = media_profile;
-    profile.max_resolution = profile_info->max_resolution;
-    profile.min_resolution = profile_info->min_resolution;
-    profiles.push_back(profile);
+    configs.emplace_back(/*profile_min=*/media_profile,
+                         /*profile_max=*/media_profile,
+                         /*coded_size_min=*/profile_info->min_resolution,
+                         /*coded_size_max=*/profile_info->max_resolution,
+                         /*allow_encrypted=*/false,
+                         /*require_encrypted=*/false);
   }
-  return profiles;
+  return configs;
 }
 
 // static

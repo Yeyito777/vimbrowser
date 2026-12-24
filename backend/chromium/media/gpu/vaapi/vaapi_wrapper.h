@@ -28,10 +28,13 @@
 #include "base/types/expected.h"
 #include "base/types/pass_key.h"
 #include "build/build_config.h"
+#include "media/base/decoder_status.h"
+#include "media/base/encryption_scheme.h"
+#include "media/base/supported_video_decoder_config.h"
+#include "media/base/video_codecs.h"
 #include "media/gpu/chromeos/fourcc.h"
 #include "media/gpu/media_gpu_export.h"
 #include "media/gpu/vaapi/vaapi_utils.h"
-#include "media/video/video_decode_accelerator.h"
 #include "ui/gfx/geometry/size.h"
 
 namespace gfx {
@@ -201,8 +204,8 @@ class MEDIA_GPU_EXPORT VaapiWrapper
   VaapiWrapper(const VaapiWrapper&) = delete;
   VaapiWrapper& operator=(const VaapiWrapper&) = delete;
 
-  // Return the supported video decode profiles.
-  static VideoDecodeAccelerator::SupportedProfiles GetSupportedDecodeProfiles();
+  // Returns the supported video decoder configurations.
+  static SupportedVideoDecoderConfigs GetSupportedDecoderConfigs();
 
   // Checks the surface size is allowed for VPP. Returns true if the size is
   // supported, false otherwise.
