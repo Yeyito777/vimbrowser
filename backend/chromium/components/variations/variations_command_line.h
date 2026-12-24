@@ -40,18 +40,11 @@ struct VariationsCommandLine {
   // Creates a VariationsCommandLine for the current state of this client.
   static VariationsCommandLine GetForCurrentProcess();
 
-  // Creates a VariationsCommandLine from the given `command_line`.
-  static VariationsCommandLine GetForCommandLine(
-      const base::CommandLine& command_line);
-
   // Returns the state in command-line format.
   std::string ToString() const;
 
   // Applies the state to the given `command_line`.
   void ApplyToCommandLine(base::CommandLine& command_line) const;
-
-  // Applies the state to the current process' FeatureList and FieldTrialList.
-  void ApplyToFeatureAndFieldTrialList(base::FeatureList* feature_list) const;
 
   // Loads the feature state as serialized by `WriteToFile` from `file_path`.
   // Returns nullopt if loading failed for some reason.

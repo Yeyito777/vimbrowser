@@ -159,11 +159,6 @@ void RenderInputRouter::SetupInputRouter(float device_scale_factor) {
   }
 }
 
-void RenderInputRouter::SetFlingScheduler(
-    std::unique_ptr<FlingSchedulerBase> fling_scheduler) {
-  fling_scheduler_ = std::move(fling_scheduler);
-}
-
 void RenderInputRouter::BindRenderInputRouterInterfaces(
     mojo::PendingRemote<blink::mojom::RenderInputRouterClient> remote) {
   client_remote_.reset();
@@ -204,15 +199,6 @@ void RenderInputRouter::ProgressFlingIfNeeded(base::TimeTicks current_time) {
 
 void RenderInputRouter::StopFling() {
   input_router()->StopFling();
-}
-
-bool RenderInputRouter::IsAnyScrollGestureInProgress() const {
-  for (size_t i = 0; i < is_in_gesture_scroll_.size(); i++) {
-    if (is_in_gesture_scroll_[i]) {
-      return true;
-    }
-  }
-  return false;
 }
 
 blink::mojom::WidgetInputHandler* RenderInputRouter::GetWidgetInputHandler() {
@@ -738,12 +724,6 @@ void RenderInputRouter::SetView(RenderWidgetHostViewInput* view) {
   view_input_ = view->GetInputWeakPtr();
 }
 
-void RenderInputRouter::SetBeginFrameSourceForFlingScheduler(
-    viz::BeginFrameSource* begin_frame_source) {
-  CHECK(fling_scheduler_);
-  fling_scheduler_->SetBeginFrameSource(begin_frame_source);
-}
-
 void RenderInputRouter::ResetFrameWidgetInputInterfaces() {
   frame_widget_input_handler_.reset();
   input_target_client_.reset();
@@ -767,16 +747,6 @@ void RenderInputRouter::RenderProcessBlockedStateChanged(bool blocked) {
 void RenderInputRouter::SetHungRendererDelay(base::TimeDelta delay) {
   CHECK_LE(delay, input::kHungRendererDelay);
   hung_renderer_delay_ = delay;
-}
-
-void RenderInputRouter::SetInputTargetClientForTesting(
-    mojo::Remote<viz::mojom::InputTargetClient> input_target_client) {
-  input_target_client_ = std::move(input_target_client);
-}
-
-void RenderInputRouter::SetWidgetInputHandlerForTesting(
-    mojo::Remote<blink::mojom::WidgetInputHandler> widget_input_handler) {
-  widget_input_handler_ = std::move(widget_input_handler);
 }
 
 }  // namespace input

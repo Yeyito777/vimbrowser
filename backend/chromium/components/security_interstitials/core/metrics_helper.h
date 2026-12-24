@@ -106,14 +106,7 @@ class MetricsHelper {
   void RecordShutdownMetrics();
   void RecordInterstitialShowDelay();
 
-  // Number of times user visited this origin before. -1 means not-yet-set.
-  int NumVisits();
-
  protected:
-  // Subclasses should implement any embedder-specific recording logic in these
-  // methods. They'll be invoked from the matching Record methods.
-  virtual void RecordExtraUserDecisionMetrics(Decision decision);
-  virtual void RecordExtraUserInteractionMetrics(Interaction interaction);
   virtual void RecordExtraShutdownMetrics();
 
  private:

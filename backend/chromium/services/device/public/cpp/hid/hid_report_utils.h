@@ -15,11 +15,6 @@ namespace device {
 bool IsAlwaysProtected(const mojom::HidUsageAndPage& hid_usage_and_page,
                        HidReportType report_type);
 
-// Returns true if `collection` contains any unprotected reports, or false if
-// all its reports are always protected.
-bool CollectionHasUnprotectedReports(
-    const mojom::HidCollectionInfo& collection);
-
 // Returns the collection in `device` containing a report with ID `report_id`
 // and type `report_type`, or nullptr if there is no matching report.
 const mojom::HidCollectionInfo* FindCollectionWithReport(

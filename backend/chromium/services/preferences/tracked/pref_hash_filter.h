@@ -103,9 +103,6 @@ class PrefHashFilter final : public InterceptablePrefFilter {
   // preferences.
   static void ClearResetTime(PrefService* user_prefs);
 
-  // Sets the time of the last reset event to now.
-  static void SetResetTimeForTesting(PrefService* user_prefs, base::Time time);
-
   // Initializes the PrefHashStore with hashes of the tracked preferences in
   // |pref_store_contents|. |pref_store_contents| will be the |storage| passed
   // to PrefHashStore::BeginTransaction().
@@ -117,13 +114,6 @@ class PrefHashFilter final : public InterceptablePrefFilter {
       base::DictValue& pref_store_contents) override;
 
   void OnStoreDeletionFromDisk() override;
-
-  static void SetDeprecatedPrefsForTesting(
-      const std::vector<const char*>& deprecated_prefs);
-
-  // Sets a callback to be run for testing purposes when deferred revalidation
-  // is complete.
-  void SetOnDeferredRevalidationCompleteForTesting(base::OnceClosure callback);
 
   // Sets the PrefService that owns this filter. This must be called after
   // construction and before any deferred tasks can run that might need it.

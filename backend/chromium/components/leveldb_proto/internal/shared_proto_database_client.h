@@ -66,11 +66,6 @@ class COMPONENT_EXPORT(LEVELDB_PROTO) SharedProtoDatabaseClient
       const KeyPrefix& prefix,
       const std::string& key);
 
-  static void GetSharedDatabaseInitStatusAsync(
-      const std::string& client_db_id,
-      const scoped_refptr<SharedProtoDatabase>& db,
-      Callbacks::InitStatusCallback callback);
-
   static void UpdateClientMetadataAsync(
       const scoped_refptr<SharedProtoDatabase>& db,
       const std::string& client_db_id,
@@ -83,11 +78,6 @@ class COMPONENT_EXPORT(LEVELDB_PROTO) SharedProtoDatabaseClient
   static void DestroyObsoleteSharedProtoDatabaseClients(
       std::unique_ptr<ProtoLevelDBWrapper> db_wrapper,
       Callbacks::UpdateCallback callback);
-
-  // Sets list of client names that are obsolete and will be cleared by next
-  // call to DestroyObsoleteSharedProtoDatabaseClients(). |list| is list of dbs
-  // with a |LAST| to mark the end of list.
-  static void SetObsoleteClientListForTesting(const ProtoDbType* list);
 
   SharedProtoDatabaseClient(const SharedProtoDatabaseClient&) = delete;
   SharedProtoDatabaseClient& operator=(const SharedProtoDatabaseClient&) =
@@ -199,10 +189,6 @@ class COMPONENT_EXPORT(LEVELDB_PROTO) SharedProtoDatabaseClient
 
   SEQUENCE_CHECKER(sequence_checker_);
 
-  // |is_corrupt_| should be set by the SharedProtoDatabase that creates this
-  // when a client is created that doesn't know about a previous shared
-  // database corruption.
-  bool is_corrupt_ = false;
   SharedDBMetadataProto::MigrationStatus migration_status_ =
       SharedDBMetadataProto::MIGRATION_NOT_ATTEMPTED;
 

@@ -122,9 +122,6 @@ using BindV8DetailedMemoryReporterCallback = base::RepeatingCallback<void(
 void SetBindV8DetailedMemoryReporterCallbackForTesting(
     BindV8DetailedMemoryReporterCallback* callback);
 
-// Destroys the V8DetailedMemoryDecorator. Exposed for testing.
-void DestroyV8DetailedMemoryDecoratorForTesting(Graph* graph);
-
 }  // namespace internal
 
 }  // namespace v8_memory

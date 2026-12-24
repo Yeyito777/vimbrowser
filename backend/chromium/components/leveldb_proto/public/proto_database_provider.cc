@@ -50,11 +50,4 @@ void ProtoDatabaseProvider::GetSharedDBInstance(
                                  base::BindOnce(std::move(callback), db_));
 }
 
-void ProtoDatabaseProvider::SetSharedDBDeleteObsoleteDelayForTesting(
-    base::TimeDelta delay) {
-  base::AutoLock lock(get_db_lock_);
-  if (db_)
-    db_->SetDeleteObsoleteDelayForTesting(delay);  // IN-TEST
-}
-
 }  // namespace leveldb_proto

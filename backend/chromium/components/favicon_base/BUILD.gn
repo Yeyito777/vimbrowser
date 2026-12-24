@@ -13,8 +13,6 @@ static_library("favicon_base") {
     "favicon_types.h",
     "favicon_url_parser.cc",
     "favicon_url_parser.h",
-    "favicon_usage_data.cc",
-    "favicon_usage_data.h",
     "favicon_util.cc",
     "favicon_util.h",
     "select_favicon_frames.cc",

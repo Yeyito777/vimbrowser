@@ -67,7 +67,6 @@ class LevelDBScope {
       base::OnceCallback<void(int64_t scope_id,
                               std::vector<PartitionedLock> locks)>;
   using TearDownCallback = base::RepeatingCallback<void(leveldb::Status)>;
-  using CleanupCallback = base::OnceCallback<void(int64_t scope_id)>;
 
   LevelDBScope(const LevelDBScope&) = delete;
   LevelDBScope& operator=(const LevelDBScope&) = delete;
@@ -131,7 +130,6 @@ class LevelDBScope {
 
   void AddUndoPutTask(std::string key, std::string value);
   void AddUndoDeleteTask(std::string key);
-  void AddUndoDeleteRangeTask(std::string begin, std::string end);
   // Writes the current |undo_task_buffer_| to the |write_batch_|, and
   // decrements the |undo_sequence_number_|.
   void AddBufferedUndoTask();

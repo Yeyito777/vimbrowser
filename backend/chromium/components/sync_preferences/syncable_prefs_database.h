@@ -70,10 +70,6 @@ class SyncablePrefsDatabase {
   // Returns true if `pref_name` is part of the allowlist of syncable
   // preferences.
   bool IsPreferenceSyncable(std::string_view pref_name) const;
-
-  // Return true if `pref_name` is a mergeable syncable preference.
-  // Note: `pref_name` must be syncable.
-  bool IsPreferenceMergeable(std::string_view pref_name) const;
 };
 
 }  // namespace sync_preferences

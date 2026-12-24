@@ -25,11 +25,6 @@ namespace device {
 
 class HidConnection : public base::RefCountedThreadSafe<HidConnection> {
  public:
-  enum SpecialReportIds {
-    kNullReportId = 0x00,
-    kAnyReportId = 0xFF,
-  };
-
   using ReadCallback =
       base::OnceCallback<void(bool success,
                               scoped_refptr<base::RefCountedBytes> buffer,

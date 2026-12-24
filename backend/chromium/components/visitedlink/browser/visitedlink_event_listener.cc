@@ -254,11 +254,6 @@ void VisitedLinkEventListener::UpdateOriginSalts() {
   }
 }
 
-void VisitedLinkEventListener::SetCoalesceTimerForTest(
-    base::OneShotTimer* coalesce_timer_override) {
-  coalesce_timer_ = coalesce_timer_override;
-}
-
 void VisitedLinkEventListener::CommitVisitedLinks() {
   // Send to all RenderProcessHosts.
   for (auto i = updaters_.begin(); i != updaters_.end(); ++i) {

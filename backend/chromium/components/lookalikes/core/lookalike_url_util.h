@@ -87,19 +87,6 @@ enum class LookalikeUrlMatchType {
   kMaxValue = kComboSquattingSiteEngagement,
 };
 
-// Used for UKM. There is only a single LookalikeUrlBlockingPageUserAction per
-// navigation.
-enum class LookalikeUrlBlockingPageUserAction {
-  kInterstitialNotShown = 0,
-  kClickThrough = 1,
-  kAcceptSuggestion = 2,
-  kCloseOrBack = 3,
-
-  // Append new items to the end of the list above; do not modify or replace
-  // existing values. Comment out obsolete items.
-  kMaxValue = kCloseOrBack,
-};
-
 // Used for metrics. Multiple events can occur per navigation.
 enum class NavigationSuggestionEvent {
   kNone = 0,
@@ -271,10 +258,6 @@ bool ShouldBlockBySpoofCheckResult(const DomainInfo& navigated_domain);
 bool IsAllowedByEnterprisePolicy(const PrefService* pref_service,
                                  const GURL& url);
 
-// Add the given hosts to the allowlist policy setting.
-void SetEnterpriseAllowlistForTesting(PrefService* pref_service,
-                                      const std::vector<std::string>& hosts);
-
 // Returns true if |str1| and |str2| are identical except that two adjacent
 // characters are swapped. E.g. example.com vs exapmle.com.
 bool HasOneCharacterSwap(const std::u16string& str1,
@@ -292,12 +275,6 @@ bool IsHeuristicEnabledForHostname(
     reputation::HeuristicLaunchConfig::Heuristic heuristic,
     const std::string& lookalike_etld_plus_one,
     version_info::Channel channel);
-
-// Set brand names and keywords for testing Combo Squatting heuristic.
-void SetComboSquattingParamsForTesting(const ComboSquattingParams& params);
-
-// Reset brand names and keywords after testing Combo Squatting heuristic.
-void ResetComboSquattingParamsForTesting();
 
 // Check if |navigated_domain| is Combo Squatting lookalike.
 // It gets |engaged_sites| to use its brand names in addition to hard coded

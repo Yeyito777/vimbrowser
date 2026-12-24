@@ -138,8 +138,6 @@ class COMPONENT_EXPORT(PERSISTENT_CACHE) PersistentCache {
   // `TransactionError::kConnectionError` for all operations.
   LockState Abandon();
 
-  Backend* GetBackendForTesting();
-
  private:
   friend class BackendStorage;
 

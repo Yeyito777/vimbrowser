@@ -23,7 +23,6 @@ namespace url_utils {
 
 namespace {
 
-const char kDummyInternalUrlPrefix[] = "chrome-distiller-internal://dummy/";
 const char kSeparator[] = "_";
 
 std::string SHA256InHex(std::string_view str) {
@@ -32,27 +31,6 @@ std::string SHA256InHex(std::string_view str) {
 }
 
 }  // namespace
-
-const GURL GetDistillerViewUrlFromEntryId(const std::string& scheme,
-                                          const std::string& entry_id) {
-  GURL url(scheme + "://" + base::Uuid::GenerateRandomV4().AsLowercaseString());
-  return net::AppendOrReplaceQueryParameter(url, kEntryIdKey, entry_id);
-}
-
-const GURL GetDistillerViewUrlFromUrl(const std::string& scheme,
-                                      const GURL& url,
-                                      const std::string& title,
-                                      int64_t start_time_ms) {
-  GURL view_url(scheme + "://" +
-                base::Uuid::GenerateRandomV4().AsLowercaseString() +
-                kSeparator + SHA256InHex(url.spec()));
-  view_url = net::AppendOrReplaceQueryParameter(view_url, kTitleKey, title);
-  if (start_time_ms > 0) {
-    view_url = net::AppendOrReplaceQueryParameter(
-        view_url, kTimeKey, base::NumberToString(start_time_ms));
-  }
-  return net::AppendOrReplaceQueryParameter(view_url, kUrlKey, url.spec());
-}
 
 GURL GetOriginalUrlFromDistillerUrl(const GURL& url) {
   if (!IsUrlDistilledFormat(url))
@@ -77,57 +55,8 @@ GURL GetOriginalUrlFromDistillerUrl(const GURL& url) {
   return original_url;
 }
 
-int64_t GetTimeFromDistillerUrl(const GURL& url) {
-  if (!IsDistilledPage(url))
-    return 0;
-
-  std::string time_str;
-  if (!net::GetValueForKeyInQuery(url, kTimeKey, &time_str))
-    return 0;
-
-  int64_t time_int = 0;
-  if (!base::StringToInt64(time_str, &time_int))
-    return 0;
-
-  return time_int;
-}
-
-std::string GetTitleFromDistillerUrl(const GURL& url) {
-  if (!IsDistilledPage(url))
-    return "";
-
-  std::string title;
-  if (!net::GetValueForKeyInQuery(url, kTitleKey, &title))
-    return "";
-
-  return title;
-}
-
-std::string GetValueForKeyInUrl(const GURL& url, const std::string& key) {
-  if (!url.is_valid())
-    return "";
-  std::string value;
-  if (net::GetValueForKeyInQuery(url, key, &value)) {
-    return value;
-  }
-  return "";
-}
-
-std::string GetValueForKeyInUrlPathQuery(const std::string& path,
-                                         const std::string& key) {
-  // Tools for retrieving a value in a query only works with full GURLs, so
-  // using a dummy scheme and host to create a fake URL which can be parsed.
-  GURL dummy_url(kDummyInternalUrlPrefix + path);
-  return GetValueForKeyInUrl(dummy_url, key);
-}
-
 bool IsUrlDistillable(const GURL& url) {
   return url.is_valid() && url.SchemeIsHTTPOrHTTPS();
-}
-
-bool IsDistilledPage(const GURL& url) {
-  return IsUrlDistilledFormat(url) &&
-         GetOriginalUrlFromDistillerUrl(url).is_valid();
 }
 
 bool IsUrlDistilledFormat(const GURL& url) {

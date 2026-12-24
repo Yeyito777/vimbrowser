@@ -121,29 +121,15 @@ class POLICY_EXPORT ManagementService {
   // Returns whether there is any management authority at all.
   bool IsManaged();
 
-  // Returns whether the profile is managed because the signed in account is a
-  // managed account.
-  bool IsAccountManaged();
-
-  // Returns whether the profile is managed because the whole browser is
-  // managed.
-  bool IsBrowserManaged();
-
   const std::optional<int>& management_authorities_for_testing() {
     return management_authorities_for_testing_;
   }
 
   void SetManagementAuthoritiesForTesting(int management_authorities);
   void ClearManagementAuthoritiesForTesting();
-  void SetManagementStatusProviderForTesting(
-      std::vector<std::unique_ptr<ManagementStatusProvider>> providers);
   static void RegisterLocalStatePrefs(PrefRegistrySimple* registry);
 
  protected:
-  // Sets the management status providers to be used by the service.
-  void SetManagementStatusProvider(
-      std::vector<std::unique_ptr<ManagementStatusProvider>> providers);
-
   void AddManagementStatusProvider(
       std::unique_ptr<ManagementStatusProvider> provider);
 

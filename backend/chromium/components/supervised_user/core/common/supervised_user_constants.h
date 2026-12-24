@@ -12,52 +12,6 @@
 
 namespace supervised_user {
 
-// The result of local web approval flow.
-// Used for metrics. Those values are logged to UMA. Entries should not be
-// renumbered and numeric values should never be reused.
-// LINT.IfChange(LocalApprovalResult)
-enum class LocalApprovalResult {
-  // The parent has locally approved the website.
-  kApproved = 0,
-  // The parent has explicitly declined the approval.
-  kDeclined = 1,
-  // The local web approval is canceled without user intervention.
-  kCanceled = 2,
-  // The local web approval is interrupted due to an error, e.g. parsing error
-  // or unexpected `result` from the server.
-  kError = 3,
-  // Deprecated kMalformedPacpResult = 4,
-  kMaxValue = kError
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/families/enums.xml:FamilyLinkUserLocalWebApprovalResult)
-
-// Used for metrics. These values are logged to UMA. Entries should not be
-// renumbered and numeric values should never be reused.
-// LINT.IfChange(ParentAccessWidgetError)
-enum class ParentAccessWidgetError {
-  kOAuthError = 0,
-  kDelegateNotAvailable = 1,
-  kDecodingError = 2,
-  kParsingError = 3,
-  kUnknownCallback = 4,
-  kMaxValue = kUnknownCallback
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/families/enums.xml:FamilyLinkUserParentAccessWidgetError)
-
-// Type of error that was encountered during a local web approval flow.
-// Used for metrics. Those values are logged to UMA. Entries should not be
-// renumbered and numeric values should never be reused.
-// LINT.IfChange(LocalWebApprovalErrorType)
-enum class LocalWebApprovalErrorType : int {
-  kFailureToDecodePacpResponse = 0,
-  kFailureToParsePacpResponse = 1,
-  kUnexpectedPacpResponse = 2,
-  kPacpTimeoutExceeded = 3,
-  kPacpEmptyResponse = 4,
-  kMaxValue = kPacpEmptyResponse
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/families/enums.xml:LocalWebApprovalErrorType)
-
 // Describes the current web filter type, which is derived either from Family
 // Link or local settings. The URL filter is present whenever the supervised
 // user service is in use, and consequently offers "disabled" state for those
@@ -86,10 +40,6 @@ enum class WebFilterType {
   kMaxValue = kDisabled,
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/families/enums.xml:SupervisedUserWebFilterType)
-
-// Returns the string equivalent of a Web Filter type. This is a user-visible
-// string included in the user feedback log.
-std::string WebFilterTypeToDisplayString(WebFilterType web_filter_type);
 
 // Declaration for gtest: defining in prod code is not required.
 void PrintTo(const WebFilterType& web_filter_type, std::ostream* os);
@@ -134,26 +84,7 @@ enum class FilteringContext : int {
   kFamilyLinkSettingsUpdated = 3
 };
 
-std::string GetFilteringContextName(FilteringContext context);
 // LINT.ThenChange(//tools/metrics/histograms/metadata/families/histograms.xml:top_level_filtering_context)
-
-// LINT.IfChange(top_level_filtering_result)
-// This enum, together with `::FilteringContext`, constitutes value for the
-// `ManagedUser.TopLevelFilteringResult` histogram: value = context * spacing +
-// result (spacing is 100).
-enum class SupervisedUserFilterTopLevelResult : int {
-  // A parent has explicitly allowed the domain on the allowlist or all sites
-  // are allowed through parental controls.
-  kAllow = 0,
-  // Site is blocked by the safe sites filter
-  kBlockSafeSites = 1,
-  // Sites that were blocked due to being on the blocklist
-  kBlockManual = 2,
-  // Sites are blocked by default when the "Only allow certain sites" setting is
-  // enabled for the supervised user. Sites on the allowlist are not blocked.
-  kBlockNotInAllowlist = 3,
-};
-// LINT.ThenChange(//tools/metrics/histograms/metadata/families/enums.xml:top_level_filtering_result)
 
 // Callsite-specific configuration for the web filtering metrics reporting.
 struct WebFilterMetricsOptions {
@@ -165,18 +96,9 @@ struct WebFilterMetricsOptions {
 extern const int kHistogramFilteringBehaviorSpacing;
 extern const int kSupervisedUserURLFilteringResultHistogramMax;
 
-int GetHistogramValueForTransitionType(ui::PageTransition transition_type);
-
 // Keys for supervised user settings. These are configured remotely and mapped
 // to preferences by the SupervisedUserPrefStore.
 extern const char kAuthorizationHeader[];
-extern const char kCameraMicDisabled[];
-extern const char kContentPackDefaultFilteringBehavior[];
-extern const char kContentPackManualBehaviorHosts[];
-extern const char kContentPackManualBehaviorURLs[];
-extern const char kCookiesAlwaysAllowed[];
-extern const char kGeolocationDisabled[];
-extern const char kSafeSitesEnabled[];
 extern const char kSigninAllowed[];
 extern const char kSigninAllowedOnNextStartup[];
 extern const char kSkipParentApprovalToInstallExtensions[];
@@ -184,75 +106,9 @@ extern const char kSkipParentApprovalToInstallExtensions[];
 // A special supervised user ID used for child accounts.
 extern const char kChildAccountSUID[];
 
-// Keys for supervised user shared settings. These can be configured remotely or
-// SupervisedUserPrefMappingService.
-extern const char kChromeAvatarIndex[];
-extern const char kChromeOSAvatarIndex[];
-extern const char kChromeOSPasswordData[];
-
 // A group of preferences of both primary and secondary custodians.
 extern const char* const kCustodianInfoPrefs[10];
 
-// Filenames.
-extern const base::FilePath::CharType kSupervisedUserSettingsFilename[];
-
-// Histogram name to log FamilyLink user type segmentation.
-extern const char kFamilyLinkUserLogSegmentHistogramName[];
-
-// Histogram name to log Family Link user web filter type segmentation.
-// This filter only applies to supervised user accounts.
-extern const char kFamilyLinkUserLogSegmentWebFilterHistogramName[];
-
-// Histogram name to log Family Link site permissions toggle state.
-extern const char kSitesMayRequestCameraMicLocationHistogramName[];
-
-// Histogram name to log Family Link extensions permissions toggle state.
-extern const char kSkipParentApprovalToInstallExtensionsHistogramName[];
-
-// Histogram name to log URL filtering results with reason for filter and page
-// transition.
-extern const char kSupervisedUserURLFilteringResultHistogramName[];
-
-// Histogram name to log top level URL filtering results with reason for filter,
-// for use in the navigation throttle context.
-extern const char kSupervisedUserTopLevelURLFilteringResult2HistogramName[];
-
-// Histogram name to log the result of a local url approval request.
-extern const char kLocalWebApprovalResultHistogramName[];
-
-// The URL which the "Managed by your parent" UI links to.
-extern const char kManagedByParentUiMoreInfoUrl[];
-
-// The url that displays a user's Family info.
-// The navigations in the via PACP widget redirect to this url.
-extern const char kFamilyManagementUrl[];
-
-// The string used to denote an account that does not have a family member role.
-extern const char kDefaultEmptyFamilyMemberRole[];
-
-// Feedback source name for family member role in Family Link.
-extern const char kFamilyMemberRoleFeedbackTag[];
-
-// Histogram name to track throttle's headroom before its decision was required.
-extern const char kClassifiedEarlierThanContentResponseHistogramName[];
-
-// Histogram name to track how much throttle delayed the navigation.
-extern const char kClassifiedLaterThanContentResponseHistogramName[];
-
-// Histogram name to track the final throttle verdict.
-extern const char kClassifyUrlThrottleFinalStatusHistogramName[];
-
-// Histogram name to track the duration of successful local web approval flows,
-// in milliseconds.
-extern const char kLocalWebApprovalDurationMillisecondsHistogramName[];
-
-// Histogram name to track the different error types that may occur during the
-// local web approval flow.
-extern const char kLocalWebApprovalErrorTypeHistogramName[];
-
-// Name of the Android's secure setting to observe the content filters.
-extern const char kBrowserContentFiltersSettingName[];
-extern const char kSearchContentFiltersSettingName[];
 // Url for the help center article about content filters.
 extern const char kDeviceFiltersHelpCenterUrl[];
 }  // namespace supervised_user

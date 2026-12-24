@@ -19,12 +19,6 @@ class PrefService;
 namespace speech {
 
 extern const char kUsEnglishLocale[];
-extern const char kEnglishLocaleNoCountry[];
-
-// Metrics names for keeping track of SODA installation.
-extern const char kSodaBinaryInstallationResult[];
-extern const char kSodaBinaryInstallationSuccessTimeTaken[];
-extern const char kSodaBinaryInstallationFailureTimeTaken[];
 
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
@@ -229,10 +223,6 @@ extern const base::FilePath::CharType kSodaLanguagePacksRelativePath[];
 // Location of the SODA files used in browser tests.
 extern const base::FilePath::CharType kSodaTestResourcesRelativePath[];
 
-// Location of the SODA models directory relative to the language pack
-// installation directory.
-extern const base::FilePath::CharType kSodaLanguagePackDirectoryRelativePath[];
-
 // Get the absolute path of the SODA component directory.
 const base::FilePath GetSodaDirectory();
 
@@ -242,11 +232,6 @@ const base::FilePath GetSodaLanguagePacksDirectory();
 // Get the absolute path of the SODA directory containing the language packs
 // used in browser tests.
 const base::FilePath GetSodaTestResourcesDirectory();
-
-// Get the absolute path of the latest SODA language pack for a given language
-// (e.g. en-US).
-const base::FilePath GetLatestSodaLanguagePackDirectory(
-    std::string_view language);
 
 // Get the directory containing the latest version of SODA. In most cases
 // there will only be one version of SODA, but it is possible for there to be
@@ -269,58 +254,11 @@ std::optional<SodaLanguagePackComponentConfig> GetLanguageComponentConfig(
 std::optional<SodaLanguagePackComponentConfig> GetLanguageComponentConfig(
     std::string_view language_name);
 
-// Get the language component config matching a given language subtag. For
-// example, the "fr-CA" language name will return the language component config
-// for "fr-FR".
-std::optional<SodaLanguagePackComponentConfig>
-GetLanguageComponentConfigMatchingLanguageSubtag(
-    std::string_view language_name);
-
-LanguageCode GetLanguageCodeByComponentId(std::string_view component_id);
-
-std::string GetLanguageName(LanguageCode language_code);
-
 LanguageCode GetLanguageCode(std::string_view language_name);
-
-const std::u16string GetLanguageDisplayName(std::string_view language_name,
-                                            std::string_view display_locale);
-
-// Returns the `SodaInstaller.Language.{language}.InstallationSuccessTime` uma
-// metric string for the language code.
-const std::string GetInstallationSuccessTimeMetricForLanguagePack(
-    const LanguageCode& language_code);
-const std::string GetInstallationSuccessTimeMetricForLanguage(
-    std::string_view language);
-
-// Returns the `SodaInstaller.Language.{language}.InstallationFailureTime` uma
-// metric string for the language code.
-const std::string GetInstallationFailureTimeMetricForLanguagePack(
-    const LanguageCode& language_code);
-const std::string GetInstallationFailureTimeMetricForLanguage(
-    std::string_view language);
-
-// Returns the `SodaInstaller.Language.{language}.InstallationResult` uma
-// metric string for the language code..
-const std::string GetInstallationResultMetricForLanguagePack(
-    const LanguageCode& language_code);
-const std::string GetInstallationResultMetricForLanguage(
-    std::string_view language);
-
-// Returns the available Live Caption language best matching the
-// application locale, one of the user's preferred languages, or en-US if none
-// of the other languages match.
-std::string_view GetDefaultLiveCaptionLanguage(
-    std::string_view application_locale,
-    PrefService* profile_prefs);
 
 // If `language_name` is Chinese variant, then return the master locale.
 // Otherwise, return `language_name`.
 const std::string MaybeMapToChineseLocale(std::string_view language_name);
-
-// Return a BCP47 language code for the given SODA language code. If the given
-// input is not a string corresponding a SODA language, then return nullopt.
-std::optional<std::string> GetBCP47LanguageCodeFromSodaLanguage(
-    std::string_view soda_language);
 
 }  // namespace speech
 

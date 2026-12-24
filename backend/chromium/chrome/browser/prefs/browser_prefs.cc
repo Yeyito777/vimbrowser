@@ -90,7 +90,6 @@
 #include "components/security_interstitials/content/insecure_form_blocking_page.h"
 #include "components/security_interstitials/content/stateful_ssl_host_state_delegate.h"
 #include "components/sessions/core/session_id_generator.h"
-#include "components/send_tab_to_self/pref_names.h"
 #include "components/sharing_message/pref_names.h"
 #include "components/signin/public/base/signin_pref_names.h"
 #include "components/site_engagement/content/site_engagement_service.h"

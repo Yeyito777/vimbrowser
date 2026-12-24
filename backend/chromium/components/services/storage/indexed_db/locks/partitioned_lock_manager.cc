@@ -61,23 +61,7 @@ PartitionedLockManager::Lock& PartitionedLockManager::Lock::operator=(
 PartitionedLockManager::PartitionedLockManager() = default;
 PartitionedLockManager::~PartitionedLockManager() = default;
 
-int64_t PartitionedLockManager::LocksHeldForTesting() const {
-  int64_t locks = 0;
-  for (const auto& [_, lock] : locks_) {
-    locks += lock.acquired_count;
-  }
-  return locks;
-}
-
 int64_t PartitionedLockManager::RequestsWaitingForMetrics() const {
-  int64_t requests = 0;
-  for (const auto& [_, lock] : locks_) {
-    requests += lock.queue.size();
-  }
-  return requests;
-}
-
-int64_t PartitionedLockManager::RequestsWaitingForTesting() const {
   int64_t requests = 0;
   for (const auto& [_, lock] : locks_) {
     requests += lock.queue.size();
@@ -165,41 +149,6 @@ bool PartitionedLockManager::IsBlockingAnyRequest(
   return false;
 }
 
-void PartitionedLockManager::RemoveLockId(const PartitionedLockId& lock_id) {
-  auto it = locks_.find(lock_id);
-  if (it != locks_.end()) {
-    CHECK_EQ(0, it->second.acquired_count);
-    locks_.erase(it);
-  }
-}
-
-base::Value PartitionedLockManager::ToDebugValue(
-    TransformLockIdToStringFn transform) const {
-  base::DictValue result;
-  for (const std::pair<PartitionedLockId, Lock>& id_lock_pair : locks_) {
-    const Lock& lock = id_lock_pair.second;
-    base::DictValue lock_state;
-    base::ListValue held_locations;
-    for (const base::Location& location : lock.request_locations) {
-      held_locations.Append(location.ToString());
-    }
-    lock_state.Set("held_locations", std::move(held_locations));
-
-    base::ListValue queued_locations;
-    for (const LockRequest& request : lock.queue) {
-      queued_locations.Append(request.location.ToString());
-    }
-    lock_state.Set("queue", std::move(queued_locations));
-
-    std::string id_as_str = transform(id_lock_pair.first);
-    CHECK(!result.contains(id_as_str))
-        << id_as_str << " already exists in " << result.DebugString()
-        << ", cannot insert " << lock_state.DebugString();
-    result.Set(id_as_str, std::move(lock_state));
-  }
-  return base::Value(std::move(result));
-}
-
 void PartitionedLockManager::AcquireLock(PartitionedLockRequest request,
                                          PartitionedLockHolder& locks_holder,
                                          base::OnceClosure acquired_callback,
@@ -273,23 +222,6 @@ void PartitionedLockManager::LockReleased(base::Location request_location,
       }
     }
   }
-}
-
-std::set<PartitionedLockHolder*> PartitionedLockManager::GetQueuedRequests(
-    const PartitionedLockId& lock_id) const {
-  std::set<PartitionedLockHolder*> blocked_requests;
-
-  auto it = locks_.find(lock_id);
-  if (it == locks_.end()) {
-    return blocked_requests;
-  }
-
-  for (const LockRequest& request : it->second.queue) {
-    if (request.locks_holder) {
-      blocked_requests.insert(request.locks_holder.get());
-    }
-  }
-  return blocked_requests;
 }
 
 bool operator<(const PartitionedLockManager::PartitionedLockRequest& x,

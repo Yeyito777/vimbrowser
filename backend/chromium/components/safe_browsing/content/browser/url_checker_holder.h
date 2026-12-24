@@ -128,11 +128,6 @@ class UrlCheckerHolder final {
       bool has_post_commit_interstitial_skipped,
       SafeBrowsingUrlCheckerImpl::PerformedCheck performed_check);
 
-  // The following member stays valid until |url_checker_| is created.
-  GetDelegateCallback delegate_getter_;
-
-  std::unique_ptr<SafeBrowsingUrlCheckerImpl> url_checker_;
-  std::unique_ptr<SafeBrowsingUrlCheckerImpl> url_checker_for_testing_;
   content::FrameTreeNodeId frame_tree_node_id_;
   std::optional<int64_t> navigation_id_;
   base::RepeatingCallback<content::WebContents*()> web_contents_getter_;
@@ -144,8 +139,6 @@ class UrlCheckerHolder final {
   std::string url_lookup_service_metric_suffix_;
   // A list of URLs that are checked by |url_checker_|.
   std::vector<GURL> redirect_chain_;
-  base::WeakPtr<RealTimeUrlLookupServiceBase> url_lookup_service_;
-  base::WeakPtr<HashRealTimeService> hash_realtime_service_;
   hash_realtime_utils::HashRealTimeSelection hash_realtime_selection_ =
       hash_realtime_utils::HashRealTimeSelection::kNone;
   bool is_async_check_ = false;

@@ -40,9 +40,6 @@ class WifiDataProviderHandle {
   // inject mock implementations for testing.
   static void SetFactoryForTesting(ImplFactoryFunction factory_function_in);
 
-  // Resets the factory function to the default.
-  static void ResetFactoryForTesting();
-
   // Creates a handle on WifiDataProvider.
   static std::unique_ptr<WifiDataProviderHandle> CreateHandle(
       WifiDataUpdateCallback* callback);

@@ -69,17 +69,6 @@ class PermissionRequest {
   PermissionRequest(const PermissionRequest&) = delete;
   PermissionRequest& operator=(const PermissionRequest&) = delete;
 
-  enum ChipTextType {
-    LOUD_REQUEST,
-    QUIET_REQUEST,
-    ALLOW_CONFIRMATION,
-    ALLOW_ONCE_CONFIRMATION,
-    BLOCKED_CONFIRMATION,
-    ACCESSIBILITY_ALLOWED_CONFIRMATION,
-    ACCESSIBILITY_ALLOWED_ONCE_CONFIRMATION,
-    ACCESSIBILITY_BLOCKED_CONFIRMATION
-  };
-
   virtual ~PermissionRequest();
 
   GURL requesting_origin() const { return data_->requesting_origin; }
@@ -127,18 +116,6 @@ class PermissionRequest {
   // supported.
   bool IsConfirmationChipSupported();
 
-  // Returns prompt icon appropriate for displaying on the chip button in the
-  // location bar.
-  IconId GetIconForChip();
-
-  // Returns prompt icon appropriate for displaying on the quiet chip button in
-  // the location bar.
-  IconId GetBlockedIconForChip();
-
-  // Returns prompt text appropriate for displaying on the chip button in the
-  // location bar.
-  std::optional<std::u16string> GetRequestChipText(ChipTextType type) const;
-
   // Returns prompt text appropriate for displaying under the dialog title
   // "[domain] wants to:".
   virtual std::u16string GetMessageTextFragment() const;
@@ -168,10 +145,6 @@ class PermissionRequest {
   // Returns the position of the element that caused the prompt to open.
   std::optional<gfx::Rect> GetAnchorElementPosition() const;
 
-  // Returns true if the request has two origins and should use the two origin
-  // prompt. Returns false otherwise.
-  bool ShouldUseTwoOriginPrompt() const;
-
   // Called when the user has granted the requested permission.
   // If |is_one_time| is true the permission will last until all tabs of
   // |origin| are closed or navigated away from, and then the permission will
@@ -186,11 +159,6 @@ class PermissionRequest {
   // be able to distinguish between an active refusal or an implicit refusal.
   void Cancelled(bool is_final_decision = true);
 
-  virtual const std::vector<std::string>& GetRequestedAudioCaptureDeviceIds()
-      const;
-  virtual const std::vector<std::string>& GetRequestedVideoCaptureDeviceIds()
-      const;
-
   // Used on Android to determine what Android OS permissions are needed for
   // this permission request.
   ContentSettingsType GetContentSettingsType() const;
@@ -203,10 +171,6 @@ class PermissionRequest {
     return data_->id.global_render_frame_host_id();
   }
 
-  // Permission name text fragment which can be used in permission prompts to
-  // identify the permission being requested.
-  virtual std::u16string GetPermissionNameTextFragment() const;
-
   bool uses_automatic_embargo() const { return uses_automatic_embargo_; }
 
   void set_request_finished_callback(
@@ -215,11 +179,6 @@ class PermissionRequest {
   }
 
  protected:
-  // Sets whether this request is permission element initiated, for testing
-  // subclasses only.
-  void SetEmbeddedPermissionElementInitiatedForTesting(
-      bool embedded_permission_element_initiated);
-
  private:
   // The PermissionRequestData associated with this request.
   std::unique_ptr<PermissionRequestData> data_;

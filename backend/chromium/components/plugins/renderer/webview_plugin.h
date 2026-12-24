@@ -82,11 +82,6 @@ class WebViewPlugin : public blink::WebPlugin, public blink::WebViewObserver {
 
   const blink::WebString& old_title() const { return old_title_; }
 
-  // When loading a plugin document (i.e. a full page plugin not embedded in
-  // another page), we save all data that has been received, and replay it with
-  // this method on the actual plugin.
-  void ReplayReceivedData(blink::WebPlugin* plugin);
-
   // WebPlugin methods:
   blink::WebPluginContainer* Container() const override;
   // The WebViewPlugin, by design, never fails to initialize. It's used to

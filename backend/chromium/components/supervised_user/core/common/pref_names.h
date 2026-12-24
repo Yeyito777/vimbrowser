@@ -65,15 +65,6 @@ inline constexpr char kSupervisedUserSecondCustodianProfileImageURL[] =
 inline constexpr char kSupervisedUserSecondCustodianProfileURL[] =
     "profile.managed.second_custodian_profile_url";
 
-// Whether the supervised user may approve extension permission requests. If
-// false, extensions should not be able to request new permissions, and new
-// extensions should not be installable.
-//
-// Only valid if supervised_user::
-// IsSupervisedUserSkipParentApprovalToInstallExtensionsEnabled() is false.
-inline constexpr char kSupervisedUserExtensionsMayRequestPermissions[] =
-    "profile.managed.extensions_may_request_permissions";
-
 // Whether the supervised user may approve extension permission requests, under
 // the updated supervised user extension handling flow.
 // If true extensions can be installed without parental approval, if false
@@ -88,19 +79,8 @@ inline constexpr char kSkipParentApprovalToInstallExtensions[] =
 // TODO(b/342097235): this pref is being deprecated.
 inline constexpr char kSupervisedUserId[] = "profile.managed_user_id";
 
-// Integer pref to record the day id (number of days since origin of time) when
-// supervised user metrics were last recorded.
-inline constexpr char kSupervisedUserMetricsDayId[] =
-    "supervised_user.metrics.day_id";
-
 // Stores whether the SafeSites filter is enabled.
 inline constexpr char kSupervisedUserSafeSites[] = "profile.managed.safe_sites";
-
-// Stores settings that can be modified both by a supervised user and their
-// manager. See SupervisedUserSharedSettingsService for a description of
-// the format.
-inline constexpr char kSupervisedUserSharedSettings[] =
-    "profile.managed.shared_settings";
 
 }  // namespace prefs
 

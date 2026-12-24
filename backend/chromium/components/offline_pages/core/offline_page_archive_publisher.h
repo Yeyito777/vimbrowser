@@ -20,7 +20,6 @@ namespace offline_pages {
 // These constants are used to set offline_page_item.download_id when no
 // download ID is available.
 const int64_t kArchiveNotPublished = 0LL;
-const int64_t kArchivePublishedWithoutDownloadId = -1LL;
 
 // Identifies one published archive. Before Android Q, a published archive is
 // assigned a download ID; on Q and later, a published archive is assigned a

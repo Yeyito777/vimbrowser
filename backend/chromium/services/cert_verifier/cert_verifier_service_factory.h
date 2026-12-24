@@ -49,16 +49,6 @@ class CertVerifierServiceFactoryImpl
       mojo::PendingRemote<mojom::CertVerifierServiceClient> client,
       mojom::CertVerifierCreationParamsPtr creation_params) override;
 
-  // Performs the same function as above, but stores a ref to the new
-  // CertNetFetcherURLLoader in |*cert_net_fetcher_ptr|, if the
-  // CertNetFetcherURLLoader is in use.
-  void GetNewCertVerifierForTesting(
-      mojo::PendingReceiver<mojom::CertVerifierService> receiver,
-      mojo::PendingReceiver<mojom::CertVerifierServiceUpdater> updater_receiver,
-      mojo::PendingRemote<mojom::CertVerifierServiceClient> client,
-      mojom::CertVerifierCreationParamsPtr creation_params,
-      scoped_refptr<CertNetFetcherURLLoader>* cert_net_fetcher_ptr);
-
   // mojom::CertVerifierServiceFactory implementation:
   void UpdateCRLSet(mojo_base::BigBuffer crl_set,
                     mojom::CertVerifierServiceFactory::UpdateCRLSetCallback

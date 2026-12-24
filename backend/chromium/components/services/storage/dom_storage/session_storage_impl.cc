@@ -528,17 +528,6 @@ const base::FilePath& SessionStorageImpl::GetStoragePartitionDirectory() const {
   return storage_partition_directory_;
 }
 
-void SessionStorageImpl::FlushAreaForTesting(
-    const std::string& namespace_id,
-    const blink::StorageKey& storage_key) {
-  if (connection_state_ != CONNECTION_FINISHED)
-    return;
-  const auto& it = namespaces_.find(namespace_id);
-  if (it == namespaces_.end())
-    return;
-  it->second->FlushStorageKeyForTesting(storage_key);
-}
-
 void SessionStorageImpl::SetDatabaseOpenCallbackForTesting(
     base::OnceClosure callback) {
   RunWhenConnected(std::move(callback));

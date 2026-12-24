@@ -79,19 +79,6 @@ void SafeBrowsingMetricsCollector::
                                 source);
 }
 
-void SafeBrowsingMetricsCollector::StartLogging() {
-  base::TimeDelta log_interval = base::Days(kMetricsLoggingIntervalDay);
-  base::Time last_log_time =
-      base::Time::FromDeltaSinceWindowsEpoch(base::Seconds(
-          pref_service_->GetInt64(prefs::kSafeBrowsingMetricsLastLogTime)));
-  base::TimeDelta delay = base::Time::Now() - last_log_time;
-  if (delay >= log_interval) {
-    LogMetricsAndScheduleNextLogging();
-  } else {
-    ScheduleNextLoggingAfterInterval(log_interval - delay);
-  }
-}
-
 void SafeBrowsingMetricsCollector::LogMetricsAndScheduleNextLogging() {
   LogDailyOptInMetrics();
   LogDailyEventMetrics();
@@ -247,34 +234,6 @@ void SafeBrowsingMetricsCollector::AddSafeBrowsingEventToPref(
   AddSafeBrowsingEventAndUserStateToPref(GetUserState(), event_type);
 }
 
-void SafeBrowsingMetricsCollector::AddBypassEventToPref(
-    ThreatSource threat_source) {
-  EventType event;
-  switch (threat_source) {
-    case ThreatSource::LOCAL_PVER4:
-      event = EventType::DATABASE_INTERSTITIAL_BYPASS;
-      break;
-    case ThreatSource::CLIENT_SIDE_DETECTION:
-      event = EventType::CSD_INTERSTITIAL_BYPASS;
-      break;
-    case ThreatSource::URL_REAL_TIME_CHECK:
-      event = EventType::URL_REAL_TIME_INTERSTITIAL_BYPASS;
-      break;
-    case ThreatSource::NATIVE_PVER5_REAL_TIME:
-      event = EventType::HASH_PREFIX_REAL_TIME_INTERSTITIAL_BYPASS;
-      break;
-    case ThreatSource::ANDROID_SAFEBROWSING_REAL_TIME:
-      event = EventType::ANDROID_SAFEBROWSING_REAL_TIME_INTERSTITIAL_BYPASS;
-      break;
-    case ThreatSource::ANDROID_SAFEBROWSING:
-      event = EventType::ANDROID_SAFEBROWSING_INTERSTITIAL_BYPASS;
-      break;
-    default:
-      NOTREACHED() << "Unexpected threat source.";
-  }
-  AddSafeBrowsingEventToPref(event);
-}
-
 std::optional<base::Time> SafeBrowsingMetricsCollector::GetLatestEventTimestamp(
     EventType event_type) {
   return GetLatestEventTimestamp(base::BindRepeating(
@@ -296,12 +255,6 @@ std::optional<base::Time> SafeBrowsingMetricsCollector::GetLatestEventTimestamp(
       GetLatestEventFromEventTypeFilter(GetUserState(), event_type_filter);
   return event ? std::optional<base::Time>(event.value().timestamp)
                : std::nullopt;
-}
-
-std::optional<base::Time>
-SafeBrowsingMetricsCollector::GetLatestSecuritySensitiveEventTimestamp() {
-  return GetLatestEventTimestamp(base::BindRepeating(
-      &SafeBrowsingMetricsCollector::IsSecuritySensitiveEventType));
 }
 
 void SafeBrowsingMetricsCollector::AddSafeBrowsingEventAndUserStateToPref(

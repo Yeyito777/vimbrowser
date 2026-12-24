@@ -27,11 +27,6 @@ constexpr char kNoSniffHeaderValue[] = "nosniff";
 
 }  // namespace
 
-network::mojom::URLResponseHeadPtr CreateResourceResponse(
-    const web_package::mojom::BundleResponsePtr& response) {
-  return CreateResourceResponseFromHeaderString(CreateHeaderString(response));
-}
-
 std::string CreateHeaderString(
     const web_package::mojom::BundleResponsePtr& response) {
   std::vector<std::string_view> header_strings;

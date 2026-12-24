@@ -41,12 +41,6 @@ scoped_refptr<WifiDataProvider> WifiDataProviderHandle::GetOrCreateProvider() {
   return result;
 }
 
-// static
-void WifiDataProviderHandle::ResetFactoryForTesting() {
-  factory_function_ = DefaultFactoryFunction;
-  GetProviderStorage().reset();
-}
-
 std::unique_ptr<WifiDataProviderHandle> WifiDataProviderHandle::CreateHandle(
     WifiDataUpdateCallback* callback) {
   return base::WrapUnique(new WifiDataProviderHandle(callback));

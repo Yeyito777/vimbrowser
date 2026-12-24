@@ -222,11 +222,6 @@ class ContentSettingsPattern {
   // Compares |scheme| against the schemes set by the embedder.
   static bool IsNonWildcardDomainNonPortScheme(std::string_view scheme);
 
-  // Convert pattern to domain wildcard pattern. If fail to extract domain from
-  // the pattern, return an invalid pattern.
-  static ContentSettingsPattern ToDomainWildcardPattern(
-      const ContentSettingsPattern& pattern);
-
   // Convert pattern to host only pattern.
   static ContentSettingsPattern ToHostOnlyPattern(
       const ContentSettingsPattern& pattern);
@@ -253,10 +248,6 @@ class ContentSettingsPattern {
   // True if this pattern matches all hosts (i.e. it has a host wildcard).
   bool MatchesAllHosts() const;
 
-  // True if this pattern matches a single origin (i.e. it's the narrowest kind
-  // of a pattern, with no wildcards).
-  bool MatchesSingleOrigin() const;
-
   // True if this pattern has domain wildcard.
   bool HasDomainWildcard() const;
 
@@ -267,9 +258,6 @@ class ContentSettingsPattern {
   // If the pattern matches a file:// scheme, the path needs to be specified.
   // Returns GURL() otherwise.
   GURL ToRepresentativeUrl() const;
-
-  // Returns scheme type of pattern.
-  ContentSettingsPattern::SchemeType GetSchemeType() const;
 
   // Returns the scheme of the pattern as a string.
   const std::string& GetScheme() const;

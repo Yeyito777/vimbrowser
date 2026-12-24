@@ -158,7 +158,6 @@ class WebUIInfoSingleton : public RealTimeUrlLookupServiceBase::WebUIDelegate,
   // Clear |reporting_events_| & |upload_event_requests_|.
   void ClearReportingEvents();
 
-
         // !BUILDFLAG(IS_ANDROID)
 
   // Register the new WebUI listener object.
@@ -270,7 +269,6 @@ class WebUIInfoSingleton : public RealTimeUrlLookupServiceBase::WebUIDelegate,
     return hprt_lookup_responses_;
   }
 
-
         // !BUILDFLAG(IS_ANDROID)
 
   const std::vector<std::pair<base::Time, std::string>>& log_messages() {
@@ -343,9 +341,6 @@ class WebUIInfoSingleton : public RealTimeUrlLookupServiceBase::WebUIDelegate,
   // functions that call AllowJavascript(), which is not marked const.
   std::vector<std::unique_ptr<ClientSafeBrowsingReportRequest>> csbrrs_sent_;
 
-  // Gets fired at the end of the AddToCSBRRsSent function. Only used for tests.
-  base::OnceClosure on_csbrr_logged_for_testing_;
-
   // List of PhishGuard events sent since the oldest currently open
   // chrome://safe-browsing tab was opened.
   std::vector<sync_pb::UserEventSpecifics> pg_event_log_;
@@ -393,7 +388,6 @@ class WebUIInfoSingleton : public RealTimeUrlLookupServiceBase::WebUIDelegate,
   std::vector<std::pair<::chrome::cros::reporting::proto::UploadEventsRequest,
                         base::DictValue>>
       upload_event_requests_;
-
 
         // !BUILDFLAG(IS_ANDROID)
 

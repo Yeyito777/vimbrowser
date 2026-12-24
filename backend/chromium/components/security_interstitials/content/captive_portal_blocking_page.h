@@ -58,9 +58,6 @@ class CaptivePortalBlockingPage : public SSLBlockingPageBase {
   // InterstitialPageDelegate method:
   const void* GetTypeForTesting() override;
 
-  void OverrideWifiInfoForTesting(bool is_wifi_connection,
-                                  const std::string& wifi_ssid);
-
  private:
   // Returns true if the connection is a Wi-Fi connection.
   bool IsWifiConnection() const;

@@ -41,7 +41,6 @@ class PROXY_CONFIG_EXPORT ProxyConfigDictionary {
   bool GetPacMandatory(bool* out) const;
   bool GetProxyServer(std::string* out) const;
   bool GetBypassList(std::string* out) const;
-  bool HasBypassList() const;
 
   const base::DictValue& GetDictionary() const;
 
@@ -52,12 +51,6 @@ class PROXY_CONFIG_EXPORT ProxyConfigDictionary {
   static base::DictValue CreateFixedServers(const std::string& proxy_server,
                                             const std::string& bypass_list);
   static base::DictValue CreateSystem();
-
-  // Encodes the proxy server as "<url-scheme>=<proxy-scheme>://<proxy>".
-  // Used to generate the |proxy_server| arg for CreateFixedServers().
-  static void EncodeAndAppendProxyServer(const std::string& url_scheme,
-                                         const net::ProxyServer& server,
-                                         std::string* spec);
 
  private:
   bool GetString(const char* key, std::string* out) const;

@@ -75,16 +75,6 @@ base::ScopedClosureRunner CursorManager::CreateDisallowCustomCursorScope(
                      weak_factory_.GetWeakPtr(), max_dimension_dips));
 }
 
-bool CursorManager::GetCursorForTesting(RenderWidgetHostViewInput* view,
-                                        ui::Cursor& cursor) {
-  if (cursor_map_.find(view) == cursor_map_.end()) {
-    return false;
-  }
-
-  cursor = cursor_map_[view];
-  return true;
-}
-
 bool CursorManager::IsCursorAllowed(const ui::Cursor& cursor) const {
   if (cursor.type() != ui::mojom::CursorType::kCustom ||
       dimension_restrictions_.empty()) {

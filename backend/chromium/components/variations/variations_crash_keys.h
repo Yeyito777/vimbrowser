@@ -28,14 +28,6 @@ COMPONENT_EXPORT(VARIATIONS) extern const char kExperimentListKey[];
 // with newly-activated trials.
 COMPONENT_EXPORT(VARIATIONS) void InitCrashKeys();
 
-// Resets and reinitializes crash keys that report the current set of active
-// FieldTrial groups for crash reports. This is used in certain process types
-// where the FieldTrialList itself is recreated.
-COMPONENT_EXPORT(VARIATIONS) void RecreateCrashKeys();
-
-// Clears the internal instance, for testing.
-COMPONENT_EXPORT(VARIATIONS) void ClearCrashKeysInstanceForTesting();
-
 // The list of experiments, in the format needed by the crash keys. The
 // |num_experiments| goes into the |kNumExperimentsKey| crash key, and the
 // |experiment_list| goes into the |kExperimentListKey| crash key.

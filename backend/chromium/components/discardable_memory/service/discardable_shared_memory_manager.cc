@@ -418,13 +418,6 @@ void DiscardableSharedMemoryManager::ClientRemoved(int client_id) {
     BytesAllocatedChanged(bytes_allocated_);
 }
 
-void DiscardableSharedMemoryManager::SetMemoryLimit(size_t limit) {
-  base::AutoLock lock(lock_);
-
-  memory_limit_ = limit;
-  ReduceMemoryUsageUntilWithinMemoryLimit();
-}
-
 void DiscardableSharedMemoryManager::EnforceMemoryPolicy() {
   base::AutoLock lock(lock_);
 

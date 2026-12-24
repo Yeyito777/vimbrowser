@@ -74,10 +74,6 @@ class COMPONENT_EXPORT(STARTUP_METRIC_UTILS)
   // been displayed or not.
   void SetNonBrowserUIDisplayed();
 
-  // Call this when background mode gets enabled, as it might delay startup
-  // events.
-  void SetBackgroundModeEnabled();
-
   // Call this with the time recorded just before the message loop is started.
   // Must be called after RecordApplicationStartTime(), because it computes time
   // deltas based on application start time.
@@ -90,33 +86,6 @@ class COMPONENT_EXPORT(STARTUP_METRIC_UTILS)
   // computes time deltas based on application start time.
   void RecordBrowserMainLoopFirstIdle(base::TimeTicks ticks);
 
-  // Call this with the time when the first browser window became visible.
-  void RecordBrowserWindowDisplay(base::TimeTicks ticks);
-
-  // Call this with the time when the browser window paints its children for the
-  // first time.
-  void RecordBrowserWindowFirstPaintTicks(base::TimeTicks ticks);
-
-  // Call this with the time when the first web contents had a non-empty paint,
-  // only if the first web contents was unimpeded in its attempt to do so. Must
-  // be called after RecordApplicationStartTime(), because it computes time
-  // deltas based on application start time.
-  void RecordFirstWebContentsNonEmptyPaint(
-      base::TimeTicks now,
-      base::TimeTicks render_process_host_init_time);
-
-  // Call this with the time when the first web contents began navigating its
-  // main frame / successfully committed its navigation for the main frame.
-  // These functions must be called after RecordApplicationStartTime(), because
-  // they compute time deltas based on application start time.
-  void RecordFirstWebContentsMainNavigationStart(base::TimeTicks ticks);
-  void RecordFirstWebContentsMainNavigationFinished(base::TimeTicks ticks);
-
-  // Call this with the time when the Browser window painted its children for
-  // the first time. Must be called after RecordApplicationStartTime(), because
-  // it computes time deltas based on application start time.
-  void RecordBrowserWindowFirstPaint(base::TimeTicks ticks);
-
   void RecordFirstRunSentinelCreation(FirstRunSentinelCreationResult result);
 
   // On Windows, records the number of hard-faults that have occurred in the
@@ -124,37 +93,7 @@ class COMPONENT_EXPORT(STARTUP_METRIC_UTILS)
   // platforms.
   void RecordHardFaultHistogram();
 
-  // Call this to record an arbitrary startup timing histogram with startup
-  // temperature and a trace event. Records the time between
-  // `completion_ticks` and the application start. See the
-  // `StartupTemperature` enum for definition of the startup temperature. A
-  // metric logged using this function must have an affected-histogram entry
-  // in the definition of the StartupTemperature suffix in histograms.xml. Set
-  // `set_non_browser_ui_displayed` to true if the recorded event blocks the
-  // browser UI on user input. In this case any future startup histogram
-  // timing would be skewed and will not be recorded. This function must be
-  // called after RecordApplicationStartTime(), because it computes time
-  // deltas based on application start time. `histogram_name` must point to a
-  // statically allocated string (such as a string literal) since the pointer
-  // will be stored for an indefinite amount of time before being written to a
-  // trace (see the "Memory scoping note" in
-  // base/trace_event/common/trace_event_common.h.)
-  void RecordExternalStartupMetric(const char* histogram_name,
-                                   base::TimeTicks completion_ticks,
-                                   bool set_non_browser_ui_displayed);
-
   bool ShouldLogStartupHistogram() const;
-
-  // Returns the startup temperature if available.
-  StartupTemperature GetStartupTemperature() const;
-
-  // Returns true if this is the first run of the browser.
-  bool IsFirstRun() const;
-
-  // Returns the appropriate application start ticks for use in startup metrics.
-  // Returns a null TimeTicks if a value has not been recorded yet.
-  base::TimeTicks GetApplicationStartTicksForStartup() const;
-
 
  private:
   // Returns the globally unique `BrowserStartupMetricRecorder`.
@@ -164,10 +103,7 @@ class COMPONENT_EXPORT(STARTUP_METRIC_UTILS)
   // Only permit construction from within GetBrowser().
   BrowserStartupMetricRecorder() = default;
 
-
   void RecordMessageLoopStartTicks(base::TimeTicks ticks);
-
-  base::TimeTicks GetWebContentsStartTicks() const;
 
   void EmitHistogramWithTemperatureAndTraceEvent(
       void (*histogram_function)(std::string_view name, base::TimeDelta),
@@ -186,10 +122,6 @@ class COMPONENT_EXPORT(STARTUP_METRIC_UTILS)
   base::TimeTicks browser_window_display_ticks_;
 
   base::TimeTicks browser_window_first_paint_ticks_;
-
-  // May be null, in which case, fall back to
-  // `CommonStartupMetricRecorder.application_start_ticks_`.
-  base::TimeTicks web_contents_start_ticks_;
 
   bool is_first_run_ = false;
 

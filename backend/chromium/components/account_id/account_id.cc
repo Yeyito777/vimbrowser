@@ -153,12 +153,6 @@ const std::string AccountId::GetAccountIdKey() const {
   }
 }
 
-void AccountId::SetUserEmail(std::string_view email) {
-  DCHECK(email == gaia::CanonicalizeEmail(email));
-  DCHECK(!email.empty());
-  user_email_ = email;
-}
-
 // static
 AccountId AccountId::FromNonCanonicalEmail(std::string_view email,
                                            const GaiaId& gaia_id,

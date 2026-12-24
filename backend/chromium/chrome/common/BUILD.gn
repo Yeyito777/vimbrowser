@@ -386,7 +386,6 @@ static_library("constants") {
     "//build:chromeos_buildflags",
     "//components/bookmarks/common",
     "//components/offline_pages/buildflags",
-    "//components/policy/core/common:policy_path_constants",
     "//content/public/common:buildflags",
     "//media:media_buildflags",
     "//third_party/widevine/cdm:buildflags",

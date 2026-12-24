@@ -29,8 +29,6 @@ static_library("custom_handlers") {
   ]
 
   sources += [
-    "protocol_handler_navigation_throttle.cc",
-    "protocol_handler_navigation_throttle.h",
     "register_protocol_handler_permission_request.cc",
     "register_protocol_handler_permission_request.h",
   ]

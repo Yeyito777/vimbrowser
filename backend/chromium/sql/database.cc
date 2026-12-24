@@ -263,21 +263,6 @@ bool Database::IsExpectedSqliteError(int sqlite_error_code) {
 }
 
 // static
-void Database::SetScopedErrorExpecter(
-    Database::ScopedErrorExpecterCallback* cb,
-    base::PassKey<test::ScopedErrorExpecter>) {
-  CHECK(!current_expecter_cb_);
-  current_expecter_cb_ = cb;
-}
-
-// static
-void Database::ResetScopedErrorExpecter(
-    base::PassKey<test::ScopedErrorExpecter>) {
-  CHECK(current_expecter_cb_);
-  current_expecter_cb_ = nullptr;
-}
-
-// static
 base::FilePath Database::JournalPath(const base::FilePath& db_path) {
   return base::FilePath(db_path.value() + FILE_PATH_LITERAL("-journal"));
 }
@@ -285,11 +270,6 @@ base::FilePath Database::JournalPath(const base::FilePath& db_path) {
 // static
 base::FilePath Database::WriteAheadLogPath(const base::FilePath& db_path) {
   return base::FilePath(db_path.value() + FILE_PATH_LITERAL("-wal"));
-}
-
-// static
-base::FilePath Database::SharedMemoryFilePath(const base::FilePath& db_path) {
-  return base::FilePath(db_path.value() + FILE_PATH_LITERAL("-shm"));
 }
 
 // static
@@ -1403,11 +1383,6 @@ scoped_refptr<Database::StatementRef> Database::GetUniqueStatement(
   return GetStatementImpl(sql, /*is_readonly=*/false);
 }
 
-scoped_refptr<Database::StatementRef> Database::GetReadonlyStatement(
-    base::cstring_view sql) {
-  return GetStatementImpl(sql, /*is_readonly=*/true);
-}
-
 scoped_refptr<Database::StatementRef> Database::GetStatementImpl(
     base::cstring_view sql,
     bool is_readonly) {
@@ -1514,29 +1489,6 @@ void Database::OnStreamingBlobClosed(SqliteResultCode result,
   }
 }
 
-std::string Database::GetSchema() {
-  // The ORDER BY should not be necessary, but relying on organic
-  // order for something like this is questionable.
-  static constexpr char kSql[] =
-      "SELECT type, name, tbl_name, sql "
-      "FROM sqlite_schema ORDER BY 1, 2, 3, 4";
-  Statement statement(GetUniqueStatement(kSql));
-
-  std::string schema;
-  while (statement.Step()) {
-    schema += statement.ColumnStringView(0);
-    schema += '|';
-    schema += statement.ColumnStringView(1);
-    schema += '|';
-    schema += statement.ColumnStringView(2);
-    schema += '|';
-    schema += statement.ColumnStringView(3);
-    schema += '\n';
-  }
-
-  return schema;
-}
-
 bool Database::IsSQLValid(base::cstring_view sql) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
@@ -1576,19 +1528,9 @@ bool Database::IsSQLValid(base::cstring_view sql) {
   return true;
 }
 
-bool Database::DoesIndexExist(std::string_view index_name) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return DoesSchemaItemExist(index_name, "index");
-}
-
 bool Database::DoesTableExist(std::string_view table_name) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return DoesSchemaItemExist(table_name, "table");
-}
-
-bool Database::DoesViewExist(std::string_view view_name) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return DoesSchemaItemExist(view_name, "view");
 }
 
 bool Database::DoesSchemaItemExist(std::string_view name,

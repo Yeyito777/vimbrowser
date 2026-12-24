@@ -35,10 +35,6 @@ void WifiDataProvider::RunCallbacks() {
       FROM_HERE, base::BindOnce(&WifiDataProvider::DoRunCallbacks, this));
 }
 
-bool WifiDataProvider::CalledOnClientThread() const {
-  return client_task_runner()->BelongsToCurrentThread();
-}
-
 void WifiDataProvider::DoRunCallbacks() {
   // It's possible that all the callbacks went away whilst this task was
   // pending. This is fine; the loop will be a no-op.

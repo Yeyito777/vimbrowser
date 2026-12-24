@@ -16,7 +16,6 @@
 #include "base/files/file.h"
 #include "base/files/file_path.h"
 #include "base/functional/callback_forward.h"
-#include "storage/browser/file_system/file_permission_policy.h"
 #include "storage/browser/file_system/file_stream_reader.h"
 #include "storage/browser/file_system/open_file_system_mode.h"
 #include "storage/browser/file_system/task_runner_bound_observer_list.h"
@@ -36,9 +35,6 @@ class FileSystemOperation;
 class FileSystemQuotaUtil;
 
 enum class OperationType;
-
-// Callback to take GURL.
-using URLCallback = base::OnceCallback<void(const GURL& url)>;
 
 // Maximum numer of bytes to be read by FileStreamReader classes. Used in
 // FileSystemBackend::CreateFileStreamReader(), when it's not known how many

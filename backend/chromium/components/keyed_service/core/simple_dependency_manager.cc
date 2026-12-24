@@ -8,10 +8,6 @@
 #include "base/trace_event/trace_event.h"
 #include "components/keyed_service/core/simple_factory_key.h"
 
-void SimpleDependencyManager::DestroyKeyedServices(SimpleFactoryKey* key) {
-  DependencyManager::DestroyContextServices(key);
-}
-
 // static
 SimpleDependencyManager* SimpleDependencyManager::GetInstance() {
   static base::NoDestructor<SimpleDependencyManager> factory;
@@ -28,11 +24,6 @@ void SimpleDependencyManager::RegisterProfilePrefsForServices(
 void SimpleDependencyManager::CreateServices(SimpleFactoryKey* key) {
   TRACE_EVENT0("browser", "SimpleDependencyManager::CreateServices");
   DependencyManager::CreateContextServices(key, false);
-}
-
-void SimpleDependencyManager::CreateServicesForTest(SimpleFactoryKey* key) {
-  TRACE_EVENT0("browser", "SimpleDependencyManager::CreateServices");
-  DependencyManager::CreateContextServices(key, true);
 }
 
 void SimpleDependencyManager::MarkContextLive(SimpleFactoryKey* key) {

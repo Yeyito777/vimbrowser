@@ -110,11 +110,6 @@ void InstallableManager::GetPrimaryIcon(
           base::BindOnce(OnDidCompleteGetPrimaryIcon, std::move(callback)));
 }
 
-void InstallableManager::SetSequencedTaskRunnerForTesting(
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  sequenced_task_runner_ = task_runner;
-}
-
 InstallableStatusCode InstallableManager::manifest_error() const {
   return page_data_->manifest_error();
 }

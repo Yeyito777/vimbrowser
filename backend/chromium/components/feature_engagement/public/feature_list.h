@@ -10,7 +10,6 @@
 #include "base/component_export.h"
 #include "base/feature_list.h"
 #include "build/build_config.h"
-#include "components/feature_engagement/public/feature_constants.h"
 
 namespace feature_engagement {
 using FeatureVector = std::vector<const base::Feature*>;

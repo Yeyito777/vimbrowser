@@ -64,23 +64,10 @@ void CommonStartupMetricRecorder::RecordChromeMainEntryTime(
   DCHECK(!chrome_main_entry_ticks_.is_null());
 }
 
-void CommonStartupMetricRecorder::RecordPreReadTime(base::TimeTicks start_ticks,
-                                                    base::TimeTicks end_ticks) {
-  preread_begin_ticks_ = start_ticks;
-  preread_end_ticks_ = end_ticks;
-  // These aren't necessarily non-null after setting, because if the process in
-  // question did not PreRead (if `--no-pre-read-main-dll` was passed, for
-  // example), they will be null.
-}
-
 void CommonStartupMetricRecorder::ResetSessionForTesting() {
 #if DCHECK_IS_ON()
   GetSessionLog().clear();
 #endif  // DCHECK_IS_ON()
-}
-
-base::TimeTicks CommonStartupMetricRecorder::MainEntryPointTicks() const {
-  return chrome_main_entry_ticks_;
 }
 
 base::TimeTicks CommonStartupMetricRecorder::StartupTimeToTimeTicks(
@@ -164,11 +151,6 @@ void CommonStartupMetricRecorder::EmitTraceEvent(const char* name,
                     begin_ticks);
   TRACE_EVENT_END("startup", perfetto::Track(reinterpret_cast<uintptr_t>(name)),
                   end_ticks);
-}
-
-void CommonStartupMetricRecorder::EmitInstantEvent(const char* name) {
-  TRACE_EVENT_INSTANT("startup", perfetto::StaticString(name),
-                      perfetto::Track(reinterpret_cast<uintptr_t>(name)));
 }
 
 }  // namespace startup_metric_utils

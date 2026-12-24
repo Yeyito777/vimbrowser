@@ -133,15 +133,6 @@ void FindTabHelper::ActivateFindInPageResultForAccessibility() {
       ->ActivateFindInPageResultForAccessibility(current_find_request_id_);
 }
 
-std::u16string FindTabHelper::GetInitialSearchText() {
-  // Try the last thing we searched for in this tab.
-  if (!previous_find_text_.empty())
-    return previous_find_text_;
-
-  // Then defer to the delegate.
-  return delegate_ ? delegate_->GetSearchPrepopulateText() : std::u16string();
-}
-
 #if BUILDFLAG(IS_ANDROID)
 void FindTabHelper::ActivateNearestFindResult(float x, float y) {
   if (!find_op_aborted_ && !find_text_.empty()) {

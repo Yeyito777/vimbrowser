@@ -33,9 +33,6 @@ using PortalSetupCallback = base::OnceCallback<void(uint32_t version)>;
 COMPONENT_EXPORT(COMPONENTS_DBUS)
 void RequestXdgDesktopPortal(dbus::Bus* bus, PortalSetupCallback callback);
 
-COMPONENT_EXPORT(COMPONENTS_DBUS)
-void SetPortalStateForTesting(PortalRegistrarState state);
-
 }  // namespace dbus_xdg
 
 #endif  // COMPONENTS_DBUS_XDG_PORTAL_H_

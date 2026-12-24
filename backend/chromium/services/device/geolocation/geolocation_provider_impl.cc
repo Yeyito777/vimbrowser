@@ -30,7 +30,6 @@
 #include "services/device/public/cpp/geolocation/location_system_permission_status.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
-
 namespace device {
 
 namespace {
@@ -91,12 +90,6 @@ void GeolocationProviderImpl::SetGeolocationConfiguration(
   if (use_gms_core_location_provider) {
     NOTREACHED() << "GMS core location provider is only available for Android";
   }
-}
-
-// static
-void GeolocationProviderImpl::SetGeolocationSystemPermissionManagerForTesting(
-    GeolocationSystemPermissionManager* instance_for_testing) {
-  g_geolocation_system_permission_manager = instance_for_testing;
 }
 
 base::CallbackListSubscription
@@ -190,11 +183,6 @@ GeolocationProviderImpl::GeolocationProviderImpl()
 GeolocationProviderImpl::~GeolocationProviderImpl() {
   Stop();
   DCHECK(!location_provider_manager_);
-}
-
-void GeolocationProviderImpl::SetLocationProviderManagerForTesting(
-    std::unique_ptr<LocationProvider> location_provider_manager) {
-  location_provider_manager_ = std::move(location_provider_manager);
 }
 
 bool GeolocationProviderImpl::OnGeolocationThread() const {

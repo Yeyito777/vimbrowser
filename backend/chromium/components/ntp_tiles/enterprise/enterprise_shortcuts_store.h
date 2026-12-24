@@ -37,13 +37,6 @@ class EnterpriseShortcutsStore {
   // Virtual for testing.
   virtual ~EnterpriseShortcutsStore();
 
-  // Retrieves the enterprise custom link data from the profile's preferences
-  // and returns them as a list of |EnterpriseShortcut|s. Links from policy will
-  // be retrieved unless user modifications have been stored in
-  // `prefs::kEnterpriseShortcutsUserList`. If there is a problem with
-  // retrieval, an empty list is returned.
-  std::vector<EnterpriseShortcut> RetrieveLinks();
-
   // Stores the provided |links| to the profile's preferences.
   // Virtual for testing.
   virtual void StoreLinks(const std::vector<EnterpriseShortcut>& links);
@@ -51,10 +44,6 @@ class EnterpriseShortcutsStore {
   // Clears any enterprise custom link data from the profile's preferences.
   // Virtual for testing.
   virtual void ClearLinks();
-
-  // Registers a callback that will be invoked when the links change.
-  base::CallbackListSubscription RegisterCallbackForOnChanged(
-      base::RepeatingClosure callback);
 
   // Register EnterpriseShortcutsStore related prefs in the Profile prefs.
   static void RegisterProfilePrefs(PrefRegistrySimple* user_prefs);

@@ -115,7 +115,6 @@ class ProcessNodeImpl
 
   // Private implementation properties.
   NodeSetView<FrameNodeImpl*> frame_nodes() const;
-  NodeSetView<WorkerNodeImpl*> worker_nodes() const;
   perfetto::Track tracing_track() const;
 
   void SetProcessExitStatus(int32_t exit_status);

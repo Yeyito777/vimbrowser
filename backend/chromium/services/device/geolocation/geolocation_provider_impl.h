@@ -112,9 +112,6 @@ class GeolocationProviderImpl
       GeolocationSystemPermissionManager* geolocation_system_permission_manager,
       bool use_gms_core_location_provider);
 
-  static void SetGeolocationSystemPermissionManagerForTesting(
-      GeolocationSystemPermissionManager* instance_for_testing);
-
   void BindGeolocationControlReceiver(
       mojo::PendingReceiver<mojom::GeolocationControl> receiver);
 
@@ -132,11 +129,6 @@ class GeolocationProviderImpl
   bool is_running_precise_for_testing() const { return is_running_precise_; }
 
   // GeolocationProvider implementation:
-
-  // Safe to call while there are no GeolocationProviderImpl clients
-  // registered.
-  void SetLocationProviderManagerForTesting(
-      std::unique_ptr<LocationProvider> location_provider_manager);
 
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
   // GeolocationSystemPermissionManager::PermissionObserver implementation.

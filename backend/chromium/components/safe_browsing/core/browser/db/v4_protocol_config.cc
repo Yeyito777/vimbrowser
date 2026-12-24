@@ -24,11 +24,4 @@ V4ProtocolConfig::V4ProtocolConfig(const V4ProtocolConfig& other) = default;
 
 V4ProtocolConfig::~V4ProtocolConfig() = default;
 
-V4ProtocolConfig GetV4ProtocolConfig(const std::string& client_name,
-                                     bool disable_auto_update) {
-  return V4ProtocolConfig(client_name, disable_auto_update,
-                          google_apis::GetAPIKey(),
-                          std::string(version_info::GetVersionNumber()));
-}
-
 }  // namespace safe_browsing

@@ -145,10 +145,6 @@ class NetExportFileWriter {
   static net::NetLogCaptureMode CaptureModeFromString(
       const std::string& capture_mode_string);
 
-  // Overrides the getter used to retrieve the default log base directory during
-  // initialization. Should only be used by unit tests.
-  void SetDefaultLogBaseDirectoryGetterForTest(const DirectoryGetter& getter);
-
  private:
   friend class NetExportFileWriterTest;
 

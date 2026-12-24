@@ -43,14 +43,6 @@ class COMPONENT_EXPORT(SQLITE_VFS) SqliteVfsFileSet {
   base::FilePath GetJournalVirtualFilePath() const;
   base::FilePath GetWalJournalVirtualFilePath() const;
 
-  // Returns the histogram variant for the file at `virtual_file_path`.
-  // - "DbFile" if `virtual_file_path` names a main database file.
-  // - "JournalFile" if `virtual_file_path` names a main journal file.
-  // - "WalJournalFile" if `virtual_file_path` names a write-ahead log file.
-  // Crashes the process on unexpected values.
-  static std::string_view GetVirtualFileHistogramVariant(
-      const base::FilePath& virtual_file_path);
-
   SandboxedFile* GetSandboxedDbFile() const { return db_file_.get(); }
   SandboxedFile* GetSandboxedJournalFile() const { return journal_file_.get(); }
   SandboxedFile* GetSandboxedWalJournalFile() const {
@@ -63,7 +55,6 @@ class COMPONENT_EXPORT(SQLITE_VFS) SqliteVfsFileSet {
   // The underlying handles.
   const base::File& GetDbFile() const;
   const base::File& GetJournalFile() const;
-  const base::File& GetWalJournalFile() const;
   const base::UnsafeSharedMemoryRegion& GetSharedLock() const {
     return shared_lock_;
   }

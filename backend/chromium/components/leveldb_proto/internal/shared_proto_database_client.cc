@@ -121,14 +121,6 @@ SharedProtoDatabaseClient::KeyStringIteratorControllerStripPrefix(
 }
 
 // static
-void SharedProtoDatabaseClient::GetSharedDatabaseInitStatusAsync(
-    const std::string& client_db_id,
-    const scoped_refptr<SharedProtoDatabase>& shared_db,
-    Callbacks::InitStatusCallback callback) {
-  shared_db->GetDatabaseInitStatusAsync(client_db_id, std::move(callback));
-}
-
-// static
 void SharedProtoDatabaseClient::UpdateClientMetadataAsync(
     const scoped_refptr<SharedProtoDatabase>& shared_db,
     const std::string& client_db_id,
@@ -166,12 +158,6 @@ void SharedProtoDatabaseClient::DestroyObsoleteSharedProtoDatabaseClients(
             .value(),
         std::move(callback_wrapper));
   }
-}
-
-// static
-void SharedProtoDatabaseClient::SetObsoleteClientListForTesting(
-    const ProtoDbType* list) {
-  g_obsolete_client_list_for_testing = list;
 }
 
 // static

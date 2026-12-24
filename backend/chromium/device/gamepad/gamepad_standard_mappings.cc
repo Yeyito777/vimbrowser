@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-
 #include "device/gamepad/gamepad_standard_mappings.h"
 
 namespace device {
@@ -72,11 +71,6 @@ void DpadFromAxis(Gamepad* mapped, float dir) {
   mapped->buttons[BUTTON_INDEX_DPAD_LEFT].pressed = left;
   mapped->buttons[BUTTON_INDEX_DPAD_LEFT].touched = left;
   mapped->buttons[BUTTON_INDEX_DPAD_LEFT].value = left ? 1.f : 0.f;
-}
-
-float RenormalizeAndClampAxis(float value, float min, float max) {
-  value = (2.f * (value - min) / (max - min)) - 1.f;
-  return value < -1.f ? -1.f : (value > 1.f ? 1.f : value);
 }
 
 void MapperSwitchPro(const Gamepad& input, Gamepad* mapped) {

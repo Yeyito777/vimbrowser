@@ -23,8 +23,6 @@
 #include "base/task/thread_pool.h"
 #endif
 
-
-
 namespace variations {
 
 namespace {
@@ -99,7 +97,6 @@ class VariationsCrashKeys final : public base::FieldTrialList::Observer {
   // block.
   scoped_refptr<base::SequencedTaskRunner> background_thread_task_runner_;
 #endif  // IS_CHROMEOS || IS_ANDROID
-
 
   // A serialized string containing the variations state.
   std::string variations_string_;
@@ -240,19 +237,6 @@ void InitCrashKeys() {
   DCHECK(!g_variations_crash_keys);
   g_variations_crash_keys = new VariationsCrashKeys();
   ANNOTATE_LEAKING_OBJECT_PTR(g_variations_crash_keys);
-}
-
-void RecreateCrashKeys() {
-  DCHECK(g_variations_crash_keys);
-  delete g_variations_crash_keys;
-  g_variations_crash_keys = nullptr;
-  InitCrashKeys();
-}
-
-void ClearCrashKeysInstanceForTesting() {
-  DCHECK(g_variations_crash_keys);
-  delete g_variations_crash_keys;
-  g_variations_crash_keys = nullptr;
 }
 
 ExperimentListInfo GetExperimentListInfo() {

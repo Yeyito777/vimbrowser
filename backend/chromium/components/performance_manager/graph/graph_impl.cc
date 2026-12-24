@@ -215,12 +215,6 @@ GraphRegistered* GraphImpl::GetRegisteredObject(uintptr_t type_id) {
   return registered_objects_.GetRegisteredObject(type_id);
 }
 
-// static
-GraphImpl* GraphImpl::FromGraph(const Graph* graph) {
-  CHECK_EQ(kGraphImplType, graph->GetImplType());
-  return reinterpret_cast<GraphImpl*>(const_cast<void*>(graph->GetImpl()));
-}
-
 bool GraphImpl::NodeInGraph(const NodeBase* node) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   const NodeSet& nodes = GetNodesOfType(node->GetNodeType());
@@ -248,35 +242,6 @@ bool GraphImpl::NodeEdgesArePublic(const NodeBase* node) const {
       return false;
   }
   NOTREACHED();
-}
-
-ProcessNodeImpl* GraphImpl::GetProcessNodeByPid(base::ProcessId pid) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return base::FindPtrOrNull(processes_by_pid_, pid);
-}
-
-FrameNodeImpl* GraphImpl::GetFrameNodeById(
-    RenderProcessHostId render_process_id,
-    int render_frame_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return base::FindPtrOrNull(
-      frames_by_id_, ProcessAndFrameId(render_process_id, render_frame_id));
-}
-
-Graph::NodeSetView<ProcessNodeImpl*> GraphImpl::GetAllProcessNodeImpls() const {
-  return NodeSetView<ProcessNodeImpl*>(GetNodesOfType(NodeTypeEnum::kProcess));
-}
-
-Graph::NodeSetView<FrameNodeImpl*> GraphImpl::GetAllFrameNodeImpls() const {
-  return NodeSetView<FrameNodeImpl*>(GetNodesOfType(NodeTypeEnum::kFrame));
-}
-
-Graph::NodeSetView<PageNodeImpl*> GraphImpl::GetAllPageNodeImpls() const {
-  return NodeSetView<PageNodeImpl*>(GetNodesOfType(NodeTypeEnum::kPage));
-}
-
-Graph::NodeSetView<WorkerNodeImpl*> GraphImpl::GetAllWorkerNodeImpls() const {
-  return NodeSetView<WorkerNodeImpl*>(GetNodesOfType(NodeTypeEnum::kWorker));
 }
 
 void GraphImpl::AddNewNode(NodeBase* new_node) {
@@ -570,11 +535,6 @@ void GraphImpl::DispatchNodeRemovedNotifications(NodeBase* node) {
     }
   }
   NOTREACHED();
-}
-
-int64_t GraphImpl::GetNextNodeSerializationId() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return ++current_node_serialization_id_;
 }
 
 void GraphImpl::BeforeProcessPidChange(ProcessNodeImpl* process,

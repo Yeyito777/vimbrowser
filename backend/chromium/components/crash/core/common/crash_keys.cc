@@ -51,13 +51,6 @@ void SetMetricsClientIdFromGUID(const std::string& metrics_client_guid) {
 #endif
 }
 
-void ClearMetricsClientId() {
-  // Breakpad cannot be enabled or disabled without an application restart, and
-  // it needs to use the metrics client ID as its stable crash client ID, so
-  // leave its client ID intact even when metrics reporting is disabled while
-  // the application is running.
-}
-
 using SwitchesCrashKeys = std::deque<crash_reporter::CrashKeyString<64>>;
 SwitchesCrashKeys& GetSwitchesCrashKeys() {
   static base::NoDestructor<SwitchesCrashKeys> switches_keys;
@@ -97,13 +90,6 @@ void SetSwitchesFromCommandLine(const base::CommandLine& command_line,
   // Clear any remaining switches.
   for (; key_i < GetSwitchesCrashKeys().size(); ++key_i)
     GetSwitchesCrashKeys()[key_i].Clear();
-}
-
-void ResetCommandLineForTesting() {
-  num_switches_key.Clear();
-  for (auto& key : GetSwitchesCrashKeys()) {
-    key.Clear();
-  }
 }
 
 using PrinterInfoKey = crash_reporter::CrashKeyString<64>;

@@ -333,29 +333,6 @@ NetworkTimeTracker::FetchBehavior NetworkTimeTracker::GetFetchBehavior() const {
   return fetch_behavior_.value_or(kFetchBehavior.Get());
 }
 
-void NetworkTimeTracker::SetTimeServerURLForTesting(const GURL& url) {
-  server_url_ = url;
-}
-
-GURL NetworkTimeTracker::GetTimeServerURLForTesting() const {
-  return server_url_;
-}
-
-void NetworkTimeTracker::SetMaxResponseSizeForTesting(size_t limit) {
-  max_response_size_ = limit;
-}
-
-bool NetworkTimeTracker::QueryTimeServiceForTesting() {
-  CheckTime();
-  return time_fetcher_ != nullptr;
-}
-
-void NetworkTimeTracker::WaitForFetch() {
-  base::RunLoop run_loop;
-  fetch_completion_callbacks_.push_back(run_loop.QuitClosure());
-  run_loop.Run();
-}
-
 void NetworkTimeTracker::AddObserver(NetworkTimeObserver* obs) {
   observers_.AddObserver(obs);
 }
@@ -375,22 +352,8 @@ bool NetworkTimeTracker::GetTrackerState(
   return true;
 }
 
-void NetworkTimeTracker::WaitForFetchForTesting(uint32_t nonce) {
-  query_signer_.OverrideNonceForTesting(kKeyVersion, nonce);  // IN-TEST
-  WaitForFetch();
-}
-
 void NetworkTimeTracker::OverrideNonceForTesting(uint32_t nonce) {
   query_signer_.OverrideNonceForTesting(kKeyVersion, nonce);  // IN-TEST
-}
-
-base::TimeDelta NetworkTimeTracker::GetTimerDelayForTesting() const {
-  DCHECK(timer_.IsRunning());
-  return timer_.GetCurrentDelay();
-}
-
-void NetworkTimeTracker::ClearNetworkTimeForTesting() {
-  tracker_ = std::nullopt;
 }
 
 NetworkTimeTracker::NetworkTimeResult NetworkTimeTracker::GetNetworkTime(

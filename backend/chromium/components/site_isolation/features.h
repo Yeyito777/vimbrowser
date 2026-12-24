@@ -14,12 +14,8 @@ BASE_DECLARE_FEATURE(kSiteIsolationForPasswordSites);
 BASE_DECLARE_FEATURE(kSiteIsolationForOAuthSites);
 
 #if BUILDFLAG(IS_ANDROID)
-extern const char kStrictSiteIsolationMemoryThresholdParamName[];
-extern const char kPartialSiteIsolationMemoryThresholdParamName[];
 
 #endif  // BUIDLFLAG(IS_ANDROID)
-
-extern const char kOriginIsolationMemoryThresholdParamName[];
 
 }  // namespace features
 }  // namespace site_isolation

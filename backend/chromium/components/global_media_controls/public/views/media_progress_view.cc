@@ -616,56 +616,8 @@ bool MediaProgressView::IsValidSeekPosition(int x, int y) {
          (y <= (GetContentsBounds().height() + height) / 2);
 }
 
-// Helper functions for testing:
-double MediaProgressView::current_value_for_testing() const {
-  return current_value_;
-}
-
-int MediaProgressView::phase_offset_for_testing() const {
-  return phase_offset_;
-}
-
-double MediaProgressView::progress_amp_fraction_for_testing() const {
-  return progress_amp_fraction_;
-}
-
-int MediaProgressView::straight_progress_stroke_width_for_testing() const {
-  return straight_progress_stroke_width_;
-}
-
 bool MediaProgressView::is_paused_for_testing() const {
   return is_paused_;
-}
-
-bool MediaProgressView::is_live_for_testing() const {
-  return is_live_;
-}
-
-bool MediaProgressView::use_paused_colors_for_testing() const {
-  return use_paused_colors_;
-}
-
-void MediaProgressView::set_update_progress_timer_for_testing(
-    std::unique_ptr<base::OneShotTimer> test_timer) {
-  update_progress_timer_ = std::move(test_timer);
-}
-
-void MediaProgressView::set_switch_progress_colors_delay_timer_for_testing(
-    std::unique_ptr<base::OneShotTimer> test_timer) {
-  switch_progress_colors_delay_timer_ = std::move(test_timer);
-}
-
-void MediaProgressView::set_progress_drag_started_delay_timer_for_testing(
-    std::unique_ptr<base::OneShotTimer> test_timer) {
-  progress_drag_started_delay_timer_ = std::move(test_timer);
-}
-
-gfx::SlideAnimation& MediaProgressView::slide_animation_for_testing() {
-  return slide_animation_;
-}
-
-gfx::SlideAnimation& MediaProgressView::thickness_animation_for_testing() {
-  return thickness_animation_;
 }
 
 BEGIN_METADATA(MediaProgressView)

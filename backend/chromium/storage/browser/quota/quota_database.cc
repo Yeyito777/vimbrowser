@@ -543,40 +543,6 @@ QuotaError QuotaDatabase::RegisterInitialStorageKeyInfo(
   return QuotaError::kNone;
 }
 
-QuotaErrorOr<mojom::BucketTableEntryPtr> QuotaDatabase::GetBucketInfoForTest(
-    BucketId bucket_id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(!bucket_id.is_null(), base::NotFatalUntil::M148);
-  QuotaError open_error = EnsureOpened();
-  if (open_error != QuotaError::kNone) {
-    return base::unexpected(open_error);
-  }
-
-  static constexpr char kSql[] =
-      // clang-format off
-      "SELECT " BUCKET_TABLE_ENTRY_FIELDS_SELECTOR
-        "FROM buckets "
-        "WHERE id = ?";
-  // clang-format on
-  sql::Statement statement(db_->GetCachedStatement(SQL_FROM_HERE, kSql));
-  statement.BindInt64(0, bucket_id.value());
-
-  if (!statement.Step()) {
-    return base::unexpected(statement.Succeeded() ? QuotaError::kNotFound
-                                                  : QuotaError::kDatabaseError);
-  }
-
-  std::optional<StorageKey> storage_key =
-      StorageKey::Deserialize(statement.ColumnStringView(1));
-  if (!storage_key.has_value()) {
-    return base::unexpected(QuotaError::kStorageKeyError);
-  }
-
-  mojom::BucketTableEntryPtr entry =
-      BucketTableEntryFromSqlStatement(statement);
-  return entry;
-}
-
 QuotaErrorOr<mojom::BucketTableEntryPtr> QuotaDatabase::DeleteBucketData(
     const BucketLocator& bucket) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -870,37 +836,6 @@ bool QuotaDatabase::RecoverOrRaze(int error_code) {
   return db_ && db_->is_open();
 }
 
-QuotaError QuotaDatabase::CorruptForTesting(
-    base::OnceCallback<void(const base::FilePath&)> corrupter) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (db_) {
-    // Commit the long-running transaction.
-    db_->CommitTransactionDeprecated();
-    db_->Close();
-  }
-
-  std::move(corrupter).Run(db_file_path_);
-
-  if (!db_) {
-    return QuotaError::kDatabaseError;
-  }
-  if (!OpenDatabase()) {
-    return QuotaError::kDatabaseError;
-  }
-
-  // Begin a long-running transaction. This matches EnsureOpen().
-  if (!db_->BeginTransactionDeprecated()) {
-    return QuotaError::kDatabaseError;
-  }
-  return QuotaError::kNone;
-}
-
-void QuotaDatabase::SetDisabledForTesting(bool disable) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  is_disabled_ = disable;
-}
-
 // static
 base::Time QuotaDatabase::GetNow() {
   return g_clock_for_testing ? g_clock_for_testing->Now() : base::Time::Now();
@@ -909,11 +844,6 @@ base::Time QuotaDatabase::GetNow() {
 // static
 void QuotaDatabase::SetClockForTesting(const base::Clock* clock) {
   g_clock_for_testing = clock;
-}
-
-void QuotaDatabase::SetAlreadyEvictedStaleStorageForTesting(
-    bool already_evicted_stale_storage) {
-  already_evicted_stale_storage_ = already_evicted_stale_storage;
 }
 
 void QuotaDatabase::CommitNow() {

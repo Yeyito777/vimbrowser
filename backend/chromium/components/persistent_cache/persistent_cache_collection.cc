@@ -344,16 +344,4 @@ base::FilePath PersistentCacheCollection::BaseNameFromCacheId(
   return base::FilePath::FromASCII(std::move(filename));
 }
 
-// static
-std::string PersistentCacheCollection::GetAllAllowedCharactersInCacheIds() {
-  std::string result;
-  for (auto c : kAllowedCharsInFilenames) {
-    result.push_back(c);
-  }
-  for (const auto& [c, replacement] : kCharacterToTokenMap) {
-    result.push_back(c);
-  }
-  return result;
-}
-
 }  // namespace persistent_cache

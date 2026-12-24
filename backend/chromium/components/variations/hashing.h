@@ -18,10 +18,6 @@ namespace variations {
 // for uniquely identifying field trial names and group names.
 COMPONENT_EXPORT(VARIATIONS) uint32_t HashName(std::string_view name);
 
-// Returns the hex string representation of HashName(name).
-COMPONENT_EXPORT(VARIATIONS)
-std::string HashNameAsHexString(std::string_view name);
-
 }  // namespace variations
 
 #endif  // COMPONENTS_VARIATIONS_HASHING_H_

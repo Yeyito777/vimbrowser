@@ -21,7 +21,6 @@ mojo::PendingRemote<mojom::Unzipper> LaunchUnzipper();
 // out-of-process instance.
 using LaunchCallback =
     base::RepeatingCallback<mojo::PendingRemote<mojom::Unzipper>()>;
-void SetUnzipperLaunchOverrideForTesting(LaunchCallback callback);
 
 }  // namespace unzip
 

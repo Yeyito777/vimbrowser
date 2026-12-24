@@ -149,7 +149,6 @@ class PageSpecificContentSettings
 
   static void CreateForWebContents(content::WebContents* web_contents,
                                    std::unique_ptr<Delegate> delegate);
-  static void DeleteForWebContentsForTest(content::WebContents* web_contents);
 
   // Returns the object given a RenderFrameHost ids. Returns nullptr if the
   // frame no longer exist or there are no PageSpecificContentSettings attached
@@ -178,9 +177,6 @@ class PageSpecificContentSettings
   static void NotificationsAccessed(content::RenderFrameHost* rfh,
                                     bool blocked);
 
-  static content::WebContentsObserver* GetWebContentsObserverForTest(
-      content::WebContents* web_contents);
-
   // Returns a WeakPtr to this instance. Given that PageSpecificContentSettings
   // instances are tied to a page it is generally unsafe to store these
   // references, instead a WeakPtr should be used instead.
@@ -188,29 +184,11 @@ class PageSpecificContentSettings
     return weak_factory_.GetWeakPtr();
   }
 
-  // Add/remove observer.
-  void AddPermissionUsageObserver(PermissionUsageObserver* observer);
-  void RemovePermissionUsageObserver(PermissionUsageObserver* observer);
-
   // Changes the |content_blocked_| entry for popups.
   void ClearPopupsBlocked();
 
   // Called when audio has been blocked on the page.
   void OnAudioBlocked();
-
-  // Returns whether a particular kind of content has been blocked for this
-  // page.
-  bool IsContentBlocked(ContentSettingsType content_type) const;
-
-  // Returns whether a particular kind of content has been allowed. Currently
-  // only tracks cookies.
-  bool IsContentAllowed(ContentSettingsType content_type) const;
-
-  // Returns a map from sites that requested |content_setting| to whether the
-  // permission was granted. This method is only supported for permissions that
-  // are scoped to sites and apply to embedded content, e.g. StorageAccess.
-  std::map<net::SchemefulSite, /*is_allowed*/ bool> GetTwoSiteRequests(
-      ContentSettingsType content_type);
 
   const GURL& media_stream_access_origin() const {
     return media_stream_access_origin_;
@@ -242,10 +220,6 @@ class PageSpecificContentSettings
   // of the devices from the last request.
   MicrophoneCameraState GetMicrophoneCameraState() const;
 
-  // Returns whether the camera or microphone permission or media device setting
-  // has changed since the last permission request.
-  bool IsMicrophoneCameraStateChanged() const;
-
   void OnContentBlocked(ContentSettingsType type);
   void OnContentAllowed(ContentSettingsType type);
 
@@ -266,17 +240,6 @@ class PageSpecificContentSettings
       const GURL& request_origin,
       MicrophoneCameraState new_microphone_camera_state);
 
-
-  // Block all content. Used for testing content setting bubbles.
-  void BlockAllContentForTesting();
-
-  // Stores content settings changed by the user via PageInfo.
-  void ContentSettingChangedViaPageInfo(ContentSettingsType type);
-
-  // Returns true if the user changed the given ContentSettingsType via PageInfo
-  // since the last navigation.
-  bool HasContentSettingChangedViaPageInfo(ContentSettingsType type) const;
-
   // Runs any queued updates in |updates_queued_during_prerender_|, should be
   // called after the page activates.
   void OnPrerenderingPageActivation();
@@ -284,31 +247,9 @@ class PageSpecificContentSettings
   // This method is called when audio or video capturing is started or finished.
   void OnCapturingStateChanged(ContentSettingsType type, bool is_capturing);
 
-
-  // Returns true if a page is currently using a feature gated behind `type`
-  // permission. Returns false otherwise.
-  bool IsInUse(ContentSettingsType type) const;
-
-
   // Returns a time of last usage of a feature gated behind `type` permission.
   // Returns base::Time() if `type` was not used in the last 24 hours.
   const base::Time GetLastUsedTime(ContentSettingsType type) const;
-
-  // This method is called when audio or video activity indicator is opened.
-  void OnActivityIndicatorBubbleOpened(ContentSettingsType type);
-
-  // This method is called when audio or video activity indicator is closed.
-  void OnActivityIndicatorBubbleClosed(ContentSettingsType type);
-
-  // Returns `true` if an activity indicator is displaying for
-  // `ContentSettingsType`. Returns `false` otherwise.
-  bool IsIndicatorVisible(ContentSettingsType type) const;
-  // Save `ContentSettingsType` to a set of currently displaying activity
-  // indicators.
-  void OnPermissionIndicatorShown(ContentSettingsType type);
-  // Remove `ContentSettingsType` from a set of currently displaying activity
-  // indicators.
-  void OnPermissionIndicatorHidden(ContentSettingsType type);
 
   // If permission requests need to be cleaned up due to a page refresh, PSCS
   // should be temporarily frozen to prevent unnecessary update of activity
@@ -320,10 +261,6 @@ class PageSpecificContentSettings
   // is true, then it will try to update activity indicators in the location
   // bar.
   void ResetMediaBlockedState(ContentSettingsType type, bool update_indicators);
-
-  // Called to update the location bar when a site first registers for automatic
-  // picture-in-picture.
-  void OnRegisteredForAutoPictureInPictureChanged();
 
   void set_media_stream_access_origin_for_testing(const GURL& url) {
     media_stream_access_origin_ = url;
@@ -368,9 +305,6 @@ class PageSpecificContentSettings
   void OnContentSettingChanged(const ContentSettingsPattern& primary_pattern,
                                const ContentSettingsPattern& secondary_pattern,
                                ContentSettingsType content_type) override;
-
-  // Clears settings changed by the user via PageInfo since the last navigation.
-  void ClearContentSettingsChangedViaPageInfo();
 
   bool IsPagePrerendering() const;
   bool IsEmbeddedPage() const;
@@ -478,17 +412,9 @@ class PageSpecificContentSettings
   std::map<ContentSettingsType, base::OneShotTimer>
       media_blocked_indicator_timer_;
 
-  // Stores `ContentSettingsType` that is currently displaying. It is used only
-  // for the Left-Hand Side indicators.
-  std::set<ContentSettingsType> visible_indicators_;
-
   // Observer to watch for content settings changed.
   base::ScopedObservation<HostContentSettingsMap, content_settings::Observer>
       observation_{this};
-
-  // Stores content settings changed by the user via page info since the last
-  // navigation. Used to determine whether to display the settings in page info.
-  std::set<ContentSettingsType> content_settings_changed_via_page_info_;
 
   // Calls to |delegate_| that have been queued up while
   // the page is prerendering. These calls are run when the page is activated.

@@ -325,25 +325,6 @@ bool RenderWidgetHostInputEventRouter::HasEventsPendingDispatch() const {
   return event_targeter_->HasEventsPendingDispatch();
 }
 
-size_t RenderWidgetHostInputEventRouter::TouchEventAckQueueLengthForTesting()
-    const {
-  return touch_event_ack_queue_->length_for_testing();
-}
-
-size_t RenderWidgetHostInputEventRouter::RegisteredViewCountForTesting() const {
-  return owner_map_.size();
-}
-
-RenderWidgetHostViewInput*
-RenderWidgetHostInputEventRouter::GetLastMouseMoveTargetForTest() {
-  return last_mouse_move_target_.get();
-}
-
-RenderWidgetHostViewInput*
-RenderWidgetHostInputEventRouter::GetLastMouseMoveRootViewForTest() {
-  return last_mouse_move_root_view_.get();
-}
-
 void RenderWidgetHostInputEventRouter::OnRenderWidgetHostViewInputDestroyed(
     RenderWidgetHostViewInput* view) {
   // RenderWidgetHostViewInput::RemoveObserver() should only ever be called
@@ -1919,11 +1900,6 @@ RenderWidgetHostInputEventRouter::GetRenderWidgetHostViewInputsForTests()
   }
 
   return hosts;
-}
-
-RenderWidgetTargeter*
-RenderWidgetHostInputEventRouter::GetRenderWidgetTargeterForTests() {
-  return event_targeter_.get();
 }
 
 RenderWidgetTargetResult

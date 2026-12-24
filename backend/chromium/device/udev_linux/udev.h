@@ -119,12 +119,6 @@ std::string UdevDeviceGetSysattrValue(udev_device* udev_device,
 COMPONENT_EXPORT(DEVICE_UDEV_LINUX)
 std::string UdevDeviceGetAction(udev_device* udev_device);
 
-// Walks up the chain of parent devices calling udev_device_get_sysattr_value()
-// until a value is found. If no value is found, an empty string is returned.
-COMPONENT_EXPORT(DEVICE_UDEV_LINUX)
-std::string UdevDeviceRecursiveGetSysattrValue(udev_device* udev_device,
-                                               const char* key);
-
 // Decodes udev-encoded string. Useful for decoding "*_ENC" udev properties.
 COMPONENT_EXPORT(DEVICE_UDEV_LINUX)
 std::string UdevDecodeString(const std::string& encoded);

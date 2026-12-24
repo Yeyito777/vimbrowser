@@ -228,10 +228,4 @@ bool BlobUrlRegistry::GetTokenMapping(
   return true;
 }
 
-// static
-void BlobUrlRegistry::SetURLStoreCreationHookForTesting(
-    URLStoreCreationHook* hook) {
-  g_url_store_creation_hook = hook;
-}
-
 }  // namespace storage

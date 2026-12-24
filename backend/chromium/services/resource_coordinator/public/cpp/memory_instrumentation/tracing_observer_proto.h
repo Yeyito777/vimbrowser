@@ -55,10 +55,6 @@ class COMPONENT_EXPORT(RESOURCE_COORDINATOR_PUBLIC_MEMORY_INSTRUMENTATION)
 
   using OnChromeDumpCallback = base::OnceCallback<void(void)>;
 
-  // Set a callback that will fire after a dump is written into trace, but only
-  // once. Useful in tracing tests.
-  void SetOnChromeDumpCallbackForTesting(OnChromeDumpCallback);
-
  private:
   base::Lock on_chrome_dump_callback_lock_;
   OnChromeDumpCallback on_chrome_dump_callback_for_testing_

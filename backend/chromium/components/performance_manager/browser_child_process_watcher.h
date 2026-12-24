@@ -47,20 +47,6 @@ class BrowserChildProcessWatcher : public content::BrowserChildProcessObserver {
   // Returns the ProcessNode for `id` or nullptr if it does not exist.
   ProcessNodeImpl* GetChildProcessNode(BrowserChildProcessHostId id);
 
-  // Allows tests to create a ProcessNode for `data`. In production the
-  // ProcessNode is created when the host's child process is launched, but it's
-  // not always possible to launch a real process in tests so this can simulate
-  // it by passing a running process, possibly base::Process::Current(), in
-  // data.GetProcess(). The ProcessNode must not already exist. It will not be
-  // tied to the lifetime of the process.
-  void CreateChildProcessNodeForTesting(const content::ChildProcessData& data);
-
-  // Allows tests to delete the ProcessNode for `data`. In production this
-  // happens when the host's child process exits, but nodes created with
-  // CreateChildProcessNodeForTesting() won't be tied to the lifetime of
-  // a real process. Must not be called again if the node was already deleted.
-  void DeleteChildProcessNodeForTesting(const content::ChildProcessData& data);
-
   // Allows tests to delete the browser process node, which is created by
   // default in Initialize(). Must not be called again if the node was already
   // deleted.

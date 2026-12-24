@@ -119,10 +119,6 @@ class SessionStorageNamespaceImpl final
   bool HasChildNamespacesWaitingForClone() const;
   void ClearChildNamespacesWaitingForClone();
 
-  // Returns if a storage area exists for the given StorageKey in this map.
-  bool HasAreaForStorageKeyForTesting(
-      const blink::StorageKey& StorageKey) const;
-
   // Called when this is a new namespace, or when the namespace was loaded from
   // disk. Should be called before |Bind|.
   void PopulateFromMetadata(
@@ -189,7 +185,6 @@ class SessionStorageNamespaceImpl final
       const std::map<std::string, std::unique_ptr<SessionStorageNamespaceImpl>>&
           namespaces_map);
 
-  void FlushAreasForTesting();
   void FlushStorageKeyForTesting(const blink::StorageKey& storage_key);
 
  private:

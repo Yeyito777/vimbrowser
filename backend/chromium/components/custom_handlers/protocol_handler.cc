@@ -62,29 +62,6 @@ ProtocolHandler::ProtocolHandler(
       is_confirmed_(is_confirmed),
       security_level_(security_level) {}
 
-// static
-ProtocolHandler ProtocolHandler::CreateWebAppProtocolHandler(
-    const std::string& protocol,
-    const GURL& url,
-    const std::string& app_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return ProtocolHandler(protocol, url, app_id, /*extension_id=*/std::nullopt,
-                         base::Time::Now(), /*is_confirmed=*/true,
-                         blink::ProtocolHandlerSecurityLevel::kStrict);
-}
-
-// static
-ProtocolHandler ProtocolHandler::CreateExtensionProtocolHandler(
-    const std::string& protocol,
-    const GURL& url,
-    const std::string& extension_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return ProtocolHandler(
-      protocol, url, /*app_id=*/std::nullopt, extension_id, base::Time::Now(),
-      /*is_confirmed=*/false,
-      blink::ProtocolHandlerSecurityLevel::kExtensionFeatures);
-}
-
 ProtocolHandler::ProtocolHandler() = default;
 
 bool ProtocolHandler::IsValidDict(const base::DictValue& value) {

@@ -449,40 +449,4 @@ std::ostream& operator<<(std::ostream& os, SqliteErrorCode sqlite_error_code) {
   return os << static_cast<SqliteResultCode>(sqlite_error_code);
 }
 
-void CheckSqliteLoggedResultCodeForTesting() {
-  // Ensure that error codes are alphabetical.
-  const auto* unordered_it = std::ranges::adjacent_find(
-      kResultCodeMapping,
-      [](SqliteResultCodeMappingEntry lhs, SqliteResultCodeMappingEntry rhs) {
-        return lhs.result_code >= rhs.result_code;
-      });
-  DCHECK_EQ(unordered_it, std::ranges::end(kResultCodeMapping))
-      << "Mapping ordering broken at {" << unordered_it->result_code << ", "
-      << static_cast<int>(unordered_it->logged_code) << "}";
-
-  std::set<int> sqlite_result_codes;
-  for (auto& mapping_entry : kResultCodeMapping) {
-    sqlite_result_codes.insert(mapping_entry.result_code);
-  }
-
-  // SQLite doesn't have special messages for extended errors.
-  // At the time of this writing, sqlite3_errstr() has a string table for
-  // primary result codes, and uses it for extended error codes as well.
-  //
-  // So, we can only use sqlite3_errstr() to check for holes in the primary
-  // message table.
-  for (int result_code = 0; result_code <= 256; ++result_code) {
-    if (sqlite_result_codes.count(result_code) != 0) {
-      continue;
-    }
-
-    const char* error_message = sqlite3_errstr(result_code);
-
-    static constexpr std::string_view kUnknownErrorMessage("unknown error");
-    DCHECK_EQ(kUnknownErrorMessage.compare(error_message), 0)
-        << "Unmapped SQLite result code: " << result_code
-        << " SQLite message: " << error_message;
-  }
-}
-
 }  // namespace sql

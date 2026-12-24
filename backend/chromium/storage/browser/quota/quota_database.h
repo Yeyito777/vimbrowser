@@ -148,11 +148,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaDatabase {
   QuotaError RegisterInitialStorageKeyInfo(
       std::set<blink::StorageKey> storage_keys);
 
-  // Returns the BucketTableEntry for `bucket` if one exists. Returns a
-  // QuotaError if not found or the operation has failed.
-  QuotaErrorOr<mojom::BucketTableEntryPtr> GetBucketInfoForTest(
-      BucketId bucket_id);
-
   // Deletes the bucket from the database as well as the bucket directory in the
   // storage directory. Returns the bucket data that was deleted.
   QuotaErrorOr<mojom::BucketTableEntryPtr> DeleteBucketData(
@@ -222,19 +217,8 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaDatabase {
   // as an argument. The underlying SQLite database is closed while
   // `corrupter` runs, and reopened afterwards.
 
-  // Returns QuotaError::kNone if the database was successfully reopened
-  // after `corrupter` was run, or QuotaError::kDatabaseError otherwise.
-  QuotaError CorruptForTesting(
-      base::OnceCallback<void(const base::FilePath&)> corrupter);
-
-  // Manually disable database to test database error scenarios for testing.
-  void SetDisabledForTesting(bool disable);
-
   static base::Time GetNow();
   static void SetClockForTesting(const base::Clock* clock);
-
-  void SetAlreadyEvictedStaleStorageForTesting(
-      bool already_evicted_stale_storage);
 
  private:
   // Structures used for CreateSchema.

@@ -164,33 +164,11 @@ class AsyncCheckTracker
   // Used to display a warning.
   scoped_refptr<BaseUIManager> ui_manager_;
 
-  // Pending Safe Browsing checkers on the current page, keyed by the
-  // navigation_id.
-  base::flat_map<int64_t, std::unique_ptr<UrlCheckerHolder>> pending_checkers_;
-
-  // Set to true if interstitial should be shown after DidFinishNavigation is
-  // called. Reset to false after interstitial is triggered.
-  bool show_interstitial_after_finish_navigation_ = false;
-
-  // Time when a navigation is committed, keyed by the navigation_id.
-  // Whether a navigation id is in the map can be used to determine if a
-  // navigation has committed. The time when the navigation has committed is
-  // used for logging metrics.
-  base::flat_map<int64_t, base::TimeTicks> committed_navigation_timestamps_;
-
-  // The threshold that will trigger a cleanup on
-  // `committed_navigation_timestamps_`. Overridden in tests.
-  size_t navigation_timestamps_size_threshold_;
-
   // Whether sync checker should check the allowlist first.
   const bool should_sync_checker_check_allowlist_ = false;
 
   // A list of observers that are interested in events from this class.
   base::ObserverList<Observer> observers_;
-
-  // Callback that is called once all checkers are completed. Used only for
-  // tests.
-  base::OnceClosure on_all_checkers_completed_callback_for_testing_;
 
   base::WeakPtrFactory<AsyncCheckTracker> weak_factory_{this};
 

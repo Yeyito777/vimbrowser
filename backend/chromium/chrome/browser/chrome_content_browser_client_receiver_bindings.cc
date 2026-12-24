@@ -25,7 +25,6 @@
 #include "chrome/browser/predictors/paint_observer.h"
 #include "chrome/common/predictor_paint.mojom.h"
 #include "components/safe_browsing/buildflags.h"
-#include "components/safe_browsing/content/browser/mojo_safe_browsing_impl.h"
 #include "components/safe_browsing/core/common/features.h"
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
 #include "components/spellcheck/spellcheck_buildflags.h"

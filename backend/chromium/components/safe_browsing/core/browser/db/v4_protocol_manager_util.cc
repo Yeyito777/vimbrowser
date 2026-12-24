@@ -33,16 +33,7 @@ namespace safe_browsing {
 // Can be overriden by tests.
 const char* g_sbv4_url_prefix_for_testing = nullptr;
 
-const char kSbV4UrlPrefix[] = "https://safebrowsing.googleapis.com/v4";
-
-const base::FilePath::CharType kStoreSuffix[] = FILE_PATH_LITERAL(".store");
-
 namespace {
-
-// The default URL prefix where browser reports safe browsing hits and malware
-// details.
-const char kSbReportsURLPrefix[] =
-    "https://safebrowsing.google.com/safebrowsing";
 
 std::string Unescape(const std::string& url) {
   std::string unescaped_str(url);
@@ -78,30 +69,6 @@ std::string Escape(const std::string& url) {
 
 }  // namespace
 
-void SetSbV4UrlPrefixForTesting(const char* url_prefix) {
-  g_sbv4_url_prefix_for_testing = url_prefix;
-}
-
-std::string GetReportUrl(const V4ProtocolConfig& config,
-                         const std::string& method,
-                         const ExtendedReportingLevel* reporting_level,
-                         const bool is_enhanced_protection) {
-  std::string url = base::StringPrintf(
-      "%s/%s?client=%s&appver=%s&pver=4.0", kSbReportsURLPrefix, method.c_str(),
-      config.client_name.c_str(), config.version.c_str());
-  std::string api_key = google_apis::GetAPIKey();
-  if (!api_key.empty()) {
-    base::StringAppendF(&url, "&key=%s",
-                        base::EscapeQueryParamValue(api_key, true).c_str());
-  }
-  if (reporting_level)
-    url.append(
-        base::StringPrintf("&ext=%d", static_cast<int>(*reporting_level)));
-  if (is_enhanced_protection)
-    url.append(base::StringPrintf("&enh=%d", is_enhanced_protection));
-  return url;
-}
-
 std::ostream& operator<<(std::ostream& os, const ListIdentifier& id) {
   os << "{hash: " << id.hash() << "; platform_type: " << id.platform_type()
      << "; threat_entry_type: " << id.threat_entry_type()
@@ -119,59 +86,8 @@ PlatformType GetCurrentPlatformType() {
 #endif
 }
 
-ListIdentifier GetChromeExtMalwareId() {
-  return ListIdentifier(CHROME_PLATFORM, CHROME_EXTENSION, MALWARE_THREAT);
-}
-
 ListIdentifier GetChromeUrlApiId() {
   return ListIdentifier(GetCurrentPlatformType(), URL, API_ABUSE);
-}
-
-ListIdentifier GetUrlBillingId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, BILLING);
-}
-
-ListIdentifier GetUrlCsdDownloadAllowlistId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, CSD_DOWNLOAD_ALLOWLIST);
-}
-
-ListIdentifier GetUrlCsdAllowlistId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, CSD_ALLOWLIST);
-}
-
-ListIdentifier GetUrlHighConfidenceAllowlistId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL,
-                        HIGH_CONFIDENCE_ALLOWLIST);
-}
-
-ListIdentifier GetUrlMalwareId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, MALWARE_THREAT);
-}
-
-ListIdentifier GetUrlMalBinId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, MALICIOUS_BINARY);
-}
-
-ListIdentifier GetUrlSocEngId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, SOCIAL_ENGINEERING);
-}
-
-ListIdentifier GetUrlSubresourceFilterId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, SUBRESOURCE_FILTER);
-}
-
-ListIdentifier GetUrlSuspiciousSiteId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, SUSPICIOUS);
-}
-
-ListIdentifier GetUrlUwsId() {
-  return ListIdentifier(GetCurrentPlatformType(), URL, UNWANTED_SOFTWARE);
-}
-
-std::string GetUmaSuffixForStore(const base::FilePath& file_path) {
-  DCHECK_EQ(kStoreSuffix, file_path.BaseName().Extension());
-  return base::StringPrintf(
-      ".%" PRFilePath, file_path.BaseName().RemoveExtension().value().c_str());
 }
 
 StoreAndHashPrefix::StoreAndHashPrefix(ListIdentifier list_id,
@@ -185,23 +101,6 @@ size_t StoreAndHashPrefix::hash() const {
   std::size_t second = std::hash<std::string>()(hash_prefix);
 
   return base::HashInts(first, second);
-}
-
-bool SBThreatTypeSetIsValidForCheckBrowseUrl(const SBThreatTypeSet& set) {
-  for (SBThreatType type : set) {
-    switch (type) {
-      case SBThreatType::SB_THREAT_TYPE_URL_PHISHING:
-      case SBThreatType::SB_THREAT_TYPE_URL_MALWARE:
-      case SBThreatType::SB_THREAT_TYPE_URL_UNWANTED:
-      case SBThreatType::SB_THREAT_TYPE_SUSPICIOUS_SITE:
-      case SBThreatType::SB_THREAT_TYPE_BILLING:
-        break;
-
-      default:
-        return false;
-    }
-  }
-  return true;
 }
 
 size_t ListIdentifier::hash() const {
@@ -247,130 +146,10 @@ base::TimeDelta V4ProtocolManagerUtil::GetNextBackOffInterval(
 }
 
 // static
-void V4ProtocolManagerUtil::GetRequestUrlAndHeaders(
-    const std::string& request_base64,
-    const std::string& method_name,
-    const V4ProtocolConfig& config,
-    GURL* gurl,
-    net::HttpRequestHeaders* headers) {
-  const char* url_prefix = g_sbv4_url_prefix_for_testing
-                               ? g_sbv4_url_prefix_for_testing
-                               : kSbV4UrlPrefix;
-  *gurl = GURL(
-      ComposeUrl(url_prefix, method_name, request_base64, config.key_param));
-  UpdateHeaders(headers);
-}
-
-// static
-std::string V4ProtocolManagerUtil::ComposeUrl(const std::string& prefix,
-                                              const std::string& method,
-                                              const std::string& request_base64,
-                                              const std::string& key_param) {
-  DCHECK(!prefix.empty() && !method.empty());
-  std::string url = base::StringPrintf(
-      "%s/%s?$req=%s&$ct=application/x-protobuf", prefix.c_str(),
-      method.c_str(), request_base64.c_str());
-  if (!key_param.empty()) {
-    base::StringAppendF(&url, "&key=%s",
-                        base::EscapeQueryParamValue(key_param, true).c_str());
-  }
-  return url;
-}
-
-// static
-void V4ProtocolManagerUtil::UpdateHeaders(net::HttpRequestHeaders* headers) {
-  // NOTE(vakh): The following header informs the envelope server (which sits in
-  // front of Google's stubby server) that the received GET request should be
-  // interpreted as a POST.
-  headers->SetHeaderIfMissing("X-HTTP-Method-Override", "POST");
-}
-
-// static
-void V4ProtocolManagerUtil::UrlToFullHashes(
-    const GURL& url,
-    std::vector<FullHashStr>* full_hashes) {
-  std::string canon_host, canon_path, canon_query;
-  CanonicalizeUrl(url, &canon_host, &canon_path, &canon_query);
-
-  std::vector<std::string> hosts;
-  if (url.HostIsIPAddress()) {
-    hosts.push_back(url.GetHost());
-  } else {
-    GenerateHostVariantsToCheck(canon_host, &hosts);
-  }
-
-  std::vector<std::string> paths;
-  GeneratePathVariantsToCheck(canon_path, canon_query, &paths);
-
-  full_hashes->reserve(full_hashes->size() + hosts.size() * paths.size());
-  for (const std::string& host : hosts) {
-    for (const std::string& path : paths) {
-      full_hashes->push_back(crypto::SHA256HashString(host + path));
-    }
-  }
-}
-
-// static
-bool V4ProtocolManagerUtil::FullHashToHashPrefix(const FullHashStr& full_hash,
-                                                 PrefixSize prefix_size,
-                                                 HashPrefixStr* hash_prefix) {
-  if (full_hash.size() < prefix_size) {
-    return false;
-  }
-  *hash_prefix = full_hash.substr(0, prefix_size);
-  return true;
-}
-
-// static
-bool V4ProtocolManagerUtil::FullHashToSmallestHashPrefix(
-    const FullHashStr& full_hash,
-    HashPrefixStr* hash_prefix) {
-  return FullHashToHashPrefix(full_hash, kMinHashPrefixLength, hash_prefix);
-}
-
-// static
 bool V4ProtocolManagerUtil::FullHashMatchesHashPrefix(
     const FullHashStr& full_hash,
     const HashPrefixStr& hash_prefix) {
   return full_hash.compare(0, hash_prefix.length(), hash_prefix) == 0;
-}
-
-// static
-void V4ProtocolManagerUtil::GenerateHostsToCheck(
-    const GURL& url,
-    std::vector<std::string>* hosts) {
-  std::string canon_host;
-  CanonicalizeUrl(url, &canon_host, nullptr, nullptr);
-  GenerateHostVariantsToCheck(canon_host, hosts);
-}
-
-// static
-void V4ProtocolManagerUtil::GeneratePathsToCheck(
-    const GURL& url,
-    std::vector<std::string>* paths) {
-  std::string canon_path;
-  std::string canon_query;
-  CanonicalizeUrl(url, nullptr, &canon_path, &canon_query);
-  GeneratePathVariantsToCheck(canon_path, canon_query, paths);
-}
-
-// static
-void V4ProtocolManagerUtil::GeneratePatternsToCheck(
-    const GURL& url,
-    std::vector<std::string>* urls) {
-  std::string canon_host;
-  std::string canon_path;
-  std::string canon_query;
-  CanonicalizeUrl(url, &canon_host, &canon_path, &canon_query);
-
-  std::vector<std::string> hosts, paths;
-  GenerateHostVariantsToCheck(canon_host, &hosts);
-  GeneratePathVariantsToCheck(canon_path, canon_query, &paths);
-  for (size_t h = 0; h < hosts.size(); ++h) {
-    for (size_t p = 0; p < paths.size(); ++p) {
-      urls->push_back(hosts[h] + paths[p]);
-    }
-  }
 }
 
 // static
@@ -549,24 +328,6 @@ void V4ProtocolManagerUtil::GeneratePathVariantsToCheck(
 
   if (!query.empty())
     paths->push_back(path + "?" + query);
-}
-
-// static
-void V4ProtocolManagerUtil::SetClientInfoFromConfig(
-    ClientInfo* client_info,
-    const V4ProtocolConfig& config) {
-  DCHECK(client_info);
-  client_info->set_client_id(config.client_name);
-  client_info->set_client_version(config.version);
-}
-
-// static
-void V4ProtocolManagerUtil::GetListClientStatesFromStoreStateMap(
-    const std::unique_ptr<StoreStateMap>& store_state_map,
-    std::vector<std::string>* list_client_states) {
-  std::ranges::transform(*store_state_map,
-                         std::back_inserter(*list_client_states),
-                         &StoreStateMap::value_type::second);
 }
 
 }  // namespace safe_browsing

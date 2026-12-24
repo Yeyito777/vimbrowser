@@ -34,16 +34,6 @@ class ProtocolHandler {
                   base::Time last_modified,
                   blink::ProtocolHandlerSecurityLevel security_level);
 
-  static ProtocolHandler CreateWebAppProtocolHandler(
-      const std::string& protocol,
-      const GURL& url,
-      const std::string& app_id);
-
-  static ProtocolHandler CreateExtensionProtocolHandler(
-      const std::string& protocol,
-      const GURL& url,
-      const std::string& extension_id);
-
   ProtocolHandler(const std::string& protocol,
                   const GURL& url,
                   std::optional<std::string> app_id,

@@ -80,11 +80,6 @@ EnterpriseShortcutsStore::EnterpriseShortcutsStore(PrefService* prefs)
 
 EnterpriseShortcutsStore::~EnterpriseShortcutsStore() = default;
 
-std::vector<EnterpriseShortcut> EnterpriseShortcutsStore::RetrieveLinks() {
-  std::vector<EnterpriseShortcut> user_links = RetrieveUserLinks();
-  return !user_links.empty() ? user_links : RetrievePolicyLinks();
-}
-
 std::vector<EnterpriseShortcut> EnterpriseShortcutsStore::RetrieveUserLinks() {
   return RetrieveLinksFromPrefs(prefs::kEnterpriseShortcutsUserList);
 }
@@ -190,12 +185,6 @@ void EnterpriseShortcutsStore::OnPreferenceChanged() {
 
   StoreLinks(list_user_links);
   closure_list_.Notify();
-}
-
-base::CallbackListSubscription
-EnterpriseShortcutsStore::RegisterCallbackForOnChanged(
-    base::RepeatingClosure callback) {
-  return closure_list_.Add(callback);
 }
 
 // static

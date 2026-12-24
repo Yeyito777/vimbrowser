@@ -42,9 +42,6 @@ class UpdateQueryParams {
   // include: "x86", "x64", and "arm".
   static std::string_view GetArch();
 
-  // Returns the current version of Chrome/Chromium.
-  static std::string GetProdVersion();
-
   // Use this delegate.
   static void SetDelegate(UpdateQueryParamsDelegate* delegate);
 };

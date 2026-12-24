@@ -218,32 +218,6 @@ enum TailoredSecurityRetryState {
   NO_RETRY_NEEDED = 3
 };
 
-// Enumerates the state of the toast shown to users migrated to the Enhanced
-// Security Bundle.
-enum class SecuritySettingsBundleToastState {
-  kNone = 0,
-  kPending = 1,
-  kShown = 2,
-  kMaxValue = kShown,
-};
-
-// Enumerates all the places where the Safe Browsing Extended Reporting
-// preference can be changed.
-// These values are written to logs.  New enum values can be added, but
-// existing enums must never be renumbered or deleted and reused.
-enum ExtendedReportingOptInLocation {
-  // The chrome://settings UI.
-  SBER_OPTIN_SITE_CHROME_SETTINGS = 0,
-  // The Android settings UI.
-  SBER_OPTIN_SITE_ANDROID_SETTINGS = 1,
-  // The Download Feedback popup.
-  SBER_OPTIN_SITE_DOWNLOAD_FEEDBACK_POPUP = 2,
-  // Any security interstitial (malware, SSL, etc).
-  SBER_OPTIN_SITE_SECURITY_INTERSTITIAL = 3,
-  // New sites must be added before SBER_OPTIN_SITE_MAX.
-  SBER_OPTIN_SITE_MAX
-};
-
 // Enumerates all the triggers of password protection.
 enum PasswordProtectionTrigger {
   // Password protection is off.
@@ -292,27 +266,7 @@ enum class SecuritySettingsBundleSetting {
 };
 // LINT.ThenChange(/chrome/browser/resources/settings/privacy_page/security/security_page_v2.ts:SecuritySettingsBundleSetting)
 
-// Returns the user's security-settings-bundle. The user may have changed the
-// settings controlled by the bundle from the bundle defaults.
-SecuritySettingsBundleSetting GetSecurityBundleSetting(
-    const PrefService& prefs);
-
-// Set the user's security-settings-bundle.
-void SetSecurityBundleSetting(PrefService& prefs,
-                              SecuritySettingsBundleSetting bundle);
-
 SafeBrowsingState GetSafeBrowsingState(const PrefService& prefs);
-
-// Returns the default safe-browsing setting for the passed-in security-bundle
-// type.
-SafeBrowsingState GetDefaultSafeBrowsingState(
-    SecuritySettingsBundleSetting bundle_setting);
-
-// Set the SafeBrowsing prefs.  Records whether ESB was enabled by Tailored
-// Security (through account integration).
-void SetSafeBrowsingState(PrefService* prefs,
-                          SafeBrowsingState state,
-                          bool is_esb_enabled_by_account_integration = false);
 
 // Returns whether Safe Browsing is enabled for the user.
 bool IsSafeBrowsingEnabled(const PrefService& prefs);
@@ -320,150 +274,27 @@ bool IsSafeBrowsingEnabled(const PrefService& prefs);
 // Returns whether Safe Browsing enhanced protection is enabled for the user.
 bool IsEnhancedProtectionEnabled(const PrefService& prefs);
 
-// Returns the level of reporting available for the current user.
-ExtendedReportingLevel GetExtendedReportingLevel(const PrefService& prefs);
-
-// Returns whether the user is able to modify the Safe Browsing Extended
-// Reporting opt-in.
-bool IsExtendedReportingOptInAllowed(const PrefService& prefs);
-
 // Returns whether Safe Browsing Extended Reporting is currently enabled.
 // This should be used to decide if any of the reporting preferences are set,
 // regardless of which specific one is set.
 bool IsExtendedReportingEnabled(const PrefService& prefs);
-
-
-// Returns whether the active Extended Reporting pref is currently managed by
-// enterprise policy, meaning the user can't change it.
-bool IsExtendedReportingPolicyManaged(const PrefService& prefs);
 
 // Return whether the Safe Browsing preference is managed. It can be managed by
 // either the SafeBrowsingEnabled policy(legacy) or the
 // SafeBrowsingProtectionLevel policy(new).
 bool IsSafeBrowsingPolicyManaged(const PrefService& prefs);
 
-// Returns whether a user can receive HaTS surveys.
-bool IsSafeBrowsingSurveysEnabled(const PrefService& prefs);
-
-// Returns whether a user can bypass a warning.
-bool IsSafeBrowsingProceedAnywayDisabled(const PrefService& prefs);
-
 // Returns whether hash-prefix real-time lookups are allowed for the user based
 // on enterprise policy.
 bool AreHashPrefixRealTimeLookupsAllowedByPolicy(const PrefService& prefs);
 
-// Returns whether deep scanning is allowed based on enterprise policy.
-bool AreDeepScansAllowedByPolicy(const PrefService& prefs);
-
-// Updates UMA metrics about Safe Browsing Extended Reporting states.
-void RecordExtendedReportingMetrics(const PrefService& prefs);
-
 // Registers user preferences related to Safe Browsing.
 void RegisterProfilePrefs(PrefRegistrySimple* registry);
-
-// Records whether the user has changed the Safe Browsing setting on this
-// device.
-void EnableSafeBrowsingSettingSetLocallyPref(PrefService* prefs);
-
-// Sets the currently active Safe Browsing Extended Reporting preference to the
-// specified value. The |location| indicates the UI where the change was
-// made.
-void SetExtendedReportingPrefAndMetric(PrefService* prefs,
-                                       bool value,
-                                       ExtendedReportingOptInLocation location);
-
-// This variant is used to simplify test code by omitting the location.
-void SetExtendedReportingPrefForTests(PrefService* prefs, bool value);
-
-// Set the current configuration being used by the Extension Telemetry Service
-void SetExtensionTelemetryConfig(PrefService& prefs,
-                                 const base::DictValue& config);
-
-// Get the current configuration being used by the Extension Telemetry Service
-const base::DictValue& GetExtensionTelemetryConfig(const PrefService& prefs);
-
-// Get the current processed file data stored in the Extension Telemetry
-// Service.
-const base::DictValue& GetExtensionTelemetryFileData(const PrefService& prefs);
-
-// Sets the last time the Extension Telemetry Service successfully uploaded
-// its data.
-void SetLastUploadTimeForExtensionTelemetry(PrefService& prefs,
-                                            const base::Time& time);
-
-// Returns the `kExtensionTelemetryLastUploadTime` user preference.
-base::Time GetLastUploadTimeForExtensionTelemetry(PrefService& prefs);
-
-// Sets the currently active Safe Browsing Enhanced Protection to the specified
-// value.
-void SetEnhancedProtectionPrefForTests(PrefService* prefs, bool value);
-
-// Set prefs to enable Safe Browsing Enhanced Protection.
-void SetEnhancedProtectionPref(PrefService* prefs, bool value);
-
-// Set prefs to enable Safe Browsing Standard Protection.
-void SetStandardProtectionPref(PrefService* prefs, bool value);
 
 // Called to indicate that a security interstitial is about to be shown to the
 // user. This may trigger the user to begin seeing the Scout opt-in text
 // depending on their experiment state.
 void UpdatePrefsBeforeSecurityInterstitial(PrefService* prefs);
-
-// Returns a list of preferences to be shown in chrome://safe-browsing. The
-// preferences are passed as an alternating sequence of preference names and
-// values represented as strings.
-base::ListValue GetSafeBrowsingPreferencesList(PrefService* prefs);
-
-// Returns a list of policies to be shown in chrome://safe-browsing. The
-// policies are passed as an alternating sequence of policy names and
-// values represented as strings.
-base::ListValue GetSafeBrowsingPoliciesList(PrefService* prefs);
-
-// Returns a list of valid domains that Safe Browsing service trusts.
-void GetSafeBrowsingAllowlistDomainsPref(
-    const PrefService& prefs,
-    std::vector<std::string>* out_canonicalized_domain_list);
-
-// Helper function to validate and canonicalize a list of domain strings.
-void CanonicalizeDomainList(
-    const base::ListValue& raw_domain_list,
-    std::vector<std::string>* out_canonicalized_domain_list);
-
-// Helper function to determine if |url| matches Safe Browsing allowlist domains
-// (a.k. a prefs::kSafeBrowsingAllowlistDomains).
-bool IsURLAllowlistedByPolicy(const GURL& url, const PrefService& pref);
-
-// Helper function to get a list of Safe Browsing allowlist domains
-// (a.k. a prefs::kSafeBrowsingAllowlistDomains).
-// Called on UI thread.
-std::vector<std::string> GetURLAllowlistByPolicy(PrefService* pref_service);
-
-// Helper function to determine if any entry on the |url_chain| matches Safe
-// Browsing allowlist domains.
-// Called on UI thread.
-bool MatchesEnterpriseAllowlist(const PrefService& pref,
-                                const std::vector<GURL>& url_chain);
-
-// Helper function to get the pref value of password protection login URLs.
-void GetPasswordProtectionLoginURLsPref(const PrefService& prefs,
-                                        std::vector<GURL>* out_login_url_list);
-
-// Helper function that returns true if |url| matches any password protection
-// login URLs. Returns false otherwise.
-bool MatchesPasswordProtectionLoginURL(const GURL& url,
-                                       const PrefService& prefs);
-
-// Helper function to get the pref value of password protection change password
-// URL.
-GURL GetPasswordProtectionChangePasswordURLPref(const PrefService& prefs);
-
-// Helper function that returns true if |url| matches password protection
-// change password URL. Returns false otherwise.
-bool MatchesPasswordProtectionChangePasswordURL(const GURL& url,
-                                                const PrefService& prefs);
-
-// Helper function to match a |target_url| against |url_list|.
-bool MatchesURLList(const GURL& target_url, const std::vector<GURL>& url_list);
 
 }  // namespace safe_browsing
 

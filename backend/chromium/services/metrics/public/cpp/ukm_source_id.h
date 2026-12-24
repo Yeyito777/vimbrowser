@@ -154,12 +154,6 @@ METRICS_EXPORT SourceId ConvertToSourceId(int64_t other_id,
 
 // Utility for getting source ID with NO_URL_ID type.
 METRICS_EXPORT SourceId NoURLSourceId();
-
-// Get the SourceIdType of the SourceId object.
-METRICS_EXPORT SourceIdType GetSourceIdType(SourceId source_id);
-
-// Get a string representation of the SourceIdType of the SourceId object.
-METRICS_EXPORT std::string_view GetSourceIdTypeDebugString(SourceId source_id);
 }  // namespace ukm
 
 #endif  // SERVICES_METRICS_PUBLIC_CPP_UKM_SOURCE_ID_H_

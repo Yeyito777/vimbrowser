@@ -198,11 +198,6 @@ void PolicyDictionaryMerger::Merge(PolicyMap* policies) const {
   }
 }
 
-void PolicyDictionaryMerger::SetAllowedPoliciesForTesting(
-    base::flat_set<std::string> allowed_policies) {
-  allowed_policies_ = std::move(allowed_policies);
-}
-
 void PolicyDictionaryMerger::SetAllowUserCloudPolicyMerging(bool allowed) {
   allow_user_cloud_policy_merging_ = allowed;
 }

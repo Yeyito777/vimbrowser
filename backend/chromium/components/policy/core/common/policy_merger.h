@@ -80,8 +80,6 @@ class POLICY_EXPORT PolicyDictionaryMerger : public PolicyMerger {
 
   // Merges the dictionary policies from |policies| that have multiple sources.
   void Merge(PolicyMap* policies) const override;
-  void SetAllowedPoliciesForTesting(
-      base::flat_set<std::string> allowed_policies);
 
   // Sets the variable used for determining if user cloud merging is enabled.
   void SetAllowUserCloudPolicyMerging(bool allowed);

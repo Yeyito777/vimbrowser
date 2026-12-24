@@ -246,15 +246,6 @@ bool PolicyMap::Entry::HasMessage(MessageType type) const {
   return message_ids_.find(type) != message_ids_.end();
 }
 
-std::u16string PolicyMap::Entry::GetLocalizedMessages(
-    MessageType type,
-    L10nLookupFunction lookup) const {
-  if (!HasMessage(type)) {
-    return std::u16string();
-  }
-  return GetLocalizedString(lookup, message_ids_.at(type));
-}
-
 bool PolicyMap::Entry::ignored() const {
   return ignored_;
 }
@@ -278,13 +269,6 @@ void PolicyMap::Entry::SetIgnoredByPolicyAtomicGroup() {
   AddMessage(MessageType::kError, IDS_POLICY_IGNORED_BY_GROUP_MERGING);
 }
 
-bool PolicyMap::Entry::IsIgnoredByAtomicGroup() const {
-  return message_ids_.find(MessageType::kError) != message_ids_.end() &&
-         message_ids_.at(MessageType::kError)
-                 .find(IDS_POLICY_IGNORED_BY_GROUP_MERGING) !=
-             message_ids_.at(MessageType::kError).end();
-}
-
 void PolicyMap::Entry::SetIsDefaultValue() {
   is_default_value_ = true;
 }
@@ -302,14 +286,6 @@ PolicyMap::EntryConflict::~EntryConflict() = default;
 PolicyMap::EntryConflict::EntryConflict(EntryConflict&&) noexcept = default;
 PolicyMap::EntryConflict& PolicyMap::EntryConflict::operator=(
     EntryConflict&&) noexcept = default;
-
-void PolicyMap::EntryConflict::SetConflictType(ConflictType type) {
-  conflict_type_ = type;
-}
-
-PolicyMap::ConflictType PolicyMap::EntryConflict::conflict_type() const {
-  return conflict_type_;
-}
 
 const PolicyMap::Entry& PolicyMap::EntryConflict::entry() const {
   return entry_;
@@ -347,11 +323,6 @@ base::Value* PolicyMap::GetMutableValue(const std::string& policy,
 
 const base::Value* PolicyMap::GetValueUnsafe(const std::string& policy) const {
   auto* entry = Get(policy);
-  return entry ? entry->value_unsafe() : nullptr;
-}
-
-base::Value* PolicyMap::GetMutableValueUnsafe(const std::string& policy) {
-  auto* entry = GetMutable(policy);
   return entry ? entry->value_unsafe() : nullptr;
 }
 
@@ -397,29 +368,8 @@ void PolicyMap::AddMessage(const std::string& policy,
   map_[policy].AddMessage(type, message_id, std::move(message_args));
 }
 
-bool PolicyMap::IsPolicyIgnoredByAtomicGroup(const std::string& policy) const {
-  const auto& entry = map_.find(policy);
-  return entry != map_.end() && entry->second.IsIgnoredByAtomicGroup();
-}
-
-void PolicyMap::SetSourceForAll(PolicySource source) {
-  for (auto& it : map_) {
-    it.second.source = source;
-  }
-}
-
-void PolicyMap::SetAllInvalid() {
-  for (auto& it : map_) {
-    it.second.SetInvalid();
-  }
-}
-
 void PolicyMap::Erase(const std::string& policy) {
   map_.erase(policy);
-}
-
-PolicyMap::iterator PolicyMap::EraseIt(const_iterator it) {
-  return map_.erase(it);
 }
 
 void PolicyMap::Swap(PolicyMap* other) {
@@ -526,11 +476,6 @@ void PolicyMap::MergeValues(const std::vector<PolicyMerger*>& mergers) {
   for (const auto* it : mergers) {
     it->Merge(this);
   }
-}
-
-void PolicyMap::set_chrome_policy_details_callback_for_test(
-    const GetChromePolicyDetailsCallback& details_callback) {
-  details_callback_ = details_callback;
 }
 
 bool PolicyMap::IsPolicyExternal(const std::string& policy) {

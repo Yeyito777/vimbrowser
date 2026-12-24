@@ -20,7 +20,6 @@ namespace crash_keys {
 // stripped from its dashes -- in either case this method will strip remaining
 // dashes before setting the crash key).
 void SetMetricsClientIdFromGUID(const std::string& metrics_client_guid);
-void ClearMetricsClientId();
 
 // A function returning true if |flag| is a switch that should be filtered out
 // of crash keys.
@@ -32,9 +31,6 @@ using SwitchFilterFunction = bool (*)(const std::string& flag);
 void CRASH_KEY_EXPORT
 SetSwitchesFromCommandLine(const base::CommandLine& command_line,
                            SwitchFilterFunction skip_filter);
-
-// Clears all the CommandLine-related crash keys.
-void ResetCommandLineForTesting();
 
 // Sets the printer info. `data` should contain no more than 4 strings.
 // Each string might get truncated if necessary.

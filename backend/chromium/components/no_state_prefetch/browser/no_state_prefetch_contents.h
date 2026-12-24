@@ -178,11 +178,6 @@ class NoStatePrefetchContents
 
   std::optional<base::DictValue> GetAsDict() const;
 
-  // This function is not currently called in production since prerendered
-  // contents are never used (only prefetch is supported), but it may be used in
-  // the future: https://crbug.com/1126305
-  void MarkAsUsedForTesting();
-
   bool prefetching_has_been_cancelled() const {
     return prefetching_has_been_cancelled_;
   }

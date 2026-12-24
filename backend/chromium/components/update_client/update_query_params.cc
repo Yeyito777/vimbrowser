@@ -12,7 +12,6 @@
 #include "components/update_client/update_query_params_delegate.h"
 #include "components/version_info/version_info.h"
 
-
 namespace update_client {
 
 namespace {
@@ -105,11 +104,6 @@ std::string_view UpdateQueryParams::GetOS() {
 // static
 std::string_view UpdateQueryParams::GetArch() {
   return kArch;
-}
-
-// static
-std::string UpdateQueryParams::GetProdVersion() {
-  return std::string(version_info::GetVersionNumber());
 }
 
 // static

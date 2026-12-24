@@ -36,17 +36,6 @@ constexpr auto kChineseLocaleMap =
          {"zh-hant-tw", "cmn-Hant-TW"},
          {"zh-tw", "cmn-Hant-TW"}});
 
-constexpr auto kSodaLanguageToBcp47Map =
-    base::MakeFixedFlatMap<std::string_view, std::string_view>({
-        {"cmn-hans-cn", "zh-CN"}, {"cmn-hant-tw", "zh-TW"}, {"da-dk", "da-DK"},
-        {"de-de", "de-DE"},       {"en-us", "en-US"},       {"es-es", "es-ES"},
-        {"fr-fr", "fr-FR"},       {"hi-in", "hi-IN"},       {"id-id", "id-ID"},
-        {"it-it", "it-IT"},       {"ja-jp", "ja-JP"},       {"ko-kr", "ko-KR"},
-        {"nb-no", "nb-NO"},       {"nl-nl", "nl-NL"},       {"pl-pl", "pl-PL"},
-        {"pt-br", "pt-BR"},       {"ru-ru", "ru-RU"},       {"sv-se", "sv-SE"},
-        {"th-th", "th-TH"},       {"tr-tr", "tr-TR"},       {"vi-vn", "vi-VN"},
-    });
-
 }  // namespace
 
 // If `language_name` is Chinese variant, then return the master locale.
@@ -61,28 +50,7 @@ const std::string MaybeMapToChineseLocale(std::string_view language_name) {
   return std::string(language_name);
 }
 
-std::optional<std::string> GetBCP47LanguageCodeFromSodaLanguage(
-    std::string_view soda_language) {
-  auto it = kSodaLanguageToBcp47Map.find(base::ToLowerASCII(soda_language));
-  if (it != kSodaLanguageToBcp47Map.end()) {
-    return std::string(it->second);
-  }
-  return std::nullopt;
-}
-
 const char kUsEnglishLocale[] = "en-US";
-
-const char kEnglishLocaleNoCountry[] = "en";
-const char kChineseLocaleNoCountry[] = "cmn";
-
-const char kSodaBinaryInstallationResult[] =
-    "SodaInstaller.BinaryInstallationResult";
-
-const char kSodaBinaryInstallationSuccessTimeTaken[] =
-    "SodaInstaller.BinaryInstallationSuccessTime";
-
-const char kSodaBinaryInstallationFailureTimeTaken[] =
-    "SodaInstaller.BinaryInstallationFailureTime";
 
 constexpr base::FilePath::CharType kSodaBinaryRelativePath[] =
     FILE_PATH_LITERAL("SODAFiles/libsoda.so");
@@ -98,9 +66,6 @@ constexpr base::FilePath::CharType kSodaInstallationRelativePath[] =
 
 constexpr base::FilePath::CharType kSodaLanguagePacksRelativePath[] =
     FILE_PATH_LITERAL("SODALanguagePacks");
-
-constexpr base::FilePath::CharType kSodaLanguagePackDirectoryRelativePath[] =
-    FILE_PATH_LITERAL("SODAModels");
 
 const base::FilePath GetSodaDirectory() {
   base::FilePath components_dir;
@@ -129,24 +94,6 @@ const base::FilePath GetSodaTestResourcesDirectory() {
   return test_data_root.empty()
              ? base::FilePath()
              : test_data_root.Append(kSodaTestResourcesRelativePath);
-}
-
-const base::FilePath GetLatestSodaLanguagePackDirectory(
-    std::string_view language) {
-  base::FileEnumerator enumerator(
-      GetSodaLanguagePacksDirectory().AppendASCII(language), false,
-      base::FileEnumerator::DIRECTORIES);
-
-  // Use the lexographical order of the directory names to determine the latest
-  // version. This mirrors the logic in the component updater.
-  base::FilePath latest_version_dir;
-  for (base::FilePath version_dir = enumerator.Next(); !version_dir.empty();
-       version_dir = enumerator.Next()) {
-    latest_version_dir =
-        latest_version_dir < version_dir ? version_dir : latest_version_dir;
-  }
-
-  return latest_version_dir.Append(kSodaLanguagePackDirectoryRelativePath);
 }
 
 const base::FilePath GetLatestSodaDirectory() {
@@ -200,51 +147,6 @@ std::optional<SodaLanguagePackComponentConfig> GetLanguageComponentConfig(
   return std::nullopt;
 }
 
-std::optional<SodaLanguagePackComponentConfig>
-GetLanguageComponentConfigMatchingLanguageSubtag(
-    std::string_view language_name) {
-  // Use full locale to get Chinese variant config.
-  auto locale = MaybeMapToChineseLocale(language_name);
-  if (locale.substr(0, 3) == kChineseLocaleNoCountry) {
-    return GetLanguageComponentConfig(locale);
-  }
-
-  for (const SodaLanguagePackComponentConfig& config :
-       kLanguageComponentConfigs) {
-    if (l10n_util::GetLanguage(base::ToLowerASCII(config.language_name)) ==
-        l10n_util::GetLanguage(base::ToLowerASCII(language_name))) {
-      return config;
-    }
-  }
-
-  return std::nullopt;
-}
-
-LanguageCode GetLanguageCodeByComponentId(std::string_view component_id) {
-  for (const SodaLanguagePackComponentConfig& config :
-       kLanguageComponentConfigs) {
-    if (crx_file::id_util::GenerateIdFromHash(config.public_key_sha) ==
-        component_id) {
-      return config.language_code;
-    }
-  }
-
-  return LanguageCode::kNone;
-}
-
-std::string GetLanguageName(LanguageCode language_code) {
-  std::string language_name;
-  if (language_code != LanguageCode::kNone) {
-    std::optional<SodaLanguagePackComponentConfig> language_config =
-        GetLanguageComponentConfig(language_code);
-    if (language_config.has_value()) {
-      language_name = language_config.value().language_name;
-    }
-  }
-
-  return language_name;
-}
-
 LanguageCode GetLanguageCode(std::string_view language_name) {
   std::optional<SodaLanguagePackComponentConfig> language_config =
       GetLanguageComponentConfig(language_name);
@@ -252,83 +154,6 @@ LanguageCode GetLanguageCode(std::string_view language_name) {
     return language_config.value().language_code;
   }
   return LanguageCode::kNone;
-}
-
-const std::u16string GetLanguageDisplayName(std::string_view language_name,
-                                            std::string_view display_locale) {
-  if (language_name.substr(0, 3) == kChineseLocaleNoCountry) {
-    return l10n_util::GetDisplayNameForLocale(language_name.substr(0, 8),
-                                              display_locale, true);
-
-  } else {
-    return l10n_util::GetDisplayNameForLocaleWithoutCountry(
-        language_name, display_locale, true);
-  }
-}
-
-const std::string GetInstallationSuccessTimeMetricForLanguagePack(
-    const LanguageCode& language_code) {
-  auto config = GetLanguageComponentConfig(language_code);
-  DCHECK(config && !config->language_name.empty());
-  return GetInstallationSuccessTimeMetricForLanguage(config->language_name);
-}
-const std::string GetInstallationSuccessTimeMetricForLanguage(
-    std::string_view language) {
-  return base::StrCat(
-      {"SodaInstaller.Language.", language, ".InstallationSuccessTime"});
-}
-
-const std::string GetInstallationFailureTimeMetricForLanguagePack(
-    const LanguageCode& language_code) {
-  auto config = GetLanguageComponentConfig(language_code);
-  DCHECK(config && !config->language_name.empty());
-  return GetInstallationFailureTimeMetricForLanguage(config->language_name);
-}
-
-const std::string GetInstallationFailureTimeMetricForLanguage(
-    std::string_view language) {
-  return base::StrCat(
-      {"SodaInstaller.Language.", language, ".InstallationFailureTime"});
-}
-
-const std::string GetInstallationResultMetricForLanguagePack(
-    const LanguageCode& language_code) {
-  auto config = GetLanguageComponentConfig(language_code);
-  DCHECK(config && !config->language_name.empty());
-  return speech::GetInstallationResultMetricForLanguage(config->language_name);
-}
-
-const std::string GetInstallationResultMetricForLanguage(
-    std::string_view language) {
-  return base::StrCat(
-      {"SodaInstaller.Language.", language, ".InstallationResult"});
-}
-
-std::string_view GetDefaultLiveCaptionLanguage(
-    std::string_view application_locale,
-    PrefService* profile_prefs) {
-  std::optional<SodaLanguagePackComponentConfig> application_locale_config =
-      GetLanguageComponentConfigMatchingLanguageSubtag(application_locale);
-
-  if (application_locale_config.has_value() &&
-      application_locale_config.value().language_code != LanguageCode::kNone) {
-    return application_locale_config.value().language_name;
-  }
-
-  std::string accept_languages_pref =
-      profile_prefs->GetString(language::prefs::kAcceptLanguages);
-  for (std::string language :
-       base::SplitString(accept_languages_pref, ",", base::TRIM_WHITESPACE,
-                         base::SPLIT_WANT_NONEMPTY)) {
-    std::optional<SodaLanguagePackComponentConfig> config =
-        GetLanguageComponentConfigMatchingLanguageSubtag(language);
-    if (config.has_value() &&
-        config.value().language_code != LanguageCode::kNone) {
-      return config.value().language_name;
-    }
-  }
-
-  return kUsEnglishLocale;
 }
 
 }  // namespace speech

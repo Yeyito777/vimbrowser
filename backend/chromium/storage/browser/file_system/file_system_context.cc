@@ -28,7 +28,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/receiver.h"
-#include "storage/browser/file_system/file_permission_policy.h"
 #include "storage/browser/file_system/file_stream_reader.h"
 #include "storage/browser/file_system/file_stream_writer.h"
 #include "storage/browser/file_system/file_system_file_util.h"
@@ -401,50 +400,6 @@ void FileSystemContext::ResolveURL(const FileSystemURL& url,
       url, OPEN_FILE_SYSTEM_FAIL_IF_NONEXISTENT,
       base::BindOnce(&FileSystemContext::DidOpenFileSystemForResolveURL, this,
                      url, std::move(callback)));
-}
-
-void FileSystemContext::DeleteFileSystem(const blink::StorageKey& storage_key,
-                                         FileSystemType type,
-                                         StatusCallback callback) {
-  DCHECK(io_task_runner_->RunsTasksInCurrentSequence());
-  DCHECK(!storage_key.origin().opaque());
-  DCHECK(!callback.is_null());
-
-  FileSystemBackend* backend = GetFileSystemBackend(type);
-  if (!backend) {
-    std::move(callback).Run(base::File::FILE_ERROR_SECURITY);
-    return;
-  }
-  if (!backend->GetQuotaUtil()) {
-    std::move(callback).Run(base::File::FILE_ERROR_INVALID_OPERATION);
-    return;
-  }
-
-  quota_manager_proxy()->UpdateOrCreateBucket(
-      BucketInitParams::ForDefaultBucket(storage_key), io_task_runner_.get(),
-      base::BindOnce(&FileSystemContext::OnGetBucketForDeleteFileSystem,
-                     weak_factory_.GetWeakPtr(), type, std::move(callback)));
-}
-
-void FileSystemContext::OnGetBucketForDeleteFileSystem(
-    FileSystemType type,
-    StatusCallback callback,
-    QuotaErrorOr<BucketInfo> result) {
-  if (!result.has_value()) {
-    std::move(callback).Run(base::File::FILE_ERROR_FAILED);
-    return;
-  }
-
-  FileSystemBackend* backend = GetFileSystemBackend(type);
-  default_file_task_runner()->PostTaskAndReplyWithResult(
-      FROM_HERE,
-      // It is safe to pass Unretained(quota_util) since context owns it.
-      base::BindOnce(&FileSystemQuotaUtil::DeleteBucketDataOnFileTaskRunner,
-                     base::Unretained(backend->GetQuotaUtil()),
-                     base::RetainedRef(this),
-                     base::Unretained(quota_manager_proxy().get()),
-                     result->ToBucketLocator(), type),
-      std::move(callback));
 }
 
 std::unique_ptr<FileStreamReader> FileSystemContext::CreateFileStreamReader(

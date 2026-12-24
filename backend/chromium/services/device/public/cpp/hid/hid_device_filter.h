@@ -18,14 +18,10 @@ class HidDeviceFilter {
   ~HidDeviceFilter();
 
   void SetVendorId(uint16_t vendor_id);
-  void SetProductId(uint16_t product_id);
   void SetUsagePage(uint16_t usage_page);
   void SetUsage(uint16_t usage);
 
   bool Matches(const mojom::HidDeviceInfo& device_info) const;
-
-  static bool MatchesAny(const mojom::HidDeviceInfo& device_info,
-                         const std::vector<HidDeviceFilter>& filters);
 
  private:
   uint16_t vendor_id_;

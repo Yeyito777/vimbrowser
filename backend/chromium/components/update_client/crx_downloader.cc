@@ -55,15 +55,6 @@ CrxDownloader::download_metrics() const {
   return retval;
 }
 
-base::OnceClosure CrxDownloader::StartDownloadFromUrl(
-    const GURL& url,
-    const std::string& expected_hash,
-    DownloadCallback download_callback) {
-  std::vector<GURL> urls;
-  urls.push_back(url);
-  return StartDownload(urls, expected_hash, std::move(download_callback));
-}
-
 base::OnceClosure CrxDownloader::StartDownload(
     const std::vector<GURL>& urls,
     const std::string& expected_hash,

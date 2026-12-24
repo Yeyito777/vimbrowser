@@ -50,7 +50,6 @@ class LocationProviderManager : public LocationProvider {
   ~LocationProviderManager() override;
 
   static GURL DefaultNetworkProviderURL();
-  bool HasPermissionBeenGrantedForTest() const;
 
   // LocationProvider implementation.
   void SetUpdateCallback(
@@ -86,7 +85,6 @@ class LocationProviderManager : public LocationProvider {
   // Gets called when a provider has a new position.
   void OnLocationUpdate(const LocationProvider* provider,
                         mojom::GeopositionResultPtr new_result);
-
 
   const CustomLocationProviderCallback custom_location_provider_getter_;
 

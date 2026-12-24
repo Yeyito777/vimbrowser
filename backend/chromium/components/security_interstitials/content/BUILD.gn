@@ -12,7 +12,6 @@ static_library("security_interstitial_page") {
     "blocked_interception_blocking_page.h",
     "captive_portal_blocking_page.cc",
     "captive_portal_blocking_page.h",
-    "captive_portal_helper.h",
     "common_name_mismatch_handler.cc",
     "common_name_mismatch_handler.h",
     "connection_help_ui.cc",

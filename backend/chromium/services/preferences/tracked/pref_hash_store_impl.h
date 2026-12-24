@@ -14,16 +14,6 @@
 // HashStoreContents.
 class PrefHashStoreImpl : public PrefHashStore {
  public:
-  enum StoreVersion {
-    // No hashes have been stored in this PrefHashStore yet.
-    VERSION_UNINITIALIZED = 0,
-    // The hashes in this PrefHashStore were stored before the introduction
-    // of a version number and should be re-initialized.
-    VERSION_PRE_MIGRATION = 1,
-    // The hashes in this PrefHashStore were stored using the latest algorithm.
-    VERSION_LATEST = 2,
-  };
-
   using PrefHashStore::BeginTransaction;
 
   // Constructs a PrefHashStoreImpl that calculates hashes using

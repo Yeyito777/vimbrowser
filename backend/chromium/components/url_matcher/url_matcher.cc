@@ -884,20 +884,6 @@ void URLMatcher::AddConditionSets(
   UpdateInternalDatastructures();
 }
 
-void URLMatcher::RemoveConditionSets(
-    const std::vector<base::MatcherStringPattern::ID>& condition_set_ids) {
-  for (auto id : condition_set_ids) {
-    DCHECK(url_matcher_condition_sets_.find(id) !=
-           url_matcher_condition_sets_.end());
-    url_matcher_condition_sets_.erase(id);
-  }
-  UpdateInternalDatastructures();
-}
-
-void URLMatcher::ClearUnusedConditionSets() {
-  UpdateConditionFactory();
-}
-
 std::set<base::MatcherStringPattern::ID> URLMatcher::MatchURL(
     const GURL& url) const {
   // Find all IDs of MatcherStringPatterns that match |url|.

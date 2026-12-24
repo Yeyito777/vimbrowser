@@ -65,10 +65,6 @@ class BookmarkClientBase : public bookmarks::BookmarkClient {
   const bookmarks::BookmarkNode* GetSuggestedSaveLocation(
       const GURL& url) override;
 
-  // Allow features to suggest a location to save to. Features should retain
-  // ownership of their respective providers.
-  void AddSuggestedSaveLocationProvider(
-      SuggestedSaveLocationProvider* suggestion_provider);
   void RemoveSuggestedSaveLocationProvider(
       SuggestedSaveLocationProvider* suggestion_provider);
 

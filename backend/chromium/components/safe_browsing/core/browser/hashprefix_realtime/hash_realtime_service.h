@@ -132,8 +132,6 @@ class HashRealTimeService : public KeyedService {
   FRIEND_TEST_ALL_PREFIXES(HashRealTimeServiceTest,
                            TestLookupFailure_OhttpClientDestructedEarly);
 
-  constexpr static int kLeastSeverity = std::numeric_limits<int>::max();
-
   // These values are persisted to logs. Entries should not be renumbered and
   // numeric values should never be reused.
   enum class OperationOutcome {
@@ -188,12 +186,8 @@ class HashRealTimeService : public KeyedService {
                         OperationOutcome operation_outcome);
 
    private:
-    // Used to assert that |CompleteLookup| is only called once.
-    bool is_call_complete_ = false;
     // The callback provided by the lookup initiator.
     HPRTLookupResponseCallback response_callback_;
-    // Task runner to be used for |response_callback_|.
-    scoped_refptr<base::SequencedTaskRunner> response_callback_task_runner_;
   };
 
   // Helper function for |StartLookup|. Starts the lookup for |url| and calls
@@ -352,9 +346,6 @@ class HashRealTimeService : public KeyedService {
 
   // Unowned object used for getting and storing cache entries.
   raw_ptr<VerdictCacheManager, DanglingUntriaged> cache_manager_;
-
-  // Unowned object used for getting OHTTP key.
-  raw_ptr<OhttpKeyService> ohttp_key_service_;
 
   // Helper object that manages backoff state.
   std::unique_ptr<BackoffOperator> backoff_operator_;

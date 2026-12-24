@@ -97,15 +97,7 @@ class TabModalDialogManager
 
   ~TabModalDialogManager() override;
 
-  void BrowserActiveStateChanged();
-  void CloseDialogWithReason(DismissalCause reason);
-
-  void SetDialogShownCallbackForTesting(base::OnceClosure callback);
-  bool IsShowingDialogForTesting() const;
-  void ClickDialogButtonForTesting(bool accept,
-                                   const std::u16string& user_input);
   using DialogDismissedCallback = base::OnceCallback<void(DismissalCause)>;
-  void SetDialogDismissedCallbackForTesting(DialogDismissedCallback callback);
 
   // JavaScriptDialogManager:
   void RunJavaScriptDialog(content::WebContents* web_contents,

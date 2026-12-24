@@ -96,14 +96,6 @@ struct COMPONENT_EXPORT(STORAGE_BROWSER) BlobStorageLimits {
   uint64_t override_file_transport_min_size = 0ull;
 };
 
-enum class IPCBlobItemRequestStrategy {
-  UNKNOWN = 0,
-  IPC,
-  SHARED_MEMORY,
-  FILE,
-  LAST = FILE
-};
-
 // Used by BlobURLStoreImpl when determining how to validate Blob URLs received
 // from the renderer over Mojo.
 // TODO(crbug.com/40051700): Once fixed, remove this.

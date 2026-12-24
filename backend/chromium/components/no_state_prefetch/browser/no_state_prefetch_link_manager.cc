@@ -157,11 +157,6 @@ bool NoStatePrefetchLinkManager::IsEmpty() const {
   return triggers_.empty();
 }
 
-bool NoStatePrefetchLinkManager::TriggerIsRunningForTesting(
-    LinkTrigger* trigger) const {
-  return trigger->handle.get() != nullptr;
-}
-
 size_t NoStatePrefetchLinkManager::CountRunningTriggers() const {
   return std::ranges::count_if(
       triggers_, [](const std::unique_ptr<LinkTrigger>& trigger) {

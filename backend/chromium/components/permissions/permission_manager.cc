@@ -196,11 +196,6 @@ void PermissionManager::OnEmbargoStarted(const GURL& origin,
                       ContentSettingsTypeSet(content_setting));
 }
 
-PermissionContextBase* PermissionManager::GetPermissionContextForTesting(
-    ContentSettingsType type) {
-  return GetPermissionContext(type);
-}
-
 PermissionContextBase* PermissionManager::GetPermissionContext(
     ContentSettingsType type) {
   const auto& it = permission_contexts_.find(type);

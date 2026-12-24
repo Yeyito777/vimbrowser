@@ -281,23 +281,6 @@ FrameNode::NodeSetView<FrameNodeImpl*> FrameNodeImpl::child_frame_nodes()
   return NodeSetView<FrameNodeImpl*>(child_frame_nodes_);
 }
 
-FrameNode::NodeSetView<PageNodeImpl*> FrameNodeImpl::opened_page_nodes() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return NodeSetView<PageNodeImpl*>(opened_page_nodes_);
-}
-
-FrameNode::NodeSetView<PageNodeImpl*> FrameNodeImpl::embedded_page_nodes()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return NodeSetView<PageNodeImpl*>(embedded_page_nodes_);
-}
-
-FrameNode::NodeSetView<WorkerNodeImpl*> FrameNodeImpl::child_worker_nodes()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return NodeSetView<WorkerNodeImpl*>(child_worker_nodes_);
-}
-
 // static
 void FrameNodeImpl::UpdateCurrentFrame(FrameNodeImpl* previous_frame_node,
                                        FrameNodeImpl* current_frame_node,
@@ -513,10 +496,6 @@ void FrameNodeImpl::RemoveEmbeddedPage(base::PassKey<PageNodeImpl>,
   DCHECK_EQ(1u, removed);
 }
 
-bool FrameNodeImpl::IsDocumentCoordinationUnitBoundForTesting() const {
-  return receiver_.is_bound();
-}
-
 const FrameNode* FrameNodeImpl::GetParentFrameNode() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return graph()->NodeEdgesArePublic(this) ? parent_frame_node() : nullptr;
@@ -691,14 +670,6 @@ void FrameNodeImpl::SeverPageRelationshipsAndMaybeReparent() {
   DCHECK(embedded_page_nodes_.empty());
 }
 
-FrameNodeImpl* FrameNodeImpl::GetFrameTreeRoot() const {
-  FrameNodeImpl* root = const_cast<FrameNodeImpl*>(this);
-  while (root->parent_frame_node())
-    root = parent_frame_node();
-  DCHECK_NE(nullptr, root);
-  return root;
-}
-
 bool FrameNodeImpl::HasFrameNodeInAncestors(FrameNodeImpl* frame_node) const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (parent_frame_node_ == frame_node ||
@@ -717,11 +688,6 @@ bool FrameNodeImpl::HasFrameNodeInDescendants(FrameNodeImpl* frame_node) const {
     }
   }
   return false;
-}
-
-bool FrameNodeImpl::HasFrameNodeInTree(FrameNodeImpl* frame_node) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return GetFrameTreeRoot() == frame_node->GetFrameTreeRoot();
 }
 
 bool FrameNodeImpl::SetIsCurrent(bool is_current) {

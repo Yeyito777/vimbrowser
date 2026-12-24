@@ -15,13 +15,7 @@
 #include "base/task/thread_pool.h"
 #include "components/server_certificate_database/server_certificate_database.h"
 
-
 namespace net {
-
-namespace {
-
-
-}  // namespace
 
 ServerCertificateDatabaseService::ServerCertificateDatabaseService(
     base::FilePath profile_path)
@@ -37,17 +31,6 @@ ServerCertificateDatabaseService::ServerCertificateDatabaseService(
 
 ServerCertificateDatabaseService::~ServerCertificateDatabaseService() = default;
 
-void ServerCertificateDatabaseService::AddOrUpdateUserCertificates(
-    std::vector<net::ServerCertificateDatabase::CertInformation> cert_infos,
-    base::OnceCallback<void(bool)> callback) {
-  server_cert_database_
-      .AsyncCall(&net::ServerCertificateDatabase::InsertOrUpdateCerts)
-      .WithArgs(std::move(cert_infos))
-      .Then(base::BindOnce(
-          &ServerCertificateDatabaseService::HandleModificationResult,
-          weak_factory_.GetWeakPtr(), std::move(callback)));
-}
-
 void ServerCertificateDatabaseService::GetAllCertificates(
     base::OnceCallback<
         void(std::vector<net::ServerCertificateDatabase::CertInformation>)>
@@ -58,17 +41,9 @@ void ServerCertificateDatabaseService::GetAllCertificates(
       .Then(std::move(callback));
 }
 
-
 void ServerCertificateDatabaseService::PostTaskWithDatabase(
     base::OnceCallback<void(net::ServerCertificateDatabase*)> callback) {
   server_cert_database_.PostTaskWithThisObject(std::move(callback));
-}
-
-void ServerCertificateDatabaseService::GetCertificatesCount(
-    base::OnceCallback<void(uint32_t)> callback) {
-  server_cert_database_
-      .AsyncCall(&net::ServerCertificateDatabase::RetrieveCertificatesCount)
-      .Then(std::move(callback));
 }
 
 void ServerCertificateDatabaseService::DeleteCertificate(
@@ -95,6 +70,5 @@ void ServerCertificateDatabaseService::HandleModificationResult(
     observers_.Notify();
   }
 }
-
 
 }  // namespace net

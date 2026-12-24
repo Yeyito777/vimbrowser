@@ -44,12 +44,6 @@ void WebCacheManager::ClearCache() {
   ClearRendererCache(INSTANTLY);
 }
 
-void WebCacheManager::ClearCacheOnNavigation() {
-  // Tell each renderer process to clear the cache when a tab is reloaded or
-  // the user navigates to a new website.
-  ClearRendererCache(ON_NAVIGATION);
-}
-
 void WebCacheManager::OnRenderProcessHostCreated(
     content::RenderProcessHost* process_host) {
   // If the host is reused after the process exited, it is possible to get a

@@ -23,7 +23,6 @@
 #include "services/device/wake_lock/wake_lock_provider.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
-
 namespace device {
 
 DeviceServiceParams::DeviceServiceParams() = default;
@@ -61,12 +60,6 @@ void DeviceService::AddReceiver(
   receivers_.Add(this, std::move(receiver));
 }
 
-void DeviceService::SetSensorProviderImplForTesting(
-    std::unique_ptr<SensorProviderImpl> sensor_provider) {
-  CHECK(!sensor_provider_);
-  sensor_provider_ = std::move(sensor_provider);
-}
-
 void DeviceService::BindHidManager(
     mojo::PendingReceiver<mojom::HidManager> receiver) {
   // vimbrowser: no page reaches this (WebHID is gone); NintendoDataFetcher does.
@@ -75,7 +68,6 @@ void DeviceService::BindHidManager(
   }
   hid_manager_->AddReceiver(std::move(receiver));
 }
-
 
 #if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(USE_UDEV)
 void DeviceService::BindInputDeviceManager(
@@ -137,7 +129,5 @@ void DeviceService::BindWakeLockProvider(
     mojo::PendingReceiver<mojom::WakeLockProvider> receiver) {
   wake_lock_provider_.AddBinding(std::move(receiver));
 }
-
-
 
 }  // namespace device

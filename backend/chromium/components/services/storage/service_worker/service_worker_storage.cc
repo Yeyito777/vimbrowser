@@ -167,12 +167,6 @@ ServiceWorkerStorage::StorageSharedBuffer::TakeFindRegistrationResult(
   return !result.empty() ? std::move(result.mapped()) : nullptr;
 }
 
-void OverrideMaxServiceWorkerScopeUrlCountForTesting(  // IN-TEST
-    std::optional<size_t> max_count) {
-  g_override_max_service_worker_scope_url_count_for_testing =
-      std::move(max_count);
-}
-
 ServiceWorkerStorage::InitialData::InitialData()
     : next_registration_id(blink::mojom::kInvalidServiceWorkerRegistrationId),
       next_version_id(blink::mojom::kInvalidServiceWorkerVersionId),

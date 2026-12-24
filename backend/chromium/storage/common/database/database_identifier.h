@@ -36,11 +36,6 @@ url::Origin GetOriginFromIdentifier(const std::string& identifier);
 // TODO(jsbell): Remove use of the GURL variants.
 COMPONENT_EXPORT(STORAGE_COMMON)
 std::string GetIdentifierFromOrigin(const GURL& origin);
-COMPONENT_EXPORT(STORAGE_COMMON)
-GURL GetOriginURLFromIdentifier(const std::string& identifier);
-
-COMPONENT_EXPORT(STORAGE_COMMON)
-bool IsValidOriginIdentifier(const std::string& identifier);
 
 }  // namespace storage
 

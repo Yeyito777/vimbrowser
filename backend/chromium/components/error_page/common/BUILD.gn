@@ -4,7 +4,6 @@
 
 static_library("common") {
   sources = [
-    "alt_game_image_data.h",
     "alt_game_images.cc",
     "alt_game_images.h",
     "error.cc",

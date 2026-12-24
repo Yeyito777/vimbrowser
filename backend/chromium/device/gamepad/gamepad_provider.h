@@ -21,7 +21,6 @@
 #include "device/gamepad/gamepad_export.h"
 #include "device/gamepad/gamepad_pad_state_provider.h"
 #include "device/gamepad/gamepad_shared_buffer.h"
-#include "device/gamepad/normalization.h"
 #include "device/gamepad/public/cpp/gamepads.h"
 #include "device/gamepad/public/mojom/gamepad.mojom.h"
 #include "mojo/public/cpp/system/buffer.h"
@@ -87,9 +86,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadProvider
   // Add a gamepad data fetcher. Takes ownership of |fetcher|.
   void AddGamepadDataFetcher(std::unique_ptr<GamepadDataFetcher> fetcher);
 
-  // Remove gamepad data fetchers with the given source.
-  void RemoveSourceGamepadDataFetcher(GamepadSource source);
-
   void SetSanitizationEnabled(bool sanitize) { sanitize_ = sanitize; }
 
  private:
@@ -98,7 +94,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadProvider
   // Method for setting up the platform-specific data fetcher. Takes ownership
   // of |fetcher|.
   void DoAddGamepadDataFetcher(std::unique_ptr<GamepadDataFetcher> fetcher);
-  void DoRemoveSourceGamepadDataFetcher(GamepadSource source);
 
   GamepadDataFetcher* GetSourceGamepadDataFetcher(GamepadSource source);
 

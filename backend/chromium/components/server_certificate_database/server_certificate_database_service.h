@@ -14,12 +14,10 @@
 #include "components/keyed_service/core/keyed_service.h"
 #include "components/server_certificate_database/server_certificate_database.h"
 
-
 class PrefRegistrySimple;
 class PrefService;
 
 namespace net {
-
 
 // KeyedService that loads and provides policies around usage of Certificates
 // for TLS.
@@ -41,11 +39,6 @@ class ServerCertificateDatabaseService : public KeyedService {
   // Register a callback to be run every time the database is changed.
   base::CallbackListSubscription AddObserver(base::RepeatingClosure callback);
 
-  // Add or update user settings with the included certificates.
-  void AddOrUpdateUserCertificates(
-      std::vector<net::ServerCertificateDatabase::CertInformation> cert_infos,
-      base::OnceCallback<void(bool)> callback);
-
   // Read all certificates from the database.
   void GetAllCertificates(GetCertificatesCallback callback);
 
@@ -61,11 +54,8 @@ class ServerCertificateDatabaseService : public KeyedService {
   void PostTaskWithDatabase(
       base::OnceCallback<void(net::ServerCertificateDatabase*)> callback);
 
-  void GetCertificatesCount(base::OnceCallback<void(uint32_t)> callback);
-
   void DeleteCertificate(const std::string& sha256hash_hex,
                          base::OnceCallback<void(bool)> callback);
-
 
   base::WeakPtr<ServerCertificateDatabaseService> GetWeakPtr() {
     return weak_factory_.GetWeakPtr();
@@ -74,7 +64,6 @@ class ServerCertificateDatabaseService : public KeyedService {
  private:
   void HandleModificationResult(base::OnceCallback<void(bool)> callback,
                                 bool success);
-
 
   const base::FilePath profile_path_;
 

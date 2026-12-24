@@ -30,7 +30,6 @@
 #include "net/ssl/ssl_info.h"
 #include "ui/base/l10n/l10n_util.h"
 
-
 // static
 const void* const CaptivePortalBlockingPage::kTypeForTesting =
     &CaptivePortalBlockingPage::kTypeForTesting;
@@ -61,14 +60,6 @@ CaptivePortalBlockingPage::~CaptivePortalBlockingPage() = default;
 
 const void* CaptivePortalBlockingPage::GetTypeForTesting() {
   return CaptivePortalBlockingPage::kTypeForTesting;
-}
-
-void CaptivePortalBlockingPage::OverrideWifiInfoForTesting(
-    bool is_wifi_connection,
-    const std::string& wifi_ssid) {
-  is_wifi_info_overridden_for_testing_ = true;
-  is_wifi_connection_for_testing_ = is_wifi_connection;
-  wifi_ssid_for_testing_ = wifi_ssid;
 }
 
 bool CaptivePortalBlockingPage::IsWifiConnection() const {

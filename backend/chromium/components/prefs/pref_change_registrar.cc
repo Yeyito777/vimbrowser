@@ -66,14 +66,6 @@ void PrefChangeRegistrar::Add(std::string_view path,
   observers_.insert_or_assign(path, std::move(obs));
 }
 
-void PrefChangeRegistrar::AddMultiple(
-    const std::initializer_list<std::string_view>& paths,
-    base::RepeatingClosure obs) {
-  for (std::string_view path : paths) {
-    Add(path, obs);
-  }
-}
-
 void PrefChangeRegistrar::Remove(std::string_view path) {
   DCHECK(IsObserved(path));
 

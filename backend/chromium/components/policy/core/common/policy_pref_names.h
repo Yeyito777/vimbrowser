@@ -61,37 +61,11 @@ inline constexpr char kFeedbackSurveysEnabled[] =
 inline constexpr char kSafeSitesFilterBehavior[] =
     "policy.safe_sites_filter_behavior";
 
-// A list of system features to be disabled (see policy
-// "SystemFeaturesDisableList").
-inline constexpr char kSystemFeaturesDisableList[] =
-    "policy.system_features_disable_list";
-
-// Enum specifying the user experience of disabled features.
-// See the SystemFeaturesDisableMode policy for details.
-inline constexpr char kSystemFeaturesDisableMode[] =
-    "policy.system_features_disable_mode";
-
 // Blocks access to the listed host patterns.
 inline constexpr char kUrlBlocklist[] = "policy.url_blocklist";
 
 // Allows access to the listed host patterns, as exceptions to the blacklist.
 inline constexpr char kUrlAllowlist[] = "policy.url_allowlist";
-
-// Integer that sets the minimal limit on the data size in the clipboard to be
-// checked against Data Leak Prevention rules.
-inline constexpr char kDlpClipboardCheckSizeLimit[] =
-    "policy.dlp_clipboard_check_size_limit";
-
-// Boolean policy preference to enable reporting of data leak prevention events.
-inline constexpr char kDlpReportingEnabled[] = "policy.dlp_reporting_enabled";
-
-// A list of Data leak prevention rules.
-inline constexpr char kDlpRulesList[] = "policy.dlp_rules_list";
-
-// A boolean value that can be used to disable native window occlusion
-// calculation, even if the Finch feature is enabled.
-inline constexpr char kNativeWindowOcclusionEnabled[] =
-    "policy.native_window_occlusion_enabled";
 
 // Boolean policy preference for force enabling or disabling the
 // IntensiveWakeUpThrottling web feature. Only applied if the policy is managed.
@@ -122,20 +96,6 @@ inline constexpr char kIncognitoModeAvailability[] =
 inline constexpr char kStandardizedBrowserZoomEnabled[] =
     "policy.standardized_browser_zoom_enabled";
 
-// Boolean indicating if the user has permanently dismissed the promotion
-// banner on the chrome://policy page. If it's true, it means the user
-// has clicked the "dismiss" button and has the banner turned off, if the
-// value is false, the user has taken no action to turn off the banner.
-inline constexpr char kHasDismissedPolicyPagePromotionBanner[] =
-    "has_dismissed_policy_page_promotion_banner";
-
-// Boolean indicating if the user has permanently dismissed the promotion
-// banner on the chrome://management page. If it's true, it means the user
-// has clicked the "dismiss" button and has the banner turned off, if the
-// value is false, the user has taken no action to turn off the banner.
-inline constexpr char kHasDismissedManagementPagePromotionBanner[] =
-    "has_dismissed_management_page_promotion_banner";
-
 // A boolean pref indicating whether the new the page with "Cache-Control:
 // no-store" header is allowed to be stored in back/forward cache.
 inline constexpr char
@@ -151,12 +111,6 @@ inline constexpr char kXSLTEnabled[] = "policy.xslt_enabled";
 inline constexpr char kCSSCustomStateDeprecatedSyntaxEnabled[] =
     "policy.css_custom_state_deprecated_syntax_enabled";
 
-// A boolean pref indicating whether the new HTML parser for the <select>
-// element is enabled. When enabled, the HTML parser allows more tags to be used
-// inside <select> instead of removing them.
-inline constexpr char kSelectParserRelaxationEnabled[] =
-    "policy.select_parser_relaxation_enabled";
-
 // Prevents certain types of downloads based on integer value, which corresponds
 // to policy::DownloadRestriction.
 // 0 - No special restrictions (default)
@@ -165,7 +119,6 @@ inline constexpr char kSelectParserRelaxationEnabled[] =
 // 3 - Block all downloads
 // 4 - Block malicious downloads
 inline constexpr char kDownloadRestrictions[] = "download_restrictions";
-
 
 // A boolean value indicating whether the built-in AI APIs are enabled.
 inline constexpr char kBuiltInAIAPIsEnabled[] =

@@ -126,43 +126,6 @@ MetadataEntries Parser::GetMetadata() {
   return metadata_.value_or(MetadataEntries());
 }
 
-// Start Parser testing methods impl:
-MetadataEntries Parser::GetInstalledMetadataForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  return metadata_.value_or(MetadataEntries());
-}
-
-void Parser::ResetStatesForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  metadata_.reset();
-}
-
 // End Parser testing methods impl.
 
-namespace helpers {
-MetadataEntry* AddEntryToMetadata(
-    Metadata& metadata,
-    const std::string& primary_pattern_spec,
-    const std::string& secondary_pattern_spec,
-    const std::string& source,
-    const std::optional<uint32_t>& dtrp,
-    const std::optional<uint32_t>& dtrp_override) {
-  MetadataEntry* me = metadata.add_metadata_entries();
-  me->set_primary_pattern_spec(primary_pattern_spec);
-  me->set_secondary_pattern_spec(secondary_pattern_spec);
-  me->set_source(source);
-  if (dtrp.has_value()) {
-    me->set_dtrp(dtrp.value());
-  }
-  if (dtrp_override.has_value()) {
-    me->set_dtrp_override(dtrp_override.value());
-  }
-
-  DCHECK(Parser::IsValidMetadata(metadata));
-
-  return me;
-}
-}  // namespace helpers
 }  // namespace tpcd::metadata

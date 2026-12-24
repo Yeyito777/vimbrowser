@@ -231,16 +231,6 @@ views::Widget* ShowWebModalDialogViews(
   return widget;
 }
 
-std::unique_ptr<views::Widget> ShowWebModalDialogViewsOwned(
-    views::WidgetDelegate* dialog,
-    content::WebContents* initiator_web_contents,
-    views::Widget::InitParams::Ownership expected_ownership) {
-  views::Widget* widget =
-      ShowWebModalDialogViews(dialog, initiator_web_contents);
-  CHECK_EQ(widget->ownership(), expected_ownership);
-  return base::WrapUnique<views::Widget>(widget);
-}
-
 // TODO(crbug.com/353174863): This currently creates a constrained dialog
 // assumed to be constrained to the initial window hosting `web_contents`. This
 // should be updated to follow `web_contents` as it is moved across windows.
@@ -338,14 +328,6 @@ bool SupportsGlobalScreenCoordinates() {
   return ui::OzonePlatform::GetInstance()
       ->GetPlatformProperties()
       .supports_global_screen_coordinates;
-#endif
-}
-
-bool PlatformClipsChildrenToViewport() {
-#if BUILDFLAG(IS_LINUX)
-  return true;
-#else
-  return false;
 #endif
 }
 

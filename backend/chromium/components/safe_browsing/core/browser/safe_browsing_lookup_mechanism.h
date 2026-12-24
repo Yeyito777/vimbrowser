@@ -113,8 +113,6 @@ class SafeBrowsingLookupMechanism {
   CompleteCheckResultCallback complete_check_callback_;
 
 #if DCHECK_IS_ON()
-  // Used only to validate that StartCheck is called only once.
-  bool has_started_check_ = false;
 #endif
 };
 

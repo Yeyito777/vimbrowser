@@ -28,7 +28,6 @@ inline constexpr uint8_t kCleanupTasksByte = 0x01;
 inline constexpr int64_t kMinSupportedVersion = 1;
 inline constexpr int64_t kCurrentVersion = 1;
 
-inline constexpr int64_t kFirstScopeNumber = 0;
 inline constexpr int64_t kFirstSequenceNumberToWrite =
     std::numeric_limits<int64_t>::max();
 

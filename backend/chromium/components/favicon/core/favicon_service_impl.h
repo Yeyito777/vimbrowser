@@ -19,7 +19,6 @@
 #include "components/favicon/core/favicon_service.h"
 #include "components/favicon_base/favicon_callback.h"
 #include "components/favicon_base/favicon_types.h"
-#include "components/favicon_base/favicon_usage_data.h"
 
 class GURL;
 

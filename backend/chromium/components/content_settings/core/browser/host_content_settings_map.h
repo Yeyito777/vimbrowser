@@ -117,13 +117,6 @@ class HostContentSettingsMap : public content_settings::Observer,
       ContentSettingsType content_type,
       content_settings::SettingInfo* info = nullptr) const;
 
-  // This is the same as GetContentSetting() but ignores providers which are not
-  // user-controllable (e.g. policy and extensions).
-  ContentSetting GetUserModifiableContentSetting(
-      const GURL& primary_url,
-      const GURL& secondary_url,
-      ContentSettingsType content_type) const;
-
   // Same as |GetContentSetting| but returns a variant for either
   // ContentSettings or other more complex permission state. May be called on
   // any thread.
@@ -132,13 +125,6 @@ class HostContentSettingsMap : public content_settings::Observer,
       const GURL& secondary_url,
       ContentSettingsType content_type,
       content_settings::SettingInfo* info = nullptr) const;
-
-  // This is the same as GetPermissionSetting() but ignores providers which are
-  // not user-controllable (e.g. policy and extensions).
-  PermissionSetting GetUserModifiablePermissionSetting(
-      const GURL& primary_url,
-      const GURL& secondary_url,
-      ContentSettingsType content_type) const;
 
   // Returns a single content setting |Value| which applies to the given URLs.
   // If |info| is not NULL, then the |source| field of |info| is set to the
@@ -182,20 +168,6 @@ class HostContentSettingsMap : public content_settings::Observer,
       const GURL& primary_url,
       const GURL& secondary_url,
       ContentSettingsType type);
-
-  // Sets the default setting for a particular content type. This method must
-  // not be invoked on an incognito map.
-  //
-  // This should only be called on the UI thread.
-  void SetDefaultContentSetting(ContentSettingsType content_type,
-                                ContentSetting setting);
-
-  // Sets the permission setting for a particular content type. This method must
-  // not be invoked on an incognito map.
-  //
-  // This should only be called on the UI thread.
-  void SetDefaultPermissionSetting(ContentSettingsType content_type,
-                                   std::optional<PermissionSetting> setting);
 
   // Sets the content |setting| for the given patterns and|content_type|
   // applying any provided |constraints|. Setting the value to
@@ -285,12 +257,6 @@ class HostContentSettingsMap : public content_settings::Observer,
       base::Value value,
       const content_settings::ContentSettingConstraints& constraints = {});
 
-  // Check if a call to SetNarrowestContentSetting would succeed or if it would
-  // fail because of an invalid pattern.
-  bool CanSetNarrowestContentSetting(const GURL& primary_url,
-                                     const GURL& secondary_url,
-                                     ContentSettingsType type) const;
-
   // Checks whether the specified |type| controls a feature that is restricted
   // to secure origins.
   bool IsRestrictedToSecureOrigins(ContentSettingsType type) const;
@@ -312,16 +278,6 @@ class HostContentSettingsMap : public content_settings::Observer,
                           const GURL& secondary_url,
                           ContentSettingsType type,
                           const base::Time time);
-
-  // Reset the last visited time to base::Time().
-  void ResetLastVisitedTime(const ContentSettingsPattern& primary_pattern,
-                            const ContentSettingsPattern& secondary_pattern,
-                            ContentSettingsType type);
-  // Updates the last visited time to a recent coarse timestamp
-  // (week-precision).
-  void UpdateLastVisitedTime(const ContentSettingsPattern& primary_pattern,
-                             const ContentSettingsPattern& secondary_pattern,
-                             ContentSettingsType type);
 
   // Updates the expiration to `lifetime + now()`, if `setting_to_match` is
   // nullopt or if it matches the rule's value. Returns the TimeDelta between
@@ -373,12 +329,6 @@ class HostContentSettingsMap : public content_settings::Observer,
   // Adds/removes an observer for content settings changes.
   void AddObserver(content_settings::Observer* observer);
   void RemoveObserver(content_settings::Observer* observer);
-
-  // Forces a sync of content settings and invokes callback when the sync is
-  // done. Useful for ensuring that NOTIFICATIONS content settings are
-  // up-to-date on Android, where they reflect the state of the corresponding OS
-  // channels and need to be initialized from the OS.
-  void EnsureSettingsUpToDate(base::OnceClosure callback);
 
   // Schedules any pending lossy website settings to be written to disk.
   void FlushLossyWebsiteSettings();

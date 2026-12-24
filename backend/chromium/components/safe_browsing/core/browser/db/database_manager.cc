@@ -25,11 +25,6 @@ SafeBrowsingDatabaseManager::Client::GetWeakPtr() {
 }
 
 base::PassKey<SafeBrowsingDatabaseManager::Client>
-SafeBrowsingDatabaseManager::Client::GetPassKeyForTesting() {
-  return base::PassKey<Client>();
-}
-
-base::PassKey<SafeBrowsingDatabaseManager::Client>
 SafeBrowsingDatabaseManager::Client::GetPassKey() {
   return base::PassKey<Client>();
 }
@@ -51,35 +46,6 @@ bool SafeBrowsingDatabaseManager::CancelApiCheck(Client* client) {
     return true;
   }
   NOTREACHED();
-}
-
-bool SafeBrowsingDatabaseManager::CheckApiBlocklistUrl(const GURL& url,
-                                                       Client* client) {
-  DCHECK(ui_task_runner()->RunsTasksInCurrentSequence());
-
-  // Make sure we can check this url and that the service is enabled.
-  if (!IsDatabaseReady() ||
-      !(url.SchemeIs(url::kHttpScheme) || url.SchemeIs(url::kHttpsScheme))) {
-    return true;
-  }
-
-  // There can only be one in-progress check for the same client at a time.
-  DCHECK(FindClientApiCheck(client) == api_checks_.end());
-
-  std::unique_ptr<SafeBrowsingApiCheck> check(
-      new SafeBrowsingApiCheck(url, client));
-  api_checks_.insert(check.get());
-
-  std::vector<std::string> list_client_states;
-  V4ProtocolManagerUtil::GetListClientStatesFromStoreStateMap(
-      GetStoreStateMap(), &list_client_states);
-
-  v4_get_hash_protocol_manager_->GetFullHashesWithApis(
-      url, list_client_states,
-      base::BindOnce(&SafeBrowsingDatabaseManager::OnThreatMetadataResponse,
-                     base::Unretained(this), std::move(check)));
-
-  return false;
 }
 
 SafeBrowsingDatabaseManager::ApiCheckSet::iterator
@@ -109,22 +75,6 @@ std::unique_ptr<StoreStateMap> SafeBrowsingDatabaseManager::GetStoreStateMap() {
   return store_state_map;
 }
 
-void SafeBrowsingDatabaseManager::OnThreatMetadataResponse(
-    std::unique_ptr<SafeBrowsingApiCheck> check,
-    const ThreatMetadata& md) {
-  DCHECK(ui_task_runner()->RunsTasksInCurrentSequence());
-  DCHECK(check);
-
-  // If the check is not in |api_checks_| then the request was cancelled by the
-  // client.
-  auto it = api_checks_.find(check.get());
-  if (it == api_checks_.end())
-    return;
-
-  check->client()->OnCheckApiBlocklistUrlResult(check->url(), md);
-  api_checks_.erase(it);
-}
-
 void SafeBrowsingDatabaseManager::StartOnUIThread(
     scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory,
     const V4ProtocolConfig& config) {
@@ -149,17 +99,6 @@ void SafeBrowsingDatabaseManager::StopOnUIThread(bool shutdown) {
 
   // This cancels all in-flight GetHash requests.
   v4_get_hash_protocol_manager_.reset();
-}
-
-base::CallbackListSubscription
-SafeBrowsingDatabaseManager::RegisterDatabaseUpdatedCallback(
-    const OnDatabaseUpdated& cb) {
-  return update_complete_callback_list_.Add(cb);
-}
-
-void SafeBrowsingDatabaseManager::NotifyDatabaseUpdateFinished() {
-  DCHECK(ui_task_runner()->RunsTasksInCurrentSequence());
-  update_complete_callback_list_.Notify();
 }
 
 SafeBrowsingDatabaseManager::SafeBrowsingApiCheck::SafeBrowsingApiCheck(

@@ -175,11 +175,6 @@ void HidCollection::AddCollection(
   }
 }
 
-void HidCollection::AddChildForTesting(
-    std::unique_ptr<HidCollection> collection) {
-  children_.push_back(std::move(collection));
-}
-
 void HidCollection::AddReportItem(HidReportDescriptorItem::Tag tag,
                                   uint32_t report_info,
                                   const HidItemStateTable& state) {

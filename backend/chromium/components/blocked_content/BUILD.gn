@@ -4,8 +4,6 @@
 
 source_set("blocked_content") {
   sources = [
-    "list_item_position.cc",
-    "list_item_position.h",
     "popup_blocker.cc",
     "popup_blocker.h",
     "popup_blocker_tab_helper.cc",

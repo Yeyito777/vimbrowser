@@ -111,8 +111,6 @@ class SafeBrowsingDatabaseManager
     // Returns a WeakPtr to this.
     base::WeakPtr<Client> GetWeakPtr();
 
-    static base::PassKey<Client> GetPassKeyForTesting();
-
    private:
     // safe_browsing clients:
     friend class AllowlistCheckerClient;
@@ -159,17 +157,6 @@ class SafeBrowsingDatabaseManager
   // appropriate method on the |client| is called back when the reputation of
   // the resource is known.
   //
-
-  // Checks if the given url has blocklisted APIs. |client| is called
-  // asynchronously with the result when it is ready. Callers should wait for
-  // results before calling this method a second time with the same client. This
-  // method has the same implementation for both the local and remote database
-  // managers since it pings Safe Browsing servers directly without accessing
-  // the database at all.  Returns true if we can synchronously determine that
-  // the url is safe. Otherwise it returns false, and |client| is called
-  // asynchronously with the result when it is ready. This should be called on
-  // the UI thread.
-  virtual bool CheckApiBlocklistUrl(const GURL& url, Client* client);
 
   // Check if the |url| matches any of the full-length hashes from the client-
   // side phishing detection allowlist. The 3-state return value indicates
@@ -283,13 +270,6 @@ class SafeBrowsingDatabaseManager
   // Method to manage getting database updates of the DatabaseManager.
   //
 
-  // Subscribe to receive callbacks when the database is updated, both initially
-  // when it's loaded from disk at startup, and then periodically. These
-  // callbacks will be on the UI thread.
-  using OnDatabaseUpdated = base::RepeatingClosure;
-  base::CallbackListSubscription RegisterDatabaseUpdatedCallback(
-      const OnDatabaseUpdated& cb);
-
   // Called to stop or shutdown operations. All subclasses should override this
   // method and call the base class method at the bottom of it. This should be
   // called on the UI thread.
@@ -346,12 +326,6 @@ class SafeBrowsingDatabaseManager
   FRIEND_TEST_ALL_PREFIXES(SafeBrowsingDatabaseManagerTest,
                            CachedResultsAreEvicted);
 
-  // Called when the SafeBrowsingProtocolManager has received the full hash and
-  // api results for prefixes of the |url| argument in CheckApiBlocklistUrl.
-  // This should be called on the UI thread.
-  void OnThreatMetadataResponse(std::unique_ptr<SafeBrowsingApiCheck> check,
-                                const ThreatMetadata& md);
-
   // SafeBrowsingDatabaseManager passes its |ui_task_runner| construction
   // parameter to its RefCountedDeleteOnSequence base class, which exposes its
   // passed-in task runner as owning_task_runner(). Expose that |ui_task_runner|
@@ -366,16 +340,8 @@ class SafeBrowsingDatabaseManager
   // responsible for deleting them when removing from the set.
   ApiCheckSet api_checks_;
 
-  // Make callbacks about the completion of database update process. This is
-  // currently used by the extension blocklist checker to disable any installed
-  // extensions that have been blocklisted since.
-  void NotifyDatabaseUpdateFinished();
-
   // Created and destroyed via StartOnUIThread/StopOnUIThread.
   std::unique_ptr<V4GetHashProtocolManager> v4_get_hash_protocol_manager_;
-
-  // A list of parties to be notified about database updates.
-  base::RepeatingClosureList update_complete_callback_list_;
 
  private:
   // Returns an iterator to the pending API check with the given |client|.

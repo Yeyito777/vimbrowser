@@ -28,10 +28,6 @@ class PlatformSensorProviderLinux : public PlatformSensorProviderLinuxBase,
 
   base::WeakPtr<PlatformSensorProvider> AsWeakPtr() override;
 
-  // Sets another service provided by tests.
-  void SetSensorDeviceManagerForTesting(
-      std::unique_ptr<SensorDeviceManager> sensor_device_manager);
-
  protected:
   // PlatformSensorProviderLinuxBase overrides:
   void CreateSensorInternal(mojom::SensorType type,

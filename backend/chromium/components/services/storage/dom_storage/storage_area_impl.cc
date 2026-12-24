@@ -200,10 +200,6 @@ void StorageAreaImpl::PurgeMemory() {
   keys_values_map_.clear();
 }
 
-void StorageAreaImpl::SetCacheModeForTesting(CacheMode cache_mode) {
-  SetCacheMode(cache_mode);
-}
-
 void StorageAreaImpl::AddObserver(
     mojo::PendingRemote<blink::mojom::StorageAreaObserver> observer) {
   mojo::Remote<blink::mojom::StorageAreaObserver> observer_remote(

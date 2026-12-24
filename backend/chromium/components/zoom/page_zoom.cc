@@ -58,11 +58,6 @@ std::vector<double> PresetZoomValues(PageZoomValueType value_type,
 namespace zoom {
 
 // static
-std::vector<double> PageZoom::PresetZoomFactors(double custom_factor) {
-  return PresetZoomValues(PAGE_ZOOM_VALUE_TYPE_FACTOR, custom_factor);
-}
-
-// static
 std::vector<double> PageZoom::PresetZoomLevels(double custom_level) {
   return PresetZoomValues(PAGE_ZOOM_VALUE_TYPE_LEVEL, custom_level);
 }

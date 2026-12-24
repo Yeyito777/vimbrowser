@@ -18,10 +18,6 @@
 namespace device {
 
 namespace {
-// Expected values for |version_number| when connected over USB and Bluetooth.
-const uint16_t kDualshock4VersionUsb = 0x0100;
-const uint16_t kDualshock4VersionBluetooth = 0;
-
 // Report IDs.
 constexpr uint8_t kReportId01 = 0x01;
 constexpr uint8_t kReportId05 = 0x05;
@@ -270,19 +266,6 @@ bool Dualshock4Controller::IsDualshock4(GamepadId gamepad_id) {
   return gamepad_id == GamepadId::kSonyProduct05c4 ||
          gamepad_id == GamepadId::kSonyProduct09cc ||
          gamepad_id == GamepadId::kScufProduct7725;
-}
-
-// static
-GamepadBusType Dualshock4Controller::BusTypeFromVersionNumber(
-    uint32_t version_number) {
-  // RawInputDataFetcher on Windows does not distinguish devices by bus type.
-  // Detect the transport in use by inspecting the version number reported by
-  // the device.
-  if (version_number == kDualshock4VersionUsb)
-    return GAMEPAD_BUS_USB;
-  if (version_number == kDualshock4VersionBluetooth)
-    return GAMEPAD_BUS_BLUETOOTH;
-  return GAMEPAD_BUS_UNKNOWN;
 }
 
 void Dualshock4Controller::DoShutdown() {
