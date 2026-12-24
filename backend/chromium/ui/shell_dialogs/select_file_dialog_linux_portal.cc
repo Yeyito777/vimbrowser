@@ -174,6 +174,8 @@ void SelectFileDialogLinuxPortal::OnPortalAvailable(
       return;
     }
 
+    LOG(ERROR) << "Cannot show a file dialog: it needs GTK 3 or the desktop's "
+                  "file chooser portal.";
     if (listener_) {
       listener_->FileSelectionCanceled();
     }
