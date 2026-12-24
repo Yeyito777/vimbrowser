@@ -152,6 +152,8 @@ shell_tests=(
   download
   pdf_load
   form_reload
+  menu
+  tracing
 )
 for name in "${shell_tests[@]}"; do
   shell_test "$name"
@@ -166,6 +168,7 @@ run python3 scripts/test-engine-host.py "$build" --devtools-contexts
 run python3 scripts/test-engine-platform.py "$build" --renderer --prediction --histograms --features forced --crash
 private_display python3 scripts/test-engine-blink.py --browser "$binary" --software-gl --decode-history
 private_display python3 scripts/test-engine-playback.py "$release"
+private_display python3 scripts/test-engine-reports.py "$binary"
 if [[ -n ${VIMBROWSER_SYNC_REFERENCE:-} ]]; then
   shell_test session --upgrade-from "$VIMBROWSER_SYNC_REFERENCE"
   run python3 scripts/test-engine-host.py "$build" --upgrade-from "$VIMBROWSER_SYNC_REFERENCE"
