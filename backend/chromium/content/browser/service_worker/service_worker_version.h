@@ -181,6 +181,7 @@ class CONTENT_EXPORT ServiceWorkerVersion
   };
 
   class Observer {
+   public:
     virtual void OnRunningStateChanged(ServiceWorkerVersion* version) {}
     virtual void OnVersionStateChanged(ServiceWorkerVersion* version) {}
     virtual void OnDevToolsRoutingIdChanged(ServiceWorkerVersion* version) {}
