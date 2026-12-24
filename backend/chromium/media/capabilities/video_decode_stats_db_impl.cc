@@ -17,15 +17,12 @@
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/sequence_checker.h"
-#include "base/task/thread_pool.h"
 #include "base/time/default_clock.h"
 #include "components/leveldb_proto/public/proto_database_provider.h"
 #include "media/base/media_switches.h"
 #include "media/capabilities/video_decode_stats.pb.h"
 
 namespace media {
-
-using ProtoDecodeStatsEntry = leveldb_proto::ProtoDatabase<DecodeStatsProto>;
 
 namespace {
 
@@ -80,15 +77,9 @@ base::FieldTrialParams VideoDecodeStatsDBImpl::GetFieldTrialParams() {
 
 // static
 std::unique_ptr<VideoDecodeStatsDBImpl> VideoDecodeStatsDBImpl::Create(
-    base::FilePath db_dir,
     leveldb_proto::ProtoDatabaseProvider* db_provider) {
-  DVLOG(2) << __func__ << " db_dir:" << db_dir;
-
   auto proto_db = db_provider->GetDB<DecodeStatsProto>(
-      leveldb_proto::ProtoDbType::VIDEO_DECODE_STATS_DB, db_dir,
-      base::ThreadPool::CreateSequencedTaskRunner(
-          {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
-           base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN}));
+      leveldb_proto::ProtoDbType::VIDEO_DECODE_STATS_DB);
 
   return base::WrapUnique(new VideoDecodeStatsDBImpl(std::move(proto_db)));
 }
@@ -127,10 +118,8 @@ void VideoDecodeStatsDBImpl::Initialize(InitializeCB init_cb) {
 
 void VideoDecodeStatsDBImpl::OnInit(PendingOperations::Id op_id,
                                     InitializeCB init_cb,
-                                    leveldb_proto::Enums::InitStatus status) {
+                                    bool success) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_NE(status, leveldb_proto::Enums::InitStatus::kInvalidOperation);
-  bool success = status == leveldb_proto::Enums::InitStatus::kOK;
   DVLOG(2) << __func__ << (success ? " succeeded" : " FAILED!");
   pending_operations_.Complete(op_id);
   UMA_HISTOGRAM_BOOLEAN("Media.VideoDecodeStatsDB.OpSuccess.Initialize",
@@ -374,12 +363,10 @@ void VideoDecodeStatsDBImpl::WriteUpdatedEntry(
   DCHECK(AreStatsUsable(stats_proto.get()));
 
   // Push the update to the DB.
-  using DBType = leveldb_proto::ProtoDatabase<DecodeStatsProto>;
-  std::unique_ptr<DBType::KeyEntryVector> entries =
-      std::make_unique<DBType::KeyEntryVector>();
-  entries->emplace_back(key.Serialize(), *stats_proto);
+  leveldb_proto::ProtoDatabase<DecodeStatsProto>::KeyEntryVector entries;
+  entries.emplace_back(key.Serialize(), *stats_proto);
   db_->UpdateEntries(std::move(entries),
-                     std::make_unique<leveldb_proto::KeyVector>(),
+                     /*keys_to_remove=*/{},
                      base::BindOnce(&VideoDecodeStatsDBImpl::OnEntryUpdated,
                                     weak_ptr_factory_.GetWeakPtr(),
                                     pending_operations_.Start("Write"),
@@ -464,13 +451,9 @@ void VideoDecodeStatsDBImpl::ClearStats(base::OnceClosure clear_done_cb) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(2) << __func__;
 
-  db_->UpdateEntriesWithRemoveFilter(
-      std::make_unique<ProtoDecodeStatsEntry::KeyEntryVector>(),
-      base::BindRepeating([](const std::string&) { return true; }),
-      base::BindOnce(&VideoDecodeStatsDBImpl::OnStatsCleared,
-                     weak_ptr_factory_.GetWeakPtr(),
-                     pending_operations_.Start("Clear"),
-                     std::move(clear_done_cb)));
+  db_->Clear(base::BindOnce(
+      &VideoDecodeStatsDBImpl::OnStatsCleared, weak_ptr_factory_.GetWeakPtr(),
+      pending_operations_.Start("Clear"), std::move(clear_done_cb)));
 }
 
 void VideoDecodeStatsDBImpl::OnStatsCleared(PendingOperations::Id op_id,

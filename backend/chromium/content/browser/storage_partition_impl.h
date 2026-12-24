@@ -178,11 +178,6 @@ class CONTENT_EXPORT StoragePartitionImpl
 
   void DeleteStaleSessionData() override;
 
-  void SetProtoDatabaseProvider(
-      std::unique_ptr<leveldb_proto::ProtoDatabaseProvider> proto_db_provider)
-      override;
-  leveldb_proto::ProtoDatabaseProvider* GetProtoDatabaseProviderForTesting()
-      override;
   void ClearDataForOrigin(uint32_t remove_mask,
                           const GURL& storage_origin,
                           base::OnceClosure callback) override;

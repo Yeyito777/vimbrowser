@@ -79,7 +79,7 @@ DownloadManagerUtils::GetInProgressDownloadManager(ProfileKey* key) {
   if (it == map.end()) {
     auto in_progress_manager =
         std::make_unique<download::InProgressDownloadManager>(
-            nullptr, key->IsOffTheRecord() ? base::FilePath() : key->GetPath(),
+            nullptr,
             key->IsOffTheRecord() ? nullptr : key->GetProtoDatabaseProvider(),
             base::BindRepeating(&IgnoreOriginSecurityCheck),
             base::BindRepeating(&content::DownloadRequestUtils::IsURLSafe),

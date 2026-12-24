@@ -282,11 +282,9 @@ DownloadManagerImpl::DownloadManagerImpl(BrowserContext* browser_context)
   download::SetIOTaskRunner(GetIOThreadTaskRunner({}));
 
   if (!in_progress_manager_) {
-    auto* proto_db_provider = browser_context->GetDefaultStoragePartition()
-                                  ->GetProtoDatabaseProvider();
     in_progress_manager_ =
         std::make_unique<download::InProgressDownloadManager>(
-            this, base::FilePath(), proto_db_provider,
+            this, /*db_provider=*/nullptr,
             base::BindRepeating(&network::IsUrlPotentiallyTrustworthy),
             base::BindRepeating(&DownloadRequestUtils::IsURLSafe),
             /*wake_lock_provider_binder=*/base::NullCallback());

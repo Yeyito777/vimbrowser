@@ -682,11 +682,6 @@ ProfileImpl::GetFederatedIdentityPermissionContext() {
   return FederatedIdentityPermissionContextFactory::GetForProfile(this);
 }
 
-std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
-ProfileImpl::TakeDefaultProtoDatabaseProvider() {
-  return nullptr;
-}
-
 std::unique_ptr<download::InProgressDownloadManager>
 ProfileImpl::RetrieveInProgressDownloadManager() {
   return DownloadManagerUtils::RetrieveInProgressDownloadManager(this);

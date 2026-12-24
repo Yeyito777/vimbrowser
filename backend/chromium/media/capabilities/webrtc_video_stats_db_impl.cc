@@ -18,7 +18,6 @@
 #include "base/metrics/histogram_macros.h"
 #include "base/sequence_checker.h"
 #include "base/strings/string_util.h"
-#include "base/task/thread_pool.h"
 #include "base/time/default_clock.h"
 #include "components/leveldb_proto/public/proto_database_provider.h"
 #include "media/base/media_switches.h"
@@ -26,20 +25,11 @@
 
 namespace media {
 
-using ProtoVideoStatsEntry =
-    leveldb_proto::ProtoDatabase<WebrtcVideoStatsEntryProto>;
-
 // static
 std::unique_ptr<WebrtcVideoStatsDBImpl> WebrtcVideoStatsDBImpl::Create(
-    base::FilePath db_dir,
     leveldb_proto::ProtoDatabaseProvider* db_provider) {
-  DVLOG(2) << __func__ << " db_dir:" << db_dir;
-
   auto proto_db = db_provider->GetDB<WebrtcVideoStatsEntryProto>(
-      leveldb_proto::ProtoDbType::WEBRTC_VIDEO_STATS_DB, db_dir,
-      base::ThreadPool::CreateSequencedTaskRunner(
-          {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
-           base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN}));
+      leveldb_proto::ProtoDbType::WEBRTC_VIDEO_STATS_DB);
 
   return base::WrapUnique(new WebrtcVideoStatsDBImpl(std::move(proto_db)));
 }
@@ -69,10 +59,8 @@ void WebrtcVideoStatsDBImpl::Initialize(InitializeCB init_cb) {
 
 void WebrtcVideoStatsDBImpl::OnInit(PendingOperations::Id op_id,
                                     InitializeCB init_cb,
-                                    leveldb_proto::Enums::InitStatus status) {
+                                    bool success) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK_NE(status, leveldb_proto::Enums::InitStatus::kInvalidOperation);
-  bool success = status == leveldb_proto::Enums::InitStatus::kOK;
   DVLOG(2) << __func__ << (success ? " succeeded" : " FAILED!");
   pending_operations_.Complete(op_id);
   UMA_HISTOGRAM_BOOLEAN("Media.WebrtcVideoStatsDB.OpSuccess.Initialize",
@@ -136,21 +124,8 @@ void WebrtcVideoStatsDBImpl::GetVideoStatsCollection(
   // corresponds to all entries with the same codec profile, hardware
   // accelerate, and decode/encode.
   std::string key_without_pixels = key.SerializeWithoutPixels();
-  auto key_iterator_controller = base::BindRepeating(
-      [](const std::string& key_filter, const std::string& key) {
-        if (base::StartsWith(key, key_filter)) {
-          // Include this entry and continue the search if the key has the
-          // same beginning as `key_without_pixels`.
-          return leveldb_proto::Enums::kLoadAndContinue;
-        } else {
-          // Cancel otherwise.
-          return leveldb_proto::Enums::kSkipAndStop;
-        }
-      },
-      key_without_pixels);
-
-  db_->LoadKeysAndEntriesWhile(
-      key_without_pixels, key_iterator_controller,
+  db_->LoadEntriesWithPrefix(
+      key_without_pixels,
       base::BindOnce(&WebrtcVideoStatsDBImpl::OnGotVideoStatsCollection,
                      weak_ptr_factory_.GetWeakPtr(),
                      pending_operations_.Start("Read"),
@@ -258,12 +233,11 @@ void WebrtcVideoStatsDBImpl::WriteUpdatedEntry(
   DCHECK(AreStatsValid(&new_entry_proto));
 
   // Push the update to the DB.
-  using DBType = leveldb_proto::ProtoDatabase<WebrtcVideoStatsEntryProto>;
-  std::unique_ptr<DBType::KeyEntryVector> entries =
-      std::make_unique<DBType::KeyEntryVector>();
-  entries->emplace_back(key.Serialize(), new_entry_proto);
+  leveldb_proto::ProtoDatabase<WebrtcVideoStatsEntryProto>::KeyEntryVector
+      entries;
+  entries.emplace_back(key.Serialize(), new_entry_proto);
   db_->UpdateEntries(std::move(entries),
-                     std::make_unique<leveldb_proto::KeyVector>(),
+                     /*keys_to_remove=*/{},
                      base::BindOnce(&WebrtcVideoStatsDBImpl::OnEntryUpdated,
                                     weak_ptr_factory_.GetWeakPtr(),
                                     pending_operations_.Start("Write"),
@@ -366,13 +340,9 @@ void WebrtcVideoStatsDBImpl::ClearStats(base::OnceClosure clear_done_cb) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DVLOG(2) << __func__;
 
-  db_->UpdateEntriesWithRemoveFilter(
-      std::make_unique<ProtoVideoStatsEntry::KeyEntryVector>(),
-      base::BindRepeating([](const std::string&) { return true; }),
-      base::BindOnce(&WebrtcVideoStatsDBImpl::OnStatsCleared,
-                     weak_ptr_factory_.GetWeakPtr(),
-                     pending_operations_.Start("Clear"),
-                     std::move(clear_done_cb)));
+  db_->Clear(base::BindOnce(
+      &WebrtcVideoStatsDBImpl::OnStatsCleared, weak_ptr_factory_.GetWeakPtr(),
+      pending_operations_.Start("Clear"), std::move(clear_done_cb)));
 }
 
 void WebrtcVideoStatsDBImpl::OnStatsCleared(PendingOperations::Id op_id,

@@ -158,7 +158,6 @@ InProgressDownloadManager::Delegate::GetDefaultDownloadDirectory() {
 
 InProgressDownloadManager::InProgressDownloadManager(
     Delegate* delegate,
-    const base::FilePath& in_progress_db_dir,
     leveldb_proto::ProtoDatabaseProvider* db_provider,
     const IsOriginSecureCallback& is_origin_secure_cb,
     const URLSecurityPolicy& url_security_policy,
@@ -169,7 +168,7 @@ InProgressDownloadManager::InProgressDownloadManager(
       is_origin_secure_cb_(is_origin_secure_cb),
       url_security_policy_(url_security_policy),
       wake_lock_provider_binder_(std::move(wake_lock_provider_binder)) {
-  Initialize(in_progress_db_dir, db_provider);
+  Initialize(db_provider);
 }
 
 InProgressDownloadManager::~InProgressDownloadManager() = default;
@@ -320,16 +319,14 @@ void InProgressDownloadManager::InterceptDownloadFromNavigation(
 }
 
 void InProgressDownloadManager::Initialize(
-    const base::FilePath& in_progress_db_dir,
     leveldb_proto::ProtoDatabaseProvider* db_provider) {
   std::unique_ptr<DownloadDB> download_db;
 
-  if (in_progress_db_dir.empty()) {
+  if (!db_provider) {
     download_db = std::make_unique<DownloadDB>();
   } else {
     download_db = std::make_unique<DownloadDBImpl>(
-        DownloadNamespace::NAMESPACE_BROWSER_DOWNLOAD, in_progress_db_dir,
-        db_provider);
+        DownloadNamespace::NAMESPACE_BROWSER_DOWNLOAD, db_provider);
   }
 
   download_db_cache_ =
