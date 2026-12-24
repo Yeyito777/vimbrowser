@@ -15,7 +15,6 @@ namespace gl {
 class GL_EXPORT GLSurfaceStub : public GLSurface {
  public:
   void SetSize(const gfx::Size& size) { size_ = size; }
-  void set_buffers_flipped(bool flipped) { buffers_flipped_ = flipped; }
 
   // Implement GLSurface.
   void Destroy() override;
@@ -28,7 +27,6 @@ class GL_EXPORT GLSurfaceStub : public GLSurface {
                               gfx::FrameData data) override;
   gfx::Size GetSize() override;
   void* GetHandle() override;
-  bool BuffersFlipped() const override;
   GLSurfaceFormat GetFormat() override;
 
  protected:
@@ -36,7 +34,6 @@ class GL_EXPORT GLSurfaceStub : public GLSurface {
 
  private:
   gfx::Size size_;
-  bool buffers_flipped_ = false;
 };
 
 }  // namespace gl

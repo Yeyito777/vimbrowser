@@ -570,7 +570,6 @@ wgpu::TextureFormat ToDawnTextureViewFormat(viz::SharedImageFormat format,
 wgpu::TextureUsage SupportedDawnTextureUsage(
     viz::SharedImageFormat format,
     bool is_yuv_plane,
-    bool is_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool supports_multiplanar_copy) {
   // TextureBinding usage is always supported.
@@ -578,15 +577,6 @@ wgpu::TextureUsage SupportedDawnTextureUsage(
 
   if (format == viz::SinglePlaneFormat::kETC1) {
     return usage | wgpu::TextureUsage::CopySrc | wgpu::TextureUsage::CopyDst;
-  }
-
-  if (is_dcomp_surface) {
-    // Textures from DComp surfaces cannot be used as TextureBinding, however
-    // DCompSurfaceImageBacking creates a textureable intermediate texture.
-    // TODO(crbug.com/40277263): Remove TextureBinding usage when the
-    // intermediate workaround is remove.
-    return usage | wgpu::TextureUsage::RenderAttachment |
-           wgpu::TextureUsage::CopySrc | wgpu::TextureUsage::CopyDst;
   }
 
   if (!is_yuv_plane) {
@@ -633,14 +623,13 @@ skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
     int plane_index,
     bool is_yuv_plane,
     bool mipmapped,
-    bool scanout_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool supports_multiplanar_copy) {
   CHECK_EQ(gr_context_type, GrContextType::kGraphiteDawn);
   return skgpu::graphite::TextureInfos::MakeDawn(DawnBackendTextureInfo(
       format, readonly, is_yuv_plane, plane_index,
-      /*array_slice=*/0, mipmapped, scanout_dcomp_surface,
-      supports_multiplanar_rendering, supports_multiplanar_copy));
+      /*array_slice=*/0, mipmapped, supports_multiplanar_rendering,
+      supports_multiplanar_copy));
 }
 
 skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
@@ -671,8 +660,7 @@ skgpu::graphite::TextureInfo GraphitePromiseTextureInfo(
   // needed by the display compositor.
   // TODO(324422644): set fAspect to Undefined for multiplanar format.
   dawn_texture_info.fAspect = wgpu::TextureAspect::All;
-  // For promise textures, just need TextureBinding usage for sampling
-  // except for dcomp scanout which needs rendering and copy usages as well.
+  // For promise textures, just need TextureBinding usage for sampling.
   dawn_texture_info.fUsage = wgpu::TextureUsage::TextureBinding;
   dawn_texture_info.fMipmapped =
       mipmapped ? skgpu::Mipmapped::kYes : skgpu::Mipmapped::kNo;
@@ -717,7 +705,6 @@ skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     int plane_index,
     int array_slice,
     bool mipmapped,
-    bool scanout_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool supports_multiplanar_copy) {
   skgpu::graphite::DawnTextureInfo dawn_texture_info;
@@ -732,8 +719,8 @@ skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
   dawn_texture_info.fViewFormat = wgpu_view_format;
   dawn_texture_info.fAspect = ToDawnTextureAspect(is_yuv_plane, plane_index);
   dawn_texture_info.fUsage = SupportedDawnTextureUsage(
-      format, is_yuv_plane, scanout_dcomp_surface,
-      supports_multiplanar_rendering, supports_multiplanar_copy);
+      format, is_yuv_plane, supports_multiplanar_rendering,
+      supports_multiplanar_copy);
   if (readonly) {
     constexpr wgpu::TextureUsage kReadOnlyTextureUsage =
         wgpu::TextureUsage::CopySrc | wgpu::TextureUsage::TextureBinding;

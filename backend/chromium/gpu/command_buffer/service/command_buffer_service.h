@@ -134,8 +134,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommandBufferService
     state_.get_offset = get_offset;
   }
 
-  size_t GetSharedMemoryBytesAllocated() const;
-
   bool ShouldYield();
 
  private:

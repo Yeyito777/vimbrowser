@@ -75,16 +75,6 @@ class GPU_GLES2_EXPORT ServiceTransferCache
   // base::trace_event::MemoryDumpProvider implementation.
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,
                     base::trace_event::ProcessMemoryDump* pmd) override;
-
-  // Test-only functions:
-  void SetCacheSizeLimitForTesting(size_t cache_size_limit) {
-    cache_size_limit_ = cache_size_limit;
-    EnforceLimits();
-  }
-  void SetMaxCacheEntriesForTesting(size_t max_cache_entries) {
-    max_cache_entries_ = max_cache_entries;
-    EnforceLimits();
-  }
   size_t cache_size_for_testing() const { return total_size_; }
   size_t entries_count_for_testing() const { return entries_.size(); }
 

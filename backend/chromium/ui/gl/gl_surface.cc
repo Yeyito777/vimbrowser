@@ -115,10 +115,6 @@ gfx::SurfaceOrigin GLSurface::GetOrigin() const {
   return gfx::SurfaceOrigin::kBottomLeft;
 }
 
-bool GLSurface::BuffersFlipped() const {
-  return false;
-}
-
 bool GLSurface::SupportsOverridePlatformSize() const {
   return false;
 }
@@ -196,19 +192,6 @@ void GLSurface::InvalidateWeakPtrs() {
 
 bool GLSurface::HasWeakPtrs() {
   return weak_ptr_factory_.HasWeakPtrs();
-}
-
-bool GLSurface::ExtensionsContain(const char* c_extensions, const char* name) {
-  DCHECK(name);
-  if (!c_extensions)
-    return false;
-  std::string extensions(c_extensions);
-  extensions += " ";
-
-  std::string delimited_name(name);
-  delimited_name += " ";
-
-  return extensions.find(delimited_name) != std::string::npos;
 }
 
 scoped_refptr<GLSurface> InitializeGLSurface(scoped_refptr<GLSurface> surface) {

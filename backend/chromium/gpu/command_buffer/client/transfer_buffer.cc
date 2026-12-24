@@ -280,10 +280,6 @@ int TransferBuffer::GetShmId() {
   return buffer_id_;
 }
 
-unsigned int TransferBuffer::GetCurrentMaxAllocationWithoutRealloc() const {
-  return HaveBuffer() ? ring_buffer_->GetLargestFreeOrPendingSize() : 0;
-}
-
 ScopedTransferBufferPtr::ScopedTransferBufferPtr(
     ScopedTransferBufferPtr&& other)
     : buffer_(other.buffer_),

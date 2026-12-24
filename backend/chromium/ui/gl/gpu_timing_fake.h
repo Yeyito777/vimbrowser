@@ -22,38 +22,6 @@ class GPUTimingFake {
 
   void Reset();
 
-  // Used to set the current GPU time queries will return.
-  static int64_t GetFakeCPUTime(); // Useful for binding for Fake CPU time.
-  void SetCurrentCPUTime(int64_t current_time);
-  void SetCurrentGLTime(GLint64 current_time);
-  void SetCPUGLOffset(int64_t offset);
-
-  // Used to signal a disjoint occurred for disjoint timer queries.
-  void SetDisjoint();
-
-  // GPUTimer fake queries which can be called multiple times.
-  void ExpectGetErrorCalls(MockGLInterface& gl);
-  void ExpectDisjointCalls(MockGLInterface& gl);
-  void ExpectNoDisjointCalls(MockGLInterface& gl);
-
-  // GPUTimer fake queries which can only be called once per setup.
-  void ExpectGPUTimeStampQuery(MockGLInterface& gl, bool elapsed_query);
-  void ExpectGPUTimerQuery(MockGLInterface& gl, bool elapsed_query);
-  void ExpectOffsetCalculationQuery(MockGLInterface& gl);
-  void ExpectNoOffsetCalculationQuery(MockGLInterface& gl);
-
-  // Fake GL Functions.
-  void FakeGLGenQueries(GLsizei n, GLuint* ids);
-  void FakeGLDeleteQueries(GLsizei n, const GLuint* ids);
-  void FakeGLBeginQuery(GLenum target, GLuint id);
-  void FakeGLEndQuery(GLenum target);
-  void FakeGLGetQueryObjectuiv(GLuint id, GLenum pname, GLuint* params);
-  void FakeGLQueryCounter(GLuint id, GLenum target);
-  void FakeGLGetInteger64v(GLenum pname, GLint64 * data);
-  void FakeGLGetQueryObjectui64v(GLuint id, GLenum pname, GLuint64* params);
-  void FakeGLGetIntegerv(GLenum pname, GLint* params);
-  GLenum FakeGLGetError();
-
  protected:
   bool disjointed_ = false;
   static int64_t fake_cpu_time_;

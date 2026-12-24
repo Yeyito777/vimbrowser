@@ -617,13 +617,6 @@ scoped_refptr<ClientSharedImage> ClientSharedImage::CreateForTesting() {
 }
 
 // static
-scoped_refptr<ClientSharedImage> ClientSharedImage::CreateSoftwareForTesting() {
-  auto shared_image = CreateForTesting();  // IN-TEST
-  shared_image->is_software_ = true;
-  return shared_image;
-}
-
-// static
 scoped_refptr<ClientSharedImage> ClientSharedImage::CreateForTesting(
     const SharedImageMetadata& metadata) {
   return CreateForTesting(metadata, GL_TEXTURE_2D);  // IN-TEST

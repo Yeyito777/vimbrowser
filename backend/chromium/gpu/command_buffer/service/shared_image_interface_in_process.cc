@@ -75,7 +75,7 @@ SharedImageInterfaceInProcess::Create(
     bool always_create_native_gmb_handles /*=false*/) {
   // ensure Initialize() is called before pointer returned to caller
   auto sii = base::WrapRefCounted(new SharedImageInterfaceInProcess{
-      task_sequence, shared_image_manager, std::move(gpu_task_runner)});
+      task_sequence, std::move(gpu_task_runner)});
   sii->Initialize(std::make_unique<SetUpOnGpuParams>(
       gpu_preferences, gpu_workarounds, gpu_feature_info, context_state,
       shared_image_manager, is_for_display_compositor));
@@ -93,15 +93,13 @@ SharedImageInterfaceInProcess::Create(
 
 SharedImageInterfaceInProcess::SharedImageInterfaceInProcess(
     SingleTaskSequence* task_sequence,
-    SharedImageManager* shared_image_manager,
     scoped_refptr<base::SingleThreadTaskRunner> gpu_task_runner)
     : SharedImageInterfaceInProcessBase(
           CommandBufferNamespace::IN_PROCESS,
           DisplayCompositorMemoryAndTaskControllerOnGpu::NextCommandBufferId(),
           /*verify_creation_sync_token=*/false),
       task_sequence_(task_sequence),
-      gpu_task_runner_(std::move(gpu_task_runner)),
-      shared_image_manager_(shared_image_manager) {}
+      gpu_task_runner_(std::move(gpu_task_runner)) {}
 
 void SharedImageInterfaceInProcess::Initialize(
     std::unique_ptr<SetUpOnGpuParams> params) {

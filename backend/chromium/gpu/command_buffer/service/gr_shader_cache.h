@@ -67,9 +67,6 @@ class RASTER_EXPORT GrShaderCache
   void OnMemoryPressure(
       base::MemoryPressureLevel memory_pressure_level) override;
 
-  size_t num_cache_entries() const;
-  size_t curr_size_bytes_for_testing() const;
-
   void StoreVkPipelineCacheIfNeeded(GrDirectContext* gr_context);
 
  private:

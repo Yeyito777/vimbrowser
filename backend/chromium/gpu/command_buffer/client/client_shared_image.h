@@ -80,12 +80,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT SharedImageExportResult {
   SharedImageExportResult() = default;
   ~SharedImageExportResult() = default;
 
-  // Used in FrameSinkResourceManager to facilitate creating a dummy
-  // ReturnedResource for callback clearing.
-  static SharedImageExportResult CreateEmptyResult() {
-    return SharedImageExportResult(SyncToken());
-  }
-
   static SharedImageExportResult CreateForTesting(const SyncToken& sync_token) {
     return SharedImageExportResult(sync_token);
   }
@@ -269,7 +263,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT ClientSharedImage
   // Creates a ClientSharedImage that is not associated with any
   // SharedImageInterface for testing.
   static scoped_refptr<ClientSharedImage> CreateForTesting();
-  static scoped_refptr<ClientSharedImage> CreateSoftwareForTesting();
   static scoped_refptr<ClientSharedImage> CreateForTesting(
       viz::SharedImageFormat format,
       uint32_t texture_target);

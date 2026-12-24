@@ -176,11 +176,6 @@ void ClientDiscardableManager::FreeHandle(
   handles_.erase(found);
 }
 
-bool ClientDiscardableManager::HandleIsValid(
-    ClientDiscardableHandle::Id handle_id) const {
-  return handles_.contains(handle_id);
-}
-
 ClientDiscardableHandle ClientDiscardableManager::GetHandle(
     ClientDiscardableHandle::Id handle_id) {
   auto found = handles_.find(handle_id);

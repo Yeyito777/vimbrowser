@@ -181,10 +181,6 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
 
   virtual gfx::SurfaceOrigin GetOrigin() const;
 
-  // Returns true if SwapBuffers or PostSubBuffers causes a flip, such that
-  // the next buffer may be 2 frames old.
-  virtual bool BuffersFlipped() const;
-
   // Returns true if we are allowed to adopt a size different from the
   // platform's proposed surface size.
   virtual bool SupportsOverridePlatformSize() const;
@@ -209,8 +205,6 @@ class GL_EXPORT GLSurface : public base::RefCounted<GLSurface> {
   virtual bool IsCurrent();
 
   base::WeakPtr<GLSurface> AsWeakPtr();
-
-  static bool ExtensionsContain(const char* extensions, const char* name);
 
   // This should be called at most once at GPU process startup time.
   static void SetForcedGpuPreference(GpuPreference gpu_preference);

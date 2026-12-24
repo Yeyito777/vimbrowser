@@ -11,19 +11,11 @@
 
 namespace gpu {
 
-inline uint64_t MicrosecondsSinceOriginOfTime() {
-  return (base::TimeTicks::Now() - base::TimeTicks()).InMicroseconds();
-}
-
 } // namespace gpu
 
 #else
 
 namespace gpu {
-
-inline uint64_t MicrosecondsSinceOriginOfTime() {
-  return 0;
-}
 
 } // namespace gpu
 

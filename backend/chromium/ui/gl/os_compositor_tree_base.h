@@ -92,10 +92,6 @@ class OsCompositorTreeBase {
   // Returns true if commit succeeded.
   bool UpdateTree(const base::span<const OverlayParams> overlays);
 
-  int num_layers_modified_last_frame_for_testing() const {
-    return num_layers_modified_last_frame_;
-  }
-
  protected:
   // Resolve the parameters into platform-specific types and update `layer`
   // incrementally.

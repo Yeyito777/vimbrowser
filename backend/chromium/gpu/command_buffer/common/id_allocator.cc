@@ -27,51 +27,6 @@ ResourceId IdAllocator::AllocateID() {
   return AllocateIDRange(1u);
 }
 
-ResourceId IdAllocator::AllocateIDAtOrAbove(ResourceId desired_id) {
-  if (desired_id == 0u || desired_id == 1u) {
-    return AllocateIDRange(1u);
-  }
-
-  ResourceIdRangeMap::iterator current = used_ids_.lower_bound(desired_id);
-  ResourceIdRangeMap::iterator next = current;
-  if (current == used_ids_.end() || current->first > desired_id) {
-    current--;
-  } else {
-    next++;
-  }
-
-  ResourceId first_id = current->first;
-  ResourceId last_id = current->second;
-
-  DCHECK(desired_id >= first_id);
-
-  if (desired_id - 1u <= last_id) {
-    // Append to current range.
-    last_id++;
-    if (last_id == 0) {
-      // The increment overflowed.
-      return AllocateIDRange(1u);
-    }
-
-    current->second = last_id;
-
-    if (next != used_ids_.end() && next->first - 1u == last_id) {
-      // Merge with next range.
-      current->second = next->second;
-      used_ids_.erase(next);
-    }
-    return last_id;
-  } else if (next != used_ids_.end() && next->first - 1u == desired_id) {
-    // Prepend to next range.
-    ResourceId last_existing_id = next->second;
-    used_ids_.erase(next);
-    used_ids_.insert(std::make_pair(desired_id, last_existing_id));
-    return desired_id;
-  }
-  used_ids_.insert(std::make_pair(desired_id, desired_id));
-  return desired_id;
-}
-
 ResourceId IdAllocator::AllocateIDRange(uint32_t range) {
   DCHECK(range > 0u);
 

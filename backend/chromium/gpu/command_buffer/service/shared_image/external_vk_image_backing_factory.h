@@ -90,15 +90,8 @@ class GPU_GLES2_EXPORT ExternalVkImageBackingFactory
                    gfx::GpuMemoryBufferType gmb_type,
                    GrContextType gr_context_type,
                    base::span<const uint8_t> pixel_data) override;
-  SharedImageBackingType GetBackingType() override;
 
  private:
-  VkResult CreateExternalVkImage(VkFormat format,
-                                 const gfx::Size& size,
-                                 VkImage* image);
-
-  void TransitionToColorAttachment(VkImage image);
-
   bool CanImportGpuMemoryBuffer(gfx::GpuMemoryBufferType memory_buffer_type);
 
   const scoped_refptr<SharedContextState> context_state_;

@@ -73,9 +73,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappableBufferDXGI
   // converted to MappableSI.
   void SetUsePreMappedMemory(bool use_premapped_memory) override;
 
-  gfx::GpuMemoryBufferHandle CloneHandleWithRegion(
-      base::UnsafeSharedMemoryRegion region) const;
-
   HANDLE GetHandle() const;
   const gfx::DXGIHandleToken& GetToken() const;
 

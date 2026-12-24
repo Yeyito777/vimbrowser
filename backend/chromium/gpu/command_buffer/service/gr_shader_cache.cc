@@ -191,16 +191,6 @@ void GrShaderCache::OnMemoryPressure(
   EnforceLimits(0u);
 }
 
-size_t GrShaderCache::num_cache_entries() const {
-  base::AutoLock auto_lock(lock_);
-  return store_.size();
-}
-
-size_t GrShaderCache::curr_size_bytes_for_testing() const {
-  base::AutoLock auto_lock(lock_);
-  return curr_size_bytes_;
-}
-
 void GrShaderCache::WriteToDisk(const CacheKey& key, CacheData* data) {
   DCHECK_NE(current_client_id(), kInvalidClientId);
 

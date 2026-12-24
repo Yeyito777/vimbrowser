@@ -61,15 +61,7 @@ class SwapChainPresenter : public base::PowerStateObserver {
     return swap_chain_;
   }
 
-  const Microsoft::WRL::ComPtr<IUnknown>& content_for_testing() const {
-    return content_;
-  }
-
   const gfx::Size& content_size() const { return content_size_; }
-
-  // Valid HANDLE is needed for testing to create an IDCompositionSurface with
-  // `CreateSurfaceFromHandle`.
-  GL_EXPORT static base::win::ScopedHandle CreateDCompSurfaceHandleForTesting();
 
   // This only differs from `VideoPresentationMode` because that does not
   // include MF surface proxy.

@@ -869,25 +869,6 @@ bool NativeViewGLSurfaceEGL::GetFrameTimestampInfoIfAvailable(
   return true;
 }
 
-
-gfx::SwapResult NativeViewGLSurfaceEGL::SwapBuffersWithDamage(
-    const std::vector<int>& rects,
-    PresentationCallback callback,
-    gfx::FrameData data) {
-  DCHECK(supports_swap_buffer_with_damage_);
-
-  GLSurfacePresentationHelper::ScopedSwapBuffers scoped_swap_buffers(
-      presentation_helper_.get(), std::move(callback));
-  if (!eglSwapBuffersWithDamageKHR(display_->GetDisplay(), surface_,
-                                   const_cast<EGLint*>(rects.data()),
-                                   static_cast<EGLint>(rects.size() / 4))) {
-    DVLOG(1) << "eglSwapBuffersWithDamageKHR failed with error "
-             << GetLastEGLErrorString();
-    scoped_swap_buffers.set_result(gfx::SwapResult::SWAP_FAILED);
-  }
-  return scoped_swap_buffers.result();
-}
-
 gfx::SwapResult NativeViewGLSurfaceEGL::PostSubBuffer(
     int x,
     int y,

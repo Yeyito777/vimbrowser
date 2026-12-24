@@ -44,14 +44,12 @@ bool SupportsMultiplanarCopy(SharedContextState* context_state) {
 wgpu::TextureUsage GetSupportedDawnTextureUsage(
     const scoped_refptr<SharedContextState>& context_state,
     SharedImageBacking* backing) {
-  const bool is_dcomp_surface =
-      backing->usage().Has(SHARED_IMAGE_USAGE_SCANOUT_DCOMP_SURFACE);
   const bool supports_multiplanar_rendering =
       SupportsMultiplanarRendering(context_state.get());
   const bool supports_multiplanar_copy =
       SupportsMultiplanarCopy(context_state.get());
   return SupportedDawnTextureUsage(
-      backing->format(), backing->format().is_multi_plane(), is_dcomp_surface,
+      backing->format(), backing->format().is_multi_plane(),
       supports_multiplanar_rendering, supports_multiplanar_copy);
 }
 
@@ -112,8 +110,7 @@ SkiaGraphiteDawnImageRepresentation::CreateBackendTextureHolders(
           gfx::SizeToSkISize(format().GetPlaneSize(plane_index, size()));
       skgpu::graphite::DawnTextureInfo plane_info = DawnBackendTextureInfo(
           format(), readonly, /*is_yuv_plane=*/true, plane_index, array_slice_,
-          /*mipmapped=*/false,
-          /*scanout_dcomp_surface=*/false, supports_multiplanar_rendering,
+          /*mipmapped=*/false, supports_multiplanar_rendering,
           supports_multiplanar_copy);
       backend_textures.emplace_back(skgpu::graphite::BackendTextures::MakeDawn(
           plane_size, plane_info, texture.Get()));

@@ -116,8 +116,6 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
 
   static GLDisplayEGL* GetDisplayForCurrentContext();
 
-  static void EnableANGLEDebugLayer();
-
   EGLDisplay GetDisplay() const override;
   void Shutdown() override;
   bool IsInitialized() const override;
@@ -146,9 +144,6 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
   void WaitForMetalSharedEvent(id<MTLSharedEvent> shared_event,
                                uint64_t signal_value);
 #endif  // __OBJC__
-
-  // Call periodically to clean up resources.
-  void CleanupTempEGLSyncObjects();
 
   // Call during Initialize/Shutdown to clean initialize/delete the objective C
   // shared event storage

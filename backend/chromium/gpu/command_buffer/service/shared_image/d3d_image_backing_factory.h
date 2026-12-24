@@ -65,16 +65,6 @@ class GPU_GLES2_EXPORT D3DImageBackingFactory
       gfx::GpuMemoryBufferHandle buffer_handle,
       base::UnsafeSharedMemoryRegion shared_memory);
 
-  // Returns true if D3D shared images are supported and this factory should be
-  // used. Generally this means Skia-GL, passthrough decoder, and ANGLE-D3D11.
-  static bool IsD3DSharedImageSupported(ID3D11Device* d3d11_device,
-                                        const GpuPreferences& gpu_preferences);
-
-  // Returns true if DXGI swap chain shared images for overlays are supported.
-  static bool IsSwapChainSupported(
-      const GpuPreferences& gpu_preferences,
-      DawnContextProvider* dawn_context_provider = nullptr);
-
   // Clears the current back buffer to |color| on the immediate context.
   static bool ClearBackBufferToColor(IDXGISwapChain1* swap_chain,
                                      const SkColor4f& color);
@@ -135,10 +125,6 @@ class GPU_GLES2_EXPORT D3DImageBackingFactory
                    gfx::GpuMemoryBufferType gmb_type,
                    GrContextType gr_context_type,
                    base::span<const uint8_t> pixel_data) override;
-  SharedImageBackingType GetBackingType() override;
-  Microsoft::WRL::ComPtr<ID3D11Device> GetDeviceForTesting() const {
-    return d3d11_device_;
-  }
 
  private:
   static gfx::GpuMemoryBufferHandle CreateGpuMemoryBufferHandleOnIO(

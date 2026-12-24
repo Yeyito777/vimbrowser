@@ -26,9 +26,6 @@ class GPU_GLES2_EXPORT SharedImagePoolService {
       SharedImageFactory* factory);
   ~SharedImagePoolService();
 
-  // Triggers the OnClearPool method on the client-side interface.
-  void NotifyClearPool();
-
   SharedImagePoolId GetPoolId() const { return pool_id_; }
 
  private:

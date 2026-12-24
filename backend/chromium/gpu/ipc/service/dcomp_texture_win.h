@@ -70,11 +70,6 @@ class DCOMPTexture : public gl::DCOMPSurfaceProxy,
                              SetDCOMPSurfaceHandleCallback callback) override;
 
   gpu::Mailbox CreateSharedImage();
-  gfx::Rect GetParentWindowRect();
-
-  void OnUpdateParentWindowRect();
-  void SendOutputRect();
-  void ResetSizeIfNeeded();
 
   // Size of {1, 1} to signify the Media Foundation rendering pipeline is not
   // ready to setup DCOMP video yet, or should not display due to hardware

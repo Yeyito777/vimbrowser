@@ -229,14 +229,6 @@ class GLES2_IMPL_EXPORT QueryTracker {
   bool SetDisjointSync(QueryTrackerClient* client);
   bool CheckAndResetDisjoint();
 
-  int32_t DisjointCountSyncShmID() const {
-    return disjoint_count_sync_shm_id_;
-  }
-
-  uint32_t DisjointCountSyncShmOffset() const {
-    return disjoint_count_sync_shm_offset_;
-  }
-
  private:
   typedef std::unordered_map<GLuint, std::unique_ptr<Query>> QueryIdMap;
   typedef base::flat_map<GLenum, Query*> QueryTargetMap;
@@ -247,8 +239,6 @@ class GLES2_IMPL_EXPORT QueryTracker {
 
   // The shared memory used for synchronizing timer disjoint values.
   raw_ptr<MappedMemoryManager> mapped_memory_;
-  int32_t disjoint_count_sync_shm_id_;
-  uint32_t disjoint_count_sync_shm_offset_;
   raw_ptr<DisjointValueSync> disjoint_count_sync_;
   uint32_t local_disjoint_count_;
 };

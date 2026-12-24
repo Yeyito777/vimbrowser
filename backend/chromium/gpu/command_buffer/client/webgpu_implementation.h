@@ -138,7 +138,6 @@ class WEBGPU_EXPORT WebGPUImplementation final : public WebGPUInterface,
   ReservedTexture ReserveTexture(
       WGPUDevice device,
       const WGPUTextureDescriptor* optionalDesc = nullptr) override;
-  WGPUDevice DeprecatedEnsureDefaultDeviceSync() override;
 
  private:
   const char* GetLogPrefix() const { return "webgpu"; }

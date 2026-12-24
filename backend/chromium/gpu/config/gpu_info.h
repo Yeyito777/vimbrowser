@@ -196,10 +196,6 @@ using VideoEncodeAcceleratorSupportedProfiles =
     std::vector<VideoEncodeAcceleratorSupportedProfile>;
 
 
-#if BUILDFLAG(IS_MAC)
-GPU_CONFIG_EXPORT bool ValidateMacOSSpecificTextureTarget(int target);
-#endif  // BUILDFLAG(IS_MAC)
-
 struct GPU_CONFIG_EXPORT GPUInfo {
   struct GPU_CONFIG_EXPORT GPUDevice {
     GPUDevice();

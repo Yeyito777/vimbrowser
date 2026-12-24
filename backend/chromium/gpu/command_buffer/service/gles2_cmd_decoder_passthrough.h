@@ -70,9 +70,6 @@ struct PassthroughResources {
   // api is null if we don't have a context (e.g. lost).
   void Destroy(gl::GLApi* api, gl::ProgressReporter* progress_reporter);
 
-  void SuspendSharedImageAccessIfNeeded();
-  bool ResumeSharedImageAccessIfNeeded(gl::GLApi* api);
-
   // Mappings from client side IDs to service side IDs.
   ClientServiceMap<GLuint, GLuint> texture_id_map;
   ClientServiceMap<GLuint, GLuint> buffer_id_map;
@@ -116,9 +113,6 @@ struct PassthroughResources {
 
     bool BeginAccess(GLenum mode, gl::GLApi* api);
     void EndAccess();
-
-    bool ResumeAccessIfNeeded(gl::GLApi* api);
-    void SuspendAccessIfNeeded();
 
    private:
     std::unique_ptr<GLTexturePassthroughImageRepresentation> representation_;
@@ -232,8 +226,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
 
   ErrorState* GetErrorState() override;
 
-  void WaitForReadPixels(base::OnceClosure callback) override;
-
   // Returns true if the context was lost either by GL_ARB_robustness, forced
   // context loss or command buffer parse error.
   bool WasContextLost() const override;
@@ -281,8 +273,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   friend class GLES2DecoderPassthroughTestBase;
 
   const char* GetCommandName(unsigned int command_id) const;
-
-  void SetOptionalExtensionsRequestedForTesting(bool request_extensions);
 
   template <typename T, typename GLGetFunction>
   error::Error GetNumericHelper(GLenum pname,
@@ -346,7 +336,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   void UpdateTextureBinding(GLenum target,
                             GLuint client_id,
                             TexturePassthrough* texture);
-  void RebindTexture(TexturePassthrough* texture);
 
   void UpdateTextureSizeFromTexturePassthrough(TexturePassthrough* texture,
                                                GLuint client_id);
@@ -367,8 +356,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   void ExitCommandProcessingEarly() override;
 
   bool OnlyHasPendingProgramCompletionQueries();
-
-  PassthroughProgramCache* get_passthrough_program_cache() const;
 
   int commands_to_process_;
 
@@ -600,8 +587,6 @@ class GPU_GLES2_EXPORT GLES2DecoderPassthroughImpl
   std::unique_ptr<EmulatedDefaultFramebuffer> emulated_back_buffer_;
 
   // Maximum 2D resource sizes for limiting offscreen framebuffer sizes
-  GLint max_renderbuffer_size_ = 0;
-  GLint max_offscreen_framebuffer_size_ = 0;
 
   // State tracking of currently bound draw and read framebuffers (client IDs)
   GLuint bound_draw_framebuffer_;

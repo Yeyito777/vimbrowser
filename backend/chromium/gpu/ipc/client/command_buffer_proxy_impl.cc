@@ -336,25 +336,6 @@ void CommandBufferProxyImpl::OnGpuSwitched() {
   if (gpu_control_client_)
     gpu_control_client_->OnGpuSwitched();
 }
-
-void CommandBufferProxyImpl::AddDeletionObserver(DeletionObserver* observer) {
-  base::AutoLockMaybe lock(lock_.get());
-  deletion_observers_.AddObserver(observer);
-}
-
-void CommandBufferProxyImpl::RemoveDeletionObserver(
-    DeletionObserver* observer) {
-  base::AutoLockMaybe lock(lock_.get());
-  deletion_observers_.RemoveObserver(observer);
-}
-
-void CommandBufferProxyImpl::UpdateLastFenceSyncRelease(
-    uint64_t release_count) {
-  CheckLock();
-  if (last_fence_sync_release_ < release_count) {
-    last_fence_sync_release_ = release_count;
-  }
-}
 void CommandBufferProxyImpl::OnSignalAck(uint32_t id,
                                          const CommandBuffer::State& state) {
   base::AutoLockMaybe lock(lock_.get());

@@ -52,9 +52,6 @@ class GPU_GLES2_EXPORT CommandBufferTaskExecutor {
 
   virtual ~CommandBufferTaskExecutor();
 
-  // Schedules |task| to run out of order with respect to other sequenced tasks.
-  virtual void ScheduleOutOfOrderTask(base::OnceClosure task) = 0;
-
   // Schedules |task| to run at an appropriate time for performing delayed work.
   virtual void ScheduleDelayedWork(base::OnceClosure task) = 0;
 

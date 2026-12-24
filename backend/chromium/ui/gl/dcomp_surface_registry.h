@@ -32,12 +32,6 @@ class GL_EXPORT DCOMPSurfaceRegistry {
   // No-op if the handle has already been taken by `DCOMPTexture`.
   void UnregisterDCOMPSurfaceHandle(const base::UnguessableToken& token);
 
-  // `DCOMPTexture` calls this to take the ownership of the DCOMP surface handle
-  // when it receives a token from the `MediaFoundationRendererClient` in the
-  // render process.
-  base::win::ScopedHandle TakeDCOMPSurfaceHandle(
-      const base::UnguessableToken& token);
-
  private:
   friend base::NoDestructor<DCOMPSurfaceRegistry>;
 

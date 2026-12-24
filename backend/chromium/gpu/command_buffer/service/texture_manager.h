@@ -38,10 +38,6 @@ class GPU_GLES2_EXPORT TexturePassthrough final
   // native GL texture in the destructor
   void MarkContextLost();
 
-#if BUILDFLAG(IS_ANDROID)
-  void BindToServiceId(GLuint service_id);
-#endif
-
   void SetEstimatedSize(size_t size);
   size_t estimated_size() const { return estimated_size_; }
 

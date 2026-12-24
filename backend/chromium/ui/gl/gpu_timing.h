@@ -77,8 +77,6 @@ class GPUTiming {
 // complete a set of GL commands
 class GL_EXPORT GPUTimer {
  public:
-  static void DisableTimestampQueries();
-
   GPUTimer(const GPUTimer&) = delete;
   GPUTimer& operator=(const GPUTimer&) = delete;
 
@@ -101,7 +99,6 @@ class GL_EXPORT GPUTimer {
   bool IsAvailable();
 
   void GetStartEndTimestamps(int64_t* start, int64_t* end);
-  int64_t GetDeltaElapsed();
 
  private:
   friend class GPUTimingClient;
@@ -133,8 +130,6 @@ class GL_EXPORT GPUTimingClient
 
   std::unique_ptr<GPUTimer> CreateGPUTimer(bool prefer_elapsed_time);
   bool IsAvailable();
-
-  const char* GetTimerTypeName() const;
 
   // CheckAndResetTimerErrors has to be called before reading timestamps
   // from GPUTimers instances and after making sure all the timers

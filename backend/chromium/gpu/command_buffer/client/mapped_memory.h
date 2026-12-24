@@ -149,10 +149,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappedMemoryManager {
     return max_allocated_bytes_;
   }
 
-  void set_max_allocated_bytes(size_t max_allocated_bytes) {
-    max_allocated_bytes_ = max_allocated_bytes;
-  }
-
   // Allocates a block of memory
   // Parameters:
   //   size: size of memory to allocate.
@@ -237,11 +233,6 @@ class GPU_COMMAND_BUFFER_CLIENT_EXPORT MappedMemoryManager {
       bytes_in_use += chunks_[ii]->bytes_in_use();
     }
     return bytes_in_use;
-  }
-
-  // Used for testing
-  size_t allocated_memory() const {
-    return allocated_memory_;
   }
 
   // Gets the status of a previous allocation, as well as the corresponding

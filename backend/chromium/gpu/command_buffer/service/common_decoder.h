@@ -124,11 +124,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommonDecoder {
 
   DecoderClient* client() const { return client_; }
 
-  // Sets the maximum size for buckets.
-  void set_max_bucket_size(size_t max_bucket_size) {
-    max_bucket_size_ = max_bucket_size;
-  }
-
   // Creates a bucket. If the bucket already exists returns that bucket.
   Bucket* CreateBucket(uint32_t bucket_id);
 
@@ -173,8 +168,6 @@ class GPU_COMMAND_BUFFER_SERVICE_EXPORT CommonDecoder {
     return static_cast<T>(
         GetAddressAndSize(shm_id, offset, minimum_size, size));
   }
-
-  unsigned int GetSharedMemorySize(unsigned int shm_id, unsigned int offset);
 
   // Get the actual shared memory buffer.
   scoped_refptr<gpu::Buffer> GetSharedMemoryBuffer(unsigned int shm_id);

@@ -153,7 +153,6 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   }
 
   bool IsES3Capable() const;
-  void EnableES3Validators();
 
 
   bool IsWebGLContext() const;
@@ -172,24 +171,8 @@ class GPU_GLES2_EXPORT FeatureInfo : public base::RefCounted<FeatureInfo> {
   void EnableOESTextureFloatLinear();
   void EnableOESTextureHalfFloatLinear();
 
-  bool ext_color_buffer_float_available() const {
-    return ext_color_buffer_float_available_;
-  }
-
-  bool ext_color_buffer_half_float_available() const {
-    return ext_color_buffer_half_float_available_;
-  }
-
   bool oes_texture_float_available() const {
     return oes_texture_float_available_;
-  }
-
-  bool oes_texture_float_linear_available() const {
-    return oes_texture_float_linear_available_;
-  }
-
-  bool oes_texture_half_float_linear_available() const {
-    return oes_texture_half_float_linear_available_;
   }
 
  private:

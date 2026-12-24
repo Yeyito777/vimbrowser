@@ -341,24 +341,6 @@ bool GPUTracer::IsTracing() {
   return is_gpu_service_tracing_enabled() || is_gpu_device_tracing_enabled();
 }
 
-const std::string& GPUTracer::CurrentCategory(GpuTracerSource source) const {
-  if (source >= 0 &&
-      source < NUM_TRACER_SOURCES &&
-      !markers_[source].empty()) {
-    return markers_[source].back().category_;
-  }
-  return base::EmptyString();
-}
-
-const std::string& GPUTracer::CurrentName(GpuTracerSource source) const {
-  if (source >= 0 &&
-      source < NUM_TRACER_SOURCES &&
-      !markers_[source].empty()) {
-    return markers_[source].back().name_;
-  }
-  return base::EmptyString();
-}
-
 bool GPUTracer::CheckDisjointStatus() {
   if (!is_gpu_device_tracing_enabled())
     return false;

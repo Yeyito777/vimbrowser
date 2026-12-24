@@ -641,12 +641,6 @@ scoped_refptr<MemoryTracker> CommandBufferStub::CreateMemoryTracker() const {
                                              channel_->client_tracing_id());
 }
 
-// static
-void CommandBufferStub::SetMemoryTrackerFactoryForTesting(
-    MemoryTrackerFactory factory) {
-  SetOrGetMemoryTrackerFactory(factory);
-}
-
 void CommandBufferStub::BindEndpoints(
     mojo::PendingAssociatedReceiver<mojom::CommandBuffer> receiver,
     mojo::PendingAssociatedRemote<mojom::CommandBufferClient> client,
@@ -665,12 +659,6 @@ MemoryTracker* CommandBufferStub::GetMemoryTracker() const {
 
 scoped_refptr<Buffer> CommandBufferStub::GetTransferBuffer(int32_t id) {
   return command_buffer_->GetTransferBuffer(id);
-}
-
-void CommandBufferStub::RegisterTransferBufferForTest(
-    int32_t id,
-    scoped_refptr<Buffer> buffer) {
-  command_buffer_->RegisterTransferBuffer(id, std::move(buffer));
 }
 
 void CommandBufferStub::CheckContextLost() {

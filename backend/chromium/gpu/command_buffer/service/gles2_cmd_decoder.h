@@ -49,19 +49,6 @@ struct GPU_GLES2_EXPORT DisallowedFeatures {
   ~DisallowedFeatures();
   DisallowedFeatures(const DisallowedFeatures&);
 
-  void AllowExtensions() {
-    chromium_color_buffer_float_rgba = false;
-    chromium_color_buffer_float_rgb = false;
-    ext_color_buffer_float = false;
-    ext_color_buffer_half_float = false;
-    ext_texture_filter_anisotropic = false;
-    oes_texture_float_linear = false;
-    oes_texture_half_float_linear = false;
-    ext_float_blend = false;
-    oes_fbo_render_mipmap = false;
-    oes_draw_buffers_indexed = false;
-  }
-
   bool operator==(const DisallowedFeatures& other) const {
     return !UNSAFE_TODO(std::memcmp(this, &other, sizeof(*this)));
   }
@@ -166,8 +153,6 @@ class GPU_GLES2_EXPORT GLES2Decoder : public CommonDecoder,
   // If no such record is found then return false.
   virtual bool GetServiceTextureId(uint32_t client_texture_id,
                                    uint32_t* service_texture_id);
-
-  virtual void WaitForReadPixels(base::OnceClosure callback) = 0;
 
   virtual Logger* GetLogger() = 0;
 

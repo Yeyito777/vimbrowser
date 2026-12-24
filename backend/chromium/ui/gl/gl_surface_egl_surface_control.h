@@ -68,8 +68,6 @@ class GL_EXPORT GLSurfaceEGLSurfaceControl : public Presenter {
 
   bool SupportsPlaneGpuFences() const override;
   void SetFrameRate(gfx::SurfaceControlFrameRate frame_rate) override;
-  void SetChoreographerVsyncIdForNextFrame(
-      std::optional<int64_t> choreographer_vsync_id) override;
 
  private:
   GLSurfaceEGLSurfaceControl(

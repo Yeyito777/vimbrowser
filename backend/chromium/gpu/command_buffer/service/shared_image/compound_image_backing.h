@@ -300,41 +300,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
     std::unique_ptr<SharedImageBacking> backing;
   };
 
-  // Creates a backing that contains a shared memory backing and GPU backing
-  // provided by `gpu_backing_factory`.
-  static std::unique_ptr<SharedImageBacking> CreateSharedMemoryForTesting(
-      SharedImageBackingFactory* gpu_backing_factory,
-      scoped_refptr<SharedImageCopyManager> copy_manager,
-      const Mailbox& mailbox,
-      gfx::GpuMemoryBufferHandle handle,
-      viz::SharedImageFormat format,
-      const gfx::Size& size,
-      const gfx::ColorSpace& color_space,
-      GrSurfaceOrigin surface_origin,
-      SkAlphaType alpha_type,
-      SharedImageUsageSet usage,
-      std::string debug_label);
-
-  // Creates a backing that contains a shared memory backing and GPU backing
-  // provided by `gpu_backing_factory`. We additionally pass a |buffer_usage|
-  // parameter here in order to create a CPU mappable by creating a shared
-  // memory handle.
-  // TODO(crbug.com/40276878): Remove this method once we figure out the mapping
-  // between SharedImageUsage and BufferUsage and no longer need to use
-  // BufferUsage.
-  static std::unique_ptr<SharedImageBacking> CreateSharedMemoryForTesting(
-      SharedImageBackingFactory* gpu_backing_factory,
-      scoped_refptr<SharedImageCopyManager> copy_manager,
-      const Mailbox& mailbox,
-      viz::SharedImageFormat format,
-      const gfx::Size& size,
-      const gfx::ColorSpace& color_space,
-      GrSurfaceOrigin surface_origin,
-      SkAlphaType alpha_type,
-      SharedImageUsageSet usage,
-      std::string debug_label,
-      gfx::BufferUsage buffer_usage);
-
   CompoundImageBacking(
       const Mailbox& mailbox,
       viz::SharedImageFormat format,
@@ -394,10 +359,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   SharedImageBacking* GetGpuBacking();
 
   bool HasLatestContent(ElementHolder& element);
-
-  // Sets the element used for `stream` as having the latest content. If
-  // `write_access` is true then only that element has the latest content.
-  void SetLatestContent(SharedImageAccessStream stream, bool write_access);
 
   // Runs CreateSharedImage() on `factory` and stores the result in `backing`.
   // If successful this will update the estimated size of compound backing.

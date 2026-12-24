@@ -50,10 +50,6 @@ ReservedTexture WebGPUInterfaceStub::ReserveTexture(
   return {nullptr, 0, 0, 0, 0};
 }
 
-WGPUDevice WebGPUInterfaceStub::DeprecatedEnsureDefaultDeviceSync() {
-  return nullptr;
-}
-
 void WebGPUInterfaceStub::AssociateMailbox(
     GLuint device_id,
     GLuint device_generation,

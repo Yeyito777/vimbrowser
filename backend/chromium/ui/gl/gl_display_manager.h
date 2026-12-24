@@ -104,10 +104,6 @@ class GLDisplayManager {
     return displays_.empty();
   }
 
-  void OverrideEGLDualGPURenderingSupportForTests(bool value) {
-    override_egl_dual_gpu_rendering_support_for_tests_ = value;
-  }
-
   bool SupportsEGLDualGPURendering() {
     return features::SupportsEGLDualGPURendering() ||
            override_egl_dual_gpu_rendering_support_for_tests_;

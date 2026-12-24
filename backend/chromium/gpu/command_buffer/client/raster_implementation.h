@@ -217,10 +217,6 @@ class RASTER_EXPORT RasterImplementation : public RasterInterface,
     max_inlined_entry_size_ = max_size;
   }
 
-  std::unique_ptr<cc::TransferCacheSerializeHelper>
-  CreateTransferCacheHelperForTesting();
-  void SetRasterMappedBufferForTesting(ScopedTransferBufferPtr buffer);
-
  private:
   class TransferCacheSerializeHelperImpl;
   class PaintOpSerializer;

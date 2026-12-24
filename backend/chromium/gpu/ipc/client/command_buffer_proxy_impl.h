@@ -134,8 +134,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
                        base::OnceClosure callback) override;
   void WaitSyncToken(const gpu::SyncToken& sync_token) override;
   bool CanWaitUnverifiedSyncToken(const gpu::SyncToken& sync_token) override;
-  void AddDeletionObserver(DeletionObserver* observer);
-  void RemoveDeletionObserver(DeletionObserver* observer);
 
   int32_t route_id() const { return route_id_; }
 
@@ -144,14 +142,6 @@ class GPU_IPC_CLIENT_EXPORT CommandBufferProxyImpl
   mojom::GpuChannel& GetGpuChannel() const {
     return channel()->GetGpuChannel();
   }
-
-  const base::UnsafeSharedMemoryRegion& GetSharedStateRegion() const {
-    return shared_state_shm_;
-  }
-
-  // Used in cases where fence sync releases are not directly generated from
-  // this class itself.
-  void UpdateLastFenceSyncRelease(uint64_t release_count);
 
  private:
   typedef std::map<int32_t, scoped_refptr<gpu::Buffer>> TransferBufferMap;

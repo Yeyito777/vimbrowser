@@ -65,9 +65,6 @@ class ConvolutionFilter1D {
   static Fixed FloatToFixed(float f) {
     return static_cast<Fixed>(f * (1 << kShiftBits));
   }
-  static unsigned char FixedToChar(Fixed x) {
-    return static_cast<unsigned char>(x >> kShiftBits);
-  }
   static float FixedToFloat(Fixed x) {
     // The cast relies on Fixed being a short, implying that on
     // the platforms we care about all (16) bits will fit into

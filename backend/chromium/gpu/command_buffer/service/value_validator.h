@@ -34,16 +34,6 @@ class ValueValidator {
     }
   }
 
-  void RemoveValues(base::span<const T> invalid_values) {
-    for (const auto& value : invalid_values) {
-      auto iter = std::ranges::find(valid_values_, value);
-      if (iter != valid_values_.end()) {
-        valid_values_.erase(iter);
-        DCHECK(!IsValid(value));
-      }
-    }
-  }
-
   bool IsValid(const T value) const {
     return std::ranges::contains(valid_values_, value);
   }

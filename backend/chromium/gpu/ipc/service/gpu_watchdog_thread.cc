@@ -688,10 +688,4 @@ bool GpuWatchdogThread::ContinueOnNonHostX11ServerTty() {
   return false;
 }
 
-// For gpu testing only. Return whether a GPU hang was detected or not.
-bool GpuWatchdogThread::IsGpuHangDetectedForTesting() {
-  DCHECK(is_test_mode_);
-  return test_result_timeout_and_gpu_hang_.IsSet();
-}
-
 }  // namespace gpu

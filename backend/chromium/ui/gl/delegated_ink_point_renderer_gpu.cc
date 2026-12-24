@@ -104,12 +104,6 @@ bool DelegatedInkPointRendererGpu::DelegatedInkIsSupported(
   return hr == S_OK;
 }
 
-uint64_t DelegatedInkPointRendererGpu::GetMaximumNumberOfPointerIdsForTesting()
-    const {
-  CHECK_IS_TEST();
-  return kMaximumNumberOfPointerIds;
-}
-
 void DelegatedInkPointRendererGpu::ReportPointsDrawn() {
   const base::TimeTicks now = base::TimeTicks::Now();
   // If there is a point that matches the metadata and the histogram has not yet
@@ -296,24 +290,6 @@ void DelegatedInkPointRendererGpu::ResetPrediction() {
   // to be called as the final metadata(s) arrive.
   // TODO(crbug.com/40118757): Start predicting points and reset it here.
   wait_for_new_trail_to_draw_ = true;
-}
-
-uint64_t DelegatedInkPointRendererGpu::InkTrailTokenCountForTesting() const {
-  CHECK_IS_TEST();
-  DCHECK_EQ(delegated_ink_points_.size(), 1u);
-  uint64_t valid_tokens = 0u;
-  for (const auto& it : delegated_ink_points_.begin()->second) {
-    if (it.second) {
-      valid_tokens++;
-    }
-  }
-  return valid_tokens;
-}
-
-bool DelegatedInkPointRendererGpu::CheckForPointerIdForTesting(
-    int32_t pointer_id) const {
-  CHECK_IS_TEST();
-  return delegated_ink_points_.find(pointer_id) != delegated_ink_points_.end();
 }
 
 void DelegatedInkPointRendererGpu::EraseExcessPointerIds() {

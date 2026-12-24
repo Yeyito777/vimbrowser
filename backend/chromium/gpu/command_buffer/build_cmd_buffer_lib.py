@@ -6738,19 +6738,6 @@ extern const NameToFunc g_gles2_function_table[] = {
               f.write("  %s,\n" % value)
             f.write("};\n")
             f.write("\n")
-          if named_type.GetValidValuesES3():
-            f.write("static const %s valid_%s_table_es3[] = {\n" %
-                       (named_type.GetType(), ToUnderscore(name)))
-            for value in named_type.GetValidValuesES3():
-              f.write("  %s,\n" % value)
-            f.write("};\n")
-            f.write("\n")
-          if named_type.GetDeprecatedValuesES3():
-            f.write("static const %s deprecated_%s_table_es3[] = {\n" %
-                       (named_type.GetType(), ToUnderscore(name)))
-            for value in named_type.GetDeprecatedValuesES3():
-              f.write("  %s,\n" % value)
-            f.write("};\n")
           f.write("\n")
       f.write("Validators::Validators()")
       pre = '    : '
@@ -6772,33 +6759,6 @@ extern const NameToFunc g_gles2_function_table[] = {
       f.write("}\n\n");
 
       if _prefix == 'GLES2':
-        f.write("void Validators::UpdateValuesES3() {\n")
-        for name in names:
-          named_type = NamedType(self.named_type_info[name])
-          if not named_type.CreateValidator():
-            continue
-          if named_type.IsComplete():
-            if named_type.HasES3Values():
-              f.write("  %(name)s.SetIsES3(true);" % {
-                'name': ToUnderscore(name),
-              })
-            continue
-          if named_type.GetDeprecatedValuesES3():
-            code = """  %(name)s.RemoveValues(
-      deprecated_%(name)s_table_es3);
-"""
-            f.write(code % {
-              'name': ToUnderscore(name),
-            })
-          if named_type.GetValidValuesES3():
-            code = """  %(name)s.AddValues(
-      valid_%(name)s_table_es3);
-"""
-            f.write(code % {
-              'name': ToUnderscore(name),
-            })
-        f.write("}\n\n");
-
         f.write("void Validators::UpdateETCCompressedTextureFormats() {\n")
         for name in ['CompressedTextureFormat', 'TextureInternalFormatStorage']:
           for fmt in _ETC_COMPRESSED_TEXTURE_FORMATS:

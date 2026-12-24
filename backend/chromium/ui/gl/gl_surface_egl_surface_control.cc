@@ -574,11 +574,6 @@ void GLSurfaceEGLSurfaceControl::SetFrameRate(
   frame_rate_update_pending_ = true;
 }
 
-void GLSurfaceEGLSurfaceControl::SetChoreographerVsyncIdForNextFrame(
-    std::optional<int64_t> choreographer_vsync_id) {
-  choreographer_vsync_id_for_next_frame_ = choreographer_vsync_id;
-}
-
 GLSurfaceEGLSurfaceControl::SurfaceState::SurfaceState(
     const gfx::SurfaceControl::Surface& parent,
     const std::string& name)

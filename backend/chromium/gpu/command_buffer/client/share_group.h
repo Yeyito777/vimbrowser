@@ -165,9 +165,6 @@ class GLES2_IMPL_EXPORT ShareGroup
   friend class gpu::gles2::GLES2ImplementationTest;
   ~ShareGroup();
 
-  // Install a new program info manager. Used for testing only;
-  void SetProgramInfoManagerForTesting(ProgramInfoManager* manager);
-
   std::array<std::unique_ptr<IdHandlerInterface>,
              static_cast<int>(SharedIdNamespaces::kNumSharedIdNamespaces)>
       id_handlers_;

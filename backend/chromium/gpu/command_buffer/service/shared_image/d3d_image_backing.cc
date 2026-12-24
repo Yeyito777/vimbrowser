@@ -1930,11 +1930,6 @@ Microsoft::WRL::ComPtr<ID3D12Resource> D3DImageBacking::GetD3D12Buffer() const {
   return d3d12_buffer_;
 }
 
-bool D3DImageBacking::HasStagingTextureForTesting() const {
-  AutoLock auto_lock(this);
-  return !!staging_texture_;
-}
-
 void D3DImageBacking::FlushGraphiteCommandsIfNeeded() {
   if (!persistent_graphite_dawn_access_) {
     return;

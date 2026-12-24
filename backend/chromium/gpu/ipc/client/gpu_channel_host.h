@@ -126,9 +126,6 @@ class GPU_IPC_CLIENT_EXPORT GpuChannelHost
   // destruction.
   void DestroyChannel();
 
-  // Reserve one unused image ID.
-  int32_t ReserveImageId();
-
   // Generate a route ID guaranteed to be unique for this channel.
   int32_t GenerateRouteID();
 
@@ -147,16 +144,6 @@ class GPU_IPC_CLIENT_EXPORT GpuChannelHost
       base::OnceCallback<void(bool)> callback);
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
 
-  // Crashes the GPU process. This functionality is added here because
-  // of instability when creating a new tab just to navigate to
-  // chrome://gpucrash . This only works when running tests and is
-  // otherwise ignored.
-  void CrashGpuProcessForTesting();
-
-  // Terminates the GPU process with an exit code of 0. This only works when
-  // running tests and is otherwise ignored.
-  void TerminateGpuProcessForTesting();
-
   scoped_refptr<SharedImageInterface> CreateClientSharedImageInterface();
 
   // Calls ConnectionTracker::AddObserverIfNotAlreadyLost directly.
@@ -168,9 +155,6 @@ class GPU_IPC_CLIENT_EXPORT GpuChannelHost
  protected:
   friend class base::RefCountedThreadSafe<GpuChannelHost>;
   virtual ~GpuChannelHost();
-
-  // Clears its SharedAssociatedRemote.
-  void ResetChannelRemoteForTesting();
 
  private:
   // Establishes shared memory communication with the GPU process. This memory
@@ -266,7 +250,6 @@ class GPU_IPC_CLIENT_EXPORT GpuChannelHost
 
   // Threading notes: all fields are constant during the lifetime of |this|
   // except:
-  // - |next_image_id_|, atomic type
   // - |next_route_id_|, atomic type
   // - |deferred_messages_| and |*_deferred_message_id_| protected by
   // |deferred_message_lock_|
@@ -294,12 +277,6 @@ class GPU_IPC_CLIENT_EXPORT GpuChannelHost
   // Used to synchronize flushed request ids with the GPU process.
   std::optional<mojo::SharedMemoryVersionClient> shared_memory_version_client_
       GUARDED_BY(shared_memory_version_lock_);
-
-  // Used to reduce frequency of metrics logging.
-  base::MetricsSubSampler metrics_sub_sampler_;
-
-  // Image IDs are allocated in sequence.
-  base::AtomicSequenceNumber next_image_id_;
 
   // Route IDs are allocated in sequence.
   base::AtomicSequenceNumber next_route_id_;

@@ -32,7 +32,6 @@ class GL_EXPORT GLContextEGL : public GLContextReal {
   bool IsCurrent(GLSurface* surface) override;
   void* GetHandle() override;
   unsigned int CheckStickyGraphicsResetStatusImpl() override;
-  void SetUnbindFboOnMakeCurrent() override;
   void SetVisibility(bool visibility) override;
   GLDisplayEGL* GetGLDisplayEGL() override;
   GLContextEGL* AsGLContextEGL() override;

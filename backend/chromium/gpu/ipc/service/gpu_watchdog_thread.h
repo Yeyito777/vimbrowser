@@ -133,9 +133,6 @@ class GPU_IPC_SERVICE_EXPORT GpuWatchdogThread
   // Continue the watchdog after a pause.
   void ResumeWatchdog();
 
-  // For gpu testing only. Return status for the watchdog tests
-  bool IsGpuHangDetectedForTesting();
-
   // Implements base::Thread.
   void Init() override;
   void CleanUp() override;

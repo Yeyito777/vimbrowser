@@ -281,9 +281,4 @@ DXGISharedHandleManager::CreateAnonymousSharedHandleState(
   return state;
 }
 
-size_t DXGISharedHandleManager::GetSharedHandleMapSizeForTesting() const {
-  base::AutoLock auto_lock(lock_);
-  return shared_handle_state_map_.size();
-}
-
 }  // namespace gpu

@@ -469,12 +469,6 @@ void SharedImageStub::OnError() {
   channel_->Stop();
 }
 
-SharedImageStub::SharedImageDestructionCallback
-SharedImageStub::GetSharedImageDestructionCallback(const Mailbox& mailbox) {
-  return base::BindOnce(&SharedImageStub::DestroySharedImage,
-                        weak_factory_.GetWeakPtr(), mailbox);
-}
-
 uint64_t SharedImageStub::GetSize() const {
   return memory_tracker_->GetSize();
 }

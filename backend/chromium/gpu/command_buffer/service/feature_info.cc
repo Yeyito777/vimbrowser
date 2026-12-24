@@ -1537,15 +1537,6 @@ bool FeatureInfo::IsES3Capable() const {
   return false;
 }
 
-void FeatureInfo::EnableES3Validators() {
-  DCHECK(IsES3Capable());
-  validators_.UpdateValuesES3();
-
-  if (feature_flags_.ext_texture_format_bgra8888) {
-    validators_.texture_internal_format.AddValue(GL_BGRA8_EXT);
-  }
-}
-
 bool FeatureInfo::IsWebGLContext() const {
   return IsWebGLContextType(context_type_);
 }

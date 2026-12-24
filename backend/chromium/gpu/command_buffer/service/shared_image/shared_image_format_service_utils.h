@@ -150,14 +150,12 @@ GPU_GLES2_EXPORT wgpu::TextureFormat ToDawnTextureViewFormat(
     int plane_index);
 
 // Returns the supported Dawn texture usage. `is_yuv_plane` indicates if the
-// texture corresponds to a plane of a multi-planar image and `is_dcomp_surface`
-// indicates if the texture corresponds to a direct composition surface.
+// texture corresponds to a plane of a multi-planar image.
 // `supports_multiplanar_rendering` indicates if the dawn texture supports
 // drawing to multiplanar render targets.
 wgpu::TextureUsage SupportedDawnTextureUsage(
     viz::SharedImageFormat format,
     bool is_yuv_plane,
-    bool is_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool supports_multiplanar_copy);
 
@@ -184,9 +182,8 @@ SharedImageFormatToIOSurfacePixelFormat(viz::SharedImageFormat format,
 // Returns the graphite::TextureInfo for a given `format` and `plane_index`.
 // `is_yuv_plane` indicates if the texture corresponds to a plane of a
 // multi-planar image. `mipmapped` indicates if the texture has mipmaps.
-// `scanout_dcomp_surface` indicates if the texture corresponds to a Windows
-// direct composition surface. `supports_multiplanar_rendering` indicates if the
-// dawn texture supports drawing to multiplanar render targets.
+// `supports_multiplanar_rendering` indicates if the dawn texture supports
+// drawing to multiplanar render targets.
 // `supports_multiplanar_copy` indicates if the dawn backend supports copy
 // operations for multiplanar textures.
 GPU_GLES2_EXPORT skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
@@ -196,7 +193,6 @@ GPU_GLES2_EXPORT skgpu::graphite::TextureInfo GraphiteBackendTextureInfo(
     int plane_index,
     bool is_yuv_plane,
     bool mipmapped,
-    bool scanout_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool supports_multiplanar_copy);
 
@@ -219,7 +215,6 @@ GPU_GLES2_EXPORT skgpu::graphite::DawnTextureInfo DawnBackendTextureInfo(
     int plane_index,
     int array_slice,
     bool mipmapped,
-    bool scanout_dcomp_surface,
     bool supports_multiplanar_rendering,
     bool support_multiplanar_copy);
 

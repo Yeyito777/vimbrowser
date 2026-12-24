@@ -449,10 +449,6 @@ bool GLContextEGL::MakeCurrentImpl(GLSurface* surface) {
   return true;
 }
 
-void GLContextEGL::SetUnbindFboOnMakeCurrent() {
-  unbind_fbo_on_makecurrent_ = true;
-}
-
 void GLContextEGL::ReleaseCurrent(GLSurface* surface) {
   if (!IsCurrent(surface))
     return;

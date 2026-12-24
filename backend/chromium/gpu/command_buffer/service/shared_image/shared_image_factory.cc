@@ -582,11 +582,6 @@ bool SharedImageFactory::DestroySharedImagePool(
   return shared_image_pool_map_.erase(pool_id);
 }
 
-void SharedImageFactory::RegisterSharedImageBackingFactoryForTesting(
-    SharedImageBackingFactory* factory) {
-  backing_factory_for_testing_ = factory;
-}
-
 gpu::SharedImageCapabilities SharedImageFactory::MakeCapabilities() {
   gpu::SharedImageCapabilities shared_image_caps;
   shared_image_caps.supports_scanout_shared_images =

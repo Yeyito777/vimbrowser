@@ -30,8 +30,6 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
-#include "third_party/skia/include/core/SkYUVAInfo.h"
-#include "third_party/skia/include/core/SkYUVAPixmaps.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/overlay_plane_data.h"
@@ -313,20 +311,6 @@ bool ModifyAttachmentsForEmulatedFramebuffer(std::vector<GLenum>* attachments) {
   }
 
   return true;
-}
-
-SkYUVAPixmapInfo::DataType ToSkYUVADataType(viz::SharedImageFormat format) {
-  switch (format.channel_format()) {
-    case viz::SharedImageFormat::ChannelFormat::k8:
-      return SkYUVAPixmapInfo::DataType::kUnorm8;
-    case viz::SharedImageFormat::ChannelFormat::k10:
-      return SkYUVAPixmapInfo::DataType::kUnorm10_Unorm2;
-    case viz::SharedImageFormat::ChannelFormat::k16:
-      return SkYUVAPixmapInfo::DataType::kUnorm16;
-    case viz::SharedImageFormat::ChannelFormat::k16F:
-      return SkYUVAPixmapInfo::DataType::kFloat16;
-  }
-  NOTREACHED();
 }
 
 bool IsGLFormatAndTypeSupported(GLenum format, GLenum type) {
@@ -4024,12 +4008,6 @@ error::Error GLES2DecoderPassthroughImpl::DoDrawBuffersEXT(
   }
   std::vector<GLenum> bufs_copy(bufs, UNSAFE_TODO(bufs + count));
   api()->glDrawBuffersARBFn(count, bufs_copy.data());
-  return error::kNoError;
-}
-
-error::Error GLES2DecoderPassthroughImpl::DoCoverageModulationCHROMIUM(
-    GLenum components) {
-  NOTIMPLEMENTED();
   return error::kNoError;
 }
 

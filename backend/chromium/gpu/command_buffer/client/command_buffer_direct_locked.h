@@ -34,17 +34,9 @@ class CommandBufferDirectLocked : public CommandBufferDirect {
       TransferBufferAllocationOption option =
           TransferBufferAllocationOption::kLoseContextOnOOM) override;
 
-  void LockFlush() { flush_locked_ = true; }
-
-  void UnlockFlush() { flush_locked_ = false; }
-
   int FlushCount() { return flush_count_; }
 
   int GetServicePutOffset() { return service_put_offset_; }
-
-  void set_fail_create_transfer_buffer(bool fail) {
-    fail_create_transfer_buffer_ = fail;
-  }
 
  private:
   void DoFlush() {

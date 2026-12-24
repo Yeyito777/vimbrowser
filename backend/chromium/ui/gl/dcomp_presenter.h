@@ -88,8 +88,6 @@ class GL_EXPORT DCompPresenter : public Presenter,
 
   HWND GetWindow() const override;
 
-  scoped_refptr<base::TaskRunner> GetWindowTaskRunnerForTesting();
-
   Microsoft::WRL::ComPtr<IDXGISwapChain1> GetLayerSwapChainForTesting(
       const gfx::OverlayLayerId& layer_id) const;
 

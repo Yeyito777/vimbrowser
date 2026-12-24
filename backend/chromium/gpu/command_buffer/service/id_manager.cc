@@ -12,21 +12,6 @@ IdManager::IdManager() = default;
 
 IdManager::~IdManager() = default;
 
-bool IdManager::AddMapping(GLuint client_id, GLuint service_id) {
-  std::pair<MapType::iterator, bool> result = id_map_.insert(
-      std::make_pair(client_id, service_id));
-  return result.second;
-}
-
-bool IdManager::RemoveMapping(GLuint client_id, GLuint service_id) {
-  MapType::iterator iter = id_map_.find(client_id);
-  if (iter != id_map_.end() && iter->second == service_id) {
-    id_map_.erase(iter);
-    return true;
-  }
-  return false;
-}
-
 bool IdManager::GetServiceId(GLuint client_id, GLuint* service_id) {
   DCHECK(service_id);
   MapType::iterator iter = id_map_.find(client_id);
