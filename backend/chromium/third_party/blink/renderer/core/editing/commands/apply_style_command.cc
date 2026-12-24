@@ -287,11 +287,8 @@ void ApplyStyleCommand::ApplyBlockStyle(EditingStyle* style,
       Position::FirstPositionInNode(scope),
       visible_end.DeepEquivalent().ParentAnchoredEquivalent());
 
-  const TextIteratorBehavior behavior =
-      RuntimeEnabledFeatures::EnterInOpenShadowRootsEnabled()
-          ? TextIteratorBehavior::
-                AllVisiblePositionsIncludingShadowRootRangeLengthBehavior()
-          : TextIteratorBehavior::AllVisiblePositionsRangeLengthBehavior();
+  const TextIteratorBehavior behavior = TextIteratorBehavior::
+      AllVisiblePositionsIncludingShadowRootRangeLengthBehavior();
   const int start_index = TextIterator::RangeLength(start_range, behavior);
   const int end_index = TextIterator::RangeLength(end_range, behavior);
 
@@ -472,11 +469,8 @@ void ApplyStyleCommand::ApplyRelativeFontStyleChange(
       auto* span = MakeGarbageCollected<HTMLSpanElement>(GetDocument());
       // Prevent merging the span with adjacent siblings, to ensure the DOM
       // structure and traversal order do not change.
-      SurroundNodeRangeWithElement(
-          node, node, span, editing_state,
-          RuntimeEnabledFeatures::AvoidMergingStyledSpanWithSiblingsEnabled()
-              ? kDoNotMergeSiblings
-              : kMergeSiblings);
+      SurroundNodeRangeWithElement(node, node, span, editing_state,
+                                   kDoNotMergeSiblings);
       if (editing_state->IsAborted())
         return;
       element = span;
@@ -727,8 +721,7 @@ void ApplyStyleCommand::ApplyInlineStyle(EditingStyle* style,
     end = EndPosition();
     if (start.IsNull() || end.IsNull())
       return;
-    if (!RuntimeEnabledFeatures::SplitTextNotCleanupDummySpansEnabled() ||
-        should_split_text_element) {
+    if (should_split_text_element) {
       start_dummy_span_ancestor = DummySpanAncestorForNode(start.AnchorNode());
     }
   }
@@ -748,8 +741,7 @@ void ApplyStyleCommand::ApplyInlineStyle(EditingStyle* style,
     end = EndPosition();
     if (start.IsNull() || end.IsNull())
       return;
-    if (!RuntimeEnabledFeatures::SplitTextNotCleanupDummySpansEnabled() ||
-        should_split_text_element) {
+    if (should_split_text_element) {
       end_dummy_span_ancestor = DummySpanAncestorForNode(end.AnchorNode());
     }
   }
@@ -1407,9 +1399,7 @@ void ApplyStyleCommand::PushDownInlineStyleAroundNode(
 
   // CSS properties that affect the container/box area rather than just text
   // should not be pushed down to children for block elements.
-  if (RuntimeEnabledFeatures::FilterContainerLevelStylesEnabled()) {
-    FilterContainerLevelStyles(filtered_style);
-  }
+  FilterContainerLevelStyles(filtered_style);
 
   // The outer loop is traversing the tree vertically from highestAncestor to
   // targetNode
@@ -1548,9 +1538,7 @@ void ApplyStyleCommand::RemoveInlineStyle(EditingStyle* style,
   Position e = end;
   Node* node = start.AnchorNode();
   EditingStyle* filtered_style = style->Copy();
-  if (RuntimeEnabledFeatures::FilterContainerLevelStylesEnabled()) {
-    FilterContainerLevelStyles(filtered_style);
-  }
+  FilterContainerLevelStyles(filtered_style);
   while (node) {
     Node* next_to_process = nullptr;
     if (!EditingIgnoresContent(*node))
@@ -1603,19 +1591,16 @@ void ApplyStyleCommand::RemoveInlineStyle(EditingStyle* style,
       if (style_to_push_down) {
         EditingStyle* filtered_style_to_push_down = style_to_push_down;
 
-        if (RuntimeEnabledFeatures::
-                RemoveFormatFilterBackgroundColorEnabled()) {
-          // Filter out styles that should be removed - don't push down styles
-          // that conflict with the styles we're trying to remove
-          filtered_style_to_push_down = style_to_push_down->Copy();
-          if (style && style->Style() && filtered_style_to_push_down->Style()) {
-            // Remove any properties from style_to_push_down that are present in
-            // the style being removed
-            for (const CSSPropertyValue& property :
-                 style->Style()->Properties()) {
-              filtered_style_to_push_down->Style()->RemoveProperty(
-                  property.PropertyID());
-            }
+        // Filter out styles that should be removed - don't push down styles
+        // that conflict with the styles we're trying to remove
+        filtered_style_to_push_down = style_to_push_down->Copy();
+        if (style && style->Style() && filtered_style_to_push_down->Style()) {
+          // Remove any properties from style_to_push_down that are present in
+          // the style being removed
+          for (const CSSPropertyValue& property :
+               style->Style()->Properties()) {
+            filtered_style_to_push_down->Style()->RemoveProperty(
+                property.PropertyID());
           }
         }
 

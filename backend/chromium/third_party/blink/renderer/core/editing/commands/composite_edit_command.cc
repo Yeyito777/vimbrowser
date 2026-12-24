@@ -677,9 +677,7 @@ Position CompositeEditCommand::PositionOutsideTabSpan(const Position& pos) {
 
   if (pos.OffsetInContainerNode() >=
       CaretMaxOffset(pos.ComputeContainerNode())) {
-    return anchor_node->HasNextSibling() &&
-                   RuntimeEnabledFeatures::
-                       PositionOutsideTabSpanCheckSiblingNodeEnabled()
+    return anchor_node->HasNextSibling()
                ? Position::InParentAfterNode(*anchor_node)
                : Position::InParentAfterNode(*tab_span);
   }
@@ -1495,9 +1493,7 @@ void CompositeEditCommand::MoveParagraphs(
     VisiblePosition visible_start = EndingVisibleSelection().VisibleStart();
     VisiblePosition visible_end = EndingVisibleSelection().VisibleEnd();
 
-    if (RuntimeEnabledFeatures::
-            HandleDisconnectedSelectionDuringDOMChangesEnabled() &&
-        (visible_start.IsNull() || visible_end.IsNull())) {
+    if (visible_start.IsNull() || visible_end.IsNull()) {
       // Skip preserving the selection if the selection endpoints
       // visible_start and visible_end are invalid.
       // It can happen due to a callback of a synchronous event
@@ -1513,12 +1509,8 @@ void CompositeEditCommand::MoveParagraphs(
             ComparePositions(visible_start, start_of_paragraph_to_move) >= 0;
         bool end_in_paragraph =
             ComparePositions(visible_end, end_of_paragraph_to_move) <= 0;
-        const TextIteratorBehavior behavior =
-            RuntimeEnabledFeatures::EnterInOpenShadowRootsEnabled()
-                ? TextIteratorBehavior::
-                      AllVisiblePositionsIncludingShadowRootRangeLengthBehavior()
-                : TextIteratorBehavior::
-                      AllVisiblePositionsRangeLengthBehavior();
+        const TextIteratorBehavior behavior = TextIteratorBehavior::
+            AllVisiblePositionsIncludingShadowRootRangeLengthBehavior();
 
         start_index = 0;
         if (start_in_paragraph) {
@@ -1556,9 +1548,7 @@ void CompositeEditCommand::MoveParagraphs(
   // the end and before the start are treated as though they were rendered.
   Position start = MostForwardCaretPosition(start_candidate);
   Position end = MostBackwardCaretPosition(end_candidate);
-  if (RuntimeEnabledFeatures::
-          AvoidNormalizingVisiblePositionsWhenStartEqualsEndEnabled() &&
-      start_candidate == end_candidate) {
+  if (start_candidate == end_candidate) {
     start = start_candidate;
     end = end_candidate;
   }
@@ -1602,27 +1592,16 @@ void CompositeEditCommand::MoveParagraphs(
 
   DCHECK(!GetDocument().NeedsLayoutTreeUpdate());
 
-  if (RuntimeEnabledFeatures::
-          RemoveSelectionCanonicalizationInMoveParagraphEnabled()) {
-    SetEndingSelection(SelectionForUndoStep::From(
-        SelectionInDOMTree::Builder().Collapse(start).Extend(end).Build()));
-  } else {
-    const VisibleSelection& selection_to_delete = CreateVisibleSelection(
-        SelectionInDOMTree::Builder().Collapse(start).Extend(end).Build());
-    SetEndingSelection(
-        SelectionForUndoStep::From(selection_to_delete.AsSelection()));
-  }
+  SetEndingSelection(SelectionForUndoStep::From(
+      SelectionInDOMTree::Builder().Collapse(start).Extend(end).Build()));
 
-  if (RuntimeEnabledFeatures::
-          PartialCompletionNotAllowedInMoveParagraphsEnabled()) {
-    const VisibleSelection& destination_selection = CreateVisibleSelection(
-        SelectionInDOMTree::Builder()
-            .Collapse(destination.ToPositionWithAffinity())
-            .Build());
-    if (!destination_selection.RootEditableElement() ||
-        !EndingVisibleSelection().RootEditableElement()) {
-      return;
-    }
+  if (!CreateVisibleSelection(
+           SelectionInDOMTree::Builder()
+               .Collapse(destination.ToPositionWithAffinity())
+               .Build())
+           .RootEditableElement() ||
+      !EndingVisibleSelection().RootEditableElement()) {
+    return;
   }
   if (!DeleteSelection(
           editing_state,
@@ -1665,18 +1644,11 @@ void CompositeEditCommand::MoveParagraphs(
 
   // TextIterator::rangeLength requires clean layout.
   GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kEditing);
-  if (RuntimeEnabledFeatures::EnterInOpenShadowRootsEnabled()) {
-    destination_index = TextIterator::RangeLength(
-        Position::FirstPositionInNode(*GetDocument().documentElement()),
-        destination.ToParentAnchoredPosition(),
-        TextIteratorBehavior::
-            AllVisiblePositionsIncludingShadowRootRangeLengthBehavior());
-  } else {
-    destination_index = TextIterator::RangeLength(
-        Position::FirstPositionInNode(*GetDocument().documentElement()),
-        destination.ToParentAnchoredPosition(),
-        TextIteratorBehavior::AllVisiblePositionsRangeLengthBehavior());
-  }
+  destination_index = TextIterator::RangeLength(
+      Position::FirstPositionInNode(*GetDocument().documentElement()),
+      destination.ToParentAnchoredPosition(),
+      TextIteratorBehavior::
+          AllVisiblePositionsIncludingShadowRootRangeLengthBehavior());
   const VisibleSelection& destination_selection =
       CreateVisibleSelection(SelectionInDOMTree::Builder()
                                  .Collapse(destination.ToPositionWithAffinity())

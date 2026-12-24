@@ -135,8 +135,7 @@ PositionWithAffinity FrameCaret::UpdateAppearance() {
   PositionWithAffinity caret_position = CaretPosition();
 
   SetBlinkingDisabled(false);
-  if (RuntimeEnabledFeatures::CSSCaretAnimationEnabled() &&
-      caret_position.AnchorNode()) {
+  if (caret_position.AnchorNode()) {
     const auto* style =
         GetComputedStyleForElementOrLayoutObject(*caret_position.AnchorNode());
     if (style && style->CaretAnimation() == ECaretAnimation::kManual) {

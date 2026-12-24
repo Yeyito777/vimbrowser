@@ -217,8 +217,6 @@ void ApplyBlockElementCommand::FormatSelection(
     if (end_of_next_of_paragraph_to_move.IsNotNull() &&
         end_of_next_of_paragraph_to_move.IsValidFor(GetDocument()) &&
         relocatable_end_of_next_paragraph->GetPosition().IsNotNull()) {
-      DCHECK(RuntimeEnabledFeatures::
-                 AdjustEndOfNextParagraphIfMovedParagraphIsUpdatedEnabled());
       relocatable_end_of_next_paragraph->SetPosition(
           end_of_next_of_paragraph_to_move.DeepEquivalent());
     }
