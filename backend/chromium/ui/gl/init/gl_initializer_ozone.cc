@@ -18,14 +18,14 @@
 namespace gl {
 namespace init {
 
-GLDisplay* InitializeGLOneOffPlatform(gl::GpuPreference gpu_preference) {
+GLDisplayEGL* InitializeGLOneOffPlatform() {
   if (HasGLOzone()) {
     gl::GLDisplayEglUtil::SetInstance(gl::GLDisplayEglUtilOzone::GetInstance());
     bool supports_angle = false;
     std::vector<gl::DisplayType> init_displays;
     GetDisplayInitializationParams(&supports_angle, &init_displays);
-    return GetGLOzone()->InitializeGLOneOffPlatform(
-        supports_angle, init_displays, gpu_preference);
+    return GetGLOzone()->InitializeGLOneOffPlatform(supports_angle,
+                                                    init_displays);
   }
 
   NOTREACHED();
@@ -43,7 +43,7 @@ bool InitializeStaticGLBindings(GLImplementationParts implementation) {
   NOTREACHED();
 }
 
-void ShutdownGLPlatform(GLDisplay* display) {
+void ShutdownGLPlatform(GLDisplayEGL* display) {
   if (HasGLOzone()) {
     GetGLOzone()->ShutdownGL(display);
     return;

@@ -113,10 +113,8 @@ WebGPUPowerPreference ParseWebGPUPowerPreference(
 
 gl::GLContextAttribs GenerateGLContextAttribsForDecoder(
     ContextType context_type,
-    gl::GpuPreference gpu_preference,
     const ContextGroup* context_group) {
   gl::GLContextAttribs attribs;
-  attribs.gpu_preference = gpu_preference;
   attribs.webgl_compatibility_context = IsWebGLContextType(context_type);
   attribs.hardened_context = !attribs.webgl_compatibility_context;
 

@@ -45,21 +45,20 @@ class GLOzoneEGLFlatland : public GLOzoneEGL {
 
   // GLOzone:
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override {
     // GL rendering to Flatland views is not supported. This function is
     // used only for unittests. Return an off-screen surface, so the tests pass.
     // TODO(crbug.com/40205840): Use Vulkan in unittests and remove this hack.
-    return gl::InitializeGLSurface(base::MakeRefCounted<gl::SurfacelessEGL>(
-        display->GetAs<gl::GLDisplayEGL>(), gfx::Size(100, 100)));
+    return gl::InitializeGLSurface(
+        base::MakeRefCounted<gl::SurfacelessEGL>(display, gfx::Size(100, 100)));
   }
 
   scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) override {
     return gl::InitializeGLSurface(
-        base::MakeRefCounted<gl::PbufferGLSurfaceEGL>(
-            display->GetAs<gl::GLDisplayEGL>(), size));
+        base::MakeRefCounted<gl::PbufferGLSurfaceEGL>(display, size));
   }
 
   gl::EGLDisplayPlatform GetNativeDisplay() override {

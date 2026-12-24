@@ -17,11 +17,10 @@
 
 namespace ui {
 
-gl::GLDisplay* GLOzoneEGL::InitializeGLOneOffPlatform(
+gl::GLDisplayEGL* GLOzoneEGL::InitializeGLOneOffPlatform(
     bool supports_angle,
-    std::vector<gl::DisplayType> init_displays,
-    gl::GpuPreference gpu_preference) {
-  gl::GLDisplayEGL* display = gl::GetDisplayEGL(gpu_preference);
+    std::vector<gl::DisplayType> init_displays) {
+  gl::GLDisplayEGL* display = gl::GetDefaultDisplayEGL();
   if (!display->Initialize(supports_angle, init_displays, GetNativeDisplay())) {
     LOG(ERROR) << "GLDisplayEGL::Initialize failed.";
     return nullptr;
@@ -47,12 +46,11 @@ void GLOzoneEGL::SetDisabledExtensionsPlatform(
 }
 
 bool GLOzoneEGL::InitializeExtensionSettingsOneOffPlatform(
-    gl::GLDisplay* display) {
-  return gl::InitializeExtensionSettingsOneOffEGL(
-      static_cast<gl::GLDisplayEGL*>(display));
+    gl::GLDisplayEGL* display) {
+  return gl::InitializeExtensionSettingsOneOffEGL(display);
 }
 
-void GLOzoneEGL::ShutdownGL(gl::GLDisplay* display) {
+void GLOzoneEGL::ShutdownGL(gl::GLDisplayEGL* display) {
   if (display)
     display->Shutdown();
   gl::ClearBindingsGL();
@@ -89,7 +87,7 @@ scoped_refptr<gl::GLContext> GLOzoneEGL::CreateGLContext(
 }
 
 scoped_refptr<gl::Presenter> GLOzoneEGL::CreateSurfacelessViewGLSurface(
-    gl::GLDisplay* display,
+    gl::GLDisplayEGL* display,
     gfx::AcceleratedWidget window) {
   // This will usually not be implemented by the platform specific version.
   return nullptr;

@@ -77,7 +77,7 @@ namespace {
 #define EGL_FEATURE_OVERRIDES_DISABLED_ANGLE 0x3467
 #endif /* EGL_ANGLE_feature_control */
 
-scoped_refptr<gl::GLSurface> InitializeGLSurface(gl::GLDisplay* display) {
+scoped_refptr<gl::GLSurface> InitializeGLSurface(gl::GLDisplayEGL* display) {
   scoped_refptr<gl::GLSurface> surface(
       gl::init::CreateOffscreenGLSurface(display, gfx::Size()));
   if (!surface.get()) {
@@ -316,10 +316,9 @@ bool CollectBasicGraphicsInfo(const base::CommandLine* command_line,
   return CollectBasicGraphicsInfo(gpu_info);
 }
 
-bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplay* display) {
+bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplayEGL* display) {
   TRACE_EVENT("gpu,startup", "gpu_info_collector::CollectGraphicsInfoGL");
   DCHECK_NE(gl::GetGLImplementationParts(), gl::kGLImplementationNone);
-  gl::GLDisplayEGL* egl_display = display->GetAs<gl::GLDisplayEGL>();
 
   scoped_refptr<gl::GLSurface> surface(InitializeGLSurface(display));
   if (!surface.get()) {
@@ -333,10 +332,7 @@ bool CollectGraphicsInfoGL(GPUInfo* gpu_info, gl::GLDisplay* display) {
     return false;
   }
 
-  if (egl_display) {
-    gpu_info->display_type =
-        GetDisplayTypeString(egl_display->GetDisplayType());
-  }
+  gpu_info->display_type = GetDisplayTypeString(display->GetDisplayType());
   gpu_info->gl_renderer = GetGLString(GL_RENDERER);
   gpu_info->gl_vendor = GetGLString(GL_VENDOR);
   gpu_info->gl_version = GetGLString(GL_VERSION);

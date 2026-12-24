@@ -41,7 +41,7 @@ class GL_EXPORT GLSurfaceEGL : public GLSurface {
   virtual EGLint GetNativeVisualID() const;
 
   // Implement GLSurface.
-  GLDisplay* GetGLDisplay() override;
+  GLDisplayEGL* GetGLDisplay() override;
   EGLConfig GetConfig() override;
   GLSurfaceFormat GetFormat() override;
 

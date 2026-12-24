@@ -16,7 +16,6 @@
 #include "ui/gl/gl_display.h"
 #include "ui/gl/gl_implementation.h"
 #include "ui/gl/gl_surface_format.h"
-#include "ui/gl/gpu_preference.h"
 #include "ui/gl/init/gl_init_export.h"
 #include "ui/gl/presenter.h"
 
@@ -35,17 +34,9 @@ namespace init {
 // be the first item.
 GL_INIT_EXPORT std::vector<GLImplementationParts> GetAllowedGLImplementations();
 
-// Initializes GL bindings and extension settings.
-// |gpu_preference| specifies which GPU to use on a multi-GPU system.
-// If its value is kDefault, use the default GPU of the system.
-GL_INIT_EXPORT GLDisplay* InitializeGLOneOff(gl::GpuPreference gpu_preference);
-
-// Initializes GL bindings without initializing extension settings.
-// |gpu_preference| specifies which GPU to use on a multi-GPU system.
-// If its value is kDefault, use the default GPU of the system.
-GL_INIT_EXPORT GLDisplay* InitializeGLNoExtensionsOneOff(
-    bool init_bindings,
-    gl::GpuPreference gpu_preference);
+// Initializes GL bindings (if asked to) and the display, without initializing
+// extension settings.
+GL_INIT_EXPORT GLDisplayEGL* InitializeGLNoExtensionsOneOff(bool init_bindings);
 
 // Initializes GL bindings - load dlls and get proc address according to gl
 // command line switch.
@@ -54,24 +45,11 @@ GL_INIT_EXPORT bool InitializeStaticGLBindingsOneOff();
 // Initialize plaiform dependent extension settings, including bindings,
 // capabilities, etc.
 GL_INIT_EXPORT bool InitializeExtensionSettingsOneOffPlatform(
-    GLDisplay* display);
-
-// Initializes GL platform using the provided parameters. This should be called
-// only after GL bindings are initialized successfully.
-// |gpu_preference| specifies which GPU to use on a multi-GPU system.
-// If its value is kDefault, use the default GPU of the system.
-GL_INIT_EXPORT GLDisplay* InitializeGLOneOffPlatformImplementation(
-    bool init_extensions,
-    gl::GpuPreference gpu_preference);
-
-// Does the same as the above, but returns a cached display if one is already
-// initialized for the requested GPU.
-GL_INIT_EXPORT GLDisplay* GetOrInitializeGLOneOffPlatformImplementation(
-    gl::GpuPreference gpu_preference);
+    GLDisplayEGL* display);
 
 // Clears GL bindings and resets GL implementation.
 // Calling this function a second time on the same |display| is a no-op.
-GL_INIT_EXPORT void ShutdownGL(GLDisplay* display, bool due_to_fallback);
+GL_INIT_EXPORT void ShutdownGL(GLDisplayEGL* display, bool due_to_fallback);
 
 // Return information about the GL window system binding implementation.
 // Returns true if the information was retrieved successfully.
@@ -89,7 +67,7 @@ GL_INIT_EXPORT scoped_refptr<GLContext> CreateGLContext(
 
 // Creates a GL surface that renders directly to a view.
 GL_INIT_EXPORT scoped_refptr<GLSurface> CreateViewGLSurface(
-    GLDisplay* display,
+    GLDisplayEGL* display,
     gfx::AcceleratedWidget window);
 
 #if BUILDFLAG(IS_OZONE)
@@ -98,13 +76,13 @@ GL_INIT_EXPORT scoped_refptr<GLSurface> CreateViewGLSurface(
 // be presented as an overlay. If surfaceless mode is not supported or
 // enabled it will return a null pointer.
 GL_INIT_EXPORT scoped_refptr<Presenter> CreateSurfacelessViewGLSurface(
-    GLDisplay* display,
+    GLDisplayEGL* display,
     gfx::AcceleratedWidget window);
 #endif  // BUILDFLAG(IS_OZONE)
 
 // Creates a GL surface used for offscreen rendering.
 GL_INIT_EXPORT scoped_refptr<GLSurface> CreateOffscreenGLSurface(
-    GLDisplay* display,
+    GLDisplayEGL* display,
     const gfx::Size& size);
 
 // Set platform dependent disabled extensions and re-initialize extension

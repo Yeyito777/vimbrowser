@@ -47,7 +47,7 @@ scoped_refptr<GLContext> CreateGLContext(GLShareGroup* share_group,
   }
 }
 
-scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplay* display,
+scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplayEGL* display,
                                              gfx::AcceleratedWidget window) {
   TRACE_EVENT0("gpu", "gl::init::CreateViewGLSurface");
   switch (GetGLImplementation()) {
@@ -60,17 +60,16 @@ scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplay* display,
   }
 }
 
-scoped_refptr<GLSurface> CreateOffscreenGLSurface(GLDisplay* display,
+scoped_refptr<GLSurface> CreateOffscreenGLSurface(GLDisplayEGL* display,
                                                   const gfx::Size& size) {
   TRACE_EVENT0("gpu", "gl::init::CreateOffscreenGLSurface");
   switch (GetGLImplementation()) {
     case kGLImplementationEGLANGLE: {
-      GLDisplayEGL* display_egl = display->GetAs<gl::GLDisplayEGL>();
-      if (display_egl->IsEGLSurfacelessContextSupported() &&
-          size.width() == 0 && size.height() == 0) {
-        return InitializeGLSurface(new SurfacelessEGL(display_egl, size));
+      if (display->IsEGLSurfacelessContextSupported() && size.width() == 0 &&
+          size.height() == 0) {
+        return InitializeGLSurface(new SurfacelessEGL(display, size));
       } else {
-        return InitializeGLSurface(new PbufferGLSurfaceEGL(display_egl, size));
+        return InitializeGLSurface(new PbufferGLSurfaceEGL(display, size));
       }
     }
     default:
@@ -84,7 +83,7 @@ void SetDisabledExtensionsPlatform(const std::string& disabled_extensions) {
   // TODO(zmo): Implement this if needs arise.
 }
 
-bool InitializeExtensionSettingsOneOffPlatform(GLDisplay* display) {
+bool InitializeExtensionSettingsOneOffPlatform(GLDisplayEGL* display) {
   GLImplementation implementation = GetGLImplementation();
   DCHECK_NE(kGLImplementationNone, implementation);
   // TODO(zmo): Implement this if needs arise.

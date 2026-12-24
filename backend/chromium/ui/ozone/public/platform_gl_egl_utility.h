@@ -5,11 +5,9 @@
 #ifndef UI_OZONE_PUBLIC_PLATFORM_GL_EGL_UTILITY_H_
 #define UI_OZONE_PUBLIC_PLATFORM_GL_EGL_UTILITY_H_
 
-#include <optional>
 #include <vector>
 
 #include "base/component_export.h"
-#include "base/scoped_environment_variable_override.h"
 #include "third_party/khronos/EGL/egl.h"
 
 namespace ui {
@@ -28,14 +26,6 @@ class COMPONENT_EXPORT(OZONE_BASE) PlatformGLEGLUtility {
   // Chooses alpha and buffer size values.
   virtual void ChooseEGLAlphaAndBufferSize(EGLint* alpha_size,
                                            EGLint* buffer_size) = 0;
-
-  // X11 specific; returns whether the platform supports visuals.
-  virtual bool HasVisualManager();
-
-  // X11 specific; returns scoped unset display env variable if vulkan surface
-  // is not supported.
-  virtual std::optional<base::ScopedEnvironmentVariableOverride>
-  MaybeGetScopedDisplayUnsetForVulkan();
 };
 
 }  // namespace ui

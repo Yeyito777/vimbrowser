@@ -31,7 +31,6 @@
 #include "services/viz/public/cpp/gpu/command_buffer_metrics.h"
 #include "skia/buildflags.h"
 #include "ui/gl/buildflags.h"
-#include "ui/gl/gpu_preference.h"
 #include "url/gurl.h"
 
 namespace gpu {
@@ -82,7 +81,6 @@ class ContextProviderCommandBuffer
       scoped_refptr<gpu::GpuChannelHost> channel,
       const GURL& active_url,
       WebGLContextType context_type,
-      bool prefer_low_power_gpu,
       bool fail_if_major_performance_caveat);
 
   static scoped_refptr<ContextProviderCommandBuffer> CreateForRaster(

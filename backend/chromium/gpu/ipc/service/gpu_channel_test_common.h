@@ -69,7 +69,7 @@ class GpuChannelTestCommon : public testing::Test {
   std::unique_ptr<Scheduler> scheduler_;
   std::unique_ptr<TestGpuChannelManagerDelegate> channel_manager_delegate_;
   std::unique_ptr<GpuChannelManager> channel_manager_;
-  raw_ptr<gl::GLDisplay> display_ = nullptr;
+  raw_ptr<gl::GLDisplayEGL> display_ = nullptr;
 };
 
 }  // namespace gpu

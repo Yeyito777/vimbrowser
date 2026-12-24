@@ -72,8 +72,6 @@ component("gl") {
     "gl_display.h",
     "gl_display_egl_util.cc",
     "gl_display_egl_util.h",
-    "gl_display_manager.cc",
-    "gl_display_manager.h",
     "gl_egl_api_implementation.cc",
     "gl_egl_api_implementation.h",
     "gl_features.cc",

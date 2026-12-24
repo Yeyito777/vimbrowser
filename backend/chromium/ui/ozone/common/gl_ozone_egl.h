@@ -26,17 +26,16 @@ class GLOzoneEGL : public GLOzone {
   ~GLOzoneEGL() override {}
 
   // GLOzone:
-  gl::GLDisplay* InitializeGLOneOffPlatform(
+  gl::GLDisplayEGL* InitializeGLOneOffPlatform(
       bool supports_angle,
-      std::vector<gl::DisplayType> init_displays,
-      gl::GpuPreference gpu_preference) override;
+      std::vector<gl::DisplayType> init_displays) override;
   bool InitializeStaticGLBindings(
       const gl::GLImplementationParts& implementation) override;
   void SetDisabledExtensionsPlatform(
       const std::string& disabled_extensions) override;
   bool InitializeExtensionSettingsOneOffPlatform(
-      gl::GLDisplay* display) override;
-  void ShutdownGL(gl::GLDisplay* display) override;
+      gl::GLDisplayEGL* display) override;
+  void ShutdownGL(gl::GLDisplayEGL* display) override;
   bool CanImportNativePixmap(viz::SharedImageFormat format) override;
   std::unique_ptr<NativePixmapGLBinding> ImportNativePixmap(
       scoped_refptr<gfx::NativePixmap> pixmap,
@@ -55,13 +54,13 @@ class GLOzoneEGL : public GLOzone {
       gl::GLSurface* compatible_surface,
       const gl::GLContextAttribs& attribs) override;
   scoped_refptr<gl::GLSurface> CreateViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override = 0;
   scoped_refptr<gl::Presenter> CreateSurfacelessViewGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       gfx::AcceleratedWidget window) override;
   scoped_refptr<gl::GLSurface> CreateOffscreenGLSurface(
-      gl::GLDisplay* display,
+      gl::GLDisplayEGL* display,
       const gfx::Size& size) override = 0;
 
  protected:

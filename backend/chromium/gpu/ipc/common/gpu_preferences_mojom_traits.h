@@ -276,8 +276,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
     out->enable_native_gpu_memory_buffers =
         prefs.enable_native_gpu_memory_buffers();
 
-    out->force_separate_egl_display_for_webgl_testing =
-        prefs.force_separate_egl_display_for_webgl_testing();
 
     return true;
   }
@@ -420,10 +418,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::GpuPreferencesDataView,
   static bool enable_native_gpu_memory_buffers(
       const gpu::GpuPreferences& prefs) {
     return prefs.enable_native_gpu_memory_buffers;
-  }
-  static bool force_separate_egl_display_for_webgl_testing(
-      const gpu::GpuPreferences& prefs) {
-    return prefs.force_separate_egl_display_for_webgl_testing;
   }
 };
 

@@ -20,7 +20,6 @@
 #include "ui/gfx/extension_set.h"
 #include "ui/gl/gl_export.h"
 #include "ui/gl/gl_share_group.h"
-#include "ui/gl/gpu_preference.h"
 
 namespace gl {
 class GLContextEGL;
@@ -79,7 +78,6 @@ struct GL_EXPORT GLContextAttribs {
   GLContextAttribs& operator=(const GLContextAttribs& other);
   GLContextAttribs& operator=(GLContextAttribs&& other);
 
-  GpuPreference gpu_preference = GpuPreference::kLowPower;
   bool webgl_compatibility_context = false;
   bool global_texture_share_group = false;
   bool global_semaphore_share_group = false;

@@ -43,7 +43,7 @@ scoped_refptr<GLContext> CreateGLContext(GLShareGroup* share_group,
   return nullptr;
 }
 
-scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplay* display,
+scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplayEGL* display,
                                              gfx::AcceleratedWidget window) {
   TRACE_EVENT0("gpu", "gl::init::CreateViewGLSurface");
 
@@ -54,7 +54,7 @@ scoped_refptr<GLSurface> CreateViewGLSurface(GLDisplay* display,
 }
 
 scoped_refptr<Presenter> CreateSurfacelessViewGLSurface(
-    GLDisplay* display,
+    GLDisplayEGL* display,
     gfx::AcceleratedWidget window) {
   TRACE_EVENT0("gpu", "gl::init::CreateSurfacelessViewGLSurface");
   return HasGLOzone()
@@ -62,7 +62,7 @@ scoped_refptr<Presenter> CreateSurfacelessViewGLSurface(
              : nullptr;
 }
 
-scoped_refptr<GLSurface> CreateOffscreenGLSurface(GLDisplay* display,
+scoped_refptr<GLSurface> CreateOffscreenGLSurface(GLDisplayEGL* display,
                                                   const gfx::Size& size) {
   TRACE_EVENT0("gpu", "gl::init::CreateOffscreenGLSurface");
 
@@ -81,7 +81,7 @@ void SetDisabledExtensionsPlatform(const std::string& disabled_extensions) {
   NOTREACHED();
 }
 
-bool InitializeExtensionSettingsOneOffPlatform(GLDisplay* display) {
+bool InitializeExtensionSettingsOneOffPlatform(GLDisplayEGL* display) {
   if (HasGLOzone())
     return GetGLOzone()->InitializeExtensionSettingsOneOffPlatform(display);
 

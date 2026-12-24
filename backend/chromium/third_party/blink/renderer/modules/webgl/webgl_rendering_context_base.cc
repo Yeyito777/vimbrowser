@@ -644,15 +644,11 @@ WebGLRenderingContextBase::CreateContextProviderInternal(
   ExecutionContext* execution_context = host->GetTopExecutionContext();
   DCHECK(execution_context);
 
-  bool prefer_low_power_gpu =
-      (PowerPreferenceToGpuPreference(attributes.power_preference) ==
-       gl::GpuPreference::kLowPower);
-
   const auto& url = execution_context->Url();
   std::unique_ptr<WebGraphicsContext3DProvider> context_provider =
       CreateWebGLGraphicsContextProvider(
-          prefer_low_power_gpu, attributes.fail_if_major_performance_caveat,
-          context_type, context_info, url);
+          attributes.fail_if_major_performance_caveat, context_type,
+          context_info, url);
   if (context_provider && !context_provider->BindToCurrentSequence()) {
     context_provider = nullptr;
     context_info->error_message = StrCat({"BindToCurrentSequence failed: ",
@@ -8590,15 +8586,11 @@ void WebGLRenderingContextBase::MaybeRestoreContext(TimerBase*) {
   DCHECK(!GetDrawingBuffer());
 
   const auto& creation_attributes = CreationAttributes();
-  bool prefer_low_power_gpu =
-      (PowerPreferenceToGpuPreference(creation_attributes.power_preference) ==
-       gl::GpuPreference::kLowPower);
   Platform::WebGLContextInfo gl_info;
   const auto& url = Host()->GetExecutionContextUrl();
 
   std::unique_ptr<WebGraphicsContext3DProvider> context_provider =
       CreateWebGLGraphicsContextProvider(
-          prefer_low_power_gpu,
           creation_attributes.fail_if_major_performance_caveat, context_type_,
           &gl_info, url);
   scoped_refptr<DrawingBuffer> buffer;

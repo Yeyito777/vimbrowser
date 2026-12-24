@@ -31,7 +31,6 @@ GPU_CONFIG_EXPORT extern const char kVulkanHeapMemoryLimitMb[];
 GPU_CONFIG_EXPORT extern const char kVulkanSyncCpuMemoryLimitMb[];
 GPU_CONFIG_EXPORT extern const char kForceBrowserCrashOnGpuCrash[];
 GPU_CONFIG_EXPORT extern const char kGpuWatchdogTimeoutSeconds[];
-GPU_CONFIG_EXPORT extern const char kForceSeparateEGLDisplayForWebGLTesting[];
 GPU_CONFIG_EXPORT extern const char kSkiaGraphiteDawnBackend[];
 GPU_CONFIG_EXPORT extern const char kSkiaGraphiteDawnBackendMetal[];
 GPU_CONFIG_EXPORT extern const char kSkiaGraphiteDawnBackendOpenGLES[];

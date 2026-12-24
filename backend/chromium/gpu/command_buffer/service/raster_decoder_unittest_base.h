@@ -193,7 +193,7 @@ class RasterDecoderTestBase : public ::testing::TestWithParam<bool>,
   SharedImageManager shared_image_manager_;
   MemoryTypeTracker memory_tracker_;
   base::test::SingleThreadTaskEnvironment task_environment_;
-  raw_ptr<gl::GLDisplay> display_ = nullptr;
+  raw_ptr<gl::GLDisplayEGL> display_ = nullptr;
 };
 
 class RasterDecoderManualInitTest : public RasterDecoderTestBase {

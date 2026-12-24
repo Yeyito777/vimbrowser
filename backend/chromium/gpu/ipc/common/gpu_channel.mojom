@@ -19,7 +19,6 @@ import "services/viz/public/mojom/compositing/shared_image_format.mojom";
 import "ui/gfx/geometry/mojom/geometry.mojom";
 import "ui/gfx/mojom/buffer_types.mojom";
 import "ui/gfx/mojom/gpu_fence_handle.mojom";
-import "ui/gl/mojom/gpu_preference.mojom";
 import "url/mojom/url.mojom";
 
 // Maps to its namesake in gpu/command_buffer/common/scheduling_priority.h.
@@ -34,7 +33,6 @@ struct RasterCreationAttribs {
 };
 
 struct GLESCreationAttribs {
-  gl.mojom.GpuPreference gpu_preference = kLowPower;
   bool fail_if_major_perf_caveat = false;
   bool lose_context_when_out_of_memory = false;
   ContextType context_type = kOpenGLES2;

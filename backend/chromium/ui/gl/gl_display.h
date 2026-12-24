@@ -11,6 +11,7 @@
 #include <memory>
 #include <vector>
 
+#include "base/no_destructor.h"
 #include "build/build_config.h"
 #include "ui/gl/gl_export.h"
 
@@ -22,8 +23,6 @@
 
 namespace gl {
 struct DisplayExtensionsEGL;
-template <typename GLDisplayPlatform>
-class GLDisplayManager;
 
 class EGLDisplayPlatform {
  public:
@@ -55,56 +54,23 @@ enum DisplayType {
   ANGLE_METAL = 17,
 };
 
-enum DisplayPlatform {
-  NONE = 0,
-  EGL = 1,
-};
-
-class GL_EXPORT GLDisplay {
- public:
-  GLDisplay(const GLDisplay&) = delete;
-  GLDisplay& operator=(const GLDisplay&) = delete;
-
-  uint64_t system_device_id() const { return system_device_id_; }
-  DisplayKey display_key() const { return display_key_; }
-  DisplayPlatform type() const { return type_; }
-
-  virtual ~GLDisplay();
-
-  virtual void* GetDisplay() const = 0;
-  virtual void Shutdown() = 0;
-  virtual bool IsInitialized() const = 0;
-  virtual bool Initialize(GLDisplay* display) = 0;
-
-  template <typename GLDisplayPlatform>
-  GLDisplayPlatform* GetAs();
-
- protected:
-  GLDisplay(uint64_t system_device_id,
-            DisplayKey display_key,
-            DisplayPlatform type);
-
-  uint64_t system_device_id_ = 0;
-  DisplayKey display_key_ = DisplayKey::kDefault;
-  DisplayPlatform type_ = NONE;
-};
-
-// TODO(344606399): Consider merging GLDisplayEGL into GLDisplay.
-class GL_EXPORT GLDisplayEGL : public GLDisplay {
+class GL_EXPORT GLDisplayEGL {
  public:
   GLDisplayEGL(const GLDisplayEGL&) = delete;
   GLDisplayEGL& operator=(const GLDisplayEGL&) = delete;
 
-  ~GLDisplayEGL() override;
+  ~GLDisplayEGL();
 
   static GLDisplayEGL* GetDisplayForCurrentContext();
 
-  EGLDisplay GetDisplay() const override;
-  void Shutdown() override;
-  bool IsInitialized() const override;
+  EGLDisplay GetDisplay() const;
+  void Shutdown();
 
-  void SetDisplay(EGLDisplay display);
-  EGLDisplayPlatform GetNativeDisplay() const;
+#if BUILDFLAG(IS_MAC)
+  // The GPU that ANGLE is asked to use. Has to be set before Initialize().
+  void SetSystemDeviceId(uint64_t system_device_id);
+#endif
+
   DisplayType GetDisplayType() const;
 
   bool IsEGLSurfacelessContextSupported();
@@ -114,7 +80,6 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
   bool Initialize(bool supports_angle,
                   std::vector<DisplayType> init_displays,
                   EGLDisplayPlatform native_display);
-  bool Initialize(GLDisplay* other_display) override;
   bool InitializeExtensionSettings();
 
   std::unique_ptr<DisplayExtensionsEGL> ext;
@@ -134,19 +99,17 @@ class GL_EXPORT GLDisplayEGL : public GLDisplay {
 #endif
 
  private:
-  friend class GLDisplayManager<GLDisplayEGL>;
-  friend class EGLApiTest;
+  friend class base::NoDestructor<GLDisplayEGL>;
 
-  GLDisplayEGL(uint64_t system_device_id, DisplayKey display_key);
+  GLDisplayEGL();
 
   bool InitializeDisplay(bool supports_angle,
                          std::vector<DisplayType> init_displays,
-                         EGLDisplayPlatform native_display,
-                         gl::GLDisplayEGL* existing_display);
+                         EGLDisplayPlatform native_display);
   void InitializeCommon();
 
   EGLDisplay display_ = EGL_NO_DISPLAY;
-  EGLDisplayPlatform native_display_ = EGLDisplayPlatform(EGL_DEFAULT_DISPLAY);
+  uint64_t system_device_id_ = 0;
   DisplayType display_type_ = DisplayType::DEFAULT;
 
   bool egl_surfaceless_context_supported_ = false;

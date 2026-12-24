@@ -155,7 +155,6 @@ class CONTENT_EXPORT RendererBlinkPlatformImpl : public BlinkPlatformImpl {
   blink::WebVideoCaptureImplManager* GetVideoCaptureImplManager() override;
   std::unique_ptr<blink::WebGraphicsContext3DProvider>
   CreateWebGLGraphicsContextProvider(
-      bool prefer_low_power_gpu,
       bool fail_if_major_performance_caveat,
       blink::Platform::WebGLContextType context_type,
       const blink::WebURL& document_url,

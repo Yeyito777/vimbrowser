@@ -32,7 +32,6 @@
 #include "ui/gl/gl_bindings.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_display_egl_util.h"
-#include "ui/gl/gl_display_manager.h"
 #include "ui/gl/gl_features.h"
 #include "ui/gl/gl_surface_presentation_helper.h"
 #include "ui/gl/gl_surface_stub.h"
@@ -273,7 +272,7 @@ GLSurfaceFormat GLSurfaceEGL::GetFormat() {
   return format_;
 }
 
-GLDisplay* GLSurfaceEGL::GetGLDisplay() {
+GLDisplayEGL* GLSurfaceEGL::GetGLDisplay() {
   return display_;
 }
 
@@ -296,8 +295,7 @@ EGLDisplay GLSurfaceEGL::GetEGLDisplay() {
 
 // static
 GLDisplayEGL* GLSurfaceEGL::GetGLDisplayEGL() {
-  return GLDisplayManagerEGL::GetInstance()->GetDisplay(
-      GpuPreference::kDefault);
+  return GetDefaultDisplayEGL();
 }
 
 GLSurfaceEGL::~GLSurfaceEGL() {
