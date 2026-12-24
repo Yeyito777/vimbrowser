@@ -47,8 +47,10 @@ HEIGHTS = r"""(() => { const main = document.querySelector('main'); const height
  const lowest = () => { const fits = document.querySelector('main > div').offsetHeight; for (let h = fits - 1; h > fits - 40; h--) { main.firstChild.style.height = h + 'px'; if (main.firstChild.scrollWidth <= main.firstChild.clientWidth) return [fits, h]; } return [fits, fits]; };
  const pushed = height('<div style="columns:3;height:90px;width:487px">text<div style="display:flex"><div id=i style="margin-top:80px">s</div></div></div>', '#i');
  const empty = height('<div style="columns:2;max-height:7px;width:269px"><div style="display:flex"><div id=i style="margin:10px 0"></div></div></div>', '#i');
+ height('<div style="columns:2;height:138px;width:495px"><div style="display:flex;flex-wrap:wrap"><div>a</div><div style="margin:20px 0 8px;break-before:column">some words of text that wrap i</div></div><p id=i style="margin:0">next</p></div>', '#i');
+ const rect = main.querySelector('#i').getBoundingClientRect(), box = main.firstChild.getBoundingClientRect(), after = [Math.round(rect.x - box.x), rect.y - box.y];
  const time = style => { const times = []; for (let i = 0; i < 9; i++) { main.innerHTML = ''; main.offsetHeight; main.innerHTML = `<div style="${style}">${row}</div>`; getComputedStyle(main.firstChild).color; const start = performance.now(); main.offsetHeight; times.push(performance.now() - start); } return times.sort((a, b) => a - b)[3]; };
- const plain = time('width:180px'), columns = time('columns:3;width:600px'); return JSON.stringify({pushed, empty, lowest: lowest(), plain, columns}); })()"""
+ const plain = time('width:180px'), columns = time('columns:3;width:600px'); return JSON.stringify({pushed, empty, after, lowest: lowest(), plain, columns}); })()"""
 
 
 def watched(browser, tab, what, script):
@@ -120,6 +122,7 @@ def main():
     print(found, *failed, sep="\n")
     assert not failed
     assert found["pushed"] == 20 and found["empty"] == 0, found
+    assert found["after"] == [256, 68], found  # Not past the last column.
     assert found["lowest"][0] == found["lowest"][1], found
     assert found["columns"] < 200 * max(found["plain"], 0.1), found
     print("endless layout: ok")
