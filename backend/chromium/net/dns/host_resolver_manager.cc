@@ -690,11 +690,7 @@ HostCache::Entry HostResolverManager::ResolveLocally(
     HostResolverSource source,
     const NetLogWithSource& source_net_log,
     HostCache* cache,
-    std::deque<TaskType>* out_tasks,
-    std::optional<HostCache::EntryStaleness>* out_stale_info) {
-  DCHECK(out_stale_info);
-  *out_stale_info = std::nullopt;
-
+    std::deque<TaskType>* out_tasks) {
   CreateTaskSequence(job_key, cache_usage, secure_dns_policy, out_tasks);
   source_net_log.AddEvent(
       NetLogEventType::HOST_RESOLVER_MANAGER_TASK_SEQUENCE_CREATED, [&] {
@@ -766,10 +762,8 @@ HostCache::Entry HostResolverManager::ResolveLocally(
 
       bool ignore_secure = task == TaskType::CACHE_LOOKUP;
       resolved = MaybeServeFromCache(cache, key, cache_usage, ignore_secure,
-                                     source_net_log, out_stale_info);
+                                     source_net_log);
       if (resolved) {
-        // |MaybeServeFromCache()| will update |*out_stale_info| as needed.
-        DCHECK(out_stale_info->has_value());
         source_net_log.AddEvent(
             NetLogEventType::HOST_RESOLVER_MANAGER_CACHE_HIT,
             [&] { return NetLogResults(resolved.value()); });
@@ -780,7 +774,6 @@ HostCache::Entry HostResolverManager::ResolveLocally(
         // expires or is evicted before the followup runs.
         return resolved.value();
       }
-      DCHECK(!out_stale_info->has_value());
     } else if (task == TaskType::CONFIG_PRESET) {
       resolved = MaybeReadFromConfig(job_key);
       if (resolved) {
@@ -881,11 +874,7 @@ std::optional<HostCache::Entry> HostResolverManager::MaybeServeFromCache(
     const HostCache::Key& key,
     ResolveHostParameters::CacheUsage cache_usage,
     bool ignore_secure,
-    const NetLogWithSource& source_net_log,
-    std::optional<HostCache::EntryStaleness>* out_stale_info) {
-  DCHECK(out_stale_info);
-  *out_stale_info = std::nullopt;
-
+    const NetLogWithSource& source_net_log) {
   if (!cache)
     return std::nullopt;
 
@@ -897,19 +886,9 @@ std::optional<HostCache::Entry> HostResolverManager::MaybeServeFromCache(
   if (effective_key.host_resolver_source == HostResolverSource::LOCAL_ONLY)
     effective_key.host_resolver_source = HostResolverSource::ANY;
 
-  const std::pair<const HostCache::Key, HostCache::Entry>* cache_result;
-  HostCache::EntryStaleness staleness;
-  if (cache_usage == ResolveHostParameters::CacheUsage::STALE_ALLOWED) {
-    cache_result = cache->LookupStale(effective_key, tick_clock_->NowTicks(),
-                                      &staleness, ignore_secure);
-  } else {
-    DCHECK(cache_usage == ResolveHostParameters::CacheUsage::ALLOWED);
-    cache_result =
-        cache->Lookup(effective_key, tick_clock_->NowTicks(), ignore_secure);
-    staleness = HostCache::kNotStale;
-  }
+  const std::pair<const HostCache::Key, HostCache::Entry>* cache_result =
+      cache->Lookup(effective_key, tick_clock_->NowTicks(), ignore_secure);
   if (cache_result) {
-    *out_stale_info = std::move(staleness);
     source_net_log.AddEvent(
         NetLogEventType::HOST_RESOLVER_MANAGER_CACHE_HIT,
         [&] { return NetLogResults(cache_result->second); });
@@ -1137,7 +1116,6 @@ void HostResolverManager::PushDnsTasks(bool system_task_allowed,
                                        SecureDnsMode secure_dns_mode,
                                        bool insecure_tasks_allowed,
                                        bool allow_cache,
-                                       bool prioritize_local_lookups,
                                        ResolveContext* resolve_context,
                                        std::deque<TaskType>* out_tasks) {
   DCHECK(dns_client_);
@@ -1164,15 +1142,6 @@ void HostResolverManager::PushDnsTasks(bool system_task_allowed,
         // Don't run a secure DnsTask if there are no available DoH servers.
         if (dns_tasks_allowed && insecure_tasks_allowed)
           out_tasks->push_back(TaskType::DNS);
-      } else if (prioritize_local_lookups) {
-        // If local lookups are prioritized, the cache should be checked for
-        // both secure and insecure results prior to running a secure DnsTask.
-        // The task sequence should already contain the appropriate cache task.
-        if (dns_tasks_allowed) {
-          out_tasks->push_back(TaskType::SECURE_DNS);
-          if (insecure_tasks_allowed)
-            out_tasks->push_back(TaskType::DNS);
-        }
       } else {
         if (allow_cache) {
           // Remove the initial cache lookup task so that the secure and
@@ -1235,9 +1204,6 @@ void HostResolverManager::CreateTaskSequence(
   out_tasks->push_back(TaskType::HOSTS);
 
   // Determine what type of task a future Job should start.
-  bool prioritize_local_lookups =
-      cache_usage ==
-      HostResolver::ResolveHostParameters::CacheUsage::STALE_ALLOWED;
 
   const bool has_address_type = HasAddressType(job_key.query_types);
 
@@ -1267,8 +1233,8 @@ void HostResolverManager::CreateTaskSequence(
               (has_address_type ||
                dns_client_->CanQueryAdditionalTypesViaInsecureDns());
           PushDnsTasks(system_task_allowed, job_key.secure_dns_mode,
-                       insecure_allowed, allow_cache, prioritize_local_lookups,
-                       &*job_key.resolve_context, out_tasks);
+                       insecure_allowed, allow_cache, &*job_key.resolve_context,
+                       out_tasks);
         } else if (system_task_allowed) {
           out_tasks->push_back(TaskType::SYSTEM);
         }
@@ -1291,8 +1257,8 @@ void HostResolverManager::CreateTaskSequence(
             (has_address_type ||
              dns_client_->CanQueryAdditionalTypesViaInsecureDns());
         PushDnsTasks(false /* system_task_allowed */, job_key.secure_dns_mode,
-                     insecure_allowed, allow_cache, prioritize_local_lookups,
-                     &*job_key.resolve_context, out_tasks);
+                     insecure_allowed, allow_cache, &*job_key.resolve_context,
+                     out_tasks);
       }
       break;
     case HostResolverSource::MULTICAST_DNS:

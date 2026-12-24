@@ -173,12 +173,11 @@ class MockHostResolverBase::RequestBase {
   }
 
   // Sets `endpoint_results_`, `fixed_up_dns_alias_results_`,
-  // `address_results_` and `staleness_` after fixing them up.
+  // and `address_results_` after fixing them up.
   // Also sets `error` to OK.
   void SetEndpointResults(
       std::vector<HostResolverEndpointResult> endpoint_results,
-      std::set<std::string> aliases,
-      std::optional<HostCache::EntryStaleness> staleness) {
+      std::set<std::string> aliases) {
     DCHECK(!complete_);
     DCHECK(endpoint_results_.empty());
     DCHECK(!parameters_.is_speculative);
@@ -194,8 +193,6 @@ class MockHostResolverBase::RequestBase {
     // result whenever `HostResolverEndpointResult` is also available.
     address_results_ = EndpointResultToAddressList(endpoint_results_,
                                                    fixed_up_dns_alias_results_);
-
-    staleness_ = std::move(staleness);
 
     SetError(OK);
   }
@@ -283,7 +280,6 @@ class MockHostResolverBase::RequestBase {
   AddressList address_results_;
   std::vector<HostResolverEndpointResult> endpoint_results_;
   std::set<std::string> fixed_up_dns_alias_results_;
-  std::optional<HostCache::EntryStaleness> staleness_;
   ResolveErrorInfo resolve_error_info_;
 
   // Used while stored with the resolver for async resolution.  Otherwise 0.
@@ -365,12 +361,6 @@ class MockHostResolverBase::RequestImpl
   net::ResolveErrorInfo GetResolveErrorInfo() const override {
     DCHECK(complete_);
     return resolve_error_info_;
-  }
-
-  const std::optional<HostCache::EntryStaleness>& GetStaleInfo()
-      const override {
-    DCHECK(complete_);
-    return staleness_;
   }
 
   void ChangeRequestPriority(RequestPriority priority) override {
@@ -712,11 +702,10 @@ int MockHostResolverBase::LoadIntoCache(
 
   std::vector<HostResolverEndpointResult> endpoints;
   std::set<std::string> aliases;
-  std::optional<HostCache::EntryStaleness> stale_info;
   int rv = ResolveFromIPLiteralOrCache(
       endpoint, network_anonymization_key, parameters.dns_query_type,
       ParametersToHostResolverFlags(parameters), parameters.source,
-      parameters.cache_usage, &endpoints, &aliases, &stale_info);
+      parameters.cache_usage, &endpoints, &aliases);
   if (rv != ERR_DNS_CACHE_MISS) {
     // Request already in cache (or IP literal). No need to load it.
     return rv;
@@ -823,17 +812,15 @@ int MockHostResolverBase::Resolve(RequestBase* request) {
   state_->IncrementNumResolve();
   std::vector<HostResolverEndpointResult> endpoints;
   std::set<std::string> aliases;
-  std::optional<HostCache::EntryStaleness> stale_info;
   // TODO(crbug.com/40203587): Allow caching `ConnectionEndpoint` results.
   int rv = ResolveFromIPLiteralOrCache(
       request->request_endpoint(), request->network_anonymization_key(),
       request->parameters().dns_query_type, request->host_resolver_flags(),
       request->parameters().source, request->parameters().cache_usage,
-      &endpoints, &aliases, &stale_info);
+      &endpoints, &aliases);
 
   if (rv == OK && !request->parameters().is_speculative) {
-    request->SetEndpointResults(std::move(endpoints), std::move(aliases),
-                                std::move(stale_info));
+    request->SetEndpointResults(std::move(endpoints), std::move(aliases));
   } else {
     request->SetError(rv);
   }
@@ -876,14 +863,11 @@ int MockHostResolverBase::ResolveFromIPLiteralOrCache(
     HostResolverSource source,
     HostResolver::ResolveHostParameters::CacheUsage cache_usage,
     std::vector<HostResolverEndpointResult>* out_endpoints,
-    std::set<std::string>* out_aliases,
-    std::optional<HostCache::EntryStaleness>* out_stale_info) {
+    std::set<std::string>* out_aliases) {
   DCHECK(out_endpoints);
   DCHECK(out_aliases);
-  DCHECK(out_stale_info);
   out_endpoints->clear();
   out_aliases->clear();
-  *out_stale_info = std::nullopt;
 
   IPAddress ip_address;
   if (ip_address.AssignFromIPLiteral(endpoint.GetHostnameWithoutBrackets())) {
@@ -916,9 +900,7 @@ int MockHostResolverBase::ResolveFromIPLiteralOrCache(
   }
   int rv = ERR_DNS_CACHE_MISS;
   bool cache_allowed =
-      cache_usage == HostResolver::ResolveHostParameters::CacheUsage::ALLOWED ||
-      cache_usage ==
-          HostResolver::ResolveHostParameters::CacheUsage::STALE_ALLOWED;
+      cache_usage == HostResolver::ResolveHostParameters::CacheUsage::ALLOWED;
   if (cache_.get() && cache_allowed) {
     // Local-only requests search the cache for non-local-only results.
     HostResolverSource effective_source =
@@ -926,23 +908,14 @@ int MockHostResolverBase::ResolveFromIPLiteralOrCache(
                                                  : source;
     HostCache::Key key(GetCacheHost(endpoint), dns_query_type, flags,
                        effective_source, network_anonymization_key);
-    const std::pair<const HostCache::Key, HostCache::Entry>* cache_result;
-    HostCache::EntryStaleness stale_info = HostCache::kNotStale;
-    if (cache_usage ==
-        HostResolver::ResolveHostParameters::CacheUsage::STALE_ALLOWED) {
-      cache_result = cache_->LookupStale(key, tick_clock_->NowTicks(),
-                                         &stale_info, true /* ignore_secure */);
-    } else {
-      cache_result = cache_->Lookup(key, tick_clock_->NowTicks(),
-                                    true /* ignore_secure */);
-    }
+    const std::pair<const HostCache::Key, HostCache::Entry>* cache_result =
+        cache_->Lookup(key, tick_clock_->NowTicks(), true /* ignore_secure */);
     if (cache_result) {
       rv = cache_result->second.error();
       if (rv == OK) {
         *out_endpoints = cache_result->second.GetEndpoints();
 
         *out_aliases = cache_result->second.aliases();
-        *out_stale_info = std::move(stale_info);
       }
 
       auto cache_invalidation_iterator = cache_invalidation_nums_.find(key);
@@ -974,8 +947,7 @@ int MockHostResolverBase::DoSynchronousResolution(RequestBase& request) {
     const auto& rule_result = std::get<RuleResolver::RuleResult>(result);
     const auto& endpoint_results = rule_result.endpoints;
     const auto& aliases = rule_result.aliases;
-    request.SetEndpointResults(endpoint_results, aliases,
-                               /*staleness=*/std::nullopt);
+    request.SetEndpointResults(endpoint_results, aliases);
     // TODO(crbug.com/40203587): Change `error` on empty results?
     error = OK;
     if (cache_.get()) {
@@ -1353,11 +1325,6 @@ class HangingHostResolver::RequestImpl
   }
 
   net::ResolveErrorInfo GetResolveErrorInfo() const override { NOTREACHED(); }
-
-  const std::optional<HostCache::EntryStaleness>& GetStaleInfo()
-      const override {
-    NOTREACHED();
-  }
 
   void ChangeRequestPriority(RequestPriority priority) override {}
 

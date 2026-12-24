@@ -47,10 +47,6 @@ ConvertOptionalParameters(
       parameters.cache_usage =
           net::HostResolver::ResolveHostParameters::CacheUsage::ALLOWED;
       break;
-    case mojom::ResolveHostParameters::CacheUsage::STALE_ALLOWED:
-      parameters.cache_usage =
-          net::HostResolver::ResolveHostParameters::CacheUsage::STALE_ALLOWED;
-      break;
     case mojom::ResolveHostParameters::CacheUsage::DISALLOWED:
       parameters.cache_usage =
           net::HostResolver::ResolveHostParameters::CacheUsage::DISALLOWED;

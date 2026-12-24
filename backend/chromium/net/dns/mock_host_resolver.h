@@ -422,8 +422,7 @@ class MockHostResolverBase : public HostResolver {
       HostResolverSource source,
       HostResolver::ResolveHostParameters::CacheUsage cache_usage,
       std::vector<HostResolverEndpointResult>* out_endpoints,
-      std::set<std::string>* out_aliases,
-      std::optional<HostCache::EntryStaleness>* out_stale_info);
+      std::set<std::string>* out_aliases);
   int DoSynchronousResolution(RequestBase& request);
 
   RequestPriority last_request_priority_ = DEFAULT_PRIORITY;

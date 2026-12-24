@@ -282,24 +282,15 @@ class NET_EXPORT HostResolverManager
   //
   // On ERR_DNS_CACHE_MISS and OK, |out_tasks| contains the tentative
   // sequence of tasks that a future job should run.
-  //
-  // If results are returned from the host cache, |out_stale_info| will be
-  // filled in with information on how stale or fresh the result is. Otherwise,
-  // |out_stale_info| will be set to |std::nullopt|.
-  //
-  // If |cache_usage == ResolveHostParameters::CacheUsage::STALE_ALLOWED|, then
-  // stale cache entries can be returned.
-  HostCache::Entry ResolveLocally(
-      bool only_ipv6_reachable,
-      const JobKey& job_key,
-      const IPAddress& ip_address,
-      ResolveHostParameters::CacheUsage cache_usage,
-      SecureDnsPolicy secure_dns_policy,
-      HostResolverSource source,
-      const NetLogWithSource& source_net_log,
-      HostCache* cache,
-      std::deque<TaskType>* out_tasks,
-      std::optional<HostCache::EntryStaleness>* out_stale_info);
+  HostCache::Entry ResolveLocally(bool only_ipv6_reachable,
+                                  const JobKey& job_key,
+                                  const IPAddress& ip_address,
+                                  ResolveHostParameters::CacheUsage cache_usage,
+                                  SecureDnsPolicy secure_dns_policy,
+                                  HostResolverSource source,
+                                  const NetLogWithSource& source_net_log,
+                                  HostCache* cache,
+                                  std::deque<TaskType>* out_tasks);
 
   // Creates and starts a Job to asynchronously attempt to resolve
   // |request|.
@@ -321,16 +312,13 @@ class NET_EXPORT HostResolverManager
                                const IPAddress& ip_address);
 
   // Returns the result iff |cache_usage| permits cache lookups and a positive
-  // match is found for |key| in |cache|. |out_stale_info| must be non-null, and
-  // will be filled in with details of the entry's staleness if an entry is
-  // returned, otherwise it will be set to |std::nullopt|.
+  // match is found for |key| in |cache|.
   std::optional<HostCache::Entry> MaybeServeFromCache(
       HostCache* cache,
       const HostCache::Key& key,
       ResolveHostParameters::CacheUsage cache_usage,
       bool ignore_secure,
-      const NetLogWithSource& source_net_log,
-      std::optional<HostCache::EntryStaleness>* out_stale_info);
+      const NetLogWithSource& source_net_log);
 
   // Returns any preset resolution result from the active DoH configuration that
   // matches |key.host|.
@@ -368,13 +356,11 @@ class NET_EXPORT HostResolverManager
   bool ShouldForceSystemResolverDueToTestOverride() const;
 
   // Helper method to add DnsTasks and related tasks based on the SecureDnsMode
-  // and fallback parameters. If |prioritize_local_lookups| is true, then we
-  // may push an insecure cache lookup ahead of a secure DnsTask.
+  // and fallback parameters.
   void PushDnsTasks(bool system_task_allowed,
                     SecureDnsMode secure_dns_mode,
                     bool insecure_tasks_allowed,
                     bool allow_cache,
-                    bool prioritize_local_lookups,
                     ResolveContext* resolve_context,
                     std::deque<TaskType>* out_tasks);
 

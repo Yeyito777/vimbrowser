@@ -81,12 +81,6 @@ class FailingRequestImpl : public HostResolver::ResolveHostRequest,
     return ResolveErrorInfo(error_);
   }
 
-  const std::optional<HostCache::EntryStaleness>& GetStaleInfo()
-      const override {
-    static const std::optional<HostCache::EntryStaleness> nullopt_result;
-    return nullopt_result;
-  }
-
  private:
   const int error_;
 };

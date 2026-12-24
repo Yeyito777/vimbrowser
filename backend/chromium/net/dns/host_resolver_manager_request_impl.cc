@@ -142,12 +142,6 @@ net::ResolveErrorInfo HostResolverManager::RequestImpl::GetResolveErrorInfo()
   return error_info_;
 }
 
-const std::optional<HostCache::EntryStaleness>&
-HostResolverManager::RequestImpl::GetStaleInfo() const {
-  DCHECK(complete_);
-  return stale_info_;
-}
-
 void HostResolverManager::RequestImpl::ChangeRequestPriority(
     RequestPriority priority) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -173,17 +167,6 @@ void HostResolverManager::RequestImpl::set_error_info(
     int error,
     bool is_secure_network_error) {
   error_info_ = ResolveErrorInfo(error, is_secure_network_error);
-}
-
-void HostResolverManager::RequestImpl::set_stale_info(
-    HostCache::EntryStaleness stale_info) {
-  // Should only be called at most once and before request is marked
-  // completed.
-  DCHECK(!complete_);
-  DCHECK(!stale_info_);
-  DCHECK(!parameters_.is_speculative);
-
-  stale_info_ = std::move(stale_info);
 }
 
 void HostResolverManager::RequestImpl::AssignJob(base::SafeRef<Job> job) {
@@ -320,18 +303,14 @@ int HostResolverManager::RequestImpl::DoGetParametersComplete(int rv) {
 }
 
 int HostResolverManager::RequestImpl::DoResolveLocally() {
-  std::optional<HostCache::EntryStaleness> stale_info;
   HostCache::Entry results = resolver_->ResolveLocally(
       only_ipv6_reachable_, job_key_, ip_address_, parameters_.cache_usage,
       parameters_.secure_dns_policy, parameters_.source, source_net_log_,
-      host_cache(), &tasks_, &stale_info);
+      host_cache(), &tasks_);
   if (results.error() != ERR_DNS_CACHE_MISS ||
       parameters_.source == HostResolverSource::LOCAL_ONLY || tasks_.empty()) {
     if (results.error() == OK && !parameters_.is_speculative) {
       set_results(results.CopyWithDefaultPort(request_host_.GetPort()));
-    }
-    if (stale_info && !parameters_.is_speculative) {
-      set_stale_info(std::move(stale_info).value());
     }
     next_state_ = STATE_FINISH_REQUEST;
     return results.error();

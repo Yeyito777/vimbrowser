@@ -70,12 +70,10 @@ class HostResolverManager::RequestImpl
   base::span<const HostPortPair> GetHostnameResults() const override;
   const std::set<std::string>& GetDnsAliasResults() const override;
   net::ResolveErrorInfo GetResolveErrorInfo() const override;
-  const std::optional<HostCache::EntryStaleness>& GetStaleInfo() const override;
   void ChangeRequestPriority(RequestPriority priority) override;
 
   void set_results(HostCache::Entry results);
   void set_error_info(int error, bool is_secure_network_error);
-  void set_stale_info(HostCache::EntryStaleness stale_info);
 
   void AssignJob(base::SafeRef<Job> job);
 
@@ -172,7 +170,6 @@ class HostResolverManager::RequestImpl
   bool complete_ = false;
   bool only_ipv6_reachable_ = false;
   std::optional<HostCache::Entry> results_;
-  std::optional<HostCache::EntryStaleness> stale_info_;
   AddressList legacy_address_results_;
   std::vector<HostResolverEndpointResult> endpoint_results_;
   std::set<std::string> fixed_up_dns_alias_results_;
