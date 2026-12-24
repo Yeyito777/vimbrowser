@@ -649,18 +649,6 @@ void TransportClientSocketPool::CloseIdleSocketsInGroup(
     RemoveGroup(it);
 }
 
-size_t TransportClientSocketPool::IdleSocketCount() const {
-  return idle_socket_count_;
-}
-
-size_t TransportClientSocketPool::IdleSocketCountInGroup(
-    const GroupId& group_id) const {
-  auto i = group_map_.find(group_id);
-  CHECK(i != group_map_.end());
-
-  return i->second->idle_sockets().size();
-}
-
 LoadState TransportClientSocketPool::GetLoadState(
     const GroupId& group_id,
     const ClientSocketHandle* handle) const {

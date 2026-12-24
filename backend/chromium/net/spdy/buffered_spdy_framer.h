@@ -267,7 +267,6 @@ class NET_EXPORT_PRIVATE BufferedSpdyFramer
 
     spdy::SpdyFrameType type;
     spdy::SpdyStreamId stream_id = 0U;
-    spdy::SpdyStreamId associated_stream_id = 0U;
     spdy::SpdyStreamId promised_stream_id = 0U;
     bool has_priority = false;
     spdy::SpdyPriority priority = 0U;
@@ -275,7 +274,6 @@ class NET_EXPORT_PRIVATE BufferedSpdyFramer
     spdy::SpdyStreamId parent_stream_id = 0U;
     bool exclusive = false;
     bool fin = false;
-    bool unidirectional = false;
     base::TimeTicks recv_first_byte_time;
   };
   std::unique_ptr<ControlFrameFields> control_frame_fields_;

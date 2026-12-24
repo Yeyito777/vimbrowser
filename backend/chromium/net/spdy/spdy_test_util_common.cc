@@ -778,16 +778,6 @@ spdy::SpdySerializedFrame SpdyTestUtil::ConstructSpdyConnect(
   return ConstructSpdyHeaders(stream_id, std::move(block), priority, false);
 }
 
-spdy::SpdySerializedFrame SpdyTestUtil::ConstructSpdyPushPromise(
-    spdy::SpdyStreamId associated_stream_id,
-    spdy::SpdyStreamId stream_id,
-    quiche::HttpHeaderBlock headers) {
-  spdy::SpdyPushPromiseIR push_promise(associated_stream_id, stream_id,
-                                       std::move(headers));
-  return spdy::SpdySerializedFrame(
-      response_spdy_framer_.SerializeFrame(push_promise));
-}
-
 spdy::SpdySerializedFrame SpdyTestUtil::ConstructSpdyResponseHeaders(
     int stream_id,
     quiche::HttpHeaderBlock headers,

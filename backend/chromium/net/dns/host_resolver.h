@@ -243,10 +243,6 @@ class NET_EXPORT HostResolver {
     // See HostResolverManager::SetDnsConfigOverrides() for details.
     DnsConfigOverrides dns_config_overrides;
 
-    // If set to |false|, when on a WiFi connection, IPv6 will be assumed to be
-    // unreachable without actually checking. See https://crbug.com/696569 for
-    // further context.
-    bool check_ipv6_on_wifi = true;
   };
 
   // Factory class. Useful for classes that need to inject and override resolver

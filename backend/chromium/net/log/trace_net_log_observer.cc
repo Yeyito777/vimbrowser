@@ -26,8 +26,7 @@ namespace {
 
 // TraceLog category for NetLog events.
 constexpr const char kNetLogTracingCategory[] = "netlog";
-constexpr const char kSensitiveNetLogTracingCategory[] =
-    TRACE_DISABLED_BY_DEFAULT("netlog.sensitive");
+constexpr char kRootTrackName[] = "Chromium NetLog";
 
 class TracedValue : public base::trace_event::ConvertableToTraceFormat {
  public:
@@ -91,10 +90,7 @@ perfetto::StaticString SourceTypeToStaticString(NetLogSourceType source_type) {
 }  // namespace
 
 TraceNetLogObserver::TraceNetLogObserver(Options options)
-    : capture_mode_(options.capture_mode),
-      use_sensitive_category_(options.use_sensitive_category),
-      verbose_(options.verbose),
-      root_track_name_(options.root_track_name) {}
+    : capture_mode_(options.capture_mode), verbose_(options.verbose) {}
 
 TraceNetLogObserver::~TraceNetLogObserver() {
   DCHECK(!net_log_to_watch_);
@@ -106,7 +102,7 @@ perfetto::Track TraceNetLogObserver::MaybeSetUpAndGetRootTrack() {
   perfetto::Track root_track(track_id_base_ - 1);
   std::call_once(root_track_set_up_, [&] {
     auto root_track_descriptor = root_track.Serialize();
-    root_track_descriptor.set_static_name(root_track_name_.value);
+    root_track_descriptor.set_static_name(kRootTrackName);
     root_track_descriptor.set_child_ordering(
         perfetto::protos::gen::TrackDescriptor::CHRONOLOGICAL);
     base::TrackEvent::SetTrackDescriptor(root_track, root_track_descriptor);
@@ -191,7 +187,7 @@ void TraceNetLogObserver::AddEntryVerbose(
   // Note: the separate variable is load-bearing, as DynamicString will not
   // retain the std::string. See https://crbug.com/417982839.
   std::string thread_event_name_str = base::StringPrintf(
-      "%s: %s%s/%s", root_track_name_.value,
+      "%s: %s%s/%s", kRootTrackName,
       [&] {
         switch (entry.phase) {
           case NetLogEventPhase::BEGIN:
@@ -233,17 +229,6 @@ void TraceNetLogObserver::AddEntryVerbose(
     }
   };
 
-  // The tracing category must be a compile-time constant, hence the macro to
-  // handle the sensitive vs non-sensitive categories.
-#define CALL_TRACE_EVENT(TRACE_EVENT, ...)                       \
-  do {                                                           \
-    if (use_sensitive_category_) {                               \
-      TRACE_EVENT(kSensitiveNetLogTracingCategory, __VA_ARGS__); \
-    } else {                                                     \
-      TRACE_EVENT(kNetLogTracingCategory, __VA_ARGS__);          \
-    }                                                            \
-  } while (false)
-
   // We use Perfetto Flows to represent source dependencies; these will show up
   // as arrows in the Perfetto UI. The dependency is on a source, i.e. a track,
   // but Perfetto flows start from an event, not a track. To work around this we
@@ -260,8 +245,8 @@ void TraceNetLogObserver::AddEntryVerbose(
     if (source_dependency_id.has_value() &&
         source_dependency_type.has_value()) {
       source_dependency_flow_id = base::RandUint64();
-      CALL_TRACE_EVENT(
-          TRACE_EVENT_INSTANT, entry_type_string,
+      TRACE_EVENT_INSTANT(
+          kNetLogTracingCategory, entry_type_string,
           get_source_track(
               *source_dependency_id,
               SourceTypeToStaticString(
@@ -284,24 +269,23 @@ void TraceNetLogObserver::AddEntryVerbose(
 
   switch (entry.phase) {
     case NetLogEventPhase::BEGIN:
-      CALL_TRACE_EVENT(TRACE_EVENT_BEGIN, entry_type_string, track,
-                       set_event_fields, "source_type", source_type_string,
-                       "params",
-                       std::make_unique<TracedValue>(std::move(params)));
+      TRACE_EVENT_BEGIN(kNetLogTracingCategory, entry_type_string, track,
+                        set_event_fields, "source_type", source_type_string,
+                        "params",
+                        std::make_unique<TracedValue>(std::move(params)));
       break;
     case NetLogEventPhase::END:
-      CALL_TRACE_EVENT(TRACE_EVENT_END, track, set_event_fields, "params",
-                       std::make_unique<TracedValue>(std::move(params)));
+      TRACE_EVENT_END(kNetLogTracingCategory, track, set_event_fields, "params",
+                      std::make_unique<TracedValue>(std::move(params)));
       break;
     case NetLogEventPhase::NONE:
-      CALL_TRACE_EVENT(TRACE_EVENT_INSTANT, entry_type_string, track,
-                       set_event_fields, "source_type", source_type_string,
-                       "params",
-                       std::make_unique<TracedValue>(std::move(params)));
+      TRACE_EVENT_INSTANT(kNetLogTracingCategory, entry_type_string, track,
+                          set_event_fields, "source_type", source_type_string,
+                          "params",
+                          std::make_unique<TracedValue>(std::move(params)));
       break;
   }
 
-#undef CALL_TRACE_EVENT
 }
 
 void TraceNetLogObserver::WatchForTraceStart(NetLog* netlog) {

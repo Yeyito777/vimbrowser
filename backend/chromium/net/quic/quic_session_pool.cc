@@ -1493,7 +1493,6 @@ void QuicSessionPool::ProcessGoingAwaySession(
         session->quic_session_key().network_anonymization_key());
     ServerNetworkStats network_stats;
     network_stats.srtt = base::Microseconds(stats.srtt_us);
-    network_stats.bandwidth_estimate = stats.estimated_bandwidth;
     http_server_properties_->SetServerNetworkStats(
         server, session->quic_session_key().network_anonymization_key(),
         network_stats);

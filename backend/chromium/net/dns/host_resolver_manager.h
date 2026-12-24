@@ -226,8 +226,6 @@ class NET_EXPORT HostResolverManager
 
   size_t num_jobs_for_testing() const { return jobs_.size(); }
 
-  bool check_ipv6_on_wifi_for_testing() const { return check_ipv6_on_wifi_; }
-
   bool InvalidationInProgress() const { return invalidation_in_progress_; }
 
   void SetInvalidationInProgressForTesting() {
@@ -507,10 +505,6 @@ class NET_EXPORT HostResolverManager
   std::unique_ptr<DnsClient> dns_client_;
 
   raw_ptr<SystemDnsConfigChangeNotifier> system_dns_config_notifier_;
-
-  // False if IPv6 should not be attempted and assumed unreachable when on a
-  // WiFi connection. See https://crbug.com/696569 for further context.
-  bool check_ipv6_on_wifi_;
 
   base::TimeTicks last_ipv6_probe_time_;
   bool last_ipv6_probe_result_ = true;

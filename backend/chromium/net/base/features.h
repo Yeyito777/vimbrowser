@@ -94,11 +94,6 @@ NET_EXPORT BASE_DECLARE_FEATURE(kSelfSignedLocalNetworkInterstitial);
 NET_EXPORT BASE_DECLARE_FEATURE(kVerifyQWACs);
 #endif
 
-NET_EXPORT extern const base::FeatureParam<std::string>
-    kPortsToRestrictForAbuse;
-NET_EXPORT extern const base::FeatureParam<std::string>
-    kPortsToRestrictForAbuseMonitorOnly;
-
 // Enables TLS Trust Anchor IDs
 // (https://tlswg.org/tls-trust-anchor-ids/draft-ietf-tls-trust-anchor-ids.html),
 // a TLS extension to help the server serve a certificate that the client will

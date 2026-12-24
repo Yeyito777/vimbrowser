@@ -27,7 +27,6 @@
 
 namespace net {
 
-class DhcpPacFileFetcher;
 class NetLog;
 class ProxyResolver;
 class PacFileFetcher;
@@ -55,9 +54,8 @@ struct NET_EXPORT_PRIVATE PacFileDataWithSource {
 //
 // This involves trying to use PAC scripts in this order:
 //
-//   (1) WPAD (DHCP) if auto-detect is on.
-//   (2) WPAD (DNS) if auto-detect is on.
-//   (3) Custom PAC script if a URL was given.
+//   (1) WPAD (DNS) if auto-detect is on.
+//   (2) Custom PAC script if a URL was given.
 //
 // If no PAC script was successfully selected, then it fails with either a
 // network error, or PAC_SCRIPT_FAILED (indicating it did not pass our
@@ -71,10 +69,9 @@ struct NET_EXPORT_PRIVATE PacFileDataWithSource {
 //
 class NET_EXPORT_PRIVATE PacFileDecider {
  public:
-  // |pac_file_fetcher|, |dhcp_pac_file_fetcher| and
-  // |net_log| must remain valid for the lifespan of PacFileDecider.
+  // |pac_file_fetcher| and |net_log| must remain valid for the lifespan of
+  // PacFileDecider.
   PacFileDecider(PacFileFetcher* pac_file_fetcher,
-                 DhcpPacFileFetcher* dhcp_pac_file_fetcher,
                  NetLog* net_log);
 
   PacFileDecider(const PacFileDecider&) = delete;
@@ -99,7 +96,7 @@ class NET_EXPORT_PRIVATE PacFileDecider {
             CompletionOnceCallback callback);
 
   // Shuts down any in-progress DNS requests, and cancels any ScriptFetcher
-  // requests. Does not call OnShutdown() on the [Dhcp]PacFileFetcher. Any
+  // requests. Does not call OnShutdown() on the PacFileFetcher. Any
   // pending callback will not be invoked.
   void OnShutdown();
 
@@ -112,16 +109,15 @@ class NET_EXPORT_PRIVATE PacFileDecider {
   bool quick_check_enabled() const { return quick_check_enabled_; }
 
  private:
-  // Represents the sources from which we can get PAC files; two types of
-  // auto-detect or a custom URL.
+  // Represents the sources from which we can get PAC files; auto-detect or a
+  // custom URL.
   struct PacSource {
-    enum Type { WPAD_DHCP, WPAD_DNS, CUSTOM };
+    enum Type { WPAD_DNS, CUSTOM };
 
     PacSource(Type type, const GURL& url) : type(type), url(url) {}
 
     // Returns a Value representing the PacSource.  |effective_pac_url| is the
-    // URL derived from information contained in
-    // |this|, if Type is not WPAD_DHCP.
+    // URL derived from information contained in |this|.
     base::DictValue NetLogParams(const GURL& effective_pac_url) const;
 
     Type type;
@@ -166,6 +162,9 @@ class NET_EXPORT_PRIVATE PacFileDecider {
   // is something to try, otherwise returns |error|.
   int TryToFallbackPacSource(int error);
 
+  // Like GetStartState(), after the DNS quick check where that applies.
+  State GetStateAfterWait() const;
+
   // Gets the initial state (we skip fetching when the
   // ProxyResolver doesn't |expect_pac_bytes()|.
   State GetStartState() const;
@@ -180,7 +179,6 @@ class NET_EXPORT_PRIVATE PacFileDecider {
   void Cancel();
 
   raw_ptr<PacFileFetcher> pac_file_fetcher_;
-  raw_ptr<DhcpPacFileFetcher> dhcp_pac_file_fetcher_;
 
   CompletionOnceCallback callback_;
 

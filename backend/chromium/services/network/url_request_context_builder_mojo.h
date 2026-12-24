@@ -17,7 +17,6 @@
 
 
 namespace net {
-class DhcpPacFileFetcher;
 class HostResolver;
 class NetLog;
 class NetworkDelegate;
@@ -63,9 +62,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLRequestContextBuilderMojo
       net::NetworkDelegate* network_delegate,
       net::NetLog* net_log,
       bool pac_quick_check_enabled) override;
-
-  std::unique_ptr<net::DhcpPacFileFetcher> CreateDhcpPacFileFetcher(
-      net::URLRequestContext* context);
 
 
   mojo::PendingRemote<proxy_resolver::mojom::ProxyResolverFactory>

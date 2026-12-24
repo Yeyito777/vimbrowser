@@ -62,13 +62,10 @@ struct NET_EXPORT SupportsQuic {
 };
 
 struct NET_EXPORT ServerNetworkStats {
-  ServerNetworkStats() : bandwidth_estimate(quic::QuicBandwidth::Zero()) {}
-
   friend bool operator==(const ServerNetworkStats&,
                          const ServerNetworkStats&) = default;
 
   base::TimeDelta srtt;
-  quic::QuicBandwidth bandwidth_estimate;
 };
 
 typedef std::vector<AlternativeService> AlternativeServiceVector;

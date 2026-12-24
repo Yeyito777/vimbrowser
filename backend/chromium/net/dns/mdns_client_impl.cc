@@ -796,8 +796,4 @@ void MDnsTransactionImpl::OnNsecRecord(const std::string& name, unsigned type) {
   TriggerCallback(RESULT_NSEC, nullptr);
 }
 
-void MDnsTransactionImpl::OnCachePurged() {
-  // TODO(noamsml): Cache purge situations not yet implemented
-}
-
 }  // namespace net

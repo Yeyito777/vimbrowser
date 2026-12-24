@@ -36,7 +36,6 @@
 #include "net/log/net_log_event_type.h"
 #include "net/log/net_log_util.h"
 #include "net/log/net_log_with_source.h"
-#include "net/proxy_resolution/dhcp_pac_file_fetcher.h"
 #include "net/proxy_resolution/multi_threaded_proxy_resolver.h"
 #include "net/proxy_resolution/pac_file_decider.h"
 #include "net/proxy_resolution/pac_file_fetcher.h"
@@ -478,7 +477,6 @@ class ProxyResolutionService::InitProxyResolver {
   int Start(std::unique_ptr<ProxyResolver>* proxy_resolver,
             ProxyResolverFactory* proxy_resolver_factory,
             PacFileFetcher* pac_file_fetcher,
-            DhcpPacFileFetcher* dhcp_pac_file_fetcher,
             NetLog* net_log,
             const ProxyConfigWithAnnotation& config,
             base::TimeDelta wait_delay,
@@ -487,8 +485,7 @@ class ProxyResolutionService::InitProxyResolver {
     proxy_resolver_ = proxy_resolver;
     proxy_resolver_factory_ = proxy_resolver_factory;
 
-    decider_ = std::make_unique<PacFileDecider>(pac_file_fetcher,
-                                                dhcp_pac_file_fetcher, net_log);
+    decider_ = std::make_unique<PacFileDecider>(pac_file_fetcher, net_log);
     decider_->set_quick_check_enabled(quick_check_enabled_);
     config_ = config;
     wait_delay_ = wait_delay;
@@ -678,8 +675,6 @@ class ProxyResolutionService::PacFileDeciderPoller {
   //   |pac_file_fetcher| this pointer must remain alive throughout our
   //                      lifetime. It is the dependency that will be used
   //                      for downloading PAC files.
-  //   |dhcp_pac_file_fetcher| similar to |pac_file_fetcher|, but for
-  //                           he DHCP dependency.
   //   |init_net_error| This is the initial network error (possibly success)
   //                    encountered by the first PAC fetch attempt. We use it
   //                    to schedule updates more aggressively if the initial
@@ -692,7 +687,6 @@ class ProxyResolutionService::PacFileDeciderPoller {
                        const ProxyConfigWithAnnotation& config,
                        bool proxy_resolver_expects_pac_bytes,
                        PacFileFetcher* pac_file_fetcher,
-                       DhcpPacFileFetcher* dhcp_pac_file_fetcher,
                        int init_net_error,
                        const PacFileDataWithSource& init_script_data,
                        NetLog* net_log)
@@ -700,7 +694,6 @@ class ProxyResolutionService::PacFileDeciderPoller {
         config_(config),
         proxy_resolver_expects_pac_bytes_(proxy_resolver_expects_pac_bytes),
         pac_file_fetcher_(pac_file_fetcher),
-        dhcp_pac_file_fetcher_(dhcp_pac_file_fetcher),
         last_error_(init_net_error),
         last_script_data_(init_script_data),
         last_poll_time_(TimeTicks::Now()),
@@ -772,8 +765,7 @@ class ProxyResolutionService::PacFileDeciderPoller {
     last_poll_time_ = TimeTicks::Now();
 
     // Start the PAC file decider to see if anything has changed.
-    decider_ = std::make_unique<PacFileDecider>(
-        pac_file_fetcher_, dhcp_pac_file_fetcher_, net_log_);
+    decider_ = std::make_unique<PacFileDecider>(pac_file_fetcher_, net_log_);
     decider_->set_quick_check_enabled(quick_check_enabled_);
     int result = decider_->Start(
         config_, base::TimeDelta(), proxy_resolver_expects_pac_bytes_,
@@ -846,7 +838,6 @@ class ProxyResolutionService::PacFileDeciderPoller {
   ProxyConfigWithAnnotation config_;
   bool proxy_resolver_expects_pac_bytes_;
   raw_ptr<PacFileFetcher> pac_file_fetcher_;
-  raw_ptr<DhcpPacFileFetcher> dhcp_pac_file_fetcher_;
 
   int last_error_;
   PacFileDataWithSource last_script_data_;
@@ -1216,8 +1207,8 @@ void ProxyResolutionService::OnInitProxyResolverComplete(int result) {
       base::BindRepeating(&ProxyResolutionService::InitializeUsingDecidedConfig,
                           base::Unretained(this)),
       fetched_config_.value(), resolver_factory_->expects_pac_bytes(),
-      pac_file_fetcher_.get(), dhcp_pac_file_fetcher_.get(), result,
-      init_proxy_resolver_->script_data(), net_log_);
+      pac_file_fetcher_.get(), result, init_proxy_resolver_->script_data(),
+      net_log_);
   script_poller_->set_quick_check_enabled(quick_check_enabled_);
 
   init_proxy_resolver_.reset();
@@ -1356,14 +1347,12 @@ int ProxyResolutionService::DidFinishResolvingProxy(
   return result_code;
 }
 
-void ProxyResolutionService::SetPacFileFetchers(
-    std::unique_ptr<PacFileFetcher> pac_file_fetcher,
-    std::unique_ptr<DhcpPacFileFetcher> dhcp_pac_file_fetcher) {
+void ProxyResolutionService::SetPacFileFetcher(
+    std::unique_ptr<PacFileFetcher> pac_file_fetcher) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   State previous_state =
       ResetProxyConfig(false, ShouldResetPacRetryStateForNextReset());
   pac_file_fetcher_ = std::move(pac_file_fetcher);
-  dhcp_pac_file_fetcher_ = std::move(dhcp_pac_file_fetcher);
   if (previous_state != STATE_NONE) {
     ApplyProxyConfigIfAvailable();
   }
@@ -1383,9 +1372,6 @@ void ProxyResolutionService::OnShutdown() {
   }
   if (pac_file_fetcher_) {
     pac_file_fetcher_->OnShutdown();
-  }
-  if (dhcp_pac_file_fetcher_) {
-    dhcp_pac_file_fetcher_->OnShutdown();
   }
 }
 
@@ -1620,9 +1606,8 @@ void ProxyResolutionService::InitializeUsingLastFetchedConfig() {
   init_proxy_resolver_ = std::make_unique<InitProxyResolver>();
   init_proxy_resolver_->set_quick_check_enabled(quick_check_enabled_);
   int rv = init_proxy_resolver_->Start(
-      &resolver_, resolver_factory_.get(), pac_file_fetcher_.get(),
-      dhcp_pac_file_fetcher_.get(), net_log_, fetched_config_.value(),
-      wait_delay,
+      &resolver_, resolver_factory_.get(), pac_file_fetcher_.get(), net_log_,
+      fetched_config_.value(), wait_delay,
       base::BindOnce(&ProxyResolutionService::OnInitProxyResolverComplete,
                      base::Unretained(this)));
 

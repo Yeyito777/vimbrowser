@@ -413,7 +413,6 @@ HostResolverManager::HostResolverManager(
     : host_resolver_system_params_(nullptr, options.max_system_retry_attempts),
       net_log_(net_log),
       system_dns_config_notifier_(system_dns_config_notifier),
-      check_ipv6_on_wifi_(options.check_ipv6_on_wifi),
       ipv6_reachability_override_(false),
       tick_clock_(base::DefaultTickClock::GetInstance()) {
   PrioritizedDispatcher::Limits job_limits = GetDispatcherLimits(options);
@@ -1329,16 +1328,6 @@ int HostResolverManager::StartIPv6ReachabilityCheck(
     const NetLogWithSource& net_log,
     ClientSocketFactory* client_socket_factory,
     CompletionOnceCallback callback) {
-  // Don't bother checking if the request will use WiFi and IPv6 is assumed to
-  // not work on WiFi.
-  if (!check_ipv6_on_wifi_ && NetworkChangeNotifier::GetConnectionType() ==
-                                  NetworkChangeNotifier::CONNECTION_WIFI) {
-    probing_ipv6_ = false;
-    last_ipv6_probe_result_ = false;
-    last_ipv6_probe_time_ = base::TimeTicks();
-    return OK;
-  }
-
   if (probing_ipv6_) {
     ipv6_request_callbacks_.push_back(std::move(callback));
     return ERR_IO_PENDING;

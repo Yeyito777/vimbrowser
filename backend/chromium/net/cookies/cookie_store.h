@@ -121,9 +121,6 @@ class NET_EXPORT CookieStore {
   virtual void DeleteAllMatchingInfoAsync(CookieDeletionInfo delete_info,
                                           DeleteCallback callback) = 0;
 
-  // Deletes all cookies without expiration data.
-  virtual void DeleteSessionCookiesAsync(DeleteCallback callback) = 0;
-
   // Deletes all cookies where |predicate| returns true.
   // Calls |callback| with the number of cookies deleted.
   virtual void DeleteMatchingCookiesAsync(DeletePredicate predicate,

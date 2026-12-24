@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "base/check.h"
+#include "net/proxy_resolution/pac_file_fetcher.h"
 #include "net/proxy_resolution/proxy_resolution_service.h"
 #include "net/proxy_resolution/proxy_resolver_factory.h"
 #include "services/network/proxy_resolver_factory_mojo.h"
@@ -20,13 +21,11 @@ CreateProxyResolutionServiceUsingMojoFactory(
         mojo_proxy_factory,
     std::unique_ptr<net::ProxyConfigService> proxy_config_service,
     std::unique_ptr<net::PacFileFetcher> pac_file_fetcher,
-    std::unique_ptr<net::DhcpPacFileFetcher> dhcp_pac_file_fetcher,
     net::HostResolver* host_resolver,
     net::NetLog* net_log,
     bool pac_quick_check_enabled) {
   DCHECK(proxy_config_service);
   DCHECK(pac_file_fetcher);
-  DCHECK(dhcp_pac_file_fetcher);
   DCHECK(host_resolver);
 
   std::unique_ptr<net::ProxyResolutionService> proxy_resolution_service(
@@ -36,9 +35,8 @@ CreateProxyResolutionServiceUsingMojoFactory(
               std::move(mojo_proxy_factory), host_resolver, net_log),
           host_resolver, net_log, pac_quick_check_enabled));
 
-  // Configure fetchers to use for PAC script downloads and auto-detect.
-  proxy_resolution_service->SetPacFileFetchers(
-      std::move(pac_file_fetcher), std::move(dhcp_pac_file_fetcher));
+  // Configure the fetcher to use for PAC script downloads and auto-detect.
+  proxy_resolution_service->SetPacFileFetcher(std::move(pac_file_fetcher));
 
   return proxy_resolution_service;
 }

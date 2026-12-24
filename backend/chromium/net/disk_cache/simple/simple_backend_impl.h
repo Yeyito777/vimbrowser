@@ -160,7 +160,6 @@ class NET_EXPORT_PRIVATE SimpleBackendImpl final : public Backend,
   struct DiskStatResult {
     base::Time cache_dir_mtime;
     uint64_t max_size;
-    bool detected_magic_number_mismatch;
     int net_error;
   };
 
