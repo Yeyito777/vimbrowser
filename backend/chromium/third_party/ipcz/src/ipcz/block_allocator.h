@@ -54,7 +54,7 @@ class BlockAllocator {
   // Performs a one-time initialization of the memory region managed by this
   // allocator. Many allocators may operate on the same region, but only one
   // must initialize that region, and it must do so before any of them can
-  // allocate blocks.
+  // allocate blocks. The region must be all zeros, as new shared memory is.
   void InitializeRegion() const;
 
   // Allocates a block from the allocator's managed region of memory and returns
