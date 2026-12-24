@@ -31,12 +31,7 @@ class CORE_EXPORT JSEventHandler : public JSBasedEventListener {
   static JSEventHandler* CreateOrNull(v8::Local<v8::Value>, HandlerType);
   static v8::Local<v8::Value> AsV8Value(v8::Isolate* isolate,
                                         EventTarget* event_target,
-                                        EventListener* listener) {
-    if (JSEventHandler* event_handler = DynamicTo<JSEventHandler>(listener)) {
-      return event_handler->GetListenerObject(*event_target);
-    }
-    return v8::Null(isolate);
-  }
+                                        EventListener* listener);
 
   explicit JSEventHandler(V8EventHandlerNonNull* event_handler,
                           HandlerType type)

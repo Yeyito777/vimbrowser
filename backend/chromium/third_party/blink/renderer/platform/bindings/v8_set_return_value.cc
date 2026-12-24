@@ -11,6 +11,22 @@ namespace blink {
 
 namespace bindings {
 
+// static
+void V8ReturnValue::SetWrapper(v8::ReturnValue<v8::Value> return_value,
+                               ScriptWrappable* wrappable,
+                               v8::Local<v8::Context> creation_context) {
+  return_value.SetNonEmpty(wrappable->Wrap(
+      ScriptState::From(return_value.GetIsolate(), creation_context)));
+}
+
+// static
+void V8ReturnValue::SetWrapper(v8::ReturnValue<v8::Value> return_value,
+                               ScriptWrappable* wrappable,
+                               v8::Local<v8::Object> receiver) {
+  SetWrapper(return_value, wrappable,
+             receiver->GetCreationContextChecked(return_value.GetIsolate()));
+}
+
 v8::Local<v8::Object> CreatePropertyDescriptorObject(
     v8::Isolate* isolate,
     const v8::PropertyDescriptor& desc) {

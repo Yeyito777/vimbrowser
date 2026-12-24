@@ -1799,6 +1799,56 @@ def make_attribute_get_callback_def(cg_context, function_name):
         make_report_coop_access(cg_context),
         make_report_deprecate_as(cg_context),
         EmptyNode(),
+    ])
+
+    # Binary size reduction hack
+    # When the following conditions are met, the implementation is shared.
+    # 1. The attribute is annotated with [Reflect] and not annotated with other
+    #   extended attributes that affect the value.
+    # 2. The interface is implementing Element.
+    # 3. The value is looked up by the name of the content attribute only.
+    #   This is not the case of "class", "id" and "name".
+    def optimize_element_reflect():
+        ext_attrs = cg_context.attribute.extended_attributes
+        if "Reflect" not in ext_attrs:
+            return None
+        if any(key not in ("Affects", "CEReactions", "CrossOriginIsolated",
+                           "DeprecateAs", "Exposed", "InjectionMitigated",
+                           "IsolatedContext", "Measure", "MeasureAs",
+                           "Reflect", "RuntimeCallStatsCounter",
+                           "RuntimeEnabled", "SecureContext", "Unscopable")
+               for key in ext_attrs.keys()):
+            return None
+        if not (cg_context.interface
+                and cg_context.interface.does_implement("Element")):
+            return None
+        if cg_context.attribute.code_generator_info.defined_in_partial:
+            # Implemented by another class than the element's.
+            return None
+        idl_type = cg_context.attribute.idl_type.unwrap(typedef=True)
+        if idl_type.is_boolean:
+            func_name = "PerformAttributeGetReflectTypeBoolean"
+        elif idl_type.type_name in ("String", "StringLegacyNullToEmptyString"):
+            func_name = "PerformAttributeGetReflectTypeString"
+        elif idl_type.type_name == "StringOrNull":
+            func_name = "PerformAttributeGetReflectTypeStringOrNull"
+        else:
+            return None
+        content_attribute = _make_reflect_content_attribute_key(
+            body, cg_context)
+        if not content_attribute:
+            return None
+        return TextNode(
+            _format("bindings::{func_name}(${info}, {content_attribute});",
+                    func_name=func_name,
+                    content_attribute=content_attribute))
+
+    node = optimize_element_reflect()
+    if node:
+        body.append(node)
+        return func_def
+
+    body.extend([
         make_return_value_cache_return_early(cg_context),
         EmptyNode(),
         make_check_security_of_return_value(cg_context),

@@ -8,6 +8,7 @@
 #include <optional>
 #include <type_traits>
 
+#include "base/compiler_specific.h"
 #include "third_party/blink/renderer/platform/bindings/dom_data_store.h"
 #include "third_party/blink/renderer/platform/bindings/dom_wrapper_world.h"
 #include "third_party/blink/renderer/platform/bindings/enumeration_base.h"
@@ -71,15 +72,18 @@ struct V8ReturnValue {
       const v8::PropertyCallbackInfo<v8::Value>& info) {
     return info.Holder();
   }
-  // Helper function for ScriptWrappable
-  template <FunctionCallbackInfoOrPropertyCallbackInfo CallbackInfo>
-  static void SetWrapper(const CallbackInfo& info,
-                         ScriptWrappable* wrappable,
-                         v8::Local<v8::Context> creation_context) {
-    v8::Local<v8::Value> wrapper =
-        wrappable->Wrap(ScriptState::From(info.GetIsolate(), creation_context));
-    info.GetReturnValue().SetNonEmpty(wrapper);
-  }
+  // Helper functions for a ScriptWrappable that has no wrapper yet in the
+  // current world. Every callback that returns an object ends with one of
+  // these, so they are not inlined.
+  NOINLINE PLATFORM_EXPORT static void SetWrapper(
+      v8::ReturnValue<v8::Value> return_value,
+      ScriptWrappable* wrappable,
+      v8::Local<v8::Context> creation_context);
+  // Uses the creation context of `receiver`.
+  NOINLINE PLATFORM_EXPORT static void SetWrapper(
+      v8::ReturnValue<v8::Value> return_value,
+      ScriptWrappable* wrappable,
+      v8::Local<v8::Object> receiver);
 };
 
 // V8 handle types
@@ -303,10 +307,8 @@ void V8SetReturnValue(const CallbackInfo& info,
                                                     wrappable)) {
     return;
   }
-  V8ReturnValue::SetWrapper(
-      info, wrappable,
-      V8ReturnValue::GetReceiver(info)->GetCreationContextChecked(
-          info.GetIsolate()));
+  V8ReturnValue::SetWrapper(info.GetReturnValue(), wrappable,
+                            V8ReturnValue::GetReceiver(info));
 }
 
 template <FunctionCallbackInfoOrPropertyCallbackInfo CallbackInfo>
@@ -319,10 +321,8 @@ void V8SetReturnValue(const CallbackInfo& info,
                                                     wrappable)) {
     return;
   }
-  V8ReturnValue::SetWrapper(
-      info, wrappable,
-      V8ReturnValue::GetReceiver(info)->GetCreationContextChecked(
-          info.GetIsolate()));
+  V8ReturnValue::SetWrapper(info.GetReturnValue(), wrappable,
+                            V8ReturnValue::GetReceiver(info));
 }
 
 template <FunctionCallbackInfoOrPropertyCallbackInfo CallbackInfo>
@@ -338,10 +338,8 @@ void V8SetReturnValue(const CallbackInfo& info,
                                        receiver)) {
     return;
   }
-  V8ReturnValue::SetWrapper(
-      info, wrappable,
-      V8ReturnValue::GetReceiver(info)->GetCreationContextChecked(
-          info.GetIsolate()));
+  V8ReturnValue::SetWrapper(info.GetReturnValue(), wrappable,
+                            V8ReturnValue::GetReceiver(info));
 }
 
 template <FunctionCallbackInfoOrPropertyCallbackInfo CallbackInfo>
@@ -354,10 +352,8 @@ void V8SetReturnValue(const CallbackInfo& info,
                                        receiver)) {
     return;
   }
-  V8ReturnValue::SetWrapper(
-      info, wrappable,
-      V8ReturnValue::GetReceiver(info)->GetCreationContextChecked(
-          info.GetIsolate()));
+  V8ReturnValue::SetWrapper(info.GetReturnValue(), wrappable,
+                            V8ReturnValue::GetReceiver(info));
 }
 
 template <FunctionCallbackInfoOrPropertyCallbackInfo CallbackInfo>
@@ -390,7 +386,7 @@ void V8SetReturnValue(const CallbackInfo& info,
           &context)) {
     context = info.GetIsolate()->GetCurrentContext();
   }
-  V8ReturnValue::SetWrapper(info, wrappable, context);
+  V8ReturnValue::SetWrapper(info.GetReturnValue(), wrappable, context);
 }
 
 // This `current_context` variant is for static operations where there is no
@@ -407,7 +403,7 @@ void V8SetReturnValue(const CallbackInfo& info,
                                    current_context)) {
     return;
   }
-  V8ReturnValue::SetWrapper(info, wrappable, current_context);
+  V8ReturnValue::SetWrapper(info.GetReturnValue(), wrappable, current_context);
 }
 
 // EnumerationBase
