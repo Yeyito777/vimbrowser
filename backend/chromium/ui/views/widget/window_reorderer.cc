@@ -67,7 +67,7 @@ void GetOrderOfViewsWithLayers(
   }
 }
 
-// Stacks |windows|, listed from the top down, at the bottom of |parent|, so that
+// Stacks |windows|, listed from the top down, at the bottom of |parent|. So
 // windows not associated to a view are stacked above windows with an associated
 // view.
 void StackChildrenAtBottom(aura::Window& parent,

@@ -522,6 +522,10 @@ void LocalFrameMojoHandler::DidDetachFrame() {
   // automatically reset on context destruction.
   local_frame_receiver_.reset();
   main_frame_receiver_.reset();
+  // The browser's end belongs to the tab, not to the document. It would keep
+  // both pipes until this frame is garbage collected.
+  device_posture_receiver_.reset();
+  device_posture_provider_service_.reset();
   // TODO(tkent): Should we reset other receivers?
 }
 
