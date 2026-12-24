@@ -56,6 +56,14 @@ using ::device::mojom::LocationProviderManagerMode::kHybridPlatform2;
 using ::device::mojom::LocationProviderManagerMode::kNetworkOnly;
 using ::device::mojom::LocationProviderManagerMode::kPlatformOnly;
 
+// The mode used until a platform provider fails or a custom one is set.
+constexpr mojom::LocationProviderManagerMode kDefaultMode =
+#if BUILDFLAG(IS_MAC)
+    kHybridPlatform;
+#else
+    kNetworkOnly;
+#endif
+
 enum class LocationProviderManagerSource {
   // NOTE: Do not renumber these as that would confuse interpretation of
   // previously logged data. When making changes, also update the enum list
@@ -82,16 +90,7 @@ LocationProviderManager::LocationProviderManager(
       url_loader_factory_(url_loader_factory),
       api_key_(api_key),
       position_cache_(std::move(position_cache)) {
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  // On Android and iOS, default to using the platform location provider.
-  provider_manager_mode_ = kPlatformOnly;
-#elif BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-  // On Ash / Lacros / Linux, default to using the network location provider.
-  provider_manager_mode_ = kNetworkOnly;
-#else
-  // On macOS / Windows platforms, use the mode specified by the feature flag.
-  provider_manager_mode_ = features::kLocationProviderManagerParam.Get();
-#endif
+  provider_manager_mode_ = kDefaultMode;
   GEOLOCATION_LOG(DEBUG) << "LocationProviderManager::LocationProviderManager: "
                             "provider_manager_mode_ is initialized to "
                          << LocationProviderManagerModeAsString(
@@ -164,11 +163,11 @@ void LocationProviderManager::StopProvider() {
 
   // Disable any fallback mechanisms by resetting `provider_manager_mode_ ` when
   // stopping the provider. This allows new location requests to attempt using
-  // the preferred provider (configured by Finch or Chrome flags). Currently
+  // the preferred provider. Currently
   // implemented only for macOS; add other platforms here if they support
   // fallback.
 #if BUILDFLAG(IS_MAC)
-  provider_manager_mode_ = features::kLocationProviderManagerParam.Get();
+  provider_manager_mode_ = kDefaultMode;
   GEOLOCATION_LOG(DEBUG) << "LocationProviderManager::StopProvider: Resetting "
                             "provider_manager_mode_ to "
                          << LocationProviderManagerModeAsString(
