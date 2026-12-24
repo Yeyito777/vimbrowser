@@ -39,7 +39,6 @@ struct GPUInfo;
 
 namespace media {
 struct CdmHostFilePath;
-class MediaDrmBridgeClient;
 }
 
 namespace mojo {
@@ -63,18 +62,6 @@ CONTENT_EXPORT void SetContentClient(ContentClient* client);
 // Content's embedder API should only be used by content.
 ContentClient* GetContentClient();
 #endif
-
-// Used for tests to override the relevant embedder interfaces. Each method
-// returns the old value. In browser tests it seems safest to call these in
-// SetUpOnMainThread() or you may get TSan errors due a race between the
-// browser "process" and the child "process" for the test both accessing it.
-CONTENT_EXPORT ContentClient* GetContentClientForTesting();
-CONTENT_EXPORT ContentBrowserClient* SetBrowserClientForTesting(
-    ContentBrowserClient* b);
-CONTENT_EXPORT ContentRendererClient* SetRendererClientForTesting(
-    ContentRendererClient* r);
-CONTENT_EXPORT ContentUtilityClient* SetUtilityClientForTesting(
-    ContentUtilityClient* u);
 
 // Interface that the embedder implements.
 class CONTENT_EXPORT ContentClient {
@@ -193,15 +180,6 @@ class CONTENT_EXPORT ContentClient {
   virtual bool IsFilePickerAllowedForCrossOriginSubframe(
       const url::Origin& origin);
 
-#if BUILDFLAG(IS_ANDROID)
-  // Returns true for clients like Android WebView that uses synchronous
-  // compositor. Note setting this to true will permit synchronous IPCs from
-  // the browser UI thread.
-  virtual bool UsingSynchronousCompositing();
-
-  // Returns the MediaDrmBridgeClient to be used by media code on Android.
-  virtual media::MediaDrmBridgeClient* GetMediaDrmBridgeClient();
-#endif  // BUILDFLAG(IS_ANDROID)
 
   // Allows the embedder to handle incoming interface binding requests from
   // the browser process to any type of child process. This is called once
@@ -226,12 +204,6 @@ class CONTENT_EXPORT ContentClient {
   friend class ContentBrowserTest;
   // For SetCanChangeContentBrowserClientForTesting().
   friend class ContentBrowserTestContentBrowserClient;
-
-  // Controls whether test code may change the ContentBrowserClient. This is
-  // used to enforce the right ContentBrowserClient is used.
-  static void SetCanChangeContentBrowserClientForTesting(bool value);
-  // Same as SetBrowserClientForTesting(), but always succeeds.
-  static void SetBrowserClientAlwaysAllowForTesting(ContentBrowserClient* b);
 
   // The embedder API for participating in browser logic.
   raw_ptr<ContentBrowserClient, DanglingUntriaged> browser_;

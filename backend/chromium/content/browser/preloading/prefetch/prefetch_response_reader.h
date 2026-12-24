@@ -56,7 +56,6 @@ class CONTENT_EXPORT PrefetchResponseReader final
 
   void SetStreamingURLLoader(
       base::WeakPtr<PrefetchStreamingURLLoader> streaming_url_loader);
-  base::WeakPtr<PrefetchStreamingURLLoader> GetStreamingLoader() const;
 
   // Asynchronously release `self_pointer_` if eligible. Note that `this` might
   // be still be kept alive by others even after that.
@@ -98,7 +97,6 @@ class CONTENT_EXPORT PrefetchResponseReader final
   CreateRequestHandler();
 
   bool Servable(base::TimeDelta cacheable_duration) const;
-  bool IsWaitingForResponse() const;
 
   // Returns non-null on:
   // - `LoadState::kResponseReceived` (always)

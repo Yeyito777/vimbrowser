@@ -42,8 +42,6 @@ class CONTENT_EXPORT ContentMainRunnerImpl : public ContentMainRunner {
 
   ~ContentMainRunnerImpl() override;
 
-  int TerminateForFatalInitializationError();
-
   // ContentMainRunner:
   int Initialize(ContentMainParams params) override;
   void ReInitializeParams(ContentMainParams new_params) override;

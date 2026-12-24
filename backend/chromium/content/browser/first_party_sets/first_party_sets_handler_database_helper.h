@@ -84,10 +84,6 @@ class CONTENT_EXPORT FirstPartySetsHandlerDatabaseHelper {
                    const net::GlobalFirstPartySets& sets,
                    const net::FirstPartySetsContextConfig& config);
 
-  std::optional<
-      std::pair<net::GlobalFirstPartySets, net::FirstPartySetsContextConfig>>
-  GetGlobalSetsAndConfigForTesting(const std::string& browser_context_id);
-
   // Wraps FirstPartySetsDatabase::HasEntryInBrowserContextClearedForTesting.
   bool HasEntryInBrowserContextsClearedForTesting(
       const std::string& browser_context_id);

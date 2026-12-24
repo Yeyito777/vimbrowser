@@ -236,7 +236,6 @@ void GpuHostImpl::EstablishGpuChannel(int client_id,
                client_id, "is_gpu_host", is_gpu_host);
   DCHECK(!(is_gpu_host && enable_extra_handles_validation));
 
-  shutdown_timeout_.Stop();
 
   if (gpu::IsReservedClientId(client_id)) {
     // The display-compositor/GrShaderCache in the gpu process uses these
@@ -528,18 +527,6 @@ void GpuHostImpl::DidDestroyChannel(int32_t client_id) {
 
 void GpuHostImpl::DidDestroyAllChannels() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!channel_requests_.empty())
-    return;
-  constexpr base::TimeDelta kShutDownTimeout = base::Seconds(10);
-  shutdown_timeout_.Start(FROM_HERE, kShutDownTimeout,
-                          base::BindOnce(&GpuHostImpl::MaybeShutdownGpuProcess,
-                                         base::Unretained(this)));
-}
-
-void GpuHostImpl::MaybeShutdownGpuProcess() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(channel_requests_.empty());
-  delegate_->MaybeShutdownGpuProcess();
 }
 
 void GpuHostImpl::DidLoseContext(gpu::error::ContextLostReason reason,

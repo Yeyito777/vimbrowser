@@ -146,11 +146,7 @@ class CONTENT_EXPORT BrowserMainLoop {
 
   int GetResultCode() const { return result_code_; }
 
-  // Needed by some embedders.
-  void SetResultCode(int code) { result_code_ = code; }
-
   media::AudioManager* audio_manager() const;
-  bool AudioServiceOutOfProcess() const;
   media::AudioSystem* audio_system() const { return audio_system_.get(); }
   MediaStreamManager* media_stream_manager() const {
     return media_stream_manager_.get();
@@ -182,11 +178,6 @@ class CONTENT_EXPORT BrowserMainLoop {
 
 
   BrowserMainParts* parts() { return parts_.get(); }
-
-  // This should only be called after the IO thread has been started (and will
-  // crash otherwise). May block on the thread ID being initialized if the IO
-  // thread ThreadMain has not yet run.
-  base::PlatformThreadId GetIOThreadId();
 
  private:
   FRIEND_TEST_ALL_PREFIXES(BrowserMainLoopTest, CreateThreadsInSingleProcess);

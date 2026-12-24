@@ -152,7 +152,6 @@ class CORE_EXPORT FrameLoader final {
   void DispatchDidClearWindowObjectInMainWorld();
   void DispatchDidClearDocumentOfWindowObject();
   void DispatchDocumentElementAvailable();
-  void RunScriptsAtDocumentElementAvailable();
 
   // See content/browser/renderer_host/sandbox_flags.md
   // This contains the sandbox flags to commit for new documents.

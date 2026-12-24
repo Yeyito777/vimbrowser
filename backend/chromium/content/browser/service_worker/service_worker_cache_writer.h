@@ -154,8 +154,6 @@ class CONTENT_EXPORT ServiceWorkerCacheWriter {
     write_observer_ = write_observer;
   }
 
-  void FlushRemotesForTesting();
-
   // Gets the hex-encoded checksum hash string calculated from the script body.
   // This function should be called only once as it destroys the underlying data
   // of the checksum. It resets |checksum_| not to be called multiple times.

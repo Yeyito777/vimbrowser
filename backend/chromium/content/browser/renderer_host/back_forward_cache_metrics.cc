@@ -37,9 +37,6 @@ namespace content {
 
 namespace {
 
-// Overridden time for unit tests. Should be accessed only from the main thread.
-base::TickClock* g_mock_time_clock_for_testing = nullptr;
-
 // Reduce the resolution of the longer intervals due to privacy considerations.
 base::TimeDelta ClampTime(base::TimeDelta time) {
   if (time < base::Seconds(5))
@@ -53,18 +50,10 @@ base::TimeDelta ClampTime(base::TimeDelta time) {
 
 base::TimeTicks Now() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  if (g_mock_time_clock_for_testing)
-    return g_mock_time_clock_for_testing->NowTicks();
   return base::TimeTicks::Now();
 }
 
 }  // namespace
-
-// static
-void BackForwardCacheMetrics::OverrideTimeForTesting(base::TickClock* clock) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  g_mock_time_clock_for_testing = clock;
-}
 
 // static
 bool BackForwardCacheMetrics::IsCrossDocumentMainFrameHistoryNavigation(
@@ -783,10 +772,6 @@ bool BackForwardCacheMetrics::DidSwapBrowsingInstance() const {
     case ShouldSwapBrowsingInstance::kYes_SameSiteProactiveSwap:
       return true;
   }
-}
-
-std::string BackForwardCacheMetrics::GetPageStoredResultString() {
-  return page_store_result_->ToString();
 }
 
 }  // namespace content

@@ -76,9 +76,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
  public:
   static PrefetchService* GetFromFrameTreeNodeId(
       FrameTreeNodeId frame_tree_node_id);
-  static void SetFromFrameTreeNodeIdForTesting(
-      FrameTreeNodeId frame_tree_node_id,
-      std::unique_ptr<PrefetchService> prefetch_service);
 
   // |browser_context| must outlive this instance. In general this should always
   // be true, since |PrefetchService| will be indirectly owned by
@@ -94,8 +91,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   PrefetchServiceDelegate* GetPrefetchServiceDelegate() const {
     return delegate_.get();
   }
-  void SetPrefetchServiceDelegateForTesting(
-      std::unique_ptr<PrefetchServiceDelegate> delegate);
 
   virtual void PrefetchUrl(base::WeakPtr<PrefetchContainer> prefetch_container);
 
@@ -112,10 +107,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   [[nodiscard]] std::unique_ptr<PrefetchHandleImpl> AddPrefetchRequestWithHandle(
       std::unique_ptr<const PrefetchRequest> prefetch_request);
 
-  [[nodiscard]] base::WeakPtr<PrefetchContainer>
-  AddPrefetchRequestWithoutStartingPrefetchForTesting(
-      std::unique_ptr<const PrefetchRequest> prefetch_request);
-
   // Whether the prefetch attempt for `key` has failed or discarded.
   // Note: the semantics of this method is not super clear and thus is exposed
   // only for the existing `PrefetchDocumentManager` use case for now.
@@ -130,43 +121,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // Called by PrefetchDocumentManager when it finishes processing the latest
   // update of speculation candidates.
   void OnCandidatesUpdated();
-
-  // Helper functions to control the behavior of the eligibility check when
-  // testing.
-  static void SetServiceWorkerContextForTesting(ServiceWorkerContext* context);
-
-  // Sets the URLLoaderFactory to be used as
-  // `GetURLLoaderFactoryForCurrentPrefetch()` during testing. Note that this
-  // does not take ownership of |url_loader_factory|, and caller must keep
-  // ownership over the course of the test.
-  static void SetURLLoaderFactoryForTesting(
-      network::SharedURLLoaderFactory* url_loader_factory);
-
-  // Sets the NetworkContext to use just for the proxy lookup. Note that this
-  // does not take ownership of |network_context|, and the caller must keep
-  // ownership over the course of the test.
-  static void SetNetworkContextForProxyLookupForTesting(
-      network::mojom::NetworkContext* network_context);
-
-  // Injects a callback for eligibility check in tests.
-  // This can be used for injecting delays and making the eligibility check
-  // fail. During each eligiblity check, the
-  // `InjectedEligibilityCheckForTesting` callback will receive a callback to be
-  // called (either sync or async) with a `PreloadingEligibility`. If the given
-  // `PreloadingEligibility` is `kEligible`, then the remaining eligibility
-  // check will continue. Otherwise, the eligibility check fails with the
-  // provided ineligible `PreloadingEligibility`.
-  //
-  // Make sure to call
-  // `SetInjectedEligibilityCheckForTesting(base::NullCallback())` at the end of
-  // an unit test that used this method, as this sets a global variable and it
-  // is shared in unit tests.
-  using InjectedEligibilityCheckResultCallbackForTesting =
-      base::OnceCallback<void(PreloadingEligibility)>;
-  using InjectedEligibilityCheckForTesting = base::RepeatingCallback<void(
-      InjectedEligibilityCheckResultCallbackForTesting)>;
-  static void SetInjectedEligibilityCheckForTesting(
-      InjectedEligibilityCheckForTesting callback);
 
   base::WeakPtr<PrefetchContainer> MatchUrl(const PrefetchKey& key) const;
   std::vector<std::pair<GURL, base::WeakPtr<PrefetchContainer>>>
@@ -203,19 +157,10 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   void StartSinglePrefetch(base::PassKey<PrefetchScheduler>,
                            PrefetchContainer& prefetch_container);
 
-  PrefetchScheduler& GetPrefetchSchedulerForTesting() { return *scheduler_; }
-
-  mojo::Remote<network::mojom::NetworkContext>
-  CreateIsolatedNetworkContextForTesting();
-
   base::WeakPtr<PrefetchService> GetWeakPtr();
 
  private:
   struct CheckEligibilityParams;
-
-  void InjectedEligibilityCheckCompletedForTesting(
-      CheckEligibilityParams params,
-      PreloadingEligibility eligibility);
 
   // Checks whether the given |prefetch_container| is eligible for prefetch.
   // Once the eligibility is determined then |OnGotEligibility()| will be
@@ -323,55 +268,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
       const PrefetchContainer& prefetch_container,
       const network::URLLoaderCompletionStatus& completion_status) override;
 
-  enum class HandlePrefetchContainerResult {
-    // No prefetch was available to be used.
-    kNotAvailable,
-    // There was a prefetch available but it is not usable.
-    kNotUsable,
-    // The prefetch will be served.
-    kToBeServed,
-    // The prefetch cannot be served because Cookies have changed.
-    kNotToBeServedCookiesChanged,
-    // The prefetch's head has not yet been received.
-    kWaitForHead
-  };
-
-  using FallbackToRegularNavigationWhenPrefetchNotUsable = base::StrongAlias<
-      class FallbackToRegularNavigationWhenPrefetchNotUsableTag,
-      bool>;
-  // Helper function for |GetPrefetchToServe| to return |prefetch_container| via
-  // |on_prefetch_to_serve_ready| callback in |prefetch_match_resolver|. Starts
-  // the cookie copy process for the given prefetch if needed, and updates its
-  // state.
-  HandlePrefetchContainerResult ReturnPrefetchToServe(
-      const PrefetchKey& key,
-      const GURL& prefetch_url,
-      PrefetchServingHandle serving_handle,
-      PrefetchMatchResolver& prefetch_match_resolver,
-      FallbackToRegularNavigationWhenPrefetchNotUsable
-          when_prefetch_not_used_fallback_to_regular_navigation =
-              FallbackToRegularNavigationWhenPrefetchNotUsable(true));
-
-  // Callback for non-blocking call `PrefetchContainer::StartBlockUntilHead()`.
-  // Waits non-redirect response header for No-Vary-Search to determine a
-  // potentially matching prefetch is a matching prefetch. Corresponds 3.6 in
-  // https://wicg.github.io/nav-speculation/prefetch.html#wait-for-a-matching-prefetch-record
-  //
-  // Once we make the decision to use a prefetch, call |PrepareToServe| and
-  // |GetPrefetchToServe| again in order to enforce that prefetches that are
-  // served are served from |prefetches_ready_to_serve_|.
-  void OnMaybeDeterminedHead(
-      const PrefetchKey& key,
-      base::WeakPtr<PrefetchMatchResolver> prefetch_match_resolver,
-      PrefetchContainer& prefetch_container);
-
-  // Helper function for |GetPrefetchToServe| which handles a
-  // |prefetch_container| that could potentially be served to the navigation.
-  HandlePrefetchContainerResult HandlePrefetchContainerToServe(
-      const PrefetchKey& key,
-      PrefetchContainer& prefetch_container,
-      PrefetchMatchResolver& prefetch_match_resolver);
-
   // If `should_progress` is true, calls `PrefetchScheduler::ProgressAsync()`
   // (implicitly).
   void ResetPrefetchContainer(
@@ -380,8 +276,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
 
   // Methods for scheduling
   void ScheduleAndProgress(base::WeakPtr<PrefetchContainer> prefetch_container);
-  void ScheduleAndProgressAsync(
-      base::WeakPtr<PrefetchContainer> prefetch_container);
   void ResetPrefetchContainerAndProgressAsync(
       base::WeakPtr<PrefetchContainer> prefetch_container);
   void ResetPrefetchContainersAndProgressAsync(
@@ -390,8 +284,6 @@ class CONTENT_EXPORT PrefetchService : public PrefetchContainer::Observer {
   // behavior.
   void RemoveFromSchedulerAndProgressAsync(
       const PrefetchContainer& prefetch_container);
-
-  void DumpPrefetchesForDebug() const;
 
   // Wrappers for `owned_prefetches_`. Use these wrappers and do not directly
   // access `owned_prefetches_`, to avoid accidentally destructing existing

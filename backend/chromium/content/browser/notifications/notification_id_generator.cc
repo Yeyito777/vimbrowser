@@ -30,13 +30,6 @@ bool NotificationIdGenerator::IsPersistentNotification(
          notification_id.front() == kPersistentNotificationPrefix;
 }
 
-// static
-bool NotificationIdGenerator::IsNonPersistentNotification(
-    const std::string_view& notification_id) {
-  return notification_id.length() > 0 &&
-         notification_id.front() == kNonPersistentNotificationPrefix;
-}
-
 // Notification Id is of the following format:
 // p[b]#<origin>#[1|0][<developer_tag>|persistent_notification_id]
 std::string NotificationIdGenerator::GenerateForPersistentNotification(

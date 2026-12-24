@@ -1266,11 +1266,6 @@ void NavigationURLLoaderImpl::CreateThrottlingLoaderAndStart(
       /*cors_exempt_header_list=*/std::nullopt);
 }
 
-const network::ResourceRequest&
-NavigationURLLoaderImpl::GetResourceRequestForTesting() const {
-  return *resource_request_;
-}
-
 void NavigationURLLoaderImpl::OnReceiveEarlyHints(
     network::mojom::EarlyHintsPtr early_hints) {
   // Early Hints should not come after actual response.
@@ -2201,10 +2196,6 @@ bool NavigationURLLoaderImpl::SetNavigationTimeout(base::TimeDelta timeout) {
 
 void NavigationURLLoaderImpl::CancelNavigationTimeout() {
   timeout_timer_.Stop();
-}
-
-void NavigationURLLoaderImpl::TriggerTimeoutForTesting() {
-  timeout_timer_.FireNow();
 }
 
 void NavigationURLLoaderImpl::NotifyResponseStarted(

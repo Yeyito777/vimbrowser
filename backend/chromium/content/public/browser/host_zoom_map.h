@@ -66,10 +66,6 @@ class HostZoomMap {
   CONTENT_EXPORT static GURL GetURLForRenderFrameHost(
       GlobalRenderFrameHostId rfh_id);
 
-  // Gets the last committed URL for the WebContent's primary main frame
-  // RenderFrameHost, or kUnreachableWebDataURL if it's on an error page.
-  CONTENT_EXPORT static GURL GetURLForWebContents(WebContents* web_contents);
-
   CONTENT_EXPORT static HostZoomMap* GetDefaultForBrowserContext(
       BrowserContext* browser_context);
 
@@ -201,12 +197,6 @@ class HostZoomMap {
   virtual void SetDefaultZoomLevelPrefCallback(
       DefaultZoomChangedCallback callback) = 0;
 
-  // TODO(crbug.com/40898422): Make an Android-specific impl of host_zoom_map,
-  // or
-  //                          combine method with GetZoomLevelForHostAndScheme.
-  virtual double GetZoomLevelForHostAndSchemeAndroid(
-      const std::string& scheme,
-      const std::string& host) = 0;
 #endif
 
   // Allows lookup and setting of ZoomLevel for the content currently displayed

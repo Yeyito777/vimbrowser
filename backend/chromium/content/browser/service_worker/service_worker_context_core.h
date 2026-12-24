@@ -52,7 +52,6 @@ class ServiceWorkerContextWrapper;
 class ServiceWorkerJobCoordinator;
 class ServiceWorkerQuotaClient;
 class ServiceWorkerRegistration;
-struct ServiceWorkerContextSynchronousObserverList;
 
 #if !BUILDFLAG(IS_ANDROID)
 #endif  // !BUILDFLAG(IS_ANDROID)
@@ -293,21 +292,10 @@ class CONTENT_EXPORT ServiceWorkerContextCore
                  blink::StorageKey,
                  ServiceWorkerContext::WarmUpServiceWorkerCallback>;
 
-  class TestVersionObserver : public base::CheckedObserver {
-   public:
-    TestVersionObserver() = default;
-
-    // Called when a new `ServiceWorkerVersion` is added to this context.
-    virtual void OnServiceWorkerVersionCreated(
-        ServiceWorkerVersion* service_worker_version) {}
-  };
-
   // This is owned by ServiceWorkerContextWrapper. `observer_list` is created in
   // ServiceWorkerContextWrapper. When Notify() of `observer_list` is called in
   // ServiceWorkerContextCore, the methods of ServiceWorkerContextCoreObserver
   // will be called on the thread which called AddObserver() of `observer_list`.
-  // `sync_observer_list` is a synchronously notified subset of
-  // ServiceWorkerContextObserver.
   ServiceWorkerContextCore(
       storage::QuotaManagerProxy* quota_manager_proxy,
       storage::SpecialStoragePolicy* special_storage_policy,
@@ -315,7 +303,6 @@ class CONTENT_EXPORT ServiceWorkerContextCore
           non_network_pending_loader_factory_bundle_for_update_check,
       base::ObserverListThreadSafe<ServiceWorkerContextCoreObserver>*
           observer_list,
-      ServiceWorkerContextSynchronousObserverList* sync_observer_list,
       ServiceWorkerContextWrapper* wrapper);
   // TODO(crbug.com/41409843): Remove this copy mechanism.
   ServiceWorkerContextCore(
@@ -330,8 +317,6 @@ class CONTENT_EXPORT ServiceWorkerContextCore
   ServiceWorkerClientOwner& service_worker_client_owner() {
     return *service_worker_client_owner_;
   }
-
-  void OnClientDestroyed(ServiceWorkerClient& service_worker_client);
 
   void OnStorageWiped();
 
@@ -376,8 +361,6 @@ class CONTENT_EXPORT ServiceWorkerContextCore
   // Clients in back-forward cache don't count as controllees.
   void OnNoControllees(ServiceWorkerVersion* version);
 
-  // ServiceWorkerVersion::Observer overrides.
-  void OnStartWorkerMessageSent(ServiceWorkerVersion* version) override;
   void OnRunningStateChanged(ServiceWorkerVersion* version) override;
   void OnVersionStateChanged(ServiceWorkerVersion* version) override;
   void OnDevToolsRoutingIdChanged(ServiceWorkerVersion* version) override;
@@ -506,10 +489,6 @@ class CONTENT_EXPORT ServiceWorkerContextCore
   // version. The count resets to zero when the worker successfully starts.
   int GetVersionFailureCount(int64_t version_id);
 
-  // Called by ServiceWorkerRegisterJob before the URLLoaderFactory used
-  // to fetch the worker script is constructed.
-  void NotifyWillCreateURLLoaderFactory(const GURL& scope);
-
   // Called by ServiceWorkerStorage when StoreRegistration() succeeds.
   void NotifyRegistrationStored(const int64_t registration_id,
                                 const GURL& scope,
@@ -530,9 +509,6 @@ class CONTENT_EXPORT ServiceWorkerContextCore
 
   int GetNextEmbeddedWorkerId();
 
-  void NotifyClientIsExecutionReady(
-      const ServiceWorkerClient& service_worker_client);
-
   // Enqueue a warm-up request that consists of a tuple of (document_url, key,
   // callback). The added request will be consumed in LIFO order. If the
   // `warm_up_requests_` queue size exceeds the limit, then the older entries
@@ -544,19 +520,10 @@ class CONTENT_EXPORT ServiceWorkerContextCore
       ServiceWorkerContext::WarmUpServiceWorkerCallback callback);
 
   std::optional<WarmUpRequest> PopNextWarmUpRequest();
-  bool IsWaitingForWarmUp(const blink::StorageKey& key) const;
 
   bool IsProcessingWarmingUp() const { return is_processing_warming_up_; }
   void BeginProcessingWarmingUp() { is_processing_warming_up_ = true; }
   void EndProcessingWarmingUp() { is_processing_warming_up_ = false; }
-
-  void AddVersionObserverForTest(TestVersionObserver* observer) {
-    test_version_observers_.AddObserver(observer);
-  }
-
-  void RemoveVersionObserverForTest(TestVersionObserver* observer) {
-    test_version_observers_.RemoveObserver(observer);
-  }
 
 
  private:
@@ -645,8 +612,6 @@ class CONTENT_EXPORT ServiceWorkerContextCore
   using ServiceWorkerContextObserverList =
       base::ObserverListThreadSafe<ServiceWorkerContextCoreObserver>;
   const scoped_refptr<ServiceWorkerContextObserverList> observer_list_;
-  const scoped_refptr<ServiceWorkerContextSynchronousObserverList>
-      sync_observer_list_;
 
   int next_embedded_worker_id_ = 0;
 
@@ -674,8 +639,6 @@ class CONTENT_EXPORT ServiceWorkerContextCore
 
   bool is_processing_warming_up_ = false;
 
-
-  base::ObserverList<TestVersionObserver> test_version_observers_;
 
   base::WeakPtrFactory<ServiceWorkerContextCore> weak_factory_{this};
 };

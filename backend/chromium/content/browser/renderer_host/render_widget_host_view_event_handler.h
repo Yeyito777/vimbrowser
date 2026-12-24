@@ -41,7 +41,6 @@ class TouchSelectionController;
 namespace content {
 
 struct ContextMenuParams;
-class OverscrollController;
 class RenderWidgetHostImpl;
 class RenderWidgetHostViewBase;
 class TouchSelectionControllerClientAura;
@@ -92,17 +91,12 @@ class CONTENT_EXPORT RenderWidgetHostViewEventHandler
       return selection_controller_client_.get();
     }
 
-    OverscrollController* overscroll_controller() const {
-      return overscroll_controller_.get();
-    }
-
    protected:
     virtual ~Delegate();
 
     std::unique_ptr<TouchSelectionControllerClientAura>
         selection_controller_client_;
     std::unique_ptr<ui::TouchSelectionController> selection_controller_;
-    std::unique_ptr<OverscrollController> overscroll_controller_;
   };
 
   RenderWidgetHostViewEventHandler(RenderWidgetHostImpl* host,
@@ -119,9 +113,6 @@ class CONTENT_EXPORT RenderWidgetHostViewEventHandler
   // Set child popup's host view, and event handler, in order to redirect input.
   void SetPopupChild(RenderWidgetHostViewBase* popup_child_host_view,
                      ui::EventHandler* popup_child_event_handler);
-  // Begin tracking a host window, such as when RenderWidgetHostViewBase is
-  // fullscreen.
-  void TrackHost(aura::Window* reference_window);
 
   MouseWheelPhaseHandler& mouse_wheel_phase_handler() {
     return mouse_wheel_phase_handler_;
@@ -161,11 +152,6 @@ class CONTENT_EXPORT RenderWidgetHostViewEventHandler
 
   void GestureEventAck(const blink::WebGestureEvent& event,
                        blink::mojom::InputEventResultState ack_result);
-
-  // Used to set the mouse_wheel_phase_handler_ timer timeout for testing.
-  void set_mouse_wheel_wheel_phase_handler_timeout(base::TimeDelta timeout) {
-    mouse_wheel_phase_handler_.set_mouse_wheel_end_dispatch_timeout(timeout);
-  }
 
   // Used in testing for setting the max time to wait for momentum phase began
   // after a scroll phase end.
@@ -289,8 +275,6 @@ class CONTENT_EXPORT RenderWidgetHostViewEventHandler
   gfx::PointF unlocked_mouse_position_;
   // Relative to the upper-left corner of the screen.
   gfx::PointF unlocked_global_mouse_position_;
-  // Last cursor position relative to screen. Used to compute movementX/Y.
-  gfx::PointF global_mouse_position_;
   // In mouse locked mode, we synthetically move the mouse cursor to the center
   // of the window when it reaches the window borders to avoid it going outside.
   // This value is used to differentiate between these synthetic mouse move

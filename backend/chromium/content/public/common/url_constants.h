@@ -26,21 +26,14 @@ inline constexpr char kViewSourceScheme[] = "view-source";
 // both interesting and dangerous.
 inline constexpr char kGoogleChromeScheme[] = "googlechrome";
 
-inline constexpr char kChromeUIAttributionInternalsHost[] =
-    "attribution-internals";
 inline constexpr char kChromeUIBlobInternalsHost[] = "blob-internals";
-inline constexpr char kChromeUIBrowserCrashHost[] =
-    "inducebrowsercrashforrealz";
 inline constexpr char kChromeUIDinoHost[] = "dino";
 inline constexpr char kChromeUIGpuHost[] = "gpu";
 inline constexpr char kChromeUIHistogramHost[] = "histograms";
 inline constexpr char kChromeUIIndexedDBInternalsHost[] = "indexeddb-internals";
 inline constexpr char kChromeUIMediaInternalsHost[] = "media-internals";
-inline constexpr char kChromeUIMemoryExhaustHost[] = "memory-exhaust";
 inline constexpr char kChromeUINetworkErrorHost[] = "network-error";
 inline constexpr char kChromeUINetworkErrorsListingHost[] = "network-errors";
-inline constexpr char kChromeUIPrivateAggregationInternalsHost[] =
-    "private-aggregation-internals";
 inline constexpr char kChromeUIProcessInternalsHost[] = "process-internals";
 inline constexpr char kChromeUIResourcesHost[] = "resources";
 inline constexpr char kChromeUIServiceWorkerInternalsHost[] =

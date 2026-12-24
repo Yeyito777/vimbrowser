@@ -43,11 +43,6 @@ class ManifestManagerHost : public PageUserData<ManifestManagerHost>,
   // have an empty manifest.
   void GetManifest(GetManifestCallback callback);
 
-  base::CallbackListSubscription GetSpecifiedManifest(
-      ManifestCallbackList::CallbackType callback) override;
-  base::CallbackListSubscription GetAllSpecifiedManifests(
-      AllManifestsCallbackList::CallbackType callback) override;
-
   void RequestManifestDebugInfo(
       blink::mojom::ManifestManager::RequestManifestDebugInfoCallback callback);
 
@@ -65,7 +60,7 @@ class ManifestManagerHost : public PageUserData<ManifestManagerHost>,
   blink::mojom::ManifestManager& GetManifestManager();
 
   // If it is a bad message, returns an unpopulated Manifest instance.
-  blink::mojom::ManifestPtr ValidateAndMaybeOverrideManifest(
+  blink::mojom::ManifestPtr ValidateManifest(
       blink::mojom::ManifestRequestResult result,
       blink::mojom::ManifestPtr manifest);
 
@@ -84,10 +79,6 @@ class ManifestManagerHost : public PageUserData<ManifestManagerHost>,
   void ManifestUrlChanged(const GURL& manifest_url) override;
 
   void MaybeFetchManifestForSubscriptions();
-
-  void NotifyOnceSubscriptionsIfSuccessCached();
-
-  void NotifySubscriptionsIfSuccessCached();
 
   bool HasManifestSubscriptions() const;
 

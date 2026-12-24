@@ -12,14 +12,11 @@
 
 namespace content {
 
-const char kBrowserPluginMimeType[] = "application/browser-plugin";
 
 const size_t kMaxURLDisplayChars = 32 * 1024;
 
 #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-const char kStatsFilename[] = "ChromeStats2";
 #else
-const char kStatsFilename[] = "ChromiumStats2";
 #endif
 
 const int kStatsMaxThreads = 32;

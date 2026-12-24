@@ -26,7 +26,6 @@ class CONTENT_EXPORT CloseListenerHost
 
   void SetListener(mojo::PendingRemote<blink::mojom::CloseListener> listener);
   bool IsActive();
-  bool SignalIfActive();
 
  private:
   explicit CloseListenerHost(RenderFrameHost* render_frame_host);

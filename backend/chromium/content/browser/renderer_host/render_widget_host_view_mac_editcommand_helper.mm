@@ -225,17 +225,4 @@ void RenderWidgetHostViewMacEditCommandHelper::AddEditingSelectorsToClass(
   }
 }
 
-// static
-NSArray*
-RenderWidgetHostViewMacEditCommandHelper::GetEditSelectorNamesForTesting() {
-  size_t num_edit_commands = std::size(kEditCommands);
-  NSMutableArray* ret = [NSMutableArray arrayWithCapacity:num_edit_commands];
-
-  for (const char* command : kEditCommands) {
-    [ret addObject:[NSString stringWithUTF8String:command]];
-  }
-
-  return ret;
-}
-
 }  // namespace content

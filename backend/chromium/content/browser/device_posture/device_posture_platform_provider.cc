@@ -25,10 +25,6 @@ DevicePosturePlatformProvider::GetDevicePosture() {
   return current_posture_;
 }
 
-const gfx::Rect& DevicePosturePlatformProvider::GetDisplayFeatureBounds() {
-  return current_display_feature_bounds_;
-}
-
 void DevicePosturePlatformProvider::AddObserver(Observer* observer) {
   if (observers_.empty()) {
     StartListening();
@@ -39,20 +35,6 @@ void DevicePosturePlatformProvider::RemoveObserver(Observer* observer) {
   observers_.RemoveObserver(observer);
   if (observers_.empty()) {
     StopListening();
-  }
-}
-
-void DevicePosturePlatformProvider::NotifyDevicePostureChanged(
-    const blink::mojom::DevicePostureType& posture) {
-  for (auto& observer : observers_) {
-    observer.OnDevicePostureChanged(posture);
-  }
-}
-
-void DevicePosturePlatformProvider::NotifyDisplayFeatureBoundsChanged(
-    const gfx::Rect& display_feature_bounds) {
-  for (auto& observer : observers_) {
-    observer.OnDisplayFeatureBoundsChanged(display_feature_bounds);
   }
 }
 

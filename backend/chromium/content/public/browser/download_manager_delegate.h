@@ -43,13 +43,6 @@ class CONTENT_EXPORT DownloadManagerDelegate {
   // Lets the delegate know that the download manager is shutting down.
   virtual void Shutdown() {}
 
-  // Lets the delegate know that the download is canceled at shutdown. This
-  // event is notified separately from normal download update events through
-  // the download item observer, because it is called too late (after
-  // ManagerGoingDown is called). Most observers have already unsubscribed
-  // download events at this point.
-  virtual void OnDownloadCanceledAtShutdown(download::DownloadItem* download) {}
-
   // Runs |callback| with a new download id when possible, perhaps
   // synchronously. If this call fails, |callback| will be called with
   // kInvalidId.
@@ -101,10 +94,6 @@ class CONTENT_EXPORT DownloadManagerDelegate {
   // rename, but before the download state is set to COMPLETED.
   virtual bool ShouldOpenDownload(download::DownloadItem* item,
                                   DownloadOpenDelayedCallback callback);
-
-  // Returns whether the download contents should be temporarily obfuscated for
-  // access prevention.
-  virtual bool ShouldObfuscateDownload(download::DownloadItem* item);
 
   // Checks and hands off the downloading to be handled by another system based
   // on mime type. Returns true if the download was intercepted.
@@ -172,9 +161,6 @@ class CONTENT_EXPORT DownloadManagerDelegate {
   // Gets a |DownloadItem| from the GUID, or null if no such GUID is available.
   virtual download::DownloadItem* GetDownloadByGuid(const std::string& guid);
 
-  // Attaches any extra per-DownloadItem info.
-  virtual void AttachExtraInfo(download::DownloadItem* item) {}
-
 #if BUILDFLAG(IS_ANDROID)
   // Returns whether download is triggered by an external app.
   virtual bool IsFromExternalApp(download::DownloadItem* item);
@@ -182,8 +168,6 @@ class CONTENT_EXPORT DownloadManagerDelegate {
   // Whether to open pdf inline.
   virtual bool ShouldOpenPdfInline();
 
-  // Whether download is restricted by policy.
-  virtual bool IsDownloadRestrictedByPolicy();
 #endif  // BUILDFLAG(IS_ANDROID)
  protected:
   virtual ~DownloadManagerDelegate();

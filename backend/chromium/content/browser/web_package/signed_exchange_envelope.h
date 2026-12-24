@@ -73,10 +73,6 @@ class CONTENT_EXPORT SignedExchangeEnvelope {
   const SignedExchangeSignatureHeaderField::Signature& signature() const {
     return signature_;
   }
-  void SetSignatureForTesting(
-      const SignedExchangeSignatureHeaderField::Signature& sig) {
-    signature_ = sig;
-  }
 
   // Returns the header integrity value of the loaded signed exchange.
   net::SHA256HashValue ComputeHeaderIntegrity() const;

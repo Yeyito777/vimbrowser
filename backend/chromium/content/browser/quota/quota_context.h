@@ -61,9 +61,6 @@ class QuotaContext : public base::RefCountedDeleteOnSequence<QuotaContext> {
       const blink::StorageKey& storage_key,
       mojo::PendingReceiver<blink::mojom::QuotaManagerHost> receiver);
 
-  void OverrideQuotaManagerForTesting(
-      scoped_refptr<storage::QuotaManager> new_manager);
-
  private:
   friend class base::RefCountedDeleteOnSequence<QuotaContext>;
   friend class base::DeleteHelper<QuotaContext>;

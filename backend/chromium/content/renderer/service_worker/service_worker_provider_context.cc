@@ -229,11 +229,6 @@ void ServiceWorkerProviderContext::OnNetworkProviderDestroyed() {
   container_host_.reset();
 }
 
-bool ServiceWorkerProviderContext::has_container_host_for_testing() const {
-  CHECK_IS_TEST();
-  return container_host_.is_bound();
-}
-
 void ServiceWorkerProviderContext::DispatchNetworkQuiet() {
   CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 

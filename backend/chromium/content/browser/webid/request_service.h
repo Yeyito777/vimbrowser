@@ -101,11 +101,6 @@ class CONTENT_EXPORT RequestService
 
   void ReportBadMessage(const char* message);
 
-  // Unassociates and deletes `this` from the document for use by tests.
-  // TODO(crbug.com/459135671): Change tests to navigate instead and remove
-  // this method.
-  void ResetAndDeleteThisForTesting();
-
   // blink::mojom::FederatedAuthRequest:
   void RequestToken(std::vector<blink::mojom::IdentityProviderGetParametersPtr>
                         idp_get_params_ptrs,
@@ -136,11 +131,6 @@ class CONTENT_EXPORT RequestService
   // FederatedIdentityPermissionContextDelegate::IdpSigninStatusObserver:
   void OnIdpSigninStatusReceived(const url::Origin& idp_config_origin,
                                  bool idp_signin_status) override;
-
-  void SetNetworkManagerForTests(
-      std::unique_ptr<IdpNetworkRequestManager> manager);
-  void SetDialogControllerForTests(
-      std::unique_ptr<IdentityRequestDialogController> controller);
 
   // content::FederatedIdentityModalDialogViewDelegate:
   void OnClose() override;
@@ -175,10 +165,6 @@ class CONTENT_EXPORT RequestService
 
   const std::vector<IdentityRequestAccountPtr>& GetAccounts() const {
     return accounts_;
-  }
-
-  MediationRequirement GetMediationRequirement() const {
-    return mediation_requirement_;
   }
 
   // These values are persisted to logs. Entries should not be renumbered and
@@ -223,10 +209,6 @@ class CONTENT_EXPORT RequestService
   // etc.)
   bool CanShowContinueOnPopup() const;
 
-  bool HasUserTriedToSignInToIdp(const GURL& idp_config_url) {
-    return idps_user_tried_to_signin_to_.contains(idp_config_url);
-  }
-
   void FilterAccounts(const GURL& idp_config_url,
                       const GURL& idp_login_url,
                       std::vector<IdentityRequestAccountPtr>& accounts);
@@ -258,9 +240,6 @@ class CONTENT_EXPORT RequestService
   url::Origin GetEmbeddingOrigin() const;
 
   GURL login_url() { return login_url_; }
-  bool HadAccountIdBeforeLogin(const std::string& account_id) {
-    return account_ids_before_login_.contains(account_id);
-  }
 
   // Called when there is an error fetching information to show the prompt for a
   // given IDP, and because of the mismatch this IDP must be present in the
@@ -300,9 +279,6 @@ class CONTENT_EXPORT RequestService
   void FetchEndpointsForIdps(const std::set<GURL>& idp_config_urls);
 
   void MaybeShowAccountsDialog();
-  void OnShouldShowAccountsPassiveDialogResult(
-      const std::set<GURL>& unique_idps,
-      bool should_show);
   // To be called immediately after ShowAccountsDialog for correct devtools
   // integration and metrics reporting.
   // `did_succeed_for_at_least_one_idp` needs to be passed as a parameter

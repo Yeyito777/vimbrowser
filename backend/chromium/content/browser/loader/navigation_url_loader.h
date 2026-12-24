@@ -74,14 +74,6 @@ class CONTENT_EXPORT NavigationURLLoader {
       std::vector<std::unique_ptr<NavigationLoaderInterceptor>>
           initial_interceptors = {});
 
-  // For testing purposes; sets the factory for use in testing. The factory is
-  // not used for prerendered page activation as it needs to run a specific
-  // loader to satisfy its unique requirement. See the implementation comment in
-  // NavigationURLLoader::Create() for details.
-  // TODO(crbug.com/40188852): Update this comment for restoration from
-  // BackForwardCache when it also starts depending on the requirement.
-  static void SetFactoryForTesting(NavigationURLLoaderFactory* factory);
-
   NavigationURLLoader(const NavigationURLLoader&) = delete;
   NavigationURLLoader& operator=(const NavigationURLLoader&) = delete;
 

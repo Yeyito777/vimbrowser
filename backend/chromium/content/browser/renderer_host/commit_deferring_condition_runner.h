@@ -82,22 +82,6 @@ class CONTENT_EXPORT CommitDeferringConditionRunner {
   // in which they are added.
   enum class InsertOrder { kBefore, kAfter };
 
-  // Returns a generator id that is used for uninstalling the generator.
-  static int InstallConditionGeneratorForTesting(ConditionGenerator generator,
-                                                 InsertOrder order);
-
-  // `generator_id` should be an identifier returned by
-  // InstallConditionGeneratorForTesting().
-  static void UninstallConditionGeneratorForTesting(int generator_id);
-
-  // Used in tests to inject mock conditions.
-  void AddConditionForTesting(
-      std::unique_ptr<CommitDeferringCondition> condition);
-
-  // Returns the condition that's currently causing the navigation commit to be
-  // deferred. If no condition is currently deferred, returns nullptr.
-  CommitDeferringCondition* GetDeferringConditionForTesting() const;
-
  private:
   friend class CommitDeferringConditionRunnerTest;
 

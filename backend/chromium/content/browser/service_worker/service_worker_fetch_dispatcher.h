@@ -82,8 +82,6 @@ class CONTENT_EXPORT ServiceWorkerFetchDispatcher {
   // the version is activated and running.
   void Run();
 
-  bool FetchCallbackIsNull() { return fetch_callback_.is_null(); }
-
   static void ForceDisableHighPriorityFetchResponseCallbackForTesting(
       bool force_disable);
 

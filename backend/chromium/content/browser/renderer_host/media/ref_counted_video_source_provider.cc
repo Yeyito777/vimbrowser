@@ -24,8 +24,4 @@ RefCountedVideoSourceProvider::GetWeakPtr() {
   return weak_ptr_factory_.GetWeakPtr();
 }
 
-void RefCountedVideoSourceProvider::ReleaseProviderForTesting() {
-  source_provider_.reset();
-}
-
 }  // namespace content

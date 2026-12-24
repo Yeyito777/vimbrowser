@@ -41,24 +41,6 @@ class CONTENT_EXPORT BrowserChildProcessHostIterator {
       iterator_;
 };
 
-// Helper class so that subclasses of BrowserChildProcessHostDelegate can be
-// iterated with no casting needing. Note that because of the components build,
-// this class can only be used by BCPHD implementations that live in content,
-// otherwise link errors will result.
-template <class T>
-class CONTENT_EXPORT BrowserChildProcessHostTypeIterator
-    : public BrowserChildProcessHostIterator {
- public:
-  explicit BrowserChildProcessHostTypeIterator(int process_type)
-      : BrowserChildProcessHostIterator(process_type) {}
-  T* operator->() {
-    return static_cast<T*>(GetDelegate());
-  }
-  T* operator*() {
-    return static_cast<T*>(GetDelegate());
-  }
-};
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_BROWSER_CHILD_PROCESS_HOST_ITERATOR_H_

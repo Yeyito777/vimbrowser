@@ -117,26 +117,7 @@ class CONTENT_EXPORT UtilityProcessHost final
     // Allows the child process to bind viz.mojom.Gpu.
     Options& WithGpuClientAllowed();
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
-    // Adds to ChildProcessLauncherFileData::files_to_preload, which maps |key|
-    // -> |file| in the new process's base::FileDescriptorStore.
-    Options& WithFileToPreload(
-        std::string key,
-        std::variant<base::FilePath, base::ScopedFD> file);
-#endif
 
-    Options& WithEnvironment(const base::EnvironmentMap& env);
-
-#if BUILDFLAG(USE_ZYGOTE)
-    Options& WithZygoteForTesting(ZygoteCommunication* handle);
-#endif  // BUILDFLAG(USE_ZYGOTE)
-
-    // Requests that the process bind a receiving pipe targeting the interface
-    // named by `receiver`. Calls to this method generally end up in
-    // `ChildThreadImpl::OnBindReceiver()` and the option is used for testing
-    // only.
-    Options& WithBoundReceiverOnChildProcessForTesting(
-        mojo::GenericPendingReceiver receiver);
 
     // Requests that the utility process bind a receiving pipe targeting the
     // service interface named by `receiver`.

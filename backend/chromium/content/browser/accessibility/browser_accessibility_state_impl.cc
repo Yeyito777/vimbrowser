@@ -269,24 +269,8 @@ ui::AssistiveTech BrowserAccessibilityStateImpl::ActiveAssistiveTech() const {
   return ax_platform_.active_assistive_tech();
 }
 
-void BrowserAccessibilityStateImpl::SetPerformanceFilteringAllowed(
-    bool allowed) {
-  performance_filtering_allowed_ = allowed;
-}
-
-bool BrowserAccessibilityStateImpl::IsPerformanceFilteringAllowed() {
-  return performance_filtering_allowed_;
-}
-
 ui::AXMode BrowserAccessibilityStateImpl::GetAccessibilityMode() {
   return scoped_modes_for_process_.accessibility_mode();
-}
-
-ui::AXMode BrowserAccessibilityStateImpl::GetAccessibilityModeForBrowserContext(
-    BrowserContext* browser_context) {
-  return FilterAccessibilityModeInvariants(
-      GetAccessibilityMode() |
-      ModeCollectionForTarget::GetAccessibilityMode(browser_context));
 }
 
 void BrowserAccessibilityStateImpl::SetAXModeChangeAllowed(bool allowed) {
@@ -307,21 +291,11 @@ void BrowserAccessibilityStateImpl::SetActivationFromPlatformEnabled(
   scoped_modes_for_process_.Recompute(MakePassKey());
 }
 
-bool BrowserAccessibilityStateImpl::IsActivationFromPlatformEnabled() {
-  return activation_from_platform_enabled_;
-}
-
 void BrowserAccessibilityStateImpl::NotifyWebContentsPreferencesChanged()
     const {
   for (WebContentsImpl* wc : WebContentsImpl::GetAllWebContents()) {
     wc->OnWebPreferencesChanged();
   }
-}
-
-base::CallbackListSubscription
-BrowserAccessibilityStateImpl::RegisterFocusChangedCallback(
-    FocusChangedCallback callback) {
-  return focus_changed_callbacks_.Add(std::move(callback));
 }
 
 void BrowserAccessibilityStateImpl::EnableAXModeFromPlatform(
@@ -387,10 +361,6 @@ void BrowserAccessibilityStateImpl::OnActionFromAssistiveTech() {
   const bool has_ax_mode_complete =
       (GetAccessibilityMode() & ui::kAXModeComplete) == ui::kAXModeComplete;
   if (has_ax_mode_complete && !ax_platform_.IsScreenReaderActive()) {
-    if (discover_at_callback_for_testing_) {
-      discover_at_callback_for_testing_.Run();
-      return;
-    }
     RefreshAssistiveTechIfNecessary(GetAccessibilityMode());
   }
 }
@@ -539,68 +509,6 @@ ui::AXMode BrowserAccessibilityStateImpl::FilterModeFlags(ui::AXMode mode) {
   }
   // Otherwise, ignore any mode change with `kFromPlatform`.
   return mode.has_mode(ui::AXMode::kFromPlatform) ? ui::AXMode() : mode;
-}
-
-std::unique_ptr<ScopedAccessibilityMode>
-BrowserAccessibilityStateImpl::CreateScopedModeForBrowserContext(
-    BrowserContext* browser_context,
-    ui::AXMode mode) {
-  // kFromPlatform is only permissible for process-wide scopers.
-  CHECK(!mode.has_mode(ui::AXMode::kFromPlatform));
-  return ModeCollectionForTarget::Add(
-      browser_context,
-      &BrowserAccessibilityStateImpl::OnModeChangedForBrowserContext, this,
-      mode);
-}
-
-void BrowserAccessibilityStateImpl::OnModeChangedForBrowserContext(
-    BrowserContext* browser_context,
-    ui::AXMode old_mode,
-    ui::AXMode new_mode) {
-  // Combine this with the effective mode for each WebContents associated with
-  // `browser_context`.
-  std::ranges::for_each(
-      WebContentsImpl::GetAllWebContents(),
-      [this, browser_context, process_mode = GetAccessibilityMode(),
-       new_mode](WebContentsImpl* web_contents) {
-        if (!web_contents->IsBeingDestroyed() &&
-            !web_contents->IsNeverComposited() &&
-            web_contents->GetBrowserContext() == browser_context) {
-          ApplyAccessibilityModeToWebContents(
-              web_contents, process_mode, new_mode,
-              ModeCollectionForTarget::GetAccessibilityMode(web_contents));
-        }
-      });
-}
-
-std::unique_ptr<ScopedAccessibilityMode>
-BrowserAccessibilityStateImpl::CreateScopedModeForWebContents(
-    WebContents* web_contents,
-    ui::AXMode mode) {
-  // WebContents that are never shown must never have accessibility enabled.
-  CHECK(!web_contents->IsNeverComposited());
-  // kFromPlatform is only permissible for process-wide scopers.
-  CHECK(!mode.has_mode(ui::AXMode::kFromPlatform));
-  return ModeCollectionForTarget::Add(
-      web_contents, &BrowserAccessibilityStateImpl::OnModeChangedForWebContents,
-      this, mode);
-}
-
-void BrowserAccessibilityStateImpl::OnModeChangedForWebContents(
-    WebContents* web_contents,
-    ui::AXMode old_mode,
-    ui::AXMode new_mode) {
-  if (web_contents->IsBeingDestroyed()) {
-    return;
-  }
-
-  // Combine the effective modes for the process, `web_contents`'s
-  // BrowserContext, and for `web_contents.
-  ApplyAccessibilityModeToWebContents(
-      static_cast<WebContentsImpl*>(web_contents), GetAccessibilityMode(),
-      ModeCollectionForTarget::GetAccessibilityMode(
-          web_contents->GetBrowserContext()),
-      new_mode);
 }
 
 void BrowserAccessibilityStateImpl::OnFocusChangedInPage(

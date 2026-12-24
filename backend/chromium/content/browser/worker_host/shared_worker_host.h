@@ -200,20 +200,9 @@ class CONTENT_EXPORT SharedWorkerHost
   }
 
 
-  // Exposed so that tests can swap the implementation and intercept calls.
-  mojo::Receiver<blink::mojom::BrowserInterfaceBroker>&
-  browser_interface_broker_receiver_for_testing() {
-    return broker_receiver_;
-  }
-
   ukm::SourceId ukm_source_id() const { return ukm_source_id_; }
 
   const base::UnguessableToken& GetDevToolsToken() const;
-
-  // Signals the remote worker to terminate and returns the mojo::Remote
-  // instance so the caller can be notified when the connection is lost. Should
-  // be called right before deleting this instance.
-  mojo::Remote<blink::mojom::SharedWorker> TerminateRemoteWorkerForTesting();
 
   base::WeakPtr<SharedWorkerHost> AsWeakPtr();
 
@@ -268,12 +257,6 @@ class CONTENT_EXPORT SharedWorkerHost
 
   using ClientList = std::list<ClientInfo>;
 
-  // Returns true if the COEP policy of the worker and the creator are
-  // compatible.
-  bool CheckCrossOriginEmbedderPolicy(
-      network::CrossOriginEmbedderPolicy creator_cross_origin_embedder_policy,
-      network::CrossOriginEmbedderPolicy worker_cross_origin_embedder_policy);
-
   bool HasActiveClients() const;
 
   // blink::mojom::SharedWorkerHost methods:
@@ -290,8 +273,6 @@ class CONTENT_EXPORT SharedWorkerHost
   // RenderProcessHostObserver methods:
   void RenderProcessHostDestroyed(RenderProcessHost* host) override;
 
-  void AllowFileSystemResponse(base::OnceCallback<void(bool)> callback,
-                               bool allowed);
   void OnClientConnectionLost();
   void OnWorkerConnectionLost();
 

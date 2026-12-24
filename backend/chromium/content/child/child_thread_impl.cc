@@ -15,7 +15,6 @@
 #include "base/clang_profiling_buildflags.h"
 #include "base/command_line.h"
 #include "base/compiler_specific.h"
-#include "base/debug/alias.h"
 #include "base/debug/leak_annotations.h"
 #include "base/debug/profiler.h"
 #include "base/files/file.h"
@@ -284,13 +283,6 @@ class ChildThreadImpl::IOThreadState
     std::move(callback).Run(std::move(task_port));
   }
 #endif
-
-  // Make sure this isn't inlined, tail-called, or folded by ICF so it always
-  // shows up in stack traces.
-  NOT_TAIL_CALLED NOINLINE void CrashHungProcess() override {
-    NO_CODE_FOLDING();
-    LOG(FATAL) << "Crashing because hung";
-  }
 
   void BindServiceInterface(mojo::GenericPendingReceiver receiver) override {
     if (service_binder_)

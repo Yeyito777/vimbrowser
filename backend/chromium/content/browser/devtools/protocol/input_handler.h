@@ -280,13 +280,6 @@ class InputHandler : public DevToolsDomainHandler, public Input::Backend {
       std::optional<double> timestamp,
       std::unique_ptr<DispatchTouchEventCallback> callback);
 
-  void DispatchSyntheticPointerActionTouch(
-      const std::string& type,
-      std::unique_ptr<Array<Input::TouchPoint>> touch_points,
-      std::optional<int> modifiers,
-      std::optional<double> timestamp,
-      std::unique_ptr<DispatchTouchEventCallback> callback);
-
   void OnWidgetForDispatchMouseEvent(
       std::unique_ptr<DispatchMouseEventCallback> callback,
       std::unique_ptr<blink::WebMouseEvent> mouse_event,
@@ -308,17 +301,6 @@ class InputHandler : public DevToolsDomainHandler, public Input::Backend {
       std::vector<blink::WebTouchEvent> events,
       base::WeakPtr<RenderWidgetHostViewBase> target,
       std::optional<gfx::PointF> point);
-
-  SyntheticPointerActionParams PrepareSyntheticPointerActionParams(
-      SyntheticPointerActionParams::PointerActionType pointer_action_type,
-      int id,
-      double x,
-      double y,
-      int key_modifiers,
-      float radius_x = 1.f,
-      float radius_y = 1.f,
-      float rotation_angle = 0.f,
-      float force = 1.f);
 
   void SynthesizeRepeatingScroll(
       SyntheticSmoothScrollGestureParams gesture_params,

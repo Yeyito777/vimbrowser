@@ -29,10 +29,6 @@ class CONTENT_EXPORT FontEnumerationDataSourceMac
   // FontEnumerationDataSource:
   blink::FontEnumerationTable GetFonts(const std::string& locale) override;
 
-  bool IsValidFontMacForTesting(const CTFontDescriptorRef& fd) {
-    return IsValidFontMac(fd);
-  }
-
  private:
   SEQUENCE_CHECKER(sequence_checker_);
 

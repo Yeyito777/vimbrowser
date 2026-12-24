@@ -43,10 +43,6 @@ class BlobRegistryWrapper
   friend class base::DeleteHelper<BlobRegistryWrapper>;
   ~BlobRegistryWrapper();
 
-  void InitializeOnIOThreadDeprecated(
-      scoped_refptr<ChromeBlobStorageContext> blob_storage_context,
-      base::WeakPtr<storage::BlobUrlRegistry> blob_url_registry);
-
   void InitializeOnIOThread(
       scoped_refptr<ChromeBlobStorageContext> blob_storage_context);
 

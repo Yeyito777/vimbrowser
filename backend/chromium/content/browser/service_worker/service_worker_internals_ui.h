@@ -72,7 +72,6 @@ class ServiceWorkerInternalsHandler : public WebUIMessageHandler {
   void OnJavascriptDisallowed() override;
 
  private:
-  class OperationProxy;
   class PartitionObserver;
 
   void AddContextFromStoragePartition(StoragePartition* partition);

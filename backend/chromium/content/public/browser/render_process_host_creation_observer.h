@@ -49,13 +49,6 @@ class CONTENT_EXPORT RenderProcessHostCreationObserver {
   // TODO(crbug.com/448511116): Move this to RenderProcessHostObserver instead.
   virtual void OnRenderProcessLaunched(RenderProcessHost* process_host) {}
 
-  // This method is invoked when a renderer process failed to launch
-  // successfully, and `OnRenderProcessHostLaunched` hasn't yet been fired for
-  // the `RenderProcessHost`.
-  virtual void OnRenderProcessHostCreationFailed(
-      RenderProcessHost* host,
-      const ChildProcessTerminationInfo& info);
-
  protected:
   RenderProcessHostCreationObserver();
 };

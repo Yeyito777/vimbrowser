@@ -598,8 +598,4 @@ bool TouchEmulatorImpl::InPinchGestureMode() const {
   return shift_pressed_ || pinch_gesture_mode_for_testing_;
 }
 
-void TouchEmulatorImpl::SetPinchGestureModeForTesting(bool pinch_gesture_mode) {
-  pinch_gesture_mode_for_testing_ = pinch_gesture_mode;
-}
-
 }  // namespace content

@@ -68,8 +68,6 @@ class CONTENT_EXPORT PageImpl : public Page {
   base::android::ScopedJavaLocalRef<jobject> GetJavaPage() override;
 #endif
 
-  base::WeakPtr<PageImpl> GetWeakPtrImpl();
-
   virtual void UpdateManifestUrl(const GURL& manifest_url);
 
   RenderFrameHostImpl& GetMainDocument() const;
@@ -81,18 +79,10 @@ class CONTENT_EXPORT PageImpl : public Page {
     is_on_load_completed_in_main_document_ = completed;
   }
 
-  std::optional<base::TimeDelta> GetFirstContentfulPaintInMainDocumentDuration()
-      const {
-    return first_contentful_paint_in_main_document_duration_;
-  }
-
   void SetFirstContentfulPaintInMainDocumentDuration(base::TimeDelta duration) {
     first_contentful_paint_in_main_document_duration_ = duration;
   }
 
-  bool is_main_document_element_available() const {
-    return is_main_document_element_available_;
-  }
   void set_is_main_document_element_available(bool completed) {
     is_main_document_element_available_ = completed;
   }
@@ -147,9 +137,6 @@ class CONTENT_EXPORT PageImpl : public Page {
 
   void set_last_main_document_source_id(ukm::SourceId id) {
     last_main_document_source_id_ = id;
-  }
-  ukm::SourceId last_main_document_source_id() const {
-    return last_main_document_source_id_;
   }
 
   // Hide or show the browser controls for the given Page, based on allowed

@@ -94,7 +94,6 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
     virtual void OnStarting() {}
     virtual void OnProcessAllocated() {}
     virtual void OnRegisteredToDevToolsManager() {}
-    virtual void OnStartWorkerMessageSent() {}
     virtual void OnScriptLoaded() {}
     virtual void OnScriptEvaluationStart() {}
     virtual void OnStarted(
@@ -185,7 +184,6 @@ class CONTENT_EXPORT EmbeddedWorkerInstance
   int process_id() const;
   int thread_id() const { return thread_id_; }
   int worker_devtools_agent_route_id() const;
-  base::UnguessableToken WorkerDevtoolsId() const;
 
   // DEPRECATED, only for use by ServiceWorkerVersion.
   // TODO(crbug.com/41396417): Remove the Listener interface.

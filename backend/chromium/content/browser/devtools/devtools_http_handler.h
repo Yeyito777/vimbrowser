@@ -63,8 +63,6 @@ class DevToolsHttpHandler {
 
   ~DevToolsHttpHandler();
 
-  net::IPEndPoint GetServerIpAddress() const;
-
  private:
   friend class ServerWrapper;
   friend void ServerStartedOnUI(

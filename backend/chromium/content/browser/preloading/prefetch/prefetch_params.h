@@ -18,10 +18,6 @@ class PrefetchType;
 // timeout error.
 base::TimeDelta PrefetchTimeoutDuration();
 
-// The maximum body length allowed to be prefetched for mainframe responses in
-// bytes.
-size_t PrefetchMainframeBodyLengthLimit();
-
 // Whether a spare renderer should be started after prefetching.
 bool PrefetchStartsSpareRenderer();
 

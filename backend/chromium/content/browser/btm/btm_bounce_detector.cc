@@ -289,22 +289,6 @@ std::set<std::string> BtmRedirectContext::AllSitesWithUserActivationOrAuthn()
   return sites;
 }
 
-base::span<const BtmRedirectPtr>
-BtmRedirectContext::GetServerRedirectsSinceLastPrimaryPageChange() const {
-  size_t index = size();
-  for (; index > 0; --index) {
-    const BtmRedirect& redirect = *redirects_.at(index - 1);
-    if (redirect.redirect_type != BtmRedirectType::kServer) {
-      break;
-    }
-  }
-
-  // For all i in [index, size()), redirects_[i] is a server redirect.
-  // Either i=0, or redirects_[i-1] is a client redirect.
-
-  return base::span(redirects_).subspan(index);
-}
-
 void BtmRedirectContext::HandleUncommitted(
     BtmNavigationStart navigation_start,
     std::vector<BtmRedirectPtr> server_redirects) {
@@ -578,23 +562,8 @@ void RedirectChainDetector::NotifyOnRedirectChainEnded(
 void BtmWebContentsObserver::OnRedirectChainEnded(
     const std::vector<BtmRedirectPtr>& redirects,
     const BtmRedirectChain& chain) {
-  // We need to pass in a WeakPtr to BtmWebContentsObserver as it's not
-  // guaranteed to outlive the call.
-  btm_service_->HandleRedirectChain(
-      CloneRedirects(redirects), std::make_unique<BtmRedirectChain>(chain),
-      base::BindRepeating(&BtmWebContentsObserver::OnStatefulBounce,
-                          weak_factory_.GetWeakPtr()));
-}
-
-void BtmWebContentsObserver::OnStatefulBounce(const GURL& final_url) {
-  // Do nothing if the current URL doesn't match the final URL of the chain.
-  // This means that the user has navigated away from the bounce destination, so
-  // we don't want to update settings for the wrong site.
-  if (web_contents()->GetURL() != final_url) {
-    return;
-  }
-
-  btm_service_->NotifyStatefulBounce(web_contents());
+  btm_service_->HandleRedirectChain(CloneRedirects(redirects),
+                                    std::make_unique<BtmRedirectChain>(chain));
 }
 
 // A thin wrapper around NavigationHandle to implement BtmNavigationHandle.

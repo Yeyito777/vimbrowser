@@ -114,9 +114,6 @@ using TimestampRange = std::optional<std::pair<base::Time, base::Time>>;
 // was modified.
 CONTENT_EXPORT bool UpdateTimestampRange(TimestampRange& range,
                                          base::Time time);
-// Checks that `this` range is either null or falls within `other`.
-CONTENT_EXPORT bool IsNullOrWithin(const TimestampRange& inner,
-                                   const TimestampRange& outer);
 
 std::ostream& operator<<(std::ostream& os, TimestampRange type);
 

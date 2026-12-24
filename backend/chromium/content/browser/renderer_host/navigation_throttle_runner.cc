@@ -256,14 +256,4 @@ void NavigationThrottleRunner::RecordDeferTimeUKM() {
   builder.Record(ukm::UkmRecorder::Get());
 }
 
-void NavigationThrottleRunner::ReportStuckThrottle() {
-  CHECK(next_index_ > 0);
-  std::unique_ptr<NavigationThrottle>& running_throttle =
-      registry_->GetThrottles()[next_index_ - 1];
-  ;
-  SCOPED_CRASH_KEY_STRING32("Bug", "stuck_throttle_name",
-                            running_throttle->GetNameForLogging());
-  base::debug::DumpWithoutCrashing();
-}
-
 }  // namespace content

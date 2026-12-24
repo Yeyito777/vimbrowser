@@ -28,8 +28,6 @@ class SiteInstance;
 // RenderFrameHostImpl class.
 class CONTENT_EXPORT RenderFrameHostFactory {
  public:
-  // Creates a new RenderFrameHostImpl using the currently registered factory,
-  // or a regular RenderFrameHostImpl if no factory is registered.
   static std::unique_ptr<RenderFrameHostImpl> Create(
       SiteInstance* site_instance,
       scoped_refptr<RenderViewHostImpl> render_view_host,
@@ -45,46 +43,7 @@ class CONTENT_EXPORT RenderFrameHostFactory {
       RenderFrameHostImpl::LifecycleStateImpl lifecycle_state,
       scoped_refptr<BrowsingContextState> browsing_context_state);
 
-  RenderFrameHostFactory(const RenderFrameHostFactory&) = delete;
-  RenderFrameHostFactory& operator=(const RenderFrameHostFactory&) = delete;
-
-  // Returns true if there is currently a globally-registered factory.
-  static bool has_factory() { return !!factory_; }
-
- protected:
-  RenderFrameHostFactory() {}
-  virtual ~RenderFrameHostFactory() {}
-
-  // You can derive from this class and specify an implementation for this
-  // function to create an alternate kind of RenderFrameHostImpl for testing.
-  virtual std::unique_ptr<RenderFrameHostImpl> CreateRenderFrameHost(
-      SiteInstance* site_instance,
-      scoped_refptr<RenderViewHostImpl> render_view_host,
-      RenderFrameHostDelegate* delegate,
-      FrameTree* frame_tree,
-      FrameTreeNode* frame_tree_node,
-      int32_t routing_id,
-      mojo::PendingAssociatedRemote<mojom::Frame> frame_remote,
-      const blink::LocalFrameToken& frame_token,
-      const blink::DocumentToken& document_token,
-      base::UnguessableToken devtools_frame_token,
-      bool renderer_initiated_creation,
-      RenderFrameHostImpl::LifecycleStateImpl lifecycle_state,
-      scoped_refptr<BrowsingContextState> browsing_context_state) = 0;
-
-  // Registers a factory to be called when new RenderFrameHostImpls are created.
-  // We have only one global factory, so there must be no factory registered
-  // before the call. This class does NOT take ownership of the pointer.
-  static void RegisterFactory(RenderFrameHostFactory* factory);
-
-  // Unregister the previously registered factory. With no factory registered,
-  // regular RenderFrameHostImpls will be created.
-  static void UnregisterFactory();
-
- private:
-  // The current globally registered factory. This is null when we should create
-  // regular RenderFrameHostImpls.
-  static RenderFrameHostFactory* factory_;
+  RenderFrameHostFactory() = delete;
 };
 
 }  // namespace content

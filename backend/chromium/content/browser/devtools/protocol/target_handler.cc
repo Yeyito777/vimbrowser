@@ -1297,12 +1297,8 @@ Response TargetHandler::CreateTarget(
 
   if (hidden.value_or(false)) {
     // Hidden target can be created only when remote debugging is enabled.
-    DevToolsManagerDelegate* delegate =
-        DevToolsManager::GetInstance()->delegate();
-    if (!delegate || delegate
-                         ->RemoteDebuggingTargets(
-                             DevToolsManagerDelegate::TargetType::kFrame)
-                         .empty()) {
+    if (!DevToolsManager::GetInstance()->delegate() ||
+        DevToolsAgentHost::GetOrCreateAll().empty()) {
       return protocol::Response::ServerError(
           "Hidden target can be created only when remote debugging is enabled");
     }

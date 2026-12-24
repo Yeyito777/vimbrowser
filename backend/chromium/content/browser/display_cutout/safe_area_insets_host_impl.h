@@ -53,8 +53,6 @@ class CONTENT_EXPORT SafeAreaInsetsHostImpl : public SafeAreaInsetsHost {
   void RenderFrameDeleted(RenderFrameHost* rfh) override {}
   void RenderFrameCreated(RenderFrameHost* rfh) override {}
 
-  void SetDisplayCutoutSafeArea(gfx::Insets insets) override;
-
  protected:
   // SafeAreaInsetsHost override.
   void ViewportFitChangedForFrame(RenderFrameHost* rfh,

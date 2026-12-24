@@ -28,8 +28,6 @@
 namespace content {
 
 namespace {
-static PrefetchService* g_prefetch_service_for_testing = nullptr;
-
 struct PrefetchUrlParams {
   explicit PrefetchUrlParams(
       const blink::mojom::SpeculationCandidatePtr& candidate)
@@ -177,17 +175,7 @@ bool PrefetchDocumentManager::IsPrefetchAttemptFailedOrDiscarded(
       PrefetchKey(document_token_, url));
 }
 
-// static
-void PrefetchDocumentManager::SetPrefetchServiceForTesting(
-    PrefetchService* prefetch_service) {
-  g_prefetch_service_for_testing = prefetch_service;
-}
-
 PrefetchService* PrefetchDocumentManager::GetPrefetchService() const {
-  if (g_prefetch_service_for_testing) {
-    return g_prefetch_service_for_testing;
-  }
-
   DCHECK(BrowserContextImpl::From(render_frame_host().GetBrowserContext())
              ->GetPrefetchService());
   return BrowserContextImpl::From(render_frame_host().GetBrowserContext())

@@ -21,14 +21,6 @@ class CONTENT_EXPORT StartupTracingController {
 
   static StartupTracingController& GetInstance();
 
-  // Stop the trace recording, write the trace to disk and block until complete.
-  // Intended to be used in the situation when the browser process is going to
-  // crash (e.g. DCHECK failure) and we want to avoid losing the trace data. Can
-  // be called from any thread.
-  // May not succeed if called from a sequence that is required to be responsive
-  // during trace finalisation.
-  static void EmergencyStop();
-
   void StartIfNeeded();
   void WaitUntilStopped();
   void ShutdownAndWaitForStopIfNeeded();
@@ -42,7 +34,6 @@ class CONTENT_EXPORT StartupTracingController {
     kUseTemporaryFile,
     kWriteDirectly,
   };
-  void SetUsingTemporaryFile(TempFilePolicy temp_file_policy);
 
   // Set default basename for the trace output file to allow //content embedders
   // to customise it using some metadata (like test names).
@@ -61,17 +52,6 @@ class CONTENT_EXPORT StartupTracingController {
     kAppendAppropriate,
     kNone,
   };
-  void SetDefaultBasename(std::string basename, ExtensionType extension_type);
-  // As the test harness calls SetDefaultBasename, expose ForTest() version for
-  // the tests checking the StartupTracingController logic itself.
-  void SetDefaultBasenameForTest(std::string basename,
-                                 ExtensionType extension_type);
-
-  bool is_finished_for_testing() const { return state_ == State::kStopped; }
-
-  void set_continue_on_shutdown_for_testing() {
-    should_continue_on_shutdown_ = true;
-  }
 
  private:
   void Stop(base::OnceClosure on_finished_callback);
@@ -96,7 +76,6 @@ class CONTENT_EXPORT StartupTracingController {
   base::FilePath output_file_;
 
   std::string default_basename_;
-  bool basename_for_test_set_ = false;
   // Used for testing only
   bool should_continue_on_shutdown_ = false;
 

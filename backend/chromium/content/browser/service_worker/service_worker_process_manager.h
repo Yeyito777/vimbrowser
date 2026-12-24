@@ -71,26 +71,6 @@ class CONTENT_EXPORT ServiceWorkerProcessManager {
   // SiteInstance. This must match a call to AllocateWorkerProcess().
   void ReleaseWorkerProcess(int embedded_worker_id);
 
-  // Sets a single process ID that will be used for all embedded workers.  This
-  // bypasses the work of creating a process and managing its worker refcount so
-  // that unittests can run without a BrowserContext.  The test is in charge of
-  // making sure this is only called on the same thread as runs the UI message
-  // loop.
-  void SetProcessIdForTest(int process_id) {
-    process_id_for_test_ = process_id;
-  }
-
-  // Sets the process ID to be used for tests that force creating a new process.
-  void SetNewProcessIdForTest(int process_id) {
-    new_process_id_for_test_ = process_id;
-  }
-
-  // Forces AllocateWorkerProcess to create a new process instead of reusing an
-  // existing one.
-  void ForceNewProcessForTest(bool force_new_process) {
-    force_new_process_for_test_ = force_new_process;
-  }
-
   base::WeakPtr<ServiceWorkerProcessManager> GetWeakPtr();
 
   void set_storage_partition(StoragePartitionImpl* storage_partition) {

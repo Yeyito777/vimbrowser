@@ -66,9 +66,6 @@ using FederatedApiPermissionStatus =
     content::FederatedIdentityApiPermissionContextDelegate::PermissionStatus;
 using LoginState = content::IdentityRequestAccount::LoginState;
 using SignInMode = content::IdentityRequestAccount::SignInMode;
-using CompleteRequestWithErrorCallback =
-    base::OnceCallback<void(blink::mojom::FederatedAuthRequestResult,
-                            bool)>;
 
 namespace content::webid {
 
@@ -204,14 +201,6 @@ void RequestService::BindReceiver(
 
 void RequestService::ReportBadMessage(const char* message) {
   receivers_.ReportBadMessage(message);
-}
-
-void RequestService::ResetAndDeleteThisForTesting() {
-  // Resetting the receivers_ before we destruct the objects means that
-  // callbacks won't be called. This matches DocumentService::ResetAndDeleteThis
-  // and is what our tests expect.
-  receivers_.Clear();
-  DeleteForCurrentDocument(&render_frame_host());
 }
 
 void RequestService::RequestToken(
@@ -392,12 +381,6 @@ void RequestService::RequestToken(
   }
 
   CHECK(!unique_idps.empty());
-  if (rp_mode_ == RpMode::kPassive && idp_order_.size() == 1u) {
-    request_dialog_controller_->ShouldShowAccountsPassiveDialog(
-        base::BindOnce(&RequestService::OnShouldShowAccountsPassiveDialogResult,
-                       weak_ptr_factory_.GetWeakPtr(), std::move(unique_idps)));
-    return;
-  }
   FetchEndpointsForIdps(std::move(unique_idps));
 }
 
@@ -939,18 +922,6 @@ void RequestService::MaybeShowAccountsDialog() {
     }
   }
   devtools_instrumentation::DidShowFedCmDialog(render_frame_host());
-}
-
-void RequestService::OnShouldShowAccountsPassiveDialogResult(
-    const std::set<GURL>& unique_idps,
-    bool should_show) {
-  if (!should_show) {
-    CompleteRequestWithError(
-        FederatedAuthRequestResult::kSuppressedBySegmentationPlatform,
-        /*should_delay_callback=*/true);
-    return;
-  }
-  FetchEndpointsForIdps(std::move(unique_idps));
 }
 
 void RequestService::OnAccountsDisplayed() {
@@ -1579,16 +1550,6 @@ RequestService::CreateDialogController() {
 
   return GetContentClient()->browser()->CreateIdentityRequestDialogController(
       web_contents);
-}
-
-void RequestService::SetNetworkManagerForTests(
-    std::unique_ptr<IdpNetworkRequestManager> manager) {
-  mock_network_manager_ = std::move(manager);
-}
-
-void RequestService::SetDialogControllerForTests(
-    std::unique_ptr<IdentityRequestDialogController> controller) {
-  mock_dialog_controller_ = std::move(controller);
 }
 
 void RequestService::OnClose() {

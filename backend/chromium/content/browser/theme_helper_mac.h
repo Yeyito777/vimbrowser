@@ -50,9 +50,6 @@ class ThemeHelperMac : public content::RenderProcessHostCreationObserver {
   // be stored.
   void LoadSystemColorsForCurrentAppearance(base::span<SkColor> values);
 
-  // Test-only method to set accent color for testing.
-  CONTENT_EXPORT void SetAccentColorForTesting(SkColor accent_color);
-
   // Overridden from content::RenderProcessHostCreationObserver:
   void OnRenderProcessHostCreated(content::RenderProcessHost* host) override;
 

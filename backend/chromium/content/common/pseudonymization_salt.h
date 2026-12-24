@@ -42,10 +42,6 @@ CONTENT_EXPORT uint32_t GetPseudonymizationSalt();
 // This function is thread-safe - it can be called on any thread.
 CONTENT_EXPORT void SetPseudonymizationSalt(uint32_t salt);
 
-// Allow the salt to be reset to zero. This allows unit tests that might share
-// the same process to function correctly, since the salt is process-wide.
-CONTENT_EXPORT void ResetSaltForTesting();
-
 // Returns true if the pseudonymization salt has been initialized.
 CONTENT_EXPORT bool IsSaltInitialized();
 

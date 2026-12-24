@@ -39,7 +39,6 @@ class FileStreamReaderToDataPipe {
   void ReadMore();
 
   void OnDataPipeWritable(MojoResult result);
-  void OnDataPipeClosed(MojoResult result);
   void OnComplete(net::Error result);
 
   base::File file_;

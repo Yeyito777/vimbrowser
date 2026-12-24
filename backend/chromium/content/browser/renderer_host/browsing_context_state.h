@@ -84,11 +84,6 @@ class CONTENT_EXPORT BrowsingContextState
     return replication_state_->active_sandbox_flags;
   }
 
-  void set_frame_name(const std::string& unique_name, const std::string& name) {
-    replication_state_->unique_name = unique_name;
-    replication_state_->name = name;
-  }
-
   void set_has_active_user_gesture(bool has_active_user_gesture) {
     replication_state_->has_active_user_gesture = has_active_user_gesture;
   }

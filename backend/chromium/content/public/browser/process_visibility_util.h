@@ -9,10 +9,6 @@
 
 namespace content {
 
-// Called by the browser when the browser process becomes visible or
-// invisible.
-CONTENT_EXPORT void OnBrowserVisibilityChanged(bool visible);
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_PROCESS_VISIBILITY_UTIL_H_

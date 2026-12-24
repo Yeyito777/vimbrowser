@@ -11,22 +11,6 @@
 
 namespace content {
 
-// GetFontList_SlowBlocking() must only be called from the SequencedTaskRunner
-// returned by this function because it is non-threadsafe on Linux for versions
-// of Pango predating 2013.
-CONTENT_EXPORT scoped_refptr<base::SequencedTaskRunner> GetFontListTaskRunner();
-
-// Retrieves the fonts available on the current platform and returns them.
-// The caller will own the returned pointer. Each entry will be a list of
-// two strings, the first being the font family, and the second being the
-// localized name.
-//
-// Can only be called from the SequencedTaskRunner returned by
-// GetFontListTaskRunner(). Most callers will want to use the GetFontListAsync
-// function in content/browser/font_list_async.h which does an asynchronous
-// call.
-CONTENT_EXPORT base::ListValue GetFontList_SlowBlocking();
-
 }  // namespace content
 
 #endif  // CONTENT_COMMON_FONT_LIST_H_

@@ -4285,20 +4285,6 @@ bool RenderFrameHostManager::ReinitializeMainRenderFrame(
   return true;
 }
 
-int RenderFrameHostManager::GetRoutingIdForSiteInstanceGroup(
-    SiteInstanceGroup* site_instance_group) {
-  if (render_frame_host_->GetSiteInstance()->group() == site_instance_group)
-    return render_frame_host_->GetRoutingID();
-
-  RenderFrameProxyHost* proxy =
-      render_frame_host_->browsing_context_state()->GetRenderFrameProxyHost(
-          site_instance_group);
-  if (proxy)
-    return proxy->GetRoutingID();
-
-  return IPC::mojom::kRoutingIdNone;
-}
-
 std::optional<blink::FrameToken>
 RenderFrameHostManager::GetFrameTokenForSiteInstanceGroup(
     SiteInstanceGroup* site_instance_group) {

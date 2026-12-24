@@ -51,29 +51,12 @@ struct CONTENT_EXPORT SyntheticPointerActionParams {
   SyntheticPointerActionParams(const SyntheticPointerActionParams& other);
   ~SyntheticPointerActionParams();
 
-  void set_pointer_action_type(PointerActionType pointer_action_type) {
-    pointer_action_type_ = pointer_action_type;
-  }
-
   void set_pointer_id(uint32_t pointer_id) { pointer_id_ = pointer_id; }
 
   void set_position(const gfx::PointF& position) {
     DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
            pointer_action_type_ == PointerActionType::MOVE);
     position_ = position;
-  }
-
-  void set_button(Button button) {
-    DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
-           pointer_action_type_ == PointerActionType::MOVE ||
-           pointer_action_type_ == PointerActionType::RELEASE ||
-           pointer_action_type_ == PointerActionType::CANCEL);
-    button_ = button;
-  }
-
-  void set_key_modifiers(int key_modifiers) {
-    DCHECK_NE(PointerActionType::IDLE, pointer_action_type_);
-    key_modifiers_ = key_modifiers;
   }
 
   void set_width(float width) {
@@ -86,36 +69,6 @@ struct CONTENT_EXPORT SyntheticPointerActionParams {
     DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
            pointer_action_type_ == PointerActionType::MOVE);
     height_ = height;
-  }
-
-  void set_rotation_angle(float rotation_angle) {
-    DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
-           pointer_action_type_ == PointerActionType::MOVE);
-    rotation_angle_ = rotation_angle;
-  }
-
-  void set_force(float force) {
-    DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
-           pointer_action_type_ == PointerActionType::MOVE);
-    force_ = force;
-  }
-
-  void set_tangential_pressure(float tangential_pressure) {
-    DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
-           pointer_action_type_ == PointerActionType::MOVE);
-    tangential_pressure_ = tangential_pressure;
-  }
-
-  void set_tilt_x(int tilt_x) {
-    DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
-           pointer_action_type_ == PointerActionType::MOVE);
-    tilt_x_ = tilt_x;
-  }
-
-  void set_tilt_y(int tilt_y) {
-    DCHECK(pointer_action_type_ == PointerActionType::PRESS ||
-           pointer_action_type_ == PointerActionType::MOVE);
-    tilt_y_ = tilt_y;
   }
 
   void set_timestamp(base::TimeTicks timestamp) { timestamp_ = timestamp; }

@@ -10,11 +10,6 @@
 
 namespace content {
 
-// Returns the process id of the audio service utility process or
-// base::kNullProcessId if audio service is not running in an utility process.
-// Must be called on UI thread.
-CONTENT_EXPORT base::ProcessId GetProcessIdForAudioService();
-
 }  // namespace content
 
 #endif  // CONTENT_PUBLIC_BROWSER_AUDIO_SERVICE_INFO_H_

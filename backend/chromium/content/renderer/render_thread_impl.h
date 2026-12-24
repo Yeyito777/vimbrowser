@@ -120,10 +120,6 @@ class CONTENT_EXPORT RenderThreadImpl
  public:
   static RenderThreadImpl* current();
 
-  // Returns the task runner for the main thread where the RenderThread lives.
-  static scoped_refptr<base::SingleThreadTaskRunner>
-  DeprecatedGetMainTaskRunner();
-
   RenderThreadImpl(
       base::RepeatingClosure quit_closure,
       std::unique_ptr<blink::scheduler::WebThreadScheduler> scheduler);
@@ -157,7 +153,6 @@ class CONTENT_EXPORT RenderThreadImpl
   void AddObserver(RenderThreadObserver* observer) override;
   void RemoveObserver(RenderThreadObserver* observer) override;
   int PostTaskToAllWebWorkers(base::RepeatingClosure closure) override;
-  base::WaitableEvent* GetShutdownEvent() override;
   int32_t GetClientId() override;
   blink::WebString GetUserAgent() override;
   const blink::UserAgentMetadata& GetUserAgentMetadata() override;
@@ -208,11 +203,6 @@ class CONTENT_EXPORT RenderThreadImpl
   void EstablishGpuChannel(EstablishGpuChannelCallback callback);
 
   blink::AssociatedInterfaceRegistry* GetAssociatedInterfaceRegistry();
-
-  base::DiscardableMemoryAllocator* GetDiscardableMemoryAllocatorForTest()
-      const {
-    return discardable_memory_allocator_.get();
-  }
 
   RendererBlinkPlatformImpl* blink_platform_impl() const {
     DCHECK(blink_platform_impl_);
@@ -394,11 +384,9 @@ class CONTENT_EXPORT RenderThreadImpl
   void OnMemoryPressure(
       base::MemoryPressureLevel memory_pressure_level) override;
 
-  bool RendererIsHidden() const;
   void OnRendererHidden();
   void OnRendererVisible();
 
-  bool RendererIsBackgrounded() const;
   void OnRendererBackgrounded();
   void OnRendererForegrounded();
 
@@ -493,17 +481,12 @@ class CONTENT_EXPORT RenderThreadImpl
   std::unique_ptr<base::MemoryPressureListenerRegistration>
       memory_pressure_listener_registration_;
 
-  MemoryReclaimerPressureListener memory_reclaimer_pressure_listener_;
-
-  SkiaGraphicsPressureListener skia_graphics_pressure_listener_;
-
   BlinkIsolatesPressureListener blink_isolates_pressure_listener_;
 
   std::unique_ptr<viz::Gpu> gpu_;
 
   // Compositor settings.
   bool is_lcd_text_enabled_;
-  bool is_partial_raster_enabled_;
   bool is_elastic_overscroll_enabled_on_root_;
   bool is_elastic_overscroll_supported_;
   bool is_threaded_animation_enabled_;

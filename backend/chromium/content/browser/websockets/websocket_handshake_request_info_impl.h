@@ -22,13 +22,6 @@ class WebSocketHandshakeRequestInfoImpl final
 
   ~WebSocketHandshakeRequestInfoImpl() override;
 
-  static void CreateInfoAndAssociateWithRequest(int child_id,
-                                                int render_frame_id,
-                                                net::URLRequest* request);
-
-  int GetChildId() override;
-  int GetRenderFrameId() override;
-
  private:
   WebSocketHandshakeRequestInfoImpl(int child_id, int render_frame_id);
 

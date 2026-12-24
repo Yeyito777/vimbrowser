@@ -92,12 +92,6 @@ class CONTENT_EXPORT DownloadManager : public base::SupportsUserData::Data,
     virtual void OnDownloadCreated(DownloadManager* manager,
                                    download::DownloadItem* item) {}
 
-    // Called when the download manager intercepted a download navigation but
-    // didn't create the download item. Possible reasons:
-    // 1. |delegate| is null.
-    // 2. |delegate| doesn't allow the download.
-    virtual void OnDownloadDropped(DownloadManager* manager) {}
-
     // Called when the download manager has finished loading the data.
     virtual void OnManagerInitialized() {}
 
@@ -177,17 +171,6 @@ class CONTENT_EXPORT DownloadManager : public base::SupportsUserData::Data,
 
   // Returns if the manager has been initialized and loaded all the data.
   virtual bool IsManagerInitialized() = 0;
-
-  // The number of in progress (including paused) downloads.
-  // Performance note: this loops over all items. If profiling finds that this
-  // is too slow, use an AllDownloadItemNotifier to count in-progress items.
-  virtual int InProgressCount() = 0;
-
-  // The number of in progress (including paused) downloads that should block
-  // shutdown. This excludes downloads that are marked as malicious.
-  // Performance note: this loops over all items. If profiling finds that this
-  // is too slow, use an AllDownloadItemNotifier to count in-progress items.
-  virtual int BlockingShutdownCount() = 0;
 
   virtual BrowserContext* GetBrowserContext() = 0;
 

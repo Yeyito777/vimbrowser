@@ -147,10 +147,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
   bool IsWebSafeScheme(const std::string& scheme) override;
   void GrantReadFile(ChildProcessId child_id,
                      const base::FilePath& file) override;
-  void GrantCreateReadWriteFile(int child_id,
-                                const base::FilePath& file) override;
-  void GrantCopyInto(int child_id, const base::FilePath& dir) override;
-  void GrantDeleteFrom(int child_id, const base::FilePath& dir) override;
   // TODO(crbug.com/379869738) Remove this method and add the ChildProcessId
   // version to the public API instead when usages are ported.
   void GrantReadFileSystem(int child_id,
@@ -161,11 +157,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
                             const std::string& filesystem_id) override;
   void GrantCreateFileForFileSystem(int child_id,
                                     const std::string& filesystem_id) override;
-  void GrantCreateReadWriteFileSystem(
-      int child_id,
-      const std::string& filesystem_id) override;
-  void GrantCopyIntoFileSystem(int child_id,
-                               const std::string& filesystem_id) override;
   void GrantDeleteFromFileSystem(int child_id,
                                  const std::string& filesystem_id) override;
   void GrantCommitOrigin(int child_id, const url::Origin& origin) override;
@@ -175,18 +166,7 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
   bool CanRequestURL(int child_id, const GURL& url) override;
   bool CanReadFile(ChildProcessId child_id,
                    const base::FilePath& file) override;
-  bool CanCreateReadWriteFile(int child_id,
-                              const base::FilePath& file) override;
-  bool CanReadFileSystem(int child_id,
-                         const std::string& filesystem_id) override;
-  bool CanReadWriteFileSystem(int child_id,
-                              const std::string& filesystem_id) override;
-  bool CanCopyIntoFileSystem(int child_id,
-                             const std::string& filesystem_id) override;
-  bool CanDeleteFromFileSystem(int child_id,
-                               const std::string& filesystem_id) override;
   bool HasWebUIBindings(int child_id) override;
-  void GrantSendMidiMessage(int child_id) override;
   void GrantSendMidiSysExMessage(int child_id) override;
   bool CanAccessDataForOrigin(int child_id, const url::Origin& origin) override;
   bool HostsOrigin(int child_id, const url::Origin& origin) override;
@@ -198,13 +178,9 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
       const std::vector<url::Origin>& origins,
       IsolatedOriginSource source,
       BrowserContext* browser_context = nullptr) override;
-  bool IsGloballyIsolatedOriginForTesting(const url::Origin& origin) override;
   std::vector<url::Origin> GetIsolatedOrigins(
       std::optional<IsolatedOriginSource> source = std::nullopt,
       BrowserContext* browser_context = nullptr) override;
-  bool IsIsolatedSiteFromSource(const url::Origin& origin,
-                                IsolatedOriginSource source) override;
-  void ClearIsolatedOriginsForTesting() override;
 
   // Centralized internal implementation of site isolation enforcements,
   // including CanAccessDataForOrigin and HostsOrigin. It supports the following
@@ -481,11 +457,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
                               const storage::FileSystemURL& filesystem_url);
   bool CanCreateFileSystemFile(ChildProcessId child_id,
                                const storage::FileSystemURL& filesystem_url);
-  bool CanCreateReadWriteFileSystemFile(
-      ChildProcessId child_id,
-      const storage::FileSystemURL& filesystem_url);
-  bool CanCopyIntoFileSystemFile(ChildProcessId child_id,
-                                 const storage::FileSystemURL& filesystem_url);
   bool CanDeleteFileSystemFile(ChildProcessId child_id,
                                const storage::FileSystemURL& filesystem_url);
   bool CanMoveFileSystemFile(ChildProcessId child_id,
@@ -514,12 +485,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
                    bool is_process_used,
                    const ProcessLock& process_lock);
 
-  // Testing helper method that generates a lock_url from |url| and then
-  // calls LockProcess() with that lock URL.
-  void LockProcessForTesting(const IsolationContext& isolation_context,
-                             ChildProcessId child_id,
-                             const GURL& url);
-
   // Retrieves the current ProcessLock of process |child_id|.  Returns an empty
   // lock if the process does not exist or if it is not locked.
   ProcessLock GetProcessLock(ChildProcessId child_id);
@@ -532,12 +497,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
   // storage::FilePermissionPolicy.
   void RegisterFileSystemPermissionPolicy(storage::FileSystemType type,
                                           int policy);
-
-  // Returns true if sending MIDI messages is allowed.
-  bool CanSendMidiMessage(ChildProcessId child_id);
-
-  // Returns true if sending system exclusive (SysEx) MIDI messages is allowed.
-  bool CanSendMidiSysExMessage(ChildProcessId child_id);
 
   // Remove all isolated origins associated with |browser_context| and clear any
   // pointers that may reference |browser_context|.  This is
@@ -566,12 +525,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
   bool IsIsolatedOrigin(const IsolationContext& isolation_context,
                         const url::Origin& origin,
                         bool origin_requests_isolation);
-
-  // Removes a previously added isolated origin, currently only used in tests.
-  //
-  // TODO(alexmos): Exposing this more generally will require extra care, such
-  // as ensuring that there are no active SiteInstances in that origin.
-  void RemoveIsolatedOriginForTesting(const url::Origin& origin);
 
   // Returns false for redirects that must be blocked no matter which renderer
   // process initiated the request (if any).
@@ -630,30 +583,6 @@ class CONTENT_EXPORT ChildProcessSecurityPolicyImpl
   // This might need to be revisited in the future if the list of committed
   // origins grows too large.
   void AddCommittedOrigin(int child_id, const url::Origin& origin);
-
-  // Allows tests to modify the delay in cleaning up BrowsingInstanceIds. If the
-  // delay is set to zero, cleanup happens immediately.
-  void SetBrowsingInstanceCleanupDelayForTesting(int64_t delay_in_seconds) {
-    browsing_instance_cleanup_delay_ = base::Seconds(delay_in_seconds);
-  }
-
-  // Allows tests to query the number of BrowsingInstanceIds associated with a
-  // child process.
-  size_t BrowsingInstanceIdCountForTesting(ChildProcessId child_id);
-
-  void ClearRegisteredSchemeForTesting(const std::string& scheme);
-
-  // Checks if the provided `url` matches any committed origin in the process
-  // `child_id`. Currently only exposed for testing, since normally this check
-  // happens within CanAccessMaybeOpaqueOrigin().
-  bool MatchesCommittedOriginForTesting(ChildProcessId child_id,
-                                        const GURL& url,
-                                        bool url_is_for_precursor_origin);
-
-  // Exposes LookupOriginIsolationState() for tests.
-  OriginAgentClusterIsolationState* LookupOriginIsolationStateForTesting(
-      const BrowsingInstanceId& browsing_instance_id,
-      const url::Origin& origin);
 
  private:
   friend class ChildProcessSecurityPolicyInProcessBrowserTest;

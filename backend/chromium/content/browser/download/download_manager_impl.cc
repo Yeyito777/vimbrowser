@@ -321,12 +321,11 @@ download::DownloadItemImpl* DownloadManagerImpl::CreateActiveItem(
   DownloadItemUtils::AttachInfo(
       download, GetBrowserContext(),
       WebContentsImpl::FromRenderFrameHostID(global_id), global_id);
-  if (delegate_) {
-    delegate_->AttachExtraInfo(download);
 #if BUILDFLAG(IS_ANDROID)
+  if (delegate_) {
     download->set_is_from_external_app(delegate_->IsFromExternalApp(download));
-#endif  // BUILDFLAG(IS_ANDROID)
   }
+#endif  // BUILDFLAG(IS_ANDROID)
 
   return download;
 }
@@ -538,9 +537,6 @@ void DownloadManagerImpl::Shutdown() {
     download::DownloadItemImpl* download = it.second;
     if (download->GetState() == download::DownloadItem::IN_PROGRESS) {
       download->Cancel(false);
-      if (delegate_) {
-        delegate_->OnDownloadCanceledAtShutdown(download);
-      }
     }
   }
 
@@ -746,8 +742,6 @@ void DownloadManagerImpl::CreateNewDownloadItemToStart(
 
   download::DownloadItemImpl* download = CreateActiveItem(id, *info);
   if (delegate_ && info->save_info) {
-    info->save_info->needs_obfuscation =
-        delegate_->ShouldObfuscateDownload(download);
     info->save_info->total_bytes = info->total_bytes;
   }
   content::devtools_instrumentation::WillBeginDownload(info.get(), download);
@@ -883,21 +877,6 @@ void DownloadManagerImpl::ResumeInterruptedDownload(
   BeginDownloadInternal(std::move(params),
                         nullptr /* blob_url_loader_factory */, false,
                         serialized_embedder_download_data);
-}
-
-void DownloadManagerImpl::SetDownloadItemFactoryForTesting(
-    std::unique_ptr<download::DownloadItemFactory> item_factory) {
-  item_factory_ = std::move(item_factory);
-}
-
-void DownloadManagerImpl::SetDownloadFileFactoryForTesting(
-    std::unique_ptr<download::DownloadFileFactory> file_factory) {
-  in_progress_manager_->set_file_factory(std::move(file_factory));
-}
-
-download::DownloadFileFactory*
-DownloadManagerImpl::GetDownloadFileFactoryForTesting() {
-  return in_progress_manager_->file_factory();
 }
 
 void DownloadManagerImpl::DownloadRemoved(
@@ -1113,9 +1092,6 @@ download::DownloadItem* DownloadManagerImpl::CreateDownloadItem(
   download::DownloadItemImpl* download = item.get();
   DownloadItemUtils::AttachInfo(download, GetBrowserContext(), nullptr,
                                 GlobalRenderFrameHostId());
-  if (delegate_) {
-    delegate_->AttachExtraInfo(download);
-  }
   OnDownloadCreated(std::move(item));
   return download;
 }
@@ -1188,9 +1164,6 @@ void DownloadManagerImpl::ImportInProgressDownloads(uint32_t id) {
     item->SetDelegate(this);
     DownloadItemUtils::AttachInfo(item.get(), GetBrowserContext(), nullptr,
                                   GlobalRenderFrameHostId());
-    if (delegate_) {
-      delegate_->AttachExtraInfo(item.get());
-    }
     download = in_progress_downloads_.erase(download);
     OnDownloadCreated(std::move(item));
   }
@@ -1206,31 +1179,6 @@ void DownloadManagerImpl::OnDownloadManagerInitialized() {
 
 bool DownloadManagerImpl::IsManagerInitialized() {
   return initialized_;
-}
-
-int DownloadManagerImpl::InProgressCount() {
-  int count = 0;
-  for (const auto& it : downloads_by_guid_) {
-    if (it.second->GetState() == download::DownloadItem::IN_PROGRESS) {
-      ++count;
-    }
-  }
-  return count;
-}
-
-int DownloadManagerImpl::BlockingShutdownCount() {
-  int count = 0;
-  for (const auto& it : downloads_by_guid_) {
-    download::DownloadItemImpl* download = it.second;
-    if (download->IsTransient()) {
-      continue;
-    }
-    if (download->GetState() == download::DownloadItem::IN_PROGRESS &&
-        !download->IsDangerous() && !download->IsInsecure()) {
-      ++count;
-    }
-  }
-  return count;
 }
 
 download::DownloadItem* DownloadManagerImpl::GetDownload(uint32_t download_id) {
@@ -1276,8 +1224,6 @@ void DownloadManagerImpl::ShowDownloadInShell(
 
 void DownloadManagerImpl::DropDownload() {
   download::RecordDownloadCount(download::DOWNLOAD_DROPPED_COUNT);
-  for (auto& observer : observers_)
-    observer.OnDownloadDropped(this);
 }
 
 void DownloadManagerImpl::InterceptNavigationOnChecksComplete(

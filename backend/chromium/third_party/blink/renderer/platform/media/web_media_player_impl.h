@@ -124,8 +124,7 @@ class PLATFORM_EXPORT WebMediaPlayerImpl
       scoped_refptr<viz::RasterContextProvider> raster_context_provider,
       bool is_background_suspend_enabled,
       bool is_background_video_play_enabled,
-      bool is_background_video_track_optimization_supported,
-      std::unique_ptr<media::Demuxer> demuxer_override);
+      bool is_background_video_track_optimization_supported);
   WebMediaPlayerImpl(const WebMediaPlayerImpl&) = delete;
   WebMediaPlayerImpl& operator=(const WebMediaPlayerImpl&) = delete;
   ~WebMediaPlayerImpl() override;

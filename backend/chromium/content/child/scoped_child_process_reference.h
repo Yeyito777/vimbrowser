@@ -25,13 +25,7 @@ class ScopedChildProcessReference {
 
   ~ScopedChildProcessReference();
 
-  // Releases the process reference after |delay|. Once this is called
-  // scoping out has no effect.
-  // It is not valid to call this more than once.
-  void ReleaseWithDelay(const base::TimeDelta& delay);
-
  private:
-  bool has_reference_;
 };
 
 }  // namespace content

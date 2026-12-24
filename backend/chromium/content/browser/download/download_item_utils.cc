@@ -119,32 +119,11 @@ RenderFrameHost* DownloadItemUtils::GetRenderFrameHost(
 }
 
 // static
-WebContents* DownloadItemUtils::GetOriginalWebContents(
-    const download::DownloadItem* download_item) {
-  DownloadItemData* data = DownloadItemData::Get(download_item);
-  if (!data) {
-    return nullptr;
-  }
-  return data->web_contents();
-}
-
-// static
 void DownloadItemUtils::AttachInfo(download::DownloadItem* download_item,
                                    BrowserContext* browser_context,
                                    WebContents* web_contents,
                                    GlobalRenderFrameHostId id) {
   DownloadItemData::Attach(download_item, browser_context, web_contents, id);
-}
-
-// static
-void DownloadItemUtils::AttachInfoForTesting(
-    download::DownloadItem* download_item,
-    BrowserContext* browser_context,
-    WebContents* web_contents) {
-  DownloadItemUtils::AttachInfo(
-      download_item, browser_context, web_contents,
-      web_contents ? web_contents->GetPrimaryMainFrame()->GetGlobalId()
-                   : GlobalRenderFrameHostId());
 }
 
 }  // namespace content

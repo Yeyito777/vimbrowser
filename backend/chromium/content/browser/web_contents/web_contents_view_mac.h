@@ -89,13 +89,9 @@ class CONTENT_EXPORT WebContentsViewMac
   void RenderViewReady() override;
   void RenderViewHostChanged(RenderViewHost* old_host,
                              RenderViewHost* new_host) override;
-  void SetOverscrollControllerEnabled(bool enabled) override;
   bool CloseTabAfterEventTrackingIfNeeded() override;
   void OnCapturerCountChanged() override;
   void FullscreenStateChanged(bool is_fullscreen) override;
-  BackForwardTransitionAnimationManager*
-  GetBackForwardTransitionAnimationManager() override;
-  void DestroyBackForwardTransitionAnimationManager() override;
 
   // RenderViewHostDelegateView:
   void StartDragging(const DropData& drop_data,
@@ -151,13 +147,6 @@ class CONTENT_EXPORT WebContentsViewMac
 
   using RenderWidgetHostViewCreateFunction =
       RenderWidgetHostViewMac* (*)(RenderWidgetHost*);
-
-  // Used to override the creation of RenderWidgetHostViews in tests.
-  CONTENT_EXPORT static void InstallCreateHookForTests(
-      RenderWidgetHostViewCreateFunction create_render_widget_host_view);
-
-  CONTENT_EXPORT static void SetReadWritePermissionsForFileForTests(
-      base::File& file);
 
  private:
   WebContentsViewCocoa* GetInProcessNSView() const;
@@ -238,12 +227,6 @@ class CONTENT_EXPORT WebContentsViewMac
 
   // The id that may be used to look up this NSView.
   const uint64_t ns_view_id_;
-
-  // Bounding rect for the part at the top of the WebContents that is not
-  // covered by window controls when window controls overlay is enabled.
-  // This is cached here in case this rect is set before the web contents has
-  // been attached to a remote view.
-  gfx::Rect window_controls_overlay_bounding_rect_;
 
   // The WebContentsViewCocoa that lives in the NSView hierarchy in this
   // process. This is always non-null, even when the view is being displayed

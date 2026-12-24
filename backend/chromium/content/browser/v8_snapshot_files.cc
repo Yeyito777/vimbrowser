@@ -19,22 +19,6 @@ namespace content {
 #if BUILDFLAG(IS_ANDROID) && (BUILDFLAG(USE_V8_CONTEXT_SNAPSHOT) || \
                               BUILDFLAG(INCLUDE_BOTH_V8_SNAPSHOTS))
 namespace {
-void registerContextSnapshotAndroid(
-    std::map<std::string, std::variant<base::FilePath, base::ScopedFD>>&
-        files) {
-  auto path =
-      base::FilePath(FILE_PATH_LITERAL("assets"))
-          .Append(FILE_PATH_LITERAL(BUILDFLAG(V8_CONTEXT_SNAPSHOT_FILENAME)));
-  // In 64/32-bit multilib environments, WebView renderers and the browser
-  // process operate in different bitness. Therefore, we need to store both
-  // snapshots in such scenario.
-#if BUILDFLAG(ANDROID_IS_MULTILIB) || defined(__LP64__)
-  files[kV8ContextSnapshot64DataDescriptor] = path;
-#endif
-#if BUILDFLAG(ANDROID_IS_MULTILIB) || !defined(__LP64__)
-  files[kV8ContextSnapshot32DataDescriptor] = path;
-#endif
-}
 }  // namespace
 #endif  // BUILDFLAG(IS_ANDROID)
 

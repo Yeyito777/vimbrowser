@@ -17,7 +17,6 @@ class Origin;
 namespace content {
 
 class RenderFrameHostImpl;
-class SandboxedOpaqueOriginCreatorTest;
 
 // SandboxedOpaqueOriginCreator creates opaque origins with specified nonces for
 // sandboxed frames. This class should NOT be used for any other origin
@@ -28,12 +27,6 @@ class CONTENT_EXPORT SandboxedOpaqueOriginCreator {
   // tuple. Only callable from RenderFrameHostImpl.
   static url::Origin CreateOriginForSandboxedFrame(
       base::PassKey<RenderFrameHostImpl>,
-      const base::UnguessableToken& nonce,
-      const url::SchemeHostPort& tuple);
-
-  // Creates an opaque origin for sandboxed frames. Only callable from tests.
-  static url::Origin CreateOriginForSandboxedFrameForTesting(
-      base::PassKey<SandboxedOpaqueOriginCreatorTest>,
       const base::UnguessableToken& nonce,
       const url::SchemeHostPort& tuple);
 

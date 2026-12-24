@@ -22,7 +22,6 @@
 #include "base/threading/thread_checker.h"
 #include "build/build_config.h"
 #include "content/child/child_process.h"
-#include "content/common/process_priority_tracker.h"
 #include "content/gpu/browser_exposed_gpu_interfaces.h"
 #include "content/gpu/gpu_service_factory.h"
 #include "content/public/common/content_client.h"
@@ -137,14 +136,6 @@ void GpuChildThread::OnInitializationFailed() {
 }
 
 void GpuChildThread::OnGpuServiceConnection(viz::GpuServiceImpl* gpu_service) {
-  if (!IsInBrowserProcess()) {
-    gpu_service->SetPriorityChangedCallback(
-        base::BindRepeating([](base::Process::Priority priority) {
-          ProcessPriorityTracker::GetInstance()->OnProcessPriorityChanged(
-              priority);
-        }));
-  }
-
   // Only set once per process instance.
   service_factory_ = std::make_unique<GpuServiceFactory>(
       gpu_service->gpu_preferences(),

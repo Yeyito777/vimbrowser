@@ -74,17 +74,12 @@ class CONTENT_EXPORT GeolocationServiceImpl
 
   void HandlePermissionResultChange(PermissionResult permission_result);
 
-  void OnDisconnected();
-
  private:
   // Creates the Geolocation Service.
   void CreateGeolocationWithPermissionResult(
       mojo::PendingReceiver<device::mojom::Geolocation> receiver,
       CreateGeolocationCallback callback,
       PermissionResult permission_result);
-
-  void IncrementActivityCount();
-  void DecrementActivityCount();
 
   device::mojom::GeolocationContext* GetGeolocationContext();
 
@@ -109,7 +104,6 @@ class CONTENT_EXPORT GeolocationServiceImpl
   // The creation/destruction of this class is usually the sign of whether
   // the frame is updating the geolocation information. However, it can also be
   // stopped because the permission status changed.
-  bool is_sending_updates_ = false;
 
   base::WeakPtrFactory<GeolocationServiceImpl> weak_factory_{this};
 };

@@ -13,10 +13,6 @@ namespace content {
 // base::FileDescriptorStore object (see base/file_descriptor_store.h)
 
 #if BUILDFLAG(IS_ANDROID)
-extern const char kV8Snapshot32DataDescriptor[];
-extern const char kV8Snapshot64DataDescriptor[];
-extern const char kV8ContextSnapshot32DataDescriptor[];
-extern const char kV8ContextSnapshot64DataDescriptor[];
 #else
 extern const char kV8SnapshotDataDescriptor[];
 extern const char kV8ContextSnapshotDataDescriptor[];

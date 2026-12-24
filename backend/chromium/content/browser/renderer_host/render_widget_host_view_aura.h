@@ -86,10 +86,6 @@ class RenderFrameHostImpl;
 class RenderWidgetHostView;
 class TouchSelectionControllerClientAura;
 
-// For use in conditional Arabic-Indic digit input. See comment above
-// ShouldInputArabicIndicDigits.
-inline constexpr char16_t kArabicIndicZero = u'\u0660';
-
 
 // RenderWidgetHostView class hierarchy described in render_widget_host_view.h.
 class CONTENT_EXPORT RenderWidgetHostViewAura
@@ -133,7 +129,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   void NotifyVirtualKeyboardOverlayRect(
       const gfx::Rect& keyboard_rect) override;
   bool IsHTMLFormPopup() const override;
-  void ResetGestureDetection() override;
 
   // Overridden from RenderWidgetHostViewBase:
   void InitAsPopup(RenderWidgetHostView* parent_host_view,
@@ -160,12 +155,9 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
       base::TimeDelta timeout,
       base::OnceCallback<void(const content::CopyFromSurfaceResult&)> callback)
       override;
-  ui::FilteredGestureProvider* GetFilteredGestureProviderForTesting() override;
   void EnsureSurfaceSynchronizedForWebTest() override;
   void TransformPointToRootSurface(gfx::PointF* point) override;
   gfx::Rect GetBoundsInRootWindow() override;
-  void WheelEventAck(const blink::WebMouseWheelEvent& event,
-                     blink::mojom::InputEventResultState ack_result) override;
   void GestureEventAck(const blink::WebGestureEvent& event,
                        blink::mojom::InputEventResultSource ack_source,
                        blink::mojom::InputEventResultState ack_result) override;
@@ -351,16 +343,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   // as part of RenderWidgetHostView.
   bool IsClosing() const { return in_shutdown_; }
 
-  // Sets whether the overscroll controller should be enabled for this page.
-  void SetOverscrollControllerEnabled(bool enabled);
-
-  void SnapToPhysicalPixelBoundary();
-
-  // Used in tests to set a mock client for touch selection controller. It will
-  // create a new touch selection controller for the new client.
-  void SetSelectionControllerClientForTest(
-      std::unique_ptr<TouchSelectionControllerClientAura> client);
-
   // RenderWidgetHostViewEventHandler::Delegate:
   gfx::Rect ConvertRectToScreen(const gfx::Rect& rect) const override;
   void ForwardKeyboardEventWithLatencyInfo(
@@ -372,23 +354,15 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
   void SetTooltipsEnabled(bool enable) override;
   void Shutdown() override;
 
-  bool FocusedFrameHasStickyActivation() const;
-
   RenderWidgetHostViewEventHandler* event_handler() {
     return event_handler_.get();
   }
 
   void ScrollFocusedEditableNodeIntoView();
 
-  ui::EventPointerType GetLastPointerType() const { return last_pointer_type_; }
-
   MouseWheelPhaseHandler* GetMouseWheelPhaseHandler() override;
 
   ui::Compositor* GetCompositor() override;
-
-  DelegatedFrameHost* GetDelegatedFrameHostForTesting() const {
-    return delegated_frame_host_.get();
-  }
 
 
   using RootWindowBoundsCallback =
@@ -534,12 +508,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
 
   void CreateAuraWindow(aura::client::WindowType type);
 
-  // Returns true if a stale frame content needs to be set for the current RWHV.
-  // This is primarily useful during various CrOS animations to prevent showing
-  // a white screen and instead showing a snapshot of the frame content that
-  // was most recently evicted.
-  bool ShouldShowStaleContentOnEviction();
-
   void CreateDelegatedFrameHostClient();
 
   void UpdateCursorIfOverSelf();
@@ -640,10 +608,6 @@ class CONTENT_EXPORT RenderWidgetHostViewAura
 
   void SetTooltipText(const std::u16string& tooltip_text);
 
-
-  // DevicePosturePlatformProvider::Observer.
-  void OnDisplayFeatureBoundsChanged(
-      const gfx::Rect& display_feature_bounds) override;
 
   // Provided a list of viewport segments, calculate and set the
   // DisplayFeature.

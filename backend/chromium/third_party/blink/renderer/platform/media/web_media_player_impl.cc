@@ -352,8 +352,7 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
     scoped_refptr<viz::RasterContextProvider> raster_context_provider,
     bool is_background_suspend_enabled,
     bool is_background_video_playback_enabled,
-    bool is_background_video_track_optimization_supported,
-    std::unique_ptr<media::Demuxer> demuxer_override)
+    bool is_background_video_track_optimization_supported)
     : frame_(frame),
       main_task_runner_(frame->GetTaskRunner(TaskType::kMediaElementEvent)),
       media_task_runner_(std::move(media_task_runner)),
@@ -367,11 +366,10 @@ WebMediaPlayerImpl::WebMediaPlayerImpl(
       player_id_(GetNextMediaPlayerId()),
       defer_load_cb_(std::move(defer_load_cb)),
       isolate_(frame_->GetAgentGroupScheduler()->Isolate()),
-      demuxer_manager_(std::make_unique<media::DemuxerManager>(
-          this,
-          media_task_runner_,
-          media_log_.get(),
-          std::move(demuxer_override))),
+      demuxer_manager_(
+          std::make_unique<media::DemuxerManager>(this,
+                                                  media_task_runner_,
+                                                  media_log_.get())),
       tick_clock_(base::DefaultTickClock::GetInstance()),
       url_index_(url_index),
       raster_context_provider_(std::move(raster_context_provider)),
@@ -672,10 +670,9 @@ void WebMediaPlayerImpl::DoLoad(LoadType load_type,
   media_log_->AddEvent<MediaLogEvent::kLoad>(
       String(url).Substring(0, media::kMaxUrlLength + 1).Utf8());
 
-  // If a demuxer override was specified or a Media Source pipeline will be
-  // used, the pipeline can start immediately.
-  if (demuxer_manager_->HasDemuxerOverride() ||
-      load_type == kLoadTypeMediaSource) {
+  // If a Media Source pipeline will be used, the pipeline can start
+  // immediately.
+  if (load_type == kLoadTypeMediaSource) {
     StartPipeline();
     return;
   }

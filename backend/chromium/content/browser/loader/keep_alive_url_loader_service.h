@@ -172,11 +172,6 @@ class CONTENT_EXPORT KeepAliveURLLoaderService {
   size_t NumLoadersForTesting() const;
   size_t NumDisconnectedLoadersForTesting() const;
   size_t NumLoadersAttemptingRetryForTesting(bool include_failed_retry) const;
-  void SetLoaderObserverForTesting(
-      scoped_refptr<KeepAliveURLLoader::TestObserver> observer);
-  void SetURLLoaderThrottlesGetterForTesting(
-      KeepAliveURLLoader::URLLoaderThrottlesGetter
-          url_loader_throttles_getter_for_testing);
 
  private:
   template <typename Interface,

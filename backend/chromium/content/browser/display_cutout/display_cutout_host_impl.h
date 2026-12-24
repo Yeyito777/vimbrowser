@@ -35,9 +35,6 @@ class CONTENT_EXPORT DisplayCutoutHostImpl : public SafeAreaInsetsHost {
   void RenderFrameDeleted(RenderFrameHost* rfh) override;
   void RenderFrameCreated(RenderFrameHost* rfh) override;
 
-  // Updates the safe area insets on the current frame.
-  void SetDisplayCutoutSafeArea(gfx::Insets insets) override;
-
  protected:
   void ViewportFitChangedForFrame(RenderFrameHost* rfh,
                                   blink::mojom::ViewportFit value) override;

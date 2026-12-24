@@ -87,21 +87,6 @@ void WebSocketConnectorImpl::Connect(
     return;
   }
 
-  RenderFrameHost* frame = RenderFrameHost::FromID(frame_id_);
-  const uint32_t options =
-      GetContentClient()->browser()->GetWebSocketOptions(frame);
-
-  if (GetContentClient()->browser()->WillInterceptWebSocket(frame)) {
-    GetContentClient()->browser()->CreateWebSocket(
-        frame,
-        base::BindOnce(ConnectCalledByContentBrowserClient, requested_protocols,
-                       storage_access_api_status, isolation_info_, frame_id_,
-                       origin_, client_security_state_->Clone(), options,
-                       std::move(throttling_profile_id)),
-        url, isolation_info_.site_for_cookies(), user_agent,
-        std::move(handshake_client));
-    return;
-  }
   std::vector<network::mojom::HttpHeaderPtr> headers;
   if (user_agent) {
     headers.push_back(network::mojom::HttpHeader::New(
@@ -122,45 +107,11 @@ void WebSocketConnectorImpl::Connect(
   storage_partition->GetNetworkContext()->CreateWebSocket(
       url, requested_protocols, storage_access_api_status, isolation_info_,
       std::move(headers), ToOriginatingProcessId(frame_id_.child_id), origin_,
-      client_security_state_->Clone(), options,
+      client_security_state_->Clone(), network::mojom::kWebSocketOptionNone,
       net::MutableNetworkTrafficAnnotationTag(kTrafficAnnotation),
       std::move(handshake_client),
       std::move(url_loader_network_service_observer), mojo::NullRemote(),
       mojo::NullRemote(), std::move(throttling_profile_id));
-}
-
-void WebSocketConnectorImpl::ConnectCalledByContentBrowserClient(
-    const std::vector<std::string>& requested_protocols,
-    net::StorageAccessApiStatus storage_access_api_status,
-    const net::IsolationInfo& isolation_info,
-    const content::GlobalRenderFrameHostId& frame_id,
-    const url::Origin& origin,
-    network::mojom::ClientSecurityStatePtr client_security_state,
-    uint32_t options,
-    std::optional<base::UnguessableToken> throttling_profile_id,
-    const GURL& url,
-    std::vector<network::mojom::HttpHeaderPtr> additional_headers,
-    mojo::PendingRemote<network::mojom::WebSocketHandshakeClient>
-        handshake_client,
-    mojo::PendingRemote<network::mojom::WebSocketAuthenticationHandler>
-        auth_handler,
-    mojo::PendingRemote<network::mojom::TrustedHeaderClient>
-        trusted_header_client) {
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-  RenderProcessHost* process = RenderProcessHost::FromID(frame_id.child_id);
-  if (!process) {
-    return;
-  }
-  process->GetStoragePartition()->GetNetworkContext()->CreateWebSocket(
-      url, requested_protocols, storage_access_api_status, isolation_info,
-      std::move(additional_headers), ToOriginatingProcessId(frame_id.child_id),
-      origin, std::move(client_security_state), options,
-      net::MutableNetworkTrafficAnnotationTag(kTrafficAnnotation),
-      std::move(handshake_client),
-      process->GetStoragePartition()->CreateURLLoaderNetworkObserverForFrame(
-          frame_id),
-      std::move(auth_handler), std::move(trusted_header_client),
-      std::move(throttling_profile_id));
 }
 
 }  // namespace content

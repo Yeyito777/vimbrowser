@@ -145,8 +145,6 @@ source_set("common") {
     "navigation_params_utils.h",
     "origin_util.cc",
     "page_state_mojom_traits.h",
-    "process_priority_tracker.cc",
-    "process_priority_tracker.h",
     "process_type.cc",
     "pseudonymization_salt.cc",
     "pseudonymization_salt.h",

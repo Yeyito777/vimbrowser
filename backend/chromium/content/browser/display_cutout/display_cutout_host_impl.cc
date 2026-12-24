@@ -64,13 +64,6 @@ void DisplayCutoutHostImpl::RenderFrameCreated(RenderFrameHost* rfh) {
   ViewportFitChangedForFrame(rfh, blink::mojom::ViewportFit::kAuto);
 }
 
-void DisplayCutoutHostImpl::SetDisplayCutoutSafeArea(gfx::Insets insets) {
-  insets_ = insets;
-
-  if (current_rfh_)
-    SendSafeAreaToFrame(current_rfh_.get(), insets);
-}
-
 void DisplayCutoutHostImpl::SetCurrentRenderFrameHost(RenderFrameHost* rfh) {
   if (current_rfh_.get() == rfh) {
     if (rfh) {

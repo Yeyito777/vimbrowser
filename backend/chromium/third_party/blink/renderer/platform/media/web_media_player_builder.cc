@@ -86,8 +86,7 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
     scoped_refptr<viz::RasterContextProvider> raster_context_provider,
     bool is_background_suspend_enabled,
     bool is_background_video_playback_enabled,
-    bool is_background_video_track_optimization_supported,
-    std::unique_ptr<media::Demuxer> demuxer_override) {
+    bool is_background_video_track_optimization_supported) {
   CHECK_EQ(&static_cast<FrameFetchContext*>(fetch_context_.get())->frame(),
            frame);
   auto video_frame_compositor = std::make_unique<VideoFrameCompositor>(
@@ -103,8 +102,7 @@ std::unique_ptr<WebMediaPlayer> WebMediaPlayerBuilder::Build(
       embedded_media_experience_enabled, std::move(create_bridge_callback),
       std::move(raster_context_provider), is_background_suspend_enabled,
       is_background_video_playback_enabled,
-      is_background_video_track_optimization_supported,
-      std::move(demuxer_override));
+      is_background_video_track_optimization_supported);
 }
 
 }  // namespace blink

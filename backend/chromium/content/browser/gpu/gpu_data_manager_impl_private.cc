@@ -703,8 +703,6 @@ void GpuDataManagerImplPrivate::UpdateGpuFeatureInfo(
 void GpuDataManagerImplPrivate::UpdateGpuExtraInfo(
     const gfx::GpuExtraInfo& gpu_extra_info) {
   gpu_extra_info_ = gpu_extra_info;
-  observer_list_->Notify(FROM_HERE,
-                         &GpuDataManagerObserver::OnGpuExtraInfoUpdate);
 }
 
 void GpuDataManagerImplPrivate::UpdateMojoMediaVideoDecoderCapabilities(
@@ -1084,11 +1082,6 @@ GpuDataManagerImplPrivate::Are3DAPIsBlockedAtTime(const GURL& url,
   }
 
   return DomainBlockStatus::kNotBlocked;
-}
-
-base::TimeDelta GpuDataManagerImplPrivate::GetDomainBlockingExpirationPeriod()
-    const {
-  return kBlockedDomainExpirationPeriod;
 }
 
 gpu::GpuMode GpuDataManagerImplPrivate::GetGpuMode() const {

@@ -394,9 +394,6 @@ void MediaWebContentsObserver::MediaPlayerObserverHostImpl::
     OnMediaMetadataChanged(bool has_audio,
                            bool has_video,
                            media::MediaContentType media_content_type) {
-  media_web_contents_observer_->web_contents_impl()->MediaMetadataChanged(
-      WebContentsObserver::MediaPlayerInfo(has_video, has_audio),
-      media_player_id_);
   media_web_contents_observer_->OnMediaMetadataChanged(
       media_player_id_, has_audio, has_video, media_content_type);
 }
@@ -545,11 +542,6 @@ void MediaWebContentsObserver::OnMediaEffectivelyFullscreenChanged(
       fullscreen_player_.reset();
       break;
   }
-
-  bool is_fullscreen =
-      (fullscreen_status !=
-       blink::WebFullscreenVideoStatus::kNotEffectivelyFullscreen);
-  web_contents_impl()->MediaEffectivelyFullscreenChanged(is_fullscreen);
 }
 
 void MediaWebContentsObserver::OnMediaPlaying() {

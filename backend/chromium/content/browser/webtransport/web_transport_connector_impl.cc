@@ -262,48 +262,10 @@ void WebTransportConnectorImpl::OnThrottleDone(
                 origin_);
   }
 
-  GetContentClient()->browser()->WillCreateWebTransport(
-      process_id_, frame_ ? frame_->GetRoutingID() : IPC::mojom::kRoutingIdNone,
-      url, origin_, std::move(handshake_client_to_pass),
-      base::BindOnce(
-          &WebTransportConnectorImpl::OnWillCreateWebTransportCompleted,
-          weak_factory_.GetWeakPtr(), url, std::move(fingerprints),
-          application_protocols, std::move(url_loader_network_observer),
-          client_security_state_.Clone()));
-}
-
-void WebTransportConnectorImpl::OnWillCreateWebTransportCompleted(
-    const GURL& url,
-    std::vector<network::mojom::WebTransportCertificateFingerprintPtr>
-        fingerprints,
-    const std::vector<std::string>& application_protocols,
-    mojo::PendingRemote<network::mojom::URLLoaderNetworkServiceObserver>
-        url_loader_network_observer,
-    network::mojom::ClientSecurityStatePtr client_security_state,
-    mojo::PendingRemote<network::mojom::WebTransportHandshakeClient>
-        handshake_client,
-    std::optional<network::mojom::WebTransportErrorPtr> error) {
-  DCHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-
-  RenderProcessHost* process = RenderProcessHost::FromID(process_id_);
-  if (!process) {
-    return;
-  }
-
-  if (error) {
-    mojo::Remote<WebTransportHandshakeClient> remote(
-        std::move(handshake_client));
-    remote->OnHandshakeFailed(net::WebTransportError(
-        error.value()->net_error,
-        static_cast<quic::QuicErrorCode>(error.value()->quic_error),
-        error.value()->details, error.value()->safe_to_report_details));
-    return;
-  }
-
   process->GetStoragePartition()->GetNetworkContext()->CreateWebTransport(
       url, origin_, network_anonymization_key_, std::move(fingerprints),
-      application_protocols, std::move(handshake_client),
-      std::move(url_loader_network_observer), std::move(client_security_state));
+      application_protocols, std::move(handshake_client_to_pass),
+      std::move(url_loader_network_observer), client_security_state_.Clone());
 }
 
 }  // namespace content

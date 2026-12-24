@@ -53,10 +53,6 @@ interface ChildProcess {
   [EnableIf=ipc_logging]
   SetIPCLoggingEnabled(bool on);
 
-  // Force the child process to crash immediately (i.e. a hard crash, no
-  // cleanup, generating a crash report).
-  CrashHungProcess();
-
   // Requests that the process bind a receiving pipe targeting the service
   // interface named by |receiver|.
   //

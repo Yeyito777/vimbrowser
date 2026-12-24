@@ -78,11 +78,6 @@ class CONTENT_EXPORT PreconnectManager {
   // network requests are expected to use. If a request is issued with a
   // different key, it may not use the prefetched DNS entry or preconnected
   // socket.
-  virtual void StartPreresolveHost(
-      const GURL& url,
-      const net::NetworkAnonymizationKey& network_anonymization_key,
-      net::NetworkTrafficAnnotationTag traffic_annotation,
-      const StoragePartitionConfig* storage_partition_config) = 0;
   virtual void StartPreresolveHosts(
       const std::vector<GURL>& urls,
       const net::NetworkAnonymizationKey& network_anonymization_key,

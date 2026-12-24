@@ -997,11 +997,4 @@ void GeneratedCodeCache::OpenCompleteForSetLastUsedForTest(
   std::move(callback).Run();
 }
 
-void GeneratedCodeCache::CollectStatisticsForTest(
-    const GURL& resource_url,
-    const GURL& origin_lock,
-    GeneratedCodeCache::CacheEntryStatus status) {
-  CollectStatistics(status);
-}
-
 }  // namespace content

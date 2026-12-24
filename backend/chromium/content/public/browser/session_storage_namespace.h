@@ -25,10 +25,6 @@ class SessionStorageNamespace
   // all SessionStorageNamespace objects and across browser runs.
   virtual const std::string& id() = 0;
 
-  // For marking that the sessionStorage will be needed or won't be needed by
-  // session restore.
-  virtual void SetShouldPersist(bool should_persist) = 0;
-
   virtual bool should_persist() = 0;
 
  protected:

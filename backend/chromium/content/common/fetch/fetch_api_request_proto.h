@@ -12,12 +12,6 @@
 
 namespace content {
 
-CONTENT_EXPORT std::string SerializeFetchRequestToString(
-    const blink::mojom::FetchAPIRequest& request);
-
-CONTENT_EXPORT blink::mojom::FetchAPIRequestPtr
-DeserializeFetchRequestFromString(const std::string& serialized);
-
 }  // namespace content
 
 #endif  // CONTENT_COMMON_FETCH_FETCH_API_REQUEST_PROTO_H_

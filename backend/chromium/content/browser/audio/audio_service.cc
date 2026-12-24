@@ -45,8 +45,7 @@ audio::mojom::AudioService* g_service_override = nullptr;
 bool IsAudioServiceOutOfProcess() {
   return !base::CommandLine::ForCurrentProcess()->HasSwitch(
              switches::kSingleProcess) &&
-         base::FeatureList::IsEnabled(features::kAudioServiceOutOfProcess) &&
-         !GetContentClient()->browser()->OverridesAudioManager();
+         base::FeatureList::IsEnabled(features::kAudioServiceOutOfProcess);
 }
 
 void BindSystemInfoFromAnySequence(
@@ -186,22 +185,11 @@ audio::mojom::AudioService& GetAudioService() {
   return *remote.get();
 }
 
-base::AutoReset<audio::mojom::AudioService*>
-OverrideAudioServiceForTesting(  // IN-TEST
-    audio::mojom::AudioService* service) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  return {&g_service_override, service};
-}
-
 std::unique_ptr<media::AudioSystem> CreateAudioSystemForAudioService() {
   constexpr auto kServiceDisconnectTimeout = base::Seconds(1);
   return std::make_unique<audio::AudioSystemToServiceAdapter>(
       base::BindRepeating(&BindSystemInfoFromAnySequence),
       kServiceDisconnectTimeout);
-}
-
-AudioServiceStreamFactoryBinder GetAudioServiceStreamFactoryBinder() {
-  return base::BindRepeating(&BindStreamFactoryFromAnySequence);
 }
 
 }  // namespace content

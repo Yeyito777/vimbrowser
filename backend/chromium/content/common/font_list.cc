@@ -17,8 +17,4 @@ base::LazyThreadPoolSequencedTaskRunner g_font_list_task_runner =
 
 }  // namespace
 
-scoped_refptr<base::SequencedTaskRunner> GetFontListTaskRunner() {
-  return g_font_list_task_runner.Get();
-}
-
 }  // content

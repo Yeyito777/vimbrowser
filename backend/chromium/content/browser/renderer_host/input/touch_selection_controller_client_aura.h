@@ -81,7 +81,6 @@ class CONTENT_EXPORT TouchSelectionControllerClientAura
  private:
   friend class TestTouchSelectionControllerClientAura;
   class EnvEventObserver;
-  class EnvPreTargetHandler;
 
   bool IsQuickMenuAvailable() const;
   void ShowQuickMenu();

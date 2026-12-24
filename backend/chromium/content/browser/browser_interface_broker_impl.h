@@ -74,10 +74,6 @@ class BrowserInterfaceBrokerImpl : public blink::mojom::BrowserInterfaceBroker {
     }
   }
 
-  void GetBinderMapInterfacesForTesting(std::vector<std::string>& out) {
-    binders_.GetInterfacesForTesting(out);
-  }
-
  private:
   const raw_ptr<ExecutionContextHost> host_;
   using Binders = std::conditional_t<

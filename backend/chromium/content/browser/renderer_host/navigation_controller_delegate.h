@@ -20,9 +20,7 @@ class RasterContextProvider;
 
 namespace content {
 
-struct EntryChangedDetails;
 struct LoadCommittedDetails;
-struct PrunedDetails;
 
 // Interface for objects embedding a NavigationController to provide the
 // functionality NavigationController needs.
@@ -33,17 +31,8 @@ class NavigationControllerDelegate {
   virtual void NotifyNavigationStateChangedFromController(
       InvalidateTypes changed_flags) = 0;
 
-  // Methods from WebContentsImpl that NavigationControllerImpl needs to
-  // call. NavigationControllerImpl cannot call them directly because
-  // renderer_host/ cannot depend on WebContents.
-  virtual void NotifyBeforeFormRepostWarningShow() = 0;
   virtual void NotifyNavigationEntryCommitted(
       const LoadCommittedDetails& load_details) = 0;
-  virtual void NotifyNavigationEntryChanged(
-      const EntryChangedDetails& change_details) = 0;
-  virtual void NotifyNavigationListPruned(
-      const PrunedDetails& pruned_details) = 0;
-  virtual void NotifyNavigationEntriesDeleted() = 0;
   virtual void ActivateAndShowRepostFormWarningDialog() = 0;
 
   // Returns whether URLs for aborted browser-initiated navigations should be

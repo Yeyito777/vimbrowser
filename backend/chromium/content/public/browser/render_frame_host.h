@@ -166,11 +166,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   static RenderFrameHost* FromFrameToken(
       const GlobalRenderFrameHostToken& frame_token);
 
-  // Globally allows for injecting JavaScript into the main world. This feature
-  // is present only to support Android WebView, Fuchsia web.Contexts,
-  // and CastOS content shell. It must not be used in other configurations.
-  static void AllowInjectingJavaScript();
-
   // Returns a RenderFrameHost given its accessibility tree ID.
   static RenderFrameHost* FromAXTreeID(const ui::AXTreeID& ax_tree_id);
 
@@ -179,13 +174,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // frame that is currently rendered in a different process than |process_id|.
   static FrameTreeNodeId GetFrameTreeNodeIdForRoutingId(int process_id,
                                                         int routing_id);
-
-  // Returns the FrameTreeNode ID corresponding to the specified |process_id|
-  // and |frame_token|. This routing ID pair may represent a placeholder for
-  // frame that is currently rendered in a different process than |process_id|.
-  static FrameTreeNodeId GetFrameTreeNodeIdForFrameToken(
-      int process_id,
-      const ::blink::FrameToken& frame_token);
 
   // Returns the RenderFrameHost corresponding to the
   // |placeholder_frame_token| in the given |render_process_id|. The returned
@@ -493,9 +481,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // attribute. If the frame never had a name, this returns an empty string.
   virtual const std::string& GetFrameName() = 0;
 
-  // Returns true if the frame is display: none.
-  virtual bool IsFrameDisplayNone() = 0;
-
   // Returns the size of the frame in the viewport. The frame may not be aware
   // of its size.
   virtual const std::optional<gfx::Size>& GetFrameSize() = 0;
@@ -594,36 +579,12 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   virtual void ExecuteJavaScript(const std::u16string& javascript,
                                  JavaScriptResultCallback callback) = 0;
 
-  // This runs the JavaScript in an isolated world of the top of this frame's
-  // context. It is invalid to specify a `world_id` of
-  // `ISOLATED_WORLD_ID_GLOBAL`.
-  virtual void ExecuteJavaScriptInIsolatedWorld(
-      const std::u16string& javascript,
-      JavaScriptResultCallback callback,
-      int32_t world_id) = 0;
-
   // This runs the JavaScript, but without restrictions. Specify a `world_id` of
   // `ISOLATED_WORLD_ID_GLOBAL` to run the code in the global world. THIS IS
   // ONLY FOR TESTS.
   virtual void ExecuteJavaScriptForTests(const std::u16string& javascript,
                                          JavaScriptResultCallback callback,
                                          int32_t world_id) = 0;
-
-  // This runs the JavaScript, but without restrictions. Unlike the method
-  // above, this one triggers a fake user activation notification to test
-  // functionalities that are gated by user activation. Specify a `world_id` of
-  // `ISOLATED_WORLD_ID_GLOBAL` to run the code in the global world. THIS IS
-  // ONLY FOR TESTS.
-  virtual void ExecuteJavaScriptWithUserGestureForTests(
-      const std::u16string& javascript,
-      JavaScriptResultCallback callback,
-      int32_t world_id) = 0;
-
-  // Tells the renderer to perform a given action on the plugin located at a
-  // given location in its local view coordinate space.
-  virtual void ExecutePluginActionAtLocalLocation(
-      const gfx::Point& local_location,
-      blink::mojom::PluginActionType plugin_action) = 0;
 
   // Send a message to the RenderFrame to trigger an action on an
   // accessibility object.
@@ -667,9 +628,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // Returns the visibility state of the frame. The different visibility states
   // of a frame are defined in Blink.
   virtual blink::mojom::PageVisibilityState GetVisibilityState() = 0;
-
-  // Returns whether the IP address of the last commit was publicly routable.
-  virtual bool IsLastCommitIPAddressPubliclyRoutable() const = 0;
 
   // Returns whether the RenderFrame in the renderer process has been created
   // and still has a connection.  This is valid for all frames.
@@ -827,12 +785,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // Returns true if the frame has a selection.
   virtual bool HasSelection() = 0;
 
-  // Text surrounding selection.
-  virtual void RequestTextSurroundingSelection(
-      base::OnceCallback<void(const std::u16string&, uint32_t, uint32_t)>
-          callback,
-      int max_length) = 0;
-
   // Generates an intervention report in this frame.
   //
   // The report is associated with this frame unless `child_frame` is provided.
@@ -867,18 +819,7 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // the use of @JniType for automatic conversion in Java.
   virtual jni_zero::ScopedJavaLocalRef<jobject> GetJavaRenderFrameHost() = 0;
 
-  // Returns an InterfaceProvider for Java-implemented interfaces that are
-  // scoped to this RenderFrameHost. This provides access to interfaces
-  // implemented in Java in the browser process to C++ code in the browser
-  // process.
-  virtual service_manager::InterfaceProvider* GetJavaInterfaces() = 0;
 #endif  // BUILDFLAG(IS_ANDROID)
-
-  // Stops and disables the hang monitor for beforeunload. This avoids flakiness
-  // in tests that need to observe beforeunload dialogs, which could fail if the
-  // timeout skips the dialog.
-  virtual void DisableBeforeUnloadHangMonitorForTesting() = 0;
-  virtual bool IsBeforeUnloadHangMonitorDisabledForTesting() = 0;
 
   // Check whether the specific Blink feature is currently preventing fast
   // shutdown of the frame.
@@ -888,10 +829,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // Returns the permission policy for this frame.
   virtual const network::PermissionsPolicy* GetPermissionsPolicy() = 0;
 
-  // Returns the parsed permissions policy header for this frame.
-  virtual const network::ParsedPermissionsPolicy&
-  GetPermissionsPolicyHeader() = 0;
-
   // Returns true if the queried PermissionsPolicyFeature is allowed by
   // permissions policy.
   virtual bool IsFeatureEnabled(
@@ -900,11 +837,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // Opens view-source tab for the document last committed in this
   // RenderFrameHost.
   virtual void ViewSource() = 0;
-
-  // Run the given action on the media player location at the given point.
-  virtual void ExecuteMediaPlayerActionAtLocation(
-      const gfx::Point& location,
-      const blink::mojom::MediaPlayerAction& action) = 0;
 
   // Requests the current video frame and bounds of the media player at
   // `location`. The returned image is scaled if needed to be bounded by
@@ -940,31 +872,11 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
       mojo::PendingReceiver<network::mojom::URLLoaderFactory>
           default_factory_receiver) = 0;
 
-  // Requests that future URLLoaderFactoryBundle(s) sent to the renderer should
-  // use a separate URLLoaderFactory for requests initiated by isolated worlds
-  // listed in |isolated_world_origins|.  The URLLoaderFactory(s) for each
-  // origin will be created via
-  // ContentBrowserClient::CreateURLLoaderFactoryForNetworkRequests method.
-  virtual void MarkIsolatedWorldsAsRequiringSeparateURLLoaderFactory(
-      const base::flat_set<url::Origin>& isolated_world_origins,
-      bool push_to_renderer_now) = 0;
-
   // Returns true if the given sandbox flag |flags| is in effect on this frame.
   // The effective flags include those which have been set by a
   // Content-Security-Policy header, in addition to those which are set by the
   // embedding frame.
   virtual bool IsSandboxed(network::mojom::WebSandboxFlags flags) = 0;
-
-  // Calls |FlushForTesting()| on Network Service related interfaces to make
-  // sure all in-flight mojo messages have been received by the other end. For
-  // test use only.
-  //
-  // It is usually an error to call this method when the frame doesn't have any
-  // NetworkService connection.  OTOH, tests that can't easily tell when this
-  // may happen can set `do_nothing_if_no_network_service_connection` to true
-  // (this should be needed relatively rarely).
-  virtual void FlushNetworkAndNavigationInterfacesForTesting(
-      bool do_nothing_if_no_network_service_connection) = 0;
 
   // Returns the type of frame owner element for the FrameTreeNode associated
   // with this RenderFrameHost (e.g., <iframe>, <object>, etc). Note that it
@@ -997,7 +909,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // aren't exposed in the public API). Eventually, we might be able to simplify
   // this somewhat (maybe //content would be responsible for maintaining the
   // state, with some content client method used to update it).
-  virtual void UpdateIsAdFrame(bool is_ad_frame) = 0;
   virtual bool IsAdFrame() const = 0;
 
   // Returns the UKM source id for the page load (last committed cross-document
@@ -1041,13 +952,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // value from the corresponding main frame.
   virtual const std::vector<blink::mojom::FaviconURLPtr>& FaviconURLs() = 0;
 
-  // Fetch the link-rel canonical URL from the renderer process. This is used
-  // for sharing to external applications. Note that this URL is validated only
-  // to contain HTTP(s) URLs, but may be cross-origin. Should not be considered
-  // trustworthy.
-  virtual void GetCanonicalUrl(
-      base::OnceCallback<void(const std::optional<GURL>&)> callback) = 0;
-
   // Fetch the OpenGraph metadata from the renderer process. The returned data
   // has only been validated as follows:
   // * Contained URLs are web schemes, not other schemes
@@ -1066,7 +970,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // Return checked and weak references, respectively, to the current document
   // in this RenderFrameHost, which will be no longer valid once the
   // RenderFrameHost is deleted or navigates to another document.
-  virtual DocumentRef GetDocumentRef() = 0;
   virtual WeakDocumentPtr GetWeakDocumentPtr() = 0;
 
   // Enable Mojo JavaScript bindings in the renderer process. It will be
@@ -1083,11 +986,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // Whether the current document is loaded inside iframe credentialless.
   // Updated on every cross-document navigation.
   virtual bool IsCredentialless() const = 0;
-
-  // Whether the last cross-document committed navigation was initiated from the
-  // browser (e.g. typing on the location bar) or from the renderer while having
-  // transient user activation
-  virtual bool IsLastCrossDocumentNavigationStartedByUser() const = 0;
 
   // Returns NavigationHandles to pending-commit cross-document navigations.
   // These navigations occur when the final RenderFrameHost for the navigation
@@ -1113,13 +1011,6 @@ class CONTENT_EXPORT RenderFrameHost : public IPC::Listener {
   // TODO(crbug.com/40615943): Remove this from the content public API when
   // RenderDocument is fully enabled.
   virtual bool ShouldChangeRenderFrameHostOnSameSiteNavigation() const = 0;
-
-  // Checks if `seqno` is known to have originated from this RFH. `callback`
-  // will only be called with true if `seqno` represents the last clipboard
-  // write made by all RFHs.
-  virtual void IsClipboardOwner(
-      ui::ClipboardSequenceNumberToken seqno,
-      base::OnceCallback<void(bool)> callback) const = 0;
 
   // Returns true if RenderFrameHostImpl has non-null PolicyContainerHost.
   // TODO(crbug.com/346386726): Delete this method once we have solidified the

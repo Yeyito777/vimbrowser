@@ -41,13 +41,6 @@ class CONTENT_EXPORT SyntheticPointerAction
   void WaitForTargetAck(base::OnceClosure callback,
                         SyntheticGestureTarget* target) const override;
 
-  void SetSyntheticPointerDriver(
-      base::WeakPtr<SyntheticPointerDriver> synthetic_pointer_driver) {
-    DCHECK(!internal_synthetic_pointer_driver_);
-    DCHECK(!external_synthetic_pointer_driver_);
-    external_synthetic_pointer_driver_ = synthetic_pointer_driver;
-  }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(SyntheticPointerActionTest,
                            UsesCorrectPointerDriver);

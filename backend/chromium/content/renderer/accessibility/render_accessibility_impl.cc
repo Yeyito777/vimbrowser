@@ -582,9 +582,4 @@ void RenderAccessibilityImpl::ConnectionClosed() {
   ax_context_->OnSerializationCancelled();
 }
 
-void RenderAccessibilityImpl::SetPluginAXTreeActionTargetAdapter(
-    PluginAXTreeActionTargetAdapter* adapter) {
-  plugin_action_target_adapter_ = adapter;
-}
-
 }  // namespace content

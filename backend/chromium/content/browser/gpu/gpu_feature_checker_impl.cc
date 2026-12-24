@@ -24,19 +24,6 @@ GpuFeatureCheckerImpl::GpuFeatureCheckerImpl(gpu::GpuFeatureType feature,
 
 GpuFeatureCheckerImpl::~GpuFeatureCheckerImpl() {}
 
-void GpuFeatureCheckerImpl::CheckGpuFeatureAvailability() {
-  CHECK(BrowserThread::CurrentlyOn(BrowserThread::UI));
-
-  // May only call CheckGpuFeatureAvailability() once.
-  DCHECK(!checking_);
-  checking_ = true;
-
-  AddRef();  // Matched with a Release in OnGpuInfoUpdate.
-  GpuDataManagerImpl* manager = GpuDataManagerImpl::GetInstance();
-  manager->AddObserver(this);
-  OnGpuInfoUpdate();
-}
-
 void GpuFeatureCheckerImpl::OnGpuInfoUpdate() {
   GpuDataManagerImpl* manager = GpuDataManagerImpl::GetInstance();
   if (manager->IsGpuFeatureInfoAvailable()) {

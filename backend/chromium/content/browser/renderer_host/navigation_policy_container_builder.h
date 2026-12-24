@@ -85,11 +85,6 @@ class CONTENT_EXPORT NavigationPolicyContainerBuilder {
   // captured at construction time. Returns nullptr if there was no initiator.
   const PolicyContainerPolicies* InitiatorPolicies() const;
 
-  // Returns a pointer to a snapshot of the navigation history entry's policies
-  // captured at construction time. Returns nullptr if there was no entry, of
-  // if the entry had no policies.
-  const PolicyContainerPolicies* HistoryPolicies() const;
-
   // Sets the cross origin opener policy of the new document.
   //
   // This must be called before `ComputePolicies()`.
@@ -139,13 +134,6 @@ class CONTENT_EXPORT NavigationPolicyContainerBuilder {
   // Same as calling `AddContentSecurityPolicy()` on each item in `policies`.
   void AddContentSecurityPolicies(
       std::vector<network::mojom::ContentSecurityPolicyPtr> policies);
-
-  // Returns the delivered policies, as set so far by:
-  //
-  //  - `SetIPAddressSpace()` for `ip_address_space`
-  //  - `SetIsOriginPotentiallyTrustworthy()` and `ComputePolicies()` for
-  //    `is_web_secure_context`
-  const PolicyContainerPolicies& DeliveredPoliciesForTesting() const;
 
   // Sets final policies to defaults suitable for error pages, and builds a
   // policy container host.

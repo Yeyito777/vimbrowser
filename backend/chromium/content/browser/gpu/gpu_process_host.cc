@@ -423,18 +423,6 @@ GpuProcessHost* GpuProcessHost::Get(bool force_create) {
 }
 
 // static
-void GpuProcessHost::GetHasGpuProcess(base::OnceCallback<void(bool)> callback) {
-  if (!GetUIThreadTaskRunner({})->BelongsToCurrentThread()) {
-    GetUIThreadTaskRunner({})->PostTask(
-        FROM_HERE,
-        base::BindOnce(&GpuProcessHost::GetHasGpuProcess, std::move(callback)));
-    return;
-  }
-  std::move(callback).Run(g_gpu_process_host &&
-                          ValidateHost(g_gpu_process_host));
-}
-
-// static
 void GpuProcessHost::CallOnUI(
     const base::Location& location,
     bool force_create,
@@ -776,13 +764,6 @@ void GpuProcessHost::DidFailInitialize() {
 void GpuProcessHost::DidCreateContextSuccessfully() {
 }
 
-void GpuProcessHost::MaybeShutdownGpuProcess() {
-  if (!in_process_ &&
-      GetContentClient()->browser()->CanShutdownGpuProcessNowOnIOThread()) {
-    delete this;
-  }
-}
-
 void GpuProcessHost::DidUpdateGPUInfo(const gpu::GPUInfo& gpu_info) {
   GpuDataManagerImpl::GetInstance()->UpdateGpuInfo(gpu_info, std::nullopt);
 }
@@ -947,9 +928,6 @@ void GpuProcessHost::ForceShutdown() {
   process_->ForceShutdown();
 }
 
-void GpuProcessHost::DumpProcessStack() {
-}
-
 void GpuProcessHost::RunServiceImpl(mojo::GenericPendingReceiver receiver) {
   process_->child_process()->BindServiceInterface(std::move(receiver));
 }
@@ -1092,10 +1070,6 @@ void GpuProcessHost::RecordProcessCrash() {
 viz::mojom::GpuService* GpuProcessHost::gpu_service() {
   DCHECK(gpu_host_);
   return gpu_host_->gpu_service();
-}
-
-int GpuProcessHost::GetIDForTesting() const {
-  return process_->GetData().id;
 }
 
 }  // namespace content

@@ -161,11 +161,6 @@ struct ParsedPolicySetsInfoForField {
   base::flat_map<net::SchemefulSite, net::SchemefulSite> aliases;
 };
 
-struct ParsedPolicySetLists {
-  ParsedPolicySetsInfoForField replacements;
-  ParsedPolicySetsInfoForField additions;
-};
-
 struct MergedPolicySetLists {
   std::vector<SingleSet> replacements;
   std::vector<SingleSet> additions;

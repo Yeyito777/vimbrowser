@@ -40,27 +40,7 @@ class InternalTestInitializer {
     g_client->renderer_ = r;
     return rv;
   }
-
-  static ContentUtilityClient* SetUtility(ContentUtilityClient* u) {
-    ContentUtilityClient* rv = g_client->utility_;
-    g_client->utility_ = u;
-    return rv;
-  }
 };
-
-// static
-void ContentClient::SetCanChangeContentBrowserClientForTesting(bool value) {
-  g_can_change_browser_client = value;
-}
-
-// static
-void ContentClient::SetBrowserClientAlwaysAllowForTesting(
-    ContentBrowserClient* b) {
-  bool old = g_can_change_browser_client;
-  g_can_change_browser_client = true;
-  SetBrowserClientForTesting(b);  // IN-TEST
-  g_can_change_browser_client = old;
-}
 
 void SetContentClient(ContentClient* client) {
   g_client = client;
@@ -68,22 +48,6 @@ void SetContentClient(ContentClient* client) {
 
 ContentClient* GetContentClient() {
   return g_client;
-}
-
-ContentClient* GetContentClientForTesting() {
-  return g_client;
-}
-
-ContentBrowserClient* SetBrowserClientForTesting(ContentBrowserClient* b) {
-  return InternalTestInitializer::SetBrowser(b);
-}
-
-ContentRendererClient* SetRendererClientForTesting(ContentRendererClient* r) {
-  return InternalTestInitializer::SetRenderer(r);
-}
-
-ContentUtilityClient* SetUtilityClientForTesting(ContentUtilityClient* u) {
-  return InternalTestInitializer::SetUtility(u);
 }
 
 ContentClient::Schemes::Schemes() = default;
@@ -142,15 +106,6 @@ blink::OriginTrialPolicy* ContentClient::GetOriginTrialPolicy() {
   return nullptr;
 }
 
-#if BUILDFLAG(IS_ANDROID)
-bool ContentClient::UsingSynchronousCompositing() {
-  return false;
-}
-
-media::MediaDrmBridgeClient* ContentClient::GetMediaDrmBridgeClient() {
-  return nullptr;
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void ContentClient::ExposeInterfacesToBrowser(
     scoped_refptr<base::SequencedTaskRunner> io_task_runner,

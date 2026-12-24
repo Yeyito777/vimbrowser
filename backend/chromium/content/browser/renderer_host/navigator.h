@@ -212,9 +212,6 @@ class CONTENT_EXPORT Navigator {
   NavigationControllerImpl& controller() { return controller_; }
   const NavigationControllerImpl& controller() const { return controller_; }
 
-  void SetWillNavigateFromFrameProxyCallbackForTesting(
-      const base::RepeatingClosure& callback);
-
  private:
   friend class NavigatorTestWithBrowserSideNavigation;
 
@@ -234,8 +231,6 @@ class CONTENT_EXPORT Navigator {
   // events. Can be nullptr in tests.
   raw_ptr<NavigatorDelegate> delegate_;
 
-  // Called every time NavigateFromFrameProxy() is called.
-  base::RepeatingClosure will_navigate_from_frame_proxy_callback_for_testing_;
 };
 
 }  // namespace content

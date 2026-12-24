@@ -15,8 +15,6 @@ class ServiceFactory;
 namespace content {
 using NetworkBinderCreationCallback =
     base::OnceCallback<void(service_manager::BinderRegistry*)>;
-CONTENT_EXPORT void SetNetworkBinderCreationCallbackForTesting(  // IN-TEST
-    NetworkBinderCreationCallback callback);
 
 void RegisterIOThreadServices(mojo::ServiceFactory& services);
 void RegisterMainThreadServices(mojo::ServiceFactory& services);

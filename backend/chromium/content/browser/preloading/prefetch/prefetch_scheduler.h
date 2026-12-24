@@ -170,10 +170,6 @@ class CONTENT_EXPORT PrefetchScheduler {
   // Contract: See the comment [#cant-detect-prefetch-document-manager].
   void Progress();
 
-  void SetCalculatePriorityForTesting(
-      base::RepeatingCallback<
-          PrefetchSchedulerPriority(const PrefetchContainer&)> callback);
-
  private:
   PrefetchSchedulerPriority CalculatePriority(
       const PrefetchContainer& prefetch_container);
@@ -199,9 +195,6 @@ class CONTENT_EXPORT PrefetchScheduler {
   // `PrefetchScheduler::RemoveAndProgressAsync()` trigger
   // `PrefetchScheduler::ProgressAsync()`.
   bool in_eviction_ = false;
-
-  base::RepeatingCallback<PrefetchSchedulerPriority(const PrefetchContainer&)>
-      calculate_priority_for_test_;
 
 #if DCHECK_IS_ON()
   // Protects against `Progress()` being called recursively.

@@ -106,21 +106,6 @@ class CONTENT_EXPORT WebUIBrowserInterfaceBrokerRegistry {
   static WebUIBrowserInterfaceBrokerRegistry& GetTrustedRegistry();
   static WebUIBrowserInterfaceBrokerRegistry& GetUntrustedRegistry();
 
-  template <typename ControllerType>
-  InterfaceRegistrationHelper<ControllerType> ForWebUI() {
-    // WebUIController::GetType() requires a instantiated WebUIController
-    // (because it's a virtual method and can't be static). Here we only have
-    // type information, so we need to figure out the type from the controller's
-    // class declaration.
-    WebUIController::Type type = &ControllerType::kWebUIControllerType;
-
-    DCHECK(binder_initializers_.count(type) == 0)
-        << "Interfaces for a WebUI should be registered together.";
-
-    return InterfaceRegistrationHelper<ControllerType>(
-        &binder_initializers_[type]);
-  }
-
   // Adds the interface to all WebUIs registered with this registry.
   template <typename Interface>
   WebUIBrowserInterfaceBrokerRegistry& AddGlobal(

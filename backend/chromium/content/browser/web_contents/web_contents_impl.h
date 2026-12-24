@@ -49,12 +49,10 @@
 #include "content/browser/web_contents/file_chooser_impl.h"
 #include "content/browser/web_contents/slow_web_preference_cache.h"
 #include "content/common/content_export.h"
-#include "content/public/browser/fullscreen_types.h"
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/media_stream_request.h"
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/web_contents.h"
-#include "content/public/browser/web_contents_capability_type.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "media/base/picture_in_picture_events_info.h"
 #include "mojo/public/cpp/bindings/pending_associated_receiver.h"
@@ -254,17 +252,6 @@ class CONTENT_EXPORT WebContentsImpl
     return screen_orientation_provider_.get();
   }
 
-  ScreenOrientationProvider* GetScreenOrientationProviderForTesting() const {
-    return screen_orientation_provider_.get();
-  }
-
-  // Return RenderWidgetHostView from RWHIER.
-  std::vector<RenderWidgetHostView*> GetRenderWidgetHostViewsForTests();
-
-  bool IsDelegatedInkRendererBoundForTest() {
-    return delegated_ink_point_renderer_.is_bound();
-  }
-
   // Sets the zoom level for frames associated with this WebContents.
   void UpdateZoom();
 
@@ -282,13 +269,6 @@ class CONTENT_EXPORT WebContentsImpl
                              const std::string& host,
                              RenderFrameHostImpl* rfh);
 
-  // Returns the focused FrameTree, which is the primary one.
-  FrameTree* GetFocusedFrameTree();
-
-  // TODO(lukasza): Maybe this method can be removed altogether (so that the
-  // focus of the location bar is only set in the //chrome layer).
-  void SetFocusToLocationBar();
-
   // Returns the primary FrameTree for this WebContents.
   FrameTree& GetPrimaryFrameTree() { return primary_frame_tree_; }
 
@@ -298,20 +278,10 @@ class CONTENT_EXPORT WebContentsImpl
   // TODO(crbug.com/40165695): Rename to HasAccessedInitialMainDocument
   bool HasAccessedInitialDocument();
 
-  // Returns the human-readable name for title in Media Controls.
-  // If the returned value is an empty string, it means that there is no
-  // human-readable name.
-  std::string GetTitleForMediaControls();
-
   // Sets the accessibility mode if this WebContents will potentially be
   // user-visible, and broadcasts it to all of its frames if it differs from the
   // previous mode.
   void SetAccessibilityMode(ui::AXMode mode);
-
-  // Inform the WebContentsImpl object that a write-access Captured Surface
-  // Control API was invoked (sendWheel, setZoomLevel) for this object.
-  // A notification is then propagated to observers.
-  void DidCapturedSurfaceControl();
 
 
   // WebContents ------------------------------------------------------
@@ -338,10 +308,7 @@ class CONTENT_EXPORT WebContentsImpl
   RenderViewHostImpl* GetRenderViewHost() override;
   RenderWidgetHostView* GetRenderWidgetHostView() override;
   RenderWidgetHostView* GetTopLevelRenderWidgetHostView() override;
-  RenderWidgetHost* FindWidgetAtPoint(const gfx::PointF& point) override;
-  std::vector<RenderWidgetHostView*> GetPopupWidgets() override;
   void ClosePage() override;
-  std::optional<SkColor> GetThemeColor() override;
   std::optional<SkColor> GetBackgroundColor() override;
   void SetPageBaseBackgroundColor(std::optional<SkColor> color) override;
   void SetColorProviderSource(ui::ColorProviderSource* source) override;
@@ -351,26 +318,21 @@ class CONTENT_EXPORT WebContentsImpl
                             bool override_in_new_tabs) override;
   const blink::UserAgentOverride& GetUserAgentOverride() override;
   bool ShouldOverrideUserAgentForRendererInitiatedNavigation() override;
-  bool IsWebContentsOnlyAccessibilityModeForTesting() override;
-  bool IsFullAccessibilityModeForTesting() override;
   const std::u16string& GetTitle() override;
   const std::optional<std::u16string>& GetApplicationTitle() override;
   void UpdateTitleForEntry(NavigationEntry* entry,
                            const std::u16string& title) override;
   SiteInstanceImpl* GetSiteInstance() override;
   bool IsLoading() override;
-  bool IsLoadingExcludingAdSubframes() const override;
   double GetLoadProgress() override;
   bool ShouldShowLoadingUI() override;
   bool IsDocumentOnLoadCompletedInPrimaryMainFrame() override;
-  bool IsWaitingForResponse() override;
   bool HasUncommittedNavigationInPrimaryMainFrame() override;
   void RequestAXTreeSnapshot(AXTreeSnapshotCallback callback,
                              ui::AXMode ax_mode,
                              size_t max_nodes,
                              base::TimeDelta timeout,
                              AXTreeSnapshotPolicy policy) override;
-  ui::AXTreeUpdate RequestAXTreeSnapshotWithinBrowserProcess() override;
   const std::string& GetEncoding() override;
   bool WasDiscarded() override;
   void SetWasDiscarded(bool was_discarded) override;
@@ -385,25 +347,17 @@ class CONTENT_EXPORT WebContentsImpl
   // Keep a background page interactive for a bounded IPC operation. Does not
   // select the tab, capture media, or change the native window's focus.
   void SetVimbrowserActivity(bool active);
-  bool IsBeingVisiblyCaptured() override;
-#if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-  [[nodiscard]] base::ScopedClosureRunner ForbidExternalPopupMenus() override;
-#endif  // BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
   bool IsAudioMuted() override;
   void SetAudioMuted(bool mute) override;
   bool IsCurrentlyAudible() override;
-  bool IsCapabilityActive(WebContentsCapabilityType capability_type) override;
-  bool HasFileSystemAccessHandles() override;
   bool HasPictureInPictureVideo() override;
   bool HasPictureInPictureDocument() override;
   bool IsCrashed() override;
-  base::TerminationStatus GetCrashedStatus() override;
   int GetCrashedErrorCode() override;
   bool IsBeingDestroyed() override;
   void NotifyNavigationStateChanged(InvalidateTypes changed_flags) override;
   void OnAudioStateChanged() override;
   base::TimeTicks GetLastActiveTimeTicks() override;
-  base::Time GetLastActiveTime() override;
   void WasShown() override;
   void WasHidden() override;
   void WasOccluded() override;
@@ -428,8 +382,6 @@ class CONTENT_EXPORT WebContentsImpl
   void Delete() override;
   void SelectAll() override;
   void CollapseSelection() override;
-  void ScrollToTopOfDocument() override;
-  void ScrollToBottomOfDocument() override;
   void Replace(const std::u16string& word) override;
   void NotifyContextMenuClosed(const GURL& link_followed) override;
   void ExecuteCustomContextMenuCommand(int action,
@@ -461,15 +413,10 @@ class CONTENT_EXPORT WebContentsImpl
   void Close() override;
   void SetClosedByUserGesture(bool value) override;
   bool GetClosedByUserGesture() override;
-  int GetMinimumZoomPercent() override;
-  int GetMaximumZoomPercent() override;
   void SetPageScale(float page_scale_factor) override;
-  void SetIgnoreZoomGestures(bool ignore) override;
   gfx::Size GetPreferredSize() override;
   bool GotResponseToPointerLockRequest(
       blink::mojom::PointerLockResult result) override;
-  void GotPointerLockPermissionResponse(bool allowed) override;
-  void DropPointerLockForTesting() override;
   bool GotResponseToKeyboardLockRequest(bool allowed) override;
   bool HasOpener() override;
   RenderFrameHostImpl* GetOpener() override;
@@ -501,19 +448,15 @@ class CONTENT_EXPORT WebContentsImpl
             blink::mojom::FindOptionsPtr options,
             bool skip_delay) override;
   void StopFinding(StopFindAction action) override;
-  bool WasEverAudible() override;
   bool IsFullscreen() override;
-  bool ShouldShowStaleContentOnEviction() override;
   void ExitFullscreen(bool will_cause_resize) override;
   [[nodiscard]] base::ScopedClosureRunner ForSecurityDropFullscreen(
       int64_t display_id) override;
   void ResumeLoadingCreatedWebContents() override;
   void SetIsOverlayContent(bool is_overlay_content) override;
-  bool IsFocusedElementEditable() override;
   void ClearFocusedElement() override;
   bool IsShowingContextMenu() override;
   void SetShowingContextMenu(bool showing) override;
-  base::UnguessableToken GetAudioGroupId() override;
   bool CompletedFirstVisuallyNonEmptyPaint() override;
   void UpdateFaviconURL(
       RenderFrameHostImpl* source,
@@ -522,15 +465,12 @@ class CONTENT_EXPORT WebContentsImpl
   void Resize(const gfx::Rect& new_bounds) override;
   gfx::Size GetSize() override;
   bool HasRecentInteraction() override;
-  base::TimeTicks GetLastInteractionTimeTicks() override;
   // TODO(crbug.com/452693512): Remove this 'using' declaration when the
   // 1-argument IgnoreInputEvents helper is removed from the base class.
   using WebContents::IgnoreInputEvents;
   [[nodiscard]] ScopedIgnoreInputEvents IgnoreInputEvents(
       std::optional<WebInputEventAuditCallback> audit_callback,
       bool should_ignore_a11y_input) override;
-  bool ShouldIgnoreInputEventsForTesting() override;
-  bool ShouldIgnoreA11yInputEventsForTesting() override;
   bool HasActiveEffectivelyFullscreenVideo() override;
   void WriteIntoTrace(perfetto::TracedValue context) override;
   const base::Location& GetCreatorLocation() override;
@@ -543,9 +483,6 @@ class CONTENT_EXPORT WebContentsImpl
       const std::optional<cc::BrowserControlsOffsetTagModifications>&
           offset_tag_modifications) override;
   void SetSupportsDraggableRegions(bool supports_draggable_regions) override;
-  void SetTabSwitchStartTime(base::TimeTicks start_time,
-                             bool destination_is_loaded) override;
-  WindowOpenDisposition GetOriginalWindowOpenDisposition() const override;
 
   // Implementation of PageNavigator.
   WebContents* OpenURL(const OpenURLParams& params,
@@ -557,12 +494,8 @@ class CONTENT_EXPORT WebContentsImpl
   void SetWebPreferences(const blink::web_pref::WebPreferences& prefs) override;
   void OnWebPreferencesChanged() override;
 
-  void NotifyWasDiscarded() override;
-
   [[nodiscard]] base::ScopedClosureRunner CreateDisallowCustomCursorScope(
       int max_dimension_dips) override;
-
-  void SetOverscrollNavigationEnabled(bool enabled) override;
 
   // RenderFrameHostDelegate ---------------------------------------------------
   void OnDidBlockNavigation(
@@ -590,8 +523,6 @@ class CONTENT_EXPORT WebContentsImpl
       RenderFrameHostImpl* render_frame_host,
       bool is_reload,
       JavaScriptDialogCallback response_callback) override;
-  void DidChangeName(RenderFrameHostImpl* render_frame_host,
-                     const std::string& name) override;
   void DidReceiveUserActivation(
       RenderFrameHostImpl* render_frame_host) override;
   void WebAuthnAssertionRequestSucceeded(
@@ -600,8 +531,6 @@ class CONTENT_EXPORT WebContentsImpl
       RenderFrameHostImpl* render_frame_host,
       mojo::PendingAssociatedReceiver<blink::mojom::DisplayCutoutHost> receiver)
       override;
-  void DidChangeDisplayState(RenderFrameHostImpl* render_frame_host,
-                             bool is_display_none) override;
   void FrameSizeChanged(RenderFrameHostImpl* render_frame_host,
                         const gfx::Size& frame_size) override;
   void DOMContentLoaded(RenderFrameHostImpl* render_frame_host) override;
@@ -622,14 +551,12 @@ class CONTENT_EXPORT WebContentsImpl
   ui::AXMode GetAccessibilityMode() override;
   bool ShouldIgnoreA11yInputEvents() override;
   // Broadcasts the mode change to all frames.
-  void ResetAccessibility() override;
   void AXTreeIDForMainFrameHasChanged() override;
   void ProcessAccessibilityUpdatesAndEvents(
       ui::AXUpdatesAndEvents& details) override;
   void AccessibilityLocationChangesReceived(
       const ui::AXTreeID& tree_id,
       ui::AXLocationAndScrollUpdates& details) override;
-  ui::AXNode* GetAccessibilityRootNode() override;
   void UnrecoverableAccessibilityError() override;
   device::mojom::GeolocationContext* GetGeolocationContext() override;
   device::mojom::WakeLockContext* GetWakeLockContext() override;
@@ -707,7 +634,6 @@ class CONTENT_EXPORT WebContentsImpl
                                  const std::string& protocol,
                                  const GURL& url,
                                  bool user_gesture) override;
-  [[nodiscard]] base::ScopedClosureRunner MarkAudible() override;
   bool IsAllowedToGoToEntryAtOffset(int32_t offset) override;
   void IsClipboardPasteAllowedByPolicy(
       const ClipboardEndpoint& source,
@@ -822,12 +748,6 @@ class CONTENT_EXPORT WebContentsImpl
       std::optional<base::Location> owner_location) override;
   blink::ColorProviderColorMaps GetColorProviderColorMaps() const override;
 
-  BackForwardTransitionAnimationManager*
-  GetBackForwardTransitionAnimationManager() override;
-
-  void GetMediaCaptureRawDeviceIdsOpened(
-      blink::mojom::MediaStreamType type,
-      base::OnceCallback<void(std::vector<std::string>)> callback) override;
 
   // NavigatorDelegate ---------------------------------------------------------
 
@@ -869,7 +789,6 @@ class CONTENT_EXPORT WebContentsImpl
       NavigationRequest* navigation_request_to_exclude) override;
   bool MaybeCopyContentAreaAsBitmap(
       base::OnceCallback<void(const SkBitmap&)> callback) override;
-  bool SupportsForwardTransitionAnimation() override;
 
 
   // RenderWidgetHostDelegate --------------------------------------------------
@@ -884,16 +803,11 @@ class CONTENT_EXPORT WebContentsImpl
                               bool width_changed) override;
   void ResizeDueToAutoResize(RenderWidgetHostImpl* render_widget_host,
                              const gfx::Size& new_size) override;
-  void OnVerticalScrollDirectionChanged(
-      viz::VerticalScrollDirection scroll_direction) override;
   int GetVirtualKeyboardResizeHeight() override;
   bool ShouldDoLearning() override;
 
   double GetPendingZoomLevel(RenderWidgetHostImpl* rwh) override;
 
-  void PreHandleDragUpdate(const DropData& drop_data,
-                           const gfx::PointF& client_pt);
-  void PreHandleDragExit();
   KeyboardEventProcessingResult PreHandleKeyboardEvent(
       const input::NativeWebKeyboardEvent& event) override;
   bool HandleMouseEvent(const blink::WebMouseEvent& event) override;
@@ -943,7 +857,6 @@ class CONTENT_EXPORT WebContentsImpl
   bool RequestKeyboardLock(RenderWidgetHostImpl* render_widget_host,
                            bool esc_key_locked) override;
   void CancelKeyboardLock(RenderWidgetHostImpl* render_widget_host) override;
-  RenderWidgetHostImpl* GetKeyboardLockWidget() override;
   // The following function is already listed under WebContents overrides:
   // bool IsFullscreen() const override;
   blink::mojom::DisplayMode GetDisplayMode() const override;
@@ -996,7 +909,6 @@ class CONTENT_EXPORT WebContentsImpl
   void OnThemeColorChanged(PageImpl& page) override;
   void OnBackgroundColorChanged(PageImpl& page) override;
   void DidInferColorScheme(PageImpl& page) override;
-  void OnVirtualKeyboardModeChanged(PageImpl& page) override;
   void NotifyPageBecamePrimary(PageImpl& page) override;
 
   // FrameTree::Delegate -------------------------------------------------------
@@ -1014,10 +926,6 @@ class CONTENT_EXPORT WebContentsImpl
 
   void NotifyNavigationEntryCommitted(
       const LoadCommittedDetails& load_details) override;
-  void NotifyNavigationEntryChanged(
-      const EntryChangedDetails& change_details) override;
-  void NotifyNavigationListPruned(const PrunedDetails& pruned_details) override;
-  void NotifyNavigationEntriesDeleted() override;
   bool ShouldPreserveAbortedURLs() override;
   void NotifyNavigationStateChangedFromController(
       InvalidateTypes changed_flags) override;
@@ -1025,18 +933,12 @@ class CONTENT_EXPORT WebContentsImpl
   //  RenderWidgetHostInputEventRouter::Delegate -------------------------------
   input::TouchEmulator* GetTouchEmulator(bool create_if_necessary) override;
 
-  // Invoked before a form repost warning is shown.
-  void NotifyBeforeFormRepostWarningShow() override;
-
   // Activate this WebContents and show a form repost warning.
   void ActivateAndShowRepostFormWarningDialog() override;
 
   void MediaMutedStatusChanged(const MediaPlayerId& id, bool muted);
 
   void UpdateOverridingUserAgent() override;
-
-  // Forces overscroll to be disabled (used by touch emulation).
-  void SetForceDisableOverscrollContent(bool force_disable);
 
   // Override the render view/widget size of the main frame, return whether the
   // size changed.
@@ -1057,22 +959,9 @@ class CONTENT_EXPORT WebContentsImpl
       const MediaPlayerId& id,
       WebContentsObserver::MediaStoppedReason reason);
 
-  // Called when the set of tracks changes.
-  void MediaMetadataChanged(
-      const WebContentsObserver::MediaPlayerInfo& media_info,
-      const MediaPlayerId& id);
-
   // This will be called before playback is started, check
   // GetCurrentlyPlayingVideoCount if you need this when playback starts.
   void MediaResized(const gfx::Size& size, const MediaPlayerId& id);
-  void MediaEffectivelyFullscreenChanged(bool is_fullscreen);
-
-  // Called by MediaWebContentsObserver when a buffer underflow occurs. See the
-  // WebContentsObserver function stubs for more details.
-  void MediaBufferUnderflow(const MediaPlayerId& id);
-
-  // Called by MediaWebContentsObserver when player seek event occurs.
-  void MediaPlayerSeek(const MediaPlayerId& id);
 
   // Called by MediaWebContentsObserver when a media player is destroyed.
   void MediaDestroyed(const MediaPlayerId& id);
@@ -1081,7 +970,6 @@ class CONTENT_EXPORT WebContentsImpl
   void MediaSessionCreated(MediaSession* media_session);
 
   int GetCurrentlyPlayingVideoCount() const override;
-  std::optional<gfx::Size> GetFullscreenVideoSize() override;
 
   MediaWebContentsObserver* media_web_contents_observer() {
     return media_web_contents_observer_.get();
@@ -1101,43 +989,6 @@ class CONTENT_EXPORT WebContentsImpl
                        const gfx::Rect& selection_rect,
                        int active_match_ordinal,
                        bool final_update);
-
-  // Modify the counter of connected devices for this WebContents.
-  void IncrementBluetoothConnectedDeviceCount();
-  void DecrementBluetoothConnectedDeviceCount();
-
-  void IncrementBluetoothScanningSessionsCount();
-  void DecrementBluetoothScanningSessionsCount();
-
-  // Modify the counter of frames in this WebContents actively using serial
-  // ports.
-  void IncrementSerialActiveFrameCount();
-  void DecrementSerialActiveFrameCount();
-
-  // Modify the counter of frames in this WebContents actively using HID
-  // devices.
-  void IncrementHidActiveFrameCount();
-  void DecrementHidActiveFrameCount();
-
-  // Modify the counter of frames in this WebContents actively using
-  // geolocation.
-  void IncrementGeolocationActiveFrameCount();
-  void DecrementGeolocationActiveFrameCount();
-
-  // Notifies the delegate and observers when device connection types used by
-  // the WebContents change.
-  void OnCapabilityTypesChanged(
-      WebContentsCapabilityType device_capability_type,
-      bool used);
-
-  // Modify the counter of frames in this WebContents actively using USB
-  // devices.
-  void IncrementUsbActiveFrameCount();
-  void DecrementUsbActiveFrameCount();
-
-  // Modify the counter of File System Access handles for this WebContents.
-  void IncrementFileSystemAccessHandleCount();
-  void DecrementFileSystemAccessHandleCount();
 
   // Called when the WebContents gains or loses a persistent video.
   void SetHasPersistentVideo(bool has_persistent_video);
@@ -1194,10 +1045,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Notify observers that safe area constraint has changed. This is called by
   // |SafeAreaInsetsHost|.
 
-  // Returns the current FindRequestManager associated with the WebContents;
-  // this won't create one if none exists.
-  FindRequestManager* GetFindRequestManagerForTesting();
-
   void OnServiceWorkerAccessed(RenderFrameHost* render_frame_host,
                                const GURL& scope,
                                AllowServiceWorkerResult allowed);
@@ -1238,15 +1085,6 @@ class CONTENT_EXPORT WebContentsImpl
   const blink::web_pref::WebPreferences ComputeWebPreferences(
       RenderFrameHostImpl* main_frame);
 
-  // Certain WebXr modes integrate with Viz as a compositor directly, and thus
-  // have their own FrameSinkId that typically renders fullscreen, obscuring
-  // the WebContents. This allows those WebXr modes to notify us if that
-  // is occurring. When it has finished, this method may be called again with an
-  // Invalid FrameSinkId to indicate such. Note that other fullscreen modes,
-  // e.g. Fullscreen videos, are largely controlled by the renderer process and
-  // as such are still parented under the existing FrameSinkId.
-  void OnXrHasRenderTarget(const viz::FrameSinkId& frame_sink_id);
-
   // Because something else may be rendering as the primary contents of this
   // WebContents rather than the RenderHostView, targets that wish to capture
   // the contents of this WebContents should query its capture target here.
@@ -1256,29 +1094,6 @@ class CONTENT_EXPORT WebContentsImpl
   };
   CaptureTarget GetCaptureTarget();
 
-  // Sets the value in tests to ensure expected ordering and correctness.
-  void set_minimum_delay_between_loading_updates_for_testing(
-      base::TimeDelta duration) {
-    minimum_delay_between_loading_updates_ms_ = duration;
-  }
-
-  void set_suppress_ime_events_for_testing(bool suppress) {
-    suppress_ime_events_for_testing_ = suppress;
-  }
-
-  RenderWidgetHost* mouse_lock_widget_for_testing() {
-    return pointer_lock_widget_;
-  }
-
-  const std::set<raw_ptr<RenderFrameHostImpl, SetExperimental>>&
-  fullscreen_frames_for_testing() const {
-    return fullscreen_frames_;
-  }
-
-  GlobalRenderFrameHostId current_fullscreen_frame_id_for_testing() const {
-    return current_fullscreen_frame_id_;
-  }
-
   ui::mojom::VirtualKeyboardMode GetVirtualKeyboardMode() const;
 
   const std::optional<base::Location>& ownership_location() const {
@@ -1286,8 +1101,6 @@ class CONTENT_EXPORT WebContentsImpl
   }
 
   bool IsPopup() const override;
-
-  WebContents* GetDocumentPictureInPictureOpener();
 
  private:
   using FrameTreeIterationCallback = base::FunctionRef<void(FrameTree&)>;
@@ -1507,22 +1320,6 @@ class CONTENT_EXPORT WebContentsImpl
                       bool success,
                       const std::u16string& user_input);
 
-  // IPC message handlers.
-  void OnUpdateZoomLimits(RenderViewHostImpl* source,
-                          int minimum_percent,
-                          int maximum_percent);
-  void OnShowValidationMessage(RenderViewHostImpl* source,
-                               const gfx::Rect& anchor_in_root_view,
-                               const std::u16string& main_text,
-                               const std::u16string& sub_text);
-  void OnHideValidationMessage(RenderViewHostImpl* source);
-  void OnMoveValidationMessage(RenderViewHostImpl* source,
-                               const gfx::Rect& anchor_in_root_view);
-
-  // Determines if content is allowed to overscroll. This value comes from the
-  // WebContentsDelegate, but can also be overridden by the WebContents.
-  bool CanOverscrollContent() const;
-
   // void CastToViewBaseSafely(
   //     RenderWidgetTargeter::RenderWidgetHostAtPointCallback callback,
   //     base::WeakPtr<RenderWidgetHostViewInput> view,
@@ -1650,13 +1447,6 @@ class CONTENT_EXPORT WebContentsImpl
   void UpdateVisibilityAndNotifyPageAndView(Visibility new_visibility,
                                             bool is_activity = true);
 
-  // Returns UKM source id for the currently displayed page.
-  // Intentionally kept private, prefer using
-  // render_frame_host->GetPageUkmSourceId() if you already have a
-  // |render_frame_host| reference or
-  // GetPrimaryMainFrame()->GetPageUkmSourceId() if you don't.
-  ukm::SourceId GetCurrentPageUkmSourceId() override;
-
   // Bit mask to indicate what types of RenderViewHosts to be returned in
   // ForEachRenderViewHost.
   enum ForEachRenderViewHostTypes {
@@ -1690,13 +1480,6 @@ class CONTENT_EXPORT WebContentsImpl
                               bool stay_awake,
                               bool is_activity = true);
 
-#if BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
-  // Helper for ForbidExternalPopupMenus() -- called by the ScopedClosureRunner
-  // it returns to re-enable external popups (by decrementing
-  // external_popup_menus_forbid_counter_ -- popups will be re-enabled once it's
-  // 0).
-  void DecrementForbidExternalPopupMenus();
-#endif  // BUILDFLAG(IS_MAC) && BUILDFLAG(USE_EXTERNAL_POPUP_MENU)
 
   // Calculates the PageVisibilityState for |visibility|, taking the capturing
   // state into account.
@@ -1948,20 +1731,6 @@ class CONTENT_EXPORT WebContentsImpl
                  raw_ptr<RenderWidgetHostImpl, SetExperimental>>
       created_widgets_;
 
-  // Process id of the shown fullscreen widget, or kInvalidUniqueID if there is
-  // no fullscreen widget.
-  int fullscreen_widget_process_id_;
-
-  // Routing id of the shown fullscreen widget or IPC::mojom::kRoutingIdNone
-  // otherwise.
-  int fullscreen_widget_routing_id_;
-
-  // At the time the fullscreen widget was being shut down, did it have focus?
-  // This is used to restore focus to the WebContentsView after both: 1) the
-  // fullscreen widget is destroyed, and 2) the WebContentsDelegate has
-  // completed making layout changes to effect an exit from fullscreen mode.
-  bool fullscreen_widget_had_focus_at_shutdown_;
-
   // When a new tab is created asynchronously, stores the OpenURLParams needed
   // to continue loading the page once the tab is ready.
   std::unique_ptr<OpenURLParams> delayed_open_url_params_;
@@ -1972,9 +1741,6 @@ class CONTENT_EXPORT WebContentsImpl
   std::unique_ptr<NavigationController::LoadURLParams> delayed_load_url_params_;
   base::OnceCallback<void(content::NavigationHandle&)>
       delayed_navigation_handle_callback_;
-
-  // Whether overscroll should be unconditionally disabled.
-  bool force_disable_overscroll_content_;
 
   // Whether zoom gestures (pinch, double-tap) should be ignored.
   bool ignore_zoom_gestures_ = false;
@@ -2008,14 +1774,7 @@ class CONTENT_EXPORT WebContentsImpl
   // Coordinates all the audio streams for this WebContents. Lazily initialized.
   std::unique_ptr<ForwardingAudioStreamFactory> audio_stream_factory_;
 
-  size_t bluetooth_connected_device_count_ = 0;
-  size_t bluetooth_scanning_sessions_count_ = 0;
-  size_t serial_active_frame_count_ = 0;
-  size_t hid_active_frame_count_ = 0;
-  size_t usb_active_frame_count_ = 0;
-  size_t geolocation_active_frame_count_ = 0;
 
-  size_t file_system_access_handle_count_ = 0;
 
   bool has_picture_in_picture_video_ = false;
   bool has_picture_in_picture_document_ = false;
@@ -2033,11 +1792,6 @@ class CONTENT_EXPORT WebContentsImpl
   // TextInputManager tracks the IME-related state for all the
   // RenderWidgetHostViews on this WebContents.
   std::unique_ptr<TextInputManager> text_input_manager_;
-
-  // Tests can set this to true in order to force this web contents to always
-  // return nullptr for the above `text_input_manager_`, effectively blocking
-  // IME events from propagating out of the renderer.
-  bool suppress_ime_events_for_testing_ = false;
 
   // Stores the RenderWidgetHost that currently holds a mouse lock or nullptr if
   // there's no RenderWidgetHost holding a lock.
@@ -2133,9 +1887,6 @@ class CONTENT_EXPORT WebContentsImpl
   // Stores the force enable zoom state for Accessibility.
   bool force_enable_zoom_ = false;
 
-  // Stores the touchpad overscroll history navigation state for Accessibility.
-  bool enable_touchpad_overscroll_history_navigation_ = false;
-
   viz::FrameSinkId xr_render_target_;
 
   // Allows the app in the current WebContents to opt-in to exposing
@@ -2206,10 +1957,6 @@ class CONTENT_EXPORT WebContentsImpl::FriendWrapper {
       base::RepeatingCallback<void(WebContents*)>);
 
   FriendWrapper();  // Not instantiable.
-
-  // Adds a callback called on creation of each new WebContents.
-  static base::CallbackListSubscription AddCreatedCallbackForTesting(
-      const CreatedCallback& callback);
 };
 
 }  // namespace content

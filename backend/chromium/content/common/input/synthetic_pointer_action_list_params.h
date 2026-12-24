@@ -25,9 +25,6 @@ struct CONTENT_EXPORT SyntheticPointerActionListParams
 
   GestureType GetGestureType() const override;
 
-  void PushPointerActionParams(const SyntheticPointerActionParams& param);
-  void PushPointerActionParamsList(const ParamList& param_list);
-
   std::vector<ParamList> params;
 };
 

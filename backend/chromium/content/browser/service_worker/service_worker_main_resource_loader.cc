@@ -396,9 +396,7 @@ bool ServiceWorkerMainResourceLoader::StartRaceNetworkRequest(
   forwarded_race_network_request_url_loader_factory_.emplace(
       forwarding_client.InitWithNewPipeAndPassReceiver(),
       service_worker_client_->CreateNetworkURLLoaderFactory(
-          ServiceWorkerClient::CreateNetworkURLLoaderFactoryType::
-              kRaceNetworkRequest,
-          context->storage_partition(), resource_request_));
+          context->storage_partition()));
   CHECK(!race_network_request_url_loader_client_);
   race_network_request_url_loader_client_.emplace(
       resource_request_.url, AsWeakPtr(), std::move(forwarding_client),
@@ -428,9 +426,7 @@ bool ServiceWorkerMainResourceLoader::StartRaceNetworkRequest(
   CHECK(!race_network_request_url_loader_factory_);
   race_network_request_url_loader_factory_ =
       service_worker_client_->CreateNetworkURLLoaderFactory(
-          ServiceWorkerClient::CreateNetworkURLLoaderFactoryType::
-              kRaceNetworkRequest,
-          context->storage_partition(), resource_request_);
+          context->storage_partition());
 
   // Perform fetch
   CHECK_EQ(commit_responsibility(), FetchResponseFrom::kNoResponseYet);

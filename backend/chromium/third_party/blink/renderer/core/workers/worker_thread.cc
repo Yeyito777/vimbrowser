@@ -687,9 +687,6 @@ void WorkerThread::InitializeOnWorkerThread(
 
     GlobalScope()->ScriptController()->Initialize(url_for_debugger);
     GlobalScope()->WillBeginLoading();
-    v8::HandleScope handle_scope(GetIsolate());
-    Platform::Current()->WorkerContextCreated(
-        GlobalScope()->ScriptController()->GetContext());
 
     inspector_task_runner_->InitIsolate(GetIsolate());
     SetThreadState(ThreadState::kRunning);

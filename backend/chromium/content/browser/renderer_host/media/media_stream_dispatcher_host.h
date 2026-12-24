@@ -51,10 +51,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
       MediaStreamManager* media_stream_manager,
       mojo::PendingReceiver<blink::mojom::MediaStreamDispatcherHost> receiver);
 
-  void set_get_salt_and_origin_cb_for_testing(
-      GetMediaDeviceSaltAndOriginCallback callback) {
-    get_salt_and_origin_cb_ = std::move(callback);
-  }
   void SetMediaStreamDeviceObserverForTesting(
       mojo::PendingRemote<blink::mojom::MediaStreamDeviceObserver> observer) {
     media_stream_device_observer_.Bind(std::move(observer));
@@ -178,10 +174,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
   void ReceivedBadMessage(ChildProcessId render_process_id,
                           bad_message::BadMessageReason reason);
 
-  void SetBadMessageCallbackForTesting(
-      base::RepeatingCallback<void(ChildProcessId,
-                                   bad_message::BadMessageReason)> callback);
-
   static int next_requester_id_;
 
   const GlobalRenderFrameHostId render_frame_host_id_;
@@ -190,9 +182,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
   mojo::Remote<blink::mojom::MediaStreamDeviceObserver>
       media_stream_device_observer_;
   GetMediaDeviceSaltAndOriginCallback get_salt_and_origin_cb_;
-
-  base::RepeatingCallback<void(ChildProcessId, bad_message::BadMessageReason)>
-      bad_message_callback_for_testing_;
 
   base::WeakPtrFactory<MediaStreamDispatcherHost> weak_factory_{this};
 };

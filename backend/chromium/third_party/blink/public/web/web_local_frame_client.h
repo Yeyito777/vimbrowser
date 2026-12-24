@@ -397,20 +397,12 @@ class BLINK_EXPORT WebLocalFrameClient {
   // This method may not invalidate the frame, nor execute JavaScript code.
   virtual void DidCreateDocumentElement() {}
 
-  // Like |didCreateDocumentElement|, except this method may run JavaScript
-  // code (and possibly invalidate the frame).
-  virtual void RunScriptsAtDocumentElementAvailable() {}
-
   // The page title is available.
   virtual void DidReceiveTitle(const WebString& title) {}
 
   // The DOMContentLoaded event was dispatched for the frame's document.
   // This method may not execute JavaScript code.
   virtual void DidDispatchDOMContentLoadedEvent() {}
-
-  // Like |DidDispatchDOMContentLoadedEvent|, except this method may run
-  // JavaScript code (and possibly invalidate the frame).
-  virtual void RunScriptsAtDocumentReady() {}
 
   // The frame's window.onload event is ready to fire. This method may delay
   // window.onload by incrementing LoadEventDelayCount.

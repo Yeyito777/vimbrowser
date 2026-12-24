@@ -28,20 +28,12 @@ class CONTENT_EXPORT BackgroundSyncNetworkObserver
 
   ~BackgroundSyncNetworkObserver() override;
 
-  // Enable or disable notifications coming from the NetworkConnectionTracker.
-  // (For preventing flakes in tests)
-  static void SetIgnoreNetworkChangesForTests(bool ignore);
-
   // Returns true if the network is online.
   bool NetworkSufficient();
 
   // NetworkConnectionObserver overrides
   void OnConnectionChanged(
       net::NetworkChangeNotifier::ConnectionType connection_type) override;
-
-  // Allow tests to call NotifyManagerIfConnectionChanged.
-  void NotifyManagerIfConnectionChangedForTesting(
-      net::NetworkChangeNotifier::ConnectionType connection_type);
 
  private:
   void NotifyManagerIfConnectionChanged(

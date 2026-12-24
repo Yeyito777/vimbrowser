@@ -13,19 +13,4 @@
 
 namespace content {
 
-base::ProcessId GetProcessIdForAudioService() {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-
-  // May be null in unittests.
-  if (!BrowserMainLoop::GetInstance())
-    return base::kNullProcessId;
-
-  MediaStreamManager* manager =
-      BrowserMainLoop::GetInstance()->media_stream_manager();
-  base::Process audio_process = manager->audio_service_listener()->GetProcess();
-  if (audio_process.IsValid())
-    return audio_process.Pid();
-  return base::kNullProcessId;
-}
-
 }  // namespace content

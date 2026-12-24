@@ -39,49 +39,4 @@ CookieStoreConfig::CookieStoreConfig(CookieStoreConfig&&) = default;
 
 CookieStoreConfig::~CookieStoreConfig() {}
 
-std::unique_ptr<net::CookieStore> CreateCookieStore(CookieStoreConfig config,
-                                                    net::NetLog* net_log) {
-  std::unique_ptr<net::CookieMonster> cookie_monster;
-
-  if (config.path.empty()) {
-    // Empty path means in-memory store.
-    cookie_monster =
-        std::make_unique<net::CookieMonster>(nullptr /* store */, net_log);
-  } else {
-    scoped_refptr<base::SequencedTaskRunner> client_task_runner =
-        config.client_task_runner;
-    scoped_refptr<base::SequencedTaskRunner> background_task_runner =
-        config.background_task_runner;
-
-    if (!client_task_runner.get()) {
-      client_task_runner = GetIOThreadTaskRunner({});
-    }
-
-    if (!background_task_runner.get()) {
-      background_task_runner = base::ThreadPool::CreateSequencedTaskRunner(
-          {base::MayBlock(), net::GetCookieStoreBackgroundSequencePriority(),
-           base::TaskShutdownBehavior::BLOCK_SHUTDOWN});
-    }
-
-    scoped_refptr<net::SQLitePersistentCookieStore> sqlite_store(
-        new net::SQLitePersistentCookieStore(
-            config.path, client_task_runner, background_task_runner,
-            config.restore_old_session_cookies,
-            std::move(config.crypto_delegate),
-            /*enable_exclusive_access=*/false));
-
-    cookie_monster =
-        std::make_unique<net::CookieMonster>(std::move(sqlite_store), net_log);
-    if (config.persist_session_cookies)
-      cookie_monster->SetPersistSessionCookies(true);
-  }
-
-  if (!config.cookieable_schemes.empty())
-    // No need to wait for callback, the work happens synchronously.
-    cookie_monster->SetCookieableSchemes(config.cookieable_schemes,
-                                         base::DoNothing());
-
-  return std::move(cookie_monster);
-}
-
 }  // namespace content

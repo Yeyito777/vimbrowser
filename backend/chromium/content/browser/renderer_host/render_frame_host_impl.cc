@@ -270,7 +270,6 @@
 #include "third_party/blink/public/mojom/frame/frame.mojom.h"
 #include "third_party/blink/public/mojom/frame/frame_owner_properties.mojom.h"
 #include "third_party/blink/public/mojom/frame/fullscreen.mojom.h"
-#include "third_party/blink/public/mojom/frame/media_player_action.mojom.h"
 #include "third_party/blink/public/mojom/frame/text_autosizer_page_info.mojom.h"
 #include "third_party/blink/public/mojom/loader/local_resource_loader_config.mojom.h"
 #include "third_party/blink/public/mojom/loader/resource_load_info.mojom.h"
@@ -1319,30 +1318,6 @@ bool ShouldContributePriorityToProcess(
       return false;
   }
 }
-
-bool VerifyHeaderPermissionsPolicyAgainstBaseline(
-    const network::ParsedPermissionsPolicy& header_policy,
-    const std::vector<blink::mojom::IsolatedAppPermissionPolicyEntryPtr>&
-        baseline_policy) {
-  const auto features_in_manifest = base::MakeFlatSet<std::string>(
-      baseline_policy, std::less(),
-      [](const auto& entry) { return entry->feature; });
-  const auto& permission_policy_to_feature_map =
-      blink::GetPermissionsPolicyFeatureToNameMap();
-  for (const auto& feature_in_headers : header_policy) {
-    const auto* name_mapping = base::FindOrNull(
-        permission_policy_to_feature_map, feature_in_headers.feature);
-    // Okay state: returned feature is valid (in the mapping) and is
-    // mentioned in the manifest.
-    if (name_mapping && features_in_manifest.contains(*name_mapping)) {
-      continue;
-    }
-    // Bad state: renderer added new permission policies, which means that
-    // it's most likely compromised.
-    return false;
-  }
-  return true;
-}
 }  // namespace
 
 class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
@@ -1582,11 +1557,6 @@ RenderFrameHost* RenderFrameHost::FromFrameToken(
 }
 
 // static
-void RenderFrameHost::AllowInjectingJavaScript() {
-  g_allow_injecting_javascript = true;
-}
-
-// static
 RenderFrameHostImpl* RenderFrameHostImpl::FromID(GlobalRenderFrameHostId id) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   RoutingIDFrameMap* frames = g_routing_id_frame_map.Pointer();
@@ -1738,12 +1708,6 @@ GetCodeCacheHostReceiverHandler() {
   static base::NoDestructor<RenderFrameHostImpl::CodeCacheHostReceiverHandler>
       instance;
   return *instance;
-}
-
-// static
-void RenderFrameHostImpl::SetCodeCacheHostReceiverHandlerForTesting(
-    CodeCacheHostReceiverHandler handler) {
-  GetCodeCacheHostReceiverHandler() = handler;
 }
 
 // static
@@ -2473,12 +2437,6 @@ void RenderFrameHostImpl::DisableBackForwardCache(
   MaybeEvictFromBackForwardCache();
 }
 
-void RenderFrameHostImpl::DisableProactiveBrowsingInstanceSwapForTesting() {
-  // This should only be called on primary main frames.
-  DCHECK(IsInPrimaryMainFrame());
-  has_test_disabled_proactive_browsing_instance_swap_ = true;
-}
-
 NavigationController& RenderFrameHostImpl::GetController() {
   // Note: owner_ is null for bfcached and pending deletion cases.
   CHECK(!IsPendingDeletion());
@@ -2694,10 +2652,6 @@ const std::string& RenderFrameHostImpl::GetFrameName() {
   return browsing_context_state_->frame_name();
 }
 
-bool RenderFrameHostImpl::IsFrameDisplayNone() {
-  return frame_tree_node()->frame_owner_properties().is_display_none;
-}
-
 const std::optional<gfx::Size>& RenderFrameHostImpl::GetFrameSize() {
   return frame_size_;
 }
@@ -2787,27 +2741,6 @@ RenderFrameHostImpl::GetPendingIsolationInfoForSubresources() {
   return config.isolation_info();
 }
 
-void RenderFrameHostImpl::GetCanonicalUrl(
-    base::OnceCallback<void(const std::optional<GURL>&)> callback) {
-  if (IsRenderFrameLive()) {
-    // Validate that the URL returned by the renderer is HTTP(S) only. It is
-    // allowed to be cross-origin.
-    auto validate_and_forward =
-        [](base::OnceCallback<void(const std::optional<GURL>&)> callback,
-           const std::optional<GURL>& url) {
-          if (url && url->is_valid() && url->SchemeIsHTTPOrHTTPS()) {
-            std::move(callback).Run(url);
-          } else {
-            std::move(callback).Run(std::nullopt);
-          }
-        };
-    GetAssociatedLocalFrame()->GetCanonicalUrlForSharing(
-        base::BindOnce(validate_and_forward, std::move(callback)));
-  } else {
-    std::move(callback).Run(std::nullopt);
-  }
-}
-
 void RenderFrameHostImpl::GetOpenGraphMetadata(
     base::OnceCallback<void(blink::mojom::OpenGraphMetadataPtr)> callback) {
   if (IsRenderFrameLive()) {
@@ -2827,25 +2760,8 @@ bool RenderFrameHostImpl::IsErrorDocument() const {
   return is_error_document_;
 }
 
-DocumentRef RenderFrameHostImpl::GetDocumentRef() {
-  return DocumentRef(document_associated_data_->GetSafeRef());
-}
-
 WeakDocumentPtr RenderFrameHostImpl::GetWeakDocumentPtr() {
   return WeakDocumentPtr(document_associated_data_->GetWeakPtr());
-}
-
-void RenderFrameHostImpl::ExecuteMediaPlayerActionAtLocation(
-    const gfx::Point& location,
-    const blink::mojom::MediaPlayerAction& action) {
-  auto media_player_action = blink::mojom::MediaPlayerAction::New();
-  media_player_action->type = action.type;
-  media_player_action->enable = action.enable;
-  gfx::PointF point_in_view = GetView()->TransformRootPointToViewCoordSpace(
-      gfx::PointF(location.x(), location.y()));
-  GetAssociatedLocalFrame()->MediaPlayerActionAt(
-      gfx::Point(point_in_view.x(), point_in_view.y()),
-      std::move(media_player_action));
 }
 
 void RenderFrameHostImpl::RequestVideoFrameAtWithBoundsHint(
@@ -2923,48 +2839,6 @@ RenderFrameHostImpl::CreateSubresourceLoaderFactoriesForInitialEmptyDocument() {
   return subresource_loader_factories;
 }
 
-void RenderFrameHostImpl::MarkIsolatedWorldsAsRequiringSeparateURLLoaderFactory(
-    const base::flat_set<url::Origin>& isolated_world_origins,
-    bool push_to_renderer_now) {
-  size_t old_size =
-      isolated_worlds_requiring_separate_url_loader_factory_.size();
-  isolated_worlds_requiring_separate_url_loader_factory_.insert(
-      isolated_world_origins.begin(), isolated_world_origins.end());
-  size_t new_size =
-      isolated_worlds_requiring_separate_url_loader_factory_.size();
-  bool insertion_took_place = (old_size != new_size);
-
-  // Push the updated set of factories to the renderer, but only if
-  // 1) the caller requested an immediate push (e.g. for content scripts
-  //    injected programmatically chrome.tabs.executeCode, but not for content
-  //    scripts declared in the manifest - the difference is that the latter
-  //    happen at a commit and the factories can just be send in the commit
-  //    IPC).
-  // 2) an insertion actually took place / the factories have been modified.
-  //
-  // See also the doc comment of `PendingURLLoaderFactoryBundle::OriginMap`
-  // (the type of `pending_isolated_world_factories` that are set below).
-  if (push_to_renderer_now && insertion_took_place) {
-    // The `config` of the new factories might need to depend on the pending
-    // (rather than the last committed) navigation, because we can't predict if
-    // an in-flight Commit IPC might be present when an extension injects a
-    // content script and MarkIsolatedWorlds... is called.  See also the doc
-    // comment for the ForPendingOrLastCommittedNavigation method.
-    auto config =
-        SubresourceLoaderFactoriesConfig::ForPendingOrLastCommittedNavigation(
-            *this);
-
-    std::unique_ptr<blink::PendingURLLoaderFactoryBundle>
-        subresource_loader_factories =
-            std::make_unique<blink::PendingURLLoaderFactoryBundle>();
-    subresource_loader_factories->pending_isolated_world_factories() =
-        CreateURLLoaderFactoriesForIsolatedWorlds(config,
-                                                  isolated_world_origins);
-    GetMojomFrameInRenderer()->UpdateSubresourceLoaderFactories(
-        std::move(subresource_loader_factories));
-  }
-}
-
 bool RenderFrameHostImpl::IsSandboxed(network::mojom::WebSandboxFlags flags) {
   return static_cast<int>(active_sandbox_flags()) & static_cast<int>(flags);
 }
@@ -3036,36 +2910,12 @@ void RenderFrameHostImpl::ExecuteJavaScript(const std::u16string& javascript,
                                                       std::move(callback));
 }
 
-void RenderFrameHostImpl::ExecuteJavaScriptInIsolatedWorld(
-    const std::u16string& javascript,
-    JavaScriptResultCallback callback,
-    int32_t world_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  DCHECK_GT(world_id, ISOLATED_WORLD_ID_GLOBAL);
-  DCHECK_LE(world_id, ISOLATED_WORLD_ID_MAX);
-  AssertFrameWasCommitted();
-
-  const bool wants_result = !callback.is_null();
-  GetAssociatedLocalFrame()->JavaScriptExecuteRequestInIsolatedWorld(
-      javascript, wants_result, world_id, std::move(callback));
-}
-
 void RenderFrameHostImpl::ExecuteJavaScriptForTests(
     const std::u16string& javascript,
     JavaScriptResultCallback callback,
     int32_t world_id) {
   ExecuteJavaScriptForTests(  // IN-TEST
       javascript, /*has_user_gesture=*/false,
-      /*resolve_promises=*/false, /*honor_js_content_settings=*/false, world_id,
-      CreateJavaScriptExecuteRequestForTestsCallback(std::move(callback)));
-}
-
-void RenderFrameHostImpl::ExecuteJavaScriptWithUserGestureForTests(
-    const std::u16string& javascript,
-    JavaScriptResultCallback callback,
-    int32_t world_id) {
-  ExecuteJavaScriptForTests(  // IN-TEST
-      javascript, /*has_user_gesture=*/true,
       /*resolve_promises=*/false, /*honor_js_content_settings=*/false, world_id,
       CreateJavaScriptExecuteRequestForTestsCallback(std::move(callback)));
 }
@@ -3092,14 +2942,6 @@ void RenderFrameHostImpl::ExecuteJavaScriptForTests(
   GetAssociatedLocalFrame()->JavaScriptExecuteRequestForTests(  // IN-TEST
       javascript, has_user_gesture, resolve_promises, honor_js_content_settings,
       world_id, std::move(callback));
-}
-
-void RenderFrameHostImpl::ExecutePluginActionAtLocalLocation(
-    const gfx::Point& location,
-    blink::mojom::PluginActionType plugin_action) {
-  gfx::Point local_location = gfx::ToFlooredPoint(
-      GetView()->TransformRootPointToViewCoordSpace(gfx::PointF(location)));
-  GetAssociatedLocalFrame()->PluginActionAt(local_location, plugin_action);
 }
 
 void RenderFrameHostImpl::CopyImageAt(int x, int y) {
@@ -3252,17 +3094,6 @@ gfx::Rect RenderFrameHostImpl::AccessibilityGetViewBounds() {
 
 float RenderFrameHostImpl::AccessibilityGetDeviceScaleFactor() {
   return GetScaleFactorForView(GetView());
-}
-
-void RenderFrameHostImpl::AccessibilityReset() {
-  if (!render_accessibility_) {
-    return;
-  }
-
-  accessibility_reset_token_ = ++g_accessibility_reset_token;
-  is_first_accessibility_request_ = false;
-  accessibility_reset_start_ = base::TimeTicks::Now();
-  render_accessibility_->Reset(*accessibility_reset_token_);
 }
 
 void RenderFrameHostImpl::UnrecoverableAccessibilityError() {
@@ -4155,10 +3986,6 @@ bool RenderFrameHostImpl::IsCredentialless() const {
   return policy_container_host_->policies().is_credentialless;
 }
 
-bool RenderFrameHostImpl::IsLastCrossDocumentNavigationStartedByUser() const {
-  return last_cross_document_navigation_started_by_user_;
-}
-
 std::vector<base::SafeRef<NavigationHandle>>
 RenderFrameHostImpl::GetPendingCommitCrossDocumentNavigations() const {
   // Obtain the NavigationHandles corresponding to each of pending
@@ -4448,17 +4275,6 @@ void RenderFrameHostImpl::SetLastCommittedOrigin(
 
 void RenderFrameHostImpl::SetInheritedBaseUrl(const GURL& inherited_base_url) {
   inherited_base_url_ = inherited_base_url;
-}
-
-void RenderFrameHostImpl::SetLastCommittedOriginForTesting(
-    const url::Origin& origin) {
-  // Default setting `is_potentially_trustworthy_unique_origin` to just whether
-  // the origin is opaque or not, since we don't really have a way to get the
-  // correct value from a random origin. Since this function is used mostly for
-  // unit tests that won't actually use this value (which is only used in the
-  // renderer), it should be good enough.
-  SetLastCommittedOrigin(
-      origin, /*is_potentially_trustworthy_unique_origin=*/origin.opaque());
 }
 
 const url::Origin& RenderFrameHostImpl::ComputeTopFrameOrigin(
@@ -5035,12 +4851,6 @@ void RenderFrameHostImpl::Detach() {
     return;
   }
 
-  // Ignore Detach Mojo API, if the RenderFrameHost should be left in pending
-  // deletion state.
-  if (do_not_delete_for_testing_) {
-    return;
-  }
-
   if (IsPendingDeletion()) {
     // The frame is pending deletion. Detach Mojo API is used to confirm its
     // unload handlers ran. Note that it is possible for a frame to already be
@@ -5595,7 +5405,7 @@ void RenderFrameHostImpl::Unload(RenderFrameProxyHost* proxy, bool is_loading) {
     NOTREACHED() << "RFH should be in default state when calling Unload.";
   }
 
-  if (unload_event_monitor_timeout_ && !do_not_delete_for_testing_) {
+  if (unload_event_monitor_timeout_) {
     unload_event_monitor_timeout_->Start(kUnloadTimeout);
   }
 
@@ -5705,10 +5515,6 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompleted(
   RenderFrameHostImpl* initiator = GetBeforeUnloadInitiator();
   if (!initiator) {
     return;
-  }
-
-  if (on_process_before_unload_completed_for_testing_) [[unlikely]] {
-    std::move(on_process_before_unload_completed_for_testing_).Run();
   }
 
   // Continue processing the ACK in the frame that triggered beforeunload in
@@ -5865,11 +5671,6 @@ void RenderFrameHostImpl::ProcessBeforeUnloadCompletedFromFrame(
   }
 }
 
-bool RenderFrameHostImpl::IsWaitingForUnloadACK() const {
-  return page_close_state_ == PageCloseState::kRunningUnloadHandlers ||
-         is_waiting_for_unload_ack_;
-}
-
 bool RenderFrameHostImpl::BeforeUnloadTimedOut() const {
   return beforeunload_timeout_ &&
          (send_before_unload_start_time_ != base::TimeTicks()) &&
@@ -5885,12 +5686,6 @@ void RenderFrameHostImpl::OnUnloadACK() {
 
   // Ignore spurious unload ack.
   if (!is_waiting_for_unload_ack_) {
-    return;
-  }
-
-  // Ignore OnUnloadACK if the RenderFrameHost should be left in pending
-  // deletion state.
-  if (do_not_delete_for_testing_) {
     return;
   }
 
@@ -5943,20 +5738,6 @@ void RenderFrameHostImpl::OnUnloaded() {
       GetFrameTreeNodeForUnload()->render_manager()->DeleteFromPendingList(
           this);
   CHECK(deleted);
-}
-
-void RenderFrameHostImpl::DisableUnloadTimerForTesting() {
-  unload_event_monitor_timeout_.reset();
-}
-
-bool RenderFrameHostImpl::IsBackForwardCacheEvictionTimeRunningForTesting()
-    const {
-  return back_forward_cache_eviction_timer_.IsRunning();
-}
-
-void RenderFrameHostImpl::SetSubframeUnloadTimeoutForTesting(
-    const base::TimeDelta& timeout) {
-  subframe_unload_timeout_ = timeout;
 }
 
 bool RenderFrameHostImpl::AncestorsAllowSameSiteNoneCookiesOverride(
@@ -6612,14 +6393,6 @@ StoragePartitionImpl* RenderFrameHostImpl::GetStoragePartition() {
       GetProcess()->GetStoragePartition());
 }
 
-void RenderFrameHostImpl::RequestTextSurroundingSelection(
-    blink::mojom::LocalFrame::GetTextSurroundingSelectionCallback callback,
-    int max_length) {
-  DCHECK(!callback.is_null());
-  GetAssociatedLocalFrame()->GetTextSurroundingSelection(max_length,
-                                                         std::move(callback));
-}
-
 bool RenderFrameHostImpl::HasCommittingNavigationRequestForOrigin(
     const url::Origin& origin,
     NavigationRequest* navigation_request_to_exclude) {
@@ -6762,27 +6535,6 @@ void RenderFrameHostImpl::SetWebUIProperty(const std::string& name,
   }
 }
 
-void RenderFrameHostImpl::DisableBeforeUnloadHangMonitorForTesting() {
-  beforeunload_timeout_.reset();
-}
-
-bool RenderFrameHostImpl::IsBeforeUnloadHangMonitorDisabledForTesting() {
-  return !beforeunload_timeout_;
-}
-
-void RenderFrameHostImpl::DoNotDeleteForTesting() {
-  do_not_delete_for_testing_ = true;
-}
-
-void RenderFrameHostImpl::ResumeDeletionForTesting() {
-  do_not_delete_for_testing_ = false;
-}
-
-void RenderFrameHostImpl::DetachForTesting() {
-  do_not_delete_for_testing_ = false;
-  RenderFrameHostImpl::Detach();
-}
-
 bool RenderFrameHostImpl::IsFeatureEnabled(
     network::mojom::PermissionsPolicyFeature feature) {
   return permissions_policy_ && permissions_policy_->IsFeatureEnabledForOrigin(
@@ -6793,27 +6545,8 @@ const network::PermissionsPolicy* RenderFrameHostImpl::GetPermissionsPolicy() {
   return permissions_policy_.get();
 }
 
-const network::ParsedPermissionsPolicy&
-RenderFrameHostImpl::GetPermissionsPolicyHeader() {
-  return permissions_policy_header_;
-}
-
 void RenderFrameHostImpl::ViewSource() {
   delegate_->ViewSource(this);
-}
-
-void RenderFrameHostImpl::FlushNetworkAndNavigationInterfacesForTesting(
-    bool do_nothing_if_no_network_service_connection) {
-  if (do_nothing_if_no_network_service_connection &&
-      !factory_reset_subscription_) {
-    return;
-  }
-  DCHECK(factory_reset_subscription_);
-  GetStoragePartition()->FlushNetworkInterfaceForTesting();  // IN-TEST
-
-  DCHECK(IsRenderFrameLive());
-  DCHECK(frame_);
-  frame_.FlushForTesting();  // IN-TEST
 }
 
 // UpdateSubresourceLoaderFactories may be called (internally/privately), when
@@ -6972,7 +6705,6 @@ void RenderFrameHostImpl::DidChangeName(const std::string& name,
     frame_tree_node_->render_manager()->CreateProxiesForNewNamedFrame(
         browsing_context_state_);
   }
-  delegate_->DidChangeName(this, name);
 }
 
 void RenderFrameHostImpl::EnforceInsecureRequestPolicy(
@@ -7243,21 +6975,6 @@ void RenderFrameHostImpl::DidChangeBackgroundColor(
   // TODO(crbug.com/40188381): Consider moving this to PageImpl.
   DCHECK(is_main_frame());
   GetPage().DidChangeBackgroundColor(background_color, color_adjust);
-}
-
-void RenderFrameHostImpl::SetCommitCallbackInterceptorForTesting(
-    CommitCallbackInterceptor* interceptor) {
-  // This DCHECK's aims to avoid unexpected replacement of an interceptor.
-  // If this becomes a legitimate use case, feel free to remove.
-  DCHECK(!commit_callback_interceptor_ || !interceptor);
-  commit_callback_interceptor_ = interceptor;
-}
-
-void RenderFrameHostImpl::SetUnloadACKCallbackForTesting(
-    const UnloadACKCallbackForTesting& callback) {
-  // This DCHECK aims to avoid unexpected replacement of a callback.
-  DCHECK(!unload_ack_callback_ || !callback);
-  unload_ack_callback_ = callback;
 }
 
 const network::mojom::URLResponseHead*
@@ -7858,11 +7575,6 @@ void RenderFrameHostImpl::SuddenTerminationDisablerChanged(
 
 bool RenderFrameHostImpl::GetSuddenTerminationDisablerState(
     blink::mojom::SuddenTerminationDisablerType disabler_type) {
-  if (do_not_delete_for_testing_ &&
-      disabler_type !=
-          blink::mojom::SuddenTerminationDisablerType::kBeforeUnloadHandler) {
-    return true;
-  }
   switch (disabler_type) {
     case blink::mojom::SuddenTerminationDisablerType::kBeforeUnloadHandler:
       return has_before_unload_handler_;
@@ -8173,17 +7885,9 @@ void RenderFrameHostImpl::DidChangeFrameOwnerProperties(
     return;
   }
 
-  bool has_display_none_property_changed =
-      properties->is_display_none !=
-      child->frame_owner_properties().is_display_none;
-
   child->set_frame_owner_properties(*properties);
 
   child->render_manager()->OnDidUpdateFrameOwnerProperties(*properties);
-  if (has_display_none_property_changed) {
-    delegate_->DidChangeDisplayState(child->current_frame_host(),
-                                     properties->is_display_none);
-  }
 }
 
 void RenderFrameHostImpl::DidChangeOpener(
@@ -8265,11 +7969,6 @@ void RenderFrameHostImpl::BindAssociatedInterfaceProviderReceiver(
         receiver) {
   DCHECK(receiver.is_valid());
   associated_interface_provider_receiver_.Bind(std::move(receiver));
-}
-
-void RenderFrameHostImpl::SetKeepAliveTimeoutForTesting(
-    base::TimeDelta timeout) {
-  keep_alive_handle_factory_.set_timeout(timeout);
 }
 
 network::mojom::WebSandboxFlags RenderFrameHostImpl::active_sandbox_flags() {
@@ -8560,7 +8259,7 @@ void RenderFrameHostImpl::CreateNewWindow(
   GetProcess()->FilterURL(false, &params->target_url);
 
   bool effective_transient_activation_state =
-      params->allow_popup || HasTransientUserActivation() ||
+      HasTransientUserActivation() ||
       (transient_allow_popup_.IsActive() &&
        params->disposition == WindowOpenDisposition::NEW_POPUP);
 
@@ -9861,11 +9560,6 @@ bool RenderFrameHostImpl::ShouldDispatchBeforeUnload(
       check_subframes_only, /*send_ipc=*/false, /*is_reload=*/false);
 }
 
-void RenderFrameHostImpl::SetBeforeUnloadTimeoutDelayForTesting(
-    const base::TimeDelta& timeout) {
-  beforeunload_timeout_delay_ = timeout;
-}
-
 void RenderFrameHostImpl::StartPendingDeletionOnSubtree(
     RenderFrameHostImpl::PendingDeletionReason pending_deletion_reason) {
   TRACE_EVENT("navigation",
@@ -10170,21 +9864,6 @@ void RenderFrameHostImpl::CommitNavigation(
   DCHECK(navigation_request);
   DCHECK_EQ(this, navigation_request->GetRenderFrameHost());
   AssertBrowserContextShutdownHasntStarted();
-
-  if (IsOutermostMainFrame() &&
-      GetSiteInstance()
-          ->GetWebExposedIsolationInfo()
-          .is_isolated_application() &&
-      GetContentClient()
-          ->browser()
-          ->SupportsBaselinePermissionsPolicyForIsolatedApp()) {
-    commit_params->isolated_app_policy =
-        GetContentClient()
-            ->browser()
-            ->GetBaselinePermissionsPolicyForIsolatedApp(
-                GetBrowserContext(),
-                url::Origin::Create(navigation_request->GetURL()));
-  }
 
   bool is_same_document =
       NavigationTypeUtils::IsSameDocument(common_params->navigation_type);
@@ -11050,11 +10729,6 @@ void RenderFrameHostImpl::RequestAXTreeSnapshot(
                      weak_ptr_factory_.GetWeakPtr(), std::move(callback)));
 }
 
-void RenderFrameHostImpl::SetAccessibilityCallbackForTesting(
-    const AccessibilityCallbackForTesting& callback) {
-  accessibility_testing_callback_ = callback;
-}
-
 void RenderFrameHostImpl::UpdateAXTreeData() {
   ui::AXMode accessibility_mode = delegate_->GetAccessibilityMode();
   if (accessibility_mode.is_mode_off() ||
@@ -11111,8 +10785,7 @@ RenderFrameHostImpl::GetOrCreateBrowserAccessibilityManager() {
     return nullptr;
   }
 
-  if (browser_accessibility_manager_ ||
-      no_create_browser_accessibility_manager_for_testing_) {
+  if (browser_accessibility_manager_) {
     return browser_accessibility_manager_.get();
   }
 
@@ -11133,14 +10806,6 @@ void RenderFrameHostImpl::ActivateFindInPageResultForAccessibility(
 void RenderFrameHostImpl::InsertVisualStateCallback(
     VisualStateCallback callback) {
   GetRenderWidgetHost()->InsertVisualStateCallback(std::move(callback));
-}
-
-bool RenderFrameHostImpl::IsLastCommitIPAddressPubliclyRoutable() const {
-  net::IPEndPoint ip_end_point =
-      last_response_head().get() ? last_response_head().get()->remote_endpoint
-                                 : net::IPEndPoint();
-
-  return ip_end_point.address().IsPubliclyRoutable();
 }
 
 bool RenderFrameHostImpl::IsRenderFrameLive() {
@@ -11549,17 +11214,6 @@ FrameTreeNodeId RenderFrameHost::GetFrameTreeNodeIdForRoutingId(
 }
 
 // static
-FrameTreeNodeId RenderFrameHost::GetFrameTreeNodeIdForFrameToken(
-    int process_id,
-    const ::blink::FrameToken& frame_token) {
-  auto frame_or_proxy = LookupRenderFrameHostOrProxy(process_id, frame_token);
-  if (frame_or_proxy) {
-    return frame_or_proxy.GetFrameTreeNode()->frame_tree_node_id();
-  }
-  return FrameTreeNodeId();
-}
-
-// static
 RenderFrameHost* RenderFrameHost::FromPlaceholderToken(
     int render_process_id,
     const blink::RemoteFrameToken& placeholder_frame_token) {
@@ -11747,44 +11401,6 @@ void RenderFrameHostImpl::ResetPermissionsPolicy(
               last_committed_origin_, header_policy,
               fenced_frame_properties->effective_enabled_permissions());
     }
-    return;
-  }
-
-  if (IsOutermostMainFrame() && GetSiteInstance()
-                                    ->GetWebExposedIsolationInfo()
-                                    .is_isolated_application()) {
-    // Isolated Apps might be augmented with a baseline permissions policy
-    // depending on the embedder (in //chrome this is defined by the
-    // permissions_policy field in its Web App Manifest, which is an allowlist),
-    // and then have headers further restrict the policy if applicable. This
-    // needs to be handled differently than the normal permissions policy
-    // behavior, which uses a fully permissive policy as its base permissions
-    // policy and accepts rules specifying which permissions policy features
-    // should be blocked, aka a blocklist.
-    //
-    // Interpretation of the permission policies and merging is done in the
-    // renderer. However, as it is untrusted, we perform a sanity check whether
-    // it did not add any new policies which would mean it's been compromised.
-    if (!header_policy.empty() &&
-        GetContentClient()
-            ->browser()
-            ->SupportsBaselinePermissionsPolicyForIsolatedApp() &&
-        !VerifyHeaderPermissionsPolicyAgainstBaseline(
-            header_policy,
-            GetContentClient()
-                ->browser()
-                ->GetBaselinePermissionsPolicyForIsolatedApp(
-                    GetBrowserContext(), GetSiteInstance()
-                                             ->GetWebExposedIsolationInfo()
-                                             .origin()))) {
-      bad_message::ReceivedBadMessage(
-          GetProcess(), bad_message::BadMessageReason::
-                            RFH_NEW_ISOLATED_WEB_APP_PERMISSION_POLICIES);
-      return;
-    }
-
-    permissions_policy_ = network::PermissionsPolicy::CreateFromParsedPolicy(
-        header_policy, last_committed_origin_);
     return;
   }
 
@@ -14096,22 +13712,18 @@ void RenderFrameHostImpl::SendBeforeUnload(
     // We would like to synchronously continue navigation without the following
     // PostTask in the future to improve performance if the frame being
     // navigated (and all child frames) do not have beforeunload handlers.
-    // However, as described in
-    // `ContentBrowserClient::SupportsAvoidUnnecessaryBeforeUnloadCheckSync()`,
-    // this can result in re-entrancy issues on navigation. The re-entrancy is
-    // checked by NavigationController's `in_navigate_to_pending_entry` flag.
-    // While this flag is true, we prohibit starting another navigation
-    // synchronously while the existing navigation is still being processed on
-    // the stack (CHECK(!in_navigate_to_pending_entry_)).
+    // However, this can result in re-entrancy issues on navigation. The
+    // re-entrancy is checked by NavigationController's
+    // `in_navigate_to_pending_entry` flag. While this flag is true, we prohibit
+    // starting another navigation synchronously while the existing navigation
+    // is still being processed on the stack
+    // (CHECK(!in_navigate_to_pending_entry_)).
     //
     // The following `is_eligible_for_avoid_unnecessary_beforeunload` flag is
     // used to allow synchronous continuation of navigation.
     const bool is_eligible_for_avoid_unnecessary_beforeunload =
         is_waiting_for_beforeunload_completion_ &&
-        unload_ack_is_for_navigation_ &&
-        GetContentClient()
-            ->browser()
-            ->SupportsAvoidUnnecessaryBeforeUnloadCheckSync();
+        unload_ack_is_for_navigation_;
     if (is_eligible_for_avoid_unnecessary_beforeunload) {
       std::move(continue_navigation_closure).Run();
       return;
@@ -14191,10 +13803,6 @@ void RenderFrameHostImpl::PostMessageEvent(
       source_origin ? std::make_optional(*source_origin) : std::nullopt,
       target_origin ? std::make_optional(*target_origin) : std::nullopt,
       std::move(message));
-}
-
-bool RenderFrameHostImpl::IsTestRenderFrameHost() const {
-  return false;
 }
 
 scoped_refptr<PrefetchedSignedExchangeCache>
@@ -15245,10 +14853,6 @@ bool RenderFrameHostImpl::IsDOMContentLoaded() {
   return document_associated_data_->dom_content_loaded();
 }
 
-void RenderFrameHostImpl::UpdateIsAdFrame(bool is_ad_frame) {
-  browsing_context_state_->SetIsAdFrame(is_ad_frame);
-}
-
 
 void RenderFrameHostImpl::CleanUpMediaStreams() {
   for (int i = 0; i < static_cast<int>(MediaStreamType::kCount); ++i) {
@@ -15302,10 +14906,6 @@ void RenderFrameHostImpl::ReinitializeDocumentAssociatedDataForReuseAfterCrash(
   // ensure:
   // - a) the new state set in RenderFrameCreated doesn't get deleted.
   // - b) the old state is not leaked to a new RenderFrameHost.
-  document_associated_data_.emplace(*this, blink::DocumentToken());
-}
-
-void RenderFrameHostImpl::ReinitializeDocumentAssociatedDataForTesting() {
   document_associated_data_.emplace(*this, blink::DocumentToken());
 }
 
@@ -15885,16 +15485,6 @@ bool RenderFrameHostImpl::ShouldChangeRenderFrameHostOnSameSiteNavigation()
     return true;
   }
 
-  ContentBrowserClient::ShouldAllowSameSiteRenderFrameHostChangeResult
-      client_result = GetContentClient()
-                          ->browser()
-                          ->ShouldAllowSameSiteRenderFrameHostChange(*this);
-  if (client_result ==
-      ContentBrowserClient::ShouldAllowSameSiteRenderFrameHostChangeResult::
-          kNotAllowed) {
-    return false;
-  }
-
   return has_committed_any_navigation();
 }
 
@@ -15912,31 +15502,6 @@ RenderFrameHostImpl::MakeUrgentMessageScopeIfNeeded() {
   return mojo::UrgentMessageScope();
 }
 
-void RenderFrameHostImpl::IsClipboardOwner(
-    ui::ClipboardSequenceNumberToken seqno,
-    base::OnceCallback<void(bool)> callback) const {
-  auto* clipboard = ui::Clipboard::GetForCurrentThread();
-  if (clipboard->GetSequenceNumber(ui::ClipboardBuffer::kCopyPaste) != seqno) {
-    std::move(callback).Run(false);
-    return;
-  }
-
-  clipboard->ReadData(
-      SourceRFHTokenType(), /*data_dst=*/std::nullopt,
-      base::BindOnce(&RenderFrameHostImpl::OnReadClipboardData,
-                     weak_ptr_factory_.GetWeakPtr(), std::move(callback)));
-}
-
-void RenderFrameHostImpl::OnReadClipboardData(
-    base::OnceCallback<void(bool)> callback,
-    std::string result) const {
-  auto rfh_token = GlobalRenderFrameHostToken::FromPickle(
-      base::Pickle::WithData(base::as_byte_span(result)));
-
-  std::move(callback).Run(rfh_token &&
-                          RenderFrameHost::FromFrameToken(*rfh_token) == this);
-}
-
 bool RenderFrameHostImpl::HasPolicyContainerHost() const {
   return policy_container_host_ != nullptr;
 }
@@ -15945,12 +15510,6 @@ const network::CrossOriginEmbedderPolicy&
 RenderFrameHostImpl::GetCrossOriginEmbedderPolicy() const {
   CHECK(HasPolicyContainerHost());
   return cross_origin_embedder_policy();
-}
-
-void RenderFrameHostImpl::GetBoundInterfacesForTesting(
-    std::vector<std::string>& out) {
-  broker_holder_->broker().GetBinderMapInterfacesForTesting(  // IN-TEST
-      out);
 }
 
 std::optional<base::flat_map<blink::mojom::PermissionName,

@@ -38,22 +38,12 @@ class CONTENT_EXPORT WebUIController {
   explicit WebUIController(WebUI* web_ui);
   virtual ~WebUIController();
 
-  // Allows the controller to override handling all messages from the page.
-  // Return true if the message handling was overridden.
-  virtual bool OverrideHandleWebUIMessage(const GURL& source_url,
-                                          const std::string& message,
-                                          const base::ListValue& args);
-
   // Called when a WebUI RenderFrame is created.  This is *not* called for every
   // page load because in some cases a RenderFrame will be reused, for example
   // when reloading or navigating to a same-site URL.
   // This is deliberately named to differentiate from
   // WebContentsObserver::RenderFrameCreated, as some classes may override both.
   virtual void WebUIRenderFrameCreated(RenderFrameHost* render_frame_host) {}
-
-  // Called when the WebUI's primary page changes. WebUIControllers should reset
-  // its state if necessary.
-  virtual void WebUIPrimaryPageChanged(Page& page) {}
 
   WebUI* web_ui() const { return web_ui_; }
 

@@ -47,16 +47,6 @@ class CONTENT_EXPORT WebUIConfig {
   // on/off, the WebUI is enabled in incognito, etc. Defaults to true.
   virtual bool IsWebUIEnabled(BrowserContext* browser_context);
 
-  // Returns whether the WebUI should be used for the given |url|. Not all
-  // WebUIs should be created for all requests to their host. Defaults to true.
-  virtual bool ShouldHandleURL(const GURL& url);
-
-  // Returns whether the WebUI should be kept marked as visible until the
-  // first visually non-empty paint has occurred. Defaults to false.
-  // The occlusion calculation can be expensive and block the first visually
-  // non-empty paint. This config option is an optimization for that.
-  virtual bool ShouldKeepVisibleUntilFirstVisuallyNonEmptyPaint();
-
   // Returns a WebUIController for WebUI and GURL.
   //
   // URLDataSource is usually created in the constructor of WebUIController. The
@@ -65,12 +55,6 @@ class CONTENT_EXPORT WebUIConfig {
   virtual std::unique_ptr<WebUIController> CreateWebUIController(
       WebUI* web_ui,
       const GURL& url) = 0;
-
-  // This is called when registering or updating a Service Worker.
-  //
-  // The URLDataSource here should be the same as the one registered in
-  // the WebUIController or resources will fail to load.
-  virtual void RegisterURLDataSource(BrowserContext* browser_context) {}
 
  private:
   const std::string scheme_;

@@ -7492,12 +7492,6 @@ HTMLLinkElement* Document::LinkManifest() const {
   });
 }
 
-HTMLLinkElement* Document::LinkCanonical() const {
-  return GetLinkElement(this, [](HTMLLinkElement& link_element) {
-    return link_element.RelAttribute().IsCanonical();
-  });
-}
-
 ukm::SourceId Document::UkmSourceID() const {
   return ukm_source_id_;
 }

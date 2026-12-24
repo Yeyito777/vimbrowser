@@ -128,12 +128,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
   const GURL& GetURL() const override;
   void SetBaseURLForDataURL(const GURL& url) override;
   const GURL& GetBaseURLForDataURL() const override;
-#if BUILDFLAG(IS_ANDROID)
-  void SetDataURLAsString(
-      scoped_refptr<base::RefCountedString> data_url) override;
-  const scoped_refptr<const base::RefCountedString>& GetDataURLAsString()
-      const override;
-#endif
   void SetReferrer(const Referrer& referrer) override;
   const Referrer& GetReferrer() const override;
   void SetVirtualURL(const GURL& url) override;
@@ -178,7 +172,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
   std::string GetExtraHeaders() const override;
   void AddExtraHeaders(const std::string& extra_headers) override;
   int64_t GetMainFrameDocumentSequenceNumber() const override;
-  bool IsPossiblySkippableAdEntryForTesting() const override;
 
   // Creates a copy of this NavigationEntryImpl that can be modified
   // independently from the original, but that shares FrameNavigationEntries.
@@ -366,8 +359,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
 
   void set_page_type(PageType page_type) { page_type_ = page_type; }
 
-  bool has_virtual_url() const { return !virtual_url_.is_empty(); }
-
   bool update_virtual_url_with_url() const {
     return update_virtual_url_with_url_;
   }
@@ -417,9 +408,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
     frame_tree_node_id_ = frame_tree_node_id;
   }
 
-  // Returns the history URL for a data URL to use in Blink.
-  GURL GetHistoryURLForDataURL();
-
   // These flags are set when the navigation controller gets notified of an SSL
   // error while a navigation is pending.
   void set_ssl_error(bool error) { ssl_error_ = error; }
@@ -463,15 +451,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
   bool is_entry_created_by_ad() const { return is_entry_created_by_ad_; }
   void set_is_entry_created_by_ad(bool is_entry_created_by_ad) {
     is_entry_created_by_ad_ = is_entry_created_by_ad;
-  }
-
-  // Returns true if this entry might be skipped on back/forward navigation in
-  // the UI even if there has been a user activation, due to ad related actions
-  // (i.e., ads both created this entry and caused it to create another entry).
-  // The final determination of whether to skip it will be made in
-  // NavigationControllerImpl.
-  bool is_possibly_skippable_ad_entry() const {
-    return is_ad_entry_creator_ && is_entry_created_by_ad_;
   }
 
   BackForwardCacheMetrics* back_forward_cache_metrics() {
@@ -622,9 +601,6 @@ class CONTENT_EXPORT NavigationEntryImpl : public NavigationEntry {
   GURL base_url_for_data_url_;
 
 #if BUILDFLAG(IS_ANDROID)
-  // Used for passing really big data URLs from browser to renderers. Only used
-  // and persisted by Android WebView.
-  scoped_refptr<const base::RefCountedString> data_url_as_string_;
 #endif
 
   // Whether the entry, while loading, was created for a renderer-initiated

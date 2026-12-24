@@ -967,18 +967,6 @@ void CacheStorage::WriteIndexImpl(base::OnceCallback<void(bool)> callback) {
   cache_loader_->WriteIndex(*cache_index_, std::move(callback));
 }
 
-bool CacheStorage::InitiateScheduledIndexWriteForTest(
-    base::OnceCallback<void(bool)> callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (index_write_pending()) {
-    index_write_task_.Cancel();
-    WriteIndex(std::move(callback));
-    return true;
-  }
-  std::move(callback).Run(true /* success */);
-  return false;
-}
-
 void CacheStorage::CacheSizeUpdated(const CacheStorageCache* cache) {
   // Should not be called for doomed caches.
   DCHECK(!doomed_caches_.contains(const_cast<CacheStorageCache*>(cache)));
@@ -1023,19 +1011,6 @@ void CacheStorage::CacheUnreferenced(CacheStorageCache* cache) {
   CHECK(cache_map_it != cache_map_.end());
 
   cache_map_it->second.reset();
-}
-
-CacheStorageSchedulerId CacheStorage::StartAsyncOperationForTesting() {
-  auto id = scheduler_->CreateId();
-  scheduler_->ScheduleOperation(
-      id, CacheStorageSchedulerMode::kExclusive, CacheStorageSchedulerOp::kTest,
-      CacheStorageSchedulerPriority::kNormal, base::DoNothing());
-  return id;
-}
-
-void CacheStorage::CompleteAsyncOperationForTesting(
-    CacheStorageSchedulerId id) {
-  scheduler_->CompleteOperationAndRunNext(id);
 }
 
 // Init is run lazily so that it is called on the proper MessageLoop.

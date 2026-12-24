@@ -177,14 +177,6 @@ class CONTENT_EXPORT ServiceWorkerClient final
                   const std::optional<url::Origin>& top_frame_origin,
                   const blink::StorageKey& storage_key);
 
-  // TODO(crbug.com/336154571): For some tests that want UpdateUrls() after
-  // response commit. Investigate whether this can be removed and related
-  // condition checks can be turned to CHECK()s.
-  void UpdateUrlsAfterCommitResponseForTesting(
-      const GURL& url,
-      const std::optional<url::Origin>& top_frame_origin,
-      const blink::StorageKey& storage_key);
-
   // The storage key to be used for `UpdateUrls()`.
   // For other purposes, use `key()` instead.
   // `isolation_info_from_handle` is
@@ -304,14 +296,8 @@ class CONTENT_EXPORT ServiceWorkerClient final
 
   // Creates a navigational network URLLoaderFactory for window client. This
   // should be called before the navigation is committed.
-  enum class CreateNetworkURLLoaderFactoryType {
-    kNavigationPreload,
-    kRaceNetworkRequest,
-  };
   scoped_refptr<network::SharedURLLoaderFactory> CreateNetworkURLLoaderFactory(
-      CreateNetworkURLLoaderFactoryType type,
-      StoragePartitionImpl* storage_partition,
-      const network::ResourceRequest& resource_request);
+      StoragePartitionImpl* storage_partition);
 
   // For service worker clients.
   const std::string& client_uuid() const;
@@ -348,8 +334,6 @@ class CONTENT_EXPORT ServiceWorkerClient final
 
   bool navigation_commit_ended() const { return navigation_commit_ended_; }
 
-  void EnterBackForwardCacheForTesting() { is_in_back_forward_cache_ = true; }
-  void LeaveBackForwardCacheForTesting() { is_in_back_forward_cache_ = false; }
   bool is_in_back_forward_cache() const { return is_in_back_forward_cache_; }
 
   // For service worker clients. Returns the URL that is used for scope matching
@@ -390,11 +374,6 @@ class CONTENT_EXPORT ServiceWorkerClient final
   // Sets execution ready flag and runs execution ready callbacks.
   // https://html.spec.whatwg.org/multipage/webappapis.html#concept-environment-execution-ready-flag
   void SetExecutionReady();
-
-  // Sets test url loader factory. When set, |url_loader_factory| will be
-  // returned when CreateNetworkURLLoaderFactory is called.
-  void SetNetworkURLLoaderFactoryForTesting(
-      scoped_refptr<network::SharedURLLoaderFactory> url_loader_factory);
 
   bool is_initiated_by_prefetch() const { return is_initiated_by_prefetch_; }
 
@@ -576,11 +555,6 @@ class CONTENT_EXPORT ServiceWorkerClient final
   // If CountFeature() is called before |container_| gets ready, features are
   // kept here, and flushed in SetContainerReady().
   std::set<blink::mojom::WebFeature> buffered_used_features_;
-
-  // Test url loader factory used for testing. When set, it is returned from
-  // CreateNetworkURLLoaderFactory instead of a real one.
-  scoped_refptr<network::SharedURLLoaderFactory>
-      network_url_loader_factory_override_for_testing_;
 
   // For worker clients only ---------------------------------------------------
 

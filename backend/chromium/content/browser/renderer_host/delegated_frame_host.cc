@@ -14,7 +14,6 @@
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
 #include "base/metrics/histogram_macros.h"
-#include "base/observer_list.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
@@ -65,11 +64,6 @@ DelegatedFrameHost::DelegatedFrameHost(const viz::FrameSinkId& frame_sink_id,
       frame_evictor_(std::make_unique<viz::FrameEvictor>(this)) {
   CHECK(host_frame_sink_manager_);
   frame_evictor_->SetVisible(client_->DelegatedFrameHostIsVisible());
-
-  stale_content_layer_ =
-      std::make_unique<ui::Layer>(ui::LayerType::LAYER_SOLID_COLOR);
-  stale_content_layer_->SetVisible(false);
-  stale_content_layer_->SetColor(SK_ColorTRANSPARENT);
 }
 
 DelegatedFrameHost::~DelegatedFrameHost() {
@@ -81,22 +75,11 @@ DelegatedFrameHost::~DelegatedFrameHost() {
   }
 }
 
-void DelegatedFrameHost::AddObserverForTesting(Observer* observer) {
-  observers_.AddObserver(observer);
-}
-
-void DelegatedFrameHost::RemoveObserverForTesting(Observer* observer) {
-  observers_.RemoveObserver(observer);
-}
-
 void DelegatedFrameHost::WasShown(
     const viz::LocalSurfaceId& new_local_surface_id,
     const gfx::Size& new_dip_size,
     blink::mojom::RecordContentToVisibleTimeRequestPtr
         record_tab_switch_time_request) {
-  // Cancel any pending frame eviction and unpause it if paused.
-  SetFrameEvictionStateAndNotifyObservers(FrameEvictionState::kNotStarted);
-
   frame_evictor_->SetVisible(true);
   if (record_tab_switch_time_request && compositor_) {
     compositor_->RequestSuccessfulPresentationTimeForNextFrame(
@@ -109,12 +92,6 @@ void DelegatedFrameHost::WasShown(
   // TODO(fsamuel): Investigate if there is a better deadline to use here.
   EmbedSurface(new_local_surface_id, new_dip_size,
                cc::DeadlinePolicy::UseDefaultDeadline());
-
-  // Remove stale content that might be displayed.
-  if (stale_content_layer_->has_external_content()) {
-    stale_content_layer_->SetShowSolidColorContent();
-    stale_content_layer_->SetVisible(false);
-  }
 }
 
 void DelegatedFrameHost::RequestSuccessfulPresentationTimeForNextFrame(
@@ -176,18 +153,6 @@ void DelegatedFrameHost::CopyFromCompositingSurface(
           std::move(callback), std::move(keep_surface_alive)));
 }
 
-void DelegatedFrameHost::CopyFromCompositingSurfaceAsTexture(
-    const gfx::Rect& src_subrect,
-    const gfx::Size& output_size,
-    viz::CopyOutputRequest::CopyOutputRequestCallback callback) {
-  const viz::SurfaceId surface_id(frame_sink_id_, local_surface_id_);
-  CopyFromCompositingSurfaceInternal(
-      src_subrect, output_size, surface_id,
-      viz::CopyOutputRequest::ResultFormat::RGBA,
-      viz::CopyOutputRequest::ResultDestination::kSharedImage,
-      base::TimeDelta(), std::move(callback));
-}
-
 void DelegatedFrameHost::CopyFromCompositingSurfaceInternal(
     const gfx::Rect& src_subrect,
     const gfx::Size& output_size,
@@ -239,16 +204,6 @@ void DelegatedFrameHost::CopyFromCompositingSurfaceInternal(
   host_frame_sink_manager_->RequestCopyOfOutput(
       surface_id, std::move(request), /*capture_exact_surface_id=*/false,
       timeout);
-}
-
-void DelegatedFrameHost::SetFrameEvictionStateAndNotifyObservers(
-    FrameEvictionState frame_eviction_state) {
-  if (frame_eviction_state_ == frame_eviction_state)
-    return;
-
-  frame_eviction_state_ = frame_eviction_state;
-  for (auto& obs : observers_)
-    obs.OnFrameEvictionStateChanged(frame_eviction_state_);
 }
 
 bool DelegatedFrameHost::CanCopyFromCompositingSurface() const {
@@ -430,39 +385,11 @@ void DelegatedFrameHost::ResetFallbackToFirstNavigationSurface() {
 
 void DelegatedFrameHost::EvictDelegatedFrame(
     const std::vector<viz::SurfaceId>& surface_ids) {
-  // There is already an eviction request pending.
-  if (frame_eviction_state_ == FrameEvictionState::kPendingEvictionRequests) {
+  const bool had_saved_frame = HasSavedFrame();
+  ContinueDelegatedFrameEviction(surface_ids);
+  if (had_saved_frame) {
     frame_evictor_->OnSurfaceDiscarded();
-    return;
   }
-
-  if (!HasSavedFrame()) {
-    ContinueDelegatedFrameEviction(surface_ids);
-    return;
-  }
-
-  // Requests a copy of the compositing surface of the frame if one doesn't
-  // already exist. The copy (stale content) will be set on the surface until
-  // a new compositor frame is submitted. Setting a stale content prevents blank
-  // white screens from being displayed during various animations such as the
-  // CrOS overview mode.
-  if (client_->ShouldShowStaleContentOnEviction() &&
-      !stale_content_layer_->has_external_content()) {
-    SetFrameEvictionStateAndNotifyObservers(
-        FrameEvictionState::kPendingEvictionRequests);
-    auto callback =
-        base::BindOnce(&DelegatedFrameHost::DidCopyStaleContent, GetWeakPtr());
-
-    // NOTE: This will not return any texture on non CrOS platforms as hiding
-    // the window on non CrOS platform disables drawing all together.
-    CopyFromCompositingSurfaceAsTexture(
-        gfx::Rect(),
-        gfx::ScaleToRoundedSize(surface_dip_size_, kFrameContentCaptureQuality),
-        std::move(callback));
-  } else {
-    ContinueDelegatedFrameEviction(surface_ids);
-  }
-  frame_evictor_->OnSurfaceDiscarded();
 }
 
 viz::FrameEvictorClient::EvictIds
@@ -476,42 +403,6 @@ viz::SurfaceId DelegatedFrameHost::GetCurrentSurfaceId() const {
 
 viz::SurfaceId DelegatedFrameHost::GetPreNavigationSurfaceId() const {
   return viz::SurfaceId(frame_sink_id_, pre_navigation_local_surface_id_);
-}
-
-void DelegatedFrameHost::DidCopyStaleContent(
-    std::unique_ptr<viz::CopyOutputResult> result) {
-  // host may have become visible by the time the request to capture surface is
-  // completed.
-  if (frame_evictor_->visible() || result->IsEmpty())
-    return;
-
-  CHECK_EQ(result->format(), viz::CopyOutputResult::Format::RGBA);
-  CHECK_EQ(result->destination(),
-           viz::CopyOutputResult::Destination::kSharedImage);
-
-// TODO(crbug.com/1227661): Revert https://crrev.com/c/3222541 to re-enable this
-// CHECK on CrOS.
-  CHECK_NE(frame_eviction_state_, FrameEvictionState::kNotStarted);
-  SetFrameEvictionStateAndNotifyObservers(FrameEvictionState::kNotStarted);
-  ContinueDelegatedFrameEviction(
-      frame_evictor_->CollectSurfaceIdsForEviction());
-
-  auto transfer_resource = viz::TransferableResource::Make(
-      result->GetSharedImage(),
-      viz::TransferableResource::ResourceSource::kStaleContent,
-      gpu::SyncToken(), /*override=*/{.color_space = gfx::ColorSpace()});
-  viz::ReleaseCallback release_callback = result->TakeSharedImageOwnership();
-  CHECK(release_callback);
-
-  if (stale_content_layer_->parent() != client_->DelegatedFrameHostGetLayer())
-    client_->DelegatedFrameHostGetLayer()->Add(stale_content_layer_.get());
-
-// TODO(crbug.com/40812011): This DCHECK occasionally gets hit on Chrome OS.
-  CHECK(!stale_content_layer_->has_external_content());
-  stale_content_layer_->SetVisible(true);
-  stale_content_layer_->SetBounds(gfx::Rect(surface_dip_size_));
-  stale_content_layer_->SetTransferableResource(
-      transfer_resource, std::move(release_callback), surface_dip_size_);
 }
 
 void DelegatedFrameHost::ContinueDelegatedFrameEviction(
@@ -694,17 +585,6 @@ void DelegatedFrameHost::TakeFallbackContentFrom(DelegatedFrameHost* other) {
 
   client_->DelegatedFrameHostGetLayer()->SetOldestAcceptableFallback(
       desired_fallback);
-}
-
-viz::SurfaceId DelegatedFrameHost::GetFirstSurfaceIdAfterNavigationForTesting()
-    const {
-  return viz::SurfaceId(frame_sink_id_,
-                        first_local_surface_id_after_navigation_);
-}
-
-viz::SurfaceId DelegatedFrameHost::GetBFCacheFallbackSurfaceIdForTesting()
-    const {
-  return viz::SurfaceId(frame_sink_id_, bfcache_fallback_);
 }
 
 void DelegatedFrameHost::SetIsFrameSinkIdOwner(bool is_owner) {

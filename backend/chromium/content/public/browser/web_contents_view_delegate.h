@@ -29,7 +29,6 @@ namespace content {
 class NavigationHandle;
 class RenderFrameHost;
 class RenderWidgetHost;
-class WebDragDestDelegate;
 struct ContextMenuParams;
 struct DropData;
 
@@ -49,9 +48,6 @@ class CONTENT_EXPORT WebContentsViewDelegate {
   // WebContents is not in any window.
   virtual gfx::NativeWindow GetNativeWindow();
 
-  // Returns a delegate to process drags not handled by content.
-  virtual WebDragDestDelegate* GetDragDestDelegate();
-
   // Shows a context menu.
   //
   // The `render_frame_host` represents the frame that requests the context menu
@@ -59,17 +55,6 @@ class CONTENT_EXPORT WebContentsViewDelegate {
   // see https://crbug.com/1257907#c14).
   virtual void ShowContextMenu(RenderFrameHost& render_frame_host,
                                const ContextMenuParams& params);
-
-  // Dismiss the context menu if one exists.
-  virtual void DismissContextMenu();
-
-  // Tests can use ExecuteCommandForTesting to simulate executing a context menu
-  // item (after first opening the context menu using the ShowContextMenu
-  // method).
-  virtual void ExecuteCommandForTesting(int command_id, int event_flags);
-
-  // Returns true if a context menu is currently being shown.
-  virtual bool IsContextMenuShowingForTesting();
 
   // Store the current focused view and start tracking it.
   virtual void StoreFocus();
@@ -105,13 +90,6 @@ class CONTENT_EXPORT WebContentsViewDelegate {
   virtual void OnPerformingDrop(const DropData& drop_data,
                                 DropCompletionCallback callback);
 
-  // Notifies the delegate that the drag operation has ended.
-  virtual void WebContentsDragEnded();
-
-#if BUILDFLAG(IS_ANDROID)
-  virtual bool ShouldShowBlurTransitionAnimation(
-      NavigationHandle* navigation_handle);
-#endif
 };
 
 }  // namespace content

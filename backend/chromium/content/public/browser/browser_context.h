@@ -19,7 +19,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/supports_user_data.h"
 #include "content/common/content_export.h"
-#include "content/public/browser/k_anonymity_service_delegate.h"
 #include "content/public/browser/zoom_level_delegate.h"
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "net/http/http_request_headers.h"
@@ -154,25 +153,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   // StoragePartitions.
   size_t GetLoadedStoragePartitionCount();
 
-  // Starts an asynchronous best-effort attempt to delete all on-disk storage
-  // related to |partition_domain| and synchronously invokes |done_callback|
-  // once all deletable on-disk storage is deleted. |on_gc_required| will be
-  // invoked if |partition_domain| corresponds to any StoragePartitions that
-  // are loaded and can't safely be deleted. In this case the caller should
-  // attempt to delete the StoragePartition again at next browser launch.
-  void AsyncObliterateStoragePartition(const std::string& partition_domain,
-                                       base::OnceClosure on_gc_required,
-                                       base::OnceClosure done_callback);
-
-  // Examines all on-disk StoragePartitions and removes any entries that are
-  // not loaded or listed in `active_paths`.
-  //
-  // The `done` closure is executed on the calling thread when garbage
-  // collection is complete.
-  void GarbageCollectStoragePartitions(
-      std::unordered_set<base::FilePath> active_paths,
-      base::OnceClosure done);
-
   StoragePartition* GetDefaultStoragePartition();
 
   using BlobCallback = base::OnceCallback<void(std::unique_ptr<BlobHandle>)>;
@@ -200,17 +180,6 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
       const std::string& uuid);
 
   void NotifyWillBeDestroyed();
-
-  // Ensures that the corresponding ResourceContext is initialized. Normally the
-  // BrowserContext initializs the corresponding getters when its objects are
-  // created, but if the embedder wants to pass the ResourceContext to another
-  // thread before they use BrowserContext, they should call this to make sure
-  // that the ResourceContext is ready.
-  void EnsureResourceContextInitialized();
-
-  // Tells the HTML5 objects on this context to persist their session state
-  // across the next restart.
-  void SaveSessionState();
 
   void SetDownloadManagerForTesting(
       std::unique_ptr<DownloadManager> download_manager);
@@ -369,21 +338,12 @@ class CONTENT_EXPORT BrowserContext : public base::SupportsUserData {
   virtual FederatedIdentityPermissionContextDelegate*
   GetFederatedIdentityPermissionContext() = 0;
 
-  // Gets the KAnonymityServiceDelegate if supported. Returns nullptr if
-  // unavailable.
-  virtual KAnonymityServiceDelegate* GetKAnonymityServiceDelegate();
-
   // Takes the ProtoDatabaseProvider, if any, for the default storage partition.
   // Embedders may choose to create a ProtoDatabaseProvider early, so this
   // provides a way to reuse it.
   virtual std::unique_ptr<leveldb_proto::ProtoDatabaseProvider>
   TakeDefaultProtoDatabaseProvider();
 
-#if BUILDFLAG(IS_ANDROID)
-  // Returns extra request headers to be set when navigation happens for `url`.
-  // This function is designed for the headers provided by WebView.loadUrl().
-  virtual std::string GetExtraHeadersForUrl(const GURL& url);
-#endif  // BUILDFLAG(IS_ANDROID)
 
  private:
   // Please don't add more fields to BrowserContext.

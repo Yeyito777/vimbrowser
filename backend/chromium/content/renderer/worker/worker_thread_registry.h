@@ -30,26 +30,8 @@ class CONTENT_EXPORT WorkerThreadRegistry {
   void DidStartCurrentWorkerThread();
   void WillStopCurrentWorkerThread();
 
-  // Always returns a non-null task runner regardless of whether the
-  // corresponding worker thread is gone or not. If the thread is already gone
-  // the tasks posted onto the task runner will be silently discarded.
-  base::SequencedTaskRunner* GetTaskRunnerFor(int worker_id);
-
  private:
-  friend class WorkerThread;
-  friend class WorkerThreadRegistryTest;
-
-  bool PostTask(int id, base::OnceClosure task);
-
   ~WorkerThreadRegistry();
-
-  // It is possible for an IPC message to arrive for a worker thread that has
-  // already gone away. In such cases, it is still necessary to provide a
-  // task-runner for that particular thread, because otherwise the message will
-  // end up being handled as per usual in the main-thread, causing incorrect
-  // results. |task_runner_for_dead_worker_| is used to handle such messages,
-  // which silently discards all the tasks it receives.
-  scoped_refptr<base::SequencedTaskRunner> task_runner_for_dead_worker_;
 
   std::map<int /* worker_thread_id */, base::SequencedTaskRunner*>
       task_runner_map_;

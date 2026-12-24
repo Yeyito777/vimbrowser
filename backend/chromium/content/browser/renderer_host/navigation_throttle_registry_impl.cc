@@ -18,7 +18,6 @@
 #include "content/browser/renderer_host/back_forward_cache_subframe_navigation_throttle.h"
 #include "content/browser/renderer_host/blocked_scheme_navigation_throttle.h"
 #include "content/browser/renderer_host/http_error_navigation_throttle.h"
-#include "content/browser/renderer_host/isolated_web_app_throttle.h"
 #include "content/browser/renderer_host/mixed_content_navigation_throttle.h"
 #include "content/browser/renderer_host/navigation_request.h"
 #include "content/browser/renderer_host/navigation_throttle_runner.h"
@@ -78,9 +77,6 @@ void NavigationThrottleRegistryImpl::RegisterNavigationThrottles() {
   // Delay response processing for certain prefetch responses where it might
   // otherwise reveal information about cross-site state.
   ContaminationDelayNavigationThrottle::MaybeCreateAndAdd(*this);
-
-  // Prevent navigations to/from Isolated Web Apps.
-  IsolatedWebAppThrottle::MaybeCreateAndAdd(*this);
 
   devtools_instrumentation::CreateAndAddNavigationThrottles(*this);
 
@@ -160,9 +156,6 @@ void NavigationThrottleRegistryImpl::ProcessNavigationEvent(
     // and its owning this instance. Return immediately.
     return;
   }
-  if (!deferring_throttles_.empty() && first_deferral_callback_for_testing_) {
-    std::move(first_deferral_callback_for_testing_).Run();  // IN-TEST
-  }
 }
 
 void NavigationThrottleRegistryImpl::ResumeProcessingNavigationEvent(
@@ -201,12 +194,6 @@ NavigationThrottleRegistryImpl::GetDeferringThrottles() const {
   return deferring_throttles_;
 }
 
-void NavigationThrottleRegistryImpl::SetFirstDeferralCallbackForTesting(
-    base::OnceClosure callback) {
-  CHECK(deferring_throttles_.empty());
-  first_deferral_callback_for_testing_ = std::move(callback);
-}
-
 NavigationHandle& NavigationThrottleRegistryImpl::GetNavigationHandle() {
   return *navigation_request_;
 }
@@ -222,19 +209,6 @@ void NavigationThrottleRegistryImpl::AddThrottle(
   } else {
     throttles_.push_back(std::move(navigation_throttle));
   }
-}
-
-bool NavigationThrottleRegistryImpl::HasThrottle(const std::string& name) {
-  return std::ranges::find_if(throttles_, [name](const auto& throttle) {
-           return throttle->GetNameForLogging() == name;
-         }) != throttles_.end();
-}
-
-bool NavigationThrottleRegistryImpl::EraseThrottleForTesting(
-    const std::string& name) {
-  return std::erase_if(throttles_, [name](const auto& throttle) {
-    return throttle->GetNameForLogging() == name;
-  });
 }
 
 bool NavigationThrottleRegistryImpl::IsHTTPOrHTTPS() {
@@ -259,12 +233,6 @@ void NavigationThrottleRegistryImpl::OnEventProcessed(
 std::vector<std::unique_ptr<NavigationThrottle>>&
 NavigationThrottleRegistryImpl::GetThrottles() {
   return throttles_;
-}
-
-NavigationThrottle& NavigationThrottleRegistryImpl::GetThrottleAtIndex(
-    size_t index) {
-  CHECK_LT(index, throttles_.size());
-  return *throttles_[index];
 }
 
 }  // namespace content

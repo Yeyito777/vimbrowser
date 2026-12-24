@@ -11,12 +11,6 @@
 
 namespace content {
 
-#if BUILDFLAG(IS_MAC)
-// App shims run outside Content's child-process registry. A connected shim
-// can contribute local deltas when the user requests child histograms.
-CONTENT_EXPORT base::CallbackListSubscription RegisterAppShimHistogramFetcher(
-    base::RepeatingClosure fetch);
-#endif
 
 }  // namespace content
 

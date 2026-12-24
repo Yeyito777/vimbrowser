@@ -58,7 +58,6 @@ class CONTENT_EXPORT DragDownloadFile : public ui::DownloadFileProvider {
   enum State {INITIALIZED, STARTED, SUCCESS, FAILURE};
 
   void DownloadCompleted(bool is_successful);
-  void CheckThread();
 
   base::FilePath file_path_;
   base::File file_;

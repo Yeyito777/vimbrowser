@@ -13,10 +13,6 @@ base::TimeDelta PrefetchTimeoutDuration() {
   return base::Milliseconds(10 * 1000);
 }
 
-size_t PrefetchMainframeBodyLengthLimit() {
-  return 1024 * 5 * 1024;
-}
-
 bool PrefetchStartsSpareRenderer() {
   return true;
 }

@@ -38,10 +38,6 @@ class DevicePostureProviderImpl final
   CONTENT_EXPORT void DisableDevicePostureOverrideForEmulation() override;
 
  private:
-  // DevicePostureClient implementation.
-  void OnDevicePostureChanged(
-      const blink::mojom::DevicePostureType& posture) override;
-
   // DevicePostureProvider implementation.
   void AddListenerAndGetCurrentPosture(
       mojo::PendingRemote<blink::mojom::DevicePostureClient> client,
