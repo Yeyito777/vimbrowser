@@ -29,12 +29,9 @@ class RTC_EXPORT VideoCaptureFactory {
   // deviceUniqueIdUTF8 - name of the device.
   //                      Available names can be found by using GetDeviceName
   static scoped_refptr<VideoCaptureModule> Create(
-      const char* deviceUniqueIdUTF8);
-  static scoped_refptr<VideoCaptureModule> Create(
       VideoCaptureOptions* options,
       const char* deviceUniqueIdUTF8);
 
-  static VideoCaptureModule::DeviceInfo* CreateDeviceInfo();
   static VideoCaptureModule::DeviceInfo* CreateDeviceInfo(
       VideoCaptureOptions* options);
 
