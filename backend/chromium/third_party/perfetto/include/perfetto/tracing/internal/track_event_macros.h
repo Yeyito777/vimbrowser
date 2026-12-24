@@ -41,6 +41,16 @@
 #endif
 #endif
 
+// Every trace point reads the category states. Unless they are shared between
+// libraries, tell the compiler that they are in this one, so that it does not
+// look up their address first.
+#if defined(COMPONENT_BUILD)
+#define PERFETTO_INTERNAL_CATEGORY_STATE_VISIBILITY
+#else
+#define PERFETTO_INTERNAL_CATEGORY_STATE_VISIBILITY \
+  __attribute__((visibility("hidden")))
+#endif
+
 // Defines data structures for backing a category registry.
 //
 // Each category has one enabled/disabled bit per possible data source instance.
@@ -57,7 +67,8 @@
   inline constexpr size_t kCategoryCount =                                    \
       sizeof(kCategories) / sizeof(kCategories[0]);                           \
   /* The per-instance enable/disable state per category */                    \
-  attrs extern std::atomic<uint8_t> g_category_state_storage[kCategoryCount]; \
+  attrs extern PERFETTO_INTERNAL_CATEGORY_STATE_VISIBILITY                    \
+      std::atomic<uint8_t> g_category_state_storage[kCategoryCount];          \
   /* The category registry which mediates access to the above structures. */  \
   /* The registry is used for two purposes: */                                \
   /**/                                                                        \
@@ -154,16 +165,24 @@
                 ##__VA_ARGS__);                                                \
           });                                                                  \
     } else {                                                                   \
-      tns::TrackEvent::CallIfCategoryEnabled(                                  \
-          PERFETTO_UID(kCatIndex_ADD_TO_PERFETTO_DEFINE_CATEGORIES_IF_FAILS_), \
-          [&](uint32_t instances) PERFETTO_NO_THREAD_SAFETY_ANALYSIS {         \
-            tns::TrackEvent::method(                                           \
-                instances,                                                     \
-                PERFETTO_UID(                                                  \
-                    kCatIndex_ADD_TO_PERFETTO_DEFINE_CATEGORIES_IF_FAILS_),    \
-                ::perfetto::internal::DecayEventNameType(name),                \
-                ##__VA_ARGS__);                                                \
-          });                                                                  \
+      /* Read the state before anything is built for the event: a disabled */  \
+      /* trace point costs one load and one branch. */                         \
+      if (const uint32_t PERFETTO_UID(instances) =                             \
+              ::PERFETTO_TRACK_EVENT_NAMESPACE::internal::                     \
+                  g_category_state_storage[PERFETTO_UID(                       \
+                      kCatIndex_ADD_TO_PERFETTO_DEFINE_CATEGORIES_IF_FAILS_)]  \
+                      .load(std::memory_order_relaxed);                        \
+          PERFETTO_UNLIKELY(PERFETTO_UID(instances))) {                        \
+        [&]() __attribute__((always_inline))                                   \
+        PERFETTO_NO_THREAD_SAFETY_ANALYSIS {                                   \
+          tns::TrackEvent::method(                                             \
+              PERFETTO_UID(instances),                                         \
+              PERFETTO_UID(                                                    \
+                  kCatIndex_ADD_TO_PERFETTO_DEFINE_CATEGORIES_IF_FAILS_),      \
+              ::perfetto::internal::DecayEventNameType(name),                  \
+              ##__VA_ARGS__);                                                  \
+        }();                                                                   \
+      }                                                                        \
     }                                                                          \
   } while (false)
 
