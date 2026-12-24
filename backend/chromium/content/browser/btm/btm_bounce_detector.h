@@ -33,7 +33,6 @@
 #include "content/public/browser/shared_worker_service.h"
 #include "content/public/browser/web_contents_observer.h"
 #include "content/public/browser/web_contents_user_data.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/gurl.h"
 
 namespace base {
@@ -78,8 +77,7 @@ class ClientBounceDetectionState {
 // Either the URL navigated away from (starting a new chain), or the client-side
 // redirect connecting the navigation to the currently-committed chain.
 // TODO: crbug.com/324573484 - rename to remove association with DIPS.
-using BtmNavigationStart =
-    std::variant<std::pair<GURL, ukm::SourceId>, BtmRedirectPtr>;
+using BtmNavigationStart = std::variant<GURL, BtmRedirectPtr>;
 
 // In case of a client-side redirect loop, we need to impose a limit on the
 // stored redirect chain to avoid boundless memory use. Past this limit,
@@ -101,7 +99,6 @@ class CONTENT_EXPORT BtmRedirectContext {
                      BtmIssueHandler issue_handler,
                      Btm3PcSettingsCallback are_3pcs_generally_enabled_callback,
                      const GURL& initial_url,
-                     ukm::SourceId initial_source_id,
                      size_t redirect_prefix_count);
   ~BtmRedirectContext();
 
@@ -117,17 +114,14 @@ class CONTENT_EXPORT BtmRedirectContext {
   void AppendCommitted(BtmNavigationStart navigation_start,
                        std::vector<BtmRedirectPtr> server_redirects,
                        const GURL& final_url,
-                       ukm::SourceId final_source_id,
                        bool current_page_has_interaction);
 
   // Terminates the in-progress redirect chain, ending it with `final_url`, and
   // passing it to the `BtmRedirectChainHandler` iff the chain is valid. It
-  // also starts a fresh redirect chain with `final_url` and `final_source_id`
+  // also starts a fresh redirect chain with `final_url`
   // whilst clearing the state of the terminated chain. NOTE: A chain is valid
   // if it has a non-empty `initial_url_`.
-  void EndChain(GURL final_url,
-                ukm::SourceId final_source_id,
-                bool current_page_has_interaction);
+  void EndChain(GURL final_url, bool current_page_has_interaction);
 
   // Reports a BTM issue to the inspector (e.g., DevTools).
   void ReportIssue(const GURL& final_url);
@@ -179,7 +173,6 @@ class CONTENT_EXPORT BtmRedirectContext {
   // Represents the start of a chain and also indicates the presence of a valid
   // chain.
   GURL initial_url_;
-  ukm::SourceId initial_source_id_;
   // Whether the initial_url_ had a user activation or web authentication
   // interaction while loaded.
   bool initial_url_had_interaction_;
@@ -203,7 +196,6 @@ class CONTENT_EXPORT BtmBounceDetectorDelegate {
  public:
   virtual ~BtmBounceDetectorDelegate();
   virtual GURL GetLastCommittedURL() const = 0;
-  virtual ukm::SourceId GetLastCommittedSourceId() const = 0;
   virtual void HandleRedirectChain(std::vector<BtmRedirectPtr> redirects,
                                    BtmRedirectChainPtr chain) = 0;
   // Report `sites` as redirectors to the inspector (e.g., DevTools).
@@ -228,11 +220,10 @@ class CONTENT_EXPORT ServerBounceDetectionState
   };
 
   // A BtmRedirectPtr if the navigation started with a client redirect; a
-  // UrlAndSourceId otherwise.
+  // GURL otherwise.
   BtmNavigationStart navigation_start;
   CookieAccessFilter filter;
   std::vector<ServerRedirectData> server_redirects;
-  std::vector<ukm::SourceId> server_redirect_source_ids;
   base::TimeTicks last_server_redirect;
 
  private:
@@ -253,7 +244,6 @@ class CONTENT_EXPORT BtmNavigationHandle {
 
   // See NavigationHandle for an explanation of these methods:
   const GURL& GetURL() const { return GetRedirectChain().back(); }
-  virtual ukm::SourceId GetNextPageUkmSourceId() = 0;
   virtual const GURL& GetPreviousPrimaryMainFrameURL() const = 0;
   virtual bool HasCommitted() const = 0;
   virtual const std::vector<GURL>& GetRedirectChain() const = 0;
@@ -270,11 +260,6 @@ class CONTENT_EXPORT BtmNavigationHandle {
   //  unspecified or opaque.
   virtual const GURL GetInitiator() const = 0;
 
-  // Get a SourceId of type REDIRECT_ID for the index'th URL in the redirect
-  // chain.
-  ukm::SourceId GetRedirectSourceId(size_t index);
-  // Create a ukm::SourceId of type REDIRECT_ID for the given redirector URL.
-  ukm::SourceId MakeRedirectSourceId(const GURL& url) const;
   // Calls ServerBounceDetectionState::GetOrCreateForNavigationHandle(). We
   // declare this instead of making BtmNavigationHandle a subclass of
   // SupportsUserData, because ServerBounceDetectionState inherits from
@@ -441,7 +426,6 @@ class CONTENT_EXPORT RedirectChainDetector
 
   // BtmBounceDetectorDelegate overrides:
   GURL GetLastCommittedURL() const override;
-  ukm::SourceId GetLastCommittedSourceId() const override;
   void HandleRedirectChain(std::vector<BtmRedirectPtr> redirects,
                            BtmRedirectChainPtr chain) override;
   void ReportRedirectors(std::set<std::string> sites) override;

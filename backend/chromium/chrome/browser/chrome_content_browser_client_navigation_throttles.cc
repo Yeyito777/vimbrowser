@@ -20,7 +20,6 @@
 #include "chrome/browser/ssl/chrome_security_blocking_page_factory.h"
 #include "chrome/browser/ssl/https_defaulted_callbacks.h"
 #include "chrome/browser/ssl/https_upgrades_navigation_throttle.h"
-#include "chrome/browser/ui/blocked_content/tab_under_navigation_throttle.h"
 #include "chrome/browser/ui/login/login_navigation_throttle.h"
 #include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_switches.h"
@@ -165,8 +164,6 @@ void CreateAndAddChromeThrottlesForNavigation(
 #if BUILDFLAG(ENABLE_PDF)
   registry.AddThrottle(std::make_unique<pdf::PdfNavigationThrottle>(registry));
 #endif  // BUILDFLAG(ENABLE_PDF)
-
-  TabUnderNavigationThrottle::MaybeCreateAndAdd(registry);
 
   content::BrowserContext* context =
       handle.GetWebContents()->GetBrowserContext();

@@ -9,7 +9,6 @@
 
 #include "components/download/public/common/download_source.h"
 #include "components/download/public/common/download_url_parameters.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 
 namespace download {
 
@@ -23,8 +22,7 @@ struct DownloadEntry {
       const std::string& request_origin,
       DownloadSource download_source,
       bool fetch_error_body,
-      const DownloadUrlParameters::RequestHeadersType& request_headers,
-      int64_t ukm_id);
+      const DownloadUrlParameters::RequestHeadersType& request_headers);
   ~DownloadEntry();
 
   friend bool operator==(const DownloadEntry&, const DownloadEntry&) = default;
@@ -37,10 +35,6 @@ struct DownloadEntry {
 
   // The source that triggered the download.
   DownloadSource download_source = DownloadSource::UNKNOWN;
-
-  // Unique ID that tracks the download UKM entry, where 0 means the
-  // download_id is not yet initialized.
-  uint64_t ukm_download_id = 0;
 
   // Count for how many (extra) bytes were used (including resumption).
   int64_t bytes_wasted = 0;

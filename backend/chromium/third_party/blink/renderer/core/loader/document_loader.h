@@ -40,7 +40,6 @@
 #include "mojo/public/cpp/base/big_buffer.h"
 #include "mojo/public/cpp/bindings/shared_remote.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "third_party/blink/public/common/fenced_frame/redacted_fenced_frame_config.h"
 #include "third_party/blink/public/common/frame/view_transition_state.h"
@@ -744,7 +743,6 @@ class CORE_EXPORT DocumentLoader : public GarbageCollected<DocumentLoader>,
   mojom::blink::ResourceTimingInfoPtr resource_timing_info_for_parent_;
   WebScopedVirtualTimePauser virtual_time_pauser_;
   Member<PrefetchedSignedExchangeManager> prefetched_signed_exchange_manager_;
-  ukm::SourceId ukm_source_id_;
 
   const base::TickClock* clock_;
 

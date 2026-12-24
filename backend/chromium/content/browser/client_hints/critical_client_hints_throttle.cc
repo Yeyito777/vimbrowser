@@ -17,7 +17,6 @@
 #include "content/public/common/content_client.h"
 #include "net/http/http_request_headers.h"
 #include "net/http/http_util.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/client_hints.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/mojom/parsed_headers.mojom-forward.h"

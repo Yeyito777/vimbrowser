@@ -21,7 +21,6 @@
 #include "content/public/browser/content_browser_client.h"
 #include "content/public/browser/frame_tree_node_id.h"
 #include "content/public/browser/service_worker_client_info.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/cross_origin_embedder_policy.mojom-forward.h"
 #include "services/network/public/mojom/document_isolation_policy.mojom-forward.h"
 #include "third_party/blink/public/common/storage_key/storage_key.h"
@@ -164,8 +163,7 @@ class CONTENT_EXPORT ServiceWorkerClient final
       mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
           coep_reporter,
       mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
-          dip_reporter,
-      ukm::SourceId ukm_source_id);
+          dip_reporter);
 
   // For service worker window clients. Called after the navigation commits to a
   // RenderFrameHost. At this point, the previous ServiceWorkerContainerHost

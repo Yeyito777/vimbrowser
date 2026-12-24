@@ -1102,24 +1102,12 @@ void RenderFrameHostManager::UnloadOldFrame(
   old_render_frame_host->ResetOwnedNavigationRequests(
       NavigationDiscardReason::kCommittedNavigation);
 
-  NavigationEntryImpl* last_committed_entry =
-      GetNavigationController().GetLastCommittedEntry();
   BackForwardCacheMetrics* old_page_back_forward_cache_metrics =
       !old_render_frame_host->GetParentOrOuterDocument()
-          ? last_committed_entry->back_forward_cache_metrics()
+          ? GetNavigationController()
+                .GetLastCommittedEntry()
+                ->back_forward_cache_metrics()
           : nullptr;
-
-  // Record the metrics about the state of the old main frame at the moment when
-  // we navigate away from it as it matters for whether the page is eligible for
-  // being put into back-forward cache.
-  //
-  // This covers the cross-process navigation case and the same-process case is
-  // handled in RenderFrameHostImpl::CommitNavigation, so the subframe state
-  // can be captured before the frame navigates away.
-  if (old_page_back_forward_cache_metrics) {
-    old_page_back_forward_cache_metrics->RecordFeatureUsage(
-        old_render_frame_host.get());
-  }
 
   // BackForwardCache:
   //

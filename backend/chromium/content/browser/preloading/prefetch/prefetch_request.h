@@ -16,7 +16,6 @@
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/preloading.h"
 #include "net/http/http_no_vary_search_data.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/origin.h"
 
@@ -55,7 +54,6 @@ class CONTENT_EXPORT PrefetchRendererInitiatorInfo final {
       const {
     return devtools_navigation_token_;
   }
-  ukm::SourceId ukm_source_id() const { return ukm_source_id_; }
 
  private:
   // The RenderFrameHostId/PrefetchDocumentManager of the Document that
@@ -66,8 +64,6 @@ class CONTENT_EXPORT PrefetchRendererInitiatorInfo final {
 
   // A DevTools token used to identify initiator document.
   std::optional<base::UnguessableToken> devtools_navigation_token_;
-
-  ukm::SourceId ukm_source_id_;
 };
 
 // `PrefetchRequest` represents request parameters to `PrefetchService` to

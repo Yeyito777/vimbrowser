@@ -198,7 +198,6 @@ blink_platform_sources("loader") {
     "//components/link_header_util",
     "//components/persistent_cache",
     "//net",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/network/public/cpp",
     "//services/network/public/mojom:mojom_blink",
     "//third_party/blink/public/common:buildflags",

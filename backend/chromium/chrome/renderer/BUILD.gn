@@ -144,8 +144,6 @@ static_library("renderer") {
     "//mojo/public/cpp/bindings",
     "//net",
     "//pdf:buildflags",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/service_manager/public/cpp",
     "//skia",
     "//storage/common",

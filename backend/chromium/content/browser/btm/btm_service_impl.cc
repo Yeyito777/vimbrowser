@@ -47,9 +47,6 @@
 #include "net/cookies/cookie_partition_key.h"
 #include "net/cookies/cookie_partition_key_collection.h"
 #include "net/cookies/cookie_setting_override.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/clear_data_filter.mojom.h"
 #include "url/origin.h"
 
@@ -110,34 +107,9 @@ void RecordRedirectMetrics(const BtmRedirect& redirect,
                            const BtmRedirectChain& chain) {
   DCHECK(redirect.site_had_user_activation.has_value());
   DCHECK(redirect.site_had_webauthn_assertion.has_value());
-  DCHECK(redirect.chain_id.has_value());
-  DCHECK(redirect.chain_index.has_value());
-  DCHECK_LT(redirect.chain_index.value(), chain.length);
 
   bool initial_site_same = (redirect.site == chain.initial_site);
   bool final_site_same = (redirect.site == chain.final_site);
-
-  if (!chain.are_3pcs_generally_enabled) {
-    ukm::builders::BTM_Redirect(redirect.redirector_source_id)
-        .SetSiteHadUserActivation(redirect.site_had_user_activation.value())
-        .SetSiteHadWebAuthnAssertion(
-            redirect.site_had_webauthn_assertion.value())
-        .SetRedirectType(static_cast<int64_t>(redirect.redirect_type))
-        .SetCookieAccessType(static_cast<int64_t>(redirect.access_type))
-        .SetRedirectAndInitialSiteSame(initial_site_same)
-        .SetRedirectAndFinalSiteSame(final_site_same)
-        .SetInitialAndFinalSitesSame(chain.initial_and_final_sites_same)
-        .SetRedirectChainIndex(redirect.chain_index.value())
-        .SetRedirectChainLength(chain.length)
-        .SetIsPartialRedirectChain(chain.is_partial_chain)
-        .SetClientBounceDelay(
-            BucketizeBtmBounceDelay(redirect.client_bounce_delay))
-        .SetHasStickyActivation(redirect.has_sticky_activation)
-        .SetWebAuthnAssertionRequestSucceeded(
-            redirect.web_authn_assertion_request_succeeded)
-        .SetChainId(redirect.chain_id.value())
-        .Record(ukm::UkmRecorder::Get());
-  }
 
   // Don't record UMA metrics for same-site redirects.
   if (initial_site_same || final_site_same) {
@@ -406,22 +378,6 @@ void BtmServiceImpl::HandleRedirectChain(
     return;
   }
 
-  if (!chain->are_3pcs_generally_enabled &&
-      chain->initial_source_id != ukm::kInvalidSourceId) {
-    ukm::builders::BTM_ChainBegin(chain->initial_source_id)
-        .SetChainId(chain->chain_id)
-        .SetInitialAndFinalSitesSame(chain->initial_and_final_sites_same)
-        .Record(ukm::UkmRecorder::Get());
-  }
-
-  if (!chain->are_3pcs_generally_enabled &&
-      chain->final_source_id != ukm::kInvalidSourceId) {
-    ukm::builders::BTM_ChainEnd(chain->final_source_id)
-        .SetChainId(chain->chain_id)
-        .SetInitialAndFinalSitesSame(chain->initial_and_final_sites_same)
-        .Record(ukm::UkmRecorder::Get());
-  }
-
   std::set<std::string> redirect_sites;
   for (const auto& redirect : redirects) {
     redirect_sites.insert(GetSiteForBtm(redirect->redirector_url));
@@ -452,16 +408,6 @@ void BtmServiceImpl::HandleRedirects(
     DCHECK(!redirect.site_had_webauthn_assertion.has_value());
     redirect.site_had_webauthn_assertion =
         sites_with_webauthn_assertion.contains(redirect.site);
-    DCHECK(!redirect.chain_id.has_value());
-    redirect.chain_id = chain->chain_id;
-    // If the chain was too long, some redirects may have been trimmed already,
-    // which would make `index` not the "true" index of the redirect in the
-    // whole chain. `chain->length` is accurate though. `chain->length -
-    // redirects.size()` is then the number of trimmed redirects; so add that to
-    // `index` to get the "true" index to report in our metrics.
-    DCHECK(!redirect.chain_index.has_value());
-    redirect.chain_index = chain->length - redirects.size() + index;
-
     RecordRedirectMetrics(redirect, *chain);
 
     bool initial_site_same = (redirect.site == chain->initial_site);

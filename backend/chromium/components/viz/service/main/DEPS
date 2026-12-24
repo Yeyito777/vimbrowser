@@ -12,7 +12,6 @@ include_rules = [
   "+gpu/ipc/service",
   "+media/gpu",
   "+mojo/public/cpp",
-  "+services/metrics/public",
   "+services/network/public/mojom",
   "+services/service_manager/public/cpp",
   "+services/viz/privileged/mojom",

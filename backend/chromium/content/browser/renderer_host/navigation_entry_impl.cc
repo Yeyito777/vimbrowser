@@ -32,7 +32,6 @@
 #include "content/public/common/content_constants.h"
 #include "content/public/common/url_constants.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/mojom/fetch_api.mojom.h"
 #include "third_party/blink/public/common/navigation/navigation_params.h"
 #include "third_party/blink/public/common/page_state/page_state_serialization.h"
@@ -1007,7 +1006,7 @@ NavigationEntryImpl::ConstructCommitNavigationParams(
           base::UnguessableToken::Create(),
           std::vector<blink::mojom::PrefetchedSignedExchangeInfoPtr>(),
           false /* is_browser_initiated */, false /*has_ua_visual_transition*/,
-          ukm::kInvalidSourceId /* document_ukm_source_id */, frame_policy,
+          frame_policy,
           std::vector<std::string>() /* force_enabled_origin_trials */,
           blink::mojom::AgentClusterKey::NewSiteKey(GURL()),
           std::vector<

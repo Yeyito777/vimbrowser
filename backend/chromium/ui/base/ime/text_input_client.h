@@ -18,7 +18,6 @@
 #include "base/i18n/rtl.h"
 #include "base/memory/weak_ptr.h"
 #include "build/build_config.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "ui/base/ime/composition_text.h"
 #include "ui/base/ime/ime_key_event_dispatcher.h"
 #include "ui/base/ime/text_input_mode.h"
@@ -237,10 +236,6 @@ class COMPONENT_EXPORT(UI_BASE_IME) TextInputClient {
   // TextInputClient). The edit command will take into account any OS-specific,
   // or user-specified, keybindings that may be set up.
   virtual void SetTextEditCommandForNextKeyEvent(TextEditCommand command) = 0;
-
-  // Returns a UKM source for identifying the input client (e.g. for web input
-  // clients, the source represents the URL of the page).
-  virtual ukm::SourceId GetClientSourceForMetrics() const = 0;
 
   // Returns whether text entered into this text client should be used to
   // improve typing suggestions for the user. This should return false for text

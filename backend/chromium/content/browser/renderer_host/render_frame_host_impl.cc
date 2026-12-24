@@ -222,8 +222,6 @@
 #include "net/cert/cert_status_flags.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/net_buildflags.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cors/origin_access_list.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
@@ -999,85 +997,6 @@ void RecordIsProcessBackgrounded(const char* timing_string,
       process_priority == base::Process::Priority::kBestEffort);
 }
 
-// These are directly cast to UKM enums of the same name and logged,
-// be sure not to change ordering or delete lines.
-enum class WindowProxyFrameContext {
-  kTopFrame,
-  kSubFrameSameSite,
-  kSubFrameCrossSite,
-};
-
-WindowProxyFrameContext GetWindowProxyFrameContext(RenderFrameHostImpl* frame) {
-  if (frame == frame->GetOutermostMainFrame()) {
-    return WindowProxyFrameContext::kTopFrame;
-  } else if (frame->GetStorageKey() ==
-             frame->GetOutermostMainFrame()->GetStorageKey()) {
-    return WindowProxyFrameContext::kSubFrameSameSite;
-  } else {
-    return WindowProxyFrameContext::kSubFrameCrossSite;
-  }
-}
-
-// These are directly cast to UKM enums of the same name and logged,
-// be sure not to change ordering or delete lines.
-enum class WindowProxyPageContext {
-  kWindow = 0,
-  kPopup = 1,
-  kObsolete_PartitionedPopin = 2,
-};
-
-WindowProxyPageContext GetWindowProxyPageContext(RenderFrameHostImpl* frame) {
-  if (frame->delegate()->IsPopup()) {
-    return WindowProxyPageContext::kPopup;
-  } else {
-    return WindowProxyPageContext::kWindow;
-  }
-}
-
-// These are directly cast to UKM enums of the same name and logged,
-// be sure not to change ordering or delete lines.
-enum class WindowProxyStorageKeyComparison {
-  kSameKey,
-  kSameTopSiteCrossOrigin,
-  kCrossTopSiteSameOrigin,
-  kCrossKey,
-};
-
-WindowProxyStorageKeyComparison GetWindowProxyStorageKeyComparison(
-    const blink::StorageKey& local_storage_key,
-    const blink::StorageKey& remote_storage_key) {
-  if (local_storage_key == remote_storage_key) {
-    return WindowProxyStorageKeyComparison::kSameKey;
-  } else if (local_storage_key.top_level_site() ==
-             remote_storage_key.top_level_site()) {
-    return WindowProxyStorageKeyComparison::kSameTopSiteCrossOrigin;
-  } else if (local_storage_key.origin() == remote_storage_key.origin() &&
-             local_storage_key.nonce() == remote_storage_key.nonce()) {
-    return WindowProxyStorageKeyComparison::kCrossTopSiteSameOrigin;
-  } else {
-    return WindowProxyStorageKeyComparison::kCrossKey;
-  }
-}
-
-// These are directly cast to UKM enums of the same name and logged,
-// be sure not to change ordering or delete lines.
-enum class WindowProxyUserActivationState {
-  kIsActive,
-  kHasBeenActive,
-  kNeverActive,
-};
-
-WindowProxyUserActivationState GetWindowProxyUserActivationState(
-    const RenderFrameHostImpl* frame) {
-  if (frame->IsActiveUserActivation()) {
-    return WindowProxyUserActivationState::kIsActive;
-  } else if (frame->HasStickyUserActivation()) {
-    return WindowProxyUserActivationState::kHasBeenActive;
-  } else {
-    return WindowProxyUserActivationState::kNeverActive;
-  }
-}
-
 // Helper to record trace events for a navigation to `url`, using the timestamps
 // stored in `timeline`. Called at the very end of navigation commit, after the
 // NavigationRequest was destroyed.
@@ -1384,8 +1303,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
       frame.dip_reporter_->Clone(
           result.dip_reporter_.BindNewPipeAndPassReceiver());
     }
-    result.ukm_source_id_ =
-        ukm::SourceIdObj::FromInt64(frame.GetPageUkmSourceId());
 
     result.cookie_setting_overrides_ =
         frame.document_associated_data_->cookie_setting_overrides();
@@ -1411,8 +1328,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
     result.origin_ = navigation_request.GetOriginToCommit().value();
     result.client_security_state_ =
         navigation_request.BuildClientSecurityStateForCommittedDocument();
-    result.ukm_source_id_ = ukm::SourceIdObj::FromInt64(
-        navigation_request.GetNextPageUkmSourceId());
 
     // TODO(lukasza): Consider pushing the ok-vs-error differentiation into
     // NavigationRequest methods (e.g. into |isolation_info_for_subresources|
@@ -1517,8 +1432,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
     return p;
   }
 
-  const ukm::SourceIdObj& ukm_source_id() const { return ukm_source_id_; }
-
   const net::CookieSettingOverrides& cookie_setting_overrides() const {
     return cookie_setting_overrides_;
   }
@@ -1533,7 +1446,6 @@ class RenderFrameHostImpl::SubresourceLoaderFactoriesConfig {
   mojo::Remote<network::mojom::CrossOriginEmbedderPolicyReporter>
       coep_reporter_;
   mojo::Remote<network::mojom::DocumentIsolationPolicyReporter> dip_reporter_;
-  ukm::SourceIdObj ukm_source_id_;
   net::CookieSettingOverrides cookie_setting_overrides_;
 };
 
@@ -2506,9 +2418,8 @@ void RenderFrameHostImpl::StartBackForwardCacheEvictionTimer() {
 }
 
 void RenderFrameHostImpl::DisableBackForwardCache(
-    BackForwardCache::DisabledReason reason,
-    std::optional<ukm::SourceId> source_id) {
-  back_forward_cache_disabled_reasons_[reason].insert(source_id);
+    BackForwardCache::DisabledReason reason) {
+  back_forward_cache_disabled_reasons_.insert(reason);
   MaybeEvictFromBackForwardCache();
 }
 
@@ -2920,7 +2831,6 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactory(
       CreateURLLoaderFactoryParamsForMainWorld(
           subresource_loader_factories_config,
           "RFHI::CreateNetworkServiceDefaultFactory"),
-      subresource_loader_factories_config.ukm_source_id(),
       std::move(default_factory_receiver));
 }
 
@@ -3032,7 +2942,6 @@ RenderFrameHostImpl::CreateURLLoaderFactoriesForIsolatedWorlds(
     mojo::PendingRemote<network::mojom::URLLoaderFactory> factory_remote;
     CreateNetworkServiceDefaultFactoryAndObserve(
         std::move(factory_params),
-        ukm::kInvalidSourceIdObj, /* isolated from page */
         factory_remote.InitWithNewPipeAndPassReceiver());
     result[isolated_world_origin] = std::move(factory_remote);
   }
@@ -4246,7 +4155,6 @@ void RenderFrameHostImpl::OnCreateChildFrame(
     const blink::FramePolicy& frame_policy,
     const blink::mojom::FrameOwnerProperties& frame_owner_properties,
     blink::FrameOwnerElementType owner_type,
-    ukm::SourceId document_ukm_source_id,
     std::unique_ptr<base::UnguessableToken> sandbox_origin_token) {
   // TODO(lukasza): Call ReceivedBadMessage when |frame_unique_name| is empty.
   DCHECK(!frame_unique_name.empty());
@@ -4299,8 +4207,7 @@ void RenderFrameHostImpl::CreateChildFrame(
     bool is_created_by_script,
     const blink::FramePolicy& frame_policy,
     blink::mojom::FrameOwnerPropertiesPtr frame_owner_properties,
-    blink::FrameOwnerElementType owner_type,
-    ukm::SourceId document_ukm_source_id) {
+    blink::FrameOwnerElementType owner_type) {
   int new_routing_id = IPC::mojom::kRoutingIdNone;
   base::UnguessableToken devtools_frame_token;
   blink::DocumentToken document_token;
@@ -4339,7 +4246,7 @@ void RenderFrameHostImpl::CreateChildFrame(
                      frame_name, frame_unique_name, is_created_by_script,
                      frame_token, devtools_frame_token, document_token,
                      frame_policy, *frame_owner_properties, owner_type,
-                     document_ukm_source_id, std::move(sandbox_origin_token));
+                     std::move(sandbox_origin_token));
 }
 
 void RenderFrameHostImpl::DidNavigate(
@@ -6580,18 +6487,6 @@ void RenderFrameHostImpl::ReportNoBinderForInterface(const std::string& error) {
       error + " for the frame/document scope");
 }
 
-ukm::SourceId RenderFrameHostImpl::GetPageUkmSourceId() {
-  // This id for all subframes or fenced frames is the same as the id for the
-  // outermost main frame.
-  int64_t navigation_id =
-      GetOutermostMainFrame()->last_committed_cross_document_navigation_id_;
-  if (navigation_id == -1) {
-    return ukm::kInvalidSourceId;
-  }
-  return ukm::ConvertToSourceId(navigation_id,
-                                ukm::SourceIdType::NAVIGATION_ID);
-}
-
 BrowserContext* RenderFrameHostImpl::GetBrowserContext() {
   return GetProcess()->GetBrowserContext();
 }
@@ -6934,7 +6829,6 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
         CreateURLLoaderFactoryParamsForMainWorld(
             subresource_loader_factories_config,
             "RFHI::UpdateSubresourceLoaderFactories"),
-        subresource_loader_factories_config.ukm_source_id(),
         default_factory_remote.InitWithNewPipeAndPassReceiver());
   }
 
@@ -6975,7 +6869,6 @@ void RenderFrameHostImpl::UpdateSubresourceLoaderFactories() {
                  CreateURLLoaderFactoryParamsForMainWorld(
                      subresource_loader_factories_config,
                      "RFHI::UpdateSubresourceLoaderFactories"),
-                 subresource_loader_factories_config.ukm_source_id(),
                  std::move(receiver));
            });
   }
@@ -8606,7 +8499,6 @@ RenderFrameHostImpl::CreateCrossOriginPrefetchLoaderFactoryBundle() {
   // it.
   bypass_redirect_checks = CreateNetworkServiceDefaultFactoryAndObserve(
       std::move(factory_params),
-      subresource_loader_factories_config.ukm_source_id(),
       pending_default_factory.InitWithNewPipeAndPassReceiver());
 
   return std::make_unique<blink::PendingURLLoaderFactoryBundle>(
@@ -9046,37 +8938,6 @@ void RenderFrameHostImpl::NotifyStorageAccessed(
     blink::mojom::StorageTypeAccessed storage_type,
     bool blocked) {
   delegate_->NotifyStorageAccessed(this, storage_type, blocked);
-}
-
-void RenderFrameHostImpl::RecordWindowProxyUsageMetrics(
-    const blink::FrameToken& target_frame_token,
-    blink::mojom::WindowProxyAccessType access_type) {
-  RenderFrameHostImpl* target_frame =
-      LookupRenderFrameHostOrProxy(GetProcess()->GetDeprecatedID(),
-                                   target_frame_token)
-          .GetCurrentFrameHost();
-  if (!target_frame) {
-    return;
-  }
-  ukm::builders::WindowProxyUsage(GetPageUkmSourceId())
-      .SetAccessType(static_cast<int64_t>(access_type))
-      .SetIsSamePage(&target_frame->GetPage() == &this->GetPage())
-      .SetLocalFrameContext(
-          static_cast<int64_t>(GetWindowProxyFrameContext(this)))
-      .SetLocalPageContext(
-          static_cast<int64_t>(GetWindowProxyPageContext(this)))
-      .SetLocalUserActivationState(
-          static_cast<int64_t>(GetWindowProxyUserActivationState(this)))
-      .SetRemoteFrameContext(
-          static_cast<int64_t>(GetWindowProxyFrameContext(target_frame)))
-      .SetRemotePageContext(
-          static_cast<int64_t>(GetWindowProxyPageContext(target_frame)))
-      .SetRemoteUserActivationState(
-          static_cast<int64_t>(GetWindowProxyUserActivationState(target_frame)))
-      .SetStorageKeyComparison(
-          static_cast<int64_t>(GetWindowProxyStorageKeyComparison(
-              this->GetStorageKey(), target_frame->GetStorageKey())))
-      .Record(ukm::UkmRecorder::Get());
 }
 
 void RenderFrameHostImpl::InitializeCrashReportContext(
@@ -10505,8 +10366,7 @@ void RenderFrameHostImpl::CommitNavigation(
               url_loader_factory::ContentClientParams(
                   browser_context, this, GetProcess()->GetDeprecatedID(),
                   subresource_loader_factories_config.origin(),
-                  net::IsolationInfo(),
-                  subresource_loader_factories_config.ukm_source_id()));
+                  net::IsolationInfo()));
 
       // If the renderer has webui bindings, then don't give it access to
       // network loader for security reasons.
@@ -10552,7 +10412,6 @@ void RenderFrameHostImpl::CommitNavigation(
               CreateURLLoaderFactoryParamsForMainWorld(
                   subresource_loader_factories_config,
                   "RFHI::CommitNavigation"),
-              subresource_loader_factories_config.ukm_source_id(),
               pending_default_factory.InitWithNewPipeAndPassReceiver());
       subresource_loader_factories->set_bypass_redirect_checks(
           bypass_redirect_checks);
@@ -10616,8 +10475,7 @@ void RenderFrameHostImpl::CommitNavigation(
           url_loader_factory::ContentClientParams(
               GetBrowserContext(), this, GetProcess()->GetDeprecatedID(),
               subresource_loader_factories_config.origin(),
-              net::IsolationInfo(),
-              subresource_loader_factories_config.ukm_source_id()),
+              net::IsolationInfo()),
           devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
               this));
       subresource_loader_factories->pending_scheme_specific_factories().emplace(
@@ -10755,33 +10613,6 @@ void RenderFrameHostImpl::CommitNavigation(
     mojom::NavigationClient* navigation_client =
         navigation_request->GetCommitNavigationClient();
 
-    // Record the metrics about the state of the old main frame at the moment
-    // when we navigate away from it as it matters for whether the page
-    // is eligible for being put into back-forward cache.
-    //
-    // Ideally we would do this when we are just about to swap out the old
-    // render frame and swap in the new one, but we can't do this for
-    // same-process navigations yet as we are reusing the RenderFrameHost and
-    // as the local frame navigates it overrides the values that we are
-    // interested in. The cross-process navigation case is handled in
-    // RenderFrameHostManager::UnloadOldFrame.
-    //
-    // Here we are recording the metrics for same-process navigations at the
-    // point just before the navigation commits.
-    if (!GetParent() && previous_rfh == this) {
-      if (NavigationEntryImpl* last_committed_entry =
-              NavigationEntryImpl::FromNavigationEntry(
-                  navigation_request->frame_tree_node()
-                      ->frame_tree()
-                      .controller()
-                      .GetLastCommittedEntry())) {
-        if (last_committed_entry->back_forward_cache_metrics()) {
-          last_committed_entry->back_forward_cache_metrics()
-              ->RecordFeatureUsage(this);
-        }
-      }
-    }
-
     blink::mojom::PolicyContainerPtr policy_container =
         navigation_request->CreatePolicyContainerForBlink();
 
@@ -10843,7 +10674,6 @@ void RenderFrameHostImpl::FailedNavigation(
           SubresourceLoaderFactoriesConfig::ForPendingNavigation(
               *navigation_request),
           "RFHI::FailedNavigation"),
-      ukm::kInvalidSourceIdObj,
       default_factory_remote.InitWithNewPipeAndPassReceiver());
   subresource_loader_factories =
       std::make_unique<blink::PendingURLLoaderFactoryBundle>(
@@ -11659,11 +11489,10 @@ RenderFrameHostImpl::CreateURLLoaderFactoryParamsForMainWorld(
 
 bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
     network::mojom::URLLoaderFactoryParamsPtr params,
-    ukm::SourceIdObj ukm_source_id,
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
         default_factory_receiver) {
   bool bypass_redirect_checks = CreateNetworkServiceDefaultFactoryInternal(
-      std::move(params), ukm_source_id, std::move(default_factory_receiver));
+      std::move(params), std::move(default_factory_receiver));
 
   if (IsOutOfProcessNetworkService() && !factory_reset_subscription_) {
     factory_reset_subscription_ =
@@ -11676,7 +11505,6 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryAndObserve(
 
 bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
     network::mojom::URLLoaderFactoryParamsPtr params,
-    ukm::SourceIdObj ukm_source_id,
     mojo::PendingReceiver<network::mojom::URLLoaderFactory>
         default_factory_receiver) {
   DCHECK(params->request_initiator_origin_lock.has_value());
@@ -11695,8 +11523,7 @@ bool RenderFrameHostImpl::CreateNetworkServiceDefaultFactoryInternal(
           url_loader_factory::DisableSecureDnsOption::kAllow),
       url_loader_factory::ContentClientParams(
           GetBrowserContext(), this, GetProcess()->GetDeprecatedID(),
-          request_initiator, isolation_info, ukm_source_id,
-          &bypass_redirect_checks),
+          request_initiator, isolation_info, &bypass_redirect_checks),
       devtools_instrumentation::WillCreateURLLoaderFactoryParams::ForFrame(
           this));
   return bypass_redirect_checks;
@@ -13349,13 +13176,6 @@ bool RenderFrameHostImpl::DidCommitNavigationInternal(
     DCHECK_EQ(is_main_frame() && GetPage().is_overriding_user_agent(),
               params->is_overriding_user_agent);
   }
-
-  if (is_main_frame()) {
-    document_associated_data_->owned_page()->set_last_main_document_source_id(
-        ukm::ConvertToSourceId(navigation_request->GetNavigationId(),
-                               ukm::SourceIdType::NAVIGATION_ID));
-  }
-
 
   // The navigation entry ID isn't updated until the call to DidNavigate(), so
   // this call to UpdateState() will target the previous navigation entry.

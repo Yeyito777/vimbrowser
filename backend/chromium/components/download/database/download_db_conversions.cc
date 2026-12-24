@@ -227,7 +227,6 @@ UkmInfo DownloadDBConversions::UkmInfoFromProto(
     const download_pb::UkmInfo& proto) {
   UkmInfo info;
   info.download_source = DownloadSourceFromProto(proto.download_source());
-  info.ukm_download_id = proto.ukm_download_id();
   return info;
 }
 
@@ -235,7 +234,6 @@ download_pb::UkmInfo DownloadDBConversions::UkmInfoToProto(
     const UkmInfo& info) {
   download_pb::UkmInfo proto;
   proto.set_download_source(DownloadSourceToProto(info.download_source));
-  proto.set_ukm_download_id(info.ukm_download_id);
   return proto;
 }
 

@@ -1337,9 +1337,6 @@ BASE_FEATURE(kStopInBackground,
 // Reduces the work done during renderer initialization.
 BASE_FEATURE(kStreamlineRendererInit, base::FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_FEATURE(kSubSampleWindowProxyUsageMetrics,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 BASE_FEATURE(kSupportOpeningDraggedLinksInSameTab,
              base::FEATURE_DISABLED_BY_DEFAULT);
 

@@ -29,7 +29,6 @@ source_set("main") {
     "//gpu/ipc/service",
     "//ipc",
     "//mojo/public/cpp/system",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//services/service_manager/public/cpp",
     "//services/viz/privileged/mojom",
     "//ui/gfx:memory_buffer",

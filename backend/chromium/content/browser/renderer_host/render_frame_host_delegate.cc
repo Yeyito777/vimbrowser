@@ -185,10 +185,6 @@ bool RenderFrameHostDelegate::ShouldIgnoreUnresponsiveRenderer() {
   return false;
 }
 
-bool RenderFrameHostDelegate::IsPopup() const {
-  return false;
-}
-
 gfx::NativeWindow RenderFrameHostDelegate::GetOwnerNativeWindow() {
   return gfx::NativeWindow();
 }

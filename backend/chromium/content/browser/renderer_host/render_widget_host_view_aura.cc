@@ -1603,16 +1603,6 @@ bool RenderWidgetHostViewAura::IsTextEditCommandEnabled(
 void RenderWidgetHostViewAura::SetTextEditCommandForNextKeyEvent(
     ui::TextEditCommand command) {}
 
-ukm::SourceId RenderWidgetHostViewAura::GetClientSourceForMetrics() const {
-  RenderFrameHostImpl* frame = GetFocusedFrame();
-  // ukm::SourceId is not available while prerendering.
-  if (frame && !frame->IsInLifecycleState(
-                   RenderFrameHost::LifecycleState::kPrerendering)) {
-    return frame->GetPageUkmSourceId();
-  }
-  return ukm::SourceId();
-}
-
 bool RenderWidgetHostViewAura::ShouldDoLearning() {
   return host() && host()->delegate() && host()->delegate()->ShouldDoLearning();
 }

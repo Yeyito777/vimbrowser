@@ -17,8 +17,6 @@
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/render_frame_host.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "ui/gfx/text_elider.h"
 #include "url/origin.h"
 
@@ -253,23 +251,6 @@ TabModalDialogManager::TabModalDialogManager(
       content::WebContentsUserData<TabModalDialogManager>(*web_contents),
       delegate_(std::move(delegate)) {}
 
-void TabModalDialogManager::LogDialogDismissalCause(DismissalCause cause) {
-  // Log to UKM.
-  //
-  // Note that this will return the outermost WebContents, not necessarily the
-  // WebContents that had the alert call in it. For 99.9999% of cases they're
-  // the same, but for instances like the <webview> tag in extensions and PDF
-  // files that alert they may differ.
-  ukm::SourceId source_id = WebContentsObserver::web_contents()
-                                ->GetPrimaryMainFrame()
-                                ->GetPageUkmSourceId();
-  if (source_id != ukm::kInvalidSourceId) {
-    ukm::builders::AbusiveExperienceHeuristic_JavaScriptDialog(source_id)
-        .SetDismissalCause(static_cast<int64_t>(cause))
-        .Record(ukm::UkmRecorder::Get());
-  }
-}
-
 void TabModalDialogManager::HandleTabSwitchAway(DismissalCause cause) {
   if (!dialog_ || content::DevToolsAgentHost::IsDebuggerAttached(
                       WebContentsObserver::web_contents())) {
@@ -293,8 +274,6 @@ void TabModalDialogManager::CloseDialog(DismissalCause cause,
                                         const std::u16string& user_input) {
   if (!dialog_ && !pending_dialog_)
     return;
-
-  LogDialogDismissalCause(cause);
 
   // CloseDialog() can be called two ways. It can be called from within
   // TabModalDialogManager, in which case the dialog needs to be closed.

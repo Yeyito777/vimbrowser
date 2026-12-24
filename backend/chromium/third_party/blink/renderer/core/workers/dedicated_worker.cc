@@ -609,7 +609,7 @@ DedicatedWorker::CreateGlobalScopeCreationParams(
       mojo::NullRemote() /* blob_url_store */,
       CreateBeginFrameProviderParams(*execution_context),
       execution_context->GetSecurityContext().GetPermissionsPolicy(),
-      execution_context->GetAgentClusterID(), execution_context->UkmSourceID(),
+      execution_context->GetAgentClusterID(),
       execution_context->GetExecutionContextToken(),
       execution_context->CrossOriginIsolatedCapability(),
       execution_context->IsIsolatedContext(),

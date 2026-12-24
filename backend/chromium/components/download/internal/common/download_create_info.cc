@@ -32,7 +32,6 @@ DownloadCreateInfo::DownloadCreateInfo(
       accept_range(RangeRequestSupportType::kNoSupport),
       connection_info(net::HttpConnectionInfo::kUNKNOWN),
       method("GET"),
-      ukm_source_id(ukm::kInvalidSourceId),
       is_content_initiated(false),
       credentials_mode(::network::mojom::CredentialsMode::kInclude),
       isolation_info(std::nullopt) {}

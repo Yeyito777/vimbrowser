@@ -263,8 +263,6 @@ ServiceWorkerVersion::ServiceWorkerVersion(
       clock_(base::DefaultClock::GetInstance()),
       ping_controller_(this),
       remote_reference_(std::move(remote_reference)),
-      ukm_source_id_(ukm::ConvertToSourceId(ukm::AssignNewSourceId(),
-                                            ukm::SourceIdType::WORKER_ID)),
       reporting_source_(base::UnguessableToken::Create()) {
   DCHECK_NE(blink::mojom::kInvalidServiceWorkerVersionId, version_id);
   DCHECK(context_);
@@ -406,8 +404,8 @@ ServiceWorkerVersionInfo ServiceWorkerVersion::GetInfo() {
       navigation_preload_state_, script_url(), scope(), key(),
       registration_id(), version_id(), embedded_worker()->process_id(),
       embedded_worker()->thread_id(),
-      embedded_worker()->worker_devtools_agent_route_id(), ukm_source_id(),
-      ancestor_frame_type_, router_rules);
+      embedded_worker()->worker_devtools_agent_route_id(), ancestor_frame_type_,
+      router_rules);
   for (const auto& controllee : controllee_map_) {
     ServiceWorkerClient* service_worker_client = controllee.second.get();
     info.clients.emplace(service_worker_client->client_uuid(),
@@ -2378,7 +2376,6 @@ void ServiceWorkerVersion::StartWorkerInternal() {
 
   params->provider_info = std::move(provider_info);
   params->service_worker_token = worker_host_->token();
-  params->ukm_source_id = ukm_source_id_;
   params->storage_key = key_;
 
   // policy_container_host could be null for registration restored from old DB

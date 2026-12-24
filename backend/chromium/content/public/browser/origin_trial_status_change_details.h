@@ -10,7 +10,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/to_string.h"
 #include "content/common/content_export.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "url/origin.h"
 
 namespace content {
@@ -20,14 +19,12 @@ struct CONTENT_EXPORT OriginTrialStatusChangeDetails {
   std::string partition_site;
   bool match_subdomains;
   bool enabled;
-  std::optional<ukm::SourceId> source_id;
 
   OriginTrialStatusChangeDetails();
   OriginTrialStatusChangeDetails(const url::Origin& origin,
                                  const std::string& partition_site,
                                  bool match_subdomains,
-                                 bool enabled,
-                                 std::optional<ukm::SourceId> source_id);
+                                 bool enabled);
   ~OriginTrialStatusChangeDetails();
 
   OriginTrialStatusChangeDetails(const OriginTrialStatusChangeDetails&);
@@ -40,10 +37,7 @@ struct CONTENT_EXPORT OriginTrialStatusChangeDetails {
     out << "origin: " << origin << ", ";
     out << "partition_site: " << partition_site << ", ";
     out << "match_subdomains:" << base::ToString(match_subdomains) << ", ";
-    out << "enabled: " << base::ToString(enabled) << ", ";
-    out << "source_id: "
-        << (source_id.has_value() ? base::NumberToString(source_id.value())
-                                  : "<empty>");
+    out << "enabled: " << base::ToString(enabled);
     out << "}";
     return out;
   }

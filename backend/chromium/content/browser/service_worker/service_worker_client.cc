@@ -472,8 +472,7 @@ ServiceWorkerClient::CommitResponse(
     mojo::PendingRemote<network::mojom::CrossOriginEmbedderPolicyReporter>
         coep_reporter,
     mojo::PendingRemote<network::mojom::DocumentIsolationPolicyReporter>
-        dip_reporter,
-    ukm::SourceId ukm_source_id) {
+        dip_reporter) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK_EQ(client_phase_, ClientPhase::kInitial);
 
@@ -502,7 +501,7 @@ ServiceWorkerClient::CommitResponse(
   container_host_ = std::make_unique<ServiceWorkerContainerHostForClient>(
       base::PassKey<ServiceWorkerClient>(), AsWeakPtr(), container_info,
       policy_container_policies, std::move(coep_reporter),
-      std::move(dip_reporter), std::move(ukm_source_id));
+      std::move(dip_reporter));
 
   // `network_url_loader_factory_for_prefetch_` is no longer used after commit.
   network_url_loader_factory_for_prefetch_.reset();
@@ -1307,10 +1306,8 @@ ServiceWorkerClient::CreateNetworkURLLoaderFactory(
       frame_tree_node->current_frame_host()->GetProcess()->GetDeprecatedID(),
       ContentBrowserClient::URLLoaderFactoryType::kNavigation, url::Origin(),
       net::IsolationInfo(),
-      frame_tree_node->navigation_request()->GetNavigationId(),
-      ukm::SourceIdObj::FromInt64(
-          frame_tree_node->navigation_request()->GetNextPageUkmSourceId()),
-      factory_builder, &header_client, &bypass_redirect_checks_unused,
+      frame_tree_node->navigation_request()->GetNavigationId(), factory_builder,
+      &header_client, &bypass_redirect_checks_unused,
       /*disable_secure_dns=*/nullptr, /*factory_override=*/nullptr,
       GetUIThreadTaskRunner({BrowserTaskType::kNavigationNetworkResponse}));
 

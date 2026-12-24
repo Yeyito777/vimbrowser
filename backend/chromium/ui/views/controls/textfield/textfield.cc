@@ -2047,12 +2047,6 @@ void Textfield::SetTextEditCommandForNextKeyEvent(ui::TextEditCommand command) {
   scheduled_text_edit_command_ = command;
 }
 
-ukm::SourceId Textfield::GetClientSourceForMetrics() const {
-  // TODO(shend): Implement this method.
-  NOTIMPLEMENTED_LOG_ONCE();
-  return ukm::SourceId();
-}
-
 bool Textfield::ShouldDoLearning() {
   if (should_do_learning_.has_value()) {
     return should_do_learning_.value();

@@ -14,23 +14,14 @@ namespace switches {
 COMPONENT_EXPORT(DOM_DISTILLER_FEATURES)
 extern const char kEnableDistillabilityService[];
 
-// Switch to enable the DOM distiller.
-COMPONENT_EXPORT(DOM_DISTILLER_FEATURES)
-
 // Switch to enable specific heuristics for detecting if a page is distillable
 // or not.
 COMPONENT_EXPORT(DOM_DISTILLER_FEATURES)
 extern const char kReaderModeHeuristics[];
 
-// Switch to control the display of the distiller feedback form.
-COMPONENT_EXPORT(DOM_DISTILLER_FEATURES)
-
 namespace reader_mode_heuristics {
 COMPONENT_EXPORT(DOM_DISTILLER_FEATURES) extern const char kNone[];
 }  // namespace reader_mode_heuristics
-
-COMPONENT_EXPORT(DOM_DISTILLER_FEATURES)
-COMPONENT_EXPORT(DOM_DISTILLER_FEATURES)
 
 }  // namespace switches
 

@@ -658,10 +658,6 @@ interface LocalFrameHost {
   // Used to tell the browser that storage access was requested and whether it was allowed.
   NotifyStorageAccessed(StorageTypeAccessed storageType, bool blocked);
 
-  // Used to tell the browser to record metrics. This method should not be trusted except for metrics purposes.
-  RecordWindowProxyUsageMetrics(blink.mojom.FrameToken target_frame_token,
-                                WindowProxyAccessType access_type);
-
   // Notify the browser the document readystate has changed to 'interactive'.
   // Sent for top-level frames.
   NotifyDocumentInteractive();

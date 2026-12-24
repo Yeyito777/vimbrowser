@@ -12,7 +12,6 @@
 #include "base/time/time.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/global_routing_id.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 
 namespace content {
 
@@ -189,20 +188,16 @@ class CONTENT_EXPORT BackForwardCache {
   // `source_id`: see
   // `BackForwardCacheCanStoreDocumentResult::DisabledReasonsMap` for what it
   // means and when it's set.
-  static void DisableForRenderFrameHost(
-      RenderFrameHost* render_frame_host,
-      DisabledReason reason,
-      std::optional<ukm::SourceId> source_id = std::nullopt);
+  static void DisableForRenderFrameHost(RenderFrameHost* render_frame_host,
+                                        DisabledReason reason);
 
   // Helper function to be used when it is not always possible to guarantee the
   // `render_frame_host` to be still alive when this is called. In this case,
   // its `id` can be used.
   // For what `source_id` means and when it's set, see
   // `BackForwardCacheCanStoreDocumentResult::DisabledReasonsMap`.
-  static void DisableForRenderFrameHost(
-      GlobalRenderFrameHostId id,
-      DisabledReason reason,
-      std::optional<ukm::SourceId> source_id = std::nullopt);
+  static void DisableForRenderFrameHost(GlobalRenderFrameHostId id,
+                                        DisabledReason reason);
 
   // Helper function to be used when the input |page| has seen any form data
   // associated. This state will be set on the BackForwardCacheMetrics

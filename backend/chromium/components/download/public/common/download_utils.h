@@ -83,8 +83,6 @@ CreateDownloadDBEntryFromItem(const DownloadItemImpl& item);
 COMPONENTS_DOWNLOAD_EXPORT std::unique_ptr<DownloadEntry>
 CreateDownloadEntryFromDownloadDBEntry(std::optional<DownloadDBEntry> entry);
 
-COMPONENTS_DOWNLOAD_EXPORT uint64_t GetUniqueDownloadId();
-
 // Given the interrupt reason, and whether restart and user action are required,
 // determine the final ResomeMode.
 COMPONENTS_DOWNLOAD_EXPORT ResumeMode

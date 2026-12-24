@@ -35,7 +35,6 @@ static_library("browser") {
     "//components/no_state_prefetch/common:mojo_bindings",
     "//content/public/browser",
     "//net",
-    "//services/metrics/public/cpp:ukm_builders",
     "//ui/gfx/geometry",
     "//ui/gfx/image/mojom:mojom_traits",
     "//url",

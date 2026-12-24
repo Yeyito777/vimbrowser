@@ -34,7 +34,6 @@ source_set("internal") {
     "download_response_handler.cc",
     "download_stats.cc",
     "download_task_runner.cc",
-    "download_ukm_helper.cc",
     "download_utils.cc",
     "in_progress_download_manager.cc",
     "rate_estimator.cc",
@@ -64,8 +63,6 @@ source_set("internal") {
     "//mojo/public/c/system",
     "//net",
     "//services/device/public/mojom",
-    "//services/metrics/public/cpp:metrics_cpp",
-    "//services/metrics/public/cpp:ukm_builders",
     "//services/network/public/cpp",
     "//services/service_manager/public/cpp",
   ]

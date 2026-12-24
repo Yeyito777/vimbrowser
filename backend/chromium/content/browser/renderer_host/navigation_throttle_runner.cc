@@ -9,13 +9,10 @@
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
 #include "base/metrics/histogram_functions.h"
-#include "base/metrics/metrics_hashes.h"
 #include "base/strings/strcat.h"
 #include "base/trace_event/trace_event.h"
 #include "build/build_config.h"
 #include "content/browser/renderer_host/navigation_request.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 
 namespace content {
 
@@ -106,11 +103,8 @@ void RecordExecutionTimeHistogram(NavigationThrottleEvent event,
 
 NavigationThrottleRunner::NavigationThrottleRunner(
     NavigationThrottleRegistryBase* registry,
-    int64_t navigation_id,
-    bool is_primary_main_frame)
-    : registry_(CHECK_DEREF(registry)),
-      navigation_id_(navigation_id),
-      is_primary_main_frame_(is_primary_main_frame) {}
+    int64_t navigation_id)
+    : registry_(CHECK_DEREF(registry)), navigation_id_(navigation_id) {}
 
 NavigationThrottleRunner::~NavigationThrottleRunner() {
   base::UmaHistogramTimes("Navigation.ThrottleTotalDeferTime",
@@ -145,7 +139,6 @@ void NavigationThrottleRunner::ResumeProcessingNavigationEvent(
   base::UmaHistogramEnumeration("Navigation.ThrottleDeferredEvent",
                                 current_event_);
   report_stuck_throttle_timer_ = nullptr;
-  RecordDeferTimeUKM();
   ProcessInternal();
 }
 
@@ -245,24 +238,6 @@ void NavigationThrottleRunner::InformRegistry(
   registry_->OnEventProcessed(event, result);
   // DO NOT ADD CODE AFTER THIS. The NavigationThrottleRunner might have been
   // deleted by the previous call.
-}
-
-void NavigationThrottleRunner::RecordDeferTimeUKM() {
-  if (!is_primary_main_frame_ || registry_->GetDeferringThrottles().empty()) {
-    return;
-  }
-  ukm::builders::NavigationThrottleDeferredTime builder(
-      ukm::ConvertToSourceId(navigation_id_, ukm::SourceIdType::NAVIGATION_ID));
-  builder.SetDurationOfNavigationDeferralMs(
-      (base::Time::Now() - defer_start_time_).InMilliseconds());
-  builder.SetNavigationThrottleEventType(static_cast<int64_t>(current_event_));
-  // The logging name is converted to an MD5 int64_t hash which is recorded in
-  // UKM. The possible values are sparse, and analyses should hash the values
-  // returned by NavigationThrottle::GetNameForLogging to determine which
-  // throttle deferred the navigation.
-  builder.SetNavigationThrottleNameHash(base::HashMetricName(
-      (*registry_->GetDeferringThrottles().cbegin())->GetNameForLogging()));
-  builder.Record(ukm::UkmRecorder::Get());
 }
 
 void NavigationThrottleRunner::ReportStuckThrottle() {

@@ -191,7 +191,6 @@ source_set("browser") {
     "//services/media_session:lib",
     "//services/media_session/public/cpp",
     "//services/media_session/public/mojom",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//services/network:network_service",
     "//services/network/public/cpp",
     "//services/network/public/mojom",

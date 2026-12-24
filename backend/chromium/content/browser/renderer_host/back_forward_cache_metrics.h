@@ -130,17 +130,6 @@ class BackForwardCacheMetrics
     return browsing_instance_swap_result_;
   }
 
-  // Notifies that the main frame has started a navigation to an entry
-  // associated with |this|.
-  //
-  // This is the point in time that a back-forward cache hit could be shown to
-  // the user.
-  //
-  // Note that in some cases (synchronous renderer-initiated navigations
-  // which create navigation entry only when committed) this call might
-  // be missing, but they should not matter for bfcache.
-  void MainFrameDidStartNavigationToDocument();
-
   // Notifies that an associated entry has committed a navigation.
   // |back_forward_cache_allowed| indicates whether back-forward cache is
   // allowed for the URL of |navigation_request|.
@@ -151,11 +140,6 @@ class BackForwardCacheMetrics
   // associated with |this|.  This is the point in time that the previous
   // document could enter the back-forward cache.
   void MainFrameDidNavigateAwayFromDocument();
-
-  // Snapshots the state of the features active on the page before closing it.
-  // It should be called at the same time when the document might have been
-  // placed in the back-forward cache.
-  void RecordFeatureUsage(RenderFrameHostImpl* main_frame);
 
   // Adds the flattened list of NotRestoredReasons to the existing
   // |page_store_result_|.
@@ -238,18 +222,11 @@ class BackForwardCacheMetrics
 
   ~BackForwardCacheMetrics();
 
-  // Recursively collects the feature usage information from the subtree
-  // of a given frame.
-  void CollectFeatureUsageFromSubtree(RenderFrameHostImpl* rfh,
-                                      const url::Origin& main_frame_origin);
-
   // Dumps the current recorded information for a history navigation for UMA.
   // |back_forward_cache_allowed| indicates whether back-forward cache is
   // allowed for the URL of |navigation_request|.
   void RecordHistoryNavigationUMA(NavigationRequest* navigation,
                                   bool back_forward_cache_allowed) const;
-  // Records UKM for a history navigation.
-  void RecordHistoryNavigationUKM(NavigationRequest* navigation);
 
   // Record metrics for the number of reloads after history navigation. In
   // particular we are interested in number of reloads after a restore from
@@ -294,17 +271,6 @@ class BackForwardCacheMetrics
   // as they are needed for logging metrics for future navigations.
   // The variables below are reset after logging.
 
-  blink::scheduler::WebSchedulerTrackedFeatures main_frame_features_;
-  // We record metrics for same-origin frames and cross-origin frames
-  // differently as we might want to apply different policies for them,
-  // especially for the things around web platform compatibility (e.g. ignore
-  // unload handlers in cross-origin iframes but not in same-origin). The
-  // details are still subject to metrics, however. NOTE: This is not related to
-  // which process these frames are hosted in.
-  blink::scheduler::WebSchedulerTrackedFeatures same_origin_frames_features_;
-  blink::scheduler::WebSchedulerTrackedFeatures cross_origin_frames_features_;
-
-  std::optional<base::TimeTicks> started_navigation_timestamp_;
   std::optional<base::TimeTicks> navigated_away_from_main_document_timestamp_;
   std::optional<base::TimeTicks> renderer_killed_timestamp_;
 

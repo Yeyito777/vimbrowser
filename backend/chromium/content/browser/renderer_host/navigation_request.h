@@ -65,7 +65,6 @@
 #include "net/base/isolation_info.h"
 #include "net/dns/public/resolve_error_info.h"
 #include "net/http/http_connection_info.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/content_security_policy/csp_context.h"
 #include "services/network/public/mojom/blocked_by_response_reason.mojom-shared.h"
 #include "services/network/public/mojom/content_security_policy.mojom.h"
@@ -356,7 +355,6 @@ class CONTENT_EXPORT NavigationRequest
 
   // NavigationHandle implementation:
   int64_t GetNavigationId() const override;
-  ukm::SourceId GetNextPageUkmSourceId() override;
   const GURL& GetURL() override;
   SiteInstanceImpl* GetStartingSiteInstance() override;
   SiteInstanceImpl* GetSourceSiteInstance() override;
@@ -879,13 +877,6 @@ class CONTENT_EXPORT NavigationRequest
 
   std::unique_ptr<CrossOriginEmbedderPolicyReporter> TakeCoepReporter();
   std::unique_ptr<DocumentIsolationPolicyReporter> TakeDipReporter();
-
-  // Returns UKM SourceId for the page we are navigating away from.
-  // Equal to GetRenderFrameHost()->GetPageUkmSourceId() for subframe
-  // and same-document navigations and to
-  // RenderFrameHost::FromID(GetPreviousRenderFrameHostId())
-  //     ->GetPageUkmSourceId() for main-frame cross-document navigations.
-  ukm::SourceId GetPreviousPageUkmSourceId();
 
   void OnServiceWorkerAccessed(const GURL& scope,
                                AllowServiceWorkerResult allowed);
@@ -2726,9 +2717,6 @@ class CONTENT_EXPORT NavigationRequest
 #if DCHECK_IS_ON()
   bool is_safe_to_delete_ = true;
 #endif
-
-  // UKM source associated with the page we are navigated away from.
-  const ukm::SourceId previous_page_ukm_source_id_;
 
   // If true, changes to the user-agent override require a reload. If false, a
   // reload is not necessary.

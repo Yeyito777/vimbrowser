@@ -556,8 +556,7 @@ DownloadDBEntry CreateDownloadDBEntryFromItem(const DownloadItemImpl& item) {
 
   download_info.in_progress_info = std::move(in_progress_info);
 
-  download_info.ukm_info =
-      UkmInfo(item.GetDownloadSource(), item.ukm_download_id());
+  download_info.ukm_info = UkmInfo(item.GetDownloadSource());
   entry.download_info = std::move(download_info);
   return entry;
 }
@@ -575,17 +574,7 @@ std::unique_ptr<DownloadEntry> CreateDownloadEntryFromDownloadDBEntry(
 
   return std::make_unique<DownloadEntry>(
       entry->download_info->guid, std::string(), ukm_info->download_source,
-      in_progress_info->fetch_error_body, in_progress_info->request_headers,
-      ukm_info->ukm_download_id);
-}
-
-uint64_t GetUniqueDownloadId() {
-  // Get a new UKM download_id that is not 0.
-  uint64_t download_id = 0;
-  do {
-    download_id = base::RandUint64();
-  } while (download_id == 0);
-  return download_id;
+      in_progress_info->fetch_error_body, in_progress_info->request_headers);
 }
 
 ResumeMode GetDownloadResumeMode(const GURL& url,

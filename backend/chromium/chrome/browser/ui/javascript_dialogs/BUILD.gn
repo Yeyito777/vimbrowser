@@ -30,7 +30,6 @@ source_set("impl") {
     "//chrome/browser/ui:url_identity",
     "//components/strings:components_strings",
     "//content/public/browser",
-    "//services/metrics/public/cpp:ukm_builders",
     "//ui/base",
     "//url",
   ]

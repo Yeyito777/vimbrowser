@@ -755,10 +755,6 @@ WebContentsImpl* WebContentsImpl::FromRenderWidgetHostImpl(
   return static_cast<WebContentsImpl*>(rwh->delegate());
 }
 
-bool WebContentsImpl::IsPopup() const {
-  return is_popup_;
-}
-
 WindowOpenDisposition WebContentsImpl::GetOriginalWindowOpenDisposition()
     const {
   return original_window_open_disposition_;
@@ -3748,8 +3744,6 @@ FrameTree* WebContentsImpl::CreateNewWindow(
     if (!web_contents_impl) {
       return nullptr;
     }
-    web_contents_impl->is_popup_ =
-        params.disposition == WindowOpenDisposition::NEW_POPUP;
     return &web_contents_impl->GetPrimaryFrameTree();
   }
 
@@ -3799,8 +3793,6 @@ FrameTree* WebContentsImpl::CreateNewWindow(
       partition_config, session_storage_namespace);
 
   auto* new_contents_impl = new_contents.get();
-  new_contents_impl->is_popup_ =
-      params.disposition == WindowOpenDisposition::NEW_POPUP;
 
   // Sets the newly created WebContents WindowOpenDisposition.
   new_contents_impl->original_window_open_disposition_ = params.disposition;
@@ -9139,10 +9131,6 @@ WebContentsImpl::GetFocusedFrameWidgetInputHandler() {
     return nullptr;
   }
   return focused_render_widget_host->GetFrameWidgetInputHandler();
-}
-
-ukm::SourceId WebContentsImpl::GetCurrentPageUkmSourceId() {
-  return GetPrimaryMainFrame()->GetPageUkmSourceId();
 }
 
 void WebContentsImpl::ForEachRenderViewHost(

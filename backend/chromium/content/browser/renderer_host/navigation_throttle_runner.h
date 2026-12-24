@@ -31,8 +31,7 @@ class CONTENT_EXPORT NavigationThrottleRunner
  public:
   // `registry` should outlive this instance.
   NavigationThrottleRunner(NavigationThrottleRegistryBase* registry,
-                           int64_t navigation_id,
-                           bool is_primary_main_frame);
+                           int64_t navigation_id);
 
   NavigationThrottleRunner(const NavigationThrottleRunner&) = delete;
   NavigationThrottleRunner& operator=(const NavigationThrottleRunner&) = delete;
@@ -47,9 +46,6 @@ class CONTENT_EXPORT NavigationThrottleRunner
  private:
   void ProcessInternal();
   void InformRegistry(const NavigationThrottle::ThrottleCheckResult& result);
-
-  // Records UKM about the deferring throttle when the navigation is resumed.
-  void RecordDeferTimeUKM();
 
   void ReportStuckThrottle();
 
@@ -83,9 +79,6 @@ class CONTENT_EXPORT NavigationThrottleRunner
 
   // The event currently being processed.
   NavigationThrottleEvent current_event_ = NavigationThrottleEvent::kNoEvent;
-
-  // Whether the navigation is in the primary main frame.
-  bool is_primary_main_frame_ = false;
 
   // A timer to detect throttles blocking the navigation for extra long time.
   std::unique_ptr<base::OneShotTimer> report_stuck_throttle_timer_;

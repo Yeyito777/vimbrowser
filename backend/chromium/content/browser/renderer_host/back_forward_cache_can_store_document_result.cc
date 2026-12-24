@@ -292,10 +292,10 @@ BackForwardCacheCanStoreDocumentResult::blocklisted_features() const {
 
 namespace {
 std::string DisabledReasonsToString(
-    const BackForwardCacheCanStoreDocumentResult::DisabledReasonsMap& reasons,
+    const BackForwardCacheCanStoreDocumentResult::DisabledReasons& reasons,
     bool for_not_restored_reasons = false) {
   std::vector<std::string> descriptions;
-  for (const auto& [reason, _] : reasons) {
+  for (const auto& reason : reasons) {
     std::string string_to_add;
     if (for_not_restored_reasons) {
       // When |for_not_restored_reasons| is true, prepare a string to report to
@@ -651,7 +651,7 @@ void BackForwardCacheCanStoreDocumentResult::NoDueToFeatures(
 
 void BackForwardCacheCanStoreDocumentResult::
     NoDueToDisableForRenderFrameHostCalled(
-        const BackForwardCacheCanStoreDocumentResult::DisabledReasonsMap&
+        const BackForwardCacheCanStoreDocumentResult::DisabledReasons&
             reasons) {
   // This should only be called with non-empty reasons.
   DCHECK(reasons.size());

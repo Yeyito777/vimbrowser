@@ -44,8 +44,6 @@ struct NotificationDatabaseData;
 // file I/O. The same thread or task runner must be used for all method calls.
 class CONTENT_EXPORT NotificationDatabase {
  public:
-  using UkmCallback =
-      base::RepeatingCallback<void(const NotificationDatabaseData&)>;
   using ReadAllNotificationsCallback =
       base::RepeatingCallback<void(const NotificationDatabaseData&)>;
 
@@ -78,7 +76,7 @@ class CONTENT_EXPORT NotificationDatabase {
     STATUS_COUNT = 7
   };
 
-  NotificationDatabase(const base::FilePath& path, UkmCallback callback);
+  explicit NotificationDatabase(const base::FilePath& path);
 
   NotificationDatabase(const NotificationDatabase&) = delete;
   NotificationDatabase& operator=(const NotificationDatabase&) = delete;
@@ -262,9 +260,6 @@ class CONTENT_EXPORT NotificationDatabase {
   State state_ = State::UNINITIALIZED;
 
   SEQUENCE_CHECKER(sequence_checker_);
-
-  // Callback to use for recording UKM metrics. Must be posted to the UI thread.
-  UkmCallback record_notification_to_ukm_callback_;
 };
 
 }  // namespace content

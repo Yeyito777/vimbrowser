@@ -27,7 +27,6 @@ static_library("assist_ranker") {
     "//components/assist_ranker/proto",
     "//components/keyed_service/core",
     "//net",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//services/network:network_service",
     "//services/network/public/cpp",
     "//services/network/public/mojom",

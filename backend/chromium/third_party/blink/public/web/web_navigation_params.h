@@ -16,7 +16,6 @@
 #include "base/uuid.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "net/storage_access_api/status.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/permissions_policy/permissions_policy_declaration.h"
 #include "services/network/public/mojom/link_header.mojom-shared.h"
 #include "services/network/public/mojom/referrer_policy.mojom-shared.h"
@@ -457,10 +456,6 @@ struct BLINK_EXPORT WebNavigationParams {
   // The origin trial features activated in the document initiating this
   // navigation that should be applied in the document being navigated to.
   std::vector<int> initiator_origin_trial_features;
-
-  // UKM source id to be associated with the Document that will be installed
-  // in the current frame.
-  ukm::SourceId document_ukm_source_id = ukm::kInvalidSourceId;
 
   // The frame policy specified by the frame owner element.
   // Should be std::nullopt for top level navigations

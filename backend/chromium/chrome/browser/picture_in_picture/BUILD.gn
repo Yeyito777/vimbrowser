@@ -60,7 +60,6 @@ source_set("impl") {
     "//content/public/browser",
     "//content/public/common",
     "//media",
-    "//services/metrics/public/cpp:ukm_builders",
     "//ui/display",
     "//ui/gfx/geometry",
   ]

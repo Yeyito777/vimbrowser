@@ -7,7 +7,6 @@
 #include "build/build_config.h"
 #include "content/browser/renderer_host/render_view_host_delegate_view.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
 #include "ui/gfx/geometry/rect.h"
 
@@ -153,10 +152,6 @@ bool RenderWidgetHostDelegate::IsWidgetForPrimaryMainFrame(
 gfx::mojom::DelegatedInkPointRenderer*
 RenderWidgetHostDelegate::GetDelegatedInkRenderer(ui::Compositor* compositor) {
   return nullptr;
-}
-
-ukm::SourceId RenderWidgetHostDelegate::GetCurrentPageUkmSourceId() {
-  return ukm::kInvalidSourceId;
 }
 
 bool RenderWidgetHostDelegate::IsShowingContextMenuOnPage() const {

@@ -53,7 +53,6 @@
 #include "content/public/common/content_switches.h"
 #include "net/http/http_request_headers.h"
 #include "net/http/http_status_code.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
 #include "third_party/blink/public/mojom/back_forward_cache_not_restored_reasons.mojom.h"
@@ -1631,24 +1630,20 @@ bool BackForwardCache::IsBackForwardCacheFeatureEnabled() {
 // static
 void BackForwardCache::DisableForRenderFrameHost(
     RenderFrameHost* render_frame_host,
-    DisabledReason reason,
-    std::optional<ukm::SourceId> source_id) {
-  DisableForRenderFrameHost(render_frame_host->GetGlobalId(), reason,
-                            source_id);
+    DisabledReason reason) {
+  DisableForRenderFrameHost(render_frame_host->GetGlobalId(), reason);
 }
 
 // static
-void BackForwardCache::DisableForRenderFrameHost(
-    GlobalRenderFrameHostId id,
-    DisabledReason reason,
-    std::optional<ukm::SourceId> source_id) {
+void BackForwardCache::DisableForRenderFrameHost(GlobalRenderFrameHostId id,
+                                                 DisabledReason reason) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   if (g_bfcache_disabled_test_observer) {
     g_bfcache_disabled_test_observer->OnDisabledForFrameWithReason(id, reason);
   }
 
   if (auto* rfh = RenderFrameHostImpl::FromID(id)) {
-    rfh->DisableBackForwardCache(reason, source_id);
+    rfh->DisableBackForwardCache(reason);
   }
 }
 

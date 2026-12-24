@@ -70,9 +70,6 @@ class PlatformNotificationServiceProxy {
   // called on the UI thread.
   base::Time GetNextTrigger();
 
-  // Records a given notification to UKM. Must be called on the UI thread.
-  void RecordNotificationUkmEvent(const NotificationDatabaseData& data);
-
   // Returns if we should log a notification close event by calling LogClose.
   // Must be called on the UI thread.
   bool ShouldLogClose(const GURL& origin);

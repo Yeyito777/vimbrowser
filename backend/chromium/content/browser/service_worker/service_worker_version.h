@@ -50,7 +50,6 @@
 #include "mojo/public/cpp/bindings/associated_receiver.h"
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/remote.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "services/network/public/cpp/cross_origin_embedder_policy.h"
 #include "services/network/public/cpp/document_isolation_policy.h"
 #include "services/network/public/mojom/client_security_state.mojom.h"
@@ -234,7 +233,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   }
   ServiceWorkerVersionInfo GetInfo();
   Status status() const { return status_; }
-  ukm::SourceId ukm_source_id() const { return ukm_source_id_; }
   const base::UnguessableToken& reporting_source() const {
     return reporting_source_;
   }
@@ -1262,10 +1260,6 @@ class CONTENT_EXPORT ServiceWorkerVersion
   // See comments at the definition of storage::mojom::ServiceWorkerVersionRef
   // for more details.
   mojo::Remote<storage::mojom::ServiceWorkerLiveVersionRef> remote_reference_;
-
-  // Identifier for UKM recording in the service worker thread. Stored here so
-  // it can be associated with clients' source IDs.
-  const ukm::SourceId ukm_source_id_;
 
   scoped_refptr<PolicyContainerHost> policy_container_host_;
 

@@ -16,7 +16,6 @@ source_set("navigation_predictor") {
     "//chrome/browser:browser_public_dependencies",
     "//chrome/browser/profiles:profile",
     "//content/public/browser",
-    "//services/metrics/public/cpp:metrics_cpp",
     "//url",
   ]
 }
@@ -35,7 +34,6 @@ source_set("impl") {
     "//chrome/browser/profiles:profile",
     "//components/prefs",
     "//net",
-    "//services/metrics/public/cpp:ukm_builders",
     "//third_party/blink/public/common:headers",
     "//ui/base",
   ]

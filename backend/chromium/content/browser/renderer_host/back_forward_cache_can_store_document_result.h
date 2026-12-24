@@ -17,7 +17,6 @@
 #include "content/common/content_export.h"
 #include "content/public/browser/back_forward_cache.h"
 #include "content/public/browser/render_frame_host.h"
-#include "services/metrics/public/cpp/ukm_source_id.h"
 #include "third_party/blink/public/common/scheduler/web_scheduler_tracked_feature.h"
 #include "third_party/blink/public/mojom/back_forward_cache_not_restored_reasons.mojom.h"
 #include "third_party/blink/public/mojom/frame/back_forward_cache_controller.mojom.h"
@@ -39,17 +38,7 @@ class CONTENT_EXPORT BackForwardCacheCanStoreDocumentResult {
                     BackForwardCacheMetrics::NotRestoredReason::kMinValue,
                     BackForwardCacheMetrics::NotRestoredReason::kMaxValue>;
 
-  // This data structure stores the set of `BackForwardCache::DisabledReason`s
-  // and their associated UKM source ID which indicate the source of the
-  // `DisabledReason`. The associated source ID is optional and is only set
-  // under certain scenarios like when the disabling call comes from an
-  // extension, in this case, the source ID will be the one bound to the
-  // extension URL. If the source ID value is not set, it means we should fall
-  // back to use the information that is obtained elsewhere. For example, if the
-  // source ID is set, then it will be reported to UKM metrics; if it's not set,
-  // then the source id from the navigation itself will be used.
-  using DisabledReasonsMap = std::map<BackForwardCache::DisabledReason,
-                                      std::set<std::optional<ukm::SourceId>>>;
+  using DisabledReasons = std::set<BackForwardCache::DisabledReason>;
 
   BackForwardCacheCanStoreDocumentResult();
   BackForwardCacheCanStoreDocumentResult(
@@ -79,8 +68,7 @@ class CONTENT_EXPORT BackForwardCacheCanStoreDocumentResult {
 
   // TODO(hajimehoshi): Replace the arbitrary strings with base::Location /
   // FROM_HERE for privacy reasons.
-  void NoDueToDisableForRenderFrameHostCalled(
-      const DisabledReasonsMap& reasons);
+  void NoDueToDisableForRenderFrameHostCalled(const DisabledReasons& reasons);
   void NoDueToDisallowActivation(uint64_t reason);
 
   // The conditions for storing and restoring the pages are different in that
@@ -103,9 +91,7 @@ class CONTENT_EXPORT BackForwardCacheCanStoreDocumentResult {
     return blocking_details_map_;
   }
 
-  const DisabledReasonsMap& disabled_reasons() const {
-    return disabled_reasons_;
-  }
+  const DisabledReasons& disabled_reasons() const { return disabled_reasons_; }
 
   const std::optional<ShouldSwapBrowsingInstance>
   browsing_instance_swap_result() const {
@@ -138,7 +124,7 @@ class CONTENT_EXPORT BackForwardCacheCanStoreDocumentResult {
   // be an empty vector.
   NotRestoredReasonToSourceMap reason_to_source_map_;
   BlockingDetailsMap blocking_details_map_;
-  DisabledReasonsMap disabled_reasons_;
+  DisabledReasons disabled_reasons_;
   std::optional<ShouldSwapBrowsingInstance> browsing_instance_swap_result_;
   std::set<uint64_t> disallow_activation_reasons_;
 };

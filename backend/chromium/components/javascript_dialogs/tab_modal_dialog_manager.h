@@ -127,9 +127,6 @@ class TabModalDialogManager
       content::WebContents* web_contents,
       std::unique_ptr<TabModalDialogManagerDelegate> delegate);
 
-  // Logs the cause of a dialog dismissal in UMA.
-  void LogDialogDismissalCause(DismissalCause cause);
-
   // Handles the case when the user switches away from a tab.
   void HandleTabSwitchAway(DismissalCause cause);
 
