@@ -183,12 +183,6 @@ BASE_FEATURE(kEnableDevToolsJsErrorReporting,
 BASE_FEATURE(kEnforceSameDocumentOriginInvariants,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Content counterpart of ExperimentalContentSecurityPolicyFeatures in
-// third_party/blink/renderer/platform/runtime_enabled_features.json5. Enables
-// experimental Content Security Policy features ('navigate-to').
-BASE_FEATURE(kExperimentalContentSecurityPolicyFeatures,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables NonString Tokens
 BASE_FEATURE(kFedCmNonStringToken, base::FEATURE_ENABLED_BY_DEFAULT);
 
@@ -420,12 +414,6 @@ BASE_FEATURE(kPrefetchCookieIndices, base::FEATURE_DISABLED_BY_DEFAULT);
 // RenderProcessHost even when there is a priority override.
 BASE_FEATURE(kPriorityOverridePendingViews, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables exposure of the core milestone 1 (M1) APIs in the renderer without an
-// origin trial token: Attribution Reporting, FLEDGE, Topics.
-BASE_FEATURE(kPrivacySandboxAdsAPIsM1Override,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-
 // Make sendBeacon throw for a Blob with a non simple type.
 BASE_FEATURE(kSendBeaconThrowForBlobWithNonSimpleType,
              base::FEATURE_DISABLED_BY_DEFAULT);
@@ -533,9 +521,6 @@ BASE_FEATURE(kTouchpadOverscrollHistoryNavigation,
              base::FEATURE_DISABLED_BY_DEFAULT
 #endif
 );
-
-// Enable TrustedTypes .fromLiteral support.
-BASE_FEATURE(kTrustedTypesFromLiteral, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Optimize DirectManipulationHelper by updating its event handler when the
 // window parent changes instead of tearing down and recreating the whole

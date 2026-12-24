@@ -1241,8 +1241,7 @@ FileSystemAccessManagerImpl::CreateFileWriter(
     const storage::FileSystemURL& swap_url,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> lock,
     scoped_refptr<FileSystemAccessLockManager::LockHandle> swap_lock,
-    const SharedHandleState& handle_state,
-    bool auto_close) {
+    const SharedHandleState& handle_state) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   mojo::PendingRemote<blink::mojom::FileSystemAccessFileWriter> result;
@@ -1253,7 +1252,7 @@ FileSystemAccessManagerImpl::CreateFileWriter(
   CreateFileWriter(
       binding_context, url, swap_url, std::move(lock), std::move(swap_lock),
       handle_state, result.InitWithNewPipeAndPassReceiver(),
-      has_transient_user_activation, auto_close,
+      has_transient_user_activation,
       GetContentClient()->browser()->GetQuarantineConnectionCallback());
   return result;
 }
@@ -1268,14 +1267,13 @@ FileSystemAccessManagerImpl::CreateFileWriter(
     const SharedHandleState& handle_state,
     mojo::PendingReceiver<blink::mojom::FileSystemAccessFileWriter> receiver,
     bool has_transient_user_activation,
-    bool auto_close,
     download::QuarantineConnectionCallback quarantine_connection_callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   auto writer = std::make_unique<FileSystemAccessFileWriterImpl>(
       this, PassKey(), binding_context, url, swap_url, std::move(lock),
       std::move(swap_lock), handle_state, std::move(receiver),
-      has_transient_user_activation, auto_close,
+      has_transient_user_activation,
       quarantine_connection_callback);
 
   base::WeakPtr<FileSystemAccessFileWriterImpl> writer_weak =

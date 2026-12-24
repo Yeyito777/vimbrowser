@@ -101,9 +101,7 @@ const gpu::GpuPreferences GetGpuPreferencesFromCommandLine() {
 
   gpu_preferences.enable_webgpu_experimental_features =
       command_line->HasSwitch(
-          switches::kEnableExperimentalWebPlatformFeatures) ||
-      base::FeatureList::IsEnabled(
-          blink::features::kWebGPUExperimentalFeatures);
+          switches::kEnableExperimentalWebPlatformFeatures);
 
   // Some of these preferences are set or adjusted in
   // GpuDataManagerImplPrivate::AppendGpuCommandLine.

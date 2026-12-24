@@ -309,8 +309,6 @@ source_set("browser_sources") {
     "screen_orientation_delegate.h",
     "screenlock_observer.h",
     "security_principal.h",
-    "select_audio_output_request.cc",
-    "select_audio_output_request.h",
     "service_process_host.cc",
     "service_process_host.h",
     "service_process_host_passkeys.h",

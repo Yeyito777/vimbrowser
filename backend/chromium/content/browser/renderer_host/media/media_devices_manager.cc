@@ -695,37 +695,6 @@ void MediaDevicesManager::EnumerateAndRankDevices(
               request_audio_input_capabilities, std::move(callback)))));
 }
 
-void MediaDevicesManager::AddAudioDeviceToOriginMap(
-    GlobalRenderFrameHostId render_frame_host_id,
-    const blink::WebMediaDeviceInfo& device_info) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  audio_device_origin_map_[render_frame_host_id].insert(device_info);
-}
-
-bool MediaDevicesManager::IsAudioOutputDeviceExplicitlyAuthorized(
-    GlobalRenderFrameHostId render_frame_host_id,
-    const std::string& raw_device_id) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  auto authorized_devices = audio_device_origin_map_.find(render_frame_host_id);
-  if (authorized_devices == audio_device_origin_map_.end()) {
-    return false;
-  }
-  blink::WebMediaDeviceInfo device_info;
-  device_info.device_id = raw_device_id;
-  return authorized_devices->second.contains(device_info);
-}
-
-void MediaDevicesManager::GetSpeakerSelectionAndMicrophonePermissionState(
-    GlobalRenderFrameHostId render_frame_host_id,
-    base::OnceCallback<void(PermissionDeniedState, bool)> callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-
-  // TODO(crbug.com/379869738) Remove GetUnsafeValue.
-  permission_checker_->GetSpeakerSelectionAndMicrophonePermissionState(
-      render_frame_host_id.child_id.GetUnsafeValue(),
-      render_frame_host_id.frame_routing_id, std::move(callback));
-}
-
 uint32_t MediaDevicesManager::SubscribeDeviceChangeNotifications(
     GlobalRenderFrameHostId render_frame_host_id,
     const BoolDeviceTypes& subscribe_types,
@@ -1167,30 +1136,6 @@ void MediaDevicesManager::OnDevicesEnumerated(
 
       translation[i].push_back(TranslateMediaDeviceInfo(
           has_permissions[i], salt_and_origin, device_info));
-    }
-  }
-
-  // Expose devices authorized by selectAudioOutput.
-  if (!audio_device_origin_map_.empty() &&
-      !has_permissions[static_cast<size_t>(
-          MediaDeviceType::kMediaAudioInput)] &&
-      translation[static_cast<size_t>(MediaDeviceType::kMediaAudioOutput)]
-              .size() == 1 &&
-      translation[static_cast<size_t>(MediaDeviceType::kMediaAudioOutput)][0]
-          .device_id.empty()) {
-    translation[static_cast<size_t>(MediaDeviceType::kMediaAudioOutput)]
-        .clear();
-    auto authorized_devices =
-        audio_device_origin_map_.find(render_frame_host_id);
-    if (authorized_devices != audio_device_origin_map_.end()) {
-      for (const auto& enum_device : enumeration[static_cast<size_t>(
-               MediaDeviceType::kMediaAudioOutput)]) {
-        if (authorized_devices->second.contains(enum_device)) {
-          translation[static_cast<size_t>(MediaDeviceType::kMediaAudioOutput)]
-              .push_back(TranslateMediaDeviceInfo(
-                  /*has_permission=*/true, salt_and_origin, enum_device));
-        }
-      }
     }
   }
 

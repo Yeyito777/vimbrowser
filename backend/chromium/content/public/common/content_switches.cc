@@ -70,9 +70,6 @@ const char kDisable3DAPIs[]                 = "disable-3d-apis";
 // Disable gpu-accelerated 2d canvas.
 const char kDisableAccelerated2dCanvas[]    = "disable-accelerated-2d-canvas";
 
-// Enable in-progress canvas 2d API methods BeginLayer and EndLayer.
-const char kEnableCanvas2DLayers[] = "canvas-2d-layers";
-
 // Disables hardware acceleration of video decode, where available.
 // Warning: do not remove or rename this flag, as it is used inside ChromeOS
 // code to implement the DeviceHardwareVideoDecodingEnabled policy.
@@ -318,28 +315,12 @@ const char kEnableIsolatedWebAppsInRenderer[] =
 // builds.
 const char kEnableLogging[]                 = "enable-logging";
 
-// Enables the type, downlinkMax attributes of the NetInfo API. Also, enables
-// triggering of change attribute of the NetInfo API when there is a change in
-// the connection type.
-const char kEnableNetworkInformationDownlinkMax[] =
-    "enable-network-information-downlink-max";
-
 // Disables the video decoder from drawing to an NV12 textures instead of ARGB.
 const char kDisableNv12DxgiVideo[] = "disable-nv12-dxgi-video";
 
 // Enables testing features of the Plugin Placeholder. For internal use only.
 const char kEnablePluginPlaceholderTesting[] =
     "enable-plugin-placeholder-testing";
-
-// Make the values returned to window.performance.memory more granular and more
-// up to date in shared worker. Without this flag, the memory information is
-// still available, but it is bucketized and updated less frequently. This flag
-// also applys to workers.
-const char kEnablePreciseMemoryInfo[] = "enable-precise-memory-info";
-
-// Enables Privacy Sandbox APIs: Attribution Reporting, Fledge, Topics, Fenced
-// Frames, Shared Storage, Private Aggregation, and their associated features.
-const char kEnablePrivacySandboxAdsApis[] = "enable-privacy-sandbox-ads-apis";
 
 // Set options to cache V8 data. (none, code, or default)
 const char kV8CacheOptions[] = "v8-cache-options";
@@ -385,14 +366,6 @@ const char kEnableViewport[]                = "enable-viewport";
 
 // Enable the Vtune profiler support.
 const char kEnableVtune[]                   = "enable-vtune-support";
-
-// Enables WebGL developer extensions which are not generally exposed
-// to the web platform.
-const char kEnableWebGLDeveloperExtensions[] =
-    "enable-webgl-developer-extensions";
-
-// Enables WebGL extensions not yet approved by the community.
-const char kEnableWebGLDraftExtensions[] = "enable-webgl-draft-extensions";
 
 // Define an alias root directory which is replaced with the replacement string
 // in file URLs. The format is "/alias=/replacement", which would turn
@@ -747,12 +720,6 @@ const char kWaitForDebuggerOnNavigation[] = "wait-for-debugger-on-navigation";
 
 // Flag used by WebUI test runners to wait for debugger to be attached.
 const char kWaitForDebuggerWebUI[] = "wait-for-debugger-webui";
-
-// Allows trusted remote desktop clients to make WebAuthn requests on behalf of
-// other origins. This switch only controls availability of the
-// `remoteDesktopClientOverride` extension but doesn't by itself enable any
-// origin to use it.
-const char kWebAuthRemoteDesktopSupport[] = "webauthn-remote-desktop-support";
 
 // Set the antialiasing method used for webgl. (none, explicit, implicit)
 const char kWebglAntialiasingMode[] = "webgl-antialiasing-mode";

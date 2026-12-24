@@ -21,7 +21,6 @@
 #include "content/public/browser/javascript_dialog_manager.h"
 #include "content/public/browser/media_stream_request.h"
 #include "content/public/browser/render_frame_host.h"
-#include "content/public/browser/select_audio_output_request.h"
 #include "content/public/browser/site_instance.h"
 #include "content/public/browser/visibility.h"
 #include "content/public/browser/window_created_callback.h"
@@ -269,13 +268,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
       const MediaStreamRequest& request,
       MediaResponseCallback callback);
 
-  // Called when a renderer requests to select an audio output device.
-  // |request| contains parameters for audio output device selection.
-  // |callback| is called with the unique ID of the selected device, or
-  // std::nullopt if selection fails.
-  virtual void ProcessSelectAudioOutput(const SelectAudioOutputRequest& request,
-                                        SelectAudioOutputCallback callback);
-
   // Checks if we have permission to access the microphone or camera. Note that
   // this does not query the user. |type| must be MEDIA_DEVICE_AUDIO_CAPTURE
   // or MEDIA_DEVICE_VIDEO_CAPTURE.
@@ -343,25 +335,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
       RenderFrameHostImpl* rfh,
       bool is_fullscreen,
       blink::mojom::FullscreenOptionsPtr options);
-
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  // Returns whether the RFH can use Additional Windowing Controls (AWC) APIs.
-  // https://github.com/explainers-by-googlers/additional-windowing-controls/blob/main/README.md
-  virtual bool CanUseWindowingControls(RenderFrameHostImpl* requesting_frame);
-
-  // Request to maximize window.
-  virtual void Maximize() {}
-
-  // Request to minimize window.
-  virtual void Minimize() {}
-
-  // Request to restore window.
-  virtual void Restore() {}
-
-  // Request to set resizable.
-  virtual void SetResizable(bool) {}
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
 
   // The frame called |window.focus()|.
   virtual void DidCallFocus() {}

@@ -129,34 +129,6 @@ AllowedScreenCaptureLevel GetAllowedCaptureLevel(const GURL& request_origin,
 void RegisterProfilePrefs(PrefRegistrySimple* registry) {
 }
 
-#if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
-bool IsTransientActivationRequiredForGetDisplayMedia(
-    content::WebContents* contents) {
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kGetDisplayMediaRequiresUserActivation)) {
-    return false;
-  }
-
-  if (!contents) {
-    return true;
-  }
-
-  Profile* profile = Profile::FromBrowserContext(contents->GetBrowserContext());
-  if (!profile) {
-    return true;
-  }
-
-  PrefService* prefs = profile->GetPrefs();
-  if (!prefs) {
-    return true;
-  }
-
-  return !policy::IsOriginInAllowlist(
-      contents->GetURL(), prefs,
-      prefs::kScreenCaptureWithoutGestureAllowedForOrigins);
-}
-#endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
-
 DesktopMediaList::WebContentsFilter GetIncludableWebContentsFilter(
     const GURL& request_origin,
     AllowedScreenCaptureLevel capture_level) {

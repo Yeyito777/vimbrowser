@@ -189,13 +189,6 @@ bool WebContentsDelegate::GetCanResize() {
   return false;
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-bool WebContentsDelegate::CanUseWindowingControls(
-    RenderFrameHost* requesting_frame) {
-  return false;
-}
-#endif
-
 ui::mojom::WindowShowState WebContentsDelegate::GetWindowShowState() const {
   return ui::mojom::WindowShowState::kDefault;
 }
@@ -286,15 +279,6 @@ void WebContentsDelegate::RequestMediaAccessPermission(
   std::move(callback).Run(blink::mojom::StreamDevicesSet(),
                           blink::mojom::MediaStreamRequestResult::NOT_SUPPORTED,
                           std::unique_ptr<MediaStreamUI>());
-}
-
-void WebContentsDelegate::ProcessSelectAudioOutput(
-    const SelectAudioOutputRequest& request,
-    SelectAudioOutputCallback callback) {
-  LOG(ERROR) << "WebContentsDelegate::ProcessSelectAudioOutput: "
-             << "Not supported.";
-  std::move(callback).Run(
-      base::unexpected(content::SelectAudioOutputError::kNotSupported));
 }
 
 bool WebContentsDelegate::CheckMediaAccessPermission(

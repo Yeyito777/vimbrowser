@@ -2161,21 +2161,12 @@ void MediaSessionImpl::MaybeEnterBrowserInitiatedAutomaticPictureInPicture() {
   // initiated automatic picture-in-picture.
   CHECK_EQ(normal_players_.size(), 1u);
 
-  if (base::FeatureList::IsEnabled(
-          blink::features::kBrowserInitiatedAutomaticPictureInPicture)) {
-    auto& first = normal_players_.begin()->first;
-    first.observer->OnEnterPictureInPicture(first.player_id);
-    RecordBrowserInitiatedAutomaticPictureInPictureUkm(false);
-  } else {
-    RecordBrowserInitiatedAutomaticPictureInPictureUkm(true);
-  }
+  RecordBrowserInitiatedAutomaticPictureInPictureUkm(true);
 }
 
 bool MediaSessionImpl::IsBrowserInitiatedPictureInPictureEnabled() const {
   return base::FeatureList::IsEnabled(
-             blink::features::kBrowserInitiatedAutomaticPictureInPicture) ||
-         base::FeatureList::IsEnabled(
-             media::kBrowserInitiatedAutomaticPictureInPictureDryRun);
+      media::kBrowserInitiatedAutomaticPictureInPictureDryRun);
 }
 
 void MediaSessionImpl::NotifyPlayerOfAutoPictureInPictureInfo(

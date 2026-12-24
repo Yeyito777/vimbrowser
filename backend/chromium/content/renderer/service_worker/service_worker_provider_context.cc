@@ -13,7 +13,6 @@
 #include "base/functional/bind.h"
 #include "base/memory/ref_counted.h"
 #include "base/strings/string_split.h"
-#include "base/task/bind_post_task.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/sequenced_task_runner_helpers.h"
 #include "base/task/single_thread_task_runner.h"
@@ -207,19 +206,7 @@ void ServiceWorkerProviderContext::SetWebServiceWorkerProvider(
 void ServiceWorkerProviderContext::RegisterWorkerClient(
     mojo::PendingRemote<blink::mojom::ServiceWorkerWorkerClient>
         pending_client) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread.
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::RegisterWorkerClient,
-                       weak_ptr_factory_.GetWeakPtr(),
-                       std::move(pending_client)));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   mojo::Remote<blink::mojom::ServiceWorkerWorkerClient> client(
       std::move(pending_client));
@@ -232,18 +219,7 @@ void ServiceWorkerProviderContext::RegisterWorkerClient(
 void ServiceWorkerProviderContext::CloneWorkerClientRegistry(
     mojo::PendingReceiver<blink::mojom::ServiceWorkerWorkerClientRegistry>
         receiver) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread.
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::CloneWorkerClientRegistry,
-                       weak_ptr_factory_.GetWeakPtr(), std::move(receiver)));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   worker_client_registry_receivers_.Add(this, std::move(receiver));
 }
@@ -259,18 +235,7 @@ bool ServiceWorkerProviderContext::has_container_host_for_testing() const {
 }
 
 void ServiceWorkerProviderContext::DispatchNetworkQuiet() {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread.
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::DispatchNetworkQuiet,
-                       weak_ptr_factory_.GetWeakPtr()));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   if (controller_mode_ ==
       blink::mojom::ControllerServiceWorkerMode::kNoController) {
@@ -363,19 +328,7 @@ void ServiceWorkerProviderContext::Destroy() const {
 
 void ServiceWorkerProviderContext::UnregisterWorkerFetchContext(
     blink::mojom::ServiceWorkerWorkerClient* client) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread.
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(
-            &ServiceWorkerProviderContext::UnregisterWorkerFetchContext,
-            weak_ptr_factory_.GetWeakPtr(), client));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
   std::erase_if(
       worker_clients_,
       [client](const mojo::Remote<blink::mojom::ServiceWorkerWorkerClient>&
@@ -471,19 +424,7 @@ void ServiceWorkerProviderContext::SetController(
 void ServiceWorkerProviderContext::PostMessageToClient(
     blink::mojom::ServiceWorkerObjectInfoPtr source,
     blink::TransferableMessage message) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread.
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::PostMessageToClient,
-                       weak_ptr_factory_.GetWeakPtr(), std::move(source),
-                       std::move(message)));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   if (web_service_worker_provider_) {
     web_service_worker_provider_->PostMessageToClient(std::move(source),
@@ -493,17 +434,7 @@ void ServiceWorkerProviderContext::PostMessageToClient(
 
 void ServiceWorkerProviderContext::CountFeature(
     blink::mojom::WebFeature feature) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread.
-    main_thread_task_runner_->PostTask(
-        FROM_HERE, base::BindOnce(&ServiceWorkerProviderContext::CountFeature,
-                                  weak_ptr_factory_.GetWeakPtr(), feature));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   // ServiceWorkerProviderContext keeps track of features in order to propagate
   // it to WebServiceWorkerProviderClient, which actually records the
@@ -532,24 +463,7 @@ void ServiceWorkerProviderContext::Register(
     blink::mojom::ServiceWorkerRegistrationOptionsPtr options,
     blink::mojom::FetchClientSettingsObjectPtr fetch_client_settings,
     blink::mojom::ServiceWorkerContainerHost::RegisterCallback callback) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread and wrap the callback
-    // to ensure it runs back on this thread.
-    auto wrapped_callback = base::BindPostTask(
-        base::SingleThreadTaskRunner::GetCurrentDefault(), std::move(callback));
-
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::Register,
-                       weak_ptr_factory_.GetWeakPtr(), script_url,
-                       std::move(options), std::move(fetch_client_settings),
-                       std::move(wrapped_callback)));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   if (container_host_) {
     TRACE_EVENT_BEGIN("ServiceWorker",
@@ -572,23 +486,7 @@ void ServiceWorkerProviderContext::GetRegistration(
     const GURL& document_url,
     blink::mojom::ServiceWorkerContainerHost::GetRegistrationCallback
         callback) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread and wrap the callback
-    // to ensure it runs back on this thread.
-    auto wrapped_callback = base::BindPostTask(
-        base::SingleThreadTaskRunner::GetCurrentDefault(), std::move(callback));
-
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::GetRegistration,
-                       weak_ptr_factory_.GetWeakPtr(), document_url,
-                       std::move(wrapped_callback)));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   if (container_host_) {
     TRACE_EVENT_BEGIN("ServiceWorker",
@@ -609,22 +507,7 @@ void ServiceWorkerProviderContext::GetRegistration(
 void ServiceWorkerProviderContext::GetRegistrations(
     blink::mojom::ServiceWorkerContainerHost::GetRegistrationsCallback
         callback) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread and wrap the callback
-    // to ensure it runs back on this thread.
-    auto wrapped_callback = base::BindPostTask(
-        base::SingleThreadTaskRunner::GetCurrentDefault(), std::move(callback));
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::GetRegistrations,
-                       weak_ptr_factory_.GetWeakPtr(),
-                       std::move(wrapped_callback)));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   if (container_host_) {
     TRACE_EVENT_BEGIN("ServiceWorker",
@@ -644,22 +527,7 @@ void ServiceWorkerProviderContext::GetRegistrations(
 void ServiceWorkerProviderContext::GetRegistrationForReady(
     blink::mojom::ServiceWorkerContainerHost::GetRegistrationForReadyCallback
         callback) {
-  CHECK(base::FeatureList::IsEnabled(
-            blink::features::kServiceWorkerInDedicatedWorker) ||
-        main_thread_task_runner_->RunsTasksInCurrentSequence());
-
-  if (!main_thread_task_runner_->RunsTasksInCurrentSequence()) {
-    // Queue a task to run this method on the main thread and wrap the callback
-    // to ensure it runs back on this thread.
-    auto wrapped_callback = base::BindPostTask(
-        base::SingleThreadTaskRunner::GetCurrentDefault(), std::move(callback));
-    main_thread_task_runner_->PostTask(
-        FROM_HERE,
-        base::BindOnce(&ServiceWorkerProviderContext::GetRegistrationForReady,
-                       weak_ptr_factory_.GetWeakPtr(),
-                       std::move(wrapped_callback)));
-    return;
-  }
+  CHECK(main_thread_task_runner_->RunsTasksInCurrentSequence());
 
   if (container_host_) {
     TRACE_EVENT_BEGIN("ServiceWorker",

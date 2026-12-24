@@ -19,7 +19,6 @@
 #include "content/public/browser/file_system_access_permission_context.h"
 #include "storage/browser/file_system/file_system_url.h"
 #include "third_party/blink/public/common/features.h"
-#include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_permission_mode.mojom.h"
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom.h"
@@ -116,12 +115,6 @@ class CONTENT_EXPORT FileSystemAccessHandleBase {
       bool recurse,
       base::OnceCallback<void(blink::mojom::FileSystemAccessErrorPtr)> callback,
       scoped_refptr<FileSystemAccessLockManager::LockHandle> lock);
-
-  // Implementation for the GetCloudIdentifiers method in the
-  // blink::mojom::FileSystemAccessFileHandle and DirectoryHandle interfaces.
-  void DoGetCloudIdentifiers(
-      FileSystemAccessPermissionContext::HandleType handle_type,
-      ContentBrowserClient::GetCloudIdentifiersCallback callback);
 
   // Invokes `callback`, possibly after first requesting the permission
   // `permission_to_request`.

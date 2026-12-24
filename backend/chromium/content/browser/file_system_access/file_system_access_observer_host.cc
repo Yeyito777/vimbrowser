@@ -217,36 +217,6 @@ void FileSystemAccessObserverHost::DidCheckItemExists(
   }
 }
 
-void FileSystemAccessObserverHost::Unobserve(
-    mojo::PendingRemote<blink::mojom::FileSystemAccessTransferToken> token) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(manager_);
-
-  if (observations_.empty()) {
-    return;
-  }
-
-  manager_->ResolveTransferToken(
-      std::move(token),
-      base::BindOnce(
-          &FileSystemAccessObserverHost::DidResolveTransferTokenToUnobserve,
-          weak_factory_.GetWeakPtr()));
-}
-
-void FileSystemAccessObserverHost::DidResolveTransferTokenToUnobserve(
-    FileSystemAccessTransferTokenImpl* resolved_token) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!resolved_token) {
-    return;
-  }
-
-  // TODO(crbug.com/321980367): Better handle overlapping observations.
-  base::EraseIf(observations_, [&](const auto& observation) {
-    return observation->handle_url() == resolved_token->url();
-  });
-}
-
 void FileSystemAccessObserverHost::GotObservation(
     std::variant<std::unique_ptr<FileSystemAccessDirectoryHandleImpl>,
                  std::unique_ptr<FileSystemAccessFileHandleImpl>> handle,

@@ -683,34 +683,6 @@ void FileSystemAccessHandleBase::DidRemove(
   std::move(callback).Run(file_system_access_error::FromFileError(result));
 }
 
-void FileSystemAccessHandleBase::DoGetCloudIdentifiers(
-    FileSystemAccessPermissionContext::HandleType handle_type,
-    ContentBrowserClient::GetCloudIdentifiersCallback callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!base::FeatureList::IsEnabled(
-          blink::features::kFileSystemAccessGetCloudIdentifiers)) {
-    mojo::ReportBadMessage(
-        "feature 'FileSystemAccessGetCloudIdentifiers' not enabled");
-    std::move(callback).Run(
-        file_system_access_error::FromStatus(
-            blink::mojom::FileSystemAccessStatus::kSecurityError),
-        {});
-    return;
-  }
-
-  if (GetReadPermissionStatus() != PermissionStatus::GRANTED) {
-    std::move(callback).Run(
-        file_system_access_error::FromStatus(
-            blink::mojom::FileSystemAccessStatus::kPermissionDenied),
-        {});
-    return;
-  }
-
-  GetContentClient()->browser()->GetCloudIdentifiers(url_, handle_type,
-                                                     std::move(callback));
-}
-
 // Calculates the parent URL fom current context, propagating any
 // storage bucket overrides from the child.
 storage::FileSystemURL FileSystemAccessHandleBase::GetParentURL() {

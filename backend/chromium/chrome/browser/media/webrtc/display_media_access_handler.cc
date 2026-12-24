@@ -238,19 +238,6 @@ void DisplayMediaAccessHandler::HandleRequest(
           /*ui=*/nullptr);
       return;
     }
-
-    // Renderer process should already check for transient user activation
-    // before sending IPC, but just to be sure double check here as well. This
-    // is not treated as a BadMessage because it is possible for the transient
-    // user activation to expire between the renderer side check and this check.
-    if (!rfh->HasTransientUserActivation() &&
-        capture_policy::IsTransientActivationRequiredForGetDisplayMedia(
-            web_contents)) {
-      std::move(callback).Run(blink::mojom::StreamDevicesSet(),
-                              MediaStreamRequestResult::NO_TRANSIENT_ACTIVATION,
-                              /*ui=*/nullptr);
-      return;
-    }
   }
 
   // Screen capture is not supported on Android.

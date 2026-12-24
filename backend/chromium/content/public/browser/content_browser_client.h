@@ -76,7 +76,6 @@
 #include "third_party/blink/public/common/mediastream/media_devices.h"
 #include "third_party/blink/public/common/user_agent/user_agent_metadata.h"
 #include "third_party/blink/public/mojom/cpu_performance.mojom-forward.h"
-#include "third_party/blink/public/mojom/file_system_access/file_system_access_cloud_identifier.mojom-forward.h"
 #include "third_party/blink/public/mojom/file_system_access/file_system_access_error.mojom-forward.h"
 #include "third_party/blink/public/mojom/manifest/manifest.mojom-forward.h"
 #include "third_party/blink/public/mojom/navigation/navigation_params.mojom-forward.h"
@@ -2431,20 +2430,6 @@ class CONTENT_EXPORT ContentBrowserClient {
 
   // Checks if the BeforeUnload Dialog event should be skipped.
   virtual bool ShouldSkipBeforeUnloadDialog(content::RenderFrameHost* rfh);
-
-  // Callback will be called with either an error
-  // (!=`FileSystemAccessStatus::kOk`) or a list of cloud file handles as
-  // result.
-  using GetCloudIdentifiersCallback = base::OnceCallback<void(
-      blink::mojom::FileSystemAccessErrorPtr,
-      std::vector<blink::mojom::FileSystemAccessCloudIdentifierPtr>)>;
-
-  // Retrieve the identifiers the cloud storage providers use for a given
-  // file/directory.
-  virtual void GetCloudIdentifiers(
-      const storage::FileSystemURL& url,
-      FileSystemAccessPermissionContext::HandleType handle_type,
-      GetCloudIdentifiersCallback callback);
 
   // Checks if the given BrowserContext allows to store the page loaded with
   // "Cache-control: no-store" header in BFCache.

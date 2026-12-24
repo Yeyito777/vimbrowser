@@ -135,10 +135,6 @@ struct GeolocationEmbeddedPermissionRequestDescriptor {
   // TODO(crbug.com/442793180): Decide to support precise location request.
 };
 
-// Hold extra data of request originated from <install> element
-struct InstallEmbeddedPermissionRequestDescriptor {
-};
-
 // Hold extra data of request originated from dedicated user media element
 struct UserMediaEmbeddedPermissionRequestDescriptor {
 };
@@ -148,10 +144,6 @@ union EmbeddedPermissionControlDescriptorExtension {
   // Hold extra information, if the request comes from a dedicated
   // <geolocation> element.
   GeolocationEmbeddedPermissionRequestDescriptor geolocation;
-
-  // Hold extra information, if the request comes from a dedicated <install>
-  // element.
-  InstallEmbeddedPermissionRequestDescriptor install;
 
   // Hold extra information, if the request comes from a dedicated user media
   // element.

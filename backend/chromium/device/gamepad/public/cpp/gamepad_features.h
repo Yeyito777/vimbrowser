@@ -13,11 +13,8 @@ namespace features {
 
 GAMEPAD_FEATURES_EXPORT BASE_DECLARE_FEATURE(
     kEnableWindowsGamingInputDataFetcher);
-GAMEPAD_FEATURES_EXPORT BASE_DECLARE_FEATURE(kEnableGamepadMultitouch);
 GAMEPAD_FEATURES_EXPORT BASE_DECLARE_FEATURE(
     kEnableSimulatedGamepadDataFetcher);
-GAMEPAD_FEATURES_EXPORT BASE_DECLARE_FEATURE(kGamepadRawInputChangeEvent);
-
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 GAMEPAD_FEATURES_EXPORT BASE_DECLARE_FEATURE(kAllowlistHidrawGamepads);
@@ -29,8 +26,6 @@ GAMEPAD_FEATURES_EXPORT BASE_DECLARE_FEATURE(
 GAMEPAD_FEATURES_EXPORT BASE_DECLARE_FEATURE(
     kPlayStationUseGameControllerDataFetcherMac);
 #endif  // BUILDFLAG(IS_APPLE)
-
-GAMEPAD_FEATURES_EXPORT bool IsGamepadMultitouchEnabled();
 
 }  // namespace features
 

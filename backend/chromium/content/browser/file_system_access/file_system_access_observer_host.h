@@ -48,9 +48,6 @@ class FileSystemAccessObserverHost
       mojo::PendingRemote<blink::mojom::FileSystemAccessTransferToken> token,
       bool is_recursive,
       ObserveCallback callback) override;
-  void Unobserve(
-      mojo::PendingRemote<blink::mojom::FileSystemAccessTransferToken> token)
-      override;
 
   void RemoveObservation(FileSystemAccessObserverObservation* observation);
 
@@ -82,9 +79,6 @@ class FileSystemAccessObserverHost
       storage::FileSystemURL url,
       bool is_recursive,
       base::File::Error result);
-
-  void DidResolveTransferTokenToUnobserve(
-      FileSystemAccessTransferTokenImpl* resolved_token);
 
   void GotObservation(
       std::variant<std::unique_ptr<FileSystemAccessDirectoryHandleImpl>,

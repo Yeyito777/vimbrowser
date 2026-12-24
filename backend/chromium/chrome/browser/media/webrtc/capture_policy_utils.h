@@ -70,8 +70,6 @@ void ShowCaptureTerminatedDialog(content::WebContents* contents);
 void RegisterProfilePrefs(PrefRegistrySimple* registry);
 
 #if BUILDFLAG(ENABLE_SCREEN_CAPTURE)
-bool IsTransientActivationRequiredForGetDisplayMedia(
-    content::WebContents* contents);
 #endif  // BUILDFLAG(ENABLE_SCREEN_CAPTURE)
 
 bool CapturerRestrictedToSameOrigin(content::WebContents* capturer);

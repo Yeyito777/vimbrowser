@@ -217,9 +217,6 @@ BASE_FEATURE(kDisablePartialStorageCleanupForGPUDiskCache,
 // Enable drawing under System Bars within DisplayCutout.
 BASE_FEATURE(kDrawCutoutEdgeToEdge, base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables canvas 2d methods BeginLayer and EndLayer.
-BASE_FEATURE(kEnableCanvas2DLayers, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables service workers on chrome-untrusted:// urls.
 BASE_FEATURE(kEnableServiceWorkersForChromeUntrusted,
              base::FEATURE_DISABLED_BY_DEFAULT);
@@ -403,11 +400,6 @@ BASE_FEATURE(kPrefetchProxy, base::FEATURE_ENABLED_BY_DEFAULT);
 // Killswitch for UA override issue fix (crbug.com/441612842) in preloading.
 BASE_FEATURE(kPreloadingRespectUserAgentOverride,
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enables exposure of ads APIs in the renderer: Attribution Reporting,
-// FLEDGE, Topics, along with a number of other features actively in development
-// within these APIs.
-BASE_FEATURE(kPrivacySandboxAdsAPIsOverride, base::FEATURE_DISABLED_BY_DEFAULT);
 
 // When enabled, ProcessSelectionDeferringConditions will be run. This allows
 // the embedder to provide conditions that may delay the final process selection
@@ -619,16 +611,6 @@ BASE_FEATURE(kSuppressDifferentOriginSubframeJSDialogs,
 // real OS events.
 BASE_FEATURE(kSyntheticPointerActions, base::FEATURE_DISABLED_BY_DEFAULT);
 
-// This feature allows touch dragging and a context menu to occur
-// simultaneously, with the assumption that the menu is non-modal.  Without this
-// feature, a long-press touch gesture can start either a drag or a context-menu
-// in Blink, not both (more precisely, a context menu is shown only if a drag
-// cannot be started).
-BASE_FEATURE(kTouchDragAndContextMenu,
-             base::FEATURE_DISABLED_BY_DEFAULT
-);
-
-
 // Controls whether the browser should track and reuse free and empty renderer
 // processes. When enabled, the browser maintains a list of renderer processes
 // that are currently not hosting any frames and are thus eligible for reuse
@@ -722,15 +704,6 @@ BASE_FEATURE(kWebAssemblyStackSwitching, base::FEATURE_DISABLED_BY_DEFAULT);
 // Controls whether the Web Bluetooth API is enabled:
 // https://webbluetoothcg.github.io/web-bluetooth/
 BASE_FEATURE(kWebBluetooth, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Controls whether Web Bluetooth should use the new permissions backend. The
-// new permissions backend uses ObjectPermissionContextBase, which is used by
-// other device APIs, such as WebUSB. When enabled,
-// WebBluetoothWatchAdvertisements and WebBluetoothGetDevices blink features are
-// also enabled.
-BASE_FEATURE(kWebBluetoothNewPermissionsBackend,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 
 // Enables code caching for scripts used on WebUI pages.
 BASE_FEATURE(kWebUICodeCache, base::FEATURE_DISABLED_BY_DEFAULT);

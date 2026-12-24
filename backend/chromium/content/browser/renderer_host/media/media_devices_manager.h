@@ -108,8 +108,6 @@ class CONTENT_EXPORT MediaDevicesManager
   static constexpr int kMaxSpuriousInvalidations = 5;
   static constexpr base::TimeDelta kExpireTimeInRelaxedMode = base::Seconds(4);
 
-  enum class PermissionDeniedState { kDenied, kNotDenied };
-
   using EnumerationCallback =
       base::OnceCallback<void(const MediaDeviceEnumeration&)>;
   using EnumerateDevicesCallback = base::OnceCallback<void(
@@ -188,17 +186,6 @@ class CONTENT_EXPORT MediaDevicesManager
                                bool request_video_input_capabilities,
                                bool request_audio_input_capabilities,
                                EnumerateDevicesCallback callback);
-
-  void AddAudioDeviceToOriginMap(GlobalRenderFrameHostId render_frame_host_id,
-                                 const blink::WebMediaDeviceInfo& device_info);
-
-  bool IsAudioOutputDeviceExplicitlyAuthorized(
-      GlobalRenderFrameHostId render_frame_host_id,
-      const std::string& raw_device_id);
-
-  void GetSpeakerSelectionAndMicrophonePermissionState(
-      GlobalRenderFrameHostId render_frame_host_id,
-      base::OnceCallback<void(PermissionDeniedState, bool)> callback);
 
   uint32_t SubscribeDeviceChangeNotifications(
       GlobalRenderFrameHostId render_frame_host_id,
@@ -505,18 +492,6 @@ class CONTENT_EXPORT MediaDevicesManager
 
   // Callback used to obtain the current device ID salt and security origin.
   GetMediaDeviceSaltAndOriginCallback get_salt_and_origin_cb_;
-
-  struct WebMediaDeviceInfoComparator {
-    bool operator()(const blink::WebMediaDeviceInfo& a,
-                    const blink::WebMediaDeviceInfo& b) const {
-      return a.device_id < b.device_id;
-    }
-  };
-
-  base::flat_map<
-      GlobalRenderFrameHostId,
-      std::set<blink::WebMediaDeviceInfo, WebMediaDeviceInfoComparator>>
-      audio_device_origin_map_;
 
   class AudioServiceDeviceListener;
   std::unique_ptr<AudioServiceDeviceListener> audio_service_device_listener_;

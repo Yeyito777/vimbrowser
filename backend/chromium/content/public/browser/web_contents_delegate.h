@@ -25,7 +25,6 @@
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/preloading_trigger_type.h"
-#include "content/public/browser/select_audio_output_request.h"
 #include "content/public/browser/storage_partition_config.h"
 #include "content/public/common/window_container_type.mojom-forward.h"
 #include "third_party/blink/public/common/input/web_mouse_event.h"
@@ -472,19 +471,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   // both the value set by the AWC API and browser's "native" resizability.
   virtual bool GetCanResize();
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-  // Returns whether the RFH can use Additional Windowing Controls (AWC) APIs.
-  // https://github.com/explainers-by-googlers/additional-windowing-controls/blob/main/README.md
-  virtual bool CanUseWindowingControls(RenderFrameHost* requesting_frame);
-
-  // Additional Windowing Controls (AWC) APIs to change the state of the window
-  // without the browser's min/max/restore buttons.
-  virtual void MinimizeFromWebAPI() {}
-  virtual void MaximizeFromWebAPI() {}
-  virtual void RestoreFromWebAPI() {}
-  virtual void SetResizableFromWebAPI(bool resizable) {}
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
-
   // This returns the current state of the window, mappable to display-state
   // values: normal/minimized/maximized/fullscreen.
   virtual ui::mojom::WindowShowState GetWindowShowState() const;
@@ -591,13 +577,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   virtual void RequestMediaAccessPermission(WebContents* web_contents,
                                             const MediaStreamRequest& request,
                                             MediaResponseCallback callback);
-
-  // Handles a request to select an audio output device.
-  // If permission is granted, a call should be made to the provided |callback|
-  // with the result. If the operation is not supported, the callback should
-  // be invoked with an appropriate error.
-  virtual void ProcessSelectAudioOutput(const SelectAudioOutputRequest& request,
-                                        SelectAudioOutputCallback callback);
 
   // Checks if we have permission to access the microphone or camera. Note that
   // this does not query the user. |type| must be MEDIA_DEVICE_AUDIO_CAPTURE

@@ -46,10 +46,7 @@ ServiceWorkerMetrics::EventType PurposeToEventType(
 }
 
 bool IsClientValidForCall(const ServiceWorkerClient& service_worker_client) {
-  return service_worker_client.IsContainerForWindowClient() ||
-         (base::FeatureList::IsEnabled(
-              blink::features::kServiceWorkerInDedicatedWorker) &&
-          service_worker_client.IsContainerForWorkerClient());
+  return service_worker_client.IsContainerForWindowClient();
 }
 
 }  // namespace

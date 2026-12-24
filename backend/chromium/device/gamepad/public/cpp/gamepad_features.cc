@@ -22,16 +22,11 @@ namespace features {
 BASE_FEATURE(kEnableWindowsGamingInputDataFetcher,
              base::FEATURE_ENABLED_BY_DEFAULT);
 
-// Enables gamepad multitouch
-BASE_FEATURE(kEnableGamepadMultitouch, base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Enables gamepad simulation in GamepadService.
 BASE_FEATURE(kEnableSimulatedGamepadDataFetcher,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Enables `OnGamepadRawInputChanged` for the `GamepadConsumer` interface.
-BASE_FEATURE(kGamepadRawInputChangeEvent, base::FEATURE_ENABLED_BY_DEFAULT);
-
 
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 // Enabling this feature causes GamepadPlatformDataFetcherLinux to check device
@@ -49,13 +44,5 @@ BASE_FEATURE(kXboxUseGameControllerDataFetcherMac,
 BASE_FEATURE(kPlayStationUseGameControllerDataFetcherMac,
              base::FEATURE_DISABLED_BY_DEFAULT);
 #endif  // BUILDFLAG(IS_APPLE)
-
-bool IsGamepadMultitouchEnabled() {
-  if (base::FeatureList::IsEnabled(kEnableGamepadMultitouch)) {
-    return true;
-  }
-
-  return false;
-}
 
 }  // namespace features
