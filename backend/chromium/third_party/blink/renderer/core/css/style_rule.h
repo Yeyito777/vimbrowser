@@ -34,12 +34,10 @@
 #include "third_party/blink/renderer/core/css/css_syntax_definition.h"
 #include "third_party/blink/renderer/core/css/css_variable_data.h"
 #include "third_party/blink/renderer/core/css/media_list.h"
-#include "third_party/blink/renderer/core/css/mixin_parameter_bindings.h"
 #include "third_party/blink/renderer/core/css/parser/css_at_rule_id.h"
 #include "third_party/blink/renderer/core/css/parser/css_lazy_property_parser.h"
 #include "third_party/blink/renderer/core/css/parser/css_nesting_type.h"
 #include "third_party/blink/renderer/core/css/style_scope.h"
-#include "third_party/blink/renderer/core/route_matching/navigation_preposition.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/wtf/casting.h"
 
@@ -47,9 +45,7 @@ namespace blink {
 
 class CSSRule;
 class CSSStyleSheet;
-class MixinParameterBindings;
 class ExecutionContext;
-class NavigationQuery;
 
 class CORE_EXPORT StyleRuleBase : public GarbageCollected<StyleRuleBase> {
  public:
@@ -65,7 +61,6 @@ class CORE_EXPORT StyleRuleBase : public GarbageCollected<StyleRuleBase> {
     kPage,
     kPageMargin,
     kProperty,
-    kNavigation,
     kKeyframes,
     kKeyframe,
     kLayerBlock,
@@ -80,13 +75,7 @@ class CORE_EXPORT StyleRuleBase : public GarbageCollected<StyleRuleBase> {
     kStartingStyle,
     kViewTransition,
     kFunction,
-    kMixin,
-    kResult,
-    kApplyMixin,
-    kContents,
     kPositionTry,
-    kCustomMedia,
-    kRoute,
   };
 
   // Name of a cascade layer as given by an @layer rule, split at '.' into a
@@ -123,8 +112,6 @@ class CORE_EXPORT StyleRuleBase : public GarbageCollected<StyleRuleBase> {
   bool IsPageRule() const { return GetType() == kPage; }
   bool IsPageRuleMargin() const { return GetType() == kPageMargin; }
   bool IsPropertyRule() const { return GetType() == kProperty; }
-  bool IsRouteRule() const { return GetType() == kRoute; }
-  bool IsNavigationRule() const { return GetType() == kNavigation; }
   bool IsStyleRule() const { return GetType() == kStyle; }
   bool IsScopeRule() const { return GetType() == kScope; }
   bool IsSupportsRule() const { return GetType() == kSupports; }
@@ -136,12 +123,7 @@ class CORE_EXPORT StyleRuleBase : public GarbageCollected<StyleRuleBase> {
            GetType() == kSupports || GetType() == kStartingStyle;
   }
   bool IsFunctionRule() const { return GetType() == kFunction; }
-  bool IsMixinRule() const { return GetType() == kMixin; }
-  bool IsResultRule() const { return GetType() == kResult; }
-  bool IsApplyMixinRule() const { return GetType() == kApplyMixin; }
-  bool IsContentsRule() const { return GetType() == kContents; }
   bool IsPositionTryRule() const { return GetType() == kPositionTry; }
-  bool IsCustomMediaRule() const { return GetType() == kCustomMedia; }
 
   // FIXME: There shouldn't be any need for the null parent version.
   CSSRule* CreateCSSOMWrapper(
@@ -155,8 +137,7 @@ class CORE_EXPORT StyleRuleBase : public GarbageCollected<StyleRuleBase> {
   // Makes a new deep copy of the StyleRule under the new parent
   // and with the given custom @env bindings. For new_parent,
   // see CSSSelector::Renest().
-  StyleRuleBase* Clone(StyleRule* new_parent,
-                       const MixinParameterBindings* mixin_parameter_bindings);
+  StyleRuleBase* Clone(StyleRule* new_parent);
 
   void Trace(Visitor*) const;
   void TraceAfterDispatch(blink::Visitor* visitor) const {}
@@ -200,14 +181,11 @@ class CORE_EXPORT StyleRule : public StyleRuleBase {
 
  public:
   // Use these to allocate the right amount of memory for the StyleRule.
-  static StyleRule* Create(
-      base::span<CSSSelector> selectors,
-      CSSPropertyValueSet* properties,
-      const MixinParameterBindings* mixin_parameter_bindings = nullptr) {
+  static StyleRule* Create(base::span<CSSSelector> selectors,
+                           CSSPropertyValueSet* properties) {
     return MakeGarbageCollected<StyleRule>(
         AdditionalBytesForSelectors(selectors.size()),
-        base::PassKey<StyleRule>(), selectors, properties,
-        mixin_parameter_bindings);
+        base::PassKey<StyleRule>(), selectors, properties);
   }
   static StyleRule* Create(base::span<CSSSelector> selectors,
                            CSSLazyPropertyParser* lazy_property_parser) {
@@ -239,8 +217,7 @@ class CORE_EXPORT StyleRule : public StyleRuleBase {
   // Clone() below, as appropriate.
   StyleRule(base::PassKey<StyleRule>,
             base::span<CSSSelector> selector_vector,
-            CSSPropertyValueSet*,
-            const MixinParameterBindings*);
+            CSSPropertyValueSet*);
   StyleRule(base::PassKey<StyleRule>,
             base::span<CSSSelector> selector_vector,
             CSSLazyPropertyParser*);
@@ -297,9 +274,6 @@ class CORE_EXPORT StyleRule : public StyleRuleBase {
   GCedHeapVector<Member<StyleRuleBase>>* ChildRules() {
     return child_rules_.Get();
   }
-  const MixinParameterBindings* GetMixinParameterBindings() const {
-    return mixin_parameter_bindings_;
-  }
   void EnsureChildRules() {
     // Allocate the child rule vector only when we need it,
     // since most rules won't have children (almost by definition).
@@ -334,7 +308,6 @@ class CORE_EXPORT StyleRule : public StyleRuleBase {
   mutable Member<CSSPropertyValueSet> properties_;
   mutable Member<CSSLazyPropertyParser> lazy_property_parser_;
   Member<GCedHeapVector<Member<StyleRuleBase>>> child_rules_;
-  Member<const MixinParameterBindings> mixin_parameter_bindings_;
 };
 
 class CORE_EXPORT StyleRuleFontFace : public StyleRuleBase {
@@ -554,26 +527,6 @@ class CORE_EXPORT StyleRuleContainer : public StyleRuleCondition {
   Member<ContainerQuery> container_query_;
 };
 
-class StyleRuleNavigation : public StyleRuleCondition {
- public:
-  StyleRuleNavigation(NavigationQuery*,
-                      HeapVector<Member<StyleRuleBase>> child_rules);
-  StyleRuleNavigation(const StyleRuleNavigation&) = delete;
-  StyleRuleNavigation(const StyleRuleNavigation&,
-                      HeapVector<Member<StyleRuleBase>>);
-
-  void TraceAfterDispatch(Visitor*) const;
-
-  void SetConditionText(const ExecutionContext*, StyleSheetContents*, String);
-
-  const NavigationQuery& GetNavigationQuery() const {
-    return *navigation_query_;
-  }
-
- private:
-  Member<NavigationQuery> navigation_query_;
-};
-
 class StyleRuleStartingStyle : public StyleRuleGroup {
  public:
   explicit StyleRuleStartingStyle(HeapVector<Member<StyleRuleBase>> rules);
@@ -651,130 +604,6 @@ class CORE_EXPORT StyleRuleFunction : public StyleRuleGroup {
   CSSSyntaxDefinition return_type_;
 };
 
-// An @mixin rule, representing a CSS mixin. We store all of the rules
-// and declarations in child_rules_ as usual (but with their selectors
-// pointing to a fake parent rule; see comment in
-// CSSParserImpl::ConsumeMixinRule()), and when @apply comes,
-// we clone all the children and reparent them into the point of @apply.
-class CORE_EXPORT StyleRuleMixin : public StyleRuleGroup {
- public:
-  StyleRuleMixin(AtomicString name,
-                 HeapVector<StyleRuleFunction::Parameter> parameters,
-                 HeapVector<Member<StyleRuleBase>> child_rules);
-  StyleRuleMixin(const StyleRuleMixin&) = delete;
-  StyleRuleMixin(const StyleRuleMixin&,
-                 HeapVector<Member<StyleRuleBase>> child_rules);
-
-  const AtomicString& GetName() const { return name_; }
-  const HeapVector<StyleRuleFunction::Parameter>& GetParameters() const {
-    return parameters_;
-  }
-
-  void TraceAfterDispatch(blink::Visitor*) const;
-
- private:
-  AtomicString name_;
-  HeapVector<StyleRuleFunction::Parameter> parameters_;
-};
-
-// A @result rule, representing the applied result of a mixin.
-// (May be within @media and similar.)
-class CORE_EXPORT StyleRuleResult : public StyleRuleGroup {
- public:
-  explicit StyleRuleResult(HeapVector<Member<StyleRuleBase>> child_rules);
-  StyleRuleResult(const StyleRuleResult&) = delete;
-  StyleRuleResult(const StyleRuleResult&,
-                  HeapVector<Member<StyleRuleBase>> child_rules);
-
-  void TraceAfterDispatch(blink::Visitor*) const;
-};
-
-// An @apply rule, representing applying a mixin.
-class CORE_EXPORT StyleRuleApplyMixin : public StyleRuleBase {
- public:
-  StyleRuleApplyMixin(AtomicString name,
-                      HeapVector<Member<CSSVariableData>> arguments,
-                      StyleRule* fake_parent_rule_for_declarations)
-      : StyleRuleBase(kApplyMixin),
-        name_(std::move(name)),
-        arguments_(std::move(arguments)),
-        fake_parent_rule_for_declarations_(fake_parent_rule_for_declarations) {}
-  StyleRuleApplyMixin(const StyleRuleMixin&) = delete;
-
-  const AtomicString& GetName() const { return name_; }
-  const HeapVector<Member<CSSVariableData>>& GetArguments() const {
-    return arguments_;
-  }
-
-  // Declarations argument (for @contents). May be nullptr.
-  StyleRule* FakeParentRuleForDeclarations() const {
-    return fake_parent_rule_for_declarations_;
-  }
-
-  void TraceAfterDispatch(blink::Visitor*) const;
-
- private:
-  AtomicString name_;
-  HeapVector<Member<CSSVariableData>> arguments_;
-  Member<StyleRule> fake_parent_rule_for_declarations_;
-};
-
-// A @contents rule, representing a placeholder within a mixin
-// for rules sent in through a parameter to @apply. The @contents
-// rule may have a declaration block, which is used as a fallback
-// if no @contents is given. We store that declaration block
-// as a dummy rule, similar to how StyleRuleMixin works.
-//
-// This class is named “…Statement” to avoid confusion with
-// the more general concept of contents of a style rule.
-class CORE_EXPORT StyleRuleContentsStatement : public StyleRuleBase {
- public:
-  explicit StyleRuleContentsStatement(StyleRule* fake_parent_rule_for_fallback)
-      : StyleRuleBase(kContents),
-        fake_parent_rule_for_fallback_(fake_parent_rule_for_fallback) {}
-  StyleRuleContentsStatement(const StyleRuleMixin&) = delete;
-
-  // May be nullptr.
-  StyleRule* FakeParentRuleForFallback() const {
-    return fake_parent_rule_for_fallback_;
-  }
-
-  void TraceAfterDispatch(blink::Visitor*) const;
-
- private:
-  Member<StyleRule> fake_parent_rule_for_fallback_;
-};
-
-// https://drafts.csswg.org/mediaqueries-5/#at-ruledef-custom-media
-class CORE_EXPORT StyleRuleCustomMedia : public StyleRuleBase {
- public:
-  StyleRuleCustomMedia(AtomicString name, MediaQuerySet* media_query_set);
-  StyleRuleCustomMedia(AtomicString name, bool value);
-
-  const String& GetName() const { return name_; }
-  bool IsMediaQueryValue() const { return media_query_value_; }
-  bool IsBooleanValue() const { return !media_query_value_; }
-  const MediaQuerySet* GetMediaQueryValue() const {
-    CHECK(IsMediaQueryValue());
-    return media_query_value_;
-  }
-  bool GetBooleanValue() const {
-    CHECK(IsBooleanValue());
-    return boolean_value_;
-  }
-  void SetMediaQueries(const MediaQuerySet* media_queries) {
-    CHECK(media_queries);
-    media_query_value_ = media_queries;
-  }
-
-  void TraceAfterDispatch(blink::Visitor*) const;
-
- private:
-  AtomicString name_;
-  Member<const MediaQuerySet> media_query_value_;
-  bool boolean_value_ = false;
-};
-
 template <>
 struct DowncastTraits<StyleRule> {
   static bool AllowFrom(const StyleRuleBase& rule) {
@@ -809,13 +638,6 @@ struct DowncastTraits<StyleRuleProperty> {
 };
 
 template <>
-struct DowncastTraits<StyleRuleNavigation> {
-  static bool AllowFrom(const StyleRuleBase& rule) {
-    return rule.IsNavigationRule();
-  }
-};
-
-template <>
 struct DowncastTraits<StyleRuleScope> {
   static bool AllowFrom(const StyleRuleBase& rule) {
     return rule.IsScopeRule();
@@ -828,8 +650,7 @@ struct DowncastTraits<StyleRuleGroup> {
     return rule.IsMediaRule() || rule.IsSupportsRule() ||
            rule.IsContainerRule() || rule.IsLayerBlockRule() ||
            rule.IsScopeRule() || rule.IsStartingStyleRule() ||
-           rule.IsFunctionRule() || rule.IsPageRule() ||
-           rule.IsNavigationRule();
+           rule.IsFunctionRule() || rule.IsPageRule();
   }
 };
 
@@ -886,41 +707,6 @@ template <>
 struct DowncastTraits<StyleRuleFunction> {
   static bool AllowFrom(const StyleRuleBase& rule) {
     return rule.IsFunctionRule();
-  }
-};
-
-template <>
-struct DowncastTraits<StyleRuleMixin> {
-  static bool AllowFrom(const StyleRuleBase& rule) {
-    return rule.IsMixinRule();
-  }
-};
-
-template <>
-struct DowncastTraits<StyleRuleResult> {
-  static bool AllowFrom(const StyleRuleBase& rule) {
-    return rule.IsResultRule();
-  }
-};
-
-template <>
-struct DowncastTraits<StyleRuleApplyMixin> {
-  static bool AllowFrom(const StyleRuleBase& rule) {
-    return rule.IsApplyMixinRule();
-  }
-};
-
-template <>
-struct DowncastTraits<StyleRuleContentsStatement> {
-  static bool AllowFrom(const StyleRuleBase& rule) {
-    return rule.IsContentsRule();
-  }
-};
-
-template <>
-struct DowncastTraits<StyleRuleCustomMedia> {
-  static bool AllowFrom(const StyleRuleBase& rule) {
-    return rule.IsCustomMediaRule();
   }
 };
 

@@ -103,11 +103,6 @@ static inline bool FeatureWithValidIdent(const String& media_feature,
            ident == CSSValueID::kRec2020;
   }
 
-  if (RuntimeEnabledFeatures::InvertedColorsEnabled() &&
-      media_feature == media_feature_names::kInvertedColorsMediaFeature) {
-    return ident == CSSValueID::kInverted || ident == CSSValueID::kNone;
-  }
-
   if (media_feature == media_feature_names::kPrefersColorSchemeMediaFeature) {
     return ident == CSSValueID::kDark || ident == CSSValueID::kLight;
   }
@@ -125,17 +120,6 @@ static inline bool FeatureWithValidIdent(const String& media_feature,
     return ident == CSSValueID::kStandard || ident == CSSValueID::kHigh;
   }
 
-  if (RuntimeEnabledFeatures::CSSVideoDynamicRangeMediaQueriesEnabled()) {
-    if (media_feature == media_feature_names::kVideoDynamicRangeMediaFeature) {
-      return ident == CSSValueID::kStandard || ident == CSSValueID::kHigh;
-    }
-  }
-
-  if (RuntimeEnabledFeatures::PrefersReducedDataEnabled() &&
-      media_feature == media_feature_names::kPrefersReducedDataMediaFeature) {
-    return ident == CSSValueID::kNoPreference || ident == CSSValueID::kReduce;
-  }
-
   if (media_feature ==
       media_feature_names::kPrefersReducedTransparencyMediaFeature) {
     return ident == CSSValueID::kNoPreference || ident == CSSValueID::kReduce;
@@ -143,12 +127,6 @@ static inline bool FeatureWithValidIdent(const String& media_feature,
 
   if (media_feature == media_feature_names::kForcedColorsMediaFeature) {
     return ident == CSSValueID::kNone || ident == CSSValueID::kActive;
-  }
-
-  if (RuntimeEnabledFeatures::MediaQueryNavigationControlsEnabled()) {
-    if (media_feature == media_feature_names::kNavigationControlsMediaFeature) {
-      return ident == CSSValueID::kNone || ident == CSSValueID::kBackButton;
-    }
   }
 
   if (media_feature == media_feature_names::kDevicePostureMediaFeature) {
@@ -396,8 +374,7 @@ bool MediaQueryExp::IsDeviceDependent() const {
          media_feature_ == kMaxDeviceAspectRatioMediaFeature ||
          media_feature_ == media_feature_names::kMaxDeviceWidthMediaFeature ||
          media_feature_ == media_feature_names::kMaxDeviceHeightMediaFeature ||
-         media_feature_ == media_feature_names::kDynamicRangeMediaFeature ||
-         media_feature_ == media_feature_names::kVideoDynamicRangeMediaFeature;
+         media_feature_ == media_feature_names::kDynamicRangeMediaFeature;
 }
 
 bool MediaQueryExp::IsWidthDependent() const {
@@ -506,8 +483,6 @@ std::optional<MediaQueryExpValue> MediaQueryExpValue::Consume(
       << "Under the assumption that custom properties in style() container "
          "queries are currently the only case sensitive features";
 
-  // TODO(crbug.com/475808971): We don't have property name for random in media
-  // query, this should probably be specified.
   CSSParserLocalContext local_context =
       CSSParserLocalContext::CreateWithoutPropertyForAtRules();
   if (media_feature == media_feature_names::kFallbackMediaFeature) {
@@ -544,10 +519,7 @@ std::optional<MediaQueryExpValue> MediaQueryExpValue::Consume(
     return std::nullopt;
   }
 
-  // TODO(crbug.com/475808971): We don't support random() outside element
-  // context except container style queries for now.
-  if (value->HasRandomFunctions() ||
-      (!supports_element_dependent && value->IsElementDependent())) {
+  if ((!supports_element_dependent && value->IsElementDependent())) {
     return std::nullopt;
   }
 
@@ -618,10 +590,6 @@ MediaQueryExp MediaQueryExp::Create(const AtomicString& media_feature,
   return MediaQueryExp(media_feature, bounds, Type::kMediaFeature);
 }
 
-MediaQueryExp MediaQueryExp::Create(const AtomicString& custom_media) {
-  return MediaQueryExp(custom_media, MediaQueryExpBounds(), Type::kCustomMedia);
-}
-
 MediaQueryExp MediaQueryExp::Create(const MediaQueryExpValue& reference_value,
                                     const MediaQueryExpBounds& bounds) {
   const CSSUnparsedDeclarationValue* value =
@@ -648,18 +616,16 @@ String MediaQueryExp::Serialize() const {
   // <mf-boolean> e.g. (color)
   // <mf-plain>  e.g. (width: 100px)
   if (!bounds_.IsRange()) {
-    if (HasMediaFeature() || IsCustomMedia()) {
+    if (HasMediaFeature()) {
       result.Append(media_feature_);
     } else {
       result.Append(reference_value_->CssText());
     }
     if (bounds_.right.IsValid()) {
-      DCHECK(!IsCustomMedia());
       result.Append(": ");
       result.Append(bounds_.right.value.CssText());
     }
   } else {
-    DCHECK(!IsCustomMedia());
     if (bounds_.left.IsValid()) {
       result.Append(bounds_.left.value.CssText());
       result.Append(" ");

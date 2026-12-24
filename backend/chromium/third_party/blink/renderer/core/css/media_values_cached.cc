@@ -80,13 +80,11 @@ MediaValuesCached::MediaValuesCachedData::MediaValuesCachedData(
     prefers_reduced_transparency =
         MediaValues::CalculatePrefersReducedTransparency(frame);
     forced_colors = MediaValues::CalculateForcedColors(frame);
-    navigation_controls = MediaValues::CalculateNavigationControls(frame);
     horizontal_viewport_segments =
         MediaValues::CalculateHorizontalViewportSegments(frame);
     vertical_viewport_segments =
         MediaValues::CalculateVerticalViewportSegments(frame);
     device_posture = MediaValues::CalculateDevicePosture(frame);
-    inverted_colors = MediaValues::CalculateInvertedColors(frame);
     scripting = MediaValues::CalculateScripting(frame);
   }
 }
@@ -241,10 +239,6 @@ int MediaValuesCached::MonochromeBitsPerComponent() const {
   return data_.monochrome_bits_per_component;
 }
 
-bool MediaValuesCached::InvertedColors() const {
-  return data_.inverted_colors;
-}
-
 mojom::blink::PointerType MediaValuesCached::PrimaryPointerType() const {
   return data_.primary_pointer_type;
 }
@@ -332,10 +326,6 @@ bool MediaValuesCached::PrefersReducedTransparency() const {
 
 ForcedColors MediaValuesCached::GetForcedColors() const {
   return data_.forced_colors;
-}
-
-NavigationControls MediaValuesCached::GetNavigationControls() const {
-  return data_.navigation_controls;
 }
 
 int MediaValuesCached::GetHorizontalViewportSegments() const {

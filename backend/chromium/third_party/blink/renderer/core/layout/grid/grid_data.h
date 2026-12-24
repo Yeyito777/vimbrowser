@@ -152,9 +152,7 @@ class CORE_EXPORT GridLayoutData {
     }
   }
 
-  // Returns true if any existing axis has an indefinite set. Handles the case
-  // where one axis may not have a track collection (e.g., the stacking axis in
-  // grid-lanes).
+  // Returns true if any existing axis has an indefinite set.
   bool HasIndefiniteSet() const {
     return (columns_ && Columns().HasIndefiniteSet()) ||
            (rows_ && Rows().HasIndefiniteSet());

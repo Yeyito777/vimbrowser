@@ -41,7 +41,6 @@
 #include "third_party/blink/renderer/core/paint/fieldset_painter.h"
 #include "third_party/blink/renderer/core/paint/fragment_painter.h"
 #include "third_party/blink/renderer/core/paint/frame_set_painter.h"
-#include "third_party/blink/renderer/core/paint/gap_decorations_painter.h"
 #include "third_party/blink/renderer/core/paint/inline_box_fragment_painter.h"
 #include "third_party/blink/renderer/core/paint/mathml_painter.h"
 #include "third_party/blink/renderer/core/paint/object_painter.h"
@@ -635,18 +634,12 @@ void BoxFragmentPainter::PaintInternal(const PaintInfo& paint_info) {
     // We need to call PaintObject twice: one for painting background in the
     // border box space, and the other for painting background in the scrolling
     // contents space.
-    // If there's overflow, we paint the gap decorations in the scrolling
-    // contents space, so we skip painting them in the first call to
-    // `PaintObject`.
     const LayoutBox& box = To<LayoutBox>(*box_fragment_.GetLayoutObject());
     auto paint_location = box.GetBackgroundPaintLocation();
     if (!(paint_location & kBackgroundPaintInBorderBoxSpace))
       info.SetSkipsBackground(true);
-    bool has_overflow = box.ScrollsOverflow();
-    info.SetSkipsGapDecorations(has_overflow);
     PaintObject(info, paint_offset);
     info.SetSkipsBackground(false);
-    info.SetSkipsGapDecorations(false);
 
     // We need to record hit test data for the scrolling contents.
     if (box.ScrollsOverflow() ||
@@ -659,12 +652,10 @@ void BoxFragmentPainter::PaintInternal(const PaintInfo& paint_info) {
       // into the same layer. The function checks if it's appropriate to paint
       // overflow controls now.
       painted_overflow_controls = PaintOverflowControls(info, paint_offset);
-      info.SetSkipsGapDecorations(!has_overflow);
       info.SetIsPaintingBackgroundInContentsSpace(true);
       PaintObject(info, paint_offset);
       info.SetIsPaintingBackgroundInContentsSpace(false);
       info.SetSkipsBackground(false);
-      info.SetSkipsGapDecorations(false);
     }
 
     if (ShouldPaintDescendantBlockBackgrounds(original_phase))
@@ -1239,16 +1230,6 @@ void BoxFragmentPainter::PaintBoxDecorationBackground(
                                              *background_client);
   }
 
-  if (!suppress_box_decoration_background && box_fragment_.GetGapGeometry() &&
-      !paint_info.ShouldSkipGapDecorations() &&
-      RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-    // TODO(crbug.com/357648037): Currently painting gap decorations after
-    // the background and borders. This is likely to change following the
-    // resolution of the paint order issue for gap decorations.
-    PaintGapDecorations(paint_info, paint_offset, background_client,
-                        contents_paint_state);
-  }
-
   if (ShouldRecordHitTestData(paint_info)) {
     ObjectPainter(layout_object)
         .RecordHitTestData(paint_info, ToPixelSnappedRect(paint_rect),
@@ -1379,84 +1360,6 @@ void BoxFragmentPainter::PaintBoxDecorationBackgroundWithDecorationData(
   }
 }
 
-void BoxFragmentPainter::PaintGapDecorations(
-    const PaintInfo& paint_info,
-    const PhysicalOffset& paint_offset,
-    const DisplayItemClient* background_client,
-    const std::optional<ScopedBoxContentsPaintState>& contents_paint_state) {
-  const GapGeometry* gap_geometry = box_fragment_.GetGapGeometry();
-  CHECK(gap_geometry);
-  CHECK(background_client);
-  PhysicalRect paint_rect;
-  gfx::Rect visual_rect;
-
-  const LayoutObject& layout_object = *box_fragment_.GetLayoutObject();
-  const LayoutBox& layout_box = To<LayoutBox>(layout_object);
-
-  std::optional<ScopedBoxContentsPaintState> contents_paint_state_for_hidden;
-  // We only want to create a ScopedBoxContentsPaintState for painting gap
-  // decorations when we don't already have created one for background, since we
-  // create them in the same manner and don't want to duplicate paint chunks.
-  // This boils down to only creating one when we are in overflow: hidden, which
-  // is when GapDecorations need it but background doesn't
-  if (layout_box.IsScrollContainer() && !contents_paint_state) {
-    // For the case where we are painting the decorations in the contents
-    // space, we need to include the entire overflow rect.
-    paint_rect = layout_box.ScrollableOverflowRect();
-
-    contents_paint_state_for_hidden.emplace(
-        paint_info, paint_offset, layout_box, box_fragment_.GetFragmentData());
-    paint_rect.Move(contents_paint_state_for_hidden->PaintOffset());
-
-    visual_rect = layout_box.GetScrollableArea()->ScrollingBackgroundVisualRect(
-        paint_offset);
-  } else {
-    paint_rect.offset = paint_offset;
-    paint_rect.size = box_fragment_.Size();
-    visual_rect = VisualRect(paint_offset);
-  }
-
-  const PaintInfo* final_paint_info = &paint_info;
-  if (contents_paint_state_for_hidden) {
-    final_paint_info = &contents_paint_state_for_hidden->GetPaintInfo();
-  } else if (contents_paint_state) {
-    final_paint_info = &contents_paint_state->GetPaintInfo();
-  }
-
-  // TODO(javiercon): Should introduce a `DisplayItem::GapRules` in place of
-  // `ColumnRules` and use that instead.
-  if (DrawingRecorder::UseCachedDrawingIfPossible(final_paint_info->context,
-                                                  *background_client,
-                                                  DisplayItem::kColumnRules)) {
-    return;
-  }
-
-  DrawingRecorder recorder(final_paint_info->context, *background_client,
-                           DisplayItem::kColumnRules, visual_rect);
-
-  ERuleOverlap paint_order = box_fragment_.Style().RuleOverlap();
-  // `rule-overlap` dictates whether to paint the columns over the
-  // rows, or the rows over the columns. The default is to paint the rows over
-  // the columns.
-  if (paint_order == ERuleOverlap::kColumnOverRow) {
-    if (RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-      GapDecorationsPainter(box_fragment_)
-          .Paint(kForRows, *final_paint_info, paint_rect, *gap_geometry);
-      GapDecorationsPainter(box_fragment_)
-          .Paint(kForColumns, *final_paint_info, paint_rect, *gap_geometry);
-    }
-
-    return;
-  }
-
-  if (RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-    GapDecorationsPainter(box_fragment_)
-        .Paint(kForColumns, *final_paint_info, paint_rect, *gap_geometry);
-    GapDecorationsPainter(box_fragment_)
-        .Paint(kForRows, *final_paint_info, paint_rect, *gap_geometry);
-  }
-}
-
 // TODO(kojii): This logic is kept in sync with BoxPainter. Not much efforts to
 // eliminate LayoutObject dependency were done yet.
 void BoxFragmentPainter::PaintBoxDecorationBackgroundWithRectImpl(
@@ -1583,23 +1486,16 @@ void BoxFragmentPainter::PaintBoxDecorationBackgroundForBlockInInline(
   }
 }
 
-// TODO(javiercon): Remove this method once `BoxFragmentPainter::PaintGaps`
-// is implemented for multi-column.
 void BoxFragmentPainter::PaintColumnRules(const PaintInfo& paint_info,
                                           const PhysicalOffset& paint_offset) {
-  if (box_fragment_.GetGapGeometry() ||
-      RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-    return;
-  }
-
   const ComputedStyle& style = box_fragment_.Style();
   DCHECK(box_fragment_.IsCSSBox());
   DCHECK(style.HasColumnRule());
 
   // https://www.w3.org/TR/css-multicol-1/#propdef-column-rule-style
   // interpret column-rule-style as in the collapsing border model
-  EBorderStyle rule_style = ComputedStyle::CollapsedBorderStyle(
-      style.ColumnRuleStyle().GetLegacyValue());
+  EBorderStyle rule_style =
+      ComputedStyle::CollapsedBorderStyle(style.ColumnRuleStyle());
 
   if (DrawingRecorder::UseCachedDrawingIfPossible(paint_info.context,
                                                   GetDisplayItemClient(),
@@ -1611,7 +1507,7 @@ void BoxFragmentPainter::PaintColumnRules(const PaintInfo& paint_info,
 
   const Color& rule_color =
       LayoutObject::ResolveColor(style, GetCSSPropertyColumnRuleColor());
-  LayoutUnit rule_thickness(style.ColumnRuleWidth().GetLegacyValue());
+  LayoutUnit rule_thickness(style.ColumnRuleWidth());
 
   WritingModeConverter converter(style.GetWritingDirection(),
                                  box_fragment_.Size());

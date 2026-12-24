@@ -53,32 +53,16 @@ class CounterDirectives {
 
   // https://drafts.csswg.org/css-lists-3/#counter-reset
 
-  // Returns true when `counter-reset` either holds an <integer> value or it is
-  // reversed.
-  bool IsReset() const {
-    return reset_value_.has_value() || is_reset_reversed_;
-  }
-  // Returns an optional <integer> value of `counter-reset`. The return value is
-  // `nullopt` if the reversed function is specified and the <integer> is
-  // omitted(e.g., `counter-reset: reversed(list-item)`).
+  bool IsReset() const { return reset_value_.has_value(); }
   std::optional<int> ResetValue() const {
     return reset_value_.transform(
         [](int64_t v) { return base::saturated_cast<int>(v); });
   }
   std::optional<int64_t> ResetValueInt64() const { return reset_value_; }
   void SetResetValue(int64_t value) { reset_value_ = value; }
-  bool IsResetReversed() const { return is_reset_reversed_; }
-  bool IsContentBasedReset() const {
-    return is_reset_reversed_ && !reset_value_.has_value();
-  }
-  void SetIsResetReversed() { is_reset_reversed_ = true; }
-  void ClearReset() {
-    reset_value_.reset();
-    is_reset_reversed_ = false;
-  }
+  void ClearReset() { reset_value_.reset(); }
   void InheritReset(const CounterDirectives& parent) {
     reset_value_ = parent.reset_value_;
-    is_reset_reversed_ = parent.is_reset_reversed_;
   }
 
   // https://drafts.csswg.org/css-lists-3/#increment-set
@@ -130,7 +114,6 @@ class CounterDirectives {
   std::optional<int64_t> reset_value_;
   std::optional<int> increment_value_;
   std::optional<int> set_value_;
-  bool is_reset_reversed_ = false;
 };
 
 // Not to be deleted through a pointer to HashMap.

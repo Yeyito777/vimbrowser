@@ -2548,10 +2548,7 @@ PhysicalRect PaintLayerScrollableArea::ScrollIntoView(
   // Ignore sticky position offsets for the purposes of scrolling elements into
   // view. See https://www.w3.org/TR/css-position-3/#stickypos-scroll for
   // details
-  const MapCoordinatesFlags flag =
-      (RuntimeEnabledFeatures::CSSPositionStickyStaticScrollPositionEnabled())
-          ? kIgnoreStickyOffset
-          : 0;
+  const MapCoordinatesFlags flag = 0;
 
   PhysicalRect local_expose_rect =
       GetLayoutBox()->AbsoluteToLocalRect(absolute_rect);

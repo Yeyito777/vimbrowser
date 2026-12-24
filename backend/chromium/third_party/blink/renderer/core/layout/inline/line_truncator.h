@@ -97,23 +97,10 @@ class CORE_EXPORT LineTruncator final {
   const SimpleFontData* ellipsis_font_data_;
   LayoutUnit ellipsis_width_;
 
-  class EllipsisShapeResult final
-      : public GarbageCollected<EllipsisShapeResult> {
-   public:
-    EllipsisShapeResult(const ShapeResultView& shape_result,
-                        const String& text,
-                        UBiDiLevel bidi_level)
-        : shape_result(shape_result), text(text), bidi_level(bidi_level) {}
-
-    Member<const ShapeResultView> shape_result;
-    String text;
-    UBiDiLevel bidi_level;
-
-    void Trace(Visitor* visitor) const { visitor->Trace(shape_result); }
-  };
-  // This data member is available between SetupEllipsis() and
+  // These data members are available between SetupEllipsis() and
   // PlaceEllipsisNextTo().
-  HeapVector<Member<const EllipsisShapeResult>, 1> ellipsis_shape_results_;
+  String ellipsis_text_;
+  const ShapeResultView* ellipsis_shape_result_ = nullptr;
 
   bool use_first_line_style_ = false;
   bool is_ellipsis_caused_by_line_clamp_ = false;

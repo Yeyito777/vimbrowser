@@ -48,7 +48,6 @@ namespace blink {
 class CSSKeyframeRule;
 class CSSMediaRule;
 class CSSContainerRule;
-class CSSNavigationRule;
 class CSSPositionTryRule;
 class CSSPropertySourceData;
 class CSSPropertyRule;
@@ -213,11 +212,6 @@ class InspectorStyleSheet : public InspectorStyleSheetBase {
                                        SourceRange* new_range,
                                        String* old_text,
                                        ExceptionState&);
-  CSSNavigationRule* SetNavigationRuleText(const SourceRange&,
-                                           const String& text,
-                                           SourceRange* new_range,
-                                           String* old_text,
-                                           ExceptionState&);
   CSSStyleRule* AddRule(const String& rule_text,
                         const SourceRange& location,
                         SourceRange* added_range,

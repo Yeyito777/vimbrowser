@@ -29,8 +29,7 @@ class LogicalLineBuilder {
                      const ConstraintSpace& constraint_space,
                      const InlineBreakToken* break_token,
                      InlineLayoutStateStack* state_stack,
-                     InlineChildLayoutContext* context,
-                     bool should_scale_line_height);
+                     InlineChildLayoutContext* context);
 
   void RebuildBoxStates(const LineInfo& line_info,
                         wtf_size_t start_item_index,
@@ -61,7 +60,6 @@ class LogicalLineBuilder {
                                     InlineBoxState* box);
   InlineBoxState* HandleOpenTag(const InlineItem&,
                                 const InlineItemResult&,
-                                const FitTextBlockScale& text_scale,
                                 LogicalLineItems*);
   InlineBoxState* HandleCloseTag(const InlineItem&,
                                  const InlineItemResult&,
@@ -113,7 +111,6 @@ class LogicalLineBuilder {
   // https://quirks.spec.whatwg.org/#the-line-height-calculation-quirk
   const bool quirks_mode_ : 1;
   // For text-grow and text-shrink handling.
-  [[maybe_unused]] const bool should_scale_line_height_ : 1;
 
   // Output of CreateLine():
 

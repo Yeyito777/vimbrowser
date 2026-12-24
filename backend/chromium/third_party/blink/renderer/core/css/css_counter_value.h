@@ -28,30 +28,19 @@ namespace cssvalue {
 // produced by the parser and consumed to populate |CounterDirectives|.
 class CSSCounterValue final : public CSSValue {
  public:
-  // |value| may be null if the integer component is omitted.
-  // Note: For standard counters, the parser supplies a default value. But, for
-  // `counter-reset: reversed(foo)`, the value is explicitly null.
   CSSCounterValue(const CSSCustomIdentValue& identifier,
-                  const CSSPrimitiveValue* value,
-                  bool is_reversed)
-      : CSSValue(kCounterClass),
-        identifier_(identifier),
-        value_(value),
-        is_reversed_(is_reversed) {}
+                  const CSSPrimitiveValue* value)
+      : CSSValue(kCounterClass), identifier_(identifier), value_(value) {}
 
   const CSSCustomIdentValue* Identifier() const { return identifier_; }
 
-  // Returns the explicit integer or number value associated with the counter,
-  // or nullptr if no value was specified. e.g., `counter-reset: reversed(foo)`.
+  // Returns the integer or number value associated with the counter.
   // The number type is only used by
   // |HTMLOListElement::CollectStyleForPresentationAttribute| to avoid overflow.
   const CSSPrimitiveValue* Value() const { return value_; }
 
-  bool IsReversed() const { return is_reversed_; }
-
   bool Equals(const CSSCounterValue& other) const {
-    return Identifier() == other.Identifier() && Value() == other.Value() &&
-           IsReversed() == other.IsReversed();
+    return Identifier() == other.Identifier() && Value() == other.Value();
   }
 
   void TraceAfterDispatch(blink::Visitor* v) const {
@@ -62,14 +51,9 @@ class CSSCounterValue final : public CSSValue {
 
   String CustomCSSText() const;
 
-  bool HasRandomFunctions() const;
-
  private:
   Member<const CSSCustomIdentValue> identifier_;
   Member<const CSSPrimitiveValue> value_;
-  // Indicates if the counter is declared with the reversed() function.
-  // https://drafts.csswg.org/css-lists-3/#counter-reset
-  bool is_reversed_ = false;
 };
 
 }  // namespace cssvalue

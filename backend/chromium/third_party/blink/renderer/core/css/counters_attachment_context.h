@@ -77,11 +77,6 @@ class CORE_EXPORT CountersAttachmentContext {
   }
   static bool ElementGeneratesListItemCounter(const Element& element);
 
-  static int CalculateInitialValueForReversed(
-      const Node& node,
-      const AtomicString& counter_name,
-      const CounterDirectives& directives);
-
  private:
   // The default copy constructor can be used to create shallow copies.
   CountersAttachmentContext(const CountersAttachmentContext&) = default;

@@ -25,23 +25,17 @@ namespace blink {
 // TODO: blink::Strings are now thread-safe. Consider refactoring this code.
 class CORE_EXPORT CSSPaintWorkletInput : public PaintWorkletInput {
  public:
-  CSSPaintWorkletInput(
-      const String& name,
-      const gfx::SizeF& container_size,
-      float effective_zoom,
-      int worklet_id,
-      PaintWorkletStylePropertyMap::CrossThreadData values,
-      Vector<std::unique_ptr<CrossThreadStyleValue>> parsed_input_args,
-      cc::PaintWorkletInput::PropertyKeys property_keys);
+  CSSPaintWorkletInput(const String& name,
+                       const gfx::SizeF& container_size,
+                       float effective_zoom,
+                       int worklet_id,
+                       PaintWorkletStylePropertyMap::CrossThreadData values,
+                       cc::PaintWorkletInput::PropertyKeys property_keys);
 
   ~CSSPaintWorkletInput() override = default;
 
   // These accessors are safe on any thread.
   float EffectiveZoom() const { return effective_zoom_; }
-  const Vector<std::unique_ptr<CrossThreadStyleValue>>& ParsedInputArguments()
-      const {
-    return parsed_input_arguments_;
-  }
 
   // These should only be accessed on the PaintWorklet thread.
   String NameCopy() const { return name_; }
@@ -59,7 +53,6 @@ class CORE_EXPORT CSSPaintWorkletInput : public PaintWorkletInput {
   const String name_;
   const float effective_zoom_;
   PaintWorkletStylePropertyMap::CrossThreadData style_map_data_;
-  Vector<std::unique_ptr<CrossThreadStyleValue>> parsed_input_arguments_;
 };
 
 template <>

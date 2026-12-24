@@ -22,8 +22,7 @@ class CORE_EXPORT InterpolationTypesMap {
   STACK_ALLOCATED();
 
  public:
-  InterpolationTypesMap(const PropertyRegistry* registry,
-                        const Document& document);
+  explicit InterpolationTypesMap(const PropertyRegistry* registry);
 
   const InterpolationTypes* Get(const PropertyHandle&) const;
   size_t Version() const;
@@ -34,7 +33,6 @@ class CORE_EXPORT InterpolationTypesMap {
       const PropertyRegistration&);
 
  private:
-  const Document& document_;
   const PropertyRegistry* registry_;
 };
 

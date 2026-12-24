@@ -1222,15 +1222,6 @@ function main(metadata) {
       case CSSRule::kMediaRule:
         static_assert(IsCSSGroupingRuleType(CSSRule::kMediaRule));
         [[fallthrough]];
-      case CSSRule::kMixinRule:
-        static_assert(IsCSSGroupingRuleType(CSSRule::kMixinRule));
-        [[fallthrough]];
-      case CSSRule::kResultRule:
-        static_assert(IsCSSGroupingRuleType(CSSRule::kResultRule));
-        [[fallthrough]];
-      case CSSRule::kNavigationRule:
-        static_assert(IsCSSGroupingRuleType(CSSRule::kNavigationRule));
-        [[fallthrough]];
       case CSSRule::kSupportsRule:
         static_assert(IsCSSGroupingRuleType(CSSRule::kSupportsRule));
         [[fallthrough]];
@@ -1288,14 +1279,6 @@ function main(metadata) {
       case CSSRule::kPositionTryRule:
       case CSSRule::kFunctionDeclarationsRule:
       case CSSRule::kFunctionRule:
-      case CSSRule::kCustomMediaRule:
-      case CSSRule::kContentsMixinRule:
-      case CSSRule::kRouteRule:
-        break;
-
-      // FIXME(sesse): We can reference external resources in a @contents
-      // argument.
-      case CSSRule::kApplyMixinRule:
         break;
     }
   }

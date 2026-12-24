@@ -30,7 +30,6 @@
 #include "third_party/blink/renderer/core/css/css_font_style_range_value.h"
 #include "third_party/blink/renderer/core/css/css_font_variation_value.h"
 #include "third_party/blink/renderer/core/css/css_function_value.h"
-#include "third_party/blink/renderer/core/css/css_gap_decoration_property_utils.h"
 #include "third_party/blink/renderer/core/css/css_gradient_value.h"
 #include "third_party/blink/renderer/core/css/css_grid_auto_repeat_value.h"
 #include "third_party/blink/renderer/core/css/css_grid_integer_repeat_value.h"
@@ -56,7 +55,6 @@
 #include "third_party/blink/renderer/core/css/css_property_value.h"
 #include "third_party/blink/renderer/core/css/css_ratio_value.h"
 #include "third_party/blink/renderer/core/css/css_ray_value.h"
-#include "third_party/blink/renderer/core/css/css_repeat_value.h"
 #include "third_party/blink/renderer/core/css/css_revert_layer_value.h"
 #include "third_party/blink/renderer/core/css/css_revert_rule_value.h"
 #include "third_party/blink/renderer/core/css/css_revert_value.h"
@@ -69,7 +67,6 @@
 #include "third_party/blink/renderer/core/css/css_timing_function_value.h"
 #include "third_party/blink/renderer/core/css/css_unset_value.h"
 #include "third_party/blink/renderer/core/css/css_uri_value.h"
-#include "third_party/blink/renderer/core/css/css_url_pattern_value.h"
 #include "third_party/blink/renderer/core/css/css_value.h"
 #include "third_party/blink/renderer/core/css/css_value_list.h"
 #include "third_party/blink/renderer/core/css/css_value_pair.h"
@@ -145,11 +142,6 @@ bool IsContentDistributionKeyword(CSSValueID id) {
 
 bool IsOverflowKeyword(CSSValueID id) {
   return IdentMatches<CSSValueID::kUnsafe, CSSValueID::kSafe>(id);
-}
-
-bool IsGridLanesDirectionKeyword(CSSValueID id) {
-  return IdentMatches<CSSValueID::kRow, CSSValueID::kColumn,
-                      CSSValueID::kNormal>(id);
 }
 
 bool IsIdent(const CSSValue& value, CSSValueID id) {
@@ -251,8 +243,6 @@ CSSValue* ConsumeLinear(CSSParserTokenStream& stream,
 
   // https://w3c.github.io/csswg-drafts/css-easing/#linear-easing-function-parsing
   DCHECK_EQ(stream.Peek().FunctionId(), CSSValueID::kLinear);
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kLinear, local_context);
   {
     CSSParserTokenStream::RestoringBlockGuard guard(stream);
     stream.ConsumeWhitespace();
@@ -802,9 +792,6 @@ CSSFunctionValue* ConsumeFilterFunction(CSSParserTokenStream& stream,
     return nullptr;
   }
 
-  CSSParserLocalContext::FunctionLocalContext function_context(filter_type,
-                                                               local_context);
-
   CSSFunctionValue* filter_value;
   CSSValue* parsed_value = nullptr;
   bool no_arguments = false;
@@ -1332,7 +1319,6 @@ CSSPrimitiveValue* ConsumePercent(CSSParserTokenStream& stream,
                                   CSSParserLocalContext& local_context,
                                   CSSPrimitiveValue::ValueRange value_range) {
 #if DCHECK_IS_ON()
-  local_context.CheckPercentagesFlagSetOnProperty();
 #endif
   const CSSParserToken token = stream.Peek();
   if (token.GetType() == kPercentageToken) {
@@ -1640,64 +1626,9 @@ CSSIdentifierValue* ConsumeIdentRange(CSSParserTokenStream& stream,
   return ConsumeIdent(stream);
 }
 
-// https://drafts.csswg.org/css-values-5/#ident
-CSSFunctionValue* ConsumeIdentFunction(CSSParserTokenStream& stream,
-                                       const CSSParserContext& context) {
-  CHECK(RuntimeEnabledFeatures::CSSIdentFunctionEnabled());
-  if (stream.Peek().FunctionId() != CSSValueID::kIdent) {
-    return nullptr;
-  }
-
-  CSSParserTokenStream::RestoringBlockGuard guard(stream);
-  stream.ConsumeWhitespace();
-
-  HeapVector<Member<const CSSValue>, 4> values;
-
-  CSSParserLocalContext local_context =
-      CSSParserLocalContext::CreateWithoutPropertyForIdent();
-  while (!stream.AtEnd()) {
-    if (CSSValue* custom_ident =
-            ConsumeCustomIdent(stream, context, local_context)) {
-      values.push_back(custom_ident);
-      continue;
-    }
-    if (CSSValue* string_value = ConsumeString(stream)) {
-      values.push_back(string_value);
-      continue;
-    }
-    if (CSSValue* integer_value = ConsumeInteger(
-            stream, context, local_context,
-            /*minimum_value=*/-std::numeric_limits<double>::max(),
-            /*is_percentage_allowed=*/false)) {
-      // TODO(crbug.com/488111037): Add support for random() inside ident().
-      if (integer_value->HasRandomFunctions()) {
-        return nullptr;
-      }
-      values.push_back(integer_value);
-      continue;
-    }
-    return nullptr;
-  }
-
-  if (values.empty()) {
-    return nullptr;
-  }
-
-  CHECK(guard.Release());
-  stream.ConsumeWhitespace();
-
-  return MakeGarbageCollected<CSSFunctionValue>(
-      CSSValueID::kIdent, CSSValueList::kSpaceSeparator, std::move(values));
-}
-
 CSSCustomIdentValue* ConsumeCustomIdent(CSSParserTokenStream& stream,
                                         const CSSParserContext& context,
                                         CSSParserLocalContext& local_context) {
-  if (RuntimeEnabledFeatures::CSSIdentFunctionEnabled()) {
-    if (auto* ident_function = ConsumeIdentFunction(stream, context)) {
-      return MakeGarbageCollected<CSSCustomIdentValue>(*ident_function);
-    }
-  }
   if (stream.Peek().GetType() != kIdentToken ||
       IsCSSWideKeyword(stream.Peek().Id()) ||
       stream.Peek().Id() == CSSValueID::kDefault) {
@@ -1825,30 +1756,6 @@ cssvalue::CSSURIValue* ConsumeUrl(CSSParserTokenStream& stream,
       *CollectUrlData(url.Value(), context));
 }
 
-// https://drafts.csswg.org/css-navigation-1/#funcdef-url-pattern
-CSSURLPatternValue* ConsumeUrlPattern(CSSParserTokenStream& stream,
-                                      const CSSParserContext& context) {
-  // url-pattern( <string> )
-  if (stream.Peek().FunctionId() != CSSValueID::kUrlPattern) {
-    return nullptr;
-  }
-
-  CSSParserTokenStream::RestoringBlockGuard guard(stream);
-  stream.ConsumeWhitespace();
-  if (stream.Peek().GetType() != kStringToken) {
-    return nullptr;
-  }
-  AtomicString value =
-      stream.ConsumeIncludingWhitespace().Value().ToAtomicString();
-  if (!guard.Release()) {
-    // Trailing junk after <string>.
-    return nullptr;
-  }
-  stream.ConsumeWhitespace();
-
-  return MakeGarbageCollected<CSSURLPatternValue>(value);
-}
-
 struct ColorInterpolationSpace {
   // Per CSS Color 5, the default interpolation space is oklab with shorter hue.
   // https://drafts.csswg.org/css-color-5/#color-mix-space
@@ -1905,9 +1812,6 @@ static std::optional<ColorInterpolationSpace> ConsumeColorInterpolationSpace(
       read_color_space = Color::ColorSpace::kRec2020;
       break;
     case CSSValueID::kRec2100Linear:
-      if (RuntimeEnabledFeatures::ColorSpaceRec2100LinearEnabled()) {
-        read_color_space = Color::ColorSpace::kRec2100Linear;
-      }
       break;
     case CSSValueID::kLab:
       read_color_space = Color::ColorSpace::kLab;
@@ -1996,9 +1900,7 @@ bool IsAllowedValueInParserContext(
     const ColorParserContext& color_parser_context) {
   if (auto* primitive_value = DynamicTo<CSSPrimitiveValue>(value)) {
     return (color_parser_context.InElementContext() ||
-            !primitive_value->IsElementDependent()) &&
-           (color_parser_context.InPropertyContext() ||
-            !primitive_value->HasRandomFunctions());
+            !primitive_value->IsElementDependent());
   }
   return true;
 }
@@ -2011,9 +1913,6 @@ CSSValue* ConsumeColorMixFunction(
     const ColorParserContext& color_parser_context) {
   DCHECK(stream.Peek().FunctionId() == CSSValueID::kColorMix);
   context.Count(WebFeature::kCSSColorMixFunction);
-
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kColorMix, local_context);
   cssvalue::CSSColorMixValue* result;
   std::optional<ColorInterpolationSpace>
       consume_color_interpolation_space_result{};
@@ -2175,22 +2074,7 @@ bool ParseHexColor(CSSParserTokenStream& stream,
 }
 
 bool SystemAccentColorAllowed(const CSSParserContext& context) {
-  if (!RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled()) {
-    return false;
-  }
-
-  // We should not allow the system accent color to be rendered in image
-  // contexts because it could be read back by the page and used for
-  // fingerprinting.
-  if (const auto* document = context.GetDocument()) {
-    if (Page* page = document->GetPage()) {
-      if (page->GetChromeClient().IsIsolatedSVGChromeClient()) {
-        return false;
-      }
-    }
-  }
-
-  return true;
+  return false;
 }
 
 CSSValue* ConsumeColorInternal(CSSParserTokenStream& stream,
@@ -2631,8 +2515,6 @@ static CSSValue* ConsumeDeprecatedGradientStopColor(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
     CSSParserLocalContext& local_context) {
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kColorStop, local_context);
   if (stream.Peek().Id() == CSSValueID::kCurrentcolor) {
     return nullptr;
   }
@@ -2683,8 +2565,6 @@ static CSSValue* ConsumeDeprecatedGradient(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
     CSSParserLocalContext& local_context) {
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kWebkitGradient, local_context);
   CSSValueID id = stream.Peek().Id();
   if (id != CSSValueID::kRadial && id != CSSValueID::kLinear) {
     return nullptr;
@@ -2802,12 +2682,6 @@ static bool ConsumeGradientColorStops(CSSParserTokenStream& stream,
                                       CSSParserLocalContext& local_context,
                                       cssvalue::CSSGradientValue* gradient,
                                       PositionFunctor consume_position_func) {
-  // Technically, color stops are not functions, but we guard them under a
-  // separate `FunctionLocalContext` since percentages in gradient color stops
-  // do not depend on used value, but percentages inside some gradient
-  // functions, like conic-gradient() or radial-gradient(), do.
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kColorStop, local_context);
   bool supports_color_hints =
       gradient->GradientType() == cssvalue::kCSSLinearGradient ||
       gradient->GradientType() == cssvalue::kCSSRadialGradient ||
@@ -2859,8 +2733,6 @@ static CSSValue* ConsumeDeprecatedRadialGradient(
     const CSSParserContext& context,
     CSSParserLocalContext& local_context,
     cssvalue::CSSGradientRepeat repeating) {
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kWebkitRadialGradient, local_context);
   CSSValue* center_x = nullptr;
   CSSValue* center_y = nullptr;
   ConsumeOneOrTwoValuedPosition(stream, context, local_context,
@@ -2919,9 +2791,6 @@ static CSSValue* ConsumeRadialGradient(CSSParserTokenStream& stream,
   //  <color-stop-list>
   // )
   // ref: https://www.w3.org/TR/css-images-4/#radial-gradients
-
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kRadialGradient, local_context);
 
   const CSSIdentifierValue* shape = nullptr;
   const CSSIdentifierValue* size_keyword = nullptr;
@@ -3128,9 +2997,6 @@ static CSSValue* ConsumeConicGradient(CSSParserTokenStream& stream,
   //   <color-interpolation-method> ]? , <angular-color-stop-list>
   // )
   // ref: https://www.w3.org/TR/css-images-4/#conic-gradients
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kConicGradient, local_context);
-
   auto consume_color_interpolation_space_result =
       ConsumeColorInterpolationSpace(stream);
   if (!consume_color_interpolation_space_result) {
@@ -3254,8 +3120,6 @@ static CSSValue* ConsumeDeprecatedWebkitCrossFade(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
     CSSParserLocalContext& local_context) {
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kWebkitCrossFade, local_context);
   CSSValue* from_image_value =
       ConsumeImageOrNone(stream, context, local_context);
   if (!from_image_value || !ConsumeCommaIncludingWhitespace(stream)) {
@@ -3285,71 +3149,6 @@ static CSSValue* ConsumeDeprecatedWebkitCrossFade(
           {from_image_value, nullptr}, {to_image_value, percentage}});
 }
 
-// https://drafts.csswg.org/css-images-4/#cross-fade-function
-static CSSValue* ConsumeCrossFade(CSSParserTokenStream& stream,
-                                  const CSSParserContext& context,
-                                  CSSParserLocalContext& local_context) {
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kCrossFade, local_context);
-  // Parse an arbitrary comma-separated image|color values,
-  // where each image may have a percentage before or after it.
-  HeapVector<std::pair<Member<CSSValue>, Member<CSSPrimitiveValue>>>
-      image_and_percentages;
-  CSSValue* image = nullptr;
-  CSSPrimitiveValue* percentage = nullptr;
-  for (;;) {
-    if (CSSPrimitiveValue* percent_value =
-            ConsumePercent(stream, context, local_context,
-                           CSSPrimitiveValue::ValueRange::kAll)) {
-      if (percentage) {
-        return nullptr;
-      }
-      if (const auto* literal =
-              DynamicTo<CSSNumericLiteralValue>(percent_value)) {
-        double val = literal->ClampedDoubleValue();
-        if (!(val >= 0.0 &&
-              val <= 100.0)) {  // Includes checks for NaN and infinities.
-          return nullptr;
-        }
-      }
-      percentage = percent_value;
-      continue;
-    } else if (CSSValue* image_value =
-                   ConsumeImage(stream, context, local_context)) {
-      if (image) {
-        return nullptr;
-      }
-      image = image_value;
-    } else if (CSSValue* color_value =
-                   ConsumeColor(stream, context, local_context)) {
-      if (image) {
-        return nullptr;
-      }
-
-      // Wrap the color in a constant gradient, so that we can treat it as a
-      // gradient in nearly all the remaining code.
-      image =
-          MakeGarbageCollected<cssvalue::CSSConstantGradientValue>(color_value);
-    } else {
-      if (!image) {
-        return nullptr;
-      }
-      image_and_percentages.emplace_back(image, percentage);
-      image = nullptr;
-      percentage = nullptr;
-      if (!ConsumeCommaIncludingWhitespace(stream)) {
-        break;
-      }
-    }
-  }
-  if (image_and_percentages.empty()) {
-    return nullptr;
-  }
-
-  return MakeGarbageCollected<cssvalue::CSSCrossfadeValue>(
-      /*is_legacy_variant=*/false, image_and_percentages);
-}
-
 static CSSValue* ConsumePaint(CSSParserTokenStream& stream,
                               const CSSParserContext& context,
                               CSSParserLocalContext& local_context) {
@@ -3363,60 +3162,8 @@ static CSSValue* ConsumePaint(CSSParserTokenStream& stream,
     return MakeGarbageCollected<CSSPaintValue>(name);
   }
 
-  if (!RuntimeEnabledFeatures::CSSPaintAPIArgumentsEnabled()) {
-    // Arguments not enabled, but exists. Invalid.
-    return nullptr;
-  }
-
-  // Begin parse paint arguments.
-  if (!ConsumeCommaIncludingWhitespace(stream)) {
-    return nullptr;
-  }
-
-  // Consume arguments.
-  // TODO(renjieliu): We may want to optimize the implementation by resolve
-  // variables early if paint function is registered.
-  Vector<CSSParserToken> argument_tokens;
-  HeapVector<Member<CSSVariableData>> variable_data;
-  bool first_argument = true;
-  while (!stream.AtEnd()) {
-    stream.ConsumeWhitespace();
-    if (!first_argument) {
-      if (stream.Peek().GetType() != kCommaToken) {
-        return nullptr;
-      }
-      ConsumeCommaIncludingWhitespace(stream);
-      if (stream.AtEnd()) {
-        return nullptr;
-      }
-    }
-    bool important_ignored;
-    CSSVariableData* argument = CSSVariableParser::ConsumeUnparsedDeclaration(
-        stream, /*allow_important_annotation=*/false,
-        /*is_animation_tainted=*/false,
-        /*must_contain_variable_reference=*/false,
-        /*restricted_value=*/false, /*comma_ends_declaration=*/true,
-        important_ignored, context);
-    if (!argument) {
-      return nullptr;
-    }
-    if (argument->NeedsVariableResolution()) {
-      // If we see an un-substituted var() or similar, it is a sign that
-      // we are in parsing (as opposed to resolving, where it would be
-      // substituted). We need to return an error so that the value as a whole
-      // becomes an unparsed value; we will be called back during resolving
-      // with all substitutions done.
-      //
-      // This is something most properties do implicitly, since var() would
-      // be a parse error. But since we accept pretty much any token sequence
-      // as arguments to paint(), we need to make this check explicitly here.
-      return nullptr;
-    }
-    variable_data.push_back(argument);
-    first_argument = false;
-  }
-
-  return MakeGarbageCollected<CSSPaintValue>(name, std::move(variable_data));
+  // Arguments not enabled, but exists. Invalid.
+  return nullptr;
 }
 
 static CSSValue* ConsumeGeneratedImage(CSSParserTokenStream& stream,
@@ -3474,9 +3221,6 @@ static CSSValue* ConsumeGeneratedImage(CSSParserTokenStream& stream,
                                     cssvalue::kRepeating);
     } else if (id == CSSValueID::kWebkitCrossFade) {
       result = ConsumeDeprecatedWebkitCrossFade(stream, context, local_context);
-    } else if (RuntimeEnabledFeatures::CSSCrossFadeEnabled() &&
-               id == CSSValueID::kCrossFade) {
-      result = ConsumeCrossFade(stream, context, local_context);
     } else if (id == CSSValueID::kPaint) {
       result = context.IsSecureContext()
                    ? ConsumePaint(stream, context, local_context)
@@ -3898,8 +3642,7 @@ bool ConsumeShorthandVia2Longhands(
   DCHECK_EQ(longhands.size(), 2u);
 
   auto local_context = CSSParserLocalContext(
-      CSSPropertyName(longhands[0]->PropertyID()), shorthand.id(),
-      /*custom_function_name=*/g_null_atom);
+      CSSPropertyName(longhands[0]->PropertyID()), shorthand.id());
 
   const CSSValue* start =
       ParseLonghand(longhands[0]->PropertyID(), context, local_context, stream);
@@ -3938,8 +3681,7 @@ bool ConsumeShorthandVia4Longhands(
   DCHECK_EQ(longhands.size(), 4u);
 
   auto local_context = CSSParserLocalContext(
-      CSSPropertyName(longhands[0]->PropertyID()), shorthand.id(),
-      /*custom_function_name=*/g_null_atom);
+      CSSPropertyName(longhands[0]->PropertyID()), shorthand.id());
 
   const CSSValue* top =
       ParseLonghand(longhands[0]->PropertyID(), context, local_context, stream);
@@ -4005,8 +3747,7 @@ bool ConsumeShorthandGreedilyViaLonghands(
   bool found_any = false;
   bool found_longhand;
   auto local_context =
-      CSSParserLocalContext(CSSPropertyName(shorthand.id()), shorthand.id(),
-                            /*custom_function_name=*/g_null_atom);
+      CSSParserLocalContext(CSSPropertyName(shorthand.id()), shorthand.id());
   do {
     found_longhand = false;
     for (size_t i = 0; i < shorthand.length(); ++i) {
@@ -4090,9 +3831,7 @@ bool IsContentPositionOrLeftOrRightKeyword(CSSValueID id) {
 bool IsCSSWideKeyword(CSSValueID id) {
   return id == CSSValueID::kInherit || id == CSSValueID::kInitial ||
          id == CSSValueID::kUnset || id == CSSValueID::kRevert ||
-         id == CSSValueID::kRevertLayer ||
-         (id == CSSValueID::kRevertRule &&
-          RuntimeEnabledFeatures::CSSRevertRuleEnabled());
+         id == CSSValueID::kRevertLayer;
   // This function should match the overload after it.
 }
 
@@ -4102,9 +3841,7 @@ bool IsCSSWideKeyword(StringView keyword) {
          EqualIgnoringAsciiCase(keyword, "inherit") ||
          EqualIgnoringAsciiCase(keyword, "unset") ||
          EqualIgnoringAsciiCase(keyword, "revert") ||
-         EqualIgnoringAsciiCase(keyword, "revert-layer") ||
-         (EqualIgnoringAsciiCase(keyword, "revert-rule") &&
-          RuntimeEnabledFeatures::CSSRevertRuleEnabled());
+         EqualIgnoringAsciiCase(keyword, "revert-layer");
   // This function should match the overload before it.
 }
 
@@ -4141,13 +3878,11 @@ bool IsDashedIdent(const CSSParserToken& token) {
 
 CSSValue* ConsumeCSSWideKeyword(CSSParserTokenStream& stream,
                                 const CSSParserContext& context) {
-  if (!RuntimeEnabledFeatures::CSSRevertRuleEnabled()) {
-    // Support this in UA sheets, even if the flag is disabled.
-    if (stream.Peek().Id() == CSSValueID::kRevertRule &&
-        IsUASheetBehavior(context.Mode())) {
-      stream.ConsumeIncludingWhitespace();
-      return cssvalue::CSSRevertRuleValue::Create();
-    }
+  // Support this in UA sheets, even if the flag is disabled.
+  if (stream.Peek().Id() == CSSValueID::kRevertRule &&
+      IsUASheetBehavior(context.Mode())) {
+    stream.ConsumeIncludingWhitespace();
+    return cssvalue::CSSRevertRuleValue::Create();
   }
   if (!IsCSSWideKeyword(stream.Peek().Id())) {
     return nullptr;
@@ -4164,10 +3899,7 @@ CSSValue* ConsumeCSSWideKeyword(CSSParserTokenStream& stream,
     case CSSValueID::kRevertLayer:
       return cssvalue::CSSRevertLayerValue::Create();
     case CSSValueID::kRevertRule: {
-      if (!RuntimeEnabledFeatures::CSSRevertRuleEnabled()) {
-        return nullptr;
-      }
-      return cssvalue::CSSRevertRuleValue::Create();
+      return nullptr;
     }
     default:
       NOTREACHED();
@@ -4340,9 +4072,6 @@ CSSValue* ConsumeViewFunction(CSSParserTokenStream& stream,
   if (stream.Peek().FunctionId() != CSSValueID::kView) {
     return nullptr;
   }
-
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kView, local_context);
 
   CSSIdentifierValue* axis = nullptr;
   CSSValue* inset = nullptr;
@@ -5468,130 +5197,6 @@ const CSSValue* ParseBorderStyleSide(CSSParserTokenStream& stream,
                        stream);
 }
 
-CSSValue* ConsumeGapDecorationPropertyValue(
-    CSSParserTokenStream& stream,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSGapDecorationPropertyType property_type) {
-  switch (property_type) {
-    case CSSGapDecorationPropertyType::kColor:
-      return ConsumeColor(stream, context, local_context);
-    case CSSGapDecorationPropertyType::kWidth:
-      return ConsumeLineWidth(stream, context, local_context,
-                              css_parsing_utils::UnitlessQuirk::kForbid);
-    case CSSGapDecorationPropertyType::kStyle:
-      if (CSSParserFastPaths::IsBorderStyleValue(stream.Peek().Id())) {
-        return ConsumeIdent(stream);
-      }
-      return nullptr;
-    case CSSGapDecorationPropertyType::kEdgeInsetEnd:
-    case CSSGapDecorationPropertyType::kEdgeInsetStart:
-    case CSSGapDecorationPropertyType::kInteriorInsetEnd:
-    case CSSGapDecorationPropertyType::kInteriorInsetStart:
-      return nullptr;
-  }
-}
-
-cssvalue::CSSRepeatValue* ConsumeGapDecorationRepeatFunction(
-    CSSParserTokenStream& stream,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    const CSSGapDecorationPropertyType property_type) {
-  DCHECK_EQ(stream.Peek().GetType(), kFunctionToken);
-  CSSParserTokenStream::RestoringBlockGuard guard(stream);
-
-  stream.ConsumeWhitespace();
-
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kRepeat, local_context);
-
-  CSSPrimitiveValue* repetition_value = nullptr;
-
-  if (IdentMatches<CSSValueID::kAuto>(stream.Peek().Id())) {
-    CHECK(stream.ConsumeIncludingWhitespace().Id() == CSSValueID::kAuto);
-  } else {
-    // Means it's an integer repetition.
-    repetition_value = ConsumeIntegerOrNumberCalc(
-        stream, context, local_context,
-        CSSPrimitiveValue::ValueRange::kPositiveInteger);
-    if (!repetition_value) {
-      return nullptr;
-    }
-  }
-
-  // After auto/integer we expect a comma.
-  if (!ConsumeCommaIncludingWhitespace(stream)) {
-    return nullptr;
-  }
-
-  CSSValueList* repeated_values =
-      ConsumeCommaSeparatedList(ConsumeGapDecorationPropertyValue, stream,
-                                context, local_context, property_type);
-
-  if (!repeated_values || repeated_values->length() == 0) {
-    return nullptr;
-  }
-
-  guard.Release();
-  stream.ConsumeWhitespace();
-
-  return MakeGarbageCollected<cssvalue::CSSRepeatValue>(repetition_value,
-                                                        *repeated_values);
-}
-
-CSSValue* ConsumeGapDecorationPropertyList(
-    CSSParserTokenStream& stream,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    const CSSGapDecorationPropertyType property_type) {
-  // Consume single value if the Gap decoration feature flag is not
-  // enabled.
-  if (!RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-    return ConsumeGapDecorationPropertyValue(stream, context, local_context,
-                                             property_type);
-  }
-
-  if (stream.AtEnd()) {
-    return nullptr;
-  }
-
-  // Flag to limit to one auto-repeat.
-  bool seen_auto_repeat = false;
-
-  CSSValueList* values = CSSValueList::CreateCommaSeparated();
-  do {
-    if (stream.Peek().FunctionId() == CSSValueID::kRepeat) {
-      auto* repeat_value = ConsumeGapDecorationRepeatFunction(
-          stream, context, local_context, property_type);
-      if (!repeat_value) {
-        return nullptr;
-      }
-      if (repeat_value->IsAutoRepeatValue()) {
-        if (seen_auto_repeat) {
-          return nullptr;
-        }
-        seen_auto_repeat = true;
-      }
-      values->Append(*repeat_value);
-    } else {
-      CSSValue* value = ConsumeGapDecorationPropertyValue(
-          stream, context, local_context, property_type);
-      if (!value) {
-        break;
-      }
-      values->Append(*value);
-    }
-  } while (ConsumeCommaIncludingWhitespace(stream));
-
-  // If there are no values, return nullptr rather than an empty list so that we
-  // use the default value for the property.
-  if (values->length() == 0) {
-    return nullptr;
-  }
-
-  return values;
-}
-
 CSSValue* ConsumeShadow(CSSParserTokenStream& stream,
                         const CSSParserContext& context,
                         CSSParserLocalContext& local_context,
@@ -5728,55 +5333,32 @@ CSSValue* ConsumeGapLength(CSSParserTokenStream& stream,
 cssvalue::CSSCounterValue* ConsumeCounter(CSSParserTokenStream& stream,
                                           const CSSParserContext& context,
                                           CSSParserLocalContext& local_context,
-                                          int default_value,
-                                          bool accept_reversed_function) {
+                                          int default_value) {
   if (stream.Peek().Id() == CSSValueID::kNone) {
     return nullptr;
   }
-  const bool is_reversed = accept_reversed_function &&
-                           stream.Peek().FunctionId() == CSSValueID::kReversed;
-  CSSCustomIdentValue* counter_name;
-  if (is_reversed) {
-    {
-      CSSParserTokenStream::BlockGuard guard(stream);
-      stream.ConsumeWhitespace();
-      if (stream.Peek().Id() == CSSValueID::kNone) {
-        return nullptr;
-      }
-      counter_name = ConsumeCustomIdent(stream, context, local_context);
-    }
-    stream.ConsumeWhitespace();
-  } else {
-    counter_name = ConsumeCustomIdent(stream, context, local_context);
-  }
+  CSSCustomIdentValue* counter_name =
+      ConsumeCustomIdent(stream, context, local_context);
   if (!counter_name) {
     return nullptr;
   }
-  CSSPrimitiveValue* value =
-      // <reversed-counter-name> has no starting value if not given.
-      is_reversed ? nullptr
-                  : CSSNumericLiteralValue::Create(
-                        default_value, CSSPrimitiveValue::UnitType::kInteger);
+  CSSPrimitiveValue* value = CSSNumericLiteralValue::Create(
+      default_value, CSSPrimitiveValue::UnitType::kInteger);
   if (CSSPrimitiveValue* counter_value =
           ConsumeInteger(stream, context, local_context)) {
     value = counter_value;
   }
-  return MakeGarbageCollected<cssvalue::CSSCounterValue>(*counter_name, value,
-                                                         is_reversed);
+  return MakeGarbageCollected<cssvalue::CSSCounterValue>(*counter_name, value);
 }
 
 // https://drafts.csswg.org/css-lists-3/#counter-reset
 // https://drafts.csswg.org/css-lists-3/#increment-set
 //
-// if |accept_reversed_function| is true:
-//   [ <counter-name> <integer>? | <reversed-counter-name> <integer>? ]+ | none
-// else:
-//   [ <counter-name> <integer>? ]+ | none
+// [ <counter-name> <integer>? ]+ | none
 CSSValue* ConsumeCounters(CSSParserTokenStream& stream,
                           const CSSParserContext& context,
                           CSSParserLocalContext& local_context,
-                          int default_value,
-                          bool accept_reversed_function) {
+                          int default_value) {
   if (stream.Peek().Id() == CSSValueID::kNone) {
     return ConsumeIdent(stream);
   }
@@ -5784,8 +5366,7 @@ CSSValue* ConsumeCounters(CSSParserTokenStream& stream,
   CSSValueList* list = CSSValueList::CreateSpaceSeparated();
   do {
     CSSValue* counter_value =
-        ConsumeCounter(stream, context, local_context, default_value,
-                       accept_reversed_function);
+        ConsumeCounter(stream, context, local_context, default_value);
     if (!counter_value) {
       break;
     }
@@ -5875,9 +5456,6 @@ CSSValue* ConsumePaletteMixFunction(CSSParserTokenStream& stream,
   if (stream.Peek().FunctionId() != CSSValueID::kPaletteMix) {
     return nullptr;
   }
-
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kPaletteMix, local_context);
 
   std::optional<ColorInterpolationSpace>
       consume_color_interpolation_space_result{};
@@ -6592,10 +6170,6 @@ bool IsGridTrackIntrinsicSized(const CSSValue& value) {
   return IsGridBreadthIntrinsicSized(value);
 }
 
-bool IsGridTrackFixedOrIntrinsicSized(const CSSValue& value) {
-  return IsGridTrackIntrinsicSized(value) || IsGridTrackFixedSized(value);
-}
-
 CSSValue* ConsumeGridTrackSize(CSSParserTokenStream& stream,
                                const CSSParserContext& context,
                                CSSParserLocalContext& local_context) {
@@ -6708,9 +6282,6 @@ bool ConsumeGridTrackRepeatFunction(
   DCHECK_EQ(stream.Peek().GetType(), kFunctionToken);
   CSSParserTokenStream::BlockGuard guard(stream);
   stream.ConsumeWhitespace();
-  CSSParserLocalContext::FunctionLocalContext function_context(
-      CSSValueID::kRepeat, local_context);
-
   // <name-repeat> syntax for subgrids only supports `auto-fill`.
   if (is_subgrid_track_list &&
       IdentMatches<CSSValueID::kAutoFit>(stream.Peek().Id())) {
@@ -6762,14 +6333,8 @@ bool ConsumeGridTrackRepeatFunction(
         // TODO(almaher): Make adjustments once a resolution is made [1].
         //
         // [1] https://github.com/w3c/csswg-drafts/issues/9321
-        if (is_auto_repeat &&
-            RuntimeEnabledFeatures::CSSGridLanesLayoutEnabled()) {
-          all_tracks_are_intrinsic_repeat_or_fixed_sized =
-              IsGridTrackFixedOrIntrinsicSized(*track_size);
-        } else {
-          all_tracks_are_intrinsic_repeat_or_fixed_sized =
-              IsGridTrackFixedSized(*track_size);
-        }
+        all_tracks_are_intrinsic_repeat_or_fixed_sized =
+            IsGridTrackFixedSized(*track_size);
       }
       repeated_values->Append(*track_size);
       ++number_of_tracks;
@@ -6963,8 +6528,7 @@ CSSValue* ConsumeGridLine(CSSParserTokenStream& stream,
 CSSValue* ConsumeGridTrackList(CSSParserTokenStream& stream,
                                const CSSParserContext& context,
                                CSSParserLocalContext& local_context,
-                               TrackListType track_list_type,
-                               bool is_grid_lanes_shorthand) {
+                               TrackListType track_list_type) {
   bool allow_grid_line_names = track_list_type != TrackListType::kGridAuto;
   if (!allow_grid_line_names && stream.Peek().GetType() == kLeftBracketToken) {
     return nullptr;
@@ -6991,12 +6555,6 @@ CSSValue* ConsumeGridTrackList(CSSParserTokenStream& stream,
   bool all_tracks_are_intrinsic_repeat_or_fixed_sized = true;
   auto IsRangeAtEnd = [](CSSParserTokenStream& stream) -> bool {
     return stream.AtEnd() || stream.Peek().GetType() == kDelimiterToken;
-  };
-  auto HasMoreGridLanesValues = [](CSSParserTokenStream& stream,
-                                   bool is_grid_lanes_shorthand) -> bool {
-    return (is_grid_lanes_shorthand &&
-            (IsGridLanesDirectionKeyword(stream.Peek().Id()) ||
-             stream.Peek().GetType() == kStringToken));
   };
 
   do {
@@ -7045,13 +6603,9 @@ CSSValue* ConsumeGridTrackList(CSSParserTokenStream& stream,
                                                  is_subgrid_track_list, values);
     if (is_subgrid_track_list && !did_append_line_names &&
         stream.Peek().FunctionId() != CSSValueID::kRepeat) {
-      return (IsRangeAtEnd(stream) ||
-              HasMoreGridLanesValues(stream, is_grid_lanes_shorthand))
-                 ? values
-                 : nullptr;
+      return IsRangeAtEnd(stream) ? values : nullptr;
     }
-  } while (!(IsRangeAtEnd(stream) ||
-             HasMoreGridLanesValues(stream, is_grid_lanes_shorthand)));
+  } while (!IsRangeAtEnd(stream));
 
   return values;
 }
@@ -7134,19 +6688,16 @@ bool ParseGridTemplateAreasRow(const String& grid_row_names,
 CSSValue* ConsumeGridTemplatesRowsOrColumns(
     CSSParserTokenStream& stream,
     const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    bool is_grid_lanes_shorthand) {
+    CSSParserLocalContext& local_context) {
   switch (stream.Peek().Id()) {
     case CSSValueID::kNone:
       return ConsumeIdent(stream);
     case CSSValueID::kSubgrid:
       return ConsumeGridTrackList(stream, context, local_context,
-                                  TrackListType::kGridTemplateSubgrid,
-                                  is_grid_lanes_shorthand);
+                                  TrackListType::kGridTemplateSubgrid);
     default:
       return ConsumeGridTrackList(stream, context, local_context,
-                                  TrackListType::kGridTemplate,
-                                  is_grid_lanes_shorthand);
+                                  TrackListType::kGridTemplate);
   }
 }
 
@@ -7243,573 +6794,6 @@ bool ConsumeGridTemplateShorthand(bool important,
   }
 
   return false;
-}
-
-bool ConsumeGridLanesShorthand(bool important,
-                               CSSParserTokenStream& stream,
-                               const CSSParserContext& context,
-                               CSSParserLocalContext& local_context,
-                               const CSSValue*& grid_lanes_direction,
-                               const CSSValue*& template_columns,
-                               const CSSValue*& template_rows,
-                               const CSSValue*& template_areas) {
-  DCHECK(!grid_lanes_direction);
-  DCHECK(!template_columns);
-  DCHECK(!template_rows);
-  String grid_lanes_template_areas;
-  const CSSValue* grid_lanes_template_tracks = nullptr;
-  bool is_for_columns = true;
-
-  // Parse `grid-lanes` shorthand: <track-listing> || <string>+ ||
-  // <'grid-lanes-direction'>. The || combinator means all components are
-  // optional and can appear in any order.
-  do {
-    if (grid_lanes_template_areas.empty() &&
-        stream.Peek().GetType() == kStringToken) {
-      grid_lanes_template_areas =
-          stream.ConsumeIncludingWhitespace().Value().ToString();
-      continue;
-    }
-
-    if (!grid_lanes_direction &&
-        IdentMatches<CSSValueID::kNormal, CSSValueID::kRow,
-                     CSSValueID::kColumn>(stream.Peek().Id())) {
-      // The 'normal' keyword is treated as 'column' in the shorthand.
-      if (IdentMatches<CSSValueID::kRow>(stream.Peek().Id())) {
-        is_for_columns = false;
-      }
-      grid_lanes_direction = ParseGridLanesDirection(stream);
-      continue;
-    }
-
-    if (!grid_lanes_template_tracks) {
-      CSSParserTokenStream::State savepoint = stream.Save();
-      grid_lanes_template_tracks =
-          ConsumeGridTemplatesRowsOrColumns(stream, context, local_context,
-                                            /*is_grid_lanes_shorthand=*/true);
-      if (grid_lanes_template_tracks) {
-        stream.ConsumeWhitespace();
-        continue;
-      }
-      stream.Restore(savepoint);
-    }
-
-    // If we reach here, nothing was consumed in this iteration.
-    break;
-  } while (!stream.AtEnd());
-
-  // At this point, we should be at the end of the stream or at an !important
-  // token. If not, we should return false.
-  if (!stream.AtEnd() && !(stream.Peek().GetType() == kDelimiterToken &&
-                           stream.Peek().Delimiter() == '!')) {
-    return false;
-  }
-
-  if (!grid_lanes_direction) {
-    CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-    list->Append(*CSSIdentifierValue::Create(CSSValueID::kColumn));
-    grid_lanes_direction = list;
-  }
-
-  if (!grid_lanes_template_tracks) {
-    grid_lanes_template_tracks = CSSIdentifierValue::Create(CSSValueID::kNone);
-  }
-
-  template_columns = is_for_columns
-                         ? grid_lanes_template_tracks
-                         : CSSIdentifierValue::Create(CSSValueID::kNone);
-  template_rows = is_for_columns ? CSSIdentifierValue::Create(CSSValueID::kNone)
-                                 : grid_lanes_template_tracks;
-
-  // Parse `grid_lanes_template_areas` into the appropriate
-  // `grid-template-areas` value.
-  // - `grid_lanes_template_areas` is a single space-separated string.
-  // - If `grid-lanes-direction` is column, use the string as a single row
-  // (e.g., "a b c d" -> "a b c d").
-  // - If `grid-lanes-direction` is row, split the string into multiple rows,
-  // one per area name (e.g., "a b c d" -> "a" "b" "c" "d"). This ensures the
-  // correct mapping to the CSS `grid-template-areas` syntax based on the
-  // `grid-lanes-direction`.
-  if (!grid_lanes_template_areas.ContainsOnlyWhitespaceOrEmpty()) {
-    template_areas = ParseGridLanesTemplateAreasValue(grid_lanes_template_areas,
-                                                      is_for_columns);
-    if (!template_areas) {
-      return false;
-    }
-  } else {
-    template_areas = CSSIdentifierValue::Create(CSSValueID::kNone);
-  }
-
-  return true;
-}
-
-CSSValue* ParseGridLanesTemplateAreasValue(
-    const String& grid_lanes_template_areas,
-    bool is_for_columns) {
-  NamedGridAreaMap grid_area_map;
-  wtf_size_t row_count = 0;
-  wtf_size_t column_count = 0;
-
-  if (is_for_columns) {
-    // For template-columns, we treat the `grid_lanes_template_areas` string
-    // as a single row of grid areas and use the function below to construct the
-    // `grid_area_map`.
-    if (!css_parsing_utils::ParseGridTemplateAreasRow(grid_lanes_template_areas,
-                                                      grid_area_map, row_count,
-                                                      column_count)) {
-      return nullptr;
-    }
-    ++row_count;
-  } else {
-    // For template-rows, we need to convert the `grid_lanes_template_areas`
-    // string into appropriate row values. For example, we want to transform "a
-    // b c" into separate row strings: "a", "b", "c".
-    Vector<String> rows =
-        ParseGridTemplateAreasColumnNames(grid_lanes_template_areas);
-    for (const String& row : rows) {
-      if (!css_parsing_utils::ParseGridTemplateAreasRow(
-              row, grid_area_map, row_count, column_count)) {
-        return nullptr;
-      }
-      ++row_count;
-    }
-  }
-  if (row_count == 0) {
-    return nullptr;
-  }
-  DCHECK(column_count);
-  return MakeGarbageCollected<cssvalue::CSSGridTemplateAreasValue>(
-      grid_area_map, row_count, column_count);
-}
-
-CSSValue* ParseGridLanesDirection(CSSParserTokenStream& stream) {
-  CSSValueID orientation_id = stream.Peek().Id();
-  if (!IsGridLanesDirectionKeyword(orientation_id)) {
-    return nullptr;
-  }
-
-  // The reverse keywords are not allowed alongside 'normal'.
-  CSSValue* orientation_value = css_parsing_utils::ConsumeIdent(stream);
-  if (orientation_id == CSSValueID::kNormal) {
-    return orientation_value;
-  }
-
-  CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-  list->Append(*orientation_value);
-
-  if (stream.AtEnd() || (stream.Peek().GetType() == kDelimiterToken &&
-                         stream.Peek().Delimiter() == '!')) {
-    return list;
-  }
-
-  CSSValueID first_reverse_id = stream.Peek().Id();
-  if (first_reverse_id != CSSValueID::kFillReverse &&
-      first_reverse_id != CSSValueID::kTrackReverse) {
-    return list;
-  }
-  CSSValue* first_reverse_value = css_parsing_utils::ConsumeIdent(stream);
-  list->Append(*first_reverse_value);
-
-  if (stream.AtEnd() || (stream.Peek().GetType() == kDelimiterToken &&
-                         stream.Peek().Delimiter() == '!')) {
-    return list;
-  }
-
-  CSSValueID second_reverse_id = stream.Peek().Id();
-  if ((second_reverse_id != CSSValueID::kFillReverse &&
-       second_reverse_id != CSSValueID::kTrackReverse) ||
-      second_reverse_id == first_reverse_id) {
-    return list;
-  }
-  CSSValue* second_reverse_value = css_parsing_utils::ConsumeIdent(stream);
-  list->Append(*second_reverse_value);
-
-  return list;
-}
-
-CSSValue* ConsumeFlowTolerance(CSSParserTokenStream& stream,
-                               const CSSParserContext& context,
-                               CSSParserLocalContext& local_context) {
-  if (stream.Peek().Id() == CSSValueID::kNormal ||
-      stream.Peek().Id() == CSSValueID::kInfinite) {
-    return ConsumeIdent(stream);
-  }
-  return ConsumeLengthOrPercent(stream, context, local_context,
-                                CSSPrimitiveValue::ValueRange::kNonNegative);
-}
-
-// A <gap-rule> is defined as: [ <line-width> || <line-style> || <color> ]
-// This function processes a single <gap-rule> and ensures that exactly one
-// value is assigned for each of the three properties: `width_value`,
-// `style_value`, and `color_value`. If any property is not explicitly
-// specified, a default value is applied.
-bool ConsumeGapDecorationsLonghandsGreedily(
-    CSSParserTokenStream& stream,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSValue*& width_value,
-    CSSValue*& style_value,
-    CSSValue*& color_value) {
-  enum class ParseResult { kSuccess, kFailure, kDuplicate };
-  auto attemptToConsumeValue = [&](CSSGapDecorationPropertyType type,
-                                   CSSValue*& value) {
-    if (CSSValue* v = ConsumeGapDecorationPropertyValue(stream, context,
-                                                        local_context, type)) {
-      // Multiple values for the same property `type` are not allowed.
-      if (value) {
-        return ParseResult::kDuplicate;
-      }
-      value = v;
-      return ParseResult::kSuccess;
-    }
-    return ParseResult::kFailure;
-  };
-
-  typedef std::pair<CSSGapDecorationPropertyType, CSSValue*&> PropertyPair;
-  PropertyPair property_pairs[] = {
-      {CSSGapDecorationPropertyType::kWidth, width_value},
-      {CSSGapDecorationPropertyType::kStyle, style_value},
-      {CSSGapDecorationPropertyType::kColor, color_value},
-  };
-
-  while (!stream.AtEnd() && stream.Peek().GetType() != kCommaToken) {
-    bool is_successful = false;
-    for (const auto& property_pair : property_pairs) {
-      CSSGapDecorationPropertyType type = property_pair.first;
-      CSSValue*& value = property_pair.second;
-
-      // Attempt to consume the value for the current property type.
-      ParseResult result = attemptToConsumeValue(type, value);
-      if (result == ParseResult::kDuplicate) {
-        return false;
-      }
-      is_successful |= result == ParseResult::kSuccess;
-    }
-
-    // We break here because it may be the case that the only remaining thing in
-    // the stream is `!important`. For example, when parsing `column-rule: 5px
-    // solid red !important` the last iteration of the loop will
-    // `attemptToConsumeValue` the `!important` token, which will fail and thus
-    // `is_successful` will be false. In such case, we just break and defer
-    // `!important` consumption to the top-level parsing function
-    // `CSSPropertyParser::ParseValueStart`.
-    if (!is_successful) {
-      break;
-    }
-  }
-
-  if (!width_value && !style_value && !color_value) {
-    return false;
-  }
-
-  // Fill in any missing properties with the property's default.
-  if (!width_value) {
-    width_value = CSSIdentifierValue::Create(CSSValueID::kMedium);
-  }
-  if (!style_value) {
-    style_value = CSSIdentifierValue::Create(CSSValueID::kNone);
-  }
-  if (!color_value) {
-    color_value = CSSIdentifierValue::Create(CSSValueID::kCurrentcolor);
-  }
-
-  return true;
-}
-
-// Handles consuming the <gap-rule> repeat values which is defined as:
-// repeat(<integer> | auto, <gap-rule>+). Returns true if the
-// <gap-rule> repeat function was successfully consumed.
-// `has_seen_auto_repeater` is a input and output param that is only set to true
-// if the value is false and we encounter an auto-repeater.
-bool ConsumeGapDecorationsShorthandRepeatFunction(
-    CSSParserTokenStream& stream,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSValue*& repeater_width,
-    CSSValue*& repeater_style,
-    CSSValue*& repeater_color,
-    bool& has_seen_auto_repeater) {
-  DCHECK_EQ(stream.Peek().GetType(), kFunctionToken);
-
-  CSSParserTokenStream::RestoringBlockGuard guard(stream);
-  stream.ConsumeWhitespace();
-
-  CSSPrimitiveValue* repetition_value = nullptr;
-
-  if (IdentMatches<CSSValueID::kAuto>(stream.Peek().Id())) {
-    CHECK_EQ(stream.ConsumeIncludingWhitespace().Id(), CSSValueID::kAuto);
-
-    // Only one auto-repeater is allowed.
-    if (has_seen_auto_repeater) {
-      return false;
-    }
-    has_seen_auto_repeater = true;
-  } else {
-    // If it isn't an auto repeater, that means it is an integer repeater.
-    repetition_value = ConsumeIntegerOrNumberCalc(
-        stream, context, local_context,
-        CSSPrimitiveValue::ValueRange::kPositiveInteger);
-    if (!repetition_value) {
-      return false;
-    }
-  }
-
-  // After "auto" or <integer>, we expect a comma.
-  if (!ConsumeCommaIncludingWhitespace(stream)) {
-    return false;
-  }
-
-  // Lists to hold repeated values for each property.
-  CSSValueList* width_repeated_values = CSSValueList::CreateCommaSeparated();
-  CSSValueList* style_repeated_values = CSSValueList::CreateCommaSeparated();
-  CSSValueList* color_repeated_values = CSSValueList::CreateCommaSeparated();
-
-  // Consume one or more <gap-rule> values, each separated by a comma.
-  while (!stream.AtEnd()) {
-    CSSValue* width_value = nullptr;
-    CSSValue* style_value = nullptr;
-    CSSValue* color_value = nullptr;
-
-    if (!ConsumeGapDecorationsLonghandsGreedily(stream, context, local_context,
-                                                width_value, style_value,
-                                                color_value)) {
-      return false;
-    }
-
-    // Ensure all three values have been hydrated.
-    CHECK(width_value);
-    CHECK(style_value);
-    CHECK(color_value);
-
-    width_repeated_values->Append(*width_value);
-    style_repeated_values->Append(*style_value);
-    color_repeated_values->Append(*color_value);
-
-    // If there's a comma, continue to the next <gap-rule>.
-    if (ConsumeCommaIncludingWhitespace(stream)) {
-      continue;
-    } else {
-      break;
-    }
-  }
-
-  if (!width_repeated_values->length() || !style_repeated_values->length() ||
-      !color_repeated_values->length()) {
-    return false;
-  }
-
-  guard.Release();
-  stream.ConsumeWhitespace();
-
-  repeater_width = MakeGarbageCollected<cssvalue::CSSRepeatValue>(
-      repetition_value, *width_repeated_values);
-  repeater_style = MakeGarbageCollected<cssvalue::CSSRepeatValue>(
-      repetition_value, *style_repeated_values);
-  repeater_color = MakeGarbageCollected<cssvalue::CSSRepeatValue>(
-      repetition_value, *color_repeated_values);
-
-  return true;
-}
-
-// Consuming the `*-rule-edge-inset` and `*-rule-interior-inset` shorthands
-// with syntax <length-percentage> <length-percentage>?
-bool ConsumeGapDecorationsRuleEdgeInteriorInsetShorthand(
-    bool important,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSParserTokenStream& stream,
-    CSSValue*& rule_start_inset,
-    CSSValue*& rule_end_inset) {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-
-  rule_start_inset = nullptr;
-  rule_end_inset = nullptr;
-
-  // Consume the first <length-percentage> value (required).
-  if (!ConsumeGapDecorationsRuleInsetStartEndShorthand(
-          important, context, local_context, stream, rule_start_inset)) {
-    return false;
-  }
-
-  // If the second value is not present, it defaults to the first value.
-  if (stream.AtEnd() || (stream.Peek().GetType() == kDelimiterToken &&
-                         stream.Peek().Delimiter() == '!')) {
-    rule_end_inset = rule_start_inset;
-    return true;
-  }
-
-  // Consume the optional second <length-percentage> value.
-  return ConsumeGapDecorationsRuleInsetStartEndShorthand(
-      important, context, local_context, stream, rule_end_inset);
-}
-
-// Consuming the `*-rule-inset-start` and `*-rule-inset-end` shorthands
-// with syntax <length-percentage>
-bool ConsumeGapDecorationsRuleInsetStartEndShorthand(
-    bool important,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSParserTokenStream& stream,
-    CSSValue*& rule_inset_value) {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-
-  rule_inset_value = ConsumeLengthOrPercent(
-      stream, context, local_context, CSSPrimitiveValue::ValueRange::kAll);
-  return rule_inset_value != nullptr;
-}
-
-// Consuming the `rule-inset`, `column-rule-inset`, `row-rule-inset`
-// shorthands with syntax <length-percentage> <length-percentage>?
-// [ / <length-percentage> <length-percentage>?]?
-bool ConsumeGapDecorationsRuleInsetShorthand(
-    bool important,
-    const CSSParserContext& context,
-    CSSParserLocalContext& local_context,
-    CSSParserTokenStream& stream,
-    CSSValue*& rule_edge_start_inset,
-    CSSValue*& rule_edge_end_inset,
-    CSSValue*& rule_interior_start_inset,
-    CSSValue*& rule_interior_end_inset) {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-
-  rule_edge_start_inset = nullptr;
-  rule_edge_end_inset = nullptr;
-  rule_interior_start_inset = nullptr;
-  rule_interior_end_inset = nullptr;
-
-  wtf_size_t edge_count = 0;
-  wtf_size_t interior_count = 0;
-  bool consumed_slash = false;
-
-  while (!stream.AtEnd() && !(stream.Peek().GetType() == kDelimiterToken &&
-                              stream.Peek().Delimiter() == '!')) {
-    if (ConsumeSlashIncludingWhitespace(stream)) {
-      // Slash rules: only one allowed; must follow at least one edge value.
-      if (consumed_slash || edge_count == 0) {
-        return false;
-      }
-      consumed_slash = true;
-      continue;
-    }
-
-    CSSValue* value = ConsumeLengthOrPercent(
-        stream, context, local_context, CSSPrimitiveValue::ValueRange::kAll);
-    if (!value) {
-      return false;
-    }
-
-    if (!consumed_slash) {
-      if (edge_count >= 2) {
-        return false;
-      }
-      if (edge_count == 0) {
-        rule_edge_start_inset = value;
-      } else {
-        rule_edge_end_inset = value;
-      }
-      ++edge_count;
-    } else {
-      if (interior_count >= 2) {
-        return false;
-      }
-      if (interior_count == 0) {
-        rule_interior_start_inset = value;
-      } else {
-        rule_interior_end_inset = value;
-      }
-      ++interior_count;
-    }
-  }
-
-  // At least one column/row rule edge value is needed.
-  if (edge_count == 0) {
-    return false;
-  }
-
-  // If slash present, there must be at least one interior value.
-  if (consumed_slash && interior_count == 0) {
-    return false;
-  }
-
-  // Expand shorthands per grammar:
-  // <len-perc> <len-perc>? [ / <len-perc> <len-perc>? ]?
-  if (!rule_edge_end_inset) {
-    rule_edge_end_inset = rule_edge_start_inset;
-  }
-
-  if (!consumed_slash) {
-    rule_interior_start_inset = rule_edge_start_inset;
-    rule_interior_end_inset = rule_edge_end_inset;
-  } else {
-    if (!rule_interior_end_inset) {
-      rule_interior_end_inset = rule_interior_start_inset;
-    }
-  }
-
-  return true;
-}
-
-// Top level parsing function for the gap-decorations shorthand, which handles
-// the parsing of simple <gap-rule> or repeat <gap-rule> values.
-bool ConsumeGapDecorationsRuleShorthand(bool important,
-                                        const CSSParserContext& context,
-                                        CSSParserLocalContext& local_context,
-                                        CSSParserTokenStream& stream,
-                                        CSSValueList*& rule_widths,
-                                        CSSValueList*& rule_styles,
-                                        CSSValueList*& rule_colors) {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-
-  rule_widths = CSSValueList::CreateCommaSeparated();
-  rule_styles = CSSValueList::CreateCommaSeparated();
-  rule_colors = CSSValueList::CreateCommaSeparated();
-
-  bool has_seen_auto_repeat = false;
-
-  while (!stream.AtEnd()) {
-    // Values for the current segment, which can either be a <gap-rule> or a
-    // <gap-rule> repeater.
-    CSSValue* width_value = nullptr;
-    CSSValue* style_value = nullptr;
-    CSSValue* color_value = nullptr;
-
-    if (stream.Peek().GetType() == kFunctionToken &&
-        stream.Peek().FunctionId() == CSSValueID::kRepeat) {
-      if (!ConsumeGapDecorationsShorthandRepeatFunction(
-              stream, context, local_context, width_value, style_value,
-              color_value, has_seen_auto_repeat)) {
-        return false;
-      }
-    } else {
-      if (!ConsumeGapDecorationsLonghandsGreedily(stream, context,
-                                                  local_context, width_value,
-                                                  style_value, color_value)) {
-        return false;
-      }
-    }
-
-    CHECK(width_value);
-    CHECK(style_value);
-    CHECK(color_value);
-
-    rule_widths->Append(*width_value);
-    rule_styles->Append(*style_value);
-    rule_colors->Append(*color_value);
-
-    // Continue to the next segment if we have a comma.
-    if (ConsumeCommaIncludingWhitespace(stream)) {
-      continue;
-    } else {
-      break;
-    }
-  }
-
-  if (!rule_widths->length() || !rule_styles->length() ||
-      !rule_colors->length()) {
-    return false;
-  }
-
-  return true;
 }
 
 CSSValue* ConsumeHyphenateLimitChars(CSSParserTokenStream& stream,
@@ -8412,9 +7396,6 @@ CSSValue* ConsumeRay(CSSParserTokenStream& stream,
     return nullptr;
   }
 
-  CSSParserLocalContext::FunctionLocalContext function_context(CSSValueID::kRay,
-                                                               local_context);
-
   CSSValue* value;
   {
     CSSParserTokenStream::RestoringBlockGuard guard(stream);
@@ -8726,8 +7707,6 @@ CSSValue* ConsumeBasicShape(CSSParserTokenStream& stream,
     return nullptr;
   }
   CSSValueID id = stream.Peek().FunctionId();
-  CSSParserLocalContext::FunctionLocalContext function_context(id,
-                                                               local_context);
   {
     CSSParserTokenStream::RestoringBlockGuard guard(stream);
     stream.ConsumeWhitespace();
@@ -8841,8 +7820,7 @@ CSSValue* ConsumeTextTransform(CSSParserTokenStream& stream) {
   CSSIdentifierValue* full_width = nullptr;
   CSSIdentifierValue* full_size_kana = nullptr;
 
-  bool multi_keyword =
-      RuntimeEnabledFeatures::CSSTextTransformMultiKeywordEnabled();
+  bool multi_keyword = false;
 
   while (true) {
     id = stream.Peek().Id();
@@ -8850,12 +7828,6 @@ CSSValue* ConsumeTextTransform(CSSParserTokenStream& stream) {
          id == CSSValueID::kLowercase) &&
         !case_keyword) {
       case_keyword = ConsumeIdent(stream);
-    } else if (id == CSSValueID::kFullWidth && !full_width &&
-               RuntimeEnabledFeatures::CSSTextTransformFullWidthEnabled()) {
-      full_width = ConsumeIdent(stream);
-    } else if (id == CSSValueID::kFullSizeKana && !full_size_kana &&
-               RuntimeEnabledFeatures::CSSTextTransformFullSizeKanaEnabled()) {
-      full_size_kana = ConsumeIdent(stream);
     } else {
       break;
     }
@@ -8964,8 +7936,6 @@ CSSValue* ConsumeTransformValue(CSSParserTokenStream& stream,
       return nullptr;
     }
     transform_value = MakeGarbageCollected<CSSFunctionValue>(function_id);
-    CSSParserLocalContext::FunctionLocalContext function_context(function_id,
-                                                                 local_context);
     CSSValue* parsed_value = nullptr;
     switch (function_id) {
       case CSSValueID::kRotate:
@@ -9529,48 +8499,10 @@ CSSValue* ConsumeAnchoredFallbackQueryValue(
   return ConsumePositionAreaQueryValue(stream);
 }
 
-CSSValue* ConsumeFitText(CSSParserTokenStream& stream,
-                         const CSSParserContext& context,
-                         CSSParserLocalContext& local_context) {
-  // The syntax is:
-  //   [ none | grow | shrink] [ consistent | per-line | per-line-all]?
-  //   <percentage>?
-  CSSValue* type =
-      ConsumeIdent<CSSValueID::kNone, CSSValueID::kGrow, CSSValueID::kShrink>(
-          stream);
-  if (!type) {
-    return nullptr;
-  }
-  CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-  list->Append(*type);
-
-  if (CSSIdentifierValue* target =
-          ConsumeIdent<CSSValueID::kConsistent, CSSValueID::kPerLine,
-                       CSSValueID::kPerLineAll>(stream)) {
-    list->Append(*target);
-  }
-
-  if (CSSValue* percent =
-          ConsumePercent(stream, context, local_context,
-                         CSSPrimitiveValue::ValueRange::kNonNegative)) {
-    list->Append(*percent);
-  }
-
-  // The list is either:
-  // - [type]
-  // - [type, target]
-  // - [type, percentage], or
-  // - [type, target, percentage]
-  return list;
-}
-
 CSSValue* ConsumeTextOverflow(CSSParserTokenStream& stream) {
   if (CSSValue* value =
           ConsumeIdent<CSSValueID::kClip, CSSValueID::kEllipsis>(stream)) {
     return value;
-  }
-  if (RuntimeEnabledFeatures::TextOverflowStringEnabled()) {
-    return ConsumeString(stream);
   }
   return nullptr;
 }
@@ -9631,49 +8563,7 @@ struct PositionAreaKeyword {
   Type type;
 };
 
-namespace {
-
-std::optional<PositionAreaKeyword> ConsumeLegacyPositionAreaKeyword(
-    CSSParserTokenStream& stream) {
-  CHECK(RuntimeEnabledFeatures::PositionAreaXYSelfEnabled());
-  PositionAreaKeyword::Type type = PositionAreaKeyword::kHorizontal;
-  CSSValueID value_id = stream.ConsumeIncludingWhitespace().Id();
-  switch (value_id) {
-    case CSSValueID::kXSelfStart:
-      value_id = CSSValueID::kSelfXStart;
-      break;
-    case CSSValueID::kXSelfEnd:
-      value_id = CSSValueID::kSelfXEnd;
-      break;
-    case CSSValueID::kSpanXSelfStart:
-      value_id = CSSValueID::kSpanSelfXStart;
-      break;
-    case CSSValueID::kSpanXSelfEnd:
-      value_id = CSSValueID::kSpanSelfXEnd;
-      break;
-    case CSSValueID::kYSelfStart:
-      value_id = CSSValueID::kSelfYStart;
-      type = PositionAreaKeyword::kVertical;
-      break;
-    case CSSValueID::kYSelfEnd:
-      value_id = CSSValueID::kSelfYEnd;
-      type = PositionAreaKeyword::kVertical;
-      break;
-    case CSSValueID::kSpanYSelfStart:
-      value_id = CSSValueID::kSpanSelfYStart;
-      type = PositionAreaKeyword::kVertical;
-      break;
-    case CSSValueID::kSpanYSelfEnd:
-      value_id = CSSValueID::kSpanSelfYEnd;
-      type = PositionAreaKeyword::kVertical;
-      break;
-    default:
-      NOTREACHED();
-  }
-  return PositionAreaKeyword(CSSIdentifierValue::Create(value_id), type);
-}
-
-}  // namespace
+namespace {}  // namespace
 
 std::optional<PositionAreaKeyword> ConsumePositionAreaKeyword(
     CSSParserTokenStream& stream,
@@ -9761,9 +8651,6 @@ std::optional<PositionAreaKeyword> ConsumePositionAreaKeyword(
     case CSSValueID::kYSelfEnd:
     case CSSValueID::kSpanYSelfStart:
     case CSSValueID::kSpanYSelfEnd:
-      if (RuntimeEnabledFeatures::PositionAreaXYSelfEnabled()) {
-        return ConsumeLegacyPositionAreaKeyword(stream);
-      }
       return std::nullopt;
     default:
       return std::nullopt;

@@ -26,7 +26,6 @@ class ScriptState;
 
 // Types of values supported for canvas style.
 enum class V8CanvasStyleType {
-  kCSSColorValue,
   kGradient,
   kPattern,
   kString,
@@ -40,7 +39,6 @@ struct MODULES_EXPORT V8CanvasStyle {
   V8CanvasStyleType type;
   CanvasPattern* pattern = nullptr;
   CanvasGradient* gradient = nullptr;
-  Color css_color_value = Color::kTransparent;
   AtomicString string;
 };
 

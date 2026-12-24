@@ -439,18 +439,12 @@ void ComputeOutOfFlowOffsetAndSize(
     const BoxStrut& borders,
     const LogicalSize& border_box_size,
     LayoutUnit* start_offset,
-    LayoutUnit* size,
-    bool is_grid_lanes_axis) {
+    LayoutUnit* size) {
   DCHECK(start_offset && size && out_of_flow_item.IsOutOfFlow());
   OutOfFlowItemPlacement item_placement;
   LayoutUnit end_offset;
 
-  // For the normal grid axis, determine axis from track collection direction.
-  // For the grid-lanes stacking axis, invert the direction to get the stacking
-  // axis.
-  const bool is_for_columns = is_grid_lanes_axis
-                                  ? track_collection.Direction() == kForRows
-                                  : track_collection.Direction() == kForColumns;
+  const bool is_for_columns = track_collection.Direction() == kForColumns;
 
   // The default padding box value for `size` is used for out of flow items in
   // which both the start line and end line are defined as 'auto'.
@@ -464,11 +458,9 @@ void ComputeOutOfFlowOffsetAndSize(
     end_offset = border_box_size.block_size - borders.block_end;
   }
 
-  // For the grid-lanes stacking axis, ignore grid placement and use border
-  // edges. If the start line is defined, the size will be calculated by
-  // subtracting the offset at `start_index`; otherwise, use the computed border
-  // start.
-  if (!is_grid_lanes_axis && item_placement.range_index.begin != kNotFound) {
+  // If the start line is defined, the size will be calculated by subtracting
+  // the offset at `start_index`; otherwise, use the computed border start.
+  if (item_placement.range_index.begin != kNotFound) {
     DCHECK_NE(item_placement.offset_in_range.begin, kNotFound);
 
     *start_offset =
@@ -479,7 +471,7 @@ void ComputeOutOfFlowOffsetAndSize(
   // If the end line is defined, the offset (which can be the offset at the
   // start index or the start border) and the added grid gap after the spanned
   // tracks are subtracted from the offset at the end index.
-  if (!is_grid_lanes_axis && item_placement.range_index.end != kNotFound) {
+  if (item_placement.range_index.end != kNotFound) {
     DCHECK_NE(item_placement.offset_in_range.end, kNotFound);
 
     end_offset =
@@ -794,7 +786,6 @@ void BuildGridSizingSubtree(const LayoutAlgorithmType& algorithm,
                                  std::move(layout_data));
 }
 
-// TODO(almaher): Need to add an instance for GridLanesLayoutAlgorithm.
 template void BuildGridSizingSubtree(const GridLayoutAlgorithm&,
                                      const GridLineResolver&,
                                      GridSizingTree*,
@@ -817,7 +808,6 @@ GridSizingTree BuildGridSizingTree(
   return sizing_tree;
 }
 
-// TODO(almaher): Need to add an instance for GridLanesLayoutAlgorithm.
 template CORE_EXPORT GridSizingTree
 BuildGridSizingTree(const GridLayoutAlgorithm&,
                     const GridLineResolver&,
@@ -839,7 +829,6 @@ GridSizingTree BuildGridSizingTreeIgnoringChildren(
   return sizing_tree;
 }
 
-// TODO(almaher): Need to add an instance for GridLanesLayoutAlgorithm.
 template GridSizingTree BuildGridSizingTreeIgnoringChildren(
     const GridLayoutAlgorithm&,
     const GridLineResolver&);

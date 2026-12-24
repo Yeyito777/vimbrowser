@@ -100,8 +100,7 @@ wtf_size_t PaintWorklet::SelectNewGlobalScope() {
 
 scoped_refptr<Image> PaintWorklet::Paint(const String& name,
                                          const ImageResourceObserver& observer,
-                                         const gfx::SizeF& container_size,
-                                         const GCedCSSStyleValueVector* data) {
+                                         const gfx::SizeF& container_size) {
   if (!document_definition_map_.Contains(name))
     return nullptr;
 
@@ -131,7 +130,7 @@ scoped_refptr<Image> PaintWorklet::Paint(const String& name,
   // invalidations to the lifecycle.
   ScriptForbiddenScope::AllowUserAgentScript allow_script;
   PaintRecord paint_record =
-      paint_definition->Paint(container_size, zoom, style_map, data);
+      paint_definition->Paint(container_size, zoom, style_map);
   if (paint_record.empty()) {
     return nullptr;
   }
@@ -183,7 +182,6 @@ void PaintWorklet::RegisterCSSPaintDefinition(const String& name,
     auto document_definition = std::make_unique<DocumentPaintDefinition>(
         definition->NativeInvalidationProperties(),
         definition->CustomInvalidationProperties(),
-        definition->InputArgumentTypes(),
         definition->GetPaintRenderingContext2DSettings()->alpha());
     document_definition_map_.insert(name, std::move(document_definition));
   }
@@ -193,7 +191,6 @@ void PaintWorklet::RegisterMainThreadDocumentPaintDefinition(
     const String& name,
     Vector<CSSPropertyID> native_properties,
     Vector<AtomicString> custom_properties,
-    Vector<CSSSyntaxDefinition> input_argument_types,
     double alpha) {
   if (document_definition_map_.Contains(name)) {
     DocumentPaintDefinition* document_definition =
@@ -201,15 +198,13 @@ void PaintWorklet::RegisterMainThreadDocumentPaintDefinition(
     if (!document_definition)
       return;
     if (!document_definition->RegisterAdditionalPaintDefinition(
-            native_properties, custom_properties, input_argument_types,
-            alpha)) {
+            native_properties, custom_properties, alpha)) {
       document_definition_map_.Set(name, nullptr);
       return;
     }
   } else {
     auto document_definition = std::make_unique<DocumentPaintDefinition>(
-        std::move(native_properties), std::move(custom_properties),
-        std::move(input_argument_types), alpha);
+        std::move(native_properties), std::move(custom_properties), alpha);
     document_definition_map_.insert(name, std::move(document_definition));
   }
   DocumentPaintDefinition* document_definition =

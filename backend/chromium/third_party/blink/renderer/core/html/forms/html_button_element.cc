@@ -64,9 +64,7 @@ LayoutObject* HTMLButtonElement::CreateLayoutObject(
   // https://html.spec.whatwg.org/C/#button-layout
   EDisplay display = style.Display();
   if (display == EDisplay::kInlineGrid || display == EDisplay::kGrid ||
-      display == EDisplay::kInlineGridLanes ||
-      display == EDisplay::kGridLanes || display == EDisplay::kInlineFlex ||
-      display == EDisplay::kFlex) {
+      display == EDisplay::kInlineFlex || display == EDisplay::kFlex) {
     return HTMLFormControlElement::CreateLayoutObject(style);
   }
   return MakeGarbageCollected<LayoutBlockFlow>(this);

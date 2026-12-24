@@ -154,8 +154,7 @@ void ResetPadding(ComputedStyleBuilder& builder) {
 }
 
 bool SystemAccentColorAllowed() {
-  return RuntimeEnabledFeatures::CSSSystemAccentColorEnabled() ||
-         RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled();
+  return RuntimeEnabledFeatures::CSSSystemAccentColorEnabled();
 }
 
 }  // namespace
@@ -598,13 +597,9 @@ Color LayoutTheme::DefaultSystemColor(CSSValueID css_value_id,
 
   switch (css_value_id) {
     case CSSValueID::kAccentcolor:
-      return RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled()
-                 ? GetAccentColorOrDefault(color_scheme, is_in_web_app_scope)
-                 : Color();
+      return Color();
     case CSSValueID::kAccentcolortext:
-      return RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled()
-                 ? GetAccentColorText(color_scheme, is_in_web_app_scope)
-                 : Color();
+      return Color();
     case CSSValueID::kActivetext:
       return Color::FromRGBA32(0xFFFF0000);
     case CSSValueID::kButtonborder:
@@ -939,13 +934,6 @@ Color LayoutTheme::GetAccentColorOrDefault(
   // This is from the kAccent color from NativeThemeBase::GetControlColor
   const Color kDefaultAccentColor = Color(0x00, 0x75, 0xFF);
   Color accent_color = Color();
-  // Currently OS-defined accent color is exposed via System AccentColor keyword
-  // ONLY for installed WebApps where fingerprinting risk is not as large of a
-  // risk.
-  if (RuntimeEnabledFeatures::CSSAccentColorKeywordEnabled() &&
-      is_in_web_app_scope) {
-    accent_color = GetSystemAccentColor(color_scheme);
-  }
   return accent_color == Color() ? kDefaultAccentColor : accent_color;
 }
 

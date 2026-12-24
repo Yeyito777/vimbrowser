@@ -6,7 +6,6 @@
 #define THIRD_PARTY_BLINK_RENDERER_CORE_LAYOUT_GRID_GRID_BREAK_TOKEN_DATA_H_
 
 #include "third_party/blink/renderer/core/layout/break_token_algorithm_data.h"
-#include "third_party/blink/renderer/core/layout/gap/gap_geometry.h"
 #include "third_party/blink/renderer/platform/heap/member.h"
 #include "third_party/blink/renderer/platform/wtf/vector.h"
 
@@ -33,6 +32,11 @@ struct GridRowExpansions {
   unsigned count = 0;
 };
 
+struct GridRowGaps {
+  Vector<LayoutUnit> midpoints;
+  LayoutUnit size;
+};
+
 struct GridBreakTokenData final : BreakTokenAlgorithmData {
   GridBreakTokenData(
       GridItems&& grid_items,
@@ -43,9 +47,8 @@ struct GridBreakTokenData final : BreakTokenAlgorithmData {
       const Vector<LayoutUnit>& row_offset_adjustments,
       const Vector<EBreakBetween>& row_break_between,
       const HeapVector<Member<LayoutBox>>& oof_children,
-      const GapGeometry* full_gap_geometry,
+      const GridRowGaps& row_gaps,
       Vector<wtf_size_t>& track_idx_to_set_idx,
-      Vector<wtf_size_t>& column_gaps_segment_ranges_start_indices,
       LayoutUnit cumulative_gap_offset_adjustment,
       wtf_size_t first_unprocessed_row_gap_idx,
       GridRowExpansions row_expansions)
@@ -59,17 +62,14 @@ struct GridBreakTokenData final : BreakTokenAlgorithmData {
         row_expansions(row_expansions),
         row_break_between(row_break_between),
         oof_children(oof_children),
-        full_gap_geometry(full_gap_geometry),
+        row_gaps(row_gaps),
         track_idx_to_set_idx(track_idx_to_set_idx),
-        column_gaps_segment_ranges_start_indices(
-            column_gaps_segment_ranges_start_indices),
         cumulative_gap_offset_adjustment(cumulative_gap_offset_adjustment),
         first_unprocessed_row_gap_idx(first_unprocessed_row_gap_idx) {}
 
   void Trace(Visitor* visitor) const override {
     visitor->Trace(grid_items);
     visitor->Trace(oof_children);
-    visitor->Trace(full_gap_geometry);
     BreakTokenAlgorithmData::Trace(visitor);
   }
 
@@ -89,26 +89,16 @@ struct GridBreakTokenData final : BreakTokenAlgorithmData {
   Vector<EBreakBetween> row_break_between;
   HeapVector<Member<LayoutBox>> oof_children;
 
-  // Holds the gap geometry for the unfragmented grid pass before fragmentation
-  // is applied. This helps retain the original gap positions, which is
-  // important for suppressing row gaps that cross fragmentainer boundaries, or
-  // when they are the last content in a fragmentainer, and for building
-  // fragment-specific gap geometry.
-  Member<const GapGeometry> full_gap_geometry;
+  // The row gaps of the unfragmented grid pass before fragmentation is applied.
+  // This helps retain the original gap positions, which is important for
+  // suppressing row gaps that cross fragmentainer boundaries, or when they are
+  // the last content in a fragmentainer.
+  GridRowGaps row_gaps;
 
   // Represents the mapping where the index in the vector corresponds to the row
   // gap index, and the value at that index is the corresponding set index. It
   // is used to determine the appropriate row offset adjustments for each track.
   Vector<wtf_size_t> track_idx_to_set_idx;
-
-  // Stores the indices for the first range of column gaps segment ranges that
-  // should be processed within the current fragmentainer. Each column gap has
-  // different segment ranges, hence the need for a Vector to represent each
-  // column gap. This is used to make the column gap segment ranges fragment
-  // relative. By storing these indices in the break token data, we can begin
-  // from the current range in the fragment instead of searching through all the
-  // segment ranges to locate the current one in a specific fragment.
-  Vector<wtf_size_t> column_gaps_segment_ranges_start_indices;
 
   // Cumulative offset that tracks how much row gap offsets have been adjusted
   // across fragments as a result of gap suppression. Decreases as further

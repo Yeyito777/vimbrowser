@@ -189,18 +189,6 @@ CSSImageSetValue& CSSImageSetValue::ResolveValuesIfNeeded(
   return *this;
 }
 
-bool CSSImageSetValue::HasRandomFunctions() const {
-  if (CSSValueList::HasRandomFunctions()) {
-    return true;
-  }
-  for (const auto& option : options_) {
-    if (option && option->HasRandomFunctions()) {
-      return true;
-    }
-  }
-  return false;
-}
-
 void CSSImageSetValue::TraceAfterDispatch(blink::Visitor* visitor) const {
   visitor->Trace(cached_image_);
   visitor->Trace(options_);

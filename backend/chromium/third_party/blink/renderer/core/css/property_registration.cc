@@ -177,13 +177,8 @@ PropertyRegistration* PropertyRegistration::MaybeCreateForDeclaredProperty(
   const CSSParserContext* parser_context =
       document.ElementSheet().Contents()->ParserContext();
 
-  // Since random() might be element dependent, we should disallow random()
-  // values inside initial value of registered custom properties. Use
-  // CSSParserLocalContext with custom property name just to keep it consistent
-  // in case we need it in the future.
   CSSParserLocalContext local_context(CSSPropertyName(name),
-                                      CSSPropertyID::kInvalid,
-                                      /*custom_function_name=*/g_null_atom);
+                                      CSSPropertyID::kInvalid);
   std::optional<const CSSValue*> initial = ConvertInitial(
       rule.GetInitialValue(), *syntax, *parser_context, local_context);
   if (!initial.has_value()) {
@@ -238,8 +233,7 @@ void PropertyRegistration::registerProperty(
     // This is called in JS `resolveValues` and we don't have a property context
     // at that time.
     CSSParserLocalContext local_context(CSSPropertyName(atomic_name),
-                                        CSSPropertyID::kInvalid,
-                                        /*custom_function_name=*/g_null_atom);
+                                        CSSPropertyID::kInvalid);
     initial = syntax_definition->Parse(property_definition->initialValue(),
                                        *parser_context, local_context,
                                        is_animation_tainted);

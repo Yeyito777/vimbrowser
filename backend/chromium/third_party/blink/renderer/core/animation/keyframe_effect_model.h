@@ -244,11 +244,6 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
   CompositeOperation Composite() const { return composite_; }
   void SetComposite(CompositeOperation composite);
 
-  IterationCompositeOperation IterationComposite() const {
-    return iteration_composite_;
-  }
-  void SetIterationComposite(IterationCompositeOperation iteration_composite);
-
   const PropertySpecificKeyframeVector* GetPropertySpecificKeyframes(
       const PropertyHandle& property) const {
     EnsureKeyframeGroups();
@@ -390,7 +385,6 @@ class CORE_EXPORT KeyframeEffectModelBase : public EffectModel {
   mutable double last_fraction_;
   mutable AnimationTimeDelta last_iteration_duration_;
   CompositeOperation composite_;
-  IterationCompositeOperation iteration_composite_ = kIterationCompositeReplace;
   scoped_refptr<TimingFunction> default_keyframe_easing_;
 
   mutable bool has_synthetic_keyframes_ = false;
@@ -431,7 +425,6 @@ class KeyframeEffectModel : public KeyframeEffectModelBase {
     }
     auto* cloned = MakeGarbageCollected<KeyframeEffectModel<K>>(
         keyframes, composite_, default_keyframe_easing_);
-    cloned->SetIterationComposite(iteration_composite_);
     return cloned;
   }
 
@@ -439,7 +432,6 @@ class KeyframeEffectModel : public KeyframeEffectModelBase {
     HeapVector<Member<StringKeyframe>> empty_keyframes;
     auto* cloned = MakeGarbageCollected<KeyframeEffectModel<StringKeyframe>>(
         empty_keyframes, composite_, default_keyframe_easing_);
-    cloned->SetIterationComposite(iteration_composite_);
     return cloned;
   }
 

@@ -44,8 +44,6 @@
 #include "third_party/blink/renderer/core/css/css_selector_list.h"
 #include "third_party/blink/renderer/core/css/css_unparsed_declaration_value.h"
 #include "third_party/blink/renderer/core/css/media_values.h"
-#include "third_party/blink/renderer/core/css/mixin_map.h"
-#include "third_party/blink/renderer/core/css/navigation_query.h"
 #include "third_party/blink/renderer/core/css/robin_hood_map-inl.h"
 #include "third_party/blink/renderer/core/css/seeker.h"
 #include "third_party/blink/renderer/core/css/selector_checker-inl.h"
@@ -58,7 +56,6 @@
 #include "third_party/blink/renderer/core/css/style_rule_function_declarations.h"
 #include "third_party/blink/renderer/core/css/style_rule_import.h"
 #include "third_party/blink/renderer/core/css/style_rule_nested_declarations.h"
-#include "third_party/blink/renderer/core/css/style_rule_route.h"
 #include "third_party/blink/renderer/core/css/style_rule_view_transition.h"
 #include "third_party/blink/renderer/core/css/style_sheet_contents.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -67,8 +64,6 @@
 #include "third_party/blink/renderer/core/html/track/text_track_cue.h"
 #include "third_party/blink/renderer/core/html_names.h"
 #include "third_party/blink/renderer/core/inspector/invalidation_set_to_selector_map.h"
-#include "third_party/blink/renderer/core/route_matching/route_map.h"
-#include "third_party/blink/renderer/core/route_matching/route_match_state.h"
 #include "third_party/blink/renderer/core/style/computed_style_constants.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
 #include "third_party/blink/renderer/platform/weborigin/security_origin.h"
@@ -976,32 +971,19 @@ void RuleSet::AddViewTransitionRule(StyleRuleViewTransition* rule,
 void RuleSet::AddChildRules(StyleRule* parent_rule,
                             base::span<const Member<StyleRuleBase>> rules,
                             const MediaQueryEvaluator& medium,
-                            const MixinMap& mixins,
                             AddRuleFlags add_rule_flags,
                             const ContainerQuery* container_query,
                             CascadeLayer* cascade_layer,
-                            const StyleScope* style_scope,
-                            ApplyMixinsStack& apply_mixins_stack) {
+                            const StyleScope* style_scope) {
   for (StyleRuleBase* rule : rules) {
     if (auto* style_rule = DynamicTo<StyleRule>(rule)) {
-      AddStyleRule(style_rule, parent_rule, medium, mixins, add_rule_flags,
-                   apply_mixins_stack, container_query, cascade_layer,
-                   style_scope);
-    } else if (auto* route_rule = DynamicTo<StyleRuleRoute>(rule)) {
-      // TODO(crbug.com/436805487): Support removal of @route rules too.
-      route_rule->CreateRouteIfNeeded(medium.GetMediaValues().GetDocument());
-    } else if (auto* navigation_rule = DynamicTo<StyleRuleNavigation>(rule)) {
-      const NavigationQuery& query = navigation_rule->GetNavigationQuery();
-      if (query.Evaluate(medium.GetMediaValues().GetDocument())) {
-        AddChildRules(parent_rule, navigation_rule->ChildRules(), medium,
-                      mixins, add_rule_flags, container_query, cascade_layer,
-                      style_scope, apply_mixins_stack);
-      }
+      AddStyleRule(style_rule, parent_rule, medium, add_rule_flags,
+                   container_query, cascade_layer, style_scope);
     } else if (auto* media_rule = DynamicTo<StyleRuleMedia>(rule)) {
       if (MatchMediaForAddRules(medium, media_rule->MediaQueries())) {
-        AddChildRules(parent_rule, media_rule->ChildRules(), medium, mixins,
+        AddChildRules(parent_rule, media_rule->ChildRules(), medium,
                       add_rule_flags, container_query, cascade_layer,
-                      style_scope, apply_mixins_stack);
+                      style_scope);
       }
     } else if (auto* font_face_rule = DynamicTo<StyleRuleFontFace>(rule)) {
       AddFontFaceRule(font_face_rule, cascade_layer);
@@ -1030,9 +1012,9 @@ void RuleSet::AddChildRules(StyleRule* parent_rule,
       AddFunctionRule(function_rule, cascade_layer);
     } else if (auto* supports_rule = DynamicTo<StyleRuleSupports>(rule)) {
       if (supports_rule->ConditionIsSupported()) {
-        AddChildRules(parent_rule, supports_rule->ChildRules(), medium, mixins,
+        AddChildRules(parent_rule, supports_rule->ChildRules(), medium,
                       add_rule_flags, container_query, cascade_layer,
-                      style_scope, apply_mixins_stack);
+                      style_scope);
       }
     } else if (auto* container_rule = DynamicTo<StyleRuleContainer>(rule)) {
       const ContainerQuery* inner_container_query =
@@ -1041,15 +1023,14 @@ void RuleSet::AddChildRules(StyleRule* parent_rule,
         inner_container_query =
             inner_container_query->CopyWithParent(container_query);
       }
-      AddChildRules(parent_rule, container_rule->ChildRules(), medium, mixins,
+      AddChildRules(parent_rule, container_rule->ChildRules(), medium,
                     add_rule_flags, inner_container_query, cascade_layer,
-                    style_scope, apply_mixins_stack);
+                    style_scope);
     } else if (auto* layer_block_rule = DynamicTo<StyleRuleLayerBlock>(rule)) {
       CascadeLayer* sub_layer =
           GetOrAddSubLayer(cascade_layer, layer_block_rule->GetName());
-      AddChildRules(parent_rule, layer_block_rule->ChildRules(), medium, mixins,
-                    add_rule_flags, container_query, sub_layer, style_scope,
-                    apply_mixins_stack);
+      AddChildRules(parent_rule, layer_block_rule->ChildRules(), medium,
+                    add_rule_flags, container_query, sub_layer, style_scope);
     } else if (auto* layer_statement_rule =
                    DynamicTo<StyleRuleLayerStatement>(rule)) {
       for (const auto& layer_name : layer_statement_rule->GetNames()) {
@@ -1060,223 +1041,15 @@ void RuleSet::AddChildRules(StyleRule* parent_rule,
       if (style_scope) {
         inner_style_scope = inner_style_scope->CopyWithParent(style_scope);
       }
-      AddChildRules(parent_rule, scope_rule->ChildRules(), medium, mixins,
+      AddChildRules(parent_rule, scope_rule->ChildRules(), medium,
                     add_rule_flags, container_query, cascade_layer,
-                    inner_style_scope, apply_mixins_stack);
+                    inner_style_scope);
     } else if (auto* starting_style_rule =
                    DynamicTo<StyleRuleStartingStyle>(rule)) {
       AddChildRules(parent_rule, starting_style_rule->ChildRules(), medium,
-                    mixins, add_rule_flags | kRuleIsStartingStyle,
-                    container_query, cascade_layer, style_scope,
-                    apply_mixins_stack);
-    } else if (auto* apply_mixin_rule = DynamicTo<StyleRuleApplyMixin>(rule)) {
-      ApplyMixin(parent_rule, apply_mixin_rule, medium, mixins, add_rule_flags,
-                 container_query, cascade_layer, style_scope,
-                 apply_mixins_stack);
-    } else if (auto* contents_rule =
-                   DynamicTo<StyleRuleContentsStatement>(rule)) {
-      StyleRuleApplyMixin* apply =
-          apply_mixins_stack.back().invoking_apply_rule;
-      const MixinParameterBindings* mixin_parameter_bindings =
-          apply_mixins_stack.back().mixin_parameter_bindings;
-
-      // Try first the parameter from @apply, then the fallback block given in
-      // @contents, and if neither exists, nothing happens.
-      StyleRule* rules_to_add = nullptr;
-      if (apply->FakeParentRuleForDeclarations()) {
-        rules_to_add = To<StyleRuleApplyMixin>(
-                           apply->Clone(parent_rule, mixin_parameter_bindings))
-                           ->FakeParentRuleForDeclarations();
-      } else if (contents_rule->FakeParentRuleForFallback() &&
-                 contents_rule->FakeParentRuleForFallback()->ChildRules()) {
-        rules_to_add =
-            To<StyleRuleContentsStatement>(
-                contents_rule->Clone(parent_rule, mixin_parameter_bindings))
-                ->FakeParentRuleForFallback();
-      }
-      if (rules_to_add && rules_to_add->ChildRules()) {
-        AddChildRules(parent_rule, *rules_to_add->ChildRules(), medium, mixins,
-                      add_rule_flags, container_query, cascade_layer,
-                      style_scope, apply_mixins_stack);
-      }
-    } else if (auto* nested_declarations =
-                   DynamicTo<StyleRuleNestedDeclarations>(rule)) {
-      AddStyleRule(nested_declarations->InnerStyleRule(), parent_rule, medium,
-                   mixins, add_rule_flags, apply_mixins_stack, container_query,
-                   cascade_layer, style_scope);
-    } else if (StyleRuleResult* result_rule =
-                   DynamicTo<StyleRuleResult>(rule)) {
-      // If we see a @result, it means we are within a @mixin.
-      const auto& mixin_parameter_bindings =
-          apply_mixins_stack.back().mixin_parameter_bindings;
-      AddChildRules(
-          parent_rule,
-          To<StyleRuleResult>(
-              result_rule->Clone(parent_rule, mixin_parameter_bindings))
-              ->ChildRules(),
-          medium, mixins, add_rule_flags, container_query, cascade_layer,
-          style_scope, apply_mixins_stack);
+                    add_rule_flags | kRuleIsStartingStyle, container_query,
+                    cascade_layer, style_scope);
     }
-  }
-}
-
-void RuleSet::FlattenMixinLocals(
-    base::span<const Member<StyleRuleBase>> rules,
-    const MediaQueryEvaluator& medium,
-    const ContainerQuery* container_query,
-    HeapHashMap<String, Member<CSSVariableData>>& locals,
-    HeapHashMap<String, HeapVector<MixinParameterBindings::CQDependentValue>>&
-        cq_dependent_locals) {
-  for (StyleRuleBase* rule : rules) {
-    if (auto* media_rule = DynamicTo<StyleRuleMedia>(rule)) {
-      if (MatchMediaForAddRules(medium, media_rule->MediaQueries())) {
-        FlattenMixinLocals(media_rule->ChildRules(), medium, container_query,
-                           locals, cq_dependent_locals);
-      }
-    } else if (auto* supports_rule = DynamicTo<StyleRuleSupports>(rule)) {
-      if (supports_rule->ConditionIsSupported()) {
-        FlattenMixinLocals(supports_rule->ChildRules(), medium, container_query,
-                           locals, cq_dependent_locals);
-      }
-    } else if (auto* container_rule = DynamicTo<StyleRuleContainer>(rule)) {
-      const ContainerQuery* inner_container_query =
-          &container_rule->GetContainerQuery();
-      if (container_query) {
-        inner_container_query =
-            inner_container_query->CopyWithParent(container_query);
-      }
-      FlattenMixinLocals(container_rule->ChildRules(), medium,
-                         inner_container_query, locals, cq_dependent_locals);
-    } else if (StyleRuleFunctionDeclarations* function_declarations =
-                   DynamicTo<StyleRuleFunctionDeclarations>(rule)) {
-      for (const CSSPropertyValue& value :
-           function_declarations->Properties().Properties()) {
-        const AtomicString& name = value.CustomPropertyName();
-        CSSVariableData* variable_data =
-            To<CSSUnparsedDeclarationValue>(value.Value()).VariableDataValue();
-
-        // Locals outside of container queries override all earlier locals.
-        // Locals inside container queries will only override locals with
-        // the same container query (since we don't attempt to find out if
-        // CQs are supersets of all CQs).
-        if (container_query) {
-          auto& inserted =
-              cq_dependent_locals
-                  .insert(
-                      name,
-                      HeapVector<MixinParameterBindings::CQDependentValue>{})
-                  .stored_value->value;
-          auto new_end = std::remove_if(
-              inserted.begin(), inserted.end(),
-              [container_query](
-                  const MixinParameterBindings::CQDependentValue& value) {
-                return value.container_query == container_query;
-              });
-          inserted.erase(new_end, inserted.end());
-          inserted.push_back(MixinParameterBindings::CQDependentValue{
-              variable_data, Member{container_query}});
-        } else {
-          locals.Set(name, variable_data);
-          cq_dependent_locals.erase(name);
-        }
-      }
-    }
-  }
-}
-
-void RuleSet::ApplyMixin(StyleRule* parent_rule,
-                         StyleRuleApplyMixin* apply_mixin_rule,
-                         const MediaQueryEvaluator& medium,
-                         const MixinMap& mixins,
-                         AddRuleFlags add_rule_flags,
-                         const ContainerQuery* container_query,
-                         CascadeLayer* cascade_layer,
-                         const StyleScope* style_scope,
-                         ApplyMixinsStack& apply_mixins_stack) {
-  auto it = mixins.mixins.find(apply_mixin_rule->GetName());
-  if (it != mixins.mixins.end()) {
-    StyleRuleMixin* mixin_rule = it->value;
-    if (std::ranges::find_if(apply_mixins_stack,
-                             [&](const ApplyingMixin& entry) {
-                               return entry.mixin == mixin_rule;
-                             }) != apply_mixins_stack.end()) {
-      // Cycle, so ignore this @apply.
-      // NOTE: The exact behavior during cycles is not yet
-      // specified. See https://github.com/w3c/csswg-drafts/issues/12595
-      return;
-    }
-
-    // Bind arguments to parameters.
-    if (apply_mixin_rule->GetArguments().size() >
-        mixin_rule->GetParameters().size()) {
-      // https://drafts.csswg.org/css-mixins/#apply-rule
-      // “If passed a <dashed-function>, the arguments passed to the
-      // <dashed-function> are mapped to the mixin’s arguments; if more
-      // arguments are passed than the length of the mixin’s argument list,
-      // the @apply application does nothing. (Passing too few arguments is
-      // fine; the missing arguments take their default values instead.)”
-      return;
-    }
-
-    HeapHashMap<String, MixinParameterBindings::Binding> bindings;
-    for (unsigned i = 0; i < mixin_rule->GetParameters().size(); ++i) {
-      const StyleRuleFunction::Parameter& parameter =
-          mixin_rule->GetParameters()[i];
-      CSSVariableData* argument_data = nullptr;
-      if (i < apply_mixin_rule->GetArguments().size()) {
-        argument_data = apply_mixin_rule->GetArguments()[i];
-      }
-      if (!argument_data && !parameter.default_value) {
-        // No parameter given, and no default. This isn't spec-ed yet;
-        // see https://github.com/w3c/csswg-drafts/issues/12796.
-        // For now, we just don't add a binding (effectively option 2).
-        continue;
-      }
-      bindings.insert(
-          parameter.name,
-          MixinParameterBindings::Binding{
-              argument_data, parameter.default_value, parameter.type});
-    }
-
-    // Collect any locals from the mixin.
-    HeapHashMap<String, Member<CSSVariableData>> locals;
-    HeapHashMap<String, HeapVector<MixinParameterBindings::CQDependentValue>>
-        cq_dependent_locals;
-    FlattenMixinLocals(mixin_rule->ChildRules(), medium,
-                       /*container_query=*/nullptr, locals,
-                       cq_dependent_locals);
-
-    MixinParameterBindings* mixin_parameter_bindings =
-        MakeGarbageCollected<MixinParameterBindings>(
-            std::move(bindings), std::move(locals),
-            std::move(cq_dependent_locals),
-            apply_mixins_stack.empty()
-                ? nullptr
-                : apply_mixins_stack.back().mixin_parameter_bindings);
-
-    apply_mixins_stack.push_back(
-        ApplyingMixin{.mixin = mixin_rule,
-                      .invoking_apply_rule = apply_mixin_rule,
-                      .mixin_parameter_bindings = mixin_parameter_bindings});
-    AddChildRules(parent_rule, mixin_rule->ChildRules(), medium, mixins,
-                  add_rule_flags, container_query, cascade_layer, style_scope,
-                  apply_mixins_stack);
-    apply_mixins_stack.pop_back();
-
-    // If the @mixin we are applying (or currently: any @mixin) was defined
-    // inside a media query, we now need to take on the same dependency.
-    // This makes sure that if this media query changes, we will also
-    // re-evaluate this RuleSet.
-    features_.MutableMediaQueryResultFlags().Add(
-        mixins.media_query_result_flags);
-    media_query_set_results_.append_range(mixins.media_query_set_results);
-
-    // Mark that we are using some mixin, and which generation of mixin map
-    // it came from, so that we can invalidate if anything should change.
-    if (based_on_mixin_generation_ != std::numeric_limits<uint64_t>::max()) {
-      CHECK_EQ(based_on_mixin_generation_, mixins.generation);
-    }
-    based_on_mixin_generation_ = mixins.generation;
   }
 }
 
@@ -1294,7 +1067,6 @@ bool RuleSet::MatchMediaForAddRules(const MediaQueryEvaluator& evaluator,
 
 void RuleSet::AddRulesFromSheet(const StyleSheetContents* sheet,
                                 const MediaQueryEvaluator& medium,
-                                const MixinMap& mixins,
                                 CascadeLayer* cascade_layer,
                                 const StyleScope* style_scope) {
   TRACE_EVENT0("blink", "RuleSet::addRulesFromSheet");
@@ -1305,8 +1077,6 @@ void RuleSet::AddRulesFromSheet(const StyleSheetContents* sheet,
       GetOrAddSubLayer(cascade_layer, name);
     }
   }
-
-  based_on_mixin_generation_ = std::numeric_limits<uint64_t>::max();
 
   const HeapVector<Member<StyleRuleImport>>& import_rules =
       sheet->ImportRules();
@@ -1324,26 +1094,15 @@ void RuleSet::AddRulesFromSheet(const StyleSheetContents* sheet,
           GetOrAddSubLayer(cascade_layer, import_rule->GetLayerName());
     }
     if (import_rule->GetStyleSheet()) {
-      AddRulesFromSheet(import_rule->GetStyleSheet(), medium, mixins,
-                        import_layer, import_rule->GetScope());
+      AddRulesFromSheet(import_rule->GetStyleSheet(), medium, import_layer,
+                        import_rule->GetScope());
     }
   }
 
   InvalidationSetToSelectorMap::StyleSheetContentsScope contents_scope(sheet);
-  ApplyMixinsStack apply_mixins_stack;
-  AddChildRules(/*parent_rule=*/nullptr, sheet->ChildRules(), medium, mixins,
+  AddChildRules(/*parent_rule=*/nullptr, sheet->ChildRules(), medium,
                 kRuleHasNoSpecialState, nullptr /* container_query */,
-                cascade_layer, style_scope, apply_mixins_stack);
-
-  if (const auto* route_map = RouteMap::Get(medium.GetDocument())) {
-    // Need to do this for every style sheet, since each may add their own
-    // anonymous routes.
-    //
-    // TODO(crbug.com/436805487): See if we can find a better place for this.
-    // Maybe RuleSet isn't the right place. DidRoutesChange() was modeled after
-    // DidMediaQueryResultsChange(), but maybe there's a better way.
-    route_match_state_ = RouteMatchState::Create(*route_map);
-  }
+                cascade_layer, style_scope);
 }
 
 void RuleSet::NewlyAddedFromDifferentRuleSet(const RuleData& old_rule_data,
@@ -1441,9 +1200,7 @@ void RuleSet::AddFilteredRulesFromOtherSet(
 void RuleSet::AddStyleRule(StyleRule* style_rule,
                            StyleRule* parent_rule,
                            const MediaQueryEvaluator& medium,
-                           const MixinMap& mixins,
                            AddRuleFlags add_rule_flags,
-                           ApplyMixinsStack& apply_mixins_stack,
                            const ContainerQuery* container_query,
                            CascadeLayer* cascade_layer,
                            const StyleScope* style_scope) {
@@ -1456,9 +1213,8 @@ void RuleSet::AddStyleRule(StyleRule* style_rule,
 
   // Nested rules are taken to be added immediately after their parent rule.
   if (style_rule->ChildRules() != nullptr) {
-    AddChildRules(style_rule, *style_rule->ChildRules(), medium, mixins,
-                  add_rule_flags, container_query, cascade_layer, style_scope,
-                  apply_mixins_stack);
+    AddChildRules(style_rule, *style_rule->ChildRules(), medium, add_rule_flags,
+                  container_query, cascade_layer, style_scope);
   }
 }
 
@@ -1852,15 +1608,6 @@ bool RuleSet::DidMediaQueryResultsChange(
   return evaluator.DidResultsChange(media_query_set_results_);
 }
 
-bool RuleSet::DidRoutesChange(const Document* document) const {
-  const RouteMap* map = RouteMap::Get(document);
-  if (!map || !route_match_state_) {
-    return false;
-  }
-  auto* new_state = RouteMatchState::Create(*map);
-  return !new_state->Equals(*route_match_state_);
-}
-
 const CascadeLayer* RuleSet::GetLayerForTest(const RuleData& rule) const {
   if (!layer_intervals_.size() ||
       layer_intervals_[0].start_position > rule.GetPosition()) {
@@ -1917,7 +1664,6 @@ void RuleSet::Trace(Visitor* visitor) const {
   visitor->Trace(layer_intervals_);
   visitor->Trace(container_query_intervals_);
   visitor->Trace(scope_intervals_);
-  visitor->Trace(route_match_state_);
 #if DCHECK_IS_ON()
   visitor->Trace(all_rules_);
 #endif  // DCHECK_IS_ON()

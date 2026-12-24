@@ -51,7 +51,6 @@ struct LineBreakResults {
 
   Status BreakLines(const LayoutUnit available_width,
                     wtf_size_t max_lines,
-                    const LayoutUnit line_clamp_ellipsis_width = {},
                     const InlineBreakToken* stop_at = nullptr) {
     DCHECK(lines_.empty());
     const LineLayoutOpportunity line_opportunity(available_width);
@@ -63,9 +62,6 @@ struct LineBreakResults {
                                line_opportunity, leading_floats, break_token_,
                                /* column_spanner_path_ */ nullptr,
                                &exclusion_space);
-      if (max_lines == 1 && line_clamp_ellipsis_width) [[unlikely]] {
-        line_breaker.SetLineClampEllipsisWidth(line_clamp_ellipsis_width);
-      }
       line_breaker.NextLine(&line_info);
       // Bisecting can't find the desired value if the paragraph has forced line
       // breaks.
@@ -89,7 +85,6 @@ struct LineBreakResults {
   LayoutUnit BisectAvailableWidth(const LayoutUnit max_available_width,
                                   const LayoutUnit min_available_width,
                                   const LayoutUnit epsilon,
-                                  const LayoutUnit line_clamp_ellipsis_width,
                                   const wtf_size_t num_lines,
                                   const InlineBreakToken* stop_at = nullptr) {
     DCHECK_GT(epsilon, LayoutUnit());  // 0 may cause an infinite loop
@@ -99,8 +94,7 @@ struct LineBreakResults {
     LayoutUnit lower = min_available_width;
     while (lower + epsilon < upper) {
       const LayoutUnit middle = (upper + lower) / 2;
-      const Status status =
-          BreakLines(middle, num_lines, line_clamp_ellipsis_width, stop_at);
+      const Status status = BreakLines(middle, num_lines, stop_at);
       if (status != Status::kFinished) {
         lower = middle;
       } else {
@@ -152,7 +146,6 @@ std::optional<LayoutUnit> ParagraphLineBreaker::AttemptParagraphBalancing(
 
   const ComputedStyle& block_style = node.Style();
   const LayoutUnit available_width = line_opportunity.AvailableInlineSize();
-  LayoutUnit line_clamp_ellipsis_width;
   LineBreakResults normal_lines(node, space);
   constexpr wtf_size_t max_lines = kMaxLinesForBalance;
   const int lines_until_clamp =
@@ -163,28 +156,14 @@ std::optional<LayoutUnit> ParagraphLineBreaker::AttemptParagraphBalancing(
       return std::nullopt;  // Balancing not needed for single line paragraphs.
     }
 
-    if (RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled()) {
-      line_clamp_ellipsis_width =
-          InlineLayoutAlgorithm::ShapeLineClampEllipsis(node)
-              .shape_result->SnappedWidth();
-    }
-
-    const LineBreakResults::Status status = normal_lines.BreakLines(
-        available_width, lines_until_clamp, line_clamp_ellipsis_width);
+    const LineBreakResults::Status status =
+        normal_lines.BreakLines(available_width, lines_until_clamp);
     if (status == LineBreakResults::Status::kNotApplicable) {
       return std::nullopt;
     }
 
     DCHECK_LE(normal_lines.Size(),
               static_cast<unsigned int>(lines_until_clamp));
-    if (normal_lines.Size() != static_cast<unsigned int>(lines_until_clamp)) {
-      // The paragraph ended before the ellipsis line. The bisecting algorithm
-      // will consider the last line in `normal_lines` as having the ellipsis,
-      // which is wrong in this case. So we clear the ellipsis width to make
-      // sure it doesn't affect balancing.
-      DCHECK_EQ(status, LineBreakResults::Status::kFinished);
-      line_clamp_ellipsis_width = LayoutUnit();
-    }
   } else {
     // Estimate the number of lines to see if the text is too long to balance.
     // Because this is an estimate, allow it to be `max_lines * 2`.
@@ -226,8 +205,8 @@ std::optional<LayoutUnit> ParagraphLineBreaker::AttemptParagraphBalancing(
   const LayoutUnit min_available_width =
       LayoutUnit::FromFloatRound(avg_line_width * .8f);
   return balanced_lines.BisectAvailableWidth(
-      available_width, min_available_width, epsilon, line_clamp_ellipsis_width,
-      num_lines, normal_lines.BreakToken());
+      available_width, min_available_width, epsilon, num_lines,
+      normal_lines.BreakToken());
 }
 
 }  // namespace blink

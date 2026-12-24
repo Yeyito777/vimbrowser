@@ -442,11 +442,6 @@ LayoutUnit ResolveRowGapForMulticol(const ComputedStyle&,
 // Return the used value of `flow-tolerance` if it is a `<length-percentage>`.
 // Otherwise, if it's `normal`, whose resolution is algorithm-specific,
 // `std::nullopt` is returned.
-std::optional<LayoutUnit> ResolveFlowToleranceLength(const ComputedStyle&,
-                                                     LayoutUnit available_size);
-
-LayoutUnit ResolveFlowToleranceForGridLanes(const ComputedStyle&,
-                                            const LogicalSize& available_size);
 
 CORE_EXPORT LayoutUnit ColumnInlineProgression(const ComputedStyle&,
                                                LayoutUnit available_size);

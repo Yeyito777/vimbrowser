@@ -22,8 +22,6 @@ class CORE_EXPORT CSSPaintValue : public CSSImageGeneratorValue {
  public:
   explicit CSSPaintValue(CSSCustomIdentValue* name);
   CSSPaintValue(CSSCustomIdentValue* name, bool threaded_compositing_enabled);
-  CSSPaintValue(CSSCustomIdentValue* name,
-                HeapVector<Member<CSSVariableData>>&&);
   ~CSSPaintValue();
 
   String CustomCSSText() const;
@@ -46,14 +44,6 @@ class CORE_EXPORT CSSPaintValue : public CSSImageGeneratorValue {
   const Vector<AtomicString>* CustomInvalidationProperties(
       const Document&) const;
 
-  const GCedCSSStyleValueVector* GetParsedInputArgumentsForTesting() {
-    return parsed_input_arguments_.Get();
-  }
-  void BuildInputArgumentValuesForTesting(
-      Vector<std::unique_ptr<CrossThreadStyleValue>>& style_value) {
-    BuildInputArgumentValues(style_value);
-  }
-
   bool IsUsingCustomProperty(const AtomicString& custom_property_name,
                              const Document&) const;
 
@@ -61,8 +51,6 @@ class CORE_EXPORT CSSPaintValue : public CSSImageGeneratorValue {
     EnsureGenerator(document);
   }
   unsigned NumberOfGeneratorsForTesting() const { return generators_.size(); }
-
-  bool HasRandomFunctions() const;
 
   void TraceAfterDispatch(blink::Visitor*) const;
 
@@ -88,13 +76,6 @@ class CORE_EXPORT CSSPaintValue : public CSSImageGeneratorValue {
   CSSPaintImageGenerator& EnsureGenerator(const Document&);
   void PaintImageGeneratorReady();
 
-  bool ParseInputArguments(const Document&);
-
-  void BuildInputArgumentValues(
-      Vector<std::unique_ptr<CrossThreadStyleValue>>&);
-
-  bool input_arguments_invalid_ = false;
-
   Member<CSSCustomIdentValue> name_;
   // CSSValues may be shared between Documents. This map stores the
   // CSSPaintImageGenerator for each Document using this CSSPaintValue. We use a
@@ -103,8 +84,6 @@ class CORE_EXPORT CSSPaintValue : public CSSImageGeneratorValue {
   HeapHashMap<WeakMember<const Document>, Member<CSSPaintImageGenerator>>
       generators_;
   Member<Observer> paint_image_generator_observer_;
-  Member<GCedCSSStyleValueVector> parsed_input_arguments_;
-  HeapVector<Member<CSSVariableData>> argument_variable_data_;
   enum class OffThreadPaintState { kUnknown, kOffThread, kMainThread };
   // Indicates whether this paint worklet is composited or not. kUnknown
   // indicates that it has not been decided yet.

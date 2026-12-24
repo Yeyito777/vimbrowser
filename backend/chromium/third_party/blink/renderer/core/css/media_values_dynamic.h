@@ -30,7 +30,6 @@ class CORE_EXPORT MediaValuesDynamic : public MediaValues {
   bool DeviceSupportsHDR() const override;
   int ColorBitsPerComponent() const override;
   int MonochromeBitsPerComponent() const override;
-  bool InvertedColors() const override;
   mojom::blink::PointerType PrimaryPointerType() const override;
   int AvailablePointerTypes() const override;
   mojom::blink::HoverType PrimaryHoverType() const override;
@@ -50,7 +49,6 @@ class CORE_EXPORT MediaValuesDynamic : public MediaValues {
   bool PrefersReducedData() const override;
   bool PrefersReducedTransparency() const override;
   ForcedColors GetForcedColors() const override;
-  NavigationControls GetNavigationControls() const override;
   int GetHorizontalViewportSegments() const override;
   int GetVerticalViewportSegments() const override;
   mojom::blink::DevicePostureType GetDevicePosture() const override;

@@ -28,14 +28,12 @@
 #include "base/logging.h"
 #include "base/memory/values_equivalent.h"
 #include "third_party/blink/renderer/core/animation/css/css_animation_data.h"
-#include "third_party/blink/renderer/core/css/css_gap_decoration_property_utils.h"
 #include "third_party/blink/renderer/core/css/css_grid_template_areas_value.h"
 #include "third_party/blink/renderer/core/css/css_identifier_value.h"
 #include "third_party/blink/renderer/core/css/css_markup.h"
 #include "third_party/blink/renderer/core/css/css_pending_substitution_value.h"
 #include "third_party/blink/renderer/core/css/css_pending_system_font_value.h"
 #include "third_party/blink/renderer/core/css/css_repeat_style_value.h"
-#include "third_party/blink/renderer/core/css/css_repeat_value.h"
 #include "third_party/blink/renderer/core/css/css_superellipse_value.h"
 #include "third_party/blink/renderer/core/css/css_unparsed_declaration_value.h"
 #include "third_party/blink/renderer/core/css/css_value_pair.h"
@@ -631,46 +629,7 @@ String StylePropertySerializer::SerializeShorthand(
     case CSSPropertyID::kBorderStyle:
       return Get4Values(borderStyleShorthand());
     case CSSPropertyID::kColumnRule:
-      return GetShorthandValueForGapDecorationsRule(
-          columnRuleShorthand(), CSSGapDecorationPropertyDirection::kColumn);
-    case CSSPropertyID::kRowRule:
-      return GetShorthandValueForGapDecorationsRule(
-          rowRuleShorthand(), CSSGapDecorationPropertyDirection::kRow);
-    case CSSPropertyID::kColumnRuleEdgeInset:
-      return GetShorthandValueForGapDecorationsRuleEdgeInteriorInset(
-          columnRuleEdgeInsetShorthand(),
-          CSSGapDecorationPropertyDirection::kColumn, /*is_edge=*/true);
-    case CSSPropertyID::kRowRuleEdgeInset:
-      return GetShorthandValueForGapDecorationsRuleEdgeInteriorInset(
-          rowRuleEdgeInsetShorthand(), CSSGapDecorationPropertyDirection::kRow,
-          /*is_edge=*/true);
-    case CSSPropertyID::kColumnRuleInset:
-      return GetShorthandValueForGapDecorationsRuleInset(
-          columnRuleInsetShorthand(),
-          CSSGapDecorationPropertyDirection::kColumn);
-    case CSSPropertyID::kRowRuleInset:
-      return GetShorthandValueForGapDecorationsRuleInset(
-          rowRuleInsetShorthand(), CSSGapDecorationPropertyDirection::kRow);
-    case CSSPropertyID::kColumnRuleInsetEnd:
-      return GetShorthandValueForGapDecorationsRuleInsetStartEnd(
-          columnRuleInsetEndShorthand());
-    case CSSPropertyID::kColumnRuleInsetStart:
-      return GetShorthandValueForGapDecorationsRuleInsetStartEnd(
-          columnRuleInsetStartShorthand());
-    case CSSPropertyID::kRowRuleInsetEnd:
-      return GetShorthandValueForGapDecorationsRuleInsetStartEnd(
-          rowRuleInsetEndShorthand());
-    case CSSPropertyID::kRowRuleInsetStart:
-      return GetShorthandValueForGapDecorationsRuleInsetStartEnd(
-          rowRuleInsetStartShorthand());
-    case CSSPropertyID::kColumnRuleInteriorInset:
-      return GetShorthandValueForGapDecorationsRuleEdgeInteriorInset(
-          columnRuleInteriorInsetShorthand(),
-          CSSGapDecorationPropertyDirection::kColumn, /*is_edge=*/false);
-    case CSSPropertyID::kRowRuleInteriorInset:
-      return GetShorthandValueForGapDecorationsRuleEdgeInteriorInset(
-          rowRuleInteriorInsetShorthand(),
-          CSSGapDecorationPropertyDirection::kRow, /*is_edge=*/false);
+      return GetShorthandValueForColumnRule(columnRuleShorthand());
     case CSSPropertyID::kColumns:
       return GetShorthandValueForColumns(columnsShorthand());
     case CSSPropertyID::kContainIntrinsicSize:
@@ -687,8 +646,6 @@ String StylePropertySerializer::SerializeShorthand(
       return GetShorthandValueForGridArea(gridAreaShorthand());
     case CSSPropertyID::kGridColumn:
       return GetShorthandValueForGridLine(gridColumnShorthand());
-    case CSSPropertyID::kGridLanes:
-      return GetShorthandValueForGridLanes(gridLanesShorthand());
     case CSSPropertyID::kGridRow:
       return GetShorthandValueForGridLine(gridRowShorthand());
     case CSSPropertyID::kGridTemplate:
@@ -701,10 +658,6 @@ String StylePropertySerializer::SerializeShorthand(
       return Get2Values(insetBlockShorthand());
     case CSSPropertyID::kInsetInline:
       return Get2Values(insetInlineShorthand());
-    case CSSPropertyID::kLineClamp:
-      return LineClampValue(/* is_webkit_line_clamp */ false);
-    case CSSPropertyID::kAlternativeWebkitLineClamp:
-      return LineClampValue(/* is_webkit_line_clamp */ true);
     case CSSPropertyID::kPlaceContent:
       return Get2Values(placeContentShorthand());
     case CSSPropertyID::kPlaceItems:
@@ -745,41 +698,10 @@ String StylePropertySerializer::SerializeShorthand(
       return GetLayeredShorthandValue(maskPositionShorthand());
     case CSSPropertyID::kMask:
       return GetLayeredShorthandValue(maskShorthand());
-    case CSSPropertyID::kRule:
-      return GetShorthandValueForRule(rowRuleShorthand(),
-                                      columnRuleShorthand());
-    case CSSPropertyID::kRuleBreak:
-      return GetShorthandValueForBidirectionalGapRules(ruleBreakShorthand());
-    case CSSPropertyID::kRuleColor:
-      return GetShorthandValueForBidirectionalGapRules(ruleColorShorthand());
-    case CSSPropertyID::kRuleEdgeInset:
-      return GetShorthandValueForBidirectionalGapRuleEdgeInteriorInset(
-          ruleEdgeInsetShorthand());
-    case CSSPropertyID::kRuleInteriorInset:
-      return GetShorthandValueForBidirectionalGapRuleEdgeInteriorInset(
-          ruleInteriorInsetShorthand());
-    case CSSPropertyID::kRuleInset:
-      return GetShorthandValueForBidirectionalGapRuleInset(
-          ruleInsetShorthand());
-    case CSSPropertyID::kRuleInsetEnd:
-      return GetShorthandValueForBidirectionalGapRuleInsetStartEnd(
-          ruleInsetEndShorthand());
-    case CSSPropertyID::kRuleInsetStart:
-      return GetShorthandValueForBidirectionalGapRuleInsetStartEnd(
-          ruleInsetStartShorthand());
-    case CSSPropertyID::kRuleStyle:
-      return GetShorthandValueForBidirectionalGapRules(ruleStyleShorthand());
-    case CSSPropertyID::kRuleVisibilityItems:
-      return GetShorthandValueForBidirectionalGapRules(
-          ruleVisibilityItemsShorthand());
-    case CSSPropertyID::kRuleWidth:
-      return GetShorthandValueForBidirectionalGapRules(ruleWidthShorthand());
     case CSSPropertyID::kTextBox:
       return TextBoxValue();
     case CSSPropertyID::kTextEmphasis:
       return GetShorthandValue(textEmphasisShorthand());
-    case CSSPropertyID::kTextSpacing:
-      return TextSpacingValue();
     case CSSPropertyID::kTimelineTrigger:
       return GetLayeredShorthandValue(timelineTriggerShorthand());
     case CSSPropertyID::kTimelineTriggerActivationRange:
@@ -805,8 +727,6 @@ String StylePropertySerializer::SerializeShorthand(
     }
     case CSSPropertyID::kBorderRadius:
       return BorderRadiusValue();
-    case CSSPropertyID::kCorners:
-      return CornersValue();
     case CSSPropertyID::kCornerShape:
       return CornerShapeValue();
     case CSSPropertyID::kCornerTopShape:
@@ -2163,470 +2083,6 @@ String StylePropertySerializer::GetShorthandValueForBorder(
   return SerializeBorderValues(values);
 }
 
-String StylePropertySerializer::GetShorthandValueForRule(
-    const StylePropertyShorthand& row_rule_shorthand,
-    const StylePropertyShorthand& column_rule_shorthand) const {
-  CHECK_EQ(column_rule_shorthand.length(), row_rule_shorthand.length());
-  for (wtf_size_t i = 0; i < row_rule_shorthand.length(); ++i) {
-    const CSSValue* row_rule_data =
-        property_set_.GetPropertyCSSValue(*row_rule_shorthand.properties()[i]);
-    const CSSValue* column_rule_data = property_set_.GetPropertyCSSValue(
-        *column_rule_shorthand.properties()[i]);
-
-    if (!base::ValuesEquivalent(row_rule_data, column_rule_data)) {
-      return String();
-    }
-  }
-  // If the values are equivalent, serialize one of the shorthands.
-  // The `rule` shorthand is bi-directional, so the values should be
-  // equivalent.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#rule-bi-directional
-  return GetShorthandValueForGapDecorationsRule(
-      column_rule_shorthand, CSSGapDecorationPropertyDirection::kColumn);
-}
-
-String StylePropertySerializer::GetShorthandValueForBidirectionalGapRuleInset(
-    const StylePropertyShorthand& shorthand) const {
-  CHECK_EQ(shorthand.length(), 8u);
-
-  StringBuilder result;
-  const CSSValue* column_rule_edge_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  const CSSValue* column_rule_edge_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-  const CSSValue* column_rule_interior_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[2]);
-  const CSSValue* column_rule_interior_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[3]);
-  const CSSValue* row_rule_edge_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[4]);
-  const CSSValue* row_rule_edge_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[5]);
-  const CSSValue* row_rule_interior_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[6]);
-  const CSSValue* row_rule_interior_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[7]);
-
-  // The `rule-inset` shorthand is bi-directional, so the values should be
-  // equivalent.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#outset
-  if (!base::ValuesEquivalent(column_rule_edge_start_inset_value,
-                              row_rule_edge_start_inset_value) ||
-      !base::ValuesEquivalent(column_rule_edge_end_inset_value,
-                              row_rule_edge_end_inset_value) ||
-      !base::ValuesEquivalent(column_rule_interior_start_inset_value,
-                              row_rule_interior_start_inset_value) ||
-      !base::ValuesEquivalent(column_rule_interior_end_inset_value,
-                              row_rule_interior_end_inset_value)) {
-    return String();
-  }
-  if (!column_rule_edge_start_inset_value->IsInitialValue()) {
-    result.Append(column_rule_edge_start_inset_value->CssText());
-    result.Append(' ');
-    result.Append(column_rule_edge_end_inset_value->CssText());
-    result.Append(' ');
-    result.Append('/');
-    result.Append(' ');
-    result.Append(column_rule_interior_start_inset_value->CssText());
-    result.Append(' ');
-    result.Append(column_rule_interior_end_inset_value->CssText());
-  }
-
-  return result.ReleaseString();
-}
-
-String StylePropertySerializer::
-    GetShorthandValueForBidirectionalGapRuleEdgeInteriorInset(
-        const StylePropertyShorthand& shorthand) const {
-  CHECK_EQ(shorthand.length(), 4u);
-
-  StringBuilder result;
-  const CSSValue* column_rule_edge_interior_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  const CSSValue* column_rule_edge_interior_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-  const CSSValue* row_rule_edge_interior_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[2]);
-  const CSSValue* row_rule_edge_interior_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[3]);
-
-  // The `rule-inset` shorthand is bi-directional, so the values should be
-  // equivalent.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#inset
-  if (!base::ValuesEquivalent(column_rule_edge_interior_start_inset_value,
-                              row_rule_edge_interior_start_inset_value) ||
-      !base::ValuesEquivalent(column_rule_edge_interior_end_inset_value,
-                              row_rule_edge_interior_end_inset_value) ||
-      !base::ValuesEquivalent(column_rule_edge_interior_start_inset_value,
-                              row_rule_edge_interior_start_inset_value) ||
-      !base::ValuesEquivalent(column_rule_edge_interior_end_inset_value,
-                              row_rule_edge_interior_end_inset_value)) {
-    return String();
-  }
-
-  if (!column_rule_edge_interior_start_inset_value->IsInitialValue()) {
-    result.Append(column_rule_edge_interior_start_inset_value->CssText());
-    // Only serialize the end inset if it differs from the start inset.
-    if (column_rule_edge_interior_start_inset_value !=
-        column_rule_edge_interior_end_inset_value) {
-      result.Append(' ');
-      result.Append(column_rule_edge_interior_end_inset_value->CssText());
-    }
-  }
-  return result.ReleaseString();
-}
-
-String
-StylePropertySerializer::GetShorthandValueForBidirectionalGapRuleInsetStartEnd(
-    const StylePropertyShorthand& shorthand) const {
-  CHECK_EQ(shorthand.length(), 4u);
-
-  const CSSValue* column_edge_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  const CSSValue* column_interior_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-  const CSSValue* row_edge_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[2]);
-  const CSSValue* row_interior_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[3]);
-
-  // The shorthand is bi-directional and all four longhands must be equal.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#inset
-  if (!base::ValuesEquivalent(column_edge_inset_value,
-                              column_interior_inset_value) ||
-      !base::ValuesEquivalent(column_edge_inset_value, row_edge_inset_value) ||
-      !base::ValuesEquivalent(column_edge_inset_value,
-                              row_interior_inset_value)) {
-    return String();
-  }
-
-  if (!column_edge_inset_value->IsInitialValue()) {
-    return column_edge_inset_value->CssText();
-  }
-  return String();
-}
-
-String StylePropertySerializer::GetShorthandValueForBidirectionalGapRules(
-    const StylePropertyShorthand& shorthand) const {
-  DCHECK_EQ(shorthand.length(), 2u);
-
-  StringBuilder result;
-  const CSSValue* column_rule_data =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  const CSSValue* row_rule_data =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-
-  // The `rule-color` shorthand is bi-directional, so the values should be
-  // equivalent.
-  //
-  // https://drafts.csswg.org/css-gaps-1/#rule-bi-directional
-  if (!base::ValuesEquivalent(column_rule_data, row_rule_data)) {
-    return String();
-  }
-  if (!column_rule_data->IsInitialValue()) {
-    result.Append(column_rule_data->CssText());
-  }
-
-  return result.ReleaseString();
-}
-
-// TODO(crbug.com/357648037): A lot of logic in this function is similar to
-// ComputedStyleUtils::ValueForGapDecorationRuleShorthand(). Look to refactor to
-// avoid duplicated logic when possible.
-String StylePropertySerializer::GetShorthandValueForGapDecorationsRule(
-    const StylePropertyShorthand& shorthand,
-    CSSGapDecorationPropertyDirection direction) const {
-  // If the CSSGapDecorations feature is not enabled, fallback to legacy
-  // behavior of serializing the shorthand since values are stored as single
-  // values and not lists.
-  if (!RuntimeEnabledFeatures::CSSGapDecorationEnabled()) {
-    return GetShorthandValueForColumnRule(shorthand);
-  }
-
-  CHECK_EQ(shorthand.length(), 3u);
-  CHECK(shorthand.properties()[0]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kWidth)));
-  CHECK(shorthand.properties()[1]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kStyle)));
-  CHECK(shorthand.properties()[2]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kColor)));
-
-  // When CSSGapDecorations feature is enabled, the `width`, `style` and `color`
-  // properties might still be represented as a single CSSValue instead of a
-  // CSSValueList. This can happen when the properties are parsed via the fast
-  // parsing path rather than the standard `ParseSingleValue()` method. In such
-  // cases, wrap the single value in a list to ensure consistent handling.
-  auto getValueAsList = [&](const CSSValue* value) -> const CSSValueList* {
-    if (const CSSValueList* value_list = DynamicTo<CSSValueList>(value)) {
-      return value_list;
-    }
-    CSSValueList* wrapper_list = CSSValueList::CreateSpaceSeparated();
-    wrapper_list->Append(*value);
-    return wrapper_list;
-  };
-
-  const CSSValueList* width_values = getValueAsList(
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]));
-  const CSSValueList* style_values = getValueAsList(
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]));
-  const CSSValueList* color_values = getValueAsList(
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[2]));
-
-  // Builds a string for a single segment of the shorthand. A segment represents
-  // a <gap-rule>, which is defined as [ <line-width> || <line-style> || <color>
-  // ]. Seriaizing the segment requires the shortest form possible so we skip
-  // defaults and initial values.
-  auto serializeSegment = [&](const CSSValue& width_value,
-                              const CSSValue& style_value,
-                              const CSSValue& color_value) {
-    StringBuilder segment_result;
-    if (const auto* ident_value = DynamicTo<CSSIdentifierValue>(width_value);
-        !(ident_value && ident_value->GetValueID() == CSSValueID::kMedium) &&
-        !width_value.IsInitialValue()) {
-      String width_text = width_value.CssText();
-      segment_result.Append(width_text);
-    }
-
-    if (const auto* ident_value = DynamicTo<CSSIdentifierValue>(style_value);
-        !(ident_value && ident_value->GetValueID() == CSSValueID::kNone) &&
-        !style_value.IsInitialValue()) {
-      String style_text = style_value.CssText();
-      if (!segment_result.empty()) {
-        segment_result.Append(" ");
-      }
-
-      segment_result.Append(style_text);
-    }
-    if (const auto* ident_value = DynamicTo<CSSIdentifierValue>(color_value);
-        !(ident_value &&
-          ident_value->GetValueID() == CSSValueID::kCurrentcolor) &&
-        !color_value.IsInitialValue()) {
-      String color_text = color_value.CssText();
-      if (!segment_result.empty()) {
-        segment_result.Append(" ");
-      }
-
-      segment_result.Append(color_text);
-    }
-
-    if (segment_result.empty()) {
-      segment_result.Append("medium");
-    }
-
-    return segment_result.ReleaseString();
-  };
-
-  StringBuilder result;
-  const wtf_size_t count = width_values->length();
-
-  // If the longhands differ in length, return an empty string.
-  if (count != style_values->length() || count != color_values->length()) {
-    return String();
-  }
-
-  for (wtf_size_t i = 0; i < count; ++i) {
-    if (i > 0) {
-      result.Append(", ");
-    }
-
-    const auto* style_repeat_value =
-        DynamicTo<cssvalue::CSSRepeatValue>(style_values->Item(i));
-    const auto* color_repeat_value =
-        DynamicTo<cssvalue::CSSRepeatValue>(color_values->Item(i));
-
-    if (const auto* width_repeat_value =
-            DynamicTo<cssvalue::CSSRepeatValue>(width_values->Item(i))) {
-      // Return an empty string if values don't align.
-      if (!style_repeat_value || !color_repeat_value) {
-        return String();
-      }
-
-      const bool is_auto_repeater = width_repeat_value->IsAutoRepeatValue();
-      // Return an empty string if values don't align.
-      if (is_auto_repeater != style_repeat_value->IsAutoRepeatValue() ||
-          is_auto_repeater != color_repeat_value->IsAutoRepeatValue()) {
-        return String();
-      }
-
-      const CSSPrimitiveValue* repetitions = nullptr;
-      if (!is_auto_repeater) {
-        repetitions = width_repeat_value->Repetitions();
-        // Return an empty string if values don't align.
-        if (!base::ValuesEquivalent(repetitions,
-                                    style_repeat_value->Repetitions()) ||
-            !base::ValuesEquivalent(repetitions,
-                                    color_repeat_value->Repetitions())) {
-          return String();
-        }
-      }
-
-      const size_t repeated_values_count =
-          width_repeat_value->Values().length();
-
-      // Return an empty string if values don't align.
-      if (repeated_values_count != style_repeat_value->Values().length() ||
-          repeated_values_count != color_repeat_value->Values().length()) {
-        return String();
-      }
-
-      // For repeat values, we need to unpack sub-values and serialize the
-      // nested gap-rule(s).
-      StringBuilder segment_result;
-      for (wtf_size_t j = 0; j < repeated_values_count; ++j) {
-        if (j > 0) {
-          segment_result.Append(", ");
-        }
-
-        String segment_string =
-            serializeSegment(width_repeat_value->Values().Item(j),
-                             style_repeat_value->Values().Item(j),
-                             color_repeat_value->Values().Item(j));
-        segment_result.Append(segment_string);
-      }
-
-      // Wrap in repeat('auto'/<integer>, `segment_string`)
-      StringBuilder repeat_result;
-      repeat_result.Append("repeat(");
-      if (repetitions) {
-        repeat_result.Append(repetitions->CssText());
-      } else {
-        repeat_result.Append("auto");
-      }
-      repeat_result.Append(", ");
-      repeat_result.Append(segment_result.ReleaseString());
-      repeat_result.Append(")");
-      result.Append(repeat_result.ReleaseString());
-    } else {
-      // Return an empty string if values don't align.
-      if (style_repeat_value || color_repeat_value) {
-        return String();
-      }
-      // A simple <gap-rule> serializes directly to its width, style and color
-      // values.
-      String segment_string = serializeSegment(
-          width_values->Item(i), style_values->Item(i), color_values->Item(i));
-      result.Append(segment_string);
-    }
-  }
-
-  return result.ReleaseString();
-}
-
-String StylePropertySerializer::
-    GetShorthandValueForGapDecorationsRuleEdgeInteriorInset(
-        const StylePropertyShorthand& shorthand,
-        CSSGapDecorationPropertyDirection direction,
-        bool is_edge) const {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-  CHECK_EQ(shorthand.length(), 2u);
-
-  CSSGapDecorationPropertyType property_type_start =
-      is_edge ? CSSGapDecorationPropertyType::kEdgeInsetStart
-              : CSSGapDecorationPropertyType::kInteriorInsetStart;
-  CSSGapDecorationPropertyType property_type_end =
-      is_edge ? CSSGapDecorationPropertyType::kEdgeInsetEnd
-              : CSSGapDecorationPropertyType::kInteriorInsetEnd;
-
-  CHECK(shorthand.properties()[0]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(direction,
-                                                 property_type_start)));
-  CHECK(shorthand.properties()[1]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(direction,
-                                                 property_type_end)));
-
-  const CSSValue* rule_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  const CSSValue* rule_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-
-  // All values must be specified.
-  CHECK(rule_start_inset_value && rule_end_inset_value);
-
-  StringBuilder result;
-  result.Append(rule_start_inset_value->CssText());
-  // Only serialize the end inset if it differs from the start inset.
-  if (rule_start_inset_value != rule_end_inset_value) {
-    result.Append(' ');
-    result.Append(rule_end_inset_value->CssText());
-  }
-
-  return result.ReleaseString();
-}
-
-String
-StylePropertySerializer::GetShorthandValueForGapDecorationsRuleInsetStartEnd(
-    const StylePropertyShorthand& shorthand) const {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-  CHECK_EQ(shorthand.length(), 2u);
-
-  const CSSValue* edge_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  const CSSValue* interior_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-
-  // All values must be specified.
-  CHECK(edge_inset_value && interior_inset_value);
-
-  // The shorthand can only be serialized if both values are equal.
-  if (edge_inset_value != interior_inset_value) {
-    return String();
-  }
-
-  return edge_inset_value->CssText();
-}
-
-String StylePropertySerializer::GetShorthandValueForGapDecorationsRuleInset(
-    const StylePropertyShorthand& shorthand,
-    CSSGapDecorationPropertyDirection direction) const {
-  CHECK(RuntimeEnabledFeatures::CSSGapDecorationEnabled());
-  CHECK_EQ(shorthand.length(), 4u);
-  CHECK(shorthand.properties()[0]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kEdgeInsetStart)));
-  CHECK(shorthand.properties()[1]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kEdgeInsetEnd)));
-  CHECK(shorthand.properties()[2]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kInteriorInsetStart)));
-  CHECK(shorthand.properties()[3]->IDEquals(
-      CSSGapDecorationUtils::GetLonghandProperty(
-          direction, CSSGapDecorationPropertyType::kInteriorInsetEnd)));
-
-  const CSSValue* rule_edge_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  const CSSValue* rule_edge_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-  const CSSValue* rule_interior_start_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[2]);
-  const CSSValue* rule_interior_end_inset_value =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[3]);
-
-  // All values must be specified.
-  CHECK(rule_edge_start_inset_value && rule_edge_end_inset_value &&
-        rule_interior_start_inset_value && rule_interior_end_inset_value);
-
-  StringBuilder result;
-  result.Append(rule_edge_start_inset_value->CssText());
-  result.Append(' ');
-  result.Append(rule_edge_end_inset_value->CssText());
-  result.Append(' ');
-  result.Append('/');
-  result.Append(' ');
-  result.Append(rule_interior_start_inset_value->CssText());
-  result.Append(' ');
-  result.Append(rule_interior_end_inset_value->CssText());
-
-  return result.ReleaseString();
-}
-
 String StylePropertySerializer::GetShorthandValueForColumnRule(
     const StylePropertyShorthand& shorthand) const {
   DCHECK_EQ(shorthand.length(), 3u);
@@ -2953,40 +2409,6 @@ String StylePropertySerializer::GetShorthandValueForGridLine(
   }
 
   return result.ReleaseString();
-}
-
-// TODO(almaher): Update grid-lanes based on new shorthand proposal in
-// https://github.com/w3c/csswg-drafts/issues/12023#issuecomment-3666148876
-String StylePropertySerializer::GetShorthandValueForGridLanes(
-    const StylePropertyShorthand& shorthand) const {
-  const auto* template_area_values =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[0]);
-  DCHECK(template_area_values);
-  const auto* grid_lanes_direction_values =
-      property_set_.GetPropertyCSSValue(*shorthand.properties()[3]);
-  DCHECK(grid_lanes_direction_values);
-
-  // Retrieve the appropriate template tracks based on the
-  // `grid-lanes-direction`. For normal or column directions, we use
-  // `grid-template-columns` (at index 1). For row direction, we use
-  // `grid-template-rows` (at index 2).
-  const CSSValue* grid_lanes_template_tracks_values = nullptr;
-  if (CSSOMUtils::IsGridLanesNormalDirectionValue(
-          grid_lanes_direction_values) ||
-      CSSOMUtils::IsGridLanesColumnDirectionValue(
-          grid_lanes_direction_values)) {
-    grid_lanes_template_tracks_values =
-        property_set_.GetPropertyCSSValue(*shorthand.properties()[1]);
-  } else {
-    grid_lanes_template_tracks_values =
-        property_set_.GetPropertyCSSValue(*shorthand.properties()[2]);
-  }
-
-  const CSSValueList* grid_lanes_list =
-      CSSOMUtils::ComputedValueForGridLanesShorthand(
-          grid_lanes_template_tracks_values, template_area_values,
-          grid_lanes_direction_values);
-  return grid_lanes_list->CssText();
 }
 
 String StylePropertySerializer::GetShorthandValueForGridTemplate(
@@ -3387,58 +2809,6 @@ String StylePropertySerializer::WhiteSpaceValue() const {
   // `IsValidWhiteSpace()` above.
   DCHECK(!result.empty());
   return result.ToString();
-}
-
-String StylePropertySerializer::LineClampValue(
-    bool is_webkit_line_clamp) const {
-  DCHECK(RuntimeEnabledFeatures::CSSLineClampEnabled());
-
-  const CSSValue* max_lines =
-      property_set_.GetPropertyCSSValue(GetCSSPropertyMaxLines());
-  const CSSIdentifierValue* block_ellipsis = To<CSSIdentifierValue>(
-      property_set_.GetPropertyCSSValue(GetCSSPropertyBlockEllipsis()));
-  const CSSIdentifierValue* continue_value = To<CSSIdentifierValue>(
-      property_set_.GetPropertyCSSValue(GetCSSPropertyContinue()));
-
-  if (continue_value->GetValueID() == CSSValueID::kAuto) {
-    if (max_lines->IsIdentifierValue() &&
-        block_ellipsis->GetValueID() == CSSValueID::kNoEllipsis) {
-      DCHECK_EQ(To<CSSIdentifierValue>(max_lines)->GetValueID(),
-                CSSValueID::kNone);
-      return "none";
-    }
-    return g_empty_string;
-  }
-
-  CSSValueList* list = CSSValueList::CreateSpaceSeparated();
-  if (max_lines->IsNumericLiteralValue()) {
-    list->Append(*max_lines);
-  }
-
-  if (!list->length() || block_ellipsis->GetValueID() != CSSValueID::kAuto) {
-    if (is_webkit_line_clamp) {
-      return g_empty_string;
-    }
-    list->Append(*block_ellipsis);
-  }
-
-  if (continue_value->GetValueID() == CSSValueID::kWebkitLegacy) {
-    if (!is_webkit_line_clamp) {
-      list->Append(*continue_value);
-    }
-  } else {
-    if (is_webkit_line_clamp) {
-      return g_empty_string;
-    }
-    DCHECK_EQ(To<CSSIdentifierValue>(continue_value)->GetValueID(),
-              CSSValueID::kCollapse);
-  }
-
-  if (is_webkit_line_clamp) {
-    DCHECK_EQ(list->length(), 1u);
-  }
-  DCHECK(list->length());
-  return list->CssText();
 }
 
 String StylePropertySerializer::PositionTryValue(

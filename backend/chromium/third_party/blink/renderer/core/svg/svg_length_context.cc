@@ -74,8 +74,7 @@ const CSSValue* MaybeResolveUnparsedValueInternal(const Element* context,
   state.CreateNewClonedStyle(*computed_style);
   const CSSUnparsedDeclarationValue* substituted =
       StyleCascade::ResolveSubstitutions(state, *unparsed_value,
-                                         &context->GetDocument(),
-                                         /*env_bindings=*/nullptr);
+                                         &context->GetDocument());
 
   if (substituted) {
     return CSSParser::ParseSingleValue(CSSPropertyID::kX,

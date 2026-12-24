@@ -37,9 +37,7 @@ enum class CalculationOperator {
   kAbs,
   kSign,
   kProgress,
-  kContainerProgress,
   kCalcSize,
-  kMediaProgress,
   kPow,
   kSin,
   kCos,
@@ -48,7 +46,6 @@ enum class CalculationOperator {
   kAcos,
   kAtan,
   kAtan2,
-  kRandom,
 };
 
 // Represents an expression composed of numbers, |PixelsAndPercent| and multiple

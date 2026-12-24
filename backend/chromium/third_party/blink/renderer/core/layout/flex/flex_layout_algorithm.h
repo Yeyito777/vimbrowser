@@ -15,7 +15,6 @@ namespace blink {
 
 class BlockBreakToken;
 class BlockNode;
-class FlexGapAccumulator;
 struct DevtoolsFlexInfo;
 struct FlexItemData;
 
@@ -76,14 +75,12 @@ class CORE_EXPORT FlexLayoutAlgorithm
   LayoutResult::EStatus GiveItemsFinalPositionAndSize(
       FlexLineVector* flex_lines,
       Vector<EBreakBetween>* row_break_between_outputs,
-      std::optional<FlexGapAccumulator>& gap_accumulator,
       LayoutUnit& effective_gap_between_lines);
   LayoutResult::EStatus GiveItemsFinalPositionAndSizeForFragmentation(
       FlexLineVector* flex_lines,
       Vector<EBreakBetween>* row_break_between_outputs,
       FlexBreakTokenData::FlexBreakBeforeRow* break_before_row,
       LayoutUnit* total_intrinsic_block_size,
-      std::optional<FlexGapAccumulator>& gap_accumulator,
       LayoutUnit effective_gap_between_lines);
   LayoutResult::EStatus PropagateFlexItemInfo(
       const FlexItem&,

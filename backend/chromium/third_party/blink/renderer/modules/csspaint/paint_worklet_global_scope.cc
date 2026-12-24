@@ -35,43 +35,6 @@ namespace blink {
 
 namespace {
 
-bool ParseInputArguments(v8::Local<v8::Context> context,
-                         v8::Local<v8::Object> constructor,
-                         Vector<CSSSyntaxDefinition>* input_argument_types,
-                         ExceptionState& exception_state) {
-  v8::Isolate* isolate = v8::Isolate::GetCurrent();
-  TryRethrowScope rethrow_scope(isolate, exception_state);
-
-  if (RuntimeEnabledFeatures::CSSPaintAPIArgumentsEnabled()) {
-    v8::Local<v8::Value> input_argument_type_values;
-    if (!constructor->Get(context, V8AtomicString(isolate, "inputArguments"))
-             .ToLocal(&input_argument_type_values)) {
-      return false;
-    }
-
-    if (!input_argument_type_values->IsNullOrUndefined()) {
-      Vector<String> argument_types =
-          NativeValueTraits<IDLSequence<IDLString>>::NativeValue(
-              isolate, input_argument_type_values, exception_state);
-
-      if (exception_state.HadException()) {
-        return false;
-      }
-
-      for (const auto& type : argument_types) {
-        std::optional<CSSSyntaxDefinition> syntax_definition =
-            CSSSyntaxStringParser(type).Parse();
-        if (!syntax_definition) {
-          exception_state.ThrowTypeError("Invalid argument types.");
-          return false;
-        }
-        input_argument_types->push_back(std::move(*syntax_definition));
-      }
-    }
-  }
-  return true;
-}
-
 PaintRenderingContext2DSettings* ParsePaintRenderingContext2DSettings(
     v8::Local<v8::Context> context,
     v8::Local<v8::Object> constructor,
@@ -195,14 +158,6 @@ void PaintWorkletGlobalScope::registerPaint(const ScriptState* script_state,
     return;
   }
 
-  // Get input argument types. Parse the argument type values only when
-  // cssPaintAPIArguments is enabled.
-  Vector<CSSSyntaxDefinition> input_argument_types;
-  if (!ParseInputArguments(context, v8_paint_ctor, &input_argument_types,
-                           exception_state)) {
-    return;
-  }
-
   PaintRenderingContext2DSettings* context_settings =
       ParsePaintRenderingContext2DSettings(context, v8_paint_ctor,
                                            exception_state);
@@ -224,7 +179,7 @@ void PaintWorkletGlobalScope::registerPaint(const ScriptState* script_state,
   auto* definition = MakeGarbageCollected<CSSPaintDefinition>(
       ScriptController()->GetScriptState(), paint_ctor, paint,
       native_invalidation_properties, custom_invalidation_properties,
-      input_argument_types, context_settings, this);
+      context_settings, this);
   paint_definitions_.Set(name, definition);
 
   if (!IsMainThread()) {

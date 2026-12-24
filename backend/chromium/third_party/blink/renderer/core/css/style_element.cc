@@ -58,9 +58,6 @@ bool IsCSS(const AtomicString& type) {
   return type.empty() || EqualIgnoringAsciiCase(type, keywords::kTextCss);
 }
 
-bool IsCSSModule(const AtomicString& type) {
-  return EqualIgnoringAsciiCase(type, keywords::kModule);
-}
 }  // namespace
 
 StyleElement::StyleElement(Document* document, bool created_by_parser)
@@ -87,31 +84,9 @@ StyleElement::ProcessingResult StyleElement::ProcessStyleSheet(
   TRACE_EVENT0("blink", "StyleElement::processStyleSheet");
   DCHECK(element.isConnected());
 
-  // Module type is static based upon when it's first connected.
-  // TODO(crbug.com/448174611): Confirm this with the WHATWG and update behavior
-  // according to WHATWG resolutions.
-  if (RuntimeEnabledFeatures::DeclarativeCSSModulesStyleTagEnabled()) {
-    if ((element_type_ == StyleType::kPending) && element.isConnected()) {
-      // TODO(crbug.com/448174611): For consistency with Import Maps, should we
-      // mimic passing "Already Started" state when cloneNode is called? This
-      // would involve passing `element_type_` to the clone.
-      if (IsCSSModule(this->type())) {
-        element_type_ = StyleType::kModule;
-      } else {
-        element_type_ = StyleType::kClassic;
-      }
-    }
-
-    // Sheet should always be empty for modules.
-    DCHECK(!IsModule() || !sheet_);
-  }
-  // Classic <style> tags may have an associated stylesheet and need to added as
-  // a candidate node.
-  if (!IsModule()) {
-    DCHECK(!sheet_);
-    registered_as_candidate_ = true;
-    document.GetStyleEngine().AddStyleSheetCandidateNode(element);
-  }
+  DCHECK(!sheet_);
+  registered_as_candidate_ = true;
+  document.GetStyleEngine().AddStyleSheetCandidateNode(element);
   if (!has_finished_parsing_children_) {
     return kProcessingSuccessful;
   }
@@ -198,17 +173,6 @@ StyleElement::ProcessingResult StyleElement::CreateSheetOrModule(
                                &element, text, element.nonce(), document.Url(),
                                start_position_.line_));
 
-  // TODO(crbug.com/448174611) - should Declarative CSS Modules continue
-  // respecting CSP? Need to confirm with WHATWG.
-  if (passes_content_security_policy_checks && IsModule()) {
-    CHECK(RuntimeEnabledFeatures::DeclarativeCSSModulesStyleTagEnabled());
-    AddImportMapEntry(element, text);
-
-    // Return early, since we explicitly *don't* want to create a CSSStyleSheet
-    // for CSS modules.
-    return kProcessingSuccessful;
-  }
-
   // Use a strong reference to keep the cache entry (which is a weak reference)
   // alive after ClearSheet().
   Persistent<CSSStyleSheet> old_sheet = sheet_;
@@ -259,112 +223,14 @@ StyleElement::ProcessingResult StyleElement::CreateSheetOrModule(
                                                : kProcessingFatalError;
 }
 
-void StyleElement::AddImportMapEntry(Element& element, const String& text) {
-  CHECK(!sheet_);
-
-  // Return early if there is no specifier
-  // TODO(crbug.com/448174611) - Is this the correct behavior?
-  if (!element.hasAttribute(html_names::kSpecifierAttr)) {
-    return;
-  }
-
-  // Create an Import Map JSON string in the following format:
-  // "imports": {
-  //   "<specifier attribute value>": "<generated URL>"
-  // }
-  //
-  // ...where <generated URL> can be either a Blob or a dataURI, depending on
-  // whether features::kDeclarativeCSSModulesUseDataURI is set.
-  // TODO(crbug.com/448174611) - finalize which approach to use with the WHATWG
-  // and remove the other option.
-  // TODO(crbug.com/448174611) - add links to each step from the spec once the
-  // PR is merged.
-  // TODO(crbug.com/364917757) - Use PendingImportMap here to reduce code (if
-  // the dependency on the <script> element can be removed from
-  // PendingImportMap).
-  String url_string;
-  ExecutionContext* context = element.GetExecutionContext();
-  const bool use_data_uri =
-      base::FeatureList::IsEnabled(features::kDeclarativeCSSModulesUseDataURI);
-  if (use_data_uri) {
-    // TODO(crbug.com/448174611) - consider encoding in base64 to decrease
-    // string size in memory (at the expense of decoding on the CPU).
-    url_string = StrCat({"data:text/css,", EncodeWithUrlEscapeSequences(text)});
-  } else {
-    StringUtf8Adaptor utf8(text, Utf8ConversionMode::kLenient);
-    auto* blob = Blob::Create(base::as_byte_span(utf8), "text/css");
-    CHECK(blob);
-    url_string = DOMURL::CreatePublicURL(context, blob);
-  }
-  KURL url(url_string);
-  CHECK(url.IsValid());
-
-  // The inner JSON object needs to be on the heap because
-  // JSONObject::SetObject only accepts a unique_ptr.
-  auto import_map_inner_json = std::make_unique<JSONObject>();
-  import_map_inner_json->SetString(
-      element.getAttribute(html_names::kSpecifierAttr), url_string);
-
-  JSONObject import_map_outer_json;
-  import_map_outer_json.SetObject("imports", std::move(import_map_inner_json));
-
-  std::optional<ImportMapError> error_to_rethrow;
-  ScriptForbiddenScope::AllowUserAgentScript allow_script;
-
-  // Even though ImportMap is garbage collected (and thus managed by Oilpan), we
-  // don't need to store it as a Member because MergeExistingAndNewImportMaps
-  // will copy-by-value the local import map strings into the global import map.
-  ImportMap* import_map = ImportMap::Parse(import_map_outer_json.ToJSONString(),
-                                           element.GetDocument().BaseURL(),
-                                           *context, &error_to_rethrow);
-  CHECK(import_map);
-  CHECK(!error_to_rethrow.has_value());
-
-  Modulator* modulator = Modulator::From(
-      ToScriptStateForMainWorld(To<LocalDOMWindow>(context)->GetFrame()));
-  modulator->MergeExistingAndNewImportMaps(import_map);
-
-  // For Blob URL's, create a CSS module script and add it to the module map so
-  // it can be accessed immediately. We don't need to do this for DataURI's
-  // because they must be fetched later, so setting it now wouldn't accomplish
-  // anything.
-  // TODO(crbug.com/448174611) - add this part to the spec and add links to spec
-  // here.
-  // TODO(crbug.com/448174611) - should this be checking
-  // (!module_script->HasParseError() && !module_script->HasErrorToRethrow())
-  // before inserting into the module map? I don't see these being set for
-  // invalid CSS or @import statements, but it seems like they should.
-  if (!use_data_uri) {
-    ModuleScriptCreationParams params(
-        /*source_url=*/url, /*base_url=*/url, ScriptSourceLocationType::kInline,
-        ResolvedModuleType::kCSS, ParkableString(text.Impl()),
-        /*cache_handler=*/nullptr, network::mojom::ReferrerPolicy::kDefault,
-        /*source_map_url=*/String());
-    ValueWrapperSyntheticModuleScript* module_script =
-        ValueWrapperSyntheticModuleScript::
-            CreateCSSWrapperSyntheticModuleScript(params, modulator);
-    CHECK(module_script);
-    modulator->AddEntryToModuleMap(url, ModuleType::kCSS, module_script);
-  }
-}
-
 bool StyleElement::IsLoading() const {
-  DCHECK(!IsModule());
   if (loading_) {
     return true;
   }
   return sheet_ && sheet_->IsLoading();
 }
 
-bool StyleElement::IsModule() const {
-  // It's only possible to set the type to module when the flag is enabled.
-  DCHECK(element_type_ != StyleType::kModule ||
-         RuntimeEnabledFeatures::DeclarativeCSSModulesStyleTagEnabled());
-  return element_type_ == StyleType::kModule;
-}
-
 bool StyleElement::SheetLoaded(Document& document) {
-  DCHECK(!IsModule());
   if (IsLoading()) {
     return false;
   }
@@ -381,7 +247,6 @@ bool StyleElement::SheetLoaded(Document& document) {
 }
 
 void StyleElement::SetToPendingState(Document& document, Element& element) {
-  DCHECK(!IsModule());
   DCHECK(IsSameObject(element));
   DCHECK_LT(pending_sheet_type_, PendingSheetType::kBlocking);
   pending_sheet_type_ = PendingSheetType::kBlocking;

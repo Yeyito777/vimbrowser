@@ -43,11 +43,9 @@ class StyleRuleKeyframe;
 class StyleRuleKeyframes;
 class StyleRuleMedia;
 class StyleRuleNamespace;
-class StyleRuleNavigation;
 class StyleRulePage;
 class StyleRulePositionTry;
 class StyleRuleProperty;
-class StyleRuleRoute;
 class StyleRuleSupports;
 class StyleSheetContents;
 class Element;
@@ -81,8 +79,6 @@ class CORE_EXPORT CSSParserImpl {
           CSSAtRuleID::kCSSAtRulePage,
           CSSAtRuleID::kCSSAtRulePositionTry,
           CSSAtRuleID::kCSSAtRuleProperty,
-          CSSAtRuleID::kCSSAtRuleRoute,
-          CSSAtRuleID::kCSSAtRuleNavigation,
           CSSAtRuleID::kCSSAtRuleContainer,
           CSSAtRuleID::kCSSAtRuleCounterStyle,
           CSSAtRuleID::kCSSAtRuleScope,
@@ -91,8 +87,6 @@ class CORE_EXPORT CSSParserImpl {
           CSSAtRuleID::kCSSAtRuleWebkitKeyframes,
           CSSAtRuleID::kCSSAtRuleFontFeatureValues,
           CSSAtRuleID::kCSSAtRuleFunction,
-          CSSAtRuleID::kCSSAtRuleMixin,
-          CSSAtRuleID::kCSSAtRuleCustomMedia,
       };
 
   // A few rules are only valid top-level. For example, you may not specify
@@ -146,12 +140,9 @@ class CORE_EXPORT CSSParserImpl {
       CSSAtRuleID::kCSSAtRuleMedia,
       CSSAtRuleID::kCSSAtRuleSupports,
       CSSAtRuleID::kCSSAtRuleContainer,
-      CSSAtRuleID::kCSSAtRuleNavigation,
   };
 
   // Rules that are valid when nested within a style rule.
-  // Note that this is not a strict subset of kRegularRules
-  // (in particular, @apply is not valid at top level).
   //
   // https://drafts.csswg.org/css-nesting/#nested-group-rules
   static constexpr AllowedRules kNestedGroupRules =
@@ -160,7 +151,6 @@ class CORE_EXPORT CSSParserImpl {
                               CSSAtRuleID::kCSSAtRuleScope,
                               CSSAtRuleID::kCSSAtRuleStartingStyle,
                               CSSAtRuleID::kCSSAtRuleViewTransition,
-                              CSSAtRuleID::kCSSAtRuleApplyMixin,
                           };
 
   // Represents the start and end offsets of a CSSParserTokenRange.
@@ -327,11 +317,6 @@ class CORE_EXPORT CSSParserImpl {
                                            CSSParserTokenStream&);
   StyleRulePage* ConsumePageRule(CSSParserTokenStream&);
   StyleRuleProperty* ConsumePropertyRule(CSSParserTokenStream&);
-  StyleRuleRoute* ConsumeRouteRule(CSSParserTokenStream&);
-  StyleRuleNavigation* ConsumeNavigationRule(
-      CSSParserTokenStream&,
-      CSSNestingType,
-      StyleRule* parent_rule_for_nesting);
   StyleRuleCounterStyle* ConsumeCounterStyleRule(CSSParserTokenStream&);
   StyleRuleBase* ConsumeScopeRule(CSSParserTokenStream&,
                                   CSSNestingType,
@@ -349,12 +334,6 @@ class CORE_EXPORT CSSParserImpl {
   StyleRuleFunction* ConsumeFunctionRule(CSSParserTokenStream& stream);
   std::optional<HeapVector<StyleRuleFunction::Parameter>>
   ConsumeFunctionParameters(CSSParserTokenStream& stream);
-  StyleRuleMixin* ConsumeMixinRule(CSSParserTokenStream& stream);
-  StyleRuleResult* ConsumeResultRule(CSSParserTokenStream& stream);
-  StyleRuleApplyMixin* ConsumeApplyMixinRule(CSSParserTokenStream& stream);
-  StyleRuleContentsStatement* ConsumeContentsRule(CSSParserTokenStream& stream);
-  StyleRuleCustomMedia* ConsumeCustomMediaRule(CSSParserTokenStream& stream);
-  StyleRule* ConsumeDeclarationListForMixins(CSSParserTokenStream& stream);
 
   StyleRuleKeyframe* ConsumeKeyframeStyleRule(
       std::unique_ptr<Vector<KeyframeOffset>> key_list,
@@ -501,9 +480,6 @@ class CORE_EXPORT CSSParserImpl {
 
   // True when parsing a StyleRule via ConsumeNestedRule.
   bool in_nested_style_rule_ = false;
-
-  // True when parsing a @mixin.
-  bool in_mixin_ = false;
 
   HeapHashMap<String, Member<const MediaQuerySet>> media_query_cache_;
 };

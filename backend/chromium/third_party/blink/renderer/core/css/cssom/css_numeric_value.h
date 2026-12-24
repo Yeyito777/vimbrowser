@@ -43,7 +43,6 @@ class CORE_EXPORT CSSNumericValue : public CSSStyleValue {
   // https://drafts.css-houdini.org/css-typed-om/#rectify-a-numberish-value
   static CSSNumericValue* FromNumberish(const V8CSSNumberish* value);
   // https://drafts.css-houdini.org/css-typed-om/#rectify-a-percentish-value
-  static CSSNumericValue* FromPercentish(const V8CSSNumberish* value);
 
   // Methods defined in the IDL.
   CSSNumericValue* add(const HeapVector<Member<V8CSSNumberish>>& numberishes,

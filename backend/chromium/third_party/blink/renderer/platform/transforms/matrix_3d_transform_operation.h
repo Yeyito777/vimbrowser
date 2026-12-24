@@ -68,8 +68,6 @@ class PLATFORM_EXPORT Matrix3DTransformOperation final
   }
 
   TransformOperation* Accumulate(const TransformOperation& other) override;
-  TransformOperation* AccumulateN(const TransformOperation& other,
-                                  int n) override;
 
   TransformOperation* Blend(const TransformOperation* from,
                             double progress,

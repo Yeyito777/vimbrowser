@@ -42,8 +42,7 @@ class MODULES_EXPORT PaintWorklet : public Worklet,
   // The |container_size| is without subpixel snapping.
   scoped_refptr<Image> Paint(const String& name,
                              const ImageResourceObserver&,
-                             const gfx::SizeF& container_size,
-                             const GCedCSSStyleValueVector*);
+                             const gfx::SizeF& container_size);
 
   int WorkletId() const { return worklet_id_; }
   bool IsOffMainThread() const { return is_paint_off_thread_; }
@@ -74,7 +73,6 @@ class MODULES_EXPORT PaintWorklet : public Worklet,
       const String& name,
       Vector<CSSPropertyID> native_properties,
       Vector<AtomicString> custom_properties,
-      Vector<CSSSyntaxDefinition> input_argument_types,
       double alpha);
 
   HeapVector<Member<WorkletGlobalScopeProxy>>& GetGlobalScopesForTesting() {

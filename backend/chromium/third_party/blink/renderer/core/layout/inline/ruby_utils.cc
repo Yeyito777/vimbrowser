@@ -158,10 +158,6 @@ AnnotationOverhang GetOverhang(
   AnnotationOverhang overhang;
   const ComputedStyle& base_line_style = base_line.LineStyle();
 
-  if (base_line_style.RubyOverhang() == ERubyOverhang::kNone) {
-    return overhang;
-  }
-
   ERubyAlign ruby_align = base_line_style.RubyAlign();
   switch (ruby_align) {
     case ERubyAlign::kSpaceBetween:

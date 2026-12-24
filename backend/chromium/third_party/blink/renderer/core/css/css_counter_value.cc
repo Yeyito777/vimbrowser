@@ -11,23 +11,10 @@ namespace blink::cssvalue {
 
 String CSSCounterValue::CustomCSSText() const {
   StringBuilder result;
-  if (is_reversed_) {
-    result.Append("reversed(");
-  }
   result.Append(identifier_->Value());
-  if (is_reversed_) {
-    result.Append(')');
-  }
-  if (value_) {
-    result.Append(' ');
-    result.Append(value_->CustomCSSText());
-  }
+  result.Append(' ');
+  result.Append(value_->CustomCSSText());
   return result.ReleaseString();
-}
-
-bool CSSCounterValue::HasRandomFunctions() const {
-  return (identifier_ && identifier_->HasRandomFunctions()) ||
-         (value_ && value_->HasRandomFunctions());
 }
 
 }  // namespace blink::cssvalue

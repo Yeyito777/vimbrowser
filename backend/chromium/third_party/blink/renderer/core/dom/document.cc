@@ -317,7 +317,6 @@
 #include "third_party/blink/renderer/core/resize_observer/resize_observer_controller.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer_entry.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer_size.h"
-#include "third_party/blink/renderer/core/route_matching/route_map.h"
 #include "third_party/blink/renderer/core/sanitizer/sanitizer.h"
 #include "third_party/blink/renderer/core/sanitizer/sanitizer_api.h"
 #include "third_party/blink/renderer/core/script/script_runner.h"
@@ -2485,12 +2484,6 @@ void Document::UpdateStyleAndLayoutTreeForThisDocument() {
   GetStyleResolver().ClearResizedForViewportUnits();
   InvalidatePendingSVGResources();
 
-  if (GetFrame()->IsMainFrame() &&
-      RuntimeEnabledFeatures::UpdateComplexSafaAreaConstraintsEnabled()) {
-    GetViewportData().SetHasComplexSafeAreaConstraint(
-        style_engine.HasComplexSafeAreaConstraints());
-  }
-
   rendering_had_begun_for_last_style_update_ = RenderingHasBegun();
 
   GetLayoutView()->ClearHitTestCache();
@@ -2682,11 +2675,6 @@ void Document::UpdateStyleAndLayoutForNode(const Node* node,
   // For all nodes we must have up-to-date style and have performed layout to do
   // any location-based calculation.
   UpdateStyleAndLayout(reason);
-}
-
-RouteMap* Document::routeMap() {
-  DCHECK(RuntimeEnabledFeatures::RouteMatchingEnabled());
-  return &RouteMap::Ensure(*this);
 }
 
 void Document::ApplyScrollRestorationLogic() {
@@ -7546,36 +7534,6 @@ void Document::TextScaleMetaChanged() {
     }
   }
   SetTextScaleMetaTagPresent(false);
-}
-
-void Document::SupportsReducedMotionMetaChanged() {
-  auto* root_element = documentElement();
-  if (!root_element)
-    return;
-
-  bool supports_reduced_motion = false;
-  for (HTMLMetaElement& meta_element :
-       Traversal<HTMLMetaElement>::DescendantsOf(*root_element)) {
-    if (EqualIgnoringAsciiCase(meta_element.GetName(),
-                               "supports-reduced-motion")) {
-      SpaceSplitString split_content(
-          AtomicString(meta_element.Content().GetString().LowerASCII()));
-      if (split_content.Contains(AtomicString("reduce"))) {
-        supports_reduced_motion = true;
-      }
-      break;
-    }
-  }
-  // TODO(crbug.com/1287263): Recreate existing interpolations.
-  supports_reduced_motion_ = supports_reduced_motion;
-}
-
-bool Document::ShouldForceReduceMotion() const {
-  if (!RuntimeEnabledFeatures::ForceReduceMotionEnabled(GetExecutionContext()))
-    return false;
-
-  return GetFrame()->GetSettings()->GetPrefersReducedMotion() &&
-         !supports_reduced_motion_;
 }
 
 static HTMLLinkElement* GetLinkElement(const Document* doc,

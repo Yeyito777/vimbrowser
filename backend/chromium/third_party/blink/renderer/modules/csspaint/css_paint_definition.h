@@ -30,8 +30,7 @@ class V8NoArgumentConstructor;
 class V8PaintCallback;
 
 // Represents a javascript class registered on the PaintWorkletGlobalScope by
-// the author. It will store the properties for invalidation and input argument
-// types as well.
+// the author. It will store the properties for invalidation as well.
 class MODULES_EXPORT CSSPaintDefinition final
     : public GarbageCollected<CSSPaintDefinition>,
       public NameClient,
@@ -43,7 +42,6 @@ class MODULES_EXPORT CSSPaintDefinition final
       V8PaintCallback* paint,
       const Vector<CSSPropertyID>& native_invalidation_properties,
       const Vector<AtomicString>& custom_invalidation_properties,
-      const Vector<CSSSyntaxDefinition>& input_argument_types,
       const PaintRenderingContext2DSettings*,
       PaintWorkletGlobalScope*);
   ~CSSPaintDefinition() override;
@@ -63,16 +61,12 @@ class MODULES_EXPORT CSSPaintDefinition final
   // The |container_size| is without subpixel snapping.
   PaintRecord Paint(const gfx::SizeF& container_size,
                     float zoom,
-                    StylePropertyMapReadOnly*,
-                    const GCedCSSStyleValueVector*);
+                    StylePropertyMapReadOnly*);
   const Vector<CSSPropertyID>& NativeInvalidationProperties() const {
     return native_invalidation_properties_;
   }
   const Vector<AtomicString>& CustomInvalidationProperties() const {
     return custom_invalidation_properties_;
-  }
-  const Vector<CSSSyntaxDefinition>& InputArgumentTypes() const {
-    return input_argument_types_;
   }
   const PaintRenderingContext2DSettings* GetPaintRenderingContext2DSettings()
       const {
@@ -109,7 +103,6 @@ class MODULES_EXPORT CSSPaintDefinition final
   Vector<CSSPropertyID> native_invalidation_properties_;
   Vector<AtomicString> custom_invalidation_properties_;
   // Input argument types, if applicable.
-  Vector<CSSSyntaxDefinition> input_argument_types_;
   Member<const PaintRenderingContext2DSettings> context_settings_;
   WeakMember<PaintWorkletGlobalScope> global_scope_;
 };

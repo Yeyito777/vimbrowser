@@ -43,15 +43,13 @@
 namespace blink {
 
 static void CreateRuleSets(const StyleEngine& engine,
-                           const MixinMap& effective_mixins,
                            ActiveStyleSheetVector& active_style_sheets,
                            HeapVector<Member<RuleSetDiff>>& rule_set_diffs);
 
-void StyleSheetCollection::FinishUpdateActiveStyleSheets(
-    const MixinMap& effective_mixins) {
+void StyleSheetCollection::FinishUpdateActiveStyleSheets() {
   HeapVector<Member<RuleSetDiff>> rule_set_diffs;
-  CreateRuleSets(GetDocument().GetStyleEngine(), effective_mixins,
-                 pending_active_style_sheets_, rule_set_diffs);
+  CreateRuleSets(GetDocument().GetStyleEngine(), pending_active_style_sheets_,
+                 rule_set_diffs);
 
   // We need to clear this before ApplyRuleSetChanges(),
   // as the inspector may call PrepareUpdateActiveStyleSheets()
@@ -68,13 +66,7 @@ void StyleSheetCollection::FinishUpdateActiveStyleSheets(
 }
 
 // Creates RuleSets for everything in active_style_sheets.
-// This is done as a separate pass, because we do not know what mixins
-// we have (which is required to create RuleSets) before we've seen
-// all stylesheets.
-//
-// Can only be called once.
 static void CreateRuleSets(const StyleEngine& engine,
-                           const MixinMap& effective_mixins,
                            ActiveStyleSheetVector& active_style_sheets,
                            HeapVector<Member<RuleSetDiff>>& rule_set_diffs) {
   // It's possible to add the same StyleSheetContents more than once,
@@ -95,9 +87,9 @@ static void CreateRuleSets(const StyleEngine& engine,
       // We've already seen this StyleSheetContents, but we cannot simply
       // add its cached RuleSet again; it would cause distinct anonymous
       // layers to be misidentified as the same layer.
-      rule_set = engine.CreateUnconnectedRuleSet(*css_sheet, effective_mixins);
+      rule_set = engine.CreateUnconnectedRuleSet(*css_sheet);
     } else {
-      rule_set = engine.RuleSetForSheet(*css_sheet, effective_mixins);
+      rule_set = engine.RuleSetForSheet(*css_sheet);
     }
 
     if (contents->GetRuleSetDiff()) {
@@ -113,7 +105,6 @@ void StyleSheetCollection::Trace(Visitor* visitor) const {
   visitor->Trace(style_sheets_for_style_sheet_list_);
   visitor->Trace(tree_scope_);
   visitor->Trace(style_sheet_candidate_nodes_);
-  visitor->Trace(mixins_);
 }
 
 StyleSheetCollection::StyleSheetCollection(TreeScope& tree_scope)
@@ -197,13 +188,6 @@ void StyleSheetCollection::PrepareUpdateActiveStyleSheets(
       new_active_style_sheets.push_back(std::pair(inspector_sheet, nullptr));
     }
   }
-
-  mixins_ = MixinMap();
-  for (auto& [css_sheet, rule_set] : new_active_style_sheets) {
-    mixins_.Merge(
-        css_sheet->Contents()->ExtractMixins(medium, mixin_generation_));
-  }
-  mixins_.generation = mixin_generation_;
 
   DCHECK(pending_active_style_sheets_.empty());
   pending_active_style_sheets_ = std::move(new_active_style_sheets);

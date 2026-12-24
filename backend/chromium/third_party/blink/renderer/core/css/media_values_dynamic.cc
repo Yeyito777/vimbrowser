@@ -5,7 +5,6 @@
 #include "third_party/blink/renderer/core/css/media_values_dynamic.h"
 
 #include "third_party/blink/public/common/css/forced_colors.h"
-#include "third_party/blink/public/common/css/navigation_controls.h"
 #include "third_party/blink/public/common/css/scripting.h"
 #include "third_party/blink/renderer/core/css/css_primitive_value.h"
 #include "third_party/blink/renderer/core/css/css_resolution_units.h"
@@ -192,10 +191,6 @@ int MediaValuesDynamic::MonochromeBitsPerComponent() const {
   return CalculateMonochromeBitsPerComponent(frame_);
 }
 
-bool MediaValuesDynamic::InvertedColors() const {
-  return CalculateInvertedColors(frame_);
-}
-
 mojom::blink::PointerType MediaValuesDynamic::PrimaryPointerType() const {
   return CalculatePrimaryPointerType(frame_);
 }
@@ -269,10 +264,6 @@ bool MediaValuesDynamic::PrefersReducedTransparency() const {
 
 ForcedColors MediaValuesDynamic::GetForcedColors() const {
   return CalculateForcedColors(frame_);
-}
-
-NavigationControls MediaValuesDynamic::GetNavigationControls() const {
-  return CalculateNavigationControls(frame_);
 }
 
 int MediaValuesDynamic::GetHorizontalViewportSegments() const {

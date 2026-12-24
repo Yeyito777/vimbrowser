@@ -240,12 +240,6 @@ inline EDisplay CssValueIDToPlatformEnum(CSSValueID v) {
   if (v == CSSValueID::kRubyText) {
     return EDisplay::kRubyText;
   }
-  if (v == CSSValueID::kGridLanes) {
-    return EDisplay::kGridLanes;
-  }
-  if (v == CSSValueID::kInlineGridLanes) {
-    return EDisplay::kInlineGridLanes;
-  }
 
   NOTREACHED();
 }
@@ -337,12 +331,6 @@ inline CSSValueID PlatformEnumToCSSValueID(EDisplay v) {
   }
   if (v == EDisplay::kRubyText) {
     return CSSValueID::kRubyText;
-  }
-  if (v == EDisplay::kGridLanes) {
-    return CSSValueID::kGridLanes;
-  }
-  if (v == EDisplay::kInlineGridLanes) {
-    return CSSValueID::kInlineGridLanes;
   }
 
   NOTREACHED();
@@ -713,34 +701,6 @@ inline CSSValueID PlatformEnumToCSSValueID(TextJustify v) {
       return CSSValueID::kInterWord;
     case TextJustify::kInterCharacter:
       return CSSValueID::kInterCharacter;
-  }
-  NOTREACHED();
-}
-
-template <>
-inline GridLanesOrientation CssValueIDToPlatformEnum(CSSValueID v) {
-  switch (v) {
-    case CSSValueID::kNormal:
-      return GridLanesOrientation::kNormal;
-    case CSSValueID::kRow:
-      return GridLanesOrientation::kRow;
-    case CSSValueID::kColumn:
-      return GridLanesOrientation::kColumn;
-    default:
-      break;
-  }
-  NOTREACHED();
-}
-
-template <>
-inline CSSValueID PlatformEnumToCSSValueID(GridLanesOrientation v) {
-  switch (v) {
-    case GridLanesOrientation::kNormal:
-      return CSSValueID::kNormal;
-    case GridLanesOrientation::kRow:
-      return CSSValueID::kRow;
-    case GridLanesOrientation::kColumn:
-      return CSSValueID::kColumn;
   }
   NOTREACHED();
 }

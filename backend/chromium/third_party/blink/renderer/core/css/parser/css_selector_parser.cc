@@ -20,7 +20,6 @@
 #include "third_party/blink/renderer/core/css/parser/css_parser_save_point.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_token.h"
 #include "third_party/blink/renderer/core/css/parser/css_parser_token_stream.h"
-#include "third_party/blink/renderer/core/css/parser/link_condition_parser.h"
 #include "third_party/blink/renderer/core/css/properties/css_parsing_utils.h"
 #include "third_party/blink/renderer/core/css/style_sheet_contents.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -74,10 +73,6 @@ CSSSelector::RelationType GetImplicitCombinatorForMatching(
     case CSSSelector::PseudoType::kPseudoBefore:
     case CSSSelector::PseudoType::kPseudoAfter:
     case CSSSelector::PseudoType::kPseudoMarker:
-      // TODO(crbug.com/444386484): Support additional pseudo-elements.
-      if (RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-        return CSSSelector::RelationType::kPseudoChild;
-      }
       [[fallthrough]];
     default:
       return CSSSelector::RelationType::kSubSelector;
@@ -766,7 +761,6 @@ static std::optional<CSSSelector> MaybeCreateImplicitDescendantAnchor(
       }
       break;
     case CSSNestingType::kFunction:
-    case CSSNestingType::kMixin:
       NOTREACHED();
   }
   return std::nullopt;
@@ -990,11 +984,6 @@ PseudoId CSSSelectorParser::ParsePseudoElement(const String& selector_string,
                 parent->GetDocument(),
                 WebFeature::kGetComputedStylePseudoElementWithoutColon);
           }
-
-          if (RuntimeEnabledFeatures::
-                  CSSOMGetComputedStylePseudoElementRequiresColonEnabled()) {
-            return kPseudoIdNone;
-          }
         }
         return pseudo_id;
       }
@@ -1174,8 +1163,7 @@ bool IsPseudoClassValidAfterPseudoElement(
     case CSSSelector::kPseudoAfter:
     case CSSSelector::kPseudoBefore:
     case CSSSelector::kPseudoMarker: {
-      return pseudo_class == CSSSelector::kPseudoHover &&
-             RuntimeEnabledFeatures::PseudoElementsHoverableEnabled();
+      return false;
     }
     default:
       return false;
@@ -1610,9 +1598,7 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
   switch (selector.GetPseudoType()) {
     case CSSSelector::kPseudoIs: {
       std::optional<DisallowPseudoElementsScope> disallow_pseudo_elements;
-      if (!RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-        disallow_pseudo_elements.emplace(this);
-      }
+      disallow_pseudo_elements.emplace(this);
       base::AutoReset<bool> resist_namespace(&resist_default_namespace_, true);
       CSSSelectorList* selector_list =
           ConsumeForgivingNestedSelectorList(stream, result_flags);
@@ -1625,9 +1611,7 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
     }
     case CSSSelector::kPseudoWhere: {
       std::optional<DisallowPseudoElementsScope> disallow_pseudo_elements;
-      if (!RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-        disallow_pseudo_elements.emplace(this);
-      }
+      disallow_pseudo_elements.emplace(this);
       base::AutoReset<bool> resist_namespace(&resist_default_namespace_, true);
       CSSSelectorList* selector_list =
           ConsumeForgivingNestedSelectorList(stream, result_flags);
@@ -1695,9 +1679,7 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
     }
     case CSSSelector::kPseudoNot: {
       std::optional<DisallowPseudoElementsScope> disallow_pseudo_elements;
-      if (!RuntimeEnabledFeatures::CSSLogicalCombinationPseudoEnabled()) {
-        disallow_pseudo_elements.emplace(this);
-      }
+      disallow_pseudo_elements.emplace(this);
       base::AutoReset<bool> resist_namespace(&resist_default_namespace_, true);
       CSSSelectorList* selector_list =
           ConsumeNestedSelectorList(stream, result_flags);
@@ -1841,56 +1823,16 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
       return true;
     }
     case CSSSelector::kPseudoLang: {
-      if (!RuntimeEnabledFeatures::CSSLangExtendedRangesEnabled()) {
-        const CSSParserToken& ident = stream.Peek();
-        if (ident.GetType() != kIdentToken) {
-          return false;
-        }
-        selector.SetArgumentList(std::make_unique<Vector<AtomicString>>(
-            Vector<AtomicString>{ident.Value().ToAtomicString()}));
-        stream.ConsumeIncludingWhitespace();
-        if (!stream.AtEnd()) {
-          return false;
-        }
-        output_.push_back(std::move(selector));
-        return true;
-      }
-
-      // Per CSS Selectors 4, each language range must be an ident or string.
-      // Validation against the BCP47 grammar will happen at match time.
-      Vector<AtomicString> langs;
-
-      while (!stream.AtEnd()) {
-        const CSSParserToken& lang_token = stream.Peek();
-
-        if (lang_token.GetType() == kIdentToken) {
-          langs.push_back(lang_token.Value().ToAtomicString());
-          stream.ConsumeIncludingWhitespace();
-        } else if (lang_token.GetType() == kStringToken) {
-          langs.push_back(lang_token.Value().ToAtomicString());
-          stream.ConsumeIncludingWhitespace();
-        } else {
-          return false;
-        }
-
-        if (!stream.AtEnd()) {
-          if (stream.Peek().GetType() != kCommaToken) {
-            return false;
-          }
-          stream.ConsumeIncludingWhitespace();
-          if (stream.AtEnd()) {
-            // Trailing comma.
-            return false;
-          }
-        }
-      }
-
-      if (langs.empty()) {
+      const CSSParserToken& ident = stream.Peek();
+      if (ident.GetType() != kIdentToken) {
         return false;
       }
-
-      selector.SetArgumentList(
-          std::make_unique<Vector<AtomicString>>(std::move(langs)));
+      selector.SetArgumentList(std::make_unique<Vector<AtomicString>>(
+          Vector<AtomicString>{ident.Value().ToAtomicString()}));
+      stream.ConsumeIncludingWhitespace();
+      if (!stream.AtEnd()) {
+        return false;
+      }
       output_.push_back(std::move(selector));
       return true;
     }
@@ -1971,17 +1913,6 @@ bool CSSSelectorParser::ConsumePseudo(CSSParserTokenStream& stream,
       output_.push_back(std::move(selector));
       return true;
     }
-    case CSSSelector::kPseudoLinkTo:
-      if (!RuntimeEnabledFeatures::RouteMatchingEnabled()) {
-        return false;
-      }
-      if (LinkCondition* link_condition =
-              LinkConditionParser::Parse(stream, *context_->GetDocument())) {
-        selector.SetLinkCondition(link_condition);
-        output_.push_back(std::move(selector));
-        return true;
-      }
-      return false;
     default:
       break;
   }
@@ -2100,9 +2031,6 @@ CSSSelector::AttributeMatchType CSSSelectorParser::ConsumeAttributeFlags(
   const CSSParserToken& flag = stream.ConsumeIncludingWhitespace();
   if (EqualIgnoringAsciiCase(flag.Value(), "i")) {
     return CSSSelector::AttributeMatchType::kCaseInsensitive;
-  } else if (EqualIgnoringAsciiCase(flag.Value(), "s") &&
-             RuntimeEnabledFeatures::CSSCaseSensitiveSelectorEnabled()) {
-    return CSSSelector::AttributeMatchType::kCaseSensitiveAlways;
   }
   failed_parsing_ = true;
   return CSSSelector::AttributeMatchType::kCaseSensitive;

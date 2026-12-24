@@ -39,8 +39,7 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowed(
       feature == media_feature_names::kSnappedMediaFeature ||
       feature == media_feature_names::kScrollableMediaFeature ||
       feature == media_feature_names::kScrolledMediaFeature ||
-      (CSSVariableParser::IsValidVariableName(feature) &&
-       !RuntimeEnabledFeatures::CSSCustomMediaEnabled())) {
+      CSSVariableParser::IsValidVariableName(feature)) {
     return false;
   }
   return true;
@@ -78,13 +77,9 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowedWithoutValue(
          feature == media_feature_names::kOverflowInlineMediaFeature ||
          feature == media_feature_names::kOverflowBlockMediaFeature ||
          feature == media_feature_names::kUpdateMediaFeature ||
-         (feature == media_feature_names::kPrefersReducedDataMediaFeature &&
-          RuntimeEnabledFeatures::PrefersReducedDataEnabled()) ||
          feature ==
              media_feature_names::kPrefersReducedTransparencyMediaFeature ||
          feature == media_feature_names::kForcedColorsMediaFeature ||
-         (feature == media_feature_names::kNavigationControlsMediaFeature &&
-          RuntimeEnabledFeatures::MediaQueryNavigationControlsEnabled()) ||
          (feature == media_feature_names::kOriginTrialTestMediaFeature &&
           RuntimeEnabledFeatures::OriginTrialsSampleAPIEnabled(
               execution_context)) ||
@@ -93,8 +88,6 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowedWithoutValue(
          (feature ==
           media_feature_names::kVerticalViewportSegmentsMediaFeature) ||
          feature == media_feature_names::kDevicePostureMediaFeature ||
-         (feature == media_feature_names::kInvertedColorsMediaFeature &&
-          RuntimeEnabledFeatures::InvertedColorsEnabled()) ||
          CSSVariableParser::IsValidVariableName(feature) ||
          feature == media_feature_names::kScriptingMediaFeature ||
          (RuntimeEnabledFeatures::
@@ -107,8 +100,7 @@ bool MediaQueryParser::MediaQueryFeatureSet::IsAllowedWithoutValue(
 
 bool MediaQueryParser::MediaQueryFeatureSet::IsAllowedWithValue(
     const AtomicString& feature) const {
-  return (!RuntimeEnabledFeatures::CSSCustomMediaEnabled() ||
-          !CSSVariableParser::IsValidVariableName(feature));
+  return true;
 }
 
 bool MediaQueryParser::MediaQueryFeatureSet::IsRangeTypeFeature(
@@ -148,13 +140,6 @@ MediaQuerySet* MediaQueryParser::ParseMediaCondition(
     ExecutionContext* execution_context) {
   return MediaQueryParser(kMediaConditionParser, execution_context)
       .ParseImpl(stream);
-}
-
-MediaQuerySet* MediaQueryParser::ParseCustomMediaDefinition(
-    CSSParserTokenStream& stream,
-    ExecutionContext* execution_context) {
-  CSSParserTokenStream::Boundary boundary(stream, kSemicolonToken);
-  return ParseMediaQuerySet(stream, execution_context);
 }
 
 MediaQueryParser::MediaQueryParser(ParserType parser_type,
@@ -405,13 +390,6 @@ const ConditionalExpNode* MediaQueryParser::ConsumeFeature(
     // <mf-boolean> = <mf-name>
     if (!feature_name.IsNull() && stream.AtEnd() &&
         feature_set.IsAllowedWithoutValue(feature_name, execution_context_)) {
-      if (RuntimeEnabledFeatures::CSSCustomMediaEnabled() &&
-          CSSVariableParser::IsValidVariableName(feature_name) &&
-          !feature_set.IsAllowedWithValue(feature_name)) {
-        // custom media query
-        return MakeGarbageCollected<MediaQueryFeatureExpNode>(
-            MediaQueryExp::Create(feature_name));
-      }
       return MakeGarbageCollected<MediaQueryFeatureExpNode>(
           MediaQueryExp::Create(feature_name, MediaQueryExpBounds()));
     }

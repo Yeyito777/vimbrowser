@@ -244,7 +244,6 @@ class CORE_EXPORT PhysicalFragment : public GarbageCollected<PhysicalFragment> {
   }
 
   bool IsGrid() const { return layout_object_->IsLayoutGrid(); }
-  bool IsGridLanes() const { return layout_object_->IsLayoutGridLanes(); }
 
   bool IsTextControlContainer() const;
   bool IsTextControlPlaceholder() const;

@@ -32,7 +32,6 @@ class LocalFrame;
 enum class CSSValueID;
 enum class ColorSpaceGamut;
 enum class ForcedColors;
-enum class NavigationControls;
 enum class Scripting;
 
 mojom::blink::PreferredColorScheme CSSValueIDToPreferredColorScheme(
@@ -71,7 +70,6 @@ class CORE_EXPORT MediaValues : public GarbageCollected<MediaValues>,
   virtual bool DeviceSupportsHDR() const = 0;
   virtual int ColorBitsPerComponent() const = 0;
   virtual int MonochromeBitsPerComponent() const = 0;
-  virtual bool InvertedColors() const = 0;
   virtual mojom::blink::PointerType PrimaryPointerType() const = 0;
   virtual int AvailablePointerTypes() const = 0;
   virtual mojom::blink::HoverType PrimaryHoverType() const = 0;
@@ -95,7 +93,6 @@ class CORE_EXPORT MediaValues : public GarbageCollected<MediaValues>,
   virtual bool PrefersReducedData() const = 0;
   virtual bool PrefersReducedTransparency() const = 0;
   virtual ForcedColors GetForcedColors() const = 0;
-  virtual NavigationControls GetNavigationControls() const = 0;
   virtual int GetHorizontalViewportSegments() const = 0;
   virtual int GetVerticalViewportSegments() const = 0;
   virtual mojom::blink::DevicePostureType GetDevicePosture() const = 0;
@@ -207,7 +204,6 @@ class CORE_EXPORT MediaValues : public GarbageCollected<MediaValues>,
   void ReferenceTreeScope() const override {}
   void ReferenceAnchor() const override {}
   void ReferenceSibling() const override {}
-  void ReferenceElementDependentRandom() const override {}
 
   Element* GetElement() const override { NOTREACHED(); }
 
@@ -233,7 +229,6 @@ class CORE_EXPORT MediaValues : public GarbageCollected<MediaValues>,
   static bool CalculateDeviceSupportsHDR(LocalFrame*);
   static int CalculateColorBitsPerComponent(LocalFrame*);
   static int CalculateMonochromeBitsPerComponent(LocalFrame*);
-  static bool CalculateInvertedColors(LocalFrame*);
   static const String CalculateMediaType(LocalFrame*);
   static blink::mojom::DisplayMode CalculateDisplayMode(LocalFrame*);
   static ui::mojom::blink::WindowShowState CalculateWindowShowState(
@@ -255,7 +250,6 @@ class CORE_EXPORT MediaValues : public GarbageCollected<MediaValues>,
   static bool CalculatePrefersReducedData(LocalFrame*);
   static bool CalculatePrefersReducedTransparency(LocalFrame*);
   static ForcedColors CalculateForcedColors(LocalFrame*);
-  static NavigationControls CalculateNavigationControls(LocalFrame*);
   static int CalculateHorizontalViewportSegments(LocalFrame*);
   static int CalculateVerticalViewportSegments(LocalFrame*);
   static mojom::blink::DevicePostureType CalculateDevicePosture(LocalFrame*);

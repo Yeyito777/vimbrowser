@@ -8,10 +8,8 @@
 #include "third_party/blink/renderer/bindings/core/v8/idl_types.h"
 #include "third_party/blink/renderer/bindings/core/v8/native_value_traits_impl.h"
 #include "third_party/blink/renderer/bindings/core/v8/to_v8_traits.h"
-#include "third_party/blink/renderer/bindings/core/v8/v8_css_color_value.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_gradient.h"
 #include "third_party/blink/renderer/bindings/modules/v8/v8_canvas_pattern.h"
-#include "third_party/blink/renderer/core/css/cssom/css_color_value.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_gradient.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_pattern.h"
 #include "third_party/blink/renderer/modules/canvas/canvas2d/canvas_style.h"
@@ -47,11 +45,6 @@ bool ExtractV8CanvasStyle(v8::Isolate* isolate,
   if (auto* gradient = V8CanvasGradient::ToWrappable(isolate, value)) {
     style.type = V8CanvasStyleType::kGradient;
     style.gradient = gradient;
-    return true;
-  }
-  if (auto* color_value = V8CSSColorValue::ToWrappable(isolate, value)) {
-    style.type = V8CanvasStyleType::kCSSColorValue;
-    style.css_color_value = color_value->ToColor();
     return true;
   }
 

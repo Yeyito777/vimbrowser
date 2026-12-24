@@ -54,7 +54,6 @@ class StyleRuleFontPaletteValues;
 class StyleRuleKeyframes;
 class StyleRulePositionTry;
 class StyleRuleViewTransition;
-struct MixinMap;
 
 using AddRuleFlags = unsigned;
 
@@ -67,7 +66,6 @@ enum AddRuleFlag {
 class CSSSelector;
 class MediaQueryEvaluator;
 class StyleSheetContents;
-class RouteMatchState;
 
 // This is a wrapper around a StyleRule, pointing to one of the N complex
 // selectors in the StyleRule. This allows us to treat each selector
@@ -344,47 +342,13 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
 
   void AddRulesFromSheet(const StyleSheetContents* contents,
                          const MediaQueryEvaluator& medium,
-                         const MixinMap& mixins,
                          CascadeLayer* cascade_layer = nullptr,
                          const StyleScope* style_scope = nullptr);
 
-  // Keeps track of what @apply rules are we currently processing.
-  struct ApplyingMixin {
-    DISALLOW_NEW();
-
-   public:
-    Member<StyleRuleMixin> mixin;
-    Member<StyleRuleApplyMixin> invoking_apply_rule;
-    Member<MixinParameterBindings> mixin_parameter_bindings;
-
-    void Trace(Visitor* visitor) const {
-      visitor->Trace(mixin);
-      visitor->Trace(invoking_apply_rule);
-      visitor->Trace(mixin_parameter_bindings);
-    }
-  };
-  using ApplyMixinsStack = HeapVector<ApplyingMixin, 4>;
-
-  void ApplyMixin(StyleRule* parent_rule,
-                  StyleRuleApplyMixin* apply_mixin_rule,
-                  const MediaQueryEvaluator& medium,
-                  const MixinMap& mixins,
-                  AddRuleFlags add_rule_flags,
-                  const ContainerQuery* container_query,
-                  CascadeLayer* cascade_layer,
-                  const StyleScope* style_scope,
-                  ApplyMixinsStack& apply_mixins_stack);
-
-  // Nonempty “apply_mixins_stack” means that we are currently adding this rule
-  // as part of @apply in a mixin, and all rules we add must be
-  // duplicated and reparented (to the uppermost one9. This is also propagated
-  // through AddChildRules().
   void AddStyleRule(StyleRule* style_rule,
                     StyleRule* parent_rule,
                     const MediaQueryEvaluator& medium,
-                    const MixinMap& mixins,
                     AddRuleFlags add_rule_flags,
-                    ApplyMixinsStack& apply_mixins_stack,
                     const ContainerQuery* container_query = nullptr,
                     CascadeLayer* cascade_layer = nullptr,
                     const StyleScope* style_scope = nullptr);
@@ -563,16 +527,6 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
 
   bool DidMediaQueryResultsChange(const MediaQueryEvaluator& evaluator) const;
 
-  bool DependingOnMixins() const {
-    return based_on_mixin_generation_ != std::numeric_limits<uint64_t>::max();
-  }
-  bool DependingOnOutdatedMixins(uint64_t current_mixin_generation) const {
-    return based_on_mixin_generation_ != std::numeric_limits<uint64_t>::max() &&
-           based_on_mixin_generation_ != current_mixin_generation;
-  }
-
-  bool DidRoutesChange(const Document*) const;
-
   // We use a vector of Interval<T> to represent that rules with positions
   // between start_position (inclusive) and the next Interval<T>'s
   // start_position (exclusive) share some property:
@@ -647,19 +601,10 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
   void AddChildRules(StyleRule* parent_rule,
                      base::span<const Member<StyleRuleBase>>,
                      const MediaQueryEvaluator& medium,
-                     const MixinMap& mixins,
                      AddRuleFlags,
                      const ContainerQuery*,
                      CascadeLayer*,
-                     const StyleScope*,
-                     ApplyMixinsStack& apply_mixins_stack);
-  void FlattenMixinLocals(
-      base::span<const Member<StyleRuleBase>> rules,
-      const MediaQueryEvaluator& medium,
-      const ContainerQuery* container_query,
-      HeapHashMap<String, Member<CSSVariableData>>& locals,
-      HeapHashMap<String, HeapVector<MixinParameterBindings::CQDependentValue>>&
-          cq_dependent_locals);
+                     const StyleScope*);
 
   // Determines whether or not CSSSelector::is_covered_by_bucketing_ should
   // be computed during calls to FindBestBucketAndAdd.
@@ -778,9 +723,6 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
   HeapVector<CascadeLayered<StyleRuleFunction>> function_rules_;
   HeapVector<MediaQuerySetResult> media_query_set_results_;
 
-  // State of route matching when this RuleSet was built.
-  Member<RouteMatchState> route_match_state_;
-
   // Whether there is a ruleset bucket for rules with a selector on
   // the style attribute (which is rare, but allowed). If so, the caller
   // may need to take extra steps to synchronize the style attribute on
@@ -822,12 +764,6 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
   // (without the overhead of a Vector in each RuleData).
   Vector<uint16_t> bloom_hash_backing_;
 
-  // When creating the RuleSet, which generation of mixins (see
-  // StyleSheetContents) we used. The special initial value means that we did
-  // not see any @apply rules and thus do not need invalidation when mixins
-  // change.
-  uint64_t based_on_mixin_generation_ = std::numeric_limits<uint64_t>::max();
-
 #if DCHECK_IS_ON()
   HeapVector<RuleData> all_rules_;
 
@@ -847,6 +783,5 @@ WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(
     blink::RuleSet::Interval<blink::ContainerQuery>)
 WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(
     blink::RuleSet::Interval<blink::StyleScope>)
-WTF_ALLOW_CLEAR_UNUSED_SLOTS_WITH_MEM_FUNCTIONS(blink::RuleSet::ApplyingMixin)
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_CORE_CSS_RULE_SET_H_

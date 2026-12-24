@@ -1426,11 +1426,6 @@ ScrollSnapshotTimeline* CSSAnimations::FindAncestorTimeline(
 
   Element* parent_element = ParentElementForTimelineTraversal(*node);
   if (!parent_element) {
-    if (RuntimeEnabledFeatures::CSSTimelineScopeGlobalEnabled()) {
-      return &node->GetDocument()
-                  .GetDocumentAnimations()
-                  .GetGlobalDeferredTimeline(name);
-    }
     return nullptr;
   }
   return FindAncestorTimeline(name, parent_element,
@@ -1452,11 +1447,6 @@ DeferredTimeline* CSSAnimations::FindAncestorDeferredTimeline(
   }
   Element* parent_element = ParentElementForTimelineTraversal(*element);
   if (!parent_element) {
-    if (RuntimeEnabledFeatures::CSSTimelineScopeGlobalEnabled()) {
-      return &element->GetDocument()
-                  .GetDocumentAnimations()
-                  .GetGlobalDeferredTimeline(name);
-    }
     return nullptr;
   }
   return FindAncestorDeferredTimeline(
@@ -2567,7 +2557,7 @@ void CSSAnimations::CalculateTransitionUpdateForPropertyHandle(
     return;
   }
 
-  InterpolationTypesMap map(registry, state.animating_element.GetDocument());
+  InterpolationTypesMap map(registry);
   CSSInterpolationEnvironment old_environment(map, *state.before_change_style,
                                               after_change_style);
   CSSInterpolationEnvironment new_environment(map, after_change_style,

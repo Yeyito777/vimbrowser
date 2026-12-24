@@ -188,8 +188,6 @@ ListMarker::MarkerTextType ListMarker::MarkerText(
         case kWithoutPrefixSuffix:
           text->Append(counter_style.GenerateRepresentation(0));
           break;
-        case kAlternativeText:
-          text->Append(counter_style.GenerateTextAlternative(0));
       }
       return kSymbolValue;
     }
@@ -205,8 +203,6 @@ ListMarker::MarkerTextType ListMarker::MarkerText(
         case kWithoutPrefixSuffix:
           text->Append(counter_style.GenerateRepresentation(value));
           break;
-        case kAlternativeText:
-          text->Append(counter_style.GenerateTextAlternative(value));
       }
       return kOrdinalValue;
     }
@@ -249,12 +245,6 @@ String ListMarker::TextAlternative(const LayoutObject& marker) const {
 
     // The fallback is not present, so return the original empty text.
     return text;
-  }
-
-  if (RuntimeEnabledFeatures::CSSAtRuleCounterStyleSpeakAsDescriptorEnabled()) {
-    StringBuilder text;
-    MarkerText(marker, &text, kAlternativeText);
-    return text.ToString();
   }
 
   if (marker_text_type_ == kUnresolved) {

@@ -42,9 +42,6 @@ class CORE_EXPORT InterpolableTransformList final : public InterpolableValue {
   // Accumulates |delta| onto this transform list.
   void Accumulate(const InterpolableTransformList& delta);
 
-  // Accumulates |delta| onto this transform list, |n| times.
-  void AccumulateN(const InterpolableTransformList& delta, int n);
-
   // Accumulates this transform list onto |underlying|.
   void AccumulateOnto(const InterpolableTransformList& underlying);
 

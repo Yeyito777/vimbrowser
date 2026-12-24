@@ -13,5 +13,4 @@ interface PreferenceManager {
   readonly attribute PreferenceObject contrast;
   readonly attribute PreferenceObject reducedMotion;
   readonly attribute PreferenceObject reducedTransparency;
-  [RuntimeEnabled=PrefersReducedData] readonly attribute PreferenceObject reducedData;
 };

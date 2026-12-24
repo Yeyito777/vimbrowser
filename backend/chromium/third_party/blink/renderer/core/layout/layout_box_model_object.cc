@@ -731,7 +731,7 @@ PhysicalAxes LayoutBoxModelObject::StickyConstrainedAxes(
   // propagate upwards if either axis is active. This preserves existing
   // compositor behavior and can be removed once the compositor supports
   // multiple scroll container parents.
-  if (!RuntimeEnabledFeatures::SingleAxisScrollContainersEnabled() && axes) {
+  if (axes) {
     axes = kPhysicalAxesBoth;
   }
   return axes;

@@ -437,10 +437,6 @@ bool HTMLScriptElement::supports(const AtomicString& type) {
   if (type == script_type_names::kImportmap)
     return true;
 
-  if (type == script_type_names::kRoutemap &&
-      RuntimeEnabledFeatures::RouteMatchingEnabled()) {
-    return true;
-  }
   if (type == script_type_names::kSpeculationrules) {
     return true;
   }

@@ -230,7 +230,6 @@ class ResizeObserver;
 class Resource;
 class ResourceFetcher;
 class RootScrollerController;
-class RouteMap;
 class SVGDocumentExtensions;
 class SVGUseElement;
 class ScriptElementBase;
@@ -1637,7 +1636,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // https://crbug.com/1453291
   // The DOM Parts API:
   // https://github.com/WICG/webcomponents/blob/gh-pages/proposals/DOM-Parts.md.
-  RouteMap* routeMap();
 
   void SetHasCaptureListener() { has_capture_listener_ = true; }
   bool HasCaptureListener() const { return has_capture_listener_; }
@@ -1857,10 +1855,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // Update the presentation level color-scheme property for the root element.
   void ColorSchemeMetaChanged();
 
-  // A META element with name=supports-reduced-motion was added, removed, or
-  // modified. Re-collect the META values.
-  void SupportsReducedMotionMetaChanged();
-
   void RequestResizeResponsiveIframe(ExceptionState* = nullptr);
 
   // A META element with name=responsive-embedded-sizing was added, removed, or
@@ -1970,16 +1964,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   void ObserveForLazyLoadedAutoSizedImg(HTMLImageElement* img);
   void UnobserveForLazyLoadedAutoSizedImg(HTMLImageElement* img);
-
-  // Returns true if motion should be forcibly reduced in animations on this
-  // document. This returns true if all of the following conditions are true:
-  // 1. The user prefers reduced motion.
-  // 2. The document does not contain a meta tag indicating it supports and uses
-  //    prefers-reduced-motion media queries.
-  // 3. The ForceReduceMotion feature is enabled.
-  // For more details and explanation, see
-  // https://github.com/flackr/reduce-motion/blob/main/explainer.md
-  bool ShouldForceReduceMotion() const;
 
   void AddPendingLinkHeaderPreload(const PendingLinkPreload&);
 
@@ -2821,7 +2805,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   // True if the developer supplied a media query indicating that
   // the site has support for reduced motion.
-  bool supports_reduced_motion_ = false;
 
   // Indicate whether there is one scheduled selectionchange event.
   bool has_scheduled_selectionchange_event_on_document_ = false;

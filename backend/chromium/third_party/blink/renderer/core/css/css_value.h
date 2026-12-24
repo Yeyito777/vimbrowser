@@ -162,7 +162,6 @@ class CORE_EXPORT CSSValue : public GarbageCollected<CSSValue> {
   bool IsStringValue() const { return class_type_ == kStringClass; }
   bool IsSuperellipseValue() const { return class_type_ == kSuperellipseClass; }
   bool IsURIValue() const { return class_type_ == kURIClass; }
-  bool IsURLPatternValue() const { return class_type_ == kURLPatternClass; }
   bool IsLinearTimingFunctionValue() const {
     return class_type_ == kLinearTimingFunctionClass;
   }
@@ -236,8 +235,6 @@ class CORE_EXPORT CSSValue : public GarbageCollected<CSSValue> {
     return class_type_ == kUnresolvedColorClass;
   }
 
-  bool IsRepeatValue() const { return class_type_ == kRepeatClass; }
-
   bool HasFailedOrCanceledSubresources() const;
   bool MayContainUrl() const;
   void ReResolveUrl(const Document&) const;
@@ -262,9 +259,6 @@ class CORE_EXPORT CSSValue : public GarbageCollected<CSSValue> {
   String ClassTypeToString() const;
 #endif
 
-  // Checks if a CSS random() function is present in the value.
-  bool HasRandomFunctions() const;
-
   void TraceAfterDispatch(blink::Visitor* visitor) const {}
   void Trace(Visitor*) const;
 
@@ -287,7 +281,6 @@ class CORE_EXPORT CSSValue : public GarbageCollected<CSSValue> {
     kCustomIdentClass,
     kStringClass,
     kURIClass,
-    kURLPatternClass,
     kValuePairClass,
     kLightDarkValuePairClass,
     kScrollClass,
@@ -377,7 +370,6 @@ class CORE_EXPORT CSSValue : public GarbageCollected<CSSValue> {
     kGridAutoRepeatClass,
     kGridIntegerRepeatClass,
     kAxisClass,
-    kRepeatClass,
     // Do not append non-list class types here.
   };
 

@@ -90,7 +90,6 @@
 #include "third_party/blink/renderer/core/layout/forms/layout_fieldset.h"
 #include "third_party/blink/renderer/core/layout/geometry/transform_state.h"
 #include "third_party/blink/renderer/core/layout/grid/layout_grid.h"
-#include "third_party/blink/renderer/core/layout/grid_lanes/layout_grid_lanes.h"
 #include "third_party/blink/renderer/core/layout/hit_test_result.h"
 #include "third_party/blink/renderer/core/layout/layout_block_flow.h"
 #include "third_party/blink/renderer/core/layout/layout_counter.h"
@@ -414,10 +413,6 @@ LayoutObject* LayoutObject::CreateObject(Element* element,
     case EDisplay::kInlineGrid:
       UseCounter::Count(element->GetDocument(), WebFeature::kCSSGridLayout);
       return MakeGarbageCollected<LayoutGrid>(element);
-    case EDisplay::kGridLanes:
-    case EDisplay::kInlineGridLanes:
-      // TODO(almaher): Add use counter for CSS Grid Lanes.
-      return MakeGarbageCollected<LayoutGridLanes>(element);
     case EDisplay::kMath:
     case EDisplay::kBlockMath:
       return MakeGarbageCollected<LayoutMathMLBlock>(element);
@@ -1387,11 +1382,11 @@ static inline bool ObjectIsRelayoutBoundary(const LayoutObject* object) {
     return false;
   }
 
-  // Similarly to flex items, we can't relayout a grid/grid-lanes item
+  // Similarly to flex items, we can't relayout a grid item
   // independently of its container. This also applies to out of flow items of
   // the grid, as we need the cached information of the grid to recompute the
   // out of flow item's containing block rect.
-  if (box->ContainingBlock()->IsLayoutGridOrGridLanes()) {
+  if (box->ContainingBlock()->IsLayoutGrid()) {
     return false;
   }
 
@@ -1728,10 +1723,8 @@ static inline bool ShouldInvalidateBeyond(LayoutObject* o) {
 
   // Invalidate past any subgrids. NOTE: we do this in both axes as we don't
   // know what writing-mode the root grid is in.
-  if (o->IsLayoutGridOrGridLanes()) {
+  if (o->IsLayoutGrid()) {
     const auto& style = o->StyleRef();
-    // TODO(almaher): Grid-lanes can only be subgridded in the grid axis, so we
-    // will only need to check in the grid/track sizing axis for grid-lanes.
     if (style.GridTemplateColumns().IsSubgriddedAxis() ||
         style.GridTemplateRows().IsSubgriddedAxis()) {
       return true;
@@ -1988,10 +1981,7 @@ PhysicalRect LayoutObject::AbsoluteBoundingBoxRectForScrollIntoView() const {
   // view. See https://www.w3.org/TR/css-position-3/#stickypos-scroll for
   // details
 
-  const MapCoordinatesFlags flag =
-      (RuntimeEnabledFeatures::CSSPositionStickyStaticScrollPositionEnabled())
-          ? kIgnoreStickyOffset
-          : 0;
+  const MapCoordinatesFlags flag = 0;
 
   if (const auto* scroll_marker =
           DynamicTo<ScrollMarkerPseudoElement>(GetNode())) {
@@ -2712,10 +2702,7 @@ const ComputedStyle& LayoutObject::SlowEffectiveStyle(
       // LayoutObject is the containing LayoutBlockFlow, because there is no
       // inline layout object that it belongs to. In that case, we must also use
       // the line style, which is this LayoutObject's style.
-      DCHECK(
-          IsInline() ||
-          (RuntimeEnabledFeatures::CSSLineClampLineBreakingEllipsisEnabled() &&
-           IsLayoutBlockFlow() && ChildrenInline()));
+      DCHECK(IsInline());
       if (!IsLayoutBlockFlow()) {
         if (const LayoutObject* block = ContainingBlock()) {
           return block->StyleRef();

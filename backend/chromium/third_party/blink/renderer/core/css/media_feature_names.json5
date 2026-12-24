@@ -21,7 +21,6 @@
     "aspect-ratio",
     "device-aspect-ratio",
     "dynamic-range",
-    "video-dynamic-range",
     "-webkit-device-pixel-ratio",
     "device-height",
     "device-width",
@@ -55,7 +54,6 @@
     "min-monochrome",
     "min-width",
     "min-resolution",
-    "navigation-controls",
     // This feature only exists to test out origin-trial infrastructure.
     "origin-trial-test",
     "pointer",
@@ -75,7 +73,6 @@
     "vertical-viewport-segments",
     "snapped",
     "stuck",
-    "inverted-colors",
     "scripting",
     "resizable",
     "scrollable",

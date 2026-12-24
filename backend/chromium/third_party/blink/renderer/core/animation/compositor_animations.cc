@@ -257,12 +257,6 @@ CompositorAnimations::CheckCanStartEffectOnCompositor(
   FailureReasons reasons = kNoFailure;
   const auto& keyframe_effect = To<KeyframeEffectModelBase>(effect);
 
-  // TODO(crbug.com/41133485): Compositor support for iterationComposite.
-  if (keyframe_effect.IterationComposite() !=
-      EffectModel::kIterationCompositeReplace) {
-    reasons |= kEffectHasNonReplaceIterationCompositeMode;
-  }
-
   LayoutObject* layout_object = target_element.GetLayoutObject();
   // Elements with subtrees containing will-change: contents are not
   // composited for animations as if the contents change the tiles
@@ -549,10 +543,6 @@ CompositorAnimations::CheckCanStartElementOnCompositor(
     const Element& target_element,
     const EffectModel& model) {
   FailureReasons reasons = kNoFailure;
-
-  // TODO(crbug.com/1287221): Add a more specific reason.
-  if (target_element.GetDocument().ShouldForceReduceMotion())
-    reasons |= kAcceleratedAnimationsDisabled;
 
   // Both of these checks are required. It is legal to enable the compositor
   // thread but disable threaded animations, and there are situations where

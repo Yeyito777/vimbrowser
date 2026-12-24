@@ -125,7 +125,6 @@ void PaintWorkletProxyClient::RegisterCSSPaintDefinition(
     auto document_definition = std::make_unique<DocumentPaintDefinition>(
         definition->NativeInvalidationProperties(),
         definition->CustomInvalidationProperties(),
-        definition->InputArgumentTypes(),
         definition->GetPaintRenderingContext2DSettings()->alpha());
     document_definition_map_.insert(name, std::move(document_definition));
   }
@@ -143,7 +142,6 @@ void PaintWorkletProxyClient::RegisterCSSPaintDefinition(
             MakeUnwrappingCrossThreadWeakHandle(paint_worklet_), name,
             definition->NativeInvalidationProperties(),
             definition->CustomInvalidationProperties(),
-            definition->InputArgumentTypes(),
             definition->GetPaintRenderingContext2DSettings()->alpha()));
   }
 }
