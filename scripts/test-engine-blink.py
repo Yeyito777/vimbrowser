@@ -174,9 +174,11 @@ def check_generated(out, dawn):
         check(v8 + f"union_{prefix}rendering_context.h",
               [two_d, "WebGLRenderingContext", "WebGL2RenderingContext", "ImageBitmapRenderingContext"],
               ["GPUCanvasContext"])
-    for prefix in ["", "worker_"]:
-        check(v8 + prefix + "navigator.cc", ['"locks"', '"storage"', '"serviceWorker"'],
-              ['"gpu"'], ['"ml"', '"share"', '"xr"', '"presentation"', '"setAppBadge"'])
+    # navigator.serviceWorker in dedicated workers was never on.
+    for prefix, present, retired in [("", ['"serviceWorker"'], []),
+                                     ("worker_", [], ['"serviceWorker"'])]:
+        check(v8 + prefix + "navigator.cc", ['"locks"', '"storage"', *present], ['"gpu"'],
+              ['"ml"', '"share"', '"xr"', '"presentation"', '"setAppBadge"', *retired])
     check(v8 + "service_worker_registration.cc", ['"showNotification"', '"sync"'],
           retired=['"backgroundFetch"', '"index"', '"paymentManager"', '"periodicSync"', '"pushManager"'])
     check(v8 + "window.cc", ['"documentPictureInPicture"'],
