@@ -629,10 +629,7 @@ inline PositionVisibility& operator|=(PositionVisibility& a,
 }
 
 inline PositionVisibility InitialPositionVisibilityKeyword() {
-  if (RuntimeEnabledFeatures::AnchorsVisibleInitialValueEnabled()) {
-    return PositionVisibility::kAnchorsVisible;
-  }
-  return PositionVisibility::kAlways;
+  return PositionVisibility::kAnchorsVisible;
 }
 
 enum class FlexWrapMode : uint8_t { kNowrap, kWrap, kWrapReverse };

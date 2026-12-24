@@ -241,15 +241,6 @@ class CORE_EXPORT LineInfo {
     block_in_inline_layout_result_ = std::move(layout_result);
   }
 
-  // |MayHaveTextCombineOrRubyItem()| is a flag for special text handling
-  // during "text-align:justify".
-  bool MayHaveTextCombineOrRubyItem() const {
-    return may_have_text_combine_or_ruby_item_;
-  }
-  void SetHaveTextCombineOrRubyItem() {
-    may_have_text_combine_or_ruby_item_ = true;
-  }
-
   // True if the line might contain ruby overhang. It affects min-max
   // computation.
   bool MayHaveRubyOverhang() const { return may_have_ruby_overhang_; }
@@ -355,7 +346,6 @@ class CORE_EXPORT LineInfo {
   // special handling for "text-align: justify".
   // Note: To avoid scanning |InlineItemResults|, this variable is true
   // when |InlineItemResult| to |results_|.
-  bool may_have_text_combine_or_ruby_item_ = false;
   // True if the last processed line might contain ruby overhang.
   bool may_have_ruby_overhang_ = false;
   bool allow_hang_for_alignment_ = false;

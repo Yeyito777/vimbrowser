@@ -1350,8 +1350,7 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
              value_id == CSSValueID::kBlock ||
              value_id == CSSValueID::kInline ||
              value_id == CSSValueID::kInternalTextareaAuto ||
-             (RuntimeEnabledFeatures::CSSResizeAutoEnabled() &&
-              value_id == CSSValueID::kAuto);
+             (value_id == CSSValueID::kAuto);
     case CSSPropertyID::kScrollTargetGroup:
       return value_id == CSSValueID::kNone || value_id == CSSValueID::kAuto;
     case CSSPropertyID::kScrollBehavior:
@@ -1470,9 +1469,7 @@ bool CSSParserFastPaths::IsValidKeywordPropertyAndValue(
               value_id == CSSValueID::kBaseSelect) ||
              (RuntimeEnabledFeatures::AppearanceBaseEnabled() &&
               value_id == CSSValueID::kBase) ||
-             (RuntimeEnabledFeatures::
-                  NonStandardAppearanceValueSliderVerticalEnabled() &&
-              value_id == CSSValueID::kSliderVertical) ||
+             (value_id == CSSValueID::kSliderVertical) ||
              value_id == CSSValueID::kNone || value_id == CSSValueID::kAuto;
     case CSSPropertyID::kBackfaceVisibility:
       return value_id == CSSValueID::kVisible ||
@@ -1971,8 +1968,6 @@ static CSSValue* ParseKeywordValue(CSSPropertyID property_id,
                                                      value_id);
     return CSSIdentifierValue::Create(value_id);
   }
-  css_parsing_utils::WarnInvalidKeywordPropertyUsage(property_id, *context,
-                                                     value_id);
   return nullptr;
 }
 

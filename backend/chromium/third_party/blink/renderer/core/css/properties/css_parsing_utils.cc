@@ -1893,9 +1893,7 @@ static std::optional<ColorInterpolationSpace> ConsumeColorInterpolationSpace(
       read_color_space = Color::ColorSpace::kDisplayP3;
       break;
     case CSSValueID::kDisplayP3Linear:
-      if (RuntimeEnabledFeatures::ColorSpaceDisplayP3LinearEnabled()) {
-        read_color_space = Color::ColorSpace::kDisplayP3Linear;
-      }
+      read_color_space = Color::ColorSpace::kDisplayP3Linear;
       break;
     case CSSValueID::kA98Rgb:
       read_color_space = Color::ColorSpace::kA98RGB;
@@ -2114,7 +2112,6 @@ CSSValue* ConsumeContrastColorFunction(
     const CSSParserContext& context,
     CSSParserLocalContext& local_context,
     const ColorParserContext& color_parser_context) {
-  CHECK(RuntimeEnabledFeatures::CSSContrastColorEnabled());
   DCHECK_EQ(stream.Peek().FunctionId(), CSSValueID::kContrastColor);
 
   CSSParserTokenStream::RestoringBlockGuard guard(stream);
@@ -2207,8 +2204,7 @@ CSSValue* ConsumeColorInternal(CSSParserTokenStream& stream,
     return color;
   }
 
-  if (RuntimeEnabledFeatures::CSSContrastColorEnabled() &&
-      stream.Peek().FunctionId() == CSSValueID::kContrastColor) {
+  if (stream.Peek().FunctionId() == CSSValueID::kContrastColor) {
     return ConsumeContrastColorFunction(stream, context, local_context,
                                         color_parser_context);
   }
@@ -3769,9 +3765,7 @@ void CountKeywordOnlyPropertyUsage(CSSPropertyID property,
     case CSSPropertyID::kAppearance:
     case CSSPropertyID::kAliasWebkitAppearance: {
       // TODO(crbug.com/1426629): Remove warning after shipping.
-      if (RuntimeEnabledFeatures::
-              NonStandardAppearanceValueSliderVerticalEnabled() &&
-          value_id == CSSValueID::kSliderVertical) {
+      if (value_id == CSSValueID::kSliderVertical) {
         if (const auto* document = context.GetDocument()) {
           document->AddConsoleMessage(MakeGarbageCollected<ConsoleMessage>(
               mojom::blink::ConsoleMessageSource::kDeprecation,
@@ -3872,38 +3866,6 @@ void CountKeywordOnlyPropertyUsage(CSSPropertyID property,
   }
 }
 
-void WarnInvalidKeywordPropertyUsage(CSSPropertyID property,
-                                     const CSSParserContext& context,
-                                     CSSValueID value_id) {
-  if (!context.IsUseCounterRecordingEnabled()) {
-    return;
-  }
-  switch (property) {
-    case CSSPropertyID::kAppearance:
-    case CSSPropertyID::kAliasWebkitAppearance: {
-      // TODO(crbug.com/924486, crbug.com/1426629): Remove warnings after
-      // shipping.
-      if ((!RuntimeEnabledFeatures::
-               NonStandardAppearanceValueSliderVerticalEnabled() &&
-           value_id == CSSValueID::kSliderVertical)) {
-        if (const auto* document = context.GetDocument()) {
-          document->AddConsoleMessage(
-              MakeGarbageCollected<ConsoleMessage>(
-                  mojom::blink::ConsoleMessageSource::kOther,
-                  mojom::blink::ConsoleMessageLevel::kWarning,
-                  "The keyword 'slider-vertical' used on the 'appearance' "
-                  "property was deprecated and has now been removed. It will "
-                  "no longer have any effect."),
-              true);
-        }
-      }
-      break;
-    }
-    default:
-      break;
-  }
-}
-
 const CSSValue* ParseLonghand(CSSPropertyID unresolved_property,
                               const CSSParserContext& context,
                               CSSParserLocalContext& local_context,
@@ -3917,7 +3879,6 @@ const CSSValue* ParseLonghand(CSSPropertyID unresolved_property,
       CountKeywordOnlyPropertyUsage(property_id, context, value_id);
       return ConsumeIdent(stream);
     }
-    WarnInvalidKeywordPropertyUsage(property_id, context, value_id);
     return nullptr;
   }
 
@@ -4519,15 +4480,10 @@ CSSValue* ConsumeSingleAnimationTriggerAttachment(
 }
 
 CSSValue* ConsumeTimelineRangeName(CSSParserTokenStream& stream) {
-  return RuntimeEnabledFeatures::ScrollTimelineNamedRangeScrollEnabled()
-             ? ConsumeIdent<CSSValueID::kContain, CSSValueID::kCover,
-                            CSSValueID::kEntry, CSSValueID::kEntryCrossing,
-                            CSSValueID::kExit, CSSValueID::kExitCrossing,
-                            CSSValueID::kScroll>(stream)
-             : ConsumeIdent<CSSValueID::kContain, CSSValueID::kCover,
-                            CSSValueID::kEntry, CSSValueID::kEntryCrossing,
-                            CSSValueID::kExit, CSSValueID::kExitCrossing>(
-                   stream);
+  return ConsumeIdent<CSSValueID::kContain, CSSValueID::kCover,
+                      CSSValueID::kEntry, CSSValueID::kEntryCrossing,
+                      CSSValueID::kExit, CSSValueID::kExitCrossing,
+                      CSSValueID::kScroll>(stream);
 }
 
 CSSValue* ConsumeTimelineRangeNameAndPercent(
@@ -6121,7 +6077,6 @@ bool IsAngleWithinLimits(CSSPrimitiveValue* angle) {
 }
 
 bool IsAngleZero(CSSPrimitiveValue* angle) {
-  DCHECK(RuntimeEnabledFeatures::FontStyleObliqueZeroDegreeAsNormalEnabled());
   auto* numeric_angle = DynamicTo<CSSNumericLiteralValue>(angle);
   if (!numeric_angle) {
     return false;
@@ -6160,8 +6115,7 @@ CSSValue* ConsumeFontStyle(CSSParserTokenStream& stream,
   }
 
   if (context.Mode() != kCSSFontFaceRuleMode || stream.AtEnd()) {
-    if (RuntimeEnabledFeatures::FontStyleObliqueZeroDegreeAsNormalEnabled() &&
-        IsAngleZero(start_angle)) {
+    if (IsAngleZero(start_angle)) {
       return MakeGarbageCollected<CSSIdentifierValue>(CSSValueID::kNormal);
     }
     CSSValueList* value_list = CSSValueList::CreateSpaceSeparated();
@@ -6176,8 +6130,7 @@ CSSValue* ConsumeFontStyle(CSSParserTokenStream& stream,
     return nullptr;
   }
 
-  if (RuntimeEnabledFeatures::FontStyleObliqueZeroDegreeAsNormalEnabled() &&
-      IsAngleZero(start_angle) && IsAngleZero(end_angle)) {
+  if (IsAngleZero(start_angle) && IsAngleZero(end_angle)) {
     return MakeGarbageCollected<CSSIdentifierValue>(CSSValueID::kNormal);
   }
 
@@ -9227,14 +9180,9 @@ CSSValue* ParseSpacing(CSSParserTokenStream& stream,
   if (stream.Peek().Id() == CSSValueID::kNormal) {
     return ConsumeIdent(stream);
   }
-  if (RuntimeEnabledFeatures::CSSLetterAndWordSpacingPercentageEnabled()) {
-    return ConsumeLengthOrPercent(stream, context, local_context,
-                                  CSSPrimitiveValue::ValueRange::kAll,
-                                  UnitlessQuirk::kAllow);
-  }
-  return ConsumeLength(stream, context, local_context,
-                       CSSPrimitiveValue::ValueRange::kAll,
-                       UnitlessQuirk::kAllow);
+  return ConsumeLengthOrPercent(stream, context, local_context,
+                                CSSPrimitiveValue::ValueRange::kAll,
+                                UnitlessQuirk::kAllow);
 }
 
 CSSValue* ConsumeSingleContainerName(CSSParserTokenStream& stream,

@@ -522,10 +522,8 @@ void LayoutTheme::AdjustSliderContainerStyle(
 
   if (!IsHorizontalWritingMode(builder.GetWritingMode())) {
     builder.SetTouchAction(TouchAction::kPanX);
-  } else if (RuntimeEnabledFeatures::
-                 NonStandardAppearanceValueSliderVerticalEnabled() &&
-             builder.EffectiveAppearance() ==
-                 AppearanceValue::kSliderVertical) {
+  } else if (builder.EffectiveAppearance() ==
+             AppearanceValue::kSliderVertical) {
     builder.SetTouchAction(TouchAction::kPanX);
     builder.SetWritingMode(WritingMode::kVerticalRl);
     // It's always in RTL because the slider value increases up even in LTR.
@@ -636,16 +634,9 @@ Color LayoutTheme::DefaultSystemColor(CSSValueID css_value_id,
     case CSSValueID::kCanvas:
     // The following system colors were deprecated to default to Canvas.
     case CSSValueID::kActivecaption:
-      if (RuntimeEnabledFeatures::CSSActiveCaptionMapsToCanvasEnabled()) {
-        return color_scheme == mojom::blink::ColorScheme::kDark
-                   ? Color::FromRGBA32(0xFF121212)
-                   : Color::FromRGBA32(0xFFFFFFFF);
-      } else {
-        // The old behavior maps to CanvasText
-        return color_scheme == mojom::blink::ColorScheme::kDark
-                   ? Color::FromRGBA32(0xFFFFFFFF)
-                   : Color::FromRGBA32(0xFF000000);
-      }
+      return color_scheme == mojom::blink::ColorScheme::kDark
+                 ? Color::FromRGBA32(0xFF121212)
+                 : Color::FromRGBA32(0xFFFFFFFF);
     case CSSValueID::kAppworkspace:
     case CSSValueID::kBackground:
     case CSSValueID::kInactivecaption:
@@ -795,10 +786,7 @@ Color LayoutTheme::SystemColorFromColorProvider(
     case CSSValueID::kCanvas:
     // Deprecated colors, see DefaultSystemColor().
     case CSSValueID::kActivecaption:
-      system_theme_color = color_provider->GetColor(
-          RuntimeEnabledFeatures::CSSActiveCaptionMapsToCanvasEnabled()
-              ? ui::kColorCssSystemWindow
-              : ui::kColorCssSystemWindowText);
+      system_theme_color = color_provider->GetColor(ui::kColorCssSystemWindow);
       break;
     case CSSValueID::kAppworkspace:
     case CSSValueID::kBackground:
@@ -887,7 +875,6 @@ String LayoutTheme::DisplayNameForFile(const File& file) const {
 }
 
 bool LayoutTheme::SupportsCalendarPicker(InputType::Type type) const {
-  DCHECK(RuntimeEnabledFeatures::InputMultipleFieldsUIEnabled());
   return type == InputType::Type::kTime || type == InputType::Type::kDate ||
          type == InputType::Type::kDateTimeLocal ||
          type == InputType::Type::kMonth || type == InputType::Type::kWeek;

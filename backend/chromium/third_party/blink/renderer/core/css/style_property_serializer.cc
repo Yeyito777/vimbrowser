@@ -1412,31 +1412,27 @@ String StylePropertySerializer::FontValue() const {
       return g_empty_string;
     }
 
-    if (RuntimeEnabledFeatures::CSSFontSizeAdjustEnabled()) {
-      int font_size_adjust_property_index =
-          property_set_.FindPropertyIndex(GetCSSPropertyFontSizeAdjust());
-      DCHECK_NE(font_size_adjust_property_index, -1);
-      PropertyValueForSerializer font_size_adjust_property =
-          property_set_.PropertyAt(font_size_adjust_property_index);
-      const CSSValue& size_adjust_value = font_size_adjust_property.Value();
-      if (IsPropertyNonInitial(size_adjust_value, CSSValueID::kNone) ||
-          size_adjust_value.IsNumericLiteralValue()) {
-        return g_empty_string;
-      }
+    int font_size_adjust_property_index =
+        property_set_.FindPropertyIndex(GetCSSPropertyFontSizeAdjust());
+    DCHECK_NE(font_size_adjust_property_index, -1);
+    PropertyValueForSerializer font_size_adjust_property =
+        property_set_.PropertyAt(font_size_adjust_property_index);
+    const CSSValue& size_adjust_value = font_size_adjust_property.Value();
+    if (IsPropertyNonInitial(size_adjust_value, CSSValueID::kNone) ||
+        size_adjust_value.IsNumericLiteralValue()) {
+      return g_empty_string;
     }
 
-    if (RuntimeEnabledFeatures::FontLanguageOverrideEnabled()) {
-      int font_language_override_property_index =
-          property_set_.FindPropertyIndex(GetCSSPropertyFontLanguageOverride());
-      DCHECK_NE(font_language_override_property_index, -1);
-      PropertyValueForSerializer font_language_override_property =
-          property_set_.PropertyAt(font_language_override_property_index);
-      const CSSValue& language_override_value =
-          font_language_override_property.Value();
-      if (IsPropertyNonInitial(language_override_value, CSSValueID::kNormal) ||
-          language_override_value.IsStringValue()) {
-        return g_empty_string;
-      }
+    int font_language_override_property_index =
+        property_set_.FindPropertyIndex(GetCSSPropertyFontLanguageOverride());
+    DCHECK_NE(font_language_override_property_index, -1);
+    PropertyValueForSerializer font_language_override_property =
+        property_set_.PropertyAt(font_language_override_property_index);
+    const CSSValue& language_override_value =
+        font_language_override_property.Value();
+    if (IsPropertyNonInitial(language_override_value, CSSValueID::kNormal) ||
+        language_override_value.IsStringValue()) {
+      return g_empty_string;
     }
 
   const StylePropertyShorthand& shorthand = fontShorthand();
@@ -2688,7 +2684,6 @@ String StylePropertySerializer::GetShorthandValueForColumns(
       property_set_.GetPropertyCSSValue(GetCSSPropertyColumnWidth());
   const CSSValue* count =
       property_set_.GetPropertyCSSValue(GetCSSPropertyColumnCount());
-  const CSSValue* height = nullptr;
 
   auto* width_keyword = DynamicTo<CSSIdentifierValue>(width);
   auto* count_keyword = DynamicTo<CSSIdentifierValue>(count);
@@ -2697,14 +2692,12 @@ String StylePropertySerializer::GetShorthandValueForColumns(
       width_keyword && width_keyword->GetValueID() == CSSValueID::kAuto;
   bool count_is_auto =
       count_keyword && count_keyword->GetValueID() == CSSValueID::kAuto;
-  bool height_is_auto = true;
 
-  if (RuntimeEnabledFeatures::MulticolColumnWrappingEnabled()) {
-    height = property_set_.GetPropertyCSSValue(GetCSSPropertyColumnHeight());
-    auto* height_keyword = DynamicTo<CSSIdentifierValue>(height);
-    height_is_auto =
-        height_keyword && height_keyword->GetValueID() == CSSValueID::kAuto;
-  }
+  const CSSValue* height =
+      property_set_.GetPropertyCSSValue(GetCSSPropertyColumnHeight());
+  auto* height_keyword = DynamicTo<CSSIdentifierValue>(height);
+  bool height_is_auto =
+      height_keyword && height_keyword->GetValueID() == CSSValueID::kAuto;
 
   StringBuilder result;
   if (width_is_auto && count_is_auto) {

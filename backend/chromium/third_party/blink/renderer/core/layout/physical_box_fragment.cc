@@ -68,10 +68,6 @@ bool HasControlClip(const PhysicalBoxFragment& self) {
 }
 
 bool IsFlexibleBoxWithSingleChildElement(const LayoutObject& layout_object) {
-  if (!RuntimeEnabledFeatures::
-          UsePositionForPointInFlexibleBoxWithSingleChildElementEnabled()) {
-    return false;
-  }
   auto* node = layout_object.GetNode();
   if (!node || !layout_object.IsFlexibleBox()) {
     return false;

@@ -411,13 +411,11 @@ unsigned CSSComputedStyleDeclaration::length() const {
 
   wtf_size_t variable_count = 0;
 
-  if (RuntimeEnabledFeatures::CSSEnumeratedCustomPropertiesEnabled()) {
-    UpdateStyleAndLayoutTreeIfNeeded(nullptr /* property_name */,
-                                     /*for_all_properties=*/false);
-    UpdateStyleAndLayoutIfNeeded(nullptr /* property */,
-                                 /*for_all_properties=*/false);
-    variable_count = GetVariableNamesCount();
-  }
+  UpdateStyleAndLayoutTreeIfNeeded(nullptr /* property_name */,
+                                   /*for_all_properties=*/false);
+  UpdateStyleAndLayoutIfNeeded(nullptr /* property */,
+                               /*for_all_properties=*/false);
+  variable_count = GetVariableNamesCount();
 
   return ComputableProperties(GetExecutionContext()).size() + variable_count;
 }
@@ -433,7 +431,6 @@ String CSSComputedStyleDeclaration::item(unsigned i) const {
     return standard_names[i]->GetPropertyNameString();
   }
 
-  DCHECK(RuntimeEnabledFeatures::CSSEnumeratedCustomPropertiesEnabled());
   DCHECK(GetVariableNames());
   const auto& variable_names = *GetVariableNames();
   CHECK_LT(i - standard_names.size(), variable_names.size());

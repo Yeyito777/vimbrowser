@@ -797,45 +797,6 @@ CSSSelector::PseudoType CSSSelector::NameToPseudoType(
     return CSSSelector::kPseudoUnknown;
   }
 
-  if (match->type == CSSSelector::kPseudoTargetCurrent &&
-      !RuntimeEnabledFeatures::CSSPseudoScrollMarkersEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if ((match->type == CSSSelector::kPseudoTargetBefore ||
-       match->type == CSSSelector::kPseudoTargetAfter) &&
-      !RuntimeEnabledFeatures::CSSScrollMarkerTargetBeforeAfterEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if ((match->type == CSSSelector::kPseudoScrollMarker ||
-       match->type == CSSSelector::kPseudoScrollMarkerGroup) &&
-      !RuntimeEnabledFeatures::CSSPseudoScrollMarkersEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if (match->type == CSSSelector::kPseudoScrollButton &&
-      !RuntimeEnabledFeatures::CSSPseudoScrollButtonsEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if (match->type == CSSSelector::kPseudoColumn &&
-      !RuntimeEnabledFeatures::CSSPseudoColumnEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if ((match->type == CSSSelector::kPseudoSearchText ||
-       match->type == CSSSelector::kPseudoCurrent) &&
-      !RuntimeEnabledFeatures::SearchTextHighlightPseudoEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
-  if ((match->type == CSSSelector::kPseudoInterestSource ||
-       match->type == CSSSelector::kPseudoInterestTarget) &&
-      !RuntimeEnabledFeatures::HTMLInterestForAttributeEnabled()) {
-    return CSSSelector::kPseudoUnknown;
-  }
-
   if (match->type == CSSSelector::kPseudoHasSlotted &&
       !RuntimeEnabledFeatures::CSSPseudoHasSlottedEnabled()) {
     return CSSSelector::kPseudoUnknown;

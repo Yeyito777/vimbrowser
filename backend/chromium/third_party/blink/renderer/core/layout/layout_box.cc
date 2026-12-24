@@ -492,8 +492,7 @@ PaintLayerType LayoutBox::LayerTypeRequired() const {
   if (IsStacked() || HasHiddenBackface() ||
       // A normal flow replaced stacking context is not stacked by itself,
       // but needs a PaintLayer to manage stacked children.
-      (RuntimeEnabledFeatures::StackingContextIsNotStackedEnabled() &&
-       IsReplacedNormalFlowStackingContext(StyleRef()))) {
+      IsReplacedNormalFlowStackingContext(StyleRef())) {
     return kNormalPaintLayer;
   }
 
@@ -509,10 +508,6 @@ PaintLayerType LayoutBox::LayerTypeRequired() const {
 }
 
 bool LayoutBox::TransformsChangeMayRequireLayout() const {
-  if (!RuntimeEnabledFeatures::CSSAnchorWithTransformsEnabled()) {
-    return false;
-  }
-
   for (const PhysicalBoxFragment& fragment : PhysicalFragments()) {
     if (fragment.HasAnchorsToPropagate()) {
       return true;
@@ -527,15 +522,6 @@ void LayoutBox::WillBeDestroyed() {
   ShapeOutsideInfo::RemoveInfo(*this);
 
   DisassociatePhysicalFragments();
-
-  if (!RuntimeEnabledFeatures::LayoutReinsertOnInFlowStateChangeEnabled()) {
-    if (Style() && StyleRef().HasOutOfFlowPosition()) {
-      if (auto* display_locks = DisplayLocksAffectedByAnchors()) {
-        NotifyContainingDisplayLocksForAnchorPositioning(display_locks,
-                                                         nullptr);
-      }
-    }
-  }
 
   LayoutBoxModelObject::WillBeDestroyed();
 }
@@ -562,12 +548,10 @@ void LayoutBox::InsertedIntoTree() {
 void LayoutBox::WillBeRemovedFromTree() {
   NOT_DESTROYED();
 
-  if (RuntimeEnabledFeatures::LayoutReinsertOnInFlowStateChangeEnabled()) {
-    // Notify the display-locks that anchors within a sub-tree may disappear.
-    if (Style() && StyleRef().HasOutOfFlowPosition()) {
-      NotifyContainingDisplayLocksForAnchorPositioning(
-          DisplayLocksAffectedByAnchors(), nullptr);
-    }
+  // Notify the display-locks that anchors within a sub-tree may disappear.
+  if (Style() && StyleRef().HasOutOfFlowPosition()) {
+    NotifyContainingDisplayLocksForAnchorPositioning(
+        DisplayLocksAffectedByAnchors(), nullptr);
   }
 
   LayoutBoxModelObject::WillBeRemovedFromTree();
@@ -592,34 +576,8 @@ void LayoutBox::StyleWillChange(StyleDifference diff,
     // have to do a layout to dirty the layout tree using the old position
     // value now.
     if (diff.NeedsFullLayout() && Parent()) {
-      bool will_move_out_of_ifc = false;
       if (old_style->GetPosition() != new_style.GetPosition()) {
-        if (!RuntimeEnabledFeatures::
-                LayoutReinsertOnInFlowStateChangeEnabled() &&
-            !old_style->HasOutOfFlowPosition() &&
-            new_style.HasOutOfFlowPosition()) {
-          // We're about to go out of flow. Before that takes place, we need to
-          // mark the current containing block chain for preferred widths
-          // recalculation.
-          SetNeedsLayoutAndIntrinsicWidthsRecalc(
-              layout_invalidation_reason::kStyleChange);
-
-          // Grid/Grid-Lanes placement is different for out-of-flow elements, so
-          // if the containing block is a grid or grid-lanes, dirty the
-          // container's placement. The converse (going from out of flow to in
-          // flow) is handled in LayoutBox::UpdateGridPositionAfterStyleChange.
-          LayoutBlock* containing_block = ContainingBlock();
-          if (containing_block && containing_block->IsLayoutGridOrGridLanes()) {
-            containing_block->SetGridPlacementDirty(true);
-          }
-
-          // Out of flow are not part of |FragmentItems|, and that further
-          // changes including destruction cannot be tracked. We need to mark it
-          // is moved out from this IFC.
-          will_move_out_of_ifc = true;
-        } else {
-          MarkContainerChainForLayout();
-        }
+        MarkContainerChainForLayout();
 
         if (old_style->GetPosition() == EPosition::kStatic) {
           SetShouldDoFullPaintInvalidation();
@@ -627,24 +585,6 @@ void LayoutBox::StyleWillChange(StyleDifference diff,
           Parent()->SetChildNeedsLayout();
         }
       }
-
-      bool will_become_inflow = false;
-      if (!RuntimeEnabledFeatures::LayoutReinsertOnInFlowStateChangeEnabled()) {
-        if ((old_style->IsFloating() || old_style->HasOutOfFlowPosition()) &&
-            !new_style.IsFloating() && !new_style.HasOutOfFlowPosition()) {
-          // As a float or OOF, this object may have been part of an inline
-          // formatting context, but that's definitely no longer the case.
-          will_become_inflow = true;
-          will_move_out_of_ifc = true;
-        }
-      }
-
-      if (will_move_out_of_ifc && FirstInlineFragmentItemIndex()) {
-        FragmentItems::LayoutObjectWillBeMoved(*this);
-        ClearFirstInlineFragmentItemIndex();
-      }
-      if (will_become_inflow)
-        SetIsInLayoutNGInlineFormattingContext(false);
 
       style_change_context.did_prevent_spanner_descendants =
           IsInsideMulticol() && !IsSelfValidColumnSpanner() &&
@@ -670,17 +610,6 @@ void LayoutBox::StyleDidChange(StyleDifference diff,
   // don't create layers and ignore reflections.
   if (HasReflection() && !HasLayer())
     SetHasReflection(false);
-
-  if (!RuntimeEnabledFeatures::LayoutReinsertOnInFlowStateChangeEnabled()) {
-    if (auto* parent_flow_block = DynamicTo<LayoutBlockFlow>(Parent())) {
-      if (IsFloatingOrOutOfFlowPositioned() && old_style &&
-          !old_style->IsFloating() && !old_style->HasOutOfFlowPosition()) {
-        // Note that |parent_flow_block| may have been destroyed after this
-        // call.
-        parent_flow_block->ChildBecameFloatingOrOutOfFlow(this);
-      }
-    }
-  }
 
   SetOverflowClipAxes(ComputeOverflowClipAxes());
 
@@ -1833,20 +1762,6 @@ bool LayoutBox::MapVisualRectToContainer(
   // 2. Apply transform + flattening.
   // 3. Apply container clip.
 
-  // This step is now deprecated by default because it inflated rotated and
-  // skewed elements with each step up the ancestor chain.
-  if (!RuntimeEnabledFeatures::VisualRectMappingFixForExpansionEnabled()) {
-    // Use EnclosingBoundingBox because we cannot properly compute pixel
-    // snapping for painted elements within the transform since we don't know
-    // the desired subpixel accumulation at this point, and the transform may
-    // include a scale. This only makes sense for non-preserve3D.
-    if (!StyleRef().Preserves3D()) {
-      transform_state.Flatten();
-      transform_state.SetQuad(gfx::QuadF(gfx::RectF(gfx::ToEnclosingRect(
-          transform_state.LastPlanarQuad().BoundingBox()))));
-    }
-  }
-
   // 1. Generate transformation matrix.
   // a) Transform.
   gfx::Transform transform;
@@ -2280,10 +2195,8 @@ void LayoutBox::LocationChanged() {
   if (!NeedsLayout())
     SetShouldCheckForPaintInvalidation();
 
-  if (RuntimeEnabledFeatures::OffsetPathTransformUpdateFixEnabled()) {
-    if (HasLayer() && StyleRef().HasOffset()) {
-      Layer()->UpdateTransform();
-    }
+  if (HasLayer() && StyleRef().HasOffset()) {
+    Layer()->UpdateTransform();
   }
 }
 

@@ -159,8 +159,7 @@ void ScopedSVGPaintState::ApplyPaintPropertyState(
   // If SVG element has no content other than a reference filter, we still need
   // to ensure a paint chunk is created so that the reference filter paints.
   CHECK(paint_info_.phase == PaintPhase::kForeground);
-  if ((paint_behavior_.Has(PaintComponent::kReferenceFilter)) &&
-      RuntimeEnabledFeatures::SvgFilterPaintsForHiddenContentEnabled() &&
+  if (paint_behavior_.Has(PaintComponent::kReferenceFilter) &&
       properties.Filter() && properties.Filter()->HasReferenceFilter()) {
     paint_info_.context.GetPaintController().EnsureChunk();
   }
@@ -182,7 +181,6 @@ ScopedSVGPaintState::PaintBehavior ScopedSVGPaintState::ComputePaintBehavior(
   // must ensure a paint chunk is created for reference filters, even if there
   // is no content to paint.
   if (paint_info.phase == PaintPhase::kForeground &&
-      RuntimeEnabledFeatures::SvgFilterPaintsForHiddenContentEnabled() &&
       !paint_info.IsRenderingClipPathAsMaskImage() &&
       object.StyleRef().Filter().HasReferenceFilter()) {
     return {PaintComponent::kReferenceFilter};

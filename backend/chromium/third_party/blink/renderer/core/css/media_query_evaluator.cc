@@ -1757,9 +1757,6 @@ KleeneValue MediaQueryEvaluator::EvalStyleFeature(
 
   if (bounds.IsRange()) {
     DCHECK(feature.HasStyleRange());
-    if (!RuntimeEnabledFeatures::CSSContainerStyleQueriesRangeEnabled()) {
-      return KleeneValue::kFalse;
-    }
     KleeneValue result = KleeneValue::kTrue;
     Element* container = media_values_->ContainerElement();
     Document* document = media_values_->GetDocument();

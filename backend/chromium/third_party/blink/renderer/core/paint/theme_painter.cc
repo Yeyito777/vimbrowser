@@ -325,10 +325,7 @@ void ThemePainter::PaintSliderTicks(const LayoutObject& o,
   const ComputedStyle& style = o.StyleRef();
   AppearanceValue appearance = style.EffectiveAppearance();
   // We don't support ticks on alternate sliders like MediaVolumeSliders.
-  bool is_slider_vertical =
-      RuntimeEnabledFeatures::
-          NonStandardAppearanceValueSliderVerticalEnabled() &&
-      appearance == AppearanceValue::kSliderVertical;
+  bool is_slider_vertical = appearance == AppearanceValue::kSliderVertical;
   bool is_writing_mode_vertical = !style.IsHorizontalWritingMode();
   if (!(appearance == AppearanceValue::kSliderHorizontal ||
         is_slider_vertical)) {

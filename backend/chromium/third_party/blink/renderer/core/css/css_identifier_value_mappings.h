@@ -2022,7 +2022,6 @@ inline CSSIdentifierValue::CSSIdentifierValue(
       value_id_ = CSSValueID::kExitCrossing;
       break;
     case TimelineOffset::NamedRange::kScroll:
-      CHECK(RuntimeEnabledFeatures::ScrollTimelineNamedRangeScrollEnabled());
       value_id_ = CSSValueID::kScroll;
       break;
     default:
@@ -2046,7 +2045,6 @@ inline TimelineOffset::NamedRange CSSIdentifierValue::ConvertTo() const {
     case CSSValueID::kExitCrossing:
       return TimelineOffset::NamedRange::kExitCrossing;
     case CSSValueID::kScroll:
-      CHECK(RuntimeEnabledFeatures::ScrollTimelineNamedRangeScrollEnabled());
       return TimelineOffset::NamedRange::kScroll;
     default:
       break;

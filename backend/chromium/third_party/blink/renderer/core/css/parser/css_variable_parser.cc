@@ -338,8 +338,7 @@ static bool ConsumeInternalAutoBase(CSSParserTokenStream& stream,
 }
 
 static bool IsCustomFunction(const CSSParserToken& token) {
-  return RuntimeEnabledFeatures::CSSFunctionsEnabled() &&
-         css_parsing_utils::IsDashedFunctionName(token);
+  return css_parsing_utils::IsDashedFunctionName(token);
 }
 
 // Keep in sync with ConsumeMixinArguments() below.

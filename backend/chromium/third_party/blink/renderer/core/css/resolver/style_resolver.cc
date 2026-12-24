@@ -1149,20 +1149,6 @@ static CSSPropertyValueSet* ForcedColorsUserAgentDeclarations() {
   return decl;
 }
 
-// UA rule: * { overlay: none !important }
-static CSSPropertyValueSet* UniversalOverlayUserAgentDeclaration() {
-  DEFINE_STATIC_LOCAL(
-      Persistent<MutableCSSPropertyValueSet>, decl,
-      (MakeGarbageCollected<MutableCSSPropertyValueSet>(kHTMLStandardMode)));
-
-  if (decl->IsEmpty()) {
-    decl->SetProperty(CSSPropertyID::kOverlay,
-                      *CSSIdentifierValue::Create(CSSValueID::kNone),
-                      true /* important */);
-  }
-  return decl;
-}
-
 static void CollectScopedResolversForHostedShadowTrees(
     const Element& element,
     HeapVector<Member<ScopedStyleResolver>, 8>& resolvers) {
@@ -1774,9 +1760,7 @@ void StyleResolver::MatchPresentationalHints(StyleResolverState& state,
         element.PresentationAttributeStyle(),
         CascadeOrigin::kAuthorPresentationalHint);
 
-    if (RuntimeEnabledFeatures::
-            CollectWidthAndHeightAsStylesForNestedSvgEnabled() &&
-        state.GetStyledElement() != &element) {
+    if (state.GetStyledElement() != &element) {
       auto* svg_svg_element =
           DynamicTo<SVGSVGElement>(state.GetStyledElement());
 
@@ -2345,19 +2329,6 @@ void StyleResolver::ApplyBaseStyleNoCache(
     if (IsForcedColorsModeEnabled()) {
       cascade.MutableMatchResult().AddMatchedProperties(
           ForcedColorsUserAgentDeclarations(),
-          /*mixin_parameter_bindings=*/nullptr,
-          {.origin = CascadeOrigin::kUserAgent});
-    }
-
-    if (RuntimeEnabledFeatures::OverlayPropertyEnabled() &&
-        !RuntimeEnabledFeatures::OverlayGlobalRuleRemovalEnabled()) {
-      // UA rule: * { overlay: none !important }
-      // Implemented here because DCHECKs ensures we don't add universal rules
-      // to the UA sheets. Note that this is a universal rule in any namespace.
-      // Adding this to the html.css would only do the override in the HTML
-      // namespace since the sheet has a default namespace.
-      cascade.MutableMatchResult().AddMatchedProperties(
-          UniversalOverlayUserAgentDeclaration(),
           /*mixin_parameter_bindings=*/nullptr,
           {.origin = CascadeOrigin::kUserAgent});
     }
@@ -3206,9 +3177,7 @@ StyleResolver::CacheSuccess StyleResolver::ApplyMatchedCache(
     // have already been applied in the cached data.
     if (!IsForPseudoElement(element, style_request) && element.AssignedSlot()) {
       if (Element* parent = element.parentElement()) {
-        if (!RuntimeEnabledFeatures::
-                InheritUserModifyWithoutContenteditableEnabled() ||
-            !element.FastHasAttribute(html_names::kContenteditableAttr)) {
+        if (!element.FastHasAttribute(html_names::kContenteditableAttr)) {
           if (const ComputedStyle* shadow_host_style =
                   parent->GetComputedStyle()) {
             state.StyleBuilder().SetUserModify(shadow_host_style->UserModify());
@@ -3837,10 +3806,7 @@ void StyleResolver::PropagateStyleToViewport() {
     // TODO(954423): overscroll-behavior (and most likely overflow-anchor)
     // should be propagated from the document element and not the viewport
     // defining element.
-    const ComputedStyle* overscroll_behavior_style =
-        RuntimeEnabledFeatures::PropagateOverscrollBehaviorFromRootEnabled()
-            ? document_element_style
-            : overflow_style;
+    const ComputedStyle* overscroll_behavior_style = document_element_style;
     PROPAGATE_FROM(overscroll_behavior_style, OverscrollBehaviorX,
                    SetOverscrollBehaviorX, EOverscrollBehavior::kAuto);
     PROPAGATE_FROM(overscroll_behavior_style, OverscrollBehaviorY,

@@ -994,8 +994,7 @@ void StyleAdjuster::AdjustForForcedColorsMode(ComputedStyleBuilder& builder,
   //
   // [1] https://www.w3.org/TR/css-color-adjust-1/#forced-colors-properties
   FontVariantEmoji variant = builder.GetFontDescription().VariantEmoji();
-  if (RuntimeEnabledFeatures::EmojiMonochromeRenderingEnabled() &&
-      (variant == kNormalVariantEmoji || variant == kUnicodeVariantEmoji)) {
+  if (variant == kNormalVariantEmoji || variant == kUnicodeVariantEmoji) {
     builder.SetFontVariantEmoji(kTextVariantEmoji);
   }
   if (builder.InternalForcedColor().IsSystemColor()) {
@@ -1068,20 +1067,9 @@ void StyleAdjuster::AdjustComputedStyle(StyleResolverState& state,
       element && element->GetDocument().documentElement() == element;
   bool is_video_element = element && IsA<HTMLMediaElement>(*element) &&
                           To<HTMLMediaElement>(*element).IsHTMLVideoElement();
-  bool is_in_top_layer = false;
-  if (RuntimeEnabledFeatures::OverlayPropertyEnabled()) {
-    if (RuntimeEnabledFeatures::OverlayGlobalRuleRemovalEnabled()) {
-      is_in_top_layer = !is_document_element &&
-                        builder.Overlay() == EOverlay::kAuto && element &&
-                        element->IsInTopLayer();
-    } else {
-      is_in_top_layer =
-          !is_document_element && builder.Overlay() == EOverlay::kAuto;
-    }
-  } else {
-    is_in_top_layer =
-        !is_document_element && (element && element->IsRenderedInTopLayer());
-  }
+  bool is_in_top_layer = !is_document_element &&
+                         builder.Overlay() == EOverlay::kAuto && element &&
+                         element->IsInTopLayer();
 
   if (builder.Display() != EDisplay::kNone) {
     // https://drafts.csswg.org/css-position-4/#top-styling
@@ -1184,7 +1172,6 @@ void StyleAdjuster::AdjustComputedStyle(StyleResolverState& state,
   }
 
   bool is_replaced_normal_flow_video =
-      RuntimeEnabledFeatures::StackingContextIsNotStackedEnabled() &&
       is_video_element && builder.GetPosition() == EPosition::kStatic &&
       element->FastHasAttribute(html_names::kControlsAttr);
 

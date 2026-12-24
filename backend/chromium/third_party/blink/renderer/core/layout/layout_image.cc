@@ -205,11 +205,7 @@ void LayoutImage::ImageChanged(WrappedImagePtr new_image,
 namespace {
 
 bool CanQueryNaturalSize(const LayoutImageResource& image_resource) {
-  if (RuntimeEnabledFeatures::
-          LayoutImageEmptyNaturalSizeBeforeSizeAvailableEnabled()) {
-    return image_resource.IsSizeAvailable();
-  }
-  return image_resource.HasImage();
+  return image_resource.IsSizeAvailable();
 }
 
 }  // namespace
