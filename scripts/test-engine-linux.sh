@@ -78,7 +78,7 @@ shell_test loader --restart-network
 shell_test network --wrap
 shell_test storage_locks --require-bfcache
 for name in session frame_rate popup popup_race audio lifecycle workload \
-    style_sharing media media_prompt rtc gl v8 resources permission dialog_keys download; do
+    style_sharing text_breaking media media_prompt rtc gl v8 resources permission dialog_keys download; do
   shell_test "$name"
 done
 if [[ -n ${VIMBROWSER_EXPOSURE_REFERENCE:-} ]]; then
@@ -117,6 +117,7 @@ if (( backend )); then
   run python3 scripts/test-update-pipeline.py
   run python3 scripts/test-engine-blink.py --out "$(realpath "$out")" --generated
   run python3 scripts/test-engine-containers.py "$out"
+  run python3 scripts/test-engine-text-positions.py
   for mode in "" --roots --maglev-jobs --isolates; do
     run python3 scripts/test-engine-v8-snapshots.py "$out" ${mode:+"$mode"}
   done
