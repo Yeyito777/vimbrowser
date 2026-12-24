@@ -74,7 +74,6 @@
 #include "pc/media_options.h"
 #include "pc/media_session.h"
 #include "pc/media_stream.h"
-#include "pc/media_stream_observer.h"
 #include "pc/media_stream_proxy.h"
 #include "pc/peer_connection_internal.h"
 #include "pc/peer_connection_message_handler.h"
@@ -101,7 +100,6 @@
 #include "rtc_base/rtc_certificate_generator.h"
 #include "rtc_base/ssl_stream_adapter.h"
 #include "rtc_base/strings/string_builder.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/trace_event.h"
 #include "rtc_base/weak_ptr.h"
@@ -109,7 +107,6 @@
 
 namespace webrtc {
 namespace {
-
 class ScopedOperationsBatcher {
  public:
   explicit ScopedOperationsBatcher(Thread* worker_thread)
@@ -821,50 +818,6 @@ RTCError DisableSimulcastInSender(scoped_refptr<RtpSenderInternal> sender) {
   return sender->DisableEncodingLayers(disabled_layers);
 }
 
-// The SDP parser used to populate these values by default for the 'content
-// name' if an a=mid line was absent.
-PLAN_B_ONLY std::string GetDefaultMidForPlanB(MediaType media_type) {
-  switch (media_type) {
-    case MediaType::AUDIO:
-      return CN_AUDIO;
-    case MediaType::VIDEO:
-      return CN_VIDEO;
-    case MediaType::DATA:
-      return CN_DATA;
-    case MediaType::UNSUPPORTED:
-      return "not supported";
-    default:
-      // Fall through to RTC_CHECK_NOTREACHED
-      break;
-  }
-  RTC_DCHECK_NOTREACHED();
-  return "";
-}
-
-// Add options to |[audio/video]_media_description_options| from `senders`.
-PLAN_B_ONLY void AddPlanBRtpSenderOptions(
-    const std::vector<
-        scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>>& senders,
-    MediaDescriptionOptions* audio_media_description_options,
-    MediaDescriptionOptions* video_media_description_options,
-    int num_sim_layers) {
-  for (const auto& sender : senders) {
-    if (sender->media_type() == MediaType::AUDIO) {
-      if (audio_media_description_options) {
-        audio_media_description_options->AddAudioSender(
-            sender->id(), sender->internal()->stream_ids());
-      }
-    } else {
-      RTC_DCHECK(sender->media_type() == MediaType::VIDEO);
-      if (video_media_description_options) {
-        video_media_description_options->AddVideoSender(
-            sender->id(), sender->internal()->stream_ids(), {},
-            SimulcastLayerList(), num_sim_layers);
-      }
-    }
-  }
-}
-
 MediaDescriptionOptions GetMediaDescriptionOptionsForTransceiver(
     RtpTransceiver* transceiver,
     absl::string_view mid,
@@ -1025,7 +978,6 @@ void UpdateRtpHeaderExtensionPreferencesFromSdpMunging(
   }
 }
 
-
 // This class stores state related to a SetRemoteDescription operation, captures
 // and reports potential errors that might occur and makes sure to notify the
 // observer of the operation and the operations chain of completion.
@@ -1040,8 +992,7 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
         desc_(std::move(desc)),
         observer_(std::move(observer)),
         operations_chain_callback_(std::move(operations_chain_callback)),
-        type_(desc_->GetType()),
-        unified_plan_(handler_->IsUnifiedPlan()) {}
+        type_(desc_->GetType()) {}
 
   ~RemoteDescriptionOperation() {
     RTC_DCHECK_RUN_ON(handler_->signaling_thread());
@@ -1085,7 +1036,7 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
     RTC_DCHECK(ok());
     if (type_ != SdpType::kRollback) {
       // Check if we can do an implicit rollback.
-      if (type_ == SdpType::kOffer && unified_plan_ &&
+      if (type_ == SdpType::kOffer &&
           handler_->pc_->configuration()->enable_implicit_rollback &&
           handler_->signaling_state() ==
               PeerConnectionInterface::kHaveLocalOffer) {
@@ -1094,11 +1045,7 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
       return false;
     }
 
-    if (unified_plan_) {
-      error_ = handler_->Rollback(type_);
-    } else if (type_ == SdpType::kRollback) {
-      Unsupported("Rollback not supported in Plan B");
-    }
+    error_ = handler_->Rollback(type_);
 
     return true;
   }
@@ -1157,26 +1104,10 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
 
     const auto* remote_description = handler_->remote_description();
 
-    const SessionDescription* session_desc = remote_description->description();
-
     // Transport and Media channels will be created only when offer is set.
-    if (unified_plan_) {
-      error_ = handler_->UpdateTransceiversAndDataChannels(
-          CS_REMOTE, *remote_description, handler_->local_description(),
-          old_remote_description(), bundle_groups_by_mid_);
-    } else {
-      // Media channels will be created only when offer is set. These may use
-      // new transports just created by PushdownTransportDescription.
-      if (type_ == SdpType::kOffer) {
-        // TODO(mallinath) - Handle CreateChannel failure, as new local
-        // description is applied. Restore back to old description.
-        RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-        error_ = handler_->CreateChannels(*session_desc);
-        RTC_ALLOW_PLAN_B_DEPRECATION_END();
-      }
-      // Remove unused channels if MediaContentDescription is rejected.
-      handler_->RemoveUnusedChannels(session_desc);
-    }
+    error_ = handler_->UpdateTransceiversAndDataChannels(
+        CS_REMOTE, *remote_description, handler_->local_description(),
+        old_remote_description(), bundle_groups_by_mid_);
 
     return ok();
   }
@@ -1202,7 +1133,6 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
 
   // Convenience getter for desc_->GetType().
   SdpType type() const { return type_; }
-  bool unified_plan() const { return unified_plan_; }
   SessionDescription* description() { return desc_->description(); }
 
   const SessionDescriptionInterface* old_remote_description() const {
@@ -1224,11 +1154,6 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
   }
 
  private:
-  // Convenience methods for populating the embedded `error_` object.
-  void Unsupported(absl::string_view message) {
-    SetError(RTCErrorType::UNSUPPORTED_OPERATION, message);
-  }
-
   void InvalidParam(absl::string_view message) {
     SetError(RTCErrorType::INVALID_PARAMETER, message);
   }
@@ -1261,7 +1186,6 @@ class SdpOfferAnswerHandler::RemoteDescriptionOperation {
   RTCError error_ = RTCError::OK();
   flat_map<std::string, const ContentGroup*> bundle_groups_by_mid_;
   const SdpType type_;
-  const bool unified_plan_;
 };
 // Used by parameterless SetLocalDescription() to create an offer or answer.
 // Upon completion of creating the session description, SetLocalDescription() is
@@ -1506,7 +1430,6 @@ SdpOfferAnswerHandler::SdpOfferAnswerHandler(const Environment& env,
     : env_(env),
       pc_(pc),
       context_(context),
-      local_streams_(StreamCollection::Create()),
       remote_streams_(StreamCollection::Create()),
       operations_chain_(OperationsChain::Create()),
       rtcp_cname_(GenerateRtcpCname()),
@@ -1589,7 +1512,6 @@ void SdpOfferAnswerHandler::Initialize(
 
   webrtc_session_desc_factory_->set_enable_encrypted_rtp_header_extensions(
       pc_->GetCryptoOptions().srtp.enable_encrypted_rtp_header_extensions);
-  webrtc_session_desc_factory_->set_is_unified_plan(IsUnifiedPlan());
 
   video_bitrate_allocator_factory_ = std::move(video_bitrate_allocator_factory);
   if (!video_bitrate_allocator_factory_) {
@@ -1895,105 +1817,71 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
     return error;
   }
 
-  if (IsUnifiedPlan()) {
-    error = UpdateTransceiversAndDataChannels(
-        CS_LOCAL, *local_description(), old_local_description,
-        remote_description(), bundle_groups_by_mid);
-    if (!error.ok()) {
-      RTC_LOG(LS_ERROR) << error.message() << " (" << type << ")";
-      return error;
-    }
-    if (ConfiguredForMedia()) {
-      std::vector<scoped_refptr<RtpTransceiverInterface>> remove_list;
-      std::vector<scoped_refptr<MediaStreamInterface>> removed_streams;
-      flat_map<std::string, DtlsTransportAndName> dtls_transports_by_mid =
-          GetDtlsTransports(*transceivers(), context_->network_thread(),
-                            transport_controller_s());
-
-      for (const auto& transceiver_ext : transceivers()->List()) {
-        auto transceiver = transceiver_ext->internal();
-        if (transceiver->stopped()) {
-          continue;
-        }
-
-        // 2.2.7.1.1.(6-9): Set sender and receiver's transport slots.
-        // Note that code paths that don't set MID won't be able to use
-        // information about DTLS transports.
-        if (transceiver->mid()) {
-          auto it = dtls_transports_by_mid.find(*transceiver->mid());
-          RTC_DCHECK(it != dtls_transports_by_mid.end());
-          transceiver->SetTransport(it->second.transport,
-                                    it->second.transport_name);
-        }
-
-        const ContentInfo* content =
-            FindMediaSectionForTransceiver(transceiver, local_description());
-        if (!content) {
-          continue;
-        }
-        const MediaContentDescription* media_desc =
-            content->media_description();
-        // 2.2.7.1.6: If description is of type "answer" or "pranswer", then run
-        // the following steps:
-        if (type == SdpType::kPrAnswer || type == SdpType::kAnswer) {
-          // 2.2.7.1.6.1: If direction is "sendonly" or "inactive", and
-          // transceiver's [[FiredDirection]] slot is either "sendrecv" or
-          // "recvonly", process the removal of a remote track for the media
-          // description, given transceiver, removeList, and muteTracks.
-          if (!RtpTransceiverDirectionHasRecv(media_desc->direction()) &&
-              (transceiver->fired_direction() &&
-               RtpTransceiverDirectionHasRecv(
-                   *transceiver->fired_direction()))) {
-            ProcessRemovalOfRemoteTrack(transceiver_ext, &remove_list,
-                                        &removed_streams);
-          }
-          // 2.2.7.1.6.2: Set transceiver's [[CurrentDirection]] and
-          // [[FiredDirection]] slots to direction.
-          transceiver->set_current_direction(media_desc->direction());
-          transceiver->set_fired_direction(media_desc->direction());
-        }
-        transceiver->set_receptive(
-            RtpTransceiverDirectionHasRecv(media_desc->direction()));
-      }
-      pc_->RunWithObserver([&](auto observer) {
-        for (const auto& transceiver : remove_list) {
-          observer->OnRemoveTrack(transceiver->receiver());
-        }
-        for (const auto& stream : removed_streams) {
-          observer->OnRemoveStream(stream);
-        }
-      });
-    }
-  } else {
-    // Media channels will be created only when offer is set. These may use new
-    // transports just created by PushdownTransportDescription.
-    if (type == SdpType::kOffer) {
-      // TODO(bugs.webrtc.org/4676) - Handle CreateChannel failure, as new local
-      // description is applied. Restore back to old description.
-      RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-      error = CreateChannels(*local_description()->description());
-      RTC_ALLOW_PLAN_B_DEPRECATION_END();
-      if (!error.ok()) {
-        RTC_LOG(LS_ERROR) << error.message() << " (" << type << ")";
-        return error;
-      }
-    }
-    // Plan B transport synchronization.
+  error = UpdateTransceiversAndDataChannels(
+      CS_LOCAL, *local_description(), old_local_description,
+      remote_description(), bundle_groups_by_mid);
+  if (!error.ok()) {
+    RTC_LOG(LS_ERROR) << error.message() << " (" << type << ")";
+    return error;
+  }
+  if (ConfiguredForMedia()) {
+    std::vector<scoped_refptr<RtpTransceiverInterface>> remove_list;
+    std::vector<scoped_refptr<MediaStreamInterface>> removed_streams;
     flat_map<std::string, DtlsTransportAndName> dtls_transports_by_mid =
         GetDtlsTransports(*transceivers(), context_->network_thread(),
                           transport_controller_s());
+
     for (const auto& transceiver_ext : transceivers()->List()) {
       auto transceiver = transceiver_ext->internal();
+      if (transceiver->stopped()) {
+        continue;
+      }
+
+      // 2.2.7.1.1.(6-9): Set sender and receiver's transport slots.
+      // Note that code paths that don't set MID won't be able to use
+      // information about DTLS transports.
       if (transceiver->mid()) {
         auto it = dtls_transports_by_mid.find(*transceiver->mid());
-        if (it != dtls_transports_by_mid.end()) {
-          transceiver->SetTransport(it->second.transport,
-                                    it->second.transport_name);
-        }
+        RTC_DCHECK(it != dtls_transports_by_mid.end());
+        transceiver->SetTransport(it->second.transport,
+                                  it->second.transport_name);
       }
+
+      const ContentInfo* content =
+          FindMediaSectionForTransceiver(transceiver, local_description());
+      if (!content) {
+        continue;
+      }
+      const MediaContentDescription* media_desc = content->media_description();
+      // 2.2.7.1.6: If description is of type "answer" or "pranswer", then run
+      // the following steps:
+      if (type == SdpType::kPrAnswer || type == SdpType::kAnswer) {
+        // 2.2.7.1.6.1: If direction is "sendonly" or "inactive", and
+        // transceiver's [[FiredDirection]] slot is either "sendrecv" or
+        // "recvonly", process the removal of a remote track for the media
+        // description, given transceiver, removeList, and muteTracks.
+        if (!RtpTransceiverDirectionHasRecv(media_desc->direction()) &&
+            (transceiver->fired_direction() &&
+             RtpTransceiverDirectionHasRecv(*transceiver->fired_direction()))) {
+          ProcessRemovalOfRemoteTrack(transceiver_ext, &remove_list,
+                                      &removed_streams);
+        }
+        // 2.2.7.1.6.2: Set transceiver's [[CurrentDirection]] and
+        // [[FiredDirection]] slots to direction.
+        transceiver->set_current_direction(media_desc->direction());
+        transceiver->set_fired_direction(media_desc->direction());
+      }
+      transceiver->set_receptive(
+          RtpTransceiverDirectionHasRecv(media_desc->direction()));
     }
-    // Remove unused channels if MediaContentDescription is rejected.
-    RemoveUnusedChannels(local_description()->description());
+    pc_->RunWithObserver([&](auto observer) {
+      for (const auto& transceiver : remove_list) {
+        observer->OnRemoveTrack(transceiver->receiver());
+      }
+      for (const auto& stream : removed_streams) {
+        observer->OnRemoveStream(stream);
+      }
+    });
   }
 
   error = UpdateSessionState(type, CS_LOCAL, local_description()->description(),
@@ -2028,75 +1916,39 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
     }
   }
 
-  if (IsUnifiedPlan()) {
-    if (ConfiguredForMedia()) {
-      // We must use List and not ListInternal here because
-      // transceivers()->StableState() is indexed by the non-internal refptr.
-      for (const auto& transceiver_ext : transceivers()->List()) {
-        auto transceiver = transceiver_ext->internal();
-        if (transceiver->stopped()) {
-          continue;
-        }
-        const ContentInfo* content =
-            FindMediaSectionForTransceiver(transceiver, local_description());
-        if (!content) {
-          continue;
-        }
-        if (content->rejected || !transceiver->HasChannel() ||
-            transceiver->channel_local_streams().empty()) {
-          // 0 is a special value meaning "this sender has no associated send
-          // stream". Need to call this so the sender won't attempt to configure
-          // a no longer existing stream and run into DCHECKs in the lower
-          // layers.
-          transceiver->sender_internal()->SetSsrc(0);
-        } else {
-          // Get the StreamParams from the channel which could generate SSRCs.
-          const std::vector<StreamParams>& streams =
-              transceiver->channel_local_streams();
-          transceiver->sender_internal()->set_stream_ids(
-              streams[0].stream_ids());
-          auto encodings =
-              transceiver->sender_internal()->init_send_encodings();
-          transceiver->sender_internal()->SetSsrc(streams[0].first_ssrc());
-          if (!encodings.empty()) {
-            transceivers()
-                ->StableState(transceiver_ext)
-                ->SetInitSendEncodings(encodings);
-          }
-        }
+  if (ConfiguredForMedia()) {
+    // We must use List and not ListInternal here because
+    // transceivers()->StableState() is indexed by the non-internal refptr.
+    for (const auto& transceiver_ext : transceivers()->List()) {
+      auto transceiver = transceiver_ext->internal();
+      if (transceiver->stopped()) {
+        continue;
       }
-    }
-  } else {
-    // Plan B semantics.
-
-    // Update state and SSRC of local MediaStreams and DataChannels based on the
-    // local session description.
-    const ContentInfo* audio_content =
-        GetFirstAudioContent(local_description()->description());
-    if (audio_content) {
-      RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-      if (audio_content->rejected) {
-        RemoveSenders(MediaType::AUDIO);
+      const ContentInfo* content =
+          FindMediaSectionForTransceiver(transceiver, local_description());
+      if (!content) {
+        continue;
+      }
+      if (content->rejected || !transceiver->HasChannel() ||
+          transceiver->channel_local_streams().empty()) {
+        // 0 is a special value meaning "this sender has no associated send
+        // stream". Need to call this so the sender won't attempt to configure
+        // a no longer existing stream and run into DCHECKs in the lower
+        // layers.
+        transceiver->sender_internal()->SetSsrc(0);
       } else {
-        const MediaContentDescription* audio_desc =
-            audio_content->media_description();
-        UpdateLocalSendersPlanB(audio_desc->streams(), audio_desc->type());
+        // Get the StreamParams from the channel which could generate SSRCs.
+        const std::vector<StreamParams>& streams =
+            transceiver->channel_local_streams();
+        transceiver->sender_internal()->set_stream_ids(streams[0].stream_ids());
+        auto encodings = transceiver->sender_internal()->init_send_encodings();
+        transceiver->sender_internal()->SetSsrc(streams[0].first_ssrc());
+        if (!encodings.empty()) {
+          transceivers()
+              ->StableState(transceiver_ext)
+              ->SetInitSendEncodings(encodings);
+        }
       }
-      RTC_ALLOW_PLAN_B_DEPRECATION_END();
-    }
-
-    const ContentInfo* video_content =
-        GetFirstVideoContent(local_description()->description());
-    if (video_content) {
-      RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-      if (video_content->rejected) {
-        RemoveSenders(MediaType::VIDEO);
-      } else {
-        const MediaContentDescription* video_desc =
-            video_content->media_description();
-        UpdateLocalSendersPlanB(video_desc->streams(), video_desc->type());
-      }
-      RTC_ALLOW_PLAN_B_DEPRECATION_END();
     }
   }
 
@@ -2108,10 +1960,8 @@ RTCError SdpOfferAnswerHandler::ApplyLocalDescription(
     local_ice_credentials_to_replace_->ClearIceCredentials();
   }
 
-  if (IsUnifiedPlan()) {
-    UpdateRtpHeaderExtensionPreferencesFromSdpMunging(
-        local_description()->description(), transceivers());
-  }
+  UpdateRtpHeaderExtensionPreferencesFromSdpMunging(
+      local_description()->description(), transceivers());
 
   return RTCError::OK();
 }
@@ -2281,37 +2131,7 @@ void SdpOfferAnswerHandler::ApplyRemoteDescription(
     pc_->SetIceConnectionState(PeerConnectionInterface::kIceConnectionChecking);
   }
 
-  if (operation->unified_plan()) {
-    ApplyRemoteDescriptionUpdateTransceiverState(operation->type());
-  }
-  remote_peer_supports_msid_ =
-      remote_description()->description()->msid_signaling() !=
-      kMsidSignalingNotUsed;
-
-  if (!operation->unified_plan()) {
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    PlanBUpdateSendersAndReceivers(
-        GetFirstAudioContent(remote_description()->description()),
-        GetFirstAudioContentDescription(remote_description()->description()),
-        GetFirstVideoContent(remote_description()->description()),
-        GetFirstVideoContentDescription(remote_description()->description()));
-    RTC_ALLOW_PLAN_B_DEPRECATION_END();
-
-    // Plan B transport synchronization.
-    flat_map<std::string, DtlsTransportAndName> dtls_transports_by_mid =
-        GetDtlsTransports(*transceivers(), context_->network_thread(),
-                          transport_controller_s());
-    for (const auto& transceiver_ext : transceivers()->List()) {
-      auto transceiver = transceiver_ext->internal();
-      if (transceiver->mid()) {
-        auto it = dtls_transports_by_mid.find(*transceiver->mid());
-        if (it != dtls_transports_by_mid.end()) {
-          transceiver->SetTransport(it->second.transport,
-                                    it->second.transport_name);
-        }
-      }
-    }
-  }
+  ApplyRemoteDescriptionUpdateTransceiverState(operation->type());
 
   if (operation->type() == SdpType::kAnswer) {
     if (local_ice_credentials_to_replace_->SatisfiesIceRestart(
@@ -2331,7 +2151,6 @@ void SdpOfferAnswerHandler::ApplyRemoteDescription(
 void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
     SdpType sdp_type) {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(IsUnifiedPlan());
   if (!ConfiguredForMedia()) {
     return;
   }
@@ -2467,67 +2286,6 @@ void SdpOfferAnswerHandler::ApplyRemoteDescriptionUpdateTransceiverState(
   });
 }
 
-void SdpOfferAnswerHandler::PlanBUpdateSendersAndReceivers(
-    const ContentInfo* audio_content,
-    const AudioContentDescription* audio_desc,
-    const ContentInfo* video_content,
-    const VideoContentDescription* video_desc) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-
-  // We wait to signal new streams until we finish processing the description,
-  // since only at that point will new streams have all their tracks.
-  scoped_refptr<StreamCollection> new_streams(StreamCollection::Create());
-
-  // TODO(steveanton): When removing RTP senders/receivers in response to a
-  // rejected media section, there is some cleanup logic that expects the
-  // voice/ video channel to still be set. But in this method the voice/video
-  // channel would have been destroyed by the SetRemoteDescription caller
-  // above so the cleanup that relies on them fails to run. The RemoveSenders
-  // calls should be moved to right before the DestroyChannel calls to fix
-  // this.
-
-  // Find all audio rtp streams and create corresponding remote AudioTracks
-  // and MediaStreams.
-  if (audio_content) {
-    if (audio_content->rejected) {
-      RemoveSenders(MediaType::AUDIO);
-    } else {
-      bool default_audio_track_needed =
-          !remote_peer_supports_msid_ &&
-          RtpTransceiverDirectionHasSend(audio_desc->direction());
-      UpdateRemoteSendersListPlanB(GetActiveStreams(audio_desc),
-                                   default_audio_track_needed,
-                                   audio_desc->type(), new_streams.get());
-    }
-  }
-
-  // Find all video rtp streams and create corresponding remote VideoTracks
-  // and MediaStreams.
-  if (video_content) {
-    if (video_content->rejected) {
-      RemoveSenders(MediaType::VIDEO);
-    } else {
-      bool default_video_track_needed =
-          !remote_peer_supports_msid_ &&
-          RtpTransceiverDirectionHasSend(video_desc->direction());
-      UpdateRemoteSendersListPlanB(GetActiveStreams(video_desc),
-                                   default_video_track_needed,
-                                   video_desc->type(), new_streams.get());
-    }
-  }
-
-  // Iterate new_streams and notify the observer about new MediaStreams.
-  pc_->RunWithObserver([&](auto observer) {
-    for (size_t i = 0; i < new_streams->count(); ++i) {
-      MediaStreamInterface* new_stream = new_streams->at(i);
-      observer->OnAddStream(scoped_refptr<MediaStreamInterface>(new_stream));
-    }
-  });
-
-  UpdateEndedRemoteMediaStreams();
-}
-
 void SdpOfferAnswerHandler::ReportInitialSdpMunging(bool had_local_description,
                                                     SdpType type) {
   // Report SDP munging of the initial call to setLocalDescription separately.
@@ -2575,13 +2333,8 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
 
   // For SLD we support only explicit rollback.
   if (desc->GetType() == SdpType::kRollback) {
-    if (IsUnifiedPlan()) {
-      observer->OnSetLocalDescriptionComplete(Rollback(desc->GetType()));
-    } else {
-      observer->OnSetLocalDescriptionComplete(
-          RTCError(RTCErrorType::UNSUPPORTED_OPERATION,
-                   "Rollback not supported in Plan B"));
-    }
+    observer->OnSetLocalDescriptionComplete(Rollback(desc->GetType()));
+
     return;
   }
 
@@ -2716,17 +2469,15 @@ void SdpOfferAnswerHandler::DoSetLocalDescription(
   // Check if negotiation is needed. We must do this after informing the
   // observer that SetLocalDescription() has completed to ensure negotiation
   // is not needed prior to the promise resolving.
-  if (IsUnifiedPlan()) {
-    bool was_negotiation_needed = is_negotiation_needed_;
-    UpdateNegotiationNeeded();
-    if (signaling_state() == PeerConnectionInterface::kStable &&
-        was_negotiation_needed && is_negotiation_needed_) {
-      // Legacy version.
-      pc_->RunWithObserver(
-          [&](auto observer) { observer->OnRenegotiationNeeded(); });
-      // Spec-compliant version; the event may get invalidated before firing.
-      GenerateNegotiationNeededEvent();
-    }
+  bool was_negotiation_needed = is_negotiation_needed_;
+  UpdateNegotiationNeeded();
+  if (signaling_state() == PeerConnectionInterface::kStable &&
+      was_negotiation_needed && is_negotiation_needed_) {
+    // Legacy version.
+    pc_->RunWithObserver(
+        [&](auto observer) { observer->OnRenegotiationNeeded(); });
+    // Spec-compliant version; the event may get invalidated before firing.
+    GenerateNegotiationNeededEvent();
   }
 
   // MaybeStartGathering needs to be called after informing the observer so
@@ -2777,13 +2528,11 @@ void SdpOfferAnswerHandler::DoCreateOffer(
 
   // Legacy handling for offer_to_receive_audio and offer_to_receive_video.
   // Specified in WebRTC section 4.4.3.2 "Legacy configuration extensions".
-  if (IsUnifiedPlan()) {
-    RTCError error = HandleLegacyOfferOptions(options);
-    if (!error.ok()) {
-      pc_->message_handler()->PostCreateSessionDescriptionFailure(
-          observer.get(), std::move(error));
-      return;
-    }
+  RTCError error = HandleLegacyOfferOptions(options);
+  if (!error.ok()) {
+    pc_->message_handler()->PostCreateSessionDescriptionFailure(
+        observer.get(), std::move(error));
+    return;
   }
 
   MediaSessionOptions session_options;
@@ -2865,19 +2614,17 @@ void SdpOfferAnswerHandler::DoCreateAnswer(
   // The remote description should be set if we're in the right state.
   RTC_DCHECK(remote_description());
 
-  if (IsUnifiedPlan()) {
-    if (options.offer_to_receive_audio !=
-        PeerConnectionInterface::RTCOfferAnswerOptions::kUndefined) {
-      RTC_LOG(LS_WARNING) << "CreateAnswer: offer_to_receive_audio is not "
-                             "supported with Unified Plan semantics. Use the "
-                             "RtpTransceiver API instead.";
-    }
-    if (options.offer_to_receive_video !=
-        PeerConnectionInterface::RTCOfferAnswerOptions::kUndefined) {
-      RTC_LOG(LS_WARNING) << "CreateAnswer: offer_to_receive_video is not "
-                             "supported with Unified Plan semantics. Use the "
-                             "RtpTransceiver API instead.";
-    }
+  if (options.offer_to_receive_audio !=
+      PeerConnectionInterface::RTCOfferAnswerOptions::kUndefined) {
+    RTC_LOG(LS_WARNING) << "CreateAnswer: offer_to_receive_audio is not "
+                           "supported with Unified Plan semantics. Use the "
+                           "RtpTransceiver API instead.";
+  }
+  if (options.offer_to_receive_video !=
+      PeerConnectionInterface::RTCOfferAnswerOptions::kUndefined) {
+    RTC_LOG(LS_WARNING) << "CreateAnswer: offer_to_receive_video is not "
+                           "supported with Unified Plan semantics. Use the "
+                           "RtpTransceiver API instead.";
   }
 
   MediaSessionOptions session_options;
@@ -2934,17 +2681,15 @@ void SdpOfferAnswerHandler::SetRemoteDescriptionPostProcess(bool was_answer) {
   // Check if negotiation is needed. We must do this after informing the
   // observer that SetRemoteDescription() has completed to ensure negotiation
   // is not needed prior to the promise resolving.
-  if (IsUnifiedPlan()) {
-    bool was_negotiation_needed = is_negotiation_needed_;
-    UpdateNegotiationNeeded();
-    if (signaling_state() == PeerConnectionInterface::kStable &&
-        was_negotiation_needed && is_negotiation_needed_) {
-      // Legacy version.
-      pc_->RunWithObserver(
-          [&](auto observer) { observer->OnRenegotiationNeeded(); });
-      // Spec-compliant version; the event may get invalidated before firing.
-      GenerateNegotiationNeededEvent();
-    }
+  bool was_negotiation_needed = is_negotiation_needed_;
+  UpdateNegotiationNeeded();
+  if (signaling_state() == PeerConnectionInterface::kStable &&
+      was_negotiation_needed && is_negotiation_needed_) {
+    // Legacy version.
+    pc_->RunWithObserver(
+        [&](auto observer) { observer->OnRenegotiationNeeded(); });
+    // Spec-compliant version; the event may get invalidated before firing.
+    GenerateNegotiationNeededEvent();
   }
 }
 
@@ -3242,10 +2987,6 @@ RTCError SdpOfferAnswerHandler::UpdateSessionState(
 bool SdpOfferAnswerHandler::ShouldFireNegotiationNeededEvent(
     uint32_t event_id) {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  // Plan B? Always fire to conform with useless legacy behavior.
-  if (!IsUnifiedPlan()) {
-    return true;
-  }
   // The event ID has been invalidated. Either negotiation is no longer needed
   // or a newer negotiation needed event has been generated.
   if (event_id != negotiation_needed_event_id_) {
@@ -3274,138 +3015,6 @@ bool SdpOfferAnswerHandler::ShouldFireNegotiationNeededEvent(
   return true;
 }
 
-scoped_refptr<StreamCollectionInterface>
-SdpOfferAnswerHandler::local_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "local_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetSenders "
-                                 "instead.";
-  return local_streams_;
-}
-
-scoped_refptr<StreamCollectionInterface>
-SdpOfferAnswerHandler::remote_streams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "remote_streams is not available with Unified "
-                                 "Plan SdpSemantics. Please use GetReceivers "
-                                 "instead.";
-  return remote_streams_;
-}
-
-bool SdpOfferAnswerHandler::AddStream(MediaStreamInterface* local_stream) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "AddStream is not available with Unified Plan "
-                                 "SdpSemantics. Please use AddTrack instead.";
-  if (pc_->IsClosed()) {
-    return false;
-  }
-  if (!CanAddLocalMediaStream(local_streams_.get(), local_stream)) {
-    return false;
-  }
-
-  local_streams_->AddStream(scoped_refptr<MediaStreamInterface>(local_stream));
-  auto observer = std::make_unique<MediaStreamObserver>(
-      local_stream,
-      [this](AudioTrackInterface* audio_track,
-             MediaStreamInterface* media_stream) {
-        RTC_DCHECK_RUN_ON(signaling_thread());
-        OnAudioTrackAdded(audio_track, media_stream);
-      },
-      [this](AudioTrackInterface* audio_track,
-             MediaStreamInterface* media_stream) {
-        RTC_DCHECK_RUN_ON(signaling_thread());
-        OnAudioTrackRemoved(audio_track, media_stream);
-      },
-      [this](VideoTrackInterface* video_track,
-             MediaStreamInterface* media_stream) {
-        RTC_DCHECK_RUN_ON(signaling_thread());
-        OnVideoTrackAdded(video_track, media_stream);
-      },
-      [this](VideoTrackInterface* video_track,
-             MediaStreamInterface* media_stream) {
-        RTC_DCHECK_RUN_ON(signaling_thread());
-        OnVideoTrackRemoved(video_track, media_stream);
-      });
-  stream_observers_.push_back(std::move(observer));
-
-  for (const auto& track : local_stream->GetAudioTracks()) {
-    rtp_manager()->AddTrackPlanB(track.get(), local_stream);
-  }
-  for (const auto& track : local_stream->GetVideoTracks()) {
-    rtp_manager()->AddTrackPlanB(track.get(), local_stream);
-  }
-
-  UpdateNegotiationNeeded();
-  return true;
-}
-
-void SdpOfferAnswerHandler::RemoveStream(MediaStreamInterface* local_stream) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_CHECK(!IsUnifiedPlan()) << "RemoveStream is not available with Unified "
-                                 "Plan SdpSemantics. Please use RemoveTrack "
-                                 "instead.";
-  TRACE_EVENT0("webrtc", "PeerConnection::RemoveStream");
-  if (!pc_->IsClosed()) {
-    for (const auto& track : local_stream->GetAudioTracks()) {
-      rtp_manager()->RemoveTrackPlanB(track.get(), local_stream);
-    }
-    for (const auto& track : local_stream->GetVideoTracks()) {
-      rtp_manager()->RemoveTrackPlanB(track.get(), local_stream);
-    }
-  }
-  local_streams_->RemoveStream(local_stream);
-  std::erase_if(
-      stream_observers_,
-      [local_stream](const std::unique_ptr<MediaStreamObserver>& observer) {
-        return observer->stream()->id().compare(local_stream->id()) == 0;
-      });
-
-  if (pc_->IsClosed()) {
-    return;
-  }
-  UpdateNegotiationNeeded();
-}
-
-void SdpOfferAnswerHandler::OnAudioTrackAdded(AudioTrackInterface* track,
-                                              MediaStreamInterface* stream) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  if (pc_->IsClosed()) {
-    return;
-  }
-  rtp_manager()->AddTrackPlanB(track, stream);
-  UpdateNegotiationNeeded();
-}
-
-void SdpOfferAnswerHandler::OnAudioTrackRemoved(AudioTrackInterface* track,
-                                                MediaStreamInterface* stream) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  if (pc_->IsClosed()) {
-    return;
-  }
-  rtp_manager()->RemoveTrackPlanB(track, stream);
-  UpdateNegotiationNeeded();
-}
-
-void SdpOfferAnswerHandler::OnVideoTrackAdded(VideoTrackInterface* track,
-                                              MediaStreamInterface* stream) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  if (pc_->IsClosed()) {
-    return;
-  }
-  rtp_manager()->AddTrackPlanB(track, stream);
-  UpdateNegotiationNeeded();
-}
-
-void SdpOfferAnswerHandler::OnVideoTrackRemoved(VideoTrackInterface* track,
-                                                MediaStreamInterface* stream) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  if (pc_->IsClosed()) {
-    return;
-  }
-  rtp_manager()->RemoveTrackPlanB(track, stream);
-  UpdateNegotiationNeeded();
-}
-
 RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
   TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::Rollback");
   auto state = signaling_state();
@@ -3418,7 +3027,6 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
             .Release());
   }
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(IsUnifiedPlan());
   std::vector<scoped_refptr<RtpTransceiverInterface>>
       now_receiving_transceivers;
   std::vector<scoped_refptr<MediaStreamInterface>> all_added_streams;
@@ -3544,21 +3152,12 @@ RTCError SdpOfferAnswerHandler::Rollback(SdpType desc_type) {
   return RTCError::OK();
 }
 
-bool SdpOfferAnswerHandler::IsUnifiedPlan() const {
-  return pc_->IsUnifiedPlan();
-}
-
 void SdpOfferAnswerHandler::OnOperationsChainEmpty() {
   RTC_DCHECK_RUN_ON(signaling_thread());
   if (pc_->IsClosed() || !update_negotiation_needed_on_empty_chain_)
     return;
   update_negotiation_needed_on_empty_chain_ = false;
-  // Firing when chain is empty is only supported in Unified Plan to avoid
-  // Plan B regressions. (In Plan B, onnegotiationneeded is already broken
-  // anyway, so firing it even more might just be confusing.)
-  if (IsUnifiedPlan()) {
-    UpdateNegotiationNeeded();
-  }
+  UpdateNegotiationNeeded();
 }
 
 std::optional<bool> SdpOfferAnswerHandler::is_caller() const {
@@ -3591,12 +3190,6 @@ std::optional<SSLRole> SdpOfferAnswerHandler::GetDtlsRole(
 
 void SdpOfferAnswerHandler::UpdateNegotiationNeeded() {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  if (!IsUnifiedPlan()) {
-    pc_->RunWithObserver(
-        [&](auto observer) { observer->OnRenegotiationNeeded(); });
-    GenerateNegotiationNeededEvent();
-    return;
-  }
 
   // In the spec, a task is queued here to run the following steps - this is
   // meant to ensure we do not fire onnegotiationneeded prematurely if
@@ -3972,38 +3565,35 @@ RTCError SdpOfferAnswerHandler::ValidateSessionDescription(
     }
   }
 
-  if (IsUnifiedPlan()) {
-    // Ensure that each audio and video media section has at most one
-    // "StreamParams". This will return an error if receiving a session
-    // description from a "Plan B" endpoint which adds multiple tracks of the
-    // same type. With Unified Plan, there can only be at most one track per
-    // media section.
-    for (const ContentInfo& content : sdesc->description()->contents()) {
-      const MediaContentDescription& desc = *content.media_description();
-      if ((desc.type() == MediaType::AUDIO ||
-           desc.type() == MediaType::VIDEO) &&
-          desc.streams().size() > 1u) {
-        LOG_AND_RETURN_ERROR(
-            RTCErrorType::INVALID_PARAMETER,
-            "Media section has more than one track specified with a=ssrc lines "
-            "which is not supported with Unified Plan.");
-      }
+  // Ensure that each audio and video media section has at most one
+  // "StreamParams". This will return an error if receiving a session
+  // description from a "Plan B" endpoint which adds multiple tracks of the
+  // same type. With Unified Plan, there can only be at most one track per
+  // media section.
+  for (const ContentInfo& content : sdesc->description()->contents()) {
+    const MediaContentDescription& desc = *content.media_description();
+    if ((desc.type() == MediaType::AUDIO || desc.type() == MediaType::VIDEO) &&
+        desc.streams().size() > 1u) {
+      LOG_AND_RETURN_ERROR(
+          RTCErrorType::INVALID_PARAMETER,
+          "Media section has more than one track specified with a=ssrc lines "
+          "which is not supported with Unified Plan.");
     }
-    // Validate spec-simulcast which only works if the remote end negotiated the
-    // mid and rid header extension.
-    error = ValidateRtpHeaderExtensionsForSpecSimulcast(*sdesc->description());
+  }
+  // Validate spec-simulcast which only works if the remote end negotiated the
+  // mid and rid header extension.
+  error = ValidateRtpHeaderExtensionsForSpecSimulcast(*sdesc->description());
+  if (!error.ok()) {
+    return error;
+  }
+
+  if (source == CS_REMOTE &&
+      (type == SdpType::kPrAnswer || type == SdpType::kAnswer)) {
+    RTC_DCHECK(local_description());
+    error = VerifyDirectionsInAnswer(local_description()->description(),
+                                     sdesc->description());
     if (!error.ok()) {
       return error;
-    }
-
-    if (source == CS_REMOTE &&
-        (type == SdpType::kPrAnswer || type == SdpType::kAnswer)) {
-      RTC_DCHECK(local_description());
-      error = VerifyDirectionsInAnswer(local_description()->description(),
-                                       sdesc->description());
-      if (!error.ok()) {
-        return error;
-      }
     }
   }
 
@@ -4019,7 +3609,6 @@ RTCError SdpOfferAnswerHandler::UpdateTransceiversAndDataChannels(
   TRACE_EVENT0("webrtc",
                "SdpOfferAnswerHandler::UpdateTransceiversAndDataChannels");
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(IsUnifiedPlan());
 
   if (new_session.GetType() == SdpType::kOffer) {
     // If the BUNDLE policy is max-bundle, then we know for sure that all
@@ -4139,7 +3728,6 @@ SdpOfferAnswerHandler::AssociateTransceiver(
     const ContentInfo* old_local_content,
     const ContentInfo* old_remote_content) {
   TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::AssociateTransceiver");
-  RTC_DCHECK(IsUnifiedPlan());
 #if RTC_DCHECK_IS_ON
   // If this is an offer then the m= section might be recycled. If the m=
   // section is being recycled (defined as: rejected in the current local or
@@ -4269,7 +3857,6 @@ RTCError SdpOfferAnswerHandler::UpdateTransceiverChannel(
     const ContentInfo& content,
     const ContentGroup* bundle_group) {
   TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::UpdateTransceiverChannel");
-  RTC_DCHECK(IsUnifiedPlan());
   RTC_DCHECK(transceiver);
   if (content.rejected) {
     if (transceiver->internal()->HasChannel()) {
@@ -4355,23 +3942,17 @@ void SdpOfferAnswerHandler::FillInMissingRemoteMids(
     }
     std::string new_mid;
     absl::string_view source_explanation;
-    if (IsUnifiedPlan()) {
-      if (i < local_contents.size()) {
-        new_mid = local_contents[i].mid();
-        source_explanation = "from the matching local media section";
-      } else if (i < remote_contents.size()) {
-        new_mid = remote_contents[i].mid();
-        source_explanation = "from the matching previous remote media section";
-      } else {
-        new_mid = mid_generator_.GenerateString();
-        source_explanation = "generated just now";
-      }
+    if (i < local_contents.size()) {
+      new_mid = local_contents[i].mid();
+      source_explanation = "from the matching local media section";
+    } else if (i < remote_contents.size()) {
+      new_mid = remote_contents[i].mid();
+      source_explanation = "from the matching previous remote media section";
     } else {
-      RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-      new_mid = GetDefaultMidForPlanB(content.media_description()->type());
-      RTC_ALLOW_PLAN_B_DEPRECATION_END();
-      source_explanation = "to match pre-existing behavior";
+      new_mid = mid_generator_.GenerateString();
+      source_explanation = "generated just now";
     }
+
     RTC_DCHECK(!new_mid.empty());
     content.set_mid(new_mid);
     new_remote_description->transport_infos()[i].content_name = new_mid;
@@ -4385,7 +3966,6 @@ scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>
 SdpOfferAnswerHandler::FindAvailableTransceiverToReceive(
     MediaType media_type) const {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(IsUnifiedPlan());
   // From JSEP section 5.10 (Applying a Remote Description):
   // If the m= section is sendrecv or recvonly, and there are RtpTransceivers of
   // the same type that were added to the PeerConnection by addTrack and are not
@@ -4407,18 +3987,11 @@ const ContentInfo* SdpOfferAnswerHandler::FindMediaSectionForTransceiver(
   RTC_DCHECK_RUN_ON(signaling_thread());
   RTC_DCHECK(transceiver);
   RTC_DCHECK(sdesc);
-  if (IsUnifiedPlan()) {
-    if (!transceiver->mid()) {
-      // This transceiver is not associated with a media section yet.
-      return nullptr;
-    }
-    return sdesc->description()->GetContentByName(*transceiver->mid());
-  } else {
-    // Plan B only allows at most one audio and one video section, so use the
-    // first media section of that type.
-    return GetFirstMediaContent(sdesc->description()->contents(),
-                                transceiver->media_type());
+  if (!transceiver->mid()) {
+    // This transceiver is not associated with a media section yet.
+    return nullptr;
   }
+  return sdesc->description()->GetContentByName(*transceiver->mid());
 }
 
 void SdpOfferAnswerHandler::GetOptionsForOffer(
@@ -4427,13 +4000,7 @@ void SdpOfferAnswerHandler::GetOptionsForOffer(
   RTC_DCHECK_RUN_ON(signaling_thread());
   ExtractSharedMediaSessionOptions(offer_answer_options, session_options);
 
-  if (IsUnifiedPlan()) {
-    GetOptionsForUnifiedPlanOffer(offer_answer_options, session_options);
-  } else {
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    GetOptionsForPlanBOffer(offer_answer_options, session_options);
-    RTC_ALLOW_PLAN_B_DEPRECATION_END();
-  }
+  GetOptionsForUnifiedPlanOffer(offer_answer_options, session_options);
 
   // Apply ICE restart flag and renomination flag.
   bool ice_restart = offer_answer_options.ice_restart || HasNewIceCredentials();
@@ -4456,101 +4023,6 @@ void SdpOfferAnswerHandler::GetOptionsForOffer(
   // the default in `options` is false.
   session_options->use_obsolete_sctp_sdp =
       offer_answer_options.use_obsolete_sctp_sdp;
-}
-
-void SdpOfferAnswerHandler::GetOptionsForPlanBOffer(
-    const PeerConnectionInterface::RTCOfferAnswerOptions& offer_answer_options,
-    MediaSessionOptions* session_options) {
-  bool offer_new_data_description =
-      data_channel_controller()->HasUsedDataChannels();
-  bool send_audio = false;
-  bool send_video = false;
-  bool recv_audio = false;
-  bool recv_video = false;
-  if (ConfiguredForMedia()) {
-    // Figure out transceiver directional preferences.
-    send_audio =
-        !rtp_manager()->GetAudioTransceiver()->internal()->senders().empty();
-    send_video =
-        !rtp_manager()->GetVideoTransceiver()->internal()->senders().empty();
-
-    // By default, generate sendrecv/recvonly m= sections.
-    recv_audio = true;
-    recv_video = true;
-  }
-  // By default, only offer a new m= section if we have media to send with it.
-  bool offer_new_audio_description = send_audio;
-  bool offer_new_video_description = send_video;
-  if (ConfiguredForMedia()) {
-    // The "offer_to_receive_X" options allow those defaults to be overridden.
-    if (offer_answer_options.offer_to_receive_audio !=
-        PeerConnectionInterface::RTCOfferAnswerOptions::kUndefined) {
-      recv_audio = (offer_answer_options.offer_to_receive_audio > 0);
-      offer_new_audio_description =
-          offer_new_audio_description ||
-          (offer_answer_options.offer_to_receive_audio > 0);
-    }
-    if (offer_answer_options.offer_to_receive_video !=
-        RTCOfferAnswerOptions::kUndefined) {
-      recv_video = (offer_answer_options.offer_to_receive_video > 0);
-      offer_new_video_description =
-          offer_new_video_description ||
-          (offer_answer_options.offer_to_receive_video > 0);
-    }
-  }
-  std::optional<size_t> audio_index;
-  std::optional<size_t> video_index;
-  std::optional<size_t> data_index;
-  // If a current description exists, generate m= sections in the same order,
-  // using the first audio/video/data section that appears and rejecting
-  // extraneous ones.
-  if (local_description()) {
-    GenerateMediaDescriptionOptions(
-        local_description(),
-        RtpTransceiverDirectionFromSendRecv(send_audio, recv_audio),
-        RtpTransceiverDirectionFromSendRecv(send_video, recv_video),
-        &audio_index, &video_index, &data_index, session_options);
-  }
-
-  if (ConfiguredForMedia()) {
-    // Add audio/video/data m= sections to the end if needed.
-    if (!audio_index && offer_new_audio_description) {
-      MediaDescriptionOptions options(
-          MediaType::AUDIO, GetDefaultMidForPlanB(MediaType::AUDIO),
-          RtpTransceiverDirectionFromSendRecv(send_audio, recv_audio), false);
-      options.header_extensions =
-          media_engine()->voice().GetRtpHeaderExtensions(&pc_->trials());
-      session_options->media_description_options.push_back(options);
-      audio_index = session_options->media_description_options.size() - 1;
-    }
-    if (!video_index && offer_new_video_description) {
-      MediaDescriptionOptions options(
-          MediaType::VIDEO, GetDefaultMidForPlanB(MediaType::VIDEO),
-          RtpTransceiverDirectionFromSendRecv(send_video, recv_video), false);
-      options.header_extensions =
-          media_engine()->video().GetRtpHeaderExtensions(&pc_->trials());
-      session_options->media_description_options.push_back(options);
-      video_index = session_options->media_description_options.size() - 1;
-    }
-    MediaDescriptionOptions* audio_media_description_options =
-        !audio_index
-            ? nullptr
-            : &session_options->media_description_options[*audio_index];
-    MediaDescriptionOptions* video_media_description_options =
-        !video_index
-            ? nullptr
-            : &session_options->media_description_options[*video_index];
-
-    AddPlanBRtpSenderOptions(rtp_manager()->GetSendersInternal(),
-                             audio_media_description_options,
-                             video_media_description_options,
-                             offer_answer_options.num_simulcast_layers);
-  }
-  if (!data_index && offer_new_data_description) {
-    session_options->media_description_options.push_back(
-        GetMediaDescriptionOptionsForActiveData(
-            GetDefaultMidForPlanB(MediaType::DATA)));
-  }
 }
 
 void SdpOfferAnswerHandler::GetOptionsForUnifiedPlanOffer(
@@ -4722,13 +4194,7 @@ void SdpOfferAnswerHandler::GetOptionsForAnswer(
   RTC_DCHECK_RUN_ON(signaling_thread());
   ExtractSharedMediaSessionOptions(offer_answer_options, session_options);
 
-  if (IsUnifiedPlan()) {
-    GetOptionsForUnifiedPlanAnswer(offer_answer_options, session_options);
-  } else {
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    GetOptionsForPlanBAnswer(offer_answer_options, session_options);
-    RTC_ALLOW_PLAN_B_DEPRECATION_END();
-  }
+  GetOptionsForUnifiedPlanAnswer(offer_answer_options, session_options);
 
   // Apply ICE renomination flag.
   for (auto& options : session_options->media_description_options) {
@@ -4741,65 +4207,6 @@ void SdpOfferAnswerHandler::GetOptionsForAnswer(
   session_options->pooled_ice_credentials =
       context_->network_thread()->BlockingCall(
           [this] { return port_allocator()->GetPooledIceCredentials(); });
-}
-
-void SdpOfferAnswerHandler::GetOptionsForPlanBAnswer(
-    const PeerConnectionInterface::RTCOfferAnswerOptions& offer_answer_options,
-    MediaSessionOptions* session_options) {
-  bool send_audio = false;
-  bool recv_audio = false;
-  bool send_video = false;
-  bool recv_video = false;
-
-  if (ConfiguredForMedia()) {
-    // Figure out transceiver directional preferences.
-    send_audio =
-        !rtp_manager()->GetAudioTransceiver()->internal()->senders().empty();
-    send_video =
-        !rtp_manager()->GetVideoTransceiver()->internal()->senders().empty();
-
-    // By default, generate sendrecv/recvonly m= sections. The direction is also
-    // restricted by the direction in the offer.
-    recv_audio = true;
-    recv_video = true;
-
-    // The "offer_to_receive_X" options allow those defaults to be overridden.
-    if (offer_answer_options.offer_to_receive_audio !=
-        RTCOfferAnswerOptions::kUndefined) {
-      recv_audio = (offer_answer_options.offer_to_receive_audio > 0);
-    }
-    if (offer_answer_options.offer_to_receive_video !=
-        RTCOfferAnswerOptions::kUndefined) {
-      recv_video = (offer_answer_options.offer_to_receive_video > 0);
-    }
-  }
-
-  std::optional<size_t> audio_index;
-  std::optional<size_t> video_index;
-  std::optional<size_t> data_index;
-
-  // Generate m= sections that match those in the offer.
-  // Note that mediasession.cc will handle intersection our preferred
-  // direction with the offered direction.
-  GenerateMediaDescriptionOptions(
-      remote_description(),
-      RtpTransceiverDirectionFromSendRecv(send_audio, recv_audio),
-      RtpTransceiverDirectionFromSendRecv(send_video, recv_video), &audio_index,
-      &video_index, &data_index, session_options);
-
-  MediaDescriptionOptions* audio_media_description_options =
-      !audio_index ? nullptr
-                   : &session_options->media_description_options[*audio_index];
-  MediaDescriptionOptions* video_media_description_options =
-      !video_index ? nullptr
-                   : &session_options->media_description_options[*video_index];
-
-  if (ConfiguredForMedia()) {
-    AddPlanBRtpSenderOptions(rtp_manager()->GetSendersInternal(),
-                             audio_media_description_options,
-                             video_media_description_options,
-                             offer_answer_options.num_simulcast_layers);
-  }
 }
 
 void SdpOfferAnswerHandler::GetOptionsForUnifiedPlanAnswer(
@@ -4885,7 +4292,6 @@ void SdpOfferAnswerHandler::SetSessionError(SessionError error,
 RTCError SdpOfferAnswerHandler::HandleLegacyOfferOptions(
     const PeerConnectionInterface::RTCOfferAnswerOptions& options) {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(IsUnifiedPlan());
 
   if (options.offer_to_receive_audio == 0) {
     RemoveRecvDirectionFromReceivingTransceiversOfType(MediaType::AUDIO);
@@ -4981,161 +4387,6 @@ void SdpOfferAnswerHandler::RemoveRemoteStreamsIfEmpty(
         remote_stream->GetVideoTracks().empty()) {
       remote_streams_->RemoveStream(remote_stream.get());
       removed_streams->push_back(remote_stream);
-    }
-  }
-}
-
-void SdpOfferAnswerHandler::RemoveSenders(MediaType media_type) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  UpdateLocalSendersPlanB(std::vector<StreamParams>(), media_type);
-  UpdateRemoteSendersListPlanB(std::vector<StreamParams>(), false, media_type,
-                               nullptr);
-}
-
-void SdpOfferAnswerHandler::UpdateLocalSendersPlanB(
-    const std::vector<StreamParams>& streams,
-    MediaType media_type) {
-  TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::UpdateLocalSendersPlanB");
-  RTC_DCHECK(!IsUnifiedPlan());
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  std::vector<RtpSenderInfo>* current_senders =
-      rtp_manager()->GetLocalSenderInfos(media_type);
-
-  // Find removed tracks. I.e., tracks where the track id, stream id or ssrc
-  // don't match the new StreamParam.
-  for (auto sender_it = current_senders->begin();
-       sender_it != current_senders->end();
-       /* incremented manually */) {
-    const RtpSenderInfo& info = *sender_it;
-    const StreamParams* params = GetStreamBySsrc(streams, info.first_ssrc);
-    if (!params || params->id != info.sender_id ||
-        params->first_stream_id() != info.stream_id) {
-      rtp_manager()->OnLocalSenderRemoved(info, media_type);
-      sender_it = current_senders->erase(sender_it);
-    } else {
-      ++sender_it;
-    }
-  }
-
-  // Find new and active senders.
-  for (const StreamParams& params : streams) {
-    // The sync_label is the MediaStream label and the `stream.id` is the
-    // sender id.
-    bool found = absl::c_any_of(*current_senders, [&](const auto& info) {
-      return info.stream_id == params.first_stream_id() &&
-             info.sender_id == params.id;
-    });
-    if (!found) {
-      current_senders->push_back(RtpSenderInfo(params.first_stream_id(),
-                                               params.id, params.first_ssrc()));
-      rtp_manager()->OnLocalSenderAdded(current_senders->back(), media_type);
-    }
-  }
-}
-
-void SdpOfferAnswerHandler::UpdateRemoteSendersListPlanB(
-    const StreamParamsVec& streams,
-    bool default_sender_needed,
-    MediaType media_type,
-    StreamCollection* new_streams) {
-  TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::UpdateRemoteSendersListPlanB");
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-
-  std::vector<RtpSenderInfo>* current_senders =
-      rtp_manager()->GetRemoteSenderInfos(media_type);
-
-  // Find removed senders. I.e., senders where the sender id or ssrc don't match
-  // the new StreamParam.
-  for (auto sender_it = current_senders->begin();
-       sender_it != current_senders->end();
-       /* incremented manually */) {
-    const RtpSenderInfo& info = *sender_it;
-    const StreamParams* params = GetStreamBySsrc(streams, info.first_ssrc);
-    std::string params_stream_id;
-    if (params) {
-      params_stream_id =
-          (!params->first_stream_id().empty() ? params->first_stream_id()
-                                              : kDefaultStreamId);
-    }
-    bool sender_exists = params && params->id == info.sender_id &&
-                         params_stream_id == info.stream_id;
-    // If this is a default track, and we still need it, don't remove it.
-    if ((info.stream_id == kDefaultStreamId && default_sender_needed) ||
-        sender_exists) {
-      ++sender_it;
-    } else {
-      rtp_manager()->OnRemoteSenderRemovedPlanB(
-          info, remote_streams_->find(info.stream_id), media_type);
-      sender_it = current_senders->erase(sender_it);
-    }
-  }
-
-  // Find new and active senders.
-  for (const StreamParams& params : streams) {
-    if (!params.has_ssrcs()) {
-      // The remote endpoint has streams, but didn't signal ssrcs. For an active
-      // sender, this means it is coming from a Unified Plan endpoint,so we just
-      // create a default.
-      default_sender_needed = true;
-      break;
-    }
-
-    // `params.id` is the sender id and the stream id uses the first of
-    // `params.stream_ids`. The remote description could come from a Unified
-    // Plan endpoint, with multiple or no stream_ids() signaled. Since this is
-    // not supported in Plan B, we just take the first here and create the
-    // default stream ID if none is specified.
-    std::string stream_id = (!params.first_stream_id().empty()
-                                 ? std::string(params.first_stream_id())
-                                 : kDefaultStreamId);
-    const std::string& sender_id = params.id;
-    uint32_t ssrc = params.first_ssrc();
-
-    scoped_refptr<MediaStreamInterface> stream(
-        remote_streams_->find(stream_id));
-    if (!stream) {
-      // This is a new MediaStream. Create a new remote MediaStream.
-      stream = MediaStreamProxy::Create(Thread::Current(),
-                                        MediaStream::Create(stream_id));
-      remote_streams_->AddStream(stream);
-      new_streams->AddStream(stream);
-    }
-    bool found = absl::c_any_of(*current_senders, [&](const auto& info) {
-      return info.stream_id == stream_id && info.sender_id == sender_id;
-    });
-    if (!found) {
-      current_senders->push_back(RtpSenderInfo(stream_id, sender_id, ssrc));
-      rtp_manager()->OnRemoteSenderAddedPlanB(current_senders->back(),
-                                              stream.get(), media_type);
-    }
-  }
-
-  // Add default sender if necessary.
-  if (default_sender_needed) {
-    scoped_refptr<MediaStreamInterface> default_stream(
-        remote_streams_->find(kDefaultStreamId));
-    if (!default_stream) {
-      // Create the new default MediaStream.
-      default_stream = MediaStreamProxy::Create(
-          Thread::Current(), MediaStream::Create(kDefaultStreamId));
-      remote_streams_->AddStream(default_stream);
-      new_streams->AddStream(default_stream);
-    }
-    absl::string_view default_sender_id = (media_type == MediaType::AUDIO)
-                                              ? kDefaultAudioSenderId
-                                              : kDefaultVideoSenderId;
-    bool found = absl::c_any_of(*current_senders, [&](const auto& info) {
-      return info.stream_id == kDefaultStreamId &&
-             info.sender_id == default_sender_id;
-    });
-
-    if (!found) {
-      current_senders->push_back(
-          RtpSenderInfo(kDefaultStreamId, default_sender_id, /*ssrc=*/0));
-      rtp_manager()->OnRemoteSenderAddedPlanB(current_senders->back(),
-                                              default_stream.get(), media_type);
     }
   }
 }
@@ -5281,8 +4532,6 @@ void SdpOfferAnswerHandler::RemoveStoppedTransceivers() {
   RTC_DCHECK_RUN_ON(signaling_thread());
   // 3.2.10.1: For each transceiver in the connection's set of transceivers
   //           run the following steps:
-  if (!IsUnifiedPlan())
-    return;
   if (!ConfiguredForMedia()) {
     return;
   }
@@ -5315,61 +4564,6 @@ void SdpOfferAnswerHandler::RemoveStoppedTransceivers() {
     }
     transceivers()->Remove(transceiver);
   }
-}
-
-void SdpOfferAnswerHandler::RemoveUnusedChannels(
-    const SessionDescription* desc) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  if (ConfiguredForMedia()) {
-    // Destroy video channel first since it may have a pointer to the
-    // voice channel.
-    const ContentInfo* video_info = GetFirstVideoContent(desc);
-    if (!video_info || video_info->rejected) {
-      RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-      rtp_manager()->GetVideoTransceiver()->internal()->ClearChannel();
-      RTC_ALLOW_PLAN_B_DEPRECATION_END();
-    }
-
-    const ContentInfo* audio_info = GetFirstAudioContent(desc);
-    if (!audio_info || audio_info->rejected) {
-      RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-      rtp_manager()->GetAudioTransceiver()->internal()->ClearChannel();
-      RTC_ALLOW_PLAN_B_DEPRECATION_END();
-    }
-  }
-  const ContentInfo* data_info = GetFirstDataContent(desc);
-  if (!data_info) {
-    RTCError error(RTCErrorType::OPERATION_ERROR_WITH_DATA,
-                   "No data channel section in the description.");
-    error.set_error_detail(RTCErrorDetailType::DATA_CHANNEL_FAILURE);
-    pc_->DestroyDataChannelTransport(error);
-  } else if (data_info->rejected) {
-    StringBuilder sb;
-    sb << "Rejected data channel with mid=" << data_info->mid() << ".";
-
-    RTCError error(RTCErrorType::OPERATION_ERROR_WITH_DATA, sb.Release());
-    error.set_error_detail(RTCErrorDetailType::DATA_CHANNEL_FAILURE);
-    pc_->DestroyDataChannelTransport(error);
-  }
-}
-
-void SdpOfferAnswerHandler::UpdateEndedRemoteMediaStreams() {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  std::vector<scoped_refptr<MediaStreamInterface>> streams_to_remove;
-  for (size_t i = 0; i < remote_streams_->count(); ++i) {
-    MediaStreamInterface* stream = remote_streams_->at(i);
-    if (stream->GetAudioTracks().empty() && stream->GetVideoTracks().empty()) {
-      streams_to_remove.push_back(scoped_refptr<MediaStreamInterface>(stream));
-    }
-  }
-
-  pc_->RunWithObserver([&](auto observer) {
-    RTC_DCHECK_RUN_ON(signaling_thread());
-    for (auto& stream : streams_to_remove) {
-      remote_streams_->RemoveStream(stream.get());
-      observer->OnRemoveStream(std::move(stream));
-    }
-  });
 }
 
 bool SdpOfferAnswerHandler::UseCandidatesInRemoteDescription() {
@@ -5490,57 +4684,6 @@ RTCErrorOr<const ContentInfo*> SdpOfferAnswerHandler::FindContentInfo(
                        "Neither sdp_mline_index nor sdp_mid specified.");
 }
 
-RTCError SdpOfferAnswerHandler::CreateChannels(const SessionDescription& desc) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  TRACE_EVENT0("webrtc", "SdpOfferAnswerHandler::CreateChannels");
-  // Creating the media channels. Transports should already have been created
-  // at this point.
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  const ContentInfo* voice = GetFirstAudioContent(&desc);
-  if (voice && !voice->rejected &&
-      !rtp_manager()->GetAudioTransceiver()->internal()->HasChannel()) {
-    auto error =
-        rtp_manager()->GetAudioTransceiver()->internal()->CreateChannel(
-            voice->mid(), pc_->call_ptr(), pc_->configuration()->media_config,
-            pc_->SrtpRequired(), pc_->GetCryptoOptions(), audio_options(),
-            video_options(), video_bitrate_allocator_factory_.get(),
-            [&](absl::string_view mid) {
-              RTC_DCHECK_RUN_ON(network_thread());
-              return transport_controller_n()->GetRtpTransport(mid);
-            });
-    if (!error.ok()) {
-      return error;
-    }
-  }
-
-  const ContentInfo* video = GetFirstVideoContent(&desc);
-  if (video && !video->rejected &&
-      !rtp_manager()->GetVideoTransceiver()->internal()->HasChannel()) {
-    auto error =
-        rtp_manager()->GetVideoTransceiver()->internal()->CreateChannel(
-            video->mid(), pc_->call_ptr(), pc_->configuration()->media_config,
-            pc_->SrtpRequired(), pc_->GetCryptoOptions(),
-
-            audio_options(), video_options(),
-            video_bitrate_allocator_factory_.get(), [&](absl::string_view mid) {
-              RTC_DCHECK_RUN_ON(network_thread());
-              return transport_controller_n()->GetRtpTransport(mid);
-            });
-    if (!error.ok()) {
-      return error;
-    }
-  }
-
-  const ContentInfo* data = GetFirstDataContent(&desc);
-  if (data && !data->rejected &&
-      !pc_->CreateDataChannelTransport(data->mid())) {
-    LOG_AND_RETURN_ERROR(RTCErrorType::INTERNAL_ERROR,
-                         "Failed to create data channel.");
-  }
-
-  return RTCError::OK();
-}
-
 void SdpOfferAnswerHandler::GetMediaChannelTeardownTasks(
     std::vector<absl::AnyInvocable<void() &&>>& network_tasks,
     std::vector<absl::AnyInvocable<void() &&>>& worker_tasks) {
@@ -5566,68 +4709,6 @@ void SdpOfferAnswerHandler::GetMediaChannelTeardownTasks(
       if (auto task = transceiver->internal()->GetDeleteChannelWorkerTask(
               /*stop_senders=*/true))
         worker_tasks.push_back(std::move(task));
-    }
-  }
-}
-
-void SdpOfferAnswerHandler::GenerateMediaDescriptionOptions(
-    const SessionDescriptionInterface* session_desc,
-    RtpTransceiverDirection audio_direction,
-    RtpTransceiverDirection video_direction,
-    std::optional<size_t>* audio_index,
-    std::optional<size_t>* video_index,
-    std::optional<size_t>* data_index,
-    MediaSessionOptions* session_options) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  for (const ContentInfo& content : session_desc->description()->contents()) {
-    if (IsAudioContent(&content)) {
-      // If we already have an audio m= section, reject this extra one.
-      if (*audio_index) {
-        session_options->media_description_options.push_back(
-            MediaDescriptionOptions(MediaType::AUDIO, content.mid(),
-                                    RtpTransceiverDirection::kInactive,
-                                    /*stopped=*/true));
-      } else {
-        bool stopped = (audio_direction == RtpTransceiverDirection::kInactive);
-        session_options->media_description_options.push_back(
-            MediaDescriptionOptions(MediaType::AUDIO, content.mid(),
-                                    audio_direction, stopped));
-        *audio_index = session_options->media_description_options.size() - 1;
-      }
-      session_options->media_description_options.back().header_extensions =
-          media_engine()->voice().GetRtpHeaderExtensions(&pc_->trials());
-    } else if (IsVideoContent(&content)) {
-      // If we already have an video m= section, reject this extra one.
-      if (*video_index) {
-        session_options->media_description_options.push_back(
-            MediaDescriptionOptions(MediaType::VIDEO, content.mid(),
-                                    RtpTransceiverDirection::kInactive,
-                                    /*stopped=*/true));
-      } else {
-        bool stopped = (video_direction == RtpTransceiverDirection::kInactive);
-        session_options->media_description_options.push_back(
-            MediaDescriptionOptions(MediaType::VIDEO, content.mid(),
-                                    video_direction, stopped));
-        *video_index = session_options->media_description_options.size() - 1;
-      }
-      session_options->media_description_options.back().header_extensions =
-          media_engine()->video().GetRtpHeaderExtensions(&pc_->trials());
-    } else if (IsUnsupportedContent(&content)) {
-      session_options->media_description_options.push_back(
-          MediaDescriptionOptions(MediaType::UNSUPPORTED, content.mid(),
-                                  RtpTransceiverDirection::kInactive,
-                                  /*stopped=*/true));
-    } else {
-      RTC_DCHECK(IsDataContent(&content));
-      // If we already have an data m= section, reject this extra one.
-      if (*data_index) {
-        session_options->media_description_options.push_back(
-            GetMediaDescriptionOptionsForRejectedData(content.mid()));
-      } else {
-        session_options->media_description_options.push_back(
-            GetMediaDescriptionOptionsForActiveData(content.mid()));
-        *data_index = session_options->media_description_options.size() - 1;
-      }
     }
   }
 }
@@ -5748,12 +4829,10 @@ bool SdpOfferAnswerHandler::UpdatePayloadTypeDemuxingState(
   // was ever removed on ANY m= section of that kind) then we continue to allow
   // PT demuxing in order to prevent disabling it in follow-up O/A exchanges and
   // allowing early media by PT.
-  bool bundled_pt_demux_allowed_audio = !IsUnifiedPlan() ||
-                                        mid_header_extension_missing_audio ||
-                                        pt_demuxing_has_been_used_audio_;
-  bool bundled_pt_demux_allowed_video = !IsUnifiedPlan() ||
-                                        mid_header_extension_missing_video ||
-                                        pt_demuxing_has_been_used_video_;
+  bool bundled_pt_demux_allowed_audio =
+      mid_header_extension_missing_audio || pt_demuxing_has_been_used_audio_;
+  bool bundled_pt_demux_allowed_video =
+      mid_header_extension_missing_video || pt_demuxing_has_been_used_video_;
 
   // Gather all updates ahead of time so that all channels can be updated in a
   // single BlockingCall; necessary due to thread guards.

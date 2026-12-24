@@ -31,7 +31,6 @@ namespace {
 
 webrtc::PeerConnectionInterface::RTCConfiguration DefaultConfiguration() {
   webrtc::PeerConnectionInterface::RTCConfiguration config;
-  config.sdp_semantics = webrtc::SdpSemantics::kUnifiedPlan;
   return config;
 }
 

@@ -49,7 +49,6 @@
 #include "pc/jsep_transport_controller.h"
 #include "pc/media_options.h"
 #include "pc/media_session.h"
-#include "pc/media_stream_observer.h"
 #include "pc/rtp_receiver.h"
 #include "pc/rtp_transceiver.h"
 #include "pc/rtp_transmission_manager.h"
@@ -64,7 +63,6 @@
 #include "rtc_base/operations_chain.h"
 #include "rtc_base/rtc_certificate_generator.h"
 #include "rtc_base/ssl_stream_adapter.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/thread_annotations.h"
 #include "rtc_base/unique_id_generator.h"
@@ -171,9 +169,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
                                 const std::vector<Candidate>& candidates);
   bool ShouldFireNegotiationNeededEvent(uint32_t event_id);
 
-  PLAN_B_ONLY bool AddStream(MediaStreamInterface* local_stream);
-  PLAN_B_ONLY void RemoveStream(MediaStreamInterface* local_stream);
-
   std::optional<bool> is_caller() const;
   bool HasNewIceCredentials();
   void UpdateNegotiationNeeded();
@@ -191,9 +186,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   void GetMediaChannelTeardownTasks(
       std::vector<absl::AnyInvocable<void() &&>>& network_tasks,
       std::vector<absl::AnyInvocable<void() &&>>& worker_tasks);
-
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> local_streams();
-  PLAN_B_ONLY scoped_refptr<StreamCollectionInterface> remote_streams();
 
   bool initial_offerer() {
     RTC_DCHECK_RUN_ON(signaling_thread());
@@ -278,13 +270,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // Part of ApplyRemoteDescription steps specific to Unified Plan.
   void ApplyRemoteDescriptionUpdateTransceiverState(SdpType sdp_type);
 
-  // Part of ApplyRemoteDescription steps specific to plan b.
-  PLAN_B_ONLY void PlanBUpdateSendersAndReceivers(
-      const ContentInfo* audio_content,
-      const AudioContentDescription* audio_desc,
-      const ContentInfo* video_content,
-      const VideoContentDescription* video_desc);
-
   // Implementation of the offer/answer exchange operations. These are chained
   // onto the `operations_chain_` when the public CreateOffer(), CreateAnswer(),
   // SetLocalDescription() and SetRemoteDescription() methods are invoked.
@@ -313,22 +298,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
       ContentSource source,
       const SessionDescription* description,
       const flat_map<std::string, const ContentGroup*>& bundle_groups_by_mid);
-
-  bool IsUnifiedPlan() const;
-
-  // Signals from MediaStreamObserver.
-  PLAN_B_ONLY void OnAudioTrackAdded(AudioTrackInterface* track,
-                                     MediaStreamInterface* stream)
-      RTC_RUN_ON(signaling_thread());
-  PLAN_B_ONLY void OnAudioTrackRemoved(AudioTrackInterface* track,
-                                       MediaStreamInterface* stream)
-      RTC_RUN_ON(signaling_thread());
-  PLAN_B_ONLY void OnVideoTrackAdded(VideoTrackInterface* track,
-                                     MediaStreamInterface* stream)
-      RTC_RUN_ON(signaling_thread());
-  PLAN_B_ONLY void OnVideoTrackRemoved(VideoTrackInterface* track,
-                                       MediaStreamInterface* stream)
-      RTC_RUN_ON(signaling_thread());
 
   // | desc_type | is the type of the description that caused the rollback.
   RTCError Rollback(SdpType desc_type);
@@ -372,8 +341,7 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
 
   // Returns the media section in the given session description that is
   // associated with the RtpTransceiver. Returns null if none found or this
-  // RtpTransceiver is not associated. Logic varies depending on the
-  // SdpSemantics specified in the configuration.
+  // RtpTransceiver is not associated.
   const ContentInfo* FindMediaSectionForTransceiver(
       const RtpTransceiver* transceiver,
       const SessionDescriptionInterface* sdesc) const;
@@ -415,10 +383,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   void GetOptionsForOffer(const PeerConnectionInterface::RTCOfferAnswerOptions&
                               offer_answer_options,
                           MediaSessionOptions* session_options);
-  PLAN_B_ONLY void GetOptionsForPlanBOffer(
-      const PeerConnectionInterface::RTCOfferAnswerOptions&
-          offer_answer_options,
-      MediaSessionOptions* session_options) RTC_RUN_ON(signaling_thread());
   void GetOptionsForUnifiedPlanOffer(
       const PeerConnectionInterface::RTCOfferAnswerOptions&
           offer_answer_options,
@@ -429,10 +393,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   void GetOptionsForAnswer(const PeerConnectionInterface::RTCOfferAnswerOptions&
                                offer_answer_options,
                            MediaSessionOptions* session_options);
-  PLAN_B_ONLY void GetOptionsForPlanBAnswer(
-      const PeerConnectionInterface::RTCOfferAnswerOptions&
-          offer_answer_options,
-      MediaSessionOptions* session_options) RTC_RUN_ON(signaling_thread());
   void GetOptionsForUnifiedPlanAnswer(
       const PeerConnectionInterface::RTCOfferAnswerOptions&
           offer_answer_options,
@@ -474,30 +434,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
       const std::vector<scoped_refptr<MediaStreamInterface>>& remote_streams,
       std::vector<scoped_refptr<MediaStreamInterface>>* removed_streams);
 
-  // Remove all local and remote senders of type `media_type`.
-  // Called when a media type is rejected (m-line set to port 0).
-  PLAN_B_ONLY void RemoveSenders(webrtc::MediaType media_type);
-
-  // Loops through the vector of `streams` and finds added and removed
-  // StreamParams since last time this method was called.
-  // For each new or removed StreamParam, OnLocalSenderSeen or
-  // OnLocalSenderRemoved is invoked.
-  PLAN_B_ONLY void UpdateLocalSendersPlanB(
-      const std::vector<StreamParams>& streams,
-      webrtc::MediaType media_type);
-
-  // Makes sure a MediaStreamTrack is created for each StreamParam in `streams`,
-  // and existing MediaStreamTracks are removed if there is no corresponding
-  // StreamParam. If `default_track_needed` is true, a default MediaStreamTrack
-  // is created if it doesn't exist; if false, it's removed if it exists.
-  // `media_type` is the type of the `streams` and can be either audio or video.
-  // If a new MediaStream is created it is added to `new_streams`.
-  PLAN_B_ONLY void UpdateRemoteSendersListPlanB(
-      const std::vector<StreamParams>& streams,
-      bool default_track_needed,
-      webrtc::MediaType media_type,
-      StreamCollection* new_streams);
-
   // Enables media channels to allow sending of media.
   // This enables media to flow on all configured audio/video channels.
   void EnableSending();
@@ -511,15 +447,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   RTCError PushdownTransportDescription(ContentSource source, SdpType type);
   // Helper function to remove stopped transceivers.
   void RemoveStoppedTransceivers();
-  // Deletes the corresponding channel of contents that don't exist in `desc`.
-  // `desc` can be null. This means that all channels are deleted.
-  void RemoveUnusedChannels(const SessionDescription* desc);
-
-  // Finds remote MediaStreams without any tracks and removes them from
-  // `remote_streams_` and notifies the observer that the MediaStreams no longer
-  // exist.
-  void UpdateEndedRemoteMediaStreams();
-
   // Uses all remote candidates in the currently set remote_description().
   // If no remote description is currently set (nullptr), the return value will
   // be true. If `UseCandidate()` fails for any candidate in the remote
@@ -542,22 +469,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // Functions for dealing with transports.
   // Note that cricket code uses the term "channel" for what other code
   // refers to as "transport".
-
-  // Allocates media channels based on the `desc`. If `desc` doesn't have
-  // the BUNDLE option, this method will disable BUNDLE in PortAllocator.
-  // This method will also delete any existing media channels before creating.
-  PLAN_B_ONLY RTCError CreateChannels(const SessionDescription& desc);
-
-  // Generates MediaDescriptionOptions for the `session_opts` based on existing
-  // local description or remote description.
-  void GenerateMediaDescriptionOptions(
-      const SessionDescriptionInterface* session_desc,
-      RtpTransceiverDirection audio_direction,
-      RtpTransceiverDirection video_direction,
-      std::optional<size_t>* audio_index,
-      std::optional<size_t>* video_index,
-      std::optional<size_t>* data_index,
-      MediaSessionOptions* session_options);
 
   // Generates the active MediaDescriptionOptions for the local data channel
   // given the specified MID.
@@ -639,14 +550,8 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   // Whether this peer is the caller. Set when the local description is applied.
   std::optional<bool> is_caller_ RTC_GUARDED_BY(signaling_thread());
 
-  // Streams added via AddStream.
-  const scoped_refptr<StreamCollection> local_streams_
-      RTC_GUARDED_BY(signaling_thread());
   // Streams created as a result of SetRemoteDescription.
   const scoped_refptr<StreamCollection> remote_streams_
-      RTC_GUARDED_BY(signaling_thread());
-
-  std::vector<std::unique_ptr<MediaStreamObserver>> stream_observers_
       RTC_GUARDED_BY(signaling_thread());
 
   // The operations chain is used by the offer/answer exchange methods to ensure
@@ -672,7 +577,6 @@ class SdpOfferAnswerHandler : public SdpStateProvider {
   std::unique_ptr<LocalIceCredentialsToReplace>
       local_ice_credentials_to_replace_ RTC_GUARDED_BY(signaling_thread());
 
-  bool remote_peer_supports_msid_ RTC_GUARDED_BY(signaling_thread()) = false;
   bool is_negotiation_needed_ RTC_GUARDED_BY(signaling_thread()) = false;
   uint32_t negotiation_needed_event_id_ RTC_GUARDED_BY(signaling_thread()) = 0;
   bool update_negotiation_needed_on_empty_chain_

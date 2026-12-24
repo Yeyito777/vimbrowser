@@ -44,8 +44,6 @@ class RemoteAudioSource::AudioDataProxy : public AudioSinkInterface {
   AudioDataProxy(const AudioDataProxy&) = delete;
   AudioDataProxy& operator=(const AudioDataProxy&) = delete;
 
-  ~AudioDataProxy() override { source_->OnAudioChannelGone(); }
-
   // AudioSinkInterface implementation.
   void OnData(const AudioSinkInterface::Data& audio) override {
     source_->OnData(audio);
@@ -55,12 +53,9 @@ class RemoteAudioSource::AudioDataProxy : public AudioSinkInterface {
   const scoped_refptr<RemoteAudioSource> source_;
 };
 
-RemoteAudioSource::RemoteAudioSource(
-    TaskQueueBase* worker_thread,
-    OnAudioChannelGoneAction on_audio_channel_gone_action)
+RemoteAudioSource::RemoteAudioSource(TaskQueueBase* worker_thread)
     : main_thread_(TaskQueueBase::Current()),
       worker_thread_(worker_thread),
-      on_audio_channel_gone_action_(on_audio_channel_gone_action),
       state_(MediaSourceInterface::kInitializing) {
   RTC_DCHECK(main_thread_);
   RTC_DCHECK(worker_thread_);
@@ -78,9 +73,6 @@ void RemoteAudioSource::Start(VoiceMediaReceiveChannelInterface* media_channel,
                               std::optional<uint32_t> ssrc) {
   RTC_DCHECK_RUN_ON(worker_thread_);
 
-  // Register for callbacks immediately before AddSink so that we always get
-  // notified when a channel goes out of scope (signaled when "AudioDataProxy"
-  // is destroyed).
   RTC_DCHECK(media_channel);
   ssrc ? media_channel->SetRawAudioSink(*ssrc,
                                         std::make_unique<AudioDataProxy>(this))
@@ -162,24 +154,6 @@ void RemoteAudioSource::OnData(const AudioSinkInterface::Data& audio) {
                  audio.samples_per_channel,
                  /*absolute_capture_timestamp_ms=*/std::nullopt);
   }
-}
-
-void RemoteAudioSource::OnAudioChannelGone() {
-  if (on_audio_channel_gone_action_ != OnAudioChannelGoneAction::kEnd) {
-    return;
-  }
-  // Called when the audio channel is deleted. It may be the worker thread or
-  // may be a different task queue.
-  // This object needs to live long enough for the cleanup logic in the posted
-  // task to run, so take a reference to it. Sometimes the task may not be
-  // processed (because the task queue was destroyed shortly after this call),
-  // but that is fine because the task queue destructor will take care of
-  // destroying task which will release the reference on RemoteAudioSource.
-  scoped_refptr<RemoteAudioSource> thiz(this);
-  main_thread_->PostTask([thiz = std::move(thiz)] {
-    thiz->sinks_.clear();
-    thiz->SetState(MediaSourceInterface::kEnded);
-  });
 }
 
 }  // namespace webrtc

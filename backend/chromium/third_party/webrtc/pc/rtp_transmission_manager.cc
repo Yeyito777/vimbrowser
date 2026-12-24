@@ -51,14 +51,10 @@
 #include "rtc_base/checks.h"
 #include "rtc_base/crypto_random.h"
 #include "rtc_base/logging.h"
-#include "rtc_base/system/plan_b_only.h"
 
 namespace webrtc {
 
 namespace {
-
-const char kDefaultAudioSenderId[] = "defaulta0";
-const char kDefaultVideoSenderId[] = "defaultv0";
 
 template <typename T>
 MediaType TrackType(T& track) {
@@ -67,28 +63,17 @@ MediaType TrackType(T& track) {
              : MediaType::VIDEO;
 }
 
-std::optional<uint32_t> GetSenderSsrc(const std::vector<RtpSenderInfo>& infos,
-                                      absl::string_view stream_id,
-                                      absl::string_view sender_id) {
-  auto it = absl::c_find_if(infos, [&](const RtpSenderInfo& info) {
-    return info.stream_id == stream_id && info.sender_id == sender_id;
-  });
-  return it == infos.end() ? std::nullopt
-                           : std::optional<uint32_t>((*it).first_ssrc);
-}
 }  // namespace
 
 RtpTransmissionManager::RtpTransmissionManager(
     const Environment& env,
     Call* call,
-    bool is_unified_plan,
     ConnectionContext* context,
     CodecLookupHelper* codec_lookup_helper,
     UsagePattern* usage_pattern,
     PeerConnectionObserver* observer,
     absl::AnyInvocable<void()> on_negotiation_needed)
     : env_(env),
-      is_unified_plan_(is_unified_plan),
       call_(call),
       context_(context),
       codec_lookup_helper_(codec_lookup_helper),
@@ -105,7 +90,6 @@ void RtpTransmissionManager::Close() {
 // Implementation of SetStreamsObserver
 void RtpTransmissionManager::OnSetStreams() {
   RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(IsUnifiedPlan());
   OnNegotiationNeeded();
 }
 
@@ -130,78 +114,6 @@ void RtpTransmissionManager::RunWithObserver(
   std::move(task)(observer_);
 }
 
-PLAN_B_ONLY VoiceMediaSendChannelInterface*
-RtpTransmissionManager::voice_media_send_channel() const {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  return GetAudioTransceiver()->internal()->voice_media_send_channel();
-}
-
-PLAN_B_ONLY VideoMediaSendChannelInterface*
-RtpTransmissionManager::video_media_send_channel() const {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  return GetVideoTransceiver()->internal()->video_media_send_channel();
-}
-PLAN_B_ONLY VoiceMediaReceiveChannelInterface*
-RtpTransmissionManager::voice_media_receive_channel() const {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  return GetAudioTransceiver()->internal()->voice_media_receive_channel();
-}
-
-PLAN_B_ONLY VideoMediaReceiveChannelInterface*
-RtpTransmissionManager::video_media_receive_channel() const {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  return GetVideoTransceiver()->internal()->video_media_receive_channel();
-}
-
-PLAN_B_ONLY RTCErrorOr<scoped_refptr<RtpSenderInterface>>
-RtpTransmissionManager::AddTrackPlanB(
-    scoped_refptr<MediaStreamTrackInterface> track,
-    const std::vector<std::string>& stream_ids,
-    const std::vector<RtpEncodingParameters>* init_send_encodings) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  if (stream_ids.size() > 1u) {
-    return LOG_ERROR(RTCError::UnsupportedOperation()
-                     << "AddTrack with more than one stream is not supported "
-                        "with Plan B semantics.");
-  }
-  std::vector<std::string> adjusted_stream_ids;
-  if (stream_ids.empty()) {
-    adjusted_stream_ids.push_back(CreateRandomUuid());
-  } else {
-    adjusted_stream_ids.reserve(stream_ids.size());
-    absl::c_copy_if(stream_ids, std::back_inserter(adjusted_stream_ids),
-                    [&](const auto& id) {
-                      return !absl::c_linear_search(adjusted_stream_ids, id);
-                    });
-  }
-
-  MediaType media_type = TrackType(track);
-  RtpTransceiver* transceiver = media_type == MediaType::AUDIO
-                                    ? GetAudioTransceiver()->internal()
-                                    : GetVideoTransceiver()->internal();
-  scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> new_sender =
-      transceiver->AddSenderPlanB(track, track->id(), adjusted_stream_ids,
-                                  init_send_encodings
-                                      ? *init_send_encodings
-                                      : std::vector<RtpEncodingParameters>(1));
-  RTC_DCHECK(new_sender->internal()->stream_ids() == adjusted_stream_ids);
-  std::optional<uint32_t> ssrc =
-      GetSenderSsrc(media_type == MediaType::AUDIO ? local_audio_sender_infos_
-                                                   : local_video_sender_infos_,
-                    adjusted_stream_ids[0], track->id());
-  if (ssrc) {
-    new_sender->internal()->SetSsrc(*ssrc);
-  }
-  NoteUsageEvent(media_type == MediaType::AUDIO ? UsageEvent::AUDIO_ADDED
-                                                : UsageEvent::VIDEO_ADDED);
-  return scoped_refptr<RtpSenderInterface>(new_sender);
-}
-
 RTCErrorOr<scoped_refptr<RtpSenderInterface>>
 RtpTransmissionManager::AddTrackUnifiedPlan(
     const MediaConfig& media_config,
@@ -212,7 +124,6 @@ RtpTransmissionManager::AddTrackUnifiedPlan(
     scoped_refptr<MediaStreamTrackInterface> track,
     const std::vector<std::string>& stream_ids,
     const std::vector<RtpEncodingParameters>* init_send_encodings) {
-  RTC_DCHECK(IsUnifiedPlan());
   auto transceiver =
       FindFirstTransceiverForAddedTrack(track, init_send_encodings);
   if (transceiver) {
@@ -285,15 +196,13 @@ RtpTransmissionManager::CreateAndAddTransceiver(
     header_extensions = GetDefaultHeaderExtensions(media_type);
   }
 
-  RtpSenderBase::SetStreamsObserver* observer =
-      IsUnifiedPlan() ? this : nullptr;
   auto transceiver = RtpTransceiverProxyWithInternal<RtpTransceiver>::Create(
       signaling_thread(),
       make_ref_counted<RtpTransceiver>(
           env_, call_, media_config, sender_id, receiver_id, media_type, track,
           stream_ids, std::move(init_send_encodings), context_,
-          codec_lookup_helper_, observer, audio_options,
-          video_options, crypto_options, video_bitrate_allocator_factory,
+          codec_lookup_helper_, this, audio_options, video_options,
+          crypto_options, video_bitrate_allocator_factory,
           std::move(header_extensions),
           [this_weak_ptr = weak_ptr_factory_.GetWeakPtr()]() {
             if (this_weak_ptr) {
@@ -332,13 +241,10 @@ RtpTransmissionManager::GetSendersInternal() const {
   std::vector<scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>>
       all_senders;
   for (const auto& transceiver : transceivers_.List()) {
-    if (IsUnifiedPlan() && transceiver->internal()->stopped())
+    if (transceiver->internal()->stopped())
       continue;
 
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
-    auto senders = transceiver->internal()->senders();
-    RTC_ALLOW_PLAN_B_DEPRECATION_END()
-    all_senders.insert(all_senders.end(), senders.begin(), senders.end());
+    all_senders.push_back(transceiver->internal()->sender_proxy());
   }
   return all_senders;
 }
@@ -349,296 +255,12 @@ RtpTransmissionManager::GetReceiversInternal() const {
   std::vector<scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>>>
       all_receivers;
   for (const auto& transceiver : transceivers_.List()) {
-    if (IsUnifiedPlan() && transceiver->internal()->stopped())
+    if (transceiver->internal()->stopped())
       continue;
 
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
-    auto receivers = transceiver->internal()->receivers();
-    RTC_ALLOW_PLAN_B_DEPRECATION_END()
-    all_receivers.insert(all_receivers.end(), receivers.begin(),
-                         receivers.end());
+    all_receivers.push_back(transceiver->internal()->receiver_proxy());
   }
   return all_receivers;
-}
-
-PLAN_B_ONLY scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>
-RtpTransmissionManager::GetAudioTransceiver() const {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  // This method only works with Plan B SDP, where there is a single
-  // audio/video transceiver.
-  RTC_DCHECK(!IsUnifiedPlan());
-  for (auto transceiver : transceivers_.List()) {
-    if (transceiver->media_type() == MediaType::AUDIO) {
-      return transceiver;
-    }
-  }
-  RTC_DCHECK_NOTREACHED();
-  return nullptr;
-}
-
-PLAN_B_ONLY scoped_refptr<RtpTransceiverProxyWithInternal<RtpTransceiver>>
-RtpTransmissionManager::GetVideoTransceiver() const {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  // This method only works with Plan B SDP, where there is a single
-  // audio/video transceiver.
-  RTC_DCHECK(!IsUnifiedPlan());
-  for (auto transceiver : transceivers_.List()) {
-    if (transceiver->media_type() == MediaType::VIDEO) {
-      return transceiver;
-    }
-  }
-  RTC_DCHECK_NOTREACHED();
-  return nullptr;
-}
-
-PLAN_B_ONLY void RtpTransmissionManager::AddTrackPlanB(
-    MediaStreamTrackInterface* track,
-    MediaStreamInterface* stream) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(track);
-  RTC_DCHECK(stream);
-  RTC_DCHECK(!IsUnifiedPlan());
-  auto sender = FindSenderForTrack(track);
-  if (sender) {
-    // We already have a sender for this track, so just change the stream_id
-    // so that it's correct in the next call to CreateOffer.
-    sender->internal()->set_stream_ids({stream->id()});
-    return;
-  }
-
-  // Normal case; we've never seen this track before.
-  MediaType media_type = TrackType(track);
-  RtpTransceiver* transceiver = media_type == MediaType::AUDIO
-                                    ? GetAudioTransceiver()->internal()
-                                    : GetVideoTransceiver()->internal();
-  scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>> new_sender =
-      transceiver->AddSenderPlanB(
-          scoped_refptr<MediaStreamTrackInterface>(track), track->id(),
-          {stream->id()}, {});
-  // If the sender has already been configured in SDP, we call SetSsrc,
-  // which will connect the sender to the underlying transport. This can
-  // occur if a local session description that contains the ID of the sender
-  // is set before AddStream is called. It can also occur if the local
-  // session description is not changed and RemoveStream is called, and
-  // later AddStream is called again with the same stream.
-  std::optional<uint32_t> ssrc =
-      GetSenderSsrc(media_type == MediaType::AUDIO ? local_audio_sender_infos_
-                                                   : local_video_sender_infos_,
-                    stream->id(), track->id());
-  if (ssrc) {
-    new_sender->internal()->SetSsrc(*ssrc);
-  }
-}
-
-// TODO(deadbeef): Don't destroy RtpSenders here; they should be kept around
-// indefinitely, when we have unified plan SDP.
-PLAN_B_ONLY void RtpTransmissionManager::RemoveTrackPlanB(
-    MediaStreamTrackInterface* track,
-    MediaStreamInterface* stream) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  auto sender = FindSenderForTrack(track);
-  if (!sender) {
-    RTC_LOG(LS_WARNING) << "RtpSender for track with id " << track->id()
-                        << " doesn't exist.";
-    return;
-  }
-  RtpTransceiver* transceiver = TrackType(track) == MediaType::AUDIO
-                                    ? GetAudioTransceiver()->internal()
-                                    : GetVideoTransceiver()->internal();
-  transceiver->RemoveSenderPlanB(sender.get());
-}
-
-PLAN_B_ONLY void RtpTransmissionManager::CreateAudioReceiverPlanB(
-    MediaStreamInterface* stream,
-    const RtpSenderInfo& remote_sender_info) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  RTC_DCHECK(!closed_);
-  std::vector<scoped_refptr<MediaStreamInterface>> streams;
-  streams.push_back(scoped_refptr<MediaStreamInterface>(stream));
-  // TODO(https://crbug.com/webrtc/9480): When we remove remote_streams(), use
-  // the constructor taking stream IDs instead.
-  auto audio_receiver = make_ref_counted<AudioRtpReceiver>(
-      worker_thread(), remote_sender_info.sender_id, streams, false,
-      voice_media_receive_channel());
-  auto task = (remote_sender_info.sender_id == kDefaultAudioSenderId)
-                  ? audio_receiver->GetSetupForUnsignaledMediaChannel()
-                  : audio_receiver->GetSetupForMediaChannel(
-                        remote_sender_info.first_ssrc);
-  worker_thread()->BlockingCall([&]() mutable { std::move(task)(); });
-
-  auto receiver = RtpReceiverProxyWithInternal<RtpReceiverInternal>::Create(
-      signaling_thread(), worker_thread(), std::move(audio_receiver));
-  GetAudioTransceiver()->internal()->AddReceiverPlanB(receiver);
-  RunWithObserver(
-      [&](auto observer) { observer->OnAddTrack(receiver, streams); });
-  NoteUsageEvent(UsageEvent::AUDIO_ADDED);
-}
-
-PLAN_B_ONLY void RtpTransmissionManager::CreateVideoReceiverPlanB(
-    MediaStreamInterface* stream,
-    const RtpSenderInfo& remote_sender_info) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  RTC_DCHECK(!closed_);
-  std::vector<scoped_refptr<MediaStreamInterface>> streams;
-  streams.push_back(scoped_refptr<MediaStreamInterface>(stream));
-  // TODO(https://crbug.com/webrtc/9480): When we remove remote_streams(), use
-  // the constructor taking stream IDs instead.
-  auto video_receiver = make_ref_counted<VideoRtpReceiver>(
-      worker_thread(), remote_sender_info.sender_id, streams);
-
-  auto task = video_receiver->GetSetupForMediaChannel(
-      remote_sender_info.sender_id == kDefaultVideoSenderId
-          ? std::nullopt
-          : std::optional<uint32_t>(remote_sender_info.first_ssrc),
-      video_media_receive_channel());
-  worker_thread()->BlockingCall([&]() mutable { std::move(task)(); });
-
-  auto receiver = RtpReceiverProxyWithInternal<RtpReceiverInternal>::Create(
-      signaling_thread(), worker_thread(), std::move(video_receiver));
-  GetVideoTransceiver()->internal()->AddReceiverPlanB(receiver);
-  RunWithObserver(
-      [&](auto observer) { observer->OnAddTrack(receiver, streams); });
-  NoteUsageEvent(UsageEvent::VIDEO_ADDED);
-}
-
-// TODO(deadbeef): Keep RtpReceivers around even if track goes away in remote
-// description.
-PLAN_B_ONLY scoped_refptr<RtpReceiverInterface>
-RtpTransmissionManager::RemoveAndStopReceiver(
-    const RtpSenderInfo& remote_sender_info) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  auto receiver = FindReceiverById(remote_sender_info.sender_id);
-  if (!receiver) {
-    RTC_LOG(LS_WARNING) << "RtpReceiver for track with id "
-                        << remote_sender_info.sender_id << " doesn't exist.";
-    return nullptr;
-  }
-  if (receiver->media_type() == MediaType::AUDIO) {
-    GetAudioTransceiver()->internal()->RemoveReceiverPlanB(receiver.get());
-  } else {
-    GetVideoTransceiver()->internal()->RemoveReceiverPlanB(receiver.get());
-  }
-  return receiver;
-}
-
-PLAN_B_ONLY void RtpTransmissionManager::OnRemoteSenderAddedPlanB(
-    const RtpSenderInfo& sender_info,
-    MediaStreamInterface* stream,
-    MediaType media_type) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  RTC_LOG(LS_INFO) << "Creating " << MediaTypeToString(media_type)
-                   << " receiver for track_id=" << sender_info.sender_id
-                   << " and stream_id=" << sender_info.stream_id;
-
-  if (media_type == MediaType::AUDIO) {
-    CreateAudioReceiverPlanB(stream, sender_info);
-  } else if (media_type == MediaType::VIDEO) {
-    CreateVideoReceiverPlanB(stream, sender_info);
-  } else {
-    RTC_DCHECK_NOTREACHED() << "Invalid media type";
-  }
-}
-
-PLAN_B_ONLY void RtpTransmissionManager::OnRemoteSenderRemovedPlanB(
-    const RtpSenderInfo& sender_info,
-    MediaStreamInterface* stream,
-    MediaType media_type) {
-  RTC_DCHECK(!IsUnifiedPlan());
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_LOG(LS_INFO) << "Removing " << MediaTypeToString(media_type)
-                   << " receiver for track_id=" << sender_info.sender_id
-                   << " and stream_id=" << sender_info.stream_id;
-
-  scoped_refptr<RtpReceiverInterface> receiver;
-  if (media_type == MediaType::AUDIO) {
-    // When the MediaEngine audio channel is destroyed, the RemoteAudioSource
-    // will be notified which will end the AudioRtpReceiver::track().
-    receiver = RemoveAndStopReceiver(sender_info);
-    scoped_refptr<AudioTrackInterface> audio_track =
-        stream->FindAudioTrack(sender_info.sender_id);
-    if (audio_track) {
-      stream->RemoveTrack(audio_track);
-    }
-  } else if (media_type == MediaType::VIDEO) {
-    // Stopping or destroying a VideoRtpReceiver will end the
-    // VideoRtpReceiver::track().
-    receiver = RemoveAndStopReceiver(sender_info);
-    scoped_refptr<VideoTrackInterface> video_track =
-        stream->FindVideoTrack(sender_info.sender_id);
-    if (video_track) {
-      // There's no guarantee the track is still available, e.g. the track may
-      // have been removed from the stream by an application.
-      stream->RemoveTrack(video_track);
-    }
-  } else {
-    RTC_DCHECK_NOTREACHED() << "Invalid media type";
-  }
-  if (receiver) {
-    RTC_DCHECK(!closed_);
-    RunWithObserver([&](auto observer) { observer->OnRemoveTrack(receiver); });
-  }
-}
-
-PLAN_B_ONLY void RtpTransmissionManager::OnLocalSenderAdded(
-    const RtpSenderInfo& sender_info,
-    MediaType media_type) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  RTC_DCHECK(!IsUnifiedPlan());
-  auto sender = FindSenderById(sender_info.sender_id);
-  if (!sender) {
-    RTC_LOG(LS_WARNING) << "An unknown RtpSender with id "
-                        << sender_info.sender_id
-                        << " has been configured in the local description.";
-    return;
-  }
-
-  if (sender->media_type() != media_type) {
-    RTC_LOG(LS_WARNING) << "An RtpSender has been configured in the local"
-                           " description with an unexpected media type.";
-    return;
-  }
-
-  sender->internal()->set_stream_ids({sender_info.stream_id});
-  sender->internal()->SetSsrc(sender_info.first_ssrc);
-}
-
-PLAN_B_ONLY void RtpTransmissionManager::OnLocalSenderRemoved(
-    const RtpSenderInfo& sender_info,
-    MediaType media_type) {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  auto sender = FindSenderById(sender_info.sender_id);
-  if (!sender) {
-    // This is the normal case. I.e., RemoveStream has been called and the
-    // SessionDescriptions has been renegotiated.
-    return;
-  }
-
-  // A sender has been removed from the SessionDescription but it's still
-  // associated with the PeerConnection. This only occurs if the SDP doesn't
-  // match with the calls to CreateSender, AddStream and RemoveStream.
-  if (sender->media_type() != media_type) {
-    RTC_LOG(LS_WARNING) << "An RtpSender has been configured in the local"
-                           " description with an unexpected media type.";
-    return;
-  }
-
-  sender->internal()->SetSsrc(0);
-}
-
-std::vector<RtpSenderInfo>* RtpTransmissionManager::GetRemoteSenderInfos(
-    MediaType media_type) {
-  RTC_DCHECK(media_type == MediaType::AUDIO || media_type == MediaType::VIDEO);
-  return (media_type == MediaType::AUDIO) ? &remote_audio_sender_infos_
-                                          : &remote_video_sender_infos_;
-}
-
-std::vector<RtpSenderInfo>* RtpTransmissionManager::GetLocalSenderInfos(
-    MediaType media_type) {
-  RTC_DCHECK(media_type == MediaType::AUDIO || media_type == MediaType::VIDEO);
-  return (media_type == MediaType::AUDIO) ? &local_audio_sender_infos_
-                                          : &local_video_sender_infos_;
 }
 
 scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>
@@ -646,13 +268,10 @@ RtpTransmissionManager::FindSenderForTrack(
     MediaStreamTrackInterface* track) const {
   RTC_DCHECK_RUN_ON(signaling_thread());
   for (const auto& transceiver : transceivers_.List()) {
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
-    for (auto sender : transceiver->internal()->senders()) {
-      if (sender->track() == track) {
-        return sender;
-      }
+    const auto& sender = transceiver->internal()->sender_proxy();
+    if (sender->track() == track) {
+      return sender;
     }
-    RTC_ALLOW_PLAN_B_DEPRECATION_END()
   }
   return nullptr;
 }
@@ -661,29 +280,9 @@ scoped_refptr<RtpSenderProxyWithInternal<RtpSenderInternal>>
 RtpTransmissionManager::FindSenderById(absl::string_view sender_id) const {
   RTC_DCHECK_RUN_ON(signaling_thread());
   for (const auto& transceiver : transceivers_.List()) {
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN();
-    // Under Unified Plan, senders() always has exactly one entry,
-    // and one can use sender() not senders().
-    // Since this function is used both in Plan B and Unified, this is
-    // left as-is for now.
-    for (auto sender : transceiver->internal()->senders()) {
-      if (sender->id() == sender_id) {
-        return sender;
-      }
-    }
-    RTC_ALLOW_PLAN_B_DEPRECATION_END();
-  }
-  return nullptr;
-}
-
-PLAN_B_ONLY scoped_refptr<RtpReceiverProxyWithInternal<RtpReceiverInternal>>
-RtpTransmissionManager::FindReceiverById(absl::string_view receiver_id) const {
-  RTC_DCHECK_RUN_ON(signaling_thread());
-  for (const auto& transceiver : transceivers_.List()) {
-    for (auto receiver : transceiver->internal()->receivers()) {
-      if (receiver->id() == receiver_id) {
-        return receiver;
-      }
+    const auto& sender = transceiver->internal()->sender_proxy();
+    if (sender->id() == sender_id) {
+      return sender;
     }
   }
   return nullptr;

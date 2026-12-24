@@ -81,10 +81,6 @@ class WebRtcSessionDescriptionFactory {
     session_desc_factory_.set_enable_encrypted_rtp_header_extensions(enable);
   }
 
-  void set_is_unified_plan(bool is_unified_plan) {
-    session_desc_factory_.set_is_unified_plan(is_unified_plan);
-  }
-
   // For testing.
   bool waiting_for_certificate_for_testing() const {
     return certificate_request_state_ == CERTIFICATE_WAITING;

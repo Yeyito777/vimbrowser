@@ -106,13 +106,6 @@ class PeerConnectionSdpMethods {
       PeerConnectionInterface::IceConnectionState new_state) = 0;
   virtual void NoteUsageEvent(UsageEvent event) = 0;
   virtual bool IsClosed() const = 0;
-  // Returns true if the PeerConnection is configured to use Unified Plan
-  // semantics for creating offers/answers and setting local/remote
-  // descriptions. If this is true the RtpTransceiver API will also be available
-  // to the user. If this is false, Plan B semantics are assumed.
-  // TODO(bugs.webrtc.org/8530): Flip the default to be Unified Plan once
-  // sufficient time has passed.
-  virtual bool IsUnifiedPlan() const = 0;
   virtual bool ValidateBundleSettings(
       const SessionDescription* desc,
       const flat_map<std::string, const ContentGroup*>&

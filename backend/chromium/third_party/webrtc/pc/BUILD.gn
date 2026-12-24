@@ -17,7 +17,6 @@
 # - session_description
 # - simulcast_description
 # - sdp_utils
-# - media_stream_observer
 # - video_track_source
 # - libjingle_peerconnection
 #
@@ -383,7 +382,6 @@ rtc_library("media_options") {
     "../p2p:transport_description",
     "../p2p:transport_description_factory",
     "../rtc_base:checks",
-    "../rtc_base/system:plan_b_only",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/strings:string_view",
   ]
@@ -505,7 +503,6 @@ rtc_source_set("peer_connection_proxy") {
     "../api/transport:bandwidth_estimation_settings",
     "../api/transport:bitrate_settings",
     "../rtc_base:threading",
-    "../rtc_base/system:plan_b_only",
   ]
 }
 
@@ -1040,7 +1037,6 @@ rtc_library("rtc_stats_collector") {
     "../rtc_base:threading",
     "../rtc_base:timeutils",
     "../rtc_base/containers:flat_set",
-    "../rtc_base/system:plan_b_only",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
     "//third_party/abseil-cpp/absl/strings",
     "//third_party/abseil-cpp/absl/strings:string_view",
@@ -1101,7 +1097,6 @@ rtc_library("sdp_offer_answer") {
     ":media_options",
     ":media_session",
     ":media_stream",
-    ":media_stream_observer",
     ":media_stream_proxy",
     ":peer_connection_internal",
     ":peer_connection_message_handler",
@@ -1172,7 +1167,6 @@ rtc_library("sdp_offer_answer") {
     "../rtc_base:weak_ptr",
     "../rtc_base/containers:flat_map",
     "../rtc_base/containers:flat_set",
-    "../rtc_base/system:plan_b_only",
     "../system_wrappers:metrics",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
@@ -1317,7 +1311,6 @@ rtc_library("peer_connection") {
     "../rtc_base:unique_id_generator",
     "../rtc_base:weak_ptr",
     "../rtc_base/containers:flat_map",
-    "../rtc_base/system:plan_b_only",
     "../system_wrappers:metrics",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
@@ -1456,17 +1449,6 @@ rtc_library("ice_server_parsing") {
   ]
 }
 
-rtc_library("media_stream_observer") {
-  sources = [
-    "media_stream_observer.cc",
-    "media_stream_observer.h",
-  ]
-  deps = [
-    "../api:media_stream_interface",
-    "../api:scoped_refptr",
-    "//third_party/abseil-cpp/absl/algorithm:container",
-  ]
-}
 rtc_library("peer_connection_factory") {
   # TODO(bugs.webrtc.org/13661): Reduce visibility if possible
   visibility = [ "*" ]  # Known to be used externally
@@ -1612,7 +1594,6 @@ rtc_library("rtp_transceiver") {
     "../rtc_base:logging",
     "../rtc_base:macromagic",
     "../rtc_base:threading",
-    "../rtc_base/system:plan_b_only",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/base:nullability",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
@@ -1664,7 +1645,6 @@ rtc_library("rtp_transmission_manager") {
     "../rtc_base:threading",
     "../rtc_base:unique_id_generator",
     "../rtc_base:weak_ptr",
-    "../rtc_base/system:plan_b_only",
     "//third_party/abseil-cpp/absl/algorithm:container",
     "//third_party/abseil-cpp/absl/functional:any_invocable",
     "//third_party/abseil-cpp/absl/strings:string_view",
@@ -2208,7 +2188,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base/containers:flat_set",
       "../rtc_base/network:received_packet",
       "../rtc_base/network:sent_packet",
-      "../rtc_base/system:plan_b_only",
       "../system_wrappers:metrics",
       "../test:create_test_environment",
       "../test:create_test_field_trials",
@@ -2605,7 +2584,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:weak_ptr",
       "../rtc_base/containers:flat_map",
       "../rtc_base/synchronization:mutex",
-      "../rtc_base/system:plan_b_only",
       "../system_wrappers",
       "../system_wrappers:metrics",
       "../test:audio_codec_mocks",
@@ -2725,7 +2703,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:ssl_adapter",
       "../rtc_base:task_queue_for_test",
       "../rtc_base:threading",
-      "../rtc_base/system:plan_b_only",
       "../system_wrappers",
       "../system_wrappers:metrics",
       "../test:create_test_environment",
@@ -2911,7 +2888,6 @@ if (rtc_include_tests && !build_with_chromium) {
       "../rtc_base:weak_ptr",
       "../rtc_base/containers:flat_map",
       "../rtc_base/synchronization:mutex",
-      "../rtc_base/system:plan_b_only",
       "../rtc_base/task_utils:repeating_task",
       "../system_wrappers",
       "../test:frame_generator_capturer",

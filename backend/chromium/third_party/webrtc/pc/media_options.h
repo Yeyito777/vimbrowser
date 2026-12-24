@@ -25,7 +25,6 @@
 #include "p2p/base/transport_description.h"
 #include "p2p/base/transport_description_factory.h"
 #include "pc/simulcast_description.h"
-#include "rtc_base/system/plan_b_only.h"
 
 namespace webrtc {
 
@@ -52,16 +51,6 @@ struct MediaDescriptionOptions {
                           bool stopped)
       : type(type), mid(mid), direction(direction), stopped(stopped) {}
 
-  // TODO(deadbeef): When we don't support Plan B, there will only be one
-  // sender per media description and this can be simplified.
-  PLAN_B_ONLY void AddAudioSender(const std::string& track_id,
-                                  const std::vector<std::string>& stream_ids);
-  PLAN_B_ONLY void AddVideoSender(const std::string& track_id,
-                                  const std::vector<std::string>& stream_ids,
-                                  const std::vector<RidDescription>& rids,
-                                  const SimulcastLayerList& simulcast_layers,
-                                  int num_sim_layers);
-
   MediaType type;
   std::string mid;
   RtpTransceiverDirection direction;
@@ -75,14 +64,6 @@ struct MediaDescriptionOptions {
   // Codecs to include in a generated offer or answer.
   // If this is used, session-level codec lists MUST be ignored.
   std::vector<Codec> codecs_to_include;
-
- private:
-  // Doesn't DCHECK on `type`.
-  PLAN_B_ONLY void AddSenderInternal(const std::string& track_id,
-                                     const std::vector<std::string>& stream_ids,
-                                     const std::vector<RidDescription>& rids,
-                                     const SimulcastLayerList& simulcast_layers,
-                                     int num_sim_layers);
 };
 
 // Provides a mechanism for describing how m= sections should be generated.
@@ -118,6 +99,5 @@ struct MediaSessionOptions {
 };
 
 }  //  namespace webrtc
-
 
 #endif  // PC_MEDIA_OPTIONS_H_

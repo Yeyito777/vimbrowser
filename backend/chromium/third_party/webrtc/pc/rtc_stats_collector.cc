@@ -74,7 +74,6 @@
 #include "rtc_base/ssl_certificate.h"
 #include "rtc_base/ssl_stream_adapter.h"
 #include "rtc_base/strings/string_builder.h"
-#include "rtc_base/system/plan_b_only.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/time_utils.h"
 #include "rtc_base/trace_event.h"
@@ -1193,7 +1192,6 @@ RTCStatsCollector::RTCStatsCollector(PeerConnectionInternal* pc,
                                      const Environment& env,
                                      int64_t cache_lifetime_us)
     : pc_(pc),
-      is_unified_plan_(pc->IsUnifiedPlan()),
       env_(env),
       stats_timestamp_with_environment_clock_(
           pc->GetConfiguration().stats_timestamp_with_environment_clock()),
@@ -1698,9 +1696,8 @@ void RTCStatsCollector::ProduceMediaSourceStats_s(
     const TrackMediaInfoMap& track_media_info_map =
         *transceiver_stats_info.track_media_info_map;
 
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
-    for (const auto& sender : refs.transceiver->senders()) {
-      RTC_ALLOW_PLAN_B_DEPRECATION_END()
+    {
+      const auto& sender = refs.transceiver->sender_proxy();
       const auto& sender_internal = sender->internal();
       const auto& track = sender_internal->track();
       if (!track)
@@ -1855,7 +1852,7 @@ void RTCStatsCollector::ProduceAudioRTPStreamStats_s(
     }
     // Check both packets received and samples received to handle the Insertable
     // Streams use case of receiving media without receiving packets.
-    if (is_unified_plan_ && voice_receiver_info.packets_received == 0 &&
+    if (voice_receiver_info.packets_received == 0 &&
         voice_receiver_info.total_samples_received == 0) {
       // The SSRC is known despite not receiving any packets. This happens if
       // SSRC is signalled in the SDP which we should not rely on for getStats.
@@ -1909,7 +1906,7 @@ void RTCStatsCollector::ProduceAudioRTPStreamStats_s(
     if (!voice_sender_info.connected()) {
       continue;  // The SSRC is not known yet.
     }
-    if (is_unified_plan_ && !stats.current_direction.has_value()) {
+    if (!stats.current_direction.has_value()) {
       continue;  // The SSRC is known but the O/A has not completed.
     }
     auto outbound_audio = CreateOutboundRTPStreamStatsFromVoiceSenderInfo(
@@ -1972,7 +1969,7 @@ void RTCStatsCollector::ProduceVideoRTPStreamStats_s(
     }
     // Check both packets received and frames received to handle the Insertable
     // Streams use case of receiving media without receiving packets.
-    if (is_unified_plan_ && video_receiver_info.packets_received == 0 &&
+    if (video_receiver_info.packets_received == 0 &&
         video_receiver_info.frames_received == 0) {
       // The SSRC is known despite not receiving any packets. This happens if
       // SSRC is signalled in the SDP which we should not rely on for getStats.
@@ -2018,7 +2015,7 @@ void RTCStatsCollector::ProduceVideoRTPStreamStats_s(
     if (!video_sender_info.connected()) {
       continue;  // The SSRC is not known yet.
     }
-    if (is_unified_plan_ && !stats.current_direction.has_value()) {
+    if (!stats.current_direction.has_value()) {
       continue;  // The SSRC is known but the O/A has not completed.
     }
     auto outbound_video = CreateOutboundRTPStreamStatsFromVideoSenderInfo(
@@ -2243,22 +2240,18 @@ RTCStatsCollector::PrepareTransceiverStatsInfosAndCallStats_s_w() {
     TransceiverReferences refs{.transceiver =
                                    scoped_refptr<RtpTransceiver>(transceiver)};
 
-    RTC_ALLOW_PLAN_B_DEPRECATION_BEGIN()
-    for (const auto& sender : transceiver->senders()) {
-      stats.sender_infos.push_back(
-          {.ssrc = sender->ssrc(),
-           .attachment_id = sender->internal()->AttachmentId(),
-           .media_type = sender->media_type()});
-    }
-    for (const auto& receiver : transceiver->receivers()) {
-      stats.receiver_infos.push_back(
-          {.track_id = receiver->track() ? receiver->track()->id() : "",
-           .attachment_id = receiver->internal()->AttachmentId(),
-           .media_type = receiver->media_type()});
-      refs.receivers.push_back(
-          scoped_refptr<RtpReceiverInternal>(receiver->internal()));
-    }
-    RTC_ALLOW_PLAN_B_DEPRECATION_END()
+    const auto& sender = transceiver->sender_proxy();
+    stats.sender_infos.push_back(
+        {.ssrc = sender->ssrc(),
+         .attachment_id = sender->internal()->AttachmentId(),
+         .media_type = sender->media_type()});
+    const auto& receiver = transceiver->receiver_proxy();
+    stats.receiver_infos.push_back(
+        {.track_id = receiver->track() ? receiver->track()->id() : "",
+         .attachment_id = receiver->internal()->AttachmentId(),
+         .media_type = receiver->media_type()});
+    refs.receivers.push_back(
+        scoped_refptr<RtpReceiverInternal>(receiver->internal()));
     stats.has_receivers = !refs.receivers.empty();
 
     if (stats.has_channel) {

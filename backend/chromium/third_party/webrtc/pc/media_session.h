@@ -52,15 +52,8 @@ class MediaSessionDescriptionFactory {
                                  const TransportDescriptionFactory* factory,
                                  CodecLookupHelper* codec_lookup_helper);
 
-  RtpHeaderExtensions filtered_rtp_header_extensions(
-      RtpHeaderExtensions extensions) const;
-
   void set_enable_encrypted_rtp_header_extensions(bool enable) {
     enable_encrypted_rtp_header_extensions_ = enable;
-  }
-
-  void set_is_unified_plan(bool is_unified_plan) {
-    is_unified_plan_ = is_unified_plan;
   }
 
   RTCErrorOr<std::unique_ptr<SessionDescription>> CreateOfferOrError(
@@ -168,7 +161,6 @@ class MediaSessionDescriptionFactory {
     return ssrc_generator_.get();
   }
 
-  bool is_unified_plan_ = false;
   // This object may or may not be owned by this class.
   AlwaysValidPointer<UniqueRandomIdGenerator> const ssrc_generator_;
   bool enable_encrypted_rtp_header_extensions_ = true;
@@ -184,40 +176,23 @@ bool IsDataContent(const ContentInfo* content);
 bool IsUnsupportedContent(const ContentInfo* content);
 const ContentInfo* GetFirstMediaContent(const ContentInfos& contents,
                                         webrtc::MediaType media_type);
-const ContentInfo* GetFirstAudioContent(const ContentInfos& contents);
-const ContentInfo* GetFirstVideoContent(const ContentInfos& contents);
 const ContentInfo* GetFirstDataContent(const ContentInfos& contents);
 const ContentInfo* GetFirstMediaContent(const SessionDescription* sdesc,
                                         webrtc::MediaType media_type);
-const ContentInfo* GetFirstAudioContent(const SessionDescription* sdesc);
-const ContentInfo* GetFirstVideoContent(const SessionDescription* sdesc);
 const ContentInfo* GetFirstDataContent(const SessionDescription* sdesc);
-const AudioContentDescription* GetFirstAudioContentDescription(
-    const SessionDescription* sdesc);
-const VideoContentDescription* GetFirstVideoContentDescription(
-    const SessionDescription* sdesc);
 const SctpDataContentDescription* GetFirstSctpDataContentDescription(
     const SessionDescription* sdesc);
 // Non-const versions of the above functions.
 // Useful when modifying an existing description.
 ContentInfo* GetFirstMediaContent(ContentInfos* contents,
                                   webrtc::MediaType media_type);
-ContentInfo* GetFirstAudioContent(ContentInfos* contents);
-ContentInfo* GetFirstVideoContent(ContentInfos* contents);
 ContentInfo* GetFirstDataContent(ContentInfos* contents);
 ContentInfo* GetFirstMediaContent(SessionDescription* sdesc,
                                   webrtc::MediaType media_type);
-ContentInfo* GetFirstAudioContent(SessionDescription* sdesc);
-ContentInfo* GetFirstVideoContent(SessionDescription* sdesc);
 ContentInfo* GetFirstDataContent(SessionDescription* sdesc);
-AudioContentDescription* GetFirstAudioContentDescription(
-    SessionDescription* sdesc);
-VideoContentDescription* GetFirstVideoContentDescription(
-    SessionDescription* sdesc);
 SctpDataContentDescription* GetFirstSctpDataContentDescription(
     SessionDescription* sdesc);
 
 }  //  namespace webrtc
-
 
 #endif  // PC_MEDIA_SESSION_H_
