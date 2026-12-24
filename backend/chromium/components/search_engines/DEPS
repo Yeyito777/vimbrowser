@@ -1,8 +1,0 @@
-include_rules = [
-  "+components/google/core",
-  "+components/omnibox/common",
-  "+components/policy",
-  "+components/pref_registry",
-  "+components/prefs",
-  "+components/strings/grit/components_strings.h",
-]
