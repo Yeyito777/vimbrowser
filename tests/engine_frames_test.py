@@ -33,6 +33,12 @@ class Page(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path).path
         port = self.server.server_port
+        if path == "/to-program":
+            self.send_response(302)
+            self.send_header("Location", "mailto:nobody@example.invalid")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         # Use two sites, with a same-site and a cross-site frame on one page.
         fixtures = ""
         if path == "/home":

@@ -4,6 +4,7 @@
 import argparse
 from contextlib import contextmanager
 import json
+import time
 import urllib.request
 
 from Xlib import X, display
@@ -144,6 +145,26 @@ def run(binary):
             until(lambda: b.js(source, "document.visibilityState === 'visible'"),
                   "foreground after noopener close")
 
+            # A tab opened for another program's link does not stay behind empty.
+            tabs = [t["id"] for t in b.json("tabs")["tabs"]]
+            for url in ("mailto:nobody@example.invalid", "/to-program"):
+                for how in ("window.child = window.open(url, '_blank')",
+                            "Object.assign(document.createElement('a'),"
+                            " {href: url, target: '_blank'}).click()"):
+                    assert b.js(source, f"""window.child = null; window.clicked = false;
+                        document.getElementById('popup').onclick = e => {{
+                          if (!e.isTrusted) return;
+                          const url = {json.dumps(url)}; {how}; clicked = true;
+                        }}; true""")
+                    click_button(b, source, tree)
+                    until(lambda: b.js(source, "clicked && (!child || child.closed)"), how)
+                    # The link's tab has no handle to watch. Leave it time to show up.
+                    time.sleep(0.5)
+                    until(lambda: [t["id"] for t in b.json("tabs")["tabs"]] == tabs,
+                          f"no tab left by {how} of {url}")
+                    assert b.json("tabs")["active_tabid"] == source
+                    assert b.js(source, "document.title") == "test /source"
+
             # Document PiP is a separate native surface, never a tab.
             assert b.js(source, """document.getElementById('popup').onclick = async e => {
                   if (!e.isTrusted) return;
@@ -215,7 +236,7 @@ def run(binary):
             b.browser_cdp("Target.closeTarget", targetId=target["targetId"])
             until(lambda: len(b.json("tabs")["tabs"]) == 2, "CDP close")
             assert windows() == initial
-            print("PASS blocked, named, isolated, reused, noopener, PiP and CDP popups, fullscreen, page dialogs")
+            print("PASS blocked, named, isolated, reused, noopener, mailto, PiP and CDP popups, fullscreen, page dialogs")
 
 
 if __name__ == "__main__":

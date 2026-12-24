@@ -69,6 +69,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             "/gate-hop": self.server.tracker + "/after-redirect",
             "/gate-keep": "/kept",
             "/hop": "/headers?hopped",
+            "/to-program": "mailto:nobody@example.invalid",
             "/frame-hop": f"http://localhost:{self.server.server_port}/frame-hop-2",
             "/frame-hop-2": "/headers?framed",
             "/frame-return": f"http://localhost:{self.server.server_port}/frame-return-2",
@@ -515,6 +516,9 @@ def verify_unloadable(b, tab, root, net):
     typed = until(lambda: b.json("tabs")["active_tabid"] not in (tab, None) and
                   b.json("tabs")["active_tabid"], "typed address")
     until(lambda: "vb-unknown" in b.js(typed, "document.body.innerText"), "error page")
+    b.ipc("tab-close", typed)
+    typed = b.json("open-background-tab", root + "/to-program")["tabs"][-1]["id"]
+    until(lambda: "mailto" in b.js(typed, "document.body.innerText"), "error page")
     b.ipc("tab-close", typed)
     b.json("tab-focus", tab)
     net("capture", "on", root + "/echo")

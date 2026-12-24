@@ -470,13 +470,20 @@ bool ChromeContentBrowserClientCef::HandleExternalProtocol(
       web_contents_getter, frame_tree_node_id, request);
 
   // Like Chrome, leave a page alone that sends itself or its frame to another
-  // program's link. An address the user typed, and a new tab that has nothing
-  // to go back to, show what went wrong.
+  // program's link, and close a tab that a page opened just for the link. An
+  // address the user typed, and a new tab the user opened, show what went wrong.
   content::WebContents* web_contents = web_contents_getter.Run();
-  const bool stays =
-      initiating_origin && web_contents &&
-      !(is_primary_main_frame &&
-        web_contents->GetController().IsInitialNavigation());
+  bool stays = initiating_origin && web_contents;
+  if (stays && is_primary_main_frame &&
+      web_contents->GetController().IsInitialNavigation()) {
+    auto browser = CefBrowserHostBase::GetBrowserForContents(web_contents);
+    stays = browser && browser->browser_info()->is_popup();
+    if (stays) {
+      // Later: the caller is a part of the tab.
+      CEF_POST_TASK(CEF_UIT, base::BindOnce(&content::WebContents::Close,
+                                            web_contents->GetWeakPtr()));
+    }
+  }
 
   net_service::ProxyURLLoaderFactory::CreateProxyForWebContents(
       web_contents_getter, std::move(receiver), std::move(request_handler),
