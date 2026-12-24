@@ -103,7 +103,7 @@ def main():
         stopped_pid = None
         try:
             run('xenv', 'start', name)
-            cmd = f'cd {shlex.quote(str(binary.parent))}; exec env VIMBROWSER_CONTROL_TRACE=1 {shlex.quote(str(binary))} --no-sandbox --profile-dir={shlex.quote(profile)} {url}/owner > {shlex.quote(str(artifacts / "browser.log"))} 2>&1'
+            cmd = f'cd {shlex.quote(str(binary.parent))}; exec env VIMBROWSER_CONTROL_TRACE=1 {shlex.quote(str(binary))} --profile-dir={shlex.quote(profile)} {url}/owner > {shlex.quote(str(artifacts / "browser.log"))} 2>&1'
             run('xenv', 'launch', '-e', name, '--workspace-index', '0', '--', 'bash', '-c', cmd)
             eventually(lambda: Path(profile, 'ipc.sock.health').exists())
             owner = data('tabs', '--json')['active_tabid']

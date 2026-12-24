@@ -113,7 +113,7 @@ def main():
         try:
             run('xenv', 'start', name)
             cmd = (f'cd {shlex.quote(str(binary.parent))}; exec {shlex.quote(str(binary))} '
-                   f'--profile-dir={shlex.quote(profile)} --no-sandbox {url}/user '
+                   f'--profile-dir={shlex.quote(profile)} {url}/user '
                    f'> {shlex.quote(str(artifacts / "browser.log"))} 2>&1')
             run('xenv', 'launch', '-e', name, '--workspace-index', '0', '--', 'bash', '-c', cmd)
             eventually(lambda: Path(profile, 'ipc.sock').exists())
