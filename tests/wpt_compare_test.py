@@ -90,6 +90,7 @@ def check_report(crash):
 
 def check_addresses():
     assert wpt.address("/a/b.html?c") == "http://web-platform.test:8000/a/b.html?c"
+    assert wpt.address("about:blank") == "about:blank"
     assert wpt.address("/a/b.https.any.html").startswith("https://web-platform.test:8443/")
     assert wpt.address("/a/b.any.serviceworker.html").startswith("https://")
     assert wpt.address("/a/b.www.sub.window.html").startswith("http://www.web-platform.test")

@@ -235,6 +235,8 @@ def chunks(tests):
 
 
 def address(test_id):
+    if test_id.lstrip("/").startswith("about:"):  # Some references are about:blank.
+        return test_id.lstrip("/")
     name = test_id.split("?")[0].split("#")[0].rsplit("/", 1)[1]
     flags = set(name.split(".")[1:-1])
     if "h2" in flags:
@@ -1160,15 +1162,18 @@ class Workers:
                 connection.send(waiting.popleft())
                 busy.add(connection)
             for connection in multiprocessing.connection.wait(busy, 5) if busy else ():
+                busy.remove(connection)
+                done += 1
                 try:
                     problem = connection.recv()
+                    idle.append(connection)
                 except EOFError:
-                    problem = f"worker died: exit code {self.processes[connection].exitcode}"
-                if problem:
-                    raise RuntimeError(problem)
-                busy.remove(connection)
-                idle.append(connection)
-                done += 1
+                    process = self.processes.pop(connection)
+                    problem = f"worker died: exit code {process.exitcode}"
+                    if not self.processes:
+                        raise RuntimeError(problem) from None
+                if problem:  # It stays unfinished, for the next time this is run.
+                    print(f"one of the {what} failed:\n{problem}", flush=True)
             if time.monotonic() - shown > 15 or not (waiting or busy):
                 shown = time.monotonic()
                 print(f"{shown - started:5.0f} s  {done}/{len(jobs)} {what}", flush=True)
