@@ -193,8 +193,6 @@ const char* RequestTypeToString(blink::MediaStreamRequestType type) {
       return "MEDIA_DEVICE_UPDATE";
     case blink::MEDIA_GENERATE_STREAM:
       return "MEDIA_GENERATE_STREAM";
-    case blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY:
-      return "MEDIA_OPEN_DEVICE_PEPPER_ONLY";
     default:
       NOTREACHED();
   }
@@ -261,19 +259,6 @@ std::string GetGenerateStreamsLogString(
       "{requester_id=%d}, {page_request_id=%d})",
       render_frame_host_id.child_id.value(),
       render_frame_host_id.frame_routing_id, requester_id, page_request_id);
-}
-
-std::string GetOpenDeviceLogString(GlobalRenderFrameHostId render_frame_host_id,
-                                   int requester_id,
-                                   int page_request_id,
-                                   const std::string& device_id,
-                                   MediaStreamType type) {
-  return base::StringPrintf(
-      "OpenDevice({render_process_id=%d}, {render_frame_id=%d}, "
-      "{requester_id=%d}, {page_request_id=%d}, {device_id=%s}, {type=%s})",
-      render_frame_host_id.child_id.value(),
-      render_frame_host_id.frame_routing_id, requester_id, page_request_id,
-      device_id.c_str(), StreamTypeToString(type));
 }
 
 std::string GetStopStreamDeviceLogString(
@@ -712,18 +697,12 @@ class MediaStreamManager::DeviceRequest {
         blink::mojom::WindowAudioPreference::kExclude;
   }
 
-  // TODO(crbug.com/40247147): Remove this method from DeviceRequest when
-  // GenerateStreamRequest::FinalizeRequest has been implemented (this should be
-  // an internal callback in that subclass).
+  // TODO(crbug.com/40247147): Remove this method from DeviceRequest. It should
+  // be an internal callback of GenerateStreamsRequest.
   virtual void PanTiltZoomPermissionChecked(const std::string& label,
                                             bool pan_tilt_zoom_allowed) {
     NOTREACHED();
   }
-
-  // TODO(crbug.com/40247147): Combine FinalizeRequest and
-  // FinalizeMediaAccessRequest, implement it for the remaining subclasses and
-  // make it into on pure virtual function.
-  virtual void FinalizeRequest(const std::string& label) { NOTREACHED(); }
 
   virtual void FinalizeMediaAccessRequest(
       const std::string& label,
@@ -1235,71 +1214,6 @@ class MediaStreamManager::GenerateStreamsRequest
   base::WeakPtrFactory<DeviceRequest> weak_factory_{this};
 };
 
-class MediaStreamManager::OpenDeviceRequest
-    : public MediaStreamManager::DeviceRequest {
- public:
-  OpenDeviceRequest(GlobalRenderFrameHostId requesting_render_frame_host_id,
-                    int requester_id,
-                    int page_request_id,
-                    const StreamControls& controls,
-                    MediaDeviceSaltAndOrigin salt_and_origin,
-                    DeviceStoppedCallback device_stopped_callback,
-                    OpenDeviceCallback open_device_callback)
-      : DeviceRequest(requesting_render_frame_host_id,
-                      requester_id,
-                      page_request_id,
-                      /*user gesture=*/false,
-                      // For pepper, we default to searching for a device always
-                      // based on device ID, independently of whether the
-                      // request is for an audio or a video device.
-                      StreamSelectionInfo::NewSearchOnlyByDeviceId({}),
-                      blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY,
-                      controls,
-                      std::move(salt_and_origin),
-                      std::move(device_stopped_callback)),
-        open_device_callback_(std::move(open_device_callback)) {
-    DCHECK(open_device_callback_);
-  }
-
-  ~OpenDeviceRequest() override {
-    DCHECK_CURRENTLY_ON(BrowserThread::IO);
-    if (open_device_callback_) {
-      std::move(open_device_callback_)
-          .Run(/*success=*/false, std::string(), MediaStreamDevice());
-    }
-  }
-
-  void FinalizeRequest(const std::string& label) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::IO);
-    DCHECK(open_device_callback_);
-    SendLogMessage(base::StringPrintf(
-        "FinalizeOpenDevice({label=%s}, {requester_id="
-        "%d}, {request_type=%s})",
-        label.c_str(), requester_id, RequestTypeToString(request_type())));
-    std::move(open_device_callback_)
-        .Run(/*success=*/true, label,
-             blink::ToMediaStreamDevicesList(stream_devices_set).front());
-  }
-
-  void FinalizeRequestFailed(MediaStreamRequestResult result) override {
-    DCHECK_CURRENTLY_ON(BrowserThread::IO);
-    DCHECK(open_device_callback_);
-    std::move(open_device_callback_)
-        .Run(/*success=*/false, /*label=*/std::string(), MediaStreamDevice());
-  }
-
- private:
-  base::WeakPtr<DeviceRequest> GetWeakPtr() override {
-    return weak_factory_.GetWeakPtr();
-  }
-
-  // This callback is only used by pepper and tries to open the device
-  // identified by device_id. If it is opened successfully, it returns this
-  // device. Otherwise, returns an empty device.
-  OpenDeviceCallback open_device_callback_;
-  base::WeakPtrFactory<DeviceRequest> weak_factory_{this};
-};
-
 // static
 void MediaStreamManager::SendMessageToNativeLog(const std::string& message) {
   VLOG(1) << message;
@@ -1743,46 +1657,6 @@ void MediaStreamManager::CloseDevice(MediaStreamType type,
       }
     }
   }
-}
-
-void MediaStreamManager::OpenDevice(
-    GlobalRenderFrameHostId render_frame_host_id,
-    int requester_id,
-    int page_request_id,
-    const std::string& device_id,
-    MediaStreamType type,
-    MediaDeviceSaltAndOrigin salt_and_origin,
-    OpenDeviceCallback open_device_callback,
-    DeviceStoppedCallback device_stopped_callback) {
-  DCHECK_CURRENTLY_ON(BrowserThread::IO);
-  DCHECK(type == MediaStreamType::DEVICE_AUDIO_CAPTURE ||
-         type == MediaStreamType::DEVICE_VIDEO_CAPTURE);
-  SendLogMessage(GetOpenDeviceLogString(render_frame_host_id, requester_id,
-                                        page_request_id, device_id, type));
-  StreamControls controls;
-  if (blink::IsAudioInputMediaType(type)) {
-    controls.audio.stream_type = type;
-    controls.audio.device_ids.push_back(device_id);
-  } else if (blink::IsVideoInputMediaType(type)) {
-    controls.video.stream_type = type;
-    controls.video.device_ids.push_back(device_id);
-  } else {
-    NOTREACHED();
-  }
-  auto request = std::make_unique<OpenDeviceRequest>(
-      render_frame_host_id, requester_id, page_request_id, controls,
-      std::move(salt_and_origin), std::move(device_stopped_callback),
-      std::move(open_device_callback));
-  const std::string& label = AddRequest(std::move(request))->first;
-
-  // Post a task and handle the request asynchronously. The reason is that the
-  // requester won't have a label for the request until this function returns
-  // and thus can not handle a response. Using base::Unretained is safe since
-  // MediaStreamManager is deleted on the UI thread, after the IO thread has
-  // been stopped.
-  GetIOThreadTaskRunner({})->PostTask(
-      FROM_HERE, base::BindOnce(&MediaStreamManager::SetUpRequest,
-                                base::Unretained(this), label));
 }
 
 void MediaStreamManager::EnsureDeviceMonitorStarted() {
@@ -2717,8 +2591,7 @@ void MediaStreamManager::FinalizeRequestFailed(
 
   switch (request->request_type()) {
     case blink::MEDIA_DEVICE_ACCESS:
-    case blink::MEDIA_GENERATE_STREAM:
-    case blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY: {
+    case blink::MEDIA_GENERATE_STREAM: {
       request->FinalizeRequestFailed(result);
       break;
     }
@@ -2925,10 +2798,6 @@ void MediaStreamManager::HandleRequestDone(const std::string& label,
   DCHECK(RequestDone(*request));
 
   switch (request->request_type()) {
-    case blink::MEDIA_OPEN_DEVICE_PEPPER_ONLY:
-      request->FinalizeRequest(label);
-      OnStreamStarted(label);
-      break;
     case blink::MEDIA_GENERATE_STREAM: {
       FinalizeGenerateStreams(label, request);
       OnStreamStarted(label);

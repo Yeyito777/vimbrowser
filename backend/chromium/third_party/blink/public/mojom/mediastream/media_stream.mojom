@@ -327,13 +327,6 @@ interface MediaStreamDispatcherHost {
   StopStreamDevice(
       string device_id, mojo_base.mojom.UnguessableToken? session_id);
 
-  // Opens a device identified by `device_id`.
-  OpenDevice(int32 request_id, string device_id, MediaStreamType type)
-      => (bool success, string label, MediaStreamDevice device);
-
-  // Cancels an open request identified by `label`.
-  CloseDevice(string label);
-
   // Tells the browser process if the video capture is secure (i.e., all
   // connected video sinks meet the requirement of output protection.).
   // Note: the browser process only trusts the `is_secure` value in this Mojo

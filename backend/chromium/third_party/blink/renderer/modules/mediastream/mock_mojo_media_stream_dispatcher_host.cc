@@ -105,19 +105,6 @@ void MockMojoMediaStreamDispatcherHost::StopStreamDevice(
   }
 }
 
-void MockMojoMediaStreamDispatcherHost::OpenDevice(
-    int32_t request_id,
-    const String& device_id,
-    mojom::blink::MediaStreamType type,
-    OpenDeviceCallback callback) {
-  MediaStreamDevice device;
-  device.id = device_id.Utf8();
-  device.type = type;
-  device.set_session_id(session_id_);
-  std::move(callback).Run(true /* success */,
-                          "dummy" + String::Number(request_id), device);
-}
-
 std::string MockMojoMediaStreamDispatcherHost::MaybeAppendSessionId(
     std::string device_id) {
   if (!append_session_id_to_device_ids_) {
