@@ -80,16 +80,6 @@ class GPU_GLES2_EXPORT SharedContextState
   using ContextLostCallback =
       base::OnceCallback<void(bool, error::ContextLostReason)>;
 
-  // This interface is used by the embedder to set custom GrContextOptions which
-  // are passed to Skia.
-  class GrContextOptionsProvider {
-   public:
-    ~GrContextOptionsProvider() = default;
-    // The passed GrContextOptions will have the default fields set. The
-    // embedder may modify the options as needed.
-    virtual void SetCustomGrContextOptions(GrContextOptions& options) const = 0;
-  };
-
   // TODO(vikassoni): Refactor code to have seperate constructor for GL and
   // Vulkan and not initialize/use GL related info for vulkan and vice-versa.
   SharedContextState(
@@ -99,9 +89,7 @@ class GPU_GLES2_EXPORT SharedContextState
       ContextLostCallback context_lost_callback,
       GrContextType gr_context_type,
       viz::VulkanContextProvider* vulkan_context_provider = nullptr,
-      DawnContextProvider* dawn_context_provider = nullptr,
-      const gpu::SharedContextState::GrContextOptionsProvider*
-          gr_context_options_provider = nullptr);
+      DawnContextProvider* dawn_context_provider = nullptr);
 
   SharedContextState(const SharedContextState&) = delete;
   SharedContextState& operator=(const SharedContextState&) = delete;
@@ -313,8 +301,6 @@ class GPU_GLES2_EXPORT SharedContextState
   gpu::MemoryTypeTracker memory_type_tracker_;
   const raw_ptr<viz::VulkanContextProvider> vk_context_provider_ = nullptr;
   const raw_ptr<DawnContextProvider> dawn_context_provider_ = nullptr;
-  raw_ptr<const GrContextOptionsProvider> gr_context_options_provider_ =
-      nullptr;
   raw_ptr<GrDirectContext> gr_context_ = nullptr;
 #if BUILDFLAG(SKIA_USE_DAWN)
   std::unique_ptr<skgpu::graphite::Recorder> gpu_main_graphite_recorder_;

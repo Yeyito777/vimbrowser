@@ -201,8 +201,6 @@ CommandBufferProxyImpl::CommandBufferProxyImpl(
 }
 
 CommandBufferProxyImpl::~CommandBufferProxyImpl() {
-  for (auto& observer : deletion_observers_)
-    observer.OnWillDeleteImpl();
   ShutdownClientMessageFilter();
   DisconnectChannel();
   CancelAllQueries();

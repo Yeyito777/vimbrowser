@@ -374,9 +374,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   std::unique_ptr<base::WaitableEvent> owned_shutdown_event_;
   raw_ptr<base::WaitableEvent> shutdown_event_ = nullptr;
 
-  raw_ptr<const gpu::SharedContextState::GrContextOptionsProvider>
-      gr_context_options_provider_ = nullptr;
-
   base::AtomicFlag is_exiting_;
 
   base::TimeTicks start_time_;
