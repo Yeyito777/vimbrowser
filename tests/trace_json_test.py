@@ -18,7 +18,8 @@ Allowed to differ:
   become the same new number throughout a trace;
 - the statistics in the metadata: only those that are not zero are written, and
   not those about trace_processor itself or about packets we never record.
-  Errors in the arguments of an event that has no place in the JSON don't count.
+  Errors in the arguments or the track of an event that has no place in the JSON
+  don't count.
 """
 import argparse
 import base64
@@ -44,6 +45,8 @@ IGNORED_STATS = {"guess_trace_type_duration_ns", "parse_trace_duration_ns",
                  "config_write_into_file_discard", "interned_data_tokenizer_errors"}
 IGNORED_KINDS = ("stackprofile_", "legacy_v8_cpu_profile_")
 MERGED_KINDS = ("clock_sync_failure", "track_event_")
+# Not counted for an event that has no place in the JSON.
+FEWER_KINDS = ("track_event_", "track_hierarchy_missing_uuid")
 
 PAGE = """<!doctype html><meta charset=utf-8><title>Trace</title>
 <style>.a{animation:m 1s infinite alternate}@keyframes m{to{transform:translateX(200px)}}
@@ -396,7 +399,7 @@ def compare(name, old, new):
     stats, new_stats = summed(stats), summed(new_stats)
     different = {k: (stats[k], new_stats[k]) for k in stats.keys() | new_stats.keys()
                  if stats[k] != new_stats[k]
-                 and not (k == "track_event_" and new_stats[k] < stats[k])}
+                 and not (k in FEWER_KINDS and new_stats[k] < stats[k])}
     assert not different, (name, different)
     return Counter(e["ph"] for e in events)
 
