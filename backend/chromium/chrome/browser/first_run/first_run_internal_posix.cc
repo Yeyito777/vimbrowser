@@ -9,10 +9,6 @@ namespace internal {
 
 void ForceFirstRunDialogShownForTesting(bool shown) {}
 
-void DoPostImportPlatformSpecificTasks() {
-  // vimbrowser: no first-run dialog.
-}
-
 bool ShowPostInstallEULAIfNeeded(installer::InitialPreferences* install_prefs) {
   // The EULA is only handled on Windows and Linux.
   return true;

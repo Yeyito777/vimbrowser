@@ -4,7 +4,6 @@
 
 import("//build/config/sysroot.gni")
 import("//chrome/common/features.gni")
-import("//crypto/features.gni")
 import("//pdf/features.gni")
 import("//printing/buildflags/buildflags.gni")
 import("//services/screen_ai/buildflags/features.gni")
@@ -39,19 +38,19 @@ static_library("utility") {
     "//components/services/unzip:lib",
     "//components/strings",
     "//components/url_formatter",
-    "//components/user_data_importer/content",
-    "//components/user_data_importer/mojom",
     "//components/webapps/services/web_app_origin_association:lib",
     "//content/public/child",
     "//content/public/common",
     "//content/public/utility",
     "//ipc",
     "//media",
+    "//mojo/public/cpp/bindings",
     "//net",
     "//pdf:buildflags",
     "//printing/buildflags",
     "//services/data_decoder:lib",
     "//services/network:network_service",
+    "//services/proxy_resolver:lib",
     "//services/screen_ai/buildflags",
     "//services/service_manager/public/cpp",
     "//skia",
@@ -66,56 +65,5 @@ static_library("utility") {
       "//chrome/services/mac_notifications",
       "//services/proxy_resolver_mac",
     ]
-  }
-
-  sources += [
-    "importer/bookmarks_file_importer.cc",
-    "importer/bookmarks_file_importer.h",
-    "importer/external_process_importer_bridge.cc",
-    "importer/external_process_importer_bridge.h",
-    "importer/importer.cc",
-    "importer/importer.h",
-    "importer/importer_creator.cc",
-    "importer/importer_creator.h",
-    "importer/profile_import_impl.cc",
-    "importer/profile_import_impl.h",
-  ]
-  sources += [
-    "importer/firefox_importer.cc",
-    "importer/firefox_importer.h",
-  ]
-  if (is_mac) {
-    sources += [
-      "importer/safari_importer.h",
-      "importer/safari_importer.mm",
-    ]
-  }
-  if (!is_mac && !is_chromeos) {
-    # NSS decryptor is not needed on ChromeOS. Additionally, it depends on
-    # system NSS that is unavailable on MacOS/Fuchsia.
-    sources += [
-      "importer/nss_decryptor.cc",
-      "importer/nss_decryptor.h",
-    ]
-
-    deps += [ "//crypto:buildflags" ]
-  }
-  deps += [
-    "//chrome/common:mojo_bindings",
-    "//chrome/common/importer:interfaces",
-    "//components/user_data_importer/common",
-    "//components/user_data_importer/content",
-    "//components/user_data_importer/utility:bookmarks",
-    "//services/proxy_resolver:lib",
-  ]
-
-  # NSS decryptor is not needed on ChromeOS.
-  if (!is_chromeos && use_nss_certs) {
-    sources += [
-      "importer/nss_decryptor_system_nss.cc",
-      "importer/nss_decryptor_system_nss.h",
-    ]
-    deps += [ "//crypto" ]
-    configs += [ "//build/config/linux/nss" ]
   }
 }

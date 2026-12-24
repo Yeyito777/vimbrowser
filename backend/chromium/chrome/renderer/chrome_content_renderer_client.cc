@@ -32,14 +32,12 @@
 #include "build/build_config.h"
 #include "chrome/common/buildflags.h"
 #include "chrome/common/channel_info.h"
-#include "chrome/common/chrome_features.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
 #include "chrome/common/chrome_paths.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/crash_keys.h"
 #include "chrome/common/secure_origin_allowlist.h"
 #include "chrome/common/url_constants.h"
-#include "chrome/common/webui_url_constants.h"
 #include "chrome/common/webui_util.h"
 #include "chrome/grit/branded_strings.h"
 #include "chrome/grit/generated_resources.h"
@@ -58,11 +56,9 @@
 #include "chrome/renderer/v8_unwinder.h"
 #include "chrome/renderer/web_link_preview_triggerer_impl.h"
 #include "chrome/renderer/websocket_handshake_throttle_provider_impl.h"
-#include "chrome/renderer/webui_browser/webui_browser_renderer_extension.h"
 #include "chrome/renderer/worker_content_settings_client.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
 #include "components/content_settings/renderer/content_settings_agent_impl.h"
-#include "components/continuous_search/renderer/search_result_extractor_impl.h"
 #include "components/country_codes/country_codes.h"
 #include "components/dom_distiller/core/url_constants.h"
 #include "components/error_page/common/error.h"
@@ -74,7 +70,6 @@
 #include "components/no_state_prefetch/renderer/no_state_prefetch_helper.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_render_frame_observer.h"
 #include "components/no_state_prefetch/renderer/no_state_prefetch_utils.h"
-#include "components/page_content_annotations/core/page_content_annotations_features.h"
 #include "chrome/renderer/predictor_paint_observer.h"
 #include "components/paint_preview/buildflags/buildflags.h"
 #include "components/pdf/common/constants.h"
@@ -83,7 +78,6 @@
 #include "components/safe_browsing/buildflags.h"
 #include "components/security_interstitials/content/renderer/security_interstitial_page_controller_delegate_impl.h"
 #include "components/spellcheck/spellcheck_buildflags.h"
-#include "components/surface_embed/buildflags/buildflags.h"
 #include "components/variations/variations_switches.h"
 #include "components/version_info/version_info.h"
 #include "components/visitedlink/renderer/visitedlink_reader.h"
@@ -154,11 +148,6 @@
 #include "components/printing/renderer/print_render_frame_helper.h"  // nogncheck
 #include "printing/metafile_agent.h"  // nogncheck
 #endif
-
-#if BUILDFLAG(ENABLE_SURFACE_EMBED)
-#include "components/surface_embed/common/features.h"
-#include "components/surface_embed/renderer/create_plugin.h"
-#endif  // BUILDFLAG(ENABLE_SURFACE_EMBED)
 
 #if BUILDFLAG(ENABLE_LIBRARY_CDMS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_ANDROID)
 #include "chrome/renderer/media/chrome_key_systems.h"
@@ -314,13 +303,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
   if (render_frame->IsMainFrame())
     new webapps::WebPageMetadataAgent(render_frame);
 
-  const bool search_result_extractor_enabled =
-      render_frame->IsMainFrame() &&
-      page_content_annotations::features::ShouldExtractRelatedSearches();
-  if (search_result_extractor_enabled) {
-    continuous_search::SearchResultExtractorImpl::Create(render_frame);
-  }
-
   new NetErrorHelper(render_frame);
 
   new security_interstitials::SecurityInterstitialPageControllerDelegateImpl(
@@ -361,10 +343,6 @@ void ChromeContentRendererClient::RenderFrameCreated(
 #endif
 
   // vimbrowser: no commerce page extractor (shopping is not built).
-
-  if (base::FeatureList::IsEnabled(features::kWebium)) {
-    WebUIBrowserRendererExtension::Create(render_frame);
-  }
 }
 
 void ChromeContentRendererClient::WebViewCreated(
@@ -442,18 +420,6 @@ bool ChromeContentRendererClient::OverrideCreatePlugin(
     const WebPluginParams& params,
     WebPlugin** plugin) {
   std::string orig_mime_type = params.mime_type.Utf8();
-
-#if BUILDFLAG(ENABLE_SURFACE_EMBED)
-  if (base::FeatureList::IsEnabled(surface_embed::features::kSurfaceEmbed)) {
-    GURL url = render_frame->GetWebFrame()->GetDocument().Url();
-    if (url.SchemeIs(content::kChromeUIScheme) &&
-        url.host() == chrome::kChromeUIWebuiBrowserHost) {
-      if (surface_embed::MaybeCreatePlugin(render_frame, params, plugin)) {
-        return true;
-      }
-    }
-  }
-#endif  // BUILDFLAG(ENABLE_SURFACE_EMBED)
 
   // The only executable plugin is PDFium, in its sandboxed renderer.
   // CreateInternalPlugin also verifies the remote viewer parent's origin.
