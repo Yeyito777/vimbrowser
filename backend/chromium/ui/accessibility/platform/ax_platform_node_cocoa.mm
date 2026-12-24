@@ -370,20 +370,12 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
 // Returns YES if `attribute` is available through a method implemented for
 // the new accessibility API.
 + (BOOL)isAttributeAvailableThroughNewAccessibilityAPI:(NSString*)attribute {
-  if (features::IsMacAccessibilityAPIMigrationEnabled()) {
-    return [[self attributesAvailableThroughNewAccessibilityAPI]
-        containsObject:attribute];
-  }
   return NO;
 }
 
 // Returns YES if `action` is available through a method implemented for
 // the new accessibility API.
 + (BOOL)isActionAvailableThroughNewAccessibilityAPI:(NSString*)action {
-  if (features::IsMacAccessibilityAPIMigrationEnabled()) {
-    return [[self actionsAvailableThroughNewAccessibilityAPI]
-        containsObject:action];
-  }
   return NO;
 }
 
@@ -402,9 +394,6 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
 // Returns YES if `method` has been implemented in the transition to the new
 // accessibility API.
 + (BOOL)isMethodImplementedForNewAccessibilityAPI:(NSString*)method {
-  if (features::IsMacAccessibilityAPIMigrationEnabled()) {
-    return [[self newAccessibilityAPIMethods] containsObject:method];
-  }
   return NO;
 }
 
@@ -490,36 +479,21 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
 - (BOOL)respondsToSelector:(SEL)selector {
   // If we're in old-accessibility-API mode, disable methods that we've added
   // to support the new API.
-  if (!features::IsMacAccessibilityAPIMigrationEnabled()) {
-    static base::NoDestructor<std::unordered_set<SEL>>
-        newAccessibilityAPISelectors;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-      NSSet<NSString*>* methodNames =
-          [AXPlatformNodeCocoa newAccessibilityAPIMethods];
-      for (NSString* methodName in methodNames) {
-        SEL methodSelector = NSSelectorFromString(methodName);
-        newAccessibilityAPISelectors->insert(methodSelector);
-      }
-    });
+  static base::NoDestructor<std::unordered_set<SEL>>
+      newAccessibilityAPISelectors;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    NSSet<NSString*>* methodNames =
+        [AXPlatformNodeCocoa newAccessibilityAPIMethods];
+    for (NSString* methodName in methodNames) {
+      SEL methodSelector = NSSelectorFromString(methodName);
+      newAccessibilityAPISelectors->insert(methodSelector);
+    }
+  });
 
-    if (newAccessibilityAPISelectors->find(selector) !=
-        newAccessibilityAPISelectors->end()) {
-      return NO;
-    }
-  } else {
-    // The following deprecated selectors had existing new-API implementations
-    // that are expected to continue to work independent of the flag. For any
-    // such API, ensure the corresponding old API is not available when the flag
-    // is enabled.
-    static base::NoDestructor<std::unordered_set<SEL>> deprecatedSelectors({
-      @selector(AXInsertionPointLineNumber), @selector(AXNumberOfCharacters),
-          @selector(AXPlaceholderValue), @selector(AXSelectedText),
-          @selector(AXSelectedTextRange), @selector(AXVisibleCharacterRange)
-    });
-    if (deprecatedSelectors->find(selector) != deprecatedSelectors->end()) {
-      return NO;
-    }
+  if (newAccessibilityAPISelectors->find(selector) !=
+      newAccessibilityAPISelectors->end()) {
+    return NO;
   }
 
   // Do not respond to the method if it's not supported by the node.
@@ -863,9 +837,7 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
       // NSAccessibilityDisclosureTriangleRole, We should update
       // ax::mojom::Role::kDisclosureTriangle mapping to
       // NSAccessibilityDisclosureTriangleRole. http://crbug.com/558324
-      return features::IsAccessibilityExposeSummaryAsHeadingEnabled()
-                 ? NSAccessibilityDisclosureTriangleRole
-                 : NSAccessibilityButtonRole;
+      return NSAccessibilityButtonRole;
     case ax::mojom::Role::kDocBackLink:
     case ax::mojom::Role::kDocBiblioRef:
     case ax::mojom::Role::kDocGlossRef:
@@ -1437,15 +1409,6 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
 
   // Exclude actions available through the new accessibility API.
   NSMutableArray* actions = [self internalAccessibilityActionNames];
-  if (features::IsMacAccessibilityAPIMigrationEnabled()) {
-    [actions
-        filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(
-                                              id evaluatedObject,
-                                              NSDictionary* bindings) {
-          return ![[[self class] actionsAvailableThroughNewAccessibilityAPI]
-              containsObject:evaluatedObject];
-        }]];
-  }
 
   return actions;
 }
@@ -1462,8 +1425,7 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
   // should be given a press action implicitly.
   DCHECK([action_list[0].second isEqualToString:NSAccessibilityPressAction]);
   for (const auto& item : action_list) {
-    if ((_node->HasAction(item.first) ||
-         HasImplicitAction(*_node, item.first))) {
+    if (_node->HasAction(item.first) || HasImplicitAction(*_node, item.first)) {
       [axActions addObject:item.second];
     }
   }
@@ -1803,15 +1765,6 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
 
   // Exclude attributes available through the new accessibility API.
   NSMutableArray* attributes = [self internalAccessibilityAttributeNames];
-  if (features::IsMacAccessibilityAPIMigrationEnabled()) {
-    [attributes
-        filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(
-                                              id evaluatedObject,
-                                              NSDictionary* bindings) {
-          return ![[[self class] attributesAvailableThroughNewAccessibilityAPI]
-              containsObject:evaluatedObject];
-        }]];
-  }
   return attributes;
 }
 
@@ -1823,15 +1776,6 @@ const ui::CocoaActionList& GetCocoaActionListForTesting() {
   // Exclude attributes available through the new accessibility API.
   NSMutableArray* attributes =
       [self internalAccessibilityParameterizedAttributeNames];
-  if (features::IsMacAccessibilityAPIMigrationEnabled()) {
-    [attributes
-        filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(
-                                              id evaluatedObject,
-                                              NSDictionary* bindings) {
-          return ![[[self class] attributesAvailableThroughNewAccessibilityAPI]
-              containsObject:evaluatedObject];
-        }]];
-  }
   return attributes;
 }
 

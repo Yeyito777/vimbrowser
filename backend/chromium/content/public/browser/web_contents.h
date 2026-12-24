@@ -646,11 +646,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // main frame, if accessibility is turned on. Otherwise, returns nullptr.
   virtual ui::AXNode* GetAccessibilityRootNode() = 0;
 
-  // Applies a fix to an AXTree from an AXTreeFixing service.
-  virtual void ApplyAXTreeFixingResult(ui::AXTreeID tree_id,
-                                       ui::AXNodeID node_id,
-                                       ax::mojom::Role role) = 0;
-
   // Tab navigation state ------------------------------------------------------
 
   // Returns the current navigation properties, which if a navigation is

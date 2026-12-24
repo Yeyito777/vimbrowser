@@ -4,7 +4,6 @@
 
 #include "ui/accessibility/ax_role_properties.h"
 
-#include "build/build_config.h"
 #include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 
@@ -12,11 +11,7 @@ namespace ui {
 
 namespace {
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_CHROMEOS)
-constexpr bool kExposeLayoutTableAsDataTable = true;
-#else
 constexpr bool kExposeLayoutTableAsDataTable = false;
-#endif  // BUILDFLAG(IS_WIN)
 
 }  // namespace
 
@@ -355,7 +350,7 @@ bool IsHeading(const ax::mojom::Role role) {
   switch (role) {
     case ax::mojom::Role::kDisclosureTriangle:
     case ax::mojom::Role::kDisclosureTriangleGrouped:
-      return ::features::IsAccessibilityExposeSummaryAsHeadingEnabled();
+      return false;
     case ax::mojom::Role::kHeading:
     case ax::mojom::Role::kDocSubtitle:
       return true;

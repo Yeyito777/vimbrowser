@@ -909,58 +909,11 @@ AXSelection AXNode::GetUnignoredSelection() const {
 }
 
 bool AXNode::HasIntAttribute(ax::mojom::IntAttribute attribute) const {
-  if (data().HasIntAttribute(attribute)) {
-    return true;
-  }
-  return CanComputeIntAttribute(attribute);
-}
-
-bool AXNode::CanComputeIntAttribute(ax::mojom::IntAttribute attribute) const {
-  // NOTE: This method must be kept strictly in sync with parent deferral logic
-  // in AXInlineTextBox::(next|previous)OnLine.
-  if (attribute != ax::mojom::IntAttribute::kNextOnLineId &&
-      attribute != ax::mojom::IntAttribute::kPreviousOnLineId) {
-    return false;
-  }
-
-  if (!::features::IsAccessibilityPruneRedundantInlineConnectivityEnabled()) {
-    return false;
-  }
-
-  // Inline text boxes share the same next- or previous-on-line ID with the
-  // parent when traversing across the parent's boundary. Determination of the
-  // next- or previous-on-line IDs for this type of connectivity is expensive
-  // during the serialization process. Unnecessary to duplicate the effort.
-  if (data().role != ax::mojom::Role::kInlineTextBox) {
-    return false;
-  }
-
-  if (!GetParent()) {
-    return false;
-  }
-
-  if (this == GetParent()->GetFirstChild() &&
-      attribute == ax::mojom::IntAttribute::kPreviousOnLineId) {
-    return GetParent()->data().HasIntAttribute(attribute);
-  }
-
-  if (this == GetParent()->GetLastChild() &&
-      attribute == ax::mojom::IntAttribute::kNextOnLineId) {
-    return GetParent()->data().HasIntAttribute(attribute);
-  }
-
-  return false;
+  return data().HasIntAttribute(attribute);
 }
 
 int AXNode::GetIntAttribute(ax::mojom::IntAttribute attribute) const {
-  int value = data().GetIntAttribute(attribute);
-  if (value != kDefaultIntValue || data().HasIntAttribute(attribute)) {
-    return value;
-  }
-  if (CanComputeIntAttribute(attribute)) {
-    return GetParent()->data().GetIntAttribute(attribute);
-  }
-  return kDefaultIntValue;
+  return data().GetIntAttribute(attribute);
 }
 
 bool AXNode::HasStringAttribute(ax::mojom::StringAttribute attribute) const {
@@ -1527,7 +1480,7 @@ AXNode::GetExtraMacNodes() const {
   return &table_info->extra_mac_nodes;
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_LINUX)
 AXNode* AXNode::GetExtraAnnouncementNode(
     ax::mojom::AriaNotificationPriority priority_property) const {
   if (!tree_->extra_announcement_nodes()) {
@@ -1542,7 +1495,7 @@ AXNode* AXNode::GetExtraAnnouncementNode(
   }
   NOTREACHED();
 }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_LINUX)
 
 bool AXNode::IsGenerated() const {
   bool is_generated_node = id() < 0 && id() > kInitialEmptyDocumentRootNodeID;
@@ -1555,7 +1508,7 @@ bool AXNode::IsGenerated() const {
       GetRole() == ax::mojom::Role::kColumn ||
       GetRole() == ax::mojom::Role::kTableHeaderContainer;
   DCHECK_EQ(is_generated_node, is_extra_mac_node_role);
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
+#elif BUILDFLAG(IS_LINUX)
   // On Linux and Windows, generated nodes are always children of the root, but
   // not necessarily the root tree.
   if (GetParent() && GetParent()->GetManager()) {

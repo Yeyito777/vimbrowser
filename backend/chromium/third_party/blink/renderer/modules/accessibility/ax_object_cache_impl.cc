@@ -1716,12 +1716,8 @@ AXObject* AXObjectCacheImpl::GetOrCreate(AbstractInlineTextBox* inline_text_box,
 void AXObjectCacheImpl::Remove(AXObject* object, bool notify_parent) {
   DCHECK(object);
   if (object->IsAXInlineTextBox()) {
-    if (::features::IsAccessibilityBlockFlowIteratorEnabled()) {
-      Remove(object->ParentObject()->GetLayoutObject(),
-             object->GetFragmentIndex().value(), notify_parent);
-    } else {
-      Remove(object->GetInlineTextBox(), notify_parent);
-    }
+    Remove(object->ParentObject()->GetLayoutObject(),
+           object->GetFragmentIndex().value(), notify_parent);
   } else if (object->GetNode()) {
     Remove(object->GetNode(), notify_parent);
   } else if (object->GetLayoutObject()) {
@@ -2391,9 +2387,6 @@ void AXObjectCacheImpl::StyleChanged(const LayoutObject* layout_object,
 }
 
 void AXObjectCacheImpl::ClearBlockFlowCachedData(const LayoutObject* object) {
-  if (!::features::IsAccessibilityBlockFlowIteratorEnabled()) {
-    return;
-  }
   if (!object) {
     return;
   }

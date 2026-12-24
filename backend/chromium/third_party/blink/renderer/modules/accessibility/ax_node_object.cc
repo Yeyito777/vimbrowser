@@ -3548,15 +3548,6 @@ int AXNodeObject::HeadingLevel() const {
                : StringToIntLoose(implicit_value).value_or(0);
   }
 
-  // TODO(accessibility) For kDisclosureTriangle, kDisclosureTriangleGrouping,
-  // if IsAccessibilityExposeSummaryAsHeadingEnabled(), we should expose
-  // a default heading level that makes sense in the context of the document.
-  // Will likely be easier to do on the browser side.
-  if (::features::IsAccessibilityExposeSummaryAsHeadingEnabled() &&
-      ui::IsHeading(RoleValue())) {
-    return 5;
-  }
-
   return 0;
 }
 
@@ -5941,11 +5932,7 @@ void AXNodeObject::LoadInlineTextBoxesHelper() {
 
   if (AXObjectCache().lifecycle().StateAllowsImmediateTreeUpdates()) {
     // Can only add new objects while processing deferred events.
-    if (::features::IsAccessibilityBlockFlowIteratorEnabled()) {
-      AddInlineTextBoxChildrenWithBlockFlowIterator();
-    } else {
-      AddInlineTextBoxChildren();
-    }
+    AddInlineTextBoxChildrenWithBlockFlowIterator();
     // Avoid adding these children twice.
     SetNeedsToUpdateChildren(false);
     // If inline text box children were added, mark the node dirty so that the
@@ -6186,11 +6173,7 @@ void AXNodeObject::AddChildrenImpl() {
   CHECK(CanHaveChildren());
 
   if (ShouldLoadInlineTextBoxes() && HasLayoutText(this)) {
-    if (::features::IsAccessibilityBlockFlowIteratorEnabled()) {
-      AddInlineTextBoxChildrenWithBlockFlowIterator();
-    } else {
-      AddInlineTextBoxChildren();
-    }
+    AddInlineTextBoxChildrenWithBlockFlowIterator();
     CHECK_ATTACHED();
     return;
   }

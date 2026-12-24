@@ -60,9 +60,7 @@ namespace ui {
 // Required by the several platform specific
 // `BrowserAccessibilityManager::ToBrowserAccessibilityManager...()` methods
 // declared below.
-#if BUILDFLAG(USE_ATK)
-class BrowserAccessibilityManagerAuraLinux;
-#elif BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
 class BrowserAccessibilityManagerMac;
 #endif
 
@@ -305,12 +303,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibilityManager
   // This is called when the user finishes a find in page query and all
   // highlighted matches are deactivated.
   virtual void OnFindInPageTermination() {}
-
-
-#if BUILDFLAG(USE_ATK)
-  BrowserAccessibilityManagerAuraLinux*
-  ToBrowserAccessibilityManagerAuraLinux();
-#endif
 
 #if BUILDFLAG(IS_MAC)
   BrowserAccessibilityManagerMac* ToBrowserAccessibilityManagerMac();
