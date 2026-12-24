@@ -4526,6 +4526,13 @@ void McHorVer22Width5Or9Or17_lsx (const uint8_t* pSrc, int32_t iSrcStride, uint8
 } // anon ns.
 
 void WelsCommon::InitMcFunc (SMcFunc* pMcFuncs, uint32_t uiCpuFlag) {
+  // Every CPU for these builds has this, so the C versions are not linked.
+#if defined (X86_ASM) && defined (__x86_64__)
+  uiCpuFlag |= WELS_CPU_SSE2;
+#elif defined (HAVE_NEON_AARCH64)
+  uiCpuFlag |= WELS_CPU_NEON;
+#endif
+
   pMcFuncs->pfLumaHalfpelHor  = McHorVer20_c;
   pMcFuncs->pfLumaHalfpelVer  = McHorVer02_c;
   pMcFuncs->pfLumaHalfpelCen  = McHorVer22_c;
