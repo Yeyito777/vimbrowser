@@ -16,7 +16,6 @@
 #include <string>
 
 #include "absl/strings/string_view.h"
-#include "api/audio_options.h"
 #include "api/media_stream_interface.h"
 #include "api/media_types.h"
 #include "api/peer_connection_interface.h"
@@ -43,19 +42,10 @@ PROXY_CONSTMETHOD1(RtpCapabilities,
 PROXY_METHOD1(scoped_refptr<MediaStreamInterface>,
               CreateLocalMediaStream,
               const std::string&)
-PROXY_METHOD1(scoped_refptr<AudioSourceInterface>,
-              CreateAudioSource,
-              const AudioOptions&)
 PROXY_METHOD2(scoped_refptr<VideoTrackInterface>,
               CreateVideoTrack,
               scoped_refptr<VideoTrackSourceInterface>,
               absl::string_view)
-PROXY_METHOD2(scoped_refptr<AudioTrackInterface>,
-              CreateAudioTrack,
-              const std::string&,
-              AudioSourceInterface*)
-PROXY_SECONDARY_METHOD2(bool, StartAecDump, FILE*, int64_t)
-PROXY_SECONDARY_METHOD0(void, StopAecDump)
 END_PROXY_MAP(PeerConnectionFactory)
 
 }  // namespace webrtc

@@ -85,13 +85,5 @@ class FecController {
   virtual bool UseLossVectorMask() = 0;
 };
 
-class FecControllerFactoryInterface {
- public:
-  virtual ~FecControllerFactoryInterface() = default;
-
-  virtual std::unique_ptr<FecController> CreateFecController(
-      const Environment& env) = 0;
-};
-
 }  // namespace webrtc
 #endif  // API_FEC_CONTROLLER_H_

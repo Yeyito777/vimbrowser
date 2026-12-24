@@ -31,7 +31,6 @@ namespace webrtc {
 RTCErrorOr<PayloadType> SdpPayloadTypeSuggester::SuggestPayloadType(
     absl::string_view mid,
     const Codec& codec) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   PayloadTypeRecorder& local_recorder = LookupRecorder(mid, /* local= */ true);
   {  // Local scope to limit lifetime of local_result.
     RTCErrorOr<PayloadType> local_result =
@@ -62,7 +61,6 @@ RTCErrorOr<PayloadType> SdpPayloadTypeSuggester::SuggestPayloadType(
 RTCError SdpPayloadTypeSuggester::AddLocalMapping(absl::string_view mid,
                                                   PayloadType payload_type,
                                                   const Codec& codec) {
-  RTC_DCHECK_DISALLOW_THREAD_BLOCKING_CALLS();
   PayloadTypeRecorder& recorder = LookupRecorder(mid, /* local= */ true);
   return recorder.AddMapping(payload_type, codec);
 }

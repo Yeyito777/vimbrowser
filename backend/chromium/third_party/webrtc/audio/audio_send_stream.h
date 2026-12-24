@@ -83,8 +83,6 @@ class AudioSendStream final : public webrtc::AudioSendStream,
                           int duration_ms) override;
   void SetMuted(bool muted) override;
   webrtc::AudioSendStream::Stats GetStats() const override;
-  webrtc::AudioSendStream::Stats GetStats(
-      bool has_remote_tracks) const override;
 
   void DeliverRtcp(ArrayView<const uint8_t> packet);
 
@@ -109,9 +107,6 @@ class AudioSendStream final : public webrtc::AudioSendStream,
 
   internal::AudioState* audio_state();
   const internal::AudioState* audio_state() const;
-
-  void StoreEncoderProperties(int sample_rate_hz, size_t num_channels)
-      RTC_RUN_ON(worker_thread_checker_);
 
   void ConfigureStream(const Config& new_config,
                        bool first_time,
@@ -152,8 +147,6 @@ class AudioSendStream final : public webrtc::AudioSendStream,
   scoped_refptr<webrtc::AudioState> audio_state_;
   const std::unique_ptr<voe::ChannelSendInterface> channel_send_;
 
-  int encoder_sample_rate_hz_ RTC_GUARDED_BY(worker_thread_checker_) = 0;
-  size_t encoder_num_channels_ RTC_GUARDED_BY(worker_thread_checker_) = 0;
   bool sending_ RTC_GUARDED_BY(worker_thread_checker_) = false;
   mutable Mutex audio_level_lock_;
   // Keeps track of audio level, total audio energy and total samples duration.

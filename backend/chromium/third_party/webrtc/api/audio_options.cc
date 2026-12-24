@@ -41,60 +41,31 @@ AudioOptions::AudioOptions() = default;
 AudioOptions::~AudioOptions() = default;
 
 void AudioOptions::SetAll(const AudioOptions& change) {
-  SetFrom(&echo_cancellation, change.echo_cancellation);
-#if defined(WEBRTC_IOS)
-  SetFrom(&ios_force_software_aec_HACK, change.ios_force_software_aec_HACK);
-#endif
-  SetFrom(&auto_gain_control, change.auto_gain_control);
-  SetFrom(&noise_suppression, change.noise_suppression);
-  SetFrom(&highpass_filter, change.highpass_filter);
-  SetFrom(&stereo_swapping, change.stereo_swapping);
   SetFrom(&audio_jitter_buffer_max_packets,
           change.audio_jitter_buffer_max_packets);
   SetFrom(&audio_jitter_buffer_fast_accelerate,
           change.audio_jitter_buffer_fast_accelerate);
   SetFrom(&audio_jitter_buffer_min_delay_ms,
           change.audio_jitter_buffer_min_delay_ms);
-  SetFrom(&init_recording_on_send, change.init_recording_on_send);
 }
 
 bool AudioOptions::operator==(const AudioOptions& o) const {
-  return echo_cancellation == o.echo_cancellation &&
-#if defined(WEBRTC_IOS)
-         ios_force_software_aec_HACK == o.ios_force_software_aec_HACK &&
-#endif
-         auto_gain_control == o.auto_gain_control &&
-         noise_suppression == o.noise_suppression &&
-         highpass_filter == o.highpass_filter &&
-         stereo_swapping == o.stereo_swapping &&
-         audio_jitter_buffer_max_packets == o.audio_jitter_buffer_max_packets &&
+  return audio_jitter_buffer_max_packets == o.audio_jitter_buffer_max_packets &&
          audio_jitter_buffer_fast_accelerate ==
              o.audio_jitter_buffer_fast_accelerate &&
-         audio_jitter_buffer_min_delay_ms ==
-             o.audio_jitter_buffer_min_delay_ms &&
-         init_recording_on_send == o.init_recording_on_send;
+         audio_jitter_buffer_min_delay_ms == o.audio_jitter_buffer_min_delay_ms;
 }
 
 std::string AudioOptions::ToString() const {
   char buffer[1024];
   SimpleStringBuilder result(buffer);
   result << "AudioOptions {";
-  ToStringIfSet(&result, "aec", echo_cancellation);
-#if defined(WEBRTC_IOS)
-  ToStringIfSet(&result, "ios_force_software_aec_HACK",
-                ios_force_software_aec_HACK);
-#endif
-  ToStringIfSet(&result, "agc", auto_gain_control);
-  ToStringIfSet(&result, "ns", noise_suppression);
-  ToStringIfSet(&result, "hf", highpass_filter);
-  ToStringIfSet(&result, "swap", stereo_swapping);
   ToStringIfSet(&result, "audio_jitter_buffer_max_packets",
                 audio_jitter_buffer_max_packets);
   ToStringIfSet(&result, "audio_jitter_buffer_fast_accelerate",
                 audio_jitter_buffer_fast_accelerate);
   ToStringIfSet(&result, "audio_jitter_buffer_min_delay_ms",
                 audio_jitter_buffer_min_delay_ms);
-  ToStringIfSet(&result, "init_recording_on_send", init_recording_on_send);
   result << "}";
   return result.str();
 }

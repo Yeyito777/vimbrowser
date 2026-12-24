@@ -12,7 +12,6 @@ import("audio_coding/audio_coding.gni")
 group("modules") {
   deps = [
     "audio_coding",
-    "audio_device",
     "audio_mixer",
     "audio_processing",
     "congestion_controller",

@@ -22,7 +22,6 @@
 #include "base/thread_annotations.h"
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
-#include "third_party/webrtc/rtc_base/physical_socket_server.h"
 #include "third_party/webrtc_overrides/api/location.h"
 #include "third_party/webrtc_overrides/metronome_source.h"
 #include "third_party/webrtc_overrides/timer_based_tick_provider.h"
@@ -129,8 +128,7 @@ void ThreadWrapper::SetLatencyAndTaskDurationCallbacks(
 
 ThreadWrapper::ThreadWrapper(
     ::scoped_refptr<base::SingleThreadTaskRunner> task_runner)
-    : Thread(std::make_unique<webrtc::PhysicalSocketServer>()),
-      resetter_(&jingle_thread_wrapper, this, nullptr),
+    : resetter_(&jingle_thread_wrapper, this, nullptr),
       task_runner_(task_runner),
       send_allowed_(false),
       pending_send_event_(base::WaitableEvent::ResetPolicy::MANUAL,
@@ -138,8 +136,7 @@ ThreadWrapper::ThreadWrapper(
   DCHECK(task_runner->BelongsToCurrentThread());
   DCHECK(!webrtc::Thread::Current());
   weak_ptr_ = weak_ptr_factory_.GetWeakPtr();
-  webrtc::ThreadManager::Add(this);
-  SafeWrapCurrent();
+  WrapCurrent();
 }
 
 ThreadWrapper::~ThreadWrapper() {
@@ -147,15 +144,9 @@ ThreadWrapper::~ThreadWrapper() {
   DCHECK_EQ(this, webrtc::Thread::Current());
 
   UnwrapCurrent();
-  webrtc::ThreadManager::Instance()->SetCurrentThread(nullptr);
-  webrtc::ThreadManager::Remove(this);
 
   CHECK(pending_send_messages_.empty());
   coalesced_tasks_.Clear();
-}
-
-webrtc::SocketServer* ThreadWrapper::SocketServer() {
-  return webrtc::Thread::socketserver();
 }
 
 void ThreadWrapper::WillDestroyCurrentMessageLoop() {
@@ -298,32 +289,6 @@ void ThreadWrapper::FinalizeRunTask(
     std::optional<base::TimeTicks> task_start_timestamp) {
   if (task_start_timestamp.has_value())
     task_duration_callback_.Run(base::TimeTicks::Now() - *task_start_timestamp);
-}
-
-bool ThreadWrapper::IsQuitting() {
-  NOTREACHED();
-}
-
-// All methods below are marked as not reached. See comments in the
-// header for more details.
-void ThreadWrapper::Quit() {
-  NOTREACHED();
-}
-
-void ThreadWrapper::Restart() {
-  NOTREACHED();
-}
-
-int ThreadWrapper::GetDelay() {
-  NOTREACHED();
-}
-
-void ThreadWrapper::Stop() {
-  NOTREACHED();
-}
-
-void ThreadWrapper::Run() {
-  NOTREACHED();
 }
 
 }  // namespace webrtc

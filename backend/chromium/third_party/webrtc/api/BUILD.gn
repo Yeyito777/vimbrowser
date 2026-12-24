@@ -427,7 +427,6 @@ rtc_library("peer_connection_interface") {
     "../rtc_base/system:rtc_export",
     "adaptation:resource_adaptation_api",
     "audio:audio_device",
-    "audio:audio_frame_processor",
     "audio:audio_mixer_api",
     "audio:audio_processing",
     "audio_codecs:audio_codecs_api",
@@ -601,7 +600,6 @@ rtc_library("libjingle_peerconnection_api") {
     "../rtc_base/system:plan_b_only",
     "adaptation:resource_adaptation_api",
     "audio:audio_device",
-    "audio:audio_frame_processor",
     "audio:audio_mixer_api",
     "audio:audio_processing",
     "audio_codecs:audio_codecs_api",
@@ -1048,7 +1046,6 @@ rtc_library("time_controller") {
 
   deps = [
     ":function_view",
-    "../rtc_base:socket_server",
     "../rtc_base:threading",
     "../rtc_base/synchronization:yield_policy",
     "../system_wrappers",

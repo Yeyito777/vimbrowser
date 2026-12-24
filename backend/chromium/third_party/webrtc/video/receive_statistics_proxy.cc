@@ -77,7 +77,7 @@ bool IsCurrentTaskQueueOrThread(TaskQueueBase* task_queue) {
   if (task_queue->IsCurrent())
     return true;
 
-  Thread* current_thread = ThreadManager::Instance()->CurrentThread();
+  Thread* current_thread = Thread::Current();
   if (!current_thread)
     return false;
 

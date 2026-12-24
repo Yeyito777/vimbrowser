@@ -149,7 +149,7 @@ std::unique_ptr<rtclog::StreamConfig> CreateRtcLogStreamConfig(
 TaskQueueBase* GetCurrentTaskQueueOrThread() {
   TaskQueueBase* current = TaskQueueBase::Current();
   if (!current)
-    current = ThreadManager::Instance()->CurrentThread();
+    current = Thread::Current();
   return current;
 }
 
@@ -802,8 +802,7 @@ webrtc::AudioReceiveStreamInterface* Call::CreateAudioReceiveStream(
       CreateRtcLogStreamConfig(config)));
 
   AudioReceiveStreamImpl* receive_stream = new AudioReceiveStreamImpl(
-      env_, transport_send_->packet_router(), config_.neteq_factory, config,
-      config_.audio_state);
+      env_, transport_send_->packet_router(), config, config_.audio_state);
   audio_receive_streams_.insert(receive_stream);
 
   // TODO(bugs.webrtc.org/11993): Make the registration on the network thread
@@ -897,15 +896,8 @@ webrtc::VideoSendStream* Call::CreateVideoSendStream(
     webrtc::VideoSendStream::Config config,
     VideoEncoderConfig encoder_config) {
   RTC_DCHECK_RUN_ON(worker_thread_);
-  if (config_.fec_controller_factory) {
-    RTC_LOG(LS_INFO) << "External FEC Controller will be used.";
-  }
-  std::unique_ptr<FecController> fec_controller =
-      config_.fec_controller_factory
-          ? config_.fec_controller_factory->CreateFecController(env_)
-          : std::make_unique<FecControllerDefault>(env_);
   return CreateVideoSendStream(std::move(config), std::move(encoder_config),
-                               std::move(fec_controller));
+                               std::make_unique<FecControllerDefault>(env_));
 }
 
 void Call::DestroyVideoSendStream(webrtc::VideoSendStream* send_stream) {

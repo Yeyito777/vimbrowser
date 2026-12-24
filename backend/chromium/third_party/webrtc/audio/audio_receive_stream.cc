@@ -28,7 +28,6 @@
 #include "api/crypto/frame_decryptor_interface.h"
 #include "api/environment/environment.h"
 #include "api/frame_transformer_interface.h"
-#include "api/neteq/neteq_factory.h"
 #include "api/rtp_headers.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
@@ -81,13 +80,12 @@ namespace {
 std::unique_ptr<voe::ChannelReceiveInterface> CreateChannelReceive(
     const Environment& env,
     AudioState* audio_state,
-    NetEqFactory* neteq_factory,
     const AudioReceiveStreamInterface::Config& config) {
   RTC_DCHECK(audio_state);
   internal::AudioState* internal_audio_state =
       static_cast<internal::AudioState*>(audio_state);
   return voe::CreateChannelReceive(
-      env, neteq_factory, internal_audio_state->audio_device_module(),
+      env, internal_audio_state->audio_device_module(),
       config.rtcp_send_transport, config.rtp.remote_ssrc,
       config.jitter_buffer_max_packets, config.jitter_buffer_fast_accelerate,
       config.jitter_buffer_min_delay_ms, config.enable_non_sender_rtt,
@@ -99,7 +97,6 @@ std::unique_ptr<voe::ChannelReceiveInterface> CreateChannelReceive(
 AudioReceiveStreamImpl::AudioReceiveStreamImpl(
     const Environment& env,
     PacketRouter* packet_router,
-    NetEqFactory* neteq_factory,
     const AudioReceiveStreamInterface::Config& config,
     const scoped_refptr<AudioState>& audio_state)
     : AudioReceiveStreamImpl(
@@ -107,8 +104,7 @@ AudioReceiveStreamImpl::AudioReceiveStreamImpl(
           packet_router,
           config,
           audio_state,
-          CreateChannelReceive(env, audio_state.get(), neteq_factory, config)) {
-}
+          CreateChannelReceive(env, audio_state.get(), config)) {}
 
 AudioReceiveStreamImpl::AudioReceiveStreamImpl(
     const Environment& env,

@@ -25,7 +25,6 @@
 #include "absl/functional/any_invocable.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
-#include "api/audio/audio_processing_statistics.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/audio_options.h"
 #include "api/call/audio_sink.h"
@@ -498,7 +497,6 @@ struct VoiceSenderInfo : public MediaSenderInfo {
   // https://w3c.github.io/webrtc-stats/#dom-rtcmediastreamtrackstats-totalaudioenergy
   double total_input_energy = 0.0;
   double total_input_duration = 0.0;
-  AudioProcessingStats apm_statistics;
 };
 
 struct VoiceReceiverInfo : public MediaReceiverInfo {
@@ -727,7 +725,6 @@ struct VoiceMediaReceiveInfo {
   }
   std::vector<VoiceReceiverInfo> receivers;
   RtpCodecParametersMap receive_codecs;
-  int32_t device_underrun_count = 0;
 };
 
 // Combined VoiceMediaSendInfo and VoiceMediaReceiveInfo
@@ -738,8 +735,7 @@ struct VoiceMediaInfo {
       : senders(std::move(send.senders)),
         receivers(std::move(receive.receivers)),
         send_codecs(std::move(send.send_codecs)),
-        receive_codecs(std::move(receive.receive_codecs)),
-        device_underrun_count(receive.device_underrun_count) {}
+        receive_codecs(std::move(receive.receive_codecs)) {}
   ~VoiceMediaInfo();
   void Clear() {
     senders.clear();
@@ -751,7 +747,6 @@ struct VoiceMediaInfo {
   std::vector<VoiceReceiverInfo> receivers;
   RtpCodecParametersMap send_codecs;
   RtpCodecParametersMap receive_codecs;
-  int32_t device_underrun_count = 0;
 };
 
 // Stats for a VideoMediaSendChannel

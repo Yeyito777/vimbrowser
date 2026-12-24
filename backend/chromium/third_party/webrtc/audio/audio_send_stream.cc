@@ -23,7 +23,6 @@
 #include "absl/strings/string_view.h"
 #include "api/array_view.h"
 #include "api/audio/audio_frame.h"
-#include "api/audio/audio_processing.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/audio_codecs/audio_encoder_factory.h"
 #include "api/audio_codecs/audio_format.h"
@@ -342,8 +341,7 @@ void AudioSendStream::Start() {
   }
   channel_send_->StartSend();
   sending_ = true;
-  audio_state()->AddSendingStream(this, encoder_sample_rate_hz_,
-                                  encoder_num_channels_);
+  audio_state()->AddSendingStream(this);
 }
 
 void AudioSendStream::Stop() {
@@ -395,11 +393,6 @@ void AudioSendStream::SetMuted(bool muted) {
 }
 
 webrtc::AudioSendStream::Stats AudioSendStream::GetStats() const {
-  return GetStats(true);
-}
-
-webrtc::AudioSendStream::Stats AudioSendStream::GetStats(
-    bool has_remote_tracks) const {
   RTC_DCHECK_RUN_ON(&worker_thread_checker_);
   webrtc::AudioSendStream::Stats stats;
   stats.local_ssrc = config_.rtp.ssrc;
@@ -445,11 +438,6 @@ webrtc::AudioSendStream::Stats AudioSendStream::GetStats(
     stats.audio_level = audio_level_.LevelFullRange();
     stats.total_input_energy = audio_level_.TotalEnergy();
     stats.total_input_duration = audio_level_.TotalDuration();
-  }
-
-  AudioProcessing* ap = audio_state_->audio_processing();
-  if (ap) {
-    stats.apm_statistics = ap->GetStatistics(has_remote_tracks);
   }
 
   stats.report_block_datas = std::move(channel_stats.report_block_datas);
@@ -535,16 +523,6 @@ const internal::AudioState* AudioSendStream::audio_state() const {
   return audio_state;
 }
 
-void AudioSendStream::StoreEncoderProperties(int sample_rate_hz,
-                                             size_t num_channels) {
-  encoder_sample_rate_hz_ = sample_rate_hz;
-  encoder_num_channels_ = num_channels;
-  if (sending_) {
-    // Update AudioState's information about the stream.
-    audio_state()->AddSendingStream(this, sample_rate_hz, num_channels);
-  }
-}
-
 // Apply current codec settings to a single voe::Channel used for sending.
 bool AudioSendStream::SetupSendCodec(const Config& new_config) {
   RTC_DCHECK(new_config.send_codec_spec);
@@ -606,7 +584,6 @@ bool AudioSendStream::SetupSendCodec(const Config& new_config) {
     encoder->OnReceivedOverhead(overhead_per_packet_);
   }
 
-  StoreEncoderProperties(encoder->SampleRateHz(), encoder->NumChannels());
   channel_send_->SetEncoder(new_config.send_codec_spec->payload_type, format,
                             std::move(encoder));
 

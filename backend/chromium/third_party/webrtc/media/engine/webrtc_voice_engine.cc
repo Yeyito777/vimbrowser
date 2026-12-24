@@ -33,10 +33,6 @@
 #include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
 #include "api/audio/audio_frame.h"
-#include "api/audio/audio_frame_processor.h"
-#include "api/audio/audio_mixer.h"
-#include "api/audio/audio_processing.h"
-#include "api/audio/audio_processing_statistics.h"
 #include "api/audio_codecs/audio_decoder_factory.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/audio_codecs/audio_encoder_factory.h"
@@ -80,9 +76,7 @@
 #include "media/base/media_constants.h"
 #include "media/base/media_engine.h"
 #include "media/base/stream_params.h"
-#include "media/engine/adm_helpers.h"
 #include "media/engine/webrtc_media_engine.h"
-#include "modules/async_audio_processing/async_audio_processing.h"
 #include "modules/audio_mixer/audio_mixer_impl.h"
 #include "modules/rtp_rtcp/include/rtp_rtcp_defines.h"
 #include "modules/rtp_rtcp/source/rtp_packet_received.h"
@@ -95,14 +89,9 @@
 #include "rtc_base/string_encode.h"
 #include "rtc_base/strings/string_builder.h"
 #include "rtc_base/strings/string_format.h"
-#include "rtc_base/system/file_wrapper.h"
 #include "rtc_base/thread_annotations.h"
 #include "rtc_base/trace_event.h"
 #include "system_wrappers/include/metrics.h"
-
-#if defined(WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE)
-#include "api/audio/create_audio_device_module.h"
-#endif
 
 namespace webrtc {
 namespace {
@@ -381,34 +370,16 @@ std::vector<Codec> LegacyCollectCodecs(
   return out;
 }
 
-scoped_refptr<AudioDeviceModule> EnsureAudioDeviceModule(
-    const Environment& env,
-    scoped_refptr<AudioDeviceModule>& adm) {
-#if defined(WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE)
-  // No ADM supplied? Create a default one.
-  if (!adm) {
-    return CreateAudioDeviceModule(env,
-                                   AudioDeviceModule::kPlatformDefaultAudio);
-  }
-#endif  // WEBRTC_INCLUDE_INTERNAL_AUDIO_DEVICE
-  return std::move(adm);
-}
-
 }  // namespace
 
 WebRtcVoiceEngine::WebRtcVoiceEngine(
     const Environment& env,
     scoped_refptr<AudioDeviceModule> adm,
     scoped_refptr<AudioEncoderFactory> encoder_factory,
-    scoped_refptr<AudioDecoderFactory> decoder_factory,
-    scoped_refptr<AudioMixer> audio_mixer,
-    scoped_refptr<AudioProcessing> audio_processing,
-    std::unique_ptr<AudioFrameProcessor> audio_frame_processor)
-    : env_(env),
-      adm_(EnsureAudioDeviceModule(env, adm)),
+    scoped_refptr<AudioDecoderFactory> decoder_factory)
+    : adm_(std::move(adm)),
       encoder_factory_(std::move(encoder_factory)),
       decoder_factory_(std::move(decoder_factory)),
-      apm_(std::move(audio_processing)),
       legacy_send_codecs_(
           LegacyCollectCodecs(encoder_factory_->GetSupportedEncoders())),
       legacy_recv_codecs_(
@@ -421,18 +392,8 @@ WebRtcVoiceEngine::WebRtcVoiceEngine(
   // Set up AudioState.
   {
     AudioState::Config config;
-    if (audio_mixer) {
-      config.audio_mixer = std::move(audio_mixer);
-    } else {
-      config.audio_mixer = AudioMixerImpl::Create();
-    }
-    config.audio_processing = apm_;
+    config.audio_mixer = AudioMixerImpl::Create();
     config.audio_device_module = adm_;
-    if (audio_frame_processor) {
-      config.async_audio_processing_factory =
-          make_ref_counted<AsyncAudioProcessing::Factory>(
-              std::move(audio_frame_processor), env_.task_queue_factory());
-    }
     audio_state_ = AudioState::Create(config);
   }
 
@@ -449,35 +410,12 @@ void WebRtcVoiceEngine::Init() {
   RTC_DCHECK_RUN_ON(&worker_thread_checker_);
   RTC_LOG(LS_INFO) << "WebRtcVoiceEngine::Init";
 
-  // TaskQueue expects to be created/destroyed on the same thread.
-  RTC_DCHECK(!low_priority_worker_queue_);
-  low_priority_worker_queue_ = env_.task_queue_factory().CreateTaskQueue(
-      "rtc-low-prio", TaskQueueFactory::Priority::kLow);
+  RTC_CHECK_EQ(0, adm()->Init()) << "Failed to initialize the ADM.";
 
-  adm_helpers::Init(adm());
+  audio_jitter_buffer_max_packets_ = 200;
+  audio_jitter_buffer_fast_accelerate_ = false;
+  audio_jitter_buffer_min_delay_ms_ = 0;
 
-  // Set default engine options.
-  {
-    AudioOptions options;
-    options.echo_cancellation = true;
-    options.auto_gain_control = true;
-#if defined(WEBRTC_IOS)
-    // On iOS, VPIO provides built-in NS.
-    options.noise_suppression = false;
-#else
-    options.noise_suppression = true;
-#endif
-    options.highpass_filter = true;
-    options.stereo_swapping = false;
-    options.audio_jitter_buffer_max_packets = 200;
-    options.audio_jitter_buffer_fast_accelerate = false;
-    options.audio_jitter_buffer_min_delay_ms = 0;
-    ApplyOptions(options);
-  }
-
-  // Connect the ADM to our audio path. It's important to do this after applying
-  // the configuration so that the audio callback receives calls with the
-  // correct init options already applied.
   adm()->RegisterAudioCallback(audio_state()->audio_transport());
 
   initialized_ = true;
@@ -490,14 +428,11 @@ void WebRtcVoiceEngine::Terminate() {
   if (!initialized_)
     return;
 
-  StopAecDump();
-
   // Stop AudioDevice.
   adm()->StopPlayout();
   adm()->StopRecording();
   adm()->RegisterAudioCallback(nullptr);
   adm()->Terminate();
-  low_priority_worker_queue_ = nullptr;
 
   initialized_ = false;
 }
@@ -529,86 +464,9 @@ WebRtcVoiceEngine::CreateReceiveChannel(const Environment& env,
                                                      crypto_options, call);
 }
 
-void WebRtcVoiceEngine::ApplyOptions(const AudioOptions& options_in) {
+void WebRtcVoiceEngine::ApplyOptions(const AudioOptions& options) {
   RTC_DCHECK_RUN_ON(&worker_thread_checker_);
-  RTC_LOG(LS_INFO) << "WebRtcVoiceEngine::ApplyOptions: "
-                   << options_in.ToString();
-  AudioOptions options = options_in;  // The options are modified below.
-
-#if defined(WEBRTC_IOS)
-  if (options.ios_force_software_aec_HACK &&
-      *options.ios_force_software_aec_HACK) {
-    // EC may be forced on for a device known to have non-functioning platform
-    // AEC.
-    options.echo_cancellation = true;
-    RTC_LOG(LS_WARNING)
-        << "Force software AEC on iOS. May conflict with platform AEC.";
-  } else {
-    // On iOS, VPIO provides built-in EC.
-    options.echo_cancellation = false;
-    RTC_LOG(LS_INFO) << "Always disable AEC on iOS. Use built-in instead.";
-  }
-#endif
-
-// Set and adjust gain control options.
-#if defined(WEBRTC_IOS)
-  // On iOS, VPIO provides built-in AGC.
-  options.auto_gain_control = false;
-  RTC_LOG(LS_INFO) << "Always disable AGC on iOS. Use built-in instead.";
-#endif
-
-  if (options.echo_cancellation) {
-    // Check if platform supports built-in EC. Currently only supported on
-    // Android and in combination with Java based audio layer.
-    // TODO(henrika): investigate possibility to support built-in EC also
-    // in combination with Open SL ES audio.
-    const bool built_in_aec = adm()->BuiltInAECIsAvailable();
-    if (built_in_aec) {
-      // Built-in EC exists on this device. Enable/Disable it according to the
-      // echo_cancellation audio option.
-      const bool enable_built_in_aec = *options.echo_cancellation;
-      if (adm()->EnableBuiltInAEC(enable_built_in_aec) == 0 &&
-          enable_built_in_aec) {
-        // Disable internal software EC if built-in EC is enabled,
-        // i.e., replace the software EC with the built-in EC.
-        options.echo_cancellation = false;
-        RTC_LOG(LS_INFO)
-            << "Disabling EC since built-in EC will be used instead";
-      }
-    }
-  }
-
-  if (options.auto_gain_control) {
-    bool built_in_agc_avaliable = adm()->BuiltInAGCIsAvailable();
-    if (built_in_agc_avaliable) {
-      if (adm()->EnableBuiltInAGC(*options.auto_gain_control) == 0 &&
-          *options.auto_gain_control) {
-        // Disable internal software AGC if built-in AGC is enabled,
-        // i.e., replace the software AGC with the built-in AGC.
-        options.auto_gain_control = false;
-        RTC_LOG(LS_INFO)
-            << "Disabling AGC since built-in AGC will be used instead";
-      }
-    }
-  }
-
-  if (options.noise_suppression) {
-    if (adm()->BuiltInNSIsAvailable()) {
-      bool builtin_ns = *options.noise_suppression;
-      if (adm()->EnableBuiltInNS(builtin_ns) == 0 && builtin_ns) {
-        // Disable internal software NS if built-in NS is enabled,
-        // i.e., replace the software NS with the built-in NS.
-        options.noise_suppression = false;
-        RTC_LOG(LS_INFO)
-            << "Disabling NS since built-in NS will be used instead";
-      }
-    }
-  }
-
-  if (options.stereo_swapping) {
-    audio_state()->SetStereoChannelSwapping(*options.stereo_swapping);
-  }
-
+  RTC_LOG(LS_INFO) << "WebRtcVoiceEngine::ApplyOptions: " << options.ToString();
   if (options.audio_jitter_buffer_max_packets) {
     audio_jitter_buffer_max_packets_ =
         std::max(20, *options.audio_jitter_buffer_max_packets);
@@ -621,42 +479,6 @@ void WebRtcVoiceEngine::ApplyOptions(const AudioOptions& options_in) {
     audio_jitter_buffer_min_delay_ms_ =
         *options.audio_jitter_buffer_min_delay_ms;
   }
-
-  AudioProcessing* ap = apm();
-  if (!ap) {
-    return;
-  }
-
-  AudioProcessing::Config apm_config = ap->GetConfig();
-
-  if (options.echo_cancellation) {
-    apm_config.echo_canceller.enabled = *options.echo_cancellation;
-  }
-
-  if (options.auto_gain_control) {
-    const bool enabled = *options.auto_gain_control;
-    apm_config.gain_controller1.enabled = enabled;
-#if defined(WEBRTC_IOS) || defined(WEBRTC_ANDROID)
-    apm_config.gain_controller1.mode =
-        AudioProcessing::Config::GainController1::kFixedDigital;
-#else
-    apm_config.gain_controller1.mode =
-        AudioProcessing::Config::GainController1::kAdaptiveAnalog;
-#endif
-  }
-
-  if (options.highpass_filter) {
-    apm_config.high_pass_filter.enabled = *options.highpass_filter;
-  }
-
-  if (options.noise_suppression) {
-    const bool enabled = *options.noise_suppression;
-    apm_config.noise_suppression.enabled = enabled;
-    apm_config.noise_suppression.level =
-        AudioProcessing::Config::NoiseSuppression::Level::kHigh;
-  }
-
-  ap->ApplyConfig(apm_config);
 }
 
 const std::vector<Codec>& WebRtcVoiceEngine::LegacySendCodecs() const {
@@ -688,32 +510,6 @@ WebRtcVoiceEngine::GetRtpHeaderExtensions(
   return result;
 }
 
-bool WebRtcVoiceEngine::StartAecDump(FileWrapper file, int64_t max_size_bytes) {
-  RTC_DCHECK_RUN_ON(&worker_thread_checker_);
-
-  AudioProcessing* ap = apm();
-  if (!ap) {
-    RTC_LOG(LS_WARNING)
-        << "Attempting to start aecdump when no audio processing module is "
-           "present, hence no aecdump is started.";
-    return false;
-  }
-
-  return ap->CreateAndAttachAecDump(file.Release(), max_size_bytes,
-                                    low_priority_worker_queue_.get());
-}
-
-void WebRtcVoiceEngine::StopAecDump() {
-  RTC_DCHECK_RUN_ON(&worker_thread_checker_);
-  AudioProcessing* ap = apm();
-  if (ap) {
-    ap->DetachAecDump();
-  } else {
-    RTC_LOG(LS_WARNING) << "Attempting to stop aecdump when no audio "
-                           "processing module is present";
-  }
-}
-
 std::optional<AudioDeviceModule::Stats>
 WebRtcVoiceEngine::GetAudioDeviceStats() {
   RTC_DCHECK_RUN_ON(&worker_thread_checker_);
@@ -724,11 +520,6 @@ AudioDeviceModule* WebRtcVoiceEngine::adm() {
   RTC_DCHECK_RUN_ON(&worker_thread_checker_);
   RTC_DCHECK(adm_);
   return adm_.get();
-}
-
-AudioProcessing* WebRtcVoiceEngine::apm() const {
-  RTC_DCHECK_RUN_ON(&worker_thread_checker_);
-  return apm_.get();
 }
 
 AudioState* WebRtcVoiceEngine::audio_state() {
@@ -898,10 +689,10 @@ class WebRtcVoiceSendChannel::WebRtcAudioSendStream : public AudioSource::Sink {
     return muted_;
   }
 
-  AudioSendStream::Stats GetStats(bool has_remote_tracks) const {
+  AudioSendStream::Stats GetStats() const {
     RTC_DCHECK_RUN_ON(&worker_thread_checker_);
     RTC_DCHECK(stream_);
-    return stream_->GetStats(has_remote_tracks);
+    return stream_->GetStats();
   }
 
   // Starts the sending by setting ourselves as a sink to the AudioSource to
@@ -1439,17 +1230,6 @@ void WebRtcVoiceSendChannel::SetSend(bool send) {
   // Apply channel specific options.
   if (send) {
     engine()->ApplyOptions(options_);
-
-    // Initialize the ADM for recording (this may take time on some platforms,
-    // e.g. Android).
-    if (options_.init_recording_on_send.value_or(true) &&
-        // InitRecording() may return an error if the ADM is already recording.
-        !engine()->adm()->RecordingIsInitialized() &&
-        !engine()->adm()->Recording()) {
-      if (engine()->adm()->InitRecording() != 0) {
-        RTC_LOG(LS_WARNING) << "Failed to initialize recording";
-      }
-    }
   }
 
   // Change the settings on each send channel.
@@ -1637,20 +1417,6 @@ bool WebRtcVoiceSendChannel::MuteStream(uint32_t ssrc, bool muted) {
   }
   it->second->SetMuted(muted);
 
-  // TODO(solenberg):
-  // We set the AGC to mute state only when all the channels are muted.
-  // This implementation is not ideal, instead we should signal the AGC when
-  // the mic channel is muted/unmuted. We can't do it today because there
-  // is no good way to know which stream is mapping to the mic channel.
-  bool all_muted = muted;
-  for (const auto& kv : send_streams_) {
-    all_muted = all_muted && kv.second->muted();
-  }
-  AudioProcessing* ap = engine()->apm();
-  if (ap) {
-    ap->set_output_will_be_muted(all_muted);
-  }
-
   return true;
 }
 
@@ -1685,7 +1451,7 @@ bool WebRtcVoiceSendChannel::GetStats(VoiceMediaSendInfo* info) {
   // senders.
   RTC_DCHECK(info->senders.empty() || send_streams_.empty());
   for (const auto& stream : send_streams_) {
-    AudioSendStream::Stats stats = stream.second->GetStats(false);
+    AudioSendStream::Stats stats = stream.second->GetStats();
     VoiceSenderInfo sinfo;
     sinfo.add_ssrc(stats.local_ssrc);
     sinfo.payload_bytes_sent = stats.payload_bytes_sent;
@@ -1709,7 +1475,6 @@ bool WebRtcVoiceSendChannel::GetStats(VoiceMediaSendInfo* info) {
     sinfo.audio_level = stats.audio_level;
     sinfo.total_input_energy = stats.total_input_energy;
     sinfo.total_input_duration = stats.total_input_duration;
-    sinfo.apm_statistics = stats.apm_statistics;
     sinfo.report_block_datas = std::move(stats.report_block_datas);
 
     auto encodings = stream.second->rtp_parameters().encodings;
@@ -2622,8 +2387,6 @@ bool WebRtcVoiceReceiveChannel::GetStats(VoiceMediaReceiveInfo* info,
   }
 
   FillReceiveCodecStats(info);
-
-  info->device_underrun_count = engine_->adm()->GetPlayoutUnderrunCount();
 
   return true;
 }

@@ -920,9 +920,6 @@ void PeerConnectionDependencyFactory::InitializeSignalingThread(
   pcf_deps.video_encoder_factory = std::move(webrtc_encoder_factory);
   pcf_deps.video_decoder_factory = std::move(webrtc_decoder_factory);
 
-  // Audio Processing Module (APM) instances are owned and handled by the Blink
-  // media stream module.
-  DCHECK_EQ(pcf_deps.audio_processing_builder, nullptr);
   webrtc::EnableMedia(pcf_deps);
   pc_factory_ = webrtc::CreateModularPeerConnectionFactory(std::move(pcf_deps));
   CHECK(pc_factory_.get());

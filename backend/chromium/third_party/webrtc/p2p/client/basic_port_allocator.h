@@ -102,8 +102,6 @@ class RTC_EXPORT BasicPortAllocator : public PortAllocator {
     return relay_port_factory_.get();
   }
 
-  void SetVpnList(const std::vector<NetworkMask>& vpn_list) override;
-
   const Environment& env() const { return env_; }
 
  private:

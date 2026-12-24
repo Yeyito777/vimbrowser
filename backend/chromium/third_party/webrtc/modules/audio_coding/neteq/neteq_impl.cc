@@ -30,7 +30,6 @@
 #include "api/environment/environment.h"
 #include "api/neteq/neteq.h"
 #include "api/neteq/neteq_controller.h"
-#include "api/neteq/neteq_controller_factory.h"
 #include "api/neteq/tick_timer.h"
 #include "api/rtp_headers.h"
 #include "api/rtp_packet_info.h"
@@ -41,7 +40,9 @@
 #include "modules/audio_coding/neteq/accelerate.h"
 #include "modules/audio_coding/neteq/background_noise.h"
 #include "modules/audio_coding/neteq/comfort_noise.h"
+#include "modules/audio_coding/neteq/decision_logic.h"
 #include "modules/audio_coding/neteq/decoder_database.h"
+#include "modules/audio_coding/neteq/delay_manager.h"
 #include "modules/audio_coding/neteq/dtmf_buffer.h"
 #include "modules/audio_coding/neteq/dtmf_tone_generator.h"
 #include "modules/audio_coding/neteq/expand.h"
@@ -103,8 +104,7 @@ bool EqualSampleRates(uint8_t pt1,
 NetEqImpl::Dependencies::Dependencies(
     const Environment& env,
     const NetEq::Config& config,
-    scoped_refptr<AudioDecoderFactory> decoder_factory,
-    const NetEqControllerFactory& controller_factory)
+    scoped_refptr<AudioDecoderFactory> decoder_factory)
     : env(env),
       tick_timer(new TickTimer),
       stats(std::make_unique<StatisticsCalculator>(tick_timer.get())),
@@ -115,13 +115,15 @@ NetEqImpl::Dependencies::Dependencies(
       packet_buffer(new PacketBuffer(config.max_packets_in_buffer,
                                      tick_timer.get(),
                                      stats.get())),
-      neteq_controller(controller_factory.Create(
+      neteq_controller(std::make_unique<DecisionLogic>(
           env,
-          {.allow_time_stretching = !config.for_test_no_time_stretching,
-           .max_packets_in_buffer =
-               static_cast<int>(config.max_packets_in_buffer),
-           .base_min_delay_ms = config.min_delay_ms,
-           .tick_timer = tick_timer.get()})),
+          NetEqController::Config{
+              .allow_time_stretching = !config.for_test_no_time_stretching,
+              .max_packets_in_buffer =
+                  static_cast<int>(config.max_packets_in_buffer),
+              .base_min_delay_ms = config.min_delay_ms,
+              .tick_timer = tick_timer.get()},
+          std::make_unique<DelayManager>(tick_timer.get()))),
       red_payload_splitter(new RedPayloadSplitter),
       timestamp_scaler(new TimestampScaler(*decoder_database)),
       accelerate_factory(new AccelerateFactory),

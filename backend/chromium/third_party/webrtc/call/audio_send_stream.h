@@ -16,7 +16,6 @@
 #include <string>
 #include <vector>
 
-#include "api/audio/audio_processing_statistics.h"
 #include "api/audio_codecs/audio_encoder.h"
 #include "api/audio_codecs/audio_encoder_factory.h"
 #include "api/audio_codecs/audio_format.h"
@@ -64,8 +63,6 @@ class AudioSendStream : public AudioSender {
     // https://w3c.github.io/webrtc-stats/#dom-rtcmediastreamtrackstats-totalaudioenergy
     double total_input_energy = 0.0;
     double total_input_duration = 0.0;
-
-    AudioProcessingStats apm_statistics;
 
     int64_t target_bitrate_bps = 0;
     // A snapshot of Report Blocks with additional data of interest to
@@ -200,7 +197,6 @@ class AudioSendStream : public AudioSender {
   virtual void SetMuted(bool muted) = 0;
 
   virtual Stats GetStats() const = 0;
-  virtual Stats GetStats(bool has_remote_tracks) const = 0;
 };
 
 }  // namespace webrtc

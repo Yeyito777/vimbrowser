@@ -15,17 +15,12 @@
 #include <utility>
 
 #include "api/environment/environment.h"
-#include "api/packet_socket_factory.h"
 #include "api/peer_connection_interface.h"
 #include "api/ref_counted_base.h"
 #include "api/scoped_refptr.h"
 #include "api/sequence_checker.h"
 #include "api/transport/sctp_transport_factory_interface.h"
 #include "media/base/media_engine.h"
-#include "rtc_base/memory/always_valid_pointer.h"
-#include "rtc_base/network.h"
-#include "rtc_base/network_monitor_factory.h"
-#include "rtc_base/socket_factory.h"
 #include "rtc_base/thread.h"
 #include "rtc_base/thread_annotations.h"
 #include "rtc_base/unique_id_generator.h"
@@ -88,20 +83,12 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
 
   Thread* signaling_thread() { return signaling_thread_; }
   const Thread* signaling_thread() const { return signaling_thread_; }
-  Thread* worker_thread() { return worker_thread_.get(); }
-  const Thread* worker_thread() const { return worker_thread_.get(); }
+  Thread* worker_thread() { return worker_thread_; }
+  const Thread* worker_thread() const { return worker_thread_; }
   Thread* network_thread() { return network_thread_; }
   const Thread* network_thread() const { return network_thread_; }
 
-  // Accessors only used from the PeerConnectionFactory class
-  NetworkManager* default_network_manager() const {
-    RTC_DCHECK_RUN_ON(signaling_thread_);
-    return default_network_manager_.get();
-  }
-  PacketSocketFactory* default_socket_factory() const {
-    RTC_DCHECK_RUN_ON(signaling_thread_);
-    return default_socket_factory_.get();
-  }
+  // Accessor only used from the PeerConnectionFactory class
   MediaFactory* call_factory() {
     RTC_DCHECK_RUN_ON(worker_thread());
     return call_factory_.get();
@@ -137,15 +124,9 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
   ~ConnectionContext();
 
  private:
-  // The following four variables are used to communicate between the
-  // constructor and the destructor, and are never exposed externally.
-  bool wraps_current_thread_;
   const bool is_configured_for_media_;
-  std::unique_ptr<SocketFactory> owned_socket_factory_;
-  std::unique_ptr<Thread> owned_network_thread_
-      RTC_GUARDED_BY(signaling_thread_);
   Thread* const network_thread_;
-  AlwaysValidPointer<Thread> const worker_thread_;
+  Thread* const worker_thread_;
   Thread* const signaling_thread_;
 
   // This object is const over the lifetime of the ConnectionContext, and is
@@ -158,15 +139,8 @@ class ConnectionContext final : public RefCountedNonVirtual<ConnectionContext> {
   // TODO(bugs.webrtc.org/12666): This variable is used from both the signaling
   // and worker threads. See if we can't restrict usage to a single thread.
   UniqueRandomIdGenerator ssrc_generator_;
-  std::unique_ptr<NetworkMonitorFactory> const network_monitor_factory_
-      RTC_GUARDED_BY(signaling_thread_);
-  std::unique_ptr<NetworkManager> default_network_manager_
-      RTC_GUARDED_BY(signaling_thread_);
   std::unique_ptr<MediaFactory> const call_factory_
       RTC_GUARDED_BY(worker_thread());
-
-  std::unique_ptr<PacketSocketFactory> default_socket_factory_
-      RTC_GUARDED_BY(signaling_thread_);
   std::unique_ptr<SctpTransportFactoryInterface> const sctp_factory_;
 
   // Controls whether to announce support for the the rfc4588 payload format

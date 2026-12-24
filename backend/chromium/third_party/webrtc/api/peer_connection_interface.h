@@ -99,8 +99,7 @@
 #include "api/media_stream_interface.h"
 #include "api/media_types.h"
 #include "api/metronome/metronome.h"
-#include "api/neteq/neteq_factory.h"
-#include "api/packet_socket_factory.h"
+#include "api/ref_count.h"
 #include "api/rtc_error.h"
 #include "api/rtc_event_log/rtc_event_log_factory_interface.h"
 #include "api/rtc_event_log_output.h"
@@ -118,28 +117,20 @@
 #include "api/transport/bitrate_settings.h"
 #include "api/transport/enums.h"
 #include "api/transport/network_control.h"
-#include "api/transport/sctp_transport_factory_interface.h"
 #include "api/turn_customizer.h"
+#include "api/units/time_delta.h"
 #include "api/video/video_bitrate_allocator_factory.h"
 #include "api/video_codecs/video_decoder_factory.h"
 #include "api/video_codecs/video_encoder_factory.h"
 #include "media/base/media_config.h"
-// TODO(bugs.webrtc.org/7447): We plan to provide a way to let applications
-// inject a PacketSocketFactory and/or NetworkManager, and not expose
-// PortAllocator in the PeerConnection api.
-#include "api/audio/audio_frame_processor.h"
-#include "api/ref_count.h"
-#include "api/units/time_delta.h"
 #include "p2p/base/port.h"
 #include "p2p/base/port_allocator.h"
 #include "p2p/dtls/dtls_transport_factory.h"
 #include "rtc_base/checks.h"
 #include "rtc_base/network.h"
 #include "rtc_base/network_constants.h"
-#include "rtc_base/network_monitor_factory.h"
 #include "rtc_base/rtc_certificate.h"
 #include "rtc_base/rtc_certificate_generator.h"
-#include "rtc_base/socket_factory.h"
 #include "rtc_base/ssl_certificate.h"
 #include "rtc_base/ssl_stream_adapter.h"
 #include "rtc_base/system/plan_b_only.h"
@@ -657,10 +648,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
     // perfect, adherence to this preference cannot be guaranteed.
     VpnPreference vpn_preference = VpnPreference::kDefault;
 
-    // List of address/length subnets that should be treated like
-    // VPN (in case webrtc fails to auto detect them).
-    std::vector<NetworkMask> vpn_list;
-
     PortAllocatorConfig port_allocator_config;
 
     // The burst interval of the pacer, see TaskQueuePacedSender constructor.
@@ -1085,19 +1072,6 @@ class RTC_EXPORT PeerConnectionInterface : public RefCountInterface {
   virtual void ReconfigureBandwidthEstimation(
       const BandwidthEstimationSettings& settings) = 0;
 
-  // Enable/disable playout of received audio streams. Enabled by default. Note
-  // that even if playout is enabled, streams will only be played out if the
-  // appropriate SDP is also applied. Setting `playout` to false will stop
-  // playout of the underlying audio device but starts a task which will poll
-  // for audio data every 10ms to ensure that audio processing happens and the
-  // audio statistics are updated.
-  virtual void SetAudioPlayout(bool playout) = 0;
-
-  // Enable/disable recording of transmitted audio streams. Enabled by default.
-  // Note that even if recording is enabled, streams will only be recorded if
-  // the appropriate SDP is also applied.
-  virtual void SetAudioRecording(bool recording) = 0;
-
   // Looks up the DtlsTransport associated with a MID value.
   // In the Javascript API, DtlsTransport is a property of a sender, but
   // because the PeerConnection owns the DtlsTransport in this implementation,
@@ -1339,13 +1313,10 @@ struct RTC_EXPORT PeerConnectionDependencies final {
   ~PeerConnectionDependencies();
   // Mandatory dependencies
   PeerConnectionObserver* observer = nullptr;
-  // Optional dependencies
-  // TODO(bugs.webrtc.org/7447): remove port allocator once downstream is
-  // updated. The recommended way to inject networking components is to pass a
-  // PacketSocketFactory when creating the PeerConnectionFactory.
   std::unique_ptr<PortAllocator> allocator;
   // Factory for creating resolvers that look up hostnames in DNS
   std::unique_ptr<AsyncDnsResolverFactoryInterface> async_dns_resolver_factory;
+  // Optional dependencies
   std::unique_ptr<IceTransportFactory> ice_transport_factory;
   std::unique_ptr<DtlsTransportFactory> dtls_transport_factory;
   std::unique_ptr<RtpTransportFactory> rtp_transport_factory;
@@ -1381,29 +1352,14 @@ struct RTC_EXPORT PeerConnectionFactoryDependencies final {
       PeerConnectionFactoryDependencies&&) = default;
   ~PeerConnectionFactoryDependencies();
 
-  // Optional dependencies
   Thread* network_thread = nullptr;
   Thread* worker_thread = nullptr;
   Thread* signaling_thread = nullptr;
-  SocketFactory* socket_factory = nullptr;
 
   // Provides common widely used dependencies for webrtc subcomponents.
   std::optional<Environment> env;
 
-  // The `packet_socket_factory` will only be used if CreatePeerConnection is
-  // called without a `port_allocator`.
-  std::unique_ptr<PacketSocketFactory> packet_socket_factory;
   std::unique_ptr<RtcEventLogFactoryInterface> event_log_factory;
-  std::unique_ptr<FecControllerFactoryInterface> fec_controller_factory;
-  // The `network_manager` will only be used if CreatePeerConnection is called
-  // without a `port_allocator`, causing the default allocator and network
-  // manager to be used.
-  std::unique_ptr<NetworkManager> network_manager;
-  // The `network_monitor_factory` will only be used if CreatePeerConnection is
-  // called without a `port_allocator`, and the above `network_manager' is null.
-  std::unique_ptr<NetworkMonitorFactory> network_monitor_factory;
-  std::unique_ptr<NetEqFactory> neteq_factory;
-  std::unique_ptr<SctpTransportFactoryInterface> sctp_factory;
   // Metronome used for decoding, must be called on the worker thread.
   std::unique_ptr<Metronome> decode_metronome;
   // Metronome used for encoding, must be called on the worker thread.
@@ -1415,9 +1371,6 @@ struct RTC_EXPORT PeerConnectionFactoryDependencies final {
   scoped_refptr<AudioDeviceModule> adm;
   scoped_refptr<AudioEncoderFactory> audio_encoder_factory;
   scoped_refptr<AudioDecoderFactory> audio_decoder_factory;
-  scoped_refptr<AudioMixer> audio_mixer;
-  std::unique_ptr<AudioProcessingBuilderInterface> audio_processing_builder;
-  std::unique_ptr<AudioFrameProcessor> audio_frame_processor;
   std::unique_ptr<VideoEncoderFactory> video_encoder_factory;
   std::unique_ptr<VideoDecoderFactory> video_decoder_factory;
 
@@ -1453,13 +1406,6 @@ class RTC_EXPORT PeerConnectionFactoryInterface : public RefCountInterface {
     // testing/debugging.
     bool disable_encryption = false;
 
-    // If set to true, any platform-supported network monitoring capability
-    // won't be used, and instead networks will only be updated via polling.
-    //
-    // This only has an effect if a PeerConnection is created with the default
-    // PortAllocator implementation.
-    bool disable_network_monitor = false;
-
     // Sets the network types to ignore. For instance, calling this with
     // ADAPTER_TYPE_ETHERNET | ADAPTER_TYPE_LOOPBACK will ignore Ethernet and
     // loopback interfaces.
@@ -1494,37 +1440,11 @@ class RTC_EXPORT PeerConnectionFactoryInterface : public RefCountInterface {
   virtual scoped_refptr<MediaStreamInterface> CreateLocalMediaStream(
       const std::string& stream_id) = 0;
 
-  // Creates an AudioSourceInterface.
-  // `options` decides audio processing settings.
-  virtual scoped_refptr<AudioSourceInterface> CreateAudioSource(
-      const AudioOptions& options) = 0;
-
   // Creates a new local VideoTrack. The same `source` can be used in several
   // tracks.
   virtual scoped_refptr<VideoTrackInterface> CreateVideoTrack(
       scoped_refptr<VideoTrackSourceInterface> source,
       absl::string_view label) = 0;
-
-  // Creates an new AudioTrack. At the moment `source` can be null.
-  virtual scoped_refptr<AudioTrackInterface> CreateAudioTrack(
-      const std::string& label,
-      AudioSourceInterface* source) = 0;
-
-  // Starts AEC dump using existing file. Takes ownership of `file` and passes
-  // it on to VoiceEngine (via other objects) immediately, which will take
-  // the ownerhip. If the operation fails, the file will be closed.
-  // A maximum file size in bytes can be specified. When the file size limit is
-  // reached, logging is stopped automatically. If max_size_bytes is set to a
-  // value <= 0, no limit will be used, and logging will continue until the
-  // StopAecDump function is called.
-  // TODO(webrtc:6463): Delete default implementation when downstream mocks
-  // classes are updated.
-  virtual bool StartAecDump(FILE* /* file */, int64_t /* max_size_bytes */) {
-    return false;
-  }
-
-  // Stops logging the AEC dump.
-  virtual void StopAecDump() = 0;
 
  protected:
   // Dtor and ctor protected as objects shouldn't be created or deleted via
