@@ -36,7 +36,6 @@ class CONTENT_EXPORT ZygoteHostImpl : public ZygoteHost {
   // Returns whether or not this pid is the pid of a zygote.
   bool IsZygotePid(pid_t pid) override;
 
-  void SetRendererSandboxStatus(int status);
   int GetRendererSandboxStatus() override;
 
   pid_t LaunchZygote(base::CommandLine* cmd_line,
@@ -56,8 +55,6 @@ class CONTENT_EXPORT ZygoteHostImpl : public ZygoteHost {
 
   // Tells the ZygoteHost the PIDs of all the zygotes.
   void AddZygotePid(pid_t pid);
-
-  int renderer_sandbox_status_;
 
   bool use_namespace_sandbox_;
   bool use_suid_sandbox_;

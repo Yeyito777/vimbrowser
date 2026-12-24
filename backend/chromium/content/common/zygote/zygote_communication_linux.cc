@@ -322,6 +322,7 @@ base::TerminationStatus ZygoteCommunication::GetTerminationStatus(
 }
 
 int ZygoteCommunication::GetSandboxStatus() {
+  base::AutoLock lock(control_lock_);
   if (have_read_sandbox_status_word_) {
     return sandbox_status_;
   }

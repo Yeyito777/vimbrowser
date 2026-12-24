@@ -145,12 +145,8 @@ bool ZygoteHostImpl::IsZygotePid(pid_t pid) {
   return zygote_pids_.find(pid) != zygote_pids_.end();
 }
 
-void ZygoteHostImpl::SetRendererSandboxStatus(int status) {
-  renderer_sandbox_status_ = status;
-}
-
 int ZygoteHostImpl::GetRendererSandboxStatus() {
-  return renderer_sandbox_status_;
+  return HasZygote() ? GetGenericZygote()->GetSandboxStatus() : 0;
 }
 
 pid_t ZygoteHostImpl::LaunchZygote(
