@@ -727,6 +727,11 @@ def exercise(release, profile, base, server, disabled=False, scale=1):
         js("viewer.browserApi.navigateInCurrentTab(" + json.dumps(base + "/done") + "); 0", fid)
         wait("viewer link to ordinary document",
              lambda: js("location.pathname === '/done' && " + PLAIN))
+        # The viewer navigated without a click, so a further download would count
+        # as an automatic one. Start again as the user.
+        ipc("open", tab, base + "/done?user")
+        wait("page opened by the user",
+             lambda: js("location.search === '?user' && " + PLAIN))
         js("location.href='/download.pdf'; 0")
         wait("attachment bypasses viewer", lambda: (downloads / "download.pdf").exists())
         assert (downloads / "download.pdf").read_bytes() == PDF
