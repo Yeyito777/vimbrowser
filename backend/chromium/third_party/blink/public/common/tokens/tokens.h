@@ -73,9 +73,6 @@ using AnimationWorkletToken =
 // Identifies an audio worklet.
 using AudioWorkletToken = base::TokenType<class AudioWorkletTokenTypeMarker>;
 
-// Identifies a layout worklet.
-using LayoutWorkletToken = base::TokenType<class LayoutWorkletTokenTypeMarker>;
-
 // Identifies a paint worklet.
 using PaintWorkletToken = base::TokenType<class PaintWorkletTokenTypeMarker>;
 
@@ -86,7 +83,6 @@ using SharedStorageWorkletToken =
 // Can represent any type of WorkletToken.
 using WorkletToken = MultiToken<AnimationWorkletToken,
                                 AudioWorkletToken,
-                                LayoutWorkletToken,
                                 PaintWorkletToken,
                                 SharedStorageWorkletToken>;
 
@@ -118,7 +114,6 @@ using ExecutionContextToken = MultiToken<LocalFrameToken,
                                          SharedWorkerToken,
                                          AnimationWorkletToken,
                                          AudioWorkletToken,
-                                         LayoutWorkletToken,
                                          PaintWorkletToken,
                                          SharedStorageWorkletToken,
                                          ShadowRealmToken>;

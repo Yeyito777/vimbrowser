@@ -69,10 +69,6 @@
 #include "third_party/blink/renderer/core/layout/box_fragment_builder.h"
 #include "third_party/blink/renderer/core/layout/constraint_space.h"
 #include "third_party/blink/renderer/core/layout/constraint_space_builder.h"
-#include "third_party/blink/renderer/core/layout/custom/custom_layout_child.h"
-#include "third_party/blink/renderer/core/layout/custom/layout_custom.h"
-#include "third_party/blink/renderer/core/layout/custom/layout_worklet.h"
-#include "third_party/blink/renderer/core/layout/custom/layout_worklet_global_scope_proxy.h"
 #include "third_party/blink/renderer/core/layout/custom_scrollbar.h"
 #include "third_party/blink/renderer/core/layout/disable_layout_side_effects_scope.h"
 #include "third_party/blink/renderer/core/layout/forms/layout_fieldset.h"
@@ -470,7 +466,6 @@ LayoutBoxRareData::LayoutBoxRareData()
       has_previous_content_box_rect_(false) {}
 
 void LayoutBoxRareData::Trace(Visitor* visitor) const {
-  visitor->Trace(layout_child_);
   visitor->Trace(previous_gap_geometries_);
   visitor->Trace(fragmented_results_);
 }
@@ -561,12 +556,10 @@ void LayoutBox::DisassociatePhysicalFragments() {
 void LayoutBox::InsertedIntoTree() {
   NOT_DESTROYED();
   LayoutBoxModelObject::InsertedIntoTree();
-  AddCustomLayoutChildIfNeeded();
 }
 
 void LayoutBox::WillBeRemovedFromTree() {
   NOT_DESTROYED();
-  ClearCustomLayoutChild();
 
   if (RuntimeEnabledFeatures::LayoutReinsertOnInFlowStateChangeEnabled()) {
     // Notify the display-locks that anchors within a sub-tree may disappear.
@@ -781,10 +774,6 @@ void LayoutBox::StyleDidChange(StyleDifference diff,
     SetNeedsLayoutAndFullPaintInvalidation(
         layout_invalidation_reason::kStyleChange);
   }
-
-  // Update the script style map, from the new computed style.
-  if (IsCustomItem())
-    GetCustomLayoutChild()->styleMap()->UpdateStyle(GetDocument(), StyleRef());
 }
 
 void LayoutBox::UpdateShapeOutsideInfoAfterStyleChange(
@@ -3282,14 +3271,6 @@ bool LayoutBox::IsSemiReplaced() const {
   return false;
 }
 
-// Children of LayoutCustom object's are only considered "items" when it has a
-// loaded algorithm.
-bool LayoutBox::IsCustomItem() const {
-  NOT_DESTROYED();
-  auto* parent_layout_box = DynamicTo<LayoutCustom>(Parent());
-  return parent_layout_box && parent_layout_box->IsLoaded();
-}
-
 PhysicalBoxStrut LayoutBox::ComputeVisualEffectOverflowOutsets() {
   NOT_DESTROYED();
   const ComputedStyle& style = StyleRef();
@@ -3976,44 +3957,6 @@ LayoutBox* LayoutBox::LocationContainer() const {
 ShapeOutsideInfo* LayoutBox::GetShapeOutsideInfo() const {
   NOT_DESTROYED();
   return ShapeOutsideInfo::Info(*this);
-}
-
-CustomLayoutChild* LayoutBox::GetCustomLayoutChild() const {
-  NOT_DESTROYED();
-  DCHECK(rare_data_);
-  DCHECK(rare_data_->layout_child_);
-  return rare_data_->layout_child_.Get();
-}
-
-void LayoutBox::AddCustomLayoutChildIfNeeded() {
-  NOT_DESTROYED();
-  if (!IsCustomItem())
-    return;
-
-  const AtomicString& name = Parent()->StyleRef().DisplayLayoutCustomName();
-  LayoutWorklet* worklet = LayoutWorklet::From(*GetDocument().domWindow());
-  const CSSLayoutDefinition* definition =
-      worklet->Proxy()->FindDefinition(name);
-
-  // If there isn't a definition yet, the web developer defined layout isn't
-  // loaded yet (or is invalid). The layout tree will get re-attached when
-  // loaded, so don't bother creating a script representation of this node yet.
-  if (!definition)
-    return;
-
-  EnsureRareData().layout_child_ =
-      MakeGarbageCollected<CustomLayoutChild>(*definition, BlockNode(this));
-}
-
-void LayoutBox::ClearCustomLayoutChild() {
-  NOT_DESTROYED();
-  if (!rare_data_)
-    return;
-
-  if (rare_data_->layout_child_)
-    rare_data_->layout_child_->ClearLayoutNode();
-
-  rare_data_->layout_child_ = nullptr;
 }
 
 PhysicalRect LayoutBox::DebugRect() const {

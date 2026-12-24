@@ -65,7 +65,6 @@ class CORE_EXPORT LayoutInputNode {
 
   bool IsBlockFlow() const { return IsBlock() && box_->IsLayoutBlockFlow(); }
   bool IsBlockInInline() const { return box_->IsBlockInInline(); }
-  bool IsCustom() const { return IsBlock() && box_->IsLayoutCustom(); }
   bool IsColumnSpanAll() const { return IsBlock() && box_->IsColumnSpanAll(); }
   bool IsFloating() const { return IsBlock() && box_->IsFloating(); }
   bool IsOutOfFlowPositioned() const {
@@ -260,12 +259,6 @@ class CORE_EXPORT LayoutInputNode {
 
   bool ChildLayoutBlockedByDisplayLock() const {
     return box_->ChildLayoutBlockedByDisplayLock();
-  }
-
-  CustomLayoutChild* GetCustomLayoutChild() const {
-    // TODO(ikilpatrick): Support InlineNode.
-    DCHECK(IsBlock());
-    return box_->GetCustomLayoutChild();
   }
 
   // Return whether we can directly traverse fragments generated from this node

@@ -58,7 +58,6 @@
 #include "third_party/blink/renderer/core/html/html_html_element.h"
 #include "third_party/blink/renderer/core/html/html_li_element.h"
 #include "third_party/blink/renderer/core/html/html_progress_element.h"
-#include "third_party/blink/renderer/core/layout/custom/layout_worklet.h"
 #include "third_party/blink/renderer/core/layout/layout_block.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/layout_text_combine.h"
@@ -355,21 +354,6 @@ bool ComputedStyle::NeedsReattachLayoutTree(const Element& element,
       new_style->IsInternalOverscrollAreaAuto()) {
     return true;
   }
-  // We need to perform a reattach if a "display: layout(foo)" has changed to a
-  // "display: layout(bar)". This is because one custom layout could be
-  // registered and the other may not, affecting the box-tree construction.
-  if (old_style->DisplayLayoutCustomName() !=
-      new_style->DisplayLayoutCustomName()) {
-    return true;
-  }
-  if (old_style->HasEffectiveAppearance() !=
-          new_style->HasEffectiveAppearance() &&
-      IsA<HTMLProgressElement>(element)) {
-    // HTMLProgressElement::CreateLayoutObject creates different LayoutObjects
-    // based on appearance.
-    return true;
-  }
-
   // LayoutObject tree structure for <legend> depends on whether it's a
   // rendered legend or not.
   if (IsA<HTMLLegendElement>(element) &&
@@ -1034,16 +1018,6 @@ bool ComputedStyle::DiffNeedsFullLayout(const Document& document,
     }
   }
 
-  if (IsDisplayLayoutCustomBox() &&
-      DiffNeedsFullLayoutForLayoutCustom(document, other)) {
-    return true;
-  }
-
-  if (DisplayLayoutCustomParentName() &&
-      DiffNeedsFullLayoutForLayoutCustomChild(document, other)) {
-    return true;
-  }
-
   if (field_diff & kGapDecorations) {
     bool column_rule_style_changed_from_none =
         ColumnRuleStyle() ==
@@ -1061,65 +1035,6 @@ bool ComputedStyle::DiffNeedsFullLayout(const Document& document,
   }
 
   if (DiffNeedsFullLayoutForAnimationTriggers(*this, other)) {
-    return true;
-  }
-
-  return false;
-}
-
-bool ComputedStyle::DiffNeedsFullLayoutForLayoutCustom(
-    const Document& document,
-    const ComputedStyle& other) const {
-  DCHECK(IsDisplayLayoutCustomBox());
-
-  LayoutWorklet* worklet = LayoutWorklet::From(*document.domWindow());
-  const AtomicString& name = DisplayLayoutCustomName();
-
-  if (!worklet->GetDocumentDefinitionMap()->Contains(name)) {
-    return false;
-  }
-
-  const DocumentLayoutDefinition* definition =
-      worklet->GetDocumentDefinitionMap()->at(name);
-  if (definition == kInvalidDocumentLayoutDefinition) {
-    return false;
-  }
-
-  if (!PropertiesEqual(definition->NativeInvalidationProperties(), other)) {
-    return true;
-  }
-
-  if (!CustomPropertiesEqual(definition->CustomInvalidationProperties(),
-                             other)) {
-    return true;
-  }
-
-  return false;
-}
-
-bool ComputedStyle::DiffNeedsFullLayoutForLayoutCustomChild(
-    const Document& document,
-    const ComputedStyle& other) const {
-  LayoutWorklet* worklet = LayoutWorklet::From(*document.domWindow());
-  const AtomicString& name = DisplayLayoutCustomParentName();
-
-  if (!worklet->GetDocumentDefinitionMap()->Contains(name)) {
-    return false;
-  }
-
-  const DocumentLayoutDefinition* definition =
-      worklet->GetDocumentDefinitionMap()->at(name);
-  if (definition == kInvalidDocumentLayoutDefinition) {
-    return false;
-  }
-
-  if (!PropertiesEqual(definition->ChildNativeInvalidationProperties(),
-                       other)) {
-    return true;
-  }
-
-  if (!CustomPropertiesEqual(definition->ChildCustomInvalidationProperties(),
-                             other)) {
     return true;
   }
 

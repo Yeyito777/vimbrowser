@@ -23,8 +23,6 @@
 #include "third_party/blink/renderer/core/layout/column_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/constraint_space.h"
 #include "third_party/blink/renderer/core/layout/constraint_space_builder.h"
-#include "third_party/blink/renderer/core/layout/custom/custom_layout_algorithm.h"
-#include "third_party/blink/renderer/core/layout/custom/layout_custom.h"
 #include "third_party/blink/renderer/core/layout/disable_layout_side_effects_scope.h"
 #include "third_party/blink/renderer/core/layout/flex/flex_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/forms/fieldset_layout_algorithm.h"
@@ -165,8 +163,6 @@ NOINLINE void DetermineAlgorithmAndRun(const LayoutAlgorithmParams& params,
     CreateAlgorithmAndRun<TableRowLayoutAlgorithm>(params, callback);
   } else if (box.IsTableSection()) {
     CreateAlgorithmAndRun<TableSectionLayoutAlgorithm>(params, callback);
-  } else if (box.IsLayoutCustom()) {
-    CreateAlgorithmAndRun<CustomLayoutAlgorithm>(params, callback);
   } else if (box.IsMathML()) {
     DetermineMathMLAlgorithmAndRun(box, params, callback);
   } else if (box.IsLayoutGrid()) {
@@ -1277,7 +1273,7 @@ bool BlockNode::UseParentPercentageResolutionBlockSizeForChildren() const {
 
   return !block->IsLayoutReplaced() && !block->IsTableCell() &&
          !block->IsOutOfFlowPositioned() && !block->IsLayoutGridOrGridLanes() &&
-         !block->IsFlexibleBox() && !block->IsLayoutCustom();
+         !block->IsFlexibleBox();
 }
 
 bool BlockNode::IsInlineFormattingContextRoot(
@@ -1336,10 +1332,6 @@ bool BlockNode::HasNonVisibleBlockOverflow() const {
   if (Style().IsHorizontalWritingMode())
     return clip_axes & kOverflowClipY;
   return clip_axes & kOverflowClipX;
-}
-
-bool BlockNode::IsCustomLayoutLoaded() const {
-  return To<LayoutCustom>(box_.Get())->IsLoaded();
 }
 
 void BlockNode::PopulateScrollMarkerGroup(const BlockNode& scroller) const {

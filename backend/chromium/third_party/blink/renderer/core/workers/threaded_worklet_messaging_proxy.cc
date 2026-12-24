@@ -57,7 +57,7 @@ void ThreadedWorkletMessagingProxy::Initialize(
   // For now we don't use global scope name for threaded worklets.
   // TODO(nhiroki): Threaded worklets may want to have the global scope name to
   // distinguish multiple worklets created from the same script URL like
-  // LayoutWorklet and PaintWorklet.
+  // PaintWorklet.
   const String global_scope_name = g_empty_string;
 
   LocalDOMWindow* window = To<LocalDOMWindow>(GetExecutionContext());

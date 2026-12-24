@@ -111,7 +111,6 @@ SimplifiedLayoutAlgorithm::SimplifiedLayoutAlgorithm(
     if (physical_fragment.IsMathMLFraction())
       container_builder_.SetIsMathMLFraction();
 
-    container_builder_.SetCustomLayoutData(result.CustomLayoutData());
   }
 
   if (physical_fragment.IsTable()) {

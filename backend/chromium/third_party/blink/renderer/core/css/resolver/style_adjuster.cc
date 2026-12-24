@@ -252,7 +252,6 @@ static EDisplay EquivalentBlockDisplay(EDisplay display) {
     case EDisplay::kBlockRuby:
     case EDisplay::kListItem:
     case EDisplay::kFlowRoot:
-    case EDisplay::kLayoutCustom:
     case EDisplay::kGridLanes:
       return display;
     case EDisplay::kInlineTable:
@@ -267,8 +266,6 @@ static EDisplay EquivalentBlockDisplay(EDisplay display) {
       return EDisplay::kBlockMath;
     case EDisplay::kRuby:
       return EDisplay::kBlockRuby;
-    case EDisplay::kInlineLayoutCustom:
-      return EDisplay::kLayoutCustom;
     case EDisplay::kInlineListItem:
       return EDisplay::kListItem;
     case EDisplay::kInlineFlowRootListItem:
@@ -319,13 +316,10 @@ static EDisplay EquivalentInlineDisplay(EDisplay display) {
       return EDisplay::kRuby;
     case EDisplay::kListItem:
       return EDisplay::kInlineListItem;
-    case EDisplay::kLayoutCustom:
-      return EDisplay::kInlineLayoutCustom;
 
     case EDisplay::kInlineFlex:
     case EDisplay::kInlineFlowRootListItem:
     case EDisplay::kInlineGrid:
-    case EDisplay::kInlineLayoutCustom:
     case EDisplay::kInlineListItem:
     case EDisplay::kInlineGridLanes:
     case EDisplay::kInlineTable:
@@ -1149,13 +1143,6 @@ void StyleAdjuster::AdjustComputedStyle(StyleResolverState& state,
         containment |= kContainsSize;
       }
       builder.SetContain(containment);
-    }
-
-    // If this is a child of a LayoutCustom, we need the name of the parent
-    // layout function for invalidation purposes.
-    if (layout_parent_style.IsDisplayLayoutCustomBox()) {
-      builder.SetDisplayLayoutCustomParentName(
-          layout_parent_style.DisplayLayoutCustomName());
     }
 
     bool is_in_main_frame = element && element->GetDocument().IsInMainFrame();

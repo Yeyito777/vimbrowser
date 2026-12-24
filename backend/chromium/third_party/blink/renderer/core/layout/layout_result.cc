@@ -61,10 +61,6 @@ LayoutResult::LayoutResult(BoxFragmentBuilderPassKey passkey,
   bitfields_.is_initial_block_size_indefinite =
       builder->is_initial_block_size_indefinite_;
   intrinsic_block_size_ = builder->intrinsic_block_size_;
-  if (builder->custom_layout_data_) {
-    EnsureRareData()->custom_layout_data =
-        std::move(builder->custom_layout_data_);
-  }
   if (builder->annotation_overflow_)
     EnsureRareData()->annotation_overflow = builder->annotation_overflow_;
   if (builder->block_end_annotation_space_) {
@@ -384,8 +380,6 @@ void LayoutResult::CheckSameForSimplifiedLayout(
 
   DCHECK_EQ(bitfields_.subtree_modified_margin_strut,
             other.bitfields_.subtree_modified_margin_strut);
-
-  DCHECK_EQ(CustomLayoutData(), other.CustomLayoutData());
 
   DCHECK_EQ(bitfields_.initial_break_before,
             other.bitfields_.initial_break_before);
