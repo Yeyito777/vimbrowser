@@ -1000,6 +1000,6 @@ template("binding_group_sources") {
     _targets += [ ":$_target" ]
   }
   group(target_name) {
-    deps = _targets
+    public_deps = _targets
   }
 }
