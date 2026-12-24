@@ -97,12 +97,10 @@ void Manager::SetGrants(const ContentSettingsForOneType& grants) {
 ContentSettingsForOneType Manager::BuildGrantsWithPredicate(
     base::FunctionRef<bool(const MetadataEntry&)> predicate) {
   base::flat_set<std::string> remove_keys;
-  if (base::FeatureList::IsEnabled(net::features::kTpcdMetadataStageControl)) {
-    const base::DictValue& dict =
-        delegate_->GetLocalState().GetDict(prefs::kCohorts);
-    for (const auto itr : dict) {
-      remove_keys.insert(itr.first);
-    }
+  const base::DictValue& dict =
+      delegate_->GetLocalState().GetDict(prefs::kCohorts);
+  for (const auto itr : dict) {
+    remove_keys.insert(itr.first);
   }
 
   ContentSettingsForOneType grants;
@@ -130,9 +128,7 @@ ContentSettingsForOneType Manager::BuildGrantsWithPredicate(
 
     std::optional<content_settings::mojom::TpcdMetadataCohort> cohort;
 
-    if (!metadata_entry.has_dtrp() ||
-        !base::FeatureList::IsEnabled(
-            net::features::kTpcdMetadataStageControl)) {
+    if (!metadata_entry.has_dtrp()) {
       cohort = content_settings::mojom::TpcdMetadataCohort::DEFAULT;
     }
 
@@ -179,39 +175,25 @@ ContentSettingsForOneType Manager::BuildGrantsWithPredicate(
                         /*incognito=*/false, std::move(rule_metadata));
   }
 
-  if (base::FeatureList::IsEnabled(net::features::kTpcdMetadataStageControl)) {
-    ScopedDictPrefUpdate update(&delegate_->GetLocalState(), prefs::kCohorts);
-    for (const auto& key : remove_keys) {
-      update->Remove(key);
-    }
+  ScopedDictPrefUpdate update(&delegate_->GetLocalState(), prefs::kCohorts);
+  for (const auto& key : remove_keys) {
+    update->Remove(key);
   }
 
   return grants;
 }
 
 void Manager::OnMetadataReady() {
-  if (!base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants)) {
-    return;
-  }
-
   SetGrants(
       BuildGrantsWithPredicate([](const MetadataEntry&) { return false; }));
 }
 
 ContentSettingsForOneType Manager::GetGrants() const {
-  if (!base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants)) {
-    return ContentSettingsForOneType();
-  }
-
     base::AutoLock lock(grants_lock_);
     return GetContentSettingForOneType(grants_);
 }
 
 void Manager::ResetCohorts() {
-  if (!base::FeatureList::IsEnabled(net::features::kTpcdMetadataStageControl)) {
-    return;
-  }
-
   auto reset_cohort = [&](const MetadataEntry& metadata_entry) -> bool {
     return metadata_entry.has_dtrp();
   };

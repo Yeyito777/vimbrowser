@@ -98,8 +98,6 @@ void ContentSettingsManagerImpl::AllowStorageAccess(
   //  storage access.
   if (base::FeatureList::IsEnabled(
           net::features::kThirdPartyStoragePartitioning) &&
-      base::FeatureList::IsEnabled(
-          net::features::kThirdPartyPartitionedStorageAllowedByDefault) &&
       !allowed && cookie_settings.BlockedByThirdPartyCookieBlocking()) {
     allowed = true;
   }

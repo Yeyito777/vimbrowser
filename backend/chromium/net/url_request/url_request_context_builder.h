@@ -99,8 +99,6 @@ class NET_EXPORT URLRequestContextBuilder {
       IN_MEMORY,
       // Disk cache using "default" backend.
       DISK,
-      // Disk cache using "blockfile" backend (BackendImpl).
-      DISK_BLOCKFILE,
       // Disk cache using "simple" backend (SimpleBackendImpl).
       DISK_SIMPLE,
     };
@@ -114,9 +112,6 @@ class NET_EXPORT URLRequestContextBuilder {
     // The max size of the cache in bytes. Default is algorithmically determined
     // based off available disk space.
     int max_size = 0;
-
-    // Whether or not we need to reset the cache due to an experiment change.
-    bool reset_cache = false;
 
     // The cache path (when type is DISK).
     base::FilePath path;
@@ -154,12 +149,6 @@ class NET_EXPORT URLRequestContextBuilder {
   // default.
   void set_enable_shared_zstd(bool enable_shared_zstd) {
     enable_shared_zstd_ = enable_shared_zstd;
-  }
-
-  // Sets the |check_cleartext_permitted| flag, which controls whether to check
-  // system policy before allowing a cleartext http or ws request.
-  void set_check_cleartext_permitted(bool value) {
-    check_cleartext_permitted_ = value;
   }
 
   void set_require_network_anonymization_key(bool value) {
@@ -423,7 +412,6 @@ class NET_EXPORT URLRequestContextBuilder {
   bool enable_zstd_ = false;
   bool enable_shared_dictionary_ = false;
   bool enable_shared_zstd_ = false;
-  bool check_cleartext_permitted_ = false;
   bool require_network_anonymization_key_ = false;
   raw_ptr<NetworkQualityEstimator> network_quality_estimator_ = nullptr;
 

@@ -126,10 +126,7 @@ base::DictValue NetLogAltSvcParams(const AlternativeServiceInfo* alt_svc_info,
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerHttpStreamFactoryJobController.Get()) {
-    return net::GetTaskRunner(priority);
-  }
-  return base::SingleThreadTaskRunner::GetCurrentDefault();
+  return net::GetTaskRunner(priority);
 }
 
 }  // namespace

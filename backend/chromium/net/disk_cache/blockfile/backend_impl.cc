@@ -71,22 +71,6 @@ constexpr base::TimeDelta kLoadWindow = base::Seconds(30);
 constexpr int kLoadEntryCount = 300;
 constexpr int64_t kLoadByteCount = 7 * 1024 * 1024;
 
-BASE_FEATURE(kBlockfileCacheBackendDumpWithoutCrashing,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-BASE_FEATURE_PARAM(double,
-                   kBlockfileCacheBackendDumpWithoutCrashingFrequency,
-                   &kBlockfileCacheBackendDumpWithoutCrashing,
-                   "dump_without_crashing_frequency",
-                   0.01);
-
-BASE_FEATURE_PARAM(
-    double,
-    kBlockfileCacheBackendDumpWithoutCrashingFrequencyOnInvalidLinks,
-    &kBlockfileCacheBackendDumpWithoutCrashing,
-    "dump_without_crashing_frequency_on_invalid_links",
-    0.01);
-
 int DesiredIndexTableLen(int32_t storage_size) {
   if (storage_size <= k64kEntriesStore)
     return kBaseTableLen;
@@ -998,28 +982,11 @@ void BackendImpl::ReportError(int error) {
       // per process, to avoid overwhelming the crash service.
       if (!has_considered_dumping) {
         has_considered_dumping = true;
-        if (base::FeatureList::IsEnabled(
-                kBlockfileCacheBackendDumpWithoutCrashing) &&
-            base::ShouldRecordSubsampledMetric(
-                kBlockfileCacheBackendDumpWithoutCrashingFrequency.Get())) {
-          // Capture the last file error. This may or may not be related to the
-          // reason why init failed.
-          base::File::Error file_error = base::File::GetLastFileError();
-          SCOPED_CRASH_KEY_NUMBER("DiskCache", "file_error", file_error);
-          base::debug::DumpWithoutCrashing();
-        }
       }
     } else if (error == ERR_INVALID_LINKS) {
       static bool has_considered_dumping = false;
       if (!has_considered_dumping) {
         has_considered_dumping = true;
-        if (base::FeatureList::IsEnabled(
-                kBlockfileCacheBackendDumpWithoutCrashing) &&
-            base::ShouldRecordSubsampledMetric(
-                kBlockfileCacheBackendDumpWithoutCrashingFrequencyOnInvalidLinks
-                    .Get())) {
-          base::debug::DumpWithoutCrashing();
-        }
       }
     }
     base::UmaHistogramExactLinear("DiskCache.0.Error", error * -1, 50);

@@ -628,9 +628,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
 
   void OnVerifyCertComplete(uint64_t cert_verify_id, int result);
 
-#if BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
-  void EnsureMounted(network::TransferableDirectory* directory);
-#endif  // BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
 
   void InitializeCorsParams();
 
@@ -729,11 +726,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
       require_ct_delegate_;
 #endif  // BUILDFLAG(IS_CT_SUPPORTED)
 
-#if BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
-  // Contains a list of closures that, when run, will dismount the shared
-  // directories used by this NetworkClosure.
-  std::vector<base::OnceClosure> dismount_closures_;
-#endif  // BUILDFLAG(IS_DIRECTORY_TRANSFER_REQUIRED)
 
   // Created on-demand. Null if unused.
   std::unique_ptr<HostResolver> internal_host_resolver_;

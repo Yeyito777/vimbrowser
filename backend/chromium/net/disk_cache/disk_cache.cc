@@ -140,9 +140,7 @@ void CacheCreator::Run() {
     FailAttempt();
     return;
   }
-  if (backend_type_ == net::CACHE_BACKEND_SIMPLE ||
-      (backend_type_ == net::CACHE_BACKEND_DEFAULT &&
-       kSimpleBackendIsDefault)) {
+  if (backend_type_ == net::CACHE_BACKEND_SIMPLE) {
     std::unique_ptr<disk_cache::CacheEntryHasher> cache_entry_hasher;
     if (cache_encryption_delegate_) {
       cache_entry_hasher = cache_encryption_delegate_->GetCacheEntryHasher();

@@ -124,8 +124,7 @@ NetworkServiceClient::~NetworkServiceClient() {
 #if BUILDFLAG(IS_LINUX)
     bool remove_ncn_observers = true;
 #if BUILDFLAG(IS_LINUX)
-    remove_ncn_observers = base::FeatureList::IsEnabled(
-        net::features::kAddressTrackerLinuxIsProxied);
+    remove_ncn_observers = true;
 #endif  // BUILDFLAG(IS_LINUX)
     if (remove_ncn_observers) {
       net::NetworkChangeNotifier::RemoveConnectionTypeObserver(this);
@@ -197,8 +196,7 @@ void NetworkServiceClient::OnNetworkServiceInitialized(
 #if BUILDFLAG(IS_LINUX)
   bool add_ncn_observers = true;
 #if BUILDFLAG(IS_LINUX)
-  add_ncn_observers = base::FeatureList::IsEnabled(
-      net::features::kAddressTrackerLinuxIsProxied);
+  add_ncn_observers = true;
 #endif  // BUILDFLAG(IS_LINUX)
   if (IsOutOfProcessNetworkService() && add_ncn_observers) {
     DCHECK(!net::NetworkChangeNotifier::CreateIfNeeded());

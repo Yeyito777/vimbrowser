@@ -47,7 +47,6 @@
 #include "net/first_party_sets/first_party_set_metadata.h"
 #include "net/first_party_sets/first_party_sets_cache_filter.h"
 #include "net/storage_access_api/status.h"
-#include "services/network/ad_heuristic_cookie_overrides.h"
 #include "services/network/cookie_settings.h"
 #include "services/network/public/cpp/features.h"
 #include "services/network/public/mojom/cookie_manager.mojom.h"
@@ -66,7 +65,6 @@ static constexpr int kHoursInOneYear = 24 * 365;
 // because it reduces calls by up to 90% on slow Android devices while not
 // adding a user-perceptible delay.
 constexpr base::TimeDelta kCookiesAccessedTimeout = base::Milliseconds(100);
-constexpr size_t kMaxCookieCacheCount = 32u;
 
 // TODO(https://crbug.com/375352611): add the check for enabling third-party
 // cookies.
@@ -151,15 +149,6 @@ void HistogramScriptCookieExpiration(const net::CanonicalCookie& cookie) {
         "Cookie.ScriptExpirationInHoursLTEOneWeek.Subsampled",
         script_cookie_expiration_in_hours, 1, kHoursInOneWeek + 1, 100);
   }
-}
-
-void RunCallbackWithResponse(
-    RestrictedCookieManager::SetCookieFromStringCallback callback,
-    uint64_t version,
-    base::ReadOnlySharedMemoryRegion shared_memory_region,
-    const std::string& cookies) {
-  std::move(callback).Run(mojom::CookiesResponse::New(
-      version, std::move(shared_memory_region), cookies));
 }
 
 }  // namespace
@@ -348,7 +337,7 @@ class RestrictedCookieManager::Listener : public base::LinkNode<Listener> {
             change.cookie, url_, site_for_cookies_, top_frame_origin_,
             restricted_cookie_manager_->first_party_set_metadata_,
             restricted_cookie_manager_->GetCookieSettingOverrides(
-                storage_access_api_status_, /*is_ad_tagged=*/false,
+                storage_access_api_status_,
                 /*apply_devtools_overrides=*/false,
                 /*force_disable_third_party_cookies=*/false),
             /*cookie_inclusion_status=*/nullptr)) {
@@ -420,9 +409,7 @@ RestrictedCookieManager::RestrictedCookieManager(
           net::CookiePartitionKeyCollection(cookie_partition_key_)),
       receiver_(this),
       max_cookie_cache_count_(
-          base::FeatureList::IsEnabled(features::kIncreaseCookieAccessCacheSize)
-              ? features::kCookieAccessCacheSize.Get()
-              : kMaxCookieCacheCount),
+          100),
       cookies_access_timer_(
           FROM_HERE,
           kCookiesAccessedTimeout,
@@ -531,7 +518,6 @@ void RestrictedCookieManager::GetAllForUrl(
     const url::Origin& top_frame_origin,
     net::StorageAccessApiStatus storage_access_api_status,
     mojom::CookieManagerGetOptionsPtr options,
-    bool is_ad_tagged,
     bool apply_devtools_overrides,
     bool force_disable_third_party_cookies,
     GetAllForUrlCallback callback) {
@@ -557,9 +543,8 @@ void RestrictedCookieManager::GetAllForUrl(
           weak_ptr_factory_.GetWeakPtr(), url, site_for_cookies,
           top_frame_origin,
           isolation_info_.top_frame_origin().value_or(url::Origin()),
-          is_ad_tagged,
           GetCookieSettingOverrides(
-              storage_access_api_status, /*is_ad_tagged=*/is_ad_tagged,
+              storage_access_api_status,
               /*apply_devtools_overrides=*/apply_devtools_overrides,
               force_disable_third_party_cookies),
           net_options, std::move(options), std::move(callback)));
@@ -570,7 +555,6 @@ void RestrictedCookieManager::CookieListToGetAllForUrlCallback(
     const net::SiteForCookies& site_for_cookies,
     const url::Origin& top_frame_origin,
     const url::Origin& isolated_top_frame_origin,
-    bool is_ad_tagged,
     const net::CookieSettingOverrides& cookie_setting_overrides,
     const net::CookieOptions& net_options,
     mojom::CookieManagerGetOptionsPtr options,
@@ -678,7 +662,7 @@ void RestrictedCookieManager::CookieListToGetAllForUrlCallback(
         mojom::CookieAccessDetails::Type::kRead, url,
         /*frame_origin=*/std::nullopt, isolated_top_frame_origin,
         site_for_cookies, std::move(on_cookies_accessed_result), std::nullopt,
-        is_ad_tagged, cookie_setting_overrides));
+        cookie_setting_overrides));
   }
 }
 
@@ -721,7 +705,6 @@ void RestrictedCookieManager::SetCanonicalCookie(
     const net::SiteForCookies& site_for_cookies,
     const url::Origin& top_frame_origin,
     net::StorageAccessApiStatus storage_access_api_status,
-    bool is_ad_tagged,
     bool apply_devtools_overrides,
     SetCanonicalCookieCallback callback) {
   std::optional<net::CookiePartitionKey> cookie_partition_key =
@@ -750,7 +733,7 @@ void RestrictedCookieManager::SetCanonicalCookie(
     return;
   }
   SetCanonicalCookie(*cookie, url, site_for_cookies, top_frame_origin,
-                     storage_access_api_status, status, is_ad_tagged,
+                     storage_access_api_status, status,
                      apply_devtools_overrides, std::move(callback));
 }
 
@@ -761,7 +744,6 @@ void RestrictedCookieManager::SetCanonicalCookie(
     const url::Origin& top_frame_origin,
     net::StorageAccessApiStatus storage_access_api_status,
     net::CookieInclusionStatus status,
-    bool is_ad_tagged,
     bool apply_devtools_overrides,
     SetCanonicalCookieCallback callback) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -778,7 +760,7 @@ void RestrictedCookieManager::SetCanonicalCookie(
   }
 
   const net::CookieSettingOverrides cookie_setting_overrides =
-      GetCookieSettingOverrides(storage_access_api_status, is_ad_tagged,
+      GetCookieSettingOverrides(storage_access_api_status,
                                 apply_devtools_overrides,
                                 /*force_disable_third_party_cookies=*/false);
   // Check cookie accessibility with cookie_settings.
@@ -821,7 +803,7 @@ void RestrictedCookieManager::SetCanonicalCookie(
           mojom::CookieAccessDetails::Type::kChange, url,
           /*frame_origin=*/std::nullopt, isolated_top_frame_origin,
           site_for_cookies, std::move(result_with_access_result), std::nullopt,
-          is_ad_tagged, cookie_setting_overrides));
+          cookie_setting_overrides));
     }
     std::move(callback).Run(false);
     return;
@@ -874,7 +856,7 @@ void RestrictedCookieManager::SetCanonicalCookie(
       base::BindOnce(&RestrictedCookieManager::SetCanonicalCookieResult,
                      weak_ptr_factory_.GetWeakPtr(), url,
                      isolated_top_frame_origin, cookie_setting_overrides,
-                     site_for_cookies, cookie_copy, is_ad_tagged,
+                     site_for_cookies, cookie_copy,
                      std::move(callback)),
       cookie_access_result);
 }
@@ -885,7 +867,6 @@ void RestrictedCookieManager::SetCanonicalCookieResult(
     const net::CookieSettingOverrides& cookie_setting_overrides,
     const net::SiteForCookies& site_for_cookies,
     const net::CanonicalCookie& cookie,
-    bool is_ad_tagged,
     SetCanonicalCookieCallback user_callback,
     net::CookieAccessResult access_result) {
   // TODO(crbug.com/40632967): Only report pure INCLUDE once samesite
@@ -905,7 +886,7 @@ void RestrictedCookieManager::SetCanonicalCookieResult(
       OnCookiesAccessed(mojom::CookieAccessDetails::New(
           mojom::CookieAccessDetails::Type::kChange, url,
           /*frame_origin=*/std::nullopt, isolated_top_frame_origin,
-          site_for_cookies, std::move(notify), std::nullopt, is_ad_tagged,
+          site_for_cookies, std::move(notify), std::nullopt,
           cookie_setting_overrides));
     }
   }
@@ -957,8 +938,6 @@ void RestrictedCookieManager::SetCookieFromString(
     const net::SiteForCookies& site_for_cookies,
     const url::Origin& top_frame_origin,
     net::StorageAccessApiStatus storage_access_api_status,
-    bool get_version_shared_memory,
-    bool is_ad_tagged,
     bool apply_devtools_overrides,
     const std::string& cookie,
     SetCookieFromStringCallback callback) {
@@ -972,16 +951,8 @@ void RestrictedCookieManager::SetCookieFromString(
   // Report that a write is being processed.
   shared_memory_version_controller_.CommitWrite();
 
-  const bool get_cookies_on_set =
-      base::FeatureList::IsEnabled(features::kGetCookiesOnSet);
-
-  base::ReadOnlySharedMemoryRegion shared_memory_region;
-  if (!get_cookies_on_set) {
-    // Unblock the caller before the cookie is actually set.
-    std::move(callback).Run(/*response=*/nullptr);
-  } else if (get_version_shared_memory) {
-    shared_memory_region = GetAndPrepareSharedMemoryRegion(url);
-  }
+  // Unblock the caller before the cookie is actually set.
+  std::move(callback).Run();
 
   net::CookieInclusionStatus status;
   std::unique_ptr<net::CanonicalCookie> parsed_cookie =
@@ -1001,14 +972,9 @@ void RestrictedCookieManager::SetCookieFromString(
           /*frame_origin=*/std::nullopt,
           isolation_info_.top_frame_origin().value_or(url::Origin()),
           site_for_cookies, std::move(result_with_access_result), std::nullopt,
-          is_ad_tagged,
           GetCookieSettingOverrides(
-              storage_access_api_status, is_ad_tagged, apply_devtools_overrides,
+              storage_access_api_status, apply_devtools_overrides,
               /*force_disable_third_party_cookies=*/false)));
-    }
-    if (get_cookies_on_set) {
-      // Unblock the caller on failure.
-      std::move(callback).Run(/*response=*/nullptr);
     }
     return;
   }
@@ -1016,20 +982,11 @@ void RestrictedCookieManager::SetCookieFromString(
     HistogramScriptCookieExpiration(*parsed_cookie);
   }
 
-  auto on_set = get_cookies_on_set
-                    ? base::BindOnce(
-                          &RestrictedCookieManager::GetCookiesAfterSet,
-                          weak_ptr_factory_.GetWeakPtr(), url, site_for_cookies,
-                          top_frame_origin, storage_access_api_status,
-                          is_ad_tagged, apply_devtools_overrides,
-                          std::move(callback), std::move(shared_memory_region))
-                    : base::DoNothing();
-
   // Further checks (origin_, settings), as well as logging done by
   // SetCanonicalCookie()
   SetCanonicalCookie(*parsed_cookie, url, site_for_cookies, top_frame_origin,
-                     storage_access_api_status, status, is_ad_tagged,
-                     apply_devtools_overrides, std::move(on_set));
+                     storage_access_api_status, status,
+                     apply_devtools_overrides, base::DoNothing());
 
   if (metrics_subsampler_.ShouldSample(net::kHistogramSampleProbability)) {
     base::UmaHistogramCustomMicrosecondsTimes(
@@ -1044,7 +1001,6 @@ void RestrictedCookieManager::GetCookiesString(
     const url::Origin& top_frame_origin,
     net::StorageAccessApiStatus storage_access_api_status,
     bool get_version_shared_memory,
-    bool is_ad_tagged,
     bool apply_devtools_overrides,
     bool force_disable_third_party_cookies,
     GetCookiesStringCallback callback) {
@@ -1075,8 +1031,7 @@ void RestrictedCookieManager::GetCookiesString(
   match_options->match_type = mojom::CookieMatchType::STARTS_WITH;
   GetAllForUrl(url, site_for_cookies, top_frame_origin,
                storage_access_api_status, std::move(match_options),
-               is_ad_tagged, apply_devtools_overrides,
-               force_disable_third_party_cookies,
+               apply_devtools_overrides, force_disable_third_party_cookies,
                base::BindOnce([](const std::vector<net::CookieWithAccessResult>&
                                      cookies) {
                  return net::CanonicalCookie::BuildCookieLine(cookies);
@@ -1105,7 +1060,6 @@ void RestrictedCookieManager::CookiesEnabledFor(
       url, site_for_cookies, top_frame_origin,
       GetCookieSettingOverrides(
           storage_access_api_status,
-          /*is_ad_tagged=*/false,
           /*apply_devtools_overrides=*/apply_devtools_overrides,
           /*force_disable_third_party_cookies=*/false),
       cookie_partition_key_));
@@ -1178,7 +1132,6 @@ bool RestrictedCookieManager::ValidateAccessToCookiesAt(
 
 net::CookieSettingOverrides RestrictedCookieManager::GetCookieSettingOverrides(
     net::StorageAccessApiStatus storage_access_api_status,
-    bool is_ad_tagged,
     bool apply_devtools_overrides,
     bool force_disable_third_party_cookies) const {
   net::CookieSettingOverrides overrides = cookie_setting_overrides_;
@@ -1192,48 +1145,10 @@ net::CookieSettingOverrides RestrictedCookieManager::GetCookieSettingOverrides(
   if (force_disable_third_party_cookies) {
     overrides.Put(net::CookieSettingOverride::kForceDisableThirdPartyCookies);
   }
-  AddAdsHeuristicCookieSettingOverrides(is_ad_tagged, overrides,
-                                        /*emit_metrics=*/true);
-
   if (apply_devtools_overrides) {
     overrides = base::Union(overrides, devtools_cookie_setting_overrides_);
   }
   return overrides;
-}
-
-void RestrictedCookieManager::GetCookiesAfterSet(
-    const GURL& url,
-    const net::SiteForCookies& site_for_cookies,
-    const url::Origin& top_frame_origin,
-    net::StorageAccessApiStatus storage_access_api_status,
-    bool is_ad_tagged,
-    bool apply_devtools_overrides,
-    SetCookieFromStringCallback callback,
-    base::ReadOnlySharedMemoryRegion shared_memory_region,
-    bool succeeded) {
-  if (!succeeded) {
-    std::move(callback).Run(/*response=*/nullptr);
-    return;
-  }
-
-  auto bound_callback =
-      base::BindOnce(&RunCallbackWithResponse, std::move(callback),
-                     shared_memory_version_controller_.GetSharedVersion(),
-                     std::move(shared_memory_region));
-
-  // Match everything.
-  auto match_options = mojom::CookieManagerGetOptions::New();
-  match_options->name = "";
-  match_options->match_type = mojom::CookieMatchType::STARTS_WITH;
-  // The caller will be unblocked by GetAllForUrl.
-  GetAllForUrl(url, site_for_cookies, top_frame_origin,
-               storage_access_api_status, std::move(match_options),
-               is_ad_tagged, apply_devtools_overrides,
-               /*force_disable_third_party_cookies=*/false,
-               base::BindOnce([](const std::vector<net::CookieWithAccessResult>&
-                                     cookies) {
-                 return net::CanonicalCookie::BuildCookieLine(cookies);
-               }).Then(std::move(bound_callback)));
 }
 
 void RestrictedCookieManager::OnCookiesAccessed(

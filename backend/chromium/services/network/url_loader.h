@@ -455,8 +455,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) URLLoader
   mojo::SimpleWatcher writable_handle_watcher_;
   mojo::SimpleWatcher peer_closed_handle_watcher_;
 
-  scoped_refptr<net::IOBufferWithSize> discard_buffer_;
-
   // State checker between URLRequest::Read() and `response_body_stream_`.
   enum class URLReadState {
     // While waiting for `response_body_stream_` to be writable.

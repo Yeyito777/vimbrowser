@@ -495,11 +495,6 @@ OpaqueResponseBlockingAnalyzer::ShouldHandleBlockedResponseAs() const {
   // for non-script fetches, by injecting a network error.
   // "ORB errors-for-all-fetches" uses ORB-specified error handling everywhere.
 
-  if (base::FeatureList::IsEnabled(
-          features::kOpaqueResponseBlockingErrorsForAllFetches)) {
-    return BlockedResponseHandling::kNetworkError;
-  }
-
   if (request_destination_from_renderer_ != mojom::RequestDestination::kEmpty) {
     return BlockedResponseHandling::kNetworkError;
   }

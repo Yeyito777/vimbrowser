@@ -209,18 +209,6 @@ scoped_refptr<net::SharedDictionary> SharedDictionaryManager::GetDictionaryImpl(
       GetStorage(*isolation_key)
           ->GetDictionarySync(request_url, request_destination);
 
-  // Disable preloaded dictionary usage if the PreloadedDictionaryConditionalUse
-  // feature is enabled and its binary is not yet loaded.
-  if (dict &&
-      base::FeatureList::IsEnabled(
-          features::kPreloadedDictionaryConditionalUse) &&
-      std::ranges::any_of(preloaded_dictionaries_set_,
-                          [&dict](const auto& preloaded_dict) {
-                            return preloaded_dict->Contains(*dict);
-                          }) &&
-      dict->ReadAll(base::BindOnce([](int) {})) != net::OK) {
-    return nullptr;
-  }
   return dict;
 }
 

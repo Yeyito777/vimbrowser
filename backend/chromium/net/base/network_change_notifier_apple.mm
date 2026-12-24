@@ -4,14 +4,11 @@
 
 #include "net/base/network_change_notifier_apple.h"
 
-#include <Network/Network.h>
-#include <dispatch/dispatch.h>
 #include <netinet/in.h>
 #include <resolv.h>
 
 #include "base/apple/bridging.h"
 #include "base/apple/foundation_util.h"
-#include "base/feature_list.h"
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
 #include "base/logging.h"
@@ -23,25 +20,11 @@
 #include "base/task/task_traits.h"
 #include "base/threading/thread_restrictions.h"
 #include "build/build_config.h"
-#include "net/base/features.h"
-#include "net/base/network_change_notifier_apple_buildflags.h"
 #include "net/base/network_interfaces_getifaddrs.h"
 #include "net/dns/dns_config_service.h"
 #include "net/log/net_log.h"
 
 namespace net {
-
-struct NetworkChangeNotifierApple::NetworkPathMonitorStorage {
-  NetworkPathMonitorStorage() = default;
-  ~NetworkPathMonitorStorage() {
-    if (monitor) {
-      nw_path_monitor_cancel(monitor);
-    }
-  }
-
-  nw_path_monitor_t __strong monitor;
-  dispatch_queue_t __strong queue;
-};
 
 namespace {
 // The maximum number of seconds to wait for the connection type to be
@@ -181,20 +164,17 @@ NetworkChangeNotifierApple::NetworkChangeNotifierApple()
 }
 
 NetworkChangeNotifierApple::~NetworkChangeNotifierApple() {
-  StopNetworkPathMonitor();
   ClearGlobalPointer();
   // Delete the ConfigWatcher to join the notifier thread, ensuring that
   // StartReachabilityNotifications() has an opportunity to run to completion.
   config_watcher_.reset();
 
-#if defined(COMPILE_OLD_NOTIFIER_IMPL)
   // Now that StartReachabilityNotifications() has either run to completion or
   // never run at all, unschedule reachability_ if it was previously scheduled.
   if (reachability_.get() && run_loop_.get()) {
     SCNetworkReachabilityUnscheduleFromRunLoop(
         reachability_.get(), run_loop_.get(), kCFRunLoopCommonModes);
   }
-#endif  // defined(COMPILE_OLD_NOTIFIER_IMPL)
 }
 
 // static
@@ -275,12 +255,6 @@ void NetworkChangeNotifierApple::Forwarder::CleanUpOnNotifierThread() {
 
 void NetworkChangeNotifierApple::SetInitialConnectionType() {
   // Called on notifier thread.
-#if defined(COMPILE_OLD_NOTIFIER_IMPL)
-  if (EnsureNetworkPathMonitorStarted()) {
-    WaitOnInitialConnectionType();
-    return;
-  }
-
   // Try to reach 0.0.0.0. This is the approach taken by Firefox:
   //
   // http://mxr.mozilla.org/mozilla2.0/source/netwerk/system/mac/nsNetworkLinkService.mm
@@ -307,19 +281,11 @@ void NetworkChangeNotifierApple::SetInitialConnectionType() {
     connection_type_initialized_ = true;
     initial_connection_type_cv_.Broadcast();
   }
-#else
-  WaitOnInitialConnectionType();
-#endif  // defined(COMPILE_OLD_NOTIFIER_IMPL)
 }
 
 void NetworkChangeNotifierApple::StartReachabilityNotifications() {
   // Called on notifier thread.
   run_loop_.reset(CFRunLoopGetCurrent(), base::scoped_policy::RETAIN);
-  if (EnsureNetworkPathMonitorStarted()) {
-    return;
-  }
-
-#if defined(COMPILE_OLD_NOTIFIER_IMPL)
   DCHECK(reachability_);
   SCNetworkReachabilityContext reachability_context = {
       0,        // version
@@ -338,7 +304,6 @@ void NetworkChangeNotifierApple::StartReachabilityNotifications() {
     LOG(DFATAL) << "Could not schedule network reachability on run loop";
     reachability_.reset();
   }
-#endif  // defined(COMPILE_OLD_NOTIFIER_IMPL)
 }
 
 void NetworkChangeNotifierApple::SetDynamicStoreNotificationKeys(
@@ -371,7 +336,7 @@ void NetworkChangeNotifierApple::SetDynamicStoreNotificationKeys(
   if (initialized_callback_for_test_) {
     std::move(initialized_callback_for_test_).Run();
   }
-#endif  // BUILDFLAG(IS_IOS) /  BUILDFLAG(IS_MAC)
+#endif  // BUILDFLAG(IS_MAC)
 }
 
 void NetworkChangeNotifierApple::OnNetworkConfigChange(CFArrayRef changed_keys) {
@@ -448,7 +413,7 @@ void NetworkChangeNotifierApple::OnNetworkConfigChange(CFArrayRef changed_keys) 
   ipv6_primary_interface_name_ = std::move(ipv6_primary_interface_name);
   interfaces_for_network_change_check_ = std::move(interfaces);
   NotifyObserversOfIPAddressChange();
-#endif  // BUILDFLAG(IS_IOS)
+#endif  // BUILDFLAG(IS_MAC)
 }
 
 void NetworkChangeNotifierApple::CleanUpOnNotifierThread() {
@@ -480,147 +445,6 @@ void NetworkChangeNotifierApple::ReachabilityCallback(
         NetworkChangeNotifier::GetMaxBandwidthMbpsForConnectionSubtype(
             new_type == CONNECTION_NONE ? SUBTYPE_NONE : SUBTYPE_UNKNOWN);
     NotifyObserversOfMaxBandwidthChange(max_bandwidth_mbps, new_type);
-  }
-
-}
-
-bool NetworkChangeNotifierApple::ShouldUseNetworkPathMonitor() const {
-  return base::FeatureList::IsEnabled(
-      features::kUseNetworkPathMonitorForNetworkChangeNotifier);
-}
-
-bool NetworkChangeNotifierApple::EnsureNetworkPathMonitorStarted() {
-  if (!ShouldUseNetworkPathMonitor()) {
-    return false;
-  }
-  if (!network_path_monitor_) {
-    network_path_monitor_ = std::make_unique<NetworkPathMonitorStorage>();
-  }
-  auto* storage = network_path_monitor_.get();
-  if (storage->monitor) {
-    return true;
-  }
-
-  storage->monitor = nw_path_monitor_create();
-  if (!storage->monitor) {
-    network_path_monitor_.reset();
-    return false;
-  }
-
-  storage->queue = dispatch_queue_create(
-      "org.chromium.net.network_path_monitor", DISPATCH_QUEUE_SERIAL);
-  if (!storage->queue) {
-    // Tear down the partially constructed monitor before releasing storage.
-    network_path_monitor_.reset();
-    return false;
-  }
-
-  nw_path_monitor_set_update_handler(storage->monitor, ^(nw_path_t path) {
-    // SAFE: StopNetworkPathMonitor() cancels the monitor and synchronously
-    // drains this queue before destruction, so the captured raw pointer cannot
-    // outlive the notifier instance.
-    NetworkChangeNotifier::ConnectionType new_type =
-        NetworkChangeNotifier::CONNECTION_NONE;
-    switch (nw_path_get_status(path)) {
-      case nw_path_status_satisfied:
-        // A fully satisfied path means we can derive the connection type from
-        // the active interfaces.
-        new_type = ConnectionTypeFromInterfaces();
-        break;
-      case nw_path_status_satisfiable:
-        // The path could become satisfied if the system performs extra work
-        // (for example, negotiating captive portals). Treat this as unknown
-        // rather than offline to avoid spurious "no connection" drops.
-        new_type = NetworkChangeNotifier::CONNECTION_UNKNOWN;
-        break;
-      case nw_path_status_unsatisfied:
-      case nw_path_status_invalid:
-      default:
-        // Treat invalid/unsatisfied as offline until better information
-        // arrives.
-        new_type = NetworkChangeNotifier::CONNECTION_NONE;
-        break;
-    }
-    OnNetworkPathConnectionTypeChanged(new_type);
-  });
-
-  nw_path_monitor_set_queue(storage->monitor, storage->queue);
-  nw_path_monitor_start(storage->monitor);
-  return true;
-}
-
-void NetworkChangeNotifierApple::StopNetworkPathMonitor() {
-  if (!network_path_monitor_) {
-    return;
-  }
-  auto* storage = network_path_monitor_.get();
-  dispatch_queue_t queue = storage->queue;
-  if (storage->monitor) {
-    nw_path_monitor_cancel(storage->monitor);
-  }
-  if (queue) {
-    // Flush pending callbacks so none outlive the notifier instance.
-    dispatch_sync(queue, ^{
-                  });
-  }
-  // Resetting the storage runs NetworkPathMonitorStorage's destructor, which
-  // clears the Network.framework monitor and dispatch queue references.
-  network_path_monitor_.reset();
-}
-
-void NetworkChangeNotifierApple::OnNetworkPathConnectionTypeChanged(
-    ConnectionType new_type) {
-  if (run_loop_) {
-    CFRunLoopPerformBlock(run_loop_.get(), kCFRunLoopCommonModes, ^{
-      ProcessConnectionTypeUpdate(new_type, /*should_notify=*/true);
-    });
-    CFRunLoopWakeUp(run_loop_.get());
-    return;
-  }
-
-  ProcessConnectionTypeUpdate(new_type, /*should_notify=*/false);
-}
-
-void NetworkChangeNotifierApple::ProcessConnectionTypeUpdate(
-    ConnectionType new_type,
-    bool should_notify) {
-  bool notify_change = false;
-  {
-    base::AutoLock lock(connection_type_lock_);
-    if (!connection_type_initialized_) {
-      connection_type_ = new_type;
-      connection_type_initialized_ = true;
-      initial_connection_type_cv_.Broadcast();
-    } else if (connection_type_ != new_type) {
-      connection_type_ = new_type;
-      notify_change = true;
-    }
-  }
-
-  if (!should_notify || !notify_change) {
-    return;
-  }
-
-  NotifyObserversOfConnectionTypeChange();
-  double max_bandwidth_mbps =
-      NetworkChangeNotifier::GetMaxBandwidthMbpsForConnectionSubtype(
-          new_type == CONNECTION_NONE ? SUBTYPE_NONE : SUBTYPE_UNKNOWN);
-  NotifyObserversOfMaxBandwidthChange(max_bandwidth_mbps, new_type);
-}
-
-void NetworkChangeNotifierApple::WaitOnInitialConnectionType() {
-  base::AutoLock lock(connection_type_lock_);
-  if (!connection_type_initialized_) {
-    // Mirror the legacy SCNetworkReachability behaviour: wait briefly for
-    // the asynchronous path monitor callback so GetCurrentConnectionType()
-    // observes a deterministic value during early startup.
-    base::TimeTicks end_time =
-        base::TimeTicks::Now() +
-        base::Seconds(kMaxWaitForConnectionTypeInSeconds);
-    while (!connection_type_initialized_ && base::TimeTicks::Now() < end_time) {
-      base::TimeDelta remaining = end_time - base::TimeTicks::Now();
-      initial_connection_type_cv_.TimedWait(remaining);
-    }
   }
 }
 

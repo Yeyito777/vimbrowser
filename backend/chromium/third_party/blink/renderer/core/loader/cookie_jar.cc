@@ -8,6 +8,7 @@
 
 #include "base/debug/dump_without_crashing.h"
 #include "base/feature_list.h"
+#include "base/functional/callback_helpers.h"
 #include "base/metrics/field_trial_params.h"
 #include "base/metrics/histogram_functions.h"
 #include "base/metrics/histogram_macros.h"
@@ -83,12 +84,6 @@ void CookieJar::SetCookie(const String& value) {
 
   base::ElapsedTimer timer;
   RequestRestrictedCookieManagerIfNeeded();
-  bool is_ad_tagged =
-      document_->GetFrame() && document_->GetFrame()->IsAdFrame();
-
-  CookiesResponsePtr response;
-  const bool get_version_shared_memory =
-      !shared_memory_version_client_.has_value();
   const bool apply_devtools_overrides = ShouldApplyDevtoolsOverrides();
   required_committed_writes_++;
   // A new pipe reaches the network service by way of the browser, so a request
@@ -98,17 +93,13 @@ void CookieJar::SetCookie(const String& value) {
     backend_->SetCookieFromString(
         cookie_url, document_->SiteForCookies(), document_->TopFrameOrigin(),
         document_->GetExecutionContext()->GetStorageAccessApiStatus(),
-        get_version_shared_memory, is_ad_tagged, apply_devtools_overrides,
-        value,
-        BindOnce(&CookieJar::OnSetCookieResponse, WrapWeakPersistent(this),
-                 cookie_url, apply_devtools_overrides));
+        apply_devtools_overrides, value, base::DoNothing());
   } else {
     if (!backend_->SetCookieFromString(
             cookie_url, document_->SiteForCookies(),
             document_->TopFrameOrigin(),
             document_->GetExecutionContext()->GetStorageAccessApiStatus(),
-            get_version_shared_memory, is_ad_tagged, apply_devtools_overrides,
-            value, &response)) {
+            apply_devtools_overrides, value)) {
       // On IPC failure invalidate cached values and return empty string since
       // there is no guarantee the client can still validly access cookies in
       // the current context. See crbug.com/1468909.
@@ -116,8 +107,6 @@ void CookieJar::SetCookie(const String& value) {
       return;
     }
     backend_answered_ = true;
-    OnSetCookieResponse(cookie_url, apply_devtools_overrides,
-                        std::move(response));
   }
   last_operation_was_set_ = true;
 
@@ -135,27 +124,6 @@ void CookieJar::SetCookie(const String& value) {
 
   if (is_first_operation_) {
     LogFirstCookieRequest(FirstCookieRequest::kFirstOperationWasSet);
-  }
-}
-
-void CookieJar::OnSetCookieResponse(const KURL& cookie_url,
-                                    bool apply_devtools_overrides,
-                                    CookiesResponsePtr response) {
-  if (response) {
-    if (response->version_buffer.IsValid()) {
-      shared_memory_version_client_.emplace(
-          std::move(response->version_buffer));
-    }
-
-    // When features GetCookiesOnSet is disabled, an invalid version is
-    // returned, then don't update the cache.
-    if (response->version != mojo::shared_memory_version::kInvalidVersion &&
-        response->version > last_version_) {
-      last_devtools_overrides_were_applied = apply_devtools_overrides;
-      last_cookies_ = response->cookies;
-      UpdateCacheAfterGetRequest(cookie_url, response->cookies,
-                                 response->version);
-    }
   }
 }
 
@@ -194,15 +162,11 @@ String CookieJar::Cookies() {
     const bool get_version_shared_memory =
         !shared_memory_version_client_.has_value();
 
-    bool is_ad_tagged =
-        document_->GetFrame() && document_->GetFrame()->IsAdFrame();
-
     if (!backend_->GetCookiesString(
             cookie_url, document_->SiteForCookies(),
             document_->TopFrameOrigin(),
             document_->GetExecutionContext()->GetStorageAccessApiStatus(),
-            get_version_shared_memory, is_ad_tagged,
-            should_apply_devtools_overrides,
+            get_version_shared_memory, should_apply_devtools_overrides,
             /*force_disable_third_party_cookies=*/false, &new_version,
             &new_mapped_region, &value)) {
       // On IPC failure invalidate cached values and return empty string since

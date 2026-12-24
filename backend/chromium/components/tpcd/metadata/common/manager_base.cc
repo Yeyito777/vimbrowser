@@ -37,14 +37,12 @@ ContentSetting ManagerBase::GetContentSetting(
     content_settings::SettingInfo* out_info) const {
   ContentSetting result = CONTENT_SETTING_BLOCK;
 
-  if (base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants)) {
-    const content_settings::RuleEntry* found =
-        grants.Find(third_party_url, first_party_url);
-    if (found) {
-      result = content_settings::ValueToContentSetting(found->second.value);
-      if (out_info) {
-        out_info->SetAttributes(*found);
-      }
+  const content_settings::RuleEntry* found =
+      grants.Find(third_party_url, first_party_url);
+  if (found) {
+    result = content_settings::ValueToContentSetting(found->second.value);
+    if (out_info) {
+      out_info->SetAttributes(*found);
     }
   }
 

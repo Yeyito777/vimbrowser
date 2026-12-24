@@ -261,8 +261,7 @@ ComputeSameSiteContextResult ComputeSameSiteContext(
     // just return early from here because we don't yet know what the context
     // gets downgraded to, so we can't return with the correct metadata until we
     // go through the rest of the logic below to determine that.
-    use_strict = !base::FeatureList::IsEnabled(
-        features::kCookieSameSiteConsidersRedirectChain);
+    use_strict = true;
   }
 
   if (!is_http || is_main_frame_navigation) {
@@ -383,11 +382,6 @@ std::optional<std::string> GetCookieDomainWithString(
     CookieInclusionStatus& status) {
   // Disallow non-ASCII domain names.
   if (!base::IsStringASCII(domain_string)) {
-    if (base::FeatureList::IsEnabled(features::kCookieDomainRejectNonASCII)) {
-      status.AddExclusionReason(
-          CookieInclusionStatus::ExclusionReason::EXCLUDE_DOMAIN_NON_ASCII);
-      return std::nullopt;
-    }
     status.AddWarningReason(
         CookieInclusionStatus::WarningReason::WARN_DOMAIN_NON_ASCII);
   }
@@ -1073,11 +1067,11 @@ CookieOptions::SameSiteCookieContext ComputeSameSiteContextForSubresource(
 }
 
 bool IsPortBoundCookiesEnabled() {
-  return base::FeatureList::IsEnabled(features::kEnablePortBoundCookies);
+  return false;
 }
 
 bool IsSchemeBoundCookiesEnabled() {
-  return base::FeatureList::IsEnabled(features::kEnableSchemeBoundCookies);
+  return false;
 }
 
 bool IsOriginBoundCookiesPartiallyEnabled() {
@@ -1085,8 +1079,7 @@ bool IsOriginBoundCookiesPartiallyEnabled() {
 }
 
 bool IsTimeLimitedInsecureCookiesEnabled() {
-  return IsSchemeBoundCookiesEnabled() &&
-         base::FeatureList::IsEnabled(features::kTimeLimitedInsecureCookies);
+  return false;
 }
 
 std::optional<
@@ -1184,9 +1177,7 @@ NET_EXPORT void DCheckIncludedAndExcludedCookieLists(
 }
 
 NET_EXPORT bool IsForceThirdPartyCookieBlockingEnabled() {
-  return base::FeatureList::IsEnabled(
-             features::kForceThirdPartyCookieBlocking) &&
-         base::FeatureList::IsEnabled(features::kThirdPartyStoragePartitioning);
+  return false;
 }
 
 bool ShouldAddInitialStorageAccessApiOverride(

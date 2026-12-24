@@ -77,16 +77,11 @@ NetworkQualityEstimatorManager::NetworkQualityEstimatorManager(
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
 
   std::map<std::string, std::string> network_quality_estimator_params;
-  base::GetFieldTrialParamsByFeature(net::features::kNetworkQualityEstimator,
-                                     &network_quality_estimator_params);
-
   if (command_line->HasSwitch(switches::kForceEffectiveConnectionType)) {
     const std::string force_ect_value = command_line->GetSwitchValueASCII(
         switches::kForceEffectiveConnectionType);
 
     if (!force_ect_value.empty()) {
-      // If the effective connection type is forced using command line switch,
-      // it overrides the one set by field trial.
       network_quality_estimator_params[net::kForceEffectiveConnectionType] =
           force_ect_value;
     }

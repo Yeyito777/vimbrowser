@@ -116,9 +116,7 @@ ChildProcess::ChildProcess(base::ThreadType io_thread_type,
   // SequenceManager with specific settings for network service task scheduler.
   // This ensures the network thread's task scheduling is handled by the
   // experimental scheduler infrastructure.
-  if (base::FeatureList::IsEnabled(
-          network::features::kNetworkServiceTaskScheduler) &&
-      base::ThreadIdNameManager::GetInstance()->GetName(
+  if (base::ThreadIdNameManager::GetInstance()->GetName(
           base::PlatformThread::CurrentId()) ==
           std::string_view("network.CrUtilityMain")) {
     network::ConfigureSequenceManager(thread_options);

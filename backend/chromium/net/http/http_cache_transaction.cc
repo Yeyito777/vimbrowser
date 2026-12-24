@@ -112,9 +112,6 @@ bool MethodUsesNoVarySearch(const std::string& method) {
 
 const scoped_refptr<base::SingleThreadTaskRunner>& TaskRunner(
     net::RequestPriority priority) {
-  if (features::kNetTaskSchedulerHttpCacheTransaction.Get()) {
-    return net::GetTaskRunner(priority);
-  }
   return base::SingleThreadTaskRunner::GetCurrentDefault();
 }
 
@@ -1203,19 +1200,6 @@ int HttpCache::Transaction::DoOpenOrCreateEntry() {
 
   if (!has_opened_or_created_entry) {
     record_entry_open_or_creation_time_ = true;
-  }
-
-  if (base::FeatureList::IsEnabled(features::kAvoidEntryCreationForNoStore)) {
-    // TODO(http://crbug.com/331123686): There is no reason to make partial
-    // requests exempt but for now some tests fail if we don't. Once the bug
-    // is fixed and understood it will be possible to remove this line.
-    if (!partial_) {
-      if (cache_->DidKeyLeadToNoStoreResponse(cache_key_)) {
-        // The request is probably not suitable for caching and is there is
-        // nothing to open.
-        return ERR_CACHE_ENTRY_NOT_SUITABLE;
-      }
-    }
   }
 
   // mode_ can be anything but NONE or WRITE at this point (READ, UPDATE, or
@@ -3136,9 +3120,7 @@ HttpCache::Transaction::GetHttpCacheEntryRejectionStatus(
     return HttpCacheEntryRejectionStatus::kNoRejectionUsable;
   }
 
-  return base::FeatureList::IsEnabled(features::kHttpCacheSkipUnusableEntry)
-             ? HttpCacheEntryRejectionStatus::kRejection
-             : HttpCacheEntryRejectionStatus::kNoRejectionHintDisabled;
+  return HttpCacheEntryRejectionStatus::kRejection;
 }
 
 bool HttpCache::Transaction::MaybeRejectBasedOnEntryInMemoryData(
@@ -3146,20 +3128,6 @@ bool HttpCache::Transaction::MaybeRejectBasedOnEntryInMemoryData(
   HttpCacheEntryRejectionStatus status =
       GetHttpCacheEntryRejectionStatus(in_memory_info);
   UMA_HISTOGRAM_ENUMERATION("HttpCache.EntryRejectionStatus", status);
-  if (base::FeatureList::IsEnabled(
-          features::kUpdateIsMainFrameOriginRecentlyAccessed)) {
-    if (effective_load_flags_ & LOAD_IS_MAIN_FRAME_ORIGIN_RECENTLY_ACCESSED) {
-      UMA_HISTOGRAM_ENUMERATION(
-          "HttpCache.EntryRejectionStatus."
-          "MainFrameOriginRecentlyAccessed",
-          status);
-    } else {
-      UMA_HISTOGRAM_ENUMERATION(
-          "HttpCache.EntryRejectionStatus."
-          "MainFrameOriginNotRecentlyAccessed",
-          status);
-    }
-  }
 
   return status == HttpCacheEntryRejectionStatus::kRejection;
 }
@@ -4095,9 +4063,6 @@ bool HttpCache::Transaction::UpdateAndReportCacheability(
     const HttpResponseHeaders& headers) {
   // Do not cache no-store content.
   if (headers.HasHeaderValue("cache-control", "no-store")) {
-    if (base::FeatureList::IsEnabled(features::kAvoidEntryCreationForNoStore)) {
-      cache_->MarkKeyNoStore(cache_key_);
-    }
     return true;
   }
 

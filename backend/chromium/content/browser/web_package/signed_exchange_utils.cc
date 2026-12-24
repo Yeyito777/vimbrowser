@@ -56,7 +56,7 @@ bool IsSignedExchangeHandlingEnabled(BrowserContext* context) {
 }
 
 bool IsSignedExchangeReportingForDistributorsEnabled() {
-  return base::FeatureList::IsEnabled(network::features::kReporting);
+  return true;
 }
 
 bool ShouldHandleAsSignedHTTPExchange(

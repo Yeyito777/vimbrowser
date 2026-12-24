@@ -25,16 +25,6 @@ struct CookieManagerGetOptions {
   CookieMatchType match_type;
 };
 
-  // Contains `cookies` and the `version` at the time of returning them.
-  // `version_buffer` is a handle to a shared memory region that only  contains
-  // a single 64 bit atomic integer used as a cookie version number. It can be
-  // null if it wasn't requested or if initialization of the region failed.
-struct CookiesResponse {
-  uint64 version;
-  mojo_base.mojom.ReadOnlySharedMemoryRegion? version_buffer;
-  string cookies;
-};
-
 // Affects whether http-only cookies are accessible, and the rules used for
 // SameSite cookie computations.
 enum RestrictedCookieManagerRole {
@@ -105,8 +95,7 @@ interface RestrictedCookieManager {
   // in service workers. |top_frame_origin| is the actual origin of the top
   // level frame or the script url for service workers. |site_for_cookies| is
   // used to determine if a cookie is accessed in a third-party context.
-  // |top_frame_origin| is used to check for content settings. |is_ad_tagged|
-  // indicates whether this cookie access is being used for advertising.
+  // |top_frame_origin| is used to check for content settings.
   // |storage_access_api_status| is used to opt-in to using Storage Access API
   // permission grants. (Note: it does *not* grant access on its own, but rather
   // allows an existing permission grant to be used, if one exists.)
@@ -120,7 +109,6 @@ interface RestrictedCookieManager {
       url.mojom.Origin top_frame_origin,
       StorageAccessApiStatus storage_access_api_status,
       CookieManagerGetOptions options,
-      bool is_ad_tagged,
       bool apply_devtools_overrides,
       // Proxied restricted cookie managers need a way to signal to the
       // restricted cookie manager that we need to filter out 3PCs.
@@ -137,7 +125,6 @@ interface RestrictedCookieManager {
                      SiteForCookies site_for_cookies,
                      url.mojom.Origin top_frame_origin,
                      StorageAccessApiStatus storage_access_api_status,
-                     bool is_ad_tagged,
                      bool apply_devtools_overrides) => (bool success);
 
   // Subscribes to changes in the cookies transmitted in a request to an URL.
@@ -157,25 +144,15 @@ interface RestrictedCookieManager {
   // The implementation may block, e.g. while cookies are still being loaded, or
   // to serialize with other operations.
   //
-  // If feature gate GetCookiesOnSet is enabled and there are no failures, it
-  // returns a `response` containing `cookies` for the  given `url` after
-  // setting the new `cookie` and the `version` at this time. If
-  // `get_version_shared_memory` is true, then the response contains a
-  // `version_buffer`, unless its initialization fails.
-  //
-  // When the feature gate GetCookiesOnSet is disabled or the operation fails,
-  // the `response` is null.
+  // Replies before the cookie is stored.
   [Sync]
   SetCookieFromString(
       url.mojom.Url url,
       SiteForCookies site_for_cookies,
       url.mojom.Origin top_frame_origin,
       StorageAccessApiStatus storage_access_api_status,
-      bool get_version_shared_memory,
-      bool is_ad_tagged,
       bool apply_devtools_overrides,
-      string cookie)
-      => (CookiesResponse? response);
+      string cookie) => ();
 
   // Used to get cookies for the given URL. Cookies that are blocked by user
   // preferences will be skipped, down to potentially returning an empty string.
@@ -202,7 +179,6 @@ interface RestrictedCookieManager {
                    url.mojom.Origin top_frame_origin,
                    StorageAccessApiStatus storage_access_api_status,
                    bool get_version_shared_memory,
-                   bool is_ad_tagged,
                    bool apply_devtools_overrides,
                    // Proxied restricted cookie managers need a way to signal to
                    // the restricted cookie manager that we need to filter out

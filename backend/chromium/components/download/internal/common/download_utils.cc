@@ -378,12 +378,6 @@ std::unique_ptr<network::ResourceRequest> CreateResourceRequest(
   request->trusted_params = network::ResourceRequest::TrustedParams();
   request->has_user_gesture = params->has_user_gesture();
 
-  // TODO(crbug.com/382291442): Remove feature guarding once launched.
-  if (base::FeatureList::IsEnabled(
-          network::features::kPopulatePermissionsPolicyOnRequest)) {
-    request->permissions_policy = params->permissions_policy();
-  }
-
   if (params->isolation_info().has_value()) {
     request->trusted_params->isolation_info = params->isolation_info().value();
     request->site_for_cookies = params->isolation_info()->site_for_cookies();

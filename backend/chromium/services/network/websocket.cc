@@ -209,13 +209,6 @@ int WebSocket::WebSocketEventHandler::OnURLRequestConnected(
     net::URLRequest* request,
     const net::TransportInfo& info,
     net::CompletionOnceCallback callback) {
-  // Currently this function only does LNA checks, so if those are not enabled,
-  // return net::OK and skip the rest.
-  if (!base::FeatureList::IsEnabled(
-          features::kLocalNetworkAccessChecksWebSockets)) {
-    return net::OK;
-  }
-
   // required_ip_address_space is always kUnknown as websockets API doesn't have
   // a targetAddressSpace parameter like fetch() does to bypass mixed content
   // checks.

@@ -19,13 +19,6 @@
 #include "components/tpcd/metadata/common/proto/metadata.pb.h"
 
 namespace tpcd::metadata {
-// Enumerates the source of the `MetadataEntry` list return by `GetMetadata()`.
-enum class MetadataSource {
-  kServer = 0,
-  kClient,
-  kFeatureParams,
-};
-
 using MetadataEntries = std::vector<MetadataEntry>;
 using TpcdMetadataRuleSource = content_settings::mojom::TpcdMetadataRuleSource;
 
@@ -56,11 +49,7 @@ class Parser {
   void ParseMetadata(const std::string& raw_metadata);
 
   // GetMetadata returns an `std::vector` of `MetadataEntry`.
-  // NOTE: Metadata from field trial params take precedence over the ones from
-  // Component Updater.
   MetadataEntries GetMetadata();
-
-  static constexpr char const* kMetadataFeatureParamName = "Metadata";
 
   static constexpr char const* kSourceUnspecified = "SOURCE_UNSPECIFIED";
   static constexpr char const* kSourceTest = "SOURCE_TEST";
@@ -89,17 +78,13 @@ class Parser {
   // Start Parser testing methods:
   MetadataEntries GetInstalledMetadataForTesting();
   void ResetStatesForTesting();
-  MetadataEntries ParseMetadataFromFeatureParamForTesting(
-      const base::FieldTrialParams& params);
   // End Parser testing methods.
 
-  MetadataSource get_metadata_source() { return metadata_source_; }
 
  private:
   base::ObserverList<Observer>::Unchecked observers_;
   std::optional<MetadataEntries> metadata_
       GUARDED_BY_CONTEXT(sequence_checker_) = std::nullopt;
-  MetadataSource metadata_source_ = MetadataSource::kServer;
 
   SEQUENCE_CHECKER(sequence_checker_);
 };

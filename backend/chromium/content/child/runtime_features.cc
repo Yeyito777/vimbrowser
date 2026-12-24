@@ -166,8 +166,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           {wf::EnableForcedColors, raw_ref(features::kForcedColors)},
           {wf::EnableFractionalScrollOffsets,
            raw_ref(features::kFractionalScrollOffsets)},
-          {wf::EnableIntegrityPolicyScript,
-           raw_ref(network::features::kIntegrityPolicyScript)},
           {wf::EnableMediaEngagementBypassAutoplayPolicies,
            raw_ref(media::kMediaEngagementBypassAutoplayPolicies)},
           {wf::EnableSendBeaconThrowForBlobWithNonSimpleType,
@@ -216,8 +214,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kPrivacySandboxAdsAPIsM1Override)},
           {"AndroidDownloadableFontsMatching",
            raw_ref(features::kAndroidDownloadableFontsMatching)},
-          {"CompressionDictionaryTransport",
-           raw_ref(network::features::kCompressionDictionaryTransport)},
           {"CookieStoreAPIMaxAge",
            raw_ref(blink::features::kCookieStoreAPIMaxAge)},
           {"DocumentPolicyIncludeJSCallStacksInCrashReports",
@@ -248,8 +244,6 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
            raw_ref(features::kTouchTextEditingRedesign)},
           {"TrustedTypesFromLiteral",
            raw_ref(features::kTrustedTypesFromLiteral)},
-          {"LocalNetworkAccessPermissionPolicy",
-           raw_ref(network::features::kLocalNetworkAccessChecks)},
           {"LocalNetworkAccessSplitPermissions",
            raw_ref(
                network::features::kLocalNetworkAccessChecksSplitPermissions)}};
@@ -259,6 +253,10 @@ void SetRuntimeFeaturesFromChromiumFeatures() {
           wf::EnableFeatureFromString(mapping.feature_enabler, enabled);
         });
   }
+
+  // vimbrowser: the network service always supports these.
+  wf::EnableFeatureFromString("CompressionDictionaryTransport", true);
+  wf::EnableFeatureFromString("LocalNetworkAccessPermissionPolicy", true);
 
   WebRuntimeFeatures::UpdateStatusFromBaseFeatures();
 }
@@ -367,8 +365,6 @@ void SetCustomizedRuntimeFeaturesFromCombinedArgs(
       content::IsBackForwardCacheEnabled());
 
   WebRuntimeFeatures::EnableLocalNetworkAccessWebRTC(
-      base::FeatureList::IsEnabled(
-          network::features::kLocalNetworkAccessChecks) &&
       base::FeatureList::IsEnabled(
           network::features::kLocalNetworkAccessChecksWebRTC));
 }

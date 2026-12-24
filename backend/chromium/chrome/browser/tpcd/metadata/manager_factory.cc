@@ -33,10 +33,6 @@ class ManagerDelegateImpl : public Manager::Delegate {
 
 // static
 Manager* ManagerFactory::GetForProfile(Profile* profile) {
-  if (!base::FeatureList::IsEnabled(net::features::kTpcdMetadataGrants)) {
-    return nullptr;
-  }
-
   if (!(profile->IsRegularProfile() || profile->IsGuestSession())) {
     return nullptr;
   }

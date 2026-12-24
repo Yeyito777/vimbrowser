@@ -16,8 +16,7 @@
 namespace content::webid {
 
 bool IsSameSiteLaxEnabled() {
-  return base::FeatureList::IsEnabled(
-      network::features::kSendSameSiteLaxForFedCM);
+  return false;
 }
 
 }  // namespace content::webid

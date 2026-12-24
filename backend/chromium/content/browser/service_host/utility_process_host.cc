@@ -331,7 +331,6 @@ bool UtilityProcessHost::StartProcess() {
       network::switches::kHostRules,
       network::switches::kIgnoreBadMessageForTesting,
       network::switches::kIgnoreCertificateErrorsSPKIList,
-      network::switches::kTestThirdPartyCookiePhaseout,
       network::switches::kDisableSharedDictionaryStorageCleanupForTesting,
       sandbox::policy::switches::kNoSandbox,
       sandbox::policy::switches::kDisableLandlockSandbox,
@@ -344,7 +343,6 @@ bool UtilityProcessHost::StartProcess() {
       sandbox::policy::switches::kEnableSandboxLogging,
 #endif
       switches::kBackgroundThreadPoolFieldTrial,
-      switches::kEnableExperimentalCookieFeatures,
       switches::kForceTextDirection,
       switches::kForceUIDirection,
       switches::kIgnoreCertificateErrors,

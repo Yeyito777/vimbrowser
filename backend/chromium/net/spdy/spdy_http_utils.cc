@@ -52,7 +52,7 @@ void AddUniqueSpdyHeader(std::string_view name,
 int SpdyHeadersToHttpResponse(const quiche::HttpHeaderBlock& headers,
                               HttpResponseInfo* response) {
   ASSIGN_OR_RETURN(response->headers,
-                   SpdyHeadersToHttpResponseHeadersUsingFeatures(headers));
+                   SpdyHeadersToHttpResponseHeadersUsingRawString(headers));
   response->was_fetched_via_spdy = true;
   return OK;
 }

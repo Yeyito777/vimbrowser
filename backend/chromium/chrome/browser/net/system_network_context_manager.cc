@@ -1050,8 +1050,7 @@ void SystemNetworkContextManager::UpdateIPv6ReachabilityOverrideEnabled() {
       prefs::kIPv6ReachabilityOverrideEnabled);
   bool pref_value =
       local_state_->GetBoolean(prefs::kIPv6ReachabilityOverrideEnabled);
-  bool is_launched = base::FeatureList::IsEnabled(
-      net::features::kEnableIPv6ReachabilityOverride);
+  bool is_launched = false;
   bool value = is_managed ? pref_value : is_launched;
   content::GetNetworkService()->SetIPv6ReachabilityOverride(value);
 }

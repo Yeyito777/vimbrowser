@@ -60,9 +60,6 @@ class NET_EXPORT_PRIVATE NetworkChangeNotifierApple
 
  private:
   friend class NetworkChangeNotifierAppleTest;
-#if BUILDFLAG(IS_MAC)
-  friend class NetworkChangeNotifierApplePathMonitorTest;
-#endif
 
   // Called on the main thread on startup, afterwards on the notifier thread.
   static ConnectionType CalculateConnectionType(SCNetworkConnectionFlags flags);
@@ -81,15 +78,6 @@ class NET_EXPORT_PRIVATE NetworkChangeNotifierApple
                                    void* notifier);
 
   static NetworkChangeCalculatorParams NetworkChangeCalculatorParamsMac();
-
-  struct NetworkPathMonitorStorage;
-
-  bool ShouldUseNetworkPathMonitor() const;
-  bool EnsureNetworkPathMonitorStarted();
-  void StopNetworkPathMonitor();
-  void OnNetworkPathConnectionTypeChanged(ConnectionType new_type);
-  void ProcessConnectionTypeUpdate(ConnectionType new_type, bool should_notify);
-  void WaitOnInitialConnectionType();
 
   void SetCallbacksForTest(
       base::OnceClosure initialized_callback,
@@ -112,7 +100,6 @@ class NET_EXPORT_PRIVATE NetworkChangeNotifierApple
   Forwarder forwarder_;
   std::unique_ptr<NetworkConfigWatcherApple> config_watcher_;
 
-  std::unique_ptr<NetworkPathMonitorStorage> network_path_monitor_;
   base::apple::ScopedCFTypeRef<SCDynamicStoreRef> store_;
   std::optional<NetworkInterfaceList> interfaces_for_network_change_check_;
   std::string ipv4_primary_interface_name_;

@@ -216,30 +216,6 @@ using simple_util::GetDataSizeFromFileSize;
 using simple_util::GetFileSizeFromDataSize;
 using simple_util::GetFileIndexFromStreamIndex;
 
-BASE_FEATURE(kSimpleCachePrefetchExperiment,
-             "SimpleCachePrefetchExperiment2",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-const char kSimpleCacheFullPrefetchBytesParam[] = "FullPrefetchBytes";
-constexpr base::FeatureParam<int> kSimpleCacheFullPrefetchSize{
-    &kSimpleCachePrefetchExperiment, kSimpleCacheFullPrefetchBytesParam, 0};
-
-const char kSimpleCacheTrailerPrefetchSpeculativeBytesParam[] =
-    "TrailerPrefetchSpeculativeBytes";
-constexpr base::FeatureParam<int> kSimpleCacheTrailerPrefetchSpeculativeBytes{
-    &kSimpleCachePrefetchExperiment,
-    kSimpleCacheTrailerPrefetchSpeculativeBytesParam, 0};
-
-uint32_t GetSimpleCacheFullPrefetchSize() {
-  return kSimpleCacheFullPrefetchSize.Get();
-}
-
-uint32_t GetSimpleCacheTrailerPrefetchSize(int hint_size) {
-  if (hint_size > 0)
-    return hint_size;
-  return kSimpleCacheTrailerPrefetchSpeculativeBytes.Get();
-}
-
 SimpleEntryStat::SimpleEntryStat(
     base::Time last_used,
     const std::array<int64_t, kSimpleEntryStreamCount>& data_size,
@@ -1620,21 +1596,13 @@ int SimpleSynchronousEntry::ReadAndValidateStream0AndMaybe1(
   // ReadData() method.
   PrefetchData prefetch_data(file_size);
 
-  // Determine a threshold for fully prefetching the entire entry file.  If
-  // the entry file is less than or equal to this number of bytes it will
-  // be fully prefetched.
-  uint32_t full_prefetch_size = GetSimpleCacheFullPrefetchSize();
-
-  // Determine how much trailer data to prefetch.  If the full file prefetch
-  // does not trigger then this is the number of bytes to read from the end
-  // of the file in a single file operation.  Ideally the trailer prefetch
-  // will contain at least stream 0 and its EOF record.
-  uint32_t trailer_prefetch_size =
-      GetSimpleCacheTrailerPrefetchSize(trailer_prefetch_size_);
+  // The number of bytes to read from the end of the file in a single file
+  // operation, 0 when the index has no hint for this entry.  Ideally the trailer
+  // prefetch will contain at least stream 0 and its EOF record.
+  const uint32_t trailer_prefetch_size = trailer_prefetch_size_;
 
   OpenPrefetchMode prefetch_mode = OPEN_PREFETCH_NONE;
-  if (u_file_size <= full_prefetch_size ||
-      u_file_size <= trailer_prefetch_size) {
+  if (u_file_size <= trailer_prefetch_size) {
     // Prefetch the entire file.
     prefetch_mode = OPEN_PREFETCH_FULL;
     RecordOpenPrefetchMode(cache_type_, prefetch_mode);

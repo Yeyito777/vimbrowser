@@ -6,9 +6,6 @@
 
 #include "base/files/scoped_file.h"
 #include "mojo/public/cpp/platform/platform_handle.h"
-#else
-#error "unsupported platform"
-#endif
 
 #include "base/dcheck_is_on.h"
 #include "base/logging.h"
@@ -31,9 +28,6 @@ TransferableSocket::TransferableSocket(TransferableSocket&& other) = default;
 
 TransferableSocket::TransferableSocket(mojo::PlatformHandle socket)
     : socket_(std::move(socket)) {}
-#else
-#error "Unsupported Platform"
-#endif
 
 net::SocketDescriptor TransferableSocket::TakeSocket() {
 #if DCHECK_IS_ON()
