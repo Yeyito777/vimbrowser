@@ -62,11 +62,6 @@ declare_args() {
   # https://cs.android.com/android/platform/superproject/+/android14-qpr3-release:bionic/libc/bionic/pthread_mutex.cpp;drc=9108f258adad329a537e10461fbd526d5b9ad8bf;l=242
   enable_mutex_priority_inheritance = false
 
-  # Control whether the ios stack sampling profiler is enabled. This flag is
-  # only supported on iOS 64-bit architecture, but some project build //base
-  # for 32-bit architecture.
-  ios_stack_profiler_enabled = true
-
   # Set to true to enable icu4x transliterator
   enable_rust_translit = false
 }
@@ -476,38 +471,8 @@ component("base") {
     "process/process_info.h",
     "process/set_process_title.cc",
     "process/set_process_title.h",
-    "profiler/core_unwinders.h",
-    "profiler/frame.cc",
-    "profiler/frame.h",
-    "profiler/metadata_recorder.cc",
-    "profiler/metadata_recorder.h",
     "profiler/module_cache.cc",
     "profiler/module_cache.h",
-    "profiler/periodic_sampling_scheduler.cc",
-    "profiler/periodic_sampling_scheduler.h",
-    "profiler/profile_builder.h",
-    "profiler/register_context.h",
-    "profiler/register_context_registers.h",
-    "profiler/sample_metadata.cc",
-    "profiler/sample_metadata.h",
-    "profiler/sampling_profiler_thread_token.cc",
-    "profiler/sampling_profiler_thread_token.h",
-    "profiler/stack_buffer.cc",
-    "profiler/stack_buffer.h",
-    "profiler/stack_copier.cc",
-    "profiler/stack_copier.h",
-    "profiler/stack_copier_suspend.cc",
-    "profiler/stack_copier_suspend.h",
-    "profiler/stack_sampler.cc",
-    "profiler/stack_sampler.h",
-    "profiler/stack_sampling_profiler.cc",
-    "profiler/stack_sampling_profiler.h",
-    "profiler/stack_unwind_data.cc",
-    "profiler/stack_unwind_data.h",
-    "profiler/suspendable_thread_delegate.h",
-    "profiler/thread_delegate.h",
-    "profiler/unwinder.cc",
-    "profiler/unwinder.h",
     "rand_util.cc",
     "rand_util.h",
     "run_loop.cc",
@@ -1026,7 +991,6 @@ component("base") {
     ":feature_list_buildflags",
     ":ios_cronet_buildflags",
     ":power_monitor_buildflags",
-    ":profiler_buildflags",
     ":protected_memory_buildflags",
     ":sanitizer_buildflags",
     ":synchronization_buildflags",
@@ -1263,13 +1227,7 @@ component("base") {
       "posix/can_lower_nice_to.h",
       "process/launch_posix.cc",
       "profiler/module_cache_posix.cc",
-      "profiler/stack_base_address_posix.cc",
-      "profiler/stack_base_address_posix.h",
-      "profiler/stack_copier_signal.cc",
-      "profiler/stack_copier_signal.h",
-      "profiler/thread_delegate_posix.cc",
-      "profiler/thread_delegate_posix.h",
-    ]
+                ]
   }
 
   if (is_posix) {
@@ -1473,13 +1431,7 @@ component("base") {
       "process/process_iterator_mac.cc",
       "process/process_mac.cc",
       "process/process_metrics_mac.cc",
-      "profiler/core_unwinders_mac.cc",
-      "profiler/frame_pointer_unwinder.cc",
-      "profiler/frame_pointer_unwinder.h",
-      "profiler/stack_sampler_mac.cc",
-      "profiler/suspendable_thread_delegate_mac.cc",
-      "profiler/suspendable_thread_delegate_mac.h",
-      "synchronization/waitable_event_watcher_mac.cc",
+                  "synchronization/waitable_event_watcher_mac.cc",
       "system/sys_info_mac.mm",
     ]
 
@@ -1606,9 +1558,7 @@ component("base") {
 
   if ((is_posix && !is_apple) || is_fuchsia) {
     sources += [
-      "profiler/core_unwinders_posix.cc",
-      "profiler/stack_sampler_posix.cc",
-    ]
+        ]
   }
 
   if ((is_posix && !is_apple && !is_chromeos) || is_fuchsia) {
@@ -1961,16 +1911,6 @@ buildflag_header("tracing_buildflags") {
   flags = [ "OPTIONAL_TRACE_EVENTS_ENABLED=$optional_trace_events_enabled" ]
 }
 
-buildflag_header("profiler_buildflags") {
-  header = "profiler_buildflags.h"
-  header_dir = "base/profiler"
-
-  flags = [
-    "ENABLE_ARM_CFI_TABLE=$enable_arm_cfi_table",
-    "IOS_STACK_PROFILER_ENABLED=$ios_stack_profiler_enabled",
-  ]
-}
-
 buildflag_header("power_monitor_buildflags") {
   header = "power_monitor_buildflags.h"
   header_dir = "base/power_monitor"
@@ -2118,24 +2058,6 @@ executable("build_utf8_validator_tables") {
     "//build/win:default_exe_manifest",
     "//third_party/icu:icuuc",
   ]
-}
-
-if ((is_win && (current_cpu == "x64" || current_cpu == "arm64")) || is_mac ||
-    (is_chromeos && (current_cpu == "x64" || current_cpu == "arm64"))) {
-  # Must be a loadable module so that it can be loaded/unloaded at runtime
-  # during testing.
-  loadable_module("base_profiler_test_support_library") {
-    testonly = true
-    sources = [ "profiler/test_support_library.cc" ]
-
-    # Don't link libc++ and libc++abi into the shared library.
-    # libc++abi uses `thread_local`, and that interferes with
-    # the ability to unload shared libraries on some systems.
-    no_default_deps = true
-    if (!toolchain_for_rust_host_build_tools) {
-      deps = [ "//build/config:common_deps_without_libcxx" ]
-    }
-  }
 }
 
 if (is_apple) {

@@ -17,9 +17,12 @@
 #ifndef INCLUDE_PERFETTO_EXT_TRACE_PROCESSOR_TRACE_TO_JSON_H_
 #define INCLUDE_PERFETTO_EXT_TRACE_PROCESSOR_TRACE_TO_JSON_H_
 
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "perfetto/base/export.h"
 
@@ -51,6 +54,9 @@ class PERFETTO_EXPORT_COMPONENT TraceToJson {
   // Writes everything appended so far; call it once. |label| is empty for a
   // whole JSON file, or "traceEvents" for just the comma-separated events.
   void Write(const std::string& label, const Output& output);
+
+  // The serialized FileDescriptorSet of Chromium's own track event fields.
+  static std::pair<const uint8_t*, size_t> ChromeTrackEventDescriptor();
 
  private:
   class Impl;

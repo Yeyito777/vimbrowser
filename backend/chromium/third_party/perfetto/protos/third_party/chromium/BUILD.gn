@@ -14,24 +14,9 @@
 
 import("../../../gn/perfetto.gni")
 import("../../../gn/proto_library.gni")
-import("../../../gn/protozero_descriptor_diff.gni")
 import("sources.gni")
 
 perfetto_proto_library("@TYPE@") {
-  sources = chrome_track_event_sources
+  sources = chrome_enums_sources
   public_deps = [ "../../perfetto/trace/track_event:@TYPE@" ]
-
-  generate_descriptor = "chrome_track_event.descriptor"
-  generator_visibility = [ "../../../src/trace_processor/importers/proto:gen_cc_chrome_track_event_descriptor" ]
-  descriptor_root_source = chrome_track_event_descriptor_source
-}
-
-protozero_descriptor_diff("extension_descriptor") {
-  minuend_descriptor_target = ":descriptor"
-  minuend_descriptor_name = "chrome_track_event.descriptor"
-
-  subtrahend_descriptor_target = "../../perfetto/trace:descriptor"
-  subtrahend_descriptor_name = "trace.descriptor"
-
-  generate_descriptor = "chrome_track_event_extension.descriptor"
 }

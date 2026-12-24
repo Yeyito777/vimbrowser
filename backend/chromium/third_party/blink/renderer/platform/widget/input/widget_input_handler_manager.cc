@@ -33,7 +33,6 @@
 #include "cc/trees/paint_holding_reason.h"
 #include "components/viz/common/features.h"
 #include "components/viz/common/switches.h"
-#include "services/tracing/public/cpp/perfetto/flow_event_utils.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_coalesced_input_event.h"
 #include "third_party/blink/public/common/input/web_input_event_attribution.h"

@@ -1472,9 +1472,6 @@
   "ash/wm/overview/birch/resources/coral_resources.grd": {
     "structures":[9230],
   },
-  "base/tracing/protos/resources.grd": {
-    "includes": [9240],
-  },
   "chromecast/app/resources/chromecast_settings.grd": {
     "messages": [9260],
   },

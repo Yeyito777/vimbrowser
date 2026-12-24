@@ -20,7 +20,6 @@
 #include "services/tracing/public/cpp/perfetto/histogram_samples_data_source.h"
 #include "services/tracing/public/cpp/perfetto/perfetto_tracing_backend.h"
 #include "services/tracing/public/cpp/perfetto/track_name_recorder.h"
-#include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
 #include "services/tracing/public/cpp/system_metrics_sampler.h"
 #include "services/tracing/public/cpp/trace_startup.h"
 #include "services/tracing/public/mojom/tracing_service.mojom.h"
@@ -49,33 +48,9 @@ void OnPerfettoLogMessage(perfetto::base::LogMessageCallbackArgs args) {
 PerfettoTracedProcess::DataSourceBase::DataSourceBase(const std::string& name)
     : name_(name) {
   DCHECK(!name.empty());
-  DETACH_FROM_SEQUENCE(perfetto_sequence_checker_);
 }
 
 PerfettoTracedProcess::DataSourceBase::~DataSourceBase() = default;
-
-void PerfettoTracedProcess::DataSourceBase::StartTracing(
-    uint64_t data_source_id,
-    const perfetto::DataSourceConfig& data_source_config) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(perfetto_sequence_checker_);
-
-  data_source_id_ = data_source_id;
-  StartTracingImpl(data_source_config);
-}
-
-void PerfettoTracedProcess::DataSourceBase::StopTracing(
-    base::OnceClosure stop_complete_callback) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(perfetto_sequence_checker_);
-
-  StopTracingImpl(base::BindOnce(
-      [](DataSourceBase* self, base::OnceClosure original_callback) {
-        DCHECK_CALLED_ON_VALID_SEQUENCE(self->perfetto_sequence_checker_);
-        if (original_callback)
-          std::move(original_callback).Run();
-      },
-      this,  // OK to capture |this| because the callback is called by |this|.
-      std::move(stop_complete_callback)));
-}
 
 void PerfettoTracedProcess::DataSourceBase::StartTracingImpl(
     const perfetto::DataSourceConfig& data_source_config) {}
@@ -84,13 +59,6 @@ void PerfettoTracedProcess::DataSourceBase::StopTracingImpl(
     base::OnceClosure stop_complete_callback) {
   if (stop_complete_callback)
     std::move(stop_complete_callback).Run();
-}
-
-void PerfettoTracedProcess::DataSourceBase::Flush(
-    base::RepeatingClosure flush_complete_callback) {
-  base::TrackEvent::Flush();
-  if (flush_complete_callback)
-    std::move(flush_complete_callback).Run();
 }
 
 base::SequencedTaskRunner*
@@ -129,12 +97,6 @@ PerfettoTracedProcess& PerfettoTracedProcess::MaybeCreateInstance(
 }
 
 // static
-PerfettoTracedProcess& PerfettoTracedProcess::MaybeCreateInstanceForTesting() {
-  static base::NoDestructor<PerfettoTracedProcess> traced_process(nullptr);
-  return *traced_process;
-}
-
-// static
 PerfettoTracedProcess& PerfettoTracedProcess::Get() {
   CHECK_NE(g_instance, nullptr);
   return *g_instance;
@@ -159,18 +121,6 @@ PerfettoTracedProcess::PerfettoTracedProcess(bool will_trace_thread_restart)
   GetDataSourceTaskRunner() = task_runner_;
 }
 
-PerfettoTracedProcess::PerfettoTracedProcess(
-    scoped_refptr<base::SequencedTaskRunner> task_runner)
-    : task_runner_(task_runner),
-      platform_(
-          std::make_unique<base::tracing::PerfettoPlatform>(task_runner_)),
-      tracing_backend_(std::make_unique<PerfettoTracingBackend>()) {
-  DETACH_FROM_SEQUENCE(sequence_checker_);
-  CHECK_EQ(g_instance, nullptr);
-  g_instance = this;
-  GetDataSourceTaskRunner() = task_runner_;
-}
-
 PerfettoTracedProcess::~PerfettoTracedProcess() = default;
 
 void PerfettoTracedProcess::SetConsumerConnectionFactory(
@@ -190,48 +140,6 @@ void PerfettoTracedProcess::ConnectProducer(
 // static
 base::SequencedTaskRunner* PerfettoTracedProcess::GetTaskRunner() {
   return PerfettoTracedProcess::Get().task_runner_.get();
-}
-
-void PerfettoTracedProcess::SetupForTesting(
-    scoped_refptr<base::SequencedTaskRunner> task_runner) {
-  // Make sure Perfetto was properly torn down in any prior tests.
-  DCHECK(!perfetto::Tracing::IsInitialized());
-
-  task_runner_ = std::move(task_runner);
-  platform_->ResetTaskRunner(task_runner_);
-  DataSourceBase::ResetTaskRunner(task_runner_);
-
-  tracing_backend_ = std::make_unique<PerfettoTracingBackend>();
-  SetupClientLibrary(/*is_browser=*/true);
-  // Disassociate the PerfettoTracedProcess from any prior task runner.
-  DETACH_FROM_SEQUENCE(sequence_checker_);
-}
-
-void PerfettoTracedProcess::ResetForTesting() {
-  base::WaitableEvent on_reset_done;
-  // The tracing backend is used internally in Perfetto on the |task_runner_|
-  // sequence. Reset and destroy the backend on the task runner to avoid racing
-  // in resetting Perfetto.
-  auto reset_task = base::BindOnce(
-      [](decltype(tracing_backend_) tracing_backend,
-         base::WaitableEvent* on_reset_done) {
-        tracing_backend.reset();
-        // TODO(skyostil): We only uninitialize Perfetto
-        // for now, but there may also be other
-        // tracing-related state which should not leak
-        // between tests.
-        perfetto::Tracing::ResetForTesting();
-        on_reset_done->Signal();
-      },
-      std::move(tracing_backend_), &on_reset_done);
-  if (task_runner_->RunsTasksInCurrentSequence()) {
-    std::move(reset_task).Run();
-  } else {
-    task_runner_->PostTask(FROM_HERE, std::move(reset_task));
-
-    on_reset_done.Wait();
-  }
-  task_runner_ = nullptr;
 }
 
 void PerfettoTracedProcess::SetupClientLibrary(
@@ -258,7 +166,6 @@ void PerfettoTracedProcess::SetupClientLibrary(
                           base::TimeTicks::Now() - initialize_start);
 
   base::TrackEvent::Register();
-  tracing::TracingSamplerProfiler::RegisterDataSource();
   tracing::HistogramSamplesDataSource::Register();
   // SystemMetricsSampler will be started when enabling
   // kSystemMetricsSourceName.

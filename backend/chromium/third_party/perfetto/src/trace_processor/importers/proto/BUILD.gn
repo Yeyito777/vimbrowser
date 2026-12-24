@@ -257,6 +257,5 @@ perfetto_cc_proto_descriptor("gen_cc_track_event_descriptor") {
 
 perfetto_cc_proto_descriptor("gen_cc_chrome_track_event_descriptor") {
   descriptor_name = "chrome_track_event_extension.descriptor"
-  descriptor_target =
-      "../../../../protos/third_party/chromium:extension_descriptor"
+  descriptor_target = "//base/tracing/protos:chrome_track_event_extension"
 }

@@ -22,7 +22,6 @@
 #include "components/input/input_router_client.h"
 #include "components/input/utils.h"
 #include "components/input/web_touch_event_traits.h"
-#include "services/tracing/public/cpp/perfetto/flow_event_utils.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_coalesced_input_event.h"
 #include "third_party/blink/public/mojom/input/input_event_result.mojom-shared.h"
@@ -44,7 +43,6 @@ using blink::WebKeyboardEvent;
 using blink::WebMouseEvent;
 using blink::WebMouseWheelEvent;
 using blink::WebTouchEvent;
-using perfetto::protos::pbzero::ChromeLatencyInfo;
 using perfetto::protos::pbzero::ChromeLatencyInfo2;
 using perfetto::protos::pbzero::TrackEvent;
 using ui::WebInputEventTraits;

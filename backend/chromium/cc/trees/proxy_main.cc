@@ -13,7 +13,6 @@
 #include "base/functional/bind.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notimplemented.h"
-#include "base/profiler/sample_metadata.h"
 #include "base/synchronization/waitable_event.h"
 #include "base/time/time.h"
 #include "base/timer/elapsed_timer.h"
@@ -181,8 +180,6 @@ void ProxyMain::BeginMainFrame(
                     perfetto::protos::pbzero::MainFramePipeline::Step::
                         BEGIN_MAIN_FRAME);
               });
-  base::ScopedSampleMetadata metadata("ProxyMain::BeginMainFrame", 1,
-                                      base::SampleMetadataScope::kProcess);
 
   // This needs to run unconditionally, so do it before any early-returns.
   if (layer_tree_host_->scheduling_client())

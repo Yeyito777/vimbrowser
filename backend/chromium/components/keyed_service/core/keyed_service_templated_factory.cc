@@ -14,11 +14,11 @@
 #include "base/memory/ref_counted.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/no_destructor.h"
+#include "base/trace_event/typed_macros.h"
 #include "components/keyed_service/core/dependency_manager.h"
 #include "components/keyed_service/core/features_buildflags.h"
 #include "components/keyed_service/core/keyed_service.h"
 #include "components/keyed_service/core/refcounted_keyed_service.h"
-#include "services/tracing/public/cpp/perfetto/macros.h"
 #include "third_party/perfetto/protos/perfetto/trace/track_event/chrome_keyed_service.pbzero.h"
 
 template <typename ServiceType>

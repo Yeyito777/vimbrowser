@@ -7,7 +7,6 @@
 # Others modules should only need the public targets.
 
 import("//build/config/compiler/compiler.gni")
-import("//services/tracing/public/cpp/stack_sampling/loader_lock_sampling.gni")
 
 source_set("lib") {
   sources = [
@@ -24,7 +23,6 @@ source_set("lib") {
   configs += [ "//build/config/compiler:wexit_time_destructors" ]
 
   public_deps = [
-    ":privacy_check",
     "//base",
     "//build:blink_buildflags",
     "//mojo/public/cpp/bindings",
@@ -34,36 +32,4 @@ source_set("lib") {
     "//third_party/perfetto/include/perfetto/ext/trace_processor:trace_to_json",
     "//third_party/perfetto/protos/perfetto/config:lite",
   ]
-}
-
-source_set("privacy_check") {
-  sources = [
-    "perfetto/privacy_filtered_fields-inl.h",
-    "perfetto/privacy_filtering_check.cc",
-    "perfetto/privacy_filtering_check.h",
-  ]
-
-  deps = [
-    "//base",
-    "//third_party/perfetto:libperfetto",
-  ]
-}
-
-if (enable_loader_lock_sampling) {
-  source_set("loader_lock_sampler_test_strings") {
-    testonly = true
-
-    sources = [
-      "public/cpp/stack_sampling/loader_lock_sampler_test_strings.cc",
-      "public/cpp/stack_sampling/loader_lock_sampler_test_strings.h",
-    ]
-  }
-
-  loadable_module("loader_lock_sampler_test_dll") {
-    testonly = true
-
-    sources = [ "public/cpp/stack_sampling/loader_lock_sampler_test_dll.cc" ]
-
-    deps = [ ":loader_lock_sampler_test_strings" ]
-  }
 }

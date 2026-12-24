@@ -5,7 +5,6 @@
 import("//third_party/perfetto/gn/proto_library.gni")
 import("//third_party/perfetto/gn/protozero_descriptor_diff.gni")
 import("//third_party/protobuf/proto_library.gni")
-import("//tools/grit/grit_rule.gni")
 import("sources.gni")
 
 # Generates only a proto descriptor. This must only have a single entry in
@@ -52,13 +51,4 @@ protozero_descriptor_diff("chrome_track_event_extension") {
   subtrahend_descriptor_name = "trace.descriptor"
 
   generate_descriptor = "chrome_track_event_extension.descriptor"
-}
-
-grit("chrome_track_event_resources") {
-  source = "resources.grd"
-  outputs = [
-    "grit/tracing_proto_resources.h",
-    "tracing_proto_resources.pak",
-  ]
-  deps = [ ":chrome_track_event_extension_gen" ]
 }

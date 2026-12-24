@@ -2,17 +2,10 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
-import("//build/buildflag_header.gni")
 import("//build/config/cast.gni")
 import("//build/config/compiler/compiler.gni")
 import("//build/config/features.gni")
 import("//build_overrides/build.gni")
-import("//services/tracing/public/cpp/stack_sampling/loader_lock_sampling.gni")
-
-buildflag_header("buildflags") {
-  header = "buildflags.h"
-  flags = [ "ENABLE_LOADER_LOCK_SAMPLING=$enable_loader_lock_sampling" ]
-}
 
 source_set("traced_process") {
   sources = [
@@ -39,10 +32,7 @@ if (use_blink) {
 }
 
 target(tracing_lib_type, "cpp") {
-  sources = [
-    "perfetto/flow_event_utils.h",
-    "perfetto/macros.h",
-  ]
+  sources = []
 
   defines = [ "IS_TRACING_CPP_IMPL" ]
   output_name = "tracing_cpp"
@@ -61,7 +51,6 @@ target(tracing_lib_type, "cpp") {
       "perfetto/custom_event_recorder.h",
       "perfetto/histogram_samples_data_source.cc",
       "perfetto/histogram_samples_data_source.h",
-      "perfetto/interning_index.h",
       "perfetto/metadata_data_source.cc",
       "perfetto/metadata_data_source.h",
       "perfetto/perfetto_config.cc",
@@ -74,7 +63,6 @@ target(tracing_lib_type, "cpp") {
       "perfetto/perfetto_tracing_backend.h",
       "perfetto/shared_memory.cc",
       "perfetto/shared_memory.h",
-      "perfetto/system_trace_writer.h",
       "perfetto/trace_packet_tokenizer.cc",
       "perfetto/trace_packet_tokenizer.h",
       "perfetto/trace_string_lookup.cc",
@@ -83,8 +71,6 @@ target(tracing_lib_type, "cpp") {
       "perfetto/traced_value_proto_writer.h",
       "perfetto/track_name_recorder.cc",
       "perfetto/track_name_recorder.h",
-      "stack_sampling/tracing_sampler_profiler.cc",
-      "stack_sampling/tracing_sampler_profiler.h",
       "system_metrics_sampler.cc",
       "system_metrics_sampler.h",
       "trace_startup.cc",
@@ -96,18 +82,6 @@ target(tracing_lib_type, "cpp") {
       "tracing_features.h",
     ]
 
-    if (is_win && enable_loader_lock_sampling) {
-      sources += [
-        "stack_sampling/loader_lock_sampler_win.cc",
-        "stack_sampling/loader_lock_sampler_win.h",
-        "stack_sampling/loader_lock_sampling_thread_win.cc",
-        "stack_sampling/loader_lock_sampling_thread_win.h",
-      ]
-
-      # For LdrLockLoaderLock & LdrUnLockLoaderLock
-      libs = [ "ntdll.lib" ]
-    }
-
     public_deps += [
       "//components/tracing:tracing_config",
       "//mojo/public/cpp/bindings",
@@ -115,7 +89,6 @@ target(tracing_lib_type, "cpp") {
     ]
 
     deps += [
-      ":buildflags",
       "//base/tracing/protos:chrome_track_event_zero",
       "//build:chromecast_buildflags",
       "//components/system_cpu",

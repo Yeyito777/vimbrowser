@@ -81,7 +81,6 @@
 #include "net/http/http_cache.h"
 #include "net/url_request/url_request.h"
 #include "pdf/buildflags.h"
-#include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
 #include "third_party/blink/public/common/features.h"
 #include "ui/base/l10n/l10n_util.h"
 #include "ui/base/resource/resource_bundle.h"
@@ -560,27 +559,6 @@ void ChromeMainDelegate::CommonEarlyInitialization() {
 }
 
 
-void ChromeMainDelegate::SetupTracing() {
-  // It is necessary to reset the unique_ptr before assigning a new value to it.
-  // This is to ensure that g_main_thread_instance inside
-  // tracing_sampler_profiler.cc comes out correctly -- the old
-  // TracingSamplerProfiler must destruct and clear g_main_thread_instance
-  // before CreateOnMainThread() runs.
-  tracing_sampler_profiler_.reset();
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-  // Don't set up tracing in zygotes. Zygotes don't do much, and the tracing
-  // system won't work after a fork because all the thread IDs will change.
-  if (base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
-          switches::kProcessType) == switches::kZygoteProcess) {
-    return;
-  }
-#endif  // #if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
-
-  tracing_sampler_profiler_ =
-      tracing::TracingSamplerProfiler::CreateOnMainThread();
-}
-
 std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
 
   const base::CommandLine& command_line =
@@ -629,9 +607,6 @@ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
 #endif
 
   content::Profiling::ProcessStarted();
-
-  // Setup tracing sampler profiler as early as possible at startup if needed.
-  SetupTracing();
 
 
   if (HandleVersionSwitches(command_line)) {
@@ -815,9 +790,6 @@ void ChromeMainDelegate::ZygoteStarting(
 }
 
 void ChromeMainDelegate::ZygoteForked() {
-  // Set up tracing for processes forked off a zygote.
-  SetupTracing();
-
   content::Profiling::ProcessStarted();
   if (content::Profiling::BeingProfiled()) {
     base::debug::RestartProfilingAfterFork();

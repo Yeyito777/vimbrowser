@@ -84,7 +84,7 @@ bool TracingObserverProto::AddChromeDumpToTraceIfEnabled(
   DataSourceProxy::Trace([&](DataSourceProxy::TraceContext ctx) {
     write_packet(ctx.NewTracePacket());
   });
-  Flush({});
+  base::TrackEvent::Flush();
 
   {
     base::AutoLock lock(on_chrome_dump_callback_lock_);
@@ -140,7 +140,7 @@ bool TracingObserverProto::AddOsDumpToTraceIfEnabled(
     if (memory_maps.size())
       write_memory_maps_packet(ctx.NewTracePacket());
   });
-  Flush({});
+  base::TrackEvent::Flush();
 
   return true;
 }

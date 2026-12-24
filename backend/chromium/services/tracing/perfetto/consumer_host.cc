@@ -26,7 +26,6 @@
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 #include "mojo/public/cpp/system/wait.h"
 #include "services/tracing/perfetto/perfetto_service.h"
-#include "services/tracing/perfetto/privacy_filtering_check.h"
 #include "services/tracing/public/cpp/perfetto/perfetto_session.h"
 #include "third_party/perfetto/include/perfetto/ext/trace_processor/trace_to_json.h"
 #include "third_party/perfetto/include/perfetto/ext/tracing/core/observable_events.h"
@@ -120,22 +119,10 @@ ConsumerHost::TracingSession::TracingSession(
       &ConsumerHost::DestructTracingSession, base::Unretained(host)));
 
   for (const auto& data_source : trace_config.data_sources()) {
-    if (data_source.config().chrome_config().privacy_filtering_enabled()) {
-      privacy_filtering_enabled_ = true;
-    }
     if (data_source.config().chrome_config().convert_to_legacy_json()) {
       convert_to_legacy_json_ = true;
     }
   }
-#if DCHECK_IS_ON()
-  if (privacy_filtering_enabled_) {
-    // If enabled, filtering must be enabled for all data sources.
-    for (const auto& data_source : trace_config.data_sources()) {
-      DCHECK(data_source.config().chrome_config().privacy_filtering_enabled());
-    }
-  }
-#endif
-
   const std::string kDataSourceName = "track_event";
 
   filtered_pids_.clear();
@@ -395,10 +382,6 @@ void ConsumerHost::TracingSession::OnTraceData(
     for (auto& slice : slices) {
       chunk.append(static_cast<const char*>(slice.start), slice.size);
     }
-  }
-
-  if (privacy_filtering_enabled_) {
-    tracing::PrivacyFilteringCheck::RemoveBlockedFields(chunk);
   }
 
   if (trace_to_json_) {

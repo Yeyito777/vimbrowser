@@ -199,11 +199,6 @@ class CONTENT_EXPORT ContentRendererClient {
   // RendererMain at about the same time.)
   virtual void PostSandboxInitialized() {}
 
-  // Called on the main-thread immediately after the compositor thread is
-  // created.
-  virtual void PostCompositorThreadCreated(
-      base::SingleThreadTaskRunner* compositor_thread_task_runner);
-
   // Returns true if the renderer process should schedule the idle handler when
   // all widgets are hidden.
   virtual bool RunIdleHandlerWhenWidgetsHidden();

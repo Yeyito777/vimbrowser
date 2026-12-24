@@ -23,7 +23,6 @@
 #include "base/process/memory.h"
 #include "base/process/process.h"
 #include "base/process/set_process_title.h"
-#include "base/profiler/sample_metadata.h"
 #include "base/run_loop.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/synchronization/condition_variable.h"
@@ -145,34 +144,6 @@ void InitTimeTicksAtUnixEpoch() {
   base::TimeTicks::SetSharedUnixEpoch(time_ticks_at_unix_epoch);
 }
 
-// Apply metadata to samples collected by the StackSamplingProfiler when tracing
-// is enabled. This helps distinguish profiles with tracing overhead, e.g. due
-// to background tracing, from those without.
-class TracingEnabledStateObserver : public perfetto::TrackEventSessionObserver {
- public:
-  TracingEnabledStateObserver() {
-    base::TrackEvent::AddSessionObserver(this);
-    if (base::TrackEvent::IsEnabled()) {
-      apply_sample_metadata_.emplace("TracingEnabled", 1,
-                                     base::SampleMetadataScope::kProcess);
-    }
-  }
-
-  void OnStart(const perfetto::DataSourceBase::StartArgs&) override {
-    apply_sample_metadata_.emplace("TracingEnabled", 1,
-                                   base::SampleMetadataScope::kProcess);
-  }
-
-  void OnStop(const perfetto::DataSourceBase::StopArgs& args) override {
-    if (!base::trace_event::IsEnabledOnStop(args)) {
-      apply_sample_metadata_.reset();
-    }
-  }
-
- private:
-  std::optional<base::ScopedSampleMetadata> apply_sample_metadata_;
-};
-
 }  // namespace
 
 ContentMainParams::ContentMainParams(ContentMainDelegate* delegate)
@@ -275,8 +246,6 @@ int ContentMainInitialize(ContentMainParams params,
       return exit_code;
     }
 
-
-    static base::NoDestructor<TracingEnabledStateObserver> tracing_observer;
   }
 
   if (IsSubprocess())

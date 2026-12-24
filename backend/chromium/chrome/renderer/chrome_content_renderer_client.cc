@@ -53,7 +53,6 @@
 #include "chrome/renderer/plugins/non_loadable_plugin_placeholder.h"
 #include "chrome/renderer/plugins/pdf_plugin_placeholder.h"
 #include "chrome/renderer/url_loader_throttle_provider_impl.h"
-#include "chrome/renderer/v8_unwinder.h"
 #include "chrome/renderer/websocket_handshake_throttle_provider_impl.h"
 #include "chrome/renderer/worker_content_settings_client.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
@@ -95,7 +94,6 @@
 #include "pdf/buildflags.h"
 #include "services/network/public/cpp/is_potentially_trustworthy.h"
 #include "services/service_manager/public/cpp/interface_provider.h"
-#include "services/tracing/public/cpp/stack_sampling/tracing_sampler_profiler.h"
 #include "third_party/blink/public/common/associated_interfaces/associated_interface_provider.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
@@ -162,25 +160,12 @@ using blink::mojom::FetchCacheMode;
 using content::RenderFrame;
 using content::RenderThread;
 
-namespace {
-
-std::unique_ptr<base::Unwinder> CreateV8Unwinder(v8::Isolate* isolate) {
-  return std::make_unique<V8Unwinder>(isolate);
-}
-
-}  // namespace
-
 ChromeContentRendererClient::ChromeContentRendererClient() = default;
 
 ChromeContentRendererClient::~ChromeContentRendererClient() = default;
 
 void ChromeContentRendererClient::RenderThreadStarted() {
   RenderThread* thread = RenderThread::Get();
-
-  // In the case of single process mode, the v8 unwinding will not work.
-  tracing::TracingSamplerProfiler::SetAuxUnwinderFactoryOnMainThread(
-      base::BindRepeating(&CreateV8Unwinder,
-                          base::Unretained(v8::Isolate::GetCurrent())));
 
   chrome_observer_ = std::make_unique<ChromeRenderThreadObserver>();
   web_cache_impl_ = std::make_unique<web_cache::WebCacheImpl>();
@@ -479,16 +464,6 @@ void ChromeContentRendererClient::PrepareErrorPageForHttpStatusError(
       ->PrepareErrorPage(error_page::Error::HttpError(error.url(), http_status),
                          http_method == "POST",
                          std::move(alternative_error_page_info), error_html);
-}
-
-void ChromeContentRendererClient::PostSandboxInitialized() {
-}
-
-void ChromeContentRendererClient::PostCompositorThreadCreated(
-    base::SingleThreadTaskRunner* compositor_thread_task_runner) {
-  compositor_thread_task_runner->PostTask(
-      FROM_HERE,
-      base::BindOnce(&tracing::TracingSamplerProfiler::CreateOnChildThread));
 }
 
 void ChromeContentRendererClient::WillSendRequest(

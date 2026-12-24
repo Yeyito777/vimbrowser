@@ -28,7 +28,6 @@ base::ByteCount COMPONENT_EXPORT(TRACING_CPP) GetDefaultTraceBufferSize();
 // Creates a perfetto trace config.
 perfetto::TraceConfig COMPONENT_EXPORT(TRACING_CPP) GetDefaultPerfettoConfig(
     const base::trace_event::TraceConfig& chrome_config,
-    bool privacy_filtering_enabled = false,
     bool convert_to_legacy_json = false,
     const std::string& json_agent_label_filter = "");
 

@@ -19,7 +19,6 @@
 #include "base/memory/weak_ptr.h"
 #include "base/message_loop/message_pump.h"
 #include "base/observer_list.h"
-#include "base/profiler/sample_metadata.h"
 #include "base/synchronization/lock.h"
 #include "base/task/sequence_manager/task_queue.h"
 #include "base/task/sequence_manager/task_time_observer.h"
@@ -763,8 +762,6 @@ class PLATFORM_EXPORT MainThreadSchedulerImpl
         renderer_pause_count;  // Renderer is paused if non-zero.
 
     bool renderer_hidden = false;
-    std::optional<base::ScopedSampleMetadata> renderer_hidden_metadata;
-    std::optional<base::ScopedSampleMetadata> renderer_frozen_metadata;
     bool renderer_backgrounded = kLaunchingProcessIsBackgrounded;
     TraceableState<bool, "renderer.scheduler"> blocking_input_expected_soon;
     TraceableState<bool, TRACE_DISABLED_BY_DEFAULT("renderer.scheduler.debug")>

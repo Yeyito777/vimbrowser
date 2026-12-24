@@ -95,9 +95,6 @@ class ChromeContentRendererClient
   bool DeferMediaLoad(content::RenderFrame* render_frame,
                       bool has_played_media_before,
                       base::OnceClosure closure) override;
-  void PostSandboxInitialized() override;
-  void PostCompositorThreadCreated(
-      base::SingleThreadTaskRunner* compositor_thread_task_runner) override;
   void WillSendRequest(blink::WebLocalFrame* frame,
                        ui::PageTransition transition_type,
                        const blink::WebURL& upstream_url,

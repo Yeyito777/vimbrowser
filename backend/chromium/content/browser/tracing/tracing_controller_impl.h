@@ -58,9 +58,8 @@ class TracingControllerImpl : public TracingController,
   // TracingController implementation.
   bool GetCategories(GetCategoriesDoneCallback callback) override;
   std::vector<uint8_t> GetTrackEventDescriptor() override;
-  bool StartTracingImpl(const base::trace_event::TraceConfig& trace_config,
-                        StartTracingDoneCallback callback,
-                        bool privacy_filtering_enabled) override;
+  bool StartTracing(const base::trace_event::TraceConfig& trace_config,
+                    StartTracingDoneCallback callback) override;
   bool StopTracing(const scoped_refptr<TraceDataEndpoint>& endpoint) override;
   bool StopTracing(const scoped_refptr<TraceDataEndpoint>& endpoint,
                    const std::string& agent_label) override;
@@ -82,8 +81,7 @@ class TracingControllerImpl : public TracingController,
   static void RecorderMetadataToBundle(
       perfetto::protos::pbzero::ChromeEventBundle* bundle);
   static void GenerateMetadataPacket(
-      perfetto::protos::pbzero::TracePacket* packet,
-      bool privacy_filtering_enabled);
+      perfetto::protos::pbzero::TracePacket* packet);
 
   // mojo::DataPipeDrainer::Client
   void OnDataAvailable(base::span<const uint8_t> data) override;

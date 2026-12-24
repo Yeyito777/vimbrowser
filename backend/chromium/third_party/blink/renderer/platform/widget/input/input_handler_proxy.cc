@@ -15,11 +15,11 @@
 #include "base/location.h"
 #include "base/metrics/histogram_macros.h"
 #include "base/notreached.h"
-#include "base/profiler/sample_metadata.h"
 #include "base/task/common/task_annotator.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/default_tick_clock.h"
 #include "base/trace_event/trace_event.h"
+#include "base/trace_event/typed_macros.h"
 #include "base/tracing/protos/chrome_track_event.pbzero.h"
 #include "base/types/optional_ref.h"
 #include "build/build_config.h"
@@ -28,7 +28,6 @@
 #include "cc/input/input_handler.h"
 #include "cc/input/main_thread_scrolling_reason.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
-#include "services/tracing/public/cpp/perfetto/macros.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/input/web_input_event.h"
 #include "third_party/blink/public/common/input/web_input_event_attribution.h"
@@ -307,11 +306,6 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
   auto event_with_callback = std::make_unique<EventWithCallback>(
       std::move(event), std::move(callback));
 
-  enum {
-    NO_SCROLL_PINCH = 0,
-    ONGOING_SCROLL_PINCH = 1,
-    SCROLL_PINCH = 2,
-  };
   // Note: Other input can race ahead of gesture input as they don't have to go
   // through the queue, but we believe it's OK to do so.
   //
@@ -319,18 +313,10 @@ void InputHandlerProxy::HandleInputEventWithLatencyInfo(
   // rather than during the start of the VSync. Confirm if this is another
   // source of input events missing submitted frames.
   if (!IsGestureScrollOrPinch(event_with_callback->event().GetType())) {
-    base::ScopedSampleMetadata metadata("Input.GestureScrollOrPinch",
-                                        NO_SCROLL_PINCH,
-                                        base::SampleMetadataScope::kProcess);
     DispatchSingleInputEvent(std::move(event_with_callback));
     return;
   }
 
-  base::ScopedSampleMetadata metadata(
-      "Input.GestureScrollOrPinch",
-      currently_active_gesture_device_.has_value() ? ONGOING_SCROLL_PINCH
-                                                   : SCROLL_PINCH,
-      base::SampleMetadataScope::kProcess);
   const auto& gesture_event =
       static_cast<const WebGestureEvent&>(event_with_callback->event());
 

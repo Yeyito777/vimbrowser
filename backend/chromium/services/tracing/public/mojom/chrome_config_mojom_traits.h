@@ -24,17 +24,8 @@ class StructTraits<tracing::mojom::ChromeConfigDataView,
     return src.trace_config();
   }
 
-  static bool privacy_filtering_enabled(const perfetto::ChromeConfig& src) {
-    return src.privacy_filtering_enabled();
-  }
-
   static bool convert_to_legacy_json(const perfetto::ChromeConfig& src) {
     return src.convert_to_legacy_json();
-  }
-
-  static bool event_package_name_filter_enabled(
-      const perfetto::ChromeConfig& src) {
-    return src.event_package_name_filter_enabled();
   }
 
   static bool Read(tracing::mojom::ChromeConfigDataView data,

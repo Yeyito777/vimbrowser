@@ -3307,6 +3307,11 @@ void TraceToJson::Impl::WriteMetadata() {
 TraceToJson::TraceToJson() : impl_(std::make_unique<Impl>()) {}
 TraceToJson::~TraceToJson() = default;
 
+std::pair<const uint8_t*, size_t> TraceToJson::ChromeTrackEventDescriptor() {
+  return {kChromeTrackEventExtensionDescriptor.data(),
+          kChromeTrackEventExtensionDescriptor.size()};
+}
+
 void TraceToJson::Append(std::string packets) {
   impl_->Append(std::move(packets));
 }

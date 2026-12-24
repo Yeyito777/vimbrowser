@@ -37,13 +37,6 @@ class TracingService;
 // expects to exist. This includes a single base implementation of DataSources
 // all implementors should use and the perfetto task runner that should be used
 // when talking to the tracing system to prevent deadlocks.
-//
-// Implementations of new DataSources should:
-// * Implement PerfettoTracedProcess::DataSourceBase.
-// * Add a new data source name in perfetto_service.mojom.
-// * Register the data source with Perfetto in ProducerHost::OnConnect.
-// * Construct the new implementation when requested to
-//   in PerfettoProducer::StartDataSource.
 class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
  public:
   // If not noted otherwise, a DataSourceBase's methods are only called on
@@ -53,43 +46,14 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
     explicit DataSourceBase(const std::string& name);
     virtual ~DataSourceBase();
 
-    void StartTracing(uint64_t data_source_id,
-                      const perfetto::DataSourceConfig& data_source_config);
-    void StopTracing(
-        base::OnceClosure stop_complete_callback = base::OnceClosure());
-
     virtual void StartTracingImpl(
         const perfetto::DataSourceConfig& data_source_config);
     virtual void StopTracingImpl(
         base::OnceClosure stop_complete_callback = base::OnceClosure());
 
-    // Flush the data source.
-    virtual void Flush(base::RepeatingClosure flush_complete_callback);
-
     virtual void ClearIncrementalState() {}
 
-    // Enable startup tracing. The data source can use
-    // SharedMemoryArbiter::CreateStartupTraceWriter() to begin tracing
-    // immediately (the arbiter will buffer commits locally until connection to
-    // the perfetto service is established). The data source should expect a
-    // later call to StartTracing() to bind to the perfetto service, or a call
-    // to AbortStartupTracing(). Called on any thread.
-    virtual void SetupStartupTracing(
-        const base::trace_event::TraceConfig& trace_config,
-        bool privacy_filtering_enabled) {}
-
-    // Cancel the tracing session started by SetupStartupTracing() after a
-    // timeout. The data source should invalidate any startup trace buffer
-    // reservations made with SharedMemoryArbiter.
-    virtual void AbortStartupTracing() {}
-
     const std::string& name() const { return name_; }
-
-    // These accessors are only allowed on the perfetto sequence.
-    uint64_t data_source_id() const {
-      DCHECK_CALLED_ON_VALID_SEQUENCE(perfetto_sequence_checker_);
-      return data_source_id_;
-    }
 
     // By default, data source callbacks (e.g., Start/StopTracingImpl) are
     // called on PerfettoTracedProcess::GetTaskRunner()'s sequence. This method
@@ -102,11 +66,7 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
     static void ResetTaskRunner(
         scoped_refptr<base::SequencedTaskRunner> task_runner);
 
-   protected:
-    SEQUENCE_CHECKER(perfetto_sequence_checker_);
-
    private:
-    uint64_t data_source_id_ = 0;
     std::string name_;
   };
 
@@ -128,10 +88,6 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
    public:
     // Create a proxy for a singleton data source instance.
     explicit DataSourceProxy(PerfettoTracedProcess::DataSourceBase*);
-    // Create a proxy for a data source instance which may change, typically
-    // between test iterations. Note that it is not safe to change the data
-    // source instance while any tracing sessions are started or stopped.
-    explicit DataSourceProxy(raw_ptr<PerfettoTracedProcess::DataSourceBase>*);
     ~DataSourceProxy() override;
 
     // perfetto::DataSource implementation:
@@ -146,9 +102,7 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
     static constexpr bool kSupportsMultipleInstances = false;
 
    private:
-    const raw_ptr<PerfettoTracedProcess::DataSourceBase> data_source_ = nullptr;
-    raw_ptr<const raw_ptr<PerfettoTracedProcess::DataSourceBase>>
-        data_source_ptr_ = &data_source_;
+    const raw_ptr<PerfettoTracedProcess::DataSourceBase> data_source_;
     perfetto::DataSourceConfig data_source_config_;
   };
 
@@ -162,7 +116,6 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
   // Creates the process-wide instance of the PerfettoTracedProcess.
   static PerfettoTracedProcess& MaybeCreateInstance(
       bool will_trace_thread_restart);
-  static PerfettoTracedProcess& MaybeCreateInstanceForTesting();
 
   // Returns the process-wide instance of the PerfettoTracedProcess.
   static PerfettoTracedProcess& Get();
@@ -187,12 +140,6 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
   // thread.
   static base::SequencedTaskRunner* GetTaskRunner();
 
-  // Attempt to enable startup tracing for the current process and given
-  // producer. Returns false on failure, e.g. because another concurrent tracing
-  // session is already active. Can be called on any thread.
-  bool SetupStartupTracing(const base::trace_event::TraceConfig&,
-                           bool privacy_filtering_enabled);
-
   // Initialize the Perfetto client library (i.e., perfetto::Tracing) for this
   // process.
   // Called on the process's main thread once the thread pool is ready.
@@ -201,27 +148,11 @@ class COMPONENT_EXPORT(TRACING_CPP) PerfettoTracedProcess final {
       bool is_browser,
       std::optional<uint64_t> process_track_uuid = std::nullopt);
 
-  // Sets the task runner used by the tracing infrastructure in this process.
-  // The returned handle will automatically tear down tracing when destroyed, so
-  // it should be kept valid until the test terminates.
-  //
-  // Be careful when using SetupForTesting. There is a PostTask in the
-  // constructor of PerfettoTracedProcess, so before this class is constructed
-  // is the only safe time to call this.
-  void SetupForTesting(scoped_refptr<base::SequencedTaskRunner> task_runner);
-  void ResetForTesting();
-
-  base::tracing::PerfettoPlatform* perfetto_platform_for_testing() const {
-    return platform_.get();
-  }
-
  private:
   friend class base::NoDestructor<PerfettoTracedProcess>;
 
   // Default constructor would create a dedicated thread for tracing
   explicit PerfettoTracedProcess(bool will_trace_thread_restart);
-  explicit PerfettoTracedProcess(
-      scoped_refptr<base::SequencedTaskRunner> task_runner);
 
   std::unique_ptr<base::Thread> trace_process_thread_;
   scoped_refptr<base::SequencedTaskRunner> task_runner_;
@@ -241,11 +172,6 @@ PerfettoTracedProcess::DataSourceProxy<T>::DataSourceProxy(
     : data_source_(data_source) {}
 
 template <typename T>
-PerfettoTracedProcess::DataSourceProxy<T>::DataSourceProxy(
-    raw_ptr<PerfettoTracedProcess::DataSourceBase>* data_source_ptr)
-    : data_source_ptr_(data_source_ptr) {}
-
-template <typename T>
 PerfettoTracedProcess::DataSourceProxy<T>::~DataSourceProxy() = default;
 
 template <typename T>
@@ -257,12 +183,10 @@ void PerfettoTracedProcess::DataSourceProxy<T>::OnSetup(
 template <typename T>
 void PerfettoTracedProcess::DataSourceProxy<T>::OnStart(
     const perfetto::DataSourceBase::StartArgs&) {
-  (*data_source_ptr_)
-      ->GetTaskRunner()
-      ->PostTask(FROM_HERE,
-                 base::BindOnce(
-                     &PerfettoTracedProcess::DataSourceBase::StartTracingImpl,
-                     base::Unretained(*data_source_ptr_), data_source_config_));
+  data_source_->GetTaskRunner()->PostTask(
+      FROM_HERE,
+      base::BindOnce(&PerfettoTracedProcess::DataSourceBase::StartTracingImpl,
+                     base::Unretained(data_source_), data_source_config_));
 }
 
 template <typename T>
@@ -271,19 +195,16 @@ void PerfettoTracedProcess::DataSourceProxy<T>::OnStop(
   std::function<void()> finish_async_stop = args.HandleStopAsynchronously();
   base::OnceClosure stop_callback = base::BindOnce(
       [](std::function<void()> callback) { callback(); }, finish_async_stop);
-  (*data_source_ptr_)
-      ->GetTaskRunner()
-      ->PostTask(
-          FROM_HERE,
-          base::BindOnce(
-              &PerfettoTracedProcess::DataSourceBase::StopTracingImpl,
-              base::Unretained(*data_source_ptr_), std::move(stop_callback)));
+  data_source_->GetTaskRunner()->PostTask(
+      FROM_HERE,
+      base::BindOnce(&PerfettoTracedProcess::DataSourceBase::StopTracingImpl,
+                     base::Unretained(data_source_), std::move(stop_callback)));
 }
 
 template <typename T>
 void PerfettoTracedProcess::DataSourceProxy<T>::WillClearIncrementalState(
     const perfetto::DataSourceBase::ClearIncrementalStateArgs& args) {
-  (*data_source_ptr_)->ClearIncrementalState();
+  data_source_->ClearIncrementalState();
 }
 
 template <typename T>

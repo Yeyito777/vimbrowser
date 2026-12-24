@@ -17,7 +17,6 @@
 #include "base/trace_event/trace_event.h"
 #include "base/tracing/trace_time.h"
 #include "build/build_config.h"
-#include "build/chromecast_buildflags.h"
 #include "components/tracing/common/tracing_switches.h"
 #include "services/tracing/public/mojom/perfetto_service.mojom.h"
 #include "third_party/perfetto/protos/perfetto/config/chrome/histogram_samples.gen.h"
@@ -38,10 +37,8 @@ perfetto::TraceConfig::DataSource* AddDataSourceConfig(
     perfetto::TraceConfig* perfetto_config,
     const char* name,
     const std::string& chrome_config_string,
-    bool privacy_filtering_enabled,
     bool convert_to_legacy_json,
-    const std::string& json_agent_label_filter,
-    bool enable_package_name_filter) {
+    const std::string& json_agent_label_filter) {
   auto* data_source = perfetto_config->add_data_sources();
   auto* source_config = data_source->mutable_config();
   source_config->set_name(name);
@@ -51,10 +48,7 @@ perfetto::TraceConfig::DataSource* AddDataSourceConfig(
   if (!chrome_config_string.empty()) {
     chrome_config->set_trace_config(chrome_config_string);
   }
-  chrome_config->set_privacy_filtering_enabled(privacy_filtering_enabled);
   chrome_config->set_convert_to_legacy_json(convert_to_legacy_json);
-  chrome_config->set_event_package_name_filter_enabled(
-      enable_package_name_filter);
   if (!json_agent_label_filter.empty())
     chrome_config->set_json_agent_label_filter(json_agent_label_filter);
 
@@ -65,70 +59,46 @@ void AddDataSourceConfigs(
     perfetto::TraceConfig* perfetto_config,
     const base::trace_event::TraceConfig::ProcessFilterConfig& process_filters,
     const base::trace_event::TraceConfig& stripped_config,
-    bool systrace_enabled,
-    bool privacy_filtering_enabled,
     bool convert_to_legacy_json,
-    const std::string& json_agent_label_filter,
-    bool enable_package_name_filter) {
+    const std::string& json_agent_label_filter) {
   const std::string chrome_config_string = stripped_config.ToString();
 
   if (stripped_config.IsCategoryGroupEnabled(
           base::trace_event::MemoryDumpManager::kTraceCategory)) {
     AddDataSourceConfig(
         perfetto_config, tracing::mojom::kMemoryInstrumentationDataSourceName,
-        chrome_config_string, privacy_filtering_enabled, convert_to_legacy_json,
-        json_agent_label_filter, enable_package_name_filter);
-    AddDataSourceConfig(
-        perfetto_config, tracing::mojom::kNativeHeapProfilerSourceName,
-        chrome_config_string, privacy_filtering_enabled, convert_to_legacy_json,
-        json_agent_label_filter, enable_package_name_filter);
+        chrome_config_string, convert_to_legacy_json, json_agent_label_filter);
   }
 
   auto* trace_event_data_source = AddDataSourceConfig(
       perfetto_config, tracing::mojom::kTraceEventDataSourceName,
-      /*chrome_config_string=*/"", privacy_filtering_enabled,
-      convert_to_legacy_json, json_agent_label_filter,
-      enable_package_name_filter);
+      /*chrome_config_string=*/"", convert_to_legacy_json,
+      json_agent_label_filter);
   auto* trace_event_source_config = trace_event_data_source->mutable_config();
   trace_event_source_config->set_name("track_event");
   trace_event_source_config->set_track_event_config_raw(
-      stripped_config.ToPerfettoTrackEventConfigRaw(privacy_filtering_enabled));
+      stripped_config.ToPerfettoTrackEventConfigRaw());
   for (auto& enabled_pid : process_filters.included_process_ids()) {
     *trace_event_data_source->add_producer_name_filter() = base::StrCat(
         {mojom::kPerfettoProducerNamePrefix,
          base::NumberToString(static_cast<uint32_t>(enabled_pid))});
   }
 
-  // Capture system trace events if supported and enabled. The datasources will
-  // only emit events if system tracing is enabled in |chrome_config|.
-  if (!privacy_filtering_enabled && systrace_enabled) {
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_CASTOS)
-    AddDataSourceConfig(
-        perfetto_config, tracing::mojom::kSystemTraceDataSourceName,
-        chrome_config_string, privacy_filtering_enabled, convert_to_legacy_json,
-        json_agent_label_filter, enable_package_name_filter);
-#endif
-
-  }
-
   // Also capture global metadata.
   auto* metadata_data_source =
       AddDataSourceConfig(perfetto_config, tracing::mojom::kMetaData2SourceName,
-                          /*chrome_config_string=*/"",
-                          privacy_filtering_enabled, convert_to_legacy_json,
-                          json_agent_label_filter, enable_package_name_filter);
+                          /*chrome_config_string=*/"", convert_to_legacy_json,
+                          json_agent_label_filter);
   metadata_data_source->mutable_config()->set_target_buffer(1);
 
   if (stripped_config.IsCategoryGroupEnabled(
           TRACE_DISABLED_BY_DEFAULT("histogram_samples"))) {
     auto* data_source = AddDataSourceConfig(
         perfetto_config, tracing::mojom::kHistogramSampleSourceName,
-        /*chrome_config_string=*/"", privacy_filtering_enabled,
-        convert_to_legacy_json, json_agent_label_filter,
-        enable_package_name_filter);
+        /*chrome_config_string=*/"", convert_to_legacy_json,
+        json_agent_label_filter);
 
     perfetto::protos::gen::ChromiumHistogramSamplesConfig histogram_config;
-    histogram_config.set_filter_histogram_names(privacy_filtering_enabled);
     for (const auto& histogram_name : stripped_config.histogram_names()) {
       perfetto::protos::gen::ChromiumHistogramSamplesConfig::HistogramSample
           sample;
@@ -140,29 +110,11 @@ void AddDataSourceConfigs(
   }
 
   if (stripped_config.IsCategoryGroupEnabled(
-          TRACE_DISABLED_BY_DEFAULT("cpu_profiler"))) {
-    AddDataSourceConfig(perfetto_config,
-                        tracing::mojom::kSamplerProfilerSourceName,
-                        /*chrome_config_string=*/"", privacy_filtering_enabled,
-                        convert_to_legacy_json, json_agent_label_filter,
-                        enable_package_name_filter);
-  }
-
-  if (stripped_config.IsCategoryGroupEnabled(
           TRACE_DISABLED_BY_DEFAULT("system_metrics"))) {
     AddDataSourceConfig(perfetto_config,
                         tracing::mojom::kSystemMetricsSourceName,
-                        /*chrome_config_string=*/"", privacy_filtering_enabled,
-                        convert_to_legacy_json, json_agent_label_filter,
-                        enable_package_name_filter);
-  }
-
-  if (stripped_config.IsCategoryGroupEnabled(
-          TRACE_DISABLED_BY_DEFAULT("java-heap-profiler"))) {
-    AddDataSourceConfig(
-        perfetto_config, tracing::mojom::kJavaHeapProfilerSourceName,
-        chrome_config_string, privacy_filtering_enabled, convert_to_legacy_json,
-        json_agent_label_filter, enable_package_name_filter);
+                        /*chrome_config_string=*/"", convert_to_legacy_json,
+                        json_agent_label_filter);
   }
 }
 
@@ -203,22 +155,7 @@ void AdaptDataSourceConfig(perfetto::DataSourceConfig* config) {
   }
 
   auto* chrome_config = config->mutable_chrome_config();
-  chrome_config->set_privacy_filtering_enabled(false);
   chrome_config->set_convert_to_legacy_json(false);
-  chrome_config->set_event_package_name_filter_enabled(false);
-
-  if (config->name() == tracing::mojom::kHistogramSampleSourceName) {
-    perfetto::protos::gen::ChromiumHistogramSamplesConfig histogram_config;
-    if (!config->chromium_histogram_samples_raw().empty() &&
-        !histogram_config.ParseFromString(
-            config->chromium_histogram_samples_raw())) {
-      DLOG(ERROR) << "Failed to parse chromium_histogram_samples";
-      return;
-    }
-    histogram_config.set_filter_histogram_names(false);
-    config->set_chromium_histogram_samples_raw(
-        histogram_config.SerializeAsString());
-  }
 
   if (!config->track_event_config_raw().empty()) {
     config->set_name("track_event");
@@ -249,7 +186,6 @@ base::ByteCount GetDefaultTraceBufferSize() {
 
 perfetto::TraceConfig GetDefaultPerfettoConfig(
     const base::trace_event::TraceConfig& chrome_config,
-    bool privacy_filtering_enabled,
     bool convert_to_legacy_json,
     const std::string& json_agent_label_filter) {
   perfetto::TraceConfig perfetto_config;
@@ -299,10 +235,8 @@ perfetto::TraceConfig GetDefaultPerfettoConfig(
   stripped_config.SetTraceBufferSizeInEvents(0);
 
   AddDataSourceConfigs(&perfetto_config, chrome_config.process_filter_config(),
-                       stripped_config, chrome_config.IsSystraceEnabled(),
-                       privacy_filtering_enabled, convert_to_legacy_json,
-                       json_agent_label_filter,
-                       chrome_config.IsEventPackageNameFilterEnabled());
+                       stripped_config, convert_to_legacy_json,
+                       json_agent_label_filter);
 
   return perfetto_config;
 }

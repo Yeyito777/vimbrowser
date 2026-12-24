@@ -90,10 +90,6 @@ VizMainImpl::VizMainImpl(Delegate* delegate,
         std::make_unique<VizCompositorThreadRunnerImpl>();
     viz_compositor_thread_runner_ = viz_compositor_thread_runner_impl_.get();
   }
-  if (delegate_) {
-    delegate_->PostCompositorThreadCreated(
-        viz_compositor_thread_runner_->task_runner());
-  }
 
   GpuServiceImpl::InitParams init_params;
   init_params.watchdog_thread = gpu_init_->TakeWatchdogThread();

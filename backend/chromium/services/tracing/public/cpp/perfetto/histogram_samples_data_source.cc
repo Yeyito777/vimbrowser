@@ -62,13 +62,11 @@ struct HistogramSamplesTlsState {
       const HistogramSamplesDataSource::TraceContext& trace_context) {
     auto locked_ds = trace_context.GetDataSourceLocked();
     if (locked_ds.valid()) {
-      filter_histogram_names = locked_ds->filter_histogram_names();
       if (!locked_ds->records_all_histograms()) {
         instance = reinterpret_cast<uintptr_t>(&(*locked_ds));
       }
     }
   }
-  bool filter_histogram_names = false;
   std::optional<uintptr_t> instance;
 };
 
@@ -91,7 +89,6 @@ void HistogramSamplesDataSource::OnSetup(const SetupArgs& args) {
     DLOG(ERROR) << "Failed to parse chromium_histogram_samples";
     return;
   }
-  filter_histogram_names_ = config.filter_histogram_names();
   for (const auto& histogram : config.histograms()) {
     monitored_histograms_.push_back(histogram);
   }
@@ -166,8 +163,6 @@ void HistogramSamplesDataSource::OnMetricSampleImpl(
     if (instance != ctx.GetCustomTlsState()->instance) {
       return;
     }
-    bool filter_histogram_names =
-        ctx.GetCustomTlsState()->filter_histogram_names;
     auto* incr_state = ctx.GetIncrementalState();
 
     if (incr_state->was_cleared) {
@@ -176,10 +171,8 @@ void HistogramSamplesDataSource::OnMetricSampleImpl(
     }
 
     auto packet = ctx.NewTracePacket();
-    std::optional<size_t> iid;
-    if (!filter_histogram_names) {
-      iid = incr_state->GetInternedHistogramName(histogram_name, packet);
-    }
+    const size_t iid =
+        incr_state->GetInternedHistogramName(histogram_name, packet);
 
     packet->set_timestamp(
         TRACE_TIME_TICKS_NOW().since_origin().InNanoseconds());
@@ -197,10 +190,7 @@ void HistogramSamplesDataSource::OnMetricSampleImpl(
         event->set_chrome_histogram_sample();
     new_sample->set_name_hash(name_hash);
     new_sample->set_sample(sample);
-
-    if (iid) {
-      new_sample->set_name_iid(*iid);
-    }
+    new_sample->set_name_iid(iid);
   });
 }
 
