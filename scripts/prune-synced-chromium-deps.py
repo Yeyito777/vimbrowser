@@ -169,6 +169,63 @@ def prune_swiftshader() -> None:
             path.unlink()
             print(f"deleted {path.relative_to(CHROMIUM)}")
 
+    # Release builds never ask the optimizer to validate SPIR-V (see
+    # OptimizeSpirv() in src/Vulkan/VkPipeline.cpp), but these two calls keep the
+    # whole validator linked. Without them a request to validate fails.
+    opt = root / "third_party" / "SPIRV-Tools" / "source" / "opt"
+    replace_once(
+        opt / "optimizer.cpp",
+        '''  tools.SetMessageConsumer(impl_->pass_manager.consumer());
+  if (opt_options->run_validator_ &&
+''',
+        '''  tools.SetMessageConsumer(impl_->pass_manager.consumer());
+#if defined(NDEBUG)
+  if (opt_options->run_validator_) return false;
+#else
+  if (opt_options->run_validator_ &&
+''',
+    )
+    replace_once(
+        opt / "optimizer.cpp",
+        '''                      &opt_options->val_options_)) {
+    return false;
+  }
+
+''',
+        '''                      &opt_options->val_options_)) {
+    return false;
+  }
+#endif
+
+''',
+    )
+    replace_once(
+        opt / "pass_manager.cpp",
+        '''    if (validate_after_all_) {
+      spvtools::SpirvTools tools(target_env_);
+''',
+        '''    if (validate_after_all_) {
+#if defined(NDEBUG)
+      return Pass::Status::Failure;
+#else
+      spvtools::SpirvTools tools(target_env_);
+''',
+    )
+    replace_once(
+        opt / "pass_manager.cpp",
+        '''        return Pass::Status::Failure;
+      }
+    }
+
+    // Reset the pass''',
+        '''        return Pass::Status::Failure;
+      }
+#endif
+    }
+
+    // Reset the pass''',
+    )
+
 
 def main() -> int:
     ensure_dawn_runtime_dependencies()
