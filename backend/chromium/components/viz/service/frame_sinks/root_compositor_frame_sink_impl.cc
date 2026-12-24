@@ -31,9 +31,6 @@
 #include "ui/base/ozone_buildflags.h"
 #include "ui/gfx/geometry/skia_conversions.h"
 
-
-#include "components/viz/service/frame_sinks/external_begin_frame_source_mojo.h"
-
 #if BUILDFLAG(IS_MAC)
 #include "base/feature_list.h"
 #include "components/viz/service/frame_sinks/external_begin_frame_source_mac.h"
@@ -125,7 +122,6 @@ RootCompositorFrameSinkImpl::Create(
   // |params|.
   std::unique_ptr<ExternalBeginFrameSource> external_begin_frame_source;
   std::unique_ptr<SyntheticBeginFrameSource> synthetic_begin_frame_source;
-  ExternalBeginFrameSourceMojo* external_begin_frame_source_mojo = nullptr;
   bool hw_support_for_multiple_refresh_rates = false;
 #if BUILDFLAG(IS_MAC)
   bool created_external_begin_frame_source_mac = false;
@@ -134,41 +130,22 @@ RootCompositorFrameSinkImpl::Create(
   bool wants_vsync_updates = false;
 #endif
 
-  if (params->external_begin_frame_controller) {
-    // On MacOS, CADisplayLink created in the browser does not take this path.
-    external_begin_frame_source =
-        std::make_unique<ExternalBeginFrameSourceMojo>(
-            frame_sink_manager,
-            std::move(params->external_begin_frame_controller),
-            std::move(params->external_begin_frame_controller_client),
-            restart_id);
-    external_begin_frame_source_mojo =
-        static_cast<ExternalBeginFrameSourceMojo*>(
-            external_begin_frame_source.get());
+  if (params->disable_frame_rate_limit) {
+    synthetic_begin_frame_source = std::make_unique<BackToBackBeginFrameSource>(
+        std::make_unique<DelayBasedTimeSource>(
+            base::SingleThreadTaskRunner::GetCurrentDefault().get()));
   } else {
-    if (params->disable_frame_rate_limit) {
-      synthetic_begin_frame_source =
-          std::make_unique<BackToBackBeginFrameSource>(
-              std::make_unique<DelayBasedTimeSource>(
-                  base::SingleThreadTaskRunner::GetCurrentDefault().get()));
-    } else {
 #if BUILDFLAG(IS_MAC)
-      // ExternalBeginFrameSourceMac is utilized for both CVDisplayLink
-      // instances (originating in the GPU process) and CADisplayLink instances
-      // (originating in the Browser process).
-      external_begin_frame_source =
-          std::make_unique<ExternalBeginFrameSourceMac>(
-              restart_id, params->renderer_settings.display_id,
-              output_surface.get());
-      created_external_begin_frame_source_mac = true;
+    external_begin_frame_source = std::make_unique<ExternalBeginFrameSourceMac>(
+        restart_id, params->renderer_settings.display_id, output_surface.get());
+    created_external_begin_frame_source_mac = true;
 #endif
-      if (!external_begin_frame_source && !synthetic_begin_frame_source) {
-        auto time_source = std::make_unique<DelayBasedTimeSource>(
-            base::SingleThreadTaskRunner::GetCurrentDefault().get());
-        synthetic_begin_frame_source =
-            std::make_unique<DelayBasedBeginFrameSource>(std::move(time_source),
-                                                         restart_id);
-      }
+    if (!external_begin_frame_source && !synthetic_begin_frame_source) {
+      auto time_source = std::make_unique<DelayBasedTimeSource>(
+          base::SingleThreadTaskRunner::GetCurrentDefault().get());
+      synthetic_begin_frame_source =
+          std::make_unique<DelayBasedBeginFrameSource>(std::move(time_source),
+                                                       restart_id);
     }
   }
 
@@ -198,10 +175,6 @@ RootCompositorFrameSinkImpl::Create(
       debug_settings, params->frame_sink_id, std::move(display_controller),
       std::move(output_surface), std::move(overlay_processor),
       std::move(scheduler), std::move(task_runner));
-
-  if (external_begin_frame_source_mojo) {
-    external_begin_frame_source_mojo->SetDisplay(display.get());
-  }
 
   // base::WrapUnique instead of std::make_unique because the ctor is private.
   auto impl = base::WrapUnique(new RootCompositorFrameSinkImpl(
@@ -296,7 +269,7 @@ void RootCompositorFrameSinkImpl::SetDisplayColorSpaces(
 
 #if BUILDFLAG(IS_MAC)
 void RootCompositorFrameSinkImpl::SetVSyncDisplayID(int64_t display_id) {
-  begin_frame_source()->SetVSyncDisplayID(display_id, /*force_update=*/false);
+  begin_frame_source()->SetVSyncDisplayID(display_id);
 }
 #endif
 

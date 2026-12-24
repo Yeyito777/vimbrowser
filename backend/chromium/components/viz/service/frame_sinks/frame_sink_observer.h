@@ -9,39 +9,9 @@
 
 namespace viz {
 
-class FrameSinkId;
-struct BeginFrameArgs;
-
 class FrameSinkObserver {
  public:
   virtual ~FrameSinkObserver() = default;
-
-  // Called when CompositorFrameSink is about to be destroyed
-  virtual void OnDestroyedCompositorFrameSink(
-      const FrameSinkId& frame_sink_id) {}
-
-  // Called when |parent_frame_sink_id| becomes a parent of
-  // |child_frame_sink_id|
-  virtual void OnRegisteredFrameSinkHierarchy(
-      const FrameSinkId& parent_frame_sink_id,
-      const FrameSinkId& child_frame_sink_id) {}
-
-  // Called when |parent_frame_sink_id| stops being a parent of
-  // |child_frame_sink_id|
-  virtual void OnUnregisteredFrameSinkHierarchy(
-      const FrameSinkId& parent_frame_sink_id,
-      const FrameSinkId& child_frame_sink_id) {}
-
-  // Called when a sink has started a frame.
-  virtual void OnFrameSinkDidBeginFrame(const FrameSinkId& frame_sink_id,
-                                        const BeginFrameArgs& args) {}
-
-  // Called when a sink has finished processing a frame.
-  virtual void OnFrameSinkDidFinishFrame(const FrameSinkId& frame_sink_id,
-                                         const BeginFrameArgs& args) {}
-
-  // Called when capturing is started for `frame_sink_id`.
-  virtual void OnCaptureStarted(const FrameSinkId& frame_sink_id) {}
 
   // Called when ViewTransition identified by `transition_token` has had its
   // Save directive fulfilled.
