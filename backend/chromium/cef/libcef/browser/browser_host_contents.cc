@@ -13,7 +13,9 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback_helpers.h"
+#include "base/memory/weak_ptr.h"
 #include "base/strings/string_util.h"
+#include "base/task/sequenced_task_runner.h"
 #include "build/build_config.h"
 #include "cef/libcef/browser/browser_context.h"
 #include "cef/libcef/browser/browser_event_util.h"
@@ -52,6 +54,7 @@
 #include "content/public/browser/render_widget_host.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
+#include "content/public/common/javascript_dialog_type.h"
 #include "content/public/common/result_codes.h"
 #include "content/public/common/url_constants.h"
 #include "net/base/net_errors.h"
@@ -65,6 +68,29 @@
 using content::KeyboardEventProcessingResult;
 
 namespace {
+
+// The user's answer to "send the form again?".
+void OnRepostFormAnswered(base::WeakPtr<content::WebContents> contents,
+                          bool accepted,
+                          const std::u16string&) {
+  if (!contents) {
+    return;
+  }
+  if (!accepted) {
+    contents->GetController().CancelPendingReload();
+    return;
+  }
+  // The dialog is still closing, and it closes again when a navigation starts.
+  // Does nothing if another page was committed in the meantime.
+  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE, base::BindOnce(
+                     [](base::WeakPtr<content::WebContents> contents) {
+                       if (contents) {
+                         contents->GetController().ContinuePendingReload();
+                       }
+                     },
+                     contents));
+}
 
 void TranslatePopupFeatures(const blink::mojom::WindowFeatures& webKitFeatures,
                             CefPopupFeatures& features) {
@@ -526,6 +552,24 @@ void CefBrowserHostBase::RendererResponsive(
 content::JavaScriptDialogManager*
 CefBrowserHostBase::GetJavaScriptDialogManager(content::WebContents* source) {
   return GetJavaScriptDialogManager();
+}
+
+void CefBrowserHostBase::ShowRepostFormWarningDialog(
+    content::WebContents* source) {
+  // Reloading the result of a form waits for this answer. Without a dialog the
+  // reload would silently never happen.
+  bool suppressed = false;
+  GetJavaScriptDialogManager()->RunJavaScriptDialog(
+      source, source->GetPrimaryMainFrame(),
+      content::JAVASCRIPT_DIALOG_TYPE_CONFIRM,
+      u"This page came from a form you sent. Reloading it sends the form "
+      u"again, which can repeat a purchase or a post. Send it again?",
+      std::u16string(),
+      base::BindOnce(&OnRepostFormAnswered, source->GetWeakPtr()),
+      &suppressed);
+  if (suppressed) {
+    source->GetController().CancelPendingReload();
+  }
 }
 
 void CefBrowserHostBase::RunFileChooser(

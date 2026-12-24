@@ -141,6 +141,7 @@ shell_tests=(
   dialog_keys
   download
   pdf_load
+  form_reload
 )
 for name in "${shell_tests[@]}"; do
   shell_test "$name"
