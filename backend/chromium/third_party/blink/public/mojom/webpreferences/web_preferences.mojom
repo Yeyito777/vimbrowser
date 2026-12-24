@@ -81,9 +81,6 @@ struct WebPreferences {
   bool allow_scripts_to_close_windows;
   bool remote_fonts_enabled;
   bool javascript_can_access_clipboard;
-  // Preference to save data. When enabled, requests will contain the header
-  // 'Save-Data: on'.
-  bool data_saver_enabled;
   bool local_storage_enabled;
   bool tabs_to_links;
   bool disable_ipc_flooding_protection;

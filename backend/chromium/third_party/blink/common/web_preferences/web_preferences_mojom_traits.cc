@@ -55,7 +55,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->allow_scripts_to_close_windows = data.allow_scripts_to_close_windows();
   out->remote_fonts_enabled = data.remote_fonts_enabled();
   out->javascript_can_access_clipboard = data.javascript_can_access_clipboard();
-  out->data_saver_enabled = data.data_saver_enabled();
   out->local_storage_enabled = data.local_storage_enabled();
   out->tabs_to_links = data.tabs_to_links();
   out->disable_ipc_flooding_protection = data.disable_ipc_flooding_protection();

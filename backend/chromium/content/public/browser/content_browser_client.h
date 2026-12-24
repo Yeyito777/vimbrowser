@@ -135,7 +135,6 @@ class ImageSkia;
 namespace media {
 class AudioLogFactory;
 class AudioManager;
-class ScreenEnumerator;
 }  // namespace media
 
 namespace mojo {
@@ -639,12 +638,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   virtual bool IsIsolatedContextAllowedForUrl(BrowserContext* browser_context,
                                               const GURL& lock_url);
 
-  // Returns whether the application running in the |render_frame_host| is
-  // allowed to automatically capture all screens by using the
-  // getAllScreensMedia API.
-  virtual bool IsMultiCaptureAllowed(
-      content::RenderFrameHost* render_frame_host);
-
   // Indicates whether a file path should be accessible via file URL given a
   // request from a browser context which lives within |profile_path|.
   //
@@ -764,8 +757,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // ServiceWorker controller, which is aligned with the specification.
   // https://w3c.github.io/ServiceWorker/#control-and-use-worker-client.
   virtual bool AllowSharedWorkerBlobURLFix(BrowserContext* context);
-
-  virtual bool IsDataSaverEnabled(BrowserContext* context);
 
   // Updates the given prefs for Service Worker and Shared Worker. The prefs
   // are to be sent to the renderer process when a worker is created. Note that
@@ -1152,11 +1143,6 @@ class CONTENT_EXPORT ContentBrowserClient {
   // wants to see passed to the corresponding URLRequest on the IO thread.
   virtual std::unique_ptr<NavigationUIData> GetNavigationUIData(
       NavigationHandle* navigation_handle);
-
-  // The ScreenEnumerator object can be used to query all attached screens
-  // at once. This function should be called on the IO thread.
-  virtual std::unique_ptr<media::ScreenEnumerator> CreateScreenEnumerator()
-      const;
 
   // Populates |mappings| with all files that need to be mapped before launching
   // a child process.

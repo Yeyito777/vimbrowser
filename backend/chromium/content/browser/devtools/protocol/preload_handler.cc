@@ -73,17 +73,10 @@ Preload::PrefetchStatus PrefetchStatusToProtocol(PrefetchStatus status) {
       return Preload::PrefetchStatusEnum::PrefetchIsStale;
     case PrefetchStatus::kPrefetchNotUsedCookiesChanged:
       return Preload::PrefetchStatusEnum::PrefetchNotUsedCookiesChanged;
-    case PrefetchStatus::kPrefetchIneligibleDataSaverEnabled:
-      return Preload::PrefetchStatusEnum::PrefetchNotEligibleDataSaverEnabled;
     case PrefetchStatus::kPrefetchIneligibleExistingProxy:
       return Preload::PrefetchStatusEnum::PrefetchNotEligibleExistingProxy;
     case PrefetchStatus::kPrefetchIneligiblePreloadingDisabled:
       return Preload::PrefetchStatusEnum::PrefetchNotEligiblePreloadingDisabled;
-    case PrefetchStatus::kPrefetchIneligibleBatterySaverEnabled:
-      return Preload::PrefetchStatusEnum::
-          PrefetchNotEligibleBatterySaverEnabled;
-    case PrefetchStatus::kPrefetchHeldback:
-      return Preload::PrefetchStatusEnum::PrefetchHeldback;
     case PrefetchStatus::kPrefetchResponseUsed:
       return Preload::PrefetchStatusEnum::PrefetchResponseUsed;
     case PrefetchStatus::kPrefetchFailedInvalidRedirect:
@@ -275,8 +268,8 @@ void PreloadHandler::SendInitialPreloadEnabledState() {
   // Use more general method to check status of Preloading instead of
   // relying on PrefetchService.
   frontend_->PreloadEnabledStateUpdated(
-      !delegate->IsPreloadingPrefEnabled(), delegate->IsDataSaverEnabled(),
-      delegate->IsBatterySaverEnabled(),
+      !delegate->IsPreloadingPrefEnabled(), /*disabled_by_data_saver=*/false,
+      /*disabled_by_battery_saver=*/false,
       /*disabled_by_holdback_prefetch_speculation_rules=*/false,
       /*disabled_by_holdback_prerender_speculation_rules=*/false);
 }

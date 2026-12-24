@@ -30,20 +30,6 @@ void UpdateAdditionalHeadersForBrowserInitiatedRequest(
     }
     headers->SetHeaderIfMissing(blink::kDoNotTrackHeader, "1");
   }
-
-  // TODO(crbug.com/40833603): WARNING: This bypasses the permissions policy.
-  // Unfortunately, workers lack a permissions policy and to derive proper hints
-  // https://github.com/w3c/webappsec-permissions-policy/issues/207.
-  // Save-Data was previously included in hints for workers, thus we cannot
-  // remove it for the time being. If you're reading this, consider building
-  // permissions policies for workers and/or deprecating this inclusion.
-  if (is_for_worker_script &&
-      GetContentClient()->browser()->IsDataSaverEnabled(browser_context)) {
-    if (should_update_existing_headers) {
-      headers->RemoveHeader("Save-Data");
-    }
-    headers->SetHeaderIfMissing("Save-Data", "on");
-  }
 }
 
 }  // namespace content

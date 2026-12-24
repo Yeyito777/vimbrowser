@@ -692,7 +692,6 @@ static_library("browser") {
     "//chrome/browser/app_mode",
     "//chrome/browser/background_sync",
     "//chrome/browser/background_sync:impl",
-    "//chrome/browser/battery",
     "//chrome/browser/bookmarks",
     "//chrome/browser/bookmarks:impl",
     "//chrome/browser/browsing_data:constants",
@@ -705,7 +704,6 @@ static_library("browser") {
     "//chrome/browser/content_settings:impl",
     "//chrome/browser/crash_upload_list",
     "//chrome/browser/custom_handlers",
-    "//chrome/browser/data_saver",
     "//chrome/browser/devtools",
     "//chrome/browser/download",
     "//chrome/browser/engagement",
@@ -817,7 +815,6 @@ static_library("browser") {
     "//chrome/common:version_header",
     "//chrome/common/net",
     "//chrome/common/notifications",
-    "//chrome/installer/util:with_no_strings",
     "//components/application_locale_storage",
     "//components/assist_ranker",
     "//components/back_forward_cache",
@@ -1141,9 +1138,6 @@ static_library("browser") {
     "download/download_dir_util.h",
     "first_run/first_run.cc",
     "first_run/first_run.h",
-    "first_run/first_run_features.cc",
-    "first_run/first_run_features.h",
-    "first_run/first_run_internal.h",
     "lifetime/application_lifetime_desktop.cc",
     "lifetime/application_lifetime_desktop.h",
     "media/audio_ducker.h",
@@ -1284,8 +1278,6 @@ static_library("browser") {
     "process_singleton_posix.cc",
   ]
 
-  sources += [ "first_run/first_run_internal_posix.cc" ]
-
   if (use_minikin_hyphenation) {
     sources += [
       "component_updater/hyphenation_component_installer.cc",
@@ -1352,15 +1344,12 @@ static_library("browser") {
       "enterprise/platform_auth/extensible_enterprise_sso_provider_mac.h",
       "enterprise/platform_auth/extensible_enterprise_sso_provider_mac.mm",
       "file_select_helper_mac.mm",
-      "first_run/first_run_internal_mac.mm",
       "first_run/upgrade_util_mac.cc",
       "fullscreen_mac.mm",
       "global_keyboard_shortcuts_mac.h",
       "global_keyboard_shortcuts_mac.mm",
       "icon_loader_mac.mm",
       "lifetime/application_lifetime_mac.mm",
-      "mac/initial_prefs.h",
-      "mac/initial_prefs.mm",
       "mac/key_window_notifier.cc",
       "mac/key_window_notifier.h",
       "mac/nsprocessinfo_additions.h",
@@ -1470,7 +1459,6 @@ static_library("browser") {
   if (is_linux) {
     sources += [
       "download/download_status_updater_linux.cc",
-      "first_run/first_run_internal_linux.cc",
       "first_run/upgrade_util_linux.cc",
       "icon_loader_auralinux.cc",
       "shell_integration_linux.cc",

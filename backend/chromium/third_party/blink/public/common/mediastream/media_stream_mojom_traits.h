@@ -134,10 +134,6 @@ struct BLINK_COMMON_EXPORT
     return controls.request_pan_tilt_zoom_permission;
   }
 
-  static bool request_all_screens(const blink::StreamControls& controls) {
-    return controls.request_all_screens;
-  }
-
   static blink::mojom::PreferredDisplaySurface preferred_display_surface(
       const blink::StreamControls& controls) {
     return controls.preferred_display_surface;

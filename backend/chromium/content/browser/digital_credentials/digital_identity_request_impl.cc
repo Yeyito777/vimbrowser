@@ -8,7 +8,6 @@
 #include <utility>
 
 #include "base/values.h"
-#include "content/browser/webid/flags.h"
 #include "content/public/browser/render_frame_host.h"
 #include "mojo/public/cpp/bindings/message.h"
 

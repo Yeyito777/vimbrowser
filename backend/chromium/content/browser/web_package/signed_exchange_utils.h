@@ -52,9 +52,6 @@ void ReportErrorAndTraceEvent(SignedExchangeDevToolsProxy* devtools_proxy,
 // on the UI thread.
 CONTENT_EXPORT bool IsSignedExchangeHandlingEnabled(BrowserContext* context);
 
-// Returns true when SignedExchangeReportingForDistributors feature is enabled.
-bool IsSignedExchangeReportingForDistributorsEnabled();
-
 // Returns true when the response should be handled as a signed exchange by
 // checking the url and the response headers. Note that the caller should also
 // check IsSignedExchangeHandlingEnabled() before really enabling the feature.

@@ -39,8 +39,6 @@ class ChromePrefetchServiceDelegate : public content::PrefetchServiceDelegate {
   void ClearData() override;
   content::PreloadingEligibility IsSomePreloadingEnabled() override;
   bool IsPreloadingPrefEnabled() override;
-  bool IsDataSaverEnabled() override;
-  bool IsBatterySaverEnabled() override;
   bool IsExtendedPreloadingEnabled() override;
   bool IsDomainInPrefetchAllowList(const GURL& referring_url) override;
   bool IsContaminationExempt(const url::Origin& referring_origin) override;
