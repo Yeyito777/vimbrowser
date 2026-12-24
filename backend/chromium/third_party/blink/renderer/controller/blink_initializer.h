@@ -17,7 +17,6 @@ class BlinkInitializer : public ModulesInitializer {
   void OnClearWindowObjectInMainWorld(Document&) const override;
   void InitLocalFrame(LocalFrame&) const override;
 
-  void InitServiceWorkerGlobalScope(ServiceWorkerGlobalScope&) const override;
   void RegisterMemoryWatchers(Platform*);
 };
 
