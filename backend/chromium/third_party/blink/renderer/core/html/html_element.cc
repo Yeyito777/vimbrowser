@@ -115,7 +115,6 @@
 #include "third_party/blink/renderer/core/layout/layout_object.h"
 #include "third_party/blink/renderer/core/mathml/mathml_element.h"
 #include "third_party/blink/renderer/core/mathml_names.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/core/paint/paint_layer_scrollable_area.h"
 #include "third_party/blink/renderer/core/paint/timing/container_timing.h"
 #include "third_party/blink/renderer/core/scroll/scroll_into_view_util.h"
@@ -3068,17 +3067,8 @@ FocusgroupFlags HTMLElement::NativeArrowKeyAxes() const {
 }
 
 void HTMLElement::DefaultEventHandler(Event& event) {
-  auto* keyboard_event = DynamicTo<KeyboardEvent>(event);
-
   if (event.type() == event_type_names::kDOMActivate) {
     if (HandleCommandForActivation()) {
-      return;
-    }
-  }
-
-  if (event.type() == event_type_names::kKeypress && keyboard_event) {
-    HandleKeypressEvent(*keyboard_event);
-    if (event.DefaultHandled()) {
       return;
     }
   }
@@ -3127,29 +3117,6 @@ bool HTMLElement::MatchesReadOnlyPseudoClass() const {
 // or editable and are neither input elements nor textarea elements
 bool HTMLElement::MatchesReadWritePseudoClass() const {
   return IsEditableOrEditingHost(*this);
-}
-
-void HTMLElement::HandleKeypressEvent(KeyboardEvent& event) {
-  if (!IsSpatialNavigationEnabled(GetDocument().GetFrame()) ||
-      SupportsFocus(UpdateBehavior::kStyleAndLayout) ==
-          FocusableState::kNotFocusable) {
-    return;
-  }
-  // The SupportsFocus call above will almost always ensure style and layout is
-  // clean, but it isn't guaranteed for all overrides. So double-check.
-  GetDocument().UpdateStyleAndLayoutTree();
-
-  // If the element is a text form control (like <input type=text> or
-  // <textarea>) or has contentEditable attribute on, we should enter a space or
-  // newline even in spatial navigation mode instead of handling it as a "click"
-  // action.
-  if (IsTextControl() || IsEditable(*this))
-    return;
-  int char_code = event.charCode();
-  if (char_code == '\r' || char_code == ' ') {
-    DispatchSimulatedClick(&event);
-    event.SetDefaultHandled();
-  }
 }
 
 int HTMLElement::AdjustedOffsetForZoom(LayoutUnit offset) {

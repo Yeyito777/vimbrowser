@@ -207,13 +207,6 @@
       initial: true,
     },
 
-    // Special keyboard navigation mode intented for platforms with no
-    // proper mouse or touch support, such as a TV controller with a remote.
-    {
-      name: "spatialNavigationEnabled",
-      initial: false,
-    },
-
     // This setting adds a means to enable/disable touch initiated drag & drop. If
     // enabled, the user can initiate drag using long press.
     // crbug.com/304894 tracks removal once it's been enabled on all platforms.

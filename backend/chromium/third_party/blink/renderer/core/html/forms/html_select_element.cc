@@ -72,7 +72,6 @@
 #include "third_party/blink/renderer/core/layout/layout_theme.h"
 #include "third_party/blink/renderer/core/page/chrome_client.h"
 #include "third_party/blink/renderer/core/page/page.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
 #include "third_party/blink/renderer/platform/instrumentation/tracing/trace_event.h"
@@ -1366,10 +1365,6 @@ Element& HTMLSelectElement::InnerElement() const {
 
 AXObject* HTMLSelectElement::PopupRootAXObject() const {
   return select_type_->PopupRootAXObject();
-}
-
-HTMLOptionElement* HTMLSelectElement::SpatialNavigationFocusedOption() {
-  return select_type_->SpatialNavigationFocusedOption();
 }
 
 String HTMLSelectElement::ItemText(const Element& element) const {

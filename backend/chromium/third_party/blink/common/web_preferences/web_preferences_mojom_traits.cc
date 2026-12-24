@@ -97,7 +97,6 @@ bool StructTraits<blink::mojom::WebPreferencesDataView,
   out->main_frame_resizes_are_orientation_changes =
       data.main_frame_resizes_are_orientation_changes();
   out->smart_insert_delete_enabled = data.smart_insert_delete_enabled();
-  out->spatial_navigation_enabled = data.spatial_navigation_enabled();
   out->v8_cache_options = data.v8_cache_options();
   out->record_whole_document = data.record_whole_document();
   out->cookie_enabled = data.cookie_enabled();

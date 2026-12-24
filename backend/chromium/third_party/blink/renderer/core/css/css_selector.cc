@@ -488,7 +488,6 @@ PseudoId CSSSelector::GetPseudoId(PseudoType type) {
     case kPseudoSelectorFragmentAnchor:
     case kPseudoSingleButton:
     case kPseudoSlotted:
-    case kPseudoSpatialNavigationFocus:
     case kPseudoStart:
     case kPseudoState:
     case kPseudoTarget:
@@ -566,8 +565,6 @@ constexpr static NameToPseudoStruct kPseudoTypeWithoutArgumentsMap[] = {
      CSSSelector::kPseudoSelectorFragmentAnchor},
     {"-internal-shadow-host-has-non-auto-appearance",
      CSSSelector::kPseudoHostHasNonAutoAppearance},
-    {"-internal-spatial-navigation-focus",
-     CSSSelector::kPseudoSpatialNavigationFocus},
     {"-internal-text-field", CSSSelector::kPseudoTextField},
     {"-internal-video-persistent", CSSSelector::kPseudoVideoPersistent},
     {"-internal-video-persistent-ancestor",
@@ -879,7 +876,6 @@ void CSSSelector::UpdatePseudoType(const AtomicString& value,
     case kPseudoIsHtml:
     case kPseudoListBox:
     case kPseudoMultiSelectFocus:
-    case kPseudoSpatialNavigationFocus:
     case kPseudoVideoPersistent:
     case kPseudoVideoPersistentAncestor:
       if (mode != kUASheetMode) {
@@ -1700,7 +1696,6 @@ bool CSSSelector::IsAllowedAfterPart() const {
     case kPseudoPopoverInTopLayer:
     case kPseudoPopoverOpen:
     case kPseudoRelativeAnchor:
-    case kPseudoSpatialNavigationFocus:
     case kPseudoTargetCurrent:
     case kPseudoTargetBefore:
     case kPseudoTargetAfter:

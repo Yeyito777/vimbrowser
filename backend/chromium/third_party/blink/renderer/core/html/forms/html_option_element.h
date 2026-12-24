@@ -108,7 +108,6 @@ class CORE_EXPORT HTMLOptionElement final : public HTMLElement {
   void SetDirty(bool);
 
   HTMLElement* formForBinding() const override;
-  bool SpatialNavigationFocused() const;
 
   bool IsDisplayNone(bool ensure_style);
 

@@ -199,10 +199,6 @@ void WebSettingsImpl::SetShrinksViewportContentToFit(
   dev_tools_emulator_->SetShrinksViewportContentToFit(shrink_viewport_content);
 }
 
-void WebSettingsImpl::SetSpatialNavigationEnabled(bool enabled) {
-  settings_->SetSpatialNavigationEnabled(enabled);
-}
-
 void WebSettingsImpl::SetTextAreasAreResizable(bool are_resizable) {
   settings_->SetTextAreasAreResizable(are_resizable);
 }

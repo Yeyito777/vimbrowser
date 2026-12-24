@@ -89,8 +89,6 @@
 #include "third_party/blink/renderer/core/page/focus_controller.h"
 #include "third_party/blink/renderer/core/page/page.h"
 #include "third_party/blink/renderer/core/page/scrolling/fragment_anchor.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation.h"
-#include "third_party/blink/renderer/core/page/spatial_navigation_controller.h"
 #include "third_party/blink/renderer/core/probe/core_probes.h"
 #include "third_party/blink/renderer/core/scroll/scrollable_area.h"
 #include "third_party/blink/renderer/core/scroll/scrollbar_theme.h"
@@ -111,12 +109,6 @@ static bool IsFrameFocused(const Element& element) {
                                                  .GetFrame()
                                                  ->Selection()
                                                  .FrameIsFocusedAndActive();
-}
-
-static bool MatchesSpatialNavigationFocusPseudoClass(const Element& element) {
-  auto* option_element = DynamicTo<HTMLOptionElement>(element);
-  return option_element && option_element->SpatialNavigationFocused() &&
-         IsFrameFocused(element);
 }
 
 static bool MatchesHasDatalistPseudoClass(const Element& element) {
@@ -639,7 +631,6 @@ SelectorChecker::FeaturelessMatch SelectorChecker::MatchShadowHost(
     case CSSSelector::kPseudoPopoverOpen:
     case CSSSelector::kPseudoRelativeAnchor:
     case CSSSelector::kPseudoSlotted:
-    case CSSSelector::kPseudoSpatialNavigationFocus:
     case CSSSelector::kPseudoSpellingError:
     case CSSSelector::kPseudoTargetText:
     case CSSSelector::kPseudoVideoPersistent:
@@ -2744,9 +2735,6 @@ bool SelectorChecker::CheckPseudoClass(const SelectorCheckingContext& context,
     case CSSSelector::kPseudoHost:
       DCHECK(!IsAtShadowHost(context));
       return false;
-    case CSSSelector::kPseudoSpatialNavigationFocus:
-      DCHECK(is_ua_rule_);
-      return MatchesSpatialNavigationFocusPseudoClass(element);
     case CSSSelector::kPseudoHasDatalist:
       DCHECK(is_ua_rule_);
       return MatchesHasDatalistPseudoClass(element);

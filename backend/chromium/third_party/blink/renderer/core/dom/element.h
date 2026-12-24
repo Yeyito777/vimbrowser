@@ -1948,8 +1948,6 @@ class CORE_EXPORT Element : public ContainerNode {
   virtual FocusableState SupportsFocus(UpdateBehavior update_behavior) const;
   virtual FocusableState IsFocusableState(UpdateBehavior update_behavior) const;
 
-  bool SupportsSpatialNavigationFocus() const;
-
   void ClearTabIndexExplicitlyIfNeeded();
   void SetTabIndexExplicitly();
   // Returns false if the style prevents focus. Returning true doesn't imply
@@ -2028,11 +2026,6 @@ class CORE_EXPORT Element : public ContainerNode {
 
   template <typename Functor>
   bool PseudoElementStylesDependOnFunc(Functor& func) const;
-
-  // Returns true if the element satisfies conditions for focusability for
-  // spatial navigation, even if the spatial navigation is not currently
-  // enabled.
-  bool HasSpatialNavigationFocusHeuristics() const;
 
   // Returns true if this element has generate a pseudo-element whose box is a
   // sibling box of its originating element's box. In this case we cannot skip

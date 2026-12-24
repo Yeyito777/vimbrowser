@@ -94,7 +94,6 @@ class ScopedPagePauser;
 class ScrollingCoordinator;
 class ScrollbarTheme;
 class Settings;
-class SpatialNavigationController;
 class SVGDocumentResourceTracker;
 class TopDocumentRootScrollerController;
 class ValidationMessageClient;
@@ -228,7 +227,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   DragCaret& GetDragCaret() const { return *drag_caret_; }
   DragController& GetDragController() const { return *drag_controller_; }
   FocusController& GetFocusController() const { return *focus_controller_; }
-  SpatialNavigationController& GetSpatialNavigationController();
   SVGDocumentResourceTracker& GetSVGDocumentResourceTracker();
   ContextMenuController& GetContextMenuController() const {
     return *context_menu_controller_;
@@ -514,7 +512,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
       global_root_scroller_controller_;
   const Member<VisualViewport> visual_viewport_;
   const Member<LinkHighlight> link_highlight_;
-  Member<SpatialNavigationController> spatial_navigation_controller_;
   Member<SVGDocumentResourceTracker> svg_document_resource_tracker_;
 
   Member<ValidationMessageClient> validation_message_client_;

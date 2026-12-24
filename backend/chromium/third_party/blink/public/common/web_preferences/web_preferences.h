@@ -130,7 +130,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   bool main_frame_resizes_are_orientation_changes =
       BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS);
   bool smart_insert_delete_enabled = BUILDFLAG(IS_MAC);
-  bool spatial_navigation_enabled = false;
   blink::mojom::V8CacheOptions v8_cache_options =
       blink::mojom::V8CacheOptions::kDefault;
   bool record_whole_document = false;

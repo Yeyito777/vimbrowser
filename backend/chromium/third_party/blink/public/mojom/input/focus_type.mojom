@@ -12,8 +12,6 @@ enum FocusType {
   // Sequential navigation with TAB, or Shift + TAB.
   kForward,
   kBackward,
-  // Spatial navigation.
-  kSpatialNavigation,
   // Mouse press
   kMouse,
   // Access key

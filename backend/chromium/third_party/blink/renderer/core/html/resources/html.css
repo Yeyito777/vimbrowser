@@ -721,11 +721,6 @@ input:disabled, textarea:disabled {
 
 }
 
-option:-internal-spatial-navigation-focus {
-    outline: light-dark(black, white) dashed 1px;
-    outline-offset: -1px;
-}
-
 input:not([type="image" i], [type="range" i], [type="checkbox" i], [type="radio" i]) {
   overflow: clip !important;
   overflow-clip-margin: 0px !important;
