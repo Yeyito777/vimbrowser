@@ -305,7 +305,6 @@ void UserInfoRequest::Complete(
 
   TRACE_EVENT_END("content.fedcm", perfetto_track_);
 
-  base::UmaHistogramEnumeration("Blink.FedCm.UserInfo.Status", request_status);
 
   std::move(callback_).Run(status, std::move(user_info));
 }
