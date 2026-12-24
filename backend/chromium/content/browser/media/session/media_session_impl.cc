@@ -40,8 +40,6 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "services/media_session/public/cpp/media_image_manager.h"
 #include "services/media_session/public/mojom/audio_focus.mojom.h"
-#include "services/metrics/public/cpp/ukm_builders.h"
-#include "services/metrics/public/cpp/ukm_recorder.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
 #include "third_party/blink/public/strings/grit/blink_strings.h"
@@ -2043,17 +2041,6 @@ void MediaSessionImpl::ResetDurationUpdateGuard() {
 void MediaSessionImpl::SetShouldThrottleDurationUpdateForTest(
     bool should_throttle) {
   should_throttle_duration_update_ = should_throttle;
-}
-
-bool MediaSessionImpl::IsActivelyUsingCameraOrMicrophone() const {
-  if (!routed_service_) {
-    return false;
-  }
-
-  return routed_service_->microphone_state() ==
-             media_session::mojom::MicrophoneState::kUnmuted ||
-         routed_service_->camera_state() ==
-             media_session::mojom::CameraState::kTurnedOn;
 }
 
 void MediaSessionImpl::NotifyPlayerOfAutoPictureInPictureInfo(

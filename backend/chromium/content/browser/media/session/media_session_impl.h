@@ -33,7 +33,6 @@
 #include "third_party/blink/public/mojom/favicon/favicon_url.mojom.h"
 #include "third_party/blink/public/mojom/mediasession/media_session.mojom.h"
 
-
 namespace media_session {
 struct MediaMetadata;
 }  // namespace media_session
@@ -49,7 +48,6 @@ class MediaSessionPlayerObserver;
 class MediaSessionServiceImpl;
 class MediaSessionServiceImplBrowserTest;
 class VideoPictureInPictureWindowControllerImpl;
-
 
 // MediaSessionImpl is the implementation of MediaSession. It manages the media
 // session and audio focus for a given WebContents. It is requesting the audio
@@ -83,7 +81,6 @@ class MediaSessionImpl : public MediaSession,
 
   CONTENT_EXPORT void SetDelegateForTests(
       std::unique_ptr<AudioFocusDelegate> delegate);
-
 
   void NotifyMediaSessionMetadataChange();
 
@@ -332,7 +329,6 @@ class MediaSessionImpl : public MediaSession,
   // Called when any of the normal players video visibility changes.
   CONTENT_EXPORT void OnVideoVisibilityChanged();
 
-
   // Returns whether the action should be routed to |routed_service_|.
   CONTENT_EXPORT bool ShouldRouteAction(
       media_session::mojom::MediaSessionAction action) const;
@@ -468,7 +464,6 @@ class MediaSessionImpl : public MediaSession,
   // changed.
   void RebuildAndNotifyMetadataChanged();
 
-
   void BuildMetadata(media_session::MediaMetadata& metadata,
                      std::vector<media_session::MediaImage>& artwork);
 
@@ -519,27 +514,6 @@ class MediaSessionImpl : public MediaSession,
 
   CONTENT_EXPORT void SetShouldThrottleDurationUpdateForTest(
       bool should_throttle);
-
-  // True if `routed_service_` exists and either the camera or microphone are
-  // currently actively used, false otherwise.
-  bool IsActivelyUsingCameraOrMicrophone() const;
-
-  // Returns true if we can enter browser-initiated automatic
-  // picture-in-picture, false otherwise.
-  bool CanEnterBrowserInitiatedAutomaticPictureInPicture() const;
-
-  // Automatically enter picture-in-picture from a non-user source (e.g. in
-  // reaction to content being hidden), if the EnterAutoPictureInPicture action
-  // is registered by the browser (the user did not provide an
-  // `enterpictureinpicture` action handler).
-  void MaybeEnterBrowserInitiatedAutomaticPictureInPicture();
-
-  // Records the UKM for browser-initiated automatic picture-in-picture.
-  void RecordBrowserInitiatedAutomaticPictureInPictureUkm(bool is_dry_run);
-
-  // Returns true if browser-initiated picture in picture is enabled. This will
-  // be true if either the main feature or the dry run feature is enabled.
-  bool IsBrowserInitiatedPictureInPictureEnabled() const;
 
   // Notifies a player of the last known auto picture-in-picture information.
   // This is used to keep newly added players updated with the latest
@@ -649,7 +623,6 @@ class MediaSessionImpl : public MediaSession,
 
   // Returns the PageData for the specified |page|.
   PageData& GetPageData(content::Page& page) const;
-
 
   // MediaSessionService-related fields
   using ServicesMap =
