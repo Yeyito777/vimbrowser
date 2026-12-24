@@ -7,9 +7,14 @@ cdp      Tracing.start and Tracing.end over DevTools. One page is open before
          the trace starts and one opens on another site while it runs, so both
          ways a process can join a trace are used. Runs twice in one browser.
 startup  --trace-startup writes a file that covers the same processes.
+service  A proto trace has what the tracing service itself adds: clocks, the
+         configuration, the system, the start and the end, and statistics that
+         show whether a buffer wrapped or filled up.
 Each launch has a disposable profile. Requires Xvfb on Linux and websocket-client.
 """
 import argparse
+import base64
+from collections import Counter
 from contextlib import contextmanager
 import http.server
 import json
@@ -62,8 +67,9 @@ def site():
 
 
 @contextmanager
-def tracing(browser):
-    """Collect a trace of the block. The list is filled when the block ends."""
+def tracing(browser, categories=CATEGORIES, proto=False, **config):
+    """Collect a trace of the block. The list is filled when the block ends,
+    with the events, or with pieces of the encoded trace."""
     with urllib.request.urlopen(
             f"http://127.0.0.1:{browser.port}/json/version", timeout=5) as r:
         address = json.load(r)["webSocketDebuggerUrl"]
@@ -76,10 +82,11 @@ def tracing(browser):
                 data = json.loads(sock.recv())
                 if data.get("id") == number:
                     assert "error" not in data, data
-                    return
-        call(1, "Tracing.start", transferMode="ReportEvents",
-             traceConfig={"includedCategories": CATEGORIES.split(","),
-                          "excludedCategories": ["*"]})
+                    return data["result"]
+        call(1, "Tracing.start", transferMode="ReturnAsStream" if proto else "ReportEvents",
+             streamFormat="proto" if proto else "json",
+             traceConfig={"includedCategories": categories.split(","),
+                          "excludedCategories": [] if categories == "*" else ["*"], **config})
         yield events
         call(2, "Tracing.end")
         while True:
@@ -87,7 +94,11 @@ def tracing(browser):
             if data.get("method") == "Tracing.dataCollected":
                 events.extend(data["params"]["value"])
             elif data.get("method") == "Tracing.tracingComplete":
-                return
+                break
+        while proto:
+            part = call(3, "IO.read", handle=data["params"]["stream"], size=1 << 20)
+            events.append(base64.b64decode(part["data"]))
+            proto = not part["eof"]
     finally:
         sock.close()
 
@@ -152,7 +163,78 @@ def check_startup(binary):
     print("PASS startup: the trace file covers the same processes")
 
 
-CHECKS = {"cdp": check_cdp, "startup": check_startup}
+def fields(data):
+    """Yield the (number, value) pairs of an encoded protobuf message."""
+    at = 0
+
+    def varint():
+        nonlocal at
+        value = shift = 0
+        while True:
+            byte = data[at]
+            at += 1
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128:
+                return value
+    while at < len(data):
+        key = varint()
+        if key & 7 == 0:
+            yield key >> 3, varint()
+        else:
+            size = {1: 8, 2: None, 5: 4}[key & 7] or varint()
+            yield key >> 3, data[at:at + size]
+            at += size
+
+
+def service_packets(trace):
+    """Return the numbers of what the service wrote, and its events and statistics."""
+    found, events, stats = Counter(), set(), None
+    for _, packet in fields(trace):
+        packet = dict(fields(packet))
+        assert packet.get(10), f"packet without a sequence: {packet.keys()}"
+        if packet[10] != 1:
+            continue
+        for number, name in SERVICE_PACKETS.items():
+            found[name] += number in packet
+        if 6 in packet:
+            clocks = {dict(fields(v))[1] for n, v in fields(packet[6]) if n == 1}
+            assert clocks >= {1, 3, 6}, f"clock snapshot without realtime, monotonic or boottime: {clocks}"
+        events |= {n for n, _ in fields(packet.get(69, b""))}
+        stats = packet.get(35, stats)
+    return found, events, stats
+
+
+# Fields of TracePacket and of TracingServiceEvent.
+SERVICE_PACKETS = {6: "clock snapshot", 33: "trace config", 35: "trace stats", 36: "sync marker",
+                   45: "system info", 69: "service event", 89: "uuid", 124: "provenance"}
+SERVICE_EVENTS = {1: "all data sources started", 2: "tracing started", 4: "buffers read",
+                  5: "tracing disabled"}
+
+
+def check_service(binary):
+    with site() as port, launch(binary, url=f"http://127.0.0.1:{port}/early",
+                                switches=SOFTWARE_GL, gpu=True) as b:
+        until(lambda: b.json("status")["title"] == "Trace", "first page")
+        for name, config in (("roomy", {}),
+                             ("ring", dict(recordMode="recordContinuously", traceBufferSizeInKb=64)),
+                             ("full", dict(recordMode="recordUntilFull", traceBufferSizeInKb=64))):
+            with tracing(b, "*", proto=True, **config) as trace:
+                time.sleep(2)
+            found, events, stats = service_packets(b"".join(trace))
+            missing = [n for n in SERVICE_PACKETS.values() if not found[n]]
+            assert not missing, f"{name}: no {missing}, only {found}"
+            missing = [n for k, n in SERVICE_EVENTS.items() if k not in events]
+            assert not missing, f"{name}: no event for {missing}, only {events}"
+            main = dict(fields(next(v for n, v in fields(stats) if n == 1)))
+            overwritten, discarded = main.get(3, 0), main.get(18, 0)
+            assert main.get(2), f"{name}: nothing was written: {main}"
+            assert bool(overwritten) == (name == "ring"), f"{name}: {overwritten} chunks overwritten"
+            assert bool(discarded) == (name == "full"), f"{name}: {discarded} chunks discarded"
+    print("PASS service: its packets are in a whole, a wrapped and a full trace")
+
+
+CHECKS = {"cdp": check_cdp, "startup": check_startup, "service": check_service}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
