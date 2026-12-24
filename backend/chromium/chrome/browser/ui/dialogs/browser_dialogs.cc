@@ -17,17 +17,6 @@
 
 namespace chrome {
 
-#if !defined(TOOLKIT_VIEWS)
-void ShowWindowNamePrompt(Browser* browser) {
-  NOTIMPLEMENTED();
-}
-
-void ShowWindowNamePromptForTesting(Browser* browser,
-                                    gfx::NativeWindow context) {
-  NOTIMPLEMENTED();
-}
-#endif
-
 #if defined(TOOLKIT_VIEWS)
 void ShowTabModal(std::unique_ptr<ui::DialogModel> dialog_model,
                   content::WebContents* web_contents) {

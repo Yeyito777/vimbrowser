@@ -12,11 +12,9 @@ source_set("tab_contents") {
     "page_content_restrictions.h",
   ]
 
-  sources += [ "tab_contents_iterator.h" ]
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
-      "chrome_web_contents_menu_helper.h",
       "chrome_web_contents_view_handle_drop.h",
     ]
   }
@@ -34,11 +32,9 @@ source_set("tab_contents") {
 source_set("impl") {
   sources = [ "page_content_restrictions.cc" ]
 
-  sources += [ "tab_contents_iterator.cc" ]
 
   if (is_win || is_mac || is_linux || is_chromeos) {
     sources += [
-      "chrome_web_contents_menu_helper.cc",
       "chrome_web_contents_view_handle_drop.cc",
     ]
   }
@@ -65,8 +61,6 @@ source_set("impl") {
   ]
 
   deps += [
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/views/side_panel",
     "//components/tabs:public",
   ]
 

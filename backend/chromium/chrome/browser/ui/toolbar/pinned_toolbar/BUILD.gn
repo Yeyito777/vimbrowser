@@ -9,7 +9,6 @@ source_set("pinned_toolbar") {
   sources += [
     "pinned_toolbar_actions_model.h",
     "pinned_toolbar_actions_model_factory.h",
-    "tab_search_toolbar_button_controller.h",
   ]
   public_deps += [
     "//base",
@@ -35,10 +34,7 @@ source_set("impl") {
     "//chrome/browser/ui:tab_search_feature",
     "//chrome/browser/ui:ui_features",
     "//chrome/browser/ui/actions:actions_headers",
-    "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/toolbar",
-    "//chrome/browser/ui/views/page_action",
-    "//chrome/browser/ui/views/toolbar",
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }

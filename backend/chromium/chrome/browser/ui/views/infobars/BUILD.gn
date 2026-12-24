@@ -4,9 +4,7 @@
 
 source_set("infobars") {
   sources = [
-    "alternate_nav_infobar_view.h",
     "confirm_infobar.h",
-    "infobar_container_view.h",
     "infobar_view.h",
   ]
 

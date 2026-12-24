@@ -27,7 +27,6 @@ source_set("blocked_content") {
 
   sources += [
     "framebust_block_tab_helper.h",
-    "popunder_preventer.h",
   ]
 }
 
@@ -53,12 +52,8 @@ source_set("impl") {
 
   sources += [
     "framebust_block_tab_helper.cc",
-    "popunder_preventer.cc",
   ]
 
   deps += [
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/tabs:tab_strip",
   ]
 }

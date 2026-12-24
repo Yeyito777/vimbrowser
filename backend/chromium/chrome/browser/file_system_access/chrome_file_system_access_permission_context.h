@@ -35,7 +35,6 @@
 
 class HostContentSettingsMap;
 class OneTimePermissionsTracker;
-class FileSystemAccessPageActionController;
 enum ContentSetting;
 
 namespace content {
@@ -108,21 +107,6 @@ class ChromeFileSystemAccessPermissionContext
   };
 
   enum class GrantType { kRead, kWrite };
-
-  // These values are persisted to logs. Entries should not be renumbered and
-  // numeric values should never be reused.
-  // TODO(crbug.com/40101962): Currently, the `kIgnored` outcome is not user-
-  // detectable, and no metrics are expected to be recorded for this case.
-  // Consider removing this value from the `RestorePermissionPromptOutcome`
-  // enum when updating the corresponding logic in the permission context code.
-  enum class RestorePermissionPromptOutcome {
-    kAllowed = 0,
-    kAllowedOnce = 1,
-    kIgnored = 2,
-    kRejected = 3,
-    kDismissed = 4,
-    kMaxValue = kDismissed
-  };
 
   // Represents the blocking behavior for the certain `BlockPathRule`.
   enum class BlockType {
@@ -469,17 +453,7 @@ class ChromeFileSystemAccessPermissionContext
   // using LRU.
   void MaybeEvictEntries(base::DictValue& dict);
 
-  // Schedules triggering all open windows to update their File System Access
-  // usage indicator icon. Multiple calls to this method can result in only a
-  // single actual update.
-  void ScheduleUsageIconUpdate();
-
-  // Updates the File System Access usage indicator icon in all currently open
-  // windows.
-  void DoUsageIconUpdate();
-
-  // Checks if any tabs are open for the given origin, and if not, updates the
-  // permission grants.
+  // Updates the permission grants once the origin's tab navigated away.
   void MaybeCleanupPermissions(const url::Origin& origin);
 
   void CleanupPermissions(const url::Origin& origin);
@@ -491,62 +465,8 @@ class ChromeFileSystemAccessPermissionContext
   // Returns whether the grant has a `GRANTED` permission status.
   bool HasGrantedActivePermissionStatus(PermissionGrantImpl* grant) const;
 
-  // Given the current state of the origin, returns whether it is eligible to
-  // trigger the restore permission prompt instead of the permission request
-  // prompt. All of the following criteria must meet:
-  // 1) Origin is not embargoed for showing the Restore permission prompt for
-  //    too many times
-  // 2) Origin does not have extended permission yet
-  // 3) Permission request is on a handle retrieved from Indexed DB, or any
-  //    type of request after the permission is auto-revoked due to tabs
-  //    being backgrounded.
-  // 4) A dormant grant matching the requested file path and handle type exists.
-  bool IsEligibleToUpgradePermissionRequestToRestorePrompt(
-      const url::Origin& origin,
-      const base::FilePath& file_path,
-      HandleType handle_type,
-      UserAction user_action,
-      GrantType grant_type);
-
-  // Builds a list of `FileRequestData` from persisted grants, which is used
-  // to show the restore permission prompt. Expects that the persisted grants
-  // are dormant grants eligible to be restored.
-  std::vector<FileSystemAccessPermissionRequestManager::FileRequestData>
-  GetFileRequestDataForRestorePermissionPrompt(const url::Origin& origin);
-
-  // Called when the restore permission prompt is accepted as a result of the
-  // user selecting the 'Allow on every visit' option.
-  void OnRestorePermissionAllowedEveryTime(const url::Origin& origin);
-
-  // Called when the restore permission prompt is accepted as a result of the
-  // user selecting the 'Allow this time' option.
-  void OnRestorePermissionAllowedOnce(const url::Origin& origin);
-
-  // Called when the restore permission prompt is dismissed or denied.
-  void OnRestorePermissionDeniedOrDismissed(const url::Origin& origin);
-
-  // Records restore permission prompt ignore with
-  // `PermissionDecisionAutoblocker`.
-  void OnRestorePermissionIgnored(const url::Origin& origin);
-
-  // Updates active and persisted grants when the user selects either the
-  // 'Allow this time' or 'Allow on every visit' option from the restore
-  // permission prompt. Assumes that persisted grants are dormant type.
-  void UpdateGrantsOnRestorePermissionAllowed(const url::Origin& origin);
-
-  // Updates active and persisted grants when the user denies, dismisses or
-  // ignores the restore permission prompt. Assumes that persisted grants are
-  // dormant type.
-  void UpdateGrantsOnRestorePermissionNotAllowed(const url::Origin& origin);
-
   // Updates persist grants when the user responses to the permission prompt.
   void UpdateGrantsOnPermissionRequestResult(const url::Origin& origin);
-
-  // Returns whether a matching persisted grant object exists.
-  bool HasPersistedGrantObject(const url::Origin& origin,
-                               const base::FilePath& file_path,
-                               HandleType handle_type,
-                               GrantType grant_type);
 
   // Returns whether a permission object value has matching fields.
   bool HasMatchingValue(const base::DictValue& value,
@@ -607,8 +527,6 @@ class ChromeFileSystemAccessPermissionContext
   struct OriginState;
   std::map<url::Origin, OriginState> active_permissions_map_;
 
-  bool usage_icon_update_scheduled_ = false;
-
   scoped_refptr<HostContentSettingsMap> content_settings_;
 
   base::ScopedObservation<OneTimePermissionsTracker,
@@ -618,9 +536,6 @@ class ChromeFileSystemAccessPermissionContext
   base::ScopedObservation<web_app::WebAppInstallManager,
                           web_app::WebAppInstallManagerObserver>
       install_manager_observation_{this};
-
-  // Updates the File System Access page action icon for the given tab.
-  void UpdatePageAction(FileSystemAccessPageActionController* controller);
 #endif
 
   // Number of custom IDs an origin can specify.

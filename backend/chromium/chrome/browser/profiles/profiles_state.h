@@ -16,7 +16,6 @@
 
 struct AccountInfo;
 struct CoreAccountInfo;
-class BrowserWindowInterface;
 class PrefRegistrySimple;
 class PrefService;
 class Profile;
@@ -63,11 +62,6 @@ void UpdateProfileName(Profile* profile,
                        const std::u16string& new_profile_name);
 
 
-// Returns whether the |browser|'s profile is not incognito (a regular profile
-// or a guest session).
-// The distinction is needed because guest profiles and incognito profiles are
-// implemented as off-the-record profiles.
-bool IsRegularOrGuestSession(const BrowserWindowInterface* browser);
 
 // Returns true if starting in guest mode is requested at startup (e.g. through
 // command line argument). If |show_warning| is true, send a warning if guest

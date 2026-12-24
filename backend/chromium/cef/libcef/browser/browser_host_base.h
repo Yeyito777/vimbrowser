@@ -39,7 +39,6 @@
 #include "third_party/blink/public/common/tokens/tokens.h"
 
 class CefMenuManager;
-class RenderViewContextMenuObserver;
 
 // Parameters for creating a browser.
 struct CefBrowserCreateParams {
@@ -527,12 +526,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
     unresponsive_process_callback_ = callback;
   }
 
-  RenderViewContextMenuObserver* context_menu_observer() const {
-    return context_menu_observer_;
-  }
-  void set_context_menu_observer(RenderViewContextMenuObserver* observer);
-  void clear_context_menu_observer(RenderViewContextMenuObserver* observer);
-
   // Returns the Widget owner for the browser window. Only used with windowed
   // browsers.
   views::Widget* GetWindowWidget() const;
@@ -658,7 +651,6 @@ class CefBrowserHostBase final : public CefBrowserHost,
   bool is_fullscreen_ = false;
 
   CefRefPtr<CefUnresponsiveProcessCallback> unresponsive_process_callback_;
-  raw_ptr<RenderViewContextMenuObserver> context_menu_observer_ = nullptr;
 
   // Observers that want to be notified of changes to this object.
   base::ObserverList<Observer> observers_;

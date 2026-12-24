@@ -11,11 +11,6 @@ component("views") {
   output_name = "browser_ui_views"
   sources = [
     "chrome_views_export.h",
-    "chrome_widget_sublevel.h",
-    "event_utils.h",
-    "tab_icon_view_model.h",
-    "tab_search_bubble_host_observer.h",
-    "tabs/tab_strip_types.h",
   ]
 
   configs += [ "//build/config/compiler:wexit_time_destructors" ]

@@ -39,7 +39,6 @@
 #include "chrome/browser/upgrade_detector/build_state.h"
 
 
-class DevToolsAutoOpener;
 class GlobalFeatures;
 class RemoteDebuggingServer;
 class PrefRegistrySimple;
@@ -145,7 +144,6 @@ class BrowserProcessImpl : public BrowserProcess,
   IconManager* icon_manager() override;
   GpuModeManager* gpu_mode_manager() override;
   void CreateDevToolsProtocolHandler() override;
-  void CreateDevToolsAutoOpener() override;
   bool IsShuttingDown() override;
   const std::string& GetApplicationLocale() override;
   void SetApplicationLocale(const std::string& actual_locale) override;
@@ -236,7 +234,6 @@ class BrowserProcessImpl : public BrowserProcess,
   std::unique_ptr<GpuModeManager> gpu_mode_manager_;
 
   std::unique_ptr<RemoteDebuggingServer> remote_debugging_server_;
-  std::unique_ptr<DevToolsAutoOpener> devtools_auto_opener_;
 
 #if BUILDFLAG(ENABLE_CHROME_NOTIFICATIONS)
   // Manager for desktop notification UI.

@@ -3,14 +3,10 @@
 # found in the LICENSE file.
 
 source_set("tab_sharing") {
-  sources = [
-    "tab_sharing_infobar_delegate.h",
-    "tab_sharing_ui.h",
-  ]
+  sources = [ "tab_sharing_ui.h" ]
   public_deps = [
     "//base",
     "//chrome/browser/media/webrtc",
-    "//components/infobars/core",
     "//content/public/browser",
   ]
 
@@ -19,24 +15,11 @@ source_set("tab_sharing") {
 }
 
 source_set("impl") {
-  sources = [ "tab_sharing_infobar_delegate.cc" ]
+  sources = [ "tab_sharing_ui.cc" ]
   deps = [
     ":tab_sharing",
-    "//chrome/app:generated_resources",
-    "//chrome/browser/ui/browser_window",
-    "//chrome/browser/ui/page_info",
-    "//components/infobars/content",
-    "//components/strings:components_strings",
-    "//components/tabs:public",
-    "//components/url_formatter",
-    "//components/vector_icons",
-    "//content/public/common",
-    "//media/capture:capture_switches",
-    "//net",
-    "//third_party/blink/public/mojom:web_feature_mojo_bindings",
-    "//ui/base",
-    "//ui/strings:ui_strings",
-    "//ui/strings:ui_strings_grit",
+    "//third_party/blink/public/common",
+    "//ui/gfx",
   ]
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }

@@ -92,7 +92,6 @@ static_library("devtools") {
     "//chrome/browser/infobars",
     "//chrome/browser/search",
     "//chrome/browser/search_engines",
-    "//chrome/browser/ui/dialogs",
 
     # To prevent circular GN dependencies, this target does not depend on
     # //chrome/browser:browser, even though it has a real build dependency on
@@ -129,8 +128,6 @@ static_library("devtools") {
       "aida_service_handler.h",
       "devtools_availability_checker.cc",
       "devtools_availability_checker.h",
-      "devtools_contents_resizing_strategy.cc",
-      "devtools_contents_resizing_strategy.h",
       "devtools_dispatch_http_request_params.cc",
       "devtools_dispatch_http_request_params.h",
       "devtools_embedder_message_dispatcher.cc",
@@ -153,12 +150,8 @@ static_library("devtools") {
       "devtools_select_file_dialog.h",
       "devtools_settings.cc",
       "devtools_settings.h",
-      "devtools_toggle_action.cc",
-      "devtools_toggle_action.h",
       "devtools_ui_bindings.cc",
       "devtools_ui_bindings.h",
-      "devtools_window.cc",
-      "devtools_window.h",
       "features.cc",
       "features.h",
       "gca_service_handler.cc",
@@ -170,12 +163,6 @@ static_library("devtools") {
       "visual_logging.cc",
       "visual_logging.h",
     ]
-    if (toolkit_views) {
-      sources += [
-        "views/devtools_floaty.cc",
-        "views/devtools_floaty.h",
-      ]
-    }
     deps += [
       "//chrome/browser:browser_process",
       "//chrome/browser:flags",
@@ -198,9 +185,6 @@ static_library("devtools") {
   }
 
   public_deps += [
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui:browser_tab_strip",
-    "//chrome/browser/ui/tabs:tab_strip_model_observer",
   ]
   deps += [
     "//chrome:extra_resources",
@@ -210,9 +194,6 @@ static_library("devtools") {
     "//chrome/browser/infobars",
     "//chrome/browser/themes",
     "//chrome/browser/ui:browser_navigator_params_headers",
-    "//chrome/browser/ui/exclusive_access",
-    "//chrome/browser/ui/tabs:tab_strip",
-    "//chrome/browser/ui/webui_browser:headers",
     "//chrome/browser/web_applications",
     "//chrome/common",
     "//components/input",
@@ -246,35 +227,17 @@ static_library("devtools") {
     "chrome_devtools_manager_delegate.h",
     "chrome_devtools_session.cc",
     "chrome_devtools_session.h",
-    "devtools_auto_opener.cc",
-    "devtools_auto_opener.h",
     "devtools_browser_context_manager.cc",
     "devtools_browser_context_manager.h",
-    "devtools_connection_dialog.cc",
-    "devtools_connection_dialog.h",
     "devtools_dock_tile.h",
-    "devtools_infobar_delegate.cc",
-    "devtools_infobar_delegate.h",
-    "devtools_policy_dialog.cc",
-    "devtools_policy_dialog.h",
-    "devtools_remote_server_infobar_delegate.cc",
-    "devtools_remote_server_infobar_delegate.h",
     "devtools_targets_ui.cc",
     "devtools_targets_ui.h",
-    "devtools_ui_controller.h",
-    "devtools_window_views.cc",
-    "process_sharing_infobar_delegate.cc",
-    "process_sharing_infobar_delegate.h",
     "remote_debugging_server.cc",
     "remote_debugging_server.h",
     "serialize_host_descriptions.cc",
     "serialize_host_descriptions.h",
   ]
 
-  sources += [
-    "global_confirm_info_bar.cc",
-    "global_confirm_info_bar.h",
-  ]
 
   if (is_mac) {
     sources += [ "devtools_dock_tile_mac.mm" ]
@@ -286,7 +249,6 @@ static_library("devtools") {
     "//chrome/app:command_ids",
     "//chrome/browser/custom_handlers",
     "//chrome/browser/first_party_sets",
-    "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/startup",
     "//components/custom_handlers",
     "//components/privacy_sandbox/privacy_sandbox_attestations",

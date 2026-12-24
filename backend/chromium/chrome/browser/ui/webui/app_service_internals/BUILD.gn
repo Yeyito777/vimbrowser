@@ -8,23 +8,3 @@ mojom("mojo_bindings") {
   sources = [ "app_service_internals.mojom" ]
   webui_module_path = "/"
 }
-
-source_set("app_service_internals") {
-  sources = [
-  ]
-
-  public_deps = [
-    ":mojo_bindings",
-    "//base",
-    "//chrome/browser/profiles:profile",
-    "//content/public/browser",
-    "//mojo/public/cpp/bindings",
-    "//ui/webui",
-  ]
-
-  deps = [
-    "//chrome/browser/apps/app_service",
-    "//chrome/common",
-    "//components/services/app_service",
-  ]
-}

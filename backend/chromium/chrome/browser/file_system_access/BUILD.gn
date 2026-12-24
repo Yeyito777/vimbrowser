@@ -53,7 +53,6 @@ source_set("impl") {
     "//components/pdf/common:util",
   ]
 
-  deps += [ "//chrome/browser/ui/browser_window" ]
 
   public_deps = [ "//chrome/browser:browser_public_dependencies" ]
 }

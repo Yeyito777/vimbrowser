@@ -14,6 +14,10 @@
 
 class Profile;
 
+namespace user_prefs {
+class PrefRegistrySyncable;
+}
+
 struct RegisterOptions {
   enum class SyncMode {
     kSync,
@@ -27,6 +31,8 @@ class DevToolsSettings {
   // The frontend setting name that mirrors prefs::kDevToolsSyncPreferences.
   static const char kSyncDevToolsPreferencesFrontendName[];
   static const bool kSyncDevToolsPreferencesDefault;
+
+  static void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry);
 
   explicit DevToolsSettings(Profile* profile);
   ~DevToolsSettings();

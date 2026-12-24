@@ -62,9 +62,7 @@
 #include "chrome/browser/ui/network_profile_bubble.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
 #include "chrome/browser/ui/tabs/projects/projects_prefs.h"
-#include "chrome/browser/ui/tabs/tab_strip_prefs.h"
 #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_prefs.h"
-#include "chrome/browser/ui/toolbar/chrome_location_bar_model_delegate.h"
 #include "chrome/browser/ui/toolbar/toolbar_pref_names.h"
 #include "chrome/browser/ui/webui/flags/flags_ui.h"
 #include "chrome/browser/ui/webui/ntp/new_tab_ui.h"
@@ -95,6 +93,7 @@
 #include "components/ntp_tiles/enterprise/enterprise_shortcuts_store.h"
 #include "components/ntp_tiles/pref_names.h"
 #include "components/offline_pages/buildflags/buildflags.h"
+#include "components/omnibox/browser/omnibox_pref_names.h"
 #include "components/omnibox/browser/omnibox_prefs.h"
 #include "components/performance_manager/public/user_tuning/prefs.h"
 #include "components/permissions/permission_hats_trigger_helper.h"
@@ -156,8 +155,6 @@
 #include "chrome/browser/themes/theme_service_utils.h"
 #include "chrome/browser/ui/read_anything/read_anything_prefs.h"
 #include "chrome/browser/ui/side_panel/side_panel_prefs.h"
-#include "chrome/browser/ui/tabs/pinned_tab_codec.h"
-#include "chrome/browser/ui/tabs/tab_strip_prefs.h"
 #include "chrome/browser/ui/webui/new_tab_page/ntp_pref_names.h"
 #include "chrome/browser/ui/webui/tab_search/tab_search_prefs.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
@@ -166,7 +163,7 @@
 #include "components/soda/constants.h"
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
-#include "chrome/browser/devtools/devtools_window.h"
+#include "chrome/browser/devtools/devtools_settings.h"
 #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 
 
@@ -934,7 +931,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   certificate_transparency::prefs::RegisterPrefs(registry);
   ChromeContentBrowserClient::RegisterProfilePrefs(registry);
   chrome_labs_prefs::RegisterProfilePrefs(registry);
-  ChromeLocationBarModelDelegate::RegisterProfilePrefs(registry);
+  registry->RegisterBooleanPref(omnibox::kPreventUrlElisionsInOmnibox, false);
   content_settings::CookieSettings::RegisterProfilePrefs(registry);
   ChromeVersionService::RegisterProfilePrefs(registry);
   chrome_browser_net::NetErrorTabHelper::RegisterProfilePrefs(registry);
@@ -1084,7 +1081,8 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   registry->RegisterDictionaryPref(
       ntp_prefs::kNtpModulesAutoRemovalDisabledDict);
   registry->RegisterIntegerPref(ntp_prefs::kNtpContextMenuClickCount, 0);
-  PinnedTabCodec::RegisterProfilePrefs(registry);
+  // vimbrowser: a tracked pref; nothing pins tabs in Chrome's profile.
+  registry->RegisterListPref(prefs::kPinnedTabs);
   RegisterReadAnythingProfilePrefs(registry);
   // vimbrowser: the settings WebUI is removed; policy still maps onto its
   // import dialog prefs.
@@ -1102,7 +1100,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
   toolbar::RegisterProfilePrefs(registry);
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
-  DevToolsWindow::RegisterProfilePrefs(registry);
+  DevToolsSettings::RegisterProfilePrefs(registry);
 #endif  // BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
 
 
@@ -1136,10 +1134,6 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
 
   registry->RegisterBooleanPref(prefs::kDisableScreenshots, false);
   side_panel_prefs::RegisterProfilePrefs(registry);
-
-  tabs::RegisterProfilePrefs(registry);
-
-
 
   projects::RegisterProfilePrefs(registry);
 
@@ -1460,9 +1454,6 @@ void MigrateObsoleteProfilePrefs(PrefService* profile_prefs,
 
   // Added 03/2026.
   profile_prefs->ClearPref(kTabDeclutterUsageCount);
-
-  // Added 02/2026.
-  tabs::MigrateTabSearchPref(profile_prefs);
 
   // Please don't delete the following line. It is used by PRESUBMIT.py.
   // END_MIGRATE_OBSOLETE_PROFILE_PREFS

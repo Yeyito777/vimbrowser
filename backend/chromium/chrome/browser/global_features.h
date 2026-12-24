@@ -14,8 +14,6 @@
 #include "net/net_buildflags.h"
 #include "ui/base/unowned_user_data/user_data_factory.h"
 
-class GlobalBrowserCollection;
-
 namespace system_permission_settings {
 class PlatformHandle;
 }  // namespace system_permission_settings
@@ -70,9 +68,8 @@ class GlobalFeatures {
   // features for TestingBrowserProcess.
   //
   // TODO(crbug.com/463444220) Merge implementation back into
-  // PreBrowserProcessInit() and PostBrowserProcessInit() once unit tests stop
+  // PostBrowserProcessInit() once unit tests stop
   // creating TestingBrowserProcess.
-  void PreBrowserProcessInitCore();
   void PostBrowserProcessInitCore();
 
   // Called after the ProfileManager and ResourceCoordinatorParts are gone.
@@ -95,10 +92,6 @@ class GlobalFeatures {
     return installer_downloader_controller_.get();
   }
 #endif
-
-  GlobalBrowserCollection* global_browser_collection() {
-    return global_browser_collection_.get();
-  }
 
   static ui::UserDataFactoryWithOwner<BrowserProcess>&
   GetUserDataFactoryForTesting();
@@ -129,8 +122,6 @@ class GlobalFeatures {
 
   std::unique_ptr<local_network_access::IPAddressSpaceOverridesPrefsObserver>
       ip_address_space_overrides_prefs_observer_;
-
-  std::unique_ptr<GlobalBrowserCollection> global_browser_collection_;
 
 
 #if BUILDFLAG(ENABLE_DEVICE_BOUND_SESSIONS)

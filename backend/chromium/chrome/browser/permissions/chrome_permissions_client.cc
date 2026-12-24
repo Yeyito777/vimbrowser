@@ -30,7 +30,6 @@
 #include "chrome/browser/permissions/system/system_permission_settings.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profiles_state.h"
-#include "chrome/browser/ui/page_info/page_info_infobar_delegate.h"
 #include "chrome/common/channel_info.h"
 #include "chrome/common/pref_names.h"
 #include "chrome/common/url_constants.h"
@@ -89,42 +88,6 @@ bool IsPermissionSetByAdministator(
           info.source == content_settings::SettingSource::kSupervised);
 }
 
-// Infobar exists only on Desktop platforms.
-bool ShouldShowInfobarOnPromptResolved(
-    content::WebContents* web_contents,
-    const PermissionRequest* request,
-    std::optional<permissions::PermissionsClient::QuietUiReason>
-        quiet_ui_reason,
-    permissions::PermissionAction action) {
-  if (!quiet_ui_reason ||
-      (action != permissions::PermissionAction::GRANTED &&
-       action != permissions::PermissionAction::GRANTED_ONCE) ||
-      (request->request_type() != permissions::RequestType::kNotifications &&
-       request->request_type() != permissions::RequestType::kGeolocation)) {
-    return false;
-  }
-  content::PermissionController* permission_controller =
-      web_contents->GetBrowserContext()->GetPermissionController();
-  if (!permission_controller) {
-    return false;
-  }
-
-  if (request->IsSourceSubscribedToPermissionChangeEvent(
-          permission_controller)) {
-    return false;
-  }
-  return true;
-}
-
-void ShowInfobar(content::WebContents* web_contents) {
-  infobars::ContentInfoBarManager* infobar_manager =
-      infobars::ContentInfoBarManager::FromWebContents(web_contents);
-  if (!infobar_manager) {
-    return;
-  }
-
-  PageInfoInfoBarDelegate::Create(infobar_manager);
-}
 }  // namespace
 
 // static
@@ -314,15 +277,6 @@ void ChromePermissionsClient::OnPromptResolved(
               request->IsSourceSubscribedToPermissionChangeEvent(
                   permission_controller));
     }
-  }
-
-  // Infobar exists only on Desktop platforms.
-  bool should_show_infobar = ShouldShowInfobarOnPromptResolved(
-      web_contents, request, quiet_ui_reason, action);
-  permissions::PermissionUmaUtil::RecordPageReloadInfoBarShown(
-      should_show_infobar);
-  if (should_show_infobar) {
-    ShowInfobar(web_contents);
   }
 
   auto content_setting_type = RequestTypeToContentSettingsType(request_type);

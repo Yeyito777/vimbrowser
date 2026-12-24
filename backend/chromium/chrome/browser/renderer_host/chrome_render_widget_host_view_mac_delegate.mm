@@ -7,21 +7,16 @@
 #include <cmath>
 
 #include "base/auto_reset.h"
+#include "base/metrics/user_metrics.h"
 #include "base/strings/sys_string_conversions.h"
-#include "chrome/browser/devtools/devtools_window.h"
 #include "chrome/browser/profiles/profile.h"
 #import "chrome/browser/renderer_host/chrome_render_widget_host_view_mac_history_swiper.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_commands.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/tabs/inactive_window_mouse_event_controller.h"
-#include "chrome/browser/ui/tabs/public/tab_features.h"
 #include "chrome/common/url_constants.h"
 #include "chrome/common/webui_url_utils.h"
 #include "components/prefs/pref_service.h"
-#include "components/tabs/public/tab_interface.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/devtools_agent_host.h"
+#include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/preloading.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/render_process_host.h"
@@ -156,11 +151,7 @@
 // HistorySwiperDelegate methods
 
 - (BOOL)shouldAllowHistorySwiping {
-  content::WebContents* webContents = self.webContents;
-  if (!webContents) {
-    return NO;
-  }
-  return !DevToolsWindow::IsDevToolsWindow(webContents);
+  return self.webContents != nullptr;
 }
 
 - (NSView*)viewThatWantsHistoryOverlay {
@@ -175,9 +166,9 @@
   }
 
   if (direction == history_swiper::kForwards) {
-    return chrome::CanGoForward(webContents);
+    return webContents->GetController().CanGoForward();
   } else {
-    return chrome::CanGoBack(webContents);
+    return webContents->GetController().CanGoBack();
   }
 }
 
@@ -188,10 +179,17 @@
     return;
   }
 
+  content::NavigationController& controller = webContents->GetController();
   if (direction == history_swiper::kForwards) {
-    chrome::GoForward(webContents);
+    base::RecordAction(base::UserMetricsAction("Forward"));
+    if (controller.CanGoForward()) {
+      controller.GoForward();
+    }
   } else {
-    chrome::GoBack(webContents);
+    base::RecordAction(base::UserMetricsAction("Back"));
+    if (controller.CanGoBack()) {
+      controller.GoBack();
+    }
   }
 }
 
@@ -300,21 +298,6 @@
   // Allow mouse move events in inactive windows when inspecting.
   if (content::DevToolsAgentHost::IsDebuggerAttached(webContents)) {
     return AcceptMouseEvents::kWhenInActiveApp;
-  }
-
-  // If this web contents is in a tab, and the tab wants to accept mouse events
-  // while the window is inactive.
-  if (tabs::TabInterface* tab =
-          tabs::TabInterface::MaybeGetFromContents(webContents)) {
-    if (tabs::TabFeatures* features = tab->GetTabFeatures()) {
-      if (tabs::InactiveWindowMouseEventController* inactive_event_controller =
-              features->inactive_window_mouse_event_controller()) {
-        if (inactive_event_controller
-                ->ShouldAcceptMouseEventsWhileWindowInactive()) {
-          return AcceptMouseEvents::kWhenInActiveApp;
-        }
-      }
-    }
   }
 
   // For Top Chrome WebUIs, allows inactive windows to accept

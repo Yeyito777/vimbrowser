@@ -5,11 +5,6 @@
 #include "chrome/browser/ui/views/tab_contents/chrome_web_contents_view_focus_helper.h"
 
 #include "base/memory/ptr_util.h"
-#include "chrome/browser/ui/sad_tab_controller.h"
-#include "chrome/browser/ui/sad_tab_helper.h"
-#include "chrome/browser/ui/tabs/public/tab_dialog_manager.h"
-#include "chrome/browser/ui/tabs/public/tab_features.h"
-#include "components/tabs/public/tab_interface.h"
 #include "components/web_modal/web_contents_modal_dialog_manager.h"
 #include "content/public/browser/render_widget_host_view.h"
 #include "content/public/browser/web_contents.h"
@@ -24,20 +19,13 @@ ChromeWebContentsViewFocusHelper::ChromeWebContentsViewFocusHelper(
 ChromeWebContentsViewFocusHelper::~ChromeWebContentsViewFocusHelper() = default;
 
 bool ChromeWebContentsViewFocusHelper::Focus() {
-  SadTabHelper* sad_tab_helper =
-      SadTabHelper::FromWebContents(&GetWebContents());
-  if (sad_tab_helper) {
-    SadTabController* sad_tab =
-        static_cast<SadTabController*>(sad_tab_helper->sad_tab());
-    if (sad_tab) {
-      sad_tab->RequestFocus();
-      return true;
-    }
+  // A crashed page has nothing to focus.
+  if (GetWebContents().IsCrashed()) {
+    return true;
   }
 
   // Don't forward the focus to the modal dialog during the focus restoration.
-  // Otherwise, the browser window could fail to activate. See
-  // TabDialogManagerDesktopWidgetUiTest.ActivateBrowserWindowWhenModalIsActive.
+  // Otherwise, the browser window could fail to activate.
   if (GetFocusManager() && GetFocusManager()->IsSettingFocusedView() &&
       GetFocusManager()->focus_change_reason() ==
           views::FocusManager::FocusChangeReason::kFocusRestore) {
@@ -49,17 +37,6 @@ bool ChromeWebContentsViewFocusHelper::Focus() {
           &GetWebContents());
   if (manager && manager->IsDialogActive()) {
     manager->FocusTopmostDialog();
-    return true;
-  }
-
-  tabs::TabInterface* tab_interface =
-      tabs::TabInterface::MaybeGetFromContents(&GetWebContents());
-  // WebApps and unit tests don't have TabFeatures and TabDialogManager.
-  tabs::TabDialogManager* tab_dialog_manager =
-      tab_interface && tab_interface->GetTabFeatures()
-          ? tab_interface->GetTabFeatures()->tab_dialog_manager()
-          : nullptr;
-  if (tab_dialog_manager && tab_dialog_manager->MaybeActivateDialog()) {
     return true;
   }
 

@@ -5,10 +5,8 @@
 #include <memory>
 
 #include "build/build_config.h"
-#include "chrome/browser/ui/blocked_content/popunder_preventer.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_app_modal_dialog_manager_delegate.h"
 #include "chrome/browser/ui/javascript_dialogs/chrome_javascript_app_modal_dialog_view_factory.h"
-#include "chrome/browser/ui/views/javascript_app_modal_event_blocker.h"
 #include "components/constrained_window/constrained_window_views.h"
 #include "components/javascript_dialogs/app_modal_dialog_controller.h"
 #include "components/javascript_dialogs/app_modal_dialog_manager.h"
@@ -19,63 +17,11 @@
 #include "ui/gfx/native_ui_types.h"
 #include "ui/views/widget/widget.h"
 
-#if BUILDFLAG(IS_OZONE)
-#include "ui/base/ui_base_features.h"
-#include "ui/ozone/public/ozone_platform.h"
-#endif
-
 #if defined(USE_AURA)
 #include "ui/aura/window.h"
 #endif
 
 namespace {
-
-bool UseEventBlocker() {
-#if BUILDFLAG(IS_OZONE)
-  return ui::OzonePlatform::GetInstance()
-      ->GetPlatformProperties()
-      .app_modal_dialogs_use_event_blocker;
-#else
-  return false;
-#endif
-}
-
-class ChromeJavaScriptAppModalDialogViews
-    : public javascript_dialogs::AppModalDialogViewViews {
- public:
-  explicit ChromeJavaScriptAppModalDialogViews(
-      javascript_dialogs::AppModalDialogController* parent)
-      : javascript_dialogs::AppModalDialogViewViews(parent),
-        popunder_preventer_(parent->web_contents()) {}
-  ChromeJavaScriptAppModalDialogViews(
-      const ChromeJavaScriptAppModalDialogViews&) = delete;
-  ChromeJavaScriptAppModalDialogViews& operator=(
-      const ChromeJavaScriptAppModalDialogViews&) = delete;
-  ~ChromeJavaScriptAppModalDialogViews() override = default;
-
-  // JavaScriptAppModalDialogViews:
-  void ShowAppModalDialog() override {
-    // BrowserView::CanActivate() ensures that other browser windows cannot be
-    // activated while the dialog is visible.  Block events to other browser
-    // windows so that the user cannot interact with them.  This hack is
-    // unnecessary on Windows and Chrome OS.
-    // TODO(pkotwicz): Find a better way of doing this and remove this hack.
-    if (UseEventBlocker() && !event_blocker_.get()) {
-      event_blocker_ = std::make_unique<JavascriptAppModalEventBlocker>(
-          GetWidget()->GetNativeWindow());
-    }
-    AppModalDialogViewViews::ShowAppModalDialog();
-  }
-
-  // views::DialogDelegate:
-  void WindowClosing() override { event_blocker_.reset(); }
-
- private:
-  // Blocks events to other browser windows while the dialog is open.
-  std::unique_ptr<JavascriptAppModalEventBlocker> event_blocker_;
-
-  PopunderPreventer popunder_preventer_;
-};
 
 void AdjustWidgetBoundsIfOffscreen(views::Widget* widget) {
   gfx::Rect widget_bounds = widget->GetWindowBoundsInScreen();
@@ -92,8 +38,7 @@ void AdjustWidgetBoundsIfOffscreen(views::Widget* widget) {
 
 javascript_dialogs::AppModalDialogView* CreateViewsJavaScriptDialog(
     javascript_dialogs::AppModalDialogController* controller) {
-  javascript_dialogs::AppModalDialogViewViews* dialog =
-      new ChromeJavaScriptAppModalDialogViews(controller);
+  auto* dialog = new javascript_dialogs::AppModalDialogViewViews(controller);
   controller->web_contents()->GetDelegate()->ActivateContents(
       controller->web_contents());
   gfx::NativeWindow parent_window =

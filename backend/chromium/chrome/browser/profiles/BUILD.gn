@@ -188,8 +188,6 @@ source_set("profile_util_impl") {
   ]
 
   deps += [
-    "//chrome/browser/ui:browser_list",
-    "//chrome/browser/ui/browser_window",
   ]
 }
 
@@ -274,7 +272,6 @@ source_set("profiles_extra_parts_impl") {
     "//chrome/browser/themes",
     "//chrome/browser/ui/global_error",
     "//chrome/browser/ui/read_anything",
-    "//chrome/browser/ui/views/side_panel",
     "//chrome/browser/ui/webui/signin",
   ]
 

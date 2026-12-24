@@ -12,8 +12,6 @@ source_set("app_service") {
     "browser_app_launcher.h",
     "intent_util.h",
     "launch_result_type.h",
-    "launch_utils.cc",
-    "launch_utils.h",
     "metrics/app_service_metrics.h",
     "package_id_util.h",
     "paused_apps.h",

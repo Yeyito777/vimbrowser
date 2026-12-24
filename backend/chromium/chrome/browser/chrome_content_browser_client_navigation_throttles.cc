@@ -55,8 +55,6 @@
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "url/gurl.h"
 
-#include "chrome/browser/devtools/devtools_window.h"
-#include "chrome/browser/page_info/web_view_side_panel_throttle.h"
 #include "chrome/browser/preloading/preview/preview_navigation_throttle.h"
 
 
@@ -75,10 +73,6 @@
 #include "chrome/browser/enterprise/signin/managed_profile_required_navigation_throttle.h"
 #endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
 
-
-#if BUILDFLAG(IS_MAC)
-#include "chrome/browser/mac/auth_session_request.h"
-#endif  // BUILDFLAG(IS_MAC)
 
 #if BUILDFLAG(ENABLE_OFFLINE_PAGES)
 #include "chrome/browser/offline_pages/offline_page_navigation_throttle.h"
@@ -220,10 +214,6 @@ void CreateAndAddChromeThrottlesForNavigation(
 #endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 
-#if BUILDFLAG(IS_MAC)
-  MaybeCreateAndAddAuthSessionNavigationThrottle(registry);
-#endif
-
   if (profile && profile->GetPrefs()) {
     security_interstitials::InsecureFormNavigationThrottle::MaybeCreateAndAdd(
         registry, std::make_unique<ChromeSecurityBlockingPageFactory>(),
@@ -245,8 +235,6 @@ void CreateAndAddChromeThrottlesForNavigation(
         registry, std::make_unique<ChromeSecurityBlockingPageFactory>(),
         profile);
   }
-
-  MaybeCreateAndAddWebViewSidePanelThrottle(registry);
 
   auto* privacy_sandbox_settings =
       PrivacySandboxSettingsFactory::GetForProfile(profile);

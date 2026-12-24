@@ -27,15 +27,6 @@ namespace webui {
 // theme.
 ui::NativeTheme* GetNativeThemeDeprecated(content::WebContents* web_contents);
 
-// Returns the ThemeProvider instance associated with the given web contents.
-const ui::ThemeProvider* GetThemeProviderDeprecated(
-    content::WebContents* web_contents);
-
-// Sets a global theme provider that will be returned when calling
-// webui::GetThemeProviderDeprecated(). Used only for testing.
-void SetThemeProviderForTestingDeprecated(
-    const ui::ThemeProvider* theme_provider);
-
 // Gets the metrics appropriate hostname for a given WebUI URL for code cache
 // metrics. Returns an empty string if no relevant mapping has been defined.
 std::string GetWebUIHostnameForCodeCacheMetrics(const GURL& webui_url);

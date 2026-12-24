@@ -7,14 +7,19 @@
 #include <memory>
 #include <utility>
 
+#include "base/command_line.h"
 #include "base/functional/bind.h"
 #include "base/location.h"
 #include "base/memory/raw_ptr.h"
 #include "base/timer/timer.h"
 #include "base/values.h"
-#include "chrome/browser/devtools/devtools_window.h"
+#include "chrome/browser/devtools/devtools_availability_checker.h"
 #include "chrome/browser/devtools/serialize_host_descriptions.h"
+#include "chrome/browser/policy/chrome_policy_blocklist_service_factory.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/common/chrome_switches.h"
+#include "chrome/common/webui_url_constants.h"
+#include "components/policy/content/policy_blocklist_service.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/devtools_agent_host.h"
 #include "content/public/browser/devtools_agent_host_observer.h"
@@ -36,6 +41,25 @@ const char kFaviconUrlField[] = "faviconUrl";
 const char kDescriptionField[] = "description";
 
 const char kGuestList[] = "guests";
+
+bool IsDevToolsAllowed(Profile* profile, content::WebContents* web_contents) {
+  // Don't allow DevTools UI in kiosk mode, because the DevTools UI would be
+  // broken there. See https://crbug.com/41191065 for context.
+  if (base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kKioskMode)) {
+    return false;
+  }
+
+  PolicyBlocklistService* blocklist_service =
+      ChromePolicyBlocklistServiceFactory::GetForProfile(profile);
+  if (blocklist_service &&
+      blocklist_service->GetURLBlocklistState(
+          GURL(chrome::kChromeUIDevToolsURL)) ==
+          policy::URLBlocklist::URLBlocklistState::URL_IN_BLOCKLIST) {
+    return false;
+  }
+
+  return IsInspectionAllowed(profile, web_contents);
+}
 
 // LocalTargetsUIHandler ---------------------------------------------
 
@@ -122,7 +146,7 @@ void LocalTargetsUIHandler::UpdateTargets() {
 
 bool LocalTargetsUIHandler::AllowDevToolsFor(DevToolsAgentHost* host) {
   return Profile::FromBrowserContext(host->GetBrowserContext()) == profile_ &&
-         DevToolsWindow::AllowDevToolsFor(profile_, host->GetWebContents());
+         IsDevToolsAllowed(profile_, host->GetWebContents());
 }
 
 } // namespace

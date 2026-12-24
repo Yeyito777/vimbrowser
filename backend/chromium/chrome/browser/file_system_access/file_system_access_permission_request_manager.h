@@ -36,14 +36,6 @@ class FileSystemAccessPermissionRequestManager
  public:
   ~FileSystemAccessPermissionRequestManager() override;
 
-  enum class RequestType {
-    // Requests to get new permission for single file or directory handle.
-    kNewPermission,
-
-    // Requests to restore permission for multiple file or directory handles.
-    kRestorePermissions,
-  };
-
   enum class Access {
     // Only ask for read access.
     kRead,
@@ -71,8 +63,7 @@ class FileSystemAccessPermissionRequestManager
   };
 
   struct RequestData {
-    RequestData(RequestType request_type,
-                const url::Origin& origin,
+    RequestData(const url::Origin& origin,
                 const std::vector<FileRequestData>& file_request_data);
     ~RequestData();
     RequestData(RequestData&&);
@@ -80,7 +71,6 @@ class FileSystemAccessPermissionRequestManager
     RequestData& operator=(RequestData&&) = default;
     RequestData& operator=(const RequestData&) = default;
 
-    RequestType request_type;
     url::Origin origin;
     std::vector<FileRequestData> file_request_data;
   };

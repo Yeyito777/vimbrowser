@@ -23,8 +23,6 @@
 #include "base/values.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/lifetime/application_lifetime.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_otr_state.h"
 #include "chrome/browser/upgrade_detector/version_history_client.h"
 #include "chrome/common/chrome_switches.h"
 #include "chrome/common/pref_names.h"
@@ -479,13 +477,6 @@ void UpgradeDetector::TriggerCriticalUpdate() {
 
 void UpgradeDetector::CheckIdle() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // Don't proceed while an off-the-record or Guest window is open. The timer
-  // will still keep firing, so this function will get a chance to re-evaluate
-  // this.
-  if (IsOffTheRecordSessionActive() || chrome::GetGuestBrowserCount()) {
-    return;
-  }
-
   // CalculateIdleState expects an interval in seconds.
   int idle_time_allowed =
       UseTestingIntervals() ? kIdleAmount : kIdleAmount * 60 * 60;

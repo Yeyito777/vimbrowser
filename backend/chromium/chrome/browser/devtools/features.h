@@ -102,8 +102,6 @@ BASE_DECLARE_FEATURE(kDevToolsWellKnown);
 
 BASE_DECLARE_FEATURE(kDevToolsAiGeneratedTimelineLabels);
 
-BASE_DECLARE_FEATURE(kDevToolsNewPermissionDialog);
-
 BASE_DECLARE_FEATURE(kDevToolsVerticalDrawer);
 
 BASE_DECLARE_FEATURE(kDevToolsGreenDevUi);

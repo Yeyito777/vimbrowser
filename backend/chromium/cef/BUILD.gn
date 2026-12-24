@@ -382,8 +382,6 @@ source_set("libcef_static") {
               "libcef/browser/chrome/cef_vimbrowser_host.h",
               "libcef/browser/chrome/chrome_content_browser_client_cef.cc",
               "libcef/browser/chrome/chrome_content_browser_client_cef.h",
-              "libcef/browser/chrome/chrome_context_menu_handler.cc",
-              "libcef/browser/chrome/chrome_context_menu_handler.h",
               "libcef/browser/chrome/chrome_web_contents_view_delegate_cef.h",
               "libcef/browser/alloy/alloy_contents.cc",
               "libcef/browser/alloy/alloy_contents.h",

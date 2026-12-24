@@ -5,13 +5,50 @@
 #include "chrome/browser/devtools/devtools_settings.h"
 
 #include "base/strings/to_string.h"
+#include "chrome/browser/devtools/aida_client.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/pref_names.h"
+#include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/scoped_user_pref_update.h"
 
 const char DevToolsSettings::kSyncDevToolsPreferencesFrontendName[] =
     "sync-preferences";
 const bool DevToolsSettings::kSyncDevToolsPreferencesDefault = false;
+
+// static
+void DevToolsSettings::RegisterProfilePrefs(
+    user_prefs::PrefRegistrySyncable* registry) {
+  registry->RegisterDictionaryPref(prefs::kDevToolsEditedFiles);
+  registry->RegisterDictionaryPref(prefs::kDevToolsFileSystemPaths);
+  registry->RegisterStringPref(prefs::kDevToolsAdbKey, std::string());
+  registry->RegisterInt64Pref(prefs::kDevToolsLastOpenTimestamp, 0L);
+
+  registry->RegisterBooleanPref(prefs::kDevToolsDiscoverUsbDevicesEnabled,
+                                true);
+  registry->RegisterBooleanPref(prefs::kDevToolsPortForwardingEnabled, false);
+  registry->RegisterBooleanPref(prefs::kDevToolsPortForwardingDefaultSet,
+                                false);
+  registry->RegisterDictionaryPref(prefs::kDevToolsPortForwardingConfig);
+  registry->RegisterBooleanPref(prefs::kDevToolsDiscoverTCPTargetsEnabled,
+                                true);
+  registry->RegisterListPref(prefs::kDevToolsTCPDiscoveryConfig);
+  registry->RegisterDictionaryPref(prefs::kDevToolsPreferences);
+  registry->RegisterBooleanPref(
+      prefs::kDevToolsSyncPreferences,
+      kSyncDevToolsPreferencesDefault,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterDictionaryPref(
+      prefs::kDevToolsSyncedPreferencesSyncEnabled,
+      user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+  registry->RegisterDictionaryPref(
+      prefs::kDevToolsSyncedPreferencesSyncDisabled);
+  registry->RegisterIntegerPref(
+      prefs::kDevToolsGenAiSettings,
+      static_cast<int>(DevToolsGenAiEnterprisePolicyValue::kAllow));
+  registry->RegisterIntegerPref(
+      prefs::kDevToolsGoogleDeveloperProgramProfileAvailability,
+      /* enabled */ 0);
+}
 
 DevToolsSettings::DevToolsSettings(Profile* profile) : profile_(profile) {
   pref_change_registrar_.Init(profile_->GetPrefs());

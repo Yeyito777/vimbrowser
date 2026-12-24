@@ -7,7 +7,6 @@
 #include "build/build_config.h"
 #include "chrome/browser/content_settings/chrome_content_settings_utils.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
-#include "chrome/browser/ui/browser_navigator.h"
 #include "chrome/common/chrome_render_frame.mojom.h"
 #include "components/blocked_content/popup_navigation_delegate.h"
 #include "content/public/browser/web_contents.h"
@@ -43,26 +42,9 @@ blocked_content::PopupNavigationDelegate::NavigateResult
 ChromePopupNavigationDelegate::NavigateWithGesture(
     const blink::mojom::WindowFeatures& window_features,
     std::optional<WindowOpenDisposition> updated_disposition) {
-  params_.user_gesture = true;
-  if (updated_disposition) {
-    params_.disposition = updated_disposition.value();
-  }
-#if BUILDFLAG(IS_ANDROID)
-  TabModelList::HandlePopupNavigation(&params_);
-#else
-  ::Navigate(&params_);
-#endif
-  if (params_.navigated_or_inserted_contents &&
-      params_.disposition == WindowOpenDisposition::NEW_POPUP) {
-    content::RenderFrameHost* host =
-        params_.navigated_or_inserted_contents->GetPrimaryMainFrame();
-    DCHECK(host);
-    mojo::AssociatedRemote<chrome::mojom::ChromeRenderFrame> client;
-    host->GetRemoteAssociatedInterfaces()->GetInterface(&client);
-    client->SetWindowFeatures(window_features.Clone());
-  }
-  return NavigateResult{params_.navigated_or_inserted_contents,
-                        params_.disposition};
+  // There is no Chrome window to open the popup in.
+  return NavigateResult{nullptr,
+                        updated_disposition.value_or(params_.disposition)};
 }
 
 void ChromePopupNavigationDelegate::OnPopupBlocked(

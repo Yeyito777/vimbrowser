@@ -17,7 +17,6 @@
 #include "chrome/browser/local_network_access/ip_address_space_overrides_prefs_observer.h"
 #include "chrome/browser/permissions/system/platform_handle.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 #include "components/application_locale_storage/application_locale_storage.h"
 #include "components/safe_browsing/core/common/features.h"
 #include "media/base/media_switches.h"
@@ -77,7 +76,6 @@ void GlobalFeatures::ReplaceGlobalFeaturesForTesting(
 }
 
 void GlobalFeatures::PreBrowserProcessInit() {
-  PreBrowserProcessInitCore();
 }
 
 void GlobalFeatures::PostBrowserProcessInit() {
@@ -101,10 +99,6 @@ void GlobalFeatures::PostBrowserProcessInit() {
       g_browser_process->local_state());
 }
 
-void GlobalFeatures::PreBrowserProcessInitCore() {
-  global_browser_collection_ = std::make_unique<GlobalBrowserCollection>();
-}
-
 void GlobalFeatures::PostBrowserProcessInitCore() {
   system_permissions_platform_handle_ = CreateSystemPermissionsPlatformHandle();
 
@@ -126,7 +120,6 @@ void GlobalFeatures::PostBrowserProcessInitCore() {
 
 void GlobalFeatures::PostDestroyThreads() {
 
-  global_browser_collection_.reset();
 }
 
 std::unique_ptr<system_permission_settings::PlatformHandle>

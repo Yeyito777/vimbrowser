@@ -4,18 +4,9 @@
 
 #include "chrome/browser/devtools/devtools_browser_context_manager.h"
 
-#include "base/functional/bind.h"
-#include "base/functional/callback_helpers.h"
 #include "base/no_destructor.h"
-#include "base/task/single_thread_task_runner.h"
 #include "chrome/browser/profiles/profile_destroyer.h"
 #include "chrome/browser/profiles/profile_manager.h"
-#include "chrome/browser/ui/browser.h"
-#include "chrome/browser/ui/browser_finder.h"
-#include "chrome/browser/ui/browser_window.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
-#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
-#include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
 
 namespace {
 
@@ -87,12 +78,6 @@ void DevToolsBrowserContextManager::DisposeBrowserContext(
     content::BrowserContext* context,
     content::DevToolsManagerDelegate::DisposeCallback callback) {
   std::string context_id = context->UniqueId();
-  if (pending_context_disposals_.find(context_id) !=
-      pending_context_disposals_.end()) {
-    std::move(callback).Run(false, "Disposal of browser context " + context_id +
-                                       " is already pending");
-    return;
-  }
   auto it = otr_profiles_.find(context_id);
   if (it == otr_profiles_.end()) {
     std::move(callback).Run(
@@ -101,80 +86,13 @@ void DevToolsBrowserContextManager::DisposeBrowserContext(
   }
 
   Profile* profile = it->second;
-  bool has_opened_browser = false;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [profile,
-       &has_opened_browser](BrowserWindowInterface* browser_window_interface) {
-        if (browser_window_interface->GetProfile() == profile) {
-          has_opened_browser = true;
-          return false;
-        }
-        return true;
-      });
-
-  // If no browsers are opened - dispose right away.
-  if (!has_opened_browser) {
-    StopObservingProfileIfAny(profile);
-    DestroyOTRProfileWhenAppropriate(profile->GetWeakPtr());
-    std::move(callback).Run(true, "");
-    return;
-  }
-
-  if (pending_context_disposals_.empty()) {
-    browser_collection_observation_.Observe(
-        GlobalBrowserCollection::GetInstance());
-  }
-
-  pending_context_disposals_[context_id] = std::move(callback);
-  chrome::CloseAllBrowsersWithIncognitoProfile(profile);
+  StopObservingProfileIfAny(profile);
+  DestroyOTRProfileWhenAppropriate(profile->GetWeakPtr());
+  std::move(callback).Run(true, "");
 }
 
 void DevToolsBrowserContextManager::OnProfileWillBeDestroyed(Profile* profile) {
-  // This is likely happening during shutdown. We'll immediately
-  // close all browser windows for our profile without unload handling.
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [profile](BrowserWindowInterface* browser_window_interface) {
-        if (browser_window_interface->GetProfile() == profile) {
-          browser_window_interface->GetWindow()->Close();
-        }
-        return true;
-      });
-
   StopObservingProfileIfAny(profile);
-}
-
-void DevToolsBrowserContextManager::OnBrowserClosed(
-    BrowserWindowInterface* browser) {
-  std::string context_id = browser->GetProfile()->UniqueId();
-  auto pending_disposal = pending_context_disposals_.find(context_id);
-  if (pending_disposal == pending_context_disposals_.end())
-    return;
-  bool found = false;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [browser, &found](BrowserWindowInterface* browser_window_interface) {
-        if (browser_window_interface->GetProfile() == browser->GetProfile()) {
-          found = true;
-          return false;
-        }
-        return true;
-      });
-  if (found) {
-    return;
-  }
-
-  StopObservingProfileIfAny(browser->GetProfile());
-
-  // We cannot delete immediately here: the profile might still be referenced
-  // during the browser tear-down process.
-  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
-      FROM_HERE, base::BindOnce(&DestroyOTRProfileWhenAppropriate,
-                                browser->GetProfile()->GetWeakPtr()));
-
-  std::move(pending_disposal->second).Run(true, "");
-  pending_context_disposals_.erase(pending_disposal);
-  if (pending_context_disposals_.empty()) {
-    browser_collection_observation_.Reset();
-  }
 }
 
 void DevToolsBrowserContextManager::StopObservingProfileIfAny(

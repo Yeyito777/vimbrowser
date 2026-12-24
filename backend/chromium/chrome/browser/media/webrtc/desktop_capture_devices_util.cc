@@ -283,18 +283,7 @@ void CreateMediaStreamCaptureIndicatorUI(
   // If required, register to display the notification for stream capture.
   if (display_notification) {
     if (media_id.type == content::DesktopMediaID::TYPE_WEB_CONTENTS) {
-      content::GlobalRenderFrameHostId capturer_id;
-      if (web_contents && web_contents->GetPrimaryMainFrame()) {
-        capturer_id = web_contents->GetPrimaryMainFrame()->GetGlobalId();
-      }
-      const bool app_preferred_current_tab =
-          video_type ==
-          blink::mojom::MediaStreamType::DISPLAY_VIDEO_CAPTURE_THIS_TAB;
-      notification_ui =
-          TabSharingUI::Create(capturer_id, media_id, application_title,
-                               app_preferred_current_tab,
-                               TabSharingInfoBarDelegate::TabShareType::CAPTURE,
-                               captured_surface_control_active);
+      notification_ui = CreateTabSharingUI(media_id);
     } else {
       notification_ui = ScreenCaptureNotificationUI::Create(
           GetNotificationText(application_title, capture_audio, media_id.type),
