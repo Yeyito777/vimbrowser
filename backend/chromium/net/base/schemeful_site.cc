@@ -245,10 +245,6 @@ GURL SchemefulSite::GetURL() const {
   return site_as_origin_.GetURL();
 }
 
-const url::Origin& SchemefulSite::GetInternalOriginForTesting() const {
-  return site_as_origin_;
-}
-
 size_t SchemefulSite::EstimateMemoryUsage() const {
   return base::trace_event::EstimateMemoryUsage(site_as_origin_);
 }

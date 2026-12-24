@@ -107,10 +107,6 @@ void NetworkChangeManager::OnNetworkInterfacesChanged(
 }
 #endif  // BUILDFLAG(IS_LINUX)
 
-size_t NetworkChangeManager::GetNumClientsForTesting() const {
-  return clients_.size();
-}
-
 void NetworkChangeManager::NotificationPipeBroken(
     mojom::NetworkChangeManagerClient* client) {
   clients_.erase(std::ranges::find(

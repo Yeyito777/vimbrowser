@@ -104,11 +104,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
     origin_ = new_origin;
   }
 
-  // This spins the event loop, since the cookie partition key may be computed
-  // asynchronously.
-  void OverrideIsolationInfoForTesting(
-      const net::IsolationInfo& new_isolation_info);
-
   const CookieSettings& cookie_settings() const { return *cookie_settings_; }
 
   void GetAllForUrl(const GURL& url,
@@ -278,11 +273,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
   bool SkipAccessNotificationForCookieItem(
       CookieAccesses* cookie_accesses,
       const net::CookieWithAccessResult& cookie_item);
-
-  // Called while overriding the cookie_partition_key during testing.
-  void OnGotFirstPartySetMetadataForTesting(
-      base::OnceClosure done_closure,
-      net::FirstPartySetMetadata first_party_set_metadata);
 
   // Computes the CookieSettingOverrides to be used by this instance.
   net::CookieSettingOverrides GetCookieSettingOverrides(

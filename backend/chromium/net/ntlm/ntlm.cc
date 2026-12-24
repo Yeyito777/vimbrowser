@@ -221,27 +221,6 @@ void GenerateResponseDesl(base::span<const uint8_t, kNtlmHashLen> hash,
   }
 }
 
-void GenerateNtlmResponseV1(
-    const std::u16string& password,
-    base::span<const uint8_t, kChallengeLen> server_challenge,
-    base::span<uint8_t, kResponseLenV1> ntlm_response) {
-  uint8_t ntlm_hash[kNtlmHashLen];
-  GenerateNtlmHashV1(password, ntlm_hash);
-  GenerateResponseDesl(ntlm_hash, server_challenge, ntlm_response);
-}
-
-void GenerateResponsesV1(
-    const std::u16string& password,
-    base::span<const uint8_t, kChallengeLen> server_challenge,
-    base::span<uint8_t, kResponseLenV1> lm_response,
-    base::span<uint8_t, kResponseLenV1> ntlm_response) {
-  GenerateNtlmResponseV1(password, server_challenge, ntlm_response);
-
-  // In NTLM v1 (with LMv1 disabled), the lm_response and ntlm_response are the
-  // same. So just copy the ntlm_response into the lm_response.
-  lm_response.copy_from(ntlm_response);
-}
-
 void GenerateLMResponseV1WithSessionSecurity(
     base::span<const uint8_t, kChallengeLen> client_challenge,
     base::span<uint8_t, kResponseLenV1> lm_response) {

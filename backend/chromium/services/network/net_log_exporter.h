@@ -49,11 +49,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetLogExporter final
   static base::FilePath CreateScratchDirForNetworkService(
       base::PassKey<NetworkService>);
 
-  // Sets a callback that will be used to create a scratch directory instead
-  // of the normal codepath. For test use only.
-  void SetCreateScratchDirHandlerForTesting(
-      const base::RepeatingCallback<base::FilePath()>& handler);
-
  private:
   void CloseFileOffThread(base::File file);
 

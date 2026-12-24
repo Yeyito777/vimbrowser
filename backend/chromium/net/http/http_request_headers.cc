@@ -120,12 +120,6 @@ void HttpRequestHeaders::SetHeader(std::string_view key, std::string&& value) {
   SetHeaderInternal(key, std::move(value));
 }
 
-void HttpRequestHeaders::SetHeaderWithoutCheckForTesting(
-    std::string_view key,
-    std::string_view value) {
-  SetHeaderInternal(key, std::string(value));
-}
-
 void HttpRequestHeaders::SetHeaderIfMissing(std::string_view key,
                                             std::string_view value) {
   // Invalid header names or values could mean clients can attach

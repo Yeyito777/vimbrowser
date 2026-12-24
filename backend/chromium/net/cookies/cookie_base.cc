@@ -558,17 +558,6 @@ bool CookieBase::IsSecure() const {
                                source_scheme_ == CookieSourceScheme::kSecure);
 }
 
-bool CookieBase::IsFirstPartyPartitioned() const {
-  return IsPartitioned() && !CookiePartitionKey::HasNonce(partition_key_) &&
-         partition_key_->site().IsSameSiteWith(GURL(
-             base::StrCat({url::kHttpsScheme, url::kStandardSchemeSeparator,
-                           DomainWithoutDot()})));
-}
-
-bool CookieBase::IsThirdPartyPartitioned() const {
-  return IsPartitioned() && !IsFirstPartyPartitioned();
-}
-
 std::string CookieBase::DomainWithoutDot() const {
   return cookie_util::CookieDomainAsHost(domain_);
 }

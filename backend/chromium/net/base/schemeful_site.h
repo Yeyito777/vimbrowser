@@ -144,10 +144,6 @@ class NET_EXPORT SchemefulSite {
     return !registrable_domain_or_host().empty();
   }
 
-  // Testing only function which allows tests to access the underlying
-  // `site_as_origin_` in order to verify behavior.
-  const url::Origin& GetInternalOriginForTesting() const;
-
   // Testing-only function which allows access to the private
   // `registrable_domain_or_host` method.
   std::string registrable_domain_or_host_for_testing() const {

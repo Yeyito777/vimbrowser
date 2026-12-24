@@ -387,11 +387,4 @@ CrossOriginResourcePolicy::ParseHeaderForTesting(
   return ParseHeaderByHttpResponseHeaders(headers);
 }
 
-// static
-bool CrossOriginResourcePolicy::ShouldAllowSameSiteForTesting(
-    const url::Origin& initiator,
-    const url::Origin& target_origin) {
-  return ShouldAllowSameSite(initiator, target_origin);
-}
-
 }  // namespace network

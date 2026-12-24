@@ -47,12 +47,6 @@ class NET_EXPORT CookiePartitionKeyCollection {
     return CookiePartitionKeyCollection(PrivateTag{}, InternalState());
   }
 
-  // Builds a Collection that contains the same-site and cross-site
-  // partitionKeys associated with the `top_level_site`.
-  // `top_level_site` must be non-empty and valid.
-  static CookiePartitionKeyCollection MatchesSite(
-      const net::SchemefulSite& top_level_site);
-
 
   // Temporary method used to record where we need to decide how to build the
   // CookiePartitionKeyCollection.

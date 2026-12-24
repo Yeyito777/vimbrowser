@@ -63,18 +63,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) PreflightCache final {
 
   void ClearCache(mojom::ClearDataFilterPtr url_filter);
 
-  // Counts cached entries for testing.
-  size_t CountEntriesForTesting() const;
-
-  bool DoesEntryExistForTesting(
-      const url::Origin& origin,
-      const std::string& url,
-      const net::NetworkIsolationKey& network_isolation_key);
-
-  // Purges one cache entry if number of entries is larger than
-  // `max_entries` for testing.
-  void MayPurgeForTesting(size_t max_entries, size_t purge_unit);
-
  private:
   void MayPurge(size_t max_entries, size_t purge_unit);
 

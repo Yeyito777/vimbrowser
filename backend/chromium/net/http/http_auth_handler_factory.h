@@ -182,10 +182,6 @@ class NET_EXPORT HttpAuthHandlerRegistryFactory
 
   ~HttpAuthHandlerRegistryFactory() override;
 
-  // Sets the preferences into the factory associated with |scheme|.
-  void SetHttpAuthPreferences(const std::string& scheme,
-                              const HttpAuthPreferences* prefs);
-
   // Registers a |factory| that will be used for a particular HTTP
   // authentication scheme such as Basic, Digest, or Negotiate.
   // The |*factory| object is assumed to be new-allocated, and its lifetime
@@ -239,13 +235,7 @@ class NET_EXPORT HttpAuthHandlerRegistryFactory
       std::unique_ptr<HttpAuthHandler>* handler) override;
 
 #if BUILDFLAG(USE_KERBEROS)
-  std::optional<std::string> GetNegotiateLibraryNameForTesting() const;
 #endif
-
-  // Returns true if the scheme is allowed to be used for all origins. An auth
-  // handler may still be created for an origin if that origin is allowed by
-  // policy to use all supported auth handlers.
-  bool IsSchemeAllowedForTesting(const std::string& scheme) const;
 
  private:
   bool IsSchemeAllowed(const std::string& scheme) const;

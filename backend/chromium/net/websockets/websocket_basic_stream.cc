@@ -247,23 +247,6 @@ const NetLogWithSource& WebSocketBasicStream::GetNetLogWithSource() const {
   return net_log_;
 }
 
-/*static*/
-std::unique_ptr<WebSocketBasicStream>
-WebSocketBasicStream::CreateWebSocketBasicStreamForTesting(
-    std::unique_ptr<ClientSocketHandle> connection,
-    const scoped_refptr<GrowableIOBuffer>& http_read_buffer,
-    const std::string& sub_protocol,
-    const std::string& extensions,
-    const NetLogWithSource& net_log,
-    WebSocketMaskingKeyGeneratorFunction key_generator_function) {
-  auto stream = std::make_unique<WebSocketBasicStream>(
-      std::make_unique<WebSocketClientSocketHandleAdapter>(
-          std::move(connection)),
-      http_read_buffer, sub_protocol, extensions, net_log);
-  stream->generate_websocket_masking_key_ = key_generator_function;
-  return stream;
-}
-
 int WebSocketBasicStream::ReadEverything(
     std::vector<std::unique_ptr<WebSocketFrame>>* frames) {
   DCHECK(frames->empty());

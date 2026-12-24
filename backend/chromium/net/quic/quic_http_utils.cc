@@ -19,13 +19,6 @@ spdy::SpdyPriority ConvertRequestPriorityToQuicPriority(
   return static_cast<spdy::SpdyPriority>(HIGHEST - priority);
 }
 
-RequestPriority ConvertQuicPriorityToRequestPriority(
-    spdy::SpdyPriority priority) {
-  // Handle invalid values gracefully.
-  return (priority >= 5) ? IDLE
-                         : static_cast<RequestPriority>(HIGHEST - priority);
-}
-
 base::DictValue QuicRequestNetLogParams(quic::QuicStreamId stream_id,
                                         const quiche::HttpHeaderBlock* headers,
                                         quic::QuicStreamPriority priority,

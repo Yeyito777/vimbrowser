@@ -212,9 +212,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
   // Sets internal parameters to enable unit testing mode.
   void SetUnitTestMode();
 
-  // Sets internal parameters to enable upgrade mode (for internal tools).
-  void SetUpgradeMode();
-
   // Sets the eviction algorithm to version 2.
   void SetNewEviction();
 
@@ -248,9 +245,6 @@ class NET_EXPORT_PRIVATE BackendImpl : public Backend {
 
   // Ensures that the private cache thread completes work.
   static void FlushForTesting();
-
-  // Ensures that the private cache thread completes work.
-  static void FlushAsynchronouslyForTesting(base::OnceClosure callback);
 
   // Backend implementation.
   base::expected<int32_t, net::Error> GetEntryCount(

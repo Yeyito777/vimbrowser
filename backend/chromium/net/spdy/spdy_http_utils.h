@@ -73,9 +73,6 @@ NET_EXPORT void CreateSpdyHeadersFromHttpRequestForWebSocket(
 NET_EXPORT spdy::SpdyPriority ConvertRequestPriorityToSpdyPriority(
     RequestPriority priority);
 
-NET_EXPORT RequestPriority
-ConvertSpdyPriorityToRequestPriority(spdy::SpdyPriority priority);
-
 }  // namespace net
 
 #endif  // NET_SPDY_SPDY_HTTP_UTILS_H_

@@ -77,21 +77,6 @@ NetworkIsolationKey& NetworkIsolationKey::operator=(
 NetworkIsolationKey& NetworkIsolationKey::operator=(
     NetworkIsolationKey&& network_isolation_key) = default;
 
-NetworkIsolationKey NetworkIsolationKey::CreateTransientForTesting() {
-  SchemefulSite site_with_opaque_origin;
-  return NetworkIsolationKey(site_with_opaque_origin, site_with_opaque_origin);
-}
-
-NetworkIsolationKey NetworkIsolationKey::CreateWithNewFrameSite(
-    const SchemefulSite& new_frame_site) const {
-  if (data_->is_empty()) {
-    return NetworkIsolationKey();
-  }
-  return NetworkIsolationKey(data_->top_frame_site().value(), new_frame_site,
-                             data_->nonce(),
-                             data_->network_isolation_partition());
-}
-
 std::optional<std::string> NetworkIsolationKey::ToCacheKeyString() const {
   if (IsTransient())
     return std::nullopt;

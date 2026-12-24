@@ -537,13 +537,6 @@ int32_t NetworkQualityEstimatorParams::GetDefaultTypicalDownlinkKbps(
   return kTypicalDownlinkKbpsEffectiveConnectionType[effective_connection_type];
 }
 
-void NetworkQualityEstimatorParams::SetForcedEffectiveConnectionTypeForTesting(
-    EffectiveConnectionType type) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(!forced_effective_connection_type_on_cellular_only_);
-  forced_effective_connection_type_ = type;
-}
-
 std::optional<EffectiveConnectionType>
 NetworkQualityEstimatorParams::GetForcedEffectiveConnectionType(
     NetworkChangeNotifier::ConnectionType connection_type) {

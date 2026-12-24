@@ -42,9 +42,6 @@ NET_EXPORT std::string GetDirectoryListingEntry(const std::u16string& name,
 
 NET_EXPORT std::string GetParentDirectoryLink();
 
-// Given a byte count, returns the size string used for listings.
-NET_EXPORT std::string GetSizeStringForTesting(base::ByteCount size);
-
 }  // namespace net
 
 #endif  // NET_BASE_DIRECTORY_LISTING_H_

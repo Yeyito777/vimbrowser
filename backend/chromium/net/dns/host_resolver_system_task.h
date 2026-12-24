@@ -190,11 +190,6 @@ NET_EXPORT_PRIVATE int SystemHostResolverCall(
     AddressList* addrlist,
     int* os_error);
 
-// Sets the task runner that system DNS resolution will run on, which is mostly
-// useful for tests and fuzzers that need reproducibilty of failures.
-NET_EXPORT_PRIVATE void SetSystemDnsResolutionTaskRunnerForTesting(
-    scoped_refptr<base::TaskRunner> task_runner);
-
 // The following will be used to override the behavior of
 // HostResolverSystemTask. This override will be called instead of posting
 // SystemHostResolverCall() to a worker thread. The override will only be
@@ -204,7 +199,8 @@ NET_EXPORT void SetSystemDnsResolverOverride(
     base::RepeatingCallback<void(const std::optional<std::string>& host,
                                  AddressFamily address_family,
                                  HostResolverFlags host_resolver_flags,
-                                 SystemDnsResultsCallback results_cb)> dns_override);
+                                 SystemDnsResultsCallback results_cb)>
+        dns_override);
 
 }  // namespace net
 

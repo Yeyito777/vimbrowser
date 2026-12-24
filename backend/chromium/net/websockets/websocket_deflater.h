@@ -50,9 +50,6 @@ class NET_EXPORT_PRIVATE WebSocketDeflater {
   // Returns true if there is no error and false otherwise.
   bool Finish();
 
-  // Pushes "\x00\x00\xff\xff" to the end of the buffer.
-  void PushSyncMark();
-
   // Returns the current deflated output.
   // If the current output is larger than `size` bytes,
   // returns the first `size` bytes of the current output.

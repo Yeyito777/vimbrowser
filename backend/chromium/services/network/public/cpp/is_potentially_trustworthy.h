@@ -96,11 +96,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_IS_POTENTIALLY_TRUSTWORTHY)
   // This function is safe to be called from any thread.
   void ResetForTesting();
 
-  // For unit tests.
-  static std::vector<std::string> CanonicalizeAllowlistForTesting(
-      const std::vector<std::string>& allowlist,
-      std::vector<std::string>* rejected_patterns);
-
  private:
   friend class base::NoDestructor<SecureOriginAllowlist>;
   SecureOriginAllowlist();

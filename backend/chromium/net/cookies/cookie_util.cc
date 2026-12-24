@@ -1102,32 +1102,6 @@ ComputeFirstPartySetMetadataMaybeAsync(
                    FirstPartySetsCacheFilter::MatchInfo());
 }
 
-CookieOptions::SameSiteCookieContext::ContextMetadata::HttpMethod
-HttpMethodStringToEnum(std::string_view in) {
-  using HttpMethod =
-      CookieOptions::SameSiteCookieContext::ContextMetadata::HttpMethod;
-  if (in == "GET")
-    return HttpMethod::kGet;
-  if (in == "HEAD")
-    return HttpMethod::kHead;
-  if (in == "POST")
-    return HttpMethod::kPost;
-  if (in == "PUT")
-    return HttpMethod::KPut;
-  if (in == "DELETE")
-    return HttpMethod::kDelete;
-  if (in == "CONNECT")
-    return HttpMethod::kConnect;
-  if (in == "OPTIONS")
-    return HttpMethod::kOptions;
-  if (in == "TRACE")
-    return HttpMethod::kTrace;
-  if (in == "PATCH")
-    return HttpMethod::kPatch;
-
-  return HttpMethod::kUnknown;
-}
-
 bool IsCookieAccessResultInclude(CookieAccessResult cookie_access_result) {
   return cookie_access_result.status.IsInclude();
 }
@@ -1140,21 +1114,6 @@ CookieList StripAccessResults(
     cookies.push_back(cookie_with_access_result.cookie);
   }
   return cookies;
-}
-
-NET_EXPORT void RecordCookiePortOmniboxHistograms(const GURL& url) {
-  int port = url.EffectiveIntPort();
-
-  if (port == url::PORT_UNSPECIFIED)
-    return;
-
-  if (IsLocalhost(url)) {
-    UMA_HISTOGRAM_ENUMERATION("Cookie.Port.OmniboxURLNavigation.Localhost",
-                              ReducePortRangeForCookieHistogram(port));
-  } else {
-    UMA_HISTOGRAM_ENUMERATION("Cookie.Port.OmniboxURLNavigation.RemoteHost",
-                              ReducePortRangeForCookieHistogram(port));
-  }
 }
 
 NET_EXPORT void DCheckIncludedAndExcludedCookieLists(

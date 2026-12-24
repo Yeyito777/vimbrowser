@@ -81,31 +81,6 @@ void BackoffEntry::SetCustomReleaseTime(const base::TimeTicks& release_time) {
   exponential_backoff_release_time_ = release_time;
 }
 
-bool BackoffEntry::CanDiscard() const {
-  if (policy_->entry_lifetime_ms == -1)
-    return false;
-
-  base::TimeTicks now = GetTimeTicksNow();
-
-  int64_t unused_since_ms =
-      (now - exponential_backoff_release_time_).InMilliseconds();
-
-  // Release time is further than now, we are managing it.
-  if (unused_since_ms < 0)
-    return false;
-
-  if (failure_count_ > 0) {
-    // Need to keep track of failures until maximum back-off period
-    // has passed (since further failures can add to back-off).
-    return unused_since_ms >= std::max(policy_->maximum_backoff_ms,
-                                       policy_->entry_lifetime_ms);
-  }
-
-  // Otherwise, consider the entry is outdated if it hasn't been used for the
-  // specified lifetime period.
-  return unused_since_ms >= policy_->entry_lifetime_ms;
-}
-
 void BackoffEntry::Reset() {
   failure_count_ = 0;
   // For legacy reasons, we reset exponential_backoff_release_time_ to the

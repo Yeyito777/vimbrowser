@@ -15,11 +15,6 @@ CookieStore::CookieStore() = default;
 
 CookieStore::~CookieStore() = default;
 
-void CookieStore::DeleteAllAsync(DeleteCallback callback) {
-  DeleteAllCreatedInTimeRangeAsync(CookieDeletionInfo::TimeRange(),
-                                   std::move(callback));
-}
-
 void CookieStore::SetCookieAccessDelegate(
     std::unique_ptr<CookieAccessDelegate> delegate) {
   cookie_access_delegate_ = std::move(delegate);

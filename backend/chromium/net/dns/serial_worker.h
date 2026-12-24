@@ -78,10 +78,6 @@ class NET_EXPORT_PRIVATE SerialWorker {
 
   bool IsCancelled() const { return state_ == State::kCancelled; }
 
-  // Allows tests to inspect the current backoff/retry state.
-  const BackoffEntry& GetBackoffEntryForTesting() const;
-  const base::OneShotTimer& GetRetryTimerForTesting() const;
-
  protected:
   // protected to allow sub-classing, but prevent deleting
   virtual ~SerialWorker();
@@ -92,9 +88,6 @@ class NET_EXPORT_PRIVATE SerialWorker {
   // Executed on origin thread after `WorkItem` completes.
   // Must return true on success.
   virtual bool OnWorkFinished(std::unique_ptr<WorkItem> work_item) = 0;
-
-  // Returns the failure count for this job.
-  int GetFailureCount() const;
 
   base::WeakPtr<SerialWorker> AsWeakPtr();
 

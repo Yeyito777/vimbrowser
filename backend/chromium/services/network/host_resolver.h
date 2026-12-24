@@ -64,12 +64,9 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) HostResolver
       mojom::ResolveHostParametersPtr optional_parameters,
       mojo::PendingRemote<mojom::ResolveHostClient> response_client) override;
 
-  size_t GetNumOutstandingRequestsForTesting() const;
-
   // Sets a global callback when a ResolveHost call arrives.
   using ResolveHostCallback =
       base::RepeatingCallback<void(const std::string& host)>;
-  static void SetResolveHostCallbackForTesting(ResolveHostCallback callback);
 
  private:
   void AsyncSetUp();

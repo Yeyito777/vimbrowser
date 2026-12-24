@@ -126,10 +126,6 @@ class NET_EXPORT TCPSocketPosix {
   bool SetNoDelay(bool no_delay);
   int SetIPv6Only(bool ipv6_only);
 
-  // Gets the estimated RTT. Returns false if the RTT is
-  // unavailable. May also return false when estimated RTT is 0.
-  [[nodiscard]] bool GetEstimatedRoundTripTime(base::TimeDelta* out_rtt) const;
-
   // Closes the socket.
   void Close();
 
@@ -154,11 +150,6 @@ class NET_EXPORT TCPSocketPosix {
   void EndLoggingMultipleConnectAttempts(int net_error);
 
   const NetLogWithSource& net_log() const { return net_log_; }
-
-  // Return the underlying SocketDescriptor and clean up this object, which may
-  // no longer be used. This method should be used only for testing. No read,
-  // write, or accept operations should be pending.
-  SocketDescriptor ReleaseSocketDescriptorForTesting();
 
   // Exposes the underlying socket descriptor for testing its state. Does not
   // release ownership of the descriptor.

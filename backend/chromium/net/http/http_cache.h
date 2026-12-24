@@ -267,14 +267,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
 
   base::WeakPtr<HttpCache> GetWeakPtr() { return weak_factory_.GetWeakPtr(); }
 
-  // Resets the network layer to allow for tests that probe
-  // network changes (e.g. host unreachable).  The old network layer is
-  // returned to allow for filter patterns that only intercept
-  // some creation requests.  Note ownership exchange.
-  std::unique_ptr<HttpTransactionFactory>
-  SetHttpNetworkTransactionFactoryForTesting(
-      std::unique_ptr<HttpTransactionFactory> new_network_layer);
-
   // Get the URL from the entry's cache key.
   static std::string GetResourceURLFromHttpCacheKey(const std::string& key);
 

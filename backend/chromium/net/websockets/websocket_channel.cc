@@ -389,31 +389,6 @@ ChannelState WebSocketChannel::StartClosingHandshake(
   return CHANNEL_ALIVE;
 }
 
-void WebSocketChannel::SendAddChannelRequestForTesting(
-    const GURL& socket_url,
-    const std::vector<std::string>& requested_subprotocols,
-    const url::Origin& origin,
-    StorageAccessApiStatus storage_access_api_status,
-    const IsolationInfo& isolation_info,
-    const HttpRequestHeaders& additional_headers,
-    NetworkTrafficAnnotationTag traffic_annotation,
-    WebSocketStreamRequestCreationCallback callback) {
-  SendAddChannelRequestWithSuppliedCallback(
-      socket_url, requested_subprotocols, origin, storage_access_api_status,
-      isolation_info, additional_headers, traffic_annotation,
-      std::move(callback));
-}
-
-void WebSocketChannel::SetClosingHandshakeTimeoutForTesting(
-    base::TimeDelta delay) {
-  closing_handshake_timeout_ = delay;
-}
-
-void WebSocketChannel::SetUnderlyingConnectionCloseTimeoutForTesting(
-    base::TimeDelta delay) {
-  underlying_connection_close_timeout_ = delay;
-}
-
 void WebSocketChannel::SendAddChannelRequestWithSuppliedCallback(
     const GURL& socket_url,
     const std::vector<std::string>& requested_subprotocols,

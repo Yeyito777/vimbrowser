@@ -393,13 +393,6 @@ bool SecureOriginAllowlist::IsOriginAllowlisted(const url::Origin& origin) {
          IsAllowlisted(auxiliary_allowlist_, origin);
 }
 
-// static
-std::vector<std::string> SecureOriginAllowlist::CanonicalizeAllowlistForTesting(
-    const std::vector<std::string>& allowlist,
-    std::vector<std::string>* rejected_patterns) {
-  return CanonicalizeAllowlist(allowlist, rejected_patterns);
-}
-
 SecureOriginAllowlist::SecureOriginAllowlist() = default;
 
 void SecureOriginAllowlist::ParseCmdlineIfNeeded() {

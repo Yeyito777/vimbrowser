@@ -119,9 +119,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieManager
       const network::mojom::CookieManagerParams& params,
       CookieSettings* out);
 
-  // Causes the next call to GetCookieList to crash the process.
-  static void CrashOnGetCookieList();
-
  private:
   // This is called right before settings are about to change. This is used to
   // give a chance to adjust expectations for observers that rely on the

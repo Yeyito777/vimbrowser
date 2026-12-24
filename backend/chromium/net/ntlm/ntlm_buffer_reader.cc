@@ -210,10 +210,6 @@ bool NtlmBufferReader::ReadMessageType(MessageType* message_type) {
   return true;
 }
 
-bool NtlmBufferReader::SkipSecurityBuffer() {
-  return SkipBytes(kSecurityBufferLen);
-}
-
 bool NtlmBufferReader::SkipSecurityBufferWithValidation() {
   SecurityBuffer sec_buf;
   return ReadSecurityBuffer(&sec_buf) && CanReadFrom(sec_buf);
@@ -247,27 +243,6 @@ bool NtlmBufferReader::MatchMessageType(MessageType message_type) {
 
 bool NtlmBufferReader::MatchMessageHeader(MessageType message_type) {
   return MatchSignature() && MatchMessageType(message_type);
-}
-
-bool NtlmBufferReader::MatchZeros(size_t count) {
-  if (!CanRead(count))
-    return false;
-
-  auto to_check = GetSubspanAtCursor(count);
-  for (size_t i = 0; i < count; i++) {
-    if (to_check[i] != 0) {
-      return false;
-    }
-  }
-
-  AdvanceCursor(count);
-  return true;
-}
-
-bool NtlmBufferReader::MatchEmptySecurityBuffer() {
-  SecurityBuffer sec_buf;
-  return ReadSecurityBuffer(&sec_buf) && (sec_buf.offset <= GetLength()) &&
-         (sec_buf.length == 0);
 }
 
 template <typename T>

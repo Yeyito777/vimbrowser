@@ -119,15 +119,4 @@ std::string GetDohProviderIdForHistogramFromNameserver(
   return entries.empty() ? "Other" : std::string(entries[0]->provider);
 }
 
-std::string SecureDnsModeToString(const SecureDnsMode secure_dns_mode) {
-  switch (secure_dns_mode) {
-    case SecureDnsMode::kOff:
-      return "Off";
-    case SecureDnsMode::kAutomatic:
-      return "Automatic";
-    case SecureDnsMode::kSecure:
-      return "Secure";
-  }
-}
-
 }  // namespace net

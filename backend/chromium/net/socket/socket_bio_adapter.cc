@@ -91,17 +91,6 @@ bool SocketBIOAdapter::HasPendingReadData() {
   return read_result_ > 0;
 }
 
-size_t SocketBIOAdapter::GetAllocationSize() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  size_t buffer_size = 0;
-  if (read_buffer_)
-    buffer_size += read_buffer_capacity_;
-
-  if (write_buffer_)
-    buffer_size += write_buffer_capacity_;
-  return buffer_size;
-}
-
 int SocketBIOAdapter::BIORead(base::span<uint8_t> out) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (out.empty()) {

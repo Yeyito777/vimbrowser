@@ -147,18 +147,6 @@ mojom::IPAddressSpace COMPONENT_EXPORT(NETWORK_CPP) CalculateClientAddressSpace(
     const GURL& url,
     std::optional<CalculateClientAddressSpaceParams> params);
 
-// Given a response URL and the IP endpoint the requested resource was fetched
-// from, this function calculates the IPAddressSpace of the requested resource.
-//
-// As opposed to CalculateClientAddressSpace(), this function is used to
-// determine the address space of the *target* of a fetch, for comparison with
-// that of the client of the fetch.
-//
-// See: https://wicg.github.io/cors-rfc1918/#integration-fetch
-mojom::IPAddressSpace COMPONENT_EXPORT(NETWORK_CPP)
-    CalculateResourceAddressSpace(const GURL& url,
-                                  const net::IPEndPoint& endpoint);
-
 // Return the IP address of the host if the host is a private IP address
 // literal, otherwise returns std::nullopt.
 //

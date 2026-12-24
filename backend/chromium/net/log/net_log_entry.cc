@@ -58,8 +58,4 @@ NetLogEntry NetLogEntry::Clone() const {
   return NetLogEntry(type, source, phase, time, params.Clone());
 }
 
-bool NetLogEntry::HasParams() const {
-  return !params.empty();
-}
-
 }  // namespace net

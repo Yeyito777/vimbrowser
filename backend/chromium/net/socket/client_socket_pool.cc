@@ -70,12 +70,6 @@ ClientSocketPool::SocketParams::SocketParams(
 
 ClientSocketPool::SocketParams::~SocketParams() = default;
 
-scoped_refptr<ClientSocketPool::SocketParams>
-ClientSocketPool::SocketParams::CreateForHttpForTesting() {
-  return base::MakeRefCounted<SocketParams>(
-      /*allowed_bad_certs=*/std::vector<SSLConfig::CertAndStatus>());
-}
-
 // static
 std::string_view ClientSocketPool::GroupId::GetPrivacyModeGroupIdPrefix(
     PrivacyMode privacy_mode) {
@@ -155,12 +149,6 @@ ClientSocketPool::~ClientSocketPool() = default;
 // static
 base::TimeDelta ClientSocketPool::used_idle_socket_timeout() {
   return base::Seconds(g_used_idle_socket_timeout_s);
-}
-
-// static
-void ClientSocketPool::set_used_idle_socket_timeout(base::TimeDelta timeout) {
-  DCHECK_GT(timeout.InSeconds(), 0);
-  g_used_idle_socket_timeout_s = timeout.InSeconds();
 }
 
 ClientSocketPool::ClientSocketPool(

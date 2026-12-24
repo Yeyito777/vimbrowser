@@ -18,15 +18,4 @@ void HttpRawRequestHeaders::Add(std::string_view key, std::string_view value) {
   headers_.emplace_back(std::string(key), std::string(value));
 }
 
-bool HttpRawRequestHeaders::FindHeaderForTest(std::string_view key,
-                                              std::string* value) const {
-  for (const auto& entry : headers_) {
-    if (entry.first == key) {
-      *value = entry.second;
-      return true;
-    }
-  }
-  return false;
-}
-
 }  // namespace net

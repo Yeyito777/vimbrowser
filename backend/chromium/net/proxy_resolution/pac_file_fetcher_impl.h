@@ -54,10 +54,6 @@ class NET_EXPORT PacFileFetcherImpl : public PacFileFetcher,
 
   ~PacFileFetcherImpl() override;
 
-  // Used by unit-tests to modify the default limits.
-  base::TimeDelta SetTimeoutConstraint(base::TimeDelta timeout);
-  size_t SetSizeConstraint(size_t size_bytes);
-
   void OnResponseCompleted(URLRequest* request, int net_error);
 
   // PacFileFetcher methods:

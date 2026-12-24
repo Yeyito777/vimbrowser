@@ -238,12 +238,6 @@ void AddressTrackerLinux::Init() {
   DumpInitialAddressesAndWatch();
 }
 
-bool AddressTrackerLinux::DidTrackingInitSucceedForTesting() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(tracking_);
-  return watcher_ != nullptr;
-}
-
 void AddressTrackerLinux::AbortAndForceOnline() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   watcher_.reset();
@@ -695,11 +689,6 @@ void AddressTrackerLinux::RunDiffCallback() {
   diff_callback_.Run(address_map_diff_.value(), online_links_diff_.value());
   address_map_diff_->clear();
   online_links_diff_->clear();
-}
-
-int AddressTrackerLinux::GetThreadsWaitingForConnectionTypeInitForTesting() {
-  AddressTrackerAutoLock lock(*this, connection_type_lock_);
-  return threads_waiting_for_connection_type_initialization_;
 }
 
 AddressTrackerLinux::AddressTrackerAutoLock::AddressTrackerAutoLock(

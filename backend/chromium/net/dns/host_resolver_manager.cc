@@ -585,12 +585,6 @@ void HostResolverManager::SetIPv6ReachabilityOverride(
   ipv6_reachability_override_ = reachability_override;
 }
 
-void HostResolverManager::SetMaxQueuedJobsForTesting(size_t value) {
-  DCHECK_EQ(0u, dispatcher_->num_queued_jobs());
-  DCHECK_GE(value, 0u);
-  max_queued_jobs_ = value;
-}
-
 void HostResolverManager::SetHaveOnlyLoopbackAddresses(bool result) {
   if (result) {
     additional_resolver_flags_ |= HOST_RESOLVER_LOOPBACK_ONLY;
@@ -605,11 +599,6 @@ void HostResolverManager::SetMdnsSocketFactoryForTesting(
   mdns_socket_factory_ = std::move(socket_factory);
 }
 
-void HostResolverManager::SetMdnsClientForTesting(
-    std::unique_ptr<MDnsClient> client) {
-  mdns_client_ = std::move(client);
-}
-
 void HostResolverManager::SetDnsClientForTesting(
     std::unique_ptr<DnsClient> dns_client) {
   DCHECK(dns_client);
@@ -621,11 +610,6 @@ void HostResolverManager::SetDnsClientForTesting(
   dns_client_ = std::move(dns_client);
   // Inform `registered_contexts_` of the new `DnsClient`.
   InvalidateCaches();
-}
-
-void HostResolverManager::SetLastIPv6ProbeResultForTesting(
-    bool last_ipv6_probe_result) {
-  SetLastIPv6ProbeResult(last_ipv6_probe_result);
 }
 
 // static

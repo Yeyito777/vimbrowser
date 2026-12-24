@@ -24,11 +24,6 @@ P2PMessageThrottler::P2PMessageThrottler()
 
 P2PMessageThrottler::~P2PMessageThrottler() {}
 
-void P2PMessageThrottler::SetSendIceBandwidth(int bandwidth_kbps) {
-  rate_limiter_ =
-      std::make_unique<webrtc::DataRateLimiter>(bandwidth_kbps, 1.0);
-}
-
 bool P2PMessageThrottler::DropNextPacket(size_t packet_len) {
   double now =
       webrtc::TimeNanos() / static_cast<double>(webrtc::kNumNanosecsPerSec);

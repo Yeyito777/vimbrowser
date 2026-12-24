@@ -120,13 +120,6 @@ bool P2PSocket::IsRequestOrResponse(StunMessageType type) {
 }
 
 // static
-void P2PSocket::ReportSocketError(int result, const char* histogram_name) {
-  SocketErrorCode error_code = MapNetErrorToSocketErrorCode(result);
-  UMA_HISTOGRAM_ENUMERATION(histogram_name, static_cast<int>(error_code),
-                            static_cast<int>(SocketErrorCode::ERR_OTHER) + 1);
-}
-
-// static
 std::unique_ptr<P2PSocket> P2PSocket::Create(
     Delegate* delegate,
     mojo::PendingRemote<mojom::P2PSocketClient> client,
@@ -158,15 +151,6 @@ std::unique_ptr<P2PSocket> P2PSocket::Create(
   }
 
   NOTREACHED();
-}
-
-mojo::PendingRemote<mojom::P2PSocketClient>
-P2PSocket::ReleaseClientForTesting() {
-  return client_.Unbind();
-}
-
-mojo::PendingReceiver<mojom::P2PSocket> P2PSocket::ReleaseReceiverForTesting() {
-  return receiver_.Unbind();
 }
 
 void P2PSocket::OnError() {

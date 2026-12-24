@@ -277,20 +277,6 @@ AlternativeServiceInfoVector HttpServerProperties::GetAlternativeServiceInfos(
                                             network_anonymization_key);
 }
 
-void HttpServerProperties::SetHttp2AlternativeService(
-    const url::SchemeHostPort& origin,
-    const NetworkAnonymizationKey& network_anonymization_key,
-    const AlternativeService& alternative_service,
-    base::Time expiration) {
-  DCHECK_EQ(alternative_service.protocol, NextProto::kProtoHTTP2);
-
-  SetAlternativeServices(
-      origin, network_anonymization_key,
-      AlternativeServiceInfoVector(
-          /*size=*/1, AlternativeServiceInfo::CreateHttp2AlternativeServiceInfo(
-                          alternative_service, expiration)));
-}
-
 void HttpServerProperties::SetAlternativeServices(
     const url::SchemeHostPort& origin,
     const NetworkAnonymizationKey& network_anonymization_key,
@@ -503,10 +489,6 @@ void HttpServerProperties::OnExpireBrokenAlternativeService(
     }
     ++map_it;
   }
-}
-
-base::TimeDelta HttpServerProperties::GetUpdatePrefsDelayForTesting() {
-  return kUpdatePrefsDelay;
 }
 
 bool HttpServerProperties::RequiresHTTP11Internal(

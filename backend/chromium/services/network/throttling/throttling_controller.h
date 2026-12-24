@@ -111,9 +111,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ThrottlingController {
                 const base::UnguessableToken& throttling_profile_id);
   void Unregister(uint32_t net_log_source_id);
 
-  std::optional<base::UnguessableToken> GetProfileID(
-      uint32_t net_log_source_id);
-
   void SetNetworkConditions(
       const base::UnguessableToken& throttling_profile_id,
       std::vector<MatchedNetworkConditions> matched_conditions);

@@ -68,9 +68,6 @@ class NET_EXPORT ReportingContext {
   void NotifyEndpointsUpdatedForOrigin(
       const std::vector<ReportingEndpoint>& endpoints);
 
-  // Returns whether the data in the cache is persisted across restarts in the
-  // PersistentReportingStore.
-  bool IsReportDataPersisted() const;
   bool IsClientDataPersisted() const;
 
   void OnShutdown();

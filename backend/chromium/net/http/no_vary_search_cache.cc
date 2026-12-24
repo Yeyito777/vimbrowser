@@ -286,10 +286,6 @@ bool NoVarySearchCache::EraseHandle::EqualsForTesting(
   return query_.get() == rhs.query_.get();
 }
 
-bool NoVarySearchCache::EraseHandle::IsGoneForTesting() const {
-  return !query_;
-}
-
 NoVarySearchCache::Journal::~Journal() = default;
 
 NoVarySearchCache::Queries::Queries() = default;
@@ -546,10 +542,6 @@ void NoVarySearchCache::SetMaxSize(size_t max_size) {
   while (size_ > max_size_) {
     EraseQuery(lru_.tail()->value());
   }
-}
-
-bool NoVarySearchCache::IsTopLevelMapEmptyForTesting() const {
-  return partitions_.empty();
 }
 
 void NoVarySearchCache::EvictIfOverfull() {

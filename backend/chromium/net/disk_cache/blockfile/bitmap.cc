@@ -106,16 +106,6 @@ void Bitmap::Toggle(int index) {
   map_[j] ^= (1 << i);
 }
 
-void Bitmap::SetMapElement(int array_index, uint32_t value) {
-  DCHECK_GE(array_index, 0);
-  map_[array_index] = value;
-}
-
-uint32_t Bitmap::GetMapElement(int array_index) const {
-  DCHECK_GE(array_index, 0);
-  return map_[array_index];
-}
-
 void Bitmap::SetMap(base::span<const uint32_t> map) {
   map_.copy_prefix_from(map);
 }
@@ -143,61 +133,6 @@ void Bitmap::SetRange(int begin, int end, bool value) {
                                  base::checked_cast<size_t>(
                                      (end / kIntBits) - (begin / kIntBits))),
                     (value ? 0xFFFFFFFFu : 0x00u));
-}
-
-// Return true if any bit between begin inclusive and end exclusive
-// is set.  0 <= begin <= end <= bits() is required.
-bool Bitmap::TestRange(int begin, int end, bool value) const {
-  DCHECK_LT(begin, num_bits_);
-  DCHECK_LE(end, num_bits_);
-  DCHECK_LE(begin, end);
-  DCHECK_GE(begin, 0);
-  DCHECK_GE(end, 0);
-
-  // Return false immediately if the range is empty.
-  if (begin == end) {
-    return false;
-  }
-
-  // Calculate the indices of the words containing the first and last bits,
-  // along with the positions of the bits within those words.
-  int word = begin / kIntBits;
-  int offset = begin & (kIntBits - 1);
-  int last_word = (end - 1) / kIntBits;
-  int last_offset = (end - 1) & (kIntBits - 1);
-
-  // If we are looking for zeros, negate the data from the map.
-  uint32_t this_word = map_[word];
-  if (!value)
-    this_word = ~this_word;
-
-  // If the range spans multiple words, discard the extraneous bits of the
-  // first word by shifting to the right, and then test the remaining bits.
-  if (word < last_word) {
-    if (this_word >> offset)
-      return true;
-    offset = 0;
-
-    word++;
-    // Test each of the "middle" words that lies completely within the range.
-    while (word < last_word) {
-      this_word = map_[word++];
-      if (!value)
-        this_word = ~this_word;
-      if (this_word)
-        return true;
-    }
-  }
-
-  // Test the portion of the last word that lies within the range. (This logic
-  // also handles the case where the entire range lies within a single word.)
-  const uint32_t mask = ((2 << (last_offset - offset)) - 1) << offset;
-
-  this_word = map_[last_word];
-  if (!value)
-    this_word = ~this_word;
-
-  return (this_word & mask) != 0;
 }
 
 bool Bitmap::FindNextBit(int* index, int limit, bool value) const {

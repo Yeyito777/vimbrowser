@@ -146,15 +146,6 @@ class NET_EXPORT_PRIVATE WebSocketBasicStream final : public WebSocketStream {
   ////////////////////////////////////////////////////////////////////////////
   // Methods for testing only.
 
-  static std::unique_ptr<WebSocketBasicStream>
-  CreateWebSocketBasicStreamForTesting(
-      std::unique_ptr<ClientSocketHandle> connection,
-      const scoped_refptr<GrowableIOBuffer>& http_read_buffer,
-      const std::string& sub_protocol,
-      const std::string& extensions,
-      const NetLogWithSource& net_log,
-      WebSocketMaskingKeyGeneratorFunction key_generator_function);
-
  private:
   // Reads until socket read returns asynchronously or returns error.
   // If returns ERR_IO_PENDING, then |read_callback_| will be called with result

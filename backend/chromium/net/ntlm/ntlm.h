@@ -46,31 +46,6 @@ NET_EXPORT_PRIVATE void GenerateResponseDesl(
     base::span<const uint8_t, kChallengeLen> challenge,
     base::span<uint8_t, kResponseLenV1> response);
 
-// Generates the NTLM Response field for NTLMv1 without extended session
-// security. Defined by ComputeResponse() in [MS-NLMP] Section 3.3.1 for the
-// case where NTLMSSP_NEGOTIATE_EXTENDED_SESSIONSECURITY is not set.
-NET_EXPORT_PRIVATE void GenerateNtlmResponseV1(
-    const std::u16string& password,
-    base::span<const uint8_t, kChallengeLen> server_challenge,
-    base::span<uint8_t, kResponseLenV1> ntlm_response);
-
-// Generates both the LM Response and NTLM Response fields for NTLMv1 based
-// on the users password and the servers challenge. Both the LM and NTLM
-// Response are the result of |GenerateNtlmResponseV1|.
-//
-// NOTE: This should not be used. The default flags always include session
-// security. Session security can however be disabled in NTLMv1 by omitting
-// NTLMSSP_NEGOTIATE_EXTENDED_SESSIONSECURITY from the flag set used to
-// initialize |NtlmClient|.
-//
-// The default flags include this flag and the client will not be
-// downgraded by the server.
-NET_EXPORT_PRIVATE void GenerateResponsesV1(
-    const std::u16string& password,
-    base::span<const uint8_t, kChallengeLen> server_challenge,
-    base::span<uint8_t, kResponseLenV1> lm_response,
-    base::span<uint8_t, kResponseLenV1> ntlm_response);
-
 // The LM Response in V1 with extended session security is 8 bytes of the
 // |client_challenge| then 16 bytes of zero. This is the value
 // LmChallengeResponse in ComputeResponse() when

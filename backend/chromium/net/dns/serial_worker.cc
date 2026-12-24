@@ -153,21 +153,6 @@ void SerialWorker::RerunWork(std::unique_ptr<WorkItem> work_item) {
       base::BindOnce(&SerialWorker::OnDoWorkFinished, AsWeakPtr()));
 }
 
-const BackoffEntry& SerialWorker::GetBackoffEntryForTesting() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return backoff_entry_;
-}
-
-const base::OneShotTimer& SerialWorker::GetRetryTimerForTesting() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return retry_timer_;
-}
-
-int SerialWorker::GetFailureCount() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return backoff_entry_.failure_count();
-}
-
 base::WeakPtr<SerialWorker> SerialWorker::AsWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }

@@ -141,9 +141,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ResourceScheduler final {
   // Returns true if the timer that dispatches long queued requests is running.
   bool IsLongQueuedRequestsDispatchTimerRunning() const;
 
-  // Dispatch requests that have been queued for too long to network.
-  void DispatchLongQueuedRequestsForTesting();
-
  private:
   class Client;
   class RequestQueue;

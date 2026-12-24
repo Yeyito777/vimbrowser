@@ -82,10 +82,6 @@ class NET_EXPORT_PRIVATE QuicChromiumPacketWriter
   // false.
   void set_force_write_blocked(bool force_write_blocked);
 
-  // Writes |packet| to the socket and handles write result if the write
-  // completes synchronously.
-  void WritePacketToSocket(scoped_refptr<ReusableIOBuffer> packet);
-
   // quic::QuicPacketWriter
   quic::WriteResult WritePacket(
       const char* buffer,

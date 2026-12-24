@@ -130,28 +130,6 @@ class NET_EXPORT WebSocketChannel {
   [[nodiscard]] ChannelState StartClosingHandshake(uint16_t code,
                                                    const std::string& reason);
 
-  // Starts the connection process, using a specified creator callback rather
-  // than the default. This is exposed for testing.
-  void SendAddChannelRequestForTesting(
-      const GURL& socket_url,
-      const std::vector<std::string>& requested_protocols,
-      const url::Origin& origin,
-      StorageAccessApiStatus storage_access_api_status,
-      const IsolationInfo& isolation_info,
-      const HttpRequestHeaders& additional_headers,
-      NetworkTrafficAnnotationTag traffic_annotation,
-      WebSocketStreamRequestCreationCallback callback);
-
-  // The default timout for the closing handshake is a sensible value (see
-  // kClosingHandshakeTimeoutSeconds in websocket_channel.cc). However, we can
-  // set it to a very small value for testing purposes.
-  void SetClosingHandshakeTimeoutForTesting(base::TimeDelta delay);
-
-  // The default timout for the underlying connection close is a sensible value
-  // (see kUnderlyingConnectionCloseTimeoutSeconds in websocket_channel.cc).
-  // However, we can set it to a very small value for testing purposes.
-  void SetUnderlyingConnectionCloseTimeoutForTesting(base::TimeDelta delay);
-
   // Called when the stream starts the WebSocket Opening Handshake.
   // This method is public for testing.
   void OnStartOpeningHandshake(

@@ -83,13 +83,6 @@ bool WebSocketEndpointLockManager::IsEmpty() const {
   return lock_info_map_.empty();
 }
 
-base::TimeDelta WebSocketEndpointLockManager::SetUnlockDelayForTesting(
-    base::TimeDelta new_delay) {
-  base::TimeDelta old_delay = unlock_delay_;
-  unlock_delay_ = new_delay;
-  return old_delay;
-}
-
 WebSocketEndpointLockManager::LockInfo::LockInfo() = default;
 WebSocketEndpointLockManager::LockInfo::~LockInfo() {
   DCHECK(!endpoint_lock);

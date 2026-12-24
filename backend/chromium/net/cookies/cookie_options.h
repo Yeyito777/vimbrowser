@@ -189,11 +189,6 @@ class NET_EXPORT CookieOptions {
     }
     ContextMetadata& schemeful_metadata() { return schemeful_metadata_; }
 
-    // Sets context types. Does not check for consistency between context and
-    // schemeful context. Does not touch the metadata.
-    void SetContextTypesForTesting(ContextType context_type,
-                                   ContextType schemeful_context_type);
-
     // Returns whether the context types and all fields of the metadata structs
     // are the same.
     bool CompleteEquivalenceForTesting(

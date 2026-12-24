@@ -995,13 +995,6 @@ bool TransportClientSocketPool::connect_backup_jobs_enabled() {
   return g_connect_backup_jobs_enabled;
 }
 
-// static
-bool TransportClientSocketPool::set_connect_backup_jobs_enabled(bool enabled) {
-  bool old_value = g_connect_backup_jobs_enabled;
-  g_connect_backup_jobs_enabled = enabled;
-  return old_value;
-}
-
 void TransportClientSocketPool::IncrementIdleCount() {
   ++idle_socket_count_;
 }

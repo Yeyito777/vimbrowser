@@ -181,11 +181,6 @@ class NET_EXPORT_PRIVATE SimpleIndex final {
                                const EntryMetadata& entry_metadata,
                                EntrySet* entry_set);
 
-  // For use in tests only. Updates cache_size_, but will not start evictions
-  // or adjust index writing time. Requires entry to not already be in the set.
-  void InsertEntryForTesting(uint64_t entry_hash,
-                             const EntryMetadata& entry_metadata);
-
   // Executes the |callback| when the index is ready. Allows multiple callbacks.
   // Never synchronous.
   void ExecuteWhenReady(net::CompletionOnceCallback callback);

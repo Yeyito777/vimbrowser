@@ -145,8 +145,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) SharedDictionaryManager
   friend class cors::CorsURLLoaderSharedDictionaryTest;
   class PreloadedDictionaries;
 
-  size_t GetStorageCountForTesting();
-
   void OnMemoryPressure(base::MemoryPressureLevel level) override;
 
   void DeletePreloadedDictionaries(

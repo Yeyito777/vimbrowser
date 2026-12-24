@@ -20,10 +20,6 @@ void NetLogSocketError(const NetLogWithSource& net_log,
                        int net_error,
                        int os_error);
 
-// Creates a NetLog parameters for a HostPortPair.
-base::DictValue CreateNetLogHostPortPairParams(
-    const HostPortPair* host_and_port);
-
 // Creates a NetLog parameters for an IPEndPoint.
 base::DictValue CreateNetLogIPEndPointParams(const IPEndPoint* address);
 

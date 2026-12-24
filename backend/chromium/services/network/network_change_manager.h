@@ -75,8 +75,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkChangeManager
       mojom::NetworkInterfaceChangeParamsPtr change_params) override;
 #endif
 
-  size_t GetNumClientsForTesting() const;
-
  private:
   // Handles connection errors on notification pipes.
   void NotificationPipeBroken(mojom::NetworkChangeManagerClient* client);

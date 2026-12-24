@@ -515,16 +515,6 @@ void CookieMonster::SetForceKeepSessionState() {
     store_->SetForceKeepSessionState();
 }
 
-void CookieMonster::SetAllCookiesAsync(const CookieList& list,
-                                       SetCookiesCallback callback) {
-  DoCookieCallback(base::BindOnce(
-      // base::Unretained is safe as DoCookieCallback stores
-      // the callback on |*this|, so the callback will not outlive
-      // the object.
-      &CookieMonster::SetAllCookies, base::Unretained(this), list,
-      std::move(callback)));
-}
-
 void CookieMonster::SetCanonicalCookieAsync(
     std::unique_ptr<CanonicalCookie> cookie,
     const GURL& source_url,
@@ -1904,48 +1894,6 @@ void CookieMonster::SetCanonicalCookie(
 
   // TODO(chlily): Log metrics.
   MaybeRunCookieCallback(std::move(callback), access_result);
-}
-
-void CookieMonster::SetAllCookies(CookieList list,
-                                  SetCookiesCallback callback) {
-  DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-
-  // Nuke the existing store.
-  while (!cookies_.empty()) {
-    // TODO(rdsmith): The CANONICAL is a lie.
-    InternalDeleteCookie(cookies_.begin(), true, DELETE_COOKIE_EXPLICIT);
-  }
-
-  // Set all passed in cookies.
-  for (const auto& cookie : list) {
-    const std::string key(GetKey(cookie.Domain()));
-    Time creation_time = cookie.CreationDate();
-    if (cookie.IsExpired(creation_time))
-      continue;
-
-    if (metrics_subsampler_.ShouldSample(kHistogramSampleProbability)) {
-      RecordPersistanceHistograms(cookie, creation_time);
-    }
-
-    CookieAccessResult access_result;
-    access_result.access_semantics = GetAccessSemanticsForCookie(cookie);
-
-    InternalInsertCookie(key, std::make_unique<CanonicalCookie>(cookie), true,
-                         access_result);
-
-    if (cookie.IsPartitioned()) {
-      GarbageCollectPartitionedCookies(creation_time,
-                                       cookie.PartitionKey().value(), key);
-    } else {
-      GarbageCollect(creation_time, key);
-    }
-  }
-
-  // TODO(rdsmith): If this function always returns the same value, it
-  // shouldn't have a return value.  But it should also be deleted (see
-  // https://codereview.chromium.org/2882063002/#msg64), which would
-  // solve the return value problem.
-  MaybeRunCookieCallback(std::move(callback), CookieAccessResult());
 }
 
 void CookieMonster::SetUnsafeCanonicalCookieForTest(

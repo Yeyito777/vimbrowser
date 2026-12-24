@@ -2069,11 +2069,6 @@ std::unique_ptr<SimpleURLLoader> SimpleURLLoader::Create(
       created_from);
 }
 
-void SimpleURLLoader::SetTimeoutTickClockForTest(
-    const base::TickClock* timeout_tick_clock) {
-  timeout_tick_clock_ = timeout_tick_clock;
-}
-
 SimpleURLLoader::~SimpleURLLoader() {}
 
 SimpleURLLoader::SimpleURLLoader() {}

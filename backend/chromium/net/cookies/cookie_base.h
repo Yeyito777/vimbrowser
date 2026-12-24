@@ -100,22 +100,6 @@ class NET_EXPORT CookieBase {
     return partition_key_;
   }
 
-  // Returns whether this cookie is Partitioned and its partition key matches a
-  // a same-site context by checking if the cookies domain site is the same as
-  // the partition key's site.
-  // This function should not be used for third-party cookie blocking
-  // enforcement-related decisions. That logic should rely on `IsPartitioned`.
-  // These functions are for recording metrics about partitioned cookie usage.
-  // Returns false if the cookie has no partition key.
-  bool IsFirstPartyPartitioned() const;
-
-  // Returns whether the cookie is partitioned in a third-party context.
-  // This function should not be used for third-party cookie blocking
-  // enforcement-related decisions. That logic should rely on `IsPartitioned`.
-  // These functions are for recording metrics about partitioned cookie usage.
-  // Returns false if the cookie has no partition key.
-  bool IsThirdPartyPartitioned() const;
-
   // Returns an enum indicating the scheme of the origin that
   // set this cookie. This is not part of the cookie spec but is being used to
   // collect metrics for a potential change to the cookie spec

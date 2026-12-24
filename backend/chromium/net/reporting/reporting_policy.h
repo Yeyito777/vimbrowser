@@ -18,11 +18,6 @@ struct NET_EXPORT ReportingPolicy {
   // Provides a reasonable default for use in a browser embedder.
   static std::unique_ptr<ReportingPolicy> Create();
 
-  // Lets you override the default policy returned by |Create|.  Use this in
-  // browser tests, where there isn't any other way to pass in a specific test
-  // policy to use.
-  static void UsePolicyForTesting(const ReportingPolicy& policy);
-
   ReportingPolicy();
   ReportingPolicy(const ReportingPolicy& other);
   ~ReportingPolicy();

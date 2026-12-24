@@ -140,10 +140,6 @@ class NET_EXPORT HttpRequestHeaders {
     SetHeader(key, std::string_view(value));
   }
 
-  // Does the same as above but without internal DCHECKs for validations.
-  void SetHeaderWithoutCheckForTesting(std::string_view key,
-                                       std::string_view value);
-
   // Sets the header value pair for |key| and |value|, if |key| does not exist.
   // If |key| already exists, the call is a no-op.
   // When comparing |key|, case is ignored.

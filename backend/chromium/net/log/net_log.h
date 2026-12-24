@@ -318,9 +318,6 @@ class NET_EXPORT NetLog {
   // values.
   static base::Value GetSourceTypesAsValue();
 
-  // Returns a C-String symbolic name for |event_phase|.
-  static const char* EventPhaseToString(NetLogEventPhase event_phase);
-
  private:
   // Helper for implementing AddEntry() that indirects parameter getting through
   // virtual dispatch.

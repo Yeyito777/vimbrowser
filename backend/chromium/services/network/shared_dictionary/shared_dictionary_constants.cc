@@ -27,11 +27,4 @@ size_t GetDictionarySizeLimit() {
   return g_dictionary_size_limit;
 }
 
-base::ScopedClosureRunner SetDictionarySizeLimitForTesting(  // IN-TEST
-    size_t dictionary_size_limit) {
-  g_dictionary_size_limit = dictionary_size_limit;
-  return base::ScopedClosureRunner(
-      base::BindOnce([]() { g_dictionary_size_limit = kDictionarySizeLimit; }));
-}
-
 }  // namespace network::shared_dictionary

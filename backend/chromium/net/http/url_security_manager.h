@@ -85,7 +85,6 @@ class URLSecurityManagerAllowlist : public URLSecurityManager {
       std::unique_ptr<HttpAuthFilter> allowlist_delegate) override;
 
  protected:
-  bool HasDefaultAllowlist() const;
 
  private:
   std::unique_ptr<const HttpAuthFilter> allowlist_default_;

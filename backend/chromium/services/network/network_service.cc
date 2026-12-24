@@ -367,25 +367,6 @@ NetworkService::~NetworkService() {
   net::SetSystemDnsResolverOverride(base::NullCallback());
 }
 
-void NetworkService::ReplaceSystemDnsConfigForTesting(
-    base::OnceClosure replace_cb) {
-  // Create a test `net::DnsConfigService` that will yield a dummy config once.
-  auto config_service = std::make_unique<net::TestDnsConfigService>();
-  config_service->SetConfigForRefresh(
-      net::DnsConfig({net::IPEndPoint(net::IPAddress::IPv4Localhost(), 1234)}));
-
-  // Replace the existing `net::DnsConfigService` and flush the lines once to
-  // replace the system DNS config, in case we already received it.
-  auto* notifier = net::NetworkChangeNotifier::GetSystemDnsConfigNotifier();
-  DCHECK(notifier);
-  notifier->SetDnsConfigServiceForTesting(  // IN-TEST
-      std::move(config_service), std::move(replace_cb));
-
-  // Force-disable the system resolver so that HostResolverManager will actually
-  // use the replacement config.
-  host_resolver_manager_->DisableSystemResolverForTesting();  // IN-TEST
-}
-
 void NetworkService::SetTestDohConfigForTesting(
     net::SecureDnsMode secure_dns_mode,
     const net::DnsOverHttpsConfig& doh_config) {
@@ -862,11 +843,6 @@ NetworkService::GetDefaultURLLoaderNetworkServiceObserver() {
     return default_url_loader_network_service_observer_.get();
   }
   return nullptr;
-}
-
-// static
-NetworkService* NetworkService::GetNetworkServiceForTesting() {
-  return g_network_service;
 }
 
 void NetworkService::SetTpcdMetadataGrants(

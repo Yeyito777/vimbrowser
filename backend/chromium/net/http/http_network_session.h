@@ -230,12 +230,6 @@ class NET_EXPORT HttpNetworkSession : public base::PowerSuspendObserver {
                        const ProxyInfo& proxy_info,
                        bool is_websocket);
 
-  // Ignores certificate errors on new connection attempts.
-  void IgnoreCertificateErrorsForTesting();
-
-  // Clear the SSL session cache.
-  void ClearSSLSessionCache();
-
   // Returns a CommonConnectJobParams that references the NetworkSession's
   // components. If |for_websockets| is true, the Params'
   // |websocket_endpoint_lock_manager| field will be populated. Otherwise, it

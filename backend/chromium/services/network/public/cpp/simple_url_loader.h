@@ -183,12 +183,6 @@ class COMPONENT_EXPORT(NETWORK_CPP) SimpleURLLoader {
       network::mojom::URLLoaderClientEndpointsPtr url_loader_client_endpoints,
       base::Location created_from = base::Location::Current());
 
-  // The TickClock to use to configure a timer that tracks if |timeout_duration|
-  // has been reached or not. This can be removed once https://crbug.com/905412
-  // is completed. When null, the timer falls back to base::TimeTicks::Now().
-  static void SetTimeoutTickClockForTest(
-      const base::TickClock* timeout_tick_clock);
-
   SimpleURLLoader(const SimpleURLLoader&) = delete;
   SimpleURLLoader& operator=(const SimpleURLLoader&) = delete;
 

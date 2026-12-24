@@ -175,10 +175,6 @@ void SharedDictionaryManager::OnMemoryPressure(
   HandleMemoryPressure(level);
 }
 
-size_t SharedDictionaryManager::GetStorageCountForTesting() {
-  return storages_.size();
-}
-
 net::SharedDictionaryGetter
 SharedDictionaryManager::MaybeCreateSharedDictionaryGetter(
     int request_load_flags,

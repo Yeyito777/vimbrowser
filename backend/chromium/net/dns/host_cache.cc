@@ -442,13 +442,6 @@ std::vector<ConnectionEndpointMetadata> HostCache::Entry::GetMetadatas() const {
   return metadatas;
 }
 
-std::optional<base::TimeDelta> HostCache::Entry::GetOptionalTtl() const {
-  if (has_ttl())
-    return ttl();
-  else
-    return std::nullopt;
-}
-
 // static
 HostCache::Entry HostCache::Entry::MergeEntries(Entry front, Entry back) {
   // Only expected to merge OK or ERR_NAME_NOT_RESOLVED results.
@@ -839,25 +832,6 @@ void HostCache::Set(const Key& key,
 
   if (delegate_ && result_changed)
     delegate_->ScheduleWrite();
-}
-
-const HostCache::Key* HostCache::GetMatchingKeyForTesting(
-    std::string_view hostname,
-    HostCache::Entry::Source* source_out,
-    HostCache::EntryStaleness* stale_out) const {
-  for (const EntryMap::value_type& entry : entries_) {
-    if (GetHostname(entry.first.host) == hostname) {
-      if (source_out != nullptr)
-        *source_out = entry.second.source();
-      if (stale_out != nullptr) {
-        entry.second.GetStaleness(tick_clock_->NowTicks(), network_changes_,
-                                  stale_out);
-      }
-      return &entry.first;
-    }
-  }
-
-  return nullptr;
 }
 
 void HostCache::AddEntry(const Key& key, Entry&& entry) {

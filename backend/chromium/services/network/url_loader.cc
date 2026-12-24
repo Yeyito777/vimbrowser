@@ -1796,10 +1796,6 @@ void URLLoader::OnSSLCertificateErrorResponse(const net::SSLInfo& ssl_info,
   url_request_->CancelWithSSLError(net_error, ssl_info);
 }
 
-bool URLLoader::HasDataPipe() const {
-  return pending_write_ || response_body_stream_.is_valid();
-}
-
 void URLLoader::ResumeStart() {
   url_request_->LogUnblocked();
   url_request_->Start();

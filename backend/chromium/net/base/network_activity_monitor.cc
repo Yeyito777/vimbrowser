@@ -27,8 +27,4 @@ uint64_t GetBytesReceived() {
   return g_bytes_received.load(std::memory_order_relaxed);
 }
 
-void ResetBytesReceivedForTesting() {
-  g_bytes_received = 0;
-}
-
 }  // namespace net::activity_monitor

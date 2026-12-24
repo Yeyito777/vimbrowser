@@ -41,12 +41,6 @@ class NET_EXPORT ProxyInfo {
   // that the direct connection is the result of configured proxy bypass rules.
   void UseDirectWithBypassedProxy();
 
-  // Uses a specific proxy server, of the form:
-  //   proxy-uri = [<scheme> "://"] <hostname> [":" <port>]
-  // This may optionally be a semi-colon delimited list of <proxy-uri>.
-  // It is OK to have LWS between entries.
-  void UseNamedProxy(const std::string& proxy_uri_list);
-
   // Sets the proxy list to a single entry, |proxy_chain|.
   void UseProxyChain(const ProxyChain& proxy_chain);
 
@@ -82,9 +76,6 @@ class NET_EXPORT ProxyInfo {
     }
     return proxy_chain().AnyProxy(p);
   }
-
-  // Returns true if any of the contained ProxyChains are multi-proxy.
-  bool ContainsMultiProxyChain() const;
 
   // Returns true if this proxy info has no proxies left to try.
   bool is_empty() const {
@@ -158,11 +149,6 @@ class NET_EXPORT ProxyInfo {
  private:
   // Reset proxy and config settings.
   void Reset();
-
-  // Verify that all proxies in the first chain have `SCHEME_HTTPS`. This is
-  // currently enforced by `ProxyChain::IsValid`, and assumed by various `is_..`
-  // methods in this class.
-  bool AllChainProxiesAreHttps() const;
 
   // The ordered list of proxy servers (including DIRECT attempts) remaining to
   // try. If proxy_list_ is empty, then there is nothing left to fall back to.

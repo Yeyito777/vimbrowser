@@ -73,13 +73,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) MyIpAddressImpl {
       mojo::PendingRemote<proxy_resolver::mojom::HostResolverRequestClient>
           my_ip_address_client);
 
-  // Used for mocking the socket dependency.
-  void SetSocketFactoryForTest(net::ClientSocketFactory* socket_factory);
-
-  // Used for mocking the DNS dependency.
-  void SetHostResolverProcForTest(
-      scoped_refptr<net::HostResolverProc> host_resolver_proc);
-
  private:
   // State-machine states.
   enum class State {

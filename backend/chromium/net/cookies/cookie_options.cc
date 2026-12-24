@@ -36,13 +36,6 @@ CookieOptions::SameSiteCookieContext::GetMetadataForCurrentSchemefulMode()
   return schemeful_metadata();
 }
 
-void CookieOptions::SameSiteCookieContext::SetContextTypesForTesting(
-    ContextType context_type,
-    ContextType schemeful_context_type) {
-  context_ = context_type;
-  schemeful_context_ = schemeful_context_type;
-}
-
 bool CookieOptions::SameSiteCookieContext::CompleteEquivalenceForTesting(
     const SameSiteCookieContext& other) const {
   return (*this == other) && (metadata() == other.metadata()) &&

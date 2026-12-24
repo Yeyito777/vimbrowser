@@ -813,30 +813,6 @@ std::unique_ptr<CanonicalCookie> CanonicalCookie::FromStorage(
 }
 
 // static
-std::unique_ptr<CanonicalCookie> CanonicalCookie::CreateUnsafeCookieForTesting(
-    const std::string& name,
-    const std::string& value,
-    const std::string& domain,
-    const std::string& path,
-    base::Time creation,
-    base::Time expiration,
-    base::Time last_access,
-    base::Time last_update,
-    bool secure,
-    bool httponly,
-    CookieSameSite same_site,
-    CookiePriority priority,
-    std::optional<CookiePartitionKey> partition_key,
-    CookieSourceScheme source_scheme,
-    int source_port,
-    CookieSourceType source_type) {
-  return std::make_unique<CanonicalCookie>(
-      base::PassKey<CanonicalCookie>(), name, value, domain, path, creation,
-      expiration, last_access, last_update, secure, httponly, same_site,
-      priority, partition_key, source_scheme, source_port, source_type);
-}
-
-// static
 std::unique_ptr<CanonicalCookie> CanonicalCookie::CreateForTesting(
     const GURL& url,
     const std::string& cookie_line,
@@ -898,11 +874,6 @@ bool CanonicalCookie::IsProbablyEquivalentTo(
          SourceScheme() == other.SourceScheme() &&
          SourcePort() == other.SourcePort() &&
          SourceType() == other.SourceType();
-}
-
-bool CanonicalCookie::HasEquivalentDataMembers(
-    const CanonicalCookie& other) const {
-  return IsProbablyEquivalentTo(other) && Value() == other.Value();
 }
 
 bool CanonicalCookie::IsWebEquivalentTo(const CanonicalCookie& other) const {
@@ -1100,11 +1071,6 @@ bool CanonicalCookie::IsEffectivelySameSiteNone(
          CookieEffectiveSameSite::NO_RESTRICTION;
 }
 
-CookieEffectiveSameSite CanonicalCookie::GetEffectiveSameSiteForTesting(
-    CookieAccessSemantics access_semantics) const {
-  return GetEffectiveSameSite(access_semantics);
-}
-
 // static
 std::string CanonicalCookie::BuildCookieLine(const CookieList& cookies) {
   std::string cookie_line;
@@ -1121,48 +1087,6 @@ std::string CanonicalCookie::BuildCookieLine(
   for (const auto& cookie_with_access_result : cookie_access_result_list) {
     const CanonicalCookie& cookie = cookie_with_access_result.cookie;
     AppendCookieLineEntry(cookie, &cookie_line);
-  }
-  return cookie_line;
-}
-
-// static
-std::string CanonicalCookie::BuildCookieAttributesLine(
-    const CanonicalCookie& cookie) {
-  std::string cookie_line;
-  // In Mozilla, if you set a cookie like "AAA", it will have an empty token
-  // and a value of "AAA". When it sends the cookie back, it will send "AAA",
-  // so we need to avoid sending "=AAA" for a blank token value.
-  if (!cookie.Name().empty())
-    cookie_line += cookie.Name() + "=";
-  cookie_line += cookie.Value();
-  if (!cookie.Domain().empty())
-    cookie_line += "; domain=" + cookie.Domain();
-  if (!cookie.Path().empty())
-    cookie_line += "; path=" + cookie.Path();
-  if (cookie.ExpiryDate() != base::Time())
-    cookie_line += "; expires=" + HttpUtil::TimeFormatHTTP(cookie.ExpiryDate());
-  if (cookie.SecureAttribute()) {
-    cookie_line += "; secure";
-  }
-  if (cookie.IsHttpOnly())
-    cookie_line += "; httponly";
-  if (cookie.IsPartitioned() &&
-      !CookiePartitionKey::HasNonce(cookie.PartitionKey())) {
-    cookie_line += "; partitioned";
-  }
-  switch (cookie.SameSite()) {
-    case CookieSameSite::NO_RESTRICTION:
-      cookie_line += "; samesite=none";
-      break;
-    case CookieSameSite::LAX_MODE:
-      cookie_line += "; samesite=lax";
-      break;
-    case CookieSameSite::STRICT_MODE:
-      cookie_line += "; samesite=strict";
-      break;
-    case CookieSameSite::UNSPECIFIED:
-      // Don't append any text if the samesite attribute wasn't explicitly set.
-      break;
   }
   return cookie_line;
 }

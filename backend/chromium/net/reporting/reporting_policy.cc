@@ -23,13 +23,6 @@ std::unique_ptr<ReportingPolicy> ReportingPolicy::Create() {
   return std::make_unique<ReportingPolicy>();
 }
 
-// static
-void ReportingPolicy::UsePolicyForTesting(const ReportingPolicy& policy) {
-  static base::NoDestructor<ReportingPolicy> owned_policy;
-  policy_for_testing = owned_policy.get();
-  *owned_policy = policy;
-}
-
 ReportingPolicy::ReportingPolicy() {
   endpoint_backoff_policy.num_errors_to_ignore = 0;
   endpoint_backoff_policy.initial_delay_ms = 60 * 1000;  // 1 minute

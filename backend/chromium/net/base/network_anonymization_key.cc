@@ -61,16 +61,6 @@ NetworkAnonymizationKey::NetworkAnonymizationKey(
 
 NetworkAnonymizationKey::~NetworkAnonymizationKey() = default;
 
-NetworkAnonymizationKey NetworkAnonymizationKey::CreateFromFrameSite(
-    const SchemefulSite& top_frame_site,
-    const SchemefulSite& frame_site,
-    std::optional<base::UnguessableToken> nonce,
-    NetworkIsolationPartition network_isolation_partition) {
-  bool is_cross_site = top_frame_site != frame_site;
-  return NetworkAnonymizationKey(top_frame_site, is_cross_site, nonce,
-                                 network_isolation_partition);
-}
-
 NetworkAnonymizationKey NetworkAnonymizationKey::CreateFromNetworkIsolationKey(
     const net::NetworkIsolationKey& network_isolation_key) {
   return NetworkAnonymizationKey(

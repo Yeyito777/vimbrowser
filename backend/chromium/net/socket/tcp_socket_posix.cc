@@ -496,12 +496,6 @@ void TCPSocketPosix::EndLoggingMultipleConnectAttempts(int net_error) {
   }
 }
 
-SocketDescriptor TCPSocketPosix::ReleaseSocketDescriptorForTesting() {
-  SocketDescriptor socket_descriptor = socket_->ReleaseConnectedSocket();
-  socket_.reset();
-  return socket_descriptor;
-}
-
 SocketDescriptor TCPSocketPosix::SocketDescriptorForTesting() const {
   return socket_->socket_fd();
 }
@@ -682,22 +676,6 @@ void TCPSocketPosix::NotifySocketPerformanceWatcher() {
     return;
 
   socket_performance_watcher_->OnUpdatedRTTAvailable(rtt);
-#endif  // defined(TCP_INFO)
-}
-
-bool TCPSocketPosix::GetEstimatedRoundTripTime(base::TimeDelta* out_rtt) const {
-  DCHECK(out_rtt);
-  if (!socket_)
-    return false;
-
-#if defined(HAVE_TCP_INFO)
-  base::TimeDelta rtt = GetTransportRtt(socket_->socket_fd());
-  if (rtt.is_zero())
-    return false;
-  *out_rtt = rtt;
-  return true;
-#else
-  return false;
 #endif  // defined(TCP_INFO)
 }
 

@@ -178,9 +178,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
     // Returns the connection timing for the handshake of this session.
     const LoadTimingInfo::ConnectTiming& GetConnectTiming();
 
-    // Returns true if |other| is a handle to the same session as this handle.
-    bool SharesSameSession(const Handle& other) const;
-
     // Returns the QUIC version used by the session.
     quic::ParsedQuicVersion GetQuicVersion() const;
 
@@ -210,12 +207,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
     // particular order.
     const std::set<std::string>& GetDnsAliasesForSessionKey(
         const QuicSessionKey& key) const;
-
-    // Returns the largest payload that will fit into a single MESSAGE frame at
-    // any point during the connection.  This assumes the version and
-    // connection ID lengths do not change. Returns zero if the session is
-    // closed.
-    quic::QuicPacketLength GetGuaranteedLargestMessagePayload() const;
 
 #if BUILDFLAG(ENABLE_WEBSOCKETS)
     // This method returns nullptr on failure, such as when a new bidirectional

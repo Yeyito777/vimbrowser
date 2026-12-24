@@ -161,16 +161,6 @@ quic::WriteResult QuicChromiumPacketWriter::WritePacket(
   return WritePacketToSocketImpl();
 }
 
-void QuicChromiumPacketWriter::WritePacketToSocket(
-    scoped_refptr<ReusableIOBuffer> packet) {
-  CHECK(!force_write_blocked_);
-  CHECK(!IsWriteBlocked());
-  packet_ = std::move(packet);
-  quic::WriteResult result = WritePacketToSocketImpl();
-  if (result.error_code != ERR_IO_PENDING)
-    OnWriteComplete(result.error_code);
-}
-
 quic::WriteResult QuicChromiumPacketWriter::WritePacketToSocketImpl() {
   base::TimeTicks now = base::TimeTicks::Now();
 

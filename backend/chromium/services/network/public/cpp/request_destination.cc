@@ -163,12 +163,6 @@ std::optional<network::mojom::RequestDestination> RequestDestinationFromString(
   return it->second;
 }
 
-const char* RequestDestinationToStringForHistogram(
-    network::mojom::RequestDestination dest) {
-  return RequestDestinationToString(
-      dest, EmptyRequestDestinationOption::kUseTheEmptyString);
-}
-
 bool IsRequestDestinationEmbeddedFrame(
     network::mojom::RequestDestination dest) {
   return dest == network::mojom::RequestDestination::kFrame ||

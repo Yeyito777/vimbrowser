@@ -1432,18 +1432,6 @@ bool NetworkQualityEstimator::ShouldSocketWatcherNotifyRTT(
           params_->socket_watchers_min_notification_interval());
 }
 
-void NetworkQualityEstimator::SimulateNetworkQualityChangeForTesting(
-    net::EffectiveConnectionType type) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  params_->SetForcedEffectiveConnectionTypeForTesting(type);
-  ComputeEffectiveConnectionType();
-}
-
-void NetworkQualityEstimator::ForceReportWifiAsSlow2GForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  force_report_wifi_as_slow_2g_for_testing_ = true;
-}
-
 void NetworkQualityEstimator::RecordSpdyPingLatency(
     const HostPortPair& host_port_pair,
     base::TimeDelta rtt) {

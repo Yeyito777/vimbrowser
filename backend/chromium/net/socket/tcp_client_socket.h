@@ -73,13 +73,6 @@ class NET_EXPORT TCPClientSocket : public TransportClientSocket,
                   std::unique_ptr<IPEndPoint> bound_address,
                   NetworkQualityEstimator* network_quality_estimator);
 
-  // Creates a TCPClientSocket from a bound-but-not-connected socket.
-  static std::unique_ptr<TCPClientSocket> CreateFromBoundSocket(
-      std::unique_ptr<TCPSocket> bound_socket,
-      const AddressList& addresses,
-      const IPEndPoint& bound_address,
-      NetworkQualityEstimator* network_quality_estimator);
-
   TCPClientSocket(const TCPClientSocket&) = delete;
   TCPClientSocket& operator=(const TCPClientSocket&) = delete;
 

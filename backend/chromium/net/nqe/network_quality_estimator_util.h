@@ -34,13 +34,6 @@ typedef uint64_t IPHash;
 NET_EXPORT_PRIVATE bool IsRequestForPrivateHost(const URLRequest& request,
                                                 NetLogWithSource net_log);
 
-// Provides access to the method used internally by IsRequestForPrivateHost(),
-// for testing.
-NET_EXPORT_PRIVATE bool IsPrivateHostForTesting(
-    HostResolver* host_resolver,
-    url::SchemeHostPort scheme_host_port,
-    const NetworkAnonymizationKey& network_anonymization_key);
-
 }  // namespace nqe::internal
 
 }  // namespace net

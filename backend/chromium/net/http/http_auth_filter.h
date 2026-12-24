@@ -43,9 +43,6 @@ class NET_EXPORT HttpAuthFilterAllowlist : public HttpAuthFilter {
 
   ~HttpAuthFilterAllowlist() override;
 
-  // Adds an individual URL `filter` to the list, of the specified `target`.
-  bool AddFilter(const std::string& filter, HttpAuth::Target target);
-
   const ProxyHostMatchingRules& rules() const { return rules_; }
 
   // HttpAuthFilter methods:

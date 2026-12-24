@@ -98,11 +98,6 @@ class NET_EXPORT BackoffEntry final {
   // This can be used to e.g. implement support for a Retry-After header.
   void SetCustomReleaseTime(const base::TimeTicks& release_time);
 
-  // Returns true if this object has no significant state (i.e. you could
-  // just as well start with a fresh BackoffEntry object), and hasn't
-  // had for Policy::entry_lifetime_ms.
-  bool CanDiscard() const;
-
   // Resets this entry to a fresh (as if just constructed) state.
   void Reset();
 

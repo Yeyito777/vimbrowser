@@ -262,9 +262,6 @@ class NET_EXPORT NetworkQualityEstimatorParams {
     return adjust_rtt_based_on_rtt_counts_;
   }
 
-  // Sets the forced effective connection type as `type`.
-  void SetForcedEffectiveConnectionTypeForTesting(EffectiveConnectionType type);
-
  private:
   // Map containing all field trial parameters related to
   // NetworkQualityEstimator field trial.

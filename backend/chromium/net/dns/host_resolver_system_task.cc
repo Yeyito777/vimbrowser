@@ -193,8 +193,8 @@ HostResolverSystemTask::CreateForOwnHostname(
     HostResolverFlags flags,
     const Params& params,
     const NetLogWithSource& job_net_log) {
-  return std::make_unique<HostResolverSystemTask>(
-      std::nullopt, address_family, flags, params, job_net_log);
+  return std::make_unique<HostResolverSystemTask>(std::nullopt, address_family,
+                                                  flags, params, job_net_log);
 }
 
 HostResolverSystemTask::HostResolverSystemTask(
@@ -404,8 +404,7 @@ int SystemHostResolverCall(const std::string& host,
     }
   }
   if (should_retry) {
-    std::tie(ai, err, os_error) =
-        AddressInfo::Get(host, hints);
+    std::tie(ai, err, os_error) = AddressInfo::Get(host, hints);
   }
 
   if (os_error_opt)
@@ -416,11 +415,6 @@ int SystemHostResolverCall(const std::string& host,
 
   *addrlist = ai->CreateAddressList();
   return OK;
-}
-
-void SetSystemDnsResolutionTaskRunnerForTesting(  // IN-TEST
-    scoped_refptr<base::TaskRunner> task_runner) {
-  GetSystemDnsResolutionTaskRunnerOverride() = task_runner;
 }
 
 }  // namespace net

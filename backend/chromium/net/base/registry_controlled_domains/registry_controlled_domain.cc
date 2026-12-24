@@ -625,13 +625,4 @@ size_t PermissiveGetHostRegistryLength(std::u16string_view host,
                                            private_filter);
 }
 
-void ResetFindDomainGraphForTesting() {
-  g_graph = kDafsa;
-}
-
-void SetFindDomainGraphForTesting(base::span<const uint8_t> domains) {
-  CHECK(!domains.empty());
-  g_graph = domains;
-}
-
 }  // namespace net::registry_controlled_domains

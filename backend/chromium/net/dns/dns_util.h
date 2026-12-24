@@ -57,9 +57,6 @@ NET_EXPORT_PRIVATE std::string GetDohProviderIdForHistogramFromServerConfig(
 NET_EXPORT_PRIVATE std::string GetDohProviderIdForHistogramFromNameserver(
     const IPEndPoint& nameserver);
 
-NET_EXPORT_PRIVATE std::string SecureDnsModeToString(
-    const SecureDnsMode secure_dns_mode);
-
 }  // namespace net
 
 #endif  // NET_DNS_DNS_UTIL_H_

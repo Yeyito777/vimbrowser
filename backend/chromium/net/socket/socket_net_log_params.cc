@@ -30,11 +30,6 @@ void NetLogSocketError(const NetLogWithSource& net_log,
       type, [&] { return NetLogSocketErrorParams(net_error, os_error); });
 }
 
-base::DictValue CreateNetLogHostPortPairParams(
-    const HostPortPair* host_and_port) {
-  return base::DictValue().Set("host_and_port", host_and_port->ToString());
-}
-
 base::DictValue CreateNetLogIPEndPointParams(const IPEndPoint* address) {
   return base::DictValue().Set("address", address->ToString());
 }

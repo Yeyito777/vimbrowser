@@ -293,28 +293,12 @@ bool ParsedCookie::SetExpires(std::string_view expires) {
   return SetString(&expires_index_, kExpiresTokenName, expires);
 }
 
-bool ParsedCookie::SetMaxAge(std::string_view maxage) {
-  return SetString(&maxage_index_, kMaxAgeTokenName, maxage);
-}
-
-bool ParsedCookie::SetIsSecure(bool is_secure) {
-  return SetBool(&secure_index_, kSecureTokenName, is_secure);
-}
-
-bool ParsedCookie::SetIsHttpOnly(bool is_http_only) {
-  return SetBool(&httponly_index_, kHttpOnlyTokenName, is_http_only);
-}
-
 bool ParsedCookie::SetSameSite(std::string_view same_site) {
   return SetString(&same_site_index_, kSameSiteTokenName, same_site);
 }
 
 bool ParsedCookie::SetPriority(std::string_view priority) {
   return SetString(&priority_index_, kPriorityTokenName, priority);
-}
-
-bool ParsedCookie::SetIsPartitioned(bool is_partitioned) {
-  return SetBool(&partitioned_index_, kPartitionedTokenName, is_partitioned);
 }
 
 std::string ParsedCookie::ToCookieLine() const {
@@ -541,18 +525,6 @@ bool ParsedCookie::IsValidCookieNameValuePair(
     }
     return false;
   }
-  return true;
-}
-
-bool ParsedCookie::ForEachAttribute(
-    base::FunctionRef<bool(std::string_view, std::string_view)> functor) const {
-  // The first element in `pairs_` is the name and value, so skip that one.
-  for (const auto& [attribute, value] : base::span(pairs_).subspan(1u)) {
-    if (!functor(attribute, value)) {
-      return false;
-    }
-  }
-
   return true;
 }
 
