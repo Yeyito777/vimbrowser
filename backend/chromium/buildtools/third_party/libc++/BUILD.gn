@@ -630,7 +630,9 @@ target(libcxx_target_type, "libc++") {
   }
 
   defines += [ "LIBCXX_BUILDING_LIBCXXABI" ]
-  if (!export_libcxxabi_from_executables) {
+  # The desktop shell and its helpers are CMake executables. They don't
+  # export Chromium's libc++abi to instrumented CEF, ANGLE and SwiftShader.
+  if (!export_libcxxabi_from_executables || (is_linux && is_asan)) {
     deps += [ "//buildtools/third_party/libc++abi" ]
   }
 

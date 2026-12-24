@@ -318,7 +318,9 @@ config("asan_flags") {
     cflags += [ "-fsanitize=address" ]
 
     rustflags += [ "-Zsanitizer=address" ]
-    if (!is_win && !is_apple && !is_fuchsia) {
+    # Linux CEF relies on section GC for unreferenced Chrome code. Keep
+    # Clang's default so ASan discards metadata with each unused global.
+    if (!is_win && !is_apple && !is_fuchsia && !is_linux) {
       # TODO(crbug.com/1459233, crbug.com/1462248): This causes asan
       # odr-violation errors in rust code, and link failures for cros/asan.
       # Clang recently turned it on by default for all ELF targets (it was
