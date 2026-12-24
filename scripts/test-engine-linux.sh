@@ -130,6 +130,7 @@ if (( backend )); then
     trap 'gn gen "$out" --root-pattern=//:vimbrowser' EXIT
     run gn gen "$out" --root-pattern=//:vimbrowser --root-pattern=//:vimbrowser_checks
     run autoninja -C "$out" -j "${JOBS:-8}" vimbrowser_checks
+    run "$out/vimbrowser_stack_check"
     run "$out/vimbrowser_mojo_check"
     run "$out/vimbrowser_prefs_check"
   )

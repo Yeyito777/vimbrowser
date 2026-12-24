@@ -26,6 +26,17 @@ group("vimbrowser_checks") {
     ":vimbrowser_mojo_check",
     ":vimbrowser_prefs_check",
   ]
+  if (is_linux) {
+    deps += [ ":vimbrowser_stack_check" ]
+  }
+}
+
+if (is_linux) {
+  executable("vimbrowser_stack_check") {
+    testonly = true
+    sources = [ "vimbrowser_stack_check.cc" ]
+    deps = [ "//base" ]
+  }
 }
 
 # Opt in with --root-pattern=//:vimbrowser_mojo_check. The production root
