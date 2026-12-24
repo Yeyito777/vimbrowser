@@ -6,7 +6,7 @@
 #include <cstring>
 #include <string>
 
-#include "base/logging.h"
+#include "base/check.h"
 #include "base/strings/utf_string_conversions.h"
 #include "cef/include/internal/cef_string_types.h"
 
