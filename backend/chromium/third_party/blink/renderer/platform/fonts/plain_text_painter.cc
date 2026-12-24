@@ -53,8 +53,7 @@ void PlainTextPainter::DrawWithoutBidi(const TextRun& run,
                                        const Font& font,
                                        cc::PaintCanvas& canvas,
                                        const gfx::PointF& location,
-                                       const cc::PaintFlags& flags,
-                                       Font::DrawType draw_type) {
+                                       const cc::PaintFlags& flags) {
   // Don't draw anything while we are using custom fonts that are in the process
   // of loading.
   if (font.ShouldSkipDrawing()) {
@@ -66,11 +65,8 @@ void PlainTextPainter::DrawWithoutBidi(const TextRun& run,
   for (const auto& item : node.ItemList()) {
     ShapeResultBloberizer::FillGlyphsNG bloberizer(
         font.GetFontDescription(), item.Text(), 0, item.Length(),
-        item.EnsureView(),
-        draw_type == Font::DrawType::kGlyphsOnly
-            ? ShapeResultBloberizer::Type::kNormal
-            : ShapeResultBloberizer::Type::kEmitText);
-    DrawTextBlobs(bloberizer.Blobs(), canvas, point, flags, cc::kInvalidNodeId);
+        item.EnsureView(), ShapeResultBloberizer::Type::kNormal);
+    DrawTextBlobs(bloberizer.Blobs(), canvas, point, flags);
     point.Offset(bloberizer.Advance(), 0);
   }
 }
@@ -83,8 +79,7 @@ bool PlainTextPainter::DrawWithBidiReorder(
     Font::CustomFontNotReadyAction action,
     cc::PaintCanvas& canvas,
     const gfx::PointF& location,
-    const cc::PaintFlags& flags,
-    Font::DrawType draw_type) {
+    const cc::PaintFlags& flags) {
   // Don't draw anything while we are using custom fonts that are in the process
   // of loading, except if the 'force' argument is set to true (in which case it
   // will use a fallback font).
@@ -100,15 +95,11 @@ bool PlainTextPainter::DrawWithBidiReorder(
       (from_index != 0 || to_index != node.TextContent().length());
 
   gfx::PointF curr_point = location;
-  const ShapeResultBloberizer::Type blob_type =
-      draw_type == Font::DrawType::kGlyphsOnly
-          ? ShapeResultBloberizer::Type::kNormal
-          : ShapeResultBloberizer::Type::kEmitText;
   const FontDescription& font_desc = font.GetFontDescription();
 
   if (!is_sub_run && !node.ContainsRtlItems()) [[likely]] {
-    STACK_UNINITIALIZED ShapeResultBloberizer::FillGlyphs bloberizer(
-        font_desc, node, blob_type);
+    STACK_UNINITIALIZED ShapeResultBloberizer::FillGlyphs bloberizer(font_desc,
+                                                                     node);
     DrawTextBlobs(bloberizer.Blobs(), canvas, curr_point, flags);
     return true;
   }
@@ -135,7 +126,7 @@ bool PlainTextPainter::DrawWithBidiReorder(
     // -ftrivial-auto-var-init=pattern. See crbug.com/1055652.
     STACK_UNINITIALIZED ShapeResultBloberizer::FillGlyphsNG bloberizer(
         font_desc, item.Text(), subrun_from, subrun_to, item.EnsureView(),
-        blob_type);
+        ShapeResultBloberizer::Type::kNormal);
     if (is_sub_run) [[unlikely]] {
       // Align the subrun with the point given.
       curr_point.Offset(-range.start, 0);

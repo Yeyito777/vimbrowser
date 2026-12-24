@@ -40,8 +40,6 @@
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/logical_fragment.h"
 #include "third_party/blink/renderer/core/layout/oof_positioned_node.h"
-#include "third_party/blink/renderer/core/layout/paginated_root_layout_algorithm.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/physical_fragment.h"
 #include "third_party/blink/renderer/core/layout/simplified_layout_algorithm.h"
@@ -512,9 +510,9 @@ LogicalRect CalculateScrollRect(const BlockNode& node,
 // static
 std::optional<LogicalSize> OutOfFlowLayoutPart::InitialContainingBlockFixedSize(
     BlockNode container) {
-  if (!container.GetLayoutBox()->IsLayoutView() ||
-      container.GetDocument().Printing())
+  if (!container.GetLayoutBox()->IsLayoutView()) {
     return std::nullopt;
+  }
   const auto* frame_view = container.GetDocument().View();
   DCHECK(frame_view);
   return ToLogicalSize(PhysicalSize(frame_view->Size()),
@@ -529,9 +527,7 @@ OutOfFlowLayoutPart::OutOfFlowLayoutPart(BoxFragmentBuilder* container_builder)
           !RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
           InvolvedInBlockFragmentation(*container_builder)) {
   // If there are no OOFs inside, we can return early, except if this is the
-  // root. There may be top-layer nodes still to be added. Additionally, for
-  // pagination, we might not have hauled any OOFs inside the fragmentainers
-  // yet. See HandleFragmentation().
+  // root. There may be top-layer nodes still to be added.
   if (!container_builder->HasOutOfFlowPositionedCandidates() &&
       !container_builder->HasOutOfFlowFragmentainerDescendants() &&
       !container_builder->HasMulticolsWithPendingOOFs() &&
@@ -588,9 +584,6 @@ OutOfFlowLayoutPart::OutOfFlowLayoutPart(BoxFragmentBuilder* container_builder)
 
 void OutOfFlowLayoutPart::Run() {
   if (!RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-    if (container_builder_->IsPaginatedRoot()) {
-      PropagateOOFsFromPageAreas();
-    }
     HandleFragmentation();
   }
 
@@ -648,34 +641,6 @@ void OutOfFlowLayoutPart::Run() {
       LayoutCandidates(candidates);
     }
   }
-
-  if (!repeated_fixed_pos_boxes_.empty() &&
-      !container_builder_->HasInsertedChildBreak()) {
-    DCHECK(RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-    // This is the last page. Terminate any repeated fixed-pos boxes. The final
-    // fragments shouldn't have outgoing break tokens.
-    for (const Member<LayoutBox>& box : repeated_fixed_pos_boxes_) {
-      BlockNode(box).FinishRepeatableRoot();
-    }
-  }
-}
-
-void OutOfFlowLayoutPart::PropagateOOFsFromPageAreas() {
-  DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-  DCHECK(container_builder_->IsPaginatedRoot());
-  LogicalOffset offset_adjustment;
-  for (wtf_size_t i = 0; i < ChildCount(); i++) {
-    // Propagation from children stopped at the fragmentainers (the page area
-    // fragments). Now collect any pending OOFs, and lay them out.
-    const PhysicalBoxFragment& fragmentainer = GetChildFragment(i);
-    if (fragmentainer.NeedsOOFPositionedInfoPropagation()) {
-      container_builder_->PropagateOOFPositionedInfo(
-          fragmentainer, LogicalOffset(), LogicalOffset(), offset_adjustment);
-    }
-    if (const auto* break_token = fragmentainer.GetBreakToken()) {
-      offset_adjustment.block_offset = break_token->ConsumedBlockSize();
-    }
-  }
 }
 
 void OutOfFlowLayoutPart::HandleFragmentation() {
@@ -692,24 +657,6 @@ void OutOfFlowLayoutPart::HandleFragmentation() {
       (!container_builder_->IsBlockFragmentationContextRoot() ||
        should_add_outer_fragmentainer_children_)) {
     return;
-  }
-
-  if (container_builder_->Node().IsPaginatedRoot()) {
-    HeapVector<LogicalOofPositionedNode> candidates;
-    ClearCollectionScope<HeapVector<LogicalOofPositionedNode>> scope(
-        &candidates);
-    container_builder_->SwapOutOfFlowPositionedCandidates(&candidates);
-    // Catch everything for paged layout. We want to fragment everything. If the
-    // containing block is the initial containing block, it should be fragmented
-    // now, and not bubble further to the viewport (where we'd end up with
-    // non-fragmented layout). Note that we're not setting a containing block
-    // fragment for the candidates, as that would confuse
-    // GetContainingBlockInfo(), which expects a containing block fragment to
-    // also have a LayoutObject, which fragmentainers don't. Fixing that is
-    // possible, but requires special-code there. This approach seems easier.
-    for (LogicalOofPositionedNode candidate : candidates) {
-      container_builder_->AddOutOfFlowFragmentainerDescendant(candidate);
-    }
   }
 
   DCHECK(!child_fragment_storage_ || !child_fragment_storage_->empty());
@@ -741,8 +688,8 @@ void OutOfFlowLayoutPart::HandleFragmentation() {
       }
     }
     if (!fragmentainer_descendants.empty()) {
-      LogicalOffset fragmentainer_progression = GetFragmentainerProgression(
-          *container_builder_, GetFragmentainerType());
+      LogicalOffset fragmentainer_progression =
+          GetFragmentainerProgression(*container_builder_);
       LayoutFragmentainerDescendants(&fragmentainer_descendants,
                                      fragmentainer_progression);
     }
@@ -1232,27 +1179,6 @@ void OutOfFlowLayoutPart::LayoutCandidates(
             result->TallestUnbreakableBlockSize());
       }
 
-      const auto& fragment =
-          To<PhysicalBoxFragment>(result->GetPhysicalFragment());
-      if (const BlockBreakToken* outgoing_break_token =
-              fragment.GetBreakToken()) {
-        if (outgoing_break_token->IsRepeated() &&
-            RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-          DCHECK_EQ(container_builder_->GetBoxType(),
-                    PhysicalFragment::kPageArea);
-          DCHECK(fragment.IsFixedPositioned());
-          // Keep track of all repeated fixed-positioned boxes (pagination).
-          // When we're done with all OOF descendants, and can tell whether this
-          // is going to be the last page or not, we'll terminate them if it's
-          // the last page. If we already know that there'll be more pages,
-          // though, there's no need for this.
-          if (!container_builder_->HasInsertedChildBreak()) {
-            repeated_fixed_pos_boxes_.push_back(
-                fragment.MutableOwnerLayoutBox());
-          }
-        }
-      }
-
       // Sweep and lay out any candidates that might have been added as part of
       // laying out this child. This happens when achild has descendants that it
       // doesn't contain (typically fixed-positioned descendants).
@@ -1552,20 +1478,6 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
   ClearCollectionScope<HeapVector<HeapVector<NodeToLayout>>>
       descendants_to_layout_scope(&descendants_to_layout);
 
-  // List of repeated fixed-positioned elements. Elements will be added as they
-  // are discovered (which might not happen in the first iteration, if they are
-  // nested inside another OOFs).
-  HeapVector<NodeToLayout> repeated_fixedpos_descendants;
-  ClearCollectionScope<HeapVector<NodeToLayout>>
-      repeated_fixedpos_descendants_scope(&repeated_fixedpos_descendants);
-
-  // The fragmentainer index at which we have to resume repetition of
-  // fixed-positioned elements, if additional fragmentainers are added. We'll
-  // add repeated elements to every fragmentainer that exists, but if there's a
-  // nested OOF that triggers creation of additional fragmentainers, we'll need
-  // to add the fixed-positioned elements to those as well.
-  wtf_size_t previous_repeaded_fixedpos_resume_idx = kNotFound;
-
   while (!descendants->empty()) {
     ComputeInlineContainingBlocksForFragmentainer(*descendants);
 
@@ -1587,19 +1499,17 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
       for (size_t i = 0;
            i < descendants_span.size() && !has_new_descendants_span; ++i) {
         auto& descendant = descendants_span[i];
-        if (GetFragmentainerType() == kFragmentColumn) {
-          auto* containing_block = To<LayoutBox>(
-              descendant.containing_block.Fragment()->GetLayoutObject());
-          DCHECK(containing_block);
+        auto* containing_block = To<LayoutBox>(
+            descendant.containing_block.Fragment()->GetLayoutObject());
+        DCHECK(containing_block);
 
-          // We may try to lay out an OOF once we reach a column spanner or when
-          // column balancing. However, if the containing block has not finished
-          // layout, we should wait to lay out the OOF in case its position is
-          // dependent on its containing block's final size.
-          if (containing_block->PhysicalFragments().back().GetBreakToken()) {
-            delayed_descendants_.push_back(descendant);
-            continue;
-          }
+        // We may try to lay out an OOF once we reach a column spanner or when
+        // column balancing. However, if the containing block has not finished
+        // layout, we should wait to lay out the OOF in case its position is
+        // dependent on its containing block's final size.
+        if (containing_block->PhysicalFragments().back().GetBreakToken()) {
+          delayed_descendants_.push_back(descendant);
+          continue;
         }
 
         // An OOF that is or contains anchors needs to be laid out right away,
@@ -1633,7 +1543,6 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
         ComputeStartFragmentIndexAndRelativeOffset(
             node_info.default_writing_direction.GetWritingMode(),
             *node_to_layout.offset_info.block_estimate,
-            node_info.containing_block.ClippedContainerBlockOffset(),
             &start_index, &node_to_layout.offset_info.offset);
         if (start_index >= descendants_to_layout.size())
           descendants_to_layout.resize(start_index + 1);
@@ -1645,12 +1554,7 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
           fragmented_descendants_scope(&fragmented_descendants);
       fragmentainer_consumed_block_size_ = LayoutUnit();
 
-      // Even if all OOFs are done creating fragments, we need to create enough
-      // fragmentainers to encompass all monolithic overflow when printing.
-      LayoutUnit monolithic_overflow;
-
-      // Set to true if an OOF inside a fragmentainer breaks. This does not
-      // include repeated fixed-positioned elements.
+      // Set to true if an OOF inside a fragmentainer breaks.
       bool last_fragmentainer_has_break_inside = false;
 
       // Layout the OOF descendants in order of fragmentainer index.
@@ -1668,26 +1572,12 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
           HeapVector<NodeToLayout>& pending_descendants =
               descendants_to_layout[index];
 
-          if (!repeated_fixedpos_descendants.empty() &&
-              index == previous_repeaded_fixedpos_resume_idx) {
-            // This is a new fragmentainer, and we had previously added repeated
-            // fixed-positioned elements to all preceding fragmentainers (in a
-            // previous iteration; this may happen when there are nested OOFs).
-            // We now need to make sure that we add the repeated
-            // fixed-positioned elements to all new fragmentainers as well.
-            fragmented_descendants.PrependVector(repeated_fixedpos_descendants);
-            // We need to clear the vector, since we'll find and re-add all the
-            // repeated elements (both these, and any new ones discovered) in
-            // fragmented_descendants when we're done with the current loop.
-            repeated_fixedpos_descendants.clear();
-          }
-
           bool has_oofs_in_later_fragmentainer =
               index + 1 < descendants_to_layout.size();
           last_fragmentainer_has_break_inside = false;
           LayoutOOFsInFragmentainer(
               pending_descendants, index, fragmentainer_progression,
-              has_oofs_in_later_fragmentainer, &monolithic_overflow,
+              has_oofs_in_later_fragmentainer,
               &last_fragmentainer_has_break_inside, &fragmented_descendants);
 
           // Retrieve the updated or newly added fragmentainer, and add its
@@ -1705,37 +1595,14 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
 
         // Extend |descendants_to_layout| if an OOF element fragments into a
         // fragmentainer at an index that does not yet exist in
-        // |descendants_to_layout|. We also need to do this if there's
-        // monolithic overflow (when printing), so that there are enough
-        // fragmentainers to paint the overflow. At the same time we need to
-        // make sure that repeated fixed-positioned elements don't trigger
-        // creation of additional fragmentainers on their own (since they'd just
-        // repeat forever).
+        // |descendants_to_layout|.
         if (index == descendants_to_layout.size() - 1 &&
-            (last_fragmentainer_has_break_inside ||
-             monolithic_overflow > LayoutUnit() ||
-             (!fragmented_descendants.empty() && index + 1 < ChildCount()))) {
+            last_fragmentainer_has_break_inside) {
           descendants_to_layout.resize(index + 2);
         }
       }
 
-      if (!fragmented_descendants.empty()) {
-        // We have repeated fixed-positioned elements. If we add more
-        // fragmentainers in the next iteration (because of nested OOFs), we
-        // need to resume those when a new fragmentainer is added.
-        DCHECK(container_builder_->Node().IsPaginatedRoot());
-        DCHECK(previous_repeaded_fixedpos_resume_idx == kNotFound ||
-               previous_repeaded_fixedpos_resume_idx <=
-                   descendants_to_layout.size());
-        previous_repeaded_fixedpos_resume_idx = descendants_to_layout.size();
-
-        // Add all repeated fixed-positioned elements to a list that we'll
-        // consume if we add more fragmentainers in a subsequent iteration
-        // (because of nested OOFs), so that we keep on generating fragments for
-        // the repeated fixed-positioned elements in the new fragmentainers as
-        // well.
-        repeated_fixedpos_descendants.append_range(fragmented_descendants);
-      }
+      DCHECK(fragmented_descendants.empty());
       descendants_to_layout.Shrink(0);
 
       if (!has_new_descendants_span)
@@ -1753,17 +1620,6 @@ void OutOfFlowLayoutPart::LayoutFragmentainerDescendants(
     descendants->Shrink(0);
     if (!column_balancing_info_)
       container_builder_->SwapOutOfFlowFragmentainerDescendants(descendants);
-  }
-
-  if (container_builder_->Node().IsPaginatedRoot()) {
-    // Finish repeated fixed-positioned elements.
-    for (const NodeToLayout& node_to_layout : repeated_fixedpos_descendants) {
-      const BlockNode& node = node_to_layout.node_info.node;
-      DCHECK_EQ(node.Style().GetPosition(), EPosition::kFixed);
-      node.FinishRepeatableRoot();
-    }
-  } else {
-    DCHECK(repeated_fixedpos_descendants.empty());
   }
 }
 
@@ -1892,21 +1748,13 @@ OutOfFlowLayoutPart::NodeInfo OutOfFlowLayoutPart::SetupNodeInfo(
       containing_block_fragment ? containing_block_fragment->GetLayoutObject()
                                 : container_builder_->GetLayoutObject();
 
-  if (container) {
-    // "OutOfFlowLayoutPart container is ContainingBlock" invariant cannot be
-    // enforced for tables. Tables are special, in that the ContainingBlock is
-    // TABLE, but constraint space is generated by TBODY/TR/. This happens
-    // because TBODY/TR are not LayoutBlocks, but LayoutBoxModelObjects.
-    DCHECK(container == node.GetLayoutBox()->ContainingBlock() ||
-           node.GetLayoutBox()->ContainingBlock()->IsTable());
-  } else {
-    // If there's no layout object associated, the containing fragment should be
-    // a page, and the containing block of the node should be the LayoutView.
-    DCHECK_EQ(containing_block_fragment->GetBoxType(),
-              PhysicalFragment::kPageArea);
-    DCHECK_EQ(node.GetLayoutBox()->ContainingBlock(),
-              node.GetLayoutBox()->View());
-  }
+  DCHECK(container);
+  // "OutOfFlowLayoutPart container is ContainingBlock" invariant cannot be
+  // enforced for tables. Tables are special, in that the ContainingBlock is
+  // TABLE, but constraint space is generated by TBODY/TR/. This happens
+  // because TBODY/TR are not LayoutBlocks, but LayoutBoxModelObjects.
+  DCHECK(container == node.GetLayoutBox()->ContainingBlock() ||
+         node.GetLayoutBox()->ContainingBlock()->IsTable());
 #endif
 
   const ContainingBlockInfo base_container_info =
@@ -2572,24 +2420,7 @@ OutOfFlowLayoutPart::TryCalculateOffset(
     //
     // The inline offset is the same for every fragment.
     offset_info.offset.inline_offset = break_token->OofInlineStartOffset();
-    if (break_token->IsRepeated()) {
-      // If the node is repeated, the block offset is also the same for every
-      // fragment.
-      offset_info.offset.block_offset = break_token->OofBlockStartOffset();
-    } else {
-      // We store the block offset for OOFs in the break token since they may
-      // not start in the first fragmentainer. Additionally, if there is any
-      // monolitic overflow from previous fragmentainers, and an OOF is to be
-      // resumed in this fragmentainer, we need to adjust the offset to account
-      // for such overflow as well. In all other cases, fragmented nodes resume
-      // at the block-start of the next fragmentainer.
-      LayoutUnit monolithic_overflow;
-      if (container_break_token) {
-        monolithic_overflow = container_break_token->MonolithicOverflow();
-      }
-      offset_info.offset.block_offset =
-          std::max(monolithic_overflow, break_token->OofBlockStartOffset());
-    }
+    offset_info.offset.block_offset = break_token->OofBlockStartOffset();
   } else {
     // Calculate the offsets for the first fragment.
     const BoxStrut inset =
@@ -2693,11 +2524,6 @@ const LayoutResult* OutOfFlowLayoutPart::Layout(
     // it cannot be recomputed in the next fragmentainer.
     auto mutator = break_token->GetMutableForOofFragmentation();
     mutator.SetInlineStartOffset(offset_info.offset.inline_offset);
-    if (break_token->IsRepeated()) {
-      // When the node is repeated, the block offset also needs to be the same
-      // on every page.
-      mutator.SetBlockStartOffset(offset_info.offset.block_offset);
-    }
   }
 
   const BlockNode& node = oof_node_to_layout.node_info.node;
@@ -2710,16 +2536,7 @@ const LayoutResult* OutOfFlowLayoutPart::Layout(
 
 bool OutOfFlowLayoutPart::IsContainingBlockForCandidate(
     const LogicalOofPositionedNode& candidate) {
-  if (container_builder_->GetBoxType() == PhysicalFragment::kPageArea &&
-      RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-    // Page areas are fragmentainers into which the very document root is
-    // fragmented. Nothing document-specific exists on the outside of those. So
-    // they need to contain all OOFs that are not contained by something further
-    // down the tree.
-    return true;
-  }
-
-  // Other types of fragmentainers are not allowed to be containing blocks.
+  // Fragmentainers are not allowed to be containing blocks.
   if (container_builder_->IsFragmentainerBoxType())
     return false;
 
@@ -2776,7 +2593,6 @@ const LayoutResult* OutOfFlowLayoutPart::GenerateFragment(
       ToPhysicalSize(logical_size, style.GetWritingMode());
   LogicalSize available_size =
       ToLogicalSize(physical_size, GetConstraintSpace().GetWritingMode());
-  bool is_repeatable = false;
   bool is_in_block_fragmentation =
       (RuntimeEnabledFeatures::FragmentedOofInCbEnabled() &&
        GetConstraintSpace().HasBlockFragmentation()) ||
@@ -2802,58 +2618,44 @@ const LayoutResult* OutOfFlowLayoutPart::GenerateFragment(
   }
 
   if (is_in_block_fragmentation) {
-    if (container_builder_->Node().IsPaginatedRoot() &&
-        style.GetPosition() == EPosition::kFixed &&
-        !oof_node_to_layout.containing_block_fragment) {
-      // Paginated fixed-positioned elements are repeated on every page, if
-      // contained by the initial containing block (i.e. when not contained by a
-      // transformed element or similar) and may therefore not fragment.
-      builder.SetShouldRepeat(true);
-      builder.SetIsInsideRepeatableContent(true);
-      builder.DisableMonolithicOverflowPropagation();
-      is_repeatable = true;
+    // Note that we pass the pristine size of the fragmentainer here, which
+    // means that we're not going to make room for any cloned borders that
+    // might exist in the containing block chain of the OOF. This is
+    // reasonable in a way, since they are out of flow after all, but, then
+    // again, it's not really defined how out of flow positioned descendants
+    // should behave when contained by something with cloned box decorations.
+    //
+    // See https://github.com/w3c/csswg-drafts/issues/10553
+
+    if (RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
+      DCHECK(!fragmentainer_constraint_space);
+      SetupSpaceBuilderForFragmentation(*container_builder_, node, block_offset,
+                                        &builder);
     } else {
-      // Note that we pass the pristine size of the fragmentainer here, which
-      // means that we're not going to make room for any cloned borders that
-      // might exist in the containing block chain of the OOF. This is
-      // reasonable in a way, since they are out of flow after all, but, then
-      // again, it's not really defined how out of flow positioned descendants
-      // should behave when contained by something with cloned box decorations.
-      //
-      // See https://github.com/w3c/csswg-drafts/issues/10553
+      DCHECK(fragmentainer_constraint_space);
+      SetupSpaceBuilderForFragmentation(
+          *fragmentainer_constraint_space, node,
+          fragmentainer_constraint_space->FragmentainerOffset() + block_offset,
+          fragmentainer_constraint_space->FragmentainerBlockSize(),
+          node_info.requires_content_before_breaking, &builder);
+    }
 
-      if (RuntimeEnabledFeatures::FragmentedOofInCbEnabled()) {
-        DCHECK(!fragmentainer_constraint_space);
-        SetupSpaceBuilderForFragmentation(*container_builder_, node,
-                                          block_offset, &builder);
-      } else {
-        DCHECK(fragmentainer_constraint_space);
-        SetupSpaceBuilderForFragmentation(
-            *fragmentainer_constraint_space, node,
-            fragmentainer_constraint_space->FragmentainerOffset() +
-                block_offset,
-            fragmentainer_constraint_space->FragmentainerBlockSize(),
-            node_info.requires_content_before_breaking, &builder);
-      }
-
-      // Out-of-flow positioned elements whose containing block is inside
-      // clipped overflow shouldn't generate any additional fragmentainers. Just
-      // place everything in the last fragmentainer. This is similar to what
-      // LayoutAlgorithm::RelayoutWithoutFragmentation() does for in-flow
-      // content overflowing a clipped ancestor, except that in this case we
-      // know up front that we should disable fragmentation.
-      //
-      // Note that this approach isn't perfect. We don't know where (in which
-      // fragmentainer) the clipped container ends. It may have ended in some
-      // fragmentainer earlier than the last one, in which case we should have
-      // finished this OOF there. But we have no (easy) way of telling where
-      // that might be. But as long as the OOF doesn't contribute to any
-      // additional fragmentainers, we should be (pretty) good.
-      if (node_info.containing_block.IsFragmentedInsideClippedContainer()) {
-        if (is_last_fragmentainer_so_far) {
-          builder.DisableFurtherFragmentation();
-        }
-        builder.DisableMonolithicOverflowPropagation();
+    // Out-of-flow positioned elements whose containing block is inside
+    // clipped overflow shouldn't generate any additional fragmentainers. Just
+    // place everything in the last fragmentainer. This is similar to what
+    // LayoutAlgorithm::RelayoutWithoutFragmentation() does for in-flow
+    // content overflowing a clipped ancestor, except that in this case we
+    // know up front that we should disable fragmentation.
+    //
+    // Note that this approach isn't perfect. We don't know where (in which
+    // fragmentainer) the clipped container ends. It may have ended in some
+    // fragmentainer earlier than the last one, in which case we should have
+    // finished this OOF there. But we have no (easy) way of telling where
+    // that might be. But as long as the OOF doesn't contribute to any
+    // additional fragmentainers, we should be (pretty) good.
+    if (node_info.containing_block.IsFragmentedInsideClippedContainer()) {
+      if (is_last_fragmentainer_so_far) {
+        builder.DisableFurtherFragmentation();
       }
     }
   } else if (GetConstraintSpace().IsInitialColumnBalancingPass()) {
@@ -2865,8 +2667,6 @@ const LayoutResult* OutOfFlowLayoutPart::GenerateFragment(
   }
   ConstraintSpace space = builder.ToConstraintSpace();
 
-  if (is_repeatable)
-    return node.LayoutRepeatableRoot(space, break_token);
   return node.Layout(space, break_token);
 }
 
@@ -2875,7 +2675,6 @@ void OutOfFlowLayoutPart::LayoutOOFsInFragmentainer(
     wtf_size_t index,
     LogicalOffset fragmentainer_progression,
     bool has_oofs_in_later_fragmentainer,
-    LayoutUnit* monolithic_overflow,
     bool* has_actual_break_inside,
     HeapVector<NodeToLayout>* fragmented_descendants) {
   DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
@@ -2891,15 +2690,13 @@ void OutOfFlowLayoutPart::LayoutOOFsInFragmentainer(
 
   // If |index| is greater than the number of current children, and there are no
   // OOF children to be added, we will still need to add an empty fragmentainer
-  // in its place. We also need to update the fragmentainer in case of
-  // overflowed monolithic content (may happen in pagination for printing), or
-  // if this is the hitherto last fragmentainer (it needs to be updated with an
-  // outgoing break token, if nothing else).
+  // in its place. We also need to update the fragmentainer if this is the
+  // hitherto last fragmentainer (it needs to be updated with an outgoing break
+  // token, if nothing else).
   //
   // Otherwise, return early since there is no work to do.
   if (pending_descendants.empty() && descendants_continued.empty() &&
-      *monolithic_overflow <= LayoutUnit() && !is_new_fragment &&
-      !is_last_fragmentainer_so_far) {
+      !is_new_fragment && !is_last_fragmentainer_so_far) {
     return;
   }
 
@@ -2926,20 +2723,11 @@ void OutOfFlowLayoutPart::LayoutOOFsInFragmentainer(
     // from that algorithm into the new empty fragmentainer.
     const PhysicalBoxFragment& previous_fragmentainer =
         GetChildFragment(last_fragmentainer_index);
-    const PhysicalBoxFragment* new_fragmentainer;
-    if (node.IsPaginatedRoot()) {
-      bool needs_total_page_count;
-      new_fragmentainer = &PaginatedRootLayoutAlgorithm::CreateEmptyPage(
-          node, GetConstraintSpace(), index, previous_fragmentainer,
-          &needs_total_page_count);
-      needs_total_page_count_ |= needs_total_page_count;
-      additional_pages_were_added_ = true;
-    } else {
-      new_fragmentainer = &ColumnLayoutAlgorithm::CreateEmptyColumn(
-          node, GetConstraintSpace(), previous_fragmentainer);
-    }
+    const PhysicalBoxFragment& new_fragmentainer =
+        ColumnLayoutAlgorithm::CreateEmptyColumn(node, GetConstraintSpace(),
+                                                 previous_fragmentainer);
     fragmentainer_offset += fragmentainer_progression;
-    AddFragmentainer(*new_fragmentainer, fragmentainer_offset);
+    AddFragmentainer(new_fragmentainer, fragmentainer_offset);
     DCHECK_EQ(index + 1, ChildCount());
   }
 
@@ -2986,12 +2774,6 @@ void OutOfFlowLayoutPart::LayoutOOFsInFragmentainer(
   // then forgotten. This will add new OOFs (and whatever relevant info they
   // propagated).
   fragmentainer->GetMutableForOofFragmentation().Merge(new_fragmentainer);
-
-  if (const BlockBreakToken* break_token = fragmentainer->GetBreakToken()) {
-    *monolithic_overflow = break_token->MonolithicOverflow();
-  } else {
-    *monolithic_overflow = LayoutUnit();
-  }
 }
 
 void OutOfFlowLayoutPart::AddOOFToFragmentainer(
@@ -3064,15 +2846,9 @@ void OutOfFlowLayoutPart::AddOOFToFragmentainer(
     // in NodeToLayout, and add the node to |fragmented_descendants|.
     NodeToLayout fragmented_descendant = descendant;
     fragmented_descendant.node_info.break_token = break_token;
-    if (!break_token->IsRepeated()) {
-      // Fragmented nodes usually resume at the block-start of the next
-      // fragmentainer. One exception is if there's fragmentainer overflow
-      // caused by monolithic content in paged media. Then we need to move past
-      // that.
-      fragmented_descendant.offset_info.offset.block_offset =
-          break_token->MonolithicOverflow();
-      *has_actual_break_inside = true;
-    }
+    // Fragmented nodes resume at the block-start of the next fragmentainer.
+    fragmented_descendant.offset_info.offset.block_offset = LayoutUnit();
+    *has_actual_break_inside = true;
     fragmented_descendants->emplace_back(fragmented_descendant);
   }
 
@@ -3142,7 +2918,7 @@ ConstraintSpace OutOfFlowLayoutPart::GetFragmentainerConstraintSpace(
   BreakAppeal min_break_appeal = kBreakAppealLastResort;
 
   return CreateConstraintSpaceForFragmentainer(
-      GetConstraintSpace(), GetFragmentainerType(), fragmentainer_size,
+      GetConstraintSpace(), kFragmentColumn, fragmentainer_size,
       percentage_resolution_size, /* balance_columns */ false,
       min_break_appeal);
 }
@@ -3152,7 +2928,6 @@ ConstraintSpace OutOfFlowLayoutPart::GetFragmentainerConstraintSpace(
 void OutOfFlowLayoutPart::ComputeStartFragmentIndexAndRelativeOffset(
     WritingMode default_writing_mode,
     LayoutUnit block_estimate,
-    std::optional<LayoutUnit> clipped_container_block_offset,
     wtf_size_t* start_index,
     LogicalOffset* offset) const {
   DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
@@ -3163,22 +2938,7 @@ void OutOfFlowLayoutPart::ComputeStartFragmentIndexAndRelativeOffset(
   // The block size for the last fragmentainer we encountered.
   LayoutUnit fragmentainer_block_size;
 
-  LayoutUnit target_block_offset = offset->block_offset;
-  if (clipped_container_block_offset &&
-      container_builder_->Node().IsPaginatedRoot()) {
-    // If we're printing, and we have an OOF inside a clipped container, prevent
-    // the start fragmentainer from preceding that of the clipped container.
-    // This way we increase the likelihood of luring the OOF into the same
-    // fragmentainer as the clipped container, so that we get the correct clip
-    // rectangle during pre-paint.
-    //
-    // TODO(crbug.com/1371426): We might be able to get rid of this, if we
-    // either get pre-paint to handle missing ancestor fragments better, or if
-    // we rewrite OOF layout to always generate the necessary ancestor
-    // fragments.
-    target_block_offset =
-        std::max(target_block_offset, *clipped_container_block_offset);
-  }
+  const LayoutUnit target_block_offset = offset->block_offset;
   // TODO(bebeaudr): There is a possible performance improvement here as we'll
   // repeat this for each abspos in a same fragmentainer.
   wtf_size_t child_index = 0;
@@ -3237,12 +2997,7 @@ void OutOfFlowLayoutPart::SaveStaticPositionOnPaintLayer(
 const PhysicalBoxFragment& OutOfFlowLayoutPart::GetChildFragment(
     wtf_size_t index) const {
   DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-  const LogicalFragmentLink& link = FragmentationContextChildren()[index];
-  if (!container_builder_->Node().IsPaginatedRoot()) {
-    return To<PhysicalBoxFragment>(*link.get());
-  }
-  DCHECK_EQ(link->GetBoxType(), PhysicalFragment::kPageContainer);
-  return GetPageArea(GetPageBorderBox(To<PhysicalBoxFragment>(*link.get())));
+  return To<PhysicalBoxFragment>(*FragmentationContextChildren()[index].get());
 }
 
 const BlockBreakToken* OutOfFlowLayoutPart::PreviousFragmentainerBreakToken(

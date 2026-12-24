@@ -31,11 +31,6 @@ class PLATFORM_EXPORT PaintRecordBuilder final {
   // to PropertyTreeState::Root() before beginning to record.
   PaintRecordBuilder();
 
-  // Same as PaintRecordBulder() except that the properties of
-  // |containing_context| such as device scale factor, printing, etc. are
-  // propagated to this builder's internal context.
-  explicit PaintRecordBuilder(GraphicsContext& containing_context);
-
   GraphicsContext& Context() { return context_; }
 
   // Returns a PaintRecord capturing all drawing performed on the builder's

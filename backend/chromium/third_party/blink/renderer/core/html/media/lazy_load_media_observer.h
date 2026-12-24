@@ -34,10 +34,6 @@ class CORE_EXPORT LazyLoadMediaObserver final
 
   void Trace(Visitor*) const;
 
-  // Loads all currently known lazy-loaded images and blocks the load event.
-  // Returns whether any resources started loading as a result.
-  bool LoadAllImagesAndBlockLoadEvent(Document& for_document);
-
  private:
   // Callback invoked when observed elements intersect or stop intersecting
   // with the viewport margin.

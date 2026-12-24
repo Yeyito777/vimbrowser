@@ -66,7 +66,6 @@
 #include "third_party/blink/public/platform/task_type.h"
 #include "third_party/blink/public/platform/web_background_resource_fetch_assets.h"
 #include "third_party/blink/public/platform/web_content_settings_client.h"
-#include "third_party/blink/public/web/web_print_params.h"
 #include "third_party/blink/public/web/web_script_execution_callback.h"
 #include "third_party/blink/renderer/core/core_export.h"
 #include "third_party/blink/renderer/core/dom/weak_identifier_map.h"
@@ -285,7 +284,6 @@ class CORE_EXPORT LocalFrame final
   void SetDOMWindow(LocalDOMWindow*);
   LocalFrameView* View() const override;
   Document* GetDocument() const;
-  void DocumentDetached();
   void SetPagePopupOwner(Element&);
   Element* PagePopupOwner() const { return page_popup_owner_.Get(); }
   bool HasPagePopupOwner() const { return page_popup_owner_ != nullptr; }
@@ -393,28 +391,6 @@ class CORE_EXPORT LocalFrame final
 
   // See layers_as_json.h for accepted flags.
   String GetLayerTreeAsTextForTesting(unsigned flags = 0) const;
-
-  // Begin printing.
-  // If too large (in the inline direction), the frame content will fit to the
-  // page size with the specified maximum shrink ratio, if this value is larger
-  // than 1. If this value is 1 or less, there will be no shrinking.
-  void StartPrinting(const WebPrintParams&, float maximum_shrink_ratio = 0);
-  void StartPrintingSubLocalFrame();
-
-  void EndPrinting();
-  bool ShouldUsePaginatedLayout() const;
-
-  // Setup for a Paint Preview of the page which will paint the full page
-  // contents.
-  void StartPaintPreview();
-  void EndPaintPreview();
-
-  // Save the current scroll offset of the scrollable area associated with the
-  // given node (if not already saved). All saved scroll offsets can be restored
-  // via RestoreScrollOffsets() (this will also clear all entries for saved
-  // scroll offsets).
-  void EnsureSaveScrollOffset(Node&);
-  void RestoreScrollOffsets();
 
   bool InViewSourceMode() const;
   void SetInViewSourceMode(bool = true);
@@ -878,8 +854,6 @@ class CORE_EXPORT LocalFrame final
   // Can only be called while the frame is not detached.
   bool ScriptEnabled();
 
-  const WebPrintParams& GetPrintParams() const;
-
   // Returns the `Frame` for which `provisional_frame_ == this`. May only be
   // called on a provisional frame.
   Frame* GetProvisionalOwnerFrame();
@@ -935,16 +909,6 @@ class CORE_EXPORT LocalFrame final
 
   void EnableNavigation() { --navigation_disable_count_; }
   void DisableNavigation() { ++navigation_disable_count_; }
-
-  // Internal implementation for starting and ending paint preview capture.
-  // `capturing` is true when capture starts and false when it ends.
-  void SetInvalidationForCapture(bool capturing);
-
-  // Internal implementation for starting or ending printing.
-  // |printing| is true when printing starts, false when printing ends.
-  // |maximum_shrink_ratio| is only meaningful when we should use printing
-  // layout for this frame.
-  void SetPrinting(bool printing, float maximum_shrink_ratio);
 
   // FrameScheduler::Delegate overrides:
   void UpdateBackForwardCacheDisablingFeatures(
@@ -1080,9 +1044,6 @@ class CORE_EXPORT LocalFrame final
   // reused among sub frames.
   Member<ClipPathPaintImageGenerator> clip_path_paint_image_generator_;
 
-  using SavedScrollOffsets = GCedHeapHashMap<Member<Node>, ScrollOffset>;
-  Member<SavedScrollOffsets> saved_scroll_offsets_;
-
   // PostLayoutSnapshotClients owned by elements in this frame. The clients must
   // be registered at the actual elements as the references here are weak.
   HeapHashSet<WeakMember<PostLayoutSnapshotClient>>
@@ -1146,8 +1107,6 @@ class CORE_EXPORT LocalFrame final
       feature_handle_for_scheduler_;
   std::unique_ptr<scheduler::EventLoop::PauseMicrotasksHandle>
       microtasks_pauser_;
-
-  WebPrintParams print_params_;
 
   BrowserInterfaceBrokerProxyImpl browser_interface_broker_proxy_;
 

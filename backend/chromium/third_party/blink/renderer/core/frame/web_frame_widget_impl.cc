@@ -2130,16 +2130,6 @@ void WebFrameWidgetImpl::ApplyViewportIntersectionForTesting(
 
 void WebFrameWidgetImpl::ApplyViewportIntersection(
     mojom::blink::ViewportIntersectionStatePtr intersection_state) {
-  if (ForSubframe()) {
-    // This information is propagated to LTH to define the region for filling
-    // the on-screen text content.
-    // TODO(khushalsagar) : This needs to also be done for main frames which are
-    // embedded pages (see Frame::IsOutermostMainFrame()).
-    child_data().compositor_visible_rect =
-        intersection_state->compositor_visible_rect;
-    widget_base_->LayerTreeHost()->SetVisualDeviceViewportIntersectionRect(
-        intersection_state->compositor_visible_rect);
-  }
   LocalRootImpl()->GetFrame()->SetViewportIntersectionFromParent(
       *intersection_state);
 }
@@ -4534,14 +4524,6 @@ void WebFrameWidgetImpl::DidUpdateSurfaceAndScreen(
         [&original_screen_infos](RemoteFrame* remote_frame) {
           remote_frame->DidChangeScreenInfos(original_screen_infos);
         });
-  }
-}
-
-gfx::Rect WebFrameWidgetImpl::ViewportVisibleRect() {
-  if (ForMainFrame()) {
-    return widget_base_->CompositorViewportRect();
-  } else {
-    return child_data().compositor_visible_rect;
   }
 }
 

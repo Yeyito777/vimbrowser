@@ -199,10 +199,6 @@ static gfx::Rect FirstFragmentVisualRect(const LayoutBoxModelObject& object) {
 static bool ShouldCreateSubsequence(const PaintLayer& paint_layer,
                                     const GraphicsContext& context,
                                     PaintFlags paint_flags) {
-  // Caching is not needed during printing or painting previews.
-  if (paint_layer.GetLayoutObject().GetDocument().IsPrintingOrPaintingPreview())
-    return false;
-
   if (context.GetPaintController().IsSkippingCache())
     return false;
 
@@ -350,10 +346,6 @@ PaintResult PaintLayerPainter::Paint(GraphicsContext& context,
 
   PaintResult result = kFullyPainted;
   if (object.IsFragmented() ||
-      // When printing, the LayoutView's background should extend infinitely
-      // regardless of LayoutView's visual rect, so don't check intersection
-      // between the visual rect and the cull rect (custom for each page).
-      (IsA<LayoutView>(object) && object.GetDocument().Printing()) ||
       // Canvas children must paint, regardless of intersection.
       force_chunk_for_canvas_draw_element) {
     result = kMayBeClippedByCullRect;

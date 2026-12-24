@@ -77,10 +77,6 @@ class CORE_EXPORT FragmentBuilder {
   // Return true if this is a builder for the root fragment.
   bool IsRoot() const;
 
-  // Return true if this is a builder for the root fragment, and the root is
-  // paginated.
-  bool IsPaginatedRoot() const;
-
   // Return the previous (incoming) break token that was generated for the
   // previous fragment of this node.
   const BreakToken* PreviousBreakToken() const { return previous_break_token_; }
@@ -91,9 +87,7 @@ class CORE_EXPORT FragmentBuilder {
   PhysicalFragment::BoxType GetBoxType() const;
   void SetBoxType(PhysicalFragment::BoxType box_type) { box_type_ = box_type; }
   bool IsFragmentainerBoxType() const {
-    PhysicalFragment::BoxType box_type = GetBoxType();
-    return box_type == PhysicalFragment::kColumnBox ||
-           box_type == PhysicalFragment::kPageArea;
+    return GetBoxType() == PhysicalFragment::kColumnBox;
   }
 
   LayoutUnit InlineSize() const { return size_.inline_size; }

@@ -40,7 +40,6 @@
 #include "third_party/blink/renderer/core/layout/layout_replaced.h"
 #include "third_party/blink/renderer/core/layout/layout_video.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_resource_clipper.h"
 #include "third_party/blink/renderer/core/layout/svg/layout_svg_root.h"
@@ -965,9 +964,8 @@ void FragmentPaintPropertyTreeBuilder::UpdateAnchorPositionScrollTranslation() {
       // TODO(crbug.com/1309178): We should disable composited scrolling if the
       // snapshot's scrollers do not match the current scrollers.
 
-      DCHECK(object_.GetDocument().Printing() ||
-             (full_context_.direct_compositing_reasons &
-              CompositingReason::kAnchorPosition));
+      DCHECK(full_context_.direct_compositing_reasons &
+             CompositingReason::kAnchorPosition);
       state.direct_compositing_reasons = CompositingReason::kAnchorPosition;
 
       // TODO(crbug.com/1309178): Not using GetCompositorElementId() here
@@ -3878,10 +3876,6 @@ void FragmentPaintPropertyTreeBuilder::UpdateLayoutShiftRootChanged(
 void FragmentPaintPropertyTreeBuilder::PopulateBackdropFilterIfNeeded(
     EffectPaintPropertyNode::State& state,
     CompositorElementId mask_compositor_element_id) const {
-  // Backdrop filter is not supported in printing.
-  if (object_.GetDocument().Printing()) {
-    return;
-  }
   CompositorFilterOperations operations;
   SkPath bounds;
   if (object_.IsBoxModelObject()) {
@@ -4229,38 +4223,6 @@ void PaintPropertyTreeBuilder::UpdateForChildren() {
     context_.force_subtree_update_reasons &=
         ~PaintPropertyTreeBuilderContext::kSubtreeUpdateIsolationBlocked;
   }
-}
-
-void PaintPropertyTreeBuilder::UpdateForPageBorderBox(
-    const PhysicalBoxFragment& page_container) {
-  const PhysicalBoxFragment& page_border_box = *pre_paint_info_->box_fragment;
-  DCHECK_EQ(page_border_box.GetBoxType(), PhysicalFragment::kPageBorderBox);
-
-  // Since the page border box fragment is responsible for @page borders and
-  // other decorations, in addition to the document background, it needs to be
-  // in the coordinate system of paginated layout.
-  float scale = TargetScaleForPage(page_container);
-
-  PhysicalRect target_content_rect = page_border_box.ContentRect();
-  // Scale to the coordinate system of the target (e.g. paper).
-  target_content_rect.Scale(scale);
-  // The offset, on the other hand, is already in the coordinate system of
-  // the target.
-  PhysicalOffset page_border_box_offset = pre_paint_info_->paint_offset;
-  target_content_rect.offset += page_border_box_offset;
-  gfx::Transform matrix =
-      gfx::Transform::MakeTranslation(gfx::Vector2dF(page_border_box_offset));
-  matrix.Scale(scale);
-  TransformPaintPropertyNode::State transform_state{{matrix}};
-
-  PaintPropertyTreeBuilderFragmentContext& fragment_context =
-      context_.fragment_context;
-  FragmentData& fragment_data = object_.GetMutableForPainting().FirstFragment();
-  fragment_data.EnsurePaintProperties().UpdateTransform(
-      *fragment_context.current.transform, std::move(transform_state));
-  fragment_data.SetLocalBorderBoxProperties(PropertyTreeStateOrAlias(
-      *fragment_data.PaintProperties()->Transform(),
-      *fragment_context.current.clip, *fragment_context.current_effect));
 }
 
 bool PaintPropertyTreeBuilder::ScheduleDeferredTransformNodeUpdate(

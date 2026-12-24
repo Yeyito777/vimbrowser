@@ -246,10 +246,6 @@ void CanvasRenderingContext::DidDraw(
 
   monitor.CurrentTaskDrawsToContext(this);
   did_draw_in_current_task_ = true;
-  // We need to store whether the document is being printed because the
-  // document may exit printing state by the time DidProcessTask is called.
-  // This is an issue with beforeprint event listeners.
-  did_print_in_current_task_ |= host->IsPrinting();
   Thread::Current()->AddTaskObserver(this);
 }
 
@@ -260,13 +256,9 @@ void CanvasRenderingContext::DidProcessTask(
   // The end of a script task that drew content to the canvas is the point
   // at which the current frame may be considered complete.
   PreFinalizeFrame();
-  FlushReason reason = did_print_in_current_task_
-                           ? FlushReason::kCanvasPushFrameWhilePrinting
-                           : FlushReason::kCanvasPushFrame;
-  FinalizeFrame(reason);
-  did_print_in_current_task_ = false;
+  FinalizeFrame(FlushReason::kCanvasPushFrame);
   if (CanvasRenderingContextHost* host = Host()) [[likely]] {
-    host->PostFinalizeFrame(reason);
+    host->PostFinalizeFrame();
   }
 
 }

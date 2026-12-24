@@ -876,16 +876,6 @@ inline const LayoutResult* BlockLayoutAlgorithm::Layout(
       // margins inside may be adjoining with the fragmentainer boundary.
       previous_inflow_position.margin_strut.discard_margins = true;
     }
-
-    if (GetBreakToken()->MonolithicOverflow()) {
-      // If we have been pushed by monolithic overflow that started on a
-      // previous page, we'll behave as if there's a valid breakpoint before the
-      // first child here, and that it has perfect break appeal. This isn't
-      // always strictly correct (the monolithic content in question may have
-      // break-after:avoid, for instance), but should be a reasonable approach,
-      // unless we want to make a bigger effort.
-      has_break_opportunity_before_next_child_ = true;
-    }
   }
 
   // Do not collapse margins between parent and its child if:
@@ -1737,14 +1727,6 @@ void BlockLayoutAlgorithm::HandleFloat(
       container_builder_.BfcBlockOffset()
           ? NextBorderEdge(previous_inflow_position)
           : constraint_space.ExpectedBfcBlockOffset()};
-
-  if (child_break_token) {
-    // If there's monolithic content inside the float from a previous page
-    // overflowing into this one, move past it. And subtract any such overflow
-    // from the parent flow, as floats establish a parallel flow.
-    origin_bfc_offset.block_offset += child_break_token->MonolithicOverflow() -
-                                      GetBreakToken()->MonolithicOverflow();
-  }
 
   if (GetConstraintSpace().HasBlockFragmentation()) {
     // Forced breaks cannot be specified directly on floats, but if the
@@ -2844,15 +2826,6 @@ InflowChildData BlockLayoutAlgorithm::ComputeChildData(
       // in case it was set to discard all margins (which is the default at
       // breaks). Margins after a forced break should be retained.
       margin_strut = MarginStrut();
-    }
-
-    if (child_block_break_token->MonolithicOverflow() &&
-        (Node().IsPaginatedRoot() || !GetBreakToken()->MonolithicOverflow())) {
-      // Every container that needs to be pushed to steer clear of monolithic
-      // overflow on a previous page will have this stored in its break token.
-      // So we'll only add the additional offset here if the child is the
-      // outermost container with monolithic overflow recorded.
-      logical_block_offset += child_block_break_token->MonolithicOverflow();
     }
   }
 

@@ -55,8 +55,6 @@ enum LayoutAsTextBehaviorFlags {
   kLayoutAsTextShowAddresses = 1 << 2,
   // Show id and class attributes
   kLayoutAsTextShowIDAndClass = 1 << 3,
-  // Dump the tree in printing mode.
-  kLayoutAsTextPrintingMode = 1 << 4,
   // Don't update layout, to make it safe to call ShowLayerTree() from the
   // debugger inside layout or painting code.
   kLayoutAsTextDontUpdateLayout = 1 << 5,

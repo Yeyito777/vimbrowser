@@ -80,9 +80,6 @@ specific_include_rules = {
         "+base/functional/identity.h",
         "+net/base/ip_endpoint.h",
     ],
-    "web_printing_manager.cc": [
-      "+printing/buildflags/buildflags.h",
-    ],
     "multicast_controller.*": [
         "+net/base/ip_address.h",
     ],

@@ -11,11 +11,6 @@ PaintRecordBuilder::PaintRecordBuilder() : context_(paint_controller_) {
       PropertyTreeState::Root());
 }
 
-PaintRecordBuilder::PaintRecordBuilder(GraphicsContext& containing_context)
-    : PaintRecordBuilder() {
-  context_.CopyConfigFrom(containing_context);
-}
-
 PaintRecord PaintRecordBuilder::EndRecording(
     const PropertyTreeState& replay_state) {
   return paint_controller_.CommitNewDisplayItems().GetPaintRecord(replay_state);

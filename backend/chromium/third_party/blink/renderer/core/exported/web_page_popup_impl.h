@@ -158,7 +158,6 @@ class CORE_EXPORT WebPagePopupImpl final : public WebPagePopup,
   void ScheduleAnimation(bool urgent) override;
   void UpdateVisualProperties(
       const VisualProperties& visual_properties) override;
-  gfx::Rect ViewportVisibleRect() override;
   void ScreenRectToEmulated(gfx::Rect& screen_rect) override;
   void EmulatedToScreenRect(gfx::Rect& screen_rect) override;
   KURL GetURLForDebugTrace() override;

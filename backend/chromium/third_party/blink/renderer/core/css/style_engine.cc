@@ -4435,12 +4435,6 @@ void StyleEngine::UpdateColorScheme() {
     }
   }
 
-  if (GetDocument().Printing()) {
-    preferred_color_scheme_ = mojom::blink::PreferredColorScheme::kLight;
-    preferred_contrast_ = mojom::blink::PreferredContrast::kNoPreference;
-    force_dark_mode_enabled_ = false;
-  }
-
   if (forced_colors_ != old_forced_colors ||
       preferred_color_scheme_ != old_preferred_color_scheme ||
       preferred_contrast_ != old_preferred_contrast ||

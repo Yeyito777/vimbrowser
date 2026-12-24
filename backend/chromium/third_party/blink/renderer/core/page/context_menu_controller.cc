@@ -618,8 +618,6 @@ bool ContextMenuController::ShowContextMenu(LocalFrame* frame,
 
         // Figure out the media flags.
         data.media_flags |= ContextMenuData::kMediaCanSave;
-        if (plugin->SupportsPaginatedPrint())
-          data.media_flags |= ContextMenuData::kMediaCanPrint;
 
         // Add context menu commands that are supported by the plugin.
         // Only show rotate view options if focus is not in an editable text

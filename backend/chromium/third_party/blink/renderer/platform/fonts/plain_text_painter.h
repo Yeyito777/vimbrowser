@@ -66,8 +66,7 @@ class PLATFORM_EXPORT PlainTextPainter
                        const Font& font,
                        cc::PaintCanvas& canvas,
                        const gfx::PointF& location,
-                       const cc::PaintFlags& flags,
-                       Font::DrawType = Font::DrawType::kGlyphsOnly);
+                       const cc::PaintFlags& flags);
 
   // Draw the specified text, from `from_index` to `to_index` (exclusive). This
   // applies BiDi reorder.
@@ -80,8 +79,7 @@ class PLATFORM_EXPORT PlainTextPainter
                            Font::CustomFontNotReadyAction action,
                            cc::PaintCanvas& canvas,
                            const gfx::PointF& location,
-                           const cc::PaintFlags& flags,
-                           Font::DrawType = Font::DrawType::kGlyphsOnly);
+                           const cc::PaintFlags& flags);
 
   // Glyph bounds will be the minimum rect containing all glyph strokes, in
   // coordinates using (<text run x position>, <baseline position>) as the

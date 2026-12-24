@@ -1234,18 +1234,6 @@ void PaintLayerScrollableArea::ClampScrollOffsetAfterOverflowChangeInternal() {
   // did not change, but the scroll origin *did* change, we still need to notify
   // the scrollbars to update their dimensions.
 
-  const Document& document = GetLayoutBox()->GetDocument();
-  if (document.IsPrintingOrPaintingPreview()) {
-    // Scrollable elements may change size when generating layout for printing,
-    // which may require them to change the scroll position in order to keep the
-    // same content within view. In vertical-rl writing-mode, even the root
-    // frame may be attempted scrolled, because a viewport size change may
-    // affect scroll origin. Save all scroll offsets before clamping, so that
-    // everything can be restored the way it was after printing.
-    if (Node* node = EventTargetNode())
-      document.GetFrame()->EnsureSaveScrollOffset(*node);
-  }
-
   UpdateScrollDimensions();
   if (ScrollOriginChanged()) {
     SetScrollOffsetUnconditionally(ClampScrollOffset(GetScrollOffset()));
@@ -1297,9 +1285,7 @@ void PaintLayerScrollableArea::DidChangeGlobalRootScroller() {
 
 bool PaintLayerScrollableArea::ShouldPerformScrollAnchoring() const {
   return scroll_anchor_.HasScroller() && GetLayoutBox() &&
-         GetLayoutBox()->StyleRef().OverflowAnchor() !=
-             EOverflowAnchor::kNone &&
-         !GetLayoutBox()->GetDocument().FinishingOrIsPrinting();
+         GetLayoutBox()->StyleRef().OverflowAnchor() != EOverflowAnchor::kNone;
 }
 
 bool PaintLayerScrollableArea::RestoreScrollAnchor(
@@ -3403,10 +3389,10 @@ PaintLayerScrollableArea::ScrollingBackgroundDisplayItemClient::DebugName()
 }
 
 DOMNodeId
-PaintLayerScrollableArea::ScrollingBackgroundDisplayItemClient::OwnerNodeId(
-    bool) const {
+PaintLayerScrollableArea::ScrollingBackgroundDisplayItemClient::OwnerNodeId()
+    const {
   return static_cast<const DisplayItemClient*>(scrollable_area_->GetLayoutBox())
-      ->OwnerNodeId(false);
+      ->OwnerNodeId();
 }
 
 String PaintLayerScrollableArea::ScrollCornerDisplayItemClient::DebugName()
@@ -3415,10 +3401,10 @@ String PaintLayerScrollableArea::ScrollCornerDisplayItemClient::DebugName()
       {"Scroll corner of ", scrollable_area_->GetLayoutBox()->DebugName()});
 }
 
-DOMNodeId PaintLayerScrollableArea::ScrollCornerDisplayItemClient::OwnerNodeId(
-    bool) const {
+DOMNodeId PaintLayerScrollableArea::ScrollCornerDisplayItemClient::OwnerNodeId()
+    const {
   return static_cast<const DisplayItemClient*>(scrollable_area_->GetLayoutBox())
-      ->OwnerNodeId(false);
+      ->OwnerNodeId();
 }
 
 void PaintLayerScrollableArea::

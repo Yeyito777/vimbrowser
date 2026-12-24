@@ -217,19 +217,6 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
     return nullptr;
   }
 
-  // The page name propagated from descendants of this fragment, not including
-  // any page name specified on this node directly. The page name is propagated
-  // all the way up to the page fragment, which is needed in order to support
-  // named pages.
-  //
-  // See https://drafts.csswg.org/css-page-3/#using-named-pages
-  AtomicString PropagatedPageName() const {
-    if (const auto* field = GetRareField(FieldId::kPageName)) {
-      return field->page_name;
-    }
-    return g_null_atom;
-  }
-
   // Returns the scrollable-overflow for this fragment.
   const PhysicalRect ScrollableOverflow() const {
     if (const auto* field = GetRareField(FieldId::kScrollableOverflow)) {
@@ -428,17 +415,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
     return bit_field_.get<IsFragmentationContextRootFlag>();
   }
 
-  // Return true if this is the layout root fragment for pagination
-  // (aka. printing).
-  bool IsPaginatedRoot() const {
-    return IsFragmentationContextRoot() && layout_object_->IsLayoutView();
-  }
-
   bool IsMonolithic() const { return bit_field_.get<IsMonolithicFlag>(); }
-
-  bool IsMonolithicOverflowPropagationDisabled() const {
-    return bit_field_.get<IsMonolithicOverflowPropagationDisabledFlag>();
-  }
 
   // Returns true if we've called moved children in the block or inline
   // direction (for alignment). See:
@@ -635,10 +612,7 @@ class CORE_EXPORT PhysicalBoxFragment final : public PhysicalFragment {
       IsFirstForNodeFlag::DefineNextValue<bool, 1>;
   using IsMonolithicFlag =
       IsFragmentationContextRootFlag::DefineNextValue<bool, 1>;
-  using IsMonolithicOverflowPropagationDisabledFlag =
-      IsMonolithicFlag::DefineNextValue<bool, 1>;
-  using HasMovedChildrenFlag =
-      IsMonolithicOverflowPropagationDisabledFlag::DefineNextValue<bool, 1>;
+  using HasMovedChildrenFlag = IsMonolithicFlag::DefineNextValue<bool, 1>;
 
   bool IncludeBorderTop() const {
     return bit_field_.get<IncludeBorderTopFlag>();

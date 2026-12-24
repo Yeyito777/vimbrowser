@@ -74,10 +74,6 @@ bool FragmentBuilder::IsRoot() const {
   return node_ && node_.IsView() && !space_.IsAnonymous();
 }
 
-bool FragmentBuilder::IsPaginatedRoot() const {
-  return IsRoot() && node_.IsPaginatedRoot();
-}
-
 PhysicalFragment::BoxType FragmentBuilder::GetBoxType() const {
   if (box_type_ != PhysicalFragment::BoxType::kNormalBox) {
     return box_type_;
@@ -93,9 +89,6 @@ PhysicalFragment::BoxType FragmentBuilder::GetBoxType() const {
   }
   if (layout_object_->IsRenderedLegend()) {
     return PhysicalFragment::BoxType::kRenderedLegend;
-  }
-  if (layout_object_->StyleRef().IsPageMarginBox()) {
-    return PhysicalFragment::BoxType::kPageMargin;
   }
   if (layout_object_->IsAtomicInline()) {
     return PhysicalFragment::BoxType::kAtomicInline;
@@ -359,13 +352,6 @@ void FragmentBuilder::PropagateFromFragment(
     LogicalOffset child_offset,
     LogicalOffset relative_offset,
     const OofInlineContainer<LogicalOffset>* inline_container) {
-  if (GetBoxType() == PhysicalFragment::kPageBorderBox) {
-    // This is the boundary between page boxes and document contents. No
-    // propagation should take place.
-    DCHECK_EQ(child.GetBoxType(), PhysicalFragment::kPageArea);
-    return;
-  }
-
   if (child.HasAnchorsToPropagate()) {
     // This child either is an anchor, or has anchors inside (or both). They are
     // to be propagated as soon as the container size is known.
@@ -804,16 +790,7 @@ void FragmentBuilder::PropagateOOFPositionedInfo(
           relative_offset - fixedpos_containing_block->RelativeOffset();
       if (fixedpos_inline_container)
         static_position.offset -= fixedpos_inline_container->relative_offset;
-      // The containing block for fixed-positioned elements should normally
-      // already be laid out, and therefore have a fragment - with one
-      // exception: If this is the pagination root, it obviously won't have a
-      // fragment, since it hasn't finished layout yet. But we still need to
-      // propagate the fixed-positioned descendant, so that it gets laid out
-      // inside the fragmentation context (and repeated on every page), instead
-      // of becoming a direct child of the LayoutView fragment (and thus a
-      // sibling of the page fragments).
-      if (fixedpos_containing_block &&
-          (fixedpos_containing_block->Fragment() || node_.IsPaginatedRoot())) {
+      if (fixedpos_containing_block && fixedpos_containing_block->Fragment()) {
         OofInlineContainer<LogicalOffset> new_fixedpos_inline_container;
         if (fixedpos_inline_container)
           new_fixedpos_inline_container = *fixedpos_inline_container;

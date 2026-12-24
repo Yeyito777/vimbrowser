@@ -111,21 +111,8 @@ class CORE_EXPORT OutOfFlowLayoutPart {
     SetChildFragmentStorage(child_fragment_storage);
   }
 
-  // Go through each page area fragment and propagate OOF descendants.
-  void PropagateOOFsFromPageAreas();
-
   // Handle the layout of any OOF elements in a fragmentation context.
   void HandleFragmentation();
-
-  // Return true if we were invoked at a pagination root, and any additional
-  // pages that were laid out need to know the total page count (to support
-  // counter(pages) in page margin boxes).
-  bool NeedsTotalPageCount() { return needs_total_page_count_; }
-
-  bool AdditionalPagesWereAdded() const {
-    DCHECK(!RuntimeEnabledFeatures::FragmentedOofInCbEnabled());
-    return additional_pages_were_added_;
-  }
 
   // Information needed to position descendant within a containing block.
   // Geometry expressed here is complicated:
@@ -295,11 +282,6 @@ class CORE_EXPORT OutOfFlowLayoutPart {
   const ContainingBlockInfo GetContainingBlockInfo(
       const LogicalOofPositionedNode&);
 
-  FragmentationType GetFragmentainerType() const {
-    if (container_builder_->Node().IsPaginatedRoot())
-      return kFragmentPage;
-    return kFragmentColumn;
-  }
   const ConstraintSpace& GetConstraintSpace() const {
     return container_builder_->GetConstraintSpace();
   }
@@ -385,14 +367,12 @@ class CORE_EXPORT OutOfFlowLayoutPart {
   // variable in that any OOF that has not finished layout in the current pass
   // will be added back to |fragmented_descendants| to continue layout in the
   // next fragmentainer.  |has_actual_break_inside| will be set to true if any
-  // of the OOFs laid out broke (this does not include repeated fixed-positioned
-  // elements).
+  // of the OOFs laid out broke.
   void LayoutOOFsInFragmentainer(
       HeapVector<NodeToLayout>& pending_descendants,
       wtf_size_t index,
       LogicalOffset fragmentainer_progression,
       bool has_oofs_in_later_fragmentainer,
-      LayoutUnit* monolithic_overflow,
       bool* has_actual_break_inside,
       HeapVector<NodeToLayout>* fragmented_descendants);
   void AddOOFToFragmentainer(NodeToLayout& descendant,
@@ -407,7 +387,6 @@ class CORE_EXPORT OutOfFlowLayoutPart {
   void ComputeStartFragmentIndexAndRelativeOffset(
       WritingMode default_writing_mode,
       LayoutUnit block_estimate,
-      std::optional<LayoutUnit> clipped_container_block_offset,
       wtf_size_t* start_index,
       LogicalOffset* offset) const;
 
@@ -425,10 +404,7 @@ class CORE_EXPORT OutOfFlowLayoutPart {
 
   // Get the child / descendant fragment at the specified index. These are
   // normally fragmentainers, but for multicol, column spanners are also
-  // included. For paginated layout, a fragmentainer (page area fragment) is
-  // always returned, but note that these are not direct child fragments of the
-  // fragmentation context root (a page area is a child of a page border box,
-  // which is a child of a page container).
+  // included.
   const PhysicalBoxFragment& GetChildFragment(wtf_size_t index) const;
 
   wtf_size_t ChildCount() const {
@@ -454,9 +430,6 @@ class CORE_EXPORT OutOfFlowLayoutPart {
   std::optional<ContainingBlockInfo> viewport_containing_block_;
   HeapHashMap<Member<const LayoutObject>, ContainingBlockInfo>
       containing_blocks_map_;
-
-  // List of repeated fixed-positioned boxes laid out in this pass.
-  HeapVector<Member<LayoutBox>> repeated_fixed_pos_boxes_;
 
   // Out-of-flow positioned nodes that we should lay out at a later time. For
   // example, if the containing block has not finished layout.
@@ -487,12 +460,6 @@ class CORE_EXPORT OutOfFlowLayoutPart {
 
   // A fixedpos containing block was found in an outer fragmentation context.
   bool outer_context_has_fixedpos_container_ = false;
-
-  // Set if any additional pages that were laid out need to know the total page
-  // count.
-  bool needs_total_page_count_ = false;
-
-  bool additional_pages_were_added_ = false;
 };
 
 }  // namespace blink

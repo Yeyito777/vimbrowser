@@ -5,7 +5,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_SHAPING_SHAPE_RESULT_BLOBERIZER_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_SHAPING_SHAPE_RESULT_BLOBERIZER_H_
 
-#include "cc/paint/node_id.h"
 #include "third_party/blink/renderer/platform/fonts/canvas_rotation_in_vertical.h"
 #include "third_party/blink/renderer/platform/fonts/glyph.h"
 #include "third_party/blink/renderer/platform/fonts/simple_font_data.h"
@@ -31,7 +30,7 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
   STACK_ALLOCATED();
 
  public:
-  enum class Type { kNormal, kTextIntercepts, kTextInterceptsAll, kEmitText };
+  enum class Type { kNormal, kTextIntercepts, kTextInterceptsAll };
 
   struct FillGlyphsNG;
   struct FillTextEmphasisGlyphsNG;
@@ -60,8 +59,7 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
   void Add(Glyph glyph,
            const SimpleFontData* font_data,
            CanvasRotationInVertical canvas_rotation,
-           float h_offset,
-           unsigned character_index) {
+           float h_offset) {
     // cannot mix x-only/xy offsets
     DCHECK(!HasPendingVerticalOffsets());
 
@@ -76,18 +74,12 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
 
     pending_glyphs_.push_back(glyph);
     pending_offsets_.push_back(h_offset);
-    if (!current_text_.IsNull()) [[unlikely]] {
-      DVLOG(5) << "  Appending glyph " << glyph << " with start index "
-               << character_index;
-      current_character_indexes_.push_back(character_index);
-    }
   }
 
   void Add(Glyph glyph,
            const SimpleFontData* font_data,
            CanvasRotationInVertical canvas_rotation,
-           const gfx::Vector2dF& offset,
-           unsigned character_index) {
+           const gfx::Vector2dF& offset) {
     // cannot mix x-only/xy offsets
     DCHECK(pending_glyphs_.empty() || HasPendingVerticalOffsets());
 
@@ -107,16 +99,11 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
     pending_offsets_.push_back(offset.x() +
                                pending_vertical_baseline_x_offset_);
     pending_offsets_.push_back(offset.y());
-    if (!current_text_.IsNull()) [[unlikely]] {
-      DVLOG(5) << "  Appending glyph " << glyph << " with start index "
-               << character_index;
-      current_character_indexes_.push_back(character_index);
-    }
   }
 
   // Whether the FillFastHorizontalGlyphs or AddFastHorizontalGlyphToBloberizer
-  // can be used. Only applies for full runs with no vertical offsets, no text
-  // intercepts, and not emitting text.
+  // can be used. Only applies for full runs with no vertical offsets and no
+  // text intercepts.
   bool CanUseFastPath(unsigned from,
                       unsigned to,
                       unsigned length,
@@ -162,11 +149,6 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
 
   bool IsSkipInkException(const StringView& text, unsigned character_index);
 
-  void SetText(const StringView& text,
-               unsigned from,
-               unsigned to,
-               base::span<const unsigned> cluster_starts);
-  void CommitText();
   void CommitPendingRun();
   void CommitPendingBlob();
 
@@ -187,15 +169,6 @@ class PLATFORM_EXPORT ShapeResultBloberizer {
       CanvasRotationInVertical::kRegular;
   Vector<Glyph, 1024> pending_glyphs_;
   Vector<float, 1024> pending_offsets_;
-
-  // Reserve a small amount of space for the common case when printing.
-  // Allowing this class to grow larger than ~7k impacts user perf.
-  Vector<uint8_t, 64> pending_utf8_;
-  Vector<uint32_t, 64> pending_utf8_character_indexes_;
-  Vector<unsigned, 64> current_character_indexes_;
-  Vector<unsigned, 64> cluster_ends_;
-  unsigned cluster_ends_offset_ = 0;
-  StringView current_text_;
 
   float pending_vertical_baseline_x_offset_ = 0;
 
@@ -227,8 +200,7 @@ struct PLATFORM_EXPORT ShapeResultBloberizer::FillGlyphs
     : public ShapeResultBloberizer {
   // This doesn't work for RTL. See PlainTextPainter::DrawWithBidiReorder().
   FillGlyphs(const FontDescription& font_description,
-             const PlainTextNode& node,
-             Type type);
+             const PlainTextNode& node);
 
  private:
   template <typename ShapeList>
@@ -242,8 +214,7 @@ struct PLATFORM_EXPORT ShapeResultBloberizer::FillGlyphs
 void DrawTextBlobs(const ShapeResultBloberizer::BlobBuffer& blobs,
                    cc::PaintCanvas& canvas,
                    const gfx::PointF& point,
-                   const cc::PaintFlags& flags,
-                   cc::NodeId node_id = cc::kInvalidNodeId);
+                   const cc::PaintFlags& flags);
 
 }  // namespace blink
 

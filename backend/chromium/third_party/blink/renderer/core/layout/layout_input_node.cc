@@ -135,13 +135,6 @@ bool LayoutInputNode::IsTextControlPlaceholder() const {
   return IsBlock() && blink::IsTextControlPlaceholder(GetDOMNode());
 }
 
-bool LayoutInputNode::IsPaginatedRoot() const {
-  if (!IsBlock())
-    return false;
-  const auto* view = DynamicTo<LayoutView>(box_.Get());
-  return view && view->IsFragmentationContextRoot();
-}
-
 BlockNode LayoutInputNode::ListMarkerBlockNodeIfListItem() const {
   if (auto* list_item = DynamicTo<LayoutListItem>(box_.Get())) {
     return BlockNode(DynamicTo<LayoutBox>(list_item->Marker()));

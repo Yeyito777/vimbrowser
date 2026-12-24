@@ -40,8 +40,6 @@ class CC_EXPORT PictureLayer : public Layer {
   bool RequiresSetNeedsDisplayOnHdrHeadroomChange() const override;
   sk_sp<const SkPicture> GetPicture() const override;
   bool Update() override;
-  void CaptureContent(const gfx::Rect& rect,
-                      std::vector<NodeInfo>* content) const override;
 
   ContentLayerClient* client() { return client_; }
 

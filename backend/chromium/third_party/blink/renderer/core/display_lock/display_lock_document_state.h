@@ -183,8 +183,6 @@ class CORE_EXPORT DisplayLockDocumentState final
     Member<const Range> range_;
   };
 
-  void NotifyPrintingOrPreviewChanged();
-
   base::TimeTicks GetLockUpdateTimestamp();
 
   static constexpr float kViewportMarginPercentage = 150.f;
@@ -219,8 +217,6 @@ class CORE_EXPORT DisplayLockDocumentState final
 
   // If greater than 0, then the activatable locks are forced.
   int activatable_display_locks_forced_ = 0;
-
-  bool printing_ = false;
 
   base::TimeTicks last_lock_update_timestamp_ = base::TimeTicks();
 

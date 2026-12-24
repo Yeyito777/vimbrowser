@@ -118,7 +118,6 @@ struct BLINK_COMMON_EXPORT WebPreferences {
   bool block_mixed_plugin_content = false;
   bool password_echo_enabled_physical = false;
   bool password_echo_enabled_touch = false;
-  bool should_print_backgrounds = false;
   bool should_clear_document_background = true;
   bool enable_scroll_animator = false;
   bool prefers_reduced_motion = false;

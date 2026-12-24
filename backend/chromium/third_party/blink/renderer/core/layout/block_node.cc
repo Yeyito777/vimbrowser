@@ -62,7 +62,6 @@
 #include "third_party/blink/renderer/core/layout/mathml/math_under_over_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/min_max_sizes.h"
 #include "third_party/blink/renderer/core/layout/natural_sizing_info.h"
-#include "third_party/blink/renderer/core/layout/paginated_root_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/replaced_layout_algorithm.h"
 #include "third_party/blink/renderer/core/layout/shapes/shape_outside_info.h"
 #include "third_party/blink/renderer/core/layout/simplified_layout_algorithm.h"
@@ -182,8 +181,6 @@ NOINLINE void DetermineAlgorithmAndRun(const LayoutAlgorithmParams& params,
     CreateAlgorithmAndRun<FrameSetLayoutAlgorithm>(params, callback);
   } else if (box.IsMulticolContainer()) {
     CreateAlgorithmAndRun<ColumnLayoutAlgorithm>(params, callback);
-  } else if (!box.Parent() && params.node.IsPaginatedRoot()) [[unlikely]] {
-    CreateAlgorithmAndRun<PaginatedRootLayoutAlgorithm>(params, callback);
   } else {
     CreateAlgorithmAndRun<BlockLayoutAlgorithm>(params, callback);
   }
@@ -1229,17 +1226,6 @@ void BlockNode::CopyFragmentDataToLayoutBox(
   if (is_last_fragment) {
     box_->UpdateAfterLayout();
   }
-}
-
-void BlockNode::FinishPageContainerLayout(const LayoutResult* result) const {
-  DCHECK_EQ(result->Status(), LayoutResult::kSuccess);
-  DCHECK(result->GetPhysicalFragment().GetBoxType() ==
-             PhysicalFragment::kPageContainer ||
-         result->GetPhysicalFragment().GetBoxType() ==
-             PhysicalFragment::kPageBorderBox);
-  DCHECK(
-      To<PhysicalBoxFragment>(result->GetPhysicalFragment()).IsOnlyForNode());
-  StoreResultInLayoutBox(result, /*BlockBreakToken=*/nullptr);
 }
 
 bool BlockNode::UseParentPercentageResolutionBlockSizeForChildren() const {

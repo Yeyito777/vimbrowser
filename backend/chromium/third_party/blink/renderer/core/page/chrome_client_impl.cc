@@ -752,12 +752,6 @@ void ChromeClientImpl::DispatchViewportPropertiesDidChange(
   web_view_->UpdatePageDefinedViewportConstraints(description);
 }
 
-void ChromeClientImpl::PrintDelegate(LocalFrame* frame) {
-  NotifyPopupOpeningObservers();
-  WebLocalFrameImpl* web_frame = WebLocalFrameImpl::FromFrame(frame);
-  web_frame->Client()->ScriptedPrint();
-}
-
 ColorChooser* ChromeClientImpl::OpenColorChooser(
     LocalFrame* frame,
     ColorChooserClient* chooser_client,

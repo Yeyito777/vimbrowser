@@ -1701,7 +1701,6 @@ component("platform") {
     "//cc/ipc",
     "//cc/mojo_embedder",
     "//components/input",
-    "//components/paint_preview/common",
     "//components/search_engines:search_engine_utils",
     "//components/viz/client",
     "//components/viz/common",

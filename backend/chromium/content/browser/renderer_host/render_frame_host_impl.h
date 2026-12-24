@@ -2286,9 +2286,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
       blink::mojom::IframeAttributesPtr attributes) override;
   void DidChangeFramePolicy(const blink::FrameToken& child_frame_token,
                             const blink::FramePolicy& frame_policy) override;
-  void CapturePaintPreviewOfSubframe(
-      const gfx::Rect& clip_rect,
-      const base::UnguessableToken& guid) override;
   void SetCloseListener(
       mojo::PendingRemote<blink::mojom::CloseListener> listener) override;
   void Detach() override;

@@ -26,7 +26,6 @@
 #include "base/notreached.h"
 #include "cc/base/math_util.h"
 #include "cc/paint/element_id.h"
-#include "cc/paint/node_id.h"
 #include "cc/paint/paint_canvas.h"
 #include "cc/paint/paint_export.h"
 #include "cc/paint/paint_filter.h"
@@ -83,12 +82,10 @@ class CC_PAINT_EXPORT ThreadsafePath : public SkPath {
   static PaintOp* Deserialize(PaintOpReader& reader, void* output)
 
 enum class PaintOpType : uint8_t {
-  kAnnotate,
   kClipPath,
   kClipRect,
   kClipRRect,
   kConcat,
-  kCustomData,
   kDrawArc,
   kDrawArcLite,
   kDrawColor,
@@ -117,7 +114,6 @@ enum class PaintOpType : uint8_t {
   kSaveLayerFilters,
   kScale,
   kSetMatrix,
-  kSetNodeId,
   kTranslate,
   kLastPaintOpType = kTranslate,
 };
@@ -352,28 +348,6 @@ INTERNAL_PAINTOP_BASE_TYPE(PaintOpWithFlagsBaseInternal, PaintOpWithFlags);
 
 #undef INTERNAL_PAINTOP_BASE_TYPE
 
-class CC_PAINT_EXPORT AnnotateOp final : public PaintOpBaseInternal {
- public:
-  static constexpr PaintOpType kType = PaintOpType::kAnnotate;
-  AnnotateOp(PaintCanvas::AnnotationType annotation_type,
-             const SkRect& rect,
-             sk_sp<SkData> data);
-  ~AnnotateOp();
-  static void Raster(const AnnotateOp* op,
-                     SkCanvas* canvas,
-                     const PlaybackParams& params);
-  bool IsValid() const { return rect.isFinite(); }
-  bool EqualsForTesting(const AnnotateOp& other) const;
-  HAS_SERIALIZATION_FUNCTIONS();
-
-  PaintCanvas::AnnotationType annotation_type;
-  SkRect rect;
-  sk_sp<SkData> data;
-
- private:
-  AnnotateOp();
-};
-
 class CC_PAINT_EXPORT ClipPathOp final : public PaintOpBaseInternal {
  public:
   static constexpr PaintOpType kType = PaintOpType::kClipPath;
@@ -464,24 +438,6 @@ class CC_PAINT_EXPORT ConcatOp final : public PaintOpBaseInternal {
 
  private:
   ConcatOp() : PaintOpBaseInternal(kType) {}
-};
-
-class CC_PAINT_EXPORT CustomDataOp final : public PaintOpBaseInternal {
- public:
-  static constexpr PaintOpType kType = PaintOpType::kCustomData;
-  explicit CustomDataOp(uint32_t id) : PaintOpBaseInternal(kType), id(id) {}
-  static void Raster(const CustomDataOp* op,
-                     SkCanvas* canvas,
-                     const PlaybackParams& params);
-  bool IsValid() const { return true; }
-  bool EqualsForTesting(const CustomDataOp& other) const;
-  HAS_SERIALIZATION_FUNCTIONS();
-
-  // Stores user defined id as a placeholder op.
-  uint32_t id;
-
- private:
-  CustomDataOp() : PaintOpBaseInternal(kType) {}
 };
 
 class CC_PAINT_EXPORT DrawColorOp final : public PaintOpBaseInternal {
@@ -1057,11 +1013,6 @@ class CC_PAINT_EXPORT DrawTextBlobOp final
                  SkScalar x,
                  SkScalar y,
                  const PaintFlags& flags);
-  DrawTextBlobOp(sk_sp<SkTextBlob> blob,
-                 SkScalar x,
-                 SkScalar y,
-                 NodeId node_id,
-                 const PaintFlags& flags);
   ~DrawTextBlobOp();
   static void RasterWithFlags(const DrawTextBlobOp* op,
                               const PaintFlags* flags,
@@ -1077,8 +1028,6 @@ class CC_PAINT_EXPORT DrawTextBlobOp final
   mutable std::vector<sk_sp<sktext::gpu::Slug>> extra_slugs;
   SkScalar x;
   SkScalar y;
-  // This field isn't serialized.
-  NodeId node_id = kInvalidNodeId;
 
  private:
   DrawTextBlobOp();
@@ -1266,24 +1215,6 @@ class CC_PAINT_EXPORT SetMatrixOp final : public PaintOpBaseInternal {
 
  private:
   SetMatrixOp() : PaintOpBaseInternal(kType) {}
-};
-
-class CC_PAINT_EXPORT SetNodeIdOp final : public PaintOpBaseInternal {
- public:
-  static constexpr PaintOpType kType = PaintOpType::kSetNodeId;
-  explicit SetNodeIdOp(int node_id)
-      : PaintOpBaseInternal(kType), node_id(node_id) {}
-  static void Raster(const SetNodeIdOp* op,
-                     SkCanvas* canvas,
-                     const PlaybackParams& params);
-  bool IsValid() const { return true; }
-  bool EqualsForTesting(const SetNodeIdOp& other) const;
-  HAS_SERIALIZATION_FUNCTIONS();
-
-  int node_id;
-
- private:
-  SetNodeIdOp() : PaintOpBaseInternal(kType) {}
 };
 
 class CC_PAINT_EXPORT TranslateOp final : public PaintOpBaseInternal {

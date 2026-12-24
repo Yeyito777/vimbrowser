@@ -41,7 +41,6 @@
 #include "cc/layers/layer_collections.h"
 #include "cc/layers/layer_list_iterator.h"
 #include "cc/metrics/begin_main_frame_metrics.h"
-#include "cc/paint/node_id.h"
 #include "cc/resources/ui_resource_request.h"
 #include "cc/trees/browser_controls_params.h"
 #include "cc/trees/commit_state.h"
@@ -493,14 +492,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
       float device_scale_factor,
       const viz::LocalSurfaceId& local_surface_id_from_parent);
 
-  // VisualDeviceViewportIntersectionRect is the intersection of this
-  // compositor's viewport with the "visible size", aka this compositor's
-  // viewport intersection with the global viewport (i.e.
-  // VisualDeviceViewportSize). It is also specified in the device viewport
-  // coordinate space.
-  void SetVisualDeviceViewportIntersectionRect(
-      const gfx::Rect& intersection_rect);
-
   // VisualDeviceViewportSize is the size of the global viewport across all
   // compositors that are part of the scene that this compositor contributes to
   // (i.e. the visual viewport), allowing for that scene to be broken up into
@@ -883,10 +874,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   std::string LayersAsString() const;
 
-  // Captures the on-screen text content, if success, fills the associated
-  // NodeInfo in |content| and return true, otherwise return false.
-  bool CaptureContent(std::vector<NodeInfo>* content) const;
-
   void SetDelegatedInkMetadata(
       std::unique_ptr<gfx::DelegatedInkMetadata> metadata);
   gfx::DelegatedInkMetadata* DelegatedInkMetadataForTesting() {
@@ -1065,8 +1052,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
 
   uint32_t defer_main_frame_update_count_ = 0;
   uint32_t pause_rendering_count_ = 0;
-
-  gfx::Rect visual_device_viewport_intersection_rect_;
 
   scoped_refptr<HeadsUpDisplayLayer> hud_layer_;
 

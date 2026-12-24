@@ -19,7 +19,6 @@
 #include "third_party/blink/renderer/core/paint/scoped_paint_state.h"
 #include "third_party/blink/renderer/core/paint/scoped_svg_paint_state.h"
 #include "third_party/blink/renderer/core/paint/timing/paint_timing_detector.h"
-#include "third_party/blink/renderer/core/paint/url_metadata_utils.h"
 #include "third_party/blink/renderer/core/style/nine_piece_image.h"
 #include "third_party/blink/renderer/platform/graphics/graphics_context_state_saver.h"
 #include "third_party/blink/renderer/platform/graphics/paint/drawing_recorder.h"
@@ -554,27 +553,12 @@ void InlineBoxFragmentPainter::PaintAllFragments(
   PhysicalOffset paint_offset = paint_state.PaintOffset();
   const PaintInfo& local_paint_info = paint_state.GetPaintInfo();
 
-  if (local_paint_info.phase == PaintPhase::kForeground &&
-      local_paint_info.ShouldAddUrlMetadata()) {
-    ObjectPainter(layout_inline)
-        .AddURLRectIfNeeded(local_paint_info, paint_offset);
-  }
-
   ScopedPaintTimingDetectorBlockPaintHook
       scoped_paint_timing_detector_block_paint_hook;
   if (paint_info.phase == PaintPhase::kForeground) {
     scoped_paint_timing_detector_block_paint_hook.EmplaceIfNeeded(
         layout_inline,
         paint_info.context.GetPaintController().CurrentPaintChunkProperties());
-  }
-
-  if (paint_info.phase == PaintPhase::kForeground &&
-      paint_info.ShouldAddUrlMetadata()) {
-    // URLRects for descendants are normally added via BoxFragmentPainter::
-    // PaintLineBoxes(), but relatively positioned (self-painting) inlines
-    // are omitted. Do it now.
-    AddURLRectsForInlineChildrenRecursively(layout_inline, paint_info,
-                                            paint_offset);
   }
 
   InlinePaintContext inline_context;

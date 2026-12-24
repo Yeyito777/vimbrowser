@@ -186,48 +186,6 @@ void PictureLayer::SetIsBackdropFilterMask(bool is_backdrop_filter_mask) {
   SetNeedsCommit();
 }
 
-void PictureLayer::CaptureContent(const gfx::Rect& rect,
-                                  std::vector<NodeInfo>* content) const {
-  if (!draws_content())
-    return;
-
-  const DisplayItemList* display_item_list = GetDisplayItemList();
-  if (!display_item_list)
-    return;
-
-  // We could run into this situation as CaptureContent could start at any time.
-  if (transform_tree_index() == kInvalidPropertyNodeId)
-    return;
-
-  gfx::Transform inverse_screen_space_transform;
-  if (!ScreenSpaceTransform().GetInverse(&inverse_screen_space_transform))
-    return;
-  gfx::Rect transformed = MathUtil::ProjectEnclosingClippedRect(
-      inverse_screen_space_transform, rect);
-
-  transformed.Intersect(gfx::Rect(bounds()));
-  if (transformed.IsEmpty())
-    return;
-
-  display_item_list->CaptureContent(transformed, content);
-  if (auto* outer_viewport_layer = layer_tree_host()->LayerByElementId(
-          layer_tree_host()->OuterViewportScrollElementId())) {
-    if (transform_tree_index() == outer_viewport_layer->transform_tree_index())
-      return;
-    gfx::Transform inverse_outer_screen_space_transform;
-    if (!outer_viewport_layer->ScreenSpaceTransform().GetInverse(
-            &inverse_outer_screen_space_transform)) {
-      return;
-    }
-    gfx::Transform combined_transform =
-        ScreenSpaceTransform() * inverse_outer_screen_space_transform;
-    for (auto& i : *content) {
-      i.visual_rect = MathUtil::ProjectEnclosingClippedRect(combined_transform,
-                                                            i.visual_rect);
-    }
-  }
-}
-
 void PictureLayer::DropRecordingSourceContentIfInvalid(
     int source_frame_number) {
   gfx::Size recording_source_size = recording_source_.Read(*this).size();

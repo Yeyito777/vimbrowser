@@ -22,8 +22,6 @@ class LazyImageHelper final {
   static void StartMonitoring(Element* element);
   static void StopMonitoring(Element* element);
 
-  static bool LoadAllImagesAndBlockLoadEvent(Document&);
-
   static bool ShouldDeferImageLoad(LocalFrame& frame,
                                    HTMLImageElement* html_image);
 

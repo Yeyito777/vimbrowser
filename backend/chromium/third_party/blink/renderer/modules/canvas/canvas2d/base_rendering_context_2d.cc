@@ -1117,24 +1117,12 @@ void BaseRenderingContext2D::DrawTextInternal(
   Draw<OverdrawOp::kNone>(
       /*draw_func=*/
       [font, text = std::move(text), direction, bidi_override, location,
-       run_start, run_end, canvas, &text_painter](MemoryManagedPaintCanvas* c,
-                                                  const cc::PaintFlags* flags) {
+       run_start, run_end, &text_painter](MemoryManagedPaintCanvas* c,
+                                          const cc::PaintFlags* flags) {
         TextRun text_run(text, direction, bidi_override);
-        // Font::DrawType::kGlyphsAndClusters is required for printing to PDF,
-        // otherwise the character to glyph mapping will not be reversible,
-        // which prevents text data from being extracted from PDF files or
-        // from the print preview. This is only needed in vector printing mode
-        // (i.e. when rendering inside the beforeprint event listener),
-        // because in all other cases the canvas is just a rectangle of pixels.
-        // Note: Test coverage for this is assured by manual (non-automated)
-        // web test printing/manual/canvas2d-vector-text.html
-        // That test should be run manually against CLs that touch this code.
-        Font::DrawType draw_type = (canvas && canvas->IsPrinting())
-                                       ? Font::DrawType::kGlyphsAndClusters
-                                       : Font::DrawType::kGlyphsOnly;
         text_painter.DrawWithBidiReorder(text_run, run_start, run_end, *font,
                                          Font::kUseFallbackIfFontNotReady, *c,
-                                         location, *flags, draw_type);
+                                         location, *flags);
       },
       NoOverdraw, bounds, paint_type, CanvasRenderingContext2DState::kNoImage,
       CanvasPerformanceMonitor::DrawType::kText);

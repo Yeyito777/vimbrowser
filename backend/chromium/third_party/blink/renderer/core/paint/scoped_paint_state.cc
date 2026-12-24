@@ -47,26 +47,6 @@ void ScopedPaintState::AdjustForPaintProperties(const LayoutObject& object) {
   if (!properties)
     return;
 
-  if (!object.Parent() && !object.HasLayer()) {
-#if DCHECK_IS_ON()
-    DCHECK(object.IsInDetachedNonDomTree());
-    DCHECK(object.IsBox());
-    DCHECK_EQ(To<LayoutBox>(object).GetPhysicalFragment(0)->GetBoxType(),
-              PhysicalFragment::kPageBorderBox);
-#endif
-
-    // The page border box fragment paints @page borders and other decorations,
-    // in addition to the document background (the one typically defined on the
-    // BODY or HTML element). Therefore, this is in the coordinate system of the
-    // document, which may have a different scale factor than the page
-    // container, which is fitted to the paper size, if any.
-    chunk_properties_.emplace(
-        input_paint_info_.context.GetPaintController(),
-        fragment_to_paint_->LocalBorderBoxProperties(), object,
-        DisplayItem::PaintPhaseToDrawingType(input_paint_info_.phase));
-    return;
-  }
-
   auto new_chunk_properties = input_paint_info_.context.GetPaintController()
                                   .CurrentPaintChunkProperties();
   bool needs_new_chunk_properties = false;

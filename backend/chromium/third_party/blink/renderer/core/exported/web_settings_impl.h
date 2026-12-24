@@ -148,7 +148,6 @@ class CORE_EXPORT WebSettingsImpl final : public WebSettings {
   void SetSelectionStrategy(SelectionStrategyType) override;
   void SetSerifFontFamily(const WebString&,
                           UScriptCode = USCRIPT_COMMON) override;
-  void SetShouldPrintBackgrounds(bool) override;
   void SetShouldClearDocumentBackground(bool) override;
   void SetShowContextMenuOnMouseUp(bool) override;
   void SetShrinksViewportContentToFit(bool) override;

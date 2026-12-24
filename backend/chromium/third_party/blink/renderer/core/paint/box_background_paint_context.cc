@@ -5,12 +5,10 @@
 #include "third_party/blink/renderer/core/paint/box_background_paint_context.h"
 
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/pagination_state.h"
 #include "third_party/blink/renderer/core/layout/fragmentation_utils.h"
 #include "third_party/blink/renderer/core/layout/layout_box.h"
 #include "third_party/blink/renderer/core/layout/layout_box_model_object.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
 #include "third_party/blink/renderer/core/layout/table/layout_table_cell.h"
 #include "third_party/blink/renderer/core/paint/contoured_border_geometry.h"
@@ -65,18 +63,9 @@ PhysicalOffset OffsetInStitchedTableGrid(const PhysicalBoxFragment& fragment,
 
 BoxBackgroundPaintContext::BoxBackgroundPaintContext(
     const LayoutView& view,
-    const PhysicalBoxFragment* box_fragment,
     const PhysicalOffset& element_positioning_area_offset)
     : box_(&view) {
-  if (box_fragment &&
-      box_fragment->GetBoxType() == PhysicalFragment::kPageContainer) {
-    // @page backgrounds are painted on the page container, but borders and
-    // padding outsets are part of the page border box child fragment.
-    positioning_box_ =
-        To<LayoutBox>(GetPageBorderBox(*box_fragment).GetLayoutObject());
-  } else {
-    positioning_box_ = &view.RootBox();
-  }
+  positioning_box_ = &view.RootBox();
 
   has_background_fixed_to_viewport_ = view.IsBackgroundAttachmentFixedObject();
   painting_view_ = true;
@@ -113,38 +102,23 @@ BoxBackgroundPaintContext::BoxBackgroundPaintContext(
   DCHECK(box_->IsBox());
   box_fragment_ = &fragment;
 
-  if (fragment.GetBoxType() == PhysicalFragment::kPageBorderBox) {
-    // The page border box paints the document canvas, in which case it's the
-    // LayoutView that has been used as image client.
-    painting_view_ = true;
-    const LayoutView* view = fragment.GetDocument().GetLayoutView();
-    box_ = view;
-    positioning_size_override_ = view->RootBox().StitchedSize();
-
-    // Calculate the offset into the background image for the current page.
-    wtf_size_t page_index =
-        view->GetFrameView()->GetPaginationState()->CurrentPageIndex();
-    element_positioning_area_offset_ =
-        StitchedPageContentRect(*view, page_index).offset;
-  } else {
-    PhysicalOffset offset;
-    if (fragment.IsTable()) {
-      offset = OffsetInStitchedTableGrid(fragment, &positioning_size_override_);
-    } else if (!fragment.IsOnlyForNode()) {
-      // The element is block-fragmented. We need to calculate the correct
-      // background offset within an imaginary box where all the fragments have
-      // been stitched together.
-      offset = OffsetInStitchedFragments(fragment, &positioning_size_override_);
-    }
-    // Set the start offset into the background image if box decorations are
-    // sliced (default), so that one fragment will resume where the previous one
-    // left off. Otherwise (if they are to be cloned, the offset will remain the
-    // same for every fragment).
-    if (fragment.Style().BoxDecorationBreak() == EBoxDecorationBreak::kSlice) {
-      element_positioning_area_offset_ = offset;
-    }
-    box_has_multiple_fragments_ = !fragment.IsOnlyForNode();
+  PhysicalOffset offset;
+  if (fragment.IsTable()) {
+    offset = OffsetInStitchedTableGrid(fragment, &positioning_size_override_);
+  } else if (!fragment.IsOnlyForNode()) {
+    // The element is block-fragmented. We need to calculate the correct
+    // background offset within an imaginary box where all the fragments have
+    // been stitched together.
+    offset = OffsetInStitchedFragments(fragment, &positioning_size_override_);
   }
+  // Set the start offset into the background image if box decorations are
+  // sliced (default), so that one fragment will resume where the previous one
+  // left off. Otherwise (if they are to be cloned, the offset will remain the
+  // same for every fragment).
+  if (fragment.Style().BoxDecorationBreak() == EBoxDecorationBreak::kSlice) {
+    element_positioning_area_offset_ = offset;
+  }
+  box_has_multiple_fragments_ = !fragment.IsOnlyForNode();
 }
 
 BoxBackgroundPaintContext::BoxBackgroundPaintContext(
@@ -344,14 +318,6 @@ const ComputedStyle& BoxBackgroundPaintContext::ImageStyle(
     return positioning_box_->StyleRef();
   }
   return fragment_style;
-}
-
-bool BoxBackgroundPaintContext::ShouldSkipBackgroundIfWhite() const {
-  // Leave a transparent background if white, assuming the paper or the PDF
-  // viewer background is white by default. This allows further customization of
-  // the background, e.g. in the case of https://crbug.com/498892.
-  return box_fragment_ &&
-         box_fragment_->GetBoxType() == PhysicalFragment::kPageBorderBox;
 }
 
 PhysicalOffset BoxBackgroundPaintContext::OffsetInBackground(

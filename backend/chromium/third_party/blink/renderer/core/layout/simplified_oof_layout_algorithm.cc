@@ -20,8 +20,6 @@ SimplifiedOofLayoutAlgorithm::SimplifiedOofLayoutAlgorithm(
   DCHECK(params.space.HasKnownFragmentainerBlockSize());
 
   container_builder_.SetBoxType(last_fragmentainer.GetBoxType());
-  container_builder_.SetPageNameIfNeeded(
-      PageNameForChildFragment(container_builder_, last_fragmentainer));
   container_builder_.SetFragmentBlockSize(
       params.space.FragmentainerBlockSize());
   container_builder_.SetHasOutOfFlowFragmentChild(true);

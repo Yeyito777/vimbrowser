@@ -435,11 +435,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
   // building now.
   void SetConsumedBlockSize(LayoutUnit size) { consumed_block_size_ = size; }
 
-  void ReserveSpaceForMonolithicOverflow(LayoutUnit monolithic_overflow) {
-    DCHECK(GetConstraintSpace().IsPaginated());
-    monolithic_overflow_ = std::max(monolithic_overflow_, monolithic_overflow);
-  }
-
   // Set how much of the column block-size we've used so far. This will be used
   // to determine the block-size of any new columns added by descendant
   // out-of-flow positioned elements.
@@ -500,11 +495,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
     if (last_inline_break_token_)
       return true;
 
-    // If overflowed by monolithic overflow, we need more pages.
-    if (monolithic_overflow_) {
-      return true;
-    }
-
     // Grid layout doesn't insert break before tokens, and instead set this bit
     // to indicate there is content after the current break. Out-of-flow layout
     // of fragmentainers also doesn't insert break-before tokens for OOFs that
@@ -533,13 +523,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
   void SetPreviousBreakAfter(EBreakBetween break_after) {
     previous_break_after_ = break_after;
   }
-
-  void SetPageNameIfNeeded(AtomicString name) {
-    if (page_name_ == g_null_atom) {
-      page_name_ = name;
-    }
-  }
-  const AtomicString& PageName() const { return page_name_; }
 
   // Join/"collapse" the previous (stored) break-after value with the next
   // break-before value, to determine how to deal with breaking between two
@@ -754,12 +737,8 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
 
   bool ShouldCalculateScrollableOverflow() const {
     // Most nodes should calculate scrollable overflow and store it on the
-    // resulting fragment, except for replaced content, and the root fragment
-    // when paginating (the size of the root fragment is the same as the initial
-    // containing block size, but page sizes may vary. Overflow calculation must
-    // be done per fragmentainer).
-    return node_ && !node_.IsReplaced() &&
-           (!node_.IsPaginatedRoot() || IsFragmentainerBoxType());
+    // resulting fragment, except for replaced content.
+    return node_ && !node_.IsReplaced();
   }
 
   // Handle (lay out / propagate) out-of-flow positioned descendants and other
@@ -822,7 +801,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
 
   LayoutUnit block_size_for_fragmentation_;
   LayoutUnit consumed_block_size_;
-  LayoutUnit monolithic_overflow_;
   unsigned sequence_number_ = 0;
 
   // The break-before value on the initial child we cannot honor. There's no
@@ -831,8 +809,6 @@ class CORE_EXPORT BoxFragmentBuilder final : public FragmentBuilder {
 
   // The break-after value of the previous in-flow sibling.
   EBreakBetween previous_break_after_ = EBreakBetween::kAuto;
-
-  AtomicString page_name_ = g_null_atom;
 
   std::optional<LayoutUnit> first_baseline_;
   std::optional<LayoutUnit> last_baseline_;

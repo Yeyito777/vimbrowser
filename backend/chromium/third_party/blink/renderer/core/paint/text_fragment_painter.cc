@@ -189,10 +189,6 @@ void TextFragmentPainter::PaintSymbol(const LayoutObject* layout_object,
 #endif
   GraphicsContext& context = paint_info.context;
   Color color(layout_object->ResolveColor(GetCSSPropertyColor()));
-  if (BoxModelObjectPainter::ShouldForceWhiteBackgroundForPrintEconomy(
-          layout_object->GetDocument(), style)) {
-    color = TextPainter::TextColorForWhiteBackground(color);
-  }
   // Apply the color to the list marker text.
   context.SetFillColor(color);
   context.SetStrokeColor(color);
@@ -237,7 +233,6 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
       cursor_.Current()->TextPaintInfo(cursor_.Items());
   const LayoutObject* layout_object = text_item.GetLayoutObject();
   const Document& document = layout_object->GetDocument();
-  const bool is_printing = document.Printing();
   // Don't paint selections when rendering a mask, clip-path (as a mask),
   // pattern or feImage (element reference.)
   const bool is_rendering_resource = paint_info.IsRenderingResourceSubtree();
@@ -276,9 +271,8 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
   HighlightPainter::SelectionPaintState* selection = nullptr;
   std::optional<HighlightPainter::SelectionPaintState>
       selection_for_bounds_recording;
-  if (!is_printing && !is_rendering_resource &&
-      paint_info.phase != PaintPhase::kTextClip && layout_object->IsSelected())
-      [[unlikely]] {
+  if (!is_rendering_resource && paint_info.phase != PaintPhase::kTextClip &&
+      layout_object->IsSelected()) [[unlikely]] {
     const InlineCursor& root_inline_cursor =
         InlineCursorForBlockFlow(cursor_, &inline_cursor_for_block_flow_);
 
@@ -350,8 +344,7 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
   // reused.
   std::optional<SelectionBoundsRecorder> selection_recorder;
   if (selection_for_bounds_recording &&
-      paint_info.phase == PaintPhase::kForeground && !is_printing)
-      [[unlikely]] {
+      paint_info.phase == PaintPhase::kForeground) [[unlikely]] {
     if (SelectionBoundsRecorder::ShouldRecordSelection(
             cursor_.Current().GetLayoutObject()->GetFrame()->Selection(),
             selection_for_bounds_recording->State())) {
@@ -454,7 +447,7 @@ void TextFragmentPainter::Paint(const PaintInfo& paint_info,
 
   const bool paint_marker_backgrounds =
       paint_info.phase != PaintPhase::kSelectionDragImage &&
-      paint_info.phase != PaintPhase::kTextClip && !is_printing;
+      paint_info.phase != PaintPhase::kTextClip;
 
   // 1. Paint backgrounds for document markers that don’t participate in the CSS
   // highlight overlay system, such as composition highlights. They use physical

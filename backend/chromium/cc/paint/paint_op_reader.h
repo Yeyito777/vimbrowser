@@ -115,10 +115,6 @@ class CC_PAINT_EXPORT PaintOpReader {
   void Read(std::vector<PaintShader::IntUniform>* uniforms);
 
   void Read(SkClipOp* op) { ReadEnum<SkClipOp, SkClipOp::kMax_EnumValue>(op); }
-  void Read(PaintCanvas::AnnotationType* type) {
-    ReadEnum<PaintCanvas::AnnotationType,
-             PaintCanvas::AnnotationType::kLinkToDestination>(type);
-  }
   void Read(SkCanvas::SrcRectConstraint* constraint) {
     ReadEnum<SkCanvas::SrcRectConstraint, SkCanvas::kFast_SrcRectConstraint>(
         constraint);

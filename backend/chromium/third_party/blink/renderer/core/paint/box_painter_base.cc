@@ -578,15 +578,6 @@ void BoxPainterBase::PaintInsetBoxShadow(const PaintInfo& info,
   }
 }
 
-bool BoxPainterBase::ShouldForceWhiteBackgroundForPrintEconomy(
-    const Document& document,
-    const ComputedStyle& style) {
-  return document.Printing() &&
-         style.PrintColorAdjust() == EPrintColorAdjust::kEconomy &&
-         (!document.GetSettings() ||
-          !document.GetSettings()->GetShouldPrintBackgrounds());
-}
-
 std::pair<bool, const FillLayer*> BoxPainterBase::AnalyzeFillLayersForPainting(
     const FillLayer& fill_layer) {
   bool is_non_associative = false;
@@ -639,25 +630,6 @@ BoxPainterBase::FillLayerInfo::FillLayerInfo(
       is_clipped_with_local_scrolling(is_scroll_container &&
                                       layer.Attachment() ==
                                           EFillAttachment::kLocal) {
-  // When printing backgrounds is disabled or using economy mode,
-  // change existing background colors and images to a solid white background.
-  // If there's no bg color or image, leave it untouched to avoid affecting
-  // transparency.  We don't try to avoid loading the background images,
-  // because this style flag is only set when printing, and at that point
-  // we've already loaded the background images anyway. (To avoid loading the
-  // background images we'd have to do this check when applying styles rather
-  // than while layout.)
-  if (BoxPainterBase::ShouldForceWhiteBackgroundForPrintEconomy(doc, style)) {
-    // Note that we can't reuse this variable below because the bgColor might
-    // be changed.
-    bool should_paint_background_color =
-        is_bottom_layer && !color.IsFullyTransparent();
-    if (image || should_paint_background_color) {
-      color = Color::kWhite;
-      image = nullptr;
-      background_forced_to_white = true;
-    }
-  }
 
   // Background images are not allowed at the inline level in forced colors
   // mode when forced-color-adjust is auto. This ensures that the inline images
@@ -675,8 +647,6 @@ BoxPainterBase::FillLayerInfo::FillLayerInfo(
       (layer.Clip() != EFillBox::kNoClip) &&
       (is_clipped_with_local_scrolling ||
        !(is_border_fill && BleedAvoidanceIsClipping(bleed_avoidance)));
-
-  is_printing = doc.Printing();
 
   String failing_url;
   should_paint_image = image && image->CanRender() &&
@@ -1032,10 +1002,6 @@ inline bool CanUseBottomLayerFastPath(
     if (did_adjust_paint_rect) {
       return false;
     }
-    // Avoid image shaders when printing (poorly supported in PDF).
-    if (info.is_rounded_fill && info.is_printing) {
-      return false;
-    }
   }
   return true;
 }
@@ -1356,11 +1322,6 @@ void BoxPainterBase::PaintFillLayer(
   if (!fill_layer_info.should_paint_image &&
       !fill_layer_info.should_paint_color)
     return;
-
-  if (fill_layer_info.background_forced_to_white &&
-      bg_paint_context.ShouldSkipBackgroundIfWhite()) {
-    return;
-  }
 
   GraphicsContext& context = paint_info.context;
   GraphicsContextStateSaver clip_with_scrolling_state_saver(

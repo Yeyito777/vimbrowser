@@ -679,28 +679,6 @@ class CONTENT_EXPORT WebContentsDelegate {
   // top controls as a result of page gesture scrolling while in tablet mode.
   virtual void SetTopControlsGestureScrollInProgress(bool in_progress) {}
 
-  // Requests to print an out-of-process subframe for the specified WebContents.
-  // |rect| is the rectangular area where its content resides in its parent
-  // frame. |document_cookie| is a unique id for a printed document associated
-  // with a print job. |subframe_host| is the RenderFrameHost of the subframe
-  // to be printed.
-  virtual void PrintCrossProcessSubframe(WebContents* web_contents,
-                                         const gfx::Rect& rect,
-                                         int document_cookie,
-                                         RenderFrameHost* subframe_host) const {
-  }
-
-  // Requests to capture a paint preview of a subframe for the specified
-  // WebContents. |rect| is the rectangular area where its content resides in
-  // its parent frame. |guid| is a globally unique identitier for an entire
-  // paint preview. |render_frame_host| is the RenderFrameHost of the subframe
-  // to be captured.
-  virtual void CapturePaintPreviewOfSubframe(
-      WebContents* web_contents,
-      const gfx::Rect& rect,
-      const base::UnguessableToken& guid,
-      RenderFrameHost* render_frame_host) {}
-
   // Notifies the Picture-in-Picture controller that there is a new player
   // entering Picture-in-Picture.
   // Returns the result of the enter request.

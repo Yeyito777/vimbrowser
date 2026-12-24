@@ -512,7 +512,6 @@ void LocalFrame::Trace(Visitor* visitor) const {
   visitor->Trace(frame_color_overlay_);
   visitor->Trace(mojo_handler_);
   visitor->Trace(post_layout_snapshot_clients_);
-  visitor->Trace(saved_scroll_offsets_);
   visitor->Trace(background_color_paint_image_generator_);
   visitor->Trace(box_shadow_paint_image_generator_);
   visitor->Trace(clip_path_paint_image_generator_);
@@ -1079,14 +1078,6 @@ Document* LocalFrame::GetDocument() const {
   return DomWindow() ? DomWindow()->document() : nullptr;
 }
 
-void LocalFrame::DocumentDetached() {
-  if (LocalFrameView* view = View()) {
-    // Pagination layout may hold on to layout objects that are not part of the
-    // Document's DOM. Destroy them now.
-    view->DestroyPaginationLayout();
-  }
-}
-
 void LocalFrame::SetPagePopupOwner(Element& owner) {
   page_popup_owner_ = &owner;
 }
@@ -1440,179 +1431,6 @@ LocalFrame& LocalFrame::LocalFrameRoot() const {
 
 scoped_refptr<InspectorTaskRunner> LocalFrame::GetInspectorTaskRunner() {
   return inspector_task_runner_;
-}
-
-void LocalFrame::StartPrinting(const WebPrintParams& print_params,
-                               float maximum_shrink_ratio) {
-  DCHECK(!saved_scroll_offsets_);
-  print_params_ = print_params;
-
-  if (!print_params_.use_paginated_layout) {
-    // Not laying out for pagination (e.g. this is a subframe, or a special
-    // headers/footers document, which is generated once per page). Just set the
-    // initial containing block to the default page size from print parameters.
-    if (LayoutView* layout_view = View()->GetLayoutView()) {
-      auto size = PhysicalSize::FromSizeFRound(
-          print_params_.default_page_description.size);
-      layout_view->SetInitialContainingBlockSizeForPrinting(size);
-    }
-  }
-
-  SetPrinting(true, maximum_shrink_ratio);
-}
-
-void LocalFrame::StartPrintingSubLocalFrame() {
-  gfx::SizeF page_size;
-  // This is a subframe. Use the non-printing layout size as "pagination" size.
-  if (const LayoutView* layout_view = View()->GetLayoutView()) {
-    page_size =
-        gfx::SizeF(layout_view->GetNonPrintingLayoutSize(kIncludeScrollbars));
-  }
-  WebPrintParams print_params(page_size);
-
-  // Only the root frame is paginated.
-  print_params.use_paginated_layout = false;
-
-  StartPrinting(print_params);
-}
-
-void LocalFrame::EndPrinting() {
-  RestoreScrollOffsets();
-  SetPrinting(false, 0);
-}
-
-void LocalFrame::SetPrinting(bool printing, float maximum_shrink_ratio) {
-  // In setting printing, we should not validate resources already cached for
-  // the document.  See https://bugs.webkit.org/show_bug.cgi?id=43704
-  ResourceCacheValidationSuppressor validation_suppressor(
-      GetDocument()->Fetcher());
-
-  GetDocument()->SetPrinting(printing ? Document::kPrinting
-                                      : Document::kFinishingPrinting);
-  View()->AdjustMediaTypeForPrinting(printing);
-
-  if (TextAutosizer* text_autosizer = GetDocument()->GetTextAutosizer())
-    text_autosizer->UpdatePageInfo();
-
-  if (ShouldUsePaginatedLayout()) {
-    View()->ForceLayoutForPagination(maximum_shrink_ratio);
-  } else {
-    if (LayoutView* layout_view = View()->GetLayoutView()) {
-      layout_view->SetIntrinsicLogicalWidthsDirty();
-      layout_view->SetNeedsLayout(layout_invalidation_reason::kPrintingChanged);
-      layout_view->InvalidatePaintForViewAndDescendants();
-    }
-    GetDocument()->UpdateStyleAndLayout(DocumentUpdateReason::kPrinting);
-    View()->AdjustViewSize();
-
-    View()->DestroyPaginationLayout();
-  }
-
-  // Subframes of the one we're printing don't lay out to the page size.
-  for (Frame* child = Tree().FirstChild(); child;
-       child = child->Tree().NextSibling()) {
-    if (auto* child_local_frame = DynamicTo<LocalFrame>(child)) {
-      if (printing) {
-        child_local_frame->StartPrintingSubLocalFrame();
-      } else {
-        child_local_frame->EndPrinting();
-      }
-    }
-  }
-
-  if (auto* layout_view = View()->GetLayoutView()) {
-    layout_view->AddSubtreePaintPropertyUpdateReason(
-        SubtreePaintPropertyUpdateReason::kPrinting);
-  }
-
-  if (!printing)
-    GetDocument()->SetPrinting(Document::kNotPrinting);
-}
-
-bool LocalFrame::ShouldUsePaginatedLayout() const {
-  if (!GetDocument()->Printing())
-    return false;
-
-  // Only the top frame being printed may be fitted to page size.
-  // Subframes should be constrained by parents only.
-  // This function considers the following two kinds of frames as top frames:
-  // -- frame with no parent;
-  // -- frame's parent is not in printing mode.
-  // For the second type, it is a bit complicated when its parent is a remote
-  // frame. In such case, we can not check its document or other internal
-  // status. However, if the parent is in printing mode, this frame's printing
-  // must have started with |use_paginated_layout| as false in print context.
-  if (auto* local_parent = DynamicTo<LocalFrame>(Tree().Parent())) {
-    return !local_parent->GetDocument()->Printing();
-  }
-  return print_params_.use_paginated_layout;
-}
-
-void LocalFrame::StartPaintPreview() {
-  SetInvalidationForCapture(true);
-}
-
-void LocalFrame::EndPaintPreview() {
-  SetInvalidationForCapture(false);
-}
-
-void LocalFrame::SetInvalidationForCapture(bool capturing) {
-  if (!capturing)
-    RestoreScrollOffsets();
-
-  ResourceCacheValidationSuppressor validation_suppressor(
-      GetDocument()->Fetcher());
-
-  // Subframes of the captured content should be updated.
-  for (Frame* child = Tree().FirstChild(); child;
-       child = child->Tree().NextSibling()) {
-    if (auto* child_local_frame = DynamicTo<LocalFrame>(child)) {
-      child_local_frame->SetInvalidationForCapture(capturing);
-    }
-  }
-
-  auto* layout_view = View()->GetLayoutView();
-  if (!layout_view) {
-    return;
-  }
-
-  // Trigger a paint property update to ensure the unclipped behavior is
-  // applied to the frame level scroller.
-  layout_view->SetNeedsPaintPropertyUpdate();
-
-  if (!GetDocument()->AreScrollbarsAllowedInPaintPreview()) {
-    // During CapturePaintPreview, the LayoutView thinks it should not have
-    // scrollbars. So if scrollbars affect layout, we should force relayout
-    // when entering and exiting paint preview.
-    layout_view->SetNeedsLayout(layout_invalidation_reason::kPaintPreview);
-  }
-}
-
-void LocalFrame::EnsureSaveScrollOffset(Node& node) {
-  const auto* scrollable_area = PaintLayerScrollableArea::FromNode(node);
-  if (!scrollable_area)
-    return;
-  if (!saved_scroll_offsets_)
-    saved_scroll_offsets_ = MakeGarbageCollected<SavedScrollOffsets>();
-  // Retain the first scroll offset saved for each scrollable area.
-  if (!saved_scroll_offsets_->Contains(&node))
-    saved_scroll_offsets_->Set(&node, scrollable_area->GetScrollOffset());
-}
-
-void LocalFrame::RestoreScrollOffsets() {
-  if (!saved_scroll_offsets_)
-    return;
-
-  // Restore scroll offsets unconditionally (i.e. without clamping) in case
-  // layout or view sizes haven't been updated yet.
-  for (auto& entry : *saved_scroll_offsets_) {
-    auto* scrollable_area = PaintLayerScrollableArea::FromNode(*entry.key);
-    if (!scrollable_area)
-      continue;
-    scrollable_area->SetScrollOffsetUnconditionally(
-        entry.value, mojom::blink::ScrollType::kProgrammatic);
-  }
-  saved_scroll_offsets_ = nullptr;
 }
 
 void LocalFrame::SetLayoutZoomFactor(float factor) {
@@ -2411,16 +2229,6 @@ void LocalFrame::WasShown() {
 }
 
 bool LocalFrame::ClipsContent() const {
-  // A paint preview shouldn't clip to the viewport. Each frame paints to a
-  // separate canvas in full to allow scrolling.
-  if (GetDocument()->GetPaintPreviewState() != Document::kNotPaintingPreview) {
-    return false;
-  }
-
-  if (ShouldUsePaginatedLayout()) {
-    return false;
-  }
-
   if (IsOutermostMainFrame()) {
     return GetSettings()->GetMainFrameClipsContent();
   }
@@ -3265,7 +3073,6 @@ void LocalFrame::DidBufferLoadWhileInBackForwardCache(
 }
 
 void LocalFrame::SetScaleFactor(float scale_factor) {
-  DCHECK(!GetDocument() || !GetDocument()->Printing());
   DCHECK(IsMainFrame());
 
   const PageScaleConstraints& constraints =
@@ -3863,13 +3670,6 @@ bool LocalFrame::ScriptEnabled() {
   bool allow_script_content_setting =
       loader_.GetDocumentLoader()->GetContentSettings()->allow_script;
   return allow_script_renderer && allow_script_content_setting;
-}
-
-const WebPrintParams& LocalFrame::GetPrintParams() const {
-  // If this fails, it's probably because nobody called StartPrinting().
-  CHECK(GetDocument()->Printing());
-
-  return print_params_;
 }
 
 mojo::PendingRemote<mojom::blink::NavigationStateKeepAliveHandle>

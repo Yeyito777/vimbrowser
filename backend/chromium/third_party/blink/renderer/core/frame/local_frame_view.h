@@ -111,7 +111,6 @@ class LayoutSVGRoot;
 class LayoutView;
 class LocalFrame;
 class Page;
-class PaginationState;
 class PaintArtifact;
 class PaintArtifactCompositor;
 class PaintController;
@@ -223,8 +222,6 @@ class CORE_EXPORT LocalFrameView final
 
   void SetNeedsUpdateGeometries() { needs_update_geometries_ = true; }
   void UpdateGeometry() override;
-
-  bool LoadAllLazyLoadedIframes();
 
   void UpdateStyleAndLayout();
 
@@ -339,7 +336,6 @@ class CORE_EXPORT LocalFrameView final
 
   AtomicString MediaType() const;
   void SetMediaType(const AtomicString&);
-  void AdjustMediaTypeForPrinting(bool printing);
 
   // Objects with background-attachment:fixed.
   typedef HeapHashSet<Member<LayoutBoxModelObject>> BoxModelObjectSet;
@@ -392,14 +388,6 @@ class CORE_EXPORT LocalFrameView final
   // Returns whether the lifecycle was successfully updated to the
   // desired state.
   bool UpdateAllLifecyclePhasesExceptPaint(DocumentUpdateReason reason);
-
-  // Printing needs everything up-to-date except paint (which will be done
-  // specially). We may also print a detached frame or a descendant of a
-  // detached frame and need special handling of the frame.
-  // Frame throttling is not allowed by default. Normally we don't want to
-  // throttle frames for printing.
-  // Returns whether the lifecycle was successfully updated to pre-paint clean.
-  bool UpdateLifecyclePhasesForPrinting();
 
   // Computes the style, layout, and compositing inputs lifecycle stages if
   // needed. After calling this method, all frames will be in a lifecycle state
@@ -471,16 +459,6 @@ class CORE_EXPORT LocalFrameView final
   void SetIsVisuallyNonEmpty() { is_visually_non_empty_ = true; }
   void EnableAutoSizeMode(const gfx::Size& min_size, const gfx::Size& max_size);
   void DisableAutoSizeMode();
-
-  void ForceLayoutForPagination(float maximum_shrink_factor);
-
-  const PaginationState* GetPaginationState() const {
-    return pagination_state_.Get();
-  }
-  PaginationState* GetPaginationState() { return pagination_state_.Get(); }
-
-  // Clean up after having been paginated.
-  void DestroyPaginationLayout();
 
   // Updates the fragment anchor element based on URL's fragment identifier.
   // Updates corresponding ':target' CSS pseudo-class on the anchor element.
@@ -601,11 +579,9 @@ class CORE_EXPORT LocalFrameView final
   gfx::Rect FrameToDocument(const gfx::Rect&) const;
   PhysicalRect FrameToDocument(const PhysicalRect&) const;
 
-  void PrintPage(GraphicsContext&, wtf_size_t page_index, const CullRect&);
-
   // Normally a LocalFrameView synchronously paints during full lifecycle
   // updates, into the local frame root's PaintController. However, in some
-  // cases (e.g. when printing) we need to paint the frame view into a
+  // cases (e.g. for drag images) we need to paint the frame view into a
   // PaintController other than the default one(s). The following functions are
   // provided for these cases. This frame view must be in PrePaintClean or
   // PaintClean state when these functions are called.
@@ -967,15 +943,6 @@ class CORE_EXPORT LocalFrameView final
 
   PaintControllerPersistentData& EnsurePaintControllerPersistentData();
 
-  // A paint preview is a copy of the visual contents of a webpage recorded as
-  // a set of SkPictures. This sends an IPC to the browser to trigger a
-  // recording of this frame as a separate SkPicture. An ID is added to the
-  // canvas of |context| at |paint_offset| to track the correct position of
-  // this frame relative to its parent. Returns true on successfully creating
-  // a placeholder and sending an IPC to the browser.
-  bool CapturePaintPreview(GraphicsContext& context,
-                           const gfx::Vector2d& paint_offset) const;
-
   // EmbeddedContentView implementation
   void Paint(const PaintInfo&,
              const CullRect&,
@@ -1125,8 +1092,6 @@ class CORE_EXPORT LocalFrameView final
   void AppendViewTransitionRequests(
       Vector<std::unique_ptr<ViewTransitionRequest>>&);
 
-  bool AnyFrameIsPrintingOrPaintingPreview();
-
   DarkModeFilter& EnsureDarkModeFilter();
 
   void UpdateCanCompositeBackgroundAttachmentFixed();
@@ -1163,7 +1128,6 @@ class CORE_EXPORT LocalFrameView final
   std::optional<gfx::Size> frame_size_;
 
   AtomicString media_type_;
-  AtomicString media_type_when_not_printing_;
 
   unsigned visually_non_empty_character_count_;
   uint64_t visually_non_empty_pixel_count_;
@@ -1183,7 +1147,6 @@ class CORE_EXPORT LocalFrameView final
   BoxModelObjectSet background_attachment_fixed_objects_;
   Member<FrameViewAutoSizeInfo> auto_size_info_;
 
-  Member<PaginationState> pagination_state_;
   gfx::Size layout_size_;
   std::optional<gfx::Size> layout_size_for_natural_size_;
   bool layout_size_fixed_to_frame_size_;

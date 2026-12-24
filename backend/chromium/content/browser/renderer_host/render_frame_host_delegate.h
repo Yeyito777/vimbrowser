@@ -454,19 +454,6 @@ class CONTENT_EXPORT RenderFrameHostDelegate {
       const GlobalRequestID& request_id,
       blink::mojom::ResourceLoadInfoPtr resource_load_info) {}
 
-  // Request to print a frame that is in a different process than its parent.
-  virtual void PrintCrossProcessSubframe(
-      const gfx::Rect& rect,
-      int document_cookie,
-      RenderFrameHostImpl* render_frame_host) {}
-
-  // Request to paint preview a frame that is in a different process that its
-  // parent.
-  virtual void CapturePaintPreviewOfCrossProcessSubframe(
-      const gfx::Rect& rect,
-      const base::UnguessableToken& guid,
-      RenderFrameHostImpl* render_frame_host) {}
-
   // Returns a copy of the current WebPreferences associated with this
   // RenderFrameHost's WebContents. If it does not exist, this will create one
   // and send the newly computed value to all renderers.

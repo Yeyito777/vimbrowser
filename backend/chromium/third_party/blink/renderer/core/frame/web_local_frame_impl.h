@@ -81,7 +81,6 @@
 
 namespace blink {
 
-class ChromePrintContext;
 class FindInPage;
 class LocalFrameClientImpl;
 class ResourceError;
@@ -104,7 +103,6 @@ class WindowAgentFactory;
 enum class WebFrameLoadType;
 struct ContextMenuData;
 struct WebAssociatedURLLoaderOptions;
-struct WebPrintParams;
 
 // Implementation of WebFrame, note that this is a reference counted object.
 class CORE_EXPORT WebLocalFrameImpl final
@@ -150,7 +148,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   void SetReferrerForRequest(WebURLRequest&, const WebURL& referrer) override;
   bool IsNavigationScheduledWithin(base::TimeDelta interval) const override;
   void BlinkFeatureUsageReport(blink::mojom::WebFeature feature) override;
-  WebPrintPageDescription GetPageDescription(uint32_t page_index) override;
   void ExecuteScript(const WebScriptSource&) override;
   void ExecuteScriptInIsolatedWorld(
       int32_t world_id,
@@ -296,22 +293,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   gfx::Size DocumentSize() const override;
   bool HasVisibleContent() const override;
   gfx::Rect VisibleContentRect() const override;
-  void DispatchBeforePrintEvent(
-      base::WeakPtr<WebPrintClient> print_client) override;
-  WebPlugin* GetPluginToPrint(const WebNode& constrain_to_node) override;
-  uint32_t PrintBegin(const WebPrintParams&,
-                      const WebNode& constrain_to_node) override;
-  bool WillPrintSoon() override;
-  void PrintPage(uint32_t page_to_print, cc::PaintCanvas*) override;
-  void PrintEnd() override;
-  void DispatchAfterPrintEvent() override;
-  bool GetPrintPresetOptionsForPlugin(const WebNode&,
-                                      WebPrintPresetOptions*) override;
-  bool CapturePaintPreview(const gfx::Rect& bounds,
-                           cc::PaintCanvas* canvas,
-                           bool include_linked_destinations,
-                           bool skip_accelerated_content,
-                           bool allow_scrollbars) override;
   WebPerformanceMetricsForReporting PerformanceMetricsForReporting()
       const override;
   WebPerformanceMetricsForNestedContexts PerformanceMetricsForNestedContexts()
@@ -321,13 +302,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   void SetAdEvidence(const FrameAdEvidence& ad_evidence) override;
   const std::optional<blink::FrameAdEvidence>& AdEvidence() override;
   bool IsFrameCreatedByAdScript() override;
-  gfx::Size SpoolSizeInPixelsForTesting(
-      const std::vector<uint32_t>& pages) override;
-  gfx::Size SpoolSizeInPixelsForTesting(uint32_t page_count) override;
-  void PrintPagesForTesting(
-      cc::PaintCanvas*,
-      const gfx::Size& spool_size_in_pixels,
-      const std::vector<uint32_t>* pages = nullptr) override;
   gfx::Rect GetSelectionBoundsRectForTesting() const override;
   gfx::Point GetPositionInViewportForTesting() const override;
   void WasHidden() override;
@@ -506,7 +480,6 @@ class CORE_EXPORT WebLocalFrameImpl final
 
   void DidFailLoad(const ResourceError&, WebHistoryCommitType);
   void DidFinish();
-  void DidFinishLoadForPrinting();
 
   void SetClient(WebLocalFrameClient* client) { client_ = client; }
 
@@ -600,12 +573,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   WebPlugin* FocusedPluginIfInputMethodSupported();
   ScrollableArea* LayoutViewport() const;
 
-  // A helper for DispatchBeforePrintEvent() and DispatchAfterPrintEvent().
-  void DispatchPrintEventRecursively(const AtomicString& event_type);
-
-  WebPluginContainerImpl* GetPluginToPrintHelper(
-      const WebNode& constrain_to_node);
-
   Node* ContextMenuImageNodeInner() const;
   Node* ContextMenuNodeInner() const;
 
@@ -658,14 +625,6 @@ class CORE_EXPORT WebLocalFrameImpl final
 
   Member<FindInPage> find_in_page_;
 
-  // Optional weak pointer to the WebPrintClient that initiated printing. Only
-  // valid when |is_in_printing_| is true.
-  base::WeakPtr<WebPrintClient> print_client_;
-
-  // Valid between calls to BeginPrint() and EndPrint(). Containts the print
-  // information. Is used by PrintPage().
-  Member<ChromePrintContext> print_context_;
-
   // Borrowed pointers to Mojo objects.
   InterfaceRegistry* interface_registry_;
 
@@ -679,12 +638,6 @@ class CORE_EXPORT WebLocalFrameImpl final
   // Accomplish that by keeping a self-referential Persistent<>. It is
   // cleared upon close().
   SelfKeepAlive<WebLocalFrameImpl> self_keep_alive_{this};
-
-#if DCHECK_IS_ON()
-  // True if DispatchBeforePrintEvent() was called, and
-  // DispatchAfterPrintEvent() is not called yet.
-  bool is_in_printing_ = false;
-#endif
 
   // Bookkeeping to suppress redundant scroll and focus requests for an already
   // scrolled and focused editable node.

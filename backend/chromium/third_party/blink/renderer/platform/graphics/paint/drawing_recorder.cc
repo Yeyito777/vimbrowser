@@ -27,21 +27,9 @@ DrawingRecorder::DrawingRecorder(GraphicsContext& context,
 
   context.SetInDrawingRecorder(true);
   context.BeginRecording();
-
-  if (context.NeedsDOMNodeId()) {
-    DOMNodeId dom_node_id = display_item_client.OwnerNodeId(
-        context.PrintingInternalHeadersAndFooters());
-    if (dom_node_id != kInvalidDOMNodeId) {
-      dom_node_id_to_restore_ = context.GetDOMNodeId();
-      context.SetDOMNodeId(dom_node_id);
-    }
-  }
 }
 
 DrawingRecorder::~DrawingRecorder() {
-  if (dom_node_id_to_restore_)
-    context_.SetDOMNodeId(dom_node_id_to_restore_.value());
-
   context_.SetInDrawingRecorder(false);
 
   context_.GetPaintController().CreateAndAppend<DrawingDisplayItem>(

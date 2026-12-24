@@ -30,7 +30,6 @@
 #include "third_party/blink/renderer/core/layout/layout_text_combine.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/outline_utils.h"
-#include "third_party/blink/renderer/core/layout/pagination_utils.h"
 #include "third_party/blink/renderer/core/layout/relative_utils.h"
 #include "third_party/blink/renderer/core/layout/table/layout_table_cell.h"
 #include "third_party/blink/renderer/core/paint/border_shape_painter.h"
@@ -261,11 +260,7 @@ const PhysicalBoxFragment* PhysicalBoxFragment::CloneWithPostLayoutFragments(
       continue;
     }
     // See if there's a fragmentainer here. A column fragmentainer is a direct
-    // child of a multicol container fragment. A page fragmentainer is wrapped
-    // inside a page border box, which is wrapped inside a page container box.
-    if (child_fragment->GetBoxType() == kPageContainer) {
-      child_fragment = &GetPageArea(GetPageBorderBox(*child_fragment));
-    }
+    // child of a multicol container fragment.
     if (!child_fragment->IsFragmentainerBox()) {
       continue;
     }
@@ -322,9 +317,6 @@ PhysicalBoxFragment::PhysicalBoxFragment(
                  IsFragmentationContextRootFlag::encode(
                      builder->is_fragmentation_context_root_) |
                  IsMonolithicFlag::encode(builder->is_monolithic_) |
-                 IsMonolithicOverflowPropagationDisabledFlag::encode(
-                     builder->GetConstraintSpace()
-                         .IsMonolithicOverflowPropagationDisabled()) |
                  HasMovedChildrenFlag::encode(builder->has_moved_children_)),
       inline_child_count_(builder->children_.size()) {
   DCHECK(layout_object_);
@@ -386,8 +378,7 @@ PhysicalBoxFragment::PhysicalBoxFragment(
       !!builder->table_collapsed_borders_ +
       !!builder->table_collapsed_borders_geometry_ +
       !!builder->table_cell_column_index_ +
-      (builder->table_section_row_offsets_.empty() ? 0 : 2) +
-      !!builder->page_name_;
+      (builder->table_section_row_offsets_.empty() ? 0 : 2);
 
   if (rare_fields_size > 0 || !builder->table_column_geometries_.empty() ||
       !builder->reading_flow_nodes_.empty() || builder->gap_geometry_) {
@@ -487,12 +478,7 @@ const LayoutBox* PhysicalBoxFragment::OwnerLayoutBox() const {
 #if DCHECK_IS_ON()
   DCHECK(owner_box);
   if (IsFragmentainerBox()) [[unlikely]] {
-    if (owner_box->IsLayoutView()) {
-      DCHECK_EQ(GetBoxType(), kPageArea);
-      DCHECK(To<LayoutView>(owner_box)->ShouldUsePaginatedLayout());
-    } else {
-      DCHECK(IsColumnBox());
-    }
+    DCHECK(IsColumnBox());
   } else {
     // Check |this| and the |LayoutBox| that produced it are in sync.
     DCHECK(owner_box->PhysicalFragments().Contains(*this));
@@ -764,38 +750,17 @@ PhysicalRect PhysicalBoxFragment::OverflowClipRect(
   PhysicalRect physical_fragment_rect =
       converter.ToPhysical(logical_fragment_rect);
 
-  // For monolithic descendants that get sliced (for certain values of "sliced";
-  // keep on reading) when printing, we will keep the stitched box clip
-  // rectangle, and just translate it so that it becomes relative to this
-  // fragment. The problem this addresses is the fact that monolithic
-  // descendants only get sliced visually and overflow nicely into the next
-  // pages, whereas, internally, a monolithic element always generates only one
-  // fragment. If we clip it strictly against the originating fragment, we risk
-  // losing content.
-  //
-  // This is a work-around for the fact that we never break monolithic content
-  // into fragments (which the spec actually suggests that we do in such cases).
-  //
-  // This work-around only makes sense when printing, since pages are simply
-  // stacked in the writing direction internally when printing, so that
-  // overflowing content from one page "accidentally" ends up at the right place
-  // on the next page. This isn't the case for multicol for instance (where this
-  // problem is "unfixable" unless we implement support for breaking monolithic
-  // content into fragments), so if we're not printing, clip it against the
-  // bounds of the fragment now.
-  if (!GetDocument().Printing()) {
-    const auto overflow_clip = box->GetOverflowClipAxes();
-    PhysicalRect overflow_physical_fragment_rect = physical_fragment_rect;
-    if (overflow_clip != kOverflowClipBothAxis) {
-      ApplyVisibleOverflowToClipRect(overflow_clip,
-                                     overflow_physical_fragment_rect);
-    } else if (box->ShouldApplyOverflowClipMargin()) {
-      overflow_physical_fragment_rect.Expand(OverflowClipMarginOutsets());
-    }
-
-    // Clip against the fragment's bounds.
-    clip_rect.Intersect(overflow_physical_fragment_rect);
+  const auto overflow_clip = box->GetOverflowClipAxes();
+  PhysicalRect overflow_physical_fragment_rect = physical_fragment_rect;
+  if (overflow_clip != kOverflowClipBothAxis) {
+    ApplyVisibleOverflowToClipRect(overflow_clip,
+                                   overflow_physical_fragment_rect);
+  } else if (box->ShouldApplyOverflowClipMargin()) {
+    overflow_physical_fragment_rect.Expand(OverflowClipMarginOutsets());
   }
+
+  // Clip against the fragment's bounds.
+  clip_rect.Intersect(overflow_physical_fragment_rect);
 
   // Make the clip rectangle relative to the fragment.
   clip_rect.offset -= physical_fragment_rect.offset;
@@ -990,15 +955,8 @@ void PhysicalBoxFragment::MutableForOofFragmentation::Merge(
     fragment_.has_out_of_flow_fragment_child_ = true;
   }
 
-  // The existing break token may need to be updated, because of monolithic
-  // overflow (printing).
-  if (const BlockBreakToken* new_break_token =
-          placeholder_fragmentainer.GetBreakToken()) {
-    if (const BlockBreakToken* old_break_token = fragment_.GetBreakToken()) {
-      old_break_token->GetMutableForOofFragmentation().Merge(*new_break_token);
-    } else {
-      fragment_.break_token_ = new_break_token;
-    }
+  if (!fragment_.GetBreakToken()) {
+    fragment_.break_token_ = placeholder_fragmentainer.GetBreakToken();
   }
 
   // Copy over any additional anchors.
@@ -1259,7 +1217,7 @@ void PhysicalBoxFragment::AddOutlineRects(
   DCHECK(IsOutlineOwner());
 
   // For anonymous blocks, the children add outline rects.
-  if (!IsAnonymousBlockFlow() || GetBoxType() == kPageBorderBox) {
+  if (!IsAnonymousBlockFlow()) {
     if (IsSvgText()) {
       if (Items()) {
         collector.AddRect(PhysicalRect::EnclosingRect(

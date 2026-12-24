@@ -106,7 +106,7 @@ class CORE_EXPORT OffscreenCanvas final
   DEFINE_ATTRIBUTE_EVENT_LISTENER(contextrestored, kContextrestored)
 
   // CanvasRenderingContextHost implementation.
-  void PostFinalizeFrame(FlushReason) override {}
+  void PostFinalizeFrame() override {}
   void DetachContext() override { context_ = nullptr; }
   CanvasRenderingContext* RenderingContext() const override {
     return context_.Get();

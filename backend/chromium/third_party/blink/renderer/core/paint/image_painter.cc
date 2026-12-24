@@ -67,8 +67,7 @@ void ImagePainter::Paint(const PaintInfo& paint_info) {
 void ImagePainter::PaintAreaElementFocusRing(const PaintInfo& paint_info) {
   Document& document = layout_image_.GetDocument();
 
-  if (document.Printing() ||
-      !document.GetFrame()->Selection().FrameIsFocusedAndActive())
+  if (!document.GetFrame()->Selection().FrameIsFocusedAndActive())
     return;
 
   auto* area_element = DynamicTo<HTMLAreaElement>(document.FocusedElement());

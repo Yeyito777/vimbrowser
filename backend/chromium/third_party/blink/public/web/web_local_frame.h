@@ -99,7 +99,6 @@ class WebInputMethodController;
 class WebPerformanceMetricsForReporting;
 class WebPerformanceMetricsForNestedContexts;
 class WebPlugin;
-class WebPrintClient;
 class WebRange;
 class WebString;
 class WebURL;
@@ -110,9 +109,6 @@ struct WebAssociatedURLLoaderOptions;
 struct WebConsoleMessage;
 struct WebIsolatedWorldInfo;
 struct WebPolicyContainer;
-struct WebPrintPageDescription;
-struct WebPrintParams;
-struct WebPrintPresetOptions;
 struct WebScriptSource;
 
 
@@ -347,17 +343,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   virtual bool IsNavigationScheduledWithin(base::TimeDelta interval) const = 0;
 
   virtual void BlinkFeatureUsageReport(blink::mojom::WebFeature feature) = 0;
-
-  // CSS3 Paged Media ----------------------------------------------------
-
-  // Gets the description for the specified page. This includes preferred page
-  // size and margins in pixels, assuming 96 pixels per inch. The size and
-  // margins must be initialized to the default values that are used if auto is
-  // specified.
-  //
-  // This function must be called after having called PrintBegin() at some
-  // point, and before PrintEnd() is called.
-  virtual WebPrintPageDescription GetPageDescription(uint32_t page_index) = 0;
 
   // Scripting --------------------------------------------------------------
 
@@ -778,64 +763,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
   // document.
   virtual gfx::Rect VisibleContentRect() const = 0;
 
-  // Printing ------------------------------------------------------------
-
-  // Dispatch |beforeprint| event, and execute event handlers. They might detach
-  // this frame from the owner WebView.
-  // This function should be called before pairs of PrintBegin() and PrintEnd().
-  // |print_client| is an optional weak pointer to the caller.
-  virtual void DispatchBeforePrintEvent(
-      base::WeakPtr<WebPrintClient> print_client) = 0;
-
-  // Get the plugin to print, if any. The |constrain_to_node| parameter is the
-  // same as the one for PrintBegin() below.
-  virtual WebPlugin* GetPluginToPrint(const WebNode& constrain_to_node) = 0;
-
-  // Reformats the WebFrame for printing. WebPrintParams specifies the printable
-  // content size, paper size, printable area size, printer DPI and print
-  // scaling option. If |constrain_to_node| is specified, then only the given
-  // node is printed (for now only plugins are supported), instead of the entire
-  // frame.
-  // Returns the number of pages that can be printed at the given page size.
-  virtual uint32_t PrintBegin(const WebPrintParams& print_params,
-                              const WebNode& constrain_to_node) = 0;
-
-  // Called when printing has been requested, but has not yet begun. This
-  // gives the document an opportunity to load any new resources needed for
-  // printing. It returns whether any resources will need to load.
-  virtual bool WillPrintSoon() = 0;
-
-  // Prints one page.
-  virtual void PrintPage(uint32_t page_index, cc::PaintCanvas*) = 0;
-
-  // Reformats the WebFrame for screen display.
-  virtual void PrintEnd() = 0;
-
-  // Dispatch |afterprint| event, and execute event handlers. They might detach
-  // this frame from the owner WebView.
-  // This function should be called after pairs of PrintBegin() and PrintEnd().
-  virtual void DispatchAfterPrintEvent() = 0;
-
-  // Returns true on success and sets the out parameter to the print preset
-  // options for the document.
-  virtual bool GetPrintPresetOptionsForPlugin(const WebNode&,
-                                              WebPrintPresetOptions*) = 0;
-
-  // Paint Preview ------------------------------------------------------------
-
-  // Captures a full frame paint preview of the WebFrame including subframes. If
-  // |include_linked_destinations| is true, the capture will include annotations
-  // about linked destinations within the document. If
-  // |skip_accelerated_content| is true, the capture will omit GPU accelerated
-  // content where applicable. Currently, this setting replaces video frames
-  // with a poster or empty space.
-  // |allow_scrollbars| is true, the capture will include scrollbars as well.
-  virtual bool CapturePaintPreview(const gfx::Rect& bounds,
-                                   cc::PaintCanvas* canvas,
-                                   bool include_linked_destinations,
-                                   bool skip_accelerated_content,
-                                   bool allow_scrollbars) = 0;
-
   // Performance --------------------------------------------------------
 
   virtual WebPerformanceMetricsForReporting PerformanceMetricsForReporting()
@@ -889,20 +816,6 @@ class BLINK_EXPORT WebLocalFrame : public WebFrame {
 
 
   // Testing ------------------------------------------------------------------
-
-  // Get the total spool size (the bounding box of all the pages placed after
-  // oneanother vertically), when printing for testing.
-  virtual gfx::Size SpoolSizeInPixelsForTesting(
-      const std::vector<uint32_t>& pages) = 0;
-  virtual gfx::Size SpoolSizeInPixelsForTesting(uint32_t page_count) = 0;
-
-  // Prints the given pages of the frame into the canvas, with page boundaries
-  // drawn as one pixel wide blue lines. By default, all pages are printed. This
-  // method exists to support web tests.
-  virtual void PrintPagesForTesting(
-      cc::PaintCanvas*,
-      const gfx::Size& spool_size_in_pixels,
-      const std::vector<uint32_t>* pages = nullptr) = 0;
 
   // Returns the bounds rect for current selection. If selection is performed
   // on transformed text, the rect will still bound the selection but will

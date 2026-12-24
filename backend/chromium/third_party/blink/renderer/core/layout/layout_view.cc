@@ -30,7 +30,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/mojom/scroll/scrollbar_mode.mojom-blink.h"
 #include "third_party/blink/public/platform/platform.h"
-#include "third_party/blink/public/web/web_print_page_description.h"
 #include "third_party/blink/renderer/core/css/style_engine.h"
 #include "third_party/blink/renderer/core/dom/document.h"
 #include "third_party/blink/renderer/core/dom/element.h"
@@ -278,10 +277,6 @@ bool LayoutView::CanHaveChildren() const {
   NOT_DESTROYED();
   FrameOwner* owner = GetFrame()->Owner();
   if (!owner)
-    return true;
-  // Although it is not spec compliant, many websites intentionally call
-  // Window.print() on display:none iframes. https://crbug.com/819327.
-  if (GetDocument().Printing())
     return true;
   // A PluginDocument needs a layout tree during loading, even if it is inside a
   // display: none iframe.  This is because WebLocalFrameImpl::DidFinish expects
@@ -543,21 +538,8 @@ void LayoutView::CommitPendingSelection() {
   frame_view_->GetFrame().Selection().CommitAppearanceIfNeeded();
 }
 
-bool LayoutView::ShouldUsePaginatedLayout(const Document& document) {
-  if (!document.Printing())
-    return false;
-  const LocalFrameView* frame_view = document.View();
-  if (!frame_view)
-    return false;
-  return frame_view->GetFrame().ShouldUsePaginatedLayout();
-}
-
 PhysicalRect LayoutView::ViewRect() const {
   NOT_DESTROYED();
-  if (GetDocument().Printing()) {
-    return PhysicalRect(PhysicalOffset(), StitchedSize());
-  }
-
   if (!frame_view_)
     return PhysicalRect();
 
@@ -680,15 +662,9 @@ void LayoutView::CalculateScrollbarModes(
   }
 
   // ClipsContent() is false means that the client wants to paint the whole
-  // contents of the frame without scrollbars, which is for printing etc.
+  // contents of the frame without scrollbars.
   if (!frame->ClipsContent()) {
-    // Don't disable scrollbars in paint preview capture. This will make sure
-    // that page content will not be shifted during the paint preview capture.
-    bool disable_scrollbars =
-        !GetDocument().AreScrollbarsAllowedInPaintPreview();
-    if (disable_scrollbars) {
-      RETURN_SCROLLBAR_MODE(mojom::blink::ScrollbarMode::kAlwaysOff);
-    }
+    RETURN_SCROLLBAR_MODE(mojom::blink::ScrollbarMode::kAlwaysOff);
   }
 
   if (FrameOwner* owner = frame->Owner()) {
@@ -771,40 +747,12 @@ void LayoutView::CalculateScrollbarModes(
 #undef RETURN_SCROLLBAR_MODE
 }
 
-AtomicString LayoutView::NamedPageAtIndex(wtf_size_t page_index) const {
-  NOT_DESTROYED();
-  // If layout is dirty, it's not possible to look up page names reliably.
-  DCHECK_GE(GetDocument().Lifecycle().GetState(),
-            DocumentLifecycle::kLayoutClean);
-
-  if (!PhysicalFragmentCount()) {
-    return AtomicString();
-  }
-  DCHECK_EQ(PhysicalFragmentCount(), 1u);
-  const PhysicalBoxFragment& view_fragment = *GetPhysicalFragment(0);
-  const auto children = view_fragment.Children();
-  if (page_index >= children.size()) {
-    return AtomicString();
-  }
-  const auto& page_fragment = To<PhysicalBoxFragment>(*children[page_index]);
-  return page_fragment.PropagatedPageName();
-}
-
 PhysicalRect LayoutView::DocumentRect() const {
   NOT_DESTROYED();
   return ScrollableOverflowRect();
 }
 
 gfx::Size LayoutView::GetLayoutSize(
-    IncludeScrollbarsInRect scrollbar_inclusion) const {
-  NOT_DESTROYED();
-  if (GetDocument().Printing()) {
-    return ToFlooredSize(initial_containing_block_size_for_printing_);
-  }
-  return GetNonPrintingLayoutSize(scrollbar_inclusion);
-}
-
-gfx::Size LayoutView::GetNonPrintingLayoutSize(
     IncludeScrollbarsInRect scrollbar_inclusion) const {
   NOT_DESTROYED();
   if (!frame_view_)
@@ -834,10 +782,6 @@ int LayoutView::ViewLogicalHeight(
 
 LayoutUnit LayoutView::ViewLogicalHeightForPercentages() const {
   NOT_DESTROYED();
-  if (GetDocument().Printing()) {
-    PhysicalSize size = initial_containing_block_size_for_printing_;
-    return IsHorizontalWritingMode() ? size.height : size.width;
-  }
   return LayoutUnit(ViewLogicalHeight());
 }
 
@@ -851,10 +795,6 @@ const LayoutBox& LayoutView::RootBox() const {
 
 void LayoutView::LayoutRoot() {
   NOT_DESTROYED();
-  if (ShouldUsePaginatedLayout()) {
-    intrinsic_logical_widths_ = LogicalWidth();
-  }
-
 #if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
   // The font code in FontPlatformData does not have a direct connection to the
   // document, the frame or anything from which we could retrieve the device
@@ -952,38 +892,6 @@ gfx::SizeF LayoutView::DynamicViewportSizeForViewportUnits() const {
              : gfx::SizeF();
 }
 
-gfx::SizeF LayoutView::PaginationViewportSizeForMediaQueries() const {
-  NOT_DESTROYED();
-  // The spec says to use the page *box* size when evaluating width and height
-  // media queries: https://drafts.csswg.org/mediaqueries-3/#width
-  //
-  // Nobody has ever done that, though. It's always been about the page
-  // *area*.
-  // General discussion: https://github.com/w3c/csswg-drafts/issues/5437
-  //
-  // Furthermore, declarations in @page rules that affect the size must be
-  // ignored, to avoid circular dependencies.
-  // See https://drafts.csswg.org/css-page-3/#page-size-prop
-  //
-  // Therefore use the default page area size, as provided by the system and
-  // print settings (i.e. unaffected by CSS).
-  const WebPrintParams& params = frame_view_->GetFrame().GetPrintParams();
-  const WebPrintPageDescription& default_page_description =
-      params.default_page_description;
-  gfx::SizeF size(std::max(.0f, default_page_description.size.width() -
-                                    (default_page_description.margin_left +
-                                     default_page_description.margin_right)),
-                  std::max(.0f, default_page_description.size.height() -
-                                    (default_page_description.margin_top +
-                                     default_page_description.margin_bottom)));
-
-  // If the paginated content is scaled, the number of pixels that can fit
-  // within the page area is inversely proportional to the scale factor.
-  size.Scale(1.0f / params.scale_factor);
-
-  return size;
-}
-
 void LayoutView::WillBeDestroyed() {
   NOT_DESTROYED();
   // TODO(wangxianzhu): This is a workaround of crbug.com/570706.
@@ -1006,7 +914,7 @@ void LayoutView::UpdateAfterLayout() {
   NOT_DESTROYED();
   LayoutBlockFlow::UpdateAfterLayout();
   if (cached_scroll_dimensions_.has_value() && GetFrame()->Owner() &&
-      !GetFrame()->Owner()->IsDisplayNone() && !GetDocument().Printing()) {
+      !GetFrame()->Owner()->IsDisplayNone()) {
     auto* scrollable_area = GetScrollableArea();
     CHECK(scrollable_area);
     // Only restore scroll offset if the scroll dimensions match
@@ -1115,7 +1023,7 @@ Vector<gfx::Rect> LayoutView::GetTickmarks() const {
 
 bool LayoutView::IsFragmentationContextRoot() const {
   NOT_DESTROYED();
-  return ShouldUsePaginatedLayout();
+  return false;
 }
 
 bool LayoutView::SetScrollbarSizesForViewportUnits(const gfx::Size& size) {

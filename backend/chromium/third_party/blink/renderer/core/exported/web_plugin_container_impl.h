@@ -66,8 +66,6 @@ class TouchEvent;
 class WebKeyboardEvent;
 class WebPlugin;
 class WheelEvent;
-struct WebPrintParams;
-struct WebPrintPresetOptions;
 
 class CORE_EXPORT WebPluginContainerImpl final
     : public GarbageCollected<WebPluginContainerImpl>,
@@ -149,22 +147,6 @@ class CORE_EXPORT WebPluginContainerImpl final
   bool IsMouseLocked() override;
   bool LockMouse(bool request_unadjusted_movement) override;
   void UnlockMouse() override;
-
-  // Printing interface. The plugin can support custom printing
-  // (which means it controls the layout, number of pages etc).
-  // Whether the plugin supports its own paginated print. The other print
-  // interface methods are called only if this method returns true.
-  bool SupportsPaginatedPrint() const;
-  // Returns true on success and sets the out parameter to the print preset
-  // options for the document.
-  bool GetPrintPresetOptionsFromDocument(WebPrintPresetOptions*) const;
-  // Sets up printing at the specified WebPrintParams. Returns the number of
-  // pages to be printed at these settings.
-  int PrintBegin(const WebPrintParams& print_params) const;
-  // Prints the page specified by `page_index`  into the supplied canvas.
-  void PrintPage(int page_index, GraphicsContext& gc);
-  // Ends the print operation.
-  void PrintEnd();
 
   // Copy the selected text.
   void Copy();

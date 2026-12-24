@@ -57,9 +57,7 @@ void HTMLCanvasPainter::PaintReplaced(const PaintInfo& paint_info,
       // TODO(crbug/1308932): Remove FromColor and use just SkColor4f.
       layer->SetBackgroundColor(SkColor4f::FromColor(background_color.Rgb()));
     }
-    // We do not take the foreign layer code path when printing because it
-    // prevents painting canvas content as vector graphics.
-    if (!paint_info.ShouldOmitCompositingInfo() && !canvas->IsPrinting()) {
+    if (!paint_info.ShouldOmitCompositingInfo()) {
       gfx::Rect pixel_snapped_rect = ToPixelSnappedRect(paint_rect);
       layer->SetBounds(pixel_snapped_rect.size());
       layer->SetIsDrawable(true);

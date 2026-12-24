@@ -95,10 +95,6 @@ PaintOpBuffer& PaintOpBuffer::operator+=(const PaintOpBuffer& other) {
   }
   for (const PaintOp& op : other) {
     switch (op.GetType()) {
-      case PaintOpType::kAnnotate: {
-        const auto& o = static_cast<const AnnotateOp&>(op);
-        push<AnnotateOp>(o.annotation_type, o.rect, o.data);
-      } break;
       case PaintOpType::kClipPath: {
         const auto& o = static_cast<const ClipPathOp&>(op);
         push<ClipPathOp>(o.path, o.op, o.antialias, o.use_cache);
@@ -114,10 +110,6 @@ PaintOpBuffer& PaintOpBuffer::operator+=(const PaintOpBuffer& other) {
       case PaintOpType::kConcat: {
         const auto& o = static_cast<const ConcatOp&>(op);
         push<ConcatOp>(o.matrix);
-      } break;
-      case PaintOpType::kCustomData: {
-        const auto& o = static_cast<const CustomDataOp&>(op);
-        push<CustomDataOp>(o.id);
       } break;
       case PaintOpType::kDrawArc: {
         const auto& o = static_cast<const DrawArcOp&>(op);
@@ -193,7 +185,7 @@ PaintOpBuffer& PaintOpBuffer::operator+=(const PaintOpBuffer& other) {
       } break;
       case PaintOpType::kDrawTextBlob: {
         const auto& o = static_cast<const DrawTextBlobOp&>(op);
-        push<DrawTextBlobOp>(o.blob, o.x, o.y, o.node_id, o.flags);
+        push<DrawTextBlobOp>(o.blob, o.x, o.y, o.flags);
       } break;
       case PaintOpType::kDrawVertices: {
         const auto& o = static_cast<const DrawVerticesOp&>(op);
@@ -234,10 +226,6 @@ PaintOpBuffer& PaintOpBuffer::operator+=(const PaintOpBuffer& other) {
       case PaintOpType::kSetMatrix: {
         const auto& o = static_cast<const SetMatrixOp&>(op);
         push<SetMatrixOp>(o.matrix);
-      } break;
-      case PaintOpType::kSetNodeId: {
-        const auto& o = static_cast<const SetNodeIdOp&>(op);
-        push<SetNodeIdOp>(o.node_id);
       } break;
       case PaintOpType::kTranslate: {
         const auto& o = static_cast<const TranslateOp&>(op);
@@ -370,12 +358,6 @@ void PaintOpBuffer::Playback(SkCanvas* canvas,
       save_layer_alpha_should_preserve_lcd_text;
   for (PlaybackFoldingIterator iter(*this, offsets); iter; ++iter) {
     const PaintOp* op = iter.get();
-    if (params.callbacks.convert_op_callback) {
-      op = params.callbacks.convert_op_callback.Run(*op);
-      if (!op)
-        continue;
-    }
-
     // This is an optimization to replicate the behaviour in SkCanvas
     // which rejects ops that draw outside the current clip. In the
     // general case we defer this to the SkCanvas but if we will be

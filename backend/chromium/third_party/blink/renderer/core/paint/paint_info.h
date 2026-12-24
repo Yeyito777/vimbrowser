@@ -127,10 +127,6 @@ struct CORE_EXPORT PaintInfo {
   bool ShouldSkipGapDecorations() const { return skips_gap_decorations_; }
   void SetSkipsGapDecorations(bool skip) { skips_gap_decorations_ = skip; }
 
-  bool ShouldAddUrlMetadata() const {
-    return paint_flags_ & PaintFlag::kAddUrlMetadata;
-  }
-
   DisplayItem::Type DisplayItemTypeForClipping() const {
     return DisplayItem::PaintPhaseToClipType(phase);
   }

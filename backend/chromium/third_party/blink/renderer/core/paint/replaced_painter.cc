@@ -193,8 +193,7 @@ void ReplacedPainter::Paint(const PaintInfo& paint_info) {
   // want it to run right up to the edges of surrounding content.
   bool draw_selection_tint =
       local_paint_info.phase == PaintPhase::kForeground &&
-      layout_replaced_.IsSelected() && layout_replaced_.CanBeSelectionLeaf() &&
-      !layout_replaced_.GetDocument().Printing();
+      layout_replaced_.IsSelected() && layout_replaced_.CanBeSelectionLeaf();
   if (!draw_selection_tint)
     return;
 

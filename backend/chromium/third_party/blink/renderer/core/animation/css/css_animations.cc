@@ -2889,10 +2889,6 @@ void CSSAnimations::CalculateTransitionUpdate(
     const ComputedStyle* old_style,
     const StyleRecalcContext& style_recalc_context,
     bool can_trigger_animations) {
-  if (animating_element.GetDocument().FinishingOrIsPrinting()) {
-    return;
-  }
-
   ElementAnimations* element_animations =
       animating_element.GetElementAnimations();
   const TransitionMap* active_transitions =

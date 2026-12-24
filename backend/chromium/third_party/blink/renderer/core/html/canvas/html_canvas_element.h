@@ -208,7 +208,7 @@ class CORE_EXPORT HTMLCanvasElement final
   void DoDeferredPaintInvalidation();
 
   void InitializeLayerWithCSSProperties(cc::Layer* layer) override;
-  void PostFinalizeFrame(FlushReason) override;
+  void PostFinalizeFrame() override;
 
   CanvasResourceDispatcher* GetOrCreateResourceDispatcher() override;
   void DiscardResourceDispatcher() override { frame_dispatcher_ = nullptr; }
@@ -240,7 +240,6 @@ class CORE_EXPORT HTMLCanvasElement final
 
   // CanvasResourceProvider::Delegate implementation
   void NotifyGpuContextLost() override;
-  bool IsPrinting() const override;
   bool TransferToGPUTextureWasInvoked() override;
 
   // CanvasRenderingContextHost implementation

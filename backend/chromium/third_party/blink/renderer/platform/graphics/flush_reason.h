@@ -11,21 +11,8 @@ namespace blink {
 // loosely related to 2d canvas rendering contexts.
 enum class FlushReason {
   // The canvas element dispatched a frame to the compositor
-  // This inhibits vector printing.
-  kCanvasPushFrame = 0,
-
-  // The canvas element dispatched a frame to the compositor while printing
-  // was in progress.
-  // This does not prevent vector printing as long as the current frame is
-  // clear.
-  kCanvasPushFrameWhilePrinting = 1,
-
-  // The canvas is being printed.
-  kPrinting = 2,
-
-  kOther = 3,
-
-  kMaxValue = kOther,
+  kCanvasPushFrame,
+  kOther,
 };
 
 }  // namespace blink

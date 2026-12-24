@@ -44,113 +44,6 @@ bool ShapeResultBloberizer::HasPendingVerticalOffsets() const {
   return pending_glyphs_.size() != pending_offsets_.size();
 }
 
-void ShapeResultBloberizer::SetText(const StringView& text,
-                                    unsigned from,
-                                    unsigned to,
-                                    base::span<const unsigned> cluster_starts) {
-  if (current_text_.IsNull())
-    CommitPendingRun();
-
-  // Any outstanding 'current' state should have been moved to 'pending'.
-  DCHECK(current_character_indexes_.empty());
-
-  DVLOG(4) << "   SetText from: " << from << " to: " << to;
-
-  // cluster_ends_ must be at least the size of the source run length,
-  // but the run length may be negative (in which case no glyphs will be added).
-  if (from < to) {
-    DVLOG(4) << "   SetText text: "
-             << StringView(text, from, to - from).ToString();
-    cluster_ends_.resize(to - from);
-    for (size_t i = 0; i < cluster_starts.size() - 1; ++i) {
-      cluster_ends_[cluster_starts[i] - from] = cluster_starts[i + 1];
-    }
-  } else {
-    cluster_ends_.Shrink(0);
-  }
-
-  DVLOG(4) << "   Cluster ends: " << base::ToString(base::span(cluster_ends_));
-
-  cluster_ends_offset_ = from;
-  current_text_ = text;
-}
-
-void ShapeResultBloberizer::CommitText() {
-  if (current_character_indexes_.empty())
-    return;
-
-  unsigned from = current_character_indexes_[0];
-  unsigned to = current_character_indexes_[0];
-  for (unsigned character_index : current_character_indexes_) {
-    unsigned character_index_end =
-        cluster_ends_[character_index - cluster_ends_offset_];
-    from = std::min(from, character_index);
-    to = std::max(to, character_index_end);
-  }
-
-  DCHECK(!current_text_.IsNull());
-
-  DVLOG(4) << "   CommitText from: " << from << " to: " << to;
-  DVLOG(4) << "   CommitText glyphs: "
-           << base::ToString(base::span(pending_glyphs_)
-                                 .last(current_character_indexes_.size()));
-  DVLOG(4) << "   CommitText cluster starts: "
-           << base::ToString(base::span(current_character_indexes_));
-
-  wtf_size_t pending_utf8_original_size = pending_utf8_.size();
-  wtf_size_t pending_utf8_character_indexes_original_size =
-      pending_utf8_character_indexes_.size();
-
-  // Do the UTF-8 conversion here.
-  // For each input code point track the location of output UTF-8 code point.
-
-  unsigned current_text_length = current_text_.length();
-  DCHECK_LE(to, current_text_length);
-
-  unsigned size = to - from;
-  Vector<uint32_t, 256> pending_utf8_character_index_from_character_index(size);
-  if (current_text_.Is8Bit()) {
-    const LChar* latin1 = current_text_.Span8().data();
-    wtf_size_t utf8_size = pending_utf8_.size();
-    for (unsigned i = from; i < to;) {
-      pending_utf8_character_index_from_character_index[i - from] = utf8_size;
-
-      LChar cp = UNSAFE_TODO(latin1[i++]);
-      pending_utf8_.Grow(utf8_size + U8_LENGTH(cp));
-      UNSAFE_TODO(U8_APPEND_UNSAFE(pending_utf8_.begin(), utf8_size, cp));
-    }
-  } else {
-    const UChar* utf16 = current_text_.Span16().data();
-    wtf_size_t utf8_size = pending_utf8_.size();
-    for (unsigned i = from; i < to;) {
-      pending_utf8_character_index_from_character_index[i - from] = utf8_size;
-
-      UChar32 cp;
-      UNSAFE_TODO(U16_NEXT_OR_FFFD(utf16, i, current_text_length, cp));
-      pending_utf8_.Grow(utf8_size + U8_LENGTH(cp));
-      UNSAFE_TODO(U8_APPEND_UNSAFE(pending_utf8_.begin(), utf8_size, cp));
-    }
-  }
-
-  for (unsigned character_index : current_character_indexes_) {
-    unsigned index = character_index - from;
-    pending_utf8_character_indexes_.push_back(
-        pending_utf8_character_index_from_character_index[index]);
-  }
-
-  current_character_indexes_.Shrink(0);
-
-  DVLOG(4) << "  CommitText appended UTF-8: \""
-           << std::string(
-                  &pending_utf8_[pending_utf8_original_size],
-                  UNSAFE_TODO(pending_utf8_.data() + pending_utf8_.size()))
-           << "\"";
-  DVLOG(4) << "  CommitText UTF-8 indexes: "
-           << base::ToString(
-                  base::span(pending_utf8_character_indexes_)
-                      .subspan(pending_utf8_character_indexes_original_size));
-}
-
 void ShapeResultBloberizer::CommitPendingRun() {
   if (pending_glyphs_.empty())
     return;
@@ -162,44 +55,14 @@ void ShapeResultBloberizer::CommitPendingRun() {
     builder_rotation_ = pending_canvas_rotation_;
   }
 
-  if (!current_character_indexes_.empty()) [[unlikely]] {
-    CommitText();
-  }
-
   SkFont run_font =
       pending_font_data_->PlatformData().CreateSkFont(&font_description_);
 
   const auto run_size = pending_glyphs_.size();
-  const auto text_size = pending_utf8_.size();
-  const auto& buffer = [&]() {
-    if (HasPendingVerticalOffsets()) {
-      if (text_size)
-        return builder_.allocRunTextPos(run_font, run_size, text_size);
-      else
-        return builder_.allocRunPos(run_font, run_size);
-    } else {
-      if (text_size)
-        return builder_.allocRunTextPosH(run_font, run_size, 0, text_size);
-      else
-        return builder_.allocRunPosH(run_font, run_size, 0);
-    }
-  }();
+  const auto& buffer = HasPendingVerticalOffsets()
+                           ? builder_.allocRunPos(run_font, run_size)
+                           : builder_.allocRunPosH(run_font, run_size, 0);
   builder_run_count_ += 1;
-
-  if (text_size) {
-    DVLOG(4) << "  CommitPendingRun text: \""
-             << std::string(pending_utf8_.begin(), pending_utf8_.end()) << "\"";
-    DVLOG(4) << "  CommitPendingRun glyphs: "
-             << base::ToString(base::span(pending_glyphs_));
-    DVLOG(4) << "  CommitPendingRun indexes: "
-             << base::ToString(base::span(pending_utf8_character_indexes_));
-    DCHECK_EQ(pending_utf8_character_indexes_.size(), run_size);
-    std::ranges::copy(pending_utf8_character_indexes_, buffer.clusters);
-    std::ranges::copy(pending_utf8_, buffer.utf8text);
-
-    pending_utf8_.Shrink(0);
-    pending_utf8_character_indexes_.Shrink(0);
-  }
 
   std::ranges::copy(pending_glyphs_, buffer.glyphs);
   std::ranges::copy(pending_offsets_, buffer.pos);
@@ -250,16 +113,15 @@ inline void ShapeResultBloberizer::AddEmphasisMark(
     if (RuntimeEnabledFeatures::TextEmphasisLetterSpacingEnabled()) {
       Add(emphasis_data.glyph, emphasis_font_data,
           CanvasRotationInVertical::kRegular,
-          mid_glyph_offset - glyph_center.x() - letter_spacing / 2, 0);
+          mid_glyph_offset - glyph_center.x() - letter_spacing / 2);
     } else {
       Add(emphasis_data.glyph, emphasis_font_data,
           CanvasRotationInVertical::kRegular,
-          mid_glyph_offset - glyph_center.x(), 0);
+          mid_glyph_offset - glyph_center.x());
     }
   } else {
     Add(emphasis_data.glyph, emphasis_font_data, emphasis_data.canvas_rotation,
-        gfx::Vector2dF(-glyph_center.x(), mid_glyph_offset - glyph_center.y()),
-        0);
+        gfx::Vector2dF(-glyph_center.x(), mid_glyph_offset - glyph_center.y()));
   }
 }
 
@@ -297,8 +159,7 @@ class GlyphCallbackContext {
     return;
   gfx::Vector2dF start_offset =
       is_horizontal ? gfx::Vector2dF(advance, 0) : gfx::Vector2dF(0, advance);
-  bloberizer->Add(glyph, font_data, rotation, start_offset + glyph_offset,
-                  character_index);
+  bloberizer->Add(glyph, font_data, rotation, start_offset + glyph_offset);
 }
 
 /*static*/ void ShapeResultBloberizer::AddFastHorizontalGlyphToBloberizer(
@@ -314,8 +175,8 @@ class GlyphCallbackContext {
       static_cast<ShapeResultBloberizer*>(context);
   DCHECK(!glyph_offset.y());
   DCHECK(is_horizontal);
-  bloberizer->Add(glyph, font_data, canvas_rotation, advance + glyph_offset.x(),
-                  character_index);
+  bloberizer->Add(glyph, font_data, canvas_rotation,
+                  advance + glyph_offset.x());
 }
 
 float ShapeResultBloberizer::FillGlyphsForResult(const ShapeResult* result,
@@ -393,65 +254,15 @@ class ClusterCallbackContext {
   }
 }
 
-namespace {
-class ClusterStarts {
-  STACK_ALLOCATED();
-
- public:
-  ClusterStarts() = default;
-  ClusterStarts(const ClusterStarts&) = delete;
-  ClusterStarts& operator=(const ClusterStarts&) = delete;
-
-  static void Accumulate(void* context,
-                         unsigned character_index,
-                         Glyph,
-                         gfx::Vector2dF,
-                         float,
-                         bool,
-                         CanvasRotationInVertical,
-                         const SimpleFontData*) {
-    ClusterStarts* self = static_cast<ClusterStarts*>(context);
-
-    if (self->cluster_starts_.empty() ||
-        self->last_seen_character_index_ != character_index) {
-      self->cluster_starts_.push_back(character_index);
-      self->last_seen_character_index_ = character_index;
-    }
-  }
-
-  void Finish(unsigned from, unsigned to) {
-    std::sort(cluster_starts_.begin(), cluster_starts_.end());
-    DCHECK_EQ(std::ranges::adjacent_find(cluster_starts_),
-              cluster_starts_.end());
-    DVLOG(4) << "  Cluster starts: "
-             << base::ToString(base::span(cluster_starts_));
-    if (!cluster_starts_.empty()) {
-      // 'from' may point inside a cluster; the least seen index may be larger.
-      DCHECK_LE(from, *cluster_starts_.begin());
-      DCHECK_LT(*(UNSAFE_TODO(cluster_starts_.end() - 1)), to);
-    }
-    cluster_starts_.push_back(to);
-  }
-
-  base::span<const unsigned> Data() { return cluster_starts_; }
-
- private:
-  Vector<unsigned, 256> cluster_starts_;
-  unsigned last_seen_character_index_ = 0;
-};
-}  // namespace
-
 ShapeResultBloberizer::FillGlyphs::FillGlyphs(
     const FontDescription& font_description,
-    const PlainTextNode& node,
-    const Type type)
-    : ShapeResultBloberizer(font_description, type) {
+    const PlainTextNode& node)
+    : ShapeResultBloberizer(font_description, Type::kNormal) {
   DCHECK(!node.ContainsRtlItems());
   const unsigned to = node.TextContent().length();
   if (CanUseFastPath(0, to, to, node.HasVerticalOffsets())) {
     DVLOG(4) << "FillGlyphs fast path";
     DCHECK_NE(type_, ShapeResultBloberizer::Type::kTextIntercepts);
-    DCHECK_NE(type_, ShapeResultBloberizer::Type::kEmitText);
     float advance = 0;
     for (const auto& item : node.ItemList()) {
       advance = FillFastHorizontalGlyphs(item.GetShapeResult(), advance);
@@ -470,20 +281,6 @@ void ShapeResultBloberizer::FillGlyphs::FillGlyphsSlow(StringView text,
                                                        const ShapeList& list,
                                                        unsigned from,
                                                        unsigned to) {
-  if (type_ == Type::kEmitText) [[unlikely]] {
-    unsigned word_offset = 0;
-    ClusterStarts cluster_starts;
-    for (const auto& item : list) {
-      const ShapeResult* word_result = GetShapeResult(item);
-      word_result->ForEachGlyph(0, from, to, word_offset,
-                                ClusterStarts::Accumulate,
-                                static_cast<void*>(&cluster_starts));
-      word_offset += word_result->NumCharacters();
-    }
-    cluster_starts.Finish(from, to);
-    SetText(text, from, to, cluster_starts.Data());
-  }
-
   float advance = 0;
   if (IsRtl(direction)) {
     unsigned word_offset = text.length();
@@ -509,10 +306,6 @@ void ShapeResultBloberizer::FillGlyphs::FillGlyphsSlow(StringView text,
     }
   }
 
-  if (type_ == Type::kEmitText) [[unlikely]] {
-    CommitText();
-  }
-
   advance_ = advance;
 }
 
@@ -531,7 +324,6 @@ ShapeResultBloberizer::FillGlyphsNG::FillGlyphsNG(
     DVLOG(4) << "FillGlyphsNG fast path";
     DCHECK(!result->HasVerticalOffsets());
     DCHECK_NE(type_, ShapeResultBloberizer::Type::kTextIntercepts);
-    DCHECK_NE(type_, ShapeResultBloberizer::Type::kEmitText);
     advance_ = result->ForEachGlyph(initial_advance,
                                     &AddFastHorizontalGlyphToBloberizer,
                                     static_cast<void*>(this));
@@ -540,23 +332,10 @@ ShapeResultBloberizer::FillGlyphsNG::FillGlyphsNG(
 
   DVLOG(4) << "FillGlyphsNG slow path";
   unsigned run_offset = 0;
-  if (type_ == Type::kEmitText) [[unlikely]] {
-    ClusterStarts cluster_starts;
-    result->ForEachGlyph(initial_advance, from, to, run_offset,
-                         ClusterStarts::Accumulate,
-                         static_cast<void*>(&cluster_starts));
-    cluster_starts.Finish(from, to);
-    SetText(text, from, to, cluster_starts.Data());
-  }
-
   GlyphCallbackContext context = {this, text};
   advance_ =
       result->ForEachGlyph(initial_advance, from, to, run_offset,
                            AddGlyphToBloberizer, static_cast<void*>(&context));
-
-  if (type_ == Type::kEmitText) [[unlikely]] {
-    CommitText();
-  }
 }
 
 ShapeResultBloberizer::FillTextEmphasisGlyphsNG::FillTextEmphasisGlyphsNG(
@@ -583,8 +362,7 @@ bool ShapeResultBloberizer::CanUseFastPath(unsigned from,
                                            unsigned length,
                                            bool has_vertical_offsets) {
   return !from && to == length && !has_vertical_offsets &&
-         type_ != ShapeResultBloberizer::Type::kTextIntercepts &&
-         type_ != ShapeResultBloberizer::Type::kEmitText;
+         type_ != ShapeResultBloberizer::Type::kTextIntercepts;
 }
 
 bool ShapeResultBloberizer::CanUseFastPath(
@@ -593,8 +371,7 @@ bool ShapeResultBloberizer::CanUseFastPath(
     const ShapeResultView* shape_result) {
   return from <= shape_result->StartIndex() && to >= shape_result->EndIndex() &&
          !shape_result->HasVerticalOffsets() &&
-         type_ != ShapeResultBloberizer::Type::kTextIntercepts &&
-         type_ != ShapeResultBloberizer::Type::kEmitText;
+         type_ != ShapeResultBloberizer::Type::kTextIntercepts;
 }
 
 float ShapeResultBloberizer::FillFastHorizontalGlyphs(const ShapeResult* result,
@@ -610,8 +387,7 @@ float ShapeResultBloberizer::FillFastHorizontalGlyphs(const ShapeResult* result,
 void DrawTextBlobs(const ShapeResultBloberizer::BlobBuffer& blobs,
                    cc::PaintCanvas& canvas,
                    const gfx::PointF& point,
-                   const cc::PaintFlags& flags,
-                   cc::NodeId node_id) {
+                   const cc::PaintFlags& flags) {
   for (const auto& blob_info : blobs) {
     DCHECK(blob_info.blob);
     cc::PaintCanvasAutoRestore auto_restore(&canvas, false);
@@ -655,11 +431,7 @@ void DrawTextBlobs(const ShapeResultBloberizer::BlobBuffer& blobs,
         break;
       }
     }
-    if (node_id != cc::kInvalidNodeId) {
-      canvas.drawTextBlob(blob_info.blob, point.x(), point.y(), node_id, flags);
-    } else {
-      canvas.drawTextBlob(blob_info.blob, point.x(), point.y(), flags);
-    }
+    canvas.drawTextBlob(blob_info.blob, point.x(), point.y(), flags);
   }
 }
 

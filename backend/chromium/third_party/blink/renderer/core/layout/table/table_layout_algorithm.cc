@@ -926,11 +926,9 @@ const LayoutResult* TableLayoutAlgorithm::GenerateFragment(
   // subsequent fragment.
   LayoutUnit border_spacing_before_first_section = border_spacing.block_size;
 
-  LayoutUnit monolithic_overflow;
   bool is_past_table_box = false;
   if (GetBreakToken()) {
     previously_consumed_block_size = GetBreakToken()->ConsumedBlockSize();
-    monolithic_overflow = GetBreakToken()->MonolithicOverflow();
     incoming_table_break_data =
         DynamicTo<TableBreakTokenData>(GetBreakToken()->TokenData());
     if (incoming_table_break_data) {
@@ -1161,14 +1159,6 @@ const LayoutResult* TableLayoutAlgorithm::GenerateFragment(
   }
 
   bool has_entered_non_repeated_section = false;
-  if (monolithic_overflow) {
-    // If the page was overflowed by monolithic content (inside the table) on a
-    // previous page, it has to mean that we've already entered a non-repeated
-    // section, since those are the only ones that can cause fragmentation
-    // overflow.
-    has_entered_non_repeated_section = true;
-  }
-
   LayoutUnit grid_block_size_inflation;
   LayoutUnit repeated_header_block_size;
   bool broke_inside = false;
@@ -1206,7 +1196,6 @@ const LayoutResult* TableLayoutAlgorithm::GenerateFragment(
 
     std::optional<TableBoxExtent> new_table_box_extent;
     bool is_repeated_section = false;
-    bool has_overlapping_repeated_header = false;
 
     if (child.IsTableCaption()) {
       if (!relayout_captions)
@@ -1292,18 +1281,6 @@ const LayoutResult* TableLayoutAlgorithm::GenerateFragment(
           // block-size, AND fragmentainer block-offset, when laying out
           // non-repeated content (i.e. regular sections).
           offset_before_repeated_header.emplace(child_block_offset);
-
-          if (monolithic_overflow) {
-            // There's monolithic content from previous pages in the way, but we
-            // still want to place the table header at the block-start. In
-            // addition to this (probably) making sense, our implementation
-            // requires it. Once we have decided to repeat a table section, we
-            // need to be consistent about it. Take the header "out of flow",
-            // and just restore the block-offset back to
-            // offset_before_repeated_header afterwards.
-            child_block_offset = -monolithic_overflow;
-            has_overlapping_repeated_header = true;
-          }
 
           // A header will share its collapsed border with the block-start of
           // the table. However when repeated it will draw the whole border
@@ -1414,14 +1391,6 @@ const LayoutResult* TableLayoutAlgorithm::GenerateFragment(
         repeated_header_block_size = child_block_offset -
                                      *offset_before_repeated_header +
                                      border_spacing.block_size;
-
-        if (has_overlapping_repeated_header) {
-          // The header was taken "out of flow" and placed on top of monolithic
-          // content. Now make sure that the offset is past the monolithic
-          // overflow again (AND past the header).
-          child_block_offset =
-              std::max(child_block_offset, *offset_before_repeated_header);
-        }
       }
 
       if (new_table_box_extent) {

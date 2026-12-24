@@ -226,7 +226,7 @@ void LayoutTextFragment::UpdateHitTestResult(
   result.SetInnerNode(GetFirstLetterPseudoElement());
 }
 
-DOMNodeId LayoutTextFragment::OwnerNodeId(bool) const {
+DOMNodeId LayoutTextFragment::OwnerNodeId() const {
   NOT_DESTROYED();
 
   // Anonymous list marker text content belongs to the marker pseudo-element.

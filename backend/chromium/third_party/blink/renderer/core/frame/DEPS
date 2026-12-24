@@ -56,7 +56,6 @@ specific_include_rules = {
     "+base/timer/lap_timer.h",
     "+cc/view_transition/view_transition_request.h",
     "+cc/tiles/frame_viewer_instrumentation.h",
-    "+components/paint_preview/common/paint_preview_tracker.h",
   ],
   "mhtml_archive_test\.cc": [
     "+services/network/public/cpp/is_potentially_trustworthy.h",
@@ -73,9 +72,6 @@ specific_include_rules = {
   ],
   "remote_frame_view\.cc": [
     "+cc/base/math_util.h",
-    "+components/paint_preview/common/paint_preview_tracker.h",
-    "+printing/buildflags/buildflags.h",
-    "+printing/metafile_skia.h",
     "+ui/gfx/transform_util.h",
   ],
   "navigator_language\.cc" : [

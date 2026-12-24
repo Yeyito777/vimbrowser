@@ -16,7 +16,6 @@
 #include "cc/paint/paint_recorder.h"
 #include "cc/paint/skottie_frame_data.h"
 #include "cc/paint/skottie_wrapper.h"
-#include "third_party/skia/include/core/SkAnnotation.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkPaint.h"
 #include "third_party/skia/include/core/SkRefCnt.h"
@@ -53,11 +52,8 @@ void RecordPaintCanvas::push(Args&&... args) {
   // NeedsFlush() before issuing draw calls.
   // Note: restore ops are tolerated when flushes are requested since they are
   // often necessary in order to bring the canvas to a flushable state.
-  // SetNodeId ops are also tolerated because they may be inserted just before
-  // flushing.
   DCHECK(disable_flush_check_scope_ || !needs_flush_ ||
-         (std::is_same<T, RestoreOp>::value) ||
-         (std::is_same<T, SetNodeIdOp>::value));
+         (std::is_same<T, RestoreOp>::value));
 #endif
   buffer_.push<T>(std::forward<Args>(args)...);
 }
@@ -371,14 +367,6 @@ void RecordPaintCanvas::drawTextBlob(sk_sp<SkTextBlob> blob,
   push<DrawTextBlobOp>(std::move(blob), x, y, flags);
 }
 
-void RecordPaintCanvas::drawTextBlob(sk_sp<SkTextBlob> blob,
-                                     SkScalar x,
-                                     SkScalar y,
-                                     NodeId node_id,
-                                     const PaintFlags& flags) {
-  push<DrawTextBlobOp>(std::move(blob), x, y, node_id, flags);
-}
-
 void RecordPaintCanvas::drawPicture(PaintRecord record) {
   // TODO(enne): If this is small, maybe flatten it?
   push<DrawRecordOp>(std::move(record));
@@ -387,20 +375,6 @@ void RecordPaintCanvas::drawPicture(PaintRecord record) {
 void RecordPaintCanvas::drawPicture(PaintRecord record, bool local_ctm) {
   // TODO(enne): If this is small, maybe flatten it?
   push<DrawRecordOp>(std::move(record), local_ctm);
-}
-
-void RecordPaintCanvas::Annotate(AnnotationType type,
-                                 const SkRect& rect,
-                                 sk_sp<SkData> data) {
-  push<AnnotateOp>(type, rect, data);
-}
-
-void RecordPaintCanvas::recordCustomData(uint32_t id) {
-  push<CustomDataOp>(id);
-}
-
-void RecordPaintCanvas::setNodeId(int node_id) {
-  push<SetNodeIdOp>(node_id);
 }
 
 InspectableRecordPaintCanvas::InspectableRecordPaintCanvas(

@@ -34,7 +34,6 @@
 #include "cc/paint/skottie_serialization_history.h"
 #include "cc/paint/tone_map_util.h"
 #include "skia/ext/draw_gainmap_image.h"
-#include "third_party/skia/include/core/SkAnnotation.h"
 #include "third_party/skia/include/core/SkCanvas.h"
 #include "third_party/skia/include/core/SkColorFilter.h"
 #include "third_party/skia/include/core/SkColorSpace.h"
@@ -48,7 +47,6 @@
 #include "third_party/skia/include/core/SkTextBlob.h"
 #include "third_party/skia/include/core/SkTiledImageUtils.h"
 #include "third_party/skia/include/core/SkVertices.h"
-#include "third_party/skia/include/docs/SkPDFDocument.h"
 #include "third_party/skia/include/private/chromium/Slug.h"
 #include "third_party/skia/src/core/SkCanvasPriv.h"
 #include "ui/gfx/geometry/skia_conversions.h"
@@ -141,12 +139,10 @@ PaintFlags::ScalingOperation MatrixToScalingOperation(SkMatrix m) {
 }
 
 #define TYPES(M)             \
-  M(AnnotateOp)              \
   M(ClipPathOp)              \
   M(ClipRectOp)              \
   M(ClipRRectOp)             \
   M(ConcatOp)                \
-  M(CustomDataOp)            \
   M(DrawArcOp)               \
   M(DrawArcLiteOp)           \
   M(DrawColorOp)             \
@@ -175,7 +171,6 @@ PaintFlags::ScalingOperation MatrixToScalingOperation(SkMatrix m) {
   M(SaveLayerFiltersOp)      \
   M(ScaleOp)                 \
   M(SetMatrixOp)             \
-  M(SetNodeIdOp)             \
   M(TranslateOp)
 
 static constexpr size_t kNumOpTypes = PaintOp::kNumOpTypes;
@@ -432,15 +427,6 @@ std::ostream& operator<<(std::ostream& os, PaintOpType type) {
   return os << PaintOpTypeToString(type);
 }
 
-void AnnotateOp::Serialize(PaintOpWriter& writer,
-                           const PaintFlags* flags_to_serialize,
-                           const SkM44& current_ctm,
-                           const SkM44& original_ctm) const {
-  writer.Write(annotation_type);
-  writer.Write(rect);
-  writer.Write(data);
-}
-
 void ClipPathOp::Serialize(PaintOpWriter& writer,
                            const PaintFlags* flags_to_serialize,
                            const SkM44& current_ctm,
@@ -473,13 +459,6 @@ void ConcatOp::Serialize(PaintOpWriter& writer,
                          const SkM44& current_ctm,
                          const SkM44& original_ctm) const {
   writer.Write(matrix);
-}
-
-void CustomDataOp::Serialize(PaintOpWriter& writer,
-                             const PaintFlags* flags_to_serialize,
-                             const SkM44& current_ctm,
-                             const SkM44& original_ctm) const {
-  writer.Write(id);
 }
 
 void DrawColorOp::Serialize(PaintOpWriter& writer,
@@ -809,27 +788,12 @@ void SetMatrixOp::Serialize(PaintOpWriter& writer,
   writer.Write(original_ctm * matrix);
 }
 
-void SetNodeIdOp::Serialize(PaintOpWriter& writer,
-                            const PaintFlags* flags_to_serialize,
-                            const SkM44& current_ctm,
-                            const SkM44& original_ctm) const {
-  writer.Write(node_id);
-}
-
 void TranslateOp::Serialize(PaintOpWriter& writer,
                             const PaintFlags* flags_to_serialize,
                             const SkM44& current_ctm,
                             const SkM44& original_ctm) const {
   writer.Write(dx);
   writer.Write(dy);
-}
-
-PaintOp* AnnotateOp::Deserialize(PaintOpReader& reader, void* output) {
-  AnnotateOp* op = new (output) AnnotateOp;
-  reader.Read(&op->annotation_type);
-  reader.Read(&op->rect);
-  reader.Read(&op->data);
-  return op;
 }
 
 PaintOp* ClipPathOp::Deserialize(PaintOpReader& reader, void* output) {
@@ -859,12 +823,6 @@ PaintOp* ClipRRectOp::Deserialize(PaintOpReader& reader, void* output) {
 PaintOp* ConcatOp::Deserialize(PaintOpReader& reader, void* output) {
   ConcatOp* op = new (output) ConcatOp;
   reader.Read(&op->matrix);
-  return op;
-}
-
-PaintOp* CustomDataOp::Deserialize(PaintOpReader& reader, void* output) {
-  CustomDataOp* op = new (output) CustomDataOp;
-  reader.Read(&op->id);
   return op;
 }
 
@@ -1198,35 +1156,11 @@ PaintOp* SetMatrixOp::Deserialize(PaintOpReader& reader, void* output) {
   return op;
 }
 
-PaintOp* SetNodeIdOp::Deserialize(PaintOpReader& reader, void* output) {
-  SetNodeIdOp* op = new (output) SetNodeIdOp;
-  reader.Read(&op->node_id);
-  return op;
-}
-
 PaintOp* TranslateOp::Deserialize(PaintOpReader& reader, void* output) {
   TranslateOp* op = new (output) TranslateOp;
   reader.Read(&op->dx);
   reader.Read(&op->dy);
   return op;
-}
-
-void AnnotateOp::Raster(const AnnotateOp* op,
-                        SkCanvas* canvas,
-                        const PlaybackParams& params) {
-  switch (op->annotation_type) {
-    case PaintCanvas::AnnotationType::kUrl:
-      SkAnnotateRectWithURL(canvas, op->rect, op->data.get());
-      break;
-    case PaintCanvas::AnnotationType::kLinkToDestination:
-      SkAnnotateLinkToDestination(canvas, op->rect, op->data.get());
-      break;
-    case PaintCanvas::AnnotationType::kNameDestination: {
-      SkPoint point = SkPoint::Make(op->rect.x(), op->rect.y());
-      SkAnnotateNamedDestination(canvas, point, op->data.get());
-      break;
-    }
-  }
 }
 
 void ClipPathOp::Raster(const ClipPathOp* op,
@@ -1251,14 +1185,6 @@ void ConcatOp::Raster(const ConcatOp* op,
                       SkCanvas* canvas,
                       const PlaybackParams& params) {
   canvas->concat(op->matrix);
-}
-
-void CustomDataOp::Raster(const CustomDataOp* op,
-                          SkCanvas* canvas,
-                          const PlaybackParams& params) {
-  if (params.callbacks.custom_callback) {
-    params.callbacks.custom_callback.Run(canvas, op->id);
-  }
 }
 
 void DrawColorOp::Raster(const DrawColorOp* op,
@@ -1744,9 +1670,6 @@ void DrawTextBlobOp::RasterWithFlags(const DrawTextBlobOp* op,
                                      const PaintFlags* flags,
                                      SkCanvas* canvas,
                                      const PlaybackParams& params) {
-  if (op->node_id)
-    SkPDF::SetNodeId(canvas, op->node_id);
-
   // The PaintOpBuffer could be rasterized with different global matrix. It is
   // used for over scall on Android. So we cannot reuse slugs, they have to be
   // recreated.
@@ -1771,10 +1694,6 @@ void DrawTextBlobOp::RasterWithFlags(const DrawTextBlobOp* op,
     }
     i++;
   });
-
-  if (op->node_id) {
-    SkPDF::SetNodeId(canvas, 0);
-  }
 }
 
 void DrawSlugOp::RasterWithFlags(const DrawSlugOp* op,
@@ -1873,21 +1792,10 @@ void SetMatrixOp::Raster(const SetMatrixOp* op,
   canvas->setMatrix(params.original_ctm * op->matrix);
 }
 
-void SetNodeIdOp::Raster(const SetNodeIdOp* op,
-                         SkCanvas* canvas,
-                         const PlaybackParams& params) {
-  SkPDF::SetNodeId(canvas, op->node_id);
-}
-
 void TranslateOp::Raster(const TranslateOp* op,
                          SkCanvas* canvas,
                          const PlaybackParams& params) {
   canvas->translate(op->dx, op->dy);
-}
-
-bool AnnotateOp::EqualsForTesting(const AnnotateOp& other) const {
-  return annotation_type == other.annotation_type && rect == other.rect &&
-         !data == !other.data && (!data || data->equals(other.data.get()));
 }
 
 bool ClipPathOp::EqualsForTesting(const ClipPathOp& other) const {
@@ -1904,10 +1812,6 @@ bool ClipRRectOp::EqualsForTesting(const ClipRRectOp& other) const {
 
 bool ConcatOp::EqualsForTesting(const ConcatOp& other) const {
   return matrix == other.matrix;
-}
-
-bool CustomDataOp::EqualsForTesting(const CustomDataOp& other) const {
-  return id == other.id;
 }
 
 bool DrawColorOp::EqualsForTesting(const DrawColorOp& other) const {
@@ -2020,7 +1924,7 @@ bool DrawSkottieOp::EqualsForTesting(const DrawSkottieOp& other) const {
 
 bool DrawTextBlobOp::EqualsForTesting(const DrawTextBlobOp& other) const {
   return flags.EqualsForTesting(other.flags) &&  // IN-TEST
-         x == other.x && y == other.y && node_id == other.node_id;
+         x == other.x && y == other.y;
 }
 
 bool DrawSlugOp::EqualsForTesting(const DrawSlugOp& other) const {
@@ -2079,10 +1983,6 @@ bool ScaleOp::EqualsForTesting(const ScaleOp& other) const {
 
 bool SetMatrixOp::EqualsForTesting(const SetMatrixOp& other) const {
   return matrix == other.matrix;
-}
-
-bool SetNodeIdOp::EqualsForTesting(const SetNodeIdOp& other) const {
-  return node_id == other.node_id;
 }
 
 bool TranslateOp::EqualsForTesting(const TranslateOp& other) const {
@@ -2173,8 +2073,6 @@ PaintOp* PaintOp::DeserializeIntoPaintOpBuffer(
 // static
 bool PaintOp::GetBounds(const PaintOp& op, SkRect* rect) {
   switch (op.GetType()) {
-    case PaintOpType::kAnnotate:
-      return false;
     case PaintOpType::kClipPath:
       return false;
     case PaintOpType::kClipRect:
@@ -2182,8 +2080,6 @@ bool PaintOp::GetBounds(const PaintOp& op, SkRect* rect) {
     case PaintOpType::kClipRRect:
       return false;
     case PaintOpType::kConcat:
-      return false;
-    case PaintOpType::kCustomData:
       return false;
     case PaintOpType::kDrawColor:
       return false;
@@ -2304,8 +2200,6 @@ bool PaintOp::GetBounds(const PaintOp& op, SkRect* rect) {
     case PaintOpType::kScale:
       return false;
     case PaintOpType::kSetMatrix:
-      return false;
-    case PaintOpType::kSetNodeId:
       return false;
     case PaintOpType::kTranslate:
       return false;
@@ -2525,18 +2419,6 @@ bool DrawScrollingContentsOp::HasDiscardableImages(
   return has_discardable_images;
 }
 
-AnnotateOp::AnnotateOp() : PaintOpBaseInternal(kType) {}
-
-AnnotateOp::AnnotateOp(PaintCanvas::AnnotationType annotation_type,
-                       const SkRect& rect,
-                       sk_sp<SkData> data)
-    : PaintOpBaseInternal(kType),
-      annotation_type(annotation_type),
-      rect(rect),
-      data(std::move(data)) {}
-
-AnnotateOp::~AnnotateOp() = default;
-
 DrawImageOp::DrawImageOp() : PaintOpWithFlagsBaseInternal(kType) {}
 
 DrawImageOp::DrawImageOp(const PaintImage& image, SkScalar left, SkScalar top)
@@ -2691,17 +2573,6 @@ DrawTextBlobOp::DrawTextBlobOp(sk_sp<SkTextBlob> blob,
       blob(std::move(blob)),
       x(x),
       y(y) {}
-
-DrawTextBlobOp::DrawTextBlobOp(sk_sp<SkTextBlob> blob,
-                               SkScalar x,
-                               SkScalar y,
-                               NodeId node_id,
-                               const PaintFlags& flags)
-    : PaintOpWithFlagsBaseInternal(kType, flags),
-      blob(std::move(blob)),
-      x(x),
-      y(y),
-      node_id(node_id) {}
 
 DrawTextBlobOp::~DrawTextBlobOp() = default;
 

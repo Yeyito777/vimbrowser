@@ -26,7 +26,6 @@
 #include "cc/layers/touch_action_region.h"
 #include "cc/paint/element_id.h"
 #include "cc/paint/filter_operations.h"
-#include "cc/paint/node_id.h"
 #include "cc/trees/tracked_element_bounds.h"
 #include "components/viz/common/surfaces/region_capture_bounds.h"
 #include "components/viz/common/surfaces/subtree_capture_id.h"
@@ -67,7 +66,7 @@ struct CC_EXPORT LayerDebugInfo {
   ~LayerDebugInfo();
 
   std::string name;
-  NodeId owner_node_id = kInvalidNodeId;
+  int owner_node_id = 0;
   int paint_count = 0;
   std::vector<const char*> compositing_reasons;
   std::vector<const char*> compositing_reason_ids;
@@ -705,11 +704,6 @@ class CC_EXPORT Layer : public base::RefCounted<Layer>,
   int mirror_count() const {
     return layer_tree_inputs() ? layer_tree_inputs()->mirror_count : 0;
   }
-
-  // Captures text content within the given |rect| and returns the associated
-  // NodeInfo in |content|.
-  virtual void CaptureContent(const gfx::Rect& rect,
-                              std::vector<NodeInfo>* content) const;
 
   // For tracing. Gets a recorded rasterization of this layer's contents that
   // can be displayed inside representations of this layer. May return null, in

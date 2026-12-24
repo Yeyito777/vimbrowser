@@ -318,16 +318,14 @@ void PrepareSvgPaints(const TextPainter::SvgTextPaintState& state,
     }
   }
 
-  // Set up shadows, unless printing. http://crbug.com/258321
-  if (!layout_parent.GetDocument().Printing()) {
-    bool fill_paints_first =
-        PaintOrderArray(style.PaintOrder(),
-                        PaintOrderArray::Type::kNoMarkers)[0] == PT_FILL;
-    if ((fill_paints_first || !paints.stroke) && paints.fill) {
-      PrepareTextShadow(style, pseudo_selection_style, *paints.fill);
-    } else if (paints.stroke) {
-      PrepareTextShadow(style, pseudo_selection_style, *paints.stroke);
-    }
+  // Set up shadows.
+  bool fill_paints_first =
+      PaintOrderArray(style.PaintOrder(),
+                      PaintOrderArray::Type::kNoMarkers)[0] == PT_FILL;
+  if ((fill_paints_first || !paints.stroke) && paints.fill) {
+    PrepareTextShadow(style, pseudo_selection_style, *paints.fill);
+  } else if (paints.stroke) {
+    PrepareTextShadow(style, pseudo_selection_style, *paints.stroke);
   }
 }
 
@@ -387,8 +385,7 @@ void TextPainter::Paint(const TextFragmentPaintInfo& fragment_paint_info,
     PaintSvgTextFragment(fragment_paint_info, svg_text_auto_dark_mode);
   } else {
     graphics_context_.DrawText(font_, fragment_paint_info,
-                               gfx::PointF(text_origin_), kInvalidDOMNodeId,
-                               auto_dark_mode);
+                               gfx::PointF(text_origin_), auto_dark_mode);
   }
 
   if (!emphasis_mark_.empty()) {
@@ -608,7 +605,7 @@ void TextPainter::PaintSvgTextFragment(
   DrawPaintOrderPasses(ordered_paints, [&](const cc::PaintFlags& flags) {
     graphics_context_.DrawText(font_, fragment_paint_info,
                                gfx::PointF(text_origin_), flags,
-                               kInvalidDOMNodeId, auto_dark_mode);
+                               auto_dark_mode);
   });
 }
 
@@ -631,13 +628,6 @@ TextPainter::SvgTextPaintState& TextPainter::SetSvgState(
 
 TextPainter::SvgTextPaintState* TextPainter::GetSvgState() {
   return base::OptionalToPtr(svg_text_paint_state_);
-}
-
-// static
-Color TextPainter::TextColorForWhiteBackground(Color text_color) {
-  int distance_from_white = DifferenceSquared(text_color, Color::kWhite);
-  // semi-arbitrarily chose 65025 (255^2) value here after a few tests;
-  return distance_from_white > 65025 ? text_color : text_color.Dark();
 }
 
 // static
@@ -668,19 +658,6 @@ TextPaintStyle TextPainter::TextPaintingStyle(const Document& document,
         style.VisitedDependentColorFast(GetCSSPropertyTextEmphasisColor());
     text_style.shadow = style.TextShadow();
     text_style.paint_order = style.PaintOrder();
-
-    // Adjust text color when printing with a white background.
-    bool force_background_to_white =
-        BoxPainterBase::ShouldForceWhiteBackgroundForPrintEconomy(document,
-                                                                  style);
-    if (force_background_to_white) {
-      text_style.fill_color =
-          TextColorForWhiteBackground(text_style.fill_color);
-      text_style.stroke_color =
-          TextColorForWhiteBackground(text_style.stroke_color);
-      text_style.emphasis_mark_color =
-          TextColorForWhiteBackground(text_style.emphasis_mark_color);
-    }
   }
 
   return text_style;

@@ -43,15 +43,6 @@ void LazyImageHelper::StopMonitoring(Element* element) {
 }
 
 // static
-bool LazyImageHelper::LoadAllImagesAndBlockLoadEvent(Document& document) {
-  if (Document* root_document = GetRootDocumentOrNull(&document)) {
-    return root_document->EnsureLazyLoadMediaObserver()
-        .LoadAllImagesAndBlockLoadEvent(document);
-  }
-  return false;
-}
-
-// static
 bool LazyImageHelper::ShouldDeferImageLoad(LocalFrame& frame,
                                            HTMLImageElement* html_image) {
   // Do not lazyload image elements when JavaScript is disabled, regardless of

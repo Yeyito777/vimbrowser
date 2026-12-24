@@ -14,7 +14,7 @@ enum class SubtreePaintPropertyUpdateReason : unsigned {
   kNone = 0,
   kContainerChainMayChange = 1 << 0,
   kPreviouslySkipped = 1 << 1,
-  kPrinting = 1 << 2,
+  kFrameAttachmentChanged = 1 << 2,
   kTransformStyleChanged = 1 << 3
 };
 enum { kSubtreePaintPropertyUpdateReasonsBitfieldWidth = 4 };

@@ -8,7 +8,6 @@
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/renderer/core/frame/local_frame.h"
 #include "third_party/blink/renderer/core/frame/local_frame_view.h"
-#include "third_party/blink/renderer/core/frame/pagination_state.h"
 #include "third_party/blink/renderer/core/layout/layout_embedded_content.h"
 #include "third_party/blink/renderer/core/layout/layout_view.h"
 #include "third_party/blink/renderer/core/layout/physical_box_fragment.h"
@@ -95,10 +94,7 @@ bool ShouldUseInfiniteCullRect(
     return true;
 
   const LayoutObject& object = layer.GetLayoutObject();
-  bool is_printing = object.GetDocument().Printing();
-  if (IsA<LayoutView>(object) && !object.GetFrame()->ClipsContent() &&
-      // We use custom top cull rect per page when printing.
-      !is_printing) {
+  if (IsA<LayoutView>(object) && !object.GetFrame()->ClipsContent()) {
     return true;
   }
 
@@ -114,11 +110,7 @@ bool ShouldUseInfiniteCullRect(
     // pixels, since the input of the filter may be outside the cull rect /
     // clips yet still result in painted output.
     if (properties->Filter() &&
-        properties->Filter()->HasFilterThatMovesPixels() &&
-        // However during printing, we don't want filter outset to cross page
-        // boundaries. This also avoids performance issue because the PDF
-        // renderer is super slow for big filters.
-        !is_printing) {
+        properties->Filter()->HasFilterThatMovesPixels()) {
       return true;
     }
 
@@ -424,14 +416,6 @@ CullRect CullRectUpdater::ComputeFragmentCullRect(
   std::optional<CullRect> cull_rect;
   std::optional<PropertyTreeState> parent_state;
   const LayoutObject& object = layer.GetLayoutObject();
-  const auto& parent_object = context.current.container->GetLayoutObject();
-  const LocalFrameView* frame_view = object.GetFrameView();
-  const LayoutView& layout_view = *object.View();
-  const PaginationState* pagination_state = frame_view->GetPaginationState();
-  if (parent_object.IsLayoutView() && pagination_state) {
-    parent_state = pagination_state->ContentAreaPropertyTreeStateForCurrentPage(
-        layout_view);
-  }
 
   if (object.IsFixedPositioned()) {
     if (const auto* properties = fragment.PaintProperties()) {
@@ -439,25 +423,14 @@ CullRect CullRectUpdater::ComputeFragmentCullRect(
         const auto& view_fragment = object.View()->FirstFragment();
         auto root_contents_state =
             view_fragment.LocalBorderBoxProperties().Unalias();
-        if (pagination_state) {
-          // Document contents are parented under the pagination properties,
-          // which in turn are parented under the LayoutView.
-          root_contents_state =
-              pagination_state->ContentAreaPropertyTreeStateForCurrentPage(
-                  layout_view);
-        }
         if (translation->Parent() == &root_contents_state.Transform()) {
-          // Use the viewport / page area clip and ignore additional clips
+          // Use the viewport clip and ignore additional clips
           // (e.g. clip-paths) because they are applied on this fixed-position
           // layer by non-containers which may change location relative to this
           // layer on viewport scroll for which we don't want to change
           // fixed-position cull rects for performance.
-          if (pagination_state) {
-            local_state.SetClip(root_contents_state.Clip());
-          } else {
-            local_state.SetClip(
-                view_fragment.ContentsProperties().Clip().Unalias());
-          }
+          local_state.SetClip(
+              view_fragment.ContentsProperties().Clip().Unalias());
           parent_state = root_contents_state;
           cull_rect = view_fragment.GetCullRect();
         }

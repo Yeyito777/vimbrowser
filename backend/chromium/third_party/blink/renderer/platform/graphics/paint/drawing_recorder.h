@@ -5,8 +5,6 @@
 #ifndef THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_PAINT_DRAWING_RECORDER_H_
 #define THIRD_PARTY_BLINK_RENDERER_PLATFORM_GRAPHICS_PAINT_DRAWING_RECORDER_H_
 
-#include <optional>
-
 #include "base/auto_reset.h"
 #include "base/check_op.h"
 #include "base/dcheck_is_on.h"
@@ -83,7 +81,6 @@ class PLATFORM_EXPORT DrawingRecorder {
   const DisplayItemClient& client_;
   const DisplayItem::Type type_;
   gfx::Rect visual_rect_;
-  std::optional<DOMNodeId> dom_node_id_to_restore_;
 };
 
 #if DCHECK_IS_ON()

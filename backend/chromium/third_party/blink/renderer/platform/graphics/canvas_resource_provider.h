@@ -21,7 +21,6 @@
 #include "third_party/blink/renderer/platform/graphics/canvas_2d_color_params.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_resource.h"
 #include "third_party/blink/renderer/platform/graphics/canvas_snapshot_provider.h"
-#include "third_party/blink/renderer/platform/graphics/flush_reason.h"
 #include "third_party/blink/renderer/platform/graphics/image_orientation.h"
 #include "third_party/blink/renderer/platform/graphics/memory_managed_paint_recorder.h"
 #include "third_party/blink/renderer/platform/graphics/paint/paint_recorder.h"
@@ -104,7 +103,6 @@ class PLATFORM_EXPORT CanvasResourceProvider
 
     virtual void NotifyGpuContextLost() = 0;
     virtual void InitializeForRecording(cc::PaintCanvas* canvas) const = 0;
-    virtual bool IsPrinting() const { return false; }
     virtual bool TransferToGPUTextureWasInvoked() { return false; }
   };
 
@@ -143,9 +141,7 @@ class PLATFORM_EXPORT CanvasResourceProvider
   void SetDelegate(Delegate* delegate) { delegate_ = delegate; }
 
   MemoryManagedPaintCanvas& Canvas();
-  // FlushCanvas and preserve recording only if IsPrinting or
-  // FlushReason indicates printing in progress.
-  std::optional<cc::PaintRecord> FlushCanvas(FlushReason = FlushReason::kOther);
+  void FlushCanvas();
   virtual ScopedRasterTimer CreateScopedRasterTimer();
 
   SkSurfaceProps GetSkSurfaceProps() const;
@@ -182,16 +178,11 @@ class PLATFORM_EXPORT CanvasResourceProvider
 
   void InitializeForRecording(cc::PaintCanvas* canvas) const override;
 
-  bool IsPrinting() { return delegate_ && delegate_->IsPrinting(); }
 
   static void NotifyWillTransfer(cc::PaintImage::ContentId content_id);
 
   void AlwaysEnableRasterTimersForTesting(bool value) {
     always_enable_raster_timers_for_testing_ = value;
-  }
-
-  const std::optional<cc::PaintRecord>& LastRecording() {
-    return last_recording_;
   }
 
  protected:
@@ -301,8 +292,6 @@ class PLATFORM_EXPORT CanvasResourceProvider
   size_t max_recorded_op_bytes_;
   size_t max_pinned_image_bytes_;
 
-  bool clear_frame_ = true;
-  std::optional<cc::PaintRecord> last_recording_;
 };
 
 // Renders canvas2D ops to a Skia RAM-backed bitmap. Mailboxing is not
@@ -406,7 +395,7 @@ class PLATFORM_EXPORT CanvasResourceProviderSharedImage
   // Use Snapshot() for capturing a frame that is intended to be displayed via
   // the compositor. Cases that are destined to be transferred via a
   // TransferableResource should call ProduceCanvasResource() instead.
-  virtual scoped_refptr<CanvasResource> ProduceCanvasResource(FlushReason);
+  virtual scoped_refptr<CanvasResource> ProduceCanvasResource();
 
   bool IsValid() const override;
 
@@ -434,10 +423,6 @@ class PLATFORM_EXPORT CanvasResourceProviderSharedImage
   // Notifies before any unaccelerated drawing will be done on the resource used
   // by this provider.
   void WillDrawUnaccelerated();
-
-  scoped_refptr<CanvasResource> ProduceCanvasResource() {
-    return ProduceCanvasResource(FlushReason::kOther);
-  }
 
   // WebGraphicsContext3DProvider::DestructionObserver implementation.
   void OnContextDestroyed() override;

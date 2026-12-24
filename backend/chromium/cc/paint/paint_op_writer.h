@@ -292,7 +292,6 @@ class CC_PAINT_EXPORT PaintOpWriter {
   void Write(const std::vector<PaintShader::IntUniform>& int_uniforms);
 
   void Write(SkClipOp op) { WriteEnum(op); }
-  void Write(PaintCanvas::AnnotationType type) { WriteEnum(type); }
   void Write(SkCanvas::SrcRectConstraint constraint) { WriteEnum(constraint); }
   void Write(SkColorType color_type) { WriteEnum(color_type); }
   void Write(PaintFlags::FilterQuality filter_quality) {

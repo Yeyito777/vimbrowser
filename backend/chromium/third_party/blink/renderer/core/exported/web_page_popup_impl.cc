@@ -978,10 +978,6 @@ void WebPagePopupImpl::UpdateVisualProperties(
   Resize(visual_properties.new_size_device_px);
 }
 
-gfx::Rect WebPagePopupImpl::ViewportVisibleRect() {
-  return widget_base_->CompositorViewportRect();
-}
-
 KURL WebPagePopupImpl::GetURLForDebugTrace() {
   if (!page_)
     return {};

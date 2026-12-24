@@ -1551,10 +1551,6 @@ void WidgetBase::UpdateSurfaceAndScreenInfo(
   LayerTreeHost()->SetViewportRectAndScale(compositor_viewport_pixel_rect,
                                            GetOriginalDeviceScaleFactor(),
                                            local_surface_id_from_parent_);
-  // The VisualDeviceViewportIntersectionRect derives from the LayerTreeView's
-  // viewport size, which is set above.
-  LayerTreeHost()->SetVisualDeviceViewportIntersectionRect(
-      client_->ViewportVisibleRect());
   if (display::Display::HasForceRasterColorProfile()) {
     LayerTreeHost()->SetDisplayColorSpaces(gfx::DisplayColorSpaces(
         display::Display::GetForcedRasterColorProfile()));

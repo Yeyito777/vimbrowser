@@ -114,11 +114,6 @@ class BoxDecorationData {
   }
 
   bool ComputeShouldPaintBackground() const {
-    // The page border box fragment paints the document background, so we cannot
-    // trust its computed style when it comes to background properties.
-    //
-    // See https://drafts.csswg.org/css-page-3/#painting
-    //
     // When not compositing a backdrop filter needs to have a display item for
     // the background even if it is transparent or otherwise paints nothing.
     //
@@ -127,7 +122,6 @@ class BoxDecorationData {
     // background.
     bool has_background =
         style_.HasBackground() ||
-        GetBoxFragmentType() == PhysicalFragment::kPageBorderBox ||
         (paint_info_.ShouldOmitCompositingInfo() && style_.HasBackdropFilter());
     return has_background && !layout_box_.BackgroundTransfersToView() &&
            !paint_info_.ShouldSkipBackground();
@@ -149,13 +143,6 @@ class BoxDecorationData {
 
   bool BorderObscuresBackgroundEdge() const;
   BackgroundBleedAvoidance ComputeBleedAvoidance() const;
-
-  PhysicalFragment::BoxType GetBoxFragmentType() const {
-    if (!layout_box_.PhysicalFragmentCount()) {
-      return PhysicalFragment::kNormalBox;
-    }
-    return layout_box_.GetPhysicalFragment(0)->GetBoxType();
-  }
 
   // Inputs.
   const PaintInfo& paint_info_;

@@ -247,9 +247,6 @@ bool Layer::IsPropertyChangeAllowed() const {
   return !layer_tree_host()->in_paint_layer_contents();
 }
 
-void Layer::CaptureContent(const gfx::Rect& rect,
-                           std::vector<NodeInfo>* content) const {}
-
 sk_sp<const SkPicture> Layer::GetPicture() const {
   return nullptr;
 }
