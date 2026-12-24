@@ -51,7 +51,6 @@
 #include "third_party/blink/renderer/controller/javascript_call_stack_generator.h"
 #include "third_party/blink/renderer/controller/memory_coordinator/v8_heap_memory_signal_generator.h"
 #include "third_party/blink/renderer/controller/memory_saver_controller.h"
-#include "third_party/blink/renderer/controller/performance_manager/renderer_resource_coordinator_impl.h"
 #include "third_party/blink/renderer/controller/performance_manager/v8_detailed_memory_reporter_impl.h"
 #include "third_party/blink/renderer/core/animation/animation_clock.h"
 #include "third_party/blink/renderer/core/dom/document.h"
@@ -62,6 +61,7 @@
 #include "third_party/blink/renderer/platform/bindings/v8_per_isolate_data.h"
 #include "third_party/blink/renderer/platform/disk_data_allocator.h"
 #include "third_party/blink/renderer/platform/heap/garbage_collected.h"
+#include "third_party/blink/renderer/platform/instrumentation/resource_coordinator/renderer_resource_coordinator.h"
 #include "third_party/blink/renderer/platform/scheduler/public/main_thread.h"
 #include "third_party/blink/renderer/platform/wtf/allocator/partitions.h"
 #include "third_party/blink/renderer/platform/wtf/functional.h"
@@ -132,7 +132,7 @@ void InitializeCommon(Platform* platform, mojo::BinderMap* binders) {
   GetBlinkInitializer().RegisterMemoryWatchers(platform);
 
   // Initialize performance manager.
-  RendererResourceCoordinatorImpl::MaybeInitialize();
+  RendererResourceCoordinator::MaybeInitialize();
 
   // The ArrayBuffer partition is placed inside V8's virtual memory cage if it
   // is enabled. For that reason, the partition can only be initialized after V8

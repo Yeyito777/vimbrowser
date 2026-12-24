@@ -13,11 +13,12 @@
 #include "base/containers/stack.h"
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
+#include "components/performance_manager/graph/frame_node_impl.h"
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/graph/page_node.h"
+#include "components/performance_manager/public/graph/process_node.h"
 #include "components/performance_manager/public/graph/worker_node.h"
 #include "components/performance_manager/public/v8_memory/v8_detailed_memory.h"
-#include "components/performance_manager/v8_memory/v8_context_tracker.h"
 #include "url/gurl.h"
 
 namespace performance_manager::v8_memory {
@@ -294,7 +295,7 @@ void AggregationPointVisitor::OnFrameEntered(const FrameNode* frame_node) {
       // This is cross-origin but not being aggregated into another
       // aggregation point, so its parent or opener must be same-origin to the
       // start node, which can therefore view its attributes. Add the id and
-      // src recorded for the node in V8ContextTracker to the new breakdown
+      // src recorded for the node to the new breakdown
       // entry.
       WebMemoryAggregator::SetBreakdownAttributionFromFrame(frame_node,
                                                             aggregation_point);
@@ -543,20 +544,14 @@ void WebMemoryAggregator::SetBreakdownAttributionFromFrame(
     mojom::WebMemoryBreakdownEntry* breakdown) {
   DCHECK(breakdown);
   DCHECK(frame_node);
-  auto* v8_context_tracker =
-      V8ContextTracker::GetFromGraph(frame_node->GetGraph());
-  DCHECK(v8_context_tracker);
-  auto* ec_state =
-      v8_context_tracker->GetExecutionContextState(frame_node->GetFrameToken());
-  if (!ec_state)
+  const mojom::IframeAttributionData* iframe_attribution =
+      FrameNodeImpl::FromNode(frame_node)->iframe_attribution_data();
+  if (!iframe_attribution) {
     return;
-  const mojom::IframeAttributionDataPtr& ec_attribution =
-      ec_state->iframe_attribution_data;
-  if (!ec_attribution)
-    return;
+  }
   auto* attribution = GetAttributionFromBreakdown(breakdown);
-  attribution->id = ec_attribution->id;
-  attribution->src = ec_attribution->src;
+  attribution->id = iframe_attribution->id;
+  attribution->src = iframe_attribution->src;
 }
 
 // static

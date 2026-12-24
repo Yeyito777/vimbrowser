@@ -37,8 +37,7 @@ class WorkerNodeImpl
 
   using TypedNodeBase<WorkerNodeImpl, WorkerNode, WorkerNodeObserver>::FromNode;
 
-  WorkerNodeImpl(const std::string& browser_context_id,
-                 WorkerType worker_type,
+  WorkerNodeImpl(WorkerType worker_type,
                  ProcessNodeImpl* process_node,
                  const blink::WorkerToken& worker_token,
                  const url::Origin& origin);
@@ -50,7 +49,6 @@ class WorkerNodeImpl
 
   // Partial WorkerNode implementation:
   WorkerType GetWorkerType() const override;
-  const std::string& GetBrowserContextID() const override;
   const blink::WorkerToken& GetWorkerToken() const override;
   const GURL& GetURL() const override;
   const url::Origin& GetOrigin() const override;
@@ -99,9 +97,6 @@ class WorkerNodeImpl
   // Invoked when |worker_node| becomes a child of this worker.
   void AddChildWorker(WorkerNodeImpl* worker_node);
   void RemoveChildWorker(WorkerNodeImpl* worker_node);
-
-  // The unique ID of the browser context that this worker belongs to.
-  const std::string browser_context_id_;
 
   // The type of this worker.
   const WorkerType worker_type_;

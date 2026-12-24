@@ -27,8 +27,6 @@ class PageNode;
 class PageNodeObserver;
 class ProcessNode;
 class ProcessNodeObserver;
-class SystemNode;
-class SystemNodeObserver;
 class WorkerNode;
 class WorkerNodeObserver;
 
@@ -56,14 +54,12 @@ class Graph {
   virtual void AddFrameNodeObserver(FrameNodeObserver* observer) = 0;
   virtual void AddPageNodeObserver(PageNodeObserver* observer) = 0;
   virtual void AddProcessNodeObserver(ProcessNodeObserver* observer) = 0;
-  virtual void AddSystemNodeObserver(SystemNodeObserver* observer) = 0;
   virtual void AddWorkerNodeObserver(WorkerNodeObserver* observer) = 0;
 
   // Removes an |observer| from the graph.
   virtual void RemoveFrameNodeObserver(FrameNodeObserver* observer) = 0;
   virtual void RemovePageNodeObserver(PageNodeObserver* observer) = 0;
   virtual void RemoveProcessNodeObserver(ProcessNodeObserver* observer) = 0;
-  virtual void RemoveSystemNodeObserver(SystemNodeObserver* observer) = 0;
   virtual void RemoveWorkerNodeObserver(WorkerNodeObserver* observer) = 0;
 
   // For convenience, allows you to pass ownership of an object to the graph.
@@ -111,17 +107,11 @@ class Graph {
     return static_cast<DerivedType*>(object);
   }
 
-  // Returns the single system node.
-  virtual const SystemNode* GetSystemNode() const = 0;
-
   // Returns a collection of all known nodes of the given type.
   virtual NodeSetView<const ProcessNode*> GetAllProcessNodes() const = 0;
-  virtual NodeSetView<const FrameNode*> GetAllFrameNodes() const = 0;
-  virtual NodeSetView<const PageNode*> GetAllPageNodes() const = 0;
-  virtual NodeSetView<const WorkerNode*> GetAllWorkerNodes() const = 0;
 
   // Returns true if the graph only contains the default nodes.
-  virtual bool HasOnlySystemNode() const = 0;
+  virtual bool IsEmpty() const = 0;
 
   // The following functions are implementation detail and should not need to be
   // used by external clients. They provide the ability to safely downcast to
@@ -253,20 +243,6 @@ struct ScopedObservationTraits<performance_manager::Graph,
       performance_manager::Graph* graph,
       performance_manager::ProcessNodeObserver* observer) {
     graph->RemoveProcessNodeObserver(observer);
-  }
-};
-
-template <>
-struct ScopedObservationTraits<performance_manager::Graph,
-                               performance_manager::SystemNodeObserver> {
-  static void AddObserver(performance_manager::Graph* graph,
-                          performance_manager::SystemNodeObserver* observer) {
-    graph->AddSystemNodeObserver(observer);
-  }
-  static void RemoveObserver(
-      performance_manager::Graph* graph,
-      performance_manager::SystemNodeObserver* observer) {
-    graph->RemoveSystemNodeObserver(observer);
   }
 };
 

@@ -111,7 +111,6 @@
 #include "chrome/browser/profiles/renderer_updater_factory.h"
 #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
 #include "chrome/browser/renderer_preferences_util.h"
-#include "chrome/browser/safe_browsing/url_checker_delegate_impl.h"
 #include "chrome/browser/site_protection/site_familiarity_process_selection_deferring_condition.h"
 #include "chrome/browser/site_protection/site_familiarity_process_selection_user_data.h"
 #include "chrome/browser/site_protection/site_familiarity_utils.h"
@@ -201,12 +200,7 @@
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
-#include "components/safe_browsing/content/browser/async_check_tracker.h"
-#include "components/safe_browsing/core/browser/hashprefix_realtime/hash_realtime_service.h"
-#include "components/safe_browsing/core/browser/referring_app_info.h"
-#include "components/safe_browsing/core/browser/url_checker_delegate.h"
 #include "components/safe_browsing/core/common/features.h"
-#include "components/safe_browsing/core/common/hashprefix_realtime/hash_realtime_utils.h"
 #include "components/safe_browsing/core/common/safe_browsing_prefs.h"
 #include "components/search_engines/default_search_engine.h"
 #include "components/security_state/core/security_state.h"
@@ -3376,47 +3370,6 @@ void ChromeContentBrowserClient::AddExtraPart(
 std::unique_ptr<HttpAuthCoordinator>
 ChromeContentBrowserClient::CreateHttpAuthCoordinator() {
   return std::make_unique<HttpAuthCoordinator>();
-}
-
-scoped_refptr<safe_browsing::UrlCheckerDelegate>
-ChromeContentBrowserClient::GetSafeBrowsingUrlCheckerDelegate(
-    bool safe_browsing_enabled_for_profile,
-    bool should_check_on_sb_disabled,
-    const std::vector<std::string>& allowlist_domains) {
-  DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
-
-  // Should not bypass safe browsing check if the check is for enterprise
-  // lookup.
-  if (!safe_browsing_enabled_for_profile && !should_check_on_sb_disabled) {
-    return nullptr;
-  }
-
-  // Update allowlist domains.
-  if (safe_browsing_url_checker_delegate_) {
-    safe_browsing_url_checker_delegate_->SetPolicyAllowlistDomains(
-        allowlist_domains);
-  }
-
-  return safe_browsing_url_checker_delegate_;
-}
-
-safe_browsing::RealTimeUrlLookupServiceBase*
-ChromeContentBrowserClient::GetUrlLookupService(
-    content::BrowserContext* browser_context,
-    bool is_enterprise_lookup_enabled,
-    bool is_consumer_lookup_enabled) {
-  return nullptr;
-}
-
-safe_browsing::AsyncCheckTracker*
-ChromeContentBrowserClient::GetAsyncCheckTracker(
-    const base::RepeatingCallback<content::WebContents*()>& wc_getter,
-    bool is_enterprise_lookup_enabled,
-    bool is_consumer_lookup_enabled,
-    safe_browsing::hash_realtime_utils::HashRealTimeSelection
-        hash_realtime_selection,
-    content::FrameTreeNodeId frame_tree_node_id) {
-  return nullptr;
 }
 
 void ChromeContentBrowserClient::ReportLegacyTechEvent(

@@ -44,7 +44,6 @@ class PLATFORM_EXPORT DocumentResourceCoordinator final {
 
   mojo::Remote<performance_manager::mojom::blink::DocumentCoordinationUnit>
       service_;
-
 };
 
 }  // namespace blink

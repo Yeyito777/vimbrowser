@@ -27,7 +27,6 @@ class MainThreadTaskRunnerRestricted {
   friend class MemoryCache;
   friend class ParkableImageManager;
   friend class ParkableStringManager;
-  friend class RendererResourceCoordinatorImpl;
   friend class SharedGpuContext;
   friend class SharedWorkerReportingProxy;
   friend class ThreadedIconLoader;

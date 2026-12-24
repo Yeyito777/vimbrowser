@@ -4,6 +4,7 @@
 
 #include "components/performance_manager/graph/graph_impl.h"
 
+#include <algorithm>
 #include <string_view>
 #include <utility>
 
@@ -19,7 +20,6 @@
 #include "components/performance_manager/graph/node_base.h"
 #include "components/performance_manager/graph/page_node_impl.h"
 #include "components/performance_manager/graph/process_node_impl.h"
-#include "components/performance_manager/graph/system_node_impl.h"
 #include "components/performance_manager/graph/worker_node_impl.h"
 
 namespace performance_manager {
@@ -43,10 +43,6 @@ GraphImpl::~GraphImpl() {
   DCHECK(graph_owned_.empty());
   DCHECK(registered_objects_.empty());
 
-  // All process and frame nodes should have been removed already.
-  DCHECK(processes_by_pid_.empty());
-  DCHECK(frames_by_id_.empty());
-
   // All nodes should have been removed.
   for (const NodeSet& nodes : nodes_) {
     DCHECK(nodes.empty());
@@ -55,7 +51,6 @@ GraphImpl::~GraphImpl() {
 
 void GraphImpl::SetUp() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CreateSystemNode();
 
   execution_context_registry_impl_.SetUp(this);
 
@@ -76,10 +71,6 @@ void GraphImpl::TearDown() {
   DCHECK(frame_node_observers_.empty());
   DCHECK(page_node_observers_.empty());
   DCHECK(process_node_observers_.empty());
-  DCHECK(system_node_observers_.empty());
-
-  // Remove the system node from the graph, this should be the only node left.
-  ReleaseSystemNode();
 
   for (const NodeSet& nodes : nodes_) {
     DCHECK(nodes.empty());
@@ -104,11 +95,6 @@ void GraphImpl::AddProcessNodeObserver(ProcessNodeObserver* observer) {
   process_node_observers_.AddObserver(observer);
 }
 
-void GraphImpl::AddSystemNodeObserver(SystemNodeObserver* observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  system_node_observers_.AddObserver(observer);
-}
-
 void GraphImpl::AddWorkerNodeObserver(WorkerNodeObserver* observer) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   worker_node_observers_.AddObserver(observer);
@@ -127,11 +113,6 @@ void GraphImpl::RemovePageNodeObserver(PageNodeObserver* observer) {
 void GraphImpl::RemoveProcessNodeObserver(ProcessNodeObserver* observer) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   process_node_observers_.RemoveObserver(observer);
-}
-
-void GraphImpl::RemoveSystemNodeObserver(SystemNodeObserver* observer) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  system_node_observers_.RemoveObserver(observer);
 }
 
 void GraphImpl::RemoveWorkerNodeObserver(WorkerNodeObserver* observer) {
@@ -159,41 +140,15 @@ void GraphImpl::UnregisterObject(GraphRegistered* object) {
   registered_objects_.UnregisterObject(object);
 }
 
-const SystemNode* GraphImpl::GetSystemNode() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(system_node_.get());
-  return system_node_.get();
-}
-
 Graph::NodeSetView<const ProcessNode*> GraphImpl::GetAllProcessNodes() const {
   return NodeSetView<const ProcessNode*>(
       GetNodesOfType(NodeTypeEnum::kProcess));
 }
 
-Graph::NodeSetView<const FrameNode*> GraphImpl::GetAllFrameNodes() const {
-  return NodeSetView<const FrameNode*>(GetNodesOfType(NodeTypeEnum::kFrame));
-}
-
-Graph::NodeSetView<const PageNode*> GraphImpl::GetAllPageNodes() const {
-  return NodeSetView<const PageNode*>(GetNodesOfType(NodeTypeEnum::kPage));
-}
-
-Graph::NodeSetView<const WorkerNode*> GraphImpl::GetAllWorkerNodes() const {
-  return NodeSetView<const WorkerNode*>(GetNodesOfType(NodeTypeEnum::kWorker));
-}
-
-bool GraphImpl::HasOnlySystemNode() const {
+bool GraphImpl::IsEmpty() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  if (!GetNodesOfType(NodeTypeEnum::kProcess).empty() ||
-      !GetNodesOfType(NodeTypeEnum::kPage).empty() ||
-      !GetNodesOfType(NodeTypeEnum::kFrame).empty() ||
-      !GetNodesOfType(NodeTypeEnum::kWorker).empty()) {
-    return false;
-  }
-
-  const NodeSet& system_nodes = GetNodesOfType(NodeTypeEnum::kSystem);
-  return system_nodes.size() == 1 &&
-         *system_nodes.begin() == GetSystemNodeImpl();
+  return std::ranges::all_of(
+      nodes_, [](const NodeSet& nodes) { return nodes.empty(); });
 }
 
 uintptr_t GraphImpl::GetImplType() const {
@@ -337,35 +292,10 @@ const GraphImpl::ObserverList<ProcessNodeObserver>& GraphImpl::GetObservers()
 }
 
 template <>
-const GraphImpl::ObserverList<SystemNodeObserver>& GraphImpl::GetObservers()
-    const {
-  return system_node_observers_;
-}
-
-template <>
 const GraphImpl::ObserverList<WorkerNodeObserver>& GraphImpl::GetObservers()
     const {
   return worker_node_observers_;
 }
-
-GraphImpl::ProcessAndFrameId::ProcessAndFrameId(
-    RenderProcessHostId render_process_id,
-    int render_frame_id)
-    : render_process_id(render_process_id), render_frame_id(render_frame_id) {}
-
-bool GraphImpl::ProcessAndFrameId::operator<(
-    const ProcessAndFrameId& other) const {
-  return std::tie(render_process_id, render_frame_id) <
-         std::tie(other.render_process_id, other.render_frame_id);
-}
-
-GraphImpl::ProcessAndFrameId::~ProcessAndFrameId() = default;
-
-GraphImpl::ProcessAndFrameId::ProcessAndFrameId(
-    const GraphImpl::ProcessAndFrameId& other) = default;
-
-GraphImpl::ProcessAndFrameId& GraphImpl::ProcessAndFrameId::operator=(
-    const GraphImpl::ProcessAndFrameId& other) = default;
 
 void GraphImpl::DispatchBeforeNodeAddedNotifications(NodeBase* node) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -397,9 +327,6 @@ void GraphImpl::DispatchBeforeNodeAddedNotifications(NodeBase* node) {
       }
       return;
     }
-    case NodeTypeEnum::kSystem:
-      // Do nothing.
-      return;
     case NodeTypeEnum::kWorker: {
       auto* worker_node = WorkerNodeImpl::FromNodeBase(node);
       for (auto& observer : worker_node_observers_) {
@@ -439,9 +366,6 @@ void GraphImpl::DispatchNodeAddedNotifications(NodeBase* node) {
       }
       return;
     }
-    case NodeTypeEnum::kSystem:
-      // Do nothing.
-      return;
     case NodeTypeEnum::kWorker: {
       auto* worker_node = WorkerNodeImpl::FromNodeBase(node);
       for (auto& observer : worker_node_observers_) {
@@ -479,9 +403,6 @@ void GraphImpl::DispatchBeforeNodeRemovedNotifications(NodeBase* node) {
       }
       return;
     }
-    case NodeTypeEnum::kSystem:
-      // Do nothing.
-      return;
     case NodeTypeEnum::kWorker: {
       auto* worker_node = WorkerNodeImpl::FromNodeBase(node);
       for (auto& observer : worker_node_observers_) {
@@ -523,9 +444,6 @@ void GraphImpl::DispatchNodeRemovedNotifications(NodeBase* node) {
       }
       return;
     }
-    case NodeTypeEnum::kSystem:
-      // Do nothing.
-      return;
     case NodeTypeEnum::kWorker: {
       auto* worker_node = WorkerNodeImpl::FromNodeBase(node);
       for (auto& observer : worker_node_observers_) {
@@ -535,58 +453,6 @@ void GraphImpl::DispatchNodeRemovedNotifications(NodeBase* node) {
     }
   }
   NOTREACHED();
-}
-
-void GraphImpl::BeforeProcessPidChange(ProcessNodeImpl* process,
-                                       base::ProcessId new_pid) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  // On Windows, PIDs are aggressively reused, and because not all process
-  // creation/death notifications are synchronized, it's possible for more than
-  // one process node to have the same PID. To handle this, the second and
-  // subsequent registration override earlier registrations, while
-  // unregistration will only unregister the current holder of the PID.
-  if (process->GetProcessId() != base::kNullProcessId) {
-    auto it = processes_by_pid_.find(process->GetProcessId());
-    if (it != processes_by_pid_.end() && it->second == process) {
-      processes_by_pid_.erase(it);
-    }
-  }
-  if (new_pid != base::kNullProcessId) {
-    processes_by_pid_[new_pid] = process;
-  }
-}
-
-void GraphImpl::RegisterFrameNodeForId(RenderProcessHostId render_process_id,
-                                       int render_frame_id,
-                                       FrameNodeImpl* frame_node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto insert_result = frames_by_id_.insert(
-      {ProcessAndFrameId(render_process_id, render_frame_id), frame_node});
-  DCHECK(insert_result.second);
-}
-
-void GraphImpl::UnregisterFrameNodeForId(RenderProcessHostId render_process_id,
-                                         int render_frame_id,
-                                         FrameNodeImpl* frame_node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  const ProcessAndFrameId process_and_frame_id(render_process_id,
-                                               render_frame_id);
-  DCHECK_EQ(frames_by_id_.find(process_and_frame_id)->second, frame_node);
-  frames_by_id_.erase(process_and_frame_id);
-}
-
-void GraphImpl::CreateSystemNode() {
-  CHECK(!system_node_);
-  // Create the singleton system node instance. Ownership is taken by the
-  // graph.
-  system_node_ = std::make_unique<SystemNodeImpl>();
-  AddNewNode(system_node_.get());
-}
-
-void GraphImpl::ReleaseSystemNode() {
-  CHECK(system_node_);
-  RemoveNode(system_node_.get());
-  system_node_.reset();
 }
 
 }  // namespace performance_manager

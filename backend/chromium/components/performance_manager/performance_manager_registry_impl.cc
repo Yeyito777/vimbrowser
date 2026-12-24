@@ -34,8 +34,6 @@ PerformanceManagerRegistryImpl::PerformanceManagerRegistryImpl() {
 
   // The registry should be created after the PerformanceManager.
   DCHECK(PerformanceManager::IsAvailable());
-
-  browser_child_process_watcher_.Initialize();
 }
 
 PerformanceManagerRegistryImpl::~PerformanceManagerRegistryImpl() {
@@ -88,15 +86,6 @@ void PerformanceManagerRegistryImpl::CreatePageNodeForWebContents(
   }
 }
 
-void PerformanceManagerRegistryImpl::SetPageType(
-    content::WebContents* web_contents,
-    PageType type) {
-  PerformanceManagerTabHelper* tab_helper =
-      PerformanceManagerTabHelper::FromWebContents(web_contents);
-  DCHECK(tab_helper);
-  tab_helper->primary_page_node()->SetType(type);
-}
-
 void PerformanceManagerRegistryImpl::NotifyBrowserContextAdded(
     content::BrowserContext* browser_context) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -113,7 +102,6 @@ void PerformanceManagerRegistryImpl::NotifyBrowserContextAdded(
       insertion_result.first->second.get();
 
   auto worker_watcher = std::make_unique<WorkerWatcher>(
-      browser_context->UniqueId(),
       storage_partition->GetDedicatedWorkerService(),
       storage_partition->GetSharedWorkerService(),
       service_worker_context_adapter, &frame_node_source_);
@@ -193,9 +181,6 @@ void PerformanceManagerRegistryImpl::TearDown() {
   }
   render_process_hosts_.clear();
 
-  // Release the browser and utility process nodes.
-  browser_child_process_watcher_.TearDown();
-
   // TODO(crbug.com/40131811): |observers_| and |mechanisms_| should also be
   // empty by now!
 }
@@ -226,29 +211,6 @@ void PerformanceManagerRegistryImpl::EnsureProcessNodeForRenderProcessHost(
         RenderProcessUserData::CreateForRenderProcessHost(render_process_host);
     user_data->SetDestructionObserver(this);
   }
-}
-
-ProcessNodeImpl* PerformanceManagerRegistryImpl::GetBrowserProcessNode() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return browser_child_process_watcher_.browser_process_node();
-}
-
-ProcessNodeImpl* PerformanceManagerRegistryImpl::GetBrowserChildProcessNode(
-    BrowserChildProcessHostId id) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return browser_child_process_watcher_.GetChildProcessNode(id);
-}
-
-WorkerNodeImpl* PerformanceManagerRegistryImpl::FindWorkerNodeForToken(
-    const blink::WorkerToken& token) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  for (const auto& [browser_context, worker_watcher] : worker_watchers_) {
-    WorkerNodeImpl* worker_node = worker_watcher->FindWorkerNodeForToken(token);
-    if (worker_node) {
-      return worker_node;
-    }
-  }
-  return nullptr;
 }
 
 void PerformanceManagerRegistryImpl::OnRenderProcessLaunched(

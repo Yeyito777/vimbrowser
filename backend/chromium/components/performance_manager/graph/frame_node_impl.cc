@@ -101,8 +101,6 @@ FrameNodeImpl::FrameNodeImpl(
 FrameNodeImpl::~FrameNodeImpl() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(child_worker_nodes_.empty());
-  DCHECK(opened_page_nodes_.empty());
-  DCHECK(embedded_page_nodes_.empty());
 }
 
 void FrameNodeImpl::Bind(
@@ -134,9 +132,33 @@ void FrameNodeImpl::SetIsAdFrame(bool is_ad_frame) {
 void FrameNodeImpl::OnWebMemoryMeasurementRequested(
     mojom::WebMemoryMeasurement::Mode mode,
     OnWebMemoryMeasurementRequestedCallback callback) {
-  v8_memory::WebMeasureMemory(
-      this, mode, v8_memory::WebMeasureMemorySecurityChecker::Create(),
-      std::move(callback), mojo::GetBadMessageCallback());
+  v8_memory::WebMeasureMemory(this, mode, std::move(callback),
+                              mojo::GetBadMessageCallback());
+}
+
+bool FrameNodeImpl::SetLocalIframeAttributionData(
+    mojom::IframeAttributionDataPtr iframe_attribution_data) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  // Only a frame in the same SiteInstanceGroup as its parent knows the parent's
+  // iframe element.
+  if (!parent_frame_node_ ||
+      parent_frame_node_->process_node_ != process_node_ ||
+      parent_frame_node_->site_instance_group_id_ != site_instance_group_id_) {
+    return false;
+  }
+  SetIframeAttributionData(std::move(iframe_attribution_data));
+  return true;
+}
+
+void FrameNodeImpl::SetIframeAttributionData(
+    mojom::IframeAttributionDataPtr iframe_attribution_data) {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  // Data may be there already: later changes to the attributes are ignored, and
+  // a frame whose navigation was undone comes back with the same token
+  // (https://crbug.com/1221955).
+  if (!iframe_attribution_data_) {
+    iframe_attribution_data_ = std::move(iframe_attribution_data);
+  }
 }
 
 const blink::LocalFrameToken& FrameNodeImpl::GetFrameToken() const {
@@ -248,10 +270,6 @@ FrameNodeImpl* FrameNodeImpl::parent_or_outer_document_or_embedder() const {
     return outer_document_for_inner_frame_root_;
   }
 
-  if (page_node()->embedder_frame_node()) {
-    return page_node()->embedder_frame_node();
-  }
-
   return nullptr;
 }
 
@@ -263,6 +281,12 @@ PageNodeImpl* FrameNodeImpl::page_node() const {
 ProcessNodeImpl* FrameNodeImpl::process_node() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return process_node_;
+}
+
+const mojom::IframeAttributionData* FrameNodeImpl::iframe_attribution_data()
+    const {
+  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
+  return iframe_attribution_data_.get();
 }
 
 int FrameNodeImpl::render_frame_id() const {
@@ -373,15 +397,7 @@ void FrameNodeImpl::OnNavigationCommitted(
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   if (same_document) {
-    DCHECK(CanSetAndNotifyProperty());
-    url = std::exchange(document_.url, std::move(url));
-
-    if (url != document_.url) {
-      for (auto& observer : GetObservers()) {
-        observer.OnURLChanged(this, /*previous_value=*/url);
-      }
-    }
-
+    document_.url = std::move(url);
     return;
   }
 
@@ -452,50 +468,6 @@ base::WeakPtr<FrameNodeImpl> FrameNodeImpl::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }
 
-void FrameNodeImpl::AddOpenedPage(base::PassKey<PageNodeImpl>,
-                                  PageNodeImpl* page_node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(page_node);
-  DCHECK_NE(page_node_, page_node);
-  DCHECK(graph()->NodeInGraph(page_node));
-  DCHECK_EQ(this, page_node->opener_frame_node());
-  bool inserted = opened_page_nodes_.insert(page_node).second;
-  DCHECK(inserted);
-}
-
-void FrameNodeImpl::RemoveOpenedPage(base::PassKey<PageNodeImpl>,
-                                     PageNodeImpl* page_node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(page_node);
-  DCHECK_NE(page_node_, page_node);
-  DCHECK(graph()->NodeInGraph(page_node));
-  DCHECK_EQ(this, page_node->opener_frame_node());
-  size_t removed = opened_page_nodes_.erase(page_node);
-  DCHECK_EQ(1u, removed);
-}
-
-void FrameNodeImpl::AddEmbeddedPage(base::PassKey<PageNodeImpl>,
-                                    PageNodeImpl* page_node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(page_node);
-  DCHECK_NE(page_node_, page_node);
-  DCHECK(graph()->NodeInGraph(page_node));
-  DCHECK_EQ(this, page_node->embedder_frame_node());
-  bool inserted = embedded_page_nodes_.insert(page_node).second;
-  DCHECK(inserted);
-}
-
-void FrameNodeImpl::RemoveEmbeddedPage(base::PassKey<PageNodeImpl>,
-                                       PageNodeImpl* page_node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(page_node);
-  DCHECK_NE(page_node_, page_node);
-  DCHECK(graph()->NodeInGraph(page_node));
-  DCHECK_EQ(this, page_node->embedder_frame_node());
-  size_t removed = embedded_page_nodes_.erase(page_node);
-  DCHECK_EQ(1u, removed);
-}
-
 const FrameNode* FrameNodeImpl::GetParentFrameNode() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return graph()->NodeEdgesArePublic(this) ? parent_frame_node() : nullptr;
@@ -508,11 +480,6 @@ const FrameNode* FrameNodeImpl::GetParentOrOuterDocumentOrEmbedder() const {
              : nullptr;
 }
 
-const PageNode* FrameNodeImpl::GetPageNode() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return graph()->NodeEdgesArePublic(this) ? page_node() : nullptr;
-}
-
 const ProcessNode* FrameNodeImpl::GetProcessNode() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return graph()->NodeEdgesArePublic(this) ? process_node() : nullptr;
@@ -523,20 +490,6 @@ FrameNode::NodeSetView<const FrameNode*> FrameNodeImpl::GetChildFrameNodes()
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   CHECK(graph()->NodeEdgesArePublic(this) || child_frame_nodes_.empty());
   return NodeSetView<const FrameNode*>(child_frame_nodes_);
-}
-
-FrameNode::NodeSetView<const PageNode*> FrameNodeImpl::GetOpenedPageNodes()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(graph()->NodeEdgesArePublic(this) || opened_page_nodes_.empty());
-  return NodeSetView<const PageNode*>(opened_page_nodes_);
-}
-
-FrameNode::NodeSetView<const PageNode*> FrameNodeImpl::GetEmbeddedPageNodes()
-    const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(graph()->NodeEdgesArePublic(this) || embedded_page_nodes_.empty());
-  return NodeSetView<const PageNode*>(embedded_page_nodes_);
 }
 
 FrameNode::NodeSetView<const WorkerNode*> FrameNodeImpl::GetChildWorkerNodes()
@@ -574,13 +527,14 @@ void FrameNodeImpl::OnInitializingProperties() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   NodeAttachedDataStorage::Create(this);
   execution_context::FrameExecutionContext::Create(this, this);
-
-  // Enable querying this node using process and frame routing ids.
-  graph()->RegisterFrameNodeForId(process_node_->GetRenderProcessHostId(),
-                                  render_frame_id_, this);
 }
 
 void FrameNodeImpl::OnInitializingEdges() {
+  if (auto data =
+          process_node_->TakePendingIframeAttributionData(frame_token_)) {
+    SetLocalIframeAttributionData(std::move(data));
+  }
+
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
   // Wire this up to the other nodes in the graph.
@@ -592,14 +546,6 @@ void FrameNodeImpl::OnInitializingEdges() {
     tracing_observation_.Observe(observer_list);
   }
   TraceEdges();
-}
-
-void FrameNodeImpl::OnBeforeLeavingGraph() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  DCHECK(child_frame_nodes_.empty());
-
-  SeverPageRelationshipsAndMaybeReparent();
 }
 
 void FrameNodeImpl::OnUninitializingEdges() {
@@ -625,49 +571,7 @@ void FrameNodeImpl::OnUninitializingEdges() {
 void FrameNodeImpl::CleanUpNodeState() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 
-  // Disable querying this node using process and frame routing ids.
-  graph()->UnregisterFrameNodeForId(process_node_->GetRenderProcessHostId(),
-                                    render_frame_id_, this);
-
   DestroyNodeInlineDataStorage();
-}
-
-void FrameNodeImpl::SeverPageRelationshipsAndMaybeReparent() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  // Be careful when iterating: when we call
-  // PageNodeImpl::(Set|Clear)(Opener|Embedder)FrameNode() this will call
-  // back into this frame node and call Remove(Opened|Embedded)Page(), which
-  // modifies |opened_page_nodes_| and |embedded_page_nodes_|.
-  //
-  // We also reparent related pages to this frame's parent to maintain the
-  // relationship between the distinct frame trees for bookkeeping. For the
-  // relationship to be finally severed one of the frame trees must completely
-  // disappear.
-  NodeSet opened_page_nodes_copy = opened_page_nodes_;
-  for (const Node* opened_page_node : opened_page_nodes_copy) {
-    PageNodeImpl* opened_page = PageNodeImpl::FromNode(opened_page_node);
-    if (parent_frame_node_) {
-      opened_page->SetOpenerFrameNode(parent_frame_node_);
-    } else {
-      opened_page->ClearOpenerFrameNode();
-    }
-  }
-
-  NodeSet embedded_page_nodes_copy = embedded_page_nodes_;
-  for (const Node* embedded_page_node : embedded_page_nodes_copy) {
-    PageNodeImpl* embedded_page = PageNodeImpl::FromNode(embedded_page_node);
-    if (parent_frame_node_) {
-      embedded_page->SetEmbedderFrameNode(parent_frame_node_);
-    } else {
-      embedded_page->ClearEmbedderFrameNode();
-    }
-  }
-
-  // Expect each page node to have called RemoveEmbeddedPage(), and for this to
-  // now be empty.
-  DCHECK(opened_page_nodes_.empty());
-  DCHECK(embedded_page_nodes_.empty());
 }
 
 bool FrameNodeImpl::HasFrameNodeInAncestors(FrameNodeImpl* frame_node) const {
@@ -704,28 +608,9 @@ void FrameNodeImpl::DocumentProperties::Reset(FrameNodeImpl* frame_node,
                                               GURL url_in,
                                               url::Origin origin_in) {
   DCHECK(frame_node->CanSetAndNotifyProperty());
-  // Update the URL and origin properties.
-  url_in = std::exchange(url, std::move(url_in));
-
-  std::optional<url::Origin> previous_origin = std::move(origin);
+  url = std::move(url_in);
   origin = std::move(origin_in);
 
-  // Notify observers of the URL and origin change after updating both
-  // properties, to avoid having observers that mistakenly access the URL and
-  // origin of different documents.
-  if (url != url_in) {
-    for (auto& observer : frame_node->GetObservers()) {
-      observer.OnURLChanged(frame_node, /*previous_value=*/url_in);
-    }
-  }
-
-  if (origin != previous_origin) {
-    for (auto& observer : frame_node->GetObservers()) {
-      observer.OnOriginChanged(frame_node, /*previous_value=*/previous_origin);
-    }
-  }
-
-  // Update other properties.
   // Network is busy on navigation.
   network_almost_idle.SetAndMaybeNotify(frame_node, false);
 }

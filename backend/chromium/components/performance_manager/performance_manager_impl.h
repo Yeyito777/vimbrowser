@@ -15,7 +15,6 @@
 #include "base/task/sequenced_task_runner.h"
 #include "components/performance_manager/graph/graph_impl.h"
 #include "components/performance_manager/graph/page_node_impl.h"
-#include "components/performance_manager/public/browser_child_process_host_proxy.h"
 #include "components/performance_manager/public/graph/frame_node.h"
 #include "components/performance_manager/public/graph/page_node.h"
 #include "components/performance_manager/public/graph/worker_node.h"
@@ -23,7 +22,6 @@
 #include "components/performance_manager/public/render_process_host_proxy.h"
 #include "content/public/browser/browsing_instance_id.h"
 #include "content/public/browser/site_instance.h"
-#include "content/public/common/process_type.h"
 #include "third_party/blink/public/common/tokens/tokens.h"
 
 class GURL;
@@ -37,8 +35,6 @@ class Origin;
 }
 
 namespace performance_manager {
-
-struct BrowserProcessNodeTag;
 
 // The performance manager is a rendezvous point for binding to performance
 // manager interfaces. All functions need to be called from the main thread
@@ -60,21 +56,11 @@ class PerformanceManagerImpl : public PerformanceManager {
   // Unregisters |instance| and arranges for its deletion.
   static void Destroy(std::unique_ptr<PerformanceManager> instance);
 
-  static std::unique_ptr<PageNodeImpl> CreatePageNode(
-      base::WeakPtr<content::WebContents> web_contents,
-      const std::string& browser_context_id,
-      const GURL& visible_url,
-      PagePropertyFlags initial_properties);
-  static std::unique_ptr<ProcessNodeImpl> CreateProcessNode(
-      BrowserProcessNodeTag tag);
+  static std::unique_ptr<PageNodeImpl> CreatePageNode(bool is_visible);
   static std::unique_ptr<ProcessNodeImpl> CreateProcessNode(
       RenderProcessHostProxy proxy,
       base::Process::Priority priority);
-  static std::unique_ptr<ProcessNodeImpl> CreateProcessNode(
-      content::ProcessType process_type,
-      BrowserChildProcessHostProxy proxy);
   static std::unique_ptr<WorkerNodeImpl> CreateWorkerNode(
-      const std::string& browser_context_id,
       WorkerNode::WorkerType worker_type,
       ProcessNodeImpl* process_node,
       const blink::WorkerToken& worker_token,
