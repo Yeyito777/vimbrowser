@@ -15,9 +15,6 @@ void WriteBarrier::DispatchForUncompressedSlotSlow(void* slot, void* value) {
     case HeapConsistency::WriteBarrierType::kMarking:
       HeapConsistency::DijkstraWriteBarrier(params, value);
       break;
-    case HeapConsistency::WriteBarrierType::kGenerational:
-      HeapConsistency::GenerationalBarrierForUncompressedSlot(params, slot);
-      break;
     case HeapConsistency::WriteBarrierType::kNone:
       break;
   }
@@ -28,8 +25,7 @@ void WriteBarrier::DispatchForElementsSlow(
     void* first_element,
     size_t element_size,
     size_t length,
-    cppgc::TraceCallback trace_callback,
-    GenerationalCallback generational_callback) {
+    cppgc::TraceCallback trace_callback) {
   HeapConsistency::WriteBarrierParams params;
   // `first_element` points into a backing store. The element is not necessarily
   // a garbage collected type but may be kept inline.
@@ -40,9 +36,6 @@ void WriteBarrier::DispatchForElementsSlow(
     case HeapConsistency::WriteBarrierType::kMarking:
       HeapConsistency::DijkstraWriteBarrierRange(
           params, first_element, element_size, length, trace_callback);
-      break;
-    case HeapConsistency::WriteBarrierType::kGenerational:
-      generational_callback(params, first_element);
       break;
     case HeapConsistency::WriteBarrierType::kNone:
       break;

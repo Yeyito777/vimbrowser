@@ -19,8 +19,7 @@ namespace internal {
 class ConservativeTracedHandlesMarkingVisitor final
     : public ::heap::base::StackVisitor {
  public:
-  ConservativeTracedHandlesMarkingVisitor(Heap&, MarkingWorklists::Local&,
-                                          cppgc::internal::CollectionType);
+  ConservativeTracedHandlesMarkingVisitor(Heap&, MarkingWorklists::Local&);
   ~ConservativeTracedHandlesMarkingVisitor() override = default;
 
   void VisitPointer(const void*) override;
@@ -30,7 +29,6 @@ class ConservativeTracedHandlesMarkingVisitor final
   MarkingState& marking_state_;
   MarkingWorklists::Local& local_marking_worklist_;
   const TracedHandles::NodeBounds traced_node_bounds_;
-  const TracedHandles::MarkMode mark_mode_;
 };
 
 }  // namespace internal

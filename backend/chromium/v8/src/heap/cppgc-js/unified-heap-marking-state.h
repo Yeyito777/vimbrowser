@@ -18,8 +18,7 @@ namespace internal {
 // mode, the expectation is that no non-null `TracedReferenceBase` is found.
 class UnifiedHeapMarkingState final {
  public:
-  UnifiedHeapMarkingState(Heap*, MarkingWorklists::Local*,
-                          cppgc::internal::CollectionType);
+  UnifiedHeapMarkingState(Heap*, MarkingWorklists::Local*);
 
   UnifiedHeapMarkingState(const UnifiedHeapMarkingState&) = delete;
   UnifiedHeapMarkingState& operator=(const UnifiedHeapMarkingState&) = delete;
@@ -34,7 +33,6 @@ class UnifiedHeapMarkingState final {
   Heap* const heap_;
   MarkingState* const marking_state_;
   MarkingWorklists::Local* local_marking_worklist_ = nullptr;
-  const TracedHandles::MarkMode mark_mode_;
 };
 
 }  // namespace internal

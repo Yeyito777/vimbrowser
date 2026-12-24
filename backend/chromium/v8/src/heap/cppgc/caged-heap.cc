@@ -15,7 +15,6 @@
 #endif
 
 #include "include/cppgc/internal/api-constants.h"
-#include "include/cppgc/internal/caged-heap-local-data.h"
 #include "include/cppgc/member.h"
 #include "include/cppgc/platform.h"
 #include "src/base/bounded-page-allocator.h"
@@ -32,7 +31,6 @@ namespace cppgc {
 namespace internal {
 
 uintptr_t CagedHeapBase::g_heap_base_ = 0u;
-size_t CagedHeapBase::g_age_table_size_ = 0u;
 
 CagedHeap* CagedHeap::instance_ = nullptr;
 
@@ -185,32 +183,13 @@ CagedHeap::CagedHeap(PageAllocator& platform_allocator,
       api_constants::kCagedHeapDefaultReservationSize,
       api_constants::kCagedHeapMaxReservationSize);
 
-  const size_t local_data_size =
-      CagedHeapLocalData::CalculateLocalDataSizeForHeapSize(total_heap_size);
-  const CagedAddress caged_heap_start = RoundUp(
-      reinterpret_cast<CagedAddress>(cage_start) + local_data_size, kPageSize);
-  const size_t local_data_size_with_padding =
-      caged_heap_start - reinterpret_cast<CagedAddress>(cage_start);
-
   page_bounded_allocator_ = std::make_unique<v8::base::BoundedPageAllocator>(
-      &platform_allocator, caged_heap_start,
-      total_heap_size - local_data_size_with_padding, kPageSize,
+      &platform_allocator, reinterpret_cast<CagedAddress>(cage_start),
+      total_heap_size, kPageSize,
       v8::base::PageInitializationMode::kAllocatedPagesMustBeZeroInitialized,
       v8::base::PageFreeingMode::kMakeInaccessible);
 
   instance_ = this;
-  CagedHeapBase::g_age_table_size_ = AgeTable::CalculateAgeTableSizeForHeapSize(
-      api_constants::kCagedHeapDefaultReservationSize);
-}
-
-void CagedHeap::CommitAgeTable(PageAllocator& platform_allocator) {
-  if (!platform_allocator.SetPermissions(
-          reinterpret_cast<void*>(CagedHeapBase::g_heap_base_),
-          RoundUp(CagedHeapBase::g_age_table_size_,
-                  platform_allocator.CommitPageSize()),
-          PageAllocator::kReadWrite)) {
-    GetGlobalOOMHandler()("Oilpan: CagedHeap commit CageHeapLocalData.");
-  }
 }
 
 }  // namespace internal

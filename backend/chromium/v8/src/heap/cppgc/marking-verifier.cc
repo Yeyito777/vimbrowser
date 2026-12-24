@@ -12,7 +12,6 @@
 #include "src/heap/cppgc/object-view.h"
 
 #if defined(CPPGC_CAGED_HEAP)
-#include "include/cppgc/internal/caged-heap-local-data.h"
 #endif  // defined(CPPGC_CAGED_HEAP)
 
 namespace cppgc {
@@ -44,13 +43,11 @@ void VerificationState::VerifyMarked(const void* base_object_payload) const {
 }
 
 MarkingVerifierBase::MarkingVerifierBase(
-    HeapBase& heap, CollectionType collection_type,
-    VerificationState& verification_state,
+    HeapBase& heap, VerificationState& verification_state,
     std::unique_ptr<cppgc::Visitor> visitor)
     : ConservativeTracingVisitor(heap, *heap.page_backend(), *visitor),
       verification_state_(verification_state),
-      visitor_(std::move(visitor)),
-      collection_type_(collection_type) {}
+      visitor_(std::move(visitor)) {}
 
 void MarkingVerifierBase::Run(StackState stack_state,
                               std::optional<size_t> expected_marked_bytes) {
@@ -85,17 +82,12 @@ void MarkingVerifierBase::Run(StackState stack_state,
   if (expected_marked_bytes && verifier_found_marked_bytes_are_exact_) {
     // Report differences in marked objects, if possible.
     if (V8_UNLIKELY(expected_marked_bytes.value() !=
-                    verifier_found_marked_bytes_) &&
-        collection_type_ != CollectionType::kMinor) {
+                    verifier_found_marked_bytes_)) {
       ReportDifferences(expected_marked_bytes.value());
     }
     CHECK_EQ(expected_marked_bytes.value(), verifier_found_marked_bytes_);
-    // Minor GCs use sticky markbits and as such cannot expect that the marked
-    // bytes on pages match the marked bytes accumulated by the marker.
-    if (collection_type_ != CollectionType::kMinor) {
-      CHECK_EQ(expected_marked_bytes.value(),
-               verifier_found_marked_bytes_in_pages_);
-    }
+    CHECK_EQ(expected_marked_bytes.value(),
+             verifier_found_marked_bytes_in_pages_);
   }
 }
 
@@ -142,22 +134,6 @@ bool MarkingVerifierBase::VisitHeapObjectHeader(HeapObjectHeader& header) {
 
   DCHECK(!header.IsFree());
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  if (collection_type_ == CollectionType::kMinor) {
-    auto& caged_heap = CagedHeap::Instance();
-    const auto age = CagedHeapLocalData::Get().age_table.GetAge(
-        caged_heap.OffsetFromAddress(header.ObjectStart()));
-    if (age == AgeTable::Age::kOld) {
-      // Do not verify old objects.
-      return true;
-    } else if (age == AgeTable::Age::kMixed) {
-      // If the age is not known, the marked bytes may not be exact as possibly
-      // old objects are verified as well.
-      verifier_found_marked_bytes_are_exact_ = false;
-    }
-    // Verify young and unknown objects.
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   verification_state_.SetCurrentParent(&header);
 
@@ -283,9 +259,8 @@ class VerificationVisitor final : public cppgc::Visitor {
 
 }  // namespace
 
-MarkingVerifier::MarkingVerifier(HeapBase& heap_base,
-                                 CollectionType collection_type)
-    : MarkingVerifierBase(heap_base, collection_type, state_,
+MarkingVerifier::MarkingVerifier(HeapBase& heap_base)
+    : MarkingVerifierBase(heap_base, state_,
                           std::make_unique<VerificationVisitor>(state_)) {}
 
 }  // namespace internal

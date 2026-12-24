@@ -605,18 +605,12 @@ void GCTracer::StopYoungCycleIfFinished() {
   DCHECK(Event::IsYoungGenerationEvent(current_.type));
   if (current_.state != Event::State::SWEEPING) return;
   if (!notified_young_sweeping_completed_) return;
-  // Check if young cppgc was scheduled but hasn't completed yet.
-  if (heap_->cpp_heap() && notified_young_cppgc_running_ &&
-      !notified_young_cppgc_completed_)
-    return;
   bool was_young_gc_during_full_gc_sweeping_ =
       young_gc_during_full_gc_sweeping_;
   StopCycle(current_.type == Event::Type::SCAVENGER
                 ? GarbageCollector::SCAVENGER
                 : GarbageCollector::MINOR_MARK_SWEEPER);
   notified_young_sweeping_completed_ = false;
-  notified_young_cppgc_running_ = false;
-  notified_young_cppgc_completed_ = false;
   if (was_young_gc_during_full_gc_sweeping_) {
     // Check if the full gc cycle is ready to be stopped.
     StopFullCycleIfFinished();
@@ -701,25 +695,6 @@ void GCTracer::NotifyFullCppGCCompleted() {
     return;
   }
   StopFullCycleIfFinished();
-}
-
-void GCTracer::NotifyYoungCppGCCompleted() {
-  // Stop a young GC cycle only when both v8 and cppgc (if available) GCs have
-  // finished sweeping. This method is invoked by cppgc.
-  DCHECK(heap_->cpp_heap());
-  DCHECK(notified_young_cppgc_running_);
-  const auto* metric_recorder =
-      CppHeap::From(heap_->cpp_heap())->GetMetricRecorder();
-  USE(metric_recorder);
-  DCHECK(metric_recorder->YoungGCMetricsReportPending());
-  DCHECK(!notified_young_cppgc_completed_);
-  notified_young_cppgc_completed_ = true;
-  StopYoungCycleIfFinished();
-}
-
-void GCTracer::NotifyYoungCppGCRunning() {
-  DCHECK(!notified_young_cppgc_running_);
-  notified_young_cppgc_running_ = true;
 }
 
 void GCTracer::SampleAllocation(base::TimeTicks current,
@@ -1842,47 +1817,12 @@ void GCTracer::ReportYoungCycleToRecorder() {
   const std::shared_ptr<metrics::Recorder>& recorder =
       heap_->isolate()->metrics_recorder();
   DCHECK_NOT_NULL(recorder);
-  auto* cpp_heap = v8::internal::CppHeap::From(heap_->cpp_heap());
-  if (!recorder->HasEmbedderRecorder()) {
-    if (cpp_heap) {
-      cpp_heap->GetMetricRecorder()->ClearCachedYoungEvents();
-    }
-    return;
-  }
+  if (!recorder->HasEmbedderRecorder()) return;
 
   v8::metrics::GarbageCollectionYoungCycle event;
   // Reason:
   event.reason = static_cast<int>(current_.gc_reason);
   event.priority = current_.priority;
-#if defined(CPPGC_YOUNG_GENERATION)
-  // Managed C++ heap statistics:
-  if (cpp_heap && cpp_heap->generational_gc_supported()) {
-    auto* metric_recorder = cpp_heap->GetMetricRecorder();
-    const std::optional<cppgc::internal::MetricRecorder::GCCycle>
-        optional_cppgc_event = metric_recorder->ExtractLastYoungGcEvent();
-    // We bail out from Oilpan's young GC if the full GC is already in progress.
-    // Check here if the young generation event was reported.
-    if (optional_cppgc_event) {
-      DCHECK(!metric_recorder->YoungGCMetricsReportPending());
-      const cppgc::internal::MetricRecorder::GCCycle& cppgc_event =
-          optional_cppgc_event.value();
-      DCHECK_EQ(cppgc_event.type,
-                cppgc::internal::MetricRecorder::GCCycle::Type::kMinor);
-      CopyTimeMetrics(event.total_cpp, cppgc_event.total);
-      CopySizeMetrics(event.objects_cpp, cppgc_event.objects);
-      CopySizeMetrics(event.memory_cpp, cppgc_event.memory);
-      DCHECK_NE(-1, cppgc_event.collection_rate_in_percent);
-      event.collection_rate_cpp_in_percent =
-          cppgc_event.collection_rate_in_percent;
-      DCHECK_NE(-1, cppgc_event.efficiency_in_bytes_per_us);
-      event.efficiency_cpp_in_bytes_per_us =
-          cppgc_event.efficiency_in_bytes_per_us;
-      DCHECK_NE(-1, cppgc_event.main_thread_efficiency_in_bytes_per_us);
-      event.main_thread_efficiency_cpp_in_bytes_per_us =
-          cppgc_event.main_thread_efficiency_in_bytes_per_us;
-    }
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   // Total:
   const base::TimeDelta total_wall_clock_duration =

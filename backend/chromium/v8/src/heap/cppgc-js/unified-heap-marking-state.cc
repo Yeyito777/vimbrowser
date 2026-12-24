@@ -12,14 +12,10 @@ namespace v8 {
 namespace internal {
 
 UnifiedHeapMarkingState::UnifiedHeapMarkingState(
-    Heap* heap, MarkingWorklists::Local* local_marking_worklist,
-    cppgc::internal::CollectionType collection_type)
+    Heap* heap, MarkingWorklists::Local* local_marking_worklist)
     : heap_(heap),
       marking_state_(heap_ ? heap_->marking_state() : nullptr),
-      local_marking_worklist_(local_marking_worklist),
-      mark_mode_(collection_type == cppgc::internal::CollectionType::kMinor
-                     ? TracedHandles::MarkMode::kOnlyYoung
-                     : TracedHandles::MarkMode::kAll) {
+      local_marking_worklist_(local_marking_worklist) {
   DCHECK_IMPLIES(heap_, marking_state_);
 }
 

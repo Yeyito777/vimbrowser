@@ -243,16 +243,6 @@ struct SweepingState {
 
 using SpaceStates = std::vector<SweepingState>;
 
-void StickyUnmark(HeapObjectHeader* header, StickyBits sticky_bits) {
-#if defined(CPPGC_YOUNG_GENERATION)
-  // Young generation in Oilpan uses sticky mark bits.
-  if (sticky_bits == StickyBits::kDisabled)
-    header->Unmark<AccessMode::kAtomic>();
-#else   // !defined(CPPGC_YOUNG_GENERATION)
-  header->Unmark<AccessMode::kAtomic>();
-#endif  // !defined(CPPGC_YOUNG_GENERATION)
-}
-
 class InlinedFinalizationBuilderBase {
  public:
   struct ResultType {
@@ -345,7 +335,7 @@ class DeferredFinalizationBuilder final : public FreeHandler {
 
 template <typename FinalizationBuilder>
 typename FinalizationBuilder::ResultType SweepNormalPage(
-    NormalPage* page, PageAllocator& page_allocator, StickyBits sticky_bits) {
+    NormalPage* page, PageAllocator& page_allocator) {
   constexpr auto kAtomicAccess = AccessMode::kAtomic;
   FinalizationBuilder builder(*page, page_allocator);
 
@@ -396,7 +386,7 @@ typename FinalizationBuilder::ResultType SweepNormalPage(
       builder.AddFreeListEntry(start_of_gap, new_free_list_entry_size);
       DCHECK(bitmap.CheckBit<AccessMode::kAtomic>(start_of_gap));
     }
-    StickyUnmark(header, sticky_bits);
+    header->Unmark<AccessMode::kAtomic>();
     begin += size;
     start_of_gap = begin;
     live_bytes += size;
@@ -414,7 +404,7 @@ typename FinalizationBuilder::ResultType SweepNormalPage(
     DCHECK(bitmap.CheckBit<AccessMode::kAtomic>(start_of_gap));
   }
   page->SetAllocatedBytesAtLastGC(live_bytes);
-  page->ResetMarkedBytes(sticky_bits == StickyBits::kDisabled ? 0 : live_bytes);
+  page->ResetMarkedBytes();
   return builder.GetResult(is_empty);
 }
 
@@ -625,16 +615,13 @@ class MutatorThreadSweeper final : private HeapVisitor<MutatorThreadSweeper> {
         space_(space),
         unused_destroyed_normal_pages_(unused_destroyed_normal_pages),
         free_memory_handling_(free_memory_handling),
-        empty_page_handling_(empty_page_handling),
-        sticky_bits_(heap->sticky_bits()) {}
+        empty_page_handling_(empty_page_handling) {}
 
-  static void SweepLiveLargePage(LargePage& page, StickyBits sticky_bits) {
+  static void SweepLiveLargePage(LargePage& page) {
     HeapObjectHeader* header = page.ObjectHeader();
     CHECK(header->IsMarked());
-    StickyUnmark(header, sticky_bits);
-    if (sticky_bits == StickyBits::kDisabled) {
-      page.ResetMarkedBytes();
-    }
+    header->Unmark<AccessMode::kAtomic>();
+    page.ResetMarkedBytes();
     page.space().AddPage(&page);
   }
 
@@ -717,9 +704,9 @@ class MutatorThreadSweeper final : private HeapVisitor<MutatorThreadSweeper> {
         ShouldDiscardMemory(free_memory_handling_)
             ? SweepNormalPage<
                   InlinedFinalizationBuilder<DiscardingFreeHandler>>(
-                  &page, *platform_->GetPageAllocator(), sticky_bits_)
+                  &page, *platform_->GetPageAllocator())
             : SweepNormalPage<InlinedFinalizationBuilder<RegularFreeHandler>>(
-                  &page, *platform_->GetPageAllocator(), sticky_bits_);
+                  &page, *platform_->GetPageAllocator());
     if (result.is_empty &&
         empty_page_handling_ == EmptyPageHandling::kDestroy) {
       NormalPage::Destroy(&page);
@@ -765,7 +752,6 @@ class MutatorThreadSweeper final : private HeapVisitor<MutatorThreadSweeper> {
   size_t* unused_destroyed_normal_pages_;
   const FreeMemoryHandling free_memory_handling_;
   const EmptyPageHandling empty_page_handling_;
-  const StickyBits sticky_bits_;
 };
 
 class ConcurrentSweepTask final : public cppgc::JobTask,
@@ -785,8 +771,7 @@ class ConcurrentSweepTask final : public cppgc::JobTask,
         space_states_(space_states),
         empty_normal_pages_(empty_normal_pages),
         empty_large_pages_(empty_large_pages),
-        free_memory_handling_(free_memory_handling),
-        sticky_bits_(heap.sticky_bits()) {}
+        free_memory_handling_(free_memory_handling) {}
 
   void Run(cppgc::JobDelegate* delegate) final {
     StatsCollector::EnabledConcurrentScope stats_scope(
@@ -834,9 +819,9 @@ class ConcurrentSweepTask final : public cppgc::JobTask,
         ShouldDiscardMemory(free_memory_handling_)
             ? SweepNormalPage<
                   DeferredFinalizationBuilder<DiscardingFreeHandler>>(
-                  &page, page_allocator_, sticky_bits_)
+                  &page, page_allocator_)
             : SweepNormalPage<DeferredFinalizationBuilder<RegularFreeHandler>>(
-                  &page, page_allocator_, sticky_bits_);
+                  &page, page_allocator_);
     current_sweeping_state_->swept_unfinalized_pages.Push(
         std::move(sweep_result));
     return true;
@@ -870,7 +855,6 @@ class ConcurrentSweepTask final : public cppgc::JobTask,
   SweepingState* current_sweeping_state_ = nullptr;
   std::atomic_bool is_completed_{false};
   const FreeMemoryHandling free_memory_handling_;
-  const StickyBits sticky_bits_;
 };
 
 // This visitor starts sweeping.
@@ -947,8 +931,7 @@ class PrepareForSweepVisitor final
       DCHECK_IMPLIES(page->marked_bytes() != 0, header->IsMarked());
 #endif  // DEBUG
       if (page->marked_bytes() != 0) {
-        MutatorThreadSweeper::SweepLiveLargePage(*LargePage::From(page),
-                                                 heap_->sticky_bits());
+        MutatorThreadSweeper::SweepLiveLargePage(*LargePage::From(page));
       } else {
         empty_large_pages_->unswept_pages.Push(page);
       }

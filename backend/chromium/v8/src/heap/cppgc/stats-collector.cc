@@ -107,19 +107,9 @@ StatsCollector::Event::Event() {
   epoch = epoch_counter.fetch_add(1);
 }
 
-void StatsCollector::NotifyUnmarkingStarted(CollectionType collection_type) {
-  DCHECK_EQ(GarbageCollectionState::kNotRunning, gc_state_);
-  DCHECK_EQ(CollectionType::kMajor, collection_type);
-  gc_state_ = GarbageCollectionState::kUnmarking;
-}
-
-void StatsCollector::NotifyMarkingStarted(CollectionType collection_type,
-                                          MarkingType marking_type,
+void StatsCollector::NotifyMarkingStarted(MarkingType marking_type,
                                           IsForcedGC is_forced_gc) {
-  DCHECK_IMPLIES(gc_state_ != GarbageCollectionState::kNotRunning,
-                 (gc_state_ == GarbageCollectionState::kUnmarking &&
-                  collection_type == CollectionType::kMajor));
-  current_.collection_type = collection_type;
+  DCHECK_EQ(GarbageCollectionState::kNotRunning, gc_state_);
   current_.is_forced_gc = is_forced_gc;
   current_.marking_type = marking_type;
   gc_state_ = GarbageCollectionState::kMarking;
@@ -136,9 +126,7 @@ void StatsCollector::NotifyMarkingCompleted(size_t marked_bytes) {
   allocated_bytes_since_safepoint_ = 0;
   explicitly_freed_bytes_since_safepoint_ = 0;
 
-  if (current_.collection_type == CollectionType::kMajor)
-    marked_bytes_so_far_ = 0;
-  marked_bytes_so_far_ += marked_bytes;
+  marked_bytes_so_far_ = marked_bytes;
 
 #ifdef CPPGC_VERIFY_HEAP
   tracked_live_bytes_ = marked_bytes_so_far_;
@@ -179,7 +167,7 @@ int64_t SumPhases(const MetricRecorder::GCCycle::Phases& phases) {
 }
 
 MetricRecorder::GCCycle GetCycleEventForMetricRecorder(
-    CollectionType type, StatsCollector::MarkingType marking_type,
+    StatsCollector::MarkingType marking_type,
     StatsCollector::SweepingType sweeping_type, int64_t atomic_mark_us,
     int64_t atomic_weak_us, int64_t atomic_compact_us, int64_t atomic_sweep_us,
     int64_t incremental_mark_us, int64_t incremental_sweep_us,
@@ -188,9 +176,6 @@ MetricRecorder::GCCycle GetCycleEventForMetricRecorder(
     int64_t objects_freed_bytes, int64_t memory_before_bytes,
     int64_t memory_after_bytes, int64_t memory_freed_bytes) {
   MetricRecorder::GCCycle event;
-  event.type = (type == CollectionType::kMajor)
-                   ? MetricRecorder::GCCycle::Type::kMajor
-                   : MetricRecorder::GCCycle::Type::kMinor;
   // MainThread.Incremental:
   event.main_thread_incremental.mark_duration_us =
       marking_type != StatsCollector::MarkingType::kAtomic ? incremental_mark_us
@@ -271,8 +256,7 @@ void StatsCollector::NotifySweepingCompleted(SweepingType sweeping_type) {
       previous_.scope_data[kIncrementalSweep].IsZero());
   if (metric_recorder_) {
     MetricRecorder::GCCycle event = GetCycleEventForMetricRecorder(
-        previous_.collection_type, previous_.marking_type,
-        previous_.sweeping_type,
+        previous_.marking_type, previous_.sweeping_type,
         previous_.scope_data[kAtomicMark].InMicroseconds(),
         previous_.scope_data[kAtomicWeak].InMicroseconds(),
         previous_.scope_data[kAtomicCompact].InMicroseconds(),

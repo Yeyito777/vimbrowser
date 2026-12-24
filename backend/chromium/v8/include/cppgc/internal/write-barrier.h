@@ -20,7 +20,7 @@
 #include "v8config.h"  // NOLINT(build/include_directory)
 
 #if defined(CPPGC_CAGED_HEAP)
-#include "cppgc/internal/caged-heap-local-data.h"
+#include "cppgc/internal/caged-heap.h"
 #include "cppgc/internal/caged-heap.h"
 #endif
 
@@ -41,13 +41,6 @@ class V8_EXPORT WriteBarrier final {
   enum class Type : uint8_t {
     kNone,
     kMarking,
-    kGenerational,
-  };
-
-  enum class GenerationalBarrierType : uint8_t {
-    kPreciseSlot,
-    kPreciseUncompressedSlot,
-    kImpreciseSlot,
   };
 
   struct Params {
@@ -55,10 +48,6 @@ class V8_EXPORT WriteBarrier final {
 #if V8_ENABLE_CHECKS
     Type type = Type::kNone;
 #endif  // !V8_ENABLE_CHECKS
-#if defined(CPPGC_CAGED_HEAP)
-    uintptr_t slot_offset = 0;
-    uintptr_t value_offset = 0;
-#endif  // CPPGC_CAGED_HEAP
   };
 
   enum class ValueMode {
@@ -81,7 +70,7 @@ class V8_EXPORT WriteBarrier final {
   static V8_INLINE Type GetWriteBarrierType(const void* value, Params& params);
 
 #ifdef CPPGC_SLIM_WRITE_BARRIER
-  // A write barrier that combines `GenerationalBarrier()` and
+  // A write barrier that combines `GetWriteBarrierType()` and
   // `DijkstraMarkingBarrier()`. We only pass a single parameter here to clobber
   // as few registers as possible.
   template <WriteBarrierSlotType>
@@ -96,16 +85,6 @@ class V8_EXPORT WriteBarrier final {
       size_t number_of_elements, TraceCallback trace_callback);
   static V8_INLINE void SteeleMarkingBarrier(const Params& params,
                                              const void* object);
-#if defined(CPPGC_YOUNG_GENERATION)
-  template <GenerationalBarrierType>
-  static V8_INLINE void GenerationalBarrier(const Params& params,
-                                            const void* slot);
-#else  // !CPPGC_YOUNG_GENERATION
-  template <GenerationalBarrierType>
-  static V8_INLINE void GenerationalBarrier(const Params& params,
-                                            const void* slot){}
-#endif  // CPPGC_YOUNG_GENERATION
-
 #if V8_ENABLE_CHECKS
   static void CheckParams(Type expected_type, const Params& params);
 #else   // !V8_ENABLE_CHECKS
@@ -135,20 +114,6 @@ class V8_EXPORT WriteBarrier final {
                                               TraceCallback trace_callback);
   static void SteeleMarkingBarrierSlow(const void* value);
   static void SteeleMarkingBarrierSlowWithSentinelCheck(const void* value);
-
-#if defined(CPPGC_YOUNG_GENERATION)
-  static CagedHeapLocalData& GetLocalData(HeapHandle&);
-  static void GenerationalBarrierSlow(const CagedHeapLocalData& local_data,
-                                      const AgeTable& age_table,
-                                      const void* slot, uintptr_t value_offset,
-                                      HeapHandle* heap_handle);
-  static void GenerationalBarrierForUncompressedSlotSlow(
-      const CagedHeapLocalData& local_data, const AgeTable& age_table,
-      const void* slot, uintptr_t value_offset, HeapHandle* heap_handle);
-  static void GenerationalBarrierForSourceObjectSlow(
-      const CagedHeapLocalData& local_data, const void* object,
-      HeapHandle* heap_handle);
-#endif  // CPPGC_YOUNG_GENERATION
 
   static AtomicEntryFlag write_barrier_enabled_;
 };
@@ -252,16 +217,7 @@ struct WriteBarrierTypeForCagedHeapPolicy::ValueModeDispatch<
 
     HeapHandle& heap_handle = page->heap_handle();
     if (V8_LIKELY(!heap_handle.is_incremental_marking_in_progress())) {
-#if defined(CPPGC_YOUNG_GENERATION)
-      if (!heap_handle.is_young_generation_enabled())
-        return WriteBarrier::Type::kNone;
-      params.heap = &heap_handle;
-      params.slot_offset = CagedHeapBase::OffsetFromAddress(slot);
-      params.value_offset = CagedHeapBase::OffsetFromAddress(value);
-      return SetAndReturnType<WriteBarrier::Type::kGenerational>(params);
-#else   // !CPPGC_YOUNG_GENERATION
       return SetAndReturnType<WriteBarrier::Type::kNone>(params);
-#endif  // !CPPGC_YOUNG_GENERATION
     }
 
     // Use marking barrier.
@@ -281,24 +237,9 @@ struct WriteBarrierTypeForCagedHeapPolicy::ValueModeDispatch<
       return SetAndReturnType<WriteBarrier::Type::kNone>(params);
 
     HeapHandle& handle = callback();
-#if defined(CPPGC_YOUNG_GENERATION)
-    if (V8_LIKELY(!handle.is_incremental_marking_in_progress())) {
-      if (!handle.is_young_generation_enabled()) {
-        return WriteBarrier::Type::kNone;
-      }
-      params.heap = &handle;
-      // Check if slot is on stack.
-      if (V8_UNLIKELY(!CagedHeapBase::IsWithinCage(slot))) {
-        return SetAndReturnType<WriteBarrier::Type::kNone>(params);
-      }
-      params.slot_offset = CagedHeapBase::OffsetFromAddress(slot);
-      return SetAndReturnType<WriteBarrier::Type::kGenerational>(params);
-    }
-#else   // !defined(CPPGC_YOUNG_GENERATION)
     if (V8_UNLIKELY(!handle.is_incremental_marking_in_progress())) {
       return SetAndReturnType<WriteBarrier::Type::kNone>(params);
     }
-#endif  // !defined(CPPGC_YOUNG_GENERATION)
     params.heap = &handle;
     return SetAndReturnType<WriteBarrier::Type::kMarking>(params);
   }
@@ -449,37 +390,6 @@ void WriteBarrier::SteeleMarkingBarrier(const Params& params,
   SteeleMarkingBarrierSlowWithSentinelCheck(object);
 #endif  // !CPPGC_CAGED_HEAP
 }
-
-#if defined(CPPGC_YOUNG_GENERATION)
-
-// static
-template <WriteBarrier::GenerationalBarrierType type>
-void WriteBarrier::GenerationalBarrier(const Params& params, const void* slot) {
-  CheckParams(Type::kGenerational, params);
-
-  const CagedHeapLocalData& local_data = CagedHeapLocalData::Get();
-  const AgeTable& age_table = local_data.age_table;
-
-  // Bail out if the slot (precise or imprecise) is in young generation.
-  if (V8_LIKELY(age_table.GetAge(params.slot_offset) == AgeTable::Age::kYoung))
-    return;
-
-  // Dispatch between different types of barriers.
-  // TODO(chromium:1029379): Consider reload local_data in the slow path to
-  // reduce register pressure.
-  if constexpr (type == GenerationalBarrierType::kPreciseSlot) {
-    GenerationalBarrierSlow(local_data, age_table, slot, params.value_offset,
-                            params.heap);
-  } else if constexpr (type ==
-                       GenerationalBarrierType::kPreciseUncompressedSlot) {
-    GenerationalBarrierForUncompressedSlotSlow(
-        local_data, age_table, slot, params.value_offset, params.heap);
-  } else {
-    GenerationalBarrierForSourceObjectSlow(local_data, slot, params.heap);
-  }
-}
-
-#endif  // !CPPGC_YOUNG_GENERATION
 
 }  // namespace internal
 }  // namespace cppgc

@@ -68,9 +68,6 @@ class TracedNode final {
 
   void clear_markbit() { is_marked_.store(false, std::memory_order_relaxed); }
 
-  bool has_old_host() const { return HasOldHost::decode(flags_); }
-  void set_has_old_host(bool v) { flags_ = HasOldHost::update(flags_, v); }
-
   template <AccessMode access_mode = AccessMode::NON_ATOMIC>
   void set_raw_object(Address value) {
     if constexpr (access_mode == AccessMode::NON_ATOMIC) {
@@ -87,7 +84,7 @@ class TracedNode final {
   V8_INLINE FullObjectSlot Publish(Tagged<Object> object,
                                    bool needs_young_bit_update,
                                    bool needs_black_allocation,
-                                   bool has_old_host, bool is_droppable);
+                                   bool is_droppable);
   void Release(Address zap_value);
 
  private:
@@ -95,7 +92,6 @@ class TracedNode final {
   using IsInYoungList = IsInUse::Next<bool, 1>;
   using IsWeak = IsInYoungList::Next<bool, 1>;
   using IsDroppable = IsWeak::Next<bool, 1>;
-  using HasOldHost = IsDroppable::Next<bool, 1>;
 
   Address object_ = kNullAddress;
   // When a node is not in use, this index is used to build the free list.
@@ -274,16 +270,13 @@ class TracedNodeBlock final {
 // handles do otherwise not keep their pointees alive.
 class V8_EXPORT_PRIVATE TracedHandles final {
  public:
-  enum class MarkMode : uint8_t { kOnlyYoung, kAll };
-
   static void Destroy(Address* location);
   static void Copy(const Address* const* from, Address** to);
   static void Move(Address** from, Address** to);
 
-  static Tagged<Object> Mark(Address* location, MarkMode mark_mode);
+  static Tagged<Object> Mark(Address* location);
   static Tagged<Object> MarkConservatively(Address* inner_location,
-                                           Address* traced_node_block_base,
-                                           MarkMode mark_mode);
+                                           Address* traced_node_block_base);
 
   static bool IsValidInUseNode(const Address* location);
 
@@ -310,7 +303,6 @@ class V8_EXPORT_PRIVATE TracedHandles final {
   void DeleteEmptyBlocks();
 
   void ResetDeadNodes(WeakSlotCallbackWithHeap should_reset_handle);
-  void ResetYoungDeadNodes(WeakSlotCallbackWithHeap should_reset_handle);
 
   // Computes whether young weak objects should be considered roots for young
   // generation garbage collections  or just be treated weakly. Per default
@@ -326,8 +318,6 @@ class V8_EXPORT_PRIVATE TracedHandles final {
   void Iterate(RootVisitor*);
   void IterateYoung(RootVisitor*);
   void IterateYoungRoots(RootVisitor*);
-  void IterateAndMarkYoungRootsWithOldHosts(RootVisitor*);
-  void IterateYoungRootsWithOldHostsForTesting(RootVisitor*);
 
   size_t used_node_count() const { return used_nodes_; }
   size_t total_size_bytes() const { return block_size_bytes_; }
@@ -340,13 +330,8 @@ class V8_EXPORT_PRIVATE TracedHandles final {
   V8_NOINLINE V8_PRESERVE_MOST void RefillUsableNodeBlocks();
   void FreeNode(TracedNode* node, Address zap_value);
 
-  V8_INLINE bool NeedsToBeRemembered(Tagged<Object> value, TracedNode* node,
-                                     Address* slot,
-                                     TracedReferenceStoreMode store_mode) const;
   V8_INLINE bool NeedsTrackingInYoungNodes(Tagged<Object> object,
                                            TracedNode* node) const;
-  V8_INLINE CppHeap* GetCppHeapIfUnifiedYoungGC(Isolate* isolate) const;
-  V8_INLINE bool IsCppGCHostOld(CppHeap& cpp_heap, Address host) const;
 
   void Destroy(TracedNodeBlock& node_block, TracedNode& node);
   void Copy(const TracedNode& from_node, Address** to);

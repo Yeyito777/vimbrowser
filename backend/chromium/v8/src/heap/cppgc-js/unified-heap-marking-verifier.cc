@@ -89,10 +89,9 @@ void UnifiedHeapVerificationState::VerifyMarkedTracedReference(
 }
 
 UnifiedHeapMarkingVerifier::UnifiedHeapMarkingVerifier(
-    cppgc::internal::HeapBase& heap_base,
-    cppgc::internal::CollectionType collection_type)
+    cppgc::internal::HeapBase& heap_base)
     : MarkingVerifierBase(
-          heap_base, collection_type, state_,
+          heap_base, state_,
           std::make_unique<UnifiedHeapVerificationVisitor>(state_)) {}
 
 }  // namespace internal

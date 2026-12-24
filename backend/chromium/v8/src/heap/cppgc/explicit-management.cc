@@ -41,26 +41,6 @@ void ExplicitManagementImpl::FreeUnreferencedObject(HeapHandle& heap_handle,
   // BasePage is okay for regular and large objects.
   BasePage* base_page = BasePage::FromPayload(object);
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  const size_t object_size = ObjectView<>(header).Size();
-
-  if (auto& heap_base = HeapBase::From(heap_handle);
-      heap_base.generational_gc_supported()) {
-    heap_base.remembered_set().InvalidateRememberedSlotsInRange(
-        object, reinterpret_cast<uint8_t*>(object) + object_size);
-    // If this object was registered as remembered, remove it. Do that before
-    // the page gets destroyed.
-    heap_base.remembered_set().InvalidateRememberedSourceObject(header);
-    if (header.IsMarked()) {
-      base_page->DecrementMarkedBytes(
-          header.IsLargeObject<AccessMode::kNonAtomic>()
-              ? reinterpret_cast<const LargePage*>(
-                    BasePage::FromPayload(&header))
-                    ->PayloadSize()
-              : header.AllocatedSize<AccessMode::kNonAtomic>());
-    }
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   if (base_page->is_large()) {  // Large object.
     base_page->space().RemovePage(base_page);
@@ -102,15 +82,6 @@ bool Grow(HeapObjectHeader& header, BasePage& base_page, size_t new_size,
     Address delta_start = lab.Allocate(size_delta);
     SetMemoryAccessible(delta_start, size_delta);
     header.SetAllocatedSize(new_size);
-#if defined(CPPGC_YOUNG_GENERATION)
-    if (auto& heap_base = *normal_space.raw_heap()->heap();
-        heap_base.generational_gc_supported()) {
-      if (header.IsMarked()) {
-        base_page.IncrementMarkedBytes(
-            header.AllocatedSize<AccessMode::kNonAtomic>());
-      }
-    }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
     return true;
   }
   return false;
@@ -141,17 +112,6 @@ bool Shrink(HeapObjectHeader& header, BasePage& base_page, size_t new_size,
     NormalPage::From(&base_page)->object_start_bitmap().SetBit(free_start);
     header.SetAllocatedSize(new_size);
   }
-#if defined(CPPGC_YOUNG_GENERATION)
-  auto& heap = base_page.heap();
-  if (heap.generational_gc_supported()) {
-    heap.remembered_set().InvalidateRememberedSlotsInRange(
-        free_start, free_start + size_delta);
-    if (header.IsMarked()) {
-      base_page.DecrementMarkedBytes(
-          header.AllocatedSize<AccessMode::kNonAtomic>());
-    }
-  }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
   // Return success in any case, as we want to avoid that embedders start
   // copying memory because of small deltas.
   return true;

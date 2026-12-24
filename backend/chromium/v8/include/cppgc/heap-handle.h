@@ -31,12 +31,7 @@ class HeapHandle {
     return is_incremental_marking_in_progress_;
   }
 
-  V8_INLINE bool is_young_generation_enabled() const {
-    return is_young_generation_enabled_;
-  }
-
   bool is_incremental_marking_in_progress_ = false;
-  bool is_young_generation_enabled_ = false;
 
   friend class internal::HeapBase;
   friend class internal::WriteBarrierTypeForCagedHeapPolicy;

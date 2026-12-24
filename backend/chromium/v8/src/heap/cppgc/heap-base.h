@@ -27,9 +27,6 @@
 #include "src/heap/cppgc/write-barrier.h"
 #include "v8config.h"  // NOLINT(build/include_directory)
 
-#if defined(CPPGC_YOUNG_GENERATION)
-#include "src/heap/cppgc/remembered-set.h"
-#endif
 
 namespace v8 {
 namespace base {
@@ -64,10 +61,6 @@ class PreFinalizerHandler;
 class StatsCollector;
 
 enum class HeapObjectNameForUnnamedObject : uint8_t;
-enum class StickyBits : uint8_t {
-  kDisabled,
-  kEnabled,
-};
 
 class MoveListener {
  public:
@@ -165,9 +158,6 @@ class V8_EXPORT_PRIVATE HeapBase : public cppgc::HeapHandle {
     return weak_cross_thread_persistent_region_;
   }
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  OldToNewRememberedSet& remembered_set() { return remembered_set_; }
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   size_t ObjectPayloadSize() const;
 
@@ -213,19 +203,6 @@ class V8_EXPORT_PRIVATE HeapBase : public cppgc::HeapHandle {
 
   bool incremental_marking_supported() const {
     return marking_support_ != MarkingType::kAtomic;
-  }
-
-  bool generational_gc_supported() const {
-    const bool supported = is_young_generation_enabled();
-#if defined(CPPGC_YOUNG_GENERATION)
-    DCHECK_IMPLIES(supported, YoungGenerationEnabler::IsEnabled());
-#endif  // defined(CPPGC_YOUNG_GENERATION)
-    return supported;
-  }
-
-  StickyBits sticky_bits() const {
-    return generational_gc_supported() ? StickyBits::kEnabled
-                                       : StickyBits::kDisabled;
   }
 
   // Returns whether objects should derive their name from C++ class names. Also
@@ -280,10 +257,6 @@ class V8_EXPORT_PRIVATE HeapBase : public cppgc::HeapHandle {
   // Returns amount of bytes allocated while executing prefinalizers.
   size_t ExecutePreFinalizers();
 
-#if defined(CPPGC_YOUNG_GENERATION)
-  void EnableGenerationalGC();
-  void ResetRememberedSet();
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   PageAllocator* page_allocator() const;
 
@@ -320,9 +293,6 @@ class V8_EXPORT_PRIVATE HeapBase : public cppgc::HeapHandle {
 
   ProcessHeapStatisticsUpdater::AllocationObserverImpl
       allocation_observer_for_PROCESS_HEAP_STATISTICS_;
-#if defined(CPPGC_YOUNG_GENERATION)
-  OldToNewRememberedSet remembered_set_;
-#endif  // defined(CPPGC_YOUNG_GENERATION)
 
   size_t no_gc_scope_ = 0;
   size_t disallow_gc_scope_ = 0;

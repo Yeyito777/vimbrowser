@@ -137,7 +137,7 @@ void GCInvoker::GCInvokerImpl::StartIncrementalGarbageCollection(
 bool GCInvoker::GCInvokerImpl::RetryAllocate(
     v8::base::FunctionRef<bool()> allocate) {
   for (int i = 0; i < 2; i++) {
-    CollectGarbage({CollectionType::kMajor, StackState::kMayContainHeapPointers,
+    CollectGarbage({StackState::kMayContainHeapPointers,
                     GCConfig::MarkingType::kAtomic,
                     GCConfig::SweepingType::kIncrementalAndConcurrent,
                     GCConfig::FreeMemoryHandling::kReleaseMemory});
