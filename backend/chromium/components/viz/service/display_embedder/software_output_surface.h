@@ -31,7 +31,7 @@ class VIZ_SERVICE_EXPORT SoftwareOutputSurface : public OutputSurface {
   ~SoftwareOutputSurface() override;
 
   // OutputSurface implementation.
-  void BindToClient(OutputSurfaceClient* client) override;
+  void BindToClient(Display* client) override;
   void EnsureBackbuffer() override;
   void DiscardBackbuffer() override;
   void Reshape(const ReshapeParams& params) override;
@@ -52,7 +52,7 @@ class VIZ_SERVICE_EXPORT SoftwareOutputSurface : public OutputSurface {
   void UpdateVSyncParameters(base::TimeTicks timebase,
                              base::TimeDelta interval);
 
-  raw_ptr<OutputSurfaceClient> client_ = nullptr;
+  raw_ptr<Display> client_ = nullptr;
 
   UpdateVSyncParametersCallback update_vsync_parameters_callback_;
   base::TimeTicks refresh_timebase_;

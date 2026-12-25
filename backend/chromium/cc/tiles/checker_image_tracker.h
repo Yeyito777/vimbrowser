@@ -18,12 +18,7 @@
 
 namespace cc {
 
-class CC_EXPORT CheckerImageTrackerClient {
- public:
-  virtual ~CheckerImageTrackerClient() = default;
-
-  virtual void NeedsInvalidationForCheckerImagedTiles() = 0;
-};
+class TileManager;
 
 // CheckerImageTracker is used to track the set of images in a frame which are
 // decoded asynchronously, using the ImageDecodeService, from the rasterization
@@ -54,7 +49,7 @@ class CC_EXPORT CheckerImageTracker {
   };
 
   CheckerImageTracker(ImageController* image_controller,
-                      CheckerImageTrackerClient* client,
+                      TileManager* client,
                       bool enable_checker_imaging,
                       size_t min_image_bytes_to_checker);
   CheckerImageTracker(const CheckerImageTracker&) = delete;
@@ -155,7 +150,7 @@ class CC_EXPORT CheckerImageTracker {
                          DecodeState* decode_state);
 
   raw_ptr<ImageController> image_controller_;
-  raw_ptr<CheckerImageTrackerClient> client_;
+  raw_ptr<TileManager> client_;
   const bool enable_checker_imaging_;
   const size_t min_image_bytes_to_checker_;
 

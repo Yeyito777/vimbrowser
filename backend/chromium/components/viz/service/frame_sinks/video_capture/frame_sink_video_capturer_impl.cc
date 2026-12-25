@@ -26,7 +26,7 @@
 #include "components/viz/common/frame_sinks/copy_output_result.h"
 #include "components/viz/common/frame_sinks/copy_output_util.h"
 #include "components/viz/common/surfaces/local_surface_id.h"
-#include "components/viz/service/frame_sinks/video_capture/frame_sink_video_capturer_manager.h"
+#include "components/viz/service/frame_sinks/frame_sink_manager_impl.h"
 #include "components/viz/service/frame_sinks/video_capture/mappable_shared_image_video_frame_pool.h"
 #include "components/viz/service/frame_sinks/video_capture/shared_memory_video_frame_pool.h"
 #include "media/base/limits.h"
@@ -177,7 +177,7 @@ constexpr float FrameSinkVideoCapturerImpl::kTargetPipelineUtilization;
 constexpr base::TimeDelta FrameSinkVideoCapturerImpl::kMaxRefreshDelay;
 
 FrameSinkVideoCapturerImpl::FrameSinkVideoCapturerImpl(
-    FrameSinkVideoCapturerManager& frame_sink_manager,
+    FrameSinkManagerImpl& frame_sink_manager,
     GmbVideoFramePoolContextProviderImpl* gmb_video_frame_pool_context_provider,
     mojo::PendingReceiver<mojom::FrameSinkVideoCapturer> receiver,
     std::unique_ptr<media::VideoCaptureOracle> oracle,
@@ -197,7 +197,7 @@ FrameSinkVideoCapturerImpl::FrameSinkVideoCapturerImpl(
   if (receiver.is_valid()) {
     receiver_.Bind(std::move(receiver));
     receiver_.set_disconnect_handler(
-        base::BindOnce(&FrameSinkVideoCapturerManager::OnCapturerConnectionLost,
+        base::BindOnce(&FrameSinkManagerImpl::OnCapturerConnectionLost,
                        base::Unretained(&*frame_sink_manager_), this));
   }
 }

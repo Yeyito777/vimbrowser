@@ -160,7 +160,7 @@ CompositorFrameSinkSupport::~CompositorFrameSinkSupport() {
 }
 
 void CompositorFrameSinkSupport::SetUpHitTest(
-    LatestLocalSurfaceIdLookupDelegate* local_surface_id_lookup_delegate) {
+    Display* local_surface_id_lookup_delegate) {
   DCHECK(is_root_);
   hit_test_aggregator_ = std::make_unique<HitTestAggregator>(
       frame_sink_manager_->hit_test_manager(), frame_sink_manager_,

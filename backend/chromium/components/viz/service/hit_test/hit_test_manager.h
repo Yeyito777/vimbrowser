@@ -19,7 +19,7 @@
 
 namespace viz {
 
-class LatestLocalSurfaceIdLookupDelegate;
+class Display;
 
 // HitTestManager manages the collection of HitTestRegionList objects
 // submitted in calls to SubmitCompositorFrame.  This collection is
@@ -50,7 +50,7 @@ class VIZ_SERVICE_EXPORT HitTestManager : public SurfaceObserver {
   // calling any non-const methods on this class. ActiveFrameIndex is stored
   // if |store_active_frame_index| is given, which is used to detect updates.
   const HitTestRegionList* GetActiveHitTestRegionList(
-      LatestLocalSurfaceIdLookupDelegate* delegate,
+      Display* delegate,
       const FrameSinkId& frame_sink_id,
       uint32_t* store_active_frame_index = nullptr) const;
 

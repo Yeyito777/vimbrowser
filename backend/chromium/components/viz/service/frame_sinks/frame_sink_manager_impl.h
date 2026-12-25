@@ -32,7 +32,6 @@
 #include "components/viz/service/frame_sinks/compositor_frame_sink_impl.h"
 #include "components/viz/service/frame_sinks/frame_sink_observer.h"
 #include "components/viz/service/frame_sinks/root_compositor_frame_sink_impl.h"
-#include "components/viz/service/frame_sinks/video_capture/frame_sink_video_capturer_manager.h"
 #include "components/viz/service/hit_test/hit_test_aggregator_delegate.h"
 #include "components/viz/service/hit_test/hit_test_manager.h"
 #include "components/viz/service/surfaces/surface_manager.h"
@@ -62,7 +61,6 @@ struct VideoCaptureTarget;
 // detail for FrameSinkManagerImpl.
 class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
     : public SurfaceObserver,
-      public FrameSinkVideoCapturerManager,
       public mojom::FrameSinkManager,
       public HitTestAggregatorDelegate {
  public:
@@ -320,11 +318,9 @@ class VIZ_SERVICE_EXPORT FrameSinkManagerImpl
                                          BeginFrameSource* source);
   void RecursivelyDetachBeginFrameSource(const FrameSinkId& frame_sink_id,
                                          BeginFrameSource* source);
-
-  // FrameSinkVideoCapturerManager implementation:
   CapturableFrameSink* FindCapturableFrameSink(
-      const VideoCaptureTarget& target) override;
-  void OnCapturerConnectionLost(FrameSinkVideoCapturerImpl* capturer) override;
+      const VideoCaptureTarget& target);
+  void OnCapturerConnectionLost(FrameSinkVideoCapturerImpl* capturer);
 
   // Returns true if |child framesink| is or has |search_frame_sink_id| as a
   // child.

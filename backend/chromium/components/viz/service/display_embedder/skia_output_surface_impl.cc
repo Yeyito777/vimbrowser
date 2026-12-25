@@ -34,8 +34,8 @@
 #include "components/viz/common/resources/release_callback.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "components/viz/common/resources/transferable_resource.h"
+#include "components/viz/service/display/display.h"
 #include "components/viz/service/display/external_use_client.h"
-#include "components/viz/service/display/output_surface_client.h"
 #include "components/viz/service/display/output_surface_frame.h"
 #include "components/viz/service/display/overlay_candidate.h"
 #include "components/viz/service/display/render_pass_alpha_type.h"
@@ -69,7 +69,6 @@
 #include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_gl_api_implementation.h"
-
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "base/threading/sequence_local_storage_slot.h"
@@ -376,7 +375,7 @@ gpu::SurfaceHandle SkiaOutputSurfaceImpl::GetSurfaceHandle() const {
   return dependency_->GetSurfaceHandle();
 }
 
-void SkiaOutputSurfaceImpl::BindToClient(OutputSurfaceClient* client) {
+void SkiaOutputSurfaceImpl::BindToClient(Display* client) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(client);
   DCHECK(!client_);

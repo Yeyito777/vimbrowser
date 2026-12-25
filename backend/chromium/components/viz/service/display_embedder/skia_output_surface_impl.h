@@ -95,7 +95,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
 
   // OutputSurface implementation:
   gpu::SurfaceHandle GetSurfaceHandle() const override;
-  void BindToClient(OutputSurfaceClient* client) override;
+  void BindToClient(Display* client) override;
   void EnsureBackbuffer() override;
   void DiscardBackbuffer() override;
   void Reshape(const ReshapeParams& params) override;
@@ -238,7 +238,7 @@ class VIZ_SERVICE_EXPORT SkiaOutputSurfaceImpl : public SkiaOutputSurface {
   void ContextLost();
   void RecreateRootDDLRecorder();
 
-  raw_ptr<OutputSurfaceClient> client_ = nullptr;
+  raw_ptr<Display> client_ = nullptr;
   bool needs_swap_size_notifications_ = false;
 
   // Images for current frame or render pass.

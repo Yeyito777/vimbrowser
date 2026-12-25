@@ -40,10 +40,10 @@
 #include "cc/tiles/eviction_tile_priority_queue.h"
 #include "cc/tiles/frame_viewer_instrumentation.h"
 #include "cc/tiles/tile.h"
-#include "cc/tiles/tile_manager_client.h"
 #include "cc/tiles/tile_priority.h"
 #include "cc/tiles/tile_task_manager.h"
 #include "cc/tiles/tiles_with_resource_iterator.h"
+#include "cc/trees/layer_tree_host_impl.h"
 #include "components/viz/common/traced_value.h"
 #include "third_party/perfetto/include/perfetto/tracing/track.h"
 #include "ui/gfx/geometry/axis_transform2d.h"
@@ -335,7 +335,7 @@ RasterTaskCompletionStatsAsValue(const RasterTaskCompletionStats& stats) {
 }
 
 TileManager::TileManager(
-    TileManagerClient* client,
+    LayerTreeHostImpl* client,
     base::SequencedTaskRunner* origin_task_runner,
     scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
     size_t scheduled_raster_task_limit,

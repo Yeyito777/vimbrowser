@@ -6,19 +6,18 @@
 
 #include "base/trace_event/trace_event.h"
 #include "components/viz/common/hit_test/hit_test_region_list.h"
+#include "components/viz/service/display/display.h"
 #include "components/viz/service/hit_test/hit_test_aggregator_delegate.h"
-#include "components/viz/service/surfaces/latest_local_surface_id_lookup_delegate.h"
 #include "ui/gfx/geometry/rect_conversions.h"
 
 namespace viz {
 
-HitTestAggregator::HitTestAggregator(
-    const HitTestManager* hit_test_manager,
-    HitTestAggregatorDelegate* delegate,
-    LatestLocalSurfaceIdLookupDelegate* local_surface_id_lookup_delegate,
-    const FrameSinkId& frame_sink_id,
-    uint32_t initial_region_size,
-    uint32_t max_region_size)
+HitTestAggregator::HitTestAggregator(const HitTestManager* hit_test_manager,
+                                     HitTestAggregatorDelegate* delegate,
+                                     Display* local_surface_id_lookup_delegate,
+                                     const FrameSinkId& frame_sink_id,
+                                     uint32_t initial_region_size,
+                                     uint32_t max_region_size)
     : hit_test_manager_(hit_test_manager),
       delegate_(delegate),
       local_surface_id_lookup_delegate_(local_surface_id_lookup_delegate),

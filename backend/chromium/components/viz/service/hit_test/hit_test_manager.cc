@@ -8,8 +8,8 @@
 #include <vector>
 
 #include "components/viz/common/hit_test/aggregated_hit_test_region.h"
+#include "components/viz/service/display/display.h"
 #include "components/viz/service/hit_test/hit_test_aggregator.h"
-#include "components/viz/service/surfaces/latest_local_surface_id_lookup_delegate.h"
 #include "components/viz/service/surfaces/surface.h"
 
 namespace viz {
@@ -89,7 +89,7 @@ void HitTestManager::SubmitHitTestRegionList(
 }
 
 const HitTestRegionList* HitTestManager::GetActiveHitTestRegionList(
-    LatestLocalSurfaceIdLookupDelegate* delegate,
+    Display* delegate,
     const FrameSinkId& frame_sink_id,
     uint32_t* store_active_frame_index) const {
   if (!delegate)

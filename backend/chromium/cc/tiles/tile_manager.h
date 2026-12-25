@@ -49,7 +49,7 @@ class EvictionTilePriorityQueue;
 class ImageDecodeCache;
 class RasterBufferProvider;
 class TaskGraphRunner;
-class TileManagerClient;
+class LayerTreeHostImpl;
 class TileTaskManager;
 
 struct RasterTaskCompletionStats {
@@ -85,10 +85,9 @@ RasterTaskCompletionStatsAsValue(const RasterTaskCompletionStats& stats);
 // work for these tiles on the TaskGraph blocks starting decode work for
 // checker-imaged pre-decode tiles.
 
-class CC_EXPORT TileManager : CheckerImageTrackerClient,
-                              public base::trace_event::MemoryDumpProvider {
+class CC_EXPORT TileManager : public base::trace_event::MemoryDumpProvider {
  public:
-  TileManager(TileManagerClient* client,
+  TileManager(LayerTreeHostImpl* client,
               base::SequencedTaskRunner* origin_task_runner,
               scoped_refptr<base::SequencedTaskRunner> image_worker_task_runner,
               size_t scheduled_raster_task_limit,
@@ -155,9 +154,7 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
   void OnRasterTaskCompleted(Tile::Id tile_id,
                              ResourcePool::InUsePoolResource resource,
                              bool was_canceled);
-
-  // CheckerImageTrackerClient implementation.
-  void NeedsInvalidationForCheckerImagedTiles() override;
+  void NeedsInvalidationForCheckerImagedTiles();
 
   void ActivationStateAsValueInto(base::trace_event::TracedValue* state) const;
 
@@ -295,7 +292,7 @@ class CC_EXPORT TileManager : CheckerImageTrackerClient,
                                uint16_t priority,
                                bool use_foreground_category);
 
-  raw_ptr<TileManagerClient> client_;
+  raw_ptr<LayerTreeHostImpl> client_;
   raw_ptr<base::SequencedTaskRunner> task_runner_;
   raw_ptr<ResourcePool> resource_pool_;
   std::unique_ptr<TileTaskManager> tile_task_manager_;

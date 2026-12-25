@@ -26,7 +26,7 @@ SoftwareOutputDevice::SoftwareOutputDevice(
 
 SoftwareOutputDevice::~SoftwareOutputDevice() = default;
 
-void SoftwareOutputDevice::BindToClient(SoftwareOutputDeviceClient* client) {
+void SoftwareOutputDevice::BindToClient(Display* client) {
   DCHECK(client);
   DCHECK(!client_);
   client_ = client;
