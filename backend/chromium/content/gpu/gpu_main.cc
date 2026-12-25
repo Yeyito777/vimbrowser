@@ -365,12 +365,18 @@ bool MayUseVulkan() {
          angle != gl::ANGLEImplementation::kOpenGLES;
 }
 
-// A GPU outside the PCI bus, such as Apple's, has vendor 0 like no GPU at all.
 bool IsSoftwareRenderer(const gpu::GPUInfo& gpu_info) {
+  if (gpu_info.active_gpu().vendor_id != 0) {
+    return false;
+  }
+#if defined(ARCH_CPU_ARM64)
+  // A GPU outside the PCI bus, such as Apple's, has no vendor either.
   const std::string& name = gpu_info.gl_renderer;
-  return gpu_info.active_gpu().vendor_id == 0 &&
-         (name.empty() || name == "Disabled" || name.contains("llvmpipe") ||
-          name.contains("softpipe") || name.contains("SwiftShader"));
+  return name.empty() || name == "Disabled" || name.contains("llvmpipe") ||
+         name.contains("softpipe") || name.contains("SwiftShader");
+#else
+  return true;
+#endif
 }
 
 bool StartSandboxLinux(gpu::GpuWatchdogThread* watchdog_thread,
