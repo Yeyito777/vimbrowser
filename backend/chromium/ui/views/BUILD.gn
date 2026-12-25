@@ -10,7 +10,6 @@ import("//build/nocompile.gni")
 import("//components/vector_icons/vector_icons.gni")
 import("//skia/features.gni")
 import("//testing/test.gni")
-import("//tools/metrics/generate_allowlist_from_histograms_file.gni")
 import("//ui/base/ui_features.gni")
 import("//ui/views/features.gni")
 
@@ -61,14 +60,6 @@ aggregate_vector_icons("views_vector_icons") {
     "uninstall.icon",
     "unpin.icon",
   ]
-}
-
-generate_allowlist_from_histograms_file("bubble_histograms_variant") {
-  namespace = "views_metrics"
-  input_xml_file = "//tools/metrics/histograms/metadata/ui/histograms.xml"
-  tag = "variant"
-  output_file = "bubble_histograms_variant.h"
-  allow_list_name = "BubbleName"
 }
 
 buildflag_header("buildflags") {
@@ -476,7 +467,6 @@ component("views") {
     "controls/menu/menu_pre_target_handler.h",
   ]
 
-  sources += get_target_outputs(":bubble_histograms_variant")
   sources += get_target_outputs(":views_vector_icons")
 
   configs += [
@@ -514,7 +504,6 @@ component("views") {
   ]
 
   public_deps = [
-    ":bubble_histograms_variant",
     ":buildflags",
     ":views_vector_icons",
     "//base",

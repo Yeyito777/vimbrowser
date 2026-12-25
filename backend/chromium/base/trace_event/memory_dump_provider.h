@@ -12,7 +12,6 @@
 
 #include "base/base_export.h"
 #include "base/notreached.h"
-#include "base/trace_event/memory_dump_provider_name_variants.h"
 #include "base/trace_event/memory_dump_request_args.h"
 
 namespace base {
@@ -33,18 +32,8 @@ class BASE_EXPORT MemoryDumpProvider {
     bool dumps_on_single_thread_task_runner;
   };
 
-  // A wrapper class to
-  //
-  // 1. Convert (often implicitly) a static const char* string into a name param
+  // Converts (often implicitly) a static const char* string into a name param
   // for MemoryDumpManager::RegisterDumpProvider().
-  //
-  // 2. Check that the name is in the MemoryDumpProviderName histogram variant
-  // list, at compile time.
-  //
-  // The histogram variant name is formed by replacing ":" characters in the
-  // static name with "_" (eg. "gpu::TextureManager" converts to
-  // "gpu__TextureManager") because ":" has a special meaning in the histograms
-  // dashboard.
   //
   // There is nothing special to do to use this class. For example, the
   // following works out of the box:
@@ -61,26 +50,12 @@ class BASE_EXPORT MemoryDumpProvider {
   class Name {
    public:
     // Purposely not explicit to avoid requiring callers to wrap their string.
-    // Since this is consteval the value of `name` is validated at compile time.
-    consteval Name(const char* name) : static_name_(name) {
-      // This will never actually invoke what's under NOTREACHED(), but
-      // NOTREACHED() is invalid in a consteval context so compilation will fail
-      // iff the string is invalid.
-      if (!trace_event_metrics::IsValidMemoryDumpProviderName(
-              histogram_name())) {
-        NOTREACHED()
-            << "Invalid provider name. Did you add it to the "
-               "MemoryDumpProviderName variant in memory/histograms.xml?";
-      }
-      if (histogram_name() == "AllProviders") {
-        NOTREACHED() << "Invalid provider name. 'AllProviders' is reserved.";
-      }
-    }
+    consteval Name(const char* name) : static_name_(name) {}
 
     // Return the name passed to the constructor.
     constexpr std::string_view static_name() const { return static_name_; }
 
-    // Return a variant of the name to use in histograms.
+    // Return the name with ':' replaced, as traces show it.
     constexpr std::string histogram_name() const {
       std::string name(static_name_);
       size_t pos = 0;

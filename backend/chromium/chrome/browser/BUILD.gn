@@ -1765,7 +1765,6 @@ static_library("browser_generated_files") {
   ]
 
   public_deps += [
-    "//chrome/browser/ui:webui_name_variants",
     "//chrome/browser/ui/webui/downloads:mojo_bindings",
   ]
 
