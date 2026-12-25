@@ -4,10 +4,7 @@
 
 #include "ui/platform_window/platform_window_delegate.h"
 
-#include <sstream>
-
 #include "base/notimplemented.h"
-#include "base/notreached.h"
 #include "third_party/skia/include/core/SkPath.h"
 #include "ui/base/owned_window_anchor.h"
 #include "ui/gfx/display_color_spaces.h"
@@ -15,38 +12,6 @@
 #include "ui/gfx/geometry/size.h"
 
 namespace ui {
-
-bool PlatformWindowDelegate::State::WillProduceFrameOnUpdateFrom(
-    const State& old) const {
-  // None of the following changes will produce a new frame:
-  // - bounds origin and fullscreen type: no relayout scheduled.
-  // - ui scale: does not imply in a new frame per-se, though inherently implies
-  //   in bounds_dip and/or size_px change. See its declaration for further
-  //   explanation.
-  //
-  // Anything else will produce a frame, except for the occlusion state. We do
-  // not check that here since there isn't enough information to determine if
-  // it will produce a frame, as it depends on whether native occlusion is
-  // enabled and if the ui compositor changes visibility.
-  //
-  // Note: Changing the window state produces a new frame as
-  // OnWindowStateChanged will schedule relayout even without the bounds change.
-  return old.window_state != window_state ||
-         old.bounds_dip.size() != bounds_dip.size() || old.size_px != size_px ||
-         old.window_scale != window_scale;
-}
-
-std::string PlatformWindowDelegate::State::ToString() const {
-  std::stringstream result;
-  result << "State {";
-  result << "window_state = " << static_cast<int>(window_state);
-  result << ", bounds_dip = " << bounds_dip.ToString();
-  result << ", size_px = " << size_px.ToString();
-  result << ", window_scale = " << window_scale;
-  result << ", ui_scale = " << ui_scale;
-  result << "}";
-  return result.str();
-}
 
 PlatformWindowDelegate::PlatformWindowDelegate() = default;
 
@@ -56,11 +21,6 @@ gfx::Insets PlatformWindowDelegate::CalculateInsetsInDIP(
     PlatformWindowState window_state) const {
   return gfx::Insets();
 }
-
-#if BUILDFLAG(IS_LINUX)
-void PlatformWindowDelegate::OnWindowTiledStateChanged(
-    WindowTiledEdges new_tiled_edges) {}
-#endif
 
 std::optional<gfx::Size> PlatformWindowDelegate::GetMinimumSizeForWindow()
     const {
@@ -86,11 +46,6 @@ SkPath PlatformWindowDelegate::GetWindowMaskForWindowShapeInPixels() {
 
 void PlatformWindowDelegate::OnOcclusionStateChanged(
     PlatformWindowOcclusionState occlusion_state) {}
-
-int64_t PlatformWindowDelegate::OnStateUpdate(const State& old,
-                                              const State& latest) {
-  NOTREACHED();
-}
 
 gfx::Rect PlatformWindowDelegate::ConvertRectToPixels(
     const gfx::Rect& rect_in_dip) const {

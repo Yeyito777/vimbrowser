@@ -123,7 +123,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   bool ShouldUpdateWindowTransparency() const override;
   bool ShouldUseDesktopNativeCursorManager() const override;
   bool ShouldCreateVisibilityController() const override;
-  void UpdateWindowShapeIfNeeded(const ui::PaintContext& context) override;
   void SetBoundsInDIP(const gfx::Rect& bounds) override;
   void SetAllowScreenshots(bool allow) override;
 
@@ -202,10 +201,6 @@ class VIEWS_EXPORT DesktopWindowTreeHostPlatform
   virtual void AddAdditionalInitProperties(
       const Widget::InitParams& params,
       ui::PlatformWindowInitProperties* properties);
-
-  // Returns window mask to clip canvas to update window shape of
-  // the content window.
-  virtual SkPath GetWindowMaskForClipping() const;
 
   // Helper method that returns the display for the |window()|.
   display::Display GetDisplayNearestRootWindow() const;

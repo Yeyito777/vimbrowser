@@ -54,54 +54,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
 
     // True if the bounds change resulted in the origin change.
     bool origin_changed : 1;
-
-  };
-
-  // State describes important data about this window, for example data that
-  // needs to be synchronized and acked. We apply this state to the client
-  // (us) and wait for a frame to be produced matching this state. That frame
-  // is identified by the sequence id.
-  // This is used by OnStateChanged and currently only by ozone/wayland.
-  struct COMPONENT_EXPORT(PLATFORM_WINDOW) State {
-    bool operator==(const State& rhs) const {
-      return std::tie(window_state, tiled_edges, bounds_dip, size_px,
-                      window_scale, ui_scale) ==
-             std::tie(rhs.window_state, tiled_edges, rhs.bounds_dip,
-                      rhs.size_px, rhs.window_scale, rhs.ui_scale);
-    }
-
-    // Current platform window state.
-    PlatformWindowState window_state = PlatformWindowState::kUnknown;
-
-    // The tiled edges of the window.
-    WindowTiledEdges tiled_edges;
-
-    // Bounds in DIP. The origin of `bounds_dip` does not affect whether it
-    // produces a new frame or not. Only the size of `bounds_dip` does.
-    gfx::Rect bounds_dip;
-
-    // Size in pixels. Note that it's required to keep information in both DIP
-    // and pixels since it is not always possible to convert between them.
-    gfx::Size size_px;
-
-    // Current scale factor of the output where the window is located at.
-    float window_scale = 1.0;
-
-    // Scale of the window UI content. Used by platform window code to trigger
-    // the resize and relayout of UI elements when needed, e.g: in reaction to
-    // system's 'large text' setting. Which is done by downscaling the DIP size
-    // by the ui_scale, e.g: 1.25, while the pixel size is kept unchanged, which
-    // makes UI elements to look bigger while still sharp. OTOH, window_scale is
-    // used to scale the whole frame, affecting the buffers' size such that it
-    // matches the expected DPI used by the display server. Used only by the
-    // Wayland backend for now.
-    float ui_scale = 1.0;
-
-    // Returns true if updating from the given State `old` to this state
-    // should produce a frame.
-    bool WillProduceFrameOnUpdateFrom(const State& old) const;
-
-    std::string ToString() const;
   };
 
   PlatformWindowDelegate();
@@ -124,11 +76,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
 
   virtual void OnWindowStateChanged(PlatformWindowState old_state,
                                     PlatformWindowState new_state) = 0;
-
-#if BUILDFLAG(IS_LINUX)
-  // Notifies the delegate that the tiled state of the window edges has changed.
-  virtual void OnWindowTiledStateChanged(WindowTiledEdges new_tiled_edges);
-#endif
 
   virtual void OnLostCapture() = 0;
 
@@ -156,17 +103,6 @@ class COMPONENT_EXPORT(PLATFORM_WINDOW) PlatformWindowDelegate {
   // is providing us with occlusion information.
   virtual void OnOcclusionStateChanged(
       PlatformWindowOcclusionState occlusion_state);
-
-  // Updates state for clients that need sequence point synchronized
-  // PlatformWindowDelegate::State operations. In particular, this requests a
-  // new LocalSurfaceId for the window tree of this platform window. It returns
-  // the new parent ID. Calling code can compare this value with the
-  // gfx::FrameData::seq value to see when viz has produced a frame at or after
-  // the (conceptually) inserted sequence point. OnStateUpdate may return -1 if
-  // the state update does not require a new frame to be considered
-  // synchronized. For example, this can happen if the old and new states are
-  // the same, or it only changes the origin of the bounds.
-  virtual int64_t OnStateUpdate(const State& old, const State& latest);
 
   // Converts gfx::Rect in pixels to DIP in screen, and vice versa.
   virtual gfx::Rect ConvertRectToPixels(const gfx::Rect& rect_in_dp) const;

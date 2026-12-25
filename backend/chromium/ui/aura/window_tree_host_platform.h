@@ -91,8 +91,6 @@ class AURA_EXPORT WindowTreeHostPlatform : public WindowTreeHost,
   void OnCursorUpdate() override;
   void OnOcclusionStateChanged(
       ui::PlatformWindowOcclusionState occlusion_state) override;
-  int64_t OnStateUpdate(const PlatformWindowDelegate::State& old,
-                        const PlatformWindowDelegate::State& latest) override;
 
   // Overridden from aura::WindowTreeHost:
   gfx::Point GetLocationOnScreenInPixels() const override;
@@ -101,9 +99,6 @@ class AURA_EXPORT WindowTreeHostPlatform : public WindowTreeHost,
   void ReleaseSystemKeyEventCapture() override;
   bool IsKeyLocked(ui::DomCode dom_code) override;
   base::flat_map<std::string, std::string> GetKeyboardLayoutMap() override;
-
-  void OnVideoCaptureLockCreated() override;
-  void OnVideoCaptureLockDestroyed() override;
 
  private:
   gfx::AcceleratedWidget widget_;
