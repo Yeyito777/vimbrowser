@@ -170,7 +170,6 @@ static const char* const kSwitchNames[] = {
     switches::kSkiaFontCacheLimitMb,
     switches::kSkiaGraphiteDawnBackend,
     switches::kSkiaResourceCacheLimitMb,
-    switches::kWebViewDrawFunctorUsesVulkan,
     switches::kSuppressPerformanceLogs,
 #if BUILDFLAG(IS_MAC)
     sandbox::policy::switches::kEnableSandboxLogging,

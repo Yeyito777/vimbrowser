@@ -22,7 +22,6 @@
 #include "gpu/command_buffer/common/shared_image_pool_id.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/gpu_gles2_export.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "third_party/skia/include/core/SkImageInfo.h"
 #include "third_party/skia/include/core/SkPixmap.h"
@@ -38,11 +37,6 @@
 #include <dawn/webgpu_cpp.h>
 #endif
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/vulkan_device_queue.h"
-#include "gpu/vulkan/vulkan_image.h"
-#include "gpu/vulkan/vulkan_implementation.h"
-#endif
 
 namespace base {
 namespace trace_event {
@@ -88,9 +82,6 @@ struct AccessParams {
 #endif  // BUILDFLAG(USE_DAWN)
 };
 
-#if BUILDFLAG(ENABLE_VULKAN)
-class VulkanImageRepresentation;
-#endif
 
 // These values are persisted to logs. Entries should not be renumbered and
 // numeric values should never be reused.
@@ -100,7 +91,6 @@ enum class SharedImageBackingType {
   kD3D = 2,
   // kEGLImage = 3, // no longer used
   kAHardwareBuffer = 4,
-  kAngleVulkan = 5,
   // kGLImage = 6, // no longer used after GLImage removal
   kGLTexture = 7,
   kOzone = 8,
@@ -310,14 +300,6 @@ class GPU_GLES2_EXPORT SharedImageBacking {
       SharedImageManager* manager,
       MemoryTypeTracker* tracker);
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  virtual std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker,
-      gpu::VulkanDeviceQueue* vulkan_device_queue,
-      gpu::VulkanImplementation& vulkan_impl,
-      bool needs_detiling);
-#endif
 
 
 

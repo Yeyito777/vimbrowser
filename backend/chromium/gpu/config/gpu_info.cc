@@ -11,9 +11,6 @@
 #include "build/build_config.h"
 #include "gpu/config/gpu_util.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/ipc/common/vulkan_info.mojom.h"
-#endif
 
 namespace {
 
@@ -155,11 +152,6 @@ unsigned int GPUInfo::GpuCount() const {
   return gpu_count;
 }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-std::vector<uint8_t> GPUInfo::SerializeVulkanInfo() const {
-  return gpu::mojom::VulkanInfo::Serialize(&vulkan_info.value());
-}
-#endif
 
 void GPUInfo::EnumerateFields(Enumerator* enumerator) const {
   struct GPUInfoKnownFields {
@@ -203,10 +195,6 @@ void GPUInfo::EnumerateFields(Enumerator* enumerator) const {
     bool subpixel_font_rendering;
     uint32_t visibility_callback_call_count;
 
-#if BUILDFLAG(ENABLE_VULKAN)
-    bool hardware_supports_vulkan;
-    std::optional<VulkanInfo> vulkan_info;
-#endif
   };
 
   // If this assert fails then most likely something below needs to be updated.
@@ -262,13 +250,6 @@ void GPUInfo::EnumerateFields(Enumerator* enumerator) const {
   enumerator->AddBool("subpixelFontRendering", subpixel_font_rendering);
   enumerator->AddInt("visibilityCallbackCallCount",
                      visibility_callback_call_count);
-#if BUILDFLAG(ENABLE_VULKAN)
-  enumerator->AddBool("hardwareSupportsVulkan", hardware_supports_vulkan);
-  if (vulkan_info) {
-    auto blob = SerializeVulkanInfo();
-    enumerator->AddBinary("vulkanInfo", base::span<const uint8_t>(blob));
-  }
-#endif
   enumerator->EndAuxAttributes();
 }
 

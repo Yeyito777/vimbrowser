@@ -24,12 +24,6 @@ GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
     kForceGpuMemDiscardableLimitMb[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kForceMaxTextureSize[];
 GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kGpuProgramCacheSizeKb[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kUseVulkan[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
-    kVulkanImplementationNameNative[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char
-    kVulkanImplementationNameSwiftshader[];
-GPU_COMMAND_BUFFER_SERVICE_EXPORT extern const char kDisableVulkanSurface[];
 
 }  // namespace switches
 

@@ -60,11 +60,10 @@ SkCanvas* SkiaOutputDevice::ScopedPaint::GetCanvas() {
 }
 
 GrSemaphoresSubmitted SkiaOutputDevice::ScopedPaint::Flush(
-    VulkanContextProvider* vulkan_context_provider,
     std::vector<GrBackendSemaphore> end_semaphores,
     base::OnceClosure on_finished) {
-  return device_->Flush(sk_surface_, vulkan_context_provider,
-                        std::move(end_semaphores), std::move(on_finished));
+  return device_->Flush(sk_surface_, std::move(end_semaphores),
+                        std::move(on_finished));
 }
 
 bool SkiaOutputDevice::ScopedPaint::Wait(
@@ -132,16 +131,14 @@ SkiaOutputDevice::BeginScopedPaint() {
 
 void SkiaOutputDevice::Submit(
     scoped_refptr<gpu::SharedContextState> context_state,
-    bool sync_cpu,
     base::OnceClosure callback) {
   if (auto* gr_context = context_state->gr_context()) {
-    gr_context->submit(sync_cpu ? GrSyncCpu::kYes : GrSyncCpu::kNo);
+    gr_context->submit(GrSyncCpu::kNo);
   } else {
 #if BUILDFLAG(SKIA_USE_DAWN)
     auto* graphite_shared_context = context_state->graphite_shared_context();
     CHECK(graphite_shared_context);
-    graphite_shared_context->submit(sync_cpu ? skgpu::graphite::SyncToCpu::kYes
-                                             : skgpu::graphite::SyncToCpu::kNo);
+    graphite_shared_context->submit(skgpu::graphite::SyncToCpu::kNo);
 #else
     NOTREACHED();
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
@@ -298,7 +295,6 @@ SkCanvas* SkiaOutputDevice::GetCanvas(SkSurface* sk_surface) {
 
 GrSemaphoresSubmitted SkiaOutputDevice::Flush(
     SkSurface* sk_surface,
-    VulkanContextProvider* vulkan_context_provider,
     std::vector<GrBackendSemaphore> end_semaphores,
     base::OnceClosure on_finished) {
   CHECK(sk_surface);
@@ -306,7 +302,6 @@ GrSemaphoresSubmitted SkiaOutputDevice::Flush(
       .fNumSemaphores = end_semaphores.size(),
       .fSignalSemaphores = end_semaphores.data(),
   };
-  gpu::AddVulkanCleanupTaskForSkiaFlush(vulkan_context_provider, &flush_info);
   if (on_finished)
     gpu::AddCleanupTaskForSkiaFlush(std::move(on_finished), &flush_info);
   if (GrDirectContext* direct_context =

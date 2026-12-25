@@ -15,7 +15,6 @@
 #include "base/functional/callback.h"
 #include "base/memory/scoped_refptr.h"
 #include "base/native_library.h"
-#include "gpu/vulkan/buildflags.h"
 #include "ui/gfx/buffer_types.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/native_pixmap.h"
@@ -30,7 +29,6 @@ class NativePixmap;
 }
 
 namespace gpu {
-class VulkanDeviceQueue;
 }
 
 namespace ui {
@@ -106,7 +104,6 @@ class COMPONENT_EXPORT(OZONE_BASE) SurfaceFactoryOzone {
   // This method can be called on any thread.
   virtual scoped_refptr<gfx::NativePixmap> CreateNativePixmap(
       gfx::AcceleratedWidget widget,
-      gpu::VulkanDeviceQueue* device_queue,
       gfx::Size size,
       viz::SharedImageFormat format,
       gfx::BufferUsage usage,

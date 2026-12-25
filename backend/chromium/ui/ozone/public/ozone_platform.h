@@ -121,9 +121,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
     base::MessagePumpType message_pump_type_for_viz_compositor =
         base::MessagePumpType::DEFAULT;
 
-    // Determines if the platform supports vulkan swap chain.
-    bool supports_vulkan_swap_chain = false;
-
     // Linux only: determines if Skia can fall back to the X11 output device.
     bool skia_can_fall_back_to_x11 = false;
 
@@ -151,12 +148,6 @@ class COMPONENT_EXPORT(OZONE) OzonePlatform {
     // Whether the platform supports system/shell integrated color picker
     // dialog. An example is XDG Desktop Portal provided PickColor dialog.
     bool supports_color_picker_dialog = true;
-
-    // Indicates that the platform exposes webgpu via interop gl interop with
-    // vulkan.
-    // TODO(https://crbug.com/500609035): Remove when active gpu device info is
-    // passed to media.
-    bool webgpu_on_vulkan_via_gl_interop = false;
   };
 
   // Groups platform properties that can only be known at run time.

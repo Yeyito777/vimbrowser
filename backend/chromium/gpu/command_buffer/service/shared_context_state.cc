@@ -28,7 +28,6 @@
 #include "gpu/config/gpu_finch_features.h"
 #include "gpu/config/skia_limits.h"
 #include "gpu/ipc/common/gpu_client_ids.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "skia/ext/skia_trace_memory_dump_impl.h"
 #include "third_party/skia/include/gpu/ganesh/GrBackendSemaphore.h"
@@ -49,20 +48,6 @@
 #include "gpu/command_buffer/service/graphite_image_provider.h"
 #include "gpu/command_buffer/service/graphite_shared_context.h"
 #include "third_party/skia/include/gpu/graphite/Context.h"
-#endif
-
-#if BUILDFLAG(ENABLE_VULKAN)
-#include <vulkan/vulkan.h>
-
-#include "components/viz/common/gpu/vulkan_context_provider.h"
-#include "gpu/vulkan/vulkan_device_queue.h"
-#include "gpu/vulkan/vulkan_implementation.h"
-#include "gpu/vulkan/vulkan_util.h"
-
-#if BUILDFLAG(IS_LINUX)
-#include "gpu/command_buffer/service/external_semaphore_pool.h"
-#endif
-
 #endif
 
 namespace gpu {
@@ -192,7 +177,6 @@ SharedContextState::SharedContextState(
     scoped_refptr<gl::GLContext> context,
     ContextLostCallback context_lost_callback,
     GrContextType gr_context_type,
-    viz::VulkanContextProvider* vulkan_context_provider,
     DawnContextProvider* dawn_context_provider)
     : context_lost_callback_(std::move(context_lost_callback)),
       gr_context_type_(gr_context_type),
@@ -203,23 +187,10 @@ SharedContextState::SharedContextState(
           base::trace_event::MemoryDumpManager::GetInstance()
               ->GetTracingProcessId())),
       memory_type_tracker_(memory_tracker_.get()),
-      vk_context_provider_(vulkan_context_provider),
       dawn_context_provider_(dawn_context_provider),
       share_group_(std::move(share_group)),
       context_(std::move(context)),
       sk_surface_cache_(MaxNumSkSurface()) {
-  if (gr_context_type_ == GrContextType::kVulkan
-#if BUILDFLAG(USE_WEBGPU_ON_VULKAN_VIA_GL_INTEROP)
-      || gr_context_type_ == GrContextType::kGL
-#endif
-  ) {
-    if (vk_context_provider_) {
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
-      external_semaphore_pool_ = std::make_unique<ExternalSemaphorePool>(this);
-#endif
-    }
-  }
-
   DCHECK(context_ && surface && context_->default_surface());
   // |this| no longer stores the |surface| as that one must be stored by the
   // context. Do a sanity check that it is true.
@@ -244,10 +215,6 @@ SharedContextState::~SharedContextState() {
   // lost in which case we don't delete the textures).
   DCHECK(IsCurrent(nullptr) || context_lost());
   transfer_cache_.reset();
-
-#if BUILDFLAG(ENABLE_VULKAN) && BUILDFLAG(IS_LINUX)
-  external_semaphore_pool_.reset();
-#endif
 
   // We should have the last ref on this GrContext to ensure we're not holding
   // onto any skia objects using this context. Note that some tests don't run
@@ -370,48 +337,36 @@ bool SharedContextState::InitializeGanesh(
   if (gpu_preferences.force_max_texture_size)
     options.fMaxTextureSizeOverride = gpu_preferences.force_max_texture_size;
 
-  if (gr_context_type_ == GrContextType::kGL) {
-    DCHECK(context_->IsCurrent(nullptr));
-    sk_sp<GrGLInterface> gr_gl_interface(gl::init::CreateGrGLInterface(
-        *context_->GetVersionInfo(), progress_reporter));
-    if (!gr_gl_interface) {
-      LOG(ERROR) << "GrGLInterface creation failed.";
-      return false;
-    }
-
-    if (use_shader_cache_shm_count && gr_cache) {
-      // |use_shader_cache_shm_count| is safe to capture here since it must
-      // outlive the this context state.
-      gr_gl_interface->fFunctions.fProgramBinary =
-          [use_shader_cache_shm_count](GrGLuint program, GrGLenum binaryFormat,
-                                       void* binary, GrGLsizei length) {
-            GpuProcessShmCount::ScopedIncrement increment(
-                use_shader_cache_shm_count);
-            glProgramBinary(program, binaryFormat, binary, length);
-          };
-    }
-
-    options.fDriverBugWorkarounds =
-        GrDriverBugWorkarounds(workarounds.ToIntSet());
-    options.fPreferExternalImagesOverES3 = true;
-
-    owned_gr_context_ =
-        GrDirectContexts::MakeGL(std::move(gr_gl_interface), options);
-
-    gr_context_ = owned_gr_context_.get();
-  } else {
-    CHECK_EQ(gr_context_type_, GrContextType::kVulkan);
-#if BUILDFLAG(ENABLE_VULKAN)
-    if (vk_context_provider_) {
-      if (!vk_context_provider_->InitializeGrContext(options)) {
-        LOG(ERROR) << "Failed to initialize GrContext for Vulkan.";
-        return false;
-      }
-      gr_context_ = vk_context_provider_->GetGrContext();
-      DCHECK(gr_context_);
-    }
-#endif
+  CHECK_EQ(gr_context_type_, GrContextType::kGL);
+  DCHECK(context_->IsCurrent(nullptr));
+  sk_sp<GrGLInterface> gr_gl_interface(gl::init::CreateGrGLInterface(
+      *context_->GetVersionInfo(), progress_reporter));
+  if (!gr_gl_interface) {
+    LOG(ERROR) << "GrGLInterface creation failed.";
+    return false;
   }
+
+  if (use_shader_cache_shm_count && gr_cache) {
+    // |use_shader_cache_shm_count| is safe to capture here since it must
+    // outlive the this context state.
+    gr_gl_interface->fFunctions.fProgramBinary = [use_shader_cache_shm_count](
+                                                     GrGLuint program,
+                                                     GrGLenum binaryFormat,
+                                                     void* binary,
+                                                     GrGLsizei length) {
+      GpuProcessShmCount::ScopedIncrement increment(use_shader_cache_shm_count);
+      glProgramBinary(program, binaryFormat, binary, length);
+    };
+  }
+
+  options.fDriverBugWorkarounds =
+      GrDriverBugWorkarounds(workarounds.ToIntSet());
+  options.fPreferExternalImagesOverES3 = true;
+
+  owned_gr_context_ =
+      GrDirectContexts::MakeGL(std::move(gr_gl_interface), options);
+
+  gr_context_ = owned_gr_context_.get();
 
   if (!gr_context_) {
     LOG(ERROR) << "GrContext creation failed.";
@@ -543,46 +498,6 @@ bool SharedContextState::InitializeGLWithFeatureInfo(
     return false;
   }
 
-  bool gl_supports_memory_object =
-      gl::g_current_gl_driver->ext.b_GL_EXT_memory_object_fd;
-  bool gl_supports_semaphore =
-      gl::g_current_gl_driver->ext.b_GL_EXT_semaphore_fd;
-
-  bool vk_supports_external_memory = false;
-  bool vk_supports_external_semaphore = false;
-  gpu::VulkanImplementationName vulkan_implementation =
-      gpu::VulkanImplementationName::kNone;
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (vk_context_provider_) {
-    vulkan_implementation =
-        vk_context_provider_->GetVulkanImplementation()->use_swiftshader()
-            ? gpu::VulkanImplementationName::kSwiftshader
-            : gpu::VulkanImplementationName::kNative;
-    auto* device_queue = vk_context_provider_->GetDeviceQueue();
-    vk_supports_external_memory =
-        gfx::HasExtension(device_queue->enabled_extensions(),
-                          VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME);
-    vk_supports_external_semaphore =
-        IsVkOpaqueExternalSemaphoreSupported(device_queue);
-  }
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-
-  const bool is_native_vulkan_and_gl =
-      vulkan_implementation == gpu::VulkanImplementationName::kNative &&
-      !gl::g_current_gl_version->is_swiftshader &&
-      !gl::g_current_gl_version->is_angle_swiftshader;
-
-  // Swiftshader GL reports supporting external objects extensions, but doesn't.
-  // However, Swiftshader Vulkan and ANGLE can interop using external objects.
-  const bool is_swiftshader_vulkan_and_gl =
-      vulkan_implementation == gpu::VulkanImplementationName::kSwiftshader &&
-      gl::g_current_gl_version->is_angle_swiftshader;
-
-  support_vulkan_external_object_ =
-      (is_native_vulkan_and_gl || is_swiftshader_vulkan_and_gl) &&
-      gl_supports_memory_object && gl_supports_semaphore &&
-      vk_supports_external_memory && vk_supports_external_semaphore;
-
   support_gl_external_object_flags_ =
       gl::g_current_gl_driver->ext.b_GL_ANGLE_memory_object_flags;
 
@@ -671,19 +586,14 @@ void SharedContextState::SubmitIfNecessary(
         .fNumSemaphores = signal_semaphores.size(),
         .fSignalSemaphores = signal_semaphores.data(),
     };
-    gpu::AddVulkanCleanupTaskForSkiaFlush(vk_context_provider(), &flush_info);
 
     auto result = gr_context()->flush(flush_info);
     DCHECK_EQ(result, GrSemaphoresSubmitted::kYes);
   }
 
-  bool sync_cpu = gpu::ShouldVulkanSyncCpuForSkiaSubmit(vk_context_provider());
-
-  const bool need_submit = sync_cpu || !signal_semaphores.empty();
-
-  if (need_submit) {
+  if (!signal_semaphores.empty()) {
     CHECK(gr_context());
-    gr_context()->submit(sync_cpu ? GrSyncCpu::kYes : GrSyncCpu::kNo);
+    gr_context()->submit(GrSyncCpu::kNo);
   }
 }
 
@@ -883,14 +793,6 @@ void SharedContextState::PessimisticallyResetGrContext() const {
     gr_context_->resetContext();
 }
 
-void SharedContextState::StoreVkPipelineCacheIfNeeded() {
-  if (gr_context_ && gr_shader_cache_ && GrContextIsVulkan()) {
-    gpu::raster::GrShaderCache::ScopedCacheUse use(gr_shader_cache_,
-                                                   kDisplayCompositorClientId);
-    gr_shader_cache_->StoreVkPipelineCacheIfNeeded(gr_context_);
-  }
-}
-
 void SharedContextState::UseShaderCache(
     std::optional<gpu::raster::GrShaderCache::ScopedCacheUse>& cache_use,
     int32_t client_id) const {
@@ -1016,15 +918,6 @@ int32_t SharedContextState::GetMaxTextureSize() {
   if (IsUsingGL()) {
     gl::GLApi* const api = gl::g_current_gl_context;
     api->glGetIntegervFn(GL_MAX_TEXTURE_SIZE, &max_texture_size);
-  } else if (GrContextIsVulkan()) {
-#if BUILDFLAG(ENABLE_VULKAN)
-    max_texture_size = vk_context_provider()
-                           ->GetDeviceQueue()
-                           ->vk_physical_device_properties()
-                           .limits.maxImageDimension2D;
-#else
-    NOTREACHED();
-#endif
   } else {
 #if BUILDFLAG(SKIA_USE_DAWN)
     if (dawn_context_provider()) {

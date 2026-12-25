@@ -17,11 +17,9 @@
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_backing.h"
 #include "gpu/gpu_gles2_export.h"
-#include "gpu/vulkan/buildflags.h"
 #include "third_party/abseil-cpp/absl/container/flat_hash_map.h"
 
 namespace viz {
-class VulkanContextProvider;
 }  // namespace viz
 
 namespace gpu {
@@ -36,7 +34,6 @@ class GPU_GLES2_EXPORT SharedImageManager
   // representations should not be created on other threads.
   explicit SharedImageManager(
       bool thread_safe = false,
-      viz::VulkanContextProvider* vulkan_context_provider = nullptr,
       scoped_refptr<base::SingleThreadTaskRunner> io_runner = nullptr);
 
   SharedImageManager(const SharedImageManager&) = delete;
@@ -99,15 +96,6 @@ class GPU_GLES2_EXPORT SharedImageManager
       const Mailbox& mailbox,
       MemoryTypeTracker* ref);
 
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(
-      const Mailbox& mailbox,
-      MemoryTypeTracker* ref,
-      gpu::VulkanDeviceQueue* vulkan_device_queue,
-      gpu::VulkanImplementation& vulkan_impl,
-      bool needs_detiling);
-#endif
-
   bool UpdateSharedImage(const Mailbox& mailbox);
 
   // Provides the usage flags supported by the given |mailbox|. Returns nullopt
@@ -123,9 +111,6 @@ class GPU_GLES2_EXPORT SharedImageManager
   bool is_thread_safe() const { return !!lock_; }
 
 #if BUILDFLAG(IS_OZONE)
-  viz::VulkanContextProvider* vulkan_context_provider() {
-    return vulkan_context_provider_.get();
-  }
 #endif
 
   bool SupportsScanoutImages();
@@ -146,7 +131,6 @@ class GPU_GLES2_EXPORT SharedImageManager
 
 #if BUILDFLAG(IS_OZONE)
   bool supports_overlays_on_ozone_ = false;
-  scoped_refptr<viz::VulkanContextProvider> vulkan_context_provider_;
 #endif
 
   THREAD_CHECKER(thread_checker_);

@@ -30,12 +30,6 @@
 #include "base/android/android_info.h"
 #endif
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "components/viz/common/gpu/vulkan_in_process_context_provider.h"
-#include "gpu/vulkan/init/vulkan_factory.h"
-#include "gpu/vulkan/vulkan_implementation.h"
-#endif
-
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "gpu/command_buffer/service/dawn_context_provider.h"
 #endif
@@ -163,17 +157,6 @@ void SharedImageTestBase::InitializeContext(GrContextType context_type) {
 #else
     FAIL() << "Graphite-Dawn not available";
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-  } else if (context_type == GrContextType::kVulkan) {
-#if BUILDFLAG(ENABLE_VULKAN)
-    vulkan_implementation_ = gpu::CreateVulkanImplementation();
-    ASSERT_TRUE(vulkan_implementation_);
-    ASSERT_TRUE(vulkan_implementation_->InitializeVulkanInstance());
-    vulkan_context_provider_ = viz::VulkanInProcessContextProvider::Create(
-        vulkan_implementation_.get());
-    ASSERT_TRUE(vulkan_context_provider_);
-#else
-    FAIL() << "Vulkan not available";
-#endif  // BUILDFLAG(ENABLE_VULKAN)
   }
 
   // Set up a GL context. Even if the GrContext is Vulkan it's still needed.
@@ -188,19 +171,10 @@ void SharedImageTestBase::InitializeContext(GrContextType context_type) {
 
   context_state_ = base::MakeRefCounted<SharedContextState>(
       base::MakeRefCounted<gl::GLShareGroup>(), gl_surface_, gl_context_,
-      base::DoNothing(), context_type
-#if BUILDFLAG(ENABLE_VULKAN)
-      ,
-      vulkan_context_provider_.get()
-#else
-      ,
-      /*vulkan_context_provider=*/nullptr
-#endif  // BUILDFLAG(ENABLE_VULKAN)
+      base::DoNothing(), context_type,
 #if BUILDFLAG(SKIA_USE_DAWN)
-          ,
       dawn_context_provider_.get()
 #else
-      ,
       /*dawn_context_provider=*/nullptr
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
   );

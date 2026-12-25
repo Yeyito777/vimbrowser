@@ -80,7 +80,6 @@ class AsyncReadResultHelper;
 class AsyncReadResultLock;
 class ImageContextImpl;
 class SkiaOutputSurfaceDependencyImpl;
-class VulkanContextProvider;
 
 namespace copy_output {
 struct RenderPassGeometry;
@@ -276,7 +275,6 @@ class SkiaOutputSurfaceImplOnGpu
 
   bool Initialize();
   bool InitializeForGL();
-  bool InitializeForVulkan();
   bool InitializeForDawn();
 
   // Provided as a callback to |device_|.
@@ -309,11 +307,6 @@ class SkiaOutputSurfaceImplOnGpu
     return context_state_->gpu_main_graphite_recorder();
   }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
-
-  bool is_using_vulkan() const {
-    return !!vulkan_context_provider_ &&
-           gpu_preferences_.gr_context_type == gpu::GrContextType::kVulkan;
-  }
 
   // Helper for `CopyOutput()` method, handles the RGBA format.
   void CopyOutputRGBA(SkSurface* surface,
@@ -438,7 +431,6 @@ class SkiaOutputSurfaceImplOnGpu
   std::unique_ptr<gpu::SharedImageFactory> shared_image_factory_;
   std::unique_ptr<gpu::SharedImageRepresentationFactory>
       shared_image_representation_factory_;
-  const raw_ptr<VulkanContextProvider> vulkan_context_provider_;
   const RendererSettings renderer_settings_;
 
   // Should only be run on the client thread with PostTaskToClientThread().
@@ -462,7 +454,7 @@ class SkiaOutputSurfaceImplOnGpu
       std::unique_ptr<gpu::SkiaImageRepresentation> representation);
 
 #if BUILDFLAG(IS_OZONE)
-  // This should outlive gl_surface_ and vulkan_surface_.
+  // This should outlive gl_surface_.
   std::unique_ptr<ui::PlatformWindowSurface> window_surface_;
 #endif
 

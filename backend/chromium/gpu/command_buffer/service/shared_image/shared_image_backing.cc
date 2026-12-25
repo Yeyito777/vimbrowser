@@ -33,8 +33,6 @@ const char* BackingTypeToString(SharedImageBackingType type) {
       return "D3DImageBacking";
     case SharedImageBackingType::kAHardwareBuffer:
       return "AHardwareBufferImageBacking";
-    case SharedImageBackingType::kAngleVulkan:
-      return "AngleVulkanImageBacking";
     case SharedImageBackingType::kGLTexture:
       return "GLTextureImageBacking";
     case SharedImageBackingType::kOzone:
@@ -192,7 +190,6 @@ std::unique_ptr<SkiaImageRepresentation> SharedImageBacking::ProduceSkia(
       // GPU channel.
       return nullptr;
     case gpu::GrContextType::kGL:
-    case gpu::GrContextType::kVulkan:
       return ProduceSkiaGanesh(manager, tracker, context_state);
     case gpu::GrContextType::kGraphiteDawn:
 #if BUILDFLAG(SKIA_USE_DAWN)
@@ -249,16 +246,6 @@ std::unique_ptr<MemoryImageRepresentation> SharedImageBacking::ProduceMemory(
   return nullptr;
 }
 
-#if BUILDFLAG(ENABLE_VULKAN)
-std::unique_ptr<VulkanImageRepresentation> SharedImageBacking::ProduceVulkan(
-    SharedImageManager* manager,
-    MemoryTypeTracker* tracker,
-    gpu::VulkanDeviceQueue* vulkan_device_queue,
-    gpu::VulkanImplementation& vulkan_impl,
-    bool needs_detiling) {
-  return nullptr;
-}
-#endif
 
 
 

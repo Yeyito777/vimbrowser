@@ -87,8 +87,6 @@ class VIZ_SERVICE_EXPORT OutputSurface {
     // This is the maximum size for RenderPass textures. No maximum size is
     // enforced if zero.
     int max_render_target_size = 0;
-    // The root surface is rendered using vulkan secondary command buffer.
-    bool root_is_vulkan_secondary_command_buffer = false;
     // True when SkiaRenderer allocates and maintains a buffer queue of images
     // for the root render pass.
     bool renderer_allocates_images = false;

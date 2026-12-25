@@ -41,8 +41,7 @@ enum class SharedImageAccessStream {
   kDawn,
   kMemory = 5,
   kVaapi,
-  kVulkan = 8,
-  kMaxValue = kVulkan
+  kMaxValue = kVaapi
 };
 // LINT.ThenChange(//tools/metrics/histograms/metadata/gpu/enums.xml:SharedImageAccessStream)
 
@@ -53,7 +52,7 @@ GPU_GLES2_EXPORT std::ostream& operator<<(
 // Used to represent what access streams a backing can be used for.
 using AccessStreamSet = base::EnumSet<SharedImageAccessStream,
                                       SharedImageAccessStream::kSkia,
-                                      SharedImageAccessStream::kVulkan>;
+                                      SharedImageAccessStream::kVaapi>;
 
 // A CompoundImageBacking is a specialized container that manages one or more
 // underlying SharedImageBacking instances of different types. It serves as a
@@ -258,15 +257,6 @@ class GPU_GLES2_EXPORT CompoundImageBacking
   std::unique_ptr<MemoryImageRepresentation> ProduceMemory(
       SharedImageManager* manager,
       MemoryTypeTracker* tracker) override;
-
-#if BUILDFLAG(ENABLE_VULKAN)
-  std::unique_ptr<VulkanImageRepresentation> ProduceVulkan(
-      SharedImageManager* manager,
-      MemoryTypeTracker* tracker,
-      gpu::VulkanDeviceQueue* vulkan_device_queue,
-      gpu::VulkanImplementation& vulkan_impl,
-      bool needs_detiling) override;
-#endif
 
  private:
   friend class CompoundImageBackingTest;

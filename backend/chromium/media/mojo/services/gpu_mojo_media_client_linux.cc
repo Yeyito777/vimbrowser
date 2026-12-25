@@ -36,13 +36,6 @@ std::vector<Fourcc> GetPreferredRenderableFourccs(
     const gpu::GpuPreferences& gpu_preferences,
     const gpu::GpuFeatureInfo& gpu_feature_info) {
   std::vector<Fourcc> renderable_fourccs;
-#if BUILDFLAG(ENABLE_VULKAN)
-  // Support for zero-copy NV12/P010 textures preferentially.
-  if (gpu_preferences.gr_context_type == gpu::GrContextType::kVulkan) {
-    renderable_fourccs.emplace_back(Fourcc::NV12);
-    renderable_fourccs.emplace_back(Fourcc::P010);
-  } else
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 #if BUILDFLAG(IS_OZONE)
     // Allow zero-copy formats with GL for testing or in controlled
     // environments.

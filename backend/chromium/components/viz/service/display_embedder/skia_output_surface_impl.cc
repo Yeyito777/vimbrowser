@@ -53,7 +53,6 @@
 #include "gpu/command_buffer/service/shared_image/shared_image_format_service_utils.h"
 #include "gpu/command_buffer/service/shared_image/shared_image_representation.h"
 #include "gpu/command_buffer/service/skia_utils.h"
-#include "gpu/vulkan/buildflags.h"
 #include "skia/buildflags.h"
 #include "skia/ext/legacy_display_globals.h"
 #include "third_party/skia/include/core/SkAlphaType.h"
@@ -71,12 +70,6 @@
 #include "ui/gl/gl_context.h"
 #include "ui/gl/gl_gl_api_implementation.h"
 
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "components/viz/common/gpu/vulkan_context_provider.h"
-#include "gpu/vulkan/vulkan_device_queue.h"
-#include "third_party/skia/include/gpu/ganesh/vk/GrVkBackendSurface.h"
-#include "third_party/skia/include/gpu/vk/VulkanTypes.h"
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 #if BUILDFLAG(SKIA_USE_DAWN)
 #include "base/threading/sequence_local_storage_slot.h"
@@ -639,7 +632,6 @@ void SkiaOutputSurfaceImpl::MakePromiseSkImageMultiPlane(
     // handled by MakePromiseSkImageSinglePlane().
     // TODO(blundell): Hoist this CHECK up to apply universally for Ganesh as
     // well as Graphite.
-    CHECK(!image_context->ycbcr_info());
 
     auto fulfill_array =
         base::HeapArray<FulfillForPlane>::WithSize(SkYUVAInfo::kMaxPlanes);
@@ -1216,17 +1208,13 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationCurrentFrame(
   if (capabilities_.uses_default_gl_framebuffer) {
     sample_count = 1;
   }
-  bool is_textureable = !capabilities_.uses_default_gl_framebuffer &&
-                        !capabilities_.root_is_vulkan_secondary_command_buffer;
+  bool is_textureable = !capabilities_.uses_default_gl_framebuffer;
   auto characterization = gr_context_thread_safe_->createCharacterization(
       cache_max_resource_bytes, image_info, backend_format, sample_count,
       surface_origin, surface_props, mipmap,
       capabilities_.uses_default_gl_framebuffer, is_textureable,
       skgpu::Protected::kNo, /*vkRTSupportsInputAttachment=*/false,
-      capabilities_.root_is_vulkan_secondary_command_buffer);
-#if BUILDFLAG(ENABLE_VULKAN)
-  VkFormat vk_format = VK_FORMAT_UNDEFINED;
-#endif
+      /*vulkanSecondaryCBCompatible=*/false);
   LOG_IF(FATAL, !characterization.isValid())
       << "\n  surface_size=" << surface_size.ToString()
       << "\n  format=" << static_cast<int>(color_type)
@@ -1236,13 +1224,6 @@ SkiaOutputSurfaceImpl::CreateGrSurfaceCharacterizationCurrentFrame(
       << static_cast<int>(backend_format.backend())
       << "\n  GrBackendFormats::AsGLFormat(backend_format)="
       << static_cast<int>(GrBackendFormats::AsGLFormat(backend_format))
-#if BUILDFLAG(ENABLE_VULKAN)
-      << "\n  backend_format.asVkFormat()="
-      << static_cast<int>(
-             GrBackendFormats::AsVkFormat(backend_format, &vk_format))
-      << "\n  backend_format.asVkFormat() vk_format="
-      << static_cast<int>(vk_format)
-#endif
       << "\n  sample_count=" << sample_count
       << "\n  surface_origin=" << static_cast<int>(surface_origin)
       << "\n  willGlFBO0=" << capabilities_.uses_default_gl_framebuffer;
@@ -1389,8 +1370,7 @@ SkiaOutputSurfaceImpl::GetGraphitePromiseTextureInfo(
     int plane_index,
     bool mipmap) {
   return gpu::GraphitePromiseTextureInfo(
-      gr_context_type_, image_context->format(), image_context->ycbcr_info(),
-      plane_index, mipmap);
+      gr_context_type_, image_context->format(), plane_index, mipmap);
 }
 #endif  // BUILDFLAG(SKIA_USE_DAWN)
 
@@ -1398,40 +1378,7 @@ GrBackendFormat SkiaOutputSurfaceImpl::GetGrBackendFormatForTexture(
     ImageContextImpl* image_context,
     int plane_index) {
   const SharedImageFormat si_format = image_context->format();
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (gr_context_type_ == gpu::GrContextType::kVulkan) {
-    if (!si_format.PrefersExternalSampler() && !image_context->ycbcr_info()) {
-      // For per-plane sampling, can just return the VkFormat for the plane if
-      // VulkanYcbCrInfo isn't present.
-      return GrBackendFormats::MakeVk(gpu::ToVkFormat(si_format, plane_index));
-    }
-
-    // Note: The utility function for computing the VkFormat differs based on
-    // whether the SIF is multiplanar with external sampling or legacy
-    // multiplanar.
-    auto vk_format = si_format.PrefersExternalSampler()
-                         ? gpu::ToVkFormatExternalSampler(si_format)
-                         : gpu::ToVkFormatSinglePlanar(si_format);
-    // Assume optimal tiling.
-    skgpu::VulkanYcbcrConversionInfo gr_ycbcr_info =
-        CreateVulkanYcbcrConversionInfo(dependency_->GetVulkanContextProvider()
-                                            ->GetDeviceQueue()
-                                            ->GetVulkanPhysicalDevice(),
-                                        VK_IMAGE_TILING_OPTIMAL, vk_format,
-                                        si_format, image_context->color_space(),
-                                        image_context->ycbcr_info());
-#if BUILDFLAG(IS_LINUX)
-    // Textures that were allocated _on linux_ with ycbcr info came from
-    // VaapiVideoDecoder, which exports using DRM format modifiers.
-    return GrBackendFormats::MakeVk(gr_ycbcr_info,
-                                    /*willUseDRMFormatModifiers=*/true);
-#else
-    return GrBackendFormats::MakeVk(gr_ycbcr_info);
-#endif
-  } else {
-#else
   {
-#endif  // BUILDFLAG(ENABLE_VULKAN)
     CHECK_EQ(gr_context_type_, gpu::GrContextType::kGL);
     // Convert internal format from GLES2 to platform GL.
     gpu::GLFormatCaps caps(impl_on_gpu_->GetFeatureInfo());

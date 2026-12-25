@@ -3,7 +3,6 @@
 # found in the LICENSE file.
 
 import("//build/config/chromeos/ui_mode.gni")
-import("//gpu/vulkan/features.gni")
 import("//ui/base/ui_features.gni")
 
 visibility = [
@@ -53,7 +52,6 @@ source_set("x11") {
     "//base",
     "//build:chromecast_buildflags",
     "//components/viz/common/resources:shared_image_format",
-    "//gpu/vulkan:buildflags",
     "//net",
     "//skia",
     "//third_party/angle:includes",
@@ -103,16 +101,6 @@ source_set("x11") {
   }
 
   deps += [ "//ui/base/ime/linux" ]
-
-  if (enable_vulkan) {
-    sources += [
-      "vulkan_implementation_x11.cc",
-      "vulkan_implementation_x11.h",
-      "vulkan_surface_x11.cc",
-      "vulkan_surface_x11.h",
-    ]
-    deps += [ "//gpu/vulkan" ]
-  }
 
   if (use_xkbcommon) {
     configs += [ "//ui/events/ozone/layout:xkbcommon" ]

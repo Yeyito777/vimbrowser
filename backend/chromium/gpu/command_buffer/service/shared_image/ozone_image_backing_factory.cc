@@ -8,7 +8,6 @@
 #include "base/memory/scoped_refptr.h"
 #include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
-#include "components/viz/common/gpu/vulkan_context_provider.h"
 #include "components/viz/common/resources/shared_image_format_utils.h"
 #include "gpu/command_buffer/common/shared_image_usage.h"
 #include "gpu/command_buffer/service/service_utils.h"
@@ -27,10 +26,6 @@
 #include "ui/gl/gl_surface_egl.h"
 #include "ui/ozone/public/ozone_platform.h"
 #include "ui/ozone/public/surface_factory_ozone.h"
-
-#if BUILDFLAG(ENABLE_VULKAN)
-#include "gpu/vulkan/vulkan_device_queue.h"
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 
 namespace gpu {
 namespace {
@@ -78,7 +73,6 @@ OzoneImageBackingFactory::~OzoneImageBackingFactory() = default;
 // static
 gfx::GpuMemoryBufferHandle
 OzoneImageBackingFactory::CreateGpuMemoryBufferHandle(
-    viz::VulkanContextProvider* vulkan_context_provider,
     const gfx::Size& size,
     viz::SharedImageFormat format,
     gfx::BufferUsage usage) {
@@ -86,9 +80,6 @@ OzoneImageBackingFactory::CreateGpuMemoryBufferHandle(
       ui::OzonePlatform::GetInstance()
           ->GetSurfaceFactoryOzone()
           ->CreateNativePixmap(gpu::kNullSurfaceHandle,
-                               vulkan_context_provider
-                                   ? vulkan_context_provider->GetDeviceQueue()
-                                   : nullptr,
                                size, format, usage, size);
 
   if (!pixmap.get()) {
@@ -118,26 +109,18 @@ OzoneImageBackingFactory::CreateSharedImageInternal(
     SharedImageUsageSet usage,
     std::string debug_label,
     std::optional<gfx::BufferUsage> buffer_usage) {
-  VulkanDeviceQueue* device_queue = nullptr;
-#if BUILDFLAG(ENABLE_VULKAN)
-  DCHECK(shared_context_state_);
-  if (shared_context_state_->vk_context_provider()) {
-    device_queue =
-        shared_context_state_->vk_context_provider()->GetDeviceQueue();
-  }
-#endif  // BUILDFLAG(ENABLE_VULKAN)
   ui::SurfaceFactoryOzone* surface_factory =
       ui::OzonePlatform::GetInstance()->GetSurfaceFactoryOzone();
 
   // Note that when |buffer_usage| is passed as a parameter and is not null, it
   // should be used instead of converting |usage| to it via GetBufferUsage().
   scoped_refptr<gfx::NativePixmap> pixmap = surface_factory->CreateNativePixmap(
-      surface_handle, device_queue, size, format,
+      surface_handle, size, format,
       buffer_usage.value_or(GetBufferUsage(usage)));
   // Fallback to GPU_READ if cannot create pixmap with SCANOUT
   if (!pixmap) {
-    pixmap = surface_factory->CreateNativePixmap(
-        surface_handle, device_queue, size, format, gfx::BufferUsage::GPU_READ);
+    pixmap = surface_factory->CreateNativePixmap(surface_handle, size, format,
+                                                 gfx::BufferUsage::GPU_READ);
   }
   if (!pixmap) {
     DLOG(ERROR) << "Failed to create native pixmap";
@@ -281,13 +264,8 @@ bool OzoneImageBackingFactory::IsSupported(
   bool used_by_skia = usage.HasAny(
       SHARED_IMAGE_USAGE_RASTER_READ | SHARED_IMAGE_USAGE_RASTER_WRITE |
       SHARED_IMAGE_USAGE_DISPLAY_READ | SHARED_IMAGE_USAGE_DISPLAY_WRITE);
-  bool used_by_vulkan =
-      used_by_skia && gr_context_type == GrContextType::kVulkan;
   bool used_by_gl = (HasGLES2ReadOrWriteUsage(usage)) ||
                     (used_by_skia && gr_context_type == GrContextType::kGL);
-  if (used_by_vulkan && !CanImportNativePixmapToVulkan()) {
-    return false;
-  }
   auto* factory = ui::OzonePlatform::GetInstance()->GetSurfaceFactoryOzone();
   if (!factory->CanCreateNativePixmapForFormat(format)) {
     return false;
@@ -311,57 +289,12 @@ bool OzoneImageBackingFactory::IsSupported(
   // case GpuFence support is not available.
   bool gl_overlay_requires_fence_sync =
       gl::GetANGLEImplementation() == gl::ANGLEImplementation::kVulkan;
-  bool used_by_multiple =
-      used_by_vulkan + used_by_gl + used_by_overlay > 1;
-  bool require_gpu_fence_sync =
-      used_by_multiple &&
-      (gl_overlay_requires_fence_sync || used_by_vulkan);
-
-  if (require_gpu_fence_sync) {
-    if (used_by_vulkan && !CanVulkanSynchronizeGpuFence()) {
-      return false;
-    }
-
-    if (used_by_gl && !gl::GLFence::IsGpuFenceSupported()) {
-      return false;
-    }
+  if (used_by_gl && used_by_overlay && gl_overlay_requires_fence_sync &&
+      !gl::GLFence::IsGpuFenceSupported()) {
+    return false;
   }
 
   return true;
-}
-
-bool OzoneImageBackingFactory::CanImportNativePixmapToVulkan() {
-#if BUILDFLAG(ENABLE_VULKAN)
-  if (!shared_context_state_->vk_context_provider()) {
-    return false;
-  }
-  auto* vk_device =
-      shared_context_state_->vk_context_provider()->GetDeviceQueue();
-  return shared_context_state_->vk_context_provider()
-      ->GetVulkanImplementation()
-      ->CanImportGpuMemoryBuffer(vk_device, gfx::NATIVE_PIXMAP);
-#else
-  return false;
-#endif  // BUILDFLAG(ENABLE_VULKAN)
-}
-
-bool OzoneImageBackingFactory::CanVulkanSynchronizeGpuFence() {
-#if BUILDFLAG(ENABLE_VULKAN)
-  constexpr auto kGpuFenceExternalSemaphoreHandleType =
-      VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT;
-  if (!shared_context_state_->vk_context_provider()) {
-    return false;
-  }
-  auto* vk_device =
-      shared_context_state_->vk_context_provider()->GetDeviceQueue();
-  auto* vk_implementation =
-      shared_context_state_->vk_context_provider()->GetVulkanImplementation();
-  return vk_implementation->GetExternalSemaphoreHandleType() ==
-             kGpuFenceExternalSemaphoreHandleType &&
-         vk_implementation->IsExternalSemaphoreSupported(vk_device);
-#else
-  return false;
-#endif  // BUILDFLAG(ENABLE_VULKAN)
 }
 
 }  // namespace gpu
