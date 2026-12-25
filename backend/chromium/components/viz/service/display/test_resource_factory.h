@@ -33,7 +33,6 @@ class TestResourceFactory {
 
   struct TestResourceContext {
     bool is_overlay_candidate = false;
-    bool is_low_latency_rendering = false;
   };
 
   ResourceId CreateResource(const gfx::Size& size,

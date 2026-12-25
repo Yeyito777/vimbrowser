@@ -63,7 +63,6 @@ class VIZ_SERVICE_EXPORT SurfaceAggregator : public SurfaceObserver {
   // SurfaceAggregator.
   static constexpr base::TimeDelta kHistogramMinTime = base::Microseconds(5);
   static constexpr base::TimeDelta kHistogramMaxTime = base::Milliseconds(10);
-  static constexpr int kHistogramTimeBuckets = 50;
 
   // |target_damage| represents an area on the output surface that might have
   // been invalidated. It can be used in cases where we still want to support

@@ -605,8 +605,8 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
       cc::MathUtil::MapEnclosedRectWith2dAxisAlignedTransform(
           display_transform, gfx::Rect(current_surface_size_))
           .size();
-  if (settings_.auto_resize_output_surface &&
-      last_render_pass.output_rect.size() != current_surface_size &&
+#if !BUILDFLAG(IS_APPLE)
+  if (last_render_pass.output_rect.size() != current_surface_size &&
       last_render_pass.damage_rect == last_render_pass.output_rect &&
       !current_surface_size.IsEmpty()) {
     // Resize the |output_rect| to the |current_surface_size| so that we won't
@@ -614,6 +614,7 @@ bool Display::DrawAndSwap(const DrawAndSwapParams& params) {
     last_render_pass.output_rect.set_size(current_surface_size);
     last_render_pass.damage_rect = last_render_pass.output_rect;
   }
+#endif
   surface_size = last_render_pass.output_rect.size();
   have_damage = !last_render_pass.damage_rect.size().IsEmpty();
 

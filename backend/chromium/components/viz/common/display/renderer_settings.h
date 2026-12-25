@@ -23,7 +23,6 @@ class VIZ_COMMON_EXPORT RendererSettings {
 
   bool allow_antialiasing = true;
   bool partial_swap_enabled = false;
-  bool auto_resize_output_surface = true;
 
   int slow_down_compositing_scale_factor = 1;
 

@@ -60,7 +60,6 @@ struct TransferableResource {
   gpu.mojom.ExportedSharedImage shared_image;
   gpu.mojom.SyncToken sync_token;
   SynchronizationType synchronization_type;
-  bool is_low_latency_rendering;
 
   gfx.mojom.HDRMetadata hdr_metadata;
   bool needs_detiling;

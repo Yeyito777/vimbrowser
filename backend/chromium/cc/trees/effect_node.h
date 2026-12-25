@@ -204,9 +204,6 @@ struct CC_EXPORT EffectNode {
   // This property is computed in CalculateDrawProperties.
   bool lcd_text_disallowed_by_backdrop_filter : 1 = false;
 
-  // True if a backdrop effect may be present on this effect (and therefore
-  // any side-effects on ancestors should be taken into account).
-  bool may_have_backdrop_effect : 1 = false;
   // Whether this effect is triggered by a non-identity 2D scale transform
   // (and no other transform).
   bool needs_effect_for_2d_scale_transform : 1 = false;

@@ -97,9 +97,7 @@ void SetDefaultGLState(gl::GLApi* api, const gles2::FeatureInfo& feature_info) {
   }
   if (is_es3) {
     api->glDisableFn(GL_RASTERIZER_DISCARD);
-    if (!flags.emulate_primitive_restart_fixed_index) {
-      api->glDisableFn(GL_PRIMITIVE_RESTART_FIXED_INDEX);
-    }
+    api->glDisableFn(GL_PRIMITIVE_RESTART_FIXED_INDEX);
   }
 
   api->glBlendColorFn(0.0f, 0.0f, 0.0f, 0.0f);

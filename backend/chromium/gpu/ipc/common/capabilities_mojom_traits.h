@@ -5,7 +5,6 @@
 #ifndef GPU_IPC_COMMON_CAPABILITIES_MOJOM_TRAITS_H_
 #define GPU_IPC_COMMON_CAPABILITIES_MOJOM_TRAITS_H_
 
-#include "base/containers/flat_map.h"
 #include "base/containers/flat_set.h"
 #include "components/viz/common/resources/shared_image_format.h"
 #include "gpu/command_buffer/common/capabilities.h"
@@ -26,9 +25,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::CapabilitiesDataView,
   }
   static bool texture_format_bgra8888(const gpu::Capabilities& cap) {
     return cap.texture_format_bgra8888;
-  }
-  static bool texture_format_etc1_npot(const gpu::Capabilities& cap) {
-    return cap.texture_format_etc1_npot;
   }
   static bool disable_mac_swangle_rgbx(const gpu::Capabilities& cap) {
     return cap.disable_mac_swangle_rgbx;
@@ -70,14 +66,6 @@ struct GPU_IPC_COMMON_EXPORT StructTraits<gpu::mojom::CapabilitiesDataView,
       const gpu::Capabilities& cap) {
     return cap.context_supports_distance_field_text;
   }
-  static const base::flat_map<uint32_t, std::vector<uint64_t>>&
-  drm_formats_and_modifiers(const gpu::Capabilities& cap) {
-    return cap.drm_formats_and_modifiers;
-  }
-  static uint64_t drm_device_id(const gpu::Capabilities& cap) {
-    return cap.drm_device_id;
-  }
-
   static bool Read(gpu::mojom::CapabilitiesDataView data,
                    gpu::Capabilities* out);
 };
