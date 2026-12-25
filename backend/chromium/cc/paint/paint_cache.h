@@ -15,12 +15,11 @@
 #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
 #include "third_party/skia/include/core/SkPath.h"
 #include "third_party/skia/include/core/SkTextBlob.h"
-#include "third_party/skia/include/effects/SkRuntimeEffect.h"
 
 namespace cc {
 
-// PaintCache is used to cache high frequency small paint data types, like
-// SkTextBlob and SkPath in the GPU service. The ClientPaintCache budgets and
+// PaintCache is used to cache SkPaths, which are small and used often, in the
+// GPU service. The ClientPaintCache budgets and
 // controls the cache state in the ServicePaintCache, regularly purging old
 // entries returned in ClientPaintCache::Purge from the service side cache. In
 // addition to this, the complete cache is cleared during the raster context
@@ -39,11 +38,6 @@ namespace cc {
 
 using PaintCacheId = uint32_t;
 using PaintCacheIds = std::vector<PaintCacheId>;
-enum class PaintCacheDataType : uint32_t {
-  kPath,
-  kSkRuntimeEffect,
-  kLast = kSkRuntimeEffect
-};
 enum class PaintCacheEntryState : uint32_t {
   kEmpty,
   kCached,
@@ -51,9 +45,6 @@ enum class PaintCacheEntryState : uint32_t {
   kInlinedDoNotCache,
   kLast = kInlinedDoNotCache
 };
-
-constexpr size_t PaintCacheDataTypeCount =
-    static_cast<uint32_t>(PaintCacheDataType::kLast) + 1u;
 
 class CC_PAINT_EXPORT ClientPaintCache {
  public:
@@ -68,13 +59,12 @@ class CC_PAINT_EXPORT ClientPaintCache {
 
   ClientPaintCache& operator=(const ClientPaintCache&) = delete;
 
-  bool Get(PaintCacheDataType type, PaintCacheId id);
-  void Put(PaintCacheDataType type, PaintCacheId id, size_t size);
+  bool Get(PaintCacheId id);
+  void Put(PaintCacheId id, size_t size);
 
-  // Populates |purged_data| with the list of ids which should be purged from
+  // Populates |purged_ids| with the list of ids which should be purged from
   // the ServicePaintCache.
-  using PurgedData = PaintCacheIds[PaintCacheDataTypeCount];
-  void Purge(PurgedData* purged_data);
+  void Purge(PaintCacheIds* purged_ids);
 
   // Finalize the state of pending entries, which were sent to the service-side
   // cache.
@@ -91,8 +81,7 @@ class CC_PAINT_EXPORT ClientPaintCache {
   size_t bytes_used() const { return bytes_used_; }
 
  private:
-  using CacheKey = std::pair<PaintCacheDataType, PaintCacheId>;
-  using CacheMap = base::LRUCache<CacheKey, size_t>;
+  using CacheMap = base::LRUCache<PaintCacheId, size_t>;
 
   template <typename Iterator>
   void EraseFromMap(Iterator it);
@@ -104,7 +93,7 @@ class CC_PAINT_EXPORT ClientPaintCache {
   // List of entries added to the map but not committed since we might fail to
   // send them to the service-side cache. This is necessary to ensure we
   // maintain an accurate mirror of the service-side state.
-  absl::InlinedVector<CacheKey, 1> pending_entries_;
+  absl::InlinedVector<PaintCacheId, 1> pending_entries_;
 };
 
 class CC_PAINT_EXPORT ServicePaintCache {
@@ -114,24 +103,18 @@ class CC_PAINT_EXPORT ServicePaintCache {
 
   // Stores an entry received from the client in the cache.
   void PutPath(PaintCacheId, SkPath path);
-  void PutEffect(PaintCacheId id, sk_sp<SkRuntimeEffect> effect);
 
   // Retrieves an entry for |id| stored in the cache. The path data is stored in
   // |path| pointed memory. Returns false, if the entry is not found.
   bool GetPath(PaintCacheId id, SkPath* path) const;
-  bool GetEffect(PaintCacheId id, sk_sp<SkRuntimeEffect>* effect) const;
 
-  void Purge(PaintCacheDataType type,
-             size_t n,
-             const volatile PaintCacheId* ids);
+  void Purge(size_t n, const volatile PaintCacheId* ids);
   void PurgeAll();
   bool IsEmpty() const;
 
  private:
   using PathMap = std::map<PaintCacheId, SkPath>;
   PathMap cached_paths_;
-  using EffectMap = std::map<PaintCacheId, sk_sp<SkRuntimeEffect>>;
-  EffectMap cached_effects_;
 };
 
 }  // namespace cc

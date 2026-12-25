@@ -641,9 +641,6 @@ class RasterDecoderImpl final : public RasterDecoder,
   void DeletePaintCachePathsINTERNALHelper(
       GLsizei n,
       const volatile GLuint* paint_cache_ids);
-  void DeletePaintCacheEffectsINTERNALHelper(
-      GLsizei n,
-      const volatile GLuint* paint_cache_ids);
   void DoClearPaintCacheINTERNAL();
 
 #if defined(NDEBUG)
@@ -2250,14 +2247,7 @@ class TransferCacheDeserializeHelperImpl final
 void RasterDecoderImpl::DeletePaintCachePathsINTERNALHelper(
     GLsizei n,
     const volatile GLuint* paint_cache_ids) {
-  paint_cache_->Purge(cc::PaintCacheDataType::kPath, n, paint_cache_ids);
-}
-
-void RasterDecoderImpl::DeletePaintCacheEffectsINTERNALHelper(
-    GLsizei n,
-    const volatile GLuint* paint_cache_ids) {
-  paint_cache_->Purge(cc::PaintCacheDataType::kSkRuntimeEffect, n,
-                      paint_cache_ids);
+  paint_cache_->Purge(n, paint_cache_ids);
 }
 
 void RasterDecoderImpl::DoClearPaintCacheINTERNAL() {

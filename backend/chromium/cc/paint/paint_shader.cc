@@ -9,13 +9,11 @@
 
 #include "base/atomic_sequence_num.h"
 #include "base/compiler_specific.h"
-#include "base/hash/hash.h"
 #include "base/logging.h"
 #include "base/notreached.h"
 #include "base/numerics/checked_math.h"
 #include "base/types/optional_util.h"
 #include "cc/paint/image_provider.h"
-#include "cc/paint/paint_cache.h"
 #include "cc/paint/paint_image_builder.h"
 #include "cc/paint/paint_op_writer.h"
 #include "cc/paint/paint_record.h"
@@ -23,7 +21,6 @@
 #include "third_party/skia/include/core/SkImage.h"
 #include "third_party/skia/include/core/SkPictureRecorder.h"
 #include "third_party/skia/include/effects/SkGradient.h"
-#include "third_party/skia/include/effects/SkRuntimeEffect.h"
 #include "ui/gfx/geometry/clamp_float_geometry.h"
 
 namespace cc {
@@ -202,52 +199,6 @@ sk_sp<PaintShader> PaintShader::MakePaintRecord(
   return shader;
 }
 
-// static:
-sk_sp<PaintShader> PaintShader::MakeSkSLCommand(
-    std::string_view sksl,
-    std::vector<FloatUniform> float_uniforms,
-    std::vector<Float2Uniform> float2_uniforms,
-    std::vector<Float4Uniform> float4_uniforms,
-    std::vector<IntUniform> int_uniforms,
-    sk_sp<PaintShader> cached_paint_shader) {
-  if (float_uniforms.size() > PaintShader::kMaxNumUniformsPerType ||
-      float2_uniforms.size() > PaintShader::kMaxNumUniformsPerType ||
-      float4_uniforms.size() > PaintShader::kMaxNumUniformsPerType ||
-      int_uniforms.size() > PaintShader::kMaxNumUniformsPerType) {
-    return nullptr;
-  }
-
-  sk_sp<SkRuntimeEffect> effect;
-  uint32_t hash = 0;
-  SkString cmd(sksl);
-  if (cached_paint_shader) {
-    effect = cached_paint_shader->cached_sk_runtime_effect_;
-    hash = cached_paint_shader->sk_runtime_effect_id_;
-    DCHECK_EQ(hash, base::PersistentHash(sksl))
-        << "`cached_paint_shader` does not align with `sksl`.";
-  } else {
-    // Use PersistentHash to get uint32_t, and use the hash as ID.
-    // TODO(crbug.com/404501097): We should use `SkRuntimeEffectHash::fHash`.
-    hash = base::PersistentHash(sksl);
-    auto result = SkRuntimeEffect::MakeForShader(cmd);
-    if (!result.effect) {
-      LOG(ERROR) << result.errorText.data();
-      return nullptr;
-    }
-    effect = result.effect;
-  }
-
-  sk_sp<PaintShader> shader(new PaintShader(Type::kSkSLCommand));
-  shader->sk_runtime_effect_id_ = hash;
-  shader->cached_sk_runtime_effect_ = std::move(effect);
-  shader->sksl_command_ = std::move(cmd);
-  shader->scalar_uniforms_ = std::move(float_uniforms);
-  shader->float2_uniforms_ = std::move(float2_uniforms);
-  shader->float4_uniforms_ = std::move(float4_uniforms);
-  shader->int_uniforms_ = std::move(int_uniforms);
-  return shader;
-}
-
 // static
 size_t PaintShader::GetSerializedSize(const PaintShader* shader) {
   if (!shader) {
@@ -277,15 +228,7 @@ size_t PaintShader::GetSerializedSize(const PaintShader* shader) {
           PaintOpWriter::SerializedSizeOfElements(shader->colors_.data(),
                                                   shader->colors_.size()) +
           PaintOpWriter::SerializedSizeOfElements(shader->positions_.data(),
-                                                  shader->positions_.size()) +
-          PaintOpWriter::SerializedSize(shader->sk_runtime_effect_id_) +
-          base::CheckedNumeric<size_t>(
-              PaintOpWriter::SerializedSize<PaintCacheEntryState>()) +
-          PaintOpWriter::SerializedSize(shader->sksl_command_) +
-          PaintOpWriter::SerializedSize(shader->scalar_uniforms_) +
-          PaintOpWriter::SerializedSize(shader->float2_uniforms_) +
-          PaintOpWriter::SerializedSize(shader->float4_uniforms_) +
-          PaintOpWriter::SerializedSize(shader->int_uniforms_))
+                                                  shader->positions_.size()))
       .ValueOrDie();
 }
 
@@ -301,7 +244,6 @@ bool PaintShader::HasDiscardableImages(
     case Type::kRadialGradient:
     case Type::kTwoPointConicalGradient:
     case Type::kSweepGradient:
-    case Type::kSkSLCommand:
       return false;
     case Type::kImage:
       if (image_ && !image_.IsTextureBacked()) {
@@ -532,25 +474,6 @@ sk_sp<SkShader> PaintShader::GetSkShader(
         break;
       }
       break;
-    case Type::kSkSLCommand: {
-      if (!cached_sk_runtime_effect_) {
-        break;
-      }
-      SkRuntimeShaderBuilder builder(cached_sk_runtime_effect_);
-      for (const auto& [name, value] : scalar_uniforms_) {
-        builder.uniform(name.c_str()) = value;
-      }
-      for (const auto& [name, value] : float2_uniforms_) {
-        builder.uniform(name.c_str()) = value;
-      }
-      for (const auto& [name, value] : float4_uniforms_) {
-        builder.uniform(name.c_str()) = value;
-      }
-      for (const auto& [name, value] : int_uniforms_) {
-        builder.uniform(name.c_str()) = value;
-      }
-      return builder.makeShader();
-    }
     case Type::kShaderCount:
       NOTREACHED();
   }
@@ -648,8 +571,6 @@ bool PaintShader::IsOpaque() const {
       return false;
     case Type::kPaintRecord:
       return false;
-    case Type::kSkSLCommand:
-      return false;
     case Type::kShaderCount:
       NOTREACHED();
   }
@@ -678,8 +599,6 @@ bool PaintShader::IsValid() const {
       return true;
     case Type::kPaintRecord:
       return !!record_;
-    case Type::kSkSLCommand:
-      return !!cached_sk_runtime_effect_;
     case Type::kShaderCount:
       return false;
   }
@@ -746,8 +665,6 @@ bool PaintShader::EqualsForTesting(const PaintShader& other) const {
       // tile_ and record_ intentionally omitted since they are modified on the
       // serialized shader based on the ctm.
       break;
-    case Type::kSkSLCommand:
-      return sksl_command_ == other.sksl_command_;
     case Type::kShaderCount:
       break;
   }

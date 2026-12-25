@@ -378,7 +378,7 @@ class RASTER_EXPORT RasterImplementation : public RasterInterface,
   ClientTransferCache transfer_cache_;
   std::string last_active_url_;
 
-  cc::ClientPaintCache::PurgedData temp_paint_cache_purged_data_;
+  cc::PaintCacheIds temp_paint_cache_purged_ids_;
   std::unique_ptr<cc::ClientPaintCache> paint_cache_;
 
   cc::SkottieSerializationHistory skottie_serialization_history_;

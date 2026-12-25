@@ -66,37 +66,7 @@ void WriteHeader(void* memory, uint8_t type, size_t serialized_size) {
   static_cast<uint32_t*>(memory)[0] = type | serialized_size << 8;
 }
 
-template <typename ValueType>
-size_t CountNonEmptyUniforms(
-    const std::vector<PaintShader::Uniform<ValueType>>& uniforms) {
-  return std::count_if(uniforms.begin(), uniforms.end(),
-                       [](const PaintShader::Uniform<ValueType>& u) {
-                         return !u.name.isEmpty();
-                       });
-}
-
 }  // namespace
-
-// Friend to `PaintOpWriter`. Can't be nested in the anonymous namespace.
-template <typename ValueType>
-size_t SerializeSizeSimpleValueUniforms(
-    const std::vector<PaintShader::Uniform<ValueType>>& uniforms) {
-  const size_t count = uniforms.size();
-  size_t name_sizes = 0u;
-  for (const auto& [name, value] : uniforms) {
-    if (name.isEmpty()) {
-      continue;
-    }
-    name_sizes += PaintOpWriter::SerializedSize(name);
-  }
-  // [ size_t [ [size_t data] data [size_t data] data ] ]
-  //     2u         key0      val0      key1     val1
-  return (PaintOpWriter::SerializedSize<size_t>() +
-          base::CheckedNumeric<size_t>(name_sizes) +
-          base::CheckedNumeric<size_t>(count) *
-              PaintOpWriter::SerializedSizeSimple<ValueType>())
-      .ValueOrDie();
-}
 
 // static
 size_t PaintOpWriter::SerializedSize(const PaintImage& image) {
@@ -152,35 +122,6 @@ size_t PaintOpWriter::SerializedSize(const PaintRecord& record) {
 size_t PaintOpWriter::SerializedSize(const SkHighContrastConfig& config) {
   return SerializedSize(config.fGrayscale) +
          SerializedSize(config.fInvertStyle) + SerializedSize(config.fContrast);
-}
-
-// static:
-size_t PaintOpWriter::SerializedSize(const SkString& sk_string) {
-  return SerializedSizeOfBytes(sk_string.size());
-}
-
-// static:
-size_t PaintOpWriter::SerializedSize(
-    const std::vector<PaintShader::FloatUniform>& uniforms) {
-  return SerializeSizeSimpleValueUniforms<SkScalar>(uniforms);
-}
-
-// static:
-size_t PaintOpWriter::SerializedSize(
-    const std::vector<PaintShader::Float2Uniform>& uniforms) {
-  return SerializeSizeSimpleValueUniforms<SkV2>(uniforms);
-}
-
-// static:
-size_t PaintOpWriter::SerializedSize(
-    const std::vector<PaintShader::Float4Uniform>& uniforms) {
-  return SerializeSizeSimpleValueUniforms<SkV4>(uniforms);
-}
-
-// static:
-size_t PaintOpWriter::SerializedSize(
-    const std::vector<PaintShader::IntUniform>& uniforms) {
-  return SerializeSizeSimpleValueUniforms<int>(uniforms);
 }
 
 // static
@@ -285,9 +226,9 @@ void PaintOpWriter::Write(const SkPath& path, UsePaintCache use_paint_cache) {
   Write(id);
 
   DCHECK(use_paint_cache == UsePaintCache::kEnabled ||
-         !options_.paint_cache->Get(PaintCacheDataType::kPath, id));
+         !options_.paint_cache->Get(id));
   if (use_paint_cache == UsePaintCache::kEnabled &&
-      options_.paint_cache->Get(PaintCacheDataType::kPath, id)) {
+      options_.paint_cache->Get(id)) {
     Write(static_cast<uint32_t>(PaintCacheEntryState::kCached));
     return;
   }
@@ -316,7 +257,7 @@ void PaintOpWriter::Write(const SkPath& path, UsePaintCache use_paint_cache) {
   size_t bytes_written = path.writeToMemory(memory_);
   DCHECK_EQ(bytes_written, bytes_required);
   if (use_paint_cache == UsePaintCache::kEnabled) {
-    options_.paint_cache->Put(PaintCacheDataType::kPath, id, bytes_written);
+    options_.paint_cache->Put(id, bytes_written);
   }
   WriteSizeAt(bytes_to_skip, bytes_written);
   DidWrite(bytes_written);
@@ -545,65 +486,6 @@ void PaintOpWriter::Write(const gfx::HDRMetadata& hdr_metadata) {
   WriteData(base::as_byte_span(bytes));
 }
 
-void PaintOpWriter::Write(const SkString& sk_string) {
-  size_t num_bytes = sk_string.size();
-  WriteSize(num_bytes);
-  WriteData(UNSAFE_TODO(base::span<const uint8_t>(
-      reinterpret_cast<const uint8_t*>(sk_string.data()), num_bytes)));
-}
-
-void PaintOpWriter::Write(
-    const std::vector<PaintShader::FloatUniform>& uniforms) {
-  const size_t count = CountNonEmptyUniforms(uniforms);
-  WriteSize(count);
-  for (const auto& [name, value] : uniforms) {
-    if (name.isEmpty()) {
-      continue;
-    }
-    Write(name);
-    WriteSimple(value);
-  }
-}
-
-void PaintOpWriter::Write(
-    const std::vector<PaintShader::Float2Uniform>& uniforms) {
-  const size_t count = CountNonEmptyUniforms(uniforms);
-  WriteSize(count);
-  for (const auto& [name, value] : uniforms) {
-    if (name.isEmpty()) {
-      continue;
-    }
-    Write(name);
-    WriteSimpleMultiple(value.x, value.y);
-  }
-}
-
-void PaintOpWriter::Write(
-    const std::vector<PaintShader::Float4Uniform>& uniforms) {
-  const size_t count = CountNonEmptyUniforms(uniforms);
-  WriteSize(count);
-  for (const auto& [name, value] : uniforms) {
-    if (name.isEmpty()) {
-      continue;
-    }
-    Write(name);
-    WriteSimpleMultiple(value.x, value.y, value.z, value.w);
-  }
-}
-
-void PaintOpWriter::Write(
-    const std::vector<PaintShader::IntUniform>& uniforms) {
-  const size_t count = CountNonEmptyUniforms(uniforms);
-  WriteSize(count);
-  for (const auto& [name, value] : uniforms) {
-    if (name.isEmpty()) {
-      continue;
-    }
-    Write(name);
-    WriteSimple(value);
-  }
-}
-
 void PaintOpWriter::Write(const SkGainmapInfo& gainmap_info) {
   Write(gainmap_info.fGainmapRatioMin);
   Write(gainmap_info.fGainmapRatioMax);
@@ -780,36 +662,6 @@ void PaintOpWriter::Write(const PaintShader* shader,
   Write(shader->positions_);
   // Explicitly don't write the cached_shader_ because that can be regenerated
   // using other fields.
-
-  uint32_t effect_id = shader->sk_runtime_effect_id_;
-  WriteSimple(effect_id);
-  auto* cache = options_.paint_cache;
-  CHECK(cache);
-  auto entry_state = PaintCacheEntryState::kEmpty;
-  if (effect_id != 0u) {
-    auto cache_id = static_cast<PaintCacheId>(effect_id);
-    if (cache->Get(PaintCacheDataType::kSkRuntimeEffect, cache_id)) {
-      // Cached.
-      entry_state = PaintCacheEntryState::kCached;
-    } else {
-      // Tell the service to cache.
-      // Use the size of the string as an estimation to the SkRuntimeEffect.
-      // This is intentional as only browser UI is submitting the shader
-      // commands, and there is no cache budget contention on the browser
-      // UI side.
-      size_t effect_size = SerializedSize(shader->sksl_command_);
-      cache->Put(PaintCacheDataType::kSkRuntimeEffect, cache_id, effect_size);
-      entry_state = PaintCacheEntryState::kInlined;
-    }
-  }
-  Write(static_cast<uint32_t>(entry_state));
-  if (entry_state == PaintCacheEntryState::kInlined) {
-    Write(shader->sksl_command_);
-  }
-  Write(shader->scalar_uniforms_);
-  Write(shader->float2_uniforms_);
-  Write(shader->float4_uniforms_);
-  Write(shader->int_uniforms_);
 }
 
 void PaintOpWriter::Write(SkYUVColorSpace yuv_color_space) {

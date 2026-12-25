@@ -93,7 +93,6 @@ namespace {
 
 const uint32_t kMaxTransferCacheEntrySizeForTransferBuffer = 1024;
 const size_t kMaxImmediateDeletedPaintCachePaths = 1024;
-constexpr size_t kMaxImmediateDeletedPaintCacheEffects = 10u;
 
 #define DEFINE_PAINT_CACHE_DELETION(                                     \
     IMMEDIATE_SIZE_CONSTANT, IMMEDIATE_FUNCTION, NON_IMMEDIATE_FUNCTION) \
@@ -1846,30 +1845,15 @@ void RasterImplementation::FlushPaintCachePurgedEntries() {
     return;
   }
 
-  paint_cache_->Purge(&temp_paint_cache_purged_data_);
-  for (uint32_t i = static_cast<uint32_t>(cc::PaintCacheDataType::kPath);
-       i < cc::PaintCacheDataTypeCount; ++i) {
-    auto& ids = UNSAFE_TODO(temp_paint_cache_purged_data_[i]);
-    if (ids.empty()) {
-      continue;
-    }
-
-    switch (static_cast<cc::PaintCacheDataType>(i)) {
-      case cc::PaintCacheDataType::kPath:
-        UNSAFE_TODO(
-            DEFINE_PAINT_CACHE_DELETION(kMaxImmediateDeletedPaintCachePaths,
-                                        DeletePaintCachePathsINTERNALImmediate,
-                                        DeletePaintCachePathsINTERNAL));
-        break;
-      case cc::PaintCacheDataType::kSkRuntimeEffect:
-        UNSAFE_TODO(DEFINE_PAINT_CACHE_DELETION(
-            kMaxImmediateDeletedPaintCacheEffects,
-            DeletePaintCacheEffectsINTERNALImmediate,
-            DeletePaintCacheEffectsINTERNAL));
-        break;
-    }
-    ids.clear();
+  cc::PaintCacheIds& ids = temp_paint_cache_purged_ids_;
+  paint_cache_->Purge(&ids);
+  if (ids.empty()) {
+    return;
   }
+  UNSAFE_TODO(DEFINE_PAINT_CACHE_DELETION(
+      kMaxImmediateDeletedPaintCachePaths,
+      DeletePaintCachePathsINTERNALImmediate, DeletePaintCachePathsINTERNAL));
+  ids.clear();
 }
 
 void RasterImplementation::ClearPaintCache() {

@@ -69,40 +69,6 @@ bool IsValidPaintShaderScalingBehavior(PaintShader::ScalingBehavior behavior) {
 
 }  // namespace
 
-// Being a friend to `PaintOpReader`, this cannot be in the anonymous namespace.
-template <typename ValueType>
-void ReadSimpleValueUniformsHelper(
-    PaintOpReader& reader,
-    std::vector<PaintShader::Uniform<ValueType>>* output_uniforms) {
-  CHECK(output_uniforms);
-  size_t count = 0u;
-  reader.ReadSize(&count);
-  if (!reader.valid() || count == 0u) {
-    return;
-  }
-  if (count > PaintShader::kMaxNumUniformsPerType ||
-      count > output_uniforms->max_size()) {
-    reader.valid_ = false;
-    return;
-  }
-  output_uniforms->reserve(count);
-  for (size_t i = 0; i < count; ++i) {
-    SkString name;
-    reader.Read(&name);
-    if (!reader.valid()) {
-      return;
-    }
-    CHECK(!name.isEmpty());
-    ValueType value;
-    reader.ReadSimple(&value);
-    if (!reader.valid()) {
-      return;
-    }
-    output_uniforms->push_back(
-        {.name = std::move(name), .value = std::move(value)});
-  }
-}
-
 PaintOpReader::PaintOpReader(const volatile void* memory,
                              size_t size,
                              const PaintOp::DeserializeOptions& options,
@@ -684,11 +650,6 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
     SetInvalid(DeserializationError::kPaintRecordForbidden);
     return;
   }
-  if (!options_.is_privileged &&
-      shader_type == PaintShader::Type::kSkSLCommand) {
-    valid_ = false;
-    return;
-  }
 
   *shader = sk_sp<PaintShader>(new PaintShader(shader_type));
   PaintShader& ref = **shader;
@@ -775,71 +736,6 @@ void PaintOpReader::Read(sk_sp<PaintShader>* shader) {
     return;
   }
   ReadVectorContent(positions_size, ref.positions_);
-
-  ReadSimple(&ref.sk_runtime_effect_id_);
-  if (!valid_) {
-    return;
-  }
-
-  uint32_t entry_state_int = 0u;
-  ReadSimple(&entry_state_int);
-  if (entry_state_int > static_cast<uint32_t>(PaintCacheEntryState::kLast)) {
-    valid_ = false;
-    return;
-  }
-
-  auto* cache = options_.paint_cache;
-  CHECK(cache);
-  switch (static_cast<PaintCacheEntryState>(entry_state_int)) {
-    case PaintCacheEntryState::kCached: {
-      sk_sp<SkRuntimeEffect> cached_effect_shader = nullptr;
-      if (!cache->GetEffect(ref.sk_runtime_effect_id_, &cached_effect_shader)) {
-        valid_ = false;
-        return;
-      }
-      TRACE_EVENT0("cc", "PaintCache_SkRE_CacheHit");
-      ref.cached_sk_runtime_effect_ = std::move(cached_effect_shader);
-      break;
-    }
-    case PaintCacheEntryState::kInlined: {
-      Read(&ref.sksl_command_);
-      if (!valid_) {
-        return;
-      }
-      sk_sp<SkRuntimeEffect> effect =
-          SkRuntimeEffect::MakeForShader(ref.sksl_command_).effect;
-      if (!effect) {
-        valid_ = false;
-        return;
-      }
-      TRACE_EVENT0("cc", "PaintCache_SkRE_CacheMiss");
-      ref.cached_sk_runtime_effect_ = std::move(effect);
-      cache->PutEffect(ref.sk_runtime_effect_id_,
-                       ref.cached_sk_runtime_effect_);
-      break;
-    }
-    case PaintCacheEntryState::kEmpty: {
-      if (ref.shader_type() != PaintShader::Type::kSkSLCommand &&
-          ref.sk_runtime_effect_id_ == 0u) {
-        // Deserializing a non-SkRuntimeEffect shader.
-      } else {
-        // A compromised client could send garbage data. Invalidate it.
-        valid_ = false;
-        return;
-      }
-      break;
-    }
-    case PaintCacheEntryState::kInlinedDoNotCache: {
-      // Client never serializes this enum.
-      valid_ = false;
-      break;
-    }
-  }
-
-  Read(&ref.scalar_uniforms_);
-  Read(&ref.float2_uniforms_);
-  Read(&ref.float4_uniforms_);
-  Read(&ref.int_uniforms_);
 
   // We don't write the cached shader, so don't attempt to read it either.
 
@@ -1010,37 +906,6 @@ void PaintOpReader::Read(scoped_refptr<SkottieWrapper>* skottie) {
     return;
   }
   DidRead(bytes_to_skip);
-}
-
-void PaintOpReader::Read(SkString* sk_string) {
-  size_t size = 0;
-  // We always serialize the empty string's size (0u).
-  ReadSize(&size);
-  if (remaining_bytes_ < size) {
-    valid_ = false;
-  }
-  if (!valid_ || size == 0) {
-    return;
-  }
-  uint8_t* scratch = CopyScratchSpace(size);
-  *sk_string = SkString(reinterpret_cast<char*>(scratch), size);
-  DidRead(size);
-}
-
-void PaintOpReader::Read(std::vector<PaintShader::FloatUniform>* uniforms) {
-  ReadSimpleValueUniformsHelper<SkScalar>(*this, uniforms);
-}
-
-void PaintOpReader::Read(std::vector<PaintShader::Float2Uniform>* uniforms) {
-  ReadSimpleValueUniformsHelper<SkV2>(*this, uniforms);
-}
-
-void PaintOpReader::Read(std::vector<PaintShader::Float4Uniform>* uniforms) {
-  ReadSimpleValueUniformsHelper<SkV4>(*this, uniforms);
-}
-
-void PaintOpReader::Read(std::vector<PaintShader::IntUniform>* uniforms) {
-  ReadSimpleValueUniformsHelper<int>(*this, uniforms);
 }
 
 void PaintOpReader::AlignMemory(size_t alignment) {

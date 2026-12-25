@@ -6,43 +6,25 @@
 
 #include "base/check_op.h"
 #include "base/compiler_specific.h"
-#include "base/containers/flat_set.h"
-#include "base/notreached.h"
-#include "base/synchronization/lock.h"
 
 namespace cc {
-namespace {
-
-template <typename T>
-void EraseFromMap(T* map, size_t n, const volatile PaintCacheId* ids) {
-  for (size_t i = 0; i < n; ++i) {
-    auto id = UNSAFE_TODO(ids[i]);
-    map->erase(id);
-  }
-}
-
-}  // namespace
-
 constexpr size_t ClientPaintCache::kNoCachingBudget;
 
 ClientPaintCache::ClientPaintCache(size_t max_budget_bytes)
     : cache_map_(CacheMap::NO_AUTO_EVICT), max_budget_(max_budget_bytes) {}
 ClientPaintCache::~ClientPaintCache() = default;
 
-bool ClientPaintCache::Get(PaintCacheDataType type, PaintCacheId id) {
-  return cache_map_.Get(std::make_pair(type, id)) != cache_map_.end();
+bool ClientPaintCache::Get(PaintCacheId id) {
+  return cache_map_.Get(id) != cache_map_.end();
 }
 
-void ClientPaintCache::Put(PaintCacheDataType type,
-                           PaintCacheId id,
-                           size_t size) {
+void ClientPaintCache::Put(PaintCacheId id, size_t size) {
   if (max_budget_ == kNoCachingBudget)
     return;
-  auto key = std::make_pair(type, id);
-  DCHECK(cache_map_.Peek(key) == cache_map_.end());
+  DCHECK(cache_map_.Peek(id) == cache_map_.end());
 
-  pending_entries_.push_back(key);
-  cache_map_.Put(key, size);
+  pending_entries_.push_back(id);
+  cache_map_.Put(id, size);
   bytes_used_ += size;
 }
 
@@ -66,16 +48,13 @@ void ClientPaintCache::AbortPendingEntries() {
   pending_entries_.clear();
 }
 
-void ClientPaintCache::Purge(PurgedData* purged_data) {
+void ClientPaintCache::Purge(PaintCacheIds* purged_ids) {
   DCHECK(pending_entries_.empty());
 
   while (bytes_used_ > max_budget_) {
     auto it = cache_map_.rbegin();
-    PaintCacheDataType type = it->first.first;
-    PaintCacheId id = it->first.second;
-
+    purged_ids->push_back(it->first);
     EraseFromMap(it);
-    UNSAFE_TODO((*purged_data)[static_cast<uint32_t>(type)]).push_back(id);
   }
 }
 
@@ -95,11 +74,6 @@ void ServicePaintCache::PutPath(PaintCacheId id, SkPath path) {
   cached_paths_.emplace(id, std::move(path));
 }
 
-void ServicePaintCache::PutEffect(PaintCacheId id,
-                                  sk_sp<SkRuntimeEffect> effect) {
-  cached_effects_.emplace(id, std::move(effect));
-}
-
 bool ServicePaintCache::GetPath(PaintCacheId id, SkPath* path) const {
   auto it = cached_paths_.find(id);
   if (it == cached_paths_.end())
@@ -108,38 +82,19 @@ bool ServicePaintCache::GetPath(PaintCacheId id, SkPath* path) const {
   return true;
 }
 
-bool ServicePaintCache::GetEffect(PaintCacheId id,
-                                  sk_sp<SkRuntimeEffect>* effect) const {
-  auto it = cached_effects_.find(id);
-  if (it == cached_effects_.end()) {
-    return false;
+void ServicePaintCache::Purge(size_t n, const volatile PaintCacheId* ids) {
+  for (size_t i = 0; i < n; ++i) {
+    auto id = UNSAFE_TODO(ids[i]);
+    cached_paths_.erase(id);
   }
-  *effect = it->second;
-  return true;
-}
-
-void ServicePaintCache::Purge(PaintCacheDataType type,
-                              size_t n,
-                              const volatile PaintCacheId* ids) {
-  switch (type) {
-    case PaintCacheDataType::kPath:
-      EraseFromMap(&cached_paths_, n, ids);
-      return;
-    case PaintCacheDataType::kSkRuntimeEffect:
-      EraseFromMap(&cached_effects_, n, ids);
-      return;
-  }
-
-  NOTREACHED();
 }
 
 void ServicePaintCache::PurgeAll() {
   cached_paths_.clear();
-  cached_effects_.clear();
 }
 
 bool ServicePaintCache::IsEmpty() const {
-  return cached_paths_.empty() && cached_effects_.empty();
+  return cached_paths_.empty();
 }
 
 }  // namespace cc
