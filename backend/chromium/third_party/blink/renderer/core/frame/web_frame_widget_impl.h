@@ -39,7 +39,6 @@
 #include "base/types/pass_key.h"
 #include "base/unguessable_token.h"
 #include "build/build_config.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
 #include "cc/input/event_listener_properties.h"
 #include "cc/input/overscroll_behavior.h"
 #include "cc/trees/layer_tree_host.h"
@@ -200,9 +199,8 @@ class CORE_EXPORT WebFrameWidgetImpl
       const WebCoalescedInputEvent&,
       WidgetBaseInputHandler::HandledEventCallback);
 
-  // Overrides `browser_controls_params.top_controls_height` of the properties
-  // passed to `UpdateVisualProperties()`. Passing `std::nullopt` disables the
-  // override.
+  // Sets the height of the top controls. They have none unless DevTools
+  // emulates one.
   void SetBrowserControlsTopHeightOverride(std::optional<float> height);
 
   // FrameWidget overrides.
@@ -217,12 +215,6 @@ class CORE_EXPORT WebFrameWidgetImpl
                      bool speculative) override;
   int GetLayerTreeId() final;
   const cc::LayerTreeSettings* GetLayerTreeSettings() final;
-  void UpdateBrowserControlsState(
-      cc::BrowserControlsState constraints,
-      cc::BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const cc::BrowserControlsOffsetTagModifications>
-          offset_tag_modifications) final;
   void SetEventListenerProperties(cc::EventListenerClass,
                                   cc::EventListenerProperties) final;
   cc::EventListenerProperties EventListenerProperties(
@@ -521,23 +513,13 @@ class CORE_EXPORT WebFrameWidgetImpl
   // itself, and the layer tree from becoming visible.
   std::unique_ptr<cc::ScopedDeferMainFrameUpdate> DeferMainFrameUpdate();
 
-  // Sets the amount that the top and bottom browser controls are showing, from
+  // Sets the amount that the top browser controls are showing, from
   // 0 (hidden) to 1 (fully shown).
-  void SetBrowserControlsShownRatio(float top_ratio, float bottom_ratio);
+  void SetTopControlsShownRatio(float ratio);
 
-  // Set browser controls params. These params consist of top and bottom
-  // heights, min-heights, browser_controls_shrink_blink_size, and
-  // animate_browser_controls_height_changes. If
-  // animate_browser_controls_height_changes is set to true, changes to the
-  // browser controls height will be animated. If
-  // browser_controls_shrink_blink_size is set to true, then Blink shrunk the
-  // viewport clip layers by the top and bottom browser controls height. Top
-  // controls will translate the web page down and do not immediately scroll
-  // when hiding. The bottom controls scroll immediately and never translate the
-  // content (only clip it).
-  void SetBrowserControlsParams(cc::BrowserControlsParams params);
-
-  void SetMaxSafeAreaInsets(const gfx::InsetsF& max_safe_area_insets);
+  // Sets the height of the top controls. They translate the web page down and
+  // do not immediately scroll when hiding.
+  void SetTopControlsHeight(float height);
 
   // This function provides zooming for find in page results when browsing with
   // page autosize.

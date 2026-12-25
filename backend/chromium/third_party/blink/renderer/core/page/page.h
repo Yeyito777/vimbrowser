@@ -325,17 +325,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
   }
   int SubframeCount() const;
 
-  // Update the CSS safe-area-inset* environment variables in the main frame's
-  // document based on the stored |max_safe_area_insets| in the Page and the
-  // given |browser_controls|'s visible height.
-  //
-  // The new safe-area-inset* will not be applied to the CSS
-  // environment if a fullscreen element exists, unless |force_update|
-  // is true.
-  void UpdateSafeAreaInsetWithBrowserControls(
-      const BrowserControls& browser_controls,
-      bool force_update = false);
-
   // Set the max safe-area-inset* from the browser and update the CSS
   // environment variables for the main frame. If the setter is not a main
   // frame, applies the same safe-area-inset* to the given |setter|'s document
@@ -523,11 +512,6 @@ class CORE_EXPORT Page final : public GarbageCollected<Page>,
 #endif
 
   int subframe_count_;
-
-  // |max_safe_area_insets_| is coming from the display cutout client.
-  // |scaled_max_safe_area_insets_| has been scaled to the size of physical
-  // pixles.
-  gfx::InsetsF scaled_max_safe_area_insets_;
 
   // The light, dark and forced_colors mode ColorProviders corresponding to the
   // top-level web container this Page is associated with, and the colors they

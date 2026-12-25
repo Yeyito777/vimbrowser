@@ -11,10 +11,7 @@
 #include "base/memory/raw_ptr.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
-#include "base/types/optional_ref.h"
 #include "cc/cc_export.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/trees/layer_tree_host.h"
 #include "cc/trees/paint_holding_reason.h"
 #include "cc/trees/proxy.h"
@@ -108,12 +105,6 @@ class CC_EXPORT ProxyMain : public Proxy {
   void SetPaintWorkletLayerPainter(
       std::unique_ptr<PaintWorkletLayerPainter> painter) override;
   void ReleaseLayerTreeFrameSink() override;
-  void UpdateBrowserControlsState(
-      BrowserControlsState constraints,
-      BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const BrowserControlsOffsetTagModifications>
-          offset_tag_modifications) override;
   void RequestBeginMainFrameNotExpected(bool new_state) override;
   void SetSourceURL(const GURL& url) override;
   void SetRenderFrameObserver(

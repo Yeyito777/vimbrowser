@@ -109,31 +109,6 @@ class CONTENT_EXPORT RenderViewHostDelegateView {
   // retrieved by doing a Shift-Tab.
   virtual void TakeFocus(bool reverse) {}
 
-  // Returns the height of the top controls in physical pixels (not DIPs).
-  virtual int GetTopControlsHeight() const;
-
-  // Returns the minimum visible height the top controls can have in physical
-  // pixels (not DIPs).
-  virtual int GetTopControlsMinHeight() const;
-
-  // Returns the height of the bottom controls in physical pixels (not DIPs).
-  virtual int GetBottomControlsHeight() const;
-
-  // Returns the minimum visible height the bottom controls can have in physical
-  // pixels (not DIPs).
-  virtual int GetBottomControlsMinHeight() const;
-
-  // Returns true if the changes in browser controls height (including min
-  // height) should be animated.
-  virtual bool ShouldAnimateBrowserControlsHeightChanges() const;
-
-  // Returns true if the browser controls resize the renderer's view size.
-  virtual bool DoBrowserControlsShrinkRendererSize() const;
-
-  // Returns true if the top controls should only expand at the top of the page,
-  // so they'll only be visible if the page is scrolled to the top.
-  virtual bool OnlyExpandTopControlsAtPageTop() const;
-
   // Do post-event tasks for gesture events.
   virtual void GestureEventAck(const blink::WebGestureEvent& event,
                                blink::mojom::InputEventResultState ack_result);

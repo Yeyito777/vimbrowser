@@ -248,35 +248,6 @@ bool WebContentsDelegate::ShouldAllowRunningInsecureContent(
   return allowed_per_prefs;
 }
 
-int WebContentsDelegate::GetTopControlsHeight() {
-  return 0;
-}
-
-int WebContentsDelegate::GetTopControlsMinHeight() {
-  return 0;
-}
-
-int WebContentsDelegate::GetBottomControlsHeight() {
-  return 0;
-}
-
-int WebContentsDelegate::GetBottomControlsMinHeight() {
-  return 0;
-}
-
-bool WebContentsDelegate::ShouldAnimateBrowserControlsHeightChanges() {
-  return false;
-}
-
-bool WebContentsDelegate::DoBrowserControlsShrinkRendererSize(
-    WebContents* web_contents) {
-  return false;
-}
-
-bool WebContentsDelegate::OnlyExpandTopControlsAtPageTop() {
-  return false;
-}
-
 PictureInPictureResult WebContentsDelegate::EnterPictureInPicture(
     WebContents* web_contents) {
   return PictureInPictureResult::kNotSupported;

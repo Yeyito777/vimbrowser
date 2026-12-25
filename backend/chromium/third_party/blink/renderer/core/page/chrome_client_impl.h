@@ -235,12 +235,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
     return use_external_popup_menus_;
   }
 
-  void SetBrowserControlsState(float top_height,
-                               float bottom_height,
-                               bool shrinks_layout) override;
-  void SetBrowserControlsShownRatio(float top_ratio,
-                                    float bottom_ratio) override;
-
   bool ShouldOpenUIElementDuringPageDismissal(
       LocalFrame&,
       UIElementType,
@@ -252,9 +246,6 @@ class CORE_EXPORT ChromeClientImpl final : public ChromeClient {
   gfx::Transform GetDeviceEmulationTransform() const override;
 
   void DidUpdateBrowserControls() const override;
-
-  void DidUpdateMaxSafeAreaInsets(
-      const gfx::InsetsF& max_safe_area_insets) const override;
 
   gfx::Vector2dF ElasticOverscroll() const override;
 

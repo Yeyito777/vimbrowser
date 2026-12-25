@@ -9,10 +9,7 @@
 
 #include "base/containers/flat_set.h"
 #include "base/time/time.h"
-#include "base/types/optional_ref.h"
 #include "cc/input/actively_scrolling_type.h"
-#include "cc/input/browser_controls_offset_tag_modifications.h"
-#include "cc/input/browser_controls_state.h"
 #include "cc/metrics/frame_sequence_tracker_collection.h"
 #include "cc/paint/element_id.h"
 #include "cc/trees/latency_info_swap_promise_monitor.h"
@@ -177,12 +174,6 @@ class CompositorDelegateForInput {
   virtual float PageScaleFactor() const = 0;
   virtual gfx::Size VisualDeviceViewportSize() const = 0;
   virtual const LayerTreeSettings& GetSettings() const = 0;
-  virtual void UpdateBrowserControlsState(
-      BrowserControlsState constraints,
-      BrowserControlsState current,
-      bool animate,
-      base::optional_ref<const BrowserControlsOffsetTagModifications>
-          offset_tag_modifications) = 0;
   virtual bool HasScrollLinkedAnimation(ElementId for_scroller) const = 0;
 
   // TODO(crbug.com/404586886): Temporary escape hatch for code that hasn't yet

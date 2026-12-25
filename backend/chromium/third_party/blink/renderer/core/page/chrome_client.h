@@ -458,12 +458,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   virtual void SetUseExternalPopupMenus(bool) {}
   virtual bool UseExternalPopupMenus() const { return false; }
 
-  virtual void SetBrowserControlsState(float top_height,
-                                       float bottom_height,
-                                       bool shrinks_layout) {}
-  virtual void SetBrowserControlsShownRatio(float top_ratio,
-                                            float bottom_ratio) {}
-
   enum class UIElementType {
     kAlertDialog = 0,
     kConfirmDialog = 1,
@@ -493,9 +487,6 @@ class CORE_EXPORT ChromeClient : public GarbageCollected<ChromeClient> {
   }
 
   virtual void DidUpdateBrowserControls() const {}
-
-  virtual void DidUpdateMaxSafeAreaInsets(
-      const gfx::InsetsF& max_safe_area_insets) const {}
 
   virtual void RegisterPopupOpeningObserver(PopupOpeningObserver*) = 0;
   virtual void UnregisterPopupOpeningObserver(PopupOpeningObserver*) = 0;

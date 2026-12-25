@@ -4,7 +4,6 @@
 
 #include "third_party/blink/public/common/widget/visual_properties_mojom_traits.h"
 
-#include "cc/mojom/browser_controls_params.mojom.h"
 #include "services/viz/public/mojom/compositing/local_surface_id.mojom.h"
 #include "ui/base/mojom/ui_base_types.mojom.h"
 #include "ui/display/mojom/screen_infos.mojom.h"
@@ -23,7 +22,6 @@ bool StructTraits<
           &out->visible_viewport_size_device_px) ||
       !data.ReadCompositorViewportPixelRect(
           &out->compositor_viewport_pixel_rect) ||
-      !data.ReadBrowserControlsParams(&out->browser_controls_params) ||
       !data.ReadLocalSurfaceId(&out->local_surface_id) ||
       !data.ReadRootWidgetViewportSegments(
           &out->root_widget_viewport_segments) ||

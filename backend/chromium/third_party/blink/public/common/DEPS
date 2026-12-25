@@ -9,7 +9,6 @@ include_rules = [
     "+base",
     "+build",
     "+cc/paint/element_id.h",
-    "+cc/trees/browser_controls_params.h",
     "+components/viz/common/surfaces/local_surface_id.h",
     "+components/viz/common/view_transition_element_resource_id.h",
     "+gpu/command_buffer/client/client_shared_image.h",
