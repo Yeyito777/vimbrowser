@@ -397,8 +397,6 @@ cc_component("cc") {
     "trees/transform_node.h",
     "trees/tree_synchronizer.cc",
     "trees/tree_synchronizer.h",
-    "trees/viewport_layers.cc",
-    "trees/viewport_layers.h",
     "trees/viewport_property_ids.h",
     "view_transition/view_transition_request.cc",
     "view_transition/view_transition_request.h",

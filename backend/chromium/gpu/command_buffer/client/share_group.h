@@ -102,7 +102,7 @@ class IdHandlerInterface {
 class GLES2_IMPL_EXPORT ShareGroup
     : public gpu::RefCountedThreadSafe<ShareGroup> {
  public:
-  explicit ShareGroup(uint64_t tracing_guid);
+  ShareGroup();
 
   ShareGroup(const ShareGroup&) = delete;
   ShareGroup& operator=(const ShareGroup&) = delete;
@@ -139,8 +139,6 @@ class GLES2_IMPL_EXPORT ShareGroup
              static_cast<int>(SharedIdNamespaces::kNumSharedIdNamespaces)>
       id_handlers_;
   std::unique_ptr<ProgramInfoManager> program_info_manager_;
-
-  uint64_t tracing_guid_;
 
   mutable base::Lock lost_lock_;
   bool lost_ GUARDED_BY(lost_lock_) = false;

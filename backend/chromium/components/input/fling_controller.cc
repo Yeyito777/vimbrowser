@@ -400,8 +400,6 @@ bool FlingController::UpdateCurrentFlingState(
     // scroll, the animation should begin at the time of the last update.
     current_fling_parameters_.start_time = last_seen_scroll_update_;
   }
-  current_fling_parameters_.fling_start_event_time =
-      fling_start_event.TimeStamp();
 
   if (velocity.IsZero()) {
     fling_booster_.Reset();

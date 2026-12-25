@@ -691,7 +691,6 @@ void GpuImageDecodeCache::ImageData::RecordSpeculativeDecodeMatch(
 void GpuImageDecodeCache::ImageData::
     RecordSpeculativeDecodeRasterTaskTakeover() {
   if (speculative_decode_usage_stats_.has_value()) {
-    speculative_decode_usage_stats_->raster_task_takeover = true;
     TRACE_EVENT_INSTANT1(TRACE_DISABLED_BY_DEFAULT("loading"),
                          "SpeculativeImageDecodeRasterTaskTakeover",
                          TRACE_EVENT_SCOPE_THREAD, "image_id", paint_image_id);
@@ -769,8 +768,6 @@ GpuImageDecodeCache::ImageData::ImageData(
   last_use = base::TimeTicks::Now();
   if (speculative_decode) {
     speculative_decode_usage_stats_.emplace();
-    speculative_decode_usage_stats_->speculative_decode_mip_level =
-        upload_scale_mip_level;
     TRACE_EVENT_INSTANT2(TRACE_DISABLED_BY_DEFAULT("loading"),
                          "SpeculativeImageDecodeTaskCreated",
                          TRACE_EVENT_SCOPE_THREAD, "image_id", paint_image_id,

@@ -3183,7 +3183,6 @@ void RenderWidgetHostImpl::GotResponseToForceRedraw(int snapshot_id) {
 
 void RenderWidgetHostImpl::DetachDelegate() {
   delegate_ = nullptr;
-  GetRenderInputRouter()->GetLatencyTracker()->reset_delegate();
 }
 
 void RenderWidgetHostImpl::WindowSnapshotReachedScreen(int snapshot_id) {

@@ -35,8 +35,7 @@ class GLES2_IMPL_EXPORT BufferTracker {
           shm_offset_(shm_offset),
           address_(address),
           mapped_(false),
-          last_usage_token_(0),
-          last_async_upload_token_(0) {}
+          last_usage_token_(0) {}
 
     GLenum id() const {
       return id_;
@@ -77,7 +76,6 @@ class GLES2_IMPL_EXPORT BufferTracker {
     raw_ptr<void> address_;
     bool mapped_;
     int32_t last_usage_token_;
-    GLuint last_async_upload_token_;
   };
 
   BufferTracker(MappedMemoryManager* manager);

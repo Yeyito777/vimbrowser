@@ -239,7 +239,7 @@ class NonReusedIdHandler : public IdHandlerInterface {
   GLuint last_id_ GUARDED_BY(lock_);
 };
 
-ShareGroup::ShareGroup(uint64_t tracing_guid) : tracing_guid_(tracing_guid) {
+ShareGroup::ShareGroup() {
   for (int i = 0;
        i < static_cast<int>(SharedIdNamespaces::kNumSharedIdNamespaces); ++i) {
     if (i == static_cast<int>(SharedIdNamespaces::kProgramsAndShaders)) {

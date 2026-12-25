@@ -379,9 +379,7 @@ class CC_EXPORT GpuImageDecodeCache
     UploadedImageData upload;
 
     struct SpeculativeDecodeUsageStats {
-      int speculative_decode_mip_level = -1;
       int min_raster_mip_level = INT_MAX;
-      bool raster_task_takeover = false;
     };
     std::optional<SpeculativeDecodeUsageStats> speculative_decode_usage_stats_;
 

@@ -66,8 +66,7 @@ SingleThreadProxy::SingleThreadProxy(LayerTreeHost* layer_tree_host,
       update_layers_requested_(false),
       commit_requested_(false),
       needs_impl_frame_(false),
-      layer_tree_frame_sink_creation_requested_(false),
-      layer_tree_frame_sink_lost_(true) {
+      layer_tree_frame_sink_creation_requested_(false) {
   TRACE_EVENT0("cc", "SingleThreadProxy::SingleThreadProxy");
   DCHECK(task_runner_provider_);
   DCHECK(task_runner_provider_->IsMainThread());
@@ -134,7 +133,6 @@ void SingleThreadProxy::DidObserveFirstScrollDelay(
 
 void SingleThreadProxy::ReleaseLayerTreeFrameSink() {
   DCHECK(task_runner_provider_->IsMainThread());
-  layer_tree_frame_sink_lost_ = true;
   frame_sink_bound_weak_factory_.InvalidateWeakPtrs();
   DebugScopedSetImplThread impl(task_runner_provider_);
   scheduler_on_impl_thread_->DidLoseLayerTreeFrameSink();
@@ -161,7 +159,6 @@ void SingleThreadProxy::SetLayerTreeFrameSink(
       scheduler_on_impl_thread_->DidCreateAndInitializeLayerTreeFrameSink();
     }
     layer_tree_frame_sink_creation_requested_ = false;
-    layer_tree_frame_sink_lost_ = false;
   } else {
     // DidFailToInitializeLayerTreeFrameSink is treated as a
     // RequestNewLayerTreeFrameSink, and so
@@ -534,7 +531,6 @@ void SingleThreadProxy::DidLoseLayerTreeFrameSinkOnImplThread() {
     single_thread_client_->DidLoseLayerTreeFrameSink();
   }
   scheduler_on_impl_thread_->DidLoseLayerTreeFrameSink();
-  layer_tree_frame_sink_lost_ = true;
 }
 
 void SingleThreadProxy::SetBeginFrameSource(viz::BeginFrameSource* source) {
@@ -912,8 +908,6 @@ DrawResult SingleThreadProxy::ScheduledActionDrawIfPossible() {
   FrameData frame;
   frame.begin_frame_ack =
       scheduler_on_impl_thread_->CurrentBeginFrameAckForActiveTree();
-  frame.origin_begin_main_frame_args =
-      scheduler_on_impl_thread_->last_activate_origin_frame_args();
   return DoComposite(&frame);
 }
 

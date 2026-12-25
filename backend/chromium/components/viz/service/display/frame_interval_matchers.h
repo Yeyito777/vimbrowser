@@ -107,10 +107,6 @@ class VIZ_SERVICE_EXPORT FrameIntervalMatcher {
 
     // Used for time delta equality comparisons.
     base::TimeDelta epsilon = base::Milliseconds(0.5);
-
-    // Passed into `media::VideoCadenceEstimator::HasSimpleCadence` to compute
-    // ideal frame interval.
-    base::TimeDelta max_time_until_next_glitch = kMaxTimeUntilNextGlitch;
   };
 
   struct VIZ_SERVICE_EXPORT Inputs {
