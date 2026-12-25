@@ -503,24 +503,6 @@ StyleRuleBase* CloneGroupRule(T* group_rule, StyleRule* new_parent) {
       *group_rule, CloneRules(group_rule->ChildRules(), new_parent));
 }
 
-// Make sure that the FakeParentRuleForDeclarations, if any,
-// gets our parent as parent. In particular, we'd like any
-// StyleRuleNestedDeclarations in there to get our selector
-// (it copies the parent selector during clone), not the
-// dummy parent selector that's there from parsing and which
-// may have the wrong specificity.
-StyleRule* CloneFakeParentRule(StyleRule* old_inner_rule,
-                               StyleRule* new_parent) {
-  HeapVector<CSSSelector> selectors =
-      CSSSelectorList::Copy(new_parent->FirstSelector());
-  auto* new_rule = StyleRule::Create(
-      selectors, old_inner_rule->Properties().ImmutableCopyIfNeeded());
-  for (StyleRuleBase* child_rule : *old_inner_rule->ChildRules()) {
-    new_rule->AddChildRule(child_rule->Clone(new_rule));
-  }
-  return new_rule;
-}
-
 }  // namespace
 
 StyleRuleBase* StyleRuleBase::Clone(StyleRule* new_parent) {

@@ -284,8 +284,6 @@ void TextFieldInputType::ForwardEvent(Event& event) {
 void TextFieldInputType::HandleBlurEvent() {
   InputTypeView::HandleBlurEvent();
   ClosePopupView();
-  HTMLInputElement& input = GetElement();
-
   if (SpinButtonElement* spin_button = GetSpinButtonElement())
     spin_button->ReleaseCapture();
 }

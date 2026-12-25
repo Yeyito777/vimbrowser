@@ -77,7 +77,6 @@ class CONTENT_EXPORT BtmState {
  private:
   raw_ptr<BtmStorage, AcrossTasksDanglingUntriaged> storage_;
   std::string site_;
-  bool was_loaded_;
   DirtyBit dirty_;
   StateValue state_;
 };
