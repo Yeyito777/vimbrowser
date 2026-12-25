@@ -449,8 +449,6 @@ void WorkerThread::ChildThreadStartedOnWorkerThreadLegacy(WorkerThread* child) {
 
 bool WorkerThread::ChildThreadStartedOnWorkerThread(WorkerThread* child) {
   DCHECK(IsCurrentThread());
-  CHECK(base::FeatureList::IsEnabled(
-      blink::features::kWorkerThreadRespectTermRequest));
   {
     base::AutoLock locker(lock_);
     // This thread is requested to terminate.

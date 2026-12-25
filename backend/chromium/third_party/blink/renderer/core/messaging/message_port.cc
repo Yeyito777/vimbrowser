@@ -30,7 +30,6 @@
 #include <optional>
 
 #include "base/containers/to_vector.h"
-#include "base/feature_list.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/trace_event/trace_event.h"
 #include "mojo/public/cpp/base/big_buffer_mojom_traits.h"
@@ -71,10 +70,8 @@ MessagePort::MessagePort(ExecutionContext& execution_context)
       // Ports in a destroyed context start out in a closed state.
       closed_(execution_context.IsContextDestroyed()),
       accept_message_task_runner_(
-          base::FeatureList::IsEnabled(features::kBFCacheWithSharedWorker)
-              ? execution_context.GetTaskRunner(
-                    TaskType::kBackForwardCachePostedMessage)
-              : execution_context.GetTaskRunner(TaskType::kPostedMessage)),
+          execution_context.GetTaskRunner(
+                    TaskType::kBackForwardCachePostedMessage)),
       dispatch_event_task_runner_(
           execution_context.GetTaskRunner(TaskType::kPostedMessage)),
       post_message_task_container_(
@@ -347,8 +344,7 @@ bool MessagePort::Accept(mojo::Message* mojo_message) {
   }
 
   ExecutionContext* context = GetExecutionContext();
-  if (base::FeatureList::IsEnabled(features::kBFCacheWithSharedWorker) &&
-      context->is_in_back_forward_cache()) {
+  if (context->is_in_back_forward_cache()) {
     if (IsSharedWorkerPort()) {
       // Evict the page on a message to the default SharedWorker port. This
       // handles both incoming messages and those queued right before caching.

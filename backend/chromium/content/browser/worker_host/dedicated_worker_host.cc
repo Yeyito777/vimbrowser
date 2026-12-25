@@ -624,10 +624,7 @@ DedicatedWorkerHost::CreateNetworkFactoryForSubresources(
           "DedicatedWorkerHost::CreateNetworkFactoryForSubresources");
 
   RenderFrameHost* frame = nullptr;
-  if (base::FeatureList::IsEnabled(
-          blink::features::kUseAncestorRenderFrameForWorker)) {
-    frame = ancestor_render_frame_host;
-  }
+  frame = ancestor_render_frame_host;
 
   return url_loader_factory::CreatePendingRemote(
       ContentBrowserClient::URLLoaderFactoryType::kWorkerSubResource,

@@ -101,9 +101,7 @@ void DedicatedWorkerMessagingProxy::StartWorkerGlobalScope(
       std::move(creation_params),
       CreateBackingThreadStartupData(GetExecutionContext()->GetIsolate()),
       token);
-  if (base::FeatureList::IsEnabled(
-          blink::features::kWorkerThreadRespectTermRequest) &&
-      !initialized) {
+  if (!initialized) {
     virtual_time_pauser_.UnpauseVirtualTime();
     // if the current thread (i.e. parent thread) has been asked to terminate,
     // we do not start the child thread.
