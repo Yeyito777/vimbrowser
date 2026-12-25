@@ -42,12 +42,6 @@ class MEDIA_EXPORT ClocklessAudioSink : public AudioRendererSink {
   // Returns the time taken to consume all the audio.
   base::TimeDelta render_time() { return playback_time_; }
 
-  // Enables audio frame hashing.  Must be called prior to Initialize().
-  void StartAudioHashForTesting();
-
-  // Returns the hash of all audio frames seen since construction.
-  const AudioHash& GetAudioHashForTesting() const;
-
   void SetIsOptimizedForHardwareParametersForTesting(bool value);
 
  private:

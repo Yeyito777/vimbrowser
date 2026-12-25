@@ -123,10 +123,6 @@ class COMPONENT_EXPORT(DEVICE_FIDO) ScopedFilterForTesting {
   const std::optional<std::string> previous_json_;
 };
 
-// ParseForTesting returns true iff |json| is a well-formed filter.
-COMPONENT_EXPORT(DEVICE_FIDO)
-bool ParseForTesting(std::string_view json);
-
 }  // namespace fido_filter
 }  // namespace device
 

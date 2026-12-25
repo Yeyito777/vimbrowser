@@ -474,9 +474,6 @@ String DescendantInvalidationSetToIdString(const InvalidationSet& set) {
 const char inspector_style_invalidator_invalidate_event::
     kElementHasPendingInvalidationList[] =
         "Element has pending invalidation list";
-const char
-    inspector_style_invalidator_invalidate_event::kInvalidateCustomPseudo[] =
-        "Invalidate custom pseudo-element";
 const char inspector_style_invalidator_invalidate_event::
     kInvalidationSetInvalidatesSelf[] = "Invalidation set invalidates self";
 const char inspector_style_invalidator_invalidate_event::

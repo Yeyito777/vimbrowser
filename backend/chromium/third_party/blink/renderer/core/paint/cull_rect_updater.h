@@ -36,10 +36,6 @@ class CORE_EXPORT CullRectUpdater {
 
   void Update();
 
-  // For testing painting behavior with cull rect with a custom top-level cull
-  // rect.
-  void UpdateForTesting(const CullRect& input_cull_rect);
-
   static void PaintPropertiesChanged(const LayoutObject&,
                                      const PaintPropertiesChangeInfo&);
 

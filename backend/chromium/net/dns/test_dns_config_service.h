@@ -44,11 +44,6 @@ class NET_EXPORT_PRIVATE TestDnsConfigService : public DnsConfigService {
 
   void RefreshConfig() override;
 
-  void SetConfigForRefresh(DnsConfig config) {
-    DCHECK(!config_for_refresh_);
-    config_for_refresh_ = std::move(config);
-  }
-
  private:
   std::optional<DnsConfig> config_for_refresh_;
 };

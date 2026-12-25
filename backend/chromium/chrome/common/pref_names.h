@@ -94,16 +94,6 @@ inline constexpr char kURLsToRestoreOnStartup[] = "session.startup_urls";
 // absence of MIME charset specification
 inline constexpr char kDefaultCharset[] = "intl.charset_default";
 
-// If these change, the corresponding enums in the extension API
-// experimental.fontSettings.json must also change.
-inline constexpr auto kWebKitScriptsForFontFamilyMaps =
-    std::to_array<const char*>({
-#define EXPAND_SCRIPT_FONT(x, script_name) script_name,
-#include "chrome/common/pref_font_script_names-inl.h"
-        ALL_FONT_SCRIPTS("unused param")
-#undef EXPAND_SCRIPT_FONT
-    });
-
 // Strings for WebKit font family preferences. If these change, the pref prefix
 // in pref_names_util.cc and the pref format in font_settings_api.cc must also
 // change.
@@ -144,7 +134,7 @@ inline constexpr char kWebKitSerifFontFamilyTraditionalHan[] =
     "webkit.webprefs.fonts.serif.Hant";
 inline constexpr char kWebKitSansSerifFontFamilyTraditionalHan[] =
     "webkit.webprefs.fonts.sansserif.Hant";
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
 inline constexpr char kWebKitCursiveFontFamilySimplifiedHan[] =
     "webkit.webprefs.fonts.cursive.Hans";
 inline constexpr char kWebKitCursiveFontFamilyTraditionalHan[] =
@@ -366,13 +356,10 @@ inline constexpr char kImportSearchEngine[] = "import_search_engine";
 inline constexpr char kPrintPreviewDisabled[] =
     "printing.print_preview_disabled";
 
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 // A pref that sets the default destination in Print Preview to always be the
 // OS default printer instead of the most recently used destination.
 inline constexpr char kPrintPreviewUseSystemDefaultPrinter[] =
     "printing.use_system_default_printer";
-
-#endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 
 // Boolean pref that determines whether the user can enter fullscreen mode.
 // Disabling fullscreen mode also makes kiosk mode unavailable on desktop
@@ -461,11 +448,8 @@ inline constexpr char kDownloadDefaultDirectory[] =
 // upgrade a unsafe location to a safe location.
 inline constexpr char kDownloadDirUpgraded[] = "download.directory_upgrade";
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
 inline constexpr char kOpenPdfDownloadInSystemReader[] =
     "download.open_pdf_in_system_reader";
-#endif
 
 // String which specifies the directory the last "Save as" used.
 inline constexpr char kSaveFileDefaultDirectory[] =
@@ -628,12 +612,12 @@ inline constexpr char kDefaultVideoCaptureDeviceDeprecated[] =
 // the content.
 inline constexpr char kMediaStorageIdSalt[] = "media.storage_id_salt";
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 // A boolean pref to determine whether or not the network service is running
 // sandboxed.
 inline constexpr char kNetworkServiceSandboxEnabled[] =
     "net.network_service_sandbox";
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+#endif  // BUILDFLAG(IS_LINUX)
 
 // If non-zero, then the last major version of Chrome where a failed launch of
 // the network service occurred. A failed launch is defined as either the
@@ -706,12 +690,10 @@ inline constexpr char kAmbientAuthenticationInPrivateModesEnabled[] =
 inline constexpr char kBasicAuthOverHttpEnabled[] =
     "auth.basic_over_http_enabled";
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_CHROMEOS)
 // Boolean that specifies whether OK-AS-DELEGATE flag from KDC is respected
 // along with kAuthNegotiateDelegateAllowlist.
 inline constexpr char kAuthNegotiateDelegateByKdcPolicy[] =
     "auth.negotiate_delegate_by_kdc_policy";
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_CHROMEOS)
 
 // Boolean that specifies whether NTLMv2 is enabled.
 inline constexpr char kNtlmV2Enabled[] = "auth.ntlm_v2_enabled";
@@ -853,11 +835,8 @@ inline constexpr char kDiskCacheSize[] = "browser.disk_cache_size";
 inline constexpr char kPerformanceTracingEnabled[] =
     "feedback.performance_tracing_enabled";
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || \
-    BUILDFLAG(IS_ANDROID)
 // Defines administrator-set availability of Chrome for Testing.
 inline constexpr char kChromeForTestingAllowed[] = "chrome_for_testing.allowed";
-#endif
 
 // *************** SERVICE PREFS ***************
 // These are attached to the service process.
@@ -998,7 +977,7 @@ inline constexpr char
     kAccessControlAllowMethodsInCORSPreflightSpecConformant[] =
         "access_control_allow_methods_in_cors_preflight_spec_conformant";
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 // If this exists and is true, Chrome may run system DNS resolution out of the
 // network process. If false, Chrome will run system DNS resolution in the
 // network process. If non-existent, Chrome will decide where to run system DNS
@@ -1010,7 +989,7 @@ inline constexpr char
 // network process with system DNS resolution running inside it.
 inline constexpr char kOutOfProcessSystemDnsResolutionEnabled[] =
     "net.out_of_process_system_dns_resolution_enabled";
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#endif  // BUILDFLAG(IS_LINUX)
 
 // A list of hostnames to disable HTTPS Upgrades / HTTPS-First Mode warnings on.
 inline constexpr char kHttpAllowlist[] = "https_upgrades.policy.http_allowlist";

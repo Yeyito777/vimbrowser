@@ -38,8 +38,6 @@ class CONTENT_EXPORT WebExposedIsolationInfo {
  public:
   static WebExposedIsolationInfo CreateNonIsolated();
   static WebExposedIsolationInfo CreateIsolated(const url::Origin& origin);
-  static WebExposedIsolationInfo CreateIsolatedApplication(
-      const url::Origin& origin);
 
   // These helpers make it easy to compare against an optional
   // WebExposedIsolationInfo. This is useful because a navigation may return

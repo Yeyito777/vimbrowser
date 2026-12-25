@@ -242,8 +242,6 @@ class CORE_EXPORT LayoutText : public LayoutObject {
 
   void RemoveAndDestroyTextBoxes();
 
-  AbstractInlineTextBox* FirstAbstractInlineTextBox();
-
   bool HasAbstractInlineTextBox() const {
     NOT_DESTROYED();
     return has_abstract_inline_text_box_;

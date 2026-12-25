@@ -529,9 +529,4 @@ int ServiceWorkerControlleeRequestHandler::
   return kStartServiceWorkerForEmptyFetchHandlerDurationInMs;
 }
 
-void ServiceWorkerControlleeRequestHandler::
-    SetStartServiceWorkerForEmptyFetchHandlerDurationForTesting(int duration) {
-  start_service_worker_for_empty_fetch_handler_duration_for_testing_ = duration;
-}
-
 }  // namespace content

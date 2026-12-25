@@ -26,12 +26,6 @@ namespace policy {
 
 class PolicyMap;
 
-#if BUILDFLAG(IS_ANDROID)
-namespace android {
-class PolicyServiceAndroid;
-}
-#endif
-
 class POLICY_EXPORT PolicyServiceImpl
     : public PolicyService,
       public ConfigurationPolicyProvider::Observer {
@@ -55,9 +49,6 @@ class POLICY_EXPORT PolicyServiceImpl
   bool IsFirstPolicyLoadComplete(PolicyDomain domain) const override;
   void RefreshPolicies(base::OnceClosure callback,
                        PolicyFetchReason reason) override;
-#if BUILDFLAG(IS_ANDROID)
-  android::PolicyServiceAndroid* GetPolicyServiceAndroid() override;
-#endif
 
   // Precedence policies cannot be set at the user cloud level regardless of
   // affiliation status. This is done to prevent cloud users from potentially
@@ -111,9 +102,6 @@ class POLICY_EXPORT PolicyServiceImpl
   // Refresh may complete synchronously or after an asynchronous file read.
   bool refresh_pending_ = false;
   std::vector<base::OnceClosure> refresh_callbacks_;
-
-#if BUILDFLAG(IS_ANDROID)
-#endif
 
   // Used to verify usage in correct sequence.
   SEQUENCE_CHECKER(sequence_checker_);

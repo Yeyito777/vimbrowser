@@ -431,12 +431,6 @@ uint64_t CdmStorageDatabase::GetDatabaseSize() {
   return page_count * page_size;
 }
 
-void CdmStorageDatabase::CloseDatabaseForTesting() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  db_.Close();
-}
-
 bool CdmStorageDatabase::DeleteIfEmptyDatabase(bool last_operation_success) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
 

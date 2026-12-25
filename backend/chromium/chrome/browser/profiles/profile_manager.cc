@@ -51,7 +51,6 @@
 #include "chrome/browser/profiles/profile_impl.h"
 #include "chrome/browser/profiles/profiles_state.h"
 #include "chrome/browser/signin/signin_util.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/webid/federated_identity_permission_context.h"
 #include "chrome/browser/webid/federated_identity_permission_context_factory.h"
 #include "chrome/common/buildflags.h"
@@ -310,13 +309,6 @@ std::vector<Profile*> ProfileManager::GetLoadedProfiles() const {
   return profiles;
 }
 
-Profile* ProfileManager::GetProfileByPathInternal(
-    const base::FilePath& path) const {
-  TRACE_EVENT0("browser", "ProfileManager::GetProfileByPathInternal");
-  ProfileInfo* profile_info = GetProfileInfoByPath(path);
-  return profile_info ? profile_info->GetRawProfile() : nullptr;
-}
-
 bool ProfileManager::IsAllowedProfilePath(const base::FilePath& path) const {
   return path.IsAbsolute() && !path.EndsWithSeparator() &&
          !path.ReferencesParent() && path != user_data_dir() &&
@@ -369,7 +361,6 @@ base::FilePath ProfileManager::GetGuestProfilePath() {
   return guest_path.Append(chrome::kGuestProfileDir);
 }
 
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 // static
 base::FilePath ProfileManager::GetSystemProfilePath() {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
@@ -379,7 +370,6 @@ base::FilePath ProfileManager::GetSystemProfilePath() {
   base::FilePath system_path = profile_manager->user_data_dir();
   return system_path.Append(chrome::kSystemProfileDir);
 }
-#endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 
 std::unique_ptr<Profile> ProfileManager::CreateProfileHelper(
     const base::FilePath& path) {
@@ -504,7 +494,6 @@ void ProfileManager::ClearFirstBrowserWindowKeepAlive(Profile* profile) {
 }
 
 void ProfileManager::UnloadProfileIfNoKeepAlive(const ProfileInfo* info) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   if (GetTotalRefCount(info->keep_alives) != 0)
     return;
 
@@ -516,7 +505,6 @@ void ProfileManager::UnloadProfileIfNoKeepAlive(const ProfileInfo* info) {
 
   VLOG(1) << "Unloading profile " << info->GetCreatedProfile()->GetDebugName();
   UnloadProfile(info->GetCreatedProfile()->GetPath());
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 }
 
 void ProfileManager::DoFinalInit(ProfileInfo* profile_info,
@@ -616,7 +604,6 @@ Profile* ProfileManager::ProfileInfo::GetRawProfile() const {
   return unowned_profile_;
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 void ProfileManager::UnloadProfile(const base::FilePath& profile_dir) {
   TRACE_EVENT0("browser", "ProfileManager::UnloadProfile");
 
@@ -624,7 +611,6 @@ void ProfileManager::UnloadProfile(const base::FilePath& profile_dir) {
 
   profiles_info_.erase(profile_dir);
 }
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
 
 Profile* ProfileManager::CreateAndInitializeProfile(
     const base::FilePath& profile_dir,

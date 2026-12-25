@@ -85,10 +85,8 @@
 #endif
 
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 #include <sys/time.h>
 #include <unistd.h>
-#endif
 
 
 namespace partition_alloc::internal::base {
@@ -105,9 +103,7 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) TimeDelta {
  public:
   constexpr TimeDelta() = default;
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
   static TimeDelta FromTimeSpec(const timespec& ts);
-#endif
 #if PA_BUILDFLAG(IS_APPLE)
   static TimeDelta FromMachTime(uint64_t mach_time);
 #endif  // PA_BUILDFLAG(IS_APPLE)
@@ -165,9 +161,7 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) TimeDelta {
   constexpr bool is_min() const { return *this == Min(); }
   constexpr bool is_inf() const { return is_min() || is_max(); }
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
   struct timespec ToTimeSpec() const;
-#endif
 
   // Returns the frequency in Hertz (cycles per second) that has a period of
   // *this.
@@ -532,13 +526,11 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) Time
   static Time FromSecondsSinceUnixEpoch(double dt);
   double InSecondsFSinceUnixEpoch() const;
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
   // Converts the timespec structure to time. MacOS X 10.8.3 (and tentatively,
   // earlier versions) will have the |ts|'s tv_nsec component zeroed out,
   // having a 1 second resolution, which agrees with
   // https://developer.apple.com/legacy/library/#technotes/tn/tn1150.html#HFSPlusDates.
   static Time FromTimeSpec(const timespec& ts);
-#endif
 
   // Converts to/from the Javascript convention for times, a number of
   // milliseconds since the epoch:
@@ -559,10 +551,8 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) Time
   static Time FromMillisecondsSinceUnixEpoch(int64_t ms_since_epoch);
   int64_t InMillisecondsSinceUnixEpoch() const;
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
   static Time FromTimeVal(struct timeval t);
   struct timeval ToTimeVal() const;
-#endif
 
 
 #if PA_BUILDFLAG(IS_APPLE)
@@ -852,9 +842,8 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) ThreadTicks
 
   // Returns true if ThreadTicks::Now() is supported on this system.
   [[nodiscard]] static bool IsSupported() {
-#if (defined(_POSIX_THREAD_CPUTIME) && (_POSIX_THREAD_CPUTIME >= 0)) || \
-    PA_BUILDFLAG(IS_APPLE) || PA_BUILDFLAG(IS_ANDROID) ||               \
-    PA_BUILDFLAG(IS_FUCHSIA)
+#if (defined(_POSIX_THREAD_CPUTIME) && _POSIX_THREAD_CPUTIME >= 0) || \
+    PA_BUILDFLAG(IS_APPLE)
     return true;
 #else
     return false;

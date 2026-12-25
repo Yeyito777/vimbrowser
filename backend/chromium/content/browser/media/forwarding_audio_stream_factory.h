@@ -213,8 +213,6 @@ class CONTENT_EXPORT ForwardingAudioStreamFactory final
   // bound instead of sending them to the Audio Service.
   using AudioStreamFactoryBinder = base::RepeatingCallback<void(
       mojo::PendingReceiver<media::mojom::AudioStreamFactory>)>;
-  static void OverrideAudioStreamFactoryBinderForTesting(
-      AudioStreamFactoryBinder binder);
 
  private:
   std::unique_ptr<Core> core_;

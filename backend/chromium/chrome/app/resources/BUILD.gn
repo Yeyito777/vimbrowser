@@ -14,7 +14,7 @@ assert(!is_fuchsia, "Fuchsia shouldn't use anything in //chrome")
 grit_strings("platform_locale_settings") {
   if (is_mac) {
     source = "locale_settings_mac.grd"
-  } else if (is_posix) {
+  } else {
     # All other POSIX systems use the Linux one.
     source = "locale_settings_linux.grd"
   }

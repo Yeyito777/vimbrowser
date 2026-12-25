@@ -59,10 +59,6 @@ class MEDIA_EXPORT HlsRenditionImpl : public HlsRendition {
   void ManifestUpdateForLiveResume(base::OnceClosure done, base::TimeDelta);
   void FirstSegmentFetchedForLiveResume(base::OnceClosure done);
 
-  // Continues loading from a stored pending network request.
-  void FetchMoreDataFromPendingStream(base::OnceClosure cb,
-                                      base::TimeDelta fetch_required_time);
-
   // Appends and parses data on network read. Will additionally set a pending
   // request if there is more to read.
   void OnSegmentData(scoped_refptr<hls::MediaSegment> segment,
@@ -127,7 +123,6 @@ class MEDIA_EXPORT HlsRenditionImpl : public HlsRendition {
   // Decrypt full segments if using AES128 or AES256.
   scoped_refptr<hls::MediaSegment> segment_with_key_;
   std::vector<uint8_t> key_;
-  std::array<uint8_t, crypto::aes_cbc::kBlockSize> iv_;
 
   std::unique_ptr<MediaLog> media_log_;
 

@@ -249,10 +249,6 @@ class NET_EXPORT HttpCache : public HttpTransactionFactory {
     bypass_lock_after_headers_for_test_ = true;
   }
 
-  void DelayAddTransactionToEntryForTesting() {
-    delay_add_transaction_to_entry_for_test_ = true;
-  }
-
   // Causes all transactions created after this point to generate a failure
   // when attempting to conditionalize a network request.
   void FailConditionalizationForTest() {

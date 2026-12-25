@@ -162,7 +162,7 @@ BASE_EXPORT void RelaxedAtomicWriteMemcpy(base::span<uint8_t> dst,
 
 // On some platforms we need additional declarations to make
 // AtomicWord compatible with our other Atomic* types.
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_OPENBSD)
+#if BUILDFLAG(IS_APPLE)
 #include "base/atomicops_internals_atomicword_compat.h"
 #endif
 

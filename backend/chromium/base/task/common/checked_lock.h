@@ -98,9 +98,6 @@ class LOCKABLE CheckedLock : public Lock {
 // Provides the same functionality as base::AutoLock for CheckedLock.
 using CheckedAutoLock = internal::BasicAutoLock<CheckedLock>;
 
-// Provides the same functionality as base::AutoUnlock for CheckedLock.
-using CheckedAutoUnlock = internal::BasicAutoUnlock<CheckedLock>;
-
 // Provides the same functionality as base::AutoLockMaybe for CheckedLock.
 using CheckedAutoLockMaybe = internal::BasicAutoLockMaybe<CheckedLock>;
 

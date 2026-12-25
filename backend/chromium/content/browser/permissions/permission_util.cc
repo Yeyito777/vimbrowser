@@ -5,7 +5,6 @@
 #include "content/browser/permissions/permission_util.h"
 
 #include "base/check.h"
-#include "build/build_config.h"
 #include "components/content_settings/core/common/content_settings.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
@@ -18,11 +17,6 @@
 using blink::mojom::PermissionDescriptorPtr;
 
 namespace content {
-
-#if BUILDFLAG(IS_ANDROID)
-namespace {
-}
-#endif
 
 PermissionOption PermissionUtil::ToPermissionOption(
     blink::mojom::PermissionStatus permission_status) {
@@ -45,17 +39,6 @@ GURL PermissionUtil::GetLastCommittedOriginAsURL(
 
   content::WebContents* web_contents =
       content::WebContents::FromRenderFrameHost(render_frame_host);
-#if BUILDFLAG(IS_ANDROID)
-  // If `allow_universal_access_from_file_urls` flag is enabled, a file:/// can
-  // change its url via history.pushState/replaceState to any other url,
-  // including about:blank. To avoid user confusion we should always use a
-  // visible url, in other words `GetLastCommittedURL`.
-  if (web_contents->GetOrCreateWebPreferences()
-          .allow_universal_access_from_file_urls &&
-      render_frame_host->GetLastCommittedOrigin().GetURL().SchemeIsFile()) {
-    return render_frame_host->GetLastCommittedURL().DeprecatedGetOriginAsURL();
-  }
-#endif
 
   if (render_frame_host->GetLastCommittedOrigin().GetURL().is_empty()) {
     if (!web_contents->GetVisibleURL().is_empty()) {

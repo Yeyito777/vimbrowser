@@ -63,37 +63,6 @@ class ValueParseRequest : public base::RefCounted<ValueParseRequest<T, V>> {
     return receiver;
   }
 
-  void OnServiceValue(std::optional<V> value) {
-    OnServiceValueOrError(std::move(value), std::nullopt);
-  }
-
-  // Handles a successful parse from the service.
-  void OnServiceValueOrError(std::optional<V> value,
-                             const std::optional<std::string>& error) {
-    if (!callback() || is_cancelled_->data) {
-      return;
-    }
-
-    base::expected<V, std::string> result;
-    if (value) {
-      result = std::move(*value);
-    } else {
-      result = base::unexpected(error.value_or("unknown error"));
-    }
-
-    // Copy the callback onto the stack before resetting the Remote, as that may
-    // delete |this|.
-    auto local_callback = std::move(callback());
-
-    // Reset the |remote_| since we aren't using it again and we don't want it
-    // to trip the disconnect handler. May delete |this|.
-    remote_.reset();
-
-    // We run the callback after reset just in case it does anything funky like
-    // spin a nested RunLoop.
-    std::move(local_callback).Run(std::move(result));
-  }
-
  private:
   friend class base::RefCounted<ValueParseRequest>;
 
@@ -212,40 +181,6 @@ void DataDecoder::ParseJsonIsolated(const std::string& json,
                   std::move(callback).Run(std::move(result));
                 },
                 std::move(decoder), std::move(callback)));
-}
-
-void DataDecoder::ParseStructuredHeaderDictionary(
-    const std::string& header,
-    StructuredHeaderParseDictionaryCallback callback) {
-  auto request = base::MakeRefCounted<ValueParseRequest<
-      mojom::StructuredHeadersParser, net::structured_headers::Dictionary>>(
-      std::move(callback), cancel_requests_);
-  GetService()->BindStructuredHeadersParser(request->BindRemote());
-  request->remote()->ParseDictionary(
-      header,
-      base::BindOnce(&ValueParseRequest<
-                         mojom::StructuredHeadersParser,
-                         net::structured_headers::Dictionary>::OnServiceValue,
-                     request));
-}
-
-// static
-void DataDecoder::ParseStructuredHeaderDictionaryIsolated(
-    const std::string& header,
-    StructuredHeaderParseDictionaryCallback callback) {
-  auto decoder = std::make_unique<DataDecoder>();
-  auto* raw_decoder = decoder.get();
-
-  // We bind the DataDecoder's ownership into the result callback to ensure that
-  // it stays alive until the operation is complete.
-  raw_decoder->ParseStructuredHeaderDictionary(
-      header,
-      base::BindOnce(
-          [](std::unique_ptr<DataDecoder>,
-             StructuredHeaderParseDictionaryCallback callback,
-             base::expected<net::structured_headers::Dictionary, std::string>
-                 result) { std::move(callback).Run(std::move(result)); },
-          std::move(decoder), std::move(callback)));
 }
 
 }  // namespace data_decoder

@@ -29,9 +29,6 @@ class CookieMonster;
 // CookieChangeDispatcher implementation used by CookieMonster.
 class CookieMonsterChangeDispatcher : public CookieChangeDispatcher {
  public:
-  using CookieChangeCallbackList =
-      base::RepeatingCallbackList<void(const CookieChangeInfo&)>;
-
   // Expects |cookie_monster| to outlive this.
   explicit CookieMonsterChangeDispatcher(const CookieMonster* cookie_monster);
 

@@ -391,7 +391,7 @@ static_library("ui") {
     # gets componentized.
   ]
 
-  if (is_win || is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "webui/sandbox/sandbox_internals_ui.cc",
       "webui/sandbox/sandbox_internals_ui.h",
@@ -536,7 +536,7 @@ static_library("ui") {
     allow_circular_includes_from += [ "//chrome/browser/ui/find_bar:impl" ]
   }
 
-  if (use_ozone && !is_chromeos) {
+  if (use_ozone) {
     deps += [
       "//ui/base:features",
       "//ui/ozone",
@@ -545,10 +545,6 @@ static_library("ui") {
 
   if (is_linux) {
     deps += [ "//ui/base/ime/linux" ]
-  }
-
-  if (is_win && is_chrome_branded) {
-    deps += [ "//chrome/browser/win/installer_downloader:controller" ]
   }
 
   if (!is_official_build) {
@@ -564,39 +560,33 @@ static_library("ui") {
     ]
   }
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += [ "frame/window_frame_util.h" ]
-    deps += [
-      "//chrome/browser/lifetime:termination_notification",
-      "//chrome/browser/themes",
-    ]
-  }
+  sources += [ "frame/window_frame_util.h" ]
+  deps += [
+    "//chrome/browser/lifetime:termination_notification",
+    "//chrome/browser/themes",
+  ]
 
-  if (is_win || is_mac || is_linux || is_chromeos) {
-    sources += []
-  }
+  sources += []
 
-  if (is_win || is_mac || is_linux) {
-    deps += [
-      "//chrome/app:generated_resources",
-      "//chrome/browser/profiles",
-      "//chrome/browser/shortcuts",
-      "//components/capture_mode",
-      "//services/audio/public/mojom",
-      "//services/video_capture/public/mojom",
-    ]
+  deps += [
+    "//chrome/app:generated_resources",
+    "//chrome/browser/profiles",
+    "//chrome/browser/shortcuts",
+    "//components/capture_mode",
+    "//services/audio/public/mojom",
+    "//services/video_capture/public/mojom",
+  ]
 
-    # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
-    # Non-android and non-chromeos-ash circular deps.
-    allow_circular_includes_from += [
-      # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
-      # subdirectories such as views and webui which are not modularized yet.
-      # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
-      # such as browser_window.h, browser.h and other files.
-    ]
-  }
+  # Any circular includes must depend on the target "//chrome/browser:browser_public_dependencies".
+  # Non-android and non-chromeos-ash circular deps.
+  allow_circular_includes_from += [
+    # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
+    # subdirectories such as views and webui which are not modularized yet.
+    # TODO(crbug.com/364667551): It includes quite a few files from //c/b/ui's
+    # such as browser_window.h, browser.h and other files.
+  ]
 
-  if (is_win || is_mac || is_chromeos) {
+  if (is_mac) {
   }
 
   if (is_mac) {
@@ -649,9 +639,7 @@ static_library("ui") {
     }
   }
 
-  if (is_linux || is_mac) {
-    deps += [ "//components/os_crypt/async/common" ]
-  }
+  deps += [ "//components/os_crypt/async/common" ]
 
   if (is_linux) {
     public_deps += [ "//ui/base/mojom:ui_base_types" ]
@@ -687,7 +675,7 @@ static_library("ui") {
     }
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "process_singleton_dialog_linux.h" ]
     if (use_aura) {
       deps += [ "//third_party/fontconfig" ]
@@ -912,11 +900,11 @@ static_library("ui") {
       sources += [ "views/chrome_views_delegate_linux.cc" ]
     }
 
-    if (is_linux || is_chromeos) {
+    if (is_linux) {
       sources += [ "views/process_singleton_dialog_linux.cc" ]
     }
 
-    if (is_win || is_linux || is_chromeos) {
+    if (is_linux) {
       sources += [
         "views/native_widget_factory.cc",
         "views/native_widget_factory.h",
@@ -1114,15 +1102,11 @@ source_set("url_identity") {
     "//components/webapps/common",
     "//url",
   ]
-  if (is_mac || is_win || is_linux || is_chromeos) {
-    deps += [ "//components/webapps/isolated_web_apps:scheme" ]
-  }
+  deps += [ "//components/webapps/isolated_web_apps:scheme" ]
 }
 
 source_set("ui_features") {
   sources = [
-    "ui_features.cc",
-    "ui_features.h",
   ]
   public_deps = [
     "//base",

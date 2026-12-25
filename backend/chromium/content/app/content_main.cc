@@ -48,14 +48,12 @@
 #include "ui/base/ui_base_switches.h"
 
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
 #include <locale.h>
 #include <signal.h>
 
 #include "content/common/shared_file_util.h"
-#endif
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 #include "base/files/scoped_file.h"
 #endif
 
@@ -73,8 +71,6 @@
 namespace content {
 
 namespace {
-
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
 
 // Setup signal-handling state: resanitize most signals, ignore SIGPIPE.
 void SetupSignalHandlers() {
@@ -102,8 +98,6 @@ void SetupSignalHandlers() {
     CHECK_EQ(0, sigaction(signal_to_reset, &sigact, nullptr));
 }
 
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
-
 bool IsSubprocess() {
   auto type = base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
       switches::kProcessType);
@@ -114,10 +108,6 @@ bool IsSubprocess() {
 
 void CommonSubprocessInit() {
 
-#if !defined(OFFICIAL_BUILD) && BUILDFLAG(IS_WIN)
-  base::RouteStdioToConsole(false);
-  LoadLibraryA("dbghelp.dll");
-#endif
 }
 
 void InitTimeTicksAtUnixEpoch() {
@@ -174,7 +164,7 @@ int ContentMainInitialize(ContentMainParams params,
     base::EnableTerminationOnOutOfMemory();
     logging::RegisterAbslAbortHook();
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
     // The various desktop environments set this environment variable that
     // allows the dbus client library to connect directly to the bus. When this
     // variable is not set (test environments like xvfb-run), the dbus client
@@ -209,7 +199,6 @@ int ContentMainInitialize(ContentMainParams params,
 
 // On Android setlocale() is not supported, and we don't override the signal
 // handlers so we can get a stack trace when crashing.
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
     // Set C library locale to make sure CommandLine can parse
     // argument values in the correct encoding and to make sure
     // generated file names (think downloads) are in the file system's
@@ -227,7 +216,6 @@ int ContentMainInitialize(ContentMainParams params,
     if (!params.disable_signal_handlers) {
       SetupSignalHandlers();
     }
-#endif
 
 
 #if BUILDFLAG(IS_MAC)
@@ -235,7 +223,7 @@ int ContentMainInitialize(ContentMainParams params,
 #endif
 
 
-#if (BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)) && !defined(COMPONENT_BUILD)
+#if BUILDFLAG(IS_LINUX) && !defined(COMPONENT_BUILD)
     base::subtle::EnableFDOwnershipEnforcement(true);
 #endif
 
@@ -261,9 +249,7 @@ NO_STACK_PROTECTOR int ContentMainRun(ContentMainRunner* content_main_runner) {
 }
 
 void ContentMainShutdown(ContentMainRunner* content_main_runner) {
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   content_main_runner->Shutdown();
-#endif
 }
 
 // This function must be marked with NO_STACK_PROTECTOR or it may crash on

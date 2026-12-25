@@ -13,10 +13,6 @@ namespace features {
 BASE_DECLARE_FEATURE(kSiteIsolationForPasswordSites);
 BASE_DECLARE_FEATURE(kSiteIsolationForOAuthSites);
 
-#if BUILDFLAG(IS_ANDROID)
-
-#endif  // BUIDLFLAG(IS_ANDROID)
-
 }  // namespace features
 }  // namespace site_isolation
 

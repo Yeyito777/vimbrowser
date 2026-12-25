@@ -78,10 +78,6 @@ namespace quiche {
   QUICHE_CLIENT_HISTOGRAM_COUNTS_IMPL(name, sample, min, max, bucket_count,  \
                                       docstring)
 
-inline void QuicheClientSparseHistogram(absl::string_view name, int sample) {
-  QuicheClientSparseHistogramImpl(name, sample);
-}
-
 }  // namespace quiche
 
 #endif  // QUICHE_COMMON_PLATFORM_API_QUICHE_CLIENT_STATS_H_

@@ -52,13 +52,6 @@ class MEDIA_MOJO_EXPORT MojoCdmAllocator final : public CdmAllocator {
   void AddRegionToAvailableMap(
       std::unique_ptr<base::MappedReadOnlyRegion> region);
 
-  // Returns the base::MappedReadOnlyRegion for a cdm::Buffer allocated by this
-  // class.
-  base::MappedReadOnlyRegion& GetRegionForTesting(cdm::Buffer* buffer);
-
-  // Returns the number of buffers in |available_regions_|.
-  size_t GetAvailableRegionCountForTesting();
-
   // Map of available, already allocated buffers.
   AvailableRegionMap available_regions_;
 

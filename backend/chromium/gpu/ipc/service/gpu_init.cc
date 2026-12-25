@@ -214,13 +214,9 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
   // function.
   GpuWatchdogInit watchdog_init;
 
-  // Don't start watchdog immediately, to allow developers to switch to VT2 on
-  // startup.
-  constexpr bool delayed_watchdog_enable = BUILDFLAG(IS_CHROMEOS);
-
   // Start the GPU watchdog only after anything that is expected to be time
   // consuming has completed, otherwise the process is liable to be aborted.
-  if (enable_watchdog && !delayed_watchdog_enable) {
+  if (enable_watchdog) {
     TRACE_EVENT("gpu,startup", "Create GpuWatchdog");
     watchdog_thread_ =
         GpuWatchdogThread::Create(gl_use_swiftshader_, "GpuWatchdog");
@@ -492,8 +488,6 @@ bool GpuInit::InitializeAndStartSandbox(base::CommandLine* command_line,
     DCHECK(!recreate_watchdog);
     watchdog_thread_ = nullptr;
     watchdog_init.SetGpuWatchdogPtr(nullptr);
-  } else if (enable_watchdog && delayed_watchdog_enable) {
-    recreate_watchdog = true;
   }
   if (recreate_watchdog) {
     watchdog_thread_ = nullptr;

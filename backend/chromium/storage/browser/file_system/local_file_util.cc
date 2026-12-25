@@ -23,10 +23,6 @@
 
 namespace storage {
 
-AsyncFileUtil* AsyncFileUtil::CreateForLocalFileSystem() {
-  return new AsyncFileUtilAdapter(std::make_unique<LocalFileUtil>());
-}
-
 class LocalFileUtil::LocalFileEnumerator
     : public FileSystemFileUtil::AbstractFileEnumerator {
  public:
@@ -57,12 +53,6 @@ class LocalFileUtil::LocalFileEnumerator
         continue;
       }
       file_util_info_ = file_enum_.GetInfo();
-
-#if BUILDFLAG(IS_ANDROID)
-      if (next.IsContentUri()) {
-        return next;
-      }
-#endif
 
       base::FilePath path;
       platform_root_path_.AppendRelativePath(next, &path);

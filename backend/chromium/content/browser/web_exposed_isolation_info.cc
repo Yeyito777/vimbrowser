@@ -21,11 +21,6 @@ WebExposedIsolationInfo WebExposedIsolationInfo::CreateIsolated(
   return WebExposedIsolationInfo(origin, false /* isolated_application */);
 }
 
-WebExposedIsolationInfo WebExposedIsolationInfo::CreateIsolatedApplication(
-    const url::Origin& origin) {
-  return WebExposedIsolationInfo(origin, true /* isolated_application */);
-}
-
 bool WebExposedIsolationInfo::AreCompatible(const WebExposedIsolationInfo& a,
                                             const WebExposedIsolationInfo& b) {
   return a == b;

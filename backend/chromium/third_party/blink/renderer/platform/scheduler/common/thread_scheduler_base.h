@@ -67,9 +67,6 @@ class PLATFORM_EXPORT ThreadSchedulerBase : public VirtualTimeController,
   base::TimeTicks IncrementVirtualTimePauseCount();
   void DecrementVirtualTimePauseCount();
   void MaybeAdvanceVirtualTime(base::TimeTicks new_virtual_time);
-  VirtualTimePolicy GetVirtualTimePolicyForTest() const {
-    return virtual_time_policy_;
-  }
 
  protected:
   ThreadSchedulerBase();

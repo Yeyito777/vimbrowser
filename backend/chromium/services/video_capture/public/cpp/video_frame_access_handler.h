@@ -89,12 +89,6 @@ class VideoFrameAccessHandlerRemote
 // frames and mojom::VideoFrameHandler.
 class VideoFrameAccessHandlerForwarder : public mojom::VideoFrameAccessHandler {
  public:
-  // Creates a new forwarder that is sent to |video_frame_handler|'s
-  // OnFrameAccessHandlerReady().
-  static void CreateForwarderAndSendVideoFrameAccessHandlerReady(
-      mojo::Remote<mojom::VideoFrameHandler>& video_frame_handler,
-      scoped_refptr<VideoFrameAccessHandlerRemote> video_frame_handler_remote);
-
   explicit VideoFrameAccessHandlerForwarder(
       scoped_refptr<VideoFrameAccessHandlerRemote> video_frame_handler_remote);
   ~VideoFrameAccessHandlerForwarder() override;

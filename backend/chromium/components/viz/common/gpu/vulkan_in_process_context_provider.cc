@@ -96,14 +96,6 @@ bool VulkanInProcessContextProvider::Initialize(const gpu::GPUInfo* gpu_info,
   return true;
 }
 
-void VulkanInProcessContextProvider::InitializeForCompositorGpuThread(
-    std::unique_ptr<gpu::VulkanDeviceQueue> vulkan_device_queue) {
-  DCHECK(!device_queue_);
-  DCHECK(vulkan_device_queue);
-
-  device_queue_ = std::move(vulkan_device_queue);
-}
-
 bool VulkanInProcessContextProvider::InitializeGrContext(
     const GrContextOptions& context_options) {
   skgpu::VulkanBackendContext backend_context;

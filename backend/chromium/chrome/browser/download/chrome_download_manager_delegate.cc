@@ -758,8 +758,6 @@ void ChromeDownloadManagerDelegate::CheckDownloadAllowed(
     std::optional<ui::PageTransition> page_transition,
     content::CheckDownloadAllowedCallback check_download_allowed_cb) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
   // Don't download pdf if it is a file URL, as that might cause an infinite
   // download loop if Chrome is not the system pdf viewer.
   if (url.SchemeIsFile() && download_prefs_->ShouldOpenPdfInSystemReader()) {
@@ -772,7 +770,6 @@ void ChromeDownloadManagerDelegate::CheckDownloadAllowed(
       return;
     }
   }
-#endif
   content::WebContents* web_contents = web_contents_getter.Run();
   if (!web_contents) {
     OnCheckDownloadAllowedFailed(std::move(check_download_allowed_cb));

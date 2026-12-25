@@ -542,16 +542,6 @@ void DoAddSchemeWithType(std::string_view new_scheme,
 
 }  // namespace
 
-void ClearSchemesForTests() {
-  DCHECK(!g_scheme_registries_used.load())
-      << "Schemes already used "
-      << "(use ScopedSchemeRegistryForTests to relax for tests).";
-  DCHECK(!scheme_registries_locked)
-      << "Schemes already locked "
-      << "(use ScopedSchemeRegistryForTests to relax for tests).";
-  *GetSchemeRegistryWithoutLocking() = SchemeRegistry();
-}
-
 class ScopedSchemeRegistryInternal {
  public:
   ScopedSchemeRegistryInternal()

@@ -401,10 +401,6 @@ class CORE_EXPORT ExecutionContext : public Supplementable<ExecutionContext>,
 
   void FileSharedArrayBufferCreationIssue();
 
-  bool IsInRequestAnimationFrame() const {
-    return is_in_request_animation_frame_;
-  }
-
   // For use by FrameRequestCallbackCollection::ExecuteFrameCallbacks();
   // IsInRequestAnimationFrame() for the corresponding ExecutionContext will
   // return true while this instance exists.

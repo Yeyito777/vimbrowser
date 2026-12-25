@@ -291,14 +291,6 @@ int AudioFileReader::GetNumberOfFrames() const {
   return base::ClampCeil(GetDuration().InSecondsF() * sample_rate());
 }
 
-bool AudioFileReader::OpenDemuxerForTesting() {
-  return OpenDemuxer();
-}
-
-bool AudioFileReader::ReadPacketForTesting(AVPacket* output_packet) {
-  return ReadPacket(output_packet);
-}
-
 bool AudioFileReader::ReadPacket(AVPacket* output_packet) {
   while (av_read_frame(glue_->format_context(), output_packet) >= 0) {
     // Skip packets from other streams.

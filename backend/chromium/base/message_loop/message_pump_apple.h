@@ -402,13 +402,6 @@ namespace message_pump_apple {
 // default NSApplication.
 BASE_EXPORT std::unique_ptr<MessagePump> Create();
 
-// If a pump is created before the required CrAppProtocol is
-// created, the wrong MessagePump subclass could be used.
-// UsingCrApp() returns false if the message pump was created before
-// NSApp was initialized, or if NSApp does not implement
-// CrAppProtocol.  NSApp must be initialized before calling.
-BASE_EXPORT bool UsingCrApp();
-
 // Wrapper to query -[NSApp isHandlingSendEvent] from C++ code.
 // Requires NSApp to implement CrAppProtocol.
 BASE_EXPORT bool IsHandlingSendEvent();

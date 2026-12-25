@@ -161,11 +161,6 @@ void SilentSinkSuspender::SetDetectSilence(bool detect_silence) {
     TransitionSinks(/*use_fake_sink=*/false);
 }
 
-bool SilentSinkSuspender::IsUsingFakeSinkForTesting() {
-  base::AutoLock al(transition_lock_);
-  return is_using_fake_sink_;
-}
-
 void SilentSinkSuspender::TransitionSinks(bool use_fake_sink) {
   DCHECK(task_runner_->BelongsToCurrentThread());
 

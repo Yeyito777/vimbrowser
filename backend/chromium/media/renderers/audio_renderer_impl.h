@@ -105,12 +105,6 @@ class MEDIA_EXPORT AudioRendererImpl
   void OnSuspend() override;
   void OnResume() override;
 
-  void SetPlayDelayCBForTesting(PlayDelayCBForTesting cb);
-
-  void decoded_audio_ready_for_testing() {
-    DecodedAudioReady(DecoderStatus::Codes::kFailed);
-  }
-
  private:
   friend class AudioRendererImplTest;
 

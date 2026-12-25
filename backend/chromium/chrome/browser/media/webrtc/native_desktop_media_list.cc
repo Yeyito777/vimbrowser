@@ -649,7 +649,7 @@ NativeDesktopMediaList::NativeDesktopMediaList(
   DCHECK(type_ == DesktopMediaList::Type::kWindow ||
          !add_current_process_windows_);
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   // webrtc::DesktopCapturer implementations on Windows and MacOS expect to
   // run on a thread with a UI message pump.
   base::MessagePumpType thread_type = base::MessagePumpType::UI;

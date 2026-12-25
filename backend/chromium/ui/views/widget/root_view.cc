@@ -38,7 +38,6 @@
 #include "ui/views/widget/widget_delegate.h"
 
 #if BUILDFLAG(IS_MAC)
-#include "ui/accessibility/accessibility_features.h"
 #endif
 
 using DispatchDetails = ui::EventDispatchDetails;

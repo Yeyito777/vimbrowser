@@ -137,12 +137,6 @@ struct XRSession {
 
   XREnvironmentBlendMode enviroment_blend_mode;
   XRInteractionMode interaction_mode;
-
-  // Indicates whether the device would like for the page to go fullscreen to
-  // finish the session configuration. Some runtimes (ARCore on mobile), need
-  // this for a fully immersive experience, but cannot trigger it themselves.
-  [EnableIf=is_android]
-  bool wants_fullscreen = false;
 };
 
 // This structure contains the infomation and interfaces needed to create a two
@@ -1158,12 +1152,6 @@ interface XRPresentationProvider {
   // XRPresentationTransportMethod SUBMIT_AS_TEST
   SubmitFrame(int16 frame_id,
               mojo_base.mojom.TimeDelta time_waited);
-
-  // XRPresentationTransportMethod SUBMIT_AS_TEXTURE_HANDLE
-  // |texture| should only be used after |sync_token| has passed.
-  [EnableIf=is_win]
-  SubmitFrameWithTextureHandle(int16 frame_id, handle<platform> texture,
-                               gpu.mojom.SyncToken sync_token);
 
   // XRPresentationTransportMethod DRAW_INTO_TEXTURE_MAILBOX
   // If layer_ids is empty, the base layer will be used.

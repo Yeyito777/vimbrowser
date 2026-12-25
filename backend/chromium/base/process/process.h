@@ -14,9 +14,9 @@
 #include "build/blink_buildflags.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
 #include "base/feature_list.h"
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
+#endif  // BUILDFLAG(IS_APPLE)
 
 #if BUILDFLAG(IS_APPLE)
 #include "base/process/port_provider_mac.h"
@@ -162,8 +162,7 @@ class BASE_EXPORT Process {
     kMaxValue = kUserBlocking,
   };
 
-#if (BUILDFLAG(IS_MAC) || (BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK))) && \
-    !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_MAC)
   // The Mac needs a Mach port in order to manipulate a process's priority,
   // and there's no good way to get that from base given the pid. These Mac
   // variants of the `GetPriority()` and `SetPriority()` API take a port
@@ -185,16 +184,12 @@ class BASE_EXPORT Process {
   // Sets the priority of the process process. Returns true if the priority was
   // changed, false otherwise.
   bool SetPriority(Priority priority);
-#endif  // BUILDFLAG(IS_MAC) || (BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK))
+#endif  // BUILDFLAG(IS_MAC)
 
   // Returns an integer representing the priority of a process. The meaning
   // of this value is OS dependent.
   int GetOSPriority() const;
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
-  // Returns true if the process has any seccomp policy applied.
-  bool IsSeccompSandboxed();
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
 
 #if BUILDFLAG(IS_APPLE)
   // Sets the priority of the current process to its default value.
@@ -203,42 +198,14 @@ class BASE_EXPORT Process {
   static void SetCurrentTaskDefaultRole();
 #endif  // BUILDFLAG(IS_MAC)
 
-#if BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK)
-  using TerminateCallback = bool (*)(ProcessHandle handle,
-                                     int exit_code,
-                                     bool wait);
-  using WaitForExitCallback = bool (*)(ProcessHandle handle,
-                                       int* exit_code,
-                                       base::TimeDelta timeout);
-#if TARGET_OS_SIMULATOR
-  // Methods for supporting both "content processes" and traditional
-  // forked processes. For non-simulator builds on iOS every process would
-  // be a "content process" so we don't need the conditionals.
-  void SetIsContentProcess();
-#endif
-#endif
-
  private:
-#if !BUILDFLAG(IS_IOS) || (BUILDFLAG(IS_IOS) && TARGET_OS_SIMULATOR)
   bool TerminateInternal(int exit_code, bool wait) const;
   bool WaitForExitWithTimeoutImpl(base::ProcessHandle handle,
                                   int* exit_code,
                                   base::TimeDelta timeout) const;
-#endif
 
   ProcessHandle process_;
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_FUCHSIA)
-  bool is_current_process_;
-#endif
-
-#if BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK) && TARGET_OS_SIMULATOR
-  // A flag indicating that this is a "content process". iOS does not support
-  // generic process invocation but it does support some types of well defined
-  // processes. These types of processes are defined at the //content layer so
-  // for termination we defer to some globally initialized callbacks.
-  bool content_process_ = false;
-#endif
 };
 
 BASE_EXPORT const char* ProcessPriorityToString(

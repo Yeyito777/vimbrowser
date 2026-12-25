@@ -114,14 +114,6 @@ class MEDIA_EXPORT VideoCadenceEstimator {
   // terms of impact to the base |frame_number|.
   int GetCadenceForFrame(uint64_t frame_number) const;
 
-  void set_cadence_hysteresis_threshold_for_testing(base::TimeDelta threshold) {
-    cadence_hysteresis_threshold_ = threshold;
-  }
-
-  double avg_cadence_for_testing() const;
-  size_t cadence_size_for_testing() const { return cadence_.size(); }
-  std::string GetCadenceForTesting() const { return CadenceToString(cadence_); }
-
   // Determines whether a simple (single-valued) integer cadence exists for
   // |render_interval| and |frame_duration| that won't drift more than
   // |render_interval| within |minimum_time_until_max_drift|.
@@ -144,9 +136,6 @@ class MEDIA_EXPORT VideoCadenceEstimator {
   // Converts a cadence vector into a human readable string of the form
   // "[a: b: ...: z]".
   std::string CadenceToString(const Cadence& cadence) const;
-
-  bool UpdateBresenhamCadenceEstimate(base::TimeDelta render_interval,
-                                      base::TimeDelta frame_duration);
 
   void UpdateCadenceInternal(Cadence new_cadence,
                              base::TimeDelta time_until_max_drift);

@@ -550,9 +550,6 @@ class CORE_EXPORT LocalFrameView final
       PaintFlags,
       const CullRect& cull_rect = CullRect::Infinite());
 
-  // For testing paint with a custom cull rect.
-  void PaintForTest(const CullRect&);
-
   // Get the PaintRecord based on the cached paint artifact generated during
   // the last paint in lifecycle update.
   cc::PaintRecord GetPaintRecord(const gfx::Rect* cull_rect = nullptr) const;
@@ -734,8 +731,6 @@ class CORE_EXPORT LocalFrameView final
   // mostly filling the viewport.
   void NotifyVideoIsDominantVisibleStatus(HTMLVideoElement* element,
                                           bool is_dominant);
-
-  bool HasDominantVideoElement() const;
 
   void SetCullRectNeedsUpdateForFrames(bool disable_expansion);
 

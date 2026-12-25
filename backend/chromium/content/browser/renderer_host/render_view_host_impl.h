@@ -54,20 +54,6 @@ class AgentSchedulingGroupHost;
 class RenderProcessHost;
 class RenderWidgetHostImpl;
 
-// A callback which will be called immediately before EnterBackForwardCache
-// starts.
-using WillEnterBackForwardCacheCallbackForTesting =
-    base::RepeatingCallback<void()>;
-
-// A callback which will be called immediately before sending the
-// RendererPreferences information to the renderer.
-using WillSendRendererPreferencesCallbackForTesting =
-    base::RepeatingCallback<void(const blink::RendererPreferences&)>;
-
-// A callback which will be called immediately before sending the WebPreferences
-// information to the renderer.
-using WillSendWebPreferencesCallbackForTesting = base::RepeatingClosure;
-
 // This implements the RenderViewHost interface that is exposed to
 // embedders of content, and adds things only visible to content.
 //

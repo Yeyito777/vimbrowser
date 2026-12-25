@@ -55,10 +55,6 @@ bool GridRange::IsImplicit() const {
   return properties.HasProperty(TrackSpanProperties::kIsImplicit);
 }
 
-bool GridRange::IsAutoRepeat() const {
-  return properties.HasProperty(TrackSpanProperties::kIsAutoRepeat);
-}
-
 void GridRange::SetIsCollapsed() {
   properties.SetProperty(TrackSpanProperties::kIsCollapsed);
 }

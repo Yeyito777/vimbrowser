@@ -77,9 +77,6 @@ class ChromeSecurityBlockingPageFactory : public SecurityBlockingPageFactory {
 
   // Returns true if the device or the profile is enterprise-managed.
   static bool IsEnterpriseManaged(Profile* profile);
-  // Overrides the calculation of whether the app is enterprise-managed for
-  // tests.
-  static void SetEnterpriseManagedForTesting(bool enterprise_managed);
 };
 
 #endif  // CHROME_BROWSER_SSL_CHROME_SECURITY_BLOCKING_PAGE_FACTORY_H_

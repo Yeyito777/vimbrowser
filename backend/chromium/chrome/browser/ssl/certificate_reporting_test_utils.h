@@ -14,9 +14,7 @@
 #include "components/security_interstitials/content/cert_logger.pb.h"
 #include "components/security_interstitials/content/ssl_cert_reporter.h"
 
-#if !BUILDFLAG(IS_ANDROID)
 class Browser;
-#endif
 
 namespace base {
 class RunLoop;
@@ -58,10 +56,8 @@ class SSLCertReporterCallback {
   chrome_browser_ssl::CertLoggerRequest::ChromeChannel chrome_channel_;
 };
 
-#if !BUILDFLAG(IS_ANDROID)
 // Sets the browser preference to enable or disable extended reporting.
 void SetCertReportingOptIn(Browser* browser, OptIn opt_in);
-#endif
 
 // Creates a mock SSLCertReporter and return a pointer to it, which will
 // be owned by the caller. The mock SSLCertReporter will call

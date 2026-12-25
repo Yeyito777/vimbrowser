@@ -2911,29 +2911,6 @@ gfx::Rect Element::VisibleBoundsInLocalRoot() const {
   return ToPixelSnappedRect(rect);
 }
 
-gfx::Rect Element::VisibleBoundsRespectingClipsInLocalRoot() const {
-  if (!GetLayoutObject()) {
-    return gfx::Rect();
-  }
-
-  gfx::RectF rect_in_viewport =
-      GetLayoutObject()->LocalBoundingBoxRectForAccessibility();
-
-  GetLayoutObject()->MapToVisualRectInAncestorSpace(/*ancestor=*/nullptr,
-                                                    rect_in_viewport);
-
-  PhysicalRect rect_in_local_root =
-      GetDocument()
-          .GetFrame()
-          ->LocalFrameRoot()
-          .ContentLayoutObject()
-          ->AbsoluteToLocalRect(
-              PhysicalRect::EnclosingRect(rect_in_viewport),
-              kTraverseDocumentBoundaries | kApplyRemoteMainFrameTransform);
-
-  return ToPixelSnappedRect(rect_in_local_root);
-}
-
 void Element::ClientQuads(Vector<gfx::QuadF>& quads) const {
   LayoutObject* element_layout_object = GetLayoutObject();
   if (!element_layout_object) {
@@ -11973,17 +11950,6 @@ AnchorPositionScrollData* Element::GetAnchorPositionScrollData() const {
 
 ScrollMarkerGroupData& Element::EnsureScrollTargetGroupData() {
   return UnpackAndRefresh(EnsureRareData().EnsureScrollMarkerGroupData(this));
-}
-
-void Element::RemoveScrollTargetGroupData() {
-  if (ElementRareDataVector* data = RareData()) {
-    if (ScrollMarkerGroupData* scroll_marker_group_data =
-            data->GetScrollMarkerGroupData()) {
-      scroll_marker_group_data->ClearFocusGroup();
-      scroll_marker_group_data->ClearScrollableAreaSubscriptions();
-      data->RemoveScrollMarkerGroupData();
-    }
-  }
 }
 
 ScrollMarkerGroupData* Element::GetScrollTargetGroupData() const {

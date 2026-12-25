@@ -36,7 +36,6 @@
 
 namespace {
 
-#if !BUILDFLAG(IS_IOS) || (BUILDFLAG(IS_IOS) && TARGET_OS_SIMULATOR)
 bool WaitpidWithTimeout(base::ProcessHandle handle,
                         int* status,
                         base::TimeDelta wait) {
@@ -99,7 +98,6 @@ bool WaitpidWithTimeout(base::ProcessHandle handle,
 
   return ret_pid > 0;
 }
-#endif
 
 #if BUILDFLAG(IS_MAC)
 // Using kqueue on Mac so that we can wait on non-child processes.
@@ -197,18 +195,11 @@ namespace base {
 Process::Process(ProcessHandle handle) : process_(handle) {}
 
 Process::Process(Process&& other) : process_(other.process_) {
-#if BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK) && TARGET_OS_SIMULATOR
-  content_process_ = other.content_process_;
-#endif
-
   other.Close();
 }
 
 Process& Process::operator=(Process&& other) {
   process_ = other.process_;
-#if BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK) && TARGET_OS_SIMULATOR
-  content_process_ = other.content_process_;
-#endif
   other.Close();
   return *this;
 }
@@ -258,9 +249,6 @@ Process Process::Duplicate() const {
   }
 
   Process duplicate = Process(process_);
-#if BUILDFLAG(IS_IOS) && BUILDFLAG(USE_BLINK) && TARGET_OS_SIMULATOR
-  duplicate.content_process_ = content_process_;
-#endif
   return duplicate;
 }
 
@@ -291,7 +279,6 @@ bool Process::Terminate(int exit_code, bool wait) const {
   return TerminateInternal(exit_code, wait);
 }
 
-#if !BUILDFLAG(IS_IOS) || (BUILDFLAG(USE_BLINK) && TARGET_OS_SIMULATOR)
 bool Process::TerminateInternal(int exit_code, bool wait) const {
   // |wait| is always false when terminating badly-behaved processes.
   const bool maybe_compromised =
@@ -318,7 +305,6 @@ bool Process::TerminateInternal(int exit_code, bool wait) const {
   }
   return WaitForExit(nullptr);
 }
-#endif
 
 bool Process::WaitForExit(int* exit_code) const {
   return WaitForExitWithTimeout(TimeDelta::Max(), exit_code);
@@ -345,7 +331,6 @@ bool Process::WaitForExitWithTimeout(TimeDelta timeout, int* exit_code) const {
   return exited;
 }
 
-#if !BUILDFLAG(IS_IOS) || (BUILDFLAG(USE_BLINK) && TARGET_OS_SIMULATOR)
 bool Process::WaitForExitWithTimeoutImpl(base::ProcessHandle handle,
                                          int* exit_code,
                                          base::TimeDelta timeout) const {
@@ -390,7 +375,6 @@ bool Process::WaitForExitWithTimeoutImpl(base::ProcessHandle handle,
   }
   return exited;
 }
-#endif
 
 void Process::Exited(int exit_code) const {}
 

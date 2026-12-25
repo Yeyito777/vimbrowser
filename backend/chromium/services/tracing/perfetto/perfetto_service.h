@@ -75,8 +75,6 @@ class PerfettoService : public mojom::PerfettoService {
   }
 
  private:
-  void BindOnSequence(mojo::PendingReceiver<mojom::PerfettoService> receiver);
-  void CreateServiceOnSequence();
   void OnProducerHostDisconnect();
   void OnServiceDisconnect();
   void OnDisconnectFromProcess(base::ProcessId pid);

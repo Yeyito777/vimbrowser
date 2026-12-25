@@ -33,9 +33,6 @@ class DEVICE_GAMEPAD_EXPORT GamepadDataFetcherManager {
  private:
   GamepadDataFetcherManager();
 
-  void CreateDataFetcherFromFactory(GamepadDataFetcherFactory* factory);
-  void RemoveSourceDataFetcher(GamepadSource* source);
-
   typedef std::vector<raw_ptr<GamepadDataFetcherFactory, VectorExperimental>>
       FactoryVector;
   FactoryVector factories_;

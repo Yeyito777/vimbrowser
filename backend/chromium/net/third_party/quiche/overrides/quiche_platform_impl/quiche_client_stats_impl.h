@@ -24,9 +24,6 @@ namespace quiche {
   do {                                                               \
   } while (0)
 
-inline void QuicheClientSparseHistogramImpl(std::string_view name, int sample) {
-}
-
 }  // namespace quiche
 
 #endif  // NET_THIRD_PARTY_QUICHE_OVERRIDES_QUICHE_PLATFORM_IMPL_QUICHE_CLIENT_STATS_IMPL_H_

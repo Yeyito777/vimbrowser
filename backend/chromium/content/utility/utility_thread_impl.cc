@@ -31,7 +31,7 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/service_factory.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "content/child/sandboxed_process_thread_type_handler.h"
 #endif
 
@@ -244,7 +244,7 @@ void UtilityThreadImpl::EnsureBlinkInitializedInternal(bool sandbox_support) {
 void UtilityThreadImpl::Init() {
   ChildProcess::current()->AddRefProcess();
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   SandboxedProcessThreadTypeHandler::NotifyMainChildThreadCreated();
 #endif
 

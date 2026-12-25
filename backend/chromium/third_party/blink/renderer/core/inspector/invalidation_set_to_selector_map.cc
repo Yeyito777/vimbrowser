@@ -79,11 +79,6 @@ void InvalidationSetToSelectorMap::StartOrStopTrackingIfNeeded(
   }
 }
 
-// static
-bool InvalidationSetToSelectorMap::IsTracking() {
-  return GetInstanceReference().Get() != nullptr;
-}
-
 void InvalidationSetToSelectorMap::RevisitActiveStyleSheets(
     const ActiveStyleSheetVector& active_style_sheets,
     const StyleEngine& style_engine) {

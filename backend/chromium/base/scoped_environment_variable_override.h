@@ -29,7 +29,6 @@ class BASE_EXPORT ScopedEnvironmentVariableOverride final {
   ~ScopedEnvironmentVariableOverride();
 
   base::Environment* GetEnv() { return environment_.get(); }
-  bool IsOverridden() { return overridden_; }
 
  private:
   ScopedEnvironmentVariableOverride(const std::string& variable_name,

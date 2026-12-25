@@ -108,18 +108,6 @@ constexpr HidBlocklist::Entry kStaticEntries[] = {
 constexpr auto kKnownSecurityKeys = std::to_array<HidBlocklist::VendorProduct>(
     {{kVendorGoogle, kProductTitan}});
 
-bool IsValidBlocklistEntry(const HidBlocklist::Entry& entry) {
-  // An entry with a product ID parameter must also specify a vendor ID.
-  if (!entry.has_vendor_id && entry.has_product_id)
-    return false;
-
-  // An entry with a usage ID parameter must also specify a usage page.
-  if (!entry.has_usage_page && entry.has_usage)
-    return false;
-
-  return true;
-}
-
 const std::vector<mojom::HidReportDescriptionPtr>& GetReportsForType(
     HidBlocklist::ReportType report_type,
     const mojom::HidCollectionInfo& collection) {

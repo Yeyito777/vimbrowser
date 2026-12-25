@@ -209,13 +209,6 @@ void VulkanCommandBuffer::Wait(uint64_t timeout) {
   device_queue_->GetFenceHelper()->Wait(submission_fence_, timeout);
 }
 
-bool VulkanCommandBuffer::SubmissionFinished() {
-  if (!submission_fence_.is_valid())
-    return true;
-
-  return device_queue_->GetFenceHelper()->HasPassed(submission_fence_);
-}
-
 void VulkanCommandBuffer::TransitionImageLayout(
     VkImage image,
     VkImageLayout old_layout,

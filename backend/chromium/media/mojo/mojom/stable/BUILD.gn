@@ -12,7 +12,7 @@ import("//mojo/public/tools/bindings/mojom.gni")
 mojom("native_pixmap_handle") {
   sources = [ "native_pixmap_handle.mojom" ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     cpp_typemaps = [
       {
         types = [

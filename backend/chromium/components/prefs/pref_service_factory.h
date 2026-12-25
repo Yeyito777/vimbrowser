@@ -35,10 +35,6 @@ class COMPONENTS_PREFS_EXPORT PrefServiceFactory {
     managed_prefs_.swap(prefs);
   }
 
-  void set_supervised_user_prefs(scoped_refptr<PrefStore> prefs) {
-    supervised_user_prefs_.swap(prefs);
-  }
-
   void set_command_line_prefs(scoped_refptr<PrefStore> prefs) {
     command_line_prefs_.swap(prefs);
   }

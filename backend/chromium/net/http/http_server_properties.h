@@ -48,19 +48,6 @@ class IPAddress;
 class NetLog;
 struct SSLConfig;
 
-struct NET_EXPORT SupportsQuic {
-  SupportsQuic() : used_quic(false) {}
-  SupportsQuic(bool used_quic, const std::string& address)
-      : used_quic(used_quic), address(address) {}
-
-  bool Equals(const SupportsQuic& other) const {
-    return used_quic == other.used_quic && address == other.address;
-  }
-
-  bool used_quic;
-  std::string address;
-};
-
 struct NET_EXPORT ServerNetworkStats {
   friend bool operator==(const ServerNetworkStats&,
                          const ServerNetworkStats&) = default;
@@ -336,49 +323,9 @@ class NET_EXPORT HttpServerProperties
       const AlternativeService& expired_alternative_service,
       const NetworkAnonymizationKey& network_anonymization_key) override;
 
-  // Test-only routines that call the methods used to load the specified
-  // field(s) from a prefs file. Unlike OnPrefsLoaded(), these may be invoked
-  // multiple times.
-  void OnServerInfoLoadedForTesting(
-      std::unique_ptr<ServerInfoMap> server_info_map) {
-    OnServerInfoLoaded(std::move(server_info_map));
-  }
-  void OnLastLocalAddressWhenQuicWorkedForTesting(
-      const IPAddress& last_local_address_when_quic_worked) {
-    OnLastLocalAddressWhenQuicWorkedLoaded(last_local_address_when_quic_worked);
-  }
-  void OnBrokenAndRecentlyBrokenAlternativeServicesLoadedForTesting(
-      std::unique_ptr<BrokenAlternativeServiceList>
-          broken_alternative_service_list,
-      std::unique_ptr<RecentlyBrokenAlternativeServices>
-          recently_broken_alternative_services) {
-    OnBrokenAndRecentlyBrokenAlternativeServicesLoaded(
-        std::move(broken_alternative_service_list),
-        std::move(recently_broken_alternative_services));
-  }
-
-  const std::string* GetCanonicalSuffixForTesting(
-      const std::string& host) const {
-    return GetCanonicalSuffix(host);
-  }
-
-  const ServerInfoMap& server_info_map_for_testing() const {
-    return server_info_map_;
-  }
-
   // This will invalidate the start-up properties if called before
   // initialization.
   void FlushWritePropertiesForTesting(base::OnceClosure callback);
-
-  const BrokenAlternativeServices& broken_alternative_services_for_testing()
-      const {
-    return broken_alternative_services_;
-  }
-
-  // TODO(mmenke): Look into removing this.
-  HttpServerPropertiesManager* properties_manager_for_testing() {
-    return properties_manager_.get();
-  }
 
  private:
   // TODO (wangyix): modify HttpServerProperties unit tests so this
@@ -424,13 +371,6 @@ class NET_EXPORT HttpServerProperties
   ServerInfoMapKey CreateServerInfoKey(
       const url::SchemeHostPort& server,
       const NetworkAnonymizationKey& network_anonymization_key) const;
-
-  // Return the iterator for |server| in the context of
-  // |network_anonymization_key|, or for its canonical host, or end. Skips over
-  // ServerInfos without |alternative_service_info| populated.
-  ServerInfoMap::const_iterator GetIteratorWithAlternativeServiceInfo(
-      const url::SchemeHostPort& server,
-      const NetworkAnonymizationKey& network_anonymization_key);
 
   // Return the canonical host for |server|  in the context of
   // |network_anonymization_key|, or end if none exists.

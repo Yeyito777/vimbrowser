@@ -130,11 +130,6 @@ class CONTENT_EXPORT WebContentsFrameTracker final
       base::OnceCallback<void(media::mojom::ApplySubCaptureTargetResult)>
           callback);
 
-  // WebContents are retrieved on the UI thread normally, from the render IDs,
-  // so this method is provided for tests to set the web contents directly.
-  void SetWebContentsAndContextForTesting(WebContents* web_contents,
-                                          std::unique_ptr<Context> context);
-
  private:
   // Re-evaluates whether a new frame sink should be targeted for capture and
   // notifies the device. If the WebContents instance is no longer being

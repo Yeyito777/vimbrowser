@@ -193,10 +193,6 @@ class CORE_EXPORT PaintLayer : public GarbageCollected<PaintLayer>,
   PaintLayer* FirstChild() const { return first_.Get(); }
   PaintLayer* LastChild() const { return last_.Get(); }
 
-  // Returns the parent layer in paint order. The layer will iterate this layer
-  // as a child in PaintLayerPaintOrderIterator.
-  PaintLayer* PaintingContainer() const;
-
   PaintLayer* AncestorStackingContext() const;
 
   void AddChild(PaintLayer* new_child, PaintLayer* before_child = nullptr);

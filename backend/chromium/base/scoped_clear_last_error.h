@@ -30,11 +30,7 @@ class BASE_EXPORT ScopedClearLastErrorBase {
   const int last_errno_;
 };
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
 using ScopedClearLastError = ScopedClearLastErrorBase;
-
-#endif  // BUILDFLAG(IS_WIN)
 
 }  // namespace base
 

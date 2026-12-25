@@ -14,31 +14,6 @@
 
 namespace base {
 
-namespace {
-
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_AIX)
-int CalculateEventsPerSecond(uint64_t event_count,
-                             uint64_t* last_event_count,
-                             base::TimeTicks* last_calculated) {
-  const base::TimeTicks time = base::TimeTicks::Now();
-
-  int events_per_second = 0;
-  if (*last_event_count != 0) {
-    const uint64_t events_delta = event_count - *last_event_count;
-    const base::TimeDelta time_delta = time - *last_calculated;
-    DCHECK(!time_delta.is_zero());
-    events_per_second = ClampRound(events_delta / time_delta.InSecondsF());
-  }
-
-  *last_calculated = time;
-  *last_event_count = event_count;
-  return events_per_second;
-}
-#endif
-
-}  // namespace
-
 SystemMemoryInfo::SystemMemoryInfo() = default;
 
 SystemMemoryInfo::SystemMemoryInfo(const SystemMemoryInfo&) = default;
@@ -54,7 +29,7 @@ SystemMetrics SystemMetrics::Sample() {
   SystemMetrics system_metrics;
 
   system_metrics.committed_memory_ = GetSystemCommitCharge();
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
   GetSystemMemoryInfo(&system_metrics.memory_info_);
   GetVmStatInfo(&system_metrics.vmstat_info_);
   GetSystemDiskInfo(&system_metrics.disk_info_);
@@ -72,7 +47,6 @@ std::unique_ptr<ProcessMetrics> ProcessMetrics::CreateCurrentProcessMetrics() {
 #endif  // !BUILDFLAG(IS_MAC)
 }
 
-#if !BUILDFLAG(IS_FREEBSD) || !BUILDFLAG(IS_POSIX)
 double ProcessMetrics::GetPlatformIndependentCPUUsage(
     TimeDelta cumulative_cpu) {
   TimeTicks time = TimeTicks::Now();
@@ -102,32 +76,7 @@ ProcessMetrics::GetPlatformIndependentCPUUsage() {
     return GetPlatformIndependentCPUUsage(cpu_usage);
   });
 }
-#endif
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_AIX)
-int ProcessMetrics::CalculateIdleWakeupsPerSecond(
-    uint64_t absolute_idle_wakeups) {
-  return CalculateEventsPerSecond(absolute_idle_wakeups,
-                                  &last_absolute_idle_wakeups_,
-                                  &last_idle_wakeups_time_);
-}
-#else
-int ProcessMetrics::GetIdleWakeupsPerSecond() {
-  NOTIMPLEMENTED();  // http://crbug.com/120488
-  return 0;
-}
-#endif  // BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
         // || BUILDFLAG(IS_AIX)
-
-#if BUILDFLAG(IS_APPLE)
-int ProcessMetrics::CalculatePackageIdleWakeupsPerSecond(
-    uint64_t absolute_package_idle_wakeups) {
-  return CalculateEventsPerSecond(absolute_package_idle_wakeups,
-                                  &last_absolute_package_idle_wakeups_,
-                                  &last_package_idle_wakeups_time_);
-}
-
-#endif  // BUILDFLAG(IS_APPLE)
 
 }  // namespace base

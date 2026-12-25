@@ -161,8 +161,6 @@ class BASE_EXPORT ThreadGroup {
   // code to check whether it's inside a ThreadPool task.
   static bool CurrentThreadHasGroup();
 
-  class ThreadGroupWorkerDelegate;
-
  protected:
   static constexpr size_t kMaxNumberOfWorkers = 256;
 

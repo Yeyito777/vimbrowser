@@ -372,12 +372,6 @@ void ProtocolHandlerRegistry::RemoveObserver(Observer* observer) {
   observers_.RemoveObserver(observer);
 }
 
-void ProtocolHandlerRegistry::SetDelegateForTesting(  // IN-TEST
-    std::unique_ptr<Delegate> delegate) {             // IN-TEST
-  CHECK_IS_TEST();                                    // IN-TEST
-  delegate_ = std::move(delegate);                    // IN-TEST
-}
-
 void ProtocolHandlerRegistry::PromoteHandler(const ProtocolHandler& handler) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   DCHECK(IsRegistered(handler));

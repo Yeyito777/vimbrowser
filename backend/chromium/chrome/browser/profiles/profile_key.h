@@ -13,10 +13,6 @@
 
 class PrefService;
 
-#if BUILDFLAG(IS_ANDROID)
-class ProfileKeyAndroid;
-#endif  // BUILDFLAG(IS_ANDROID)
-
 // An embryonic Profile with only fields accessible in reduced mode.
 // Used as a SimpleFactoryKey.
 class ProfileKey : public SimpleFactoryKey {
@@ -46,8 +42,6 @@ class ProfileKey : public SimpleFactoryKey {
   // Points to the original (non off-the-record) ProfileKey.
   raw_ptr<ProfileKey> original_key_ = nullptr;
 
-#if BUILDFLAG(IS_ANDROID)
-#endif  // BUILDFLAG(IS_ANDROID)
 };
 
 #endif  // CHROME_BROWSER_PROFILES_PROFILE_KEY_H_

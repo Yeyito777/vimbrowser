@@ -31,18 +31,6 @@ inline MagicCommentMode GetMagicCommentMode(
   return MagicCommentMode::kOnlyTopLevel;
 }
 
-// Helper for computing hashes we query the Bloom filter with. Each hash is
-// computed from script URL + function position. We speed up computing the
-// hashes by hashing the script name only once, and using the hash as "script
-// identifier", then hash "script identifier + function position" pairs. This
-// way retrieving data from the Bloom filter is also fast; we first compute the
-// script name hash, and retrieve data for its functions as we encounter them.
-uint32_t ScriptNameHash(v8::Local<v8::Value> name_value,
-                        v8::Local<v8::Context> context,
-                        v8::Isolate* isolate);
-
-uint32_t ScriptNameHash(const KURL& url);
-
 uint32_t CombineHash(uint32_t script_name_hash, int position);
 
 }  // namespace v8_compile_hints

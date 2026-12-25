@@ -58,7 +58,6 @@ source_set("formats") {
     "webm/webm_cluster_parser.h",
     "webm/webm_colour_parser.cc",
     "webm/webm_colour_parser.h",
-    "webm/webm_constants.cc",
     "webm/webm_constants.h",
     "webm/webm_content_encodings.cc",
     "webm/webm_content_encodings.h",

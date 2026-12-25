@@ -44,13 +44,6 @@ namespace blink {
 // stored/referenced by any other method.
 class MediaAudioTaskWrapper {
  public:
-  using CrossThreadOnceInitCB =
-      CrossThreadOnceFunction<void(media::DecoderStatus status,
-                                   std::optional<DecoderDetails>)>;
-  using CrossThreadOnceDecodeCB =
-      CrossThreadOnceFunction<void(media::DecoderStatus)>;
-  using CrossThreadOnceResetCB = CrossThreadOnceClosure;
-
   MediaAudioTaskWrapper(
       base::WeakPtr<CrossThreadAudioDecoderClient> weak_client,
       ExecutionContext& execution_context,

@@ -148,24 +148,12 @@ WebString WebElement::TextContent() const {
   return ConstUnwrap<Element>()->textContent();
 }
 
-WebString WebElement::InnerHTML() const {
-  return ConstUnwrap<Element>()->GetInnerHTMLString();
-}
-
 void WebElement::Focus() {
   return Unwrap<Element>()->Focus();
 }
 
 void WebElement::Blur() {
   return Unwrap<Element>()->blur();
-}
-
-bool WebElement::WritingSuggestions() const {
-  const auto* html_element =
-      blink::DynamicTo<HTMLElement>(ConstUnwrap<Element>());
-  return html_element &&
-         !EqualIgnoringAsciiCase(html_element->writingSuggestions(),
-                                 keywords::kFalse);
 }
 
 bool WebElement::ContainsFrameSelection() const {
@@ -383,38 +371,6 @@ bool WebElement::SetScrollOffset(const gfx::Vector2dF& offset) {
   scroll_to_options->setTop(offset.y());
   scroll_to_options->setBehavior(V8ScrollBehavior::Enum::kInstant);
   return element->ScrollTo(scroll_to_options);
-}
-
-void WebElement::ScrollIntoViewIfNeeded() {
-  Element* element = Unwrap<Element>();
-  LayoutObject* layout_object = element->GetLayoutObject();
-  if (!layout_object) {
-    return;
-  }
-
-  mojom::blink::ScrollIntoViewParamsPtr params =
-      mojom::blink::ScrollIntoViewParams::New();
-  // Match ScrollAlignment::CenterIfNeeded().
-  params->align_x = mojom::blink::ScrollAlignment::New();
-  params->align_x->rect_visible =
-      mojom::blink::ScrollAlignment::Behavior::kNoScroll;
-  params->align_x->rect_hidden =
-      mojom::blink::ScrollAlignment::Behavior::kCenter;
-  params->align_x->rect_partial =
-      mojom::blink::ScrollAlignment::Behavior::kClosestEdge;
-  params->align_y = mojom::blink::ScrollAlignment::New();
-  params->align_y->rect_visible =
-      mojom::blink::ScrollAlignment::Behavior::kNoScroll;
-  params->align_y->rect_hidden =
-      mojom::blink::ScrollAlignment::Behavior::kCenter;
-  params->align_y->rect_partial =
-      mojom::blink::ScrollAlignment::Behavior::kClosestEdge;
-  params->behavior = blink::mojom::ScrollBehavior::kInstant;
-  // User scrolling to ensure only user scrollable scrollers are affected.
-  params->type = mojom::blink::ScrollType::kUser;
-  scroll_into_view_util::ScrollRectToVisible(
-      *layout_object, layout_object->AbsoluteBoundingBoxRectForScrollIntoView(),
-      std::move(params));
 }
 
 float WebElement::GetEffectiveZoom() const {

@@ -98,8 +98,6 @@ class PictureInPictureOcclusionTracker : public views::WidgetObserver {
   void OnWidgetBoundsChanged(views::Widget* widget,
                              const gfx::Rect& new_bounds) override;
 
-  void FireBoundsChangedThrottleTimerForTesting();
-
  private:
   struct ObservedWidgetData {
     // True if the widget associated with this observation is a

@@ -37,13 +37,6 @@ bool DolbyVisionConfiguration8::Parse(BoxReader* reader) {
          dovi_config.dv_profile > 7 && dovi_config.dv_profile <= 20;
 }
 
-bool DOVIDecoderConfigurationRecord::ParseForTesting(const uint8_t* data,
-                                                     int data_size) {
-  BufferReader reader(data, data_size);
-  NullMediaLog media_log;
-  return Parse(&reader, &media_log);
-}
-
 bool DOVIDecoderConfigurationRecord::Parse(BufferReader* reader,
                                            MediaLog* media_log) {
   uint16_t profile_track_indication = 0;

@@ -175,10 +175,6 @@ WebElementCollection WebDocument::All() const {
       const_cast<Document*>(ConstUnwrap<Document>())->all());
 }
 
-WebElement WebDocument::ScrollingElement() {
-  return WebElement(Unwrap<Document>()->scrollingElement());
-}
-
 WebURL WebDocument::CompleteURL(const WebString& partial_url) const {
   return ConstUnwrap<Document>()->CompleteURL(partial_url);
 }

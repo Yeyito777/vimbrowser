@@ -36,12 +36,6 @@ std::unique_ptr<SystemMediaControls> SystemMediaControls::Create(
     remote_cocoa::ApplicationHost* application_host) {
   return std::make_unique<internal::SystemMediaControlsMac>(application_host);
 }
-// static
-void SystemMediaControls::SetVisibilityChangedCallbackForTesting(
-    base::RepeatingCallback<void(bool)>* callback) {
-  CHECK_IS_TEST();
-  g_on_visibility_changed_for_testing_callback = callback;
-}
 
 namespace internal {
 

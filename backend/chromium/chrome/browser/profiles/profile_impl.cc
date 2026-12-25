@@ -38,7 +38,6 @@
 #include "base/threading/scoped_blocking_call.h"
 #include "base/trace_event/trace_event.h"
 #include "base/version.h"
-#include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/background_sync/background_sync_controller_factory.h"
 #include "chrome/browser/browser_features.h"
@@ -74,7 +73,6 @@
 #include "chrome/browser/ssl/https_first_mode_settings_tracker.h"
 #include "chrome/browser/ssl/stateful_ssl_host_state_delegate_factory.h"
 #include "chrome/browser/transition_manager/full_browser_transition_manager.h"
-#include "chrome/browser/ui/signin/dice_migration_service.h"
 #include "chrome/browser/ui/startup/session_startup.h"
 #include "chrome/browser/ui/webui/prefs_internals_source.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context.h"
@@ -137,7 +135,6 @@
 #include "services/data_decoder/public/cpp/data_decoder.h"
 #include "services/preferences/public/mojom/preferences.mojom.h"
 #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/base/l10n/l10n_util.h"
 
 using content::BrowserThread;
@@ -152,11 +149,9 @@ profile_metrics::BrowserProfileType ProfileTypeForPath(
   if (path == ProfileManager::GetGuestProfilePath()) {
     return profile_metrics::BrowserProfileType::kGuest;
   }
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
   if (path == ProfileManager::GetSystemProfilePath()) {
     return profile_metrics::BrowserProfileType::kSystem;
   }
-#endif
   return profile_metrics::BrowserProfileType::kRegular;
 }
 
@@ -340,17 +335,6 @@ void ProfileImpl::DoFinalInit(CreateMode create_mode) {
 
   content::URLDataSource::Add(this,
                               std::make_unique<PrefsInternalsSource>(this));
-
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(USE_BROWSER_SPELLCHECKER)
-  if (IsNewProfile()) {
-    // The installed Windows language packs aren't determined until
-    // the spellcheck service is initialized. Make sure the primary
-    // preferred language is enabled for spellchecking until the user
-    // opts out later. If there is no dictionary support for the language
-    // then it will later be automatically disabled.
-    SpellcheckService::EnableFirstUserLanguageForSpellcheck(prefs_.get());
-  }
-#endif
 
   if (delegate_) {
     TRACE_EVENT0("browser",

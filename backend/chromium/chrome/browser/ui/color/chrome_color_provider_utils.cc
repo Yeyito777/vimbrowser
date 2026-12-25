@@ -29,7 +29,7 @@ std::string ChromeColorIdName(ui::ColorId color_id) {
 bool ShouldApplyHighContrastColors(const ui::ColorProviderKey& key) {
   // Only apply custom high contrast handling on platforms where we are not
   // using the system theme for high contrast.
-#if BUILDFLAG(USE_GTK) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(USE_GTK)
   return false;
 #else
   return key.contrast_mode == ui::ColorProviderKey::ContrastMode::kHigh;

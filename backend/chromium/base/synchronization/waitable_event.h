@@ -24,7 +24,7 @@
 
 #include "base/apple/scoped_mach_port.h"
 #include "base/memory/ref_counted.h"
-#elif BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
+#else
 #include <utility>
 
 #include "base/memory/ref_counted.h"
@@ -167,7 +167,7 @@ class BASE_EXPORT WaitableEvent {
   bool TimedWaitImpl(TimeDelta wait_delta);
   static size_t WaitManyImpl(base::span<WaitableEvent*> waitables);
 
-#if BUILDFLAG(IS_APPLE) && (!BUILDFLAG(IS_IOS) || !BUILDFLAG(USE_BLINK))
+#if BUILDFLAG(IS_APPLE)
   // iOS which supports blink must use the posix variant since opening
   // mach_ports is prevented inside sandbox profiles.
   //
@@ -208,7 +208,7 @@ class BASE_EXPORT WaitableEvent {
   // the event, unlike the receive right, since a deleted event cannot be
   // signaled.
   apple::ScopedMachSendRight send_right_;
-#elif BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
+#else
   // On Windows, you must not close a HANDLE which is currently being waited on.
   // The MSDN documentation says that the resulting behaviour is 'undefined'.
   // To solve that issue each WaitableEventWatcher duplicates the given event

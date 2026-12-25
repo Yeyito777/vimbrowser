@@ -24,7 +24,6 @@ class SingleThreadTaskRunner;
 
 namespace webrtc {
 class RTCStatsCollectorCallback;
-enum class NonStandardGroupId;
 }  // namespace webrtc
 
 namespace blink {

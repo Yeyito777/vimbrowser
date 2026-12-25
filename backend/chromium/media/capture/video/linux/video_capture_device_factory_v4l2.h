@@ -41,10 +41,6 @@ class CAPTURE_EXPORT VideoCaptureDeviceFactoryV4L2
 
   ~VideoCaptureDeviceFactoryV4L2() override;
 
-  void SetV4L2EnvironmentForTesting(
-      scoped_refptr<V4L2CaptureDevice> v4l2,
-      std::unique_ptr<DeviceProvider> device_provider);
-
   VideoCaptureErrorOrDevice CreateDevice(
       const VideoCaptureDeviceDescriptor& device_descriptor) override;
   void GetDevicesInfo(GetDevicesInfoCallback callback) override;

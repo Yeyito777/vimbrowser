@@ -23,18 +23,6 @@
 #include "build/build_config.h"
 
 
-#if defined(COMPONENT_BUILD) && BUILDFLAG(IS_WIN)
-// In component builds on Windows, weak function exported by ASan have the
-// `__dll` suffix. ASan itself uses the `alternatename` directive to account for
-// that.
-#pragma comment(linker,                                            \
-                "/alternatename:__sanitizer_report_error_summary=" \
-                "__sanitizer_report_error_summary__dll")
-#pragma comment(linker,                                     \
-                "/alternatename:__sanitizer_set_report_fd=" \
-                "__sanitizer_set_report_fd__dll")
-#endif  // defined(COMPONENT_BUILD) && BUILDFLAG(IS_WIN)
-
 namespace base {
 namespace debug {
 
@@ -183,11 +171,6 @@ void AsanService::AddErrorCallback(ErrorCallback error_callback) {
   AutoLock lock(lock_);
   CHECK(is_initialized_);
   error_callbacks_.push_back(error_callback);
-}
-
-void AsanService::ResetErrorCallbacksForTesting() {
-  AutoLock lock(lock_);
-  error_callbacks_.clear();
 }
 
 NO_SANITIZE("address")

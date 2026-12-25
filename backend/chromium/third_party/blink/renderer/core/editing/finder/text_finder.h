@@ -92,7 +92,6 @@ class CORE_EXPORT TextFinder final : public GarbageCollected<TextFinder> {
 
   void ResetActiveMatch() { active_match_ = nullptr; }
 
-  int TotalMatchCount() const { return total_match_count_; }
   bool ScopingInProgress() const { return scoping_in_progress_; }
 
   // Finishes the current scoping effort and triggers any updates if

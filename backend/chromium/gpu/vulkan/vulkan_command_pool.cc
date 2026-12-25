@@ -57,16 +57,6 @@ VulkanCommandPool::CreatePrimaryCommandBuffer() {
   return command_buffer;
 }
 
-std::unique_ptr<VulkanCommandBuffer>
-VulkanCommandPool::CreateSecondaryCommandBuffer() {
-  auto command_buffer =
-      std::make_unique<VulkanCommandBuffer>(device_queue_, this, false);
-  if (!command_buffer->Initialize())
-    return nullptr;
-
-  return command_buffer;
-}
-
 void VulkanCommandPool::IncrementCommandBufferCount() {
   command_buffer_count_++;
 }

@@ -101,7 +101,6 @@ class TransactionalLevelDBDatabase
   friend class TransactionalLevelDBTransaction;
   friend class LevelDBTestDatabase;
   FRIEND_TEST_ALL_PREFIXES(IndexedDBTest, DeleteFailsIfDirectoryLocked);
-  class IteratorNotifier;
 
   // |max_open_cursors| cannot be 0.
   // All calls to this class should be done on |task_runner|.

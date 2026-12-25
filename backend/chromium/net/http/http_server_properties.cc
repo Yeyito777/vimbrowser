@@ -764,43 +764,6 @@ HttpServerProperties::CreateServerInfoKey(
                           use_network_anonymization_key_);
 }
 
-HttpServerProperties::ServerInfoMap::const_iterator
-HttpServerProperties::GetIteratorWithAlternativeServiceInfo(
-    const url::SchemeHostPort& server,
-    const NetworkAnonymizationKey& network_anonymization_key) {
-  ServerInfoMap::const_iterator it = server_info_map_.Get(
-      CreateServerInfoKey(server, network_anonymization_key));
-  if (it != server_info_map_.end() && it->second.alternative_services)
-    return it;
-
-  auto canonical = GetCanonicalAltSvcHost(server, network_anonymization_key);
-  if (canonical == canonical_alt_svc_map_.end()) {
-    return server_info_map_.end();
-  }
-
-  const url::SchemeHostPort canonical_server = canonical->second;
-  it = server_info_map_.Get(
-      CreateServerInfoKey(canonical_server, network_anonymization_key));
-  if (it == server_info_map_.end() || !it->second.alternative_services)
-    return server_info_map_.end();
-
-  for (const AlternativeServiceInfo& alternative_service_info :
-       it->second.alternative_services.value()) {
-    AlternativeService alternative_service(
-        alternative_service_info.alternative_service());
-    if (alternative_service.host.empty()) {
-      alternative_service.host = canonical_server.host();
-    }
-    if (!IsAlternativeServiceBroken(alternative_service,
-                                    network_anonymization_key)) {
-      return it;
-    }
-  }
-
-  RemoveAltSvcCanonicalHost(canonical_server, network_anonymization_key);
-  return server_info_map_.end();
-}
-
 HttpServerProperties::CanonicalMap::const_iterator
 HttpServerProperties::GetCanonicalAltSvcHost(
     const url::SchemeHostPort& server,

@@ -118,40 +118,11 @@ inline ScrollDirectionPhysical ToPhysicalDirection(
   return kScrollUp;
 }
 
-inline mojom::blink::ScrollDirection ToScrollDirection(
-    ScrollDirectionPhysical direction) {
-  switch (direction) {
-    case kScrollUp:
-      return mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
-    case kScrollDown:
-      return mojom::blink::ScrollDirection::kScrollDownIgnoringWritingMode;
-    case kScrollLeft:
-      return mojom::blink::ScrollDirection::kScrollLeftIgnoringWritingMode;
-    case kScrollRight:
-      return mojom::blink::ScrollDirection::kScrollRightIgnoringWritingMode;
-    default:
-      NOTREACHED();
-  }
-  return mojom::blink::ScrollDirection::kScrollUpIgnoringWritingMode;
-}
-
-enum ScrollInertialPhase {
-  kScrollInertialPhaseUnknown,
-  kScrollInertialPhaseNonMomentum,
-  kScrollInertialPhaseMomentum
-};
-
 enum ScrollbarOrientation { kHorizontalScrollbar, kVerticalScrollbar };
 
 enum ScrollOrientation { kHorizontalScroll, kVerticalScroll };
 
 typedef unsigned ScrollbarControlState;
-
-enum ScrollbarControlStateMask {
-  kActiveScrollbarState = 1,
-  kEnabledScrollbarState = 1 << 1,
-  kPressedScrollbarState = 1 << 2
-};
 
 enum ScrollbarPart {
   kNoPart = 0,

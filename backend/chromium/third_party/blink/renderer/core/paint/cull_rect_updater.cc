@@ -186,11 +186,6 @@ void CullRectUpdater::Update() {
   UpdateInternal(CullRect::Infinite());
 }
 
-void CullRectUpdater::UpdateForTesting(const CullRect& input_cull_rect) {
-  DCHECK(starting_layer_.IsRootLayer());
-  UpdateInternal(input_cull_rect);
-}
-
 void CullRectUpdater::UpdateInternal(const CullRect& input_cull_rect) {
   const auto& object = starting_layer_.GetLayoutObject();
   if (object.GetFrameView()->ShouldThrottleRendering()) {

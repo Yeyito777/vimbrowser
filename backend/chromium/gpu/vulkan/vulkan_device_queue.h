@@ -61,27 +61,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanDeviceQueue
 
   bool InitializeFromANGLE();
 
-  bool InitializeForWebView(VkPhysicalDevice vk_physical_device,
-                            VkDevice vk_device,
-                            VkQueue vk_queue,
-                            uint32_t vk_queue_index,
-                            gfx::ExtensionSet enabled_extensions);
-
-  // To be used by CompositorGpuThread when DrDc is enabled. CompositorGpuThread
-  // will use same |vk_device| and |vk_queue| as the gpu main thread but will
-  // have its own instance of VulkanFenceHelper and VmaAllocator. Also note that
-  // this CompositorGpuThread does not own the |vk_device| and |vk_queue| and
-  // hence will not destroy them.
-  bool InitializeForCompositorGpuThread(
-      VkPhysicalDevice vk_physical_device,
-      VkDevice vk_device,
-      VkQueue vk_queue,
-      void* vk_queue_lock_context,
-      uint32_t vk_queue_index,
-      gfx::ExtensionSet enabled_extensions,
-      const VkPhysicalDeviceFeatures2& vk_physical_device_features2,
-      VmaAllocator vma_allocator);
-
   const gfx::ExtensionSet& enabled_extensions() const {
     return enabled_extensions_;
   }
@@ -98,11 +77,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanDeviceQueue
     return vk_physical_device_properties_;
   }
 
-  const VkPhysicalDeviceDriverProperties& vk_physical_device_driver_properties()
-      const {
-    return vk_physical_device_driver_properties_;
-  }
-
   uint64_t drm_device_id() const { return drm_device_id_; }
 
   VkDevice GetVulkanDevice() const {
@@ -114,7 +88,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanDeviceQueue
     DCHECK_NE(static_cast<VkQueue>(VK_NULL_HANDLE), vk_queue_);
     return vk_queue_;
   }
-  void* GetVulkanQueueLockContext() const { return angle_display_; }
 
   VkInstance GetVulkanInstance() const { return vk_instance_; }
 

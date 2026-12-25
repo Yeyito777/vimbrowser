@@ -11,12 +11,6 @@
 
 namespace base {
 
-void CheckHeapIntegrity(const void* ptr) {
-#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-  partition_alloc::PartitionRoot::CheckMetadataIntegrity(ptr);
-#endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-}
-
 void SetDoubleFreeOrCorruptionDetectedFn(void (*fn)(uintptr_t)) {
 #if PA_BUILDFLAG(ENABLE_BACKUP_REF_PTR_SUPPORT)
   base::allocator::SetDoubleFreeOrCorruptionDetectedFn(fn);

@@ -7,13 +7,6 @@
 
 namespace chrome {
 
-// Starts a user initiated exit process. Called from Browser::Exit.
-// On platforms other than ChromeOS, this is equivalent to
-// CloseAllBrowsers() On ChromeOS, this tells session manager
-// that chrome is signing out, which lets session manager send
-// SIGTERM to start actual exit process.
-void AttemptUserExit();
-
 // Starts a user initiated restart process. On platforms other than
 // chromeos, this sets a restart bit in the preference so that
 // chrome will be restarted at the end of shutdown process. On

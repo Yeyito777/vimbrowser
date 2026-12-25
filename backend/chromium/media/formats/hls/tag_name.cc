@@ -124,14 +124,4 @@ std::optional<TagName> ParseTagName(std::string_view name) {
   return match->second;
 }
 
-std::string_view TagNameToString(TagName name) {
-  for (const auto& entry : kTagNames) {
-    if (name == entry.second) {
-      return entry.first;
-    }
-  }
-
-  NOTREACHED();
-}
-
 }  // namespace media::hls

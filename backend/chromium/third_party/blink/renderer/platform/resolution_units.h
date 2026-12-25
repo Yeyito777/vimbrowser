@@ -28,7 +28,6 @@ const double kMillimetersPerCentimeter = 10;
 const double kQuarterMillimetersPerCentimeter = 40;
 const double kCentimetersPerInch = 2.54;
 const double kMillimetersPerInch = 25.4;
-const double kQuarterMillimetersPerInch = 101.6;
 const double kPointsPerInch = 72;
 const double kPicasPerInch = 6;
 

@@ -261,7 +261,6 @@ class PLATFORM_EXPORT Resource : public GarbageCollected<Resource>,
   // the cache entry file
   virtual void Finish(base::TimeTicks finish_time,
                       base::SingleThreadTaskRunner*);
-  void FinishForTest() { Finish(base::TimeTicks(), nullptr); }
 
   virtual scoped_refptr<const SharedBuffer> ResourceBuffer() const {
     return data_;

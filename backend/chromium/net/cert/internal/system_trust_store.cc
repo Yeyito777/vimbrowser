@@ -139,12 +139,6 @@ class SystemTrustStoreChrome
   std::unique_ptr<net::PlatformTrustStore> trust_store_system_;
 };
 
-std::unique_ptr<SystemTrustStore> CreateSystemTrustStoreChromeForTesting(
-    std::unique_ptr<TrustStoreChrome> trust_store_chrome,
-    std::unique_ptr<net::PlatformTrustStore> trust_store_system) {
-  return std::make_unique<SystemTrustStoreChrome>(
-      std::move(trust_store_chrome), std::move(trust_store_system));
-}
 #endif  // CHROME_ROOT_STORE_SUPPORTED
 
 #if BUILDFLAG(USE_NSS_CERTS)

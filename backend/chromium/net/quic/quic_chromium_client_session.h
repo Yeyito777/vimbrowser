@@ -616,8 +616,6 @@ class NET_EXPORT_PRIVATE QuicChromiumClientSession
     return received_origins_;
   }
 
-  void SetGoingAwayForTesting(bool going_away) { going_away_ = going_away; }
-
  protected:
   // quic::QuicSession methods:
   bool ShouldCreateIncomingStream(quic::QuicStreamId id) override;

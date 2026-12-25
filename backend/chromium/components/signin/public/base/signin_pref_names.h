@@ -18,8 +18,6 @@ extern const char kGoogleServicesLastSyncingUsername[];
 COMPONENT_EXPORT(SIGNIN_SWITCHES)
 extern const char kGoogleServicesLastSignedInUsername[];
 COMPONENT_EXPORT(SIGNIN_SWITCHES)
-extern const char kGoogleServicesUsernamePattern[];
-COMPONENT_EXPORT(SIGNIN_SWITCHES)
 extern const char kSigninAllowed[];
 COMPONENT_EXPORT(SIGNIN_SWITCHES)
 extern const char kGaiaCookieLastListAccountsBinaryData[];

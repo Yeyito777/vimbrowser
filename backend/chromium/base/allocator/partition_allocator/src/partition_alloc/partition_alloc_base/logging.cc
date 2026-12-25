@@ -23,14 +23,12 @@
 #include "partition_alloc/partition_alloc_base/immediate_crash.h"
 
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 #include <unistd.h>
 
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#endif
 
 #include "partition_alloc/partition_alloc_base/posix/eintr_wrapper.h"
 

@@ -781,36 +781,34 @@ component("base") {
     ]
   }
 
-  if (is_posix) {
-    sources += [
-      "debug/debugger_posix.cc",
-      "file_descriptor_posix.cc",
-      "file_descriptor_posix.h",
-      "files/dir_reader_posix.h",
-      "files/file_posix.cc",
-      "files/memory_mapped_file_posix.cc",
-      "memory/protected_memory_posix.cc",
-      "message_loop/watchable_io_message_pump_posix.cc",
-      "message_loop/watchable_io_message_pump_posix.h",
-      "posix/eintr_wrapper.h",
-      "posix/file_descriptor_shuffle.cc",
-      "posix/file_descriptor_shuffle.h",
-      "posix/global_descriptors.cc",
-      "posix/global_descriptors.h",
-      "posix/safe_strerror.cc",
-      "posix/safe_strerror.h",
-      "process/process_handle_posix.cc",
-      "strings/string_util_posix.h",
-      "synchronization/condition_variable_posix.cc",
-      "synchronization/lock_impl_posix.cc",
-      "threading/platform_thread_posix.cc",
-      "threading/thread_local_storage_posix.cc",
-      "time/time_conversion_posix.cc",
-      "timer/hi_res_timer_manager_posix.cc",
-    ]
-  }
+  sources += [
+    "debug/debugger_posix.cc",
+    "file_descriptor_posix.cc",
+    "file_descriptor_posix.h",
+    "files/dir_reader_posix.h",
+    "files/file_posix.cc",
+    "files/memory_mapped_file_posix.cc",
+    "memory/protected_memory_posix.cc",
+    "message_loop/watchable_io_message_pump_posix.cc",
+    "message_loop/watchable_io_message_pump_posix.h",
+    "posix/eintr_wrapper.h",
+    "posix/file_descriptor_shuffle.cc",
+    "posix/file_descriptor_shuffle.h",
+    "posix/global_descriptors.cc",
+    "posix/global_descriptors.h",
+    "posix/safe_strerror.cc",
+    "posix/safe_strerror.h",
+    "process/process_handle_posix.cc",
+    "strings/string_util_posix.h",
+    "synchronization/condition_variable_posix.cc",
+    "synchronization/lock_impl_posix.cc",
+    "threading/platform_thread_posix.cc",
+    "threading/thread_local_storage_posix.cc",
+    "time/time_conversion_posix.cc",
+    "timer/hi_res_timer_manager_posix.cc",
+  ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "debug/proc_maps_linux.cc",
       "debug/proc_maps_linux.h",
@@ -831,7 +829,7 @@ component("base") {
     ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "files/file_path_watcher_inotify.cc",
       "files/file_path_watcher_inotify.h",
@@ -941,8 +939,7 @@ component("base") {
   # Needed for <atomic> if using newer C++ library than sysroot, except if
   # building inside the cros_sdk environment - use host_toolchain as a
   # more robust check for this.
-  if (!use_sysroot && (is_chromeos || (is_linux && !is_castos)) &&
-      host_toolchain != "//build/toolchain/cros:host") {
+  if (!use_sysroot && is_linux && host_toolchain != "//build/toolchain/cros:host") {
     libs += [ "atomic" ]
   }
 
@@ -962,7 +959,7 @@ component("base") {
 
   # Allow more direct string conversions on platforms with native utf8
   # strings
-  if (is_apple || is_chromeos || is_castos || is_cast_android || is_fuchsia) {
+  if (is_apple) {
     defines += [ "SYSTEM_NATIVE_UTF8" ]
   }
 
@@ -1023,7 +1020,8 @@ component("base") {
       "//build:robolectric_buildflags",
     ]
     public_deps += [ "//third_party/jni_zero" ]
-  }  # is_android || is_robolectric
+  }
+  # is_android || is_robolectric
 
   # Chromeos.
 
@@ -1093,38 +1091,32 @@ component("base") {
     ]
   }
 
-  if (is_posix) {
-    sources += [
-      "base_paths_posix.h",
-      "posix/unix_domain_socket.cc",
-      "posix/unix_domain_socket.h",
-      "rand_util_posix.cc",
-      "system/sys_info_posix.cc",
-    ]
+  sources += [
+    "base_paths_posix.h",
+    "posix/unix_domain_socket.cc",
+    "posix/unix_domain_socket.h",
+    "rand_util_posix.cc",
+    "system/sys_info_posix.cc",
+  ]
+
+  sources += [
+    "files/file_descriptor_watcher_posix.cc",
+    "files/file_descriptor_watcher_posix.h",
+    "files/file_enumerator_posix.cc",
+    "files/file_util_posix.cc",
+    "memory/page_size_posix.cc",
+  ]
+
+  if (!is_apple) {
+    sources += [ "files/drive_info_posix.cc" ]
   }
 
-  if (is_posix || is_fuchsia) {
-    sources += [
-      "files/file_descriptor_watcher_posix.cc",
-      "files/file_descriptor_watcher_posix.h",
-      "files/file_enumerator_posix.cc",
-      "files/file_util_posix.cc",
-      "memory/page_size_posix.cc",
-    ]
+  sources += [
+    "process/process_metrics_posix.cc",
+    "sync_socket_posix.cc",
+  ]
 
-    if (!is_apple) {
-      sources += [ "files/drive_info_posix.cc" ]
-    }
-  }
-
-  if ((is_posix && !is_ios) || is_fuchsia) {
-    sources += [
-      "process/process_metrics_posix.cc",
-      "sync_socket_posix.cc",
-    ]
-  }
-
-  if (is_posix && !is_apple) {
+  if (!is_apple) {
     sources += [
       "native_library_posix.cc",
       "posix/can_lower_nice_to.cc",
@@ -1134,13 +1126,9 @@ component("base") {
                 ]
   }
 
-  if (is_posix) {
-    sources += [ "debug/stack_trace_posix.cc" ]
-  }
+  sources += [ "debug/stack_trace_posix.cc" ]
 
-  if (is_posix && !is_ios) {
-    sources += [ "process/process_posix.cc" ]
-  }
+  sources += [ "process/process_posix.cc" ]
 
   if (use_blink) {
     sources += [
@@ -1158,12 +1146,10 @@ component("base") {
       "process/process_iterator.h",
     ]
 
-    if (is_posix) {
-      sources += [ "process/kill_posix.cc" ]
-    }
+    sources += [ "process/kill_posix.cc" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "base_paths_posix.cc",
       "debug/elf_reader.cc",
@@ -1253,9 +1239,7 @@ component("base") {
       "Security.framework",
     ]
 
-    if (!is_ios || !use_blink) {
-      sources += [ "synchronization/waitable_event_apple.cc" ]
-    }
+    sources += [ "synchronization/waitable_event_apple.cc" ]
   }
 
   # Desktop Mac.
@@ -1342,7 +1326,7 @@ component("base") {
   # iOS
 
   # Linux.
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     # TODO(brettw) this will need to be parameterized at some point.
     linux_configs = []
     if (use_glib) {
@@ -1398,7 +1382,7 @@ component("base") {
 
   # Android and MacOS have their own custom shared memory handle
   # implementations. e.g. due to supporting both POSIX and native handles.
-  if (is_posix && !is_apple) {
+  if (!is_apple) {
     sources += [
       "memory/platform_shared_memory_mapper_posix.cc",
       "memory/platform_shared_memory_region_posix.cc",
@@ -1407,7 +1391,7 @@ component("base") {
     ]
   }
 
-  if (is_posix && !is_apple) {
+  if (!is_apple) {
     sources += [
       "strings/sys_string_conversions_posix.cc",
       "synchronization/waitable_event_posix.cc",
@@ -1424,7 +1408,7 @@ component("base") {
     # headers which allows representing time as int64, which makes this entire
     # problem moot. Hence, why `!is_cronet_build` flag has been added.
     # See crbug.com/431972096#comment10 for more information.
-    if (!is_castos && !is_cast_android && !is_cronet_build) {
+    if (!is_cronet_build) {
       sources += [ "time/time_exploded_icu.cc" ]
 
       # The ICU dependency is only needed on systems with a 32-bit time_t.
@@ -1440,11 +1424,9 @@ component("base") {
     }
   }
 
-  if (is_posix) {
-    sources += [ "time/time_exploded_posix.cc" ]
-  }
+  sources += [ "time/time_exploded_posix.cc" ]
 
-  if ((is_posix && !is_apple && !is_chromeos) || is_fuchsia) {
+  if (!is_apple) {
     sources += [ "power_monitor/power_monitor_device_source_stub.cc" ]
   }
 
@@ -1535,7 +1517,7 @@ component("base") {
     ]
   }
 
-  if (using_sanitizer && !is_fuchsia) {
+  if (using_sanitizer) {
     data += [ "//tools/valgrind/asan/" ]
     data_deps +=
         [ "//build/config/clang:llvm-symbolizer_data($host_toolchain)" ]
@@ -1609,7 +1591,7 @@ rust_static_library("rust_logger") {
   cxx_bindings = [ "logging/rust_logger.rs" ]
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   # Split out as a separate target for two reasons:
   # - the line number reader is 2x slower in debug builds if not optimized,
   #   leading to a worse dev experience and test timeouts.
@@ -1959,17 +1941,6 @@ if (is_apple) {
 }
 
 # Test that CFG is enabled in Rust code.
-if (is_win && toolchain_has_rust) {
-  source_set("rust_cfg_win_test") {
-    testonly = true
-    deps = [
-      ":base",
-      "//testing/gtest",
-    ]
-    data_deps = [ "//build/rust/tests/test_control_flow_guard" ]
-    sources = [ "memory/rust_cfg_win_unittest.cc" ]
-  }
-}
 
 if (current_toolchain == default_toolchain) {
   # Without guarding this, we would run write_build_date_header.py once per
@@ -2084,7 +2055,8 @@ if (is_robolectric) {
     # Make jni.h available.
     configs += [ "//third_party/jdk" ]
   }
-}  # is_android || is_robolectric
+}
+  # is_android || is_robolectric
 
 # Keep the list of fuzzer_tests in alphabetical order.
 fuzzer_test("base64_decode_fuzzer") {
@@ -2180,7 +2152,7 @@ fuzzer_test("file_path_fuzzer") {
   deps = [ "//base" ]
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   fuzzer_test("mime_util_xdg_fuzzer") {
     sources = [ "nix/mime_util_xdg_fuzzer.cc" ]
     deps = [

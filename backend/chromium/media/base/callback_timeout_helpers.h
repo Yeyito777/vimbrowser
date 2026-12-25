@@ -153,17 +153,6 @@ inline base::OnceCallback<T> WrapCallbackWithTimeoutHandler(
           std::move(timeout_callback)));
 }
 
-template <typename T, typename... Args>
-inline base::OnceCallback<T> WrapCallbackWithDefaultInvokeIfTimeout(
-    base::OnceCallback<T> callback,
-    base::TimeDelta timeout_delay,
-    Args&&... args) {
-  return base::BindOnce(
-      &internal::CallbackWithTimeoutHelper<T>::Run,
-      std::make_unique<internal::CallbackWithTimeoutHelper<T>>(
-          std::move(callback), timeout_delay, std::forward<Args>(args)...));
-}
-
 }  // namespace media
 
 #endif  // MEDIA_BASE_CALLBACK_TIMEOUT_HELPERS_H_

@@ -191,7 +191,6 @@ class BLINK_COMMON_EXPORT MessagePortDescriptorPair {
   MessagePortDescriptorPair();
   ~MessagePortDescriptorPair();
 
-  const MessagePortDescriptor& port0() const { return port0_; }
   const MessagePortDescriptor& port1() const { return port1_; }
 
   MessagePortDescriptor TakePort0() { return std::move(port0_); }

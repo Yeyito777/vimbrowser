@@ -17,7 +17,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/third_party/nspr/prtime.h"
 #include "base/time/time_override.h"
-#include "build/build_config.h"
 
 namespace base {
 
@@ -125,15 +124,7 @@ Time Time::Midnight(bool is_local) const {
   exploded.hour = 1;
   [[maybe_unused]] const bool result =
       FromExploded(is_local, exploded, &out_time);
-#if BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_ARM_FAMILY)
-  // TODO(crbug.com/40800460): DCHECKs have limited coverage during automated
-  // testing on CrOS and this check failed when tested on an experimental
-  // builder. Testing for ARCH_CPU_ARM_FAMILY prevents regressing coverage on
-  // x86_64, which is already enabled. See go/chrome-dcheck-on-cros or
-  // http://crbug.com/1113456 for more details.
-#else
   DCHECK(result);  // This function must not fail.
-#endif
   return out_time;
 }
 

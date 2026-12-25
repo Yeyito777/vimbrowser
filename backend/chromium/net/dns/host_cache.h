@@ -193,7 +193,6 @@ class NET_EXPORT HostCache {
       ip_endpoints_ = std::move(ip_endpoints);
     }
     std::vector<ConnectionEndpointMetadata> GetMetadatas() const;
-    void ClearMetadatas() { endpoint_metadatas_.clear(); }
     const std::set<std::string>& aliases() const { return aliases_; }
     void set_aliases(std::set<std::string> aliases) {
       aliases_ = std::move(aliases);
@@ -201,13 +200,7 @@ class NET_EXPORT HostCache {
     const std::vector<std::string>& text_records() const {
       return text_records_;
     }
-    void set_text_records(std::vector<std::string> text_records) {
-      text_records_ = std::move(text_records);
-    }
     const std::vector<HostPortPair>& hostnames() const { return hostnames_; }
-    void set_hostnames(std::vector<HostPortPair> hostnames) {
-      hostnames_ = std::move(hostnames);
-    }
 
     const std::set<std::string>& canonical_names() const {
       return canonical_names_;

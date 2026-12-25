@@ -199,14 +199,8 @@ source_set("filters") {
     ]
     deps += [ "//media/base/mac" ]
   }
-  if (is_win && enable_platform_dts_audio) {
-    sources += [
-      "passthrough_dts_audio_decoder.cc",
-      "passthrough_dts_audio_decoder.h",
-    ]
-  }
 
-  if (is_win || use_vaapi) {
+  if (use_vaapi) {
     sources += [
       "h26x_annex_b_bitstream_builder.cc",
       "h26x_annex_b_bitstream_builder.h",

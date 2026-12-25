@@ -296,25 +296,6 @@ class DebugScopedSetMainThread {
 #endif
 };
 
-// For use in the single-threaded case. In debug builds, it pretends that the
-// code is running on the impl thread and that the main thread is blocked to
-// satisfy assertion checks
-class DebugScopedSetImplThreadAndMainThreadBlocked {
- public:
-  explicit DebugScopedSetImplThreadAndMainThreadBlocked(
-      TaskRunnerProvider* task_runner_provider)
-      : impl_thread_(task_runner_provider),
-        main_thread_blocked_(task_runner_provider) {}
-  DebugScopedSetImplThreadAndMainThreadBlocked(
-      const DebugScopedSetImplThreadAndMainThreadBlocked&) = delete;
-  DebugScopedSetImplThreadAndMainThreadBlocked& operator=(
-      const DebugScopedSetImplThreadAndMainThreadBlocked&) = delete;
-
- private:
-  DebugScopedSetImplThread impl_thread_;
-  DebugScopedSetMainThreadBlocked main_thread_blocked_;
-};
-
 }  // namespace cc
 
 #endif  // CC_TREES_SINGLE_THREAD_PROXY_H_

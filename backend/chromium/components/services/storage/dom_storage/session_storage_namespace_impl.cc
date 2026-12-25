@@ -262,14 +262,4 @@ void SessionStorageNamespaceImpl::CloneAllNamespacesWaitingForClone(
   child_namespaces_waiting_for_clone_call_.clear();
 }
 
-void SessionStorageNamespaceImpl::FlushStorageKeyForTesting(
-    const blink::StorageKey& storage_key) {
-  if (!IsPopulated())
-    return;
-  auto it = storage_key_areas_.find(storage_key);
-  if (it == storage_key_areas_.end())
-    return;
-  it->second->data_map()->storage_area()->ScheduleImmediateCommit();
-}
-
 }  // namespace storage

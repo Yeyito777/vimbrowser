@@ -21,10 +21,4 @@ AudioDeviceName AudioDeviceName::CreateDefault() {
                          AudioDeviceDescription::kDefaultDeviceId);
 }
 
-// static
-AudioDeviceName AudioDeviceName::CreateCommunications() {
-  return AudioDeviceName(std::string(),
-                         AudioDeviceDescription::kCommunicationsDeviceId);
-}
-
 }  // namespace media

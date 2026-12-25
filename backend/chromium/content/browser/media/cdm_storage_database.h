@@ -75,8 +75,6 @@ class CONTENT_EXPORT CdmStorageDatabase {
 
   uint64_t GetDatabaseSize();
 
-  void CloseDatabaseForTesting();
-
  private:
   bool DeleteDataForFilter(
       StoragePartition::StorageKeyMatcherFunction storage_key_matcher,

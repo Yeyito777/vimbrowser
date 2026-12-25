@@ -296,13 +296,11 @@ class CONTENT_EXPORT RenderWidgetHostViewChildFrame
   // TODO(crbug.com/375388841): Remove these once Aura also uses
   // TouchSelectionControllerInputObserver. These are not needed on Android
   // since it uses TouchSelectionControllerInputObserver.
-#if !BUILDFLAG(IS_ANDROID)
   // Performs gesture ack handling needed for swipe-to-move-cursor gestures.
   void HandleSwipeToMoveCursorGestureAck(const blink::WebGestureEvent& event);
 
   // Whether a swipe-to-move-cursor gesture is activated.
   bool swipe_to_move_cursor_activated_ = false;
-#endif
 
   std::unique_ptr<input::ChildFrameInputHelper> input_helper_;
 

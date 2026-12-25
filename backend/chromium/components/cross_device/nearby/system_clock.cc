@@ -13,11 +13,9 @@
 #if BUILDFLAG(IS_MAC)
 #include <mach/mach_time.h>
 #include <time.h>
-#elif BUILDFLAG(IS_POSIX)
-#include <time.h>
 #else
-#include "base/system/sys_info.h"
-#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_POSIX)
+#include <time.h>
+#endif  // BUILDFLAG(IS_MAC)
 
 namespace nearby {
 
@@ -27,7 +25,7 @@ absl::Time SystemClock::ElapsedRealtime() {
 #if BUILDFLAG(IS_MAC)
   return absl::FromUnixMicros(
       base::TimeDelta::FromMachTime(mach_continuous_time()).InMicroseconds());
-#elif BUILDFLAG(IS_POSIX)
+#else
   // SystemClock::ElapsedRealtime() must provide monotonically increasing time,
   // but is not expected to be convertible to wall clock time. Unfortunately,
   // the POSIX implementation of base::SysInfo::Uptime(), i.e. TimeTicks::Now(),
@@ -37,9 +35,7 @@ absl::Time SystemClock::ElapsedRealtime() {
   const int ret = clock_gettime(CLOCK_BOOTTIME, &ts);
   DCHECK_EQ(ret, 0);
   return absl::TimeFromTimespec(ts);
-#else
-  return absl::FromUnixMicros(base::SysInfo::Uptime().InMicroseconds());
-#endif  // BUILDFLAG(IS_MAC) || BUILDFLAG(IS_POSIX)
+#endif  // BUILDFLAG(IS_MAC)
 }
 
 Exception SystemClock::Sleep(absl::Duration duration) {

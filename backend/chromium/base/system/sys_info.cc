@@ -112,7 +112,7 @@ bool SysInfo::IsLowEndDeviceImpl() {
   return instance.value();
 }
 
-#if !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_WIN) &&  !BUILDFLAG(IS_CHROMEOS)
+#if !BUILDFLAG(IS_APPLE)
 std::string SysInfo::HardwareModelName() {
   return std::string();
 }
@@ -123,7 +123,7 @@ std::string SysInfo::SocManufacturer() {
 }
 
 void SysInfo::GetHardwareInfo(base::OnceCallback<void(HardwareInfo)> callback) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(IS_LINUX)
   constexpr base::TaskTraits kTraits = {base::MayBlock()};
 #else
   constexpr base::TaskTraits kTraits = {};

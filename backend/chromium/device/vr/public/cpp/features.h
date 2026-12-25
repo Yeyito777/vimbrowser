@@ -29,9 +29,6 @@ COMPONENT_EXPORT(VR_FEATURES)
 BASE_DECLARE_FEATURE(kOpenXrExtendedFeatureSupport);
 COMPONENT_EXPORT(VR_FEATURES) BASE_DECLARE_FEATURE(kOpenXrSpatialEntities);
 COMPONENT_EXPORT(VR_FEATURES) BASE_DECLARE_FEATURE(kSpatialEntitesDepthHitTest);
-#if BUILDFLAG(IS_ANDROID)
-COMPONENT_EXPORT(VR_FEATURES) BASE_DECLARE_FEATURE(kOpenXrAndroidSmoothDepth);
-#endif
 
 // Helper method to check if OpenXR should be enabled, this is because we want
 // the feature enabled on XrDevices, but don't have a buildflag to cleanly set

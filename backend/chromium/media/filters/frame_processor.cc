@@ -72,10 +72,6 @@ class MseTrackBuffer {
     return last_processed_decode_timestamp_;
   }
 
-  base::TimeDelta last_keyframe_presentation_timestamp() const {
-    return last_keyframe_presentation_timestamp_;
-  }
-
   base::TimeDelta pending_group_start_pts() const {
     return pending_group_start_pts_;
   }

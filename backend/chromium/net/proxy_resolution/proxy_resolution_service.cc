@@ -228,53 +228,6 @@ class ProxyResolverNull : public ProxyResolver {
   }
 };
 
-// ProxyResolver that simulates a PAC script which returns
-// |pac_string| for every single URL.
-class ProxyResolverFromPacString : public ProxyResolver {
- public:
-  explicit ProxyResolverFromPacString(const std::string& pac_string)
-      : pac_string_(pac_string) {}
-
-  int GetProxyForURL(const GURL& url,
-                     const NetworkAnonymizationKey& network_anonymization_key,
-                     ProxyInfo* results,
-                     CompletionOnceCallback callback,
-                     std::unique_ptr<Request>* request,
-                     const NetLogWithSource& net_log) override {
-    results->UsePacString(pac_string_);
-    return OK;
-  }
-
- private:
-  const std::string pac_string_;
-};
-
-// ProxyResolver that simulates a proxy chain which returns
-// |proxy_chain| for every single URL.
-class ProxyResolverFromProxyChains : public ProxyResolver {
- public:
-  explicit ProxyResolverFromProxyChains(
-      const std::vector<ProxyChain>& proxy_chains)
-      : proxy_chains_(proxy_chains) {}
-
-  int GetProxyForURL(const GURL& url,
-                     const NetworkAnonymizationKey& network_anonymization_key,
-                     ProxyInfo* results,
-                     CompletionOnceCallback callback,
-                     std::unique_ptr<Request>* request,
-                     const NetLogWithSource& net_log) override {
-    net::ProxyList proxy_list;
-    for (const ProxyChain& proxy_chain : proxy_chains_) {
-      proxy_list.AddProxyChain(proxy_chain);
-    }
-    results->UseProxyList(proxy_list);
-    return OK;
-  }
-
- private:
-  const std::vector<ProxyChain> proxy_chains_;
-};
-
 // Creates ProxyResolvers using a platform-specific implementation.
 class ProxyResolverFactoryForSystem : public MultiThreadedProxyResolverFactory {
  public:
@@ -320,53 +273,6 @@ class ProxyResolverFactoryForNullResolver : public ProxyResolverFactory {
     *resolver = std::make_unique<ProxyResolverNull>();
     return OK;
   }
-};
-
-class ProxyResolverFactoryForPacResult : public ProxyResolverFactory {
- public:
-  explicit ProxyResolverFactoryForPacResult(const std::string& pac_string)
-      : ProxyResolverFactory(false), pac_string_(pac_string) {}
-
-  ProxyResolverFactoryForPacResult(const ProxyResolverFactoryForPacResult&) =
-      delete;
-  ProxyResolverFactoryForPacResult& operator=(
-      const ProxyResolverFactoryForPacResult&) = delete;
-
-  // ProxyResolverFactory override.
-  int CreateProxyResolver(const scoped_refptr<PacFileData>& pac_script,
-                          std::unique_ptr<ProxyResolver>* resolver,
-                          CompletionOnceCallback callback,
-                          std::unique_ptr<Request>* request) override {
-    *resolver = std::make_unique<ProxyResolverFromPacString>(pac_string_);
-    return OK;
-  }
-
- private:
-  const std::string pac_string_;
-};
-
-class ProxyResolverFactoryForProxyChains : public ProxyResolverFactory {
- public:
-  explicit ProxyResolverFactoryForProxyChains(
-      const std::vector<ProxyChain>& proxy_chains)
-      : ProxyResolverFactory(false), proxy_chains_(proxy_chains) {}
-
-  ProxyResolverFactoryForProxyChains(
-      const ProxyResolverFactoryForProxyChains&) = delete;
-  ProxyResolverFactoryForProxyChains& operator=(
-      const ProxyResolverFactoryForProxyChains&) = delete;
-
-  // ProxyResolverFactory override.
-  int CreateProxyResolver(const scoped_refptr<PacFileData>& pac_script,
-                          std::unique_ptr<ProxyResolver>* resolver,
-                          CompletionOnceCallback callback,
-                          std::unique_ptr<Request>* request) override {
-    *resolver = std::make_unique<ProxyResolverFromProxyChains>(proxy_chains_);
-    return OK;
-  }
-
- private:
-  const std::vector<ProxyChain> proxy_chains_;
 };
 
 // Returns NetLog parameters describing a proxy configuration change.

@@ -128,12 +128,6 @@ void SineWaveAudioSource::OnError(ErrorType type) {
   errors_++;
 }
 
-void SineWaveAudioSource::CapSamples(int cap) {
-  base::AutoLock auto_lock(lock_);
-  DCHECK_GT(cap, 0);
-  cap_ = cap;
-}
-
 void SineWaveAudioSource::Reset() {
   base::AutoLock auto_lock(lock_);
   pos_samples_ = 0;

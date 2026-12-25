@@ -28,8 +28,6 @@ class CORE_EXPORT TextResource : public Resource {
 
   TextEncoding Encoding() const override;
 
-  void SetEncodingForTest(const String& encoding) { SetEncoding(encoding); }
-
   bool HasData() const { return Data(); }
 
  protected:

@@ -9,18 +9,14 @@
 #include <vector>
 
 #include "base/compiler_specific.h"
-#include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <string.h>
-#endif
 
 
 namespace base::internal {
 
 namespace {
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_WIN)
 // Parses a null-terminated input string of an environment block. The key is
 // placed into the given string, and the total length of the line, including
 // the terminating null, is returned.
@@ -39,11 +35,8 @@ size_t ParseEnvLine(const NativeEnvironmentString::value_type* input,
   }
   return cur + 1;
 }
-#endif
 
 }  // namespace
-
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 base::HeapArray<char*> AlterEnvironment(const char* const* const env,
                                         const EnvironmentMap& changes) {
@@ -96,7 +89,5 @@ base::HeapArray<char*> AlterEnvironment(const char* const* const env,
 
   return result;
 }
-
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 }  // namespace base::internal

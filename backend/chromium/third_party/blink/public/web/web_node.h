@@ -128,7 +128,6 @@ class BLINK_EXPORT WebNode {
   bool IsLink() const;
   bool IsDocumentNode() const;
   bool IsDocumentTypeNode() const;
-  bool IsCommentNode() const;
   bool IsTextNode() const;
   bool IsFocusable() const;
   bool IsContentEditable() const;

@@ -38,10 +38,6 @@ NET_EXPORT scoped_refptr<CertVerifyProc> CreateCertVerifyProcBuiltin(
     const CertVerifyProc::InstanceParams& instance_params,
     std::optional<network_time::TimeTracker> time_tracker);
 
-// Returns the time limit used by CertVerifyProcBuiltin. Intended for test use.
-NET_EXPORT_PRIVATE base::TimeDelta
-GetCertVerifyProcBuiltinTimeLimitForTesting();
-
 }  // namespace net
 
 #endif  // NET_CERT_CERT_VERIFY_PROC_BUILTIN_H_

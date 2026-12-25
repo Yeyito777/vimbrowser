@@ -78,10 +78,4 @@ void MultiSourceMemoryPressureMonitor::OnNotifyListenersRequested() {
   dispatch_callback_.Run(current_pressure_level_);
 }
 
-void MultiSourceMemoryPressureMonitor::SetSystemEvaluator(
-    std::unique_ptr<SystemMemoryPressureEvaluator> evaluator) {
-  DCHECK(!system_evaluator_);
-  system_evaluator_ = std::move(evaluator);
-}
-
 }  // namespace memory_pressure

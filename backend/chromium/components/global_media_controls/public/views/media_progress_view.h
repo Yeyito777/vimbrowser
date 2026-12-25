@@ -97,8 +97,6 @@ class COMPONENT_EXPORT(GLOBAL_MEDIA_CONTROLS) MediaProgressView
   // (squiggly vs. straight).
   base::TimeDelta GetUpdateInterval() const;
 
-  bool is_paused_for_testing() const;
-
  private:
   // Fires an accessibility event if the progress has changed.
   void MaybeNotifyAccessibilityValueChanged();

@@ -1308,8 +1308,6 @@ CSSPrimitiveValue* ConsumePercent(CSSParserTokenStream& stream,
                                   const CSSParserContext& context,
                                   CSSParserLocalContext& local_context,
                                   CSSPrimitiveValue::ValueRange value_range) {
-#if DCHECK_IS_ON()
-#endif
   const CSSParserToken token = stream.Peek();
   if (token.GetType() == kPercentageToken) {
     if (value_range == CSSPrimitiveValue::ValueRange::kNonNegative &&
@@ -1409,9 +1407,6 @@ CSSPrimitiveValue* ConsumeLengthOrPercent(
   }
   return nullptr;
 }
-
-namespace {
-}  // namespace
 
 CSSPrimitiveValue* ConsumeSVGGeometryPropertyLength(
     CSSParserTokenStream& stream,
@@ -4972,34 +4967,6 @@ CSSValue* ConsumeCornerShape(CSSParserTokenStream& stream,
   return MakeGarbageCollected<cssvalue::CSSSuperellipseValue>(*param);
 }
 
-bool ConsumeCorner(CSSParserTokenStream& stream,
-                   const CSSParserContext& context,
-                   CSSParserLocalContext& local_context,
-                   CSSValue*& radius,
-                   CSSValue*& shape) {
-  if (stream.Peek().GetType() == kIdentToken &&
-      stream.Peek().Id() == CSSValueID::kNormal) {
-    ConsumeIdent(stream);
-    radius = MakeGarbageCollected<CSSValuePair>(
-        CSSNumericLiteralValue::Create(0, CSSPrimitiveValue::UnitType::kPixels),
-        CSSNumericLiteralValue::Create(0, CSSPrimitiveValue::UnitType::kPixels),
-        CSSValuePair::kDropIdenticalValues);
-    shape = CSSIdentifierValue::Create(CSSValueID::kRound);
-    return true;
-  }
-
-  shape = ConsumeCornerShape(stream, context, local_context);
-  radius = ParseBorderRadiusCorner(stream, context, local_context);
-  if (!radius) {
-    return false;
-  }
-
-  if (!shape) {
-    shape = ConsumeCornerShape(stream, context, local_context);
-  }
-  return shape != nullptr;
-}
-
 CSSValue* ParseBorderWidthSide(CSSParserTokenStream& stream,
                                const CSSParserContext& context,
                                CSSParserLocalContext& local_context) {
@@ -5971,18 +5938,6 @@ bool IsGridTrackFixedSized(const CSSValue& value) {
   }
 
   return IsGridBreadthFixedSized(value);
-}
-
-bool IsGridTrackIntrinsicSized(const CSSValue& value) {
-  const auto* function = DynamicTo<CSSFunctionValue>(value);
-  if (function && function->FunctionType() != CSSValueID::kFitContent) {
-    const CSSValue& min_value = function->Item(0);
-    const CSSValue& max_value = function->Item(1);
-    return IsGridBreadthIntrinsicSized(min_value) &&
-           IsGridBreadthIntrinsicSized(max_value);
-  }
-
-  return IsGridBreadthIntrinsicSized(value);
 }
 
 CSSValue* ConsumeGridTrackSize(CSSParserTokenStream& stream,
@@ -7702,20 +7657,6 @@ CSSValue* ConsumeTextBoxTrim(CSSParserTokenStream& stream) {
                       CSSValueID::kTrimEnd, CSSValueID::kTrimBoth>(stream);
 }
 
-// Consume the `autospace` production.
-// https://drafts.csswg.org/css-text-4/#typedef-autospace
-CSSValue* ConsumeAutospace(CSSParserTokenStream& stream) {
-  // Currently, only `no-autospace` is supported.
-  return ConsumeIdent<CSSValueID::kNoAutospace>(stream);
-}
-
-// Consume the `spacing-trim` production.
-// https://drafts.csswg.org/css-text-4/#typedef-spacing-trim
-CSSValue* ConsumeSpacingTrim(CSSParserTokenStream& stream) {
-  return ConsumeIdent<CSSValueID::kTrimStart, CSSValueID::kSpaceAll,
-                      CSSValueID::kSpaceFirst>(stream);
-}
-
 CSSValue* ConsumeTransformValue(CSSParserTokenStream& stream,
                                 const CSSParserContext& context,
                                 CSSParserLocalContext& local_context) {
@@ -8356,8 +8297,6 @@ struct PositionAreaKeyword {
   CSSIdentifierValue* value;
   Type type;
 };
-
-namespace {}  // namespace
 
 std::optional<PositionAreaKeyword> ConsumePositionAreaKeyword(
     CSSParserTokenStream& stream,

@@ -44,7 +44,7 @@ class ChromeBrowserPolicyConnector : public BrowserPolicyConnector {
 #if BUILDFLAG(IS_MAC)
   // Replaces all direct usage of CFSTR("com.google.Chrome").
   static base::apple::ScopedCFTypeRef<CFStringRef> GetBundleId();
-#elif BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
+#else
   // Replaces all direct usage of chrome::DIR_POLICY_FILES.
   static bool GetDirPolicyFilesPath(base::FilePath* path);
 #endif

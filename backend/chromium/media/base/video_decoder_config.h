@@ -77,8 +77,6 @@ class MEDIA_EXPORT VideoDecoderConfig {
   // Returns a human-readable string describing |*this|.
   std::string AsHumanReadableString() const;
 
-  std::string GetHumanReadableCodecName() const;
-
   VideoCodec codec() const { return codec_; }
   VideoCodecProfile profile() const { return profile_; }
   void set_profile(VideoCodecProfile profile) { profile_ = profile; }

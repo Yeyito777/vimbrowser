@@ -998,21 +998,6 @@ void Layer::SetBackdropFilterQuality(const float quality) {
   backdrop_filter_quality_ = quality / GetDeviceScaleFactor();
   cc_layer_->SetBackdropFilterQuality(backdrop_filter_quality_);
 }
-void Layer::AddDeferredPaintRequest() {
-  ++deferred_paint_requests_;
-  TRACE_COUNTER_ID1("ui", "DeferredPaintRequests", this,
-                    deferred_paint_requests_);
-}
-
-void Layer::RemoveDeferredPaintRequest() {
-  DCHECK_GT(deferred_paint_requests_, 0u);
-
-  --deferred_paint_requests_;
-  TRACE_COUNTER_ID1("ui", "DeferredPaintRequests", this,
-                    deferred_paint_requests_);
-  if (!deferred_paint_requests_ && !damaged_region_.IsEmpty())
-    ScheduleDraw();
-}
 
 // Note: The code that sets this flag would be responsible to unset it on that
 // Layer. We do not want to clone this flag to a cloned layer by accident,

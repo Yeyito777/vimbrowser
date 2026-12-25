@@ -25,7 +25,6 @@ source_set("browser_sources") {
     "allow_service_worker_result.cc",
     "allow_service_worker_result.h",
     "anchor_element_preconnect_delegate.h",
-    "auction_result.h",
     "audio_service.h",
     "audio_service_info.cc",
     "audio_service_info.h",
@@ -438,9 +437,7 @@ source_set("browser_sources") {
     "//content/browser",
   ]
 
-  if (is_posix || is_fuchsia) {
-    sources += [ "posix_file_descriptor_info.h" ]
-  }
+  sources += [ "posix_file_descriptor_info.h" ]
 
   if (use_aura || is_mac) {
     sources += [ "context_factory.h" ]
@@ -453,7 +450,7 @@ source_set("browser_sources") {
   }
 
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "zygote_host/zygote_host_linux.h" ]
   }
 

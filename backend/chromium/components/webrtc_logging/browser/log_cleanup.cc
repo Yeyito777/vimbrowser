@@ -228,10 +228,6 @@ void DeleteOldAndRecentWebRtcLogFiles(const base::FilePath& log_dir,
 
 }  // namespace
 
-void DeleteOldWebRtcLogFiles(const std::vector<base::FilePath>& log_dirs) {
-  DeleteOldAndRecentWebRtcLogFiles(log_dirs, base::Time::Max());
-}
-
 void DeleteOldAndRecentWebRtcLogFiles(
     const std::vector<base::FilePath>& log_dirs,
     const base::Time& delete_begin_time) {

@@ -195,11 +195,6 @@ void DomStorageDatabaseFactory::Destroy(const base::FilePath& database_path,
       std::move(callback));
 }
 
-base::PassKey<DomStorageDatabaseFactory>
-DomStorageDatabaseFactory::CreatePassKeyForTesting() {
-  return base::PassKey<DomStorageDatabaseFactory>();
-}
-
 scoped_refptr<base::SequencedTaskRunner> GetTaskRunnerForDb(
     const base::FilePath& database_path) {
   if (database_path.empty()) {

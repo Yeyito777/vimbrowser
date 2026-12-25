@@ -228,9 +228,4 @@ void AudioRendererSinkCache::DropSinksForFrame(
   });
 }
 
-wtf_size_t AudioRendererSinkCache::GetCacheSizeForTesting() {
-  base::AutoLock auto_lock(cache_lock_);
-  return cache_.size();
-}
-
 }  // namespace blink

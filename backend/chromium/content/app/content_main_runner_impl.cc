@@ -121,7 +121,6 @@
 #endif  // BUILDFLAG(IS_WIN)
 
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <signal.h>
 
 #include "base/file_descriptor_store.h"
@@ -133,9 +132,7 @@
 #include "content/public/common/zygote/zygote_fork_delegate_linux.h"
 #endif
 
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include <fcntl.h>
 
 #include "base/files/file_path_watcher_inotify.h"
@@ -153,7 +150,7 @@
 #include "content/public/common/content_client.h"
 #endif
 
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 #if BUILDFLAG(USE_ZYGOTE)
 #include "base/stack_canary_linux.h"
@@ -202,7 +199,7 @@ gin::V8SnapshotFileType GetSnapshotType(const base::CommandLine& command_line) {
 #endif
 }
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
+#if !BUILDFLAG(IS_MAC)
 std::string GetSnapshotDataDescriptor(const base::CommandLine& command_line) {
 #if BUILDFLAG(USE_V8_CONTEXT_SNAPSHOT)
   return kV8ContextSnapshotDataDescriptor;
@@ -227,7 +224,7 @@ void AsanProcessInfoCB(const char* reason,
 
 void LoadV8SnapshotFile(const base::CommandLine& command_line) {
   const gin::V8SnapshotFileType snapshot_type = GetSnapshotType(command_line);
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
+#if !BUILDFLAG(IS_MAC)
   base::FileDescriptorStore& file_descriptor_store =
       base::FileDescriptorStore::GetInstance();
   base::MemoryMappedFile::Region region;
@@ -239,7 +236,7 @@ void LoadV8SnapshotFile(const base::CommandLine& command_line) {
                                                snapshot_type);
     return;
   }
-#endif  // BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
+#endif  // !BUILDFLAG(IS_MAC)
 
   gin::V8Initializer::LoadV8Snapshot(snapshot_type);
 }
@@ -307,7 +304,7 @@ void InitializeZygoteSandboxForBrowserProcess(
 }
 #endif  // BUILDFLAG(USE_ZYGOTE)
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 
 // Linux enlarges a process's table of open files at 64, 128, 256 and 512
 // files. In a process with more than one thread, the open() or socket() that
@@ -370,7 +367,7 @@ void PreSandboxInit() {
   base::internal::CanUseUtilityThreadTypeForWorkerThread();
 }
 
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 void CreateChildThreadPool(const std::string& process_type) {
   // Thread pool should only be initialized once.
@@ -513,7 +510,7 @@ NO_STACK_PROTECTOR int RunZygote(ContentMainDelegate* delegate) {
 
   // Once Zygote forks and feature list initializes we can start a thread to
   // begin tracing immediately.
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
     if (process_type == switches::kGpuProcess) {
       tracing::InitTracing(/*is_browser=*/false,
                                           /*will_trace_thread_restart=*/true);
@@ -631,7 +628,7 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
   std::string process_type =
       command_line.GetSwitchValueASCII(switches::kProcessType);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   // Before the first thread. The zygote's children do this after they are
   // forked.
   if (process_type != switches::kZygoteProcess) {
@@ -673,11 +670,10 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
              kPseudonymizationSaltDescriptor +
                  base::GlobalDescriptors::kBaseDescriptor);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_OPENBSD)
+#if BUILDFLAG(IS_LINUX)
   g_fds->Set(kCrashDumpSignal,
              kCrashDumpSignal + base::GlobalDescriptors::kBaseDescriptor);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
-        // BUILDFLAG(IS_OPENBSD)
+#endif  // BUILDFLAG(IS_LINUX)
 
 
   is_initialized_ = true;
@@ -708,7 +704,6 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
   // absence has security implications.
   CHECK(base::allocator::IsAllocatorInitialized());
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   if (!process_type.empty()) {
     // When you hit Ctrl-C in a terminal running the browser
     // process, a SIGINT is delivered to the entire process group.
@@ -724,7 +719,6 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
     if (!base::debug::BeingDebugged())
       signal(SIGINT, SIG_IGN);
   }
-#endif
 
   RegisterPathProvider();
 
@@ -780,7 +774,7 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
     // SeatbeltExecServer.
     CHECK(sandbox::Seatbelt::IsSandboxed());
   }
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#elif BUILDFLAG(IS_LINUX)
   // In sandboxed processes and zygotes, certain resource should be pre-warmed
   // as they cannot be initialized under a sandbox. In addition, loading these
   // resources in zygotes (including the unsandboxed zygote) allows them to be
@@ -790,8 +784,6 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
       process_type == switches::kZygoteProcess) {
     PreSandboxInit();
   }
-#elif BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS)
-  ChildProcessEnterSandbox();
 #endif
 
   delegate_->SandboxInitialized(process_type);
@@ -806,12 +798,12 @@ int ContentMainRunnerImpl::Initialize(ContentMainParams params) {
   }
 #endif  // BUILDFLAG(USE_ZYGOTE)
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   if (process_type.empty()) {
     // Check if Landlock is supported.
     sandbox::policy::ReportLandlockStatus();
   }
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
   // Return -1 to indicate no early termination.
   return -1;
@@ -858,7 +850,7 @@ NO_STACK_PROTECTOR int ContentMainRunnerImpl::Run() {
               ContentMainDelegate::InvokedInChildProcess())) {
         InitChildFeatureList();
       }
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
         if (process_type == switches::kGpuProcess) {
           tracing::InitTracing(
               /*is_browser=*/false,

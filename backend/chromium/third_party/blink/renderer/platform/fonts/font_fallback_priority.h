@@ -47,11 +47,6 @@ inline bool IsEmojiPresentationEmoji(FontFallbackPriority fallback_priority) {
          fallback_priority == FontFallbackPriority::kEmojiEmojiWithVS;
 }
 
-inline bool IsTextPresentationEmoji(FontFallbackPriority fallback_priority) {
-  return fallback_priority == FontFallbackPriority::kEmojiText ||
-         fallback_priority == FontFallbackPriority::kEmojiTextWithVS;
-}
-
 }  // namespace blink
 
 #endif  // THIRD_PARTY_BLINK_RENDERER_PLATFORM_FONTS_FONT_FALLBACK_PRIORITY_H_

@@ -123,11 +123,9 @@ class BLINK_EXPORT WebAXObject {
 
   bool CanSetValueAttribute() const;
   unsigned ColorValue() const;
-  WebAXObject AriaActiveDescendant() const;
   WebString AutoComplete() const;
   ax::mojom::AriaCurrentState AriaCurrentState() const;
   bool IsEditable() const;
-  bool AriaOwns(std::vector<WebAXObject>& owns_elements) const;
   bool CanvasHasFallbackContent() const;
   ax::mojom::InvalidState InvalidState() const;
   int HeadingLevel() const;
@@ -244,7 +242,6 @@ class BLINK_EXPORT WebAXObject {
   WebAXObject PreviousOnLine() const;
 
   // For an inline text box.
-  void CharacterOffsets(std::vector<int>&) const;
   void GetWordBoundaries(std::vector<int>& starts,
                          std::vector<int>& ends) const;
 

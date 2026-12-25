@@ -37,9 +37,6 @@ class MEDIA_EXPORT HlsManifestDemuxerEngine : public ManifestDemuxer::Engine,
                                               public HlsRenditionHost,
                                               public DataSourceInfo {
  public:
-  using TrackStateCB =
-      base::RepeatingCallback<void(const MediaTrack&, MediaTrack::State)>;
-
   HlsManifestDemuxerEngine(base::SequenceBound<HlsDataSourceProvider> dsp,
                            scoped_refptr<base::SequencedTaskRunner> task_runner,
                            std::unique_ptr<TrackManager> track_manager,
@@ -87,10 +84,6 @@ class MEDIA_EXPORT HlsManifestDemuxerEngine : public ManifestDemuxer::Engine,
                                   HlsDemuxerStatusCallback cb) override;
   void SetEndOfStream(bool ended) override;
   void Quit(HlsDemuxerStatus status) override;
-
-  // Test helpers.
-  void AddRenditionForTesting(std::string role,
-                              std::unique_ptr<HlsRendition> test_rendition);
 
  private:
   struct PlaylistParseInfo {

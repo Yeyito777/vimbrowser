@@ -32,16 +32,6 @@ TraceTimestampTraits<::base::TimeTicks>::ConvertTimestampToTraceTimeNs(
 
 namespace internal {
 
-void WriteDebugAnnotation(protos::pbzero::DebugAnnotation* annotation,
-                          ::base::TimeTicks ticks) {
-  annotation->set_int_value(ticks.since_origin().InMilliseconds());
-}
-
-void WriteDebugAnnotation(protos::pbzero::DebugAnnotation* annotation,
-                          ::base::Time time) {
-  annotation->set_int_value(time.since_origin().InMilliseconds());
-}
-
 }  // namespace internal
 }  // namespace perfetto
 

@@ -73,7 +73,6 @@ class GeneratedCodeCacheContext;
 struct GlobalRenderFrameHostId;
 class HostZoomLevelContext;
 class HostZoomMap;
-class InterestGroupManager;
 class PrivateAggregationDataModel;
 class ServiceWorkerContext;
 class SharedWorkerService;

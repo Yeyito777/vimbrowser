@@ -106,11 +106,6 @@ class CaptivePortalTabHelper
   void OnCaptivePortalResults(CaptivePortalResult previous_result,
                               CaptivePortalResult result);
 
-  // |this| takes ownership of |tab_reloader|.
-  void SetTabReloaderForTest(CaptivePortalTabReloader* tab_reloader);
-
-  CaptivePortalTabReloader* GetTabReloaderForTest();
-
   // The current main frame navigation happening for the WebContents, or
   // nullptr if there is none. If there are two main frame navigations
   // happening at once, it's the one that started most recently.

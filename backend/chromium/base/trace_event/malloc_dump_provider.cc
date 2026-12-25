@@ -30,7 +30,7 @@
 #include <malloc.h>
 #endif
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
 #include <features.h>
 #endif
 
@@ -114,9 +114,7 @@ void ReportAppleAllocStats(size_t* total_virtual_size,
 }
 #endif
 
-#if (PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC) && BUILDFLAG(IS_ANDROID)) || \
-    (!PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC) && !BUILDFLAG(IS_WIN) &&    \
-     !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA))
+#if !PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC) && !BUILDFLAG(IS_APPLE)
 void ReportMallinfoStats(ProcessMemoryDump* pmd,
                          size_t* total_virtual_size,
                          size_t* resident_size,
@@ -246,14 +244,6 @@ MallocDumpProvider* MallocDumpProvider::GetInstance() {
 }
 
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-// static
-void MallocDumpProvider::SetExtremeLUDGetStatsCallback(
-    ExtremeLUDGetStatsCallback callback) {
-  DCHECK(!callback.is_null());
-  auto& extreme_lud_get_stats_callback = GetExtremeLUDGetStatsCallback();
-  DCHECK(extreme_lud_get_stats_callback.is_null());
-  extreme_lud_get_stats_callback = std::move(callback);
-}
 
 // static
 MallocDumpProvider::ExtremeLUDGetStatsCallback&

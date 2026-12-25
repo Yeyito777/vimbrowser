@@ -15,17 +15,6 @@ namespace base {
 
 namespace internal {
 
-struct ThreadTypeToNiceValuePairForTest {
-  ThreadType priority;
-  int nice_value;
-};
-
-// The elements must be listed in the order of decreasing priority (highest
-// priority first), that is, in the order of increasing nice values (lowest nice
-// value first).
-extern const ThreadTypeToNiceValuePairForTest
-    kThreadTypeToNiceValueMapForTest[7];
-
 // Returns the nice value matching |priority| based on the platform-specific
 // implementation of kThreadTypeToNiceValueMap.
 int ThreadTypeToNiceValue(ThreadType thread_type);
@@ -33,18 +22,18 @@ int ThreadTypeToNiceValue(ThreadType thread_type);
 // Returns whether SetCurrentThreadType can set a thread as kRealtimeAudio.
 bool CanSetThreadTypeToRealtimeAudio();
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 // Current thread id is cached in thread local storage for performance reasons.
 // In some rare cases it's important to invalidate that cache explicitly (e.g.
 // after going through clone() syscall which does not call pthread_atfork()
 // handlers).
 // This can only be called when the process is single-threaded.
 BASE_EXPORT void InvalidateTidCache();
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 bool SetThreadNiceFromType(PlatformThreadId thread_id, ThreadType thread_type);
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 void SetThreadTypeLinux(ProcessId process_id,
                         PlatformThreadId thread_id,
                         ThreadType thread_type);

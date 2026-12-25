@@ -50,8 +50,6 @@ class CC_EXPORT SwapPromiseManager {
   // Breaks the currently queued swap promises with the specified reason.
   void BreakSwapPromises(SwapPromise::DidNotSwapReason reason);
 
-  size_t num_queued_swap_promises() const { return swap_promise_list_.size(); }
-
  private:
   std::vector<std::unique_ptr<SwapPromise>> swap_promise_list_;
   std::set<raw_ptr<LatencyInfoSwapPromiseMonitor, SetExperimental>>

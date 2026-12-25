@@ -80,18 +80,6 @@ class MEDIA_EXPORT AudioFileReader {
   // as a test utility for demuxing audio files.
   // --------------------------------------------------------------------------
 
-  // Similar to Open() but does not initialize the decoder.
-  bool OpenDemuxerForTesting();
-
-  // Returns true if a packet could be demuxed from the first audio stream in
-  // the file, `output_packet` will contain the demuxed packet then.
-  bool ReadPacketForTesting(AVPacket* output_packet);
-
-  const AVStream* GetAVStreamForTesting() const { return stream(); }
-  const AVCodecContext* codec_context_for_testing() const {
-    return codec_context_.get();
-  }
-
  private:
   bool OpenDemuxer();
   bool OpenDecoder();

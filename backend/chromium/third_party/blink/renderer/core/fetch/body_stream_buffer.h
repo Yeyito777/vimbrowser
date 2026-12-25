@@ -123,9 +123,6 @@ class CORE_EXPORT BodyStreamBuffer final
   // stream.  This must be called before the body is drained or begins
   // loading.
   scoped_refptr<BlobDataHandle> TakeSideDataBlob();
-  scoped_refptr<BlobDataHandle> GetSideDataBlobForTest() const {
-    return side_data_blob_;
-  }
 
   bool IsMadeFromReadableStream() const { return made_from_readable_stream_; }
 

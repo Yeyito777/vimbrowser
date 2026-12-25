@@ -4657,17 +4657,6 @@ class CSSMathExpressionNodeParser {
     return result;
   }
 
-  CSSMathExpressionKeywordLiteral* ParseKeywordLiteral(
-      CSSParserTokenStream& stream,
-      CSSMathExpressionKeywordLiteral::Context context) {
-    const CSSParserToken token = stream.Peek();
-    if (token.GetType() == kIdentToken) {
-      stream.ConsumeIncludingWhitespace();
-      return CSSMathExpressionKeywordLiteral::Create(token.Id(), context);
-    }
-    return nullptr;
-  }
-
   CSSMathExpressionNode* ParseValueExpression(CSSParserTokenStream& stream,
                                               State state) {
     if (++state.depth > kMaxExpressionDepth) {
@@ -5034,8 +5023,6 @@ void CSSMathExpressionSiblingFunction::Trace(Visitor* visitor) const {
   visitor->Trace(function_);
   CSSMathExpressionNode::Trace(visitor);
 }
-
-namespace {}  // namespace
 
 }  // namespace blink
 

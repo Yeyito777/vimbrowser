@@ -968,18 +968,6 @@ bool ServiceWorkerRegistry::MaybeHasRegistrationForStorageKey(
   return false;
 }
 
-void ServiceWorkerRegistry::
-    WaitForRegistrationsInitializedForTest() {  // IN-TEST
-  DCHECK_CURRENTLY_ON(BrowserThread::UI);
-  CHECK_IS_TEST();
-  if (registrations_initialized_) {
-    return;
-  }
-  base::RunLoop loop;
-  on_registrations_initialized_for_test_ = loop.QuitClosure();
-  loop.Run();
-}
-
 void ServiceWorkerRegistry::PerformStorageCleanup(base::OnceClosure callback) {
   DCHECK_CURRENTLY_ON(BrowserThread::UI);
   auto wrapped_callback =

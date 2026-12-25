@@ -75,9 +75,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanFenceHelper {
   // are able to be inserted between fence submission and this call, we can
   // end up with incorrect cleanup.
   FenceHandle EnqueueFence(VkFence fence);
-  // Generates and submits a fence.
-  // TODO(ericrk): We should avoid this in all cases if possible.
-  FenceHandle GenerateCleanupFence();
 
   // Creates a callback that calls pending cleanup tasks. Used in cases where an
   // external component (Skia) is submitting / waiting on a fence and cannot
@@ -114,10 +111,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanFenceHelper {
   void EnqueueSemaphoreCleanupForSubmittedWork(VkSemaphore semaphore);
   void EnqueueSemaphoresCleanupForSubmittedWork(
       std::vector<VkSemaphore> semaphores);
-  void EnqueueImageCleanupForSubmittedWork(VkImage image,
-                                           VkDeviceMemory memory);
-  void EnqueueBufferCleanupForSubmittedWork(VkBuffer buffer,
-                                            VmaAllocation allocation);
   // Helpers for VulkanCommandBuffer, VulkanCommandPool, etc
   template <typename T>
   void EnqueueVulkanObjectCleanupForSubmittedWork(std::unique_ptr<T> obj);

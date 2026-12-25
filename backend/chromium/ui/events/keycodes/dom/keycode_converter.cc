@@ -59,9 +59,6 @@ struct DomKeyMapEntry {
 
 #if BUILDFLAG(IS_LINUX)
 
-// The offset between XKB Keycode and evdev code.
-constexpr int kXkbKeycodeOffset = 8;
-
 // TODO(crbug.com/40151699): After migrating native code for
 // these platforms from XKB to evdev, use XKB_INVALID_KEYCODE
 // (=0xFFFFFFFF) to represent invalid XKB keycode.
@@ -93,9 +90,6 @@ int KeycodeConverter::DomCodeToNativeKeycode(DomCode code) {
   return UsbKeycodeToNativeKeycode(static_cast<uint32_t>(code));
 }
 
-#if BUILDFLAG(IS_LINUX)
-
-#endif
 
 
 // static

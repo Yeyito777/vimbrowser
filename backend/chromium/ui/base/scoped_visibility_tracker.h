@@ -26,8 +26,6 @@ class COMPONENT_EXPORT(UI_BASE) ScopedVisibilityTracker {
   void OnShown();
   void OnHidden();
 
-  base::TimeDelta GetForegroundDuration() const;
-
  private:
   void Update(bool in_foreground);
 

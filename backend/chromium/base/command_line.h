@@ -42,9 +42,7 @@ class FilePath;
 
 class BASE_EXPORT CommandLine {
  public:
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   using StringType = std::string;
-#endif
 
   using CharType = StringType::value_type;
   using StringVector = std::vector<StringType>;

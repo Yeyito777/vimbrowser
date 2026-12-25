@@ -23,7 +23,6 @@ class CefComponentUpdaterImpl;
 class ComponentsHandler;
 
 namespace ash {
-class SmartDimComponentIntegrationTest;
 }
 
 namespace policy {

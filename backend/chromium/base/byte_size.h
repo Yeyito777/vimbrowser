@@ -180,7 +180,6 @@ class BASE_EXPORT ByteSize : public internal::ByteSizeBase {
   // delta CHECK's that it's in range (ie. non-negative). Converting to a delta
   // always succeeds.
   static constexpr ByteSize FromByteSizeDelta(ByteSizeDelta delta);
-  constexpr ByteSizeDelta AsByteSizeDelta() const;
 
   // Converts ByteSize to and from a deprecated ByteCount. Converting from a
   // ByteCount CHECK's that it's in range (ie. non-negative). Converting to a
@@ -514,19 +513,6 @@ constexpr ByteSize TiBU(T tib) {
 
 template <typename T>
   requires std::integral<T>
-constexpr ByteSizeDelta TiBS(T tib) {
-  return ByteSizeDelta(tib) * 1024 * 1024 * 1024 * 1024;
-}
-
-template <typename T>
-  requires std::floating_point<T>
-constexpr ByteSizeDelta TiBS(T tib) {
-  return ByteSizeDelta(
-      checked_cast<int64_t>(tib * 1024.0 * 1024.0 * 1024.0 * 1024.0));
-}
-
-template <typename T>
-  requires std::integral<T>
 constexpr ByteSize PiBU(T pib) {
   return ByteSize(pib) * 1024 * 1024 * 1024 * 1024 * 1024;
 }
@@ -536,19 +522,6 @@ template <typename T>
 constexpr ByteSize PiBU(T pib) {
   return ByteSize(
       checked_cast<uint64_t>(pib * 1024.0 * 1024.0 * 1024.0 * 1024.0 * 1024.0));
-}
-
-template <typename T>
-  requires std::integral<T>
-constexpr ByteSizeDelta PiBS(T pib) {
-  return ByteSizeDelta(pib) * 1024 * 1024 * 1024 * 1024 * 1024;
-}
-
-template <typename T>
-  requires std::floating_point<T>
-constexpr ByteSizeDelta PiBS(T pib) {
-  return ByteSizeDelta(
-      checked_cast<int64_t>(pib * 1024.0 * 1024.0 * 1024.0 * 1024.0 * 1024.0));
 }
 
 template <typename T>
@@ -564,19 +537,6 @@ constexpr ByteSize EiBU(T eib) {
                                          1024.0 * 1024.0 * 1024.0));
 }
 
-template <typename T>
-  requires std::integral<T>
-constexpr ByteSizeDelta EiBS(T eib) {
-  return ByteSizeDelta(eib) * 1024 * 1024 * 1024 * 1024 * 1024 * 1024;
-}
-
-template <typename T>
-  requires std::floating_point<T>
-constexpr ByteSizeDelta EiBS(T eib) {
-  return ByteSizeDelta(checked_cast<int64_t>(eib * 1024.0 * 1024.0 * 1024.0 *
-                                             1024.0 * 1024.0 * 1024.0));
-}
-
 // Stream operators for logging and testing.
 
 BASE_EXPORT std::ostream& operator<<(std::ostream& os, ByteSize size);
@@ -587,10 +547,6 @@ BASE_EXPORT std::ostream& operator<<(std::ostream& os, ByteSizeDelta delta);
 // static
 constexpr ByteSize ByteSize::FromByteSizeDelta(ByteSizeDelta delta) {
   return delta.AsByteSize();
-}
-
-constexpr ByteSizeDelta ByteSize::AsByteSizeDelta() const {
-  return ByteSizeDelta(checked_cast<int64_t>(InBytes()));
 }
 
 constexpr ByteSize& ByteSize::operator+=(ByteSizeDelta delta) {

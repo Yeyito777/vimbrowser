@@ -184,11 +184,6 @@ class COMPONENTS_DOWNLOAD_EXPORT BaseFile {
       mojo::PendingRemote<quarantine::mojom::Quarantine> remote_quarantine,
       OnAnnotationDoneCallback on_annotation_done_callback);
 
-#if BUILDFLAG(IS_ANDROID)
-  // Publishes the intermediate download to public download collection.
-  DownloadInterruptReason PublishDownload();
-#endif
-
   // Returns the last known path to the download file. Can be empty if there's
   // no file.
   const base::FilePath& full_path() const { return full_path_; }
@@ -239,9 +234,6 @@ class COMPONENTS_DOWNLOAD_EXPORT BaseFile {
   // new directory.
   DownloadInterruptReason MoveFileAndAdjustPermissions(
       const base::FilePath& new_path);
-
-  // Split out from CurrentSpeed to enable testing.
-  int64_t CurrentSpeedAtTime(base::TimeTicks current_time) const;
 
   // Verifies that:
   // * Size of the file represented by |file_| is at least |bytes_so_far_|.

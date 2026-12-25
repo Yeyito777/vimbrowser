@@ -9,7 +9,6 @@
 #include "base/notreached.h"
 #include "base/system/sys_info.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "components/prefs/pref_service.h"
 #include "components/prefs/scoped_user_pref_update.h"
 #include "components/site_isolation/features.h"
@@ -41,29 +40,6 @@ struct IsolationDisableDecisions {
 
 bool ShouldDisableSiteIsolationDueToMemorySlow(
     content::SiteIsolationMode site_isolation_mode) {
-#if BUILDFLAG(IS_ANDROID)
-  // The memory threshold behavior differs for desktop and Android:
-  // - Android uses a 1900MB default threshold for partial site isolation modes
-  //   and a 3200MB default threshold for strict site isolation. See docs in
-  //   https://crbug.com/849815. The thresholds roughly correspond to 2GB+ and
-  //   4GB+ devices and are lower to account for memory carveouts, which
-  //   reduce the amount of memory seen by AmountOfPhysicalMemoryMB(). Both
-  //   partial and strict site isolation thresholds can be overridden via
-  //   params defined in a kSiteIsolationMemoryThresholds field trial.
-  // - Desktop does not enforce a default memory threshold.
-  int default_memory_threshold_mb;
-  if (site_isolation_mode == content::SiteIsolationMode::kStrictSiteIsolation) {
-    default_memory_threshold_mb = 3200;
-  } else {
-    default_memory_threshold_mb = 1900;
-  }
-
-  if (base::SysInfo::AmountOfPhysicalMemory().InMiB() <=
-      default_memory_threshold_mb) {
-    return true;
-  }
-#endif
-
   return false;
 }
 
@@ -166,17 +142,7 @@ bool SiteIsolationPolicy::IsOriginIsolationForJsOptExceptionsSupported() {
 
 // static
 bool SiteIsolationPolicy::IsEnterprisePolicyApplicable() {
-#if BUILDFLAG(IS_ANDROID)
-  // https://crbug.com/844118: Limiting policy to devices with > 1GB RAM.
-  // Using 1077 rather than 1024 because it helps ensure that devices with
-  // exactly 1GB of RAM won't get included because of inaccuracies or off-by-one
-  // errors.
-  bool have_enough_memory =
-      base::SysInfo::AmountOfPhysicalMemory().InMiB() > 1077;
-  return have_enough_memory;
-#else
   return true;
-#endif
 }
 
 // static
@@ -186,11 +152,6 @@ bool SiteIsolationPolicy::ShouldDisableSiteIsolationDueToMemoryThreshold(
     return CachedDisableSiteIsolation(site_isolation_mode);
   }
   return ShouldDisableSiteIsolationDueToMemorySlow(site_isolation_mode);
-}
-
-// static
-bool SiteIsolationPolicy::ShouldDisableOriginIsolationDueToMemoryThreshold() {
-  return false;
 }
 
 // static

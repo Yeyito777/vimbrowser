@@ -315,10 +315,6 @@ GCedMessagePortArray* MessagePort::EntanglePorts(
   return port_array;
 }
 
-::MojoHandle MessagePort::EntangledHandleForTesting() const {
-  return connector_->handle().value();
-}
-
 void MessagePort::Trace(Visitor* visitor) const {
   ExecutionContextLifecycleObserver::Trace(visitor);
   EventTarget::Trace(visitor);

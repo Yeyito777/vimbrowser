@@ -114,15 +114,11 @@ IllegalCharacters::IllegalCharacters() {
 UChar32 GetNextCodePoint(const FilePath::StringType* const file_name,
                          int& cursor) {
   UChar32 code_point;
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // Mac and Chrome OS use UTF-8 encoding for filenames.
   // Linux doesn't actually define file system encoding. Try to parse as
   // UTF-8.
   U8_NEXT(file_name->data(), cursor, static_cast<int>(file_name->length()),
           code_point);
-#else
-#error Unsupported platform
-#endif
   return code_point;
 }
 
@@ -218,13 +214,11 @@ bool LocaleAwareCompareFilenames(const FilePath& a, const FilePath& b) {
   // Make it case-sensitive.
   collator->setStrength(icu::Collator::TERTIARY);
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // On linux, the file system encoding is not defined. We assume
   // SysNativeMBToWide takes care of it.
   return CompareString16WithCollator(
              *collator, WideToUTF16(SysNativeMBToWide(a.value())),
              WideToUTF16(SysNativeMBToWide(b.value()))) == UCOL_LESS;
-#endif
 }
 
 }  // namespace base::i18n

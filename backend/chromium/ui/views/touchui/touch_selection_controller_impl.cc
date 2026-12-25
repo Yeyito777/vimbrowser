@@ -213,10 +213,6 @@ class TouchSelectionControllerImpl::EditingHandleView : public View {
   EditingHandleView& operator=(const EditingHandleView&) = delete;
   ~EditingHandleView() override = default;
 
-  gfx::SelectionBound::Type GetSelectionBoundType() const {
-    return selection_bound_.type();
-  }
-
   // View:
   void OnPaint(gfx::Canvas* canvas) override {
     canvas->DrawImageInt(

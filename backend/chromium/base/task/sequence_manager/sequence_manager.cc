@@ -132,16 +132,6 @@ SequenceManager::Settings::Builder::SetIsMainThread(bool is_main_thread_val) {
   return *this;
 }
 
-#if DCHECK_IS_ON()
-
-SequenceManager::Settings::Builder&
-SequenceManager::Settings::Builder::SetRandomTaskSelectionSeed(
-    uint64_t random_task_selection_seed_val) {
-  settings_.random_task_selection_seed = random_task_selection_seed_val;
-  return *this;
-}
-
-#endif  // DCHECK_IS_ON()
 
 SequenceManager::Settings SequenceManager::Settings::Builder::Build() {
   return std::move(settings_);

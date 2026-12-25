@@ -13,14 +13,6 @@
 namespace content {
 
 
-const size_t kMaxURLDisplayChars = 32 * 1024;
-
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-#else
-#endif
-
-const int kStatsMaxThreads = 32;
-const int kStatsMaxCounters = 3000;
 
 // TODO(jkarlin): The value is high to reduce the chance of the detachable
 // request timing out, forcing a blocked second request to open a new connection
@@ -37,9 +29,8 @@ std::string GetCorsExemptRequestedWithHeaderName() {
   return base::JoinString(pieces, "-");
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 const int kLowestRendererOomScore = 300;
-const int kHighestRendererOomScore = 1000;
 
 // The minimum amount to bump a score by.  This is large enough that
 // even if it's translated into the old values, it will still go up

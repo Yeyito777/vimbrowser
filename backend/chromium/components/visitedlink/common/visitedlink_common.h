@@ -86,12 +86,6 @@ class VisitedLinkCommon {
   bool IsVisited(Fingerprint fingerprint) const;
 
 #ifdef UNIT_TEST
-  // Returns statistics about DB usage
-  void GetUsageStatistics(int32_t* table_size,
-                          VisitedLinkCommon::Fingerprint** fingerprints) {
-    *table_size = table_length_;
-    *fingerprints = hash_table_;
-  }
 #endif
 
  protected:

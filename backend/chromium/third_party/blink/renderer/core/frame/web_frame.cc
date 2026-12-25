@@ -78,10 +78,6 @@ WebFrame* WebFrame::Opener() const {
   return FromCoreFrame(ToCoreFrame(*this)->Opener());
 }
 
-void WebFrame::ClearOpener() {
-  ToCoreFrame(*this)->SetOpenerDoNotNotify(nullptr);
-}
-
 WebFrame* WebFrame::Parent() const {
   Frame* core_frame = ToCoreFrame(*this);
   CHECK(core_frame);

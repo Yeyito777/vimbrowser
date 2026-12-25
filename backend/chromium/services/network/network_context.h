@@ -439,21 +439,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
   void LoaderDestroyed(const OriginatingProcessId& process_id);
   bool CanCreateLoader(const OriginatingProcessId& process_id);
 
-  void set_max_loaders_per_process_for_testing(uint32_t count) {
-    max_loaders_per_process_ = count;
-  }
-
-  size_t pending_proxy_lookup_requests_for_testing() const {
-    return proxy_lookup_requests_.size();
-  }
-
-  void set_network_qualities_pref_delegate_for_testing(
-      std::unique_ptr<NetworkQualitiesPrefDelegate>
-          network_qualities_pref_delegate) {
-    network_qualities_pref_delegate_ =
-        std::move(network_qualities_pref_delegate);
-  }
-
   cors::PreflightController* cors_preflight_controller() {
     return &cors_preflight_controller_;
   }
@@ -470,10 +455,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
           http_auth_dynamic_network_service_params);
 
   const net::HttpAuthPreferences* GetHttpAuthPreferences() const;
-
-  size_t num_url_loader_factories_for_testing() const {
-    return url_loader_factories_.size();
-  }
 
   WebBundleManager& GetWebBundleManager() { return web_bundle_manager_; }
 

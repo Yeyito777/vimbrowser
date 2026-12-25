@@ -83,14 +83,6 @@ class RenderWidgetTargeter {
         RenderWidgetHostViewInput* target_view) const = 0;
   };
 
-  enum class HitTestResultsMatch {
-    kDoNotMatch = 0,
-    kMatch = 1,
-    kHitTestResultChanged = 2,
-    kHitTestDataOutdated = 3,
-    kMaxValue = kHitTestDataOutdated,
-  };
-
   // The delegate must outlive this targeter.
   explicit RenderWidgetTargeter(Delegate* delegate);
 
@@ -115,16 +107,6 @@ class RenderWidgetTargeter {
   void ViewWillBeDestroyed(RenderWidgetHostViewInput* view);
 
   bool HasEventsPendingDispatch() const;
-
-  void set_async_hit_test_timeout_delay_for_testing(
-      const base::TimeDelta& delay) {
-    async_hit_test_timeout_delay_ = delay;
-  }
-
-  size_t num_requests_in_queue_for_testing() { return requests_.size(); }
-  bool is_request_in_flight_for_testing() {
-    return request_in_flight_.has_value();
-  }
 
  private:
   class TargetingRequest {
@@ -213,14 +195,6 @@ class RenderWidgetTargeter {
   void OnInputTargetDisconnect(
       base::WeakPtr<RenderWidgetHostViewInput> target,
       const gfx::PointF& location);
-
-  HitTestResultsMatch GetHitTestResultsMatchBucket(
-      RenderWidgetHostViewInput* target,
-      TargetingRequest* request) const;
-
-  base::TimeDelta async_hit_test_timeout_delay() {
-    return async_hit_test_timeout_delay_;
-  }
 
   std::optional<TargetingRequest> request_in_flight_;
   uint32_t last_request_id_ = 0;

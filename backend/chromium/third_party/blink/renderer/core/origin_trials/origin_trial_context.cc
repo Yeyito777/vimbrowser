@@ -9,7 +9,6 @@
 
 #include "base/feature_list.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "services/network/public/cpp/features.h"
 #include "third_party/blink/public/common/features.h"
 #include "third_party/blink/public/common/features_generated.h"
@@ -511,11 +510,7 @@ bool OriginTrialContext::CanEnableTrialFromName(const StringView& trial_name) {
   }
 
   if (trial_name == "WebAppInstallation") {
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
     return base::FeatureList::IsEnabled(blink::features::kWebAppInstallation);
-#else
-    return false;
-#endif
   }
   return true;
 }

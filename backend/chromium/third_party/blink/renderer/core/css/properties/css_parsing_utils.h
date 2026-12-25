@@ -84,7 +84,6 @@ class ColorParserContext {
 
   bool OnlyAbsoluteColorsAllowed() const { return absolute_colors_; }
   bool InElementContext() const { return !(no_element_ || absolute_colors_); }
-  bool InPropertyContext() const { return !(no_property_ || absolute_colors_); }
 
   // Parsing absolute <color> values:
   // https://drafts.csswg.org/css-color-5/#absolute-color
@@ -520,12 +519,6 @@ CSSValue* ConsumeCornerShape(CSSParserTokenStream&,
                              const CSSParserContext&,
                              CSSParserLocalContext&);
 
-bool ConsumeCorner(CSSParserTokenStream&,
-                   const CSSParserContext&,
-                   CSSParserLocalContext&,
-                   CSSValue*& radius,
-                   CSSValue*& shape);
-
 CSSValue* ConsumeShadow(CSSParserTokenStream&,
                         const CSSParserContext&,
                         CSSParserLocalContext&,
@@ -697,13 +690,6 @@ CSSValue* ConsumeTextDecorationLine(CSSParserTokenStream&);
 CSSValue* ConsumeTextTransform(CSSParserTokenStream&);
 CSSValue* ConsumeTextBoxEdge(CSSParserTokenStream&);
 CSSValue* ConsumeTextBoxTrim(CSSParserTokenStream&);
-
-// Consume the `autospace` production.
-// https://drafts.csswg.org/css-text-4/#typedef-autospace
-CSSValue* ConsumeAutospace(CSSParserTokenStream&);
-// Consume the `spacing-trim` production.
-// https://drafts.csswg.org/css-text-4/#typedef-spacing-trim
-CSSValue* ConsumeSpacingTrim(CSSParserTokenStream&);
 
 CSSValue* ConsumeTransformValue(CSSParserTokenStream&,
                                 const CSSParserContext&,

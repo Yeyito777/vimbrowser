@@ -43,7 +43,7 @@ static_library("dom_keyboard_layout") {
     "//base",
   ]
 
-  if (is_win || is_mac || use_ozone) {
+  if (is_mac || use_ozone) {
     public += [ "keycodes/dom/dom_keyboard_layout_map.h" ]
 
     sources += [
@@ -120,13 +120,6 @@ component("events_base") {
       "keycodes/keyboard_code_conversion_mac.mm",
     ]
     deps += [ "//base:i18n" ]
-  }
-
-  if (is_ios && use_blink) {
-    sources += [
-      "keycodes/keyboard_code_conversion_ios.h",
-      "keycodes/keyboard_code_conversion_ios.mm",
-    ]
   }
 
   if (ozone_platform_x11) {
@@ -239,10 +232,6 @@ component("events") {
     sources += [ "events_default.cc" ]
   }
 
-  if (is_win && use_ozone) {
-    sources -= [ "win/events_win.cc" ]
-  }
-
   # Used for the feature flag check. Should be deleted once the feature is
   # enabled by default.
 
@@ -268,7 +257,7 @@ component("events") {
     ]
   }
 
-  if (is_win || is_apple || use_ozone) {
+  if (is_apple || use_ozone) {
     sources -= [ "events_stub.cc" ]
   }
 

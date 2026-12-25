@@ -10,7 +10,6 @@
 
 #include "base/run_loop.h"
 #include "base/task/current_thread.h"
-#include "build/build_config.h"
 #include "components/policy/core/common/policy_bundle.h"
 
 using testing::Invoke;
@@ -20,9 +19,6 @@ namespace policy {
 MockConfigurationPolicyProvider::MockConfigurationPolicyProvider() = default;
 
 MockConfigurationPolicyProvider::~MockConfigurationPolicyProvider() {
-#if BUILDFLAG(IS_ANDROID)
-  ShutdownForTesting();
-#endif  // BUILDFLAG(IS_ANDROID)
 }
 
 void MockConfigurationPolicyProvider::UpdateChromePolicy(
@@ -82,10 +78,6 @@ void MockConfigurationPolicyProvider::WaitForPoliciesUpdated(
     policy::PolicyDomain domain) {
   if (!policy_service_) {
     bool spin_run_loop = base::CurrentThread::IsSet();
-#if BUILDFLAG(IS_IOS)
-    // On iOS, the UI message loop does not support RunUntilIdle().
-    spin_run_loop &= !base::CurrentUIThread::IsSet();
-#endif  // BUILDFLAG(IS_IOS)
     if (spin_run_loop) {
       base::RunLoop().RunUntilIdle();
     }

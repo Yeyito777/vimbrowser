@@ -208,24 +208,6 @@ bool IsChooserPermissionEligibleForAutoRevocation(ContentSettingsType type) {
   return type == ContentSettingsType::FILE_SYSTEM_ACCESS_CHOOSER_DATA;
 }
 
-const std::vector<ContentSettingsType>& GetTypesWithTemporaryGrants() {
-  static base::NoDestructor<const std::vector<ContentSettingsType>> types{{
-      ContentSettingsType::CAMERA_PAN_TILT_ZOOM,
-      ContentSettingsType::CAPTURED_SURFACE_CONTROL,
-      ContentSettingsType::KEYBOARD_LOCK,
-      ContentSettingsType::GEOLOCATION,
-      ContentSettingsType::GEOLOCATION_WITH_OPTIONS,
-      ContentSettingsType::MEDIASTREAM_MIC,
-      ContentSettingsType::MEDIASTREAM_CAMERA,
-      ContentSettingsType::SENSORS,
-      ContentSettingsType::HAND_TRACKING,
-      ContentSettingsType::SMART_CARD_DATA,
-      ContentSettingsType::AR,
-      ContentSettingsType::VR,
-  }};
-  return *types;
-}
-
 const std::vector<ContentSettingsType>& GetTypesWithTemporaryGrantsInHcsm() {
   static base::NoDestructor<const std::vector<ContentSettingsType>> types{{
       ContentSettingsType::CAMERA_PAN_TILT_ZOOM,

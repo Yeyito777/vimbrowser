@@ -55,14 +55,6 @@ class MEDIA_MOJO_EXPORT CdmService final : public mojom::CdmService {
   CdmService operator=(const CdmService&) = delete;
   ~CdmService() final;
 
-  size_t BoundCdmFactorySizeForTesting() const {
-    return cdm_factory_receivers_.size();
-  }
-
-  size_t UnboundCdmFactorySizeForTesting() const {
-    return cdm_factory_receivers_.unbound_size();
-  }
-
   // mojom::CdmService implementation.
   void CreateCdmFactory(
       mojo::PendingReceiver<mojom::CdmFactory> receiver,

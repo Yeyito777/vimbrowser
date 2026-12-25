@@ -143,10 +143,6 @@ void BookmarkLoadDetails::ResetPermanentNodePointers() {
   account_mobile_folder_node_ = nullptr;
 }
 
-const BookmarkNode* BookmarkLoadDetails::RootNodeForTest() const {
-  return GetRootNode();
-}
-
 void BookmarkLoadDetails::AddNodeToIndexRecursive(BookmarkNode* node,
                                                   UuidIndex& uuid_index) {
   uuid_index.insert(node);

@@ -98,10 +98,6 @@ class NET_EXPORT_PRIVATE MDnsCache {
 
   bool IsCacheOverfilled() const;
 
-  void set_entry_limit_for_testing(size_t entry_limit) {
-    entry_limit_ = entry_limit;
-  }
-
  private:
   typedef std::map<Key, std::unique_ptr<const RecordParsed>> RecordMap;
 

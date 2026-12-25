@@ -104,7 +104,7 @@ ProcessMetrics::GetCumulativeCPUUsage() {
   return ParseTotalCPUTimeFromStats(proc_stats);
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
 base::expected<ProcessMemoryInfo, ProcessUsageError>
 ProcessMetrics::GetMemoryInfo() const {
   std::string buffer;
@@ -147,26 +147,7 @@ ProcessMetrics::GetMemoryInfo() const {
   return dump;
 }
 
-bool ProcessMetrics::GetPageFaultCounts(PageFaultCounts* counts) const {
-  // We are not using internal::ReadStatsFileAndGetFieldAsInt64(), since it
-  // would read the file twice, and return inconsistent numbers.
-  std::string stats_data;
-  if (!internal::ReadProcStats(process_, &stats_data)) {
-    return false;
-  }
-  std::vector<std::string_view> proc_stats;
-  if (!internal::ParseProcStats(stats_data, &proc_stats)) {
-    return false;
-  }
-
-  counts->minor =
-      internal::GetProcStatsFieldAsInt64(proc_stats, internal::VM_MINFLT);
-  counts->major =
-      internal::GetProcStatsFieldAsInt64(proc_stats, internal::VM_MAJFLT);
-  return true;
-}
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) ||
-        // BUILDFLAG(IS_ANDROID)
+#endif  // BUILDFLAG(IS_LINUX)
 
 int ProcessMetrics::GetOpenFdCount() const {
   // Use /proc/<pid>/fd to count the number of entries there.
@@ -217,7 +198,7 @@ int ProcessMetrics::GetOpenFdSoftLimit() const {
   return -1;
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
 ProcessMetrics::ProcessMetrics(ProcessHandle process)
     : process_(process), last_absolute_idle_wakeups_(0) {}
 #else
@@ -239,41 +220,6 @@ size_t GetSystemCommitChargeFromMeminfo(const SystemMemoryInfo& meminfo) {
   // 0 instead of crashing.
   return ClampedNumeric<size_t>(meminfo.total.InKiB()) - meminfo.free.InKiB() -
          meminfo.buffers.InKiB() - meminfo.cached.InKiB();
-}
-
-int ParseProcStatCPU(std::string_view input) {
-  // |input| may be empty if the process disappeared somehow.
-  // e.g. http://crbug.com/145811.
-  if (input.empty()) {
-    return -1;
-  }
-
-  size_t start = input.find_last_of(')');
-  if (start == input.npos) {
-    return -1;
-  }
-
-  // Number of spaces remaining until reaching utime's index starting after the
-  // last ')'.
-  int num_spaces_remaining = internal::VM_UTIME - 1;
-
-  size_t i = start;
-  while ((i = input.find(' ', i + 1)) != input.npos) {
-    // Validate the assumption that there aren't any contiguous spaces
-    // in |input| before utime.
-    DCHECK_NE(input[i - 1], ' ');
-    if (--num_spaces_remaining == 0) {
-      int utime = 0;
-      int stime = 0;
-      if (UNSAFE_TODO(sscanf(&input.data()[i], "%d %d", &utime, &stime)) != 2) {
-        return -1;
-      }
-
-      return utime + stime;
-    }
-  }
-
-  return -1;
 }
 
 int64_t GetNumberOfThreads(ProcessHandle process) {
@@ -631,16 +577,6 @@ TimeDelta GetUserCpuTimeSinceBoot() {
   return internal::GetUserCpuTimeSinceBoot();
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
-int ProcessMetrics::GetIdleWakeupsPerSecond() {
-  uint64_t num_switches;
-  static const char kSwitchStat[] = "voluntary_ctxt_switches";
-  return internal::ReadProcStatusAndGetFieldAsUint64(process_, kSwitchStat,
-                                                     &num_switches)
-             ? CalculateIdleWakeupsPerSecond(num_switches)
-             : 0;
-}
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_AIX)
 
 ByteSize SystemMemoryInfo::GetAvailablePhysicalMemory() const {
   // Use MemAvailable from /proc/meminfo if available (Linux 3.14+), otherwise

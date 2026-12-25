@@ -14,11 +14,6 @@ enum {
   kSandboxIPCChannel,  // https://chromium.googlesource.com/chromium/src/+/main/docs/linux/sandbox_ipc.md
   kMojoIPCChannel,
 
-#if BUILDFLAG(IS_ANDROID)
-  kAndroidPropertyDescriptor,
-  kAndroidICUDataDescriptor,
-#endif
-
   kTraceConfigSharedMemoryDescriptor,
   kTraceOutputSharedMemoryDescriptor,
   kPseudonymizationSaltDescriptor,

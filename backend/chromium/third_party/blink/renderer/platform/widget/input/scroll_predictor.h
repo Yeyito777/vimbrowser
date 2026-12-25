@@ -40,12 +40,6 @@ class PLATFORM_EXPORT ScrollPredictor {
       base::TimeTicks frame_time,
       const WebInputEvent* next_event);
 
-  // Resamples the current GestureScrollUpdate events at the given `frame_time`.
-  std::unique_ptr<EventWithCallback> GenerateSyntheticScrollUpdate(
-      base::TimeTicks frame_time,
-      mojom::blink::GestureDevice gesture_device,
-      int modifiers);
-
   bool HasPrediction(base::TimeTicks frame_time) const;
 
   void UpdatePredictionForEventAfterSampleTime(const WebInputEvent& event);

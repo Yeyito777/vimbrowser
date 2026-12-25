@@ -94,15 +94,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) UsageTracker
   // Returns all cached usage organized by bucket. Used for eviction.
   std::map<BucketLocator, int64_t> GetCachedBucketsUsage() const;
 
-  // Checks if there are ongoing tasks to get usage. Used to prevent a
-  // UsageTracker reset from happening before a task is complete.
-  bool IsWorking() const {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return !global_usage_callbacks_.empty() ||
-           !storage_key_usage_callbacks_.empty() ||
-           !bucket_usage_callbacks_.empty();
-  }
-
   // Sets if a `storage_key` for `client_type` should / should not be excluded
   // from quota restrictions.
   void SetUsageCacheEnabled(QuotaClientType client_type,

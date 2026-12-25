@@ -582,24 +582,6 @@ std::string ResourceBundle::LoadDataResourceStringForScale(
   return output;
 }
 
-std::string ResourceBundle::LoadLocalizedResourceString(int resource_id) const {
-  base::AutoLock lock_scope(*locale_resources_data_lock_);
-  std::string_view data;
-  for (auto& locale_data : locale_resources_data_) {
-    data = locale_data->GetStringView(static_cast<uint16_t>(resource_id))
-               .value_or(std::string_view());
-    if (!data.empty()) {
-      break;
-    }
-  }
-  if (data.empty()) {
-    data = GetRawDataResource(resource_id);
-  }
-  std::string output;
-  DecompressIfNeeded(data, &output);
-  return output;
-}
-
 bool ResourceBundle::IsGzipped(int resource_id) const {
   std::string_view raw_data = GetRawDataResource(resource_id);
   if (!raw_data.data())

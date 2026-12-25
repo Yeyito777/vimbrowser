@@ -71,8 +71,6 @@ class COMPONENTS_PREFS_EXPORT PrefNotifierImpl : public PrefNotifier {
   using PrefObserverMap = absl::node_hash_map<std::string, PrefObserverList>;
   using PrefInitObserverList = std::list<base::OnceCallback<void(bool)>>;
 
-  const PrefObserverMap* pref_observers() const { return &pref_observers_; }
-
  private:
   // For the given pref_name, fire any observer of the pref. Virtual so it can
   // be mocked for unit testing.

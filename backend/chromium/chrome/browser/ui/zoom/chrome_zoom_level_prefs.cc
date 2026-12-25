@@ -14,7 +14,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/time/time.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "chrome/common/chrome_constants.h"
 #include "chrome/common/pref_names.h"
 #include "components/prefs/json_pref_store.h"
@@ -76,22 +75,6 @@ ChromeZoomLevelPrefs::ChromeZoomLevelPrefs(
 }
 
 ChromeZoomLevelPrefs::~ChromeZoomLevelPrefs() = default;
-
-void ChromeZoomLevelPrefs::SetDefaultZoomLevelPref(double level) {
-  if (blink::ZoomValuesEqual(level, host_zoom_map_->GetDefaultZoomLevel())) {
-    return;
-  }
-
-  ScopedDictPrefUpdate update(pref_service_, prefs::kPartitionDefaultZoomLevel);
-  update->Set(partition_key_, level);
-  // For unregistered paths, OnDefaultZoomLevelChanged won't be called, so
-  // set this manually.
-  host_zoom_map_->SetDefaultZoomLevel(level);
-  default_zoom_changed_callbacks_.Notify();
-  if (zoom_event_manager_) {
-    zoom_event_manager_->OnDefaultZoomLevelChanged();
-  }
-}
 
 double ChromeZoomLevelPrefs::GetDefaultZoomLevelPref() const {
   const base::DictValue& default_zoom_level_dictionary =
@@ -239,8 +222,4 @@ void ChromeZoomLevelPrefs::InitHostZoomMap(
 // extra callback to the HostZoomMapImpl for setting the default zoom Pref when
 // Java sends an update through the JNI. The HostZoomMapImpl cannot directly
 // depend on this file, which will save the Pref to the storage partition.
-#if BUILDFLAG(IS_ANDROID)
-  host_zoom_map_->SetDefaultZoomLevelPrefCallback(base::BindRepeating(
-      &ChromeZoomLevelPrefs::SetDefaultZoomLevelPref, base::Unretained(this)));
-#endif
 }

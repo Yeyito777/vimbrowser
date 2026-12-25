@@ -1878,11 +1878,6 @@ int ResourceFetcher::ActiveRequestCount() const {
   return loaders_.size() + non_blocking_loaders_.size();
 }
 
-bool ResourceFetcher::IsPreloadedForTest(const KURL& url) const {
-  DCHECK(preloaded_urls_for_test_);
-  return preloaded_urls_for_test_->Contains(url.GetString());
-}
-
 void ResourceFetcher::ClearPreloads(ClearPreloadsPolicy policy) {
   Vector<PreloadKey> keys_to_be_removed;
   for (const auto& pair : preloads_) {

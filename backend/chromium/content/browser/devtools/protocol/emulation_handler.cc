@@ -16,7 +16,6 @@
 #include "base/time/time.h"
 #include "base/types/expected.h"
 #include "base/types/expected_macros.h"
-#include "build/build_config.h"
 #include "components/download/public/common/download_url_parameters.h"
 #include "content/browser/device_posture/device_posture_provider_impl.h"
 #include "content/browser/devtools/devtools_agent_host_impl.h"
@@ -527,16 +526,12 @@ Response EmulationHandler::SetEmitTouchEventsForMouse(
 }
 
 Response EmulationHandler::CanEmulate(bool* result) {
-#if BUILDFLAG(IS_ANDROID)
-  *result = false;
-#else
   *result = true;
   if (host_) {
     if (GetWebContents()->GetVisibleURL().SchemeIs(kChromeDevToolsScheme) ||
         host_->GetRenderWidgetHost()->auto_resize_enabled())
       *result = false;
   }
-#endif  // BUILDFLAG(IS_ANDROID)
   return Response::Success();
 }
 

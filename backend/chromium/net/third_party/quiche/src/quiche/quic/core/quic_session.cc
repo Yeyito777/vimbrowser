@@ -980,7 +980,6 @@ void QuicSession::OnStreamClosed(QuicStreamId stream_id) {
     return;
   }
   QuicStream* stream = it->second.get();
-  StreamType type = stream->type();
 
   const bool stream_waiting_for_acks = stream->IsWaitingForAcks();
   if (stream_waiting_for_acks) {
@@ -1746,19 +1745,6 @@ void QuicSession::SendRetireConnectionId(uint64_t sequence_number) {
     return;
   }
   control_frame_manager_.WriteOrBufferRetireConnectionId(sequence_number);
-}
-
-bool QuicSession::IsConnectionFlowControlBlocked() const {
-  return flow_controller_.IsBlocked();
-}
-
-bool QuicSession::IsStreamFlowControlBlocked() {
-  for (auto const& kv : stream_map_) {
-    if (kv.second->IsFlowControlBlocked()) {
-      return true;
-    }
-  }
-  return false;
 }
 
 bool QuicSession::IsIncomingStream(QuicStreamId id) const {

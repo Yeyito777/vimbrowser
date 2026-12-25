@@ -1680,14 +1680,14 @@ source_set("browser") {
     deps += [ "//ui/events" ]
   }
 
-  if (is_posix && !is_mac) {
+  if (!is_mac) {
     sources += [
       "v8_snapshot_files.cc",
       "v8_snapshot_files.h",
     ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources -=
         [ "file_system_access/file_path_watcher/file_path_watcher_stub.cc" ]
 
@@ -1716,7 +1716,7 @@ source_set("browser") {
     ]
   }
 
-  if (is_win || is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [ "//components/services/font_data:lib" ]
   }
 
@@ -1734,26 +1734,22 @@ source_set("browser") {
 
   # ChromeOS also defines linux but their memory-monitors conflict.
 
-  if (is_posix) {
-    sources += [
-      "child_process_launcher_helper_posix.cc",
-      "child_process_launcher_helper_posix.h",
-      "posix_file_descriptor_info_impl.cc",
-      "posix_file_descriptor_info_impl.h",
-    ]
-  }
+  sources += [
+    "child_process_launcher_helper_posix.cc",
+    "child_process_launcher_helper_posix.h",
+    "posix_file_descriptor_info_impl.cc",
+    "posix_file_descriptor_info_impl.h",
+  ]
 
   # Watching the local file system via the File System Access API is not
   # supported on Android or Fuchsia. Local file system access is not supported
   # on Android at all (see https://crbug.com/1011535), whereas
   # `base::FilePatchWatcher` is not implemented on Fuchsia (see
   # https://crbug.com/851641)
-  if (!is_ios && !is_fuchsia) {
-    sources += [
-      "file_system_access/file_system_access_local_path_watcher.cc",
-      "file_system_access/file_system_access_local_path_watcher.h",
-    ]
-  }
+  sources += [
+    "file_system_access/file_system_access_local_path_watcher.cc",
+    "file_system_access/file_system_access_local_path_watcher.h",
+  ]
 
   if (is_apple) {
     sources += [
@@ -1761,12 +1757,10 @@ source_set("browser") {
       "font_access/font_enumeration_data_source_mac.mm",
     ]
 
-    if (!(is_ios && target_platform == "tvos")) {
-      sources += [
-        "child_process_task_port_provider_mac.cc",
-        "child_process_task_port_provider_mac.h",
-      ]
-    }
+    sources += [
+      "child_process_task_port_provider_mac.cc",
+      "child_process_task_port_provider_mac.h",
+    ]
   }
 
   if (is_mac) {
@@ -1929,7 +1923,7 @@ source_set("browser") {
     }
   }
 
-  if (is_win || is_mac) {
+  if (is_mac) {
     sources += [
       "media/system_media_controls/web_app_system_media_controls.cc",
       "media/system_media_controls/web_app_system_media_controls.h",
@@ -1962,7 +1956,7 @@ source_set("browser") {
     ]
   }
 
-  if (enable_library_cdms || is_win) {
+  if (enable_library_cdms) {
     sources += [
       "media/service_factory.cc",
       "media/service_factory.h",
@@ -1980,7 +1974,7 @@ source_set("browser") {
     }
   }
 
-  if ((is_linux || is_chromeos) && use_aura) {
+  if (is_linux && use_aura) {
     deps += [ "//third_party/fontconfig" ]
   }
 
@@ -2074,7 +2068,7 @@ source_set("browser") {
     deps += [ "//ui/compositor" ]
   }
 
-  if ((is_linux || is_chromeos) && use_dbus) {
+  if (is_linux && use_dbus) {
     deps += [ "//dbus" ]
   }
 

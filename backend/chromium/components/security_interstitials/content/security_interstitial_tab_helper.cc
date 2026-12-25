@@ -164,20 +164,6 @@ SecurityInterstitialTabHelper::GetBlockingPageForFrame(
   return nullptr;
 }
 
-security_interstitials::SecurityInterstitialPage*
-SecurityInterstitialTabHelper::
-    GetBlockingPageForCurrentlyCommittedNavigationForTesting() {
-  // TODO(crbug.com/369759355): Support retrieving blocking page by frame ID.
-  content::FrameTreeNodeId frame_tree_node_id =
-      web_contents()->GetPrimaryMainFrame()->GetFrameTreeNodeId();
-  if (IsInterstitialCommittedForFrame(frame_tree_node_id)) {
-    return blocking_documents_for_committed_navigations_
-        .find(frame_tree_node_id)
-        ->second.get();
-  }
-  return nullptr;
-}
-
 SecurityInterstitialTabHelper::SecurityInterstitialTabHelper(
     content::WebContents* web_contents)
     : WebContentsObserver(web_contents),
@@ -325,12 +311,10 @@ void SecurityInterstitialTabHelper::ReportPhishingErrorInNewTab() {
                     CMD_REPORT_PHISHING_ERROR_IN_NEW_TAB);
 }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 void SecurityInterstitialTabHelper::ShowCertificateViewer() {
   HandleCommand(security_interstitials::SecurityInterstitialCommand::
                     CMD_SHOW_CERTIFICATE_VIEWER);
 }
-#endif
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(SecurityInterstitialTabHelper);
 

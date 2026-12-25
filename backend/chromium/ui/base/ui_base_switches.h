@@ -81,15 +81,11 @@ inline constexpr char kTintCompositedContent[] = "tint-composited-content";
 
 // Controls touch-optimized UI layout for top chrome.
 inline constexpr char kTopChromeTouchUi[] = "top-chrome-touch-ui";
-inline constexpr char kTopChromeTouchUiAuto[] = "auto";
 inline constexpr char kTopChromeTouchUiDisabled[] = "disabled";
 inline constexpr char kTopChromeTouchUiEnabled[] = "enabled";
 
 // Disable partial swap which is needed for some OpenGL drivers / emulators.
 inline constexpr char kUIDisablePartialSwap[] = "ui-disable-partial-swap";
-
-// Enables the ozone x11 clipboard for linux-chromeos.
-inline constexpr char kUseSystemClipboard[] = "use-system-clipboard";
 
 // Transform localized strings to be longer, with beginning and end markers to
 // make truncation visually apparent.

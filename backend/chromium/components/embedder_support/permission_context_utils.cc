@@ -22,10 +22,6 @@
 #include "components/permissions/contexts/wake_lock_permission_context.h"
 #include "services/device/public/cpp/geolocation/buildflags.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "components/permissions/contexts/nfc_permission_context_android.h"
-#endif  // BUILDFLAG(IS_ANDROID)
-
 #if BUILDFLAG(OS_LEVEL_GEOLOCATION_PERMISSION_SUPPORTED)
 #include "components/permissions/contexts/geolocation_permission_context_system.h"
 #include "services/device/public/cpp/device_features.h"

@@ -160,22 +160,12 @@ FourccAndFlip GetFourccAndFlipFromPixelFormat(
       CHECK(!is_width_odd && !is_height_odd);
       return {libyuv::FOURCC_UYVY};
     case media::PIXEL_FORMAT_RGB24:
-      if constexpr (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) {
+      if constexpr (BUILDFLAG(IS_LINUX)) {
         // Linux RGB24 defines red at lowest byte address,
         // see http://linuxtv.org/downloads/v4l-dvb-apis/packed-rgb.html.
         return {libyuv::FOURCC_RAW};
-      } else if constexpr (BUILDFLAG(IS_WIN)) {
-        // Windows RGB24 defines blue at lowest byte,
-        // see https://msdn.microsoft.com/en-us/library/windows/desktop/dd407253
-
-        // TODO(wjia): Currently, for RGB24 on WIN, capture device always passes
-        // in positive src_width and src_height. Remove this hardcoded value
-        // when negative src_height is supported. The negative src_height
-        // indicates that vertical flipping is needed.
-        return {libyuv::FOURCC_24BG, true};
       } else {
-        NOTREACHED()
-            << "RGB24 is only available in Linux and Windows platforms";
+        NOTREACHED() << "RGB24 is only available on Linux";
       }
     case media::PIXEL_FORMAT_ARGB:
       // Windows platforms e.g. send the data vertically flipped sometimes.
@@ -235,19 +225,6 @@ mojom::VideoFrameInfoPtr CreateNewVideoFrameInfo(
       timestamp, metadata, format.pixel_format, format.frame_size, visible_rect,
       is_premapped, color_space, mojom::PlaneStridesPtr{});
 }
-
-class ScopedAccessPermissionEndWithCallback
-    : public VideoCaptureDevice::Client::Buffer::ScopedAccessPermission {
- public:
-  explicit ScopedAccessPermissionEndWithCallback(base::OnceClosure closure)
-      : closure_(std::move(closure)) {}
-  ~ScopedAccessPermissionEndWithCallback() override {
-    std::move(closure_).Run();
-  }
-
- private:
-  base::OnceClosure closure_;
-};
 
 }  // anonymous namespace
 

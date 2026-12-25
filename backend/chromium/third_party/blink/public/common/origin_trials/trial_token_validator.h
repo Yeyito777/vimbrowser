@@ -126,18 +126,6 @@ class BLINK_COMMON_EXPORT TrialTokenValidator {
       std::string_view token_signature,
       const base::Time current_time) const;
 
-  // Return the set of features enabled by the given `trial_name`.
-  // TODO(crbug.com/1227440): Refactor this to be a part of more general
-  //                          validation flows instead of a stand-alone.
-  std::vector<mojom::OriginTrialFeature> FeaturesEnabledByTrial(
-      std::string_view trial_name);
-
-  // Return true if the trial in question enables at least one feature on the
-  // current OS platform.
-  // TODO(crbug.com/1227440): Refactor this to be a part of more general
-  //                          validation flows instead of a stand-alone.
-  bool TrialEnablesFeaturesForOS(std::string_view trial_name);
-
   // `request` must not be nullptr.
   // NOTE: This is not currently used, but remains here for future trials.
   bool RequestEnablesFeature(const net::URLRequest* request,

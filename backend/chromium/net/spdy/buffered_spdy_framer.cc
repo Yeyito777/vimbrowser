@@ -239,10 +239,6 @@ http2::Http2DecoderAdapter::SpdyState BufferedSpdyFramer::state() const {
   return deframer_.state();
 }
 
-bool BufferedSpdyFramer::MessageFullyRead() {
-  return state() == http2::Http2DecoderAdapter::SPDY_FRAME_COMPLETE;
-}
-
 bool BufferedSpdyFramer::HasError() {
   return deframer_.HasError();
 }

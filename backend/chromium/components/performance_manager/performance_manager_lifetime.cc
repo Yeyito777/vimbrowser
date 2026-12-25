@@ -49,15 +49,10 @@ void AddVoters(GraphImpl* graph, PrefService* pref_service) {
     priority_voting_system->AddPriorityVoter<
         execution_context_priority::InheritClientPriorityVoter>();
 
-#if !BUILDFLAG(IS_ANDROID)
     bool force_foreground_priority_policy_enabled =
         pref_service &&
         pref_service->GetBoolean(performance_manager::user_tuning::prefs::
                                      kForceForegroundPriorityForAllTabs);
-#else
-    // User tuning local state prefs are not registered on Android.
-    bool force_foreground_priority_policy_enabled = false;
-#endif  // !BUILDFLAG(IS_ANDROID)
     // Casts a USER_BLOCKING vote for all frames and workers.
     if (force_foreground_priority_policy_enabled) {
       priority_voting_system->AddPriorityVoter<

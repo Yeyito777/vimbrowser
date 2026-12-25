@@ -27,10 +27,8 @@ inline constexpr char16_t kMimeTypeUriList16[] = u"text/uri-list";
 // Windows. See https://crbug.com/41399675 and https://crbug.com/40390016.
 inline constexpr char kMimeTypeDownloadUrl[] = "downloadurl";
 inline constexpr char kMimeTypeMozillaUrl[] = "text/x-moz-url";
-inline constexpr char16_t kMimeTypeMozillaUrl16[] = u"text/x-moz-url";
 inline constexpr char kMimeTypeHtml[] = "text/html";
 inline constexpr char16_t kMimeTypeHtml16[] = u"text/html";
-inline constexpr char kMimeTypeUtf8Html[] = "text/html;charset=utf-8";
 inline constexpr char kMimeTypeSvg[] = "image/svg+xml";
 inline constexpr char16_t kMimeTypeSvg16[] = u"image/svg+xml";
 inline constexpr char kMimeTypeRtf[] = "text/rtf";
@@ -39,8 +37,6 @@ inline constexpr char kMimeTypePng[] = "image/png";
 inline constexpr char16_t kMimeTypePng16[] = u"image/png";
 // Used for image drag & drop on X11 and Wayland.
 inline constexpr char kMimeTypeOctetStream[] = "application/octet-stream";
-// Used for window dragging on some platforms.
-inline constexpr char kMimeTypeWindowDrag[] = "chromium/x-window-drag";
 
 // ----- LINUX & CHROMEOS & FUCHSIA MIME TYPES -----
 
@@ -64,8 +60,6 @@ inline constexpr char kMimeTypeSourceUrl[] = "chromium/x-source-url";
 inline constexpr char kMimeTypeDataTransferCustomData[] =
     "chromium/x-web-custom-data";
 // LINT.ThenChange(/ui/android/java/src/org/chromium/ui/base/ClipboardImpl.java)
-inline constexpr char16_t kMimeTypeDataTransferCustomData16[] =
-    u"chromium/x-web-custom-data";
 inline constexpr char kMimeTypeWebkitSmartPaste[] = "chromium/x-webkit-paste";
 
 #else
@@ -152,7 +146,6 @@ inline constexpr int kMaxRegisteredClipboardFormats = 100;
 
 // Web prefix for web custom format types.
 inline constexpr char kWebClipboardFormatPrefix[] = "web ";
-inline constexpr char16_t kWebClipboardFormatPrefix16[] = u"web ";
 
 }  // namespace ui
 

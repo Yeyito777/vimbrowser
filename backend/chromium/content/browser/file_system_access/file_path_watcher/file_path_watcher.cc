@@ -12,7 +12,6 @@
 
 #include "base/check.h"
 #include "base/files/file_path.h"
-#include "build/build_config.h"
 #include "content/browser/file_system_access/features.h"
 
 namespace content {
@@ -55,13 +54,7 @@ FilePathWatcher::~FilePathWatcher() {
 
 // static
 bool FilePathWatcher::RecursiveWatchAvailable() {
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_AIX)
   return true;
-#else
-  // FSEvents isn't available on iOS.
-  return false;
-#endif
 }
 
 FilePathWatcher::PlatformDelegate::PlatformDelegate() = default;

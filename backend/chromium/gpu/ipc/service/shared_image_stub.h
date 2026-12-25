@@ -32,9 +32,6 @@ class GPU_IPC_SERVICE_EXPORT SharedImageStub {
  public:
   ~SharedImageStub();
 
-  using SharedImageDestructionCallback =
-      base::OnceCallback<void(const gpu::SyncToken&)>;
-
   static std::unique_ptr<SharedImageStub> Create(GpuChannel* channel,
                                                  int32_t route_id);
 

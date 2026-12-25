@@ -4,8 +4,3 @@
 
 module mojo_base.mojom;
 
-// Corresponds to std::wstring.
-[EnableIf=is_win]
-struct WString {
-  array<uint16> data;
-};

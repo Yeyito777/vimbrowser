@@ -30,7 +30,6 @@
 #include "base/trace_event/traced_value.h"
 #include "base/trace_event/tracing_agent.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "content/browser/devtools/devtools_agent_host_impl.h"
 #include "content/browser/devtools/devtools_io_context.h"
 #include "content/browser/devtools/devtools_stream_file.h"
@@ -57,10 +56,6 @@
 #include "services/tracing/public/mojom/constants.mojom-forward.h"
 #include "third_party/abseil-cpp/absl/strings/ascii.h"
 #include "third_party/inspector_protocol/crdtp/json.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "content/browser/renderer_host/compositor_impl_android.h"
-#endif
 
 namespace content::protocol {
 

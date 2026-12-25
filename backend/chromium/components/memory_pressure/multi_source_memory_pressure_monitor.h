@@ -47,19 +47,6 @@ class MultiSourceMemoryPressureMonitor
   // have input on the overall memory pressure level.
   std::unique_ptr<MemoryPressureVoter> CreateVoter();
 
-  // Sets the system evaluator on platforms where no default implementation
-  // exists, because of layering concerns (ChromeOS & Chromecast).
-  void SetSystemEvaluator(
-      std::unique_ptr<SystemMemoryPressureEvaluator> evaluator);
-
-  MemoryPressureVoteAggregator* aggregator_for_testing() {
-    return &aggregator_;
-  }
-
-  SystemMemoryPressureEvaluator* system_evaluator_for_testing() {
-    return system_evaluator_.get();
-  }
-
  private:
   // Delegate implementation.
   void OnMemoryPressureLevelChanged(base::MemoryPressureLevel level) override;

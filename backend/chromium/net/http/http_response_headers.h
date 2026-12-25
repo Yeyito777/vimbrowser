@@ -527,9 +527,6 @@ class NET_EXPORT HttpResponseHeaders
   std::string_view header_name(const ParsedHeader& parsed) const;
   std::string_view header_value(const ParsedHeader& parsed) const;
 
-  // Adds the set of header names that contain cookie values.
-  static void AddSensitiveHeaders(HeaderSet* header_names);
-
   // Adds the set of rfc2616 hop-by-hop response headers.
   static void AddHopByHopHeaders(HeaderSet* header_names);
 

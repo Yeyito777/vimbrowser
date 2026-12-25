@@ -62,15 +62,6 @@ CdmModule* CdmModule::GetInstance() {
   return g_cdm_module;
 }
 
-// static
-void CdmModule::ResetInstanceForTesting() {
-  if (!g_cdm_module)
-    return;
-
-  delete g_cdm_module;
-  g_cdm_module = nullptr;
-}
-
 CdmModule::CdmModule() = default;
 
 CdmModule::~CdmModule() {

@@ -47,26 +47,6 @@ class NET_EXPORT CTLogVerifier
   bool Verify(const ct::SignedEntryData& entry,
               const ct::SignedCertificateTimestamp& sct) const;
 
-  // Verifies that |signed_tree_head| is a valid Signed Tree Head (RFC 6962,
-  // Section 3.5) for this log.
-  bool VerifySignedTreeHead(const ct::SignedTreeHead& signed_tree_head) const;
-
-  // Verifies that |proof| is a valid consistency proof (RFC 6962, Section
-  // 2.1.2) for this log, and which proves that |old_tree_hash| has
-  // been fully incorporated into the Merkle tree represented by
-  // |new_tree_hash|.
-  bool VerifyConsistencyProof(const ct::MerkleConsistencyProof& proof,
-                              const std::string& old_tree_hash,
-                              const std::string& new_tree_hash) const;
-
-  // Verifies that |proof| is a valid audit proof (RFC 6962, Section 2.1.1) for
-  // this log, and which proves that the certificate represented by |leaf_hash|
-  // has been incorporated into the Merkle tree represented by |root_hash|.
-  // Returns true if verification succeeds, false otherwise.
-  bool VerifyAuditProof(const ct::MerkleAuditProof& proof,
-                        const std::string& root_hash,
-                        const std::string& leaf_hash) const;
-
  private:
   FRIEND_TEST_ALL_PREFIXES(CTLogVerifierTest, VerifySignature);
   friend class base::RefCountedThreadSafe<CTLogVerifier>;

@@ -141,8 +141,6 @@ class CONTENT_EXPORT MediaInternals : public media::AudioLogFactory,
 
   class AudioLogImpl;
   class MediaInternalLogRecordsImpl;
-  // Inner class to handle reporting pipelinestatus to UMA
-  class MediaInternalsUMAHandler;
 
   MediaInternals();
 

@@ -242,11 +242,6 @@ class SnapSearchResult {
 // This data structure describes the data needed for SnapCoordinator if we want
 // to snap to this snap area.
 struct SnapAreaData {
-  // kInvalidScrollOffset is used to mark that the snap_position on a specific
-  // axis is not applicable, thus should not be considered when snapping on that
-  // axis. This is because the snap area has SnapAlignmentNone on that axis.
-  static const int kInvalidScrollPosition = -1;
-
   SnapAreaData() {}
 
   SnapAreaData(const ScrollSnapAlign& align,

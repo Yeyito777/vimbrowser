@@ -9,15 +9,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include "build/build_config.h"
-
 // Not defined on AIX by default.
-#if BUILDFLAG(IS_AIX)
-#if defined(RLIMIT_NICE)
-#error Assumption about OS_AIX is incorrect
-#endif
-#define RLIMIT_NICE 20
-#endif
 
 namespace base::internal {
 

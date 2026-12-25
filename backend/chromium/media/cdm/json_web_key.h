@@ -96,13 +96,6 @@ MEDIA_EXPORT void CreateKeyIdsInitData(const KeyIdList& key_ids,
 MEDIA_EXPORT std::vector<uint8_t> CreateLicenseReleaseMessage(
     const KeyIdList& key_ids);
 
-// Extract the first key from the license request message. Returns true if
-// |license| is a valid license request and contains at least one key,
-// otherwise false and |first_key| is not touched.
-MEDIA_EXPORT bool ExtractFirstKeyIdFromLicenseRequest(
-    const std::vector<uint8_t>& license,
-    std::vector<uint8_t>* first_key);
-
 }  // namespace media
 
 #endif  // MEDIA_CDM_JSON_WEB_KEY_H_

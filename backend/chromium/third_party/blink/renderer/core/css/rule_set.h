@@ -652,9 +652,6 @@ class CORE_EXPORT RuleSet final : public GarbageCollected<RuleSet> {
                                  const StyleRuleBase::LayerName&);
   void AddRuleToLayerIntervals(const CascadeLayer*, unsigned position);
 
-  // May return nullptr for the implicit outer layer.
-  const CascadeLayer* GetLayerForTest(const RuleData&) const;
-
   RuleMap id_rules_;
   RuleMap class_rules_;
   RuleMap attr_rules_;

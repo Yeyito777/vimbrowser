@@ -23,7 +23,7 @@
 #include "url/origin.h"
 #include "url/url_constants.h"
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_ROBOLECTRIC)
+#if !BUILDFLAG(IS_ROBOLECTRIC)
 #include "ui/gfx/text_constants.h"  // nogncheck
 #include "ui/gfx/text_elider.h"     // nogncheck
 #include "ui/gfx/text_utils.h"      // nogncheck

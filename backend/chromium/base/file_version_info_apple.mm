@@ -11,7 +11,6 @@
 #include "base/apple/foundation_util.h"
 #include "base/files/file_path.h"
 #include "base/strings/sys_string_conversions.h"
-#include "build/build_config.h"
 
 FileVersionInfoApple::FileVersionInfoApple(NSBundle* bundle)
     : bundle_(bundle) {}
@@ -44,15 +43,7 @@ std::u16string FileVersionInfoApple::product_version() {
   // CFBundleShortVersionString. On iOS, both have a policy-enforced limit
   // of three version components, so the full version is stored in a custom
   // key (CrBundleVersion) falling back to CFBundleVersion if not present.
-#if BUILDFLAG(IS_IOS)
-  std::u16string version(GetString16Value(CFSTR("CrBundleVersion")));
-  if (version.length() > 0) {
-    return version;
-  }
-  return GetString16Value(CFSTR("CFBundleVersion"));
-#else
   return GetString16Value(CFSTR("CFBundleShortVersionString"));
-#endif  // BUILDFLAG(IS_IOS)
 }
 
 std::u16string FileVersionInfoApple::file_description() {

@@ -59,7 +59,6 @@ class SkiaImageRepresentation;
 #if BUILDFLAG(USE_DAWN)
 class DawnImageRepresentation;
 #endif  // BUILDFLAG(USE_DAWN)
-class LegacyOverlayImageRepresentation;
 class OverlayImageRepresentation;
 class MemoryImageRepresentation;
 class MemoryTracker;

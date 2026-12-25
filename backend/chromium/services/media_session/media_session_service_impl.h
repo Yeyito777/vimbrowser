@@ -29,10 +29,6 @@ class MediaSessionServiceImpl : public MediaSessionService {
   void BindMediaControllerManager(
       mojo::PendingReceiver<mojom::MediaControllerManager> receiver) override;
 
-  const AudioFocusManager& audio_focus_manager_for_testing() const {
-    return *audio_focus_manager_.get();
-  }
-
  private:
   std::unique_ptr<AudioFocusManager> audio_focus_manager_;
 };

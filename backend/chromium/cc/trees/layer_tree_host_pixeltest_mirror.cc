@@ -2,15 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "build/build_config.h"
 #include "cc/layers/mirror_layer.h"
 #include "cc/layers/solid_color_layer.h"
 #include "cc/test/layer_tree_pixel_test.h"
 #include "cc/test/pixel_comparator.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/gfx/geometry/transform_util.h"
-
-#if !BUILDFLAG(IS_ANDROID)
 
 namespace cc {
 namespace {
@@ -69,5 +66,3 @@ TEST_P(LayerTreeHostMirrorPixelTest, MirrorLayer) {
 
 }  // namespace
 }  // namespace cc
-
-#endif  // !BUILDFLAG(IS_ANDROID)

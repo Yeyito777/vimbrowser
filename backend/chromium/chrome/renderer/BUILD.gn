@@ -178,7 +178,7 @@ static_library("renderer") {
     deps += [ "//third_party/widevine/cdm:headers" ]
   }
 
-  if (enable_library_cdms || is_win) {
+  if (enable_library_cdms) {
     sources += [
       "media/chrome_key_systems.cc",
       "media/chrome_key_systems.h",

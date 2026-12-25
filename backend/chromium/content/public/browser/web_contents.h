@@ -97,7 +97,6 @@ class Rect;
 
 namespace content {
 
-class BackForwardTransitionAnimationManager;
 class BrowserContext;
 class NavigationController;
 class NavigationEntry;
@@ -362,9 +361,6 @@ class WebContents : public PageNavigator, public base::SupportsUserData {
   // Most uses of Getter and OnceGetter can likely be safety replaced with
   // base::WeakPtr<WebContents>.
   using Getter = base::RepeatingCallback<WebContents*(void)>;
-  // Use this variant for instances that will only run the callback a single
-  // time.
-  using OnceGetter = base::OnceCallback<WebContents*(void)>;
 
   ~WebContents() override = default;
 

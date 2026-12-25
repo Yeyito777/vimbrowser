@@ -33,22 +33,6 @@
 
 namespace blink {
 
-// Specifies how the near V8 heap limit event was handled by the callback.
-// This enum is also used for UMA histogram recording. It must be kept in sync
-// with the corresponding enum in tools/metrics/histograms/enums.xml. See that
-// enum for the detailed description of each case.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-enum class NearV8HeapLimitHandling {
-  kForwardedToBrowser = 0,
-  kIgnoredDueToSmallUptime = 1,
-  kIgnoredDueToChangedHeapLimit = 2,
-  kIgnoredDueToWorker = 3,
-  kIgnoredDueToCooldownTime = 4,
-  kMaxValue = kIgnoredDueToCooldownTime
-};
-
 class CORE_EXPORT V8Initializer {
   STATIC_ONLY(V8Initializer);
 

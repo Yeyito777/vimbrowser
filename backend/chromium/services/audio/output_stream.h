@@ -108,8 +108,6 @@ class OutputStream final : public media::mojom::AudioOutputStream,
     virtual bool IsAudible() = 0;
   };
 
-  static std::unique_ptr<AudibilityHelper> MakeAudibilityHelperForTest();
-
   void CreateAudioPipe(CreatedCallback created_callback);
   void OnError();
   void CallDeleter();

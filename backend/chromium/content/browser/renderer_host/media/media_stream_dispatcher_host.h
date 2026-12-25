@@ -52,11 +52,6 @@ class CONTENT_EXPORT MediaStreamDispatcherHost
       MediaStreamManager* media_stream_manager,
       mojo::PendingReceiver<blink::mojom::MediaStreamDispatcherHost> receiver);
 
-  void SetMediaStreamDeviceObserverForTesting(
-      mojo::PendingRemote<blink::mojom::MediaStreamDeviceObserver> observer) {
-    media_stream_device_observer_.Bind(std::move(observer));
-  }
-
  private:
   friend class MediaStreamDispatcherHostTest;
   friend class MockMediaStreamDispatcherHost;

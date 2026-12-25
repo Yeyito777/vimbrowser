@@ -24,11 +24,6 @@ inline constexpr char kDisableFeatures[] = "disable-features";
 inline constexpr char kDisableLowEndDeviceMode[] =
     "disable-low-end-device-mode";
 
-// Indicates that crash reporting should be enabled. On platforms where helper
-// processes cannot access to files needed to make this decision, this flag is
-// generated internally.
-inline constexpr char kEnableCrashReporter[] = "enable-crash-reporter";
-
 // Comma-separated list of feature names to enable. See also kDisableFeatures.
 inline constexpr char kEnableFeatures[] = "enable-features";
 
@@ -44,10 +39,6 @@ inline constexpr char kFullMemoryCrashReport[] = "full-memory-crash-report";
 // non-BEST_EFFORT UpdateableSequencedTaskRunner whose priority is later lowered
 // to BEST_EFFORT are not logged.
 inline constexpr char kLogBestEffortTasks[] = "log-best-effort-tasks";
-
-// Handle to the shared memory segment a child process should use to transmit
-// histograms back to the browser process.
-inline constexpr char kMetricsSharedMemoryHandle[] = "metrics-shmem-handle";
 
 // Suppresses all error dialogs when present.
 inline constexpr char kNoErrorDialogs[] = "noerrdialogs";
@@ -73,17 +64,9 @@ inline constexpr char kProfilingFile[] = "profiling-file";
 // specified.
 inline constexpr char kProfilingFlush[] = "profiling-flush";
 
-// When running certain tests that spawn child processes, this switch indicates
-// to the test framework that the current process is a child process.
-inline constexpr char kTestChildProcess[] = "test-child-process";
-
 // Sends trace events from these categories to a file.
 // --trace-to-file on its own sends to default categories.
 inline constexpr char kTraceToFile[] = "trace-to-file";
-
-// Specifies the file name for --trace-to-file. If unspecified, it will
-// go to a default file name.
-inline constexpr char kTraceToFileName[] = "trace-to-file-name";
 
 // Gives the default maximal active V-logging level; 0 is the default.
 // Normally positive values are used for V-logging levels.
@@ -111,13 +94,6 @@ inline constexpr char kWaitForDebugger[] = "wait-for-debugger";
 // anonymous shared memory files).
 inline constexpr char kDisableDevShmUsage[] = "disable-dev-shm-usage";
 #endif
-
-// Used for turning on Breakpad crash reporting in a debug environment where
-// crash reporting is typically compiled but disabled.
-inline constexpr char kEnableCrashReporterForTesting[] =
-    "enable-crash-reporter-for-testing";
-
-
 
 }  // namespace switches
 

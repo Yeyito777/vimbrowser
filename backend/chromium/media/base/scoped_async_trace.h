@@ -55,8 +55,6 @@ class MEDIA_EXPORT TypedScopedAsyncTrace {
   std::unique_ptr<TypedScopedAsyncTrace<category>> step_;
 };
 
-using ScopedAsyncTrace = TypedScopedAsyncTrace<TraceCategory::kMedia>;
-
 }  // namespace media
 
 #endif  // MEDIA_BASE_SCOPED_ASYNC_TRACE_H_

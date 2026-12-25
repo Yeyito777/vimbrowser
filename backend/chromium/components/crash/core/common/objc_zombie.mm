@@ -396,38 +396,4 @@ bool ZombieEnable(bool zombieAllObjects,
   return true;
 }
 
-void ZombieDisable() {
-  // Only allow enable/disable on the main thread, just to keep things
-  // simple.
-  DCHECK([NSThread isMainThread]);
-
-  // |ZombieInit()| was never called.
-  if (!g_originalDeallocIMP)
-    return;
-
-  // Put back the original implementation of -[NSObject dealloc].
-  Method m = class_getInstanceMethod([NSObject class], @selector(dealloc));
-  DCHECK(m);
-  method_setImplementation(m, reinterpret_cast<IMP>(g_originalDeallocIMP));
-
-  // Can safely grab this because it only happens on the main thread.
-  const size_t oldCount = g_zombieCount;
-  ZombieRecord* oldZombies = g_zombies;
-
-  {
-    base::AutoLock pin(GetLock());  // In case any -dealloc are in progress.
-    g_zombieCount = 0;
-    g_zombies = NULL;
-  }
-
-  // Free any remaining zombies.
-  if (oldZombies) {
-    for (size_t i = 0; i < oldCount; ++i) {
-      if (oldZombies[i].object)
-        object_dispose(oldZombies[i].object);
-    }
-    free(oldZombies);
-  }
-}
-
 }  // namespace ObjcEvilDoers

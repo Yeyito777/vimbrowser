@@ -58,10 +58,6 @@ class CORE_EXPORT ValidationMessageClientImpl final
 
   void Trace(Visitor*) const override;
 
-  ValidationMessageOverlayDelegate* GetDelegateForTesting() const {
-    return overlay_delegate_;
-  }
-
  private:
   void CheckAnchorStatus(TimerBase*);
   LocalFrameView* CurrentView();

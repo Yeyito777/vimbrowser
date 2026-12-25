@@ -124,15 +124,6 @@ const HeapVector<Member<Node>> HTMLSlotElement::AssignedNodesForBinding(
   return AssignedNodes();
 }
 
-const HeapVector<Member<Element>> HTMLSlotElement::AssignedElements() {
-  HeapVector<Member<Element>> elements;
-  for (auto& node : AssignedNodes()) {
-    if (auto* element = DynamicTo<Element>(node.Get()))
-      elements.push_back(*element);
-  }
-  return elements;
-}
-
 const HeapVector<Member<Element>> HTMLSlotElement::AssignedElementsForBinding(
     const AssignedNodesOptions* options) {
   HeapVector<Member<Element>> elements;

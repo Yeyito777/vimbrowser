@@ -127,19 +127,6 @@ using TimeRange = net::CookieDeletionInfo::TimeRange;
 
 namespace {
 
-// This enum is used to generate a histogramed bitmask measureing the types
-// of stored cookies. Please do not reorder the list when adding new entries.
-// New items MUST be added at the end of the list, just before
-// COOKIE_TYPE_LAST_ENTRY;
-// There will be 2^COOKIE_TYPE_LAST_ENTRY buckets in the linear histogram.
-enum CookieType {
-  COOKIE_TYPE_SAME_SITE = 0,
-  COOKIE_TYPE_HTTPONLY,
-  COOKIE_TYPE_SECURE,
-  COOKIE_TYPE_PERSISTENT,
-  COOKIE_TYPE_LAST_ENTRY
-};
-
 void MaybeRunDeleteCallback(base::WeakPtr<net::CookieMonster> cookie_monster,
                             base::OnceClosure callback) {
   if (cookie_monster && callback)

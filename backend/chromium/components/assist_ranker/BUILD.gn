@@ -13,7 +13,6 @@ static_library("assist_ranker") {
     "generic_logistic_regression_inference.h",
     "nn_classifier.h",
     "predictor_config.h",
-    "predictor_config_definitions.h",
     "quantized_nn_classifier.h",
     "ranker_example_util.h",
     "ranker_model.h",

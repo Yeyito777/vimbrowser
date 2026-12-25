@@ -23,7 +23,7 @@
 #include "base/apple/mach_port_rendezvous.h"
 #endif
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
+#if !BUILDFLAG(IS_APPLE)
 #include "base/files/platform_file.h"
 #include "base/posix/global_descriptors.h"
 #endif
@@ -59,7 +59,7 @@ struct BASE_EXPORT SharedMemorySwitch {
   STACK_ALLOCATED();
 
  public:
-#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_APPLE)
   // The rendezvous key used to share the mach port.
   using RendezvousKey = MachPortsForRendezvous::key_type;
 #else
@@ -68,7 +68,7 @@ struct BASE_EXPORT SharedMemorySwitch {
   using RendezvousKey = uint32_t;
 #endif
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
+#if !BUILDFLAG(IS_APPLE)
   // The key used to identify the file descriptor in the child process.
   using DescriptorKey = GlobalDescriptors::Key;
 #else
@@ -119,7 +119,7 @@ struct BASE_EXPORT SharedMemorySwitch {
 #if BUILDFLAG(IS_APPLE)
   RendezvousKey rendezvous_key;
 #endif
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)
+#if !BUILDFLAG(IS_APPLE)
   // The key used to identify the file descriptor in the child process.
   DescriptorKey descriptor_key;
   // The descriptor to share, as an out-parameter. This is populated by

@@ -93,13 +93,6 @@ class NET_EXPORT CookiePartitionKey {
   [[nodiscard]] static base::expected<SerializedCookiePartitionKey, std::string>
   Serialize(base::optional_ref<const CookiePartitionKey> in);
 
-  static CookiePartitionKey FromURLForTesting(
-      const GURL& url,
-      AncestorChainBit ancestor_chain_bit = AncestorChainBit::kCrossSite,
-      std::optional<base::UnguessableToken> nonce = std::nullopt) {
-    return CookiePartitionKey(SchemefulSite(url), nonce, ancestor_chain_bit);
-  }
-
   // Create a partition key from a network isolation key. Partition key is
   // derived from the key's top-frame site. For scripts, the request_site
   // is the url of the context running the code.

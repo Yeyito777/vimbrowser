@@ -89,13 +89,9 @@ class DownloadPrefs {
   // Returns true if |path| should be opened automatically by policy.
   bool IsAutoOpenByPolicy(const GURL& url, const base::FilePath& path) const;
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
-
   // Return whether the user prefers to open PDF downloads in the platform's
   // default reader.
   bool ShouldOpenPdfInSystemReader() const;
-#endif
 
  private:
   bool CanPlatformEnableAutoOpenForPdf() const;
@@ -134,10 +130,7 @@ class DownloadPrefs {
 
   std::unique_ptr<policy::URLBlocklist> auto_open_allowed_by_urls_;
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_MAC)
   bool should_open_pdf_in_system_reader_;
-#endif
 
 };
 

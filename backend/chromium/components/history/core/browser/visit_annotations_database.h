@@ -17,8 +17,6 @@ class Database;
 
 namespace history {
 
-struct VisitContentAnnotations;
-
 // A database that stores visit content & context annotations. A
 // `VisitAnnotationsDatabase` must also be a `VisitDatabase`, as this joins with
 // the `visits` table. The `content_annotations` and `context_annotations` use

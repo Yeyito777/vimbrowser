@@ -31,7 +31,6 @@ namespace blink {
 struct UserAgentMetadata;
 
 namespace scheduler {
-enum class WebRendererProcessType;
 }
 }  // namespace blink
 

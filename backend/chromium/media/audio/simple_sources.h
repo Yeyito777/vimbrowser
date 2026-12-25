@@ -32,16 +32,7 @@ class MEDIA_EXPORT SineWaveAudioSource
 
   // Return up to |cap| samples of data via OnMoreData().  Use Reset() to
   // allow more data to be served.
-  void CapSamples(int cap);
   void Reset();
-
-  // Sets a callback to be called in OnMoreData(). The callback should be set
-  // only once before SineWaveAudioSource is passed to AudioOutputStream. It
-  // will be called on the same thread on which the stream calls OnMoreData(),
-  // which is usually different from the thread where the source is created.
-  void set_on_more_data_callback(base::RepeatingClosure on_more_data_callback) {
-    on_more_data_callback_ = on_more_data_callback;
-  }
 
   // Implementation of AudioSourceCallback.
   int OnMoreData(base::TimeDelta delay,

@@ -75,20 +75,6 @@ const EVP_MD* EVPMDForHashKind(HashKind kind) {
   NOTREACHED();
 }
 
-std::optional<HashKind> HashKindForEVPMD(const EVP_MD* evp_md) {
-  switch (EVP_MD_type(evp_md)) {
-    case NID_sha1:
-      return crypto::hash::kSha1;
-    case NID_sha256:
-      return crypto::hash::kSha256;
-    case NID_sha384:
-      return crypto::hash::kSha384;
-    case NID_sha512:
-      return crypto::hash::kSha512;
-  }
-  return std::nullopt;
-}
-
 Hasher::Hasher(HashKind kind) {
   CHECK(EVP_DigestInit(ctx_.get(), EVPMDForHashKind(kind)));
 }

@@ -30,18 +30,6 @@ const char kConsoleMessageTemplate[] = "Clear-Site-Data header on '%s': %s";
 const char kConsoleMessageCleared[] = "Cleared data types: %s.";
 const char kConsoleMessageDatatypeSeparator[] = ", ";
 
-enum LoggableEventMask {
-  CLEAR_SITE_DATA_NO_RECOGNIZABLE_TYPES = 0,
-  CLEAR_SITE_DATA_COOKIES = 1 << 0,
-  CLEAR_SITE_DATA_STORAGE = 1 << 1,
-  CLEAR_SITE_DATA_CACHE = 1 << 2,
-  CLEAR_SITE_DATA_BUCKETS = 1 << 3,
-  CLEAR_SITE_DATA_CLIENT_HINTS = 1 << 4,
-  CLEAR_SITE_DATA_PREFETCH_CACHE = 1 << 5,
-  CLEAR_SITE_DATA_PRERENDER_CACHE = 1 << 6,
-  CLEAR_SITE_DATA_MAX_VALUE = 1 << 7,
-};
-
 // Outputs a single |formatted_message| on the UI thread.
 void OutputFormattedMessage(WebContents* web_contents,
                             blink::mojom::ConsoleMessageLevel level,
@@ -85,12 +73,6 @@ void ClearSiteDataHandler::ConsoleMessagesDelegate::OutputMessages(
   messages_.clear();
 }
 
-void ClearSiteDataHandler::ConsoleMessagesDelegate::
-    SetOutputFormattedMessageFunctionForTesting(
-        const OutputFormattedMessageFunction& function) {
-  output_formatted_message_function_ = function;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // ClearSiteDataHandler
 
@@ -112,18 +94,6 @@ void ClearSiteDataHandler::HandleHeader(
       partitioned_state_allowed_only, std::move(callback),
       std::make_unique<ConsoleMessagesDelegate>());
   handler.HandleHeaderAndOutputConsoleMessages();
-}
-
-// static
-bool ClearSiteDataHandler::ParseHeaderForTesting(
-    const std::string& header,
-    ClearSiteDataTypeSet* clear_site_data_types,
-    std::set<std::string>* storage_buckets_to_remove,
-    ConsoleMessagesDelegate* delegate,
-    const GURL& current_url) {
-  return ClearSiteDataHandler::ParseHeader(header, clear_site_data_types,
-                                           storage_buckets_to_remove, delegate,
-                                           current_url);
 }
 
 ClearSiteDataHandler::ClearSiteDataHandler(

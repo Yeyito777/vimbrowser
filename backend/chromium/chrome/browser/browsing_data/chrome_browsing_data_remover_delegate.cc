@@ -783,16 +783,6 @@ ChromeBrowsingDataRemoverDelegate::CreateTaskCompletionClosure(
                         /*success=*/true);
 }
 
-base::OnceCallback<void(bool)>
-ChromeBrowsingDataRemoverDelegate::CreateTaskCompletionCallback(
-    TracingDataType data_type,
-    uint64_t data_type_mask) {
-  OnTaskStarted(data_type);
-  return base::BindOnce(&ChromeBrowsingDataRemoverDelegate::OnTaskComplete,
-                        weak_ptr_factory_.GetWeakPtr(), data_type,
-                        data_type_mask, base::TimeTicks::Now());
-}
-
 base::OnceClosure
 ChromeBrowsingDataRemoverDelegate::CreateTaskCompletionClosureForMojo(
     TracingDataType data_type) {

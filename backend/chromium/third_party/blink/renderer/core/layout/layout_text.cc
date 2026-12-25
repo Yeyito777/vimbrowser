@@ -1245,14 +1245,6 @@ bool LayoutText::IsAfterNonCollapsedCharacter(unsigned text_offset) const {
   return false;
 }
 
-AbstractInlineTextBox* LayoutText::FirstAbstractInlineTextBox() {
-  NOT_DESTROYED();
-  DCHECK(IsInLayoutNGInlineFormattingContext());
-  InlineCursor cursor;
-  cursor.MoveTo(*this);
-  return AbstractInlineTextBox::GetOrCreate(cursor);
-}
-
 void LayoutText::InvalidatePaint(const PaintInvalidatorContext& context) const {
   NOT_DESTROYED();
   if (ShouldInvalidateSelection() && !IsSelected())

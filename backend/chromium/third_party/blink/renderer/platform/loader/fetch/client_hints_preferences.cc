@@ -97,10 +97,6 @@ bool ClientHintsPreferences::IsClientHintsAllowed(const KURL& url) {
              url::Origin::Create(GURL(url)));
 }
 
-EnabledClientHints ClientHintsPreferences::GetEnabledClientHints() const {
-  return enabled_hints_;
-}
-
 bool ClientHintsPreferences::ShouldSend(
     network::mojom::WebClientHintsType type) const {
   return enabled_hints_.IsEnabled(type);

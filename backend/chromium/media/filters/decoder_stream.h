@@ -130,25 +130,8 @@ class MEDIA_EXPORT DecoderStream {
   // Allow interested folks to keep track the currently selected decoder.  The
   // provided decoder is valid only during the scope of the callback.
   using DecoderChangeObserverCB = base::RepeatingCallback<void(Decoder*)>;
-  void set_decoder_change_observer(
-      DecoderChangeObserverCB decoder_change_observer_cb) {
-    decoder_change_observer_cb_ = std::move(decoder_change_observer_cb);
-  }
-
-  int get_pending_buffers_size_for_testing() const {
-    return pending_buffers_.size();
-  }
-
-  int get_fallback_buffers_size_for_testing() const {
-    return fallback_buffers_.size();
-  }
 
   bool is_demuxer_read_pending() const { return pending_demuxer_read_; }
-
-  DecoderSelector<StreamType>& GetDecoderSelectorForTesting(
-      base::PassKey<class VideoDecoderStreamTest>) {
-    return decoder_selector_;
-  }
 
  private:
   enum class State {

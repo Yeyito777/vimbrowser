@@ -227,7 +227,7 @@ GenerateBlockPaths(bool should_normalize_file_path) {
            FILE_PATH_LITERAL("Library/Mobile Documents/com~apple~CloudDocs"),
            BlockType::kDontBlockChildren},
 #endif
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
           // On Linux also block access to devices via /dev.
           {kNoBasePathKey, FILE_PATH_LITERAL("/dev"),
            BlockType::kBlockAllChildren},
@@ -256,13 +256,6 @@ GenerateBlockPaths(bool should_normalize_file_path) {
           // XDG_CONFIG_HOME when it is not set ~/.config?
       };
 
-  // ChromeOS supports multi-user sign-in. base::DIR_HOME only returns the
-  // profile path for the primary user, the first user to sign in. We want to
-  // use the `profile_path` instead since that's associated with user that
-  // initiated this blocklist check.
-  //
-  // TODO(crbug.com/375490221): Improve the ChromeOS blocklist logic.
-  constexpr bool kUseProfilePathForDirHome = BUILDFLAG(IS_CHROMEOS);
   // Populate the hard-coded rules.
   auto block_path_rules = std::make_unique<
       ChromeFileSystemAccessPermissionContext::BlockPathRules>();
@@ -270,13 +263,6 @@ GenerateBlockPaths(bool should_normalize_file_path) {
   for (const auto& blocked_path : kBlockPaths) {
     base::FilePath path;
     if (blocked_path.base_path_key != kNoBasePathKey) {
-      if (kUseProfilePathForDirHome &&
-          blocked_path.base_path_key == base::DIR_HOME) {
-        block_path_rules->profile_based_block_path_rules_.emplace_back(
-            blocked_path.path, blocked_path.type);
-        continue;
-      }
-
       if (!base::PathService::Get(blocked_path.base_path_key, &path)) {
         continue;
       }
@@ -1869,35 +1855,6 @@ void ChromeFileSystemAccessPermissionContext::
       file_picker_binding_context, url);
 }
 
-base::CallbackListSubscription ChromeFileSystemAccessPermissionContext::
-    AddFileCreatedFromShowSaveFilePickerCallback(
-        FileCreatedFromShowSaveFilePickerCallbackList::CallbackType callback) {
-  return file_created_from_show_save_file_picker_callback_list_.Add(
-      std::move(callback));
-}
-
-void ChromeFileSystemAccessPermissionContext::
-    CreatePersistedGrantsFromActiveGrants(const url::Origin& origin) {
-  auto origin_it = active_permissions_map_.find(origin);
-  if (origin_it != active_permissions_map_.end()) {
-    OriginState& origin_state = origin_it->second;
-    for (auto& read_grant : origin_state.read_grants) {
-      if (HasGrantedActivePermissionStatus(read_grant.second)) {
-        read_grant.second->SetStatus(
-            PermissionStatus::GRANTED,
-            PersistedPermissionOptions::kUpdatePersistedPermission);
-      }
-    }
-    for (auto& write_grant : origin_state.write_grants) {
-      if (HasGrantedActivePermissionStatus(write_grant.second)) {
-        write_grant.second->SetStatus(
-            PermissionStatus::GRANTED,
-            PersistedPermissionOptions::kUpdatePersistedPermission);
-      }
-    }
-  }
-}
-
 void ChromeFileSystemAccessPermissionContext::RevokeGrant(
     const url::Origin& origin,
     const base::FilePath& file_path) {
@@ -2009,46 +1966,6 @@ bool ChromeFileSystemAccessPermissionContext::HasMatchingValue(
          value.FindBool(GetGrantKeyFromGrantType(grant_type)).value_or(false);
 }
 
-void ChromeFileSystemAccessPermissionContext::
-    SetOriginHasExtendedPermissionForTesting(const url::Origin& origin) {
-  content_settings_->SetContentSettingDefaultScope(
-      origin.GetURL(), origin.GetURL(),
-      ContentSettingsType::FILE_SYSTEM_ACCESS_EXTENDED_PERMISSION,
-      ContentSetting::CONTENT_SETTING_ALLOW);
-}
-
-scoped_refptr<content::FileSystemAccessPermissionGrant>
-ChromeFileSystemAccessPermissionContext::
-    GetExtendedReadPermissionGrantForTesting(  // IN-TEST
-        const url::Origin& origin,
-        const content::PathInfo& path_info,
-        HandleType handle_type) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto grant =
-      GetReadPermissionGrant(origin, path_info, handle_type, UserAction::kOpen);
-
-  static_cast<PermissionGrantImpl*>(grant.get())
-      ->SetStatus(PermissionStatus::GRANTED,
-                  PersistedPermissionOptions::kUpdatePersistedPermission);
-  return grant;
-}
-
-scoped_refptr<content::FileSystemAccessPermissionGrant>
-ChromeFileSystemAccessPermissionContext::
-    GetExtendedWritePermissionGrantForTesting(  // IN-TEST
-        const url::Origin& origin,
-        const content::PathInfo& path_info,
-        HandleType handle_type) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  auto grant = GetWritePermissionGrant(origin, path_info, handle_type,
-                                       UserAction::kSave);
-
-  static_cast<PermissionGrantImpl*>(grant.get())
-      ->SetStatus(PermissionStatus::GRANTED,
-                  PersistedPermissionOptions::kUpdatePersistedPermission);
-  return grant;
-}
-
 void ChromeFileSystemAccessPermissionContext::Shutdown() {
   FlushScheduledSaveSettingsCalls();
   permissions::ObjectPermissionContextBase::Shutdown();
@@ -2125,34 +2042,6 @@ bool ChromeFileSystemAccessPermissionContext::OriginHasExtendedPermission(
   return false;
 }
 
-void ChromeFileSystemAccessPermissionContext::
-    RemoveOriginExtendedPermissionByUser(const url::Origin& origin) {
-  const bool has_extended_permission = OriginHasExtendedPermission(origin);
-  content_settings_->SetContentSettingDefaultScope(
-      origin.GetURL(), origin.GetURL(),
-      ContentSettingsType::FILE_SYSTEM_ACCESS_EXTENDED_PERMISSION,
-      ContentSetting::CONTENT_SETTING_BLOCK);
-  // Only update object permissions in the case that the origin already had
-  // extended permissions.
-  if (has_extended_permission) {
-    RemoveExtendedPermission(origin);
-  }
-}
-
-void ChromeFileSystemAccessPermissionContext::RemoveExtendedPermission(
-    const url::Origin& origin) {
-  auto origin_it = active_permissions_map_.find(origin);
-  if (origin_it == active_permissions_map_.end()) {
-    // Ignore the origin if it does not have any active permissions.
-    return;
-  }
-  OriginState& origin_state = origin_it->second;
-  // Re-create shadow grants based on active grants.
-  RevokeObjectPermissions(origin);
-  CreatePersistedGrantsFromActiveGrants(origin);
-  origin_state.persisted_grant_status = PersistedGrantStatus::kCurrent;
-}
-
 ChromeFileSystemAccessPermissionContext::PersistedGrantType
 ChromeFileSystemAccessPermissionContext::GetPersistedGrantType(
     const url::Origin& origin) {
@@ -2224,12 +2113,3 @@ ChromeFileSystemAccessPermissionContext::GetWeakPtr() {
   return weak_factory_.GetWeakPtr();
 }
 
-bool ChromeFileSystemAccessPermissionContext::
-    IsPathInDowngradedReadPathsForTesting(const url::Origin& origin,
-                                          const base::FilePath& path) {
-  auto it = active_permissions_map_.find(origin);
-  if (it == active_permissions_map_.end()) {
-    return false;
-  }
-  return it->second.downgraded_read_paths.count(path) > 0;
-}

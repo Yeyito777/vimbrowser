@@ -1352,14 +1352,6 @@ void ChunkDemuxer::Shutdown() {
     RunSeekCB_Locked(PIPELINE_ERROR_ABORT);
 }
 
-void ChunkDemuxer::SetMemoryLimitsForTest(DemuxerStream::Type type,
-                                          size_t memory_limit) {
-  for (auto itr = source_state_map_.begin(); itr != source_state_map_.end();
-       ++itr) {
-    itr->second->SetMemoryLimits(type, memory_limit);
-  }
-}
-
 void ChunkDemuxer::ChangeState_Locked(State new_state) {
   lock_.AssertAcquired();
   DVLOG(1) << "ChunkDemuxer::ChangeState_Locked() : "

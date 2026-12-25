@@ -91,7 +91,6 @@ class DEVICE_EVENT_LOG_EXPORT DeviceEventLogImpl {
 
   // For testing
   size_t max_entries() const { return max_entries_; }
-  void set_max_entries_for_test(size_t entries) { max_entries_ = entries; }
 
   scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
   size_t max_entries_;

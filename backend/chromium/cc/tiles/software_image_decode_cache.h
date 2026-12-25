@@ -85,7 +85,6 @@ class CC_EXPORT SoftwareImageDecodeCache
     size_t AvailableMemoryBytes() const;
     void AddUsage(size_t usage);
     void SubtractUsage(size_t usage);
-    void ResetUsage();
     size_t total_limit_bytes() const { return limit_bytes_; }
     size_t GetCurrentUsageSafe() const;
 

@@ -61,16 +61,6 @@ class NET_EXPORT_PRIVATE DnsConfigService {
   // network-stack-external notifications of DNS config changes.
   virtual void RefreshConfig();
 
-  void set_watch_failed_for_testing(bool watch_failed) {
-    watch_failed_ = watch_failed;
-  }
-
-  // Simulates a watcher trigger by calling OnConfigChanged().
-  void TriggerOnConfigChangedForTesting(bool succeeded) {
-    // Directly call ...Delayed() version to skip past delay logic.
-    OnConfigChangedDelayed(succeeded);
-  }
-
  protected:
   // Watcher to observe for changes to DNS config or HOSTS (via overriding
   // `Watch()` with platform specifics) and trigger necessary refreshes on

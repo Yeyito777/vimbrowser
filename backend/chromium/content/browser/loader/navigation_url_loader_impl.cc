@@ -22,7 +22,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/task/common/task_annotator.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 #include "content/browser/about_url_loader_factory.h"
 #include "content/browser/blob_storage/chrome_blob_storage_context.h"
 #include "content/browser/client_hints/client_hints.h"
@@ -111,10 +110,6 @@
 #include "third_party/blink/public/mojom/loader/referrer.mojom.h"
 #include "third_party/blink/public/mojom/service_worker/service_worker_router_rule.mojom.h"
 #include "url/origin.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "content/browser/android/content_url_loader_factory.h"
-#endif
 
 namespace content {
 
@@ -1873,12 +1868,6 @@ NavigationURLLoaderImpl::CreateTerminalNonNetworkLoaderFactory(
         browser_context->GetSharedCorsOriginAccessList(),
         file_factory_priority);
   }
-
-#if BUILDFLAG(IS_ANDROID)
-  if (url.GetScheme() == url::kContentScheme) {
-    return ContentURLLoaderFactory::Create();
-  }
-#endif
 
   return {};
 }

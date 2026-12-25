@@ -127,7 +127,6 @@ class VIEWS_EXPORT FlexLayout : public LayoutManagerBase {
       const SizeBounds& size_bounds) const override;
 
  private:
-  struct ChildLayoutParams;
   class ChildViewSpacing;
   struct FlexLayoutData;
 

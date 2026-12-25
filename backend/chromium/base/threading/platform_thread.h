@@ -32,10 +32,6 @@
 #include <pthread.h>
 #include <unistd.h>
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-#include "base/feature_list.h"
-#endif
-
 namespace base {
 namespace internal {
 class ThreadTypeManager;
@@ -123,20 +119,14 @@ inline std::ostream& operator<<(std::ostream& stream,
 // Used to operate on threads.
 class PlatformThreadHandle {
  public:
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   typedef pthread_t Handle;
-#endif
 
   constexpr PlatformThreadHandle() : handle_(0) {}
 
   explicit constexpr PlatformThreadHandle(Handle handle) : handle_(handle) {}
 
   bool is_equal(const PlatformThreadHandle& other) const {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     return pthread_equal(handle_, other.handle_);
-#else
-    return handle_ == other.handle_;
-#endif
   }
 
   bool is_null() const { return !handle_; }
@@ -326,13 +316,12 @@ class BASE_EXPORT PlatformThreadApple : public PlatformThreadBase {
 };
 #endif  // BUILDFLAG(IS_APPLE)
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 class ThreadTypeDelegate;
 
 class BASE_EXPORT PlatformThreadLinux : public PlatformThreadBase {
  public:
   static constexpr struct sched_param kRealTimeAudioPrio = {8};
-  static constexpr struct sched_param kRealTimeDisplayPrio = {6};
 
   // Sets a delegate which handles thread type changes for this process. This
   // must be externally synchronized with any call to SetCurrentThreadType.
@@ -357,7 +346,7 @@ class BASE_EXPORT PlatformThreadLinux : public PlatformThreadBase {
                                             ThreadType thread_type);
 
 };
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 // Alias to the correct platform-specific class based on preprocessor directives
 #if BUILDFLAG(IS_APPLE)

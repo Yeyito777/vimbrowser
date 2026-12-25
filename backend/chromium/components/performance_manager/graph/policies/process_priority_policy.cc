@@ -59,20 +59,6 @@ ProcessPriorityPolicy::~ProcessPriorityPolicy() {
 #endif
 }
 
-// static
-void ProcessPriorityPolicy::SetCallbackForTesting(
-    SetPriorityOnUiThreadCallback callback) {
-  ClearCallbackForTesting();
-  g_callback = new SetPriorityOnUiThreadCallback(callback);
-}
-
-void ProcessPriorityPolicy::ClearCallbackForTesting() {
-  if (!g_callback)
-    return;
-  delete g_callback;
-  g_callback = nullptr;
-}
-
 void ProcessPriorityPolicy::OnPassedToGraph(Graph* graph) {
   DCHECK(graph->IsEmpty());
   graph->AddProcessNodeObserver(this);

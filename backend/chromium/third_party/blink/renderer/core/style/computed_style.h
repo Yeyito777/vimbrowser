@@ -2626,10 +2626,6 @@ class ComputedStyle final : public ComputedStyleBase {
                             unforced_color);
   }
 
-  // Returns true if the value for "display" is "none" on the scrollbar
-  // pseudo-element.
-  bool ScrollbarIsHiddenByCustomStyle(Element* element) const;
-
   // Derived flags:
   bool CalculateIsStackingContextWithoutContainment() const;
 

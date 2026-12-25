@@ -138,10 +138,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CorsURLLoader
                                   bool has_authorization_covered_by_wildcard);
   void StartNetworkRequest();
 
-  // Called when there is a connection error on the upstream pipe used for the
-  // actual request.
-  void OnUpstreamConnectionError();
-
   // Reports the error represented by `status` to DevTools, if possible.
   // If `is_warning` is true, then the error is only reported as a warning.
   void ReportCorsErrorToDevTools(const CorsErrorStatus& status,

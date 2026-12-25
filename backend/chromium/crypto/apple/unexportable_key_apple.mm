@@ -620,12 +620,10 @@ std::unique_ptr<UnexportableKeyProviderApple> GetUnexportableKeyProviderApple(
   }
   // Inspecting the binary for the entitlement is not available on iOS, assume
   // it is available.
-#if !BUILDFLAG(IS_IOS)
   if (!crypto::apple::ExecutableHasKeychainAccessGroupEntitlement(
           config.keychain_access_group)) {
     return nullptr;
   }
-#endif  // !BUILDFLAG(IS_IOS)
   return std::make_unique<UnexportableKeyProviderApple>(std::move(config));
 }
 

@@ -101,8 +101,6 @@ enum MarkingBehavior {
   kMarkContainerChain,
 };
 
-enum ScheduleRelayoutBehavior { kScheduleRelayout, kDontScheduleRelayout };
-
 enum {
   // Backgrounds paint under FragmentData::LocalBorderBoxProperties().
   kBackgroundPaintInBorderBoxSpace = 1 << 0,

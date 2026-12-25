@@ -46,7 +46,6 @@
 #include "net/http/http_response_headers.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
 #include "services/network/public/cpp/data_element.h"
-#include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/cpp/simple_url_loader_stream_consumer.h"
 #include "services/network/public/mojom/data_pipe_getter.mojom.h"
@@ -346,8 +345,6 @@ class SimpleURLLoaderImpl : public SimpleURLLoader,
   // Prepares internal state to start a request, and then calls StartRequest().
   // Only used for the initial request (Not retries).
   void Start(mojom::URLLoaderFactory* url_loader_factory);
-
-  void OnReadyToStart();
 
   // Starts a request. Used for both the initial request and retries, if any.
   void StartRequest(mojom::URLLoaderFactory* url_loader_factory);
@@ -1712,12 +1709,6 @@ void SimpleURLLoaderImpl::Start(mojom::URLLoaderFactory* url_loader_factory) {
   }
 
   StartRequest(url_loader_factory);
-}
-
-void SimpleURLLoaderImpl::OnReadyToStart() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  DCHECK(url_loader_factory_remote_);
-  StartRequest(url_loader_factory_remote_.get());
 }
 
 void SimpleURLLoaderImpl::StartRequest(

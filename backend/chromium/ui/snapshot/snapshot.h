@@ -25,8 +25,6 @@ class Size;
 namespace ui {
 
 using GrabSnapshotImageCallback = base::OnceCallback<void(gfx::Image snapshot)>;
-using GrabSnapshotDataCallback =
-    base::OnceCallback<void(scoped_refptr<base::RefCountedMemory> data)>;
 
 // These functions take a snapshot of the specified view or window, within
 // `source_rect`, specified in layer space coordinates (DIP for desktop,

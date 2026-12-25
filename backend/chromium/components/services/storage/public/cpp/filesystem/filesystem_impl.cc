@@ -16,7 +16,6 @@
 #include "base/notreached.h"
 #include "base/synchronization/lock.h"
 #include "base/types/expected_macros.h"
-#include "build/build_config.h"
 #include "mojo/public/cpp/bindings/self_owned_receiver.h"
 
 
@@ -276,14 +275,12 @@ void FilesystemImpl::UnlockFileLocal(const base::FilePath& path) {
 mojom::PathAccessInfoPtr FilesystemImpl::GetPathAccessLocal(
     const base::FilePath& path) {
   mojom::PathAccessInfoPtr info;
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   const char* const c_path = path.value().c_str();
   if (!access(c_path, F_OK)) {
     info = mojom::PathAccessInfo::New();
     info->can_read = !access(c_path, R_OK);
     info->can_write = !access(c_path, W_OK);
   }
-#endif
   return info;
 }
 

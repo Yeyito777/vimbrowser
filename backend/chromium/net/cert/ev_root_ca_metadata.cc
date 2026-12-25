@@ -84,30 +84,6 @@ bool EVRootCAMetadata::HasEVPolicyOID(const SHA256HashValue& fingerprint,
   return false;
 }
 
-bool EVRootCAMetadata::AddEVCA(const SHA256HashValue& fingerprint,
-                               const char* policy) {
-  if (ev_policy_.find(fingerprint) != ev_policy_.end())
-    return false;
-
-  std::string der_policy = OIDStringToDER(policy);
-  if (der_policy.empty())
-    return false;
-
-  ev_policy_[fingerprint].push_back(der_policy);
-  policy_oids_.insert(der_policy);
-  return true;
-}
-
-bool EVRootCAMetadata::RemoveEVCA(const SHA256HashValue& fingerprint) {
-  PolicyOIDMap::iterator it = ev_policy_.find(fingerprint);
-  if (it == ev_policy_.end())
-    return false;
-  std::string oid = it->second[0];
-  ev_policy_.erase(it);
-  policy_oids_.erase(oid);
-  return true;
-}
-
 #else
 
 // These are just stub functions for platforms where we don't use this EV
@@ -123,17 +99,6 @@ bool EVRootCAMetadata::HasEVPolicyOID(const SHA256HashValue& fingerprint,
                                       bssl::der::Input policy_oid) const {
   LOG(WARNING) << "Not implemented";
   return false;
-}
-
-bool EVRootCAMetadata::AddEVCA(const SHA256HashValue& fingerprint,
-                               const char* policy) {
-  LOG(WARNING) << "Not implemented";
-  return true;
-}
-
-bool EVRootCAMetadata::RemoveEVCA(const SHA256HashValue& fingerprint) {
-  LOG(WARNING) << "Not implemented";
-  return true;
 }
 
 #endif

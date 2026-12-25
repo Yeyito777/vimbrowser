@@ -44,35 +44,6 @@ void SessionMappedTabHandleFactory::SetSessionIdForHandle(
   handle_value_to_session_id_.emplace(handle_value, session_id);
 }
 
-void SessionMappedTabHandleFactory::ClearHandleMappings(
-    base::PassKey<SupportsTabHandles>,
-    int32_t handle_value) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence());
-  if (auto it = handle_value_to_session_id_.find(handle_value);
-      it != handle_value_to_session_id_.end()) {
-    session_id_to_handle_value_.erase(it->second);
-    handle_value_to_session_id_.erase(it);
-  }
-}
-
-int32_t SessionMappedTabHandleFactory::GetHandleForSessionId(
-    int32_t session_id) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence());
-  const auto it = session_id_to_handle_value_.find(session_id);
-  return it != session_id_to_handle_value_.end()
-             ? it->second
-             : SupportsTabHandles::Handle::NullValue;
-}
-
-std::optional<int32_t> SessionMappedTabHandleFactory::GetSessionIdForHandle(
-    int32_t handle) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence());
-  const auto it = handle_value_to_session_id_.find(handle);
-  return it != handle_value_to_session_id_.end()
-             ? std::make_optional(it->second)
-             : std::nullopt;
-}
-
 void SessionMappedTabHandleFactory::OnHandleFreed(int32_t handle_value) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence());
 
@@ -86,11 +57,6 @@ void SessionMappedTabHandleFactory::OnHandleFreed(int32_t handle_value) {
 void SupportsTabHandles::SetSessionId(int32_t session_id) {
   SessionMappedTabHandleFactory::GetInstance().SetSessionIdForHandle(
       base::PassKey<SupportsTabHandles>(), GetHandle().raw_value(), session_id);
-}
-
-void SupportsTabHandles::ClearSessionId() {
-  SessionMappedTabHandleFactory::GetInstance().ClearHandleMappings(
-      base::PassKey<SupportsTabHandles>(), GetHandle().raw_value());
 }
 
 }  // namespace tabs

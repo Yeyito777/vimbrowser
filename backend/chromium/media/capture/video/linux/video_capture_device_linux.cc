@@ -12,14 +12,9 @@
 #include "base/synchronization/waitable_event.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/task/thread_pool.h"
-#include "build/build_config.h"
 #include "media/capture/video/linux/v4l2_capture_delegate.h"
 
-#if BUILDFLAG(IS_OPENBSD)
-#include <sys/videoio.h>
-#else
 #include <linux/videodev2.h>
-#endif
 
 namespace media {
 

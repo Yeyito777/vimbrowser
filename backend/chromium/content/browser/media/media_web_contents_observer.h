@@ -81,9 +81,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
   // It should only be called while the WebContents is fullscreen.
   bool IsPictureInPictureAllowedForFullscreenVideo() const;
 
-  // Gets the MediaPlayerId of the fullscreen video if it exists.
-  const std::optional<MediaPlayerId>& GetFullscreenVideoMediaPlayerId() const;
-
   // WebContentsObserver implementation.
   void WebContentsDestroyed() override;
   void RenderFrameDeleted(RenderFrameHost* render_frame_host) override;
@@ -106,10 +103,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
   // Returns whether or not the given player id is active.
   bool IsPlayerActive(const MediaPlayerId& player_id) const;
 
-  bool has_audio_wake_lock_for_testing() const {
-    return has_audio_wake_lock_for_testing_;
-  }
-
   // Return an already bound mojo Remote for the MediaPlayer mojo interface. It
   // is an error to call this method if no MediaPlayer with |player_id| exists.
   mojo::AssociatedRemote<media::mojom::MediaPlayer>& GetMediaPlayerRemote(
@@ -122,12 +115,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
       GlobalRenderFrameHostId frame_routing_id,
       mojo::PendingAssociatedReceiver<media::mojom::MediaPlayerHost>
           player_receiver);
-
-  // Called by the WebContents when a tab has been closed but may still be
-  // available for "undo" -- indicates that all media players (even audio only
-  // players typically allowed background audio) bound to this WebContents must
-  // be suspended.
-  void SuspendAllMediaPlayers();
 
  protected:
   MediaSessionControllersManager* session_controllers_manager() {
@@ -247,7 +234,6 @@ class CONTENT_EXPORT MediaWebContentsObserver
   // WakeLock related methods for audio and video.
   void LockAudio();
   void CancelAudioLock();
-  void UpdateVideoLock();
 
   // Convenience method that casts web_contents() to a WebContentsImpl*.
   WebContentsImpl* web_contents_impl() const;

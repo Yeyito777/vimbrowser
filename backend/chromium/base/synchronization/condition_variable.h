@@ -67,9 +67,7 @@
 #include "base/memory/raw_ptr.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <pthread.h>
-#endif
 
 #include "base/base_export.h"
 #include "base/synchronization/lock.h"
@@ -113,10 +111,8 @@ class BASE_EXPORT ConditionVariable {
   void declare_only_used_while_idle() { waiting_is_blocking_ = false; }
 
  private:
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   pthread_cond_t condition_;
   raw_ptr<pthread_mutex_t> user_mutex_;
-#endif
 
 #if DCHECK_IS_ON()
   const raw_ptr<base::Lock>

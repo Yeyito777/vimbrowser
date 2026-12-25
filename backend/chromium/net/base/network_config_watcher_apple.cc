@@ -164,8 +164,4 @@ NetworkConfigWatcherApple::NetworkConfigWatcherApple(Delegate* delegate)
 
 NetworkConfigWatcherApple::~NetworkConfigWatcherApple() = default;
 
-base::Thread* NetworkConfigWatcherApple::GetNotifierThreadForTest() {
-  return notifier_thread_.get();
-}
-
 }  // namespace net

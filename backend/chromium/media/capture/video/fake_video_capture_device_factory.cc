@@ -157,29 +157,8 @@ FakeVideoCaptureDeviceFactory::CreateDeviceWithSettings(
 
 // static
 std::unique_ptr<VideoCaptureDevice>
-FakeVideoCaptureDeviceFactory::CreateDeviceWithDefaultResolutions(
-    VideoPixelFormat pixel_format,
-    FakeVideoCaptureDevice::DeliveryMode delivery_mode,
-    float frame_rate) {
-  FakeVideoCaptureDeviceSettings settings;
-  settings.delivery_mode = delivery_mode;
-  for (const gfx::Size& resolution : kDefaultResolutions)
-    settings.supported_formats.emplace_back(resolution, frame_rate,
-                                            pixel_format);
-  return CreateDeviceWithSettings(settings);
-}
-
-// static
-std::unique_ptr<VideoCaptureDevice>
 FakeVideoCaptureDeviceFactory::CreateErrorDevice() {
   return std::make_unique<ErrorFakeDevice>();
-}
-
-void FakeVideoCaptureDeviceFactory::SetToDefaultDevicesConfig(
-    int device_count) {
-  devices_config_.clear();
-  ParseFakeDevicesConfigFromOptionsString(
-      base::StringPrintf("device-count=%d", device_count), &devices_config_);
 }
 
 void FakeVideoCaptureDeviceFactory::SetToCustomDevicesConfig(

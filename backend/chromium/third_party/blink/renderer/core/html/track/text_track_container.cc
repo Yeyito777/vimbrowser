@@ -38,7 +38,6 @@
 #include "third_party/blink/renderer/core/layout/layout_video.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer.h"
 #include "third_party/blink/renderer/core/resize_observer/resize_observer_entry.h"
-#include "ui/accessibility/accessibility_features.h"
 
 namespace blink {
 

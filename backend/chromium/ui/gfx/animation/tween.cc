@@ -281,12 +281,4 @@ gfx::Transform Tween::TransformValueBetween(double value,
   return to_return;
 }
 
-gfx::SizeF Tween::SizeFValueBetween(double value,
-                                    const gfx::SizeF& start,
-                                    const gfx::SizeF& target) {
-  return gfx::SizeF(
-      Tween::FloatValueBetween(value, start.width(), target.width()),
-      Tween::FloatValueBetween(value, start.height(), target.height()));
-}
-
 }  // namespace gfx

@@ -67,10 +67,6 @@ class MEDIA_EXPORT SourceStringBase {
   // Trims whitespace (' ', '\t', '\n', '\r') from the end of this SourceString.
   void TrimEnd();
 
-  // Returns whether this string contains variable substitutions, i.e. is
-  // different from the original source.
-  bool ContainsSubstitutions() const;
-
  protected:
   SourceStringBase(size_t line, size_t column, std::string_view str);
 
@@ -99,8 +95,6 @@ class MEDIA_EXPORT SourceString final
   // functions consuming strings that may or may not have contained variable
   // references.
   ResolvedSourceString SkipVariableSubstitution() const;
-
-  bool ContainsSubstitutions() const { return false; }
 
  private:
   friend SourceStringBase;
@@ -134,10 +128,6 @@ class MEDIA_EXPORT ResolvedSourceString final
                                 SubstitutionState::kNoSubstitutions);
   }
 
-  bool ContainsSubstitutions() const {
-    return substitution_state_ == SubstitutionState::kContainsSubstitutions;
-  }
-
   ResolvedSourceString(const ResolvedSourceString& other);
   ResolvedSourceString(ResolvedSourceString&& other);
   ResolvedSourceString& operator=(const ResolvedSourceString& other);
@@ -163,9 +153,6 @@ struct MEDIA_EXPORT SourceLineIterator {
   // endings were found, or `ParseStatusCode::kReachedEOF` if no further lines
   // exist in the manifest.
   ParseStatus::Or<SourceString> Next();
-
-  size_t CurrentLineForTesting() const { return current_line_; }
-  std::string_view SourceForTesting() const { return source_; }
 
  private:
   size_t current_line_ = 1;

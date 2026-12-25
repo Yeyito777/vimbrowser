@@ -216,10 +216,6 @@ class HttpStreamFactory::Job
     return using_existing_quic_session_;
   }
 
-  bool expect_on_quic_host_resolution_for_tests() const {
-    return expect_on_quic_host_resolution_;
-  }
-
   bool using_quic() const { return using_quic_; }
 
   bool should_reconsider_proxy() const { return should_reconsider_proxy_; }
@@ -258,7 +254,6 @@ class HttpStreamFactory::Job
   void OnStreamReadyCallback(base::TimeTicks stream_ready_time);
   void OnWebSocketHandshakeStreamReadyCallback();
   // This callback function is called when a new SPDY session is created.
-  void OnNewSpdySessionReadyCallback();
   void OnStreamFailedCallback(int result);
   void OnCertificateErrorCallback(int result, const SSLInfo& ssl_info);
   void OnNeedsProxyAuthCallback(const HttpResponseInfo& response_info,

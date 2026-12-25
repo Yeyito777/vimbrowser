@@ -33,8 +33,6 @@ static_assert(FILTERING_BEHAVIOR_MAX * kHistogramFilteringBehaviorSpacing +
 const char kAuthorizationHeader[] = "Bearer";
 const char kSigninAllowed[] = "SigninAllowed";
 const char kSigninAllowedOnNextStartup[] = "kSigninAllowedOnNextStartup";
-const char kSkipParentApprovalToInstallExtensions[] =
-    "SkipParentApprovalToInstallExtensions";
 
 const char kChildAccountSUID[] = "ChildAccountSUID";
 

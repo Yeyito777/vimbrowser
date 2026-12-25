@@ -219,12 +219,6 @@ class PLATFORM_EXPORT Color {
                         std::optional<float> l,
                         std::optional<float> a);
 
-  // Create a color using the hwb() syntax.
-  static Color FromHWBA(std::optional<float> h,
-                        std::optional<float> w,
-                        std::optional<float> b,
-                        std::optional<float> a);
-
   enum class HueInterpolationMethod : uint8_t {
     kShorter,
     kLonger,

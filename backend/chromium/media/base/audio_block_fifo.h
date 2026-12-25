@@ -34,9 +34,6 @@ class MEDIA_EXPORT AudioBlockFifo {
             int frames,
             SampleFormat sample_format);
 
-  // Pushes zeroed out frames to the FIFO.
-  void PushSilence(int frames);
-
   // Consumes a block of audio from the FIFO.  Returns an AudioBus which
   // contains the consumed audio data to avoid copying.
   // Consume() will crash if the FIFO does not contain a block of data.

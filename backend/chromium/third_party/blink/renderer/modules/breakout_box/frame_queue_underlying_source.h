@@ -63,9 +63,6 @@ class FrameQueueUnderlyingSource : public UnderlyingSourceBase {
   // Delivers a new frame to this source.
   void QueueFrame(NativeFrameType);
 
-  int NumPendingPullsForTesting() const;
-  double DesiredSizeForTesting() const;
-
   void Trace(Visitor*) const override;
 
  protected:

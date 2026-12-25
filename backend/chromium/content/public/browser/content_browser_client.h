@@ -29,7 +29,6 @@
 #include "components/download/public/common/quarantine_connection.h"
 #include "content/common/content_export.h"
 #include "content/public/browser/allow_service_worker_result.h"
-#include "content/public/browser/auction_result.h"
 #include "content/public/browser/browsing_data_remover.h"
 #include "content/public/browser/certificate_request_result_type.h"
 #include "content/public/browser/child_process_security_policy.h"
@@ -80,13 +79,11 @@
 #include "ui/base/page_transition_types.h"
 #include "ui/base/window_open_disposition.h"
 
-#if (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)) || BUILDFLAG(IS_FUCHSIA)
+#if !BUILDFLAG(IS_MAC)
 #include "base/posix/global_descriptors.h"
 #endif
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include "content/public/browser/posix_file_descriptor_info.h"
-#endif
 
 #include "third_party/blink/public/mojom/installedapp/related_application.mojom-forward.h"
 
@@ -1340,12 +1337,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       bool force_no_https_upgrade,
       scoped_refptr<base::SequencedTaskRunner> navigation_response_task_runner);
 
-  // Callback to handle a request for a URLLoader.
-  using URLLoaderRequestHandler = base::OnceCallback<void(
-      const network::ResourceRequest& resource_request,
-      mojo::PendingReceiver<network::mojom::URLLoader> url_loader_receiver,
-      mojo::PendingRemote<network::mojom::URLLoaderClient> client)>;
-
   // Called when the NetworkService, accessible through
   // content::GetNetworkService(), is created. Implementations should avoid
   // calling into GetNetworkService() again to avoid re-entrancy if the service
@@ -1805,8 +1796,6 @@ class CONTENT_EXPORT ContentBrowserClient {
       content::BrowserContext* browser_context,
       const GURL& url);
 
-#if BUILDFLAG(IS_MAC)
-#endif  // BUILDFLAG(IS_MAC)
 
   // Checks if file or directory pickers from the file system access web API
   // require a user gesture (transient activation). They usually do, but this

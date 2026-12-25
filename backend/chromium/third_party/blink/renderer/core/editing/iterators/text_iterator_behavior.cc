@@ -78,18 +78,6 @@ TextIteratorBehavior::Builder::SetIgnoresStyleVisibility(bool value) {
 }
 
 TextIteratorBehavior::Builder&
-TextIteratorBehavior::Builder::SetStopsOnFormControls(bool value) {
-  behavior_.values_.bits.stops_on_form_controls = value;
-  return *this;
-}
-
-TextIteratorBehavior::Builder&
-TextIteratorBehavior::Builder::SetDoesNotEmitSpaceBeyondRangeEnd(bool value) {
-  behavior_.values_.bits.does_not_emit_space_beyond_range_end = value;
-  return *this;
-}
-
-TextIteratorBehavior::Builder&
 TextIteratorBehavior::Builder::SetSkipsUnselectableContent(bool value) {
   behavior_.values_.bits.skips_unselectable_content = value;
   return *this;
@@ -104,13 +92,6 @@ TextIteratorBehavior::Builder::SetSuppressesExtraNewlineEmission(bool value) {
 TextIteratorBehavior::Builder&
 TextIteratorBehavior::Builder::SetIgnoresDisplayLock(bool value) {
   behavior_.values_.bits.ignores_display_lock = value;
-  return *this;
-}
-
-TextIteratorBehavior::Builder&
-TextIteratorBehavior::Builder::SetEmitsPunctuationForReplacedElements(
-    bool value) {
-  behavior_.values_.bits.emits_punctuation_for_replaced_elements = value;
   return *this;
 }
 
@@ -165,15 +146,6 @@ TextIteratorBehavior TextIteratorBehavior::
       .SetEmitsObjectReplacementCharacter(true)
       .SetEmitsCharactersBetweenAllVisiblePositions(true)
       .SetEntersOpenShadowRoots(true)
-      .Build();
-}
-
-// static
-TextIteratorBehavior
-TextIteratorBehavior::NoTrailingSpaceRangeLengthBehavior() {
-  return TextIteratorBehavior::Builder()
-      .SetEmitsObjectReplacementCharacter(true)
-      .SetDoesNotEmitSpaceBeyondRangeEnd(true)
       .Build();
 }
 

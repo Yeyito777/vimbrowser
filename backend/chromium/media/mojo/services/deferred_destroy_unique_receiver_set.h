@@ -89,12 +89,6 @@ class DeferredDestroyUniqueReceiverSet {
 
   // TODO(xhwang): Add RemoveReceiver() if needed.
 
-  void CloseAllReceivers() {
-    weak_factory_.InvalidateWeakPtrs();
-    receivers_.Clear();
-    unbound_impls_.clear();
-  }
-
   bool empty() const { return receivers_.empty(); }
 
   size_t size() const { return receivers_.size(); }

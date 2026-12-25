@@ -47,10 +47,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) KeepaliveStatisticsRecorder final {
   void OnLoadFinished(const base::UnguessableToken& top_level_frame_id,
                       int request_size);
 
-  const std::map<base::UnguessableToken, PerTopLevelFrameStats>&
-  per_top_level_frame_records() const {
-    return per_top_level_frame_records_;
-  }
   int NumInflightRequestsPerTopLevelFrame(
       const base::UnguessableToken& top_level_frame_id) const;
   int GetTotalRequestSizePerTopLevelFrame(

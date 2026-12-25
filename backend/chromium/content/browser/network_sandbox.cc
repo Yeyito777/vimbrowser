@@ -10,7 +10,6 @@
 #include "base/notreached.h"
 #include "base/task/thread_pool.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 #include "content/browser/network_sandbox_grant_result.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/content_browser_client.h"
@@ -294,11 +293,6 @@ SandboxGrantResult MaybeGrantSandboxAccessToNetworkContextData(
   }
 
   if (!params->file_paths->unsandboxed_data_path.has_value()) {
-#if BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
-    // On Windows, if network sandbox is enabled then there a migration must
-    // happen, so a `unsandboxed_data_path` must be specified.
-    DCHECK(!sandbox_params.sandbox_enabled);
-#endif
     // Trigger migration should never be requested if `unsandboxed_data_path` is
     // not set.
     DCHECK(!params->file_paths->trigger_migration);
@@ -333,12 +327,6 @@ SandboxGrantResult MaybeGrantSandboxAccessToNetworkContextData(
 
   // Case 1. above where nothing is done.
   if (!params->file_paths->trigger_migration && !migration_already_happened) {
-#if BUILDFLAG(IS_WIN) && DCHECK_IS_ON()
-    // On Windows, if network sandbox is enabled then there a migration must
-    // happen, so `trigger_migration` must be true, or a migration must have
-    // already happened.
-    DCHECK(!sandbox_params.sandbox_enabled);
-#endif
     return SandboxGrantResult::kNoMigrationRequested;
   }
 

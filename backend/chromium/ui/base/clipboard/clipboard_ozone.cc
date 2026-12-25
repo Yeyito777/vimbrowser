@@ -367,11 +367,6 @@ class ClipboardOzone::AsyncClipboardOzone {
     std::move(callback).Run(DataTransferEndpoint(std::move(url)));
   }
 
-  bool IsBufferSupported(ClipboardBuffer buffer) const {
-    return buffer == ClipboardBuffer::kCopyPaste ||
-           platform_clipboard_->IsSelectionBufferAvailable();
-  }
-
   // Clipboard data accumulated for writing.
   PlatformClipboard::DataMap data_to_offer_;
 

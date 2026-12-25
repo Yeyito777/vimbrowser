@@ -21,7 +21,6 @@
 #include "third_party/blink/renderer/platform/wtf/text/unicode.h"
 
 using LinkGenerationError = shared_highlighting::LinkGenerationError;
-using LinkGenerationStatus = shared_highlighting::LinkGenerationStatus;
 
 namespace blink {
 

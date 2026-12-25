@@ -113,13 +113,6 @@ void FileChooserImpl::FileSelectListenerImpl::FileSelectionCanceled() {
     owner_->FileSelectionCanceled();
 }
 
-void FileChooserImpl::FileSelectListenerImpl::
-    SetListenerFunctionCalledTrueForTesting() {
-#if DCHECK_IS_ON()
-  was_file_select_listener_function_called_ = true;
-#endif
-}
-
 // static
 void FileChooserImpl::Create(
     RenderFrameHost* render_frame_host,

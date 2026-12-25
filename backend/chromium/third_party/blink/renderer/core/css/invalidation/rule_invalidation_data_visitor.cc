@@ -296,12 +296,6 @@ bool RuleInvalidationDataVisitor<
 }
 
 template <RuleInvalidationDataVisitorType VisitorType>
-bool RuleInvalidationDataVisitor<
-    VisitorType>::InvalidationSetFeatures::HasIdClassOrAttribute() const {
-  return !classes.empty() || !attributes.empty() || !ids.empty();
-}
-
-template <RuleInvalidationDataVisitorType VisitorType>
 void RuleInvalidationDataVisitor<VisitorType>::InvalidationSetFeatures::
     NarrowToFeatures(const InvalidationSetFeatures& other) {
   unsigned size = Size();

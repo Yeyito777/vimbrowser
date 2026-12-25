@@ -118,42 +118,6 @@ std::string V4L2FormatToString(const struct v4l2_format& format) {
   return s.str();
 }
 
-std::string V4L2BufferToString(const struct v4l2_buffer& buffer) {
-  std::ostringstream s;
-  s << "v4l2_buffer type: " << buffer.type << ", memory: " << buffer.memory
-    << ", index: " << buffer.index << " bytesused: " << buffer.bytesused
-    << ", length: " << buffer.length;
-  if (buffer.type == V4L2_BUF_TYPE_VIDEO_CAPTURE ||
-      buffer.type == V4L2_BUF_TYPE_VIDEO_OUTPUT) {
-    //  single-planar
-    if (buffer.memory == V4L2_MEMORY_MMAP) {
-      s << ", m.offset: " << buffer.m.offset;
-    } else if (buffer.memory == V4L2_MEMORY_USERPTR) {
-      s << ", m.userptr: " << buffer.m.userptr;
-    } else if (buffer.memory == V4L2_MEMORY_DMABUF) {
-      s << ", m.fd: " << buffer.m.fd;
-    }
-  } else if (V4L2_TYPE_IS_MULTIPLANAR(buffer.type)) {
-    for (size_t i = 0; i < buffer.length; ++i) {
-      const struct v4l2_plane& plane = buffer.m.planes[i];
-      s << ", m.planes[" << i << "](bytesused: " << plane.bytesused
-        << ", length: " << plane.length
-        << ", data_offset: " << plane.data_offset;
-      if (buffer.memory == V4L2_MEMORY_MMAP) {
-        s << ", m.mem_offset: " << plane.m.mem_offset;
-      } else if (buffer.memory == V4L2_MEMORY_USERPTR) {
-        s << ", m.userptr: " << plane.m.userptr;
-      } else if (buffer.memory == V4L2_MEMORY_DMABUF) {
-        s << ", m.fd: " << plane.m.fd;
-      }
-      s << ")";
-    }
-  } else {
-    s << " unsupported yet.";
-  }
-  return s.str();
-}
-
 VideoCodecProfile V4L2ProfileToVideoCodecProfile(uint32_t v4l2_codec,
                                                  uint32_t v4l2_profile) {
   switch (v4l2_codec) {
@@ -535,10 +499,6 @@ void GetSupportedResolution(const IoctlAsCallback& ioctl_cb,
       min_resolution->SetSize(frame_size.stepwise.min_width,
                               frame_size.stepwise.min_height);
     } else {
-#if BUILDFLAG(IS_CHROMEOS)
-      // All of Chrome-supported implementations support STEPWISE only.
-      CHECK_EQ(frame_size.type, V4L2_FRMSIZE_TYPE_STEPWISE);
-#endif
     }
   } else {
     DLOGF(INFO) << "VIDIOC_ENUM_FRAMESIZES failed, using default values";
@@ -581,10 +541,6 @@ std::optional<SupportedVideoDecoderConfigs> GetSupportedV4L2DecoderConfigs() {
   SupportedVideoDecoderConfigs supported_media_configs;
   std::vector<std::string> candidate_paths;
 
-#if BUILDFLAG(IS_CHROMEOS)
-  constexpr char kVideoDevicePattern[] = "/dev/video-dec0";
-  candidate_paths.push_back(kVideoDevicePattern);
-#else
   constexpr char kVideoDevicePattern[] = "/dev/video";
   constexpr int kMaxDevices = 256;
   candidate_paths.reserve(kMaxDevices);
@@ -592,15 +548,11 @@ std::optional<SupportedVideoDecoderConfigs> GetSupportedV4L2DecoderConfigs() {
     candidate_paths.push_back(
         base::StringPrintf("%s%d", kVideoDevicePattern, i));
   }
-#endif
 
   for (const auto& path : candidate_paths) {
     base::ScopedFD device_fd(
         HANDLE_EINTR(open(path.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC)));
     if (!device_fd.is_valid()) {
-#if BUILDFLAG(IS_CHROMEOS)
-      PLOG(WARNING) << "Could not open " << path;
-#endif
       continue;
     }
 
@@ -641,41 +593,6 @@ std::optional<SupportedVideoDecoderConfigs> GetSupportedV4L2DecoderConfigs() {
 #endif
 
   return supported_media_configs;
-}
-
-bool IsV4L2DecoderStateful() {
-  auto device_fd = V4L2Device::OpenFDForType(V4L2Device::Type::kDecoder);
-  if (!device_fd.is_valid()) {
-    return false;
-  }
-
-  std::vector<uint32_t> v4l2_codecs = EnumerateSupportedPixFmts(
-      base::BindRepeating(&HandledIoctl, device_fd.get()),
-      V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE);
-
-  // V4L2 stateful formats (don't end up with _SLICE or _FRAME) supported.
-  constexpr std::array<uint32_t, 4> kSupportedStatefulInputCodecs = {
-      V4L2_PIX_FMT_H264,
-      V4L2_PIX_FMT_VP8,
-      V4L2_PIX_FMT_VP9,
-  };
-
-  return std::find_first_of(v4l2_codecs.begin(), v4l2_codecs.end(),
-                            kSupportedStatefulInputCodecs.begin(),
-                            kSupportedStatefulInputCodecs.end()) !=
-         v4l2_codecs.end();
-}
-
-bool IsVislDriver() {
-  auto device_fd = V4L2Device::OpenFDForType(V4L2Device::Type::kDecoder);
-  if (!device_fd.is_valid()) {
-    return false;
-  }
-
-  std::string v4l2_driver_name =
-      GetDriverName(base::BindRepeating(&HandledIoctl, device_fd.get()));
-
-  return v4l2_driver_name.compare("visl") == 0;
 }
 
 #ifndef NDEBUG
@@ -1190,54 +1107,6 @@ static std::string PrintStatelessHEVCControl(
   return s.str();
 }
 
-std::string V4L2ControlsToString(const struct v4l2_ext_controls* ctrls) {
-  const struct v4l2_ext_control* ext_ctrls = ctrls->controls;
-  std::ostringstream s;
-
-  CONTROL(ctrls, which);
-  CONTROL(ctrls, count);
-  CONTROL(ctrls, error_idx);
-  CONTROL(ctrls, request_fd);
-  CONTROL(ctrls, reserved);
-
-  for (uint32_t i = 0; i < ctrls->count; ++i) {
-    switch (ext_ctrls->id) {
-      case V4L2_CID_STATELESS_AV1_SEQUENCE:
-      case V4L2_CID_STATELESS_AV1_TILE_GROUP_ENTRY:
-      case V4L2_CID_STATELESS_AV1_FRAME:
-        s << PrintStatelessAV1Control(ext_ctrls);
-        break;
-      case V4L2_CID_STATELESS_VP8_FRAME:
-        s << PrintStatelessVP8Control(ext_ctrls);
-        break;
-      case V4L2_CID_STATELESS_VP9_FRAME:
-        s << PrintStatelessVP9Control(ext_ctrls);
-        break;
-      case V4L2_CID_STATELESS_H264_SPS:
-      case V4L2_CID_STATELESS_H264_PPS:
-      case V4L2_CID_STATELESS_H264_SCALING_MATRIX:
-      case V4L2_CID_STATELESS_H264_DECODE_PARAMS:
-      case V4L2_CID_STATELESS_H264_DECODE_MODE:
-        s << PrintStatelessH264Control(ext_ctrls);
-        break;
-      case V4L2_CID_STATELESS_HEVC_SPS:
-      case V4L2_CID_STATELESS_HEVC_PPS:
-      case V4L2_CID_STATELESS_HEVC_SCALING_MATRIX:
-      case V4L2_CID_STATELESS_HEVC_DECODE_PARAMS:
-        s << PrintStatelessHEVCControl(ext_ctrls);
-        break;
-      default:
-        s << "Unknown Control: 0x" << std::hex << ext_ctrls->id << std::endl;
-    }
-
-    ext_ctrls++;
-  }
-
-  return s.str();
-}
 #else
-std::string V4L2ControlsToString(const struct v4l2_ext_controls* ctrls) {
-  return "Use a debug build to see controls.";
-}
 #endif
 }  // namespace media

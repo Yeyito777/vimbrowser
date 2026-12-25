@@ -4,7 +4,6 @@
 
 #include "chrome/browser/permissions/permission_manager_factory.h"
 
-#include "build/build_config.h"
 #include "build/chromeos_buildflags.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/display_capture/captured_surface_control_permission_context.h"
@@ -31,11 +30,6 @@
 #include "components/permissions/contexts/web_app_installation_permission_context.h"
 #include "components/permissions/contexts/window_management_permission_context.h"
 #include "components/permissions/permission_manager.h"
-
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-#include "chrome/browser/media/protected_media_identifier_permission_context.h"
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN)
-
 
 namespace {
 
@@ -84,11 +78,6 @@ permissions::PermissionManager::PermissionContextMap CreatePermissionContexts(
 
   permission_contexts[ContentSettingsType::POINTER_LOCK] =
       std::make_unique<permissions::PointerLockPermissionContext>(profile);
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
-  permission_contexts[ContentSettingsType::PROTECTED_MEDIA_IDENTIFIER] =
-      std::make_unique<ProtectedMediaIdentifierPermissionContext>(profile);
-#endif  // BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_WIN)
 
   permission_contexts[ContentSettingsType::STORAGE_ACCESS] =
       std::make_unique<StorageAccessGrantPermissionContext>(profile);

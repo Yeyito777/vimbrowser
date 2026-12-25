@@ -169,13 +169,6 @@ void AudioThreadHangMonitor::CheckIfAudioThreadIsAlive() {
           alive_flag_));
 }
 
-void AudioThreadHangMonitor::SetHangActionCallbacksForTesting(
-    base::RepeatingClosure dump_callback,
-    base::RepeatingClosure terminate_process_callback) {
-  dump_callback_ = std::move(dump_callback);
-  terminate_process_callback_ = std::move(terminate_process_callback);
-}
-
 void AudioThreadHangMonitor::DumpWithoutCrashing() {
   LOG(ERROR) << "Creating non-crash dump for audio thread hang.";
   if (!dump_callback_.is_null())

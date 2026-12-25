@@ -55,16 +55,6 @@ class CONTENT_EXPORT AudioOutputStreamBroker final
   // AudioOutputDeviceSwitcher implementation.
   void SwitchAudioOutputDeviceId(const std::string& device_id) final;
 
-  bool IsSwitchableStreamCreatedForTesting() const {
-    return device_switch_interface_.is_bound();
-  }
-
-  void SetDeviceSwichInterfaceForTesting(
-      mojo::Remote<media::mojom::DeviceSwitchInterface>
-          device_switch_interface) {
-    device_switch_interface_ = std::move(device_switch_interface);
-  }
-
  private:
   using DisconnectReason =
       media::mojom::AudioOutputStreamObserver::DisconnectReason;

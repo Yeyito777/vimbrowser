@@ -76,9 +76,6 @@ class MEDIA_EXPORT BoxByteStream {
   // size.
   static constexpr int kDefaultBufferLimit = 4096;
 
-  // Test helper method that returns internal size offset vector.
-  std::vector<size_t> GetSizeOffsetsForTesting() const { return size_offsets_; }
-
  private:
   // Expands the capacity of `buffer_` and reinitializes `writer_`.
   void GrowWriter();

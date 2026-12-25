@@ -717,20 +717,4 @@ bool CanonicalizeHostSubstring(std::u16string_view host_view,
                                                                      output);
 }
 
-void CanonicalizeNonSpecialHostVerbose(std::string_view spec,
-                                       const Component& host,
-                                       CanonOutput& output,
-                                       CanonHostInfo& host_info) {
-  DoHost<char, unsigned char, CanonMode::kNonSpecialURL>(spec, host, output,
-                                                         host_info);
-}
-
-void CanonicalizeNonSpecialHostVerbose(std::u16string_view spec,
-                                       const Component& host,
-                                       CanonOutput& output,
-                                       CanonHostInfo& host_info) {
-  DoHost<char16_t, char16_t, CanonMode::kNonSpecialURL>(spec, host, output,
-                                                        host_info);
-}
-
 }  // namespace url

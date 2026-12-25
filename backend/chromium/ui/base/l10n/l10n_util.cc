@@ -442,76 +442,6 @@ std::string GetApplicationLocale(std::string_view pref_locale,
   return locale;
 }
 
-std::u16string GetDisplayNameForLocaleWithoutCountry(
-    std::string_view locale,
-    std::string_view display_locale,
-    bool is_for_ui,
-    bool disallow_default) {
-  return GetDisplayNameForLocale(GetLanguage(locale), display_locale, is_for_ui,
-                                 disallow_default);
-}
-
-std::u16string GetDisplayNameForLocale(std::string_view locale,
-                                       std::string_view display_locale,
-                                       bool is_for_ui,
-                                       bool disallow_default) {
-  std::string locale_code = std::string(locale);
-  std::string display_locale_code = std::string(display_locale);
-  // Internally, we use the language code of zh-CN and zh-TW, but we want the
-  // display names to be Chinese (Simplified) and Chinese (Traditional) instead
-  // of Chinese (China) and Chinese (Taiwan).
-  // Translate uses "tl" (Tagalog) to mean "fil" (Filipino). Until Google
-  // translate is changed to understand "fil", make "tl" alias to "fil".
-  // Translate also uses "gom" (Goan Konkani) for "kok" (Konkani).
-  if (locale_code == "gom") {
-    locale_code = "kok";
-  } else if (locale_code == "mo") {
-    locale_code = "ro-MD";
-  } else if (locale_code == "tl") {
-    locale_code = "fil";
-  } else if (locale_code == "zh-CN") {
-    locale_code = "zh-Hans";
-  } else if (locale_code == "zh-TW") {
-    locale_code = "zh-Hant";
-  }
-
-  std::u16string display_name;
-
-#if BUILDFLAG(ENABLE_PSEUDOLOCALES)
-  if (locale_code == "en-XA") {
-    return u"Long strings pseudolocale (en-XA)";
-  } else if (locale_code == "ar-XB") {
-    return u"RTL pseudolocale (ar-XB)";
-  }
-#endif  // BUILDFLAG(ENABLE_PSEUDOLOCALES)
-
-  {
-    UErrorCode error = U_ZERO_ERROR;
-    const int kBufferSize = 1024;
-
-    int32_t actual_size;
-    // For Country code in ICU64 we need to call uloc_getDisplayCountry
-    if (locale_code[0] == '-' || locale_code[0] == '_') {
-      actual_size = uloc_getDisplayCountry(
-          locale_code.c_str(), display_locale_code.c_str(),
-          base::WriteInto(&display_name, kBufferSize), kBufferSize - 1, &error);
-    } else {
-      actual_size = uloc_getDisplayName(
-          locale_code.c_str(), display_locale_code.c_str(),
-          base::WriteInto(&display_name, kBufferSize), kBufferSize - 1, &error);
-    }
-    if (disallow_default && U_USING_DEFAULT_WARNING == error)
-      return std::u16string();
-    DCHECK(U_SUCCESS(error));
-    display_name.resize(base::checked_cast<size_t>(actual_size));
-  }
-
-  // Add directional markup so parentheses are properly placed.
-  if (is_for_ui && base::i18n::IsRTL())
-    base::i18n::AdjustStringForLocaleDirection(&display_name);
-  return display_name;
-}
-
 std::string GetStringUTF8(int message_id) {
   return base::UTF16ToUTF8(GetStringUTF16(message_id));
 }
@@ -661,18 +591,6 @@ void GetAcceptLanguages(std::vector<std::string>* locale_codes) {
   for (std::string_view accept_language : kAcceptLanguageList) {
     locale_codes->emplace_back(accept_language);
   }
-}
-
-bool IsPossibleAcceptLanguage(std::string_view locale) {
-  return kAcceptLanguageList.contains(locale);
-}
-
-std::vector<std::string> KeepAcceptedLanguages(
-    base::span<const std::string> languages) {
-  std::vector<std::string> filtered_languages;
-  std::ranges::copy_if(languages, std::back_inserter(filtered_languages),
-                       IsPossibleAcceptLanguage);
-  return filtered_languages;
 }
 
 }  // namespace l10n_util

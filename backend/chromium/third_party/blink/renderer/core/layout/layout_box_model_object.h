@@ -291,10 +291,6 @@ class CORE_EXPORT LayoutBoxModelObject : public LayoutObject {
     NOT_DESTROYED();
     return BorderBlockStart() + PaddingBlockStart();
   }
-  DISABLE_CFI_PERF LayoutUnit BorderAndPaddingBlockEnd() const {
-    NOT_DESTROYED();
-    return BorderBlockEnd() + PaddingBlockEnd();
-  }
 
   DISABLE_CFI_PERF LayoutUnit BorderAndPaddingHeight() const {
     NOT_DESTROYED();
@@ -319,10 +315,6 @@ class CORE_EXPORT LayoutBoxModelObject : public LayoutObject {
     }
     return IsHorizontalWritingMode() ? BorderAndPaddingWidth()
                                      : BorderAndPaddingHeight();
-  }
-  DISABLE_CFI_PERF LayoutUnit BorderAndPaddingInlineStart() const {
-    NOT_DESTROYED();
-    return BorderInlineStart() + PhysicalPaddingToLogical().InlineStart();
   }
   DISABLE_CFI_PERF LayoutUnit BorderAndPaddingInlineEnd() const {
     NOT_DESTROYED();

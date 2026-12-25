@@ -187,10 +187,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobMemoryController
 
   using DiskSpaceFuncPtr = std::optional<int64_t> (*)(const base::FilePath&);
 
-  void set_testing_disk_space(DiskSpaceFuncPtr disk_space_function) {
-    disk_space_function_ = disk_space_function;
-  }
-
   size_t GetAvailableMemoryForBlobs() const;
   uint64_t GetAvailableFileSpaceForBlobs() const;
 
@@ -200,10 +196,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobMemoryController
   // If limits have already been calculated |callback| will be called
   // synchronously.
   void CallWhenStorageLimitsAreKnown(base::OnceClosure callback);
-
-  void set_amount_of_physical_memory_for_testing(uint64_t amount_of_memory) {
-    amount_of_memory_for_testing_ = amount_of_memory;
-  }
 
  private:
   class FileQuotaAllocationTask;

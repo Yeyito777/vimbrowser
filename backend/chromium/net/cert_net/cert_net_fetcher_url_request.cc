@@ -794,11 +794,6 @@ void CertNetFetcherURLRequest::SetURLRequestContext(
   context_ = context;
 }
 
-// static
-base::TimeDelta CertNetFetcherURLRequest::GetDefaultTimeoutForTesting() {
-  return GetTimeout(CertNetFetcher::DEFAULT);
-}
-
 void CertNetFetcherURLRequest::Shutdown() {
   DCHECK(task_runner_->RunsTasksInCurrentSequence());
   if (impl_) {

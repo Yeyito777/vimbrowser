@@ -22,7 +22,7 @@ namespace gpu {
 namespace {
 
 GPUTestConfig::OS GetCurrentOS() {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_OPENBSD)
+#if BUILDFLAG(IS_LINUX)
   return GPUTestConfig::kOsLinux;
 #elif BUILDFLAG(IS_MAC)
   int32_t major_version = 0;

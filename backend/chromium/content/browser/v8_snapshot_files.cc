@@ -16,16 +16,10 @@
 
 namespace content {
 
-#if BUILDFLAG(IS_ANDROID) && (BUILDFLAG(USE_V8_CONTEXT_SNAPSHOT) || \
-                              BUILDFLAG(INCLUDE_BOTH_V8_SNAPSHOTS))
-namespace {
-}  // namespace
-#endif  // BUILDFLAG(IS_ANDROID)
-
 std::map<std::string, std::variant<base::FilePath, base::ScopedFD>>
 GetV8SnapshotFilesToPreload(base::CommandLine& process_command_line) {
   std::map<std::string, std::variant<base::FilePath, base::ScopedFD>> files;
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #if BUILDFLAG(USE_V8_CONTEXT_SNAPSHOT)
   files[kV8ContextSnapshotDataDescriptor] = base::FilePath(
       FILE_PATH_LITERAL(BUILDFLAG(V8_CONTEXT_SNAPSHOT_FILENAME)));
@@ -33,7 +27,7 @@ GetV8SnapshotFilesToPreload(base::CommandLine& process_command_line) {
   files[kV8SnapshotDataDescriptor] =
       base::FilePath(FILE_PATH_LITERAL("snapshot_blob.bin"));
 #endif
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
   return files;
 }
 

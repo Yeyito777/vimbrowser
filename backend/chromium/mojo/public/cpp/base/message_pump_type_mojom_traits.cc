@@ -22,10 +22,6 @@ EnumTraits<mojo_base::mojom::MessagePumpType, base::MessagePumpType>::ToMojom(
       return mojo_base::mojom::MessagePumpType::kCustom;
     case base::MessagePumpType::IO:
       return mojo_base::mojom::MessagePumpType::kIo;
-#if BUILDFLAG(IS_ANDROID)
-    case base::MessagePumpType::JAVA:
-      return mojo_base::mojom::MessagePumpType::kJava;
-#endif
 #if BUILDFLAG(IS_APPLE)
     case base::MessagePumpType::NS_RUNLOOP:
       return mojo_base::mojom::MessagePumpType::kNsRunloop;
@@ -51,11 +47,6 @@ bool EnumTraits<mojo_base::mojom::MessagePumpType, base::MessagePumpType>::
     case mojo_base::mojom::MessagePumpType::kIo:
       *output = base::MessagePumpType::IO;
       return true;
-#if BUILDFLAG(IS_ANDROID)
-    case mojo_base::mojom::MessagePumpType::kJava:
-      *output = base::MessagePumpType::JAVA;
-      return true;
-#endif
 #if BUILDFLAG(IS_APPLE)
     case mojo_base::mojom::MessagePumpType::kNsRunloop:
       *output = base::MessagePumpType::NS_RUNLOOP;

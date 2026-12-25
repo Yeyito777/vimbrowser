@@ -69,16 +69,6 @@ ListMarker* ListMarker::Get(LayoutObject* marker) {
       ListMarker::Get(static_cast<const LayoutObject*>(marker)));
 }
 
-LayoutObject* ListMarker::MarkerFromListItem(const LayoutObject* list_item) {
-  if (auto* ng_list_item = DynamicTo<LayoutListItem>(list_item)) {
-    return ng_list_item->Marker();
-  }
-  if (auto* inline_list_item = DynamicTo<LayoutInlineListItem>(list_item)) {
-    return inline_list_item->Marker();
-  }
-  return nullptr;
-}
-
 LayoutObject* ListMarker::ListItem(const LayoutObject& marker) const {
   DCHECK_EQ(Get(&marker), this);
   LayoutObject* list_item = marker.GetNode()->parentNode()->GetLayoutObject();
@@ -214,13 +204,6 @@ String ListMarker::MarkerTextWithSuffix(const LayoutObject& marker) const {
   DCHECK_EQ(Get(&marker), this);
   StringBuilder text;
   MarkerText(marker, &text, kWithPrefixSuffix);
-  return text.ToString();
-}
-
-String ListMarker::MarkerTextWithoutSuffix(const LayoutObject& marker) const {
-  DCHECK_EQ(Get(&marker), this);
-  StringBuilder text;
-  MarkerText(marker, &text, kWithoutPrefixSuffix);
   return text.ToString();
 }
 

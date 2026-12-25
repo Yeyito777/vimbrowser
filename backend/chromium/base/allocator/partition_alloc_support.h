@@ -31,8 +31,6 @@ BASE_EXPORT void StartThreadCachePeriodicPurge();
 BASE_EXPORT void StartMemoryReclaimer(
     scoped_refptr<SequencedTaskRunner> task_runner);
 
-BASE_EXPORT std::map<std::string, std::string> ProposeSyntheticFinchTrials();
-
 // Install handlers for when dangling raw_ptr(s) have been detected. This prints
 // two StackTraces. One where the memory is freed, one where the last dangling
 // raw_ptr stopped referencing it.
@@ -41,13 +39,6 @@ BASE_EXPORT std::map<std::string, std::string> ProposeSyntheticFinchTrials();
 // `enable_dangling_raw_ptr_checks` build flag.
 BASE_EXPORT void InstallDanglingRawPtrChecks();
 BASE_EXPORT void InstallUnretainedDanglingRawPtrChecks();
-
-// Once called, makes `free()` do nothing. This is done to reduce
-// shutdown hangs on CrOS.
-// Does nothing if Dangling Pointer Detector (`docs/dangling_ptr.md`)
-// is not active.
-// Does nothing if allocator shim support is not built.
-BASE_EXPORT void MakeFreeNoOp();
 
 // Checks if the scheduler loop quarantine feature is enabled for the given
 // process type.
@@ -99,7 +90,6 @@ class BASE_EXPORT PartitionAllocSupport {
   // re-configuration steps exactly once.
   //
   // *AfterTaskRunnerInit() may be called more than once.
-  void ReconfigureForTests();
   void ReconfigureEarlyish(std::string_view process_type);
   void ReconfigureAfterZygoteFork(std::string_view process_type);
   void ReconfigureAfterFeatureListInit(std::string_view process_type,
@@ -112,10 +102,6 @@ class BASE_EXPORT PartitionAllocSupport {
   void OnForegrounded(bool has_main_frame = false);
   void OnBackgrounded();
 
-#if PA_BUILDFLAG(ENABLE_DANGLING_RAW_PTR_CHECKS)
-  static std::string ExtractDanglingPtrSignatureForTests(
-      std::string_view stacktrace);
-#endif
 
   static PartitionAllocSupport* Get();
 
@@ -161,7 +147,6 @@ class BASE_EXPORT MemoryReclaimerSupport {
   void SetForegrounded(bool in_foreground);
 
   void ResetForTesting();
-  bool has_pending_task_for_testing() const { return has_pending_task_; }
   static TimeDelta GetInterval();
 
   // Visible for testing
@@ -176,13 +161,6 @@ class BASE_EXPORT MemoryReclaimerSupport {
   bool in_foreground_ = true;
   bool has_pending_task_ = false;
 };
-
-// Utility function to detect Double-Free or Out-of-Bounds writes.
-// This function can be called to memory assumed to be valid.
-// If not, this may crash (not guaranteed).
-// This is useful if you want to investigate crashes at `free()`,
-// to know which point at execution it goes wrong.
-BASE_EXPORT void CheckHeapIntegrity(const void* ptr);
 
 // The function here is called right before crashing with
 // `DoubleFreeOrCorruptionDetected()`. We provide an address for the slot start

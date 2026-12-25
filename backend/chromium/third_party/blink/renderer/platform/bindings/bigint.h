@@ -33,26 +33,11 @@ class PLATFORM_EXPORT BigInt final {
       : words_{absl::Uint128Low64(bigint), absl::Uint128High64(bigint)} {}
 
   bool IsNegative() const { return sign_bit_ != 0; }
-  bool FitsIn128Bits() const { return words_.size() <= 2; }
 
   v8::Local<v8::BigInt> ToV8(v8::Local<v8::Context> context) const {
     return v8::BigInt::NewFromWords(context, sign_bit_, words_.size(),
                                     words_.data())
         .ToLocalChecked();
-  }
-
-  // Will return nullopt if this is negative or will not fit in 128 bits.
-  std::optional<absl::uint128> ToUInt128() const {
-    if (IsNegative() || !FitsIn128Bits()) {
-      return std::nullopt;
-    }
-    if (words_.size() == 0) {
-      return 0;
-    }
-    if (words_.size() == 1) {
-      return words_[0];
-    }
-    return absl::MakeUint128(words_[1], words_[0]);
   }
 
   // Will return nullopt if this will not fit in 64 bits.

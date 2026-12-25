@@ -222,51 +222,6 @@ void StartMemoryReclaimer(scoped_refptr<SequencedTaskRunner> task_runner) {
   MemoryReclaimerSupport::Instance().Start(task_runner);
 }
 
-std::map<std::string, std::string> ProposeSyntheticFinchTrials() {
-  std::map<std::string, std::string> trials;
-
-#if PA_BUILDFLAG(ENABLE_DANGLING_RAW_PTR_CHECKS)
-  trials.emplace("DanglingPointerDetector", "Enabled");
-#else
-  trials.emplace("DanglingPointerDetector", "Disabled");
-#endif
-
-  // This value is not surrounded by build flags as it is meant to be updated
-  // manually in binary experiment patches.
-  trials.emplace("VectorRawPtrExperiment", "Disabled");
-
-#if PA_BUILDFLAG(HAS_MEMORY_TAGGING)
-  if (base::FeatureList::IsEnabled(
-          base::features::kPartitionAllocMemoryTagging)) {
-    bool has_mte = base::CPU::GetInstanceNoAllocation().has_mte();
-    if (has_mte) {
-      trials.emplace("MemoryTaggingDogfood", "Enabled");
-    } else {
-      trials.emplace("MemoryTaggingDogfood", "Disabled");
-    }
-  }
-#endif  // PA_BUILDFLAG(HAS_MEMORY_TAGGING)
-
-#if PA_CONFIG(MOVE_METADATA_OUT_OF_GIGACAGE) && \
-    PA_BUILDFLAG(ENABLE_MOVE_METADATA_OUT_OF_GIGACAGE_TRIAL)
-  switch (partition_alloc::GetExternalMetadataTrialGroup()) {
-    case partition_alloc::ExternalMetadataTrialGroup::kEnabled:
-      trials.emplace(partition_alloc::kExternalMetadataTrialName,
-                     partition_alloc::kExternalMetadataTrialGroup_Enabled);
-      break;
-    case partition_alloc::ExternalMetadataTrialGroup::kDisabled:
-      trials.emplace(partition_alloc::kExternalMetadataTrialName,
-                     partition_alloc::kExternalMetadataTrialGroup_Disabled);
-      break;
-    default:
-      break;
-  }
-#endif  // PA_CONFIG(MOVE_METADATA_OUT_OF_GIGACAGE) &&
-        // PA_BUILDFLAG(ENABLE_MOVE_METADATA_OUT_OF_GIGACAGE_TRIAL)
-
-  return trials;
-}
-
 namespace {
 
 bool ShouldEnableFeatureOnProcess(
@@ -730,35 +685,6 @@ void ReconfigurePartitionForKnownProcess(std::string_view process_type) {
   // experiments.
 }
 
-#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-BASE_FEATURE(kPartitionAllocMakeSchedulerLoopQuarantinePurgeNoOp,
-             FEATURE_ENABLED_BY_DEFAULT);
-#endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-
-void MakeFreeNoOp() {
-  // Ignoring `free()` during Shutdown would allow developers to introduce new
-  // dangling pointers. So we want to avoid ignoring free when it is enabled.
-  // Note: For now, the DanglingPointerDetector is only enabled on 5 bots, and
-  // on linux non-official configuration.
-#if PA_BUILDFLAG(ENABLE_DANGLING_RAW_PTR_CHECKS)
-  CHECK(base::FeatureList::GetInstance());
-  if (base::FeatureList::IsEnabled(features::kPartitionAllocDanglingPtr)) {
-    return;
-  }
-#endif  // PA_BUILDFLAG(ENABLE_DANGLING_RAW_PTR_CHECKS)
-
-#if PA_BUILDFLAG(USE_ALLOCATOR_SHIM)
-  allocator_shim::InsertNoOpOnFreeAllocatorShimOnShutDown();
-#endif  // PA_BUILDFLAG(USE_ALLOCATOR_SHIM)
-
-#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-  if (base::FeatureList::IsEnabled(
-          kPartitionAllocMakeSchedulerLoopQuarantinePurgeNoOp)) {
-    partition_alloc::internal::ThreadBoundSchedulerLoopQuarantineBranch::
-        DangerouslyDisablePurge();
-  }
-#endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-}
 
 // Apply specialized configuration to the quarantine branch for the current
 // thread.
@@ -787,12 +713,6 @@ PartitionAllocSupport* PartitionAllocSupport::Get() {
 }
 
 PartitionAllocSupport::PartitionAllocSupport() = default;
-
-void PartitionAllocSupport::ReconfigureForTests() {
-  ReconfigureEarlyish("");
-  base::AutoLock scoped_lock(lock_);
-  called_for_tests_ = true;
-}
 
 // static
 bool PartitionAllocSupport::ShouldEnableMemoryTagging(
@@ -1287,18 +1207,6 @@ void PartitionAllocSupport::OnBackgrounded() {
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 }
 
-#if PA_BUILDFLAG(ENABLE_DANGLING_RAW_PTR_CHECKS)
-std::string PartitionAllocSupport::ExtractDanglingPtrSignatureForTests(
-    std::string_view stacktrace) {
-  return ExtractDanglingPtrSignature(stacktrace);
-}
-#endif
-
-void CheckHeapIntegrity(const void* ptr) {
-#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-  partition_alloc::PartitionRoot::CheckMetadataIntegrity(ptr);
-#endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
-}
 
 // The function here is called right before crashing with
 // `DoubleFreeOrCorruptionDetected()`. We provide an address for the slot start

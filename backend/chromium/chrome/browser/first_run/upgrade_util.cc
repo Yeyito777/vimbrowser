@@ -15,10 +15,6 @@
 
 namespace {
 
-#if !BUILDFLAG(IS_MAC)
-base::CommandLine* command_line = nullptr;
-#endif
-
 // A test seam for whole-browser tests to override browser relaunch.
 upgrade_util::RelaunchChromeBrowserCallback*
     relaunch_chrome_browser_callback_for_testing = nullptr;

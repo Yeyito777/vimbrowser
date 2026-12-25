@@ -40,7 +40,6 @@
 #include "net/http/http_util.h"
 #include "net/log/net_log.h"
 #include "net/traffic_annotation/network_traffic_annotation.h"
-#include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/mojom/early_hints.mojom.h"
 #include "third_party/blink/public/common/service_worker/embedded_worker_status.h"
 #include "third_party/blink/public/common/service_worker/service_worker_status_code.h"
@@ -774,13 +773,6 @@ void ServiceWorkerFetchDispatcher::OnFetchEventFinished(
   version->FinishRequest(
       event_finish_id,
       status != blink::mojom::ServiceWorkerEventStatus::ABORTED);
-}
-
-// static
-void ServiceWorkerFetchDispatcher::
-    ForceDisableHighPriorityFetchResponseCallbackForTesting(
-        bool force_disable) {
-  g_force_disable_high_priority_fetch_response_callback = force_disable;
 }
 
 }  // namespace content

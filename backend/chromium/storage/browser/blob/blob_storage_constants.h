@@ -20,14 +20,8 @@ constexpr size_t kDefaultMaxBlobInMemorySpace = 500u * 1024 * 1024;
 constexpr uint64_t kDefaultMaxBlobDiskSpace = 0ull;
 constexpr uint64_t kDefaultMaxPageFileSize = 100ull * 1024 * 1024;
 
-#if BUILDFLAG(IS_ANDROID)
-// On minimal Android maximum in-memory space can be as low as 5MB.
-constexpr uint64_t kDefaultMinPageFileSize = 5ull * 1024 * 1024 / 2;
-const float kDefaultMaxBlobInMemorySpaceUnderPressureRatio = 0.02f;
-#else
 constexpr uint64_t kDefaultMinPageFileSize = 5ull * 1024 * 1024;
 const float kDefaultMaxBlobInMemorySpaceUnderPressureRatio = 0.002f;
-#endif
 
 // Specifies the size at which blob data will be transported by file instead of
 // memory. Overrides internal logic and allows perf tests to use the file path.
@@ -51,10 +45,6 @@ struct COMPONENT_EXPORT(STORAGE_BROWSER) BlobStorageLimits {
   // If disk space goes less than this we stop allocating more disk quota.
   uint64_t min_available_external_disk_space() const {
     return 2ull * memory_limit_before_paging();
-  }
-
-  bool IsDiskSpaceConstrained() const {
-    return desired_max_disk_space != effective_max_disk_space;
   }
 
   // This is the maximum amount of memory we can send in an IPC.

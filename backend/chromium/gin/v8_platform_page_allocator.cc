@@ -8,7 +8,6 @@
 #include "base/compiler_specific.h"
 #include "base/cpu.h"
 #include "base/memory/page_size.h"
-#include "build/build_config.h"
 #include "partition_alloc/address_space_randomization.h"
 #include "partition_alloc/page_allocator_constants.h"
 #include "partition_alloc/random.h"
@@ -104,12 +103,8 @@ bool PageAllocator::ReleasePages(void* address,
   uint8_t* release_base =
       UNSAFE_TODO(reinterpret_cast<uint8_t*>(address) + new_length);
   size_t release_size = length - new_length;
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // On POSIX, we can unmap the trailing pages.
   partition_alloc::FreePages(release_base, release_size);
-#else
-#error Unsupported platform
-#endif
   return true;
 }
 

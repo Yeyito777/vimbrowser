@@ -97,11 +97,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) CookieManager
   void CloneInterface(
       mojo::PendingReceiver<mojom::CookieManager> new_interface) override;
 
-  size_t GetClientsBoundForTesting() const { return receivers_.size(); }
-  size_t GetListenersRegisteredForTesting() const {
-    return listener_registrations_.size();
-  }
-
   void SetForceKeepSessionState() override;
   void BlockThirdPartyCookies(bool block) override;
 

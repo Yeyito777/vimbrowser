@@ -144,8 +144,6 @@ class AbstractLineBox {
                : physical_offset.left;
   }
 
-  bool IsLayoutNG() const { return type_ == Type::kLayoutNG; }
-
   static bool IsEditable(const InlineCursor& cursor) {
     const LayoutObject* const layout_object =
         cursor.Current().GetLayoutObject();

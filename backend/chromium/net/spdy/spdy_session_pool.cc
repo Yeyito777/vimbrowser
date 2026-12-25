@@ -36,18 +36,6 @@
 
 namespace net {
 
-namespace {
-
-enum SpdySessionGetTypes {
-  CREATED_NEW                 = 0,
-  FOUND_EXISTING              = 1,
-  FOUND_EXISTING_FROM_IP_POOL = 2,
-  IMPORTED_FROM_SOCKET        = 3,
-  SPDY_SESSION_GET_MAX        = 4
-};
-
-}  // namespace
-
 SpdySessionPool::SpdySessionRequest::Delegate::Delegate() = default;
 SpdySessionPool::SpdySessionRequest::Delegate::~Delegate() = default;
 

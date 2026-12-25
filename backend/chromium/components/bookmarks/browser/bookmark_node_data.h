@@ -125,8 +125,6 @@ struct BookmarkNodeData {
   static const ui::ClipboardFormatType& GetBookmarkFormatType();
 #endif
 
-  static bool ClipboardContainsBookmarks();
-
   // Reads bookmarks from the given vector.
   // Returns true if the operation succeeds, which also implies that this
   // contains valid data (is non-empty).
@@ -138,17 +136,6 @@ struct BookmarkNodeData {
   // Returns true if the operation succeeds, which also implies that this
   // contains valid data (is non-empty).
   bool ReadFromTuple(const GURL& url, const std::u16string& title);
-
-  // Writes bookmarks to the specified clipboard.
-  void WriteToClipboard(bool is_off_the_record);
-
-  // Reads bookmarks from the specified clipboard. Prefers data written via
-  // WriteToClipboard() but will also attempt to read a plain bookmark.
-  // `callback` will always be called, returning the data on success (is
-  // non-empty), or null on failure.
-  static void ReadFromClipboard(
-      ui::ClipboardBuffer buffer,
-      base::OnceCallback<void(std::unique_ptr<BookmarkNodeData>)> callback);
 
 #if defined(TOOLKIT_VIEWS)
   // Writes elements to data. If there is only one element and it is a URL
@@ -182,11 +169,6 @@ struct BookmarkNodeData {
       BookmarkModel* model,
       const base::FilePath& profile_path) const;
 
-  // Convenience for getting the first node. Returns NULL if the data doesn't
-  // match any nodes or there is more than one node.
-  const BookmarkNode* GetFirstNode(BookmarkModel* model,
-                                   const base::FilePath& profile_path) const;
-
   // Do we contain valid data?
   bool is_valid() const { return !elements.empty(); }
 
@@ -198,11 +180,6 @@ struct BookmarkNodeData {
 
   // Clears the data.
   void Clear();
-
-  // Sets `profile_path_`. This is useful for the constructors/readers that
-  // don't set it. This should only be called if the profile path is not
-  // already set.
-  void SetOriginatingProfilePath(const base::FilePath& profile_path);
 
   // Returns true if this data is from the specified profile path.
   bool IsFromProfilePath(const base::FilePath& profile_path) const;

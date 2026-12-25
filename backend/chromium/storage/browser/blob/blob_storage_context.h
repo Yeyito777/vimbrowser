@@ -165,10 +165,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) BlobStorageContext
     mutable_memory_controller()->set_limits_for_testing(limits);
   }
 
-  void DisableFilePagingForTesting() {
-    mutable_memory_controller()->DisableFilePaging(base::File::FILE_OK);
-  }
-
  protected:
   friend class content::ChromeBlobStorageContext;
   friend class BlobBuilderFromStream;

@@ -68,9 +68,6 @@ class VIZ_VULKAN_CONTEXT_PROVIDER_EXPORT VulkanInProcessContextProvider
   bool Initialize(const gpu::GPUInfo* gpu_info,
                   const bool is_thread_safe = false);
 
-  void InitializeForCompositorGpuThread(
-      std::unique_ptr<gpu::VulkanDeviceQueue> vulkan_device_queue);
-
   // Memory pressure handler, called by |memory_pressure_listener_|.
   void OnMemoryPressure(base::MemoryPressureLevel level) override;
 

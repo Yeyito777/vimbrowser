@@ -93,7 +93,6 @@ class CRYPTO_EXPORT Sha1 {
   void Finish(base::span<uint8_t, kSize> result);
   std::array<uint8_t, kSize> Finish();
 
-  static Sha1 MakeSha1HasherForTesting();
   static std::array<uint8_t, kSize> HashForTesting(
       base::span<const uint8_t> data);
 

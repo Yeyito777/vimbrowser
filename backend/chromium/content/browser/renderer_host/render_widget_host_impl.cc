@@ -939,7 +939,6 @@ blink::VisualProperties RenderWidgetHostImpl::GetVisualProperties() {
 
   blink::VisualProperties visual_properties;
   visual_properties.screen_infos = GetScreenInfos();
-  auto& current_screen_info = visual_properties.screen_infos.mutable_current();
 
   // For testing, override the raster color profile.
   // Note: this needs to be done here and not earlier in the pipeline because
@@ -3166,7 +3165,7 @@ void RenderWidgetHostImpl::GotResponseToForceRedraw(int snapshot_id) {
   if (pending_browser_snapshots_.empty()) {
     return;
   }
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
   // On Mac, when using CoreAnimation, or Win32 when using GDI, there is a
   // delay between when content is drawn to the screen, and when the
   // snapshot will actually pick up that content. Insert a manual delay of

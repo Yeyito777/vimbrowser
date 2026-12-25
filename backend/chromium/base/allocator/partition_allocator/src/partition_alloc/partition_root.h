@@ -1377,12 +1377,6 @@ PartitionRoot::GetSlotStartAndSlotSpanFromAddress(void* object) {
   //
   // On Android Chromecast devices, this is already checked in PartitionFree()
   // in the shim.
-#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC) && \
-    (PA_BUILDFLAG(IS_ANDROID) && !PA_BUILDFLAG(IS_CAST_ANDROID))
-  uintptr_t object_addr =
-      internal::SlotStart::Unchecked(object).Untag().value();
-  PA_CHECK(IsManagedByPartitionAlloc(object_addr));
-#endif
 
   internal::SlotStart slot_start = internal::SlotStart::Checked(object, this);
   SlotSpanMetadata* slot_span =

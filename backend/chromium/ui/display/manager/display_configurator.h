@@ -210,11 +210,6 @@ class DISPLAY_MANAGER_EXPORT DisplayConfigurator
   // Chrome should relinquish it.
   void RelinquishControl(DisplayControlCallback callback);
 
-  // Replaces |native_display_delegate_| with the delegate passed in and sets
-  // |configure_display_| to true. Should be called before Init().
-  void SetDelegateForTesting(
-      std::unique_ptr<NativeDisplayDelegate> display_delegate);
-
   // Called asynchronously with the initial |power_state| loaded from prefs.
   // This may be called after ForceInitialConfigure triggers a call to
   // OnConfigured(), in which case UpdatePowerState() will be called with the

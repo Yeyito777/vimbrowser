@@ -12,10 +12,8 @@
 class PrefService;
 class Profile;
 
-#if !BUILDFLAG(IS_ANDROID)
 struct StartupTab;
 using StartupTabs = std::vector<StartupTab>;
-#endif
 
 namespace user_prefs {
 class PrefRegistrySyncable;

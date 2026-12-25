@@ -229,11 +229,6 @@ struct HasTrait : ParameterPack<Args...>::template HasType<Trait> {
                 "The traits bag contains multiple traits of the same type.");
 };
 
-// If you need a template vararg constructor to delegate to a private
-// constructor, you may need to add this to the private constructor to ensure
-// it's not matched by accident.
-struct NotATraitTag {};
-
 }  // namespace trait_helpers
 }  // namespace base
 

@@ -697,13 +697,6 @@ void PKIMetadataComponentInstallerService::NotifyCTLogListConfigured() {
   }
 }
 
-// static
-std::vector<net::SHA256HashValue> PKIMetadataComponentInstallerService::
-    SHA256HashValueArrayFromProtoBytesForTesting(
-        const google::protobuf::RepeatedPtrField<std::string>& proto_bytes) {
-  return SHA256HashValueArrayFromProtoBytes(proto_bytes);
-}
-
 void MaybeRegisterPKIMetadataComponent(ComponentUpdateService* cus) {
   auto installer = base::MakeRefCounted<ComponentInstaller>(
       std::make_unique<PKIMetadataComponentInstallerPolicy>());

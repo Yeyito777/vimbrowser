@@ -205,7 +205,6 @@ class ReceiverSetBase {
   using ImplPointerType = typename Traits::ImplPointerType;
   using ContextTraits = ReceiverSetContextTraits<ContextType>;
   using Context = typename ContextTraits::Type;
-  using PreDispatchCallback = base::RepeatingCallback<void(const Context&)>;
 
   ReceiverSetBase() = default;
   ReceiverSetBase(const ReceiverSetBase&) = delete;

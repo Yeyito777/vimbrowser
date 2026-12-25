@@ -5,7 +5,6 @@
 #include "chrome/browser/content_settings/sound_content_setting_observer.h"
 
 #include "base/functional/bind.h"
-#include "build/build_config.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/common/pref_names.h"
@@ -33,14 +32,12 @@ SoundContentSettingObserver::SoundContentSettingObserver(
       HostContentSettingsMapFactory::GetForProfile(profile);
   observation_.Observe(host_content_settings_map_.get());
 
-#if !BUILDFLAG(IS_ANDROID)
   // Listen to changes of the block autoplay pref.
   pref_change_registrar_.Init(profile->GetPrefs());
   pref_change_registrar_.Add(
       prefs::kBlockAutoplayEnabled,
       base::BindRepeating(&SoundContentSettingObserver::UpdateAutoplayPolicy,
                           base::Unretained(this)));
-#endif
 }
 
 SoundContentSettingObserver::~SoundContentSettingObserver() = default;
@@ -96,12 +93,10 @@ void SoundContentSettingObserver::OnContentSettingChanged(
   if (!content_type_set.Contains(ContentSettingsType::SOUND))
     return;
 
-#if !BUILDFLAG(IS_ANDROID)
   if (primary_pattern.MatchesAllHosts() &&
       secondary_pattern.MatchesAllHosts()) {
     UpdateAutoplayPolicy();
   }
-#endif
 
   MuteOrUnmuteIfNecessary();
   CheckSoundBlocked(web_contents()->IsCurrentlyAudible());
@@ -137,11 +132,9 @@ void SoundContentSettingObserver::CheckSoundBlocked(bool is_audible) {
   }
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 void SoundContentSettingObserver::UpdateAutoplayPolicy() {
   // Force a WebkitPreferences update to update the autoplay policy.
   web_contents()->OnWebPreferencesChanged();
 }
-#endif
 
 WEB_CONTENTS_USER_DATA_KEY_IMPL(SoundContentSettingObserver);

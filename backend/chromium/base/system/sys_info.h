@@ -66,7 +66,7 @@ class BASE_EXPORT SysInfo {
   // under/overestimate in case of CPU hotplug.
   static int NumberOfEfficientProcessors();
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
   // Returns the maximum frequency of all the processors in Hz, if
   // available. The data may not be available in virtual machines for
   // instance. In this case, the returned value is empty.
@@ -136,13 +136,6 @@ class BASE_EXPORT SysInfo {
   // empty string on other platforms.
   static std::string SocManufacturer();
 
-#if BUILDFLAG(IS_MAC)
-  struct HardwareModelNameSplit {
-    std::string category;
-    int model = 0;
-    int variant = 0;
-  };
-#endif
 
   struct HardwareInfo {
     std::string manufacturer;
@@ -231,15 +224,6 @@ class BASE_EXPORT SysInfo {
   //             the feature: kPartialLowEndModeOnMidEndDevices() is enabled.
   static bool IsLowEndDeviceOrPartialLowEndModeEnabled();
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-  // Returns true for Android devices whose memory is X GB, considering
-  // carveouts. The carveouts is memory reserved by the system, e.g.
-  // for drivers, MTE, etc. It's very common for querying app to see
-  // hundreds MBs less than actual physical memory installed on the system.
-  // Addendum: This logic should also work for ChromeOS.
-  static bool Is3GbDevice();
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-
 #if BUILDFLAG(IS_MAC)
   // Indicates that CPU security mitigations are enabled for the current
   // process. This is used to control the behavior of NumberOfProcessors(), see
@@ -259,8 +243,7 @@ class BASE_EXPORT SysInfo {
   static bool IsLowEndDeviceImpl();
   static HardwareInfo GetHardwareInfoSync();
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID) || \
-    BUILDFLAG(IS_AIX)
+#if BUILDFLAG(IS_LINUX)
   static ByteSize AmountOfAvailablePhysicalMemory(
       const SystemMemoryInfo& meminfo);
 #endif

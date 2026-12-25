@@ -72,11 +72,6 @@ AmplitudePeakDetector::AmplitudePeakDetector(PeakDetectedCB peak_detected_cb)
 
 AmplitudePeakDetector::~AmplitudePeakDetector() = default;
 
-void AmplitudePeakDetector::SetIsTracingEnabledForTests(
-    bool is_tracing_enabled) {
-  is_tracing_enabled_ = is_tracing_enabled;
-}
-
 void AmplitudePeakDetector::FindPeak(base::span<const uint8_t> data,
                                      SampleFormat sample_format) {
   if (!is_tracing_enabled_) [[likely]] {

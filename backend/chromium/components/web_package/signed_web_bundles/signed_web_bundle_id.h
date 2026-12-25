@@ -79,18 +79,10 @@ class SignedWebBundleId {
   static base::expected<SignedWebBundleId, std::string> Create(
       std::string_view base32_encoded_id);
 
-  static SignedWebBundleId CreateForPublicKey(
-      const Ed25519PublicKey& public_key);
-
-  static SignedWebBundleId CreateForPublicKey(
-      const EcdsaP256PublicKey& public_key);
-
   SignedWebBundleId(const SignedWebBundleId& other);
   SignedWebBundleId& operator=(const SignedWebBundleId& other);
 
   ~SignedWebBundleId();
-
-  bool is_for_proxy_mode() const { return type_ == Type::kProxyMode; }
 
   Type type() const { return type_; }
 

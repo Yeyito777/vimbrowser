@@ -110,27 +110,11 @@ class PartitionedVisitedLinkWriter : public VisitedLinkCommon {
   // data structures. It will assert if the check fails.
   void DebugValidate();
 
-  // Sets a task to execute when we've completed building the table from
-  // history. This is ONLY used by unit tests to wait for the build to complete
-  // before they continue. The pointer will be owned by this object after the
-  // call.
-  void set_build_complete_task(base::OnceClosure task) {
-    DCHECK(build_complete_task_.is_null());
-    build_complete_task_ = std::move(task);
-  }
-
-  // Returns the number non-null hashes in the table for testing verification.
-  int32_t GetUsedCount() const { return used_items_; }
-
   // Returns the listener.
   PartitionedVisitedLinkWriter::Listener* GetListener() const {
     return listener_.get();
   }
 
-  // Returns the hashtable stored in memory.
-  const base::MappedReadOnlyRegion& GetMappedTableMemoryForTesting() {
-    return mapped_table_memory_;
-  }
 #endif
 
  private:

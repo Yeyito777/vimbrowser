@@ -10,9 +10,6 @@
 
 namespace content {
 
-// Sets the flag of where the network service is forced to be running in the
-// browser process.
-CONTENT_EXPORT void ForceInProcessNetworkServiceImpl();
 // Returns true if the network service is enabled and it's running in the
 // browser process.
 CONTENT_EXPORT bool IsInProcessNetworkServiceImpl();

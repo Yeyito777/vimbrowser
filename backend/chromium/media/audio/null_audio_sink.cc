@@ -124,13 +124,4 @@ void NullAudioSink::CallRender(base::TimeTicks ideal_time,
   audio_hash_->Update(audio_bus_.get(), frames_received);
 }
 
-void NullAudioSink::StartAudioHashForTesting() {
-  DCHECK(!initialized_);
-  audio_hash_ = std::make_unique<AudioHash>();
-}
-
-const AudioHash& NullAudioSink::GetAudioHashForTesting() const {
-  return *audio_hash_;
-}
-
 }  // namespace media

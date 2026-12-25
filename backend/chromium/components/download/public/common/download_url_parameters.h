@@ -261,18 +261,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadUrlParameters {
     download_source_ = download_source;
   }
 
-  // Sets the callback to run if there are upload progress updates.
-  void set_upload_progress_callback(
-      const UploadProgressCallback& upload_callback) {
-    upload_callback_ = upload_callback;
-  }
-
-  // Sets whether the download will require safety checks for its URL chain and
-  // downloaded content.
-  void set_require_safety_checks(bool require_safety_checks) {
-    require_safety_checks_ = require_safety_checks;
-  }
-
   // Sets whether the download request will use the given isolation_info. If the
   // isolation info is not set, the download will be treated as a
   // top-frame navigation with respect to network-isolation-key and
@@ -283,10 +271,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadUrlParameters {
 
   void set_has_user_gesture(bool has_user_gesture) {
     has_user_gesture_ = has_user_gesture;
-  }
-
-  void set_render_process_host_id(int render_process_host_id) {
-    render_process_host_id_ = render_process_host_id;
   }
 
   void set_update_first_party_url_on_redirect(

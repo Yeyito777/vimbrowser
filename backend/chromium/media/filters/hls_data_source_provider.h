@@ -68,10 +68,6 @@ class MEDIA_EXPORT HlsDataSourceProvider {
 
   // Aborts all pending reads and calls `callback` when finished.
   virtual void AbortPendingReads(base::OnceClosure callback) = 0;
-
-  // Helper function for reading from a single segment by creating a queue of
-  // size 1 for use with `ReadFromCombinedUrlQueue`
-  void ReadFromUrl(UrlDataSegment segment, ReadCb callback);
 };
 
 // A buffer-owning wrapper for an HlsDataSource which can be instructed to
@@ -126,11 +122,6 @@ class MEDIA_EXPORT HlsDataSourceStream {
   // Determines whether the current segment has finished reading, and there are
   // more segments in the queue to read from.
   bool RequiresNextDataSource() const;
-
-  // Gets the next segment URI from the queue of segments. It is invalid to call
-  // this method if `RequiresNextDataSource` does not return true. This
-  // method will also update the internal range if the segment has one.
-  GURL GetNextSegmentURI();
 
   // Gets the next segment URI and its cache bypass option from the queue of
   // segments. It is invalid to call this method if `RequiresNextDataSource`

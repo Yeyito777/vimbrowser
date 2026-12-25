@@ -15,9 +15,7 @@
 #include "base/base_export.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <pthread.h>
-#endif
 
 namespace base {
 
@@ -31,9 +29,7 @@ namespace base {
 // to distinguish a new thread from an old, dead thread.
 class PlatformThreadRef {
  public:
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   using RefType = pthread_t;
-#endif
 
   constexpr PlatformThreadRef() = default;
   explicit constexpr PlatformThreadRef(RefType id) : id_(id) {}

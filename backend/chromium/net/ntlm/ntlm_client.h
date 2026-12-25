@@ -98,34 +98,7 @@ class NET_EXPORT_PRIVATE NtlmClient {
       base::span<const uint8_t, kChallengeLen> client_challenge,
       base::span<const uint8_t> server_challenge_message) const;
 
-  // Simplified method for NTLMv1 which does not require |channel_bindings|,
-  // |spn|, or |client_time|. See |GenerateAuthenticateMessage| for more
-  // details.
-  std::vector<uint8_t> GenerateAuthenticateMessageV1(
-      const std::u16string& domain,
-      const std::u16string& username,
-      const std::u16string& password,
-      const std::string& hostname,
-      base::span<const uint8_t, 8> client_challenge,
-      base::span<const uint8_t> server_challenge_message) const {
-    DCHECK(!IsNtlmV2());
-
-    return GenerateAuthenticateMessage(
-        domain, username, password, hostname, std::string(), std::string(), 0,
-        client_challenge, server_challenge_message);
-  }
-
  private:
-  // Returns the length of the Authenticate message based on the length of the
-  // variable length parts of the message and whether Unicode support was
-  // negotiated.
-  size_t CalculateAuthenticateMessageLength(
-      bool is_unicode,
-      const std::u16string& domain,
-      const std::u16string& username,
-      const std::string& hostname,
-      size_t updated_target_info_len) const;
-
   bool CalculatePayloadLayout(bool is_unicode,
                               const std::u16string& domain,
                               const std::u16string& username,

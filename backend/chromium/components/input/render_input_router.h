@@ -175,18 +175,11 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
     }
   }
 
-  bool GetForceEnableZoom() { return force_enable_zoom_; }
   void ResetFrameWidgetInputInterfaces();
   void ResetWidgetInputInterfaces();
 
   mojo::Remote<viz::mojom::InputTargetClient>& input_target_client() {
     return input_target_client_;
-  }
-
-  size_t in_flight_event_count() const { return in_flight_event_count_; }
-
-  FlingSchedulerBase* GetFlingSchedulerForTesting() {
-    return fling_scheduler_.get();
   }
 
   void RenderProcessBlockedStateChanged(bool blocked);
@@ -195,8 +188,6 @@ class COMPONENT_EXPORT(INPUT) RenderInputRouter
   // responsive.
   void StopInputEventAckTimeout();
   void RestartInputEventAckTimeoutIfNecessary();
-
-  void StartInputEventAckTimeoutForTesting() { StartInputEventAckTimeout(); }
 
  private:
   friend content::MockRenderInputRouter;

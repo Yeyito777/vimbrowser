@@ -76,13 +76,8 @@ static constexpr base::TimeDelta kMaxRejectionTime = base::Seconds(60);
 // Users spend less time on Android to dismiss the UI. Given the difference, we
 // use two set of values. The values are calculated based on UMA data to follow
 // lognormal distribution.
-#if BUILDFLAG(IS_ANDROID)
-static constexpr double kRejectionLogNormalMu = 7.4;
-static constexpr double kRejectionLogNormalSigma = 1.24;
-#else
 static constexpr double kRejectionLogNormalMu = 8.6;
 static constexpr double kRejectionLogNormalSigma = 1.4;
-#endif  // BUILDFLAG(IS_ANDROID)
 
 // The time from when the accounts dialog is shown to when a user explicitly
 // closes it follows normal distribution. To make the random failures
@@ -983,9 +978,6 @@ void RequestService::ShowSingleIdpFailureDialog() {
 }
 
 void RequestService::CloseModalDialogView() {
-#if BUILDFLAG(IS_ANDROID)
-  SetupIdentityRegistryFromPopup();
-#endif
   // Invoke OnClose on the opener.
   if (identity_registry_) {
     identity_registry_->NotifyClose(origin());
@@ -1598,42 +1590,7 @@ void RequestService::OnOriginMismatch(Method method,
 }
 
 bool RequestService::SetupIdentityRegistryFromPopup() {
-#if BUILDFLAG(IS_ANDROID)
-  if (identity_registry_) {
-    return true;
-  }
-
-  if (!request_dialog_controller_) {
-    request_dialog_controller_ = CreateDialogController();
-    CHECK(request_dialog_controller_);
-  }
-
-  // Because ShowModalDialog does not return the web contents on Android, we
-  // need to set up the IdentityRegistry now.
-  WebContents* rp_web_contents = request_dialog_controller_->GetRpWebContents();
-  // This can be null if resolve was called in a regular tab (as opposed to
-  // a CCT opened from ShowModalDialog).
-  if (!rp_web_contents) {
-    return false;
-  }
-  RequestService* rp_auth_request =
-      GetPageData(rp_web_contents->GetPrimaryPage())
-          ->PendingWebIdentityRequest();
-  if (!rp_auth_request) {
-    return false;
-  }
-
-  WebContents* web_contents =
-      WebContents::FromRenderFrameHost(&render_frame_host());
-  IdentityRegistry::CreateForWebContents(
-      web_contents, rp_auth_request->weak_ptr_factory_.GetWeakPtr(),
-      rp_auth_request->config_url_);
-  identity_registry_ = IdentityRegistry::FromWebContents(web_contents);
-
-  return true;
-#else
   return false;
-#endif
 }
 
 FederatedApiPermissionStatus RequestService::GetApiPermissionStatus() {

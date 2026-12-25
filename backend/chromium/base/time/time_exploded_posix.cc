@@ -13,12 +13,7 @@
 #include "base/numerics/safe_math.h"
 #include "base/synchronization/lock.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "build/chromecast_buildflags.h"
-
-#if BUILDFLAG(IS_ANDROID) && !defined(__LP64__)
-#include <time64.h>
-#endif
 
 namespace {
 
@@ -32,73 +27,6 @@ base::Lock* GetSysTimeToTimeStructLock() {
 // Define a system-specific SysTime that wraps either to a time_t or
 // a time64_t depending on the host system, and associated convertion.
 // See crbug.com/162007
-#if BUILDFLAG(IS_ANDROID) && !defined(__LP64__)
-
-typedef time64_t SysTime;
-
-SysTime SysTimeFromTimeStruct(struct tm* timestruct, bool is_local) {
-  base::AutoLock locked(*GetSysTimeToTimeStructLock());
-  if (is_local) {
-    return mktime64(timestruct);
-  } else {
-    return timegm64(timestruct);
-  }
-}
-
-void SysTimeToTimeStruct(SysTime t, struct tm* timestruct, bool is_local) {
-  base::AutoLock locked(*GetSysTimeToTimeStructLock());
-  if (is_local) {
-    localtime64_r(&t, timestruct);
-  } else {
-    gmtime64_r(&t, timestruct);
-  }
-}
-
-#elif BUILDFLAG(IS_AIX)
-
-// The function timegm is not available on AIX.
-time_t aix_timegm(struct tm* tm) {
-  time_t ret;
-  char* tz;
-
-  tz = getenv("TZ");
-  if (tz) {
-    tz = strdup(tz);
-  }
-  setenv("TZ", "GMT0", 1);
-  tzset();
-  ret = mktime(tm);
-  if (tz) {
-    setenv("TZ", tz, 1);
-    free(tz);
-  } else {
-    unsetenv("TZ");
-  }
-  tzset();
-  return ret;
-}
-
-typedef time_t SysTime;
-
-SysTime SysTimeFromTimeStruct(struct tm* timestruct, bool is_local) {
-  base::AutoLock locked(*GetSysTimeToTimeStructLock());
-  if (is_local) {
-    return mktime(timestruct);
-  } else {
-    return aix_timegm(timestruct);
-  }
-}
-
-void SysTimeToTimeStruct(SysTime t, struct tm* timestruct, bool is_local) {
-  base::AutoLock locked(*GetSysTimeToTimeStructLock());
-  if (is_local) {
-    localtime_r(&t, timestruct);
-  } else {
-    gmtime_r(&t, timestruct);
-  }
-}
-
-#else  // MacOS (and iOS 64-bit), Linux/ChromeOS, or any other POSIX-compliant.
 
 typedef time_t SysTime;
 
@@ -116,8 +44,6 @@ void SysTimeToTimeStruct(SysTime t, struct tm* timestruct, bool is_local) {
   }
 }
 
-#endif  // BUILDFLAG(IS_ANDROID) && !defined(__LP64__)
-
 }  // namespace
 
 namespace base {
@@ -130,10 +56,8 @@ void Time::Explode(bool is_local, Exploded* exploded) const {
   if (sizeof(SysTime) < 8) {
 // TODO(b/167763382) Find an alternate solution for Chromecast devices, since
 // adding the icui18n dep significantly increases the binary size.
-#if !BUILDFLAG(IS_CASTOS) && !BUILDFLAG(IS_CAST_ANDROID)
     ExplodeUsingIcu(millis_since_unix_epoch, is_local, exploded);
     return;
-#endif  // !BUILDFLAG(IS_CASTOS) && !BUILDFLAG(IS_CAST_ANDROID)
   }
 
   // Split the |millis_since_unix_epoch| into separate seconds and millisecond
@@ -183,10 +107,8 @@ bool Time::FromExploded(bool is_local, const Exploded& exploded, Time* time) {
   timestruct.tm_wday = exploded.day_of_week;  // mktime/timegm ignore this
   timestruct.tm_yday = 0;                     // mktime/timegm ignore this
   timestruct.tm_isdst = -1;                   // attempt to figure it out
-#if !BUILDFLAG(IS_SOLARIS) && !BUILDFLAG(IS_AIX)
   timestruct.tm_gmtoff = 0;      // not a POSIX field, so mktime/timegm ignore
   timestruct.tm_zone = nullptr;  // not a POSIX field, so mktime/timegm ignore
-#endif
 
   int64_t seconds;
 

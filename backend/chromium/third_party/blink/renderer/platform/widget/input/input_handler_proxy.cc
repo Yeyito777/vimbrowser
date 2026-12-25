@@ -555,39 +555,6 @@ void InputHandlerProxy::DispatchQueuedInputEvents(bool frame_aligned) {
   }
 }
 
-bool InputHandlerProxy::GenerateAndDispatchSyntheticScrollPrediction(
-    const viz::BeginFrameArgs& args) {
-  // It is possible that a user can move their finger very slowly, or hold it in
-  // place. When this occurs we can stop receiving input events, or they can be
-  // so far apart that we cannot reliably create predictions. When that occurs
-  // we do not create any synthetic events.
-  if (!currently_active_gesture_device_.has_value() || !scroll_predictor_ ||
-      !scroll_predictor_->HasPrediction(args.frame_time) ||
-      scroll_begin_main_thread_hit_test_reasons_) {
-    return false;
-  }
-  std::unique_ptr<EventWithCallback> event_with_callback =
-      scroll_predictor_->GenerateSyntheticScrollUpdate(
-          args.frame_time, currently_active_gesture_device_.value(),
-          currently_active_gesture_scroll_modifiers_.value_or(0));
-
-  if (!event_with_callback) {
-    return false;
-  }
-
-  int64_t trace_id = event_with_callback->latency_info().trace_id();
-  TRACE_EVENT("input,benchmark,latencyInfo", "LatencyInfo.Flow",
-              [&](perfetto::EventContext ctx) {
-                base::TaskAnnotator::EmitTaskTimingDetails(ctx);
-                ui::LatencyInfo::FillTraceEvent(
-                    ctx, trace_id,
-                    ChromeLatencyInfo2::Step::STEP_HANDLE_INPUT_EVENT_IMPL);
-              });
-
-  DispatchSingleInputEvent(std::move(event_with_callback));
-  return true;
-}
-
 void InputHandlerProxy::UpdateElasticOverscroll() {
   bool can_use_elastic_overscroll = true;
   if (!can_use_elastic_overscroll && elastic_overscroll_controller_) {

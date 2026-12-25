@@ -11,7 +11,6 @@
 #include "base/check_op.h"
 #include "base/containers/fixed_flat_set.h"
 #include "base/feature_list.h"
-#include "build/build_config.h"
 #include "content/common/url_schemes.h"
 #include "content/public/common/content_features.h"
 #include "content/public/common/url_constants.h"
@@ -79,9 +78,6 @@ bool IsSafeRedirectTarget(const GURL& from_url, const GURL& to_url) {
           url::kBlobScheme,
 #if !defined(CHROMECAST_BUILD)
           url::kDataScheme,
-#endif
-#if BUILDFLAG(IS_ANDROID)
-          url::kContentScheme,
 #endif
       });
   if (HasWebUIScheme(to_url))

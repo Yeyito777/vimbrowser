@@ -22,13 +22,6 @@ BASE_EXPORT extern char g_linux_distro[];
 // Get the Linux Distro if we can, or return "Unknown".
 BASE_EXPORT std::string GetLinuxDistro();
 
-#if defined(UNIT_TEST)
-// Get the value of given key from the given input (content of the
-// /etc/os-release file. Exposed for testing.
-BASE_EXPORT std::string GetKeyValueFromOSReleaseFileForTesting(
-    const std::string& input,
-    const char* key);
-#endif  // defined(UNIT_TEST)
 
 // Set the Linux Distro string.
 BASE_EXPORT void SetLinuxDistro(const std::string& distro);
@@ -36,15 +29,6 @@ BASE_EXPORT void SetLinuxDistro(const std::string& distro);
 // For a given process |pid|, get a list of all its threads. On success, returns
 // true and appends the list of threads to |tids|. Otherwise, returns false.
 BASE_EXPORT bool GetThreadsForProcess(pid_t pid, std::vector<pid_t>* tids);
-
-// For a given process |pid|, look through all its threads and find the first
-// thread with /proc/[pid]/task/[thread_id]/syscall whose first N bytes matches
-// |expected_data|, where N is the length of |expected_data|.
-// Returns the thread id or -1 on error.  If |syscall_supported| is
-// set to false the kernel does not support syscall in procfs.
-BASE_EXPORT pid_t FindThreadIDWithSyscall(pid_t pid,
-                                          const std::string& expected_data,
-                                          bool* syscall_supported);
 
 // For a given process |pid|, look through all its threads and find the first
 // thread with /proc/[pid]/task/[thread_id]/status where NSpid matches |ns_tid|.

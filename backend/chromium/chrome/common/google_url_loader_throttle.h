@@ -19,9 +19,6 @@
 class GoogleURLLoaderThrottle final : public blink::URLLoaderThrottle {
  public:
   explicit GoogleURLLoaderThrottle(
-#if BUILDFLAG(IS_ANDROID)
-      const std::string& client_data_header,
-#endif
       chrome::mojom::DynamicParamsPtr dynamic_params);
 
   ~GoogleURLLoaderThrottle() override;
@@ -43,10 +40,6 @@ class GoogleURLLoaderThrottle final : public blink::URLLoaderThrottle {
       net::HttpRequestHeaders* modified_cors_exempt_headers) override;
 
  private:
-
-#if BUILDFLAG(IS_ANDROID)
-  std::string client_data_header_;
-#endif
 
   const chrome::mojom::DynamicParamsPtr dynamic_params_;
 

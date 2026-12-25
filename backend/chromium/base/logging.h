@@ -235,11 +235,7 @@ int GetVlogLevel(const char (&file)[N]) {
   // the android-binary-size bot in crrev.com/c/6344673. Parts of the code can,
   // and do, override ENABLED_VLOG_LEVEL to collect logs in the wild. The rest
   // is dead-code stripped.
-#if defined(OFFICIAL_BUILD) && !DCHECK_IS_ON() && BUILDFLAG(IS_ANDROID)
-  return -1;
-#else
   return GetVlogLevelHelper(file, N);
-#endif  // defined(OFFICIAL_BUILD) && !DCHECK_IS_ON() && BUILDFLAG(IS_ANDROID)
 }
 
 // Sets the common items you want to be prepended to each log message.
@@ -380,12 +376,10 @@ BASE_EXPORT LogMessageHandlerFunction GetLogMessageHandler();
   LAZY_STREAM(VLOG_STREAM(verbose_level), \
               VLOG_IS_ON(verbose_level) && (condition))
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #define VPLOG_STREAM(verbose_level)                                \
   ::logging::ErrnoLogMessage(__FILE__, __LINE__, -(verbose_level), \
                              ::logging::GetLastSystemErrorCode())  \
       .stream()
-#endif
 
 #define VPLOG(verbose_level) \
   LAZY_STREAM(VPLOG_STREAM(verbose_level), VLOG_IS_ON(verbose_level))
@@ -400,12 +394,10 @@ BASE_EXPORT LogMessageHandlerFunction GetLogMessageHandler();
   LOG_IF(FATAL, !(ANALYZER_ASSUME_TRUE(condition))) \
       << "Assert failed: " #condition ". "
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #define PLOG_STREAM(severity)                                           \
   COMPACT_GOOGLE_LOG_EX_##severity(ErrnoLogMessage,                     \
                                    ::logging::GetLastSystemErrorCode()) \
       .stream()
-#endif
 
 #define PLOG(severity) LAZY_STREAM(PLOG_STREAM(severity), LOG_IS_ON(severity))
 
@@ -548,16 +540,13 @@ class LogMessageVoidify {
   void operator&(std::ostream&) {}
 };
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 typedef int SystemErrorCode;
-#endif
 
 // Alias for ::GetLastError() on Windows and errno on POSIX. Avoids having to
 // pull in windows.h just for GetLastError() and DWORD.
 BASE_EXPORT SystemErrorCode GetLastSystemErrorCode();
 BASE_EXPORT std::string SystemErrorCodeToString(SystemErrorCode error_code);
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 // Appends a formatted system message of the errno type
 class BASE_EXPORT ErrnoLogMessage : public LogMessage {
  public:
@@ -582,8 +571,6 @@ class BASE_EXPORT ErrnoLogMessageFatal final : public ErrnoLogMessage {
   using ErrnoLogMessage::ErrnoLogMessage;
   [[noreturn]] ~ErrnoLogMessageFatal() override;
 };
-
-#endif  // BUILDFLAG(IS_WIN)
 
 // Closes the log file explicitly if open.
 // NOTE: Since the log file is opened as necessary by the action of logging

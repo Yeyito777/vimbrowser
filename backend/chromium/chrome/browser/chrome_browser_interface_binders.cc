@@ -41,7 +41,6 @@
 #include "third_party/blink/public/mojom/persistent_renderer_prefs.mojom.h"
 #include "third_party/blink/public/mojom/prerender/prerender.mojom.h"
 #include "third_party/blink/public/public_buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 
 
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager.h"

@@ -89,14 +89,8 @@ class SESSIONS_EXPORT SerializedNavigationEntry {
   void set_timestamp(base::Time timestamp) { timestamp_ = timestamp; }
 
   BlockedState blocked_state() const { return blocked_state_; }
-  void set_blocked_state(BlockedState blocked_state) {
-    blocked_state_ = blocked_state;
-  }
 
   PasswordState password_state() const { return password_state_; }
-  void set_password_state(PasswordState password_state) {
-    password_state_ = password_state;
-  }
 
   const GURL& virtual_url() const { return virtual_url_; }
   void set_virtual_url(const GURL& virtual_url) { virtual_url_ = virtual_url; }
@@ -107,9 +101,6 @@ class SESSIONS_EXPORT SerializedNavigationEntry {
   }
 
   const GURL& original_request_url() const { return original_request_url_; }
-  void set_original_request_url(const GURL& original_request_url) {
-    original_request_url_ = original_request_url;
-  }
 
   const GURL& referrer_url() const { return referrer_url_; }
   void set_referrer_url(const GURL& referrer_url) {
@@ -124,22 +115,13 @@ class SESSIONS_EXPORT SerializedNavigationEntry {
   const std::vector<GURL>& redirect_chain() const { return redirect_chain_; }
 
   bool is_restored() const { return is_restored_; }
-  void set_is_restored(bool is_restored) { is_restored_ = is_restored; }
-
-  const std::map<std::string, std::string>& extended_info_map() const {
-    return extended_info_map_;
-  }
 
   int64_t task_id() const { return task_id_; }
   void set_task_id(int64_t task_id) { task_id_ = task_id; }
 
   int64_t parent_task_id() const { return parent_task_id_; }
-  void set_parent_task_id(int64_t parent_task_id) {
-    parent_task_id_ = parent_task_id;
-  }
 
   int64_t root_task_id() const { return root_task_id_; }
-  void set_root_task_id(int64_t root_task_id) { root_task_id_ = root_task_id; }
 
   size_t EstimateMemoryUsage() const;
 

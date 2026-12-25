@@ -73,15 +73,6 @@ struct RenderSurfaceCachingTrait {
 using ScopedRenderSurfaceCaching =
     ScopedLayerAnimationObserver<RenderSurfaceCachingTrait>;
 
-struct DeferredPaintingTrait {
-  static void AddRequest(ui::Layer* layer) { layer->AddDeferredPaintRequest(); }
-  static void RemoveRequest(ui::Layer* layer) {
-    layer->RemoveDeferredPaintRequest();
-  }
-};
-using ScopedDeferredPainting =
-    ScopedLayerAnimationObserver<DeferredPaintingTrait>;
-
 struct TrilinearFilteringTrait {
   static void AddRequest(ui::Layer* layer) {
     layer->AddTrilinearFilteringRequest();

@@ -278,8 +278,6 @@ size_t GetNumberRequiredContinuationFrames(size_t size) {
   return (overflow - 1) / payload_size + 1;
 }
 
-const char* const kHttp2Npn = "h2";
-
 const char* const kHttp2AuthorityHeader = ":authority";
 const char* const kHttp2MethodHeader = ":method";
 const char* const kHttp2PathHeader = ":path";

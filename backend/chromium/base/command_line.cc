@@ -38,13 +38,11 @@ constexpr CommandLine::CharType kSwitchValueSeparator[] =
 
 // Since we use a lazy match, make sure that longer versions (like "--") are
 // listed before shorter versions (like "-") of similar prefixes.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 // Unixes don't use slash as a switch.
 constexpr auto kSwitchPrefixes = std::to_array<CommandLine::StringViewType>({
     "--",
     "-",
 });
-#endif
 size_t switch_prefix_count = std::size(kSwitchPrefixes);
 
 bool IsSwitchNameValid(std::string_view switch_name) {
@@ -145,12 +143,8 @@ bool CommandLine::Init(int argc, const char* const* argv) {
   }
 
   current_process_commandline_ = new CommandLine(NO_PROGRAM);
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // SAFETY: required from caller.
   UNSAFE_BUFFERS(current_process_commandline_->InitFromArgv(argc, argv));
-#else
-#error Unsupported platform
-#endif
 
   return true;
 }
@@ -214,11 +208,7 @@ void CommandLine::SetProgram(const FilePath& program) {
 #if BUILDFLAG(ENABLE_COMMANDLINE_SEQUENCE_CHECKS)
   sequence_checker_.Check();
 #endif
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   TrimWhitespaceASCII(program.value(), TRIM_ALL, &argv_[0]);
-#else
-#error Unsupported platform
-#endif
 }
 
 bool CommandLine::HasSwitch(std::string_view switch_string) const {
@@ -233,24 +223,18 @@ bool CommandLine::HasSwitch(const char switch_constant[]) const {
 std::string CommandLine::GetSwitchValueASCII(
     std::string_view switch_string) const {
   StringType value = GetSwitchValueNative(switch_string);
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   if (!IsStringASCII(value)) {
-#endif
     DLOG(WARNING) << "Value of switch (" << switch_string << ") must be ASCII.";
     return std::string();
   }
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return value;
-#endif
 }
 
 std::string CommandLine::GetSwitchValueUTF8(
     std::string_view switch_string) const {
   StringType value = GetSwitchValueNative(switch_string);
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   const std::string maybe_utf8_value = value;
-#endif
 
   if (!IsStringUTF8(maybe_utf8_value)) {
     DLOG(WARNING) << "Value of switch (" << switch_string << ") is not UTF8.";
@@ -286,9 +270,7 @@ void CommandLine::AppendSwitchNative(std::string_view switch_string,
   sequence_checker_.Check();
 #endif
   const std::string switch_key = ToLowerASCII(switch_string);
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   StringType combined_switch_string(switch_key);
-#endif
   size_t prefix_length = GetSwitchPrefixLength(combined_switch_string);
   auto key = switch_key.substr(prefix_length);
   if (g_duplicate_switch_handler) {
@@ -321,11 +303,7 @@ void CommandLine::AppendSwitchUTF8(std::string_view switch_string,
   DCHECK(IsStringUTF8(value_string))
       << "Switch (" << switch_string << ") value (" << value_string
       << ") is not UTF8.";
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   AppendSwitchNative(switch_string, value_string);
-#else
-#error Unsupported platform
-#endif
 }
 
 void CommandLine::RemoveSwitch(std::string_view switch_key_without_prefix) {
@@ -334,9 +312,7 @@ void CommandLine::RemoveSwitch(std::string_view switch_key_without_prefix) {
 #endif
   CHECK(IsSwitchNameValid(switch_key_without_prefix));
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   StringType switch_key_native(switch_key_without_prefix);
-#endif
 
   DCHECK_EQ(0u, GetSwitchPrefixLength(switch_key_native));
   auto it = switches_.find(switch_key_without_prefix);
@@ -383,11 +359,7 @@ CommandLine::StringVector CommandLine::GetArgs() const {
 }
 
 void CommandLine::AppendArg(std::string_view value) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   AppendArgNative(value);
-#else
-#error Unsupported platform
-#endif
 }
 
 void CommandLine::AppendArgPath(const FilePath& path) {
@@ -438,19 +410,13 @@ void CommandLine::PrependWrapper(StringViewType wrapper) {
 void CommandLine::AppendSwitchesAndArguments(span<const StringType> argv) {
   bool parse_switches = true;
   for (StringType arg : argv) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     TrimWhitespaceASCII(arg, TRIM_ALL, &arg);
-#endif
 
     CommandLine::StringType switch_string;
     CommandLine::StringType switch_value;
     parse_switches &= (arg != kSwitchTerminator);
     if (parse_switches && IsSwitch(arg, &switch_string, &switch_value)) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
       AppendSwitchNative(switch_string, switch_value);
-#else
-#error Unsupported platform
-#endif
     } else {
       AppendArgNative(arg);
     }

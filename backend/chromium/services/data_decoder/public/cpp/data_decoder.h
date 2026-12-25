@@ -59,8 +59,6 @@ class DataDecoder {
   template <typename T>
   using ResultCallback =
       base::OnceCallback<void(base::expected<T, std::string>)>;
-  using StructuredHeaderParseDictionaryCallback =
-      ResultCallback<net::structured_headers::Dictionary>;
   using ValueParseCallback = ResultCallback<base::Value>;
   using CancellationFlag = base::RefCountedData<bool>;
 
@@ -83,23 +81,6 @@ class DataDecoder {
   // platforms.
   static void ParseJsonIsolated(const std::string& json,
                                 ValueParseCallback callback);
-
-  // Parses the potentially unsafe string in `header` as a structured header
-  // dictionary using this DataDecoder's service instance or some other
-  // platform-specific decoding facility.
-  //
-  // Note that `callback` will only be called if the parsing operation succeeds
-  // or fails before this DataDecoder is destroyed.
-  void ParseStructuredHeaderDictionary(
-      const std::string& header,
-      StructuredHeaderParseDictionaryCallback callback);
-
-  // Parses the potentially unsafe string in `header` as a structured header
-  // dictionary. This static helper uses a dedicated instance of the Data
-  // Decoder service on applicable platforms.
-  static void ParseStructuredHeaderDictionaryIsolated(
-      const std::string& header,
-      StructuredHeaderParseDictionaryCallback callback);
 
  private:
   // The amount of idle time to tolerate on a DataDecoder instance. If the

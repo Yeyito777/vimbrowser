@@ -221,13 +221,6 @@ void ConsumerHost::TracingSession::OnActiveServicePidsInitialized() {
   MaybeSendEnableTracingAck();
 }
 
-void ConsumerHost::TracingSession::RequestDisableTracing(
-    base::OnceClosure on_disabled_callback) {
-  DCHECK(!on_disabled_callback_);
-  on_disabled_callback_ = std::move(on_disabled_callback);
-  DisableTracing();
-}
-
 void ConsumerHost::TracingSession::OnEnableTracingTimeout() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   if (!pending_enable_tracing_ack_pids_) {

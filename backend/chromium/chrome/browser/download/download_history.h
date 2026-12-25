@@ -54,12 +54,6 @@ class DownloadHistory : public download::AllDownloadItemNotifier::Observer {
     raw_ptr<history::HistoryService> history_;
   };
 
-  // Returns true if the download is persisted. Not reliable when called from
-  // within a DownloadManager::Observer::OnDownloadCreated handler since the
-  // persisted state may not yet have been updated for a download that was
-  // restored from history.
-  static bool IsPersisted(const download::DownloadItem* item);
-
   // Neither |manager| nor |history| may be NULL.
   // DownloadService creates DownloadHistory some time after DownloadManager is
   // created and destroys DownloadHistory as DownloadManager is shutting down.

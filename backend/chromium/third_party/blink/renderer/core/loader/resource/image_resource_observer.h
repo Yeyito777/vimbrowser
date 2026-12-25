@@ -89,8 +89,6 @@ class CORE_EXPORT ImageResourceObserver : public GarbageCollectedMixin {
   // Name for debugging, e.g. shown in memory-infra.
   virtual String DebugName() const = 0;
 
-  static bool IsExpectedType(ImageResourceObserver*) { return true; }
-
   void Trace(Visitor*) const override {}
 };
 

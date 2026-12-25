@@ -24,12 +24,6 @@ namespace element_locator {
 // of the `element` within its document.
 CORE_EXPORT ElementLocator OfElement(const Element& element);
 
-// Generate a string representation of the given `ElementLocator`.
-// Intended for testing and debugging purposes.
-// Note: Since we are using the MessageLite runtime, TextFormat is not
-//       available, so we need something on our own.
-CORE_EXPORT String ToStringForTesting(const ElementLocator&);
-
 // An item of `stack of open elements`
 // https://html.spec.whatwg.org/multipage/parsing.html#stack-of-open-elements
 struct HTMLStackItem {

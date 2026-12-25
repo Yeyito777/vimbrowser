@@ -128,15 +128,6 @@ class AXTreeSerializer {
   // from the accessibility tree, this would return false.
   bool IsInClientTree(AXSourceNode node);
 
-  // Only for unit testing. Normally this class relies on getting a call
-  // to SerializeChanges() every time the source tree changes. For unit
-  // testing, it's convenient to create a static AXTree for the initial
-  // state and then call ChangeTreeSourceForTesting and then SerializeChanges
-  // to simulate the changes you'd get if a tree changed from the initial
-  // state to the second tree's state.
-  void ChangeTreeSourceForTesting(
-      AXTreeSource<AXSourceNode, AXTreeDataType, AXNodeDataType>* new_tree);
-
   // Returns the number of nodes in the client tree. After a serialization
   // operation this should be an accurate representation of the tree source
   // as explored by the serializer.
@@ -347,21 +338,6 @@ void AXTreeSerializer<AXSourceNode,
     delete item.second;
   client_id_map_.clear();
   client_root_ = nullptr;
-}
-
-template <typename AXSourceNode,
-          typename AXSourceNodeVectorType,
-          typename AXTreeUpdateType,
-          typename AXTreeDataType,
-          typename AXNodeDataType>
-void AXTreeSerializer<AXSourceNode,
-                      AXSourceNodeVectorType,
-                      AXTreeUpdateType,
-                      AXTreeDataType,
-                      AXNodeDataType>::
-    ChangeTreeSourceForTesting(
-        AXTreeSource<AXSourceNode, AXTreeDataType, AXNodeDataType>* new_tree) {
-  tree_ = new_tree;
 }
 
 template <typename AXSourceNode,

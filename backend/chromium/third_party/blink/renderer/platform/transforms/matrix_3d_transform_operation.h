@@ -41,14 +41,6 @@ class PLATFORM_EXPORT Matrix3DTransformOperation final
 
   gfx::Transform Matrix() const { return matrix_; }
 
-  // Decomposes |base| and |delta|, accumulates delta onto base N times per
-  // component, and recomposes. Returns nullopt if either matrix cannot be
-  // decomposed.
-  static std::optional<gfx::Transform> AccumulateTransforms(
-      const gfx::Transform& base,
-      const gfx::Transform& delta,
-      int n);
-
   static bool IsMatchingOperationType(OperationType type) {
     return type == kMatrix3D;
   }

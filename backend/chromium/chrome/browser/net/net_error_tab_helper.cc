@@ -72,11 +72,6 @@ void NetErrorTabHelper::BindNetworkEasterEgg(
   tab_helper->network_easter_egg_receivers_.Bind(rfh, std::move(receiver));
 }
 
-// static
-void NetErrorTabHelper::set_state_for_testing(TestingState state) {
-  testing_state_ = state;
-}
-
 void NetErrorTabHelper::RenderFrameCreated(
     content::RenderFrameHost* render_frame_host) {
   // Ignore subframe and fencedframe creation - only primary frame error pages

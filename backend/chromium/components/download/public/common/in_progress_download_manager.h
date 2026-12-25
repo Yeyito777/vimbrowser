@@ -159,21 +159,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
     download_start_observer_ = observer;
   }
 
-#if BUILDFLAG(IS_ANDROID)
-  // Callback to generate an intermediate file path from the given target file
-  // path;
-  using IntermediatePathCallback =
-      base::RepeatingCallback<base::FilePath(const base::FilePath&)>;
-  void set_intermediate_path_cb(
-      const IntermediatePathCallback& intermediate_path_cb) {
-    intermediate_path_cb_ = intermediate_path_cb;
-  }
-
-  void set_default_download_dir(base::FilePath default_download_dir) {
-    default_download_dir_ = default_download_dir;
-  }
-#endif
-
   // Called to get all in-progress DownloadItemImpl.
   // TODO(qinmin): remove this method once InProgressDownloadManager owns
   // all in-progress downloads.
@@ -185,13 +170,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
   // enabled by default.
   void OnAllInprogressDownloadsLoaded();
 
-  // Gets the display name for a download. For non-android platforms, this
-  // always returns an empty path.
-  base::FilePath GetDownloadDisplayName(const base::FilePath& path);
-
-  void set_file_factory(std::unique_ptr<DownloadFileFactory> file_factory) {
-    file_factory_ = std::move(file_factory);
-  }
   DownloadFileFactory* file_factory() { return file_factory_.get(); }
 
   void set_url_loader_factory(
@@ -205,10 +183,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
       const IsOriginSecureCallback& is_origin_secure_cb) {
     is_origin_secure_cb_ = is_origin_secure_cb;
   }
-
-  // Called to insert an in-progress download for testing purpose.
-  void AddInProgressDownloadForTest(
-      std::unique_ptr<download::DownloadItemImpl> download);
 
  private:
   void Initialize(leveldb_proto::ProtoDatabaseProvider* db_provider);
@@ -272,14 +246,6 @@ class COMPONENTS_DOWNLOAD_EXPORT InProgressDownloadManager
 
   // callback to check if an origin is secure.
   IsOriginSecureCallback is_origin_secure_cb_;
-
-#if BUILDFLAG(IS_ANDROID)
-  // Callback to generate the intermediate file path.
-  IntermediatePathCallback intermediate_path_cb_;
-
-  // Default download directory.
-  base::FilePath default_download_dir_;
-#endif
 
   // A list of in-progress download items, could be null if DownloadManagerImpl
   // is managing all downloads.

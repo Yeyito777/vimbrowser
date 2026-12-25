@@ -141,7 +141,6 @@ void CreateDownloadHandlerForNavigation(
       is_transient);
 }
 
-
 }  // namespace
 
 bool InProgressDownloadManager::Delegate::InterceptDownload(
@@ -520,11 +519,6 @@ InProgressDownloadManager::TakeInProgressDownloads() {
   return std::move(in_progress_downloads_);
 }
 
-base::FilePath InProgressDownloadManager::GetDownloadDisplayName(
-    const base::FilePath& path) {
-  return base::FilePath();
-}
-
 void InProgressDownloadManager::OnAllInprogressDownloadsLoaded() {
   display_names_.reset();
 }
@@ -547,12 +541,6 @@ void InProgressDownloadManager::OnDownloadsInitialized() {
 void InProgressDownloadManager::NotifyDownloadsInitialized() {
   if (delegate_)
     delegate_->OnDownloadsInitialized();
-}
-
-void InProgressDownloadManager::AddInProgressDownloadForTest(
-    std::unique_ptr<download::DownloadItemImpl> download) {
-  in_progress_downloads_.push_back(std::move(download));
-  NotifyDownloadsInitialized();
 }
 
 void InProgressDownloadManager::CancelUrlDownload(

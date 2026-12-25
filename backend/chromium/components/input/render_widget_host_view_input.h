@@ -249,10 +249,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostViewInput {
   void NotifyObserversAboutShutdown();
   void StopFling();
 
-  bool view_stopped_flinging_for_test() const {
-    return view_stopped_flinging_for_test_;
-  }
-
  private:
   // Transforms |point| from |original_view| coord space to |target_view| coord
   // space. Result is stored in |transformed_point|. Returns true if the

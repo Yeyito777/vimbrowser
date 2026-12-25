@@ -124,10 +124,6 @@ std::string VideoDecoderConfig::AsHumanReadableString() const {
   return s.str();
 }
 
-std::string VideoDecoderConfig::GetHumanReadableCodecName() const {
-  return GetCodecName(codec());
-}
-
 void VideoDecoderConfig::SetExtraData(const std::vector<uint8_t>& extra_data) {
   extra_data_ = extra_data;
 }

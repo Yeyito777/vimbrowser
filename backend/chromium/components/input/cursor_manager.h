@@ -51,10 +51,6 @@ class COMPONENT_EXPORT(INPUT) CursorManager {
   [[nodiscard]] base::ScopedClosureRunner CreateDisallowCustomCursorScope(
       int max_dimension_dips);
 
-  ui::mojom::CursorType GetLastSetCursorTypeForTesting() {
-    return last_set_cursor_type_for_testing_;
-  }
-
  private:
   bool IsCursorAllowed(const ui::Cursor&) const;
   void DisallowCustomCursorScopeExpired(int max_dimension_dips);

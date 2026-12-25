@@ -53,15 +53,6 @@ std::u16string_view DesktopMediaPaneView::GetAudioLabelText() const {
   return content_pane_view_->GetAudioLabelText();
 }
 
-bool DesktopMediaPaneView::IsPermissionPaneVisible() const {
-#if BUILDFLAG(IS_MAC)
-  return permission_pane_view_ && permission_pane_view_->GetVisible();
-#else
-  CHECK(!permission_pane_view_);
-  return false;
-#endif
-}
-
 #if BUILDFLAG(IS_MAC)
 void DesktopMediaPaneView::OnScreenCapturePermissionUpdate(
     bool has_permission) {

@@ -2286,16 +2286,6 @@ const Font& InlineNode::FontForTab() const {
   return *font;
 }
 
-std::optional<float> InlineNode::MinimumFontPhysicalSize() const {
-  const LocalFrame* frame = GetDocument().GetFrame();
-  if (const auto* settings = frame->GetSettings()) {
-    if (int min_size = settings->GetMinimumFontSize(); min_size > 0) {
-      return min_size * frame->DevicePixelRatio();
-    }
-  }
-  return std::nullopt;
-}
-
 void InlineNode::AdjustFontForTextCombineUprightAll() const {
   DCHECK(IsTextCombine()) << GetLayoutBlockFlow();
   DCHECK(IsPrepareLayoutFinished()) << GetLayoutBlockFlow();

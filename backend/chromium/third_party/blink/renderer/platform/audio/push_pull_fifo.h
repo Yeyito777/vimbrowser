@@ -14,17 +14,6 @@
 
 namespace blink {
 
-// A configuration data container for PushPullFIFO unit test.
-struct PushPullFIFOStateForTest {
-  const size_t fifo_length;
-  const unsigned number_of_channels;
-  const size_t frames_available;
-  const size_t index_read;
-  const size_t index_write;
-  const unsigned overflow_count;
-  const unsigned underflow_count;
-};
-
 // PushPullFIFO class is an intermediate audio sample storage between
 // Blink-WebAudio and the renderer. The renderer's hardware callback buffer size
 // varies on the platform, but the WebAudio always renders 128 frames (render
@@ -97,11 +86,6 @@ class PLATFORM_EXPORT PushPullFIFO final {
     base::AutoLock locker(lock_);
     return frames_available_;
   }
-
-  // For single thread unit test only. Get the current configuration that
-  // consists of FIFO length, number of channels, read/write index position and
-  // under/overflow count.
-  const PushPullFIFOStateForTest GetStateForTest();
 
  private:
   // The size of the FIFO.

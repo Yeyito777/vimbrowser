@@ -8,9 +8,7 @@ namespace blink::layout_invalidation_reason {
 
 const char kUnknown[] = "Unknown";
 const char kSizeChanged[] = "Size changed";
-const char kAncestorMoved[] = "Ancestor moved";
 const char kStyleChange[] = "Style changed";
-const char kDomChanged[] = "DOM changed";
 const char kTextChanged[] = "Text changed";
 const char kAttributeChanged[] = "Attribute changed";
 const char kColumnsChanged[] = "Attribute changed";
@@ -24,10 +22,7 @@ const char kListStyleTypeChange[] = "List style type change";
 const char kCounterStyleChange[] = "Counter style change";
 const char kImageChanged[] = "Image changed";
 const char kSliderValueChanged[] = "Slider value changed";
-const char kAncestorMarginCollapsing[] = "Ancestor margin collapsing";
-const char kFieldsetChanged[] = "Fieldset changed";
 const char kSvgResourceInvalidated[] = "SVG resource invalidated";
-const char kFloatDescendantChanged[] = "Floating descendant changed";
 const char kCountersChanged[] = "Counters changed";
 const char kGridChanged[] = "Grid changed";
 const char kMenuOptionsChanged[] = "Menu options changed";

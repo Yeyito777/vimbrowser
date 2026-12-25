@@ -11,7 +11,6 @@
 #include "base/command_line.h"
 #include "base/no_destructor.h"
 #include "base/trace_event/trace_event.h"
-#include "media/base/libaom_thread_wrapper.h"
 #include "media/base/libvpx_thread_wrapper.h"
 #include "media/base/media_switches.h"
 #include "media/media_buildflags.h"
@@ -69,17 +68,6 @@ static const MediaInitializer& GetMediaInstance() {
 }
 
 void InitializeMediaLibrary() {
-  GetMediaInstance();
-}
-
-void InitializeMediaLibraryInSandbox(int64_t libyuv_cpu_flags,
-                                     int64_t libavutil_cpu_flags) {
-  // Force the CPU flags so when they don't require disk access when queried
-  // from MediaInitializer().
-  libyuv::SetCpuFlags(libyuv_cpu_flags);
-#if BUILDFLAG(ENABLE_FFMPEG)
-  av_force_cpu_flags(libavutil_cpu_flags);
-#endif
   GetMediaInstance();
 }
 

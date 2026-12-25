@@ -143,14 +143,6 @@ class SharedDictionaryStorageOnDisk : public SharedDictionaryStorage,
   // actually react on memory pressure level change.
   void OnMemoryPressure(base::MemoryPressureLevel level) override {}
 
-  const std::map<
-      url::SchemeHostPort,
-      std::map<std::tuple<std::string, std::set<mojom::RequestDestination>>,
-               WrappedDictionaryInfo>>&
-  GetDictionaryMapForTesting() {
-    return dictionary_info_map_;
-  }
-
   base::WeakPtr<SharedDictionaryManagerOnDisk> manager_;
   const net::SharedDictionaryIsolationKey isolation_key_;
   base::ScopedClosureRunner on_deleted_closure_runner_;

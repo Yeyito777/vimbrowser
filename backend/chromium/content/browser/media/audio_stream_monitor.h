@@ -76,12 +76,6 @@ class CONTENT_EXPORT AudioStreamMonitor : public WebContentsObserver {
   void PrimaryMainFrameRenderProcessGone(
       base::TerminationStatus status) override {}
 
-  void set_was_recently_audible_for_testing(bool value) {
-    indicator_is_on_ = value;
-  }
-
-  void set_is_currently_audible_for_testing(bool value) { is_audible_ = value; }
-
   // Class to help automatically remove audible client.
   class CONTENT_EXPORT AudibleClientRegistration {
    public:
@@ -93,11 +87,6 @@ class CONTENT_EXPORT AudioStreamMonitor : public WebContentsObserver {
     GlobalRenderFrameHostId render_frame_host_id_;
     raw_ptr<AudioStreamMonitor> audio_stream_monitor_;
   };
-
-  // Registers an audible client, which will be unregistered when the returned
-  // AudibleClientRegistration is released.
-  std::unique_ptr<AudibleClientRegistration> RegisterAudibleClient(
-      GlobalRenderFrameHostId render_frame_host_id);
 
  private:
   friend class AudioStreamMonitorTest;

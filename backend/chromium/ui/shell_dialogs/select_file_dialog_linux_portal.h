@@ -23,11 +23,6 @@
 
 namespace ui {
 
-using OnSelectFileExecutedCallback =
-    base::OnceCallback<void(std::vector<base::FilePath> paths,
-                            std::string current_filter)>;
-using OnSelectFileCanceledCallback = base::OnceCallback<void()>;
-
 // Implementation of SelectFileDialog that has the XDG file chooser portal show
 // a platform-dependent file selection dialog. This acts as a modal dialog.
 class SHELL_DIALOGS_EXPORT SelectFileDialogLinuxPortal

@@ -67,26 +67,7 @@ class BookmarkStorage
   base::ImportantFileWriter::BackgroundDataProducerCallback
   GetSerializedDataProducerForBackgroundSequence() override;
 
-  // Returns whether there is still a pending write.
-  bool HasScheduledSaveForTesting() const;
-
-  // If there is a pending write, performs it immediately.
-  void SaveNowIfScheduledForTesting();
-
  private:
-  // The state of the bookmark file backup. We lazily backup this file in order
-  // to reduce disk writes until absolutely necessary. Will also leave the
-  // backup unchanged if the browser starts & quits w/o changing bookmarks.
-  enum BackupState {
-    // No attempt has yet been made to backup the bookmarks file.
-    BACKUP_NONE,
-    // A request to backup the bookmarks file has been posted, but not yet
-    // fulfilled.
-    BACKUP_DISPATCHED,
-    // The bookmarks file has been backed up (or at least attempted).
-    BACKUP_ATTEMPTED
-  };
-
   // If there is a pending write, it performs it immediately.
   void SaveNowIfScheduled();
 

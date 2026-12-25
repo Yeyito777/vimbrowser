@@ -243,15 +243,6 @@ class MEDIA_EXPORT ManifestDemuxer : public Demuxer, ManifestDemuxerEngineHost {
   void SetEndOfStream() override;
   void UnsetEndOfStream() override;
 
-  // Allow unit tests to grab the chunk demuxer.
-  ChunkDemuxer* GetChunkDemuxerForTesting();
-  bool has_pending_seek_for_testing() const { return !pending_seek_.is_null(); }
-  base::TimeDelta get_media_time_for_testing() const { return media_time_; }
-  bool has_pending_event_for_testing() const { return has_pending_event_; }
-  bool has_next_task_for_testing() const {
-    return !cancelable_next_event_.IsCancelled();
-  }
-
  private:
   // This wrapper class allows us to capture the results of Read() and use
   // DecoderBuffer timestamps to update the current media time within the

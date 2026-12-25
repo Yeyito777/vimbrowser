@@ -57,8 +57,6 @@ class VIEWS_EXPORT ImageButton : public Button {
       const SizeBounds& available_size) const override;
   void OnThemeChanged() override;
 
-  enum class MaterialIconStyle { kSmall, kLarge };
-
  protected:
   // Overridden from Button:
   void PaintButtonContents(gfx::Canvas* canvas) override;

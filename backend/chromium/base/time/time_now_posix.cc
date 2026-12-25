@@ -16,13 +16,9 @@
 #include "base/time/time_override.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_ANDROID) && !defined(__LP64__)
-#include <time64.h>
-#endif
-
 // Ensure the Fuchsia and Mac builds do not include this module. Instead,
 // non-POSIX implementation is used for sampling the system clocks.
-#if BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_APPLE)
+#if BUILDFLAG(IS_APPLE)
 #error "This implementation is for POSIX platforms other than Fuchsia or Mac."
 #endif
 
@@ -47,22 +43,11 @@ int64_t ConvertTimespecToMicros(const struct timespec& ts) {
 // microsecond timebase. Minimum requirement is MONOTONIC_CLOCK to be supported
 // on the system. FreeBSD 6 has CLOCK_MONOTONIC but defines
 // _POSIX_MONOTONIC_CLOCK to -1.
-#if (BUILDFLAG(IS_POSIX) && defined(_POSIX_MONOTONIC_CLOCK) && \
-     _POSIX_MONOTONIC_CLOCK >= 0) ||                           \
-    BUILDFLAG(IS_BSD) || BUILDFLAG(IS_ANDROID)
+#if defined(_POSIX_MONOTONIC_CLOCK) && _POSIX_MONOTONIC_CLOCK >= 0
 int64_t ClockNow(clockid_t clk_id) {
   struct timespec ts;
   CHECK(clock_gettime(clk_id, &ts) == 0);
   return ConvertTimespecToMicros(ts);
-}
-
-std::optional<int64_t> MaybeClockNow(clockid_t clk_id) {
-  struct timespec ts;
-  int res = clock_gettime(clk_id, &ts);
-  if (res == 0) {
-    return ConvertTimespecToMicros(ts);
-  }
-  return std::nullopt;
 }
 
 #else  // _POSIX_MONOTONIC_CLOCK
@@ -101,14 +86,6 @@ TimeTicks TimeTicksNowIgnoringOverride() {
   return TimeTicks() + Microseconds(ClockNow(CLOCK_MONOTONIC));
 }
 
-std::optional<TimeTicks> MaybeTimeTicksNowIgnoringOverride() {
-  std::optional<int64_t> now = MaybeClockNow(CLOCK_MONOTONIC);
-  if (now.has_value()) {
-    return TimeTicks() + Microseconds(now.value());
-  }
-  return std::nullopt;
-}
-
 TimeTicks TimeTicksLowResolutionNowIgnoringOverride() {
   return TimeTicks() + Microseconds(ClockNow(CLOCK_MONOTONIC_COARSE));
 }
@@ -133,8 +110,7 @@ bool TimeTicks::IsConsistentAcrossProcesses() {
 
 namespace subtle {
 ThreadTicks ThreadTicksNowIgnoringOverride() {
-#if (defined(_POSIX_THREAD_CPUTIME) && (_POSIX_THREAD_CPUTIME >= 0)) || \
-    BUILDFLAG(IS_ANDROID)
+#if defined(_POSIX_THREAD_CPUTIME) && _POSIX_THREAD_CPUTIME >= 0
   return ThreadTicks() + Microseconds(ClockNow(CLOCK_THREAD_CPUTIME_ID));
 #else
   NOTREACHED();

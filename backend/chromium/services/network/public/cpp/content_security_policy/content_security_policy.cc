@@ -1236,10 +1236,6 @@ CSPCheckResult CSPCheckResult::AllowedOnlyIfWildcardMatchesWs() {
   return CSPCheckResult(true, false);
 }
 
-bool CSPCheckResult::WouldBlockIfWildcardDoesNotMatchWs() const {
-  return allowed_ != allowed_if_wildcard_does_not_match_ws_;
-}
-
 bool CSPCheckResult::IsAllowed() const {
   return allowed_;
 }

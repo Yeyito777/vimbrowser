@@ -917,20 +917,6 @@ scoped_refptr<VideoFrame> VideoFrame::CreateBlackFrame(const gfx::Size& size) {
 }
 
 // static
-scoped_refptr<VideoFrame> VideoFrame::CreateTransparentFrame(
-    const gfx::Size& size) {
-  const uint8_t kBlackY = 0x00;
-  const uint8_t kBlackUV = 0x00;
-  const uint8_t kTransparentA = 0x00;
-  const base::TimeDelta kZero;
-  scoped_refptr<VideoFrame> frame =
-      CreateFrame(PIXEL_FORMAT_I420A, size, gfx::Rect(size), size, kZero);
-  if (frame)
-    FillYUVA(frame.get(), kBlackY, kBlackUV, kBlackUV, kTransparentA);
-  return frame;
-}
-
-// static
 size_t VideoFrame::NumPlanes(VideoPixelFormat format) {
   return VideoFrameLayout::NumPlanes(format);
 }
@@ -1089,33 +1075,6 @@ size_t VideoFrame::Columns(size_t plane, VideoPixelFormat format, int width) {
   const int sample_width = SampleSize(format, plane).width();
   return base::bits::AlignUpDeprecatedDoNotUse(width, sample_width) /
          sample_width;
-}
-
-// static
-void VideoFrame::UpdateHashWithFrameForTesting(crypto::hash::Hasher& hasher,
-                                               const VideoFrame& frame,
-                                               bool visible_data_only) {
-  for (size_t plane = 0; plane < NumPlanes(frame.format()); ++plane) {
-    const size_t rows = base::checked_cast<size_t>(
-        visible_data_only ? frame.GetVisibleRows(plane) : frame.rows(plane));
-    const size_t row_bytes = base::checked_cast<size_t>(
-        visible_data_only ? frame.GetVisibleRowBytes(plane)
-                          : frame.row_bytes(plane));
-    const auto& plane_data = frame.data_[plane];
-    for (size_t row = 0; row < rows; ++row) {
-      hasher.Update(plane_data.subspan(frame.stride(plane) * row, row_bytes));
-    }
-  }
-}
-
-// static
-std::string VideoFrame::HexHashOfFrameForTesting(const VideoFrame& frame,
-                                                 bool visible_data_only) {
-  crypto::hash::Hasher hasher(crypto::hash::HashKind::kSha256);
-  UpdateHashWithFrameForTesting(hasher, frame, visible_data_only);  // IN-TEST
-  std::array<uint8_t, crypto::hash::kSha256Size> hash;
-  hasher.Finish(hash);
-  return base::HexEncodeLower(hash);
 }
 
 void VideoFrame::BackWithSharedMemory(
@@ -1334,58 +1293,6 @@ const uint8_t* VideoFrame::visible_data(size_t plane) const {
 
 uint8_t* VideoFrame::GetWritableVisibleData(size_t plane) {
   return GetWritableVisiblePlaneData(plane).data();
-}
-
-SkYUVAInfo VideoFrame::GetVisibleSkYUVAInfo() const {
-  const auto plane_config = SkYUVAPlaneConfigForFormat(format());
-  if (plane_config == SkYUVAInfo::PlaneConfig::kUnknown) {
-    return {};
-  }
-  const auto subsampling = SkYUVASubsamplingForFormat(format());
-  if (subsampling == SkYUVAInfo::Subsampling::kUnknown) {
-    return {};
-  }
-  SkYUVColorSpace yuv_color_space = kRec601_Limited_SkYUVColorSpace;
-  if (!ColorSpace().ToSkYUVColorSpace(static_cast<int>(BitDepth()),
-                                      &yuv_color_space)) {
-    // Guess that the matrix is SkYUVColorSpace is Rec601 rather than
-    // failing. This matches the default behavior of the historical use
-    // of libyuv.
-    DLOG(ERROR) << "Invalid or unspecified matrix, assuming Rec601.";
-    yuv_color_space = kRec601_Limited_SkYUVColorSpace;
-  }
-  return SkYUVAInfo(
-      SkISize::Make(visible_rect_.width(), visible_rect_.height()),
-      plane_config, subsampling, yuv_color_space);
-}
-
-std::vector<SkPixmap> VideoFrame::GetVisiblePlanesSkPixmaps() const {
-  const auto yuva_info = GetVisibleSkYUVAInfo();
-  const auto color_space = ColorSpace().GetAsFullRangeRGB().ToSkColorSpace();
-  std::array<SkISize, kMaxPlanes> plane_dimensions = {
-      SkISize::Make(visible_rect_.width(), visible_rect_.height()),
-  };
-  if (yuva_info.isValid()) {
-    yuva_info.planeDimensions(plane_dimensions.data());
-    DCHECK_EQ(NumPlanes(format()), static_cast<size_t>(yuva_info.numPlanes()));
-  } else {
-    DCHECK_EQ(NumPlanes(format()), 1u);
-  }
-
-  std::vector<SkPixmap> planes(NumPlanes(format()));
-  for (size_t p = 0; p < planes.size(); ++p) {
-    const auto color_type = SkColorTypeForPlaneNoCheck(format(), p);
-    if (color_type == kUnknown_SkColorType) {
-      return {};
-    }
-    const auto alpha_type = SkColorTypeIsAlwaysOpaque(color_type)
-                                ? kOpaque_SkAlphaType
-                                : kUnpremul_SkAlphaType;
-    const SkImageInfo plane_info = SkImageInfo::Make(
-        plane_dimensions[p], color_type, alpha_type, color_space);
-    planes[p] = SkPixmap(plane_info, visible_data(p), stride(p));
-  }
-  return planes;
 }
 
 gpu::SyncToken VideoFrame::acquire_sync_token() const {

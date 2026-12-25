@@ -557,9 +557,6 @@ class CORE_EXPORT Element : public ContainerNode {
   // does not (yet) apply (overflow) element clipping (crbug.com/41417572).
   gfx::Rect VisibleBoundsInLocalRoot() const;
 
-  // TODO(crbug.com/41417572): This method should replace the above method.
-  gfx::Rect VisibleBoundsRespectingClipsInLocalRoot() const;
-
   DOMRectList* getClientRects();
   // Returns a list of clients Rects in zoomed pixel units.
   Vector<gfx::RectF> GetClientRectsNoAdjustment();
@@ -1720,7 +1717,6 @@ class CORE_EXPORT Element : public ContainerNode {
   // Set on elements with scroll-target-group property to
   // collect HTMLAnchorElement scroll markers.
   ScrollMarkerGroupData& EnsureScrollTargetGroupData();
-  void RemoveScrollTargetGroupData();
   ScrollMarkerGroupData* GetScrollTargetGroupData() const;
 
   // Used for HTMLAnchorElement scroll markers to point to

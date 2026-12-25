@@ -47,9 +47,6 @@ class NET_EXPORT_PRIVATE RecordParsed {
     return static_cast<const T*>(rdata_.get());
   }
 
-  // Gets the rdata without casting to a known RData type.
-  const RecordRdata* rdata_for_testing() const { return rdata_.get(); }
-
   // Check if two records have the same data. Ignores time_created and ttl.
   // If |is_mdns| is true, ignore the top bit of the class
   // (the cache flush bit).

@@ -333,7 +333,7 @@ void OnAudioDeviceIdObtained(
       std::move(on_media_stream_capture_indicator_ui_created_callback));
 }
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
 namespace {
 std::optional<std::string> ProcessIdToApplicationLoopbackDeviceId(
     base::ProcessId process_id,
@@ -347,7 +347,7 @@ std::optional<std::string> ProcessIdToApplicationLoopbackDeviceId(
   return media::CreateApplicationLoopbackDeviceId(process_id);
 }
 }  // namespace
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#endif  // BUILDFLAG(IS_MAC)
 
 std::optional<std::string> GetApplicationId(intptr_t window_id,
                                             bool restrict_own_audio) {

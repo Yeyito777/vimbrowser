@@ -32,9 +32,7 @@
 #include "url/gurl.h"
 #include "url/url_canon.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "chrome/browser/enterprise/platform_auth/cloud_ap_provider_win.h"
-#elif BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
 #include "chrome/browser/enterprise/platform_auth/extensible_enterprise_sso_provider_mac.h"
 #endif
 
@@ -43,9 +41,7 @@ namespace enterprise_auth {
 namespace {
 
 std::unique_ptr<PlatformAuthProvider> MakeProvider() {
-#if BUILDFLAG(IS_WIN)
-  return std::make_unique<CloudApProviderWin>();
-#elif BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   return std::make_unique<ExtensibleEnterpriseSSOProvider>();
 #else
   return nullptr;

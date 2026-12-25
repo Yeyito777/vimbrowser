@@ -235,14 +235,4 @@ void MojoCdmAllocator::AddRegionToAvailableMap(
   available_regions_.insert({capacity, std::move(mapped_region)});
 }
 
-base::MappedReadOnlyRegion& MojoCdmAllocator::GetRegionForTesting(
-    cdm::Buffer* buffer) {
-  MojoCdmBuffer* mojo_buffer = static_cast<MojoCdmBuffer*>(buffer);
-  return mojo_buffer->Region();
-}
-
-size_t MojoCdmAllocator::GetAvailableRegionCountForTesting() {
-  return available_regions_.size();
-}
-
 }  // namespace media

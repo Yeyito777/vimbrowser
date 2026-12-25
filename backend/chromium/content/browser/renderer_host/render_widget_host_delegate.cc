@@ -4,7 +4,6 @@
 
 #include "content/browser/renderer_host/render_widget_host_delegate.h"
 
-#include "build/build_config.h"
 #include "content/browser/renderer_host/render_view_host_delegate_view.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
@@ -102,11 +101,7 @@ RenderWidgetHostDelegate::GetDevicePostureProvider() {
 }
 
 bool RenderWidgetHostDelegate::GetResizable() {
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  return false;
-#else
   return true;
-#endif
 }
 
 bool RenderWidgetHostDelegate::HasPointerLock(

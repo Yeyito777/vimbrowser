@@ -102,7 +102,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
 
   // Returns the sum of bytes from all packets in flight.
   QuicByteCount bytes_in_flight() const { return bytes_in_flight_; }
-  QuicPacketCount packets_in_flight() const { return packets_in_flight_; }
 
   // Returns the smallest packet number of a serialized packet which has not
   // been acked by the peer.  If there are no unacked packets, returns 0.
@@ -208,12 +207,6 @@ class QUICHE_EXPORT QuicUnackedPacketMap {
       PacketNumberSpace packet_number_space) const;
 
   void SetSessionNotifier(SessionNotifierInterface* session_notifier);
-
-  // Returns a bitfield of retransmittable frames of last packet in
-  // unacked_packets_. For example, if the packet contains STREAM_FRAME, content
-  // & (1 << STREAM_FRAME) would be set. Returns max uint32_t if
-  // unacked_packets_ is empty.
-  int32_t GetLastPacketContent() const;
 
   void ReserveInitialCapacity(size_t initial_capacity);
 

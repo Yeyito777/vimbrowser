@@ -69,10 +69,6 @@ inline constexpr size_t kFrameHeaderSize = 9;
 inline constexpr uint32_t kHttp2DefaultFrameSizeLimit =
     kHttp2DefaultFramePayloadLimit + kFrameHeaderSize;
 
-// The initial value for the maximum size of the header list, "unlimited" (max
-// unsigned 32-bit int) as per the spec.
-inline constexpr uint32_t kSpdyInitialHeaderListSizeLimit = 0xFFFFFFFF;
-
 // Maximum window size for a Spdy stream or session.
 inline constexpr int32_t kSpdyMaximumWindowSize =
     0x7FFFFFFF;  // Max signed 32bit int
@@ -197,16 +193,6 @@ enum SpdyErrorCode : uint32_t {
   ERROR_CODE_MAX = ERROR_CODE_HTTP_1_1_REQUIRED
 };
 
-// Type of priority write scheduler.
-enum class WriteSchedulerType {
-  LIFO,  // Last added stream has the highest priority.
-  SPDY,  // Uses SPDY priorities described in
-         // https://www.chromium.org/spdy/spdy-protocol/spdy-protocol-draft3-1#TOC-2.3.3-Stream-priority.
-  HTTP2,  // Uses HTTP2 (tree-style) priority described in
-          // https://tools.ietf.org/html/rfc7540#section-5.3.
-  FIFO,   // Stream with the smallest stream ID has the highest priority.
-};
-
 // A SPDY priority is a number between 0 and 7 (inclusive).
 typedef uint8_t SpdyPriority;
 
@@ -322,14 +308,6 @@ inline constexpr size_t kAcceptChFramePerEntryOverhead = 4;
 // Maximum possible configurable size of a frame in octets.
 inline constexpr size_t kMaxFrameSizeLimit =
     kSpdyMaxFrameSizeLimit + kFrameHeaderSize;
-// Size of a header block size field.
-inline constexpr size_t kSizeOfSizeField = sizeof(uint32_t);
-// Initial window size for a stream in bytes.
-inline constexpr int32_t kInitialStreamWindowSize = 64 * 1024 - 1;
-// Initial window size for a session in bytes.
-inline constexpr int32_t kInitialSessionWindowSize = 64 * 1024 - 1;
-// The NPN string for HTTP2, "h2".
-QUICHE_EXPORT extern const char* const kHttp2Npn;
 // An estimate of the HPACK overhead for each header field in bytes, intended to
 // be no smaller than actual overhead, based on the literal header field
 // representation in RFC 7541 Section 6.2 (with or without indexing):

@@ -18,7 +18,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "components/history/core/browser/download_constants.h"
 #include "components/history/core/browser/download_row.h"
 #include "components/history/core/browser/history_types.h"
@@ -40,8 +39,6 @@ enum DroppedReason {
   DROPPED_REASON_MAX
 };
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
-
 // Binds/reads the given file path to the given column of the given statement.
 void BindFilePath(sql::Statement& statement,
                   const base::FilePath& path,
@@ -51,20 +48,6 @@ void BindFilePath(sql::Statement& statement,
 base::FilePath ColumnFilePath(sql::Statement& statement, int col) {
   return base::FilePath(statement.ColumnStringView(col));
 }
-
-#else
-
-// See above.
-void BindFilePath(sql::Statement& statement,
-                  const base::FilePath& path,
-                  int col) {
-  statement.BindString(col, path.AsUTF8Unsafe());
-}
-base::FilePath ColumnFilePath(sql::Statement& statement, int col) {
-  return base::FilePath::FromUTF8Unsafe(statement.ColumnStringView(col));
-}
-
-#endif
 
 }  // namespace
 

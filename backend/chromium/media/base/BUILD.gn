@@ -358,7 +358,6 @@ source_set("base") {
     "waiting.h",
     "wall_clock_time_source.cc",
     "wall_clock_time_source.h",
-    "webvtt_util.h",
   ]
 
   defines = []
@@ -416,8 +415,6 @@ source_set("base") {
 
   if (enable_libaom) {
     sources += [
-      "libaom_thread_wrapper.cc",
-      "libaom_thread_wrapper.h",
     ]
     deps += [ "//third_party/libaom" ]
   }

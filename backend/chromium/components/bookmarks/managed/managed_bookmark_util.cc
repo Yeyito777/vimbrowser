@@ -9,18 +9,6 @@
 
 namespace bookmarks {
 
-bool IsPermanentNode(const BookmarkPermanentNode* node,
-                     ManagedBookmarkService* managed_bookmark_service) {
-  BookmarkNode::Type type = node->type();
-  if (type == BookmarkNode::BOOKMARK_BAR ||
-      type == BookmarkNode::OTHER_NODE ||
-      type == BookmarkNode::MOBILE) {
-    return true;
-  }
-
-  return IsManagedNode(node, managed_bookmark_service);
-}
-
 bool IsManagedNode(const BookmarkPermanentNode* node,
                    ManagedBookmarkService* managed_bookmark_service) {
   if (!managed_bookmark_service)

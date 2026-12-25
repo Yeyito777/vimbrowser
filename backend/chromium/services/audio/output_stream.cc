@@ -456,10 +456,4 @@ void OutputStream::SendLogMessage(const char* format, ...) {
   va_end(args);
 }
 
-// Static
-std::unique_ptr<OutputStream::AudibilityHelper>
-OutputStream::MakeAudibilityHelperForTest() {
-  return std::make_unique<AudibilityHelperImpl>();
-}
-
 }  // namespace audio

@@ -16,7 +16,6 @@ namespace blink {
 bool BLINK_COMMON_EXPORT IsSupportedImageMimeType(std::string_view mime_type);
 bool BLINK_COMMON_EXPORT
 IsSupportedNonImageMimeType(std::string_view mime_type);
-bool BLINK_COMMON_EXPORT IsUnsupportedTextMimeType(std::string_view mime_type);
 bool BLINK_COMMON_EXPORT
 IsSupportedJavascriptMimeType(std::string_view mime_type);
 bool BLINK_COMMON_EXPORT IsWasmMIMEType(std::string_view mime_type);

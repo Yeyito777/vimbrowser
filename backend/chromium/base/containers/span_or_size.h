@@ -32,14 +32,6 @@ class SpanOrSize {
   SpanOrSize(SpanOrSize&&) = default;
   SpanOrSize& operator=(SpanOrSize&&) = default;
 
-  constexpr T* ptr_or_null_if_no_data() const {
-    return std::visit(absl::Overload{
-                          [](const base::span<T>& span) { return span.data(); },
-                          [](size_t size) -> T* { return nullptr; },
-                      },
-                      span_or_size_);
-  }
-
   constexpr size_t size() const {
     return std::visit(absl::Overload{
                           [](const base::span<T>& span) { return span.size(); },

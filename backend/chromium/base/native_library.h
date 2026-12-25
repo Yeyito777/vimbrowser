@@ -34,7 +34,7 @@ struct NativeLibraryStruct {
   };
 };
 using NativeLibrary = NativeLibraryStruct*;
-#elif BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
+#else
 using NativeLibrary = void*;
 #endif  // OS_*
 
@@ -43,9 +43,7 @@ struct BASE_EXPORT NativeLibraryLoadError {
   // Returns a string representation of the load error.
   std::string ToString() const;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   std::string message;
-#endif  // BUILDFLAG(IS_WIN)
 };
 
 // Loads a native library from disk.  Release it with UnloadNativeLibrary when

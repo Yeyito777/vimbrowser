@@ -587,12 +587,6 @@ class QUICHE_EXPORT QuicSession
 
   QuicFlowController* flow_controller() { return &flow_controller_; }
 
-  // Returns true if connection is flow controller blocked.
-  bool IsConnectionFlowControlBlocked() const;
-
-  // Returns true if any stream is flow controller blocked.
-  bool IsStreamFlowControlBlocked();
-
   size_t max_open_incoming_bidirectional_streams() const;
   size_t max_open_incoming_unidirectional_streams() const;
 
@@ -627,8 +621,6 @@ class QUICHE_EXPORT QuicSession
   }
 
   ParsedQuicVersion version() const { return connection_->version(); }
-
-  bool is_configured() const { return is_configured_; }
 
   // Returns the ALPN values to negotiate on this session.
   virtual std::vector<std::string> GetAlpnsToOffer() const {
@@ -724,9 +716,6 @@ class QUICHE_EXPORT QuicSession
       quiche::QuicheLinkedHashMap<QuicStreamId, std::unique_ptr<PendingStream>>;
 
   using ClosedStreams = std::vector<std::unique_ptr<QuicStream>>;
-
-  using ZombieStreamMap =
-      absl::flat_hash_map<QuicStreamId, std::unique_ptr<QuicStream>>;
 
   std::string on_closed_frame_string() const;
 

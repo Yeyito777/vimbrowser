@@ -8,7 +8,6 @@
 
 #include "base/files/file_path.h"
 #include "base/strings/utf_string_conversions.h"
-#include "build/build_config.h"
 #include "net/base/network_isolation_key.h"
 #include "net/cert/cert_verifier.h"
 #include "net/cert/ct_log_verifier.h"
@@ -84,14 +83,8 @@ std::unique_ptr<quic::ProofSource> CreateDefaultProofSourceImpl() {
   proof_source->SetTicketCrypter(std::make_unique<quic::SimpleTicketCrypter>(
       quic::QuicChromiumClock::GetInstance()));
   CHECK(proof_source->Initialize(
-#if BUILDFLAG(IS_WIN)
-      base::FilePath(base::UTF8ToWide(GetQuicFlag(certificate_file))),
-      base::FilePath(base::UTF8ToWide(GetQuicFlag(key_file))),
-      base::FilePath()));
-#else
       base::FilePath(GetQuicFlag(certificate_file)),
       base::FilePath(GetQuicFlag(key_file)), base::FilePath()));
-#endif
   return std::move(proof_source);
 }
 

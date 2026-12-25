@@ -77,9 +77,6 @@ class NET_EXPORT_PRIVATE WebSocketBasicStream final : public WebSocketStream {
     // should use.
     BufferSize buffer_size() const { return buffer_size_; }
 
-    // Set the rolling average window for tests.
-    void set_window_for_test(size_t size) { rolling_average_window_ = size; }
-
    private:
     // This keeps the best read buffer size.
     BufferSize buffer_size_ = BufferSize::kSmall;

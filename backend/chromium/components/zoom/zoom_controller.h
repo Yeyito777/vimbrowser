@@ -142,13 +142,6 @@ class ZoomController : public content::WebContentsObserver {
   void AddObserver(ZoomObserver* observer);
   void RemoveObserver(ZoomObserver* observer);
 
-  // Used to set whether the zoom notification bubble can be shown when the
-  // zoom level is changed for this controller. Default behavior is to show
-  // the bubble.
-  void SetShowsNotificationBubble(bool can_show_bubble) {
-    can_show_bubble_ = can_show_bubble;
-  }
-
   // Gets the current zoom level by querying HostZoomMap (if not in manual zoom
   // mode) or from the ZoomController local value otherwise.
   double GetZoomLevel() const;

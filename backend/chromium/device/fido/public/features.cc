@@ -5,7 +5,6 @@
 #include "device/fido/public/features.h"
 
 #include "base/feature_list.h"
-#include "build/build_config.h"
 
 namespace {
 
@@ -39,14 +38,6 @@ namespace device {
 // default-enabled for long enough, based on the removal milestone in their
 // comment.
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
-// Enabled in M146. Remove in or after M149.
-BASE_FEATURE(kPasskeyUnlockManager, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Not yet enabled by default.
-BASE_FEATURE(kPasskeyUnlockErrorUi, base::FEATURE_DISABLED_BY_DEFAULT);
-
 constexpr base::FeatureParam<PasskeyUnlockErrorUiExperimentArm>::Option
     kPasskeyUnlockErrorUiExperimentArms[] = {
         {PasskeyUnlockErrorUiExperimentArm::kUnlock,
@@ -55,69 +46,13 @@ constexpr base::FeatureParam<PasskeyUnlockErrorUiExperimentArm>::Option
         {PasskeyUnlockErrorUiExperimentArm::kVerify,
          "text_with_verify_wording"},
 };
-constexpr base::FeatureParam<PasskeyUnlockErrorUiExperimentArm>
-    kPasskeyUnlockErrorUiExperimentArm{
-        &kPasskeyUnlockErrorUi, "passkey_unlock_ui_experiment_arm",
-        PasskeyUnlockErrorUiExperimentArm::kVerify,
-        &kPasskeyUnlockErrorUiExperimentArms};
-#endif
 
-
-// Permanent flag
-BASE_FEATURE(kWebAuthCableExtensionAnywhere,
-             "WebAuthenticationCableExtensionAnywhere",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// This is used to enable an experiment to reject WebAuthn requests
-// when actor mode is on.
-BASE_FEATURE(kWebAuthnActorCheck, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enabled in M118. Remove in or after M121.
-BASE_FEATURE(kWebAuthnICloudKeychainForGoogle,
-             "WebAuthenticationICloudKeychainForGoogle",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enabled in M118. Remove in or after M121.
-BASE_FEATURE(kWebAuthnICloudKeychainForActiveWithDrive,
-             "WebAuthenticationICloudKeychainForActiveWithDrive",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Not yet enabled by default.
-BASE_FEATURE(kWebAuthnICloudKeychainForActiveWithoutDrive,
-             "WebAuthenticationICloudKeychainForActiveWithoutDrive",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enabled in M118. Remove in or after M121.
-BASE_FEATURE(kWebAuthnICloudKeychainForInactiveWithDrive,
-             "WebAuthenticationICloudKeychainForInactiveWithDrive",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Not yet enabled by default.
-BASE_FEATURE(kWebAuthnICloudKeychainForInactiveWithoutDrive,
-             "WebAuthenticationICloudKeychainForInactiveWithoutDrive",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Development flag. Must not be enabled by default once
-// kWebAuthnEnclaveAuthenticator is enabled.
-BASE_FEATURE(kWebAuthnUseInsecureSoftwareUnexportableKeys,
-             "WebAuthenticationUseInsecureSoftwareUnexportableKeys",
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Development flag. Must not be enabled by default.
 BASE_FEATURE(kWebAuthnEnclaveAuthenticatorDelay,
              base::FEATURE_DISABLED_BY_DEFAULT);
 
-// Not yet enabled by default.
-BASE_FEATURE(kWebAuthnAmbientSignin,
-             "WebAuthenticationAmbientSignin",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 // Deprecation flag. Disabled by default in M145. Remove in or after M148.
-
-// Disabled by default.
-BASE_FEATURE(kWebAuthnHelloSignal,
-             "WebAuthenticationHelloSignal",
-             base::FEATURE_DISABLED_BY_DEFAULT);
 
 // Disabled by default.
 BASE_FEATURE(kDigitalCredentialsHybridLinking,
@@ -127,11 +62,6 @@ BASE_FEATURE(kDigitalCredentialsHybridLinking,
 BASE_FEATURE(kWebAuthnEnclaveAttestation,
              "WebAuthenticationEnclaveAttestation",
              base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Default enabled in M144. Remove in or after M147.
-BASE_FEATURE(kWebAuthnSignalApiHidePasskeys,
-             "WebAuthenticationSignalApiHidePasskeys",
-             base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Enabled by default as part of the WebAuthenticationImmediateGet feature. Do
 // not remove before WebAuthenticationImmediateGet is removed.
@@ -161,26 +91,6 @@ BASE_FEATURE_PARAM(int,
                    "timeout_ms",
                    kDefaultImmediateMediationTimeoutMs);
 
-// Enabled by default. Remove the flag and the logic (as if the flag is in
-// disabled state) when the WebAuthenticationImmediateGet origin trial is over.
-BASE_FEATURE(kWebAuthnImmediateGetAutoselect,
-             "WebAuthenticationImmediateGetAutoselect",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Deprecation flag. Disabled by default in M142. Remove in or after M145.
-BASE_FEATURE(kWebAuthnSendPinGeneration,
-             "WebAuthenticationSendPinGeneration",
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Enabled by default in M145. Remove in or after M148.
-BASE_FEATURE(kAuthenticatorPasswordsOnlyImmediateRequests,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enabled by default in M146. Remove in or after M149.
-BASE_FEATURE(kWebAuthnNewRefreshFlow,
-             "WebAuthenticationNewRefreshFlow",
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Disabled by default.
 BASE_FEATURE(kWebAuthnOpportunisticRetrieval,
              base::FEATURE_DISABLED_BY_DEFAULT);
@@ -191,23 +101,10 @@ BASE_FEATURE_PARAM(int,
                    "cached_key_ttl",
                    kDefaultOpportunisticRetrievalTimeToKeepCachedKeySeconds);
 
-// Enabled by default in M143. Remove in or after M146.
-BASE_FEATURE(kWebAuthenticationWindowsHints, base::FEATURE_ENABLED_BY_DEFAULT);
-
-// Enabled by default in M144. Remove in or after M147.
-BASE_FEATURE(kWebAuthnEnableRefreshingStateOfGpmEnclaveController,
-             base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enabled by default in M146. Remove in or after M149.
 BASE_FEATURE(kWebAuthnHmacSecretMcExtension, base::FEATURE_ENABLED_BY_DEFAULT);
 
 // Not yet enabled by default.
-BASE_FEATURE(kFedCmInAuthenticator, base::FEATURE_DISABLED_BY_DEFAULT);
-
-// Not yet enabled by default.
 COMPONENT_EXPORT(FIDO_PUBLIC)
-BASE_FEATURE(kWebAuthnCreatePinWhenSystemUvDisabled,
-             base::FEATURE_DISABLED_BY_DEFAULT);
-
 
 }  // namespace device

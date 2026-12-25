@@ -17,9 +17,4 @@ void SetIsEligibleForThrottleMainFrameTo60Hz(bool is_eligible) {
       is_eligible, std::memory_order_relaxed);
 }
 
-bool IsEligibleForThrottleMainFrameTo60Hz() {
-  return s_is_eligible_for_throttle_main_frame_to_60hz.load(
-      std::memory_order_relaxed);
-}
-
 }  // namespace features

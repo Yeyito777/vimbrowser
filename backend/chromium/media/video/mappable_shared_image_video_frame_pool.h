@@ -65,10 +65,6 @@ class MEDIA_EXPORT MappableSharedImageVideoFramePool {
   // Allows injection of a base::SimpleTestClock for testing.
   void SetTickClockForTesting(const base::TickClock* tick_clock);
 
-  // This is currently used to suppress some tests when MappableSI is
-  // enabled.
-  bool IsMappableSIEnabledForTesting() const;
-
  private:
   class PoolImpl;
   scoped_refptr<PoolImpl> pool_impl_;

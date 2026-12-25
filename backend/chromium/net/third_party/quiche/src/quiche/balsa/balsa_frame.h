@@ -151,10 +151,6 @@ class QUICHE_EXPORT BalsaFrame : public FramerInterface {
 
   size_t max_header_length() const { return max_header_length_; }
 
-  bool MessageFullyRead() const {
-    return parse_state_ == BalsaFrameEnums::MESSAGE_FULLY_READ;
-  }
-
   BalsaFrameEnums::ParseState ParseState() const { return parse_state_; }
 
   bool Error() const { return parse_state_ == BalsaFrameEnums::ERROR; }

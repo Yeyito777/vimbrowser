@@ -82,12 +82,6 @@
 namespace blink {
 namespace {
 
-enum PassiveForcedListenerResultType {
-  kPreventDefaultNotCalled,
-  kDocumentLevelTouchPreventDefaultCalled,
-  kPassiveForcedListenerResultTypeMax
-};
-
 Event::PassiveMode EventPassiveMode(
     const RegisteredEventListener& event_listener) {
   if (!event_listener.Passive()) {

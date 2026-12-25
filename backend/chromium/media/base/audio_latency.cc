@@ -14,7 +14,6 @@
 #include "base/check_op.h"
 #include "base/logging.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "media/base/limits.h"
 #include "media/media_buildflags.h"
 
@@ -64,12 +63,10 @@ int AudioLatency::GetRtcBufferSize(int sample_rate, int hardware_buffer_size) {
     return frames_per_buffer;
   }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_APPLE)
   // On Linux, MacOS and Fuchsia, the low level IO implementations on the
   // browser side supports all buffer size the clients want. We use the native
   // peer connection buffer size (10ms) to achieve best possible performance.
   frames_per_buffer = sample_rate / 100;
-#endif
 
   DVLOG(1) << "Using sink output buffer size: " << frames_per_buffer;
   return frames_per_buffer;

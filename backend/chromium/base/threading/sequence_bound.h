@@ -288,14 +288,6 @@ class SequenceBound {
                                     storage_.GetPtrForBind()));
   }
 
-  void FlushPostedTasksForTesting() const {
-    DCHECK(!is_null());
-    RunLoop run_loop;
-    CrossThreadTraits::PostTask(*impl_task_runner_, FROM_HERE,
-                                run_loop.QuitClosure());
-    run_loop.Run();
-  }
-
   // TODO(liberato): Add PostOrCall(), to support cases where synchronous calls
   // are okay if it's the same task runner.
 
@@ -308,24 +300,6 @@ class SequenceBound {
 
     storage_.Destruct(*impl_task_runner_);
     impl_task_runner_ = nullptr;
-  }
-
-  // Resets `this` to null. If `this` is not currently null, posts destruction
-  // of the managed `T` to `impl_task_runner_`. Blocks until the destructor has
-  // run.
-  void SynchronouslyResetForTest() {
-    if (is_null()) {
-      return;
-    }
-
-    scoped_refptr<SequencedTaskRunner> task_runner = impl_task_runner_;
-    Reset();
-    // `Reset()` posts a task to destroy the managed `T`; synchronously wait for
-    // that posted task to complete.
-    RunLoop run_loop;
-    CrossThreadTraits::PostTask(*task_runner, FROM_HERE,
-                                run_loop.QuitClosure());
-    run_loop.Run();
   }
 
   // Return true if `this` is logically null; otherwise, returns false.

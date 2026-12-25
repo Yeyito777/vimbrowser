@@ -14,13 +14,9 @@
 
 namespace partition_alloc::internal::base {
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
-
 using PlatformFile = int;
 
 inline constexpr PlatformFile kInvalidPlatformFile = -1;
-
-#endif
 
 }  // namespace partition_alloc::internal::base
 

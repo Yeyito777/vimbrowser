@@ -17,14 +17,10 @@
 #include "partition_alloc/build_config.h"
 #include "partition_alloc/partition_alloc_base/numerics/safe_conversions.h"
 
-#if PA_BUILDFLAG(IS_ASMJS)
-// Optimized safe math instructions are incompatible with asmjs.
-#define PA_BASE_HAS_OPTIMIZED_SAFE_MATH (0)
-// Where available use builtin math overflow support on Clang and GCC.
-#elif (defined(__clang__) &&                                \
-       ((__clang_major__ > 3) ||                            \
-        (__clang_major__ == 3 && __clang_minor__ >= 4))) || \
-    (defined(__GNUC__) && __GNUC__ >= 5)
+#if (defined(__clang__) && \
+                                           ((__clang_major__ > 3) || \
+                                        (__clang_major__ == 3 && \
+    __clang_minor__ >= 4))) ||      (defined(__GNUC__) && __GNUC__ >= 5)
 #include "partition_alloc/partition_alloc_base/numerics/safe_math_clang_gcc_impl.h"
 #define PA_BASE_HAS_OPTIMIZED_SAFE_MATH (1)
 #else

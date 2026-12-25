@@ -18,22 +18,6 @@
 namespace content {
 
 
-// The maximum number of characters in the URL that we're willing to accept or
-// display in the browser process. It is set low enough to avoid damage to the
-// browser but high enough that a web site can abuse location.hash for a little
-// storage.
-//
-// We have different values for "max accepted" and "max displayed" because a
-// data: URI may be legitimately massive, but the full URI would kill all known
-// operating systems if you dropped it into a UI control.
-//
-// "Max accepted" used to be kMaxURLChars here but is now declared elsewhere as
-// url::kMaxURLChars. "Max displayed" is still kMaxURLDisplayChars here.
-CONTENT_EXPORT extern const size_t kMaxURLDisplayChars;
-
-extern const int kStatsMaxThreads;
-extern const int kStatsMaxCounters;
-
 // How long to keep a detachable resource load alive before aborting it.
 CONTENT_EXPORT extern const int kDefaultDetachableCancelDelayMs;
 
@@ -47,12 +31,11 @@ CONTENT_EXPORT std::string GetCorsExemptRequestedWithHeaderName();
 // RenderProcessHost::GetDeprecatedID().
 inline constexpr int kInvalidChildProcessUniqueId = -1;
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 // The OOM score adj constants
 // The highest and lowest assigned OOM score adjustment (oom_score_adj) for
 // renderers and extensions used by the OomPriority Manager.
 CONTENT_EXPORT extern const int kLowestRendererOomScore;
-CONTENT_EXPORT extern const int kHighestRendererOomScore;
 
 CONTENT_EXPORT extern const int kZygoteOomScore;
 CONTENT_EXPORT extern const int kMiscOomScore;

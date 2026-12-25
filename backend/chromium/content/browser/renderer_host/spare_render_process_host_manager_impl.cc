@@ -196,10 +196,8 @@ RenderProcessHost* SpareRenderProcessHostManagerImpl::MaybeTakeSpare(
       site_instance->HasProcess() ||
       !site_instance->CanAssociateWithSpareProcess() ||
       site_instance->GetSecurityPrincipal().IsGuest()
-#if !BUILDFLAG(IS_ANDROID)
       || GetContentClient()->browser()->IsTopChromeWebUIURL(
              site_instance->GetSiteURL())
-#endif
   ) {
     action = SpareProcessMaybeTakeAction::kRefusedBySiteInstance;
   } else if (site_instance->GetSiteInfo().is_pdf()) {

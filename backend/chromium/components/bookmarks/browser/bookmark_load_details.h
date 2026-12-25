@@ -131,8 +131,6 @@ class BookmarkLoadDetails {
   const scoped_refptr<UrlIndex>& url_index() { return url_index_; }
   const UrlIndex* url_index() const { return url_index_.get(); }
 
-  const BookmarkNode* RootNodeForTest() const;
-
  private:
   // Adds node to the various indices, recursing through all children as well.
   void AddNodeToIndexRecursive(BookmarkNode* node, UuidIndex& uuid_index);

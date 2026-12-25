@@ -233,9 +233,6 @@ class MEDIA_EXPORT PaintCanvasVideoRenderer {
   // never be painted again, so we can release the resource.
   void ResetCache();
 
-  // Used for unit test.
-  gfx::Size LastImageDimensionsForTesting();
-
  private:
   // This structure wraps information extracted out of a VideoFrame and/or
   // constructed out of it. The various calls in PaintCanvasVideoRenderer must

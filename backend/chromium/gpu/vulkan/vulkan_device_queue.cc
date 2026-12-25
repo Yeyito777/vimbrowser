@@ -44,7 +44,6 @@ VkDeviceSize GetPreferredVMALargeHeapBlockSize() {
   return kVulkanVMALargeHeapBlockSize;
 }
 
-
 }  // anonymous namespace
 
 VulkanDeviceQueue::VulkanDeviceQueue(VkInstance vk_instance)
@@ -417,49 +416,6 @@ bool VulkanDeviceQueue::InitializeFromANGLE() {
     return false;
 
   angle_display_ = gl::QueryDisplayFromANGLE();
-  return InitCommon(vk_physical_device, vk_device, vk_queue, vk_queue_index,
-                    enabled_extensions);
-}
-
-bool VulkanDeviceQueue::InitializeForWebView(
-    VkPhysicalDevice vk_physical_device,
-    VkDevice vk_device,
-    VkQueue vk_queue,
-    uint32_t vk_queue_index,
-    gfx::ExtensionSet enabled_extensions) {
-  return InitCommon(vk_physical_device, vk_device, vk_queue, vk_queue_index,
-                    enabled_extensions);
-}
-
-bool VulkanDeviceQueue::InitializeForCompositorGpuThread(
-    VkPhysicalDevice vk_physical_device,
-    VkDevice vk_device,
-    VkQueue vk_queue,
-    void* vk_queue_lock_context,
-    uint32_t vk_queue_index,
-    gfx::ExtensionSet enabled_extensions,
-    const VkPhysicalDeviceFeatures2& vk_physical_device_features2,
-    VmaAllocator vma_allocator) {
-  // Currently VulkanDeviceQueue for drdc thread(aka CompositorGpuThread) uses
-  // the same vulkan queue as the gpu main thread. Now since both gpu main and
-  // drdc threads would be accessing/submitting work to the same queue, all the
-  // queue access should be made thread safe. This is done by using locks. This
-  // lock is per |vk_queue|. Note that we are intentionally overwriting a
-  // previous lock if any.
-  // Since the map itself would be accessed by multiple gpu threads, we need to
-  // ensure that the access are thread safe. Here the locks are created and
-  // written into the map only when drdc thread is initialized which happens
-  // during GpuServiceImpl init. At this point none of the gpu threads would be
-  // doing read access until GpuServiceImpl init completed. Hence its safe to
-  // access map here.
-  // If the Vulkan queue is queried from ANGLE, ANGLE's internal locking needs
-  // to be used.
-  GetVulkanFunctionPointers()->per_queue_lock_map[vk_queue] =
-      std::make_unique<gpu::VulkanQueueLock>(vk_queue_lock_context);
-  enabled_device_features_2_ = vk_physical_device_features2;
-
-  // Note that CompositorGpuThread uses same vma allocator as gpu main thread.
-  vma_allocator_ = vma_allocator;
   return InitCommon(vk_physical_device, vk_device, vk_queue, vk_queue_index,
                     enabled_extensions);
 }

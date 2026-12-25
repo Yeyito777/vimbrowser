@@ -28,10 +28,6 @@ template <typename ServiceType>
 class KEYED_SERVICE_EXPORT KeyedServiceTemplatedFactory
     : public KeyedServiceBaseFactory {
  public:
-  // Returns the number of KeyedServices that are currently active for
-  // a given context.
-  static size_t GetServicesCount(const void* context);
-
  protected:
   // Non-owning pointer to `ServiceType`.
   using ServicePtr = std::conditional_t<base::IsRefCountedType<ServiceType>,
@@ -197,9 +193,6 @@ class KEYED_SERVICE_EXPORT KeyedServiceTemplatedFactory
   // platforms set KEYED_SERVICE_HAS_TIGHT_REGISTRATION, this method should be
   // removed and all uses replaced by `mapping_.find(context)`.
   Mapping::iterator FindOrCreateMapping(void* context);
-
-  // Returns the map from context to the number of services instantiated.
-  static base::flat_map<const void*, size_t>& GetServicesCountMap();
 
   // Mapping between a context and the information about it.
   Mapping mapping_;

@@ -175,9 +175,6 @@
 #include "ui/gfx/geometry/rect.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS))
-#endif
-
 namespace blink {
 class AssociatedInterfaceRegistry;
 class DocumentPolicy;
@@ -585,12 +582,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
   // metrics, and posts a task to evict the frame.
   void EvictFromBackForwardCacheWithFlattenedAndTreeReasons(
       BackForwardCacheCanStoreDocumentResultWithTree& can_store);
-
-  // Only for testing sticky WebBackForwardCacheDisablingFeature.
-  // This is implemented solely in the browser and should only be used when
-  // stickiness is required, otherwise
-  // BackForwardCacheBrowserTest::AddBlocklistedFeature should be used.
-  void UseDummyStickyBackForwardCacheDisablingFeatureForTesting();
 
   // Returns the current WebPreferences for the WebContents associated with this
   // RenderFrameHost. Will create one if it does not exist (and update all the
@@ -1416,10 +1407,6 @@ class CONTENT_EXPORT RenderFrameHostImpl
 
   bool has_focused_editable_element() const {
     return has_focused_editable_element_;
-  }
-
-  bool has_focused_richly_editable_element() const {
-    return has_focused_richly_editable_element_;
   }
 
   // Binds a DevToolsAgent interface for debugging.

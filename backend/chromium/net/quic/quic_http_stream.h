@@ -119,8 +119,6 @@ class NET_EXPORT_PRIVATE QuicHttpStream : public MultiplexedHttpStream {
   void OnReadBodyComplete(int rv);
   int HandleReadComplete(int rv);
 
-  void EnterStateSendHeaders();
-
   void ResetStream();
 
   // Returns ERR_QUIC_HANDSHAKE_FAILED, if |rv| is ERR_QUIC_PROTOCOL_ERROR and

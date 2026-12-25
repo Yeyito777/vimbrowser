@@ -73,8 +73,6 @@ class BASE_EXPORT AsanService {
   AsanService();
   ~AsanService() = delete;
 
-  void ResetErrorCallbacksForTesting() LOCKS_EXCLUDED(lock_);
-
   void RunErrorCallbacks(const char* reason) LOCKS_EXCLUDED(lock_);
 
   // This is the error report entrypoint function that is registered with

@@ -32,9 +32,7 @@
 #include "third_party/blink/public/mojom/permissions/permission_status.mojom.h"
 #include "url/origin.h"
 
-#if !BUILDFLAG(IS_ANDROID)
 #include "content/common/features.h"
-#endif
 
 namespace content {
 
@@ -101,7 +99,6 @@ PermissionToSchedulingFeature(PermissionType permission_name) {
   }
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 bool PermissionAllowedByPermissionsPolicy(PermissionType permission_type,
                                           RenderFrameHost* rfh) {
   const auto permission_policy =
@@ -113,7 +110,6 @@ bool PermissionAllowedByPermissionsPolicy(PermissionType permission_type,
 
   return rfh->IsFeatureEnabled(permission_policy.value());
 }
-#endif
 
 PermissionResult VerifyContextOfCurrentDocument(
     PermissionType permission,
@@ -123,13 +119,11 @@ PermissionResult VerifyContextOfCurrentDocument(
 
   DCHECK(web_contents);
 
-#if !BUILDFLAG(IS_ANDROID)
   // Check whether the feature is enabled for the frame by permissions policy.
   if (!PermissionAllowedByPermissionsPolicy(permission, render_frame_host)) {
     return PermissionResult(PermissionStatus::DENIED,
                             PermissionStatusSource::FEATURE_POLICY);
   }
-#endif
 
   return PermissionResult(PermissionStatus::ASK);
 }
@@ -167,7 +161,6 @@ bool IsRequestAllowed(
 
     if (result.status == PermissionStatus::DENIED) {
       switch (result.source) {
-#if !BUILDFLAG(IS_ANDROID)
         case PermissionStatusSource::FEATURE_POLICY:
           render_frame_host->GetOutermostMainFrame()->AddMessageToConsole(
               blink::mojom::ConsoleMessageLevel::kWarning,
@@ -176,7 +169,6 @@ bool IsRequestAllowed(
                   "policy applied to the current document. See "
                   "https://crbug.com/414348233 for more details.");
           break;
-#endif
         default:
           break;
       }

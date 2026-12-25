@@ -822,11 +822,6 @@ void AudioRendererImpl::OnResume() {
   is_suspending_ = false;
 }
 
-void AudioRendererImpl::SetPlayDelayCBForTesting(PlayDelayCBForTesting cb) {
-  DCHECK_EQ(state_, kUninitialized);
-  play_delay_cb_for_testing_ = std::move(cb);
-}
-
 void AudioRendererImpl::DecodedAudioReady(
     AudioDecoderStream::ReadResult result) {
   DVLOG(2) << __func__ << "(" << static_cast<int>(result.code()) << ")";

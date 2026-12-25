@@ -111,10 +111,6 @@ void DelayBuffer::Read(FrameTicks from,
   }
 }
 
-DelayBuffer::FrameTicks DelayBuffer::GetBeginPosition() const {
-  return chunks_.empty() ? 0 : chunks_.front().position;
-}
-
 DelayBuffer::FrameTicks DelayBuffer::GetEndPosition() const {
   return chunks_.empty() ? 0 : chunks_.back().GetEndPosition();
 }

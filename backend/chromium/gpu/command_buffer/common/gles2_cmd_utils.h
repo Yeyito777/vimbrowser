@@ -68,8 +68,6 @@ struct GLES2_UTILS_EXPORT PixelStoreParams {
 // Utilties for GLES2 support.
 class GLES2_UTILS_EXPORT GLES2Util {
  public:
-  static const int kNumFaces = 6;
-
   // Bits returned by GetChannelsForFormat
   enum ChannelBits {
     kRed = 0x1,

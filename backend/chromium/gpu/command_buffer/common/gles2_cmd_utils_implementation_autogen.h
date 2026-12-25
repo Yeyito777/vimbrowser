@@ -540,19 +540,6 @@ std::string GLES2Util::GetStringInternalFormatParameter(uint32_t value) {
                                            std::size(string_table), value);
 }
 
-std::string GLES2Util::GetStringMapBufferAccess(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_MAP_READ_BIT, "GL_MAP_READ_BIT"},
-      {GL_MAP_WRITE_BIT, "GL_MAP_WRITE_BIT"},
-      {GL_MAP_INVALIDATE_RANGE_BIT, "GL_MAP_INVALIDATE_RANGE_BIT"},
-      {GL_MAP_INVALIDATE_BUFFER_BIT, "GL_MAP_INVALIDATE_BUFFER_BIT"},
-      {GL_MAP_FLUSH_EXPLICIT_BIT, "GL_MAP_FLUSH_EXPLICIT_BIT"},
-      {GL_MAP_UNSYNCHRONIZED_BIT, "GL_MAP_UNSYNCHRONIZED_BIT"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
 std::string GLES2Util::GetStringPixelStore(uint32_t value) {
   static const EnumToString string_table[] = {
       {GL_PACK_ALIGNMENT, "GL_PACK_ALIGNMENT"},
@@ -690,25 +677,6 @@ std::string GLES2Util::GetStringReadPixelFormat(uint32_t value) {
       {GL_RG_INTEGER, "GL_RG_INTEGER"},
       {GL_RGB_INTEGER, "GL_RGB_INTEGER"},
       {GL_RGBA_INTEGER, "GL_RGBA_INTEGER"},
-  };
-  return GLES2Util::GetQualifiedEnumString(string_table,
-                                           std::size(string_table), value);
-}
-
-std::string GLES2Util::GetStringReadPixelType(uint32_t value) {
-  static const EnumToString string_table[] = {
-      {GL_UNSIGNED_BYTE, "GL_UNSIGNED_BYTE"},
-      {GL_UNSIGNED_SHORT_5_6_5, "GL_UNSIGNED_SHORT_5_6_5"},
-      {GL_UNSIGNED_SHORT_4_4_4_4, "GL_UNSIGNED_SHORT_4_4_4_4"},
-      {GL_UNSIGNED_SHORT_5_5_5_1, "GL_UNSIGNED_SHORT_5_5_5_1"},
-      {GL_BYTE, "GL_BYTE"},
-      {GL_UNSIGNED_SHORT, "GL_UNSIGNED_SHORT"},
-      {GL_SHORT, "GL_SHORT"},
-      {GL_UNSIGNED_INT, "GL_UNSIGNED_INT"},
-      {GL_INT, "GL_INT"},
-      {GL_HALF_FLOAT, "GL_HALF_FLOAT"},
-      {GL_FLOAT, "GL_FLOAT"},
-      {GL_UNSIGNED_INT_2_10_10_10_REV, "GL_UNSIGNED_INT_2_10_10_10_REV"},
   };
   return GLES2Util::GetQualifiedEnumString(string_table,
                                            std::size(string_table), value);

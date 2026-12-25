@@ -419,11 +419,6 @@ void PipelineController::OnExternalVideoFrameRequest() {
   pipeline_->OnExternalVideoFrameRequest();
 }
 
-void PipelineController::FireOnTrackChangeCompleteForTesting(State set_to) {
-  previous_track_change_state_ = set_to;
-  OnTrackChangeComplete();
-}
-
 void PipelineController::SetRenderMutedAudio(bool render_muted_audio) {
   pipeline_->SetRenderMutedAudio(render_muted_audio);
 }

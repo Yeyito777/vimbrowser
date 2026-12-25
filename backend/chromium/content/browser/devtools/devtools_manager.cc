@@ -25,10 +25,6 @@ DevToolsManager::DevToolsManager()
       base::SingleThreadTaskRunner::GetCurrentDefault());
 }
 
-void DevToolsManager::ShutdownForTests() {
-  base::Singleton<DevToolsManager>::OnExit(nullptr);
-}
-
 DevToolsManager::~DevToolsManager() {
   base::trace_event::MemoryDumpManager::GetInstance()->UnregisterDumpProvider(
       this);

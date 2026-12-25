@@ -121,12 +121,6 @@ class NET_EXPORT_PRIVATE Bitmap {
     return (num_bits + kIntBits - 1) >> kLogIntBits;
   }
 
-  // Gets a span to the internal map memory.
-  base::span<const uint8_t> GetMapForTesting() const {
-    return base::as_bytes(map_);
-  }
-  bool HasAllocatedMapForTesting() { return !allocated_map_.empty(); }
-
  private:
   static const int kIntBits = sizeof(uint32_t) * 8;
   static const int kLogIntBits = 5;  // 2^5 == 32 bits per word.

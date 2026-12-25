@@ -259,10 +259,6 @@ class COMPONENT_EXPORT(UI_BASE) ResourceBundle {
       int resource_id,
       ResourceScaleFactor scaling_factor) const;
 
-  // Return the contents of a localized resource, decompressed into a
-  // newly allocated string given the resource id.
-  std::string LoadLocalizedResourceString(int resource_id) const;
-
   // Get a localized string given a message id.  Returns an empty string if the
   // resource_id is not found.
   std::u16string GetLocalizedString(int resource_id);

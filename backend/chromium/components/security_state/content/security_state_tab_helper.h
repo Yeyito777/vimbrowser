@@ -39,12 +39,6 @@ class SecurityStateTabHelper
   virtual std::unique_ptr<security_state::VisibleSecurityState>
   GetVisibleSecurityState();
 
-  // Used by tests to specify a callback to be called when
-  // GetVisibleSecurityState() is called.
-  void set_get_security_level_callback_for_tests_(base::OnceClosure closure) {
-    get_security_level_callback_for_tests_ = std::move(closure);
-  }
-
   UsesEmbedderInformation uses_embedder_information() const {
     return uses_embedder_information_;
   }

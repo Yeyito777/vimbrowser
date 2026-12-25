@@ -80,15 +80,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanImage {
       VkImageUsageFlags usage,
       VkImageCreateFlags flags);
 
-#if BUILDFLAG(IS_LINUX)
-  static std::unique_ptr<VulkanImage> CreateWithExternalMemoryAndModifiers(
-      VulkanDeviceQueue* device_queue,
-      const gfx::Size& size,
-      VkFormat format,
-      std::vector<uint64_t> modifiers,
-      VkImageUsageFlags usage,
-      VkImageCreateFlags flags);
-#endif
 
   void Destroy();
 
@@ -178,14 +169,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanImage {
       VkImageTiling image_tiling,
       uint32_t queue_family_index);
 
-#if BUILDFLAG(IS_LINUX)
-  bool InitializeWithExternalMemoryAndModifiers(VulkanDeviceQueue* device_queue,
-                                                const gfx::Size& size,
-                                                VkFormat format,
-                                                std::vector<uint64_t> modifiers,
-                                                VkImageUsageFlags usage,
-                                                VkImageCreateFlags flags);
-#endif
 
   raw_ptr<VulkanDeviceQueue> device_queue_ = nullptr;
   VkImageCreateInfo create_info_{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};

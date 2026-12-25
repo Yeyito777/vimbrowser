@@ -15,9 +15,7 @@
 #include "content/browser/webrtc/webrtc_internals_ui.h"
 #include "content/public/browser/webui_config_map.h"
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 #include "content/browser/tracing/tracing_ui.h"
-#endif
 
 
 namespace content {
@@ -34,9 +32,7 @@ void RegisterContentWebUIConfigs() {
   map.AddWebUIConfig(std::make_unique<WebRTCInternalsUIConfig>());
 
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_FUCHSIA)
   map.AddWebUIConfig(std::make_unique<TracingUIConfig>());
-#endif
 }
 
 }  // namespace content

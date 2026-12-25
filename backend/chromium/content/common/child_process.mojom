@@ -10,14 +10,6 @@ import "mojo/public/mojom/base/file.mojom";
 import "mojo/public/mojom/base/generic_pending_receiver.mojom";
 import "mojo/public/mojom/base/memory_pressure_level.mojom";
 
-// Information about how logging should be configured.
-// Corresponds to logging::LoggingSettings.
-[EnableIf=is_chromeos]
-struct LoggingSettings {
-  uint32 logging_dest;
-  handle<platform> log_file_descriptor;
-};
-
 // The primordial interface child processes use to push requests to their
 // browser-side host object.
 interface ChildProcessHost {
@@ -74,12 +66,6 @@ interface ChildProcess {
   // The callback is invoked once the profile has been flushed to disk.
   [EnableIf=clang_profiling_inside_sandbox]
   WriteClangProfilingProfile() => ();
-
-  // Reinitializes the child process's logging with the given settings. This
-  // is needed on Chrome OS, which switches to a log file in the user's home
-  // directory once they log in.
-  [EnableIf=is_chromeos]
-  ReinitializeLogging(LoggingSettings settings);
 
   // Forwards the memory pressure level to the child process.
   OnMemoryPressure(mojo_base.mojom.MemoryPressureLevel memory_pressure_level);

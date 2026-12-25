@@ -29,8 +29,6 @@ std::string H3SettingsToString(Http3AndQpackSettingsIdentifiers identifier) {
   return absl::StrCat("UNSUPPORTED_SETTINGS_TYPE(", identifier, ")");
 }
 
-ABSL_CONST_INIT const absl::string_view kUserAgentHeaderName = "user-agent";
-
 #undef RETURN_STRING_LITERAL  // undef for jumbo builds
 
 }  // namespace quic

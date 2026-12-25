@@ -38,7 +38,6 @@
 #include "content/public/common/url_utils.h"
 #include "crypto/crypto_buildflags.h"
 #include "media/media_buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/base/resource/resource_bundle.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/gfx/favicon_size.h"
@@ -48,7 +47,6 @@
 
 #include "base/memory/ref_counted_memory.h"
 #include "base/memory/scoped_refptr.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "media/base/media_switches.h"
 
 #if BUILDFLAG(ENABLE_DEVTOOLS_FRONTEND)
@@ -56,11 +54,7 @@
 #include "chrome/browser/ui/webui/devtools/devtools_ui.h"
 #endif
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
 #include "components/webapps/isolated_web_apps/scheme.h"
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
 using content::WebUI;
 using content::WebUIController;
@@ -132,8 +126,6 @@ void ChromeWebUIControllerFactory::GetFaviconForURL(
     const GURL& page_url,
     const std::vector<int>& desired_sizes_in_pixel,
     favicon_base::FaviconResultsCallback callback) const {
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) || \
-    BUILDFLAG(IS_CHROMEOS)
   if (page_url.SchemeIs(webapps::kIsolatedAppScheme)) {
     // There are no isolated web apps, so there is no icon either. The answer
     // is asynchronous, as for any other page.
@@ -143,8 +135,6 @@ void ChromeWebUIControllerFactory::GetFaviconForURL(
                        std::vector<favicon_base::FaviconRawBitmapResult>()));
     return;
   }
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX) ||
-        // BUILDFLAG(IS_CHROMEOS)
 
   // Before determining whether page_url is an extension url, we must handle
   // overrides. This changes urls in |kChromeUIScheme| to extension urls, and

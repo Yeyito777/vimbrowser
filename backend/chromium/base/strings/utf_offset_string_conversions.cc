@@ -23,16 +23,6 @@ OffsetAdjuster::Adjustment::Adjustment(size_t original_offset,
       output_length(output_length) {}
 
 // static
-void OffsetAdjuster::AdjustOffsets(const Adjustments& adjustments,
-                                   std::vector<size_t>* offsets_for_adjustment,
-                                   size_t limit) {
-  DCHECK(offsets_for_adjustment);
-  for (auto& i : *offsets_for_adjustment) {
-    AdjustOffset(adjustments, &i, limit);
-  }
-}
-
-// static
 void OffsetAdjuster::AdjustOffset(const Adjustments& adjustments,
                                   size_t* offset,
                                   size_t limit) {
@@ -57,18 +47,6 @@ void OffsetAdjuster::AdjustOffset(const Adjustments& adjustments,
 
   if (*offset > limit) {
     *offset = std::u16string::npos;
-  }
-}
-
-// static
-void OffsetAdjuster::UnadjustOffsets(
-    const Adjustments& adjustments,
-    std::vector<size_t>* offsets_for_unadjustment) {
-  if (!offsets_for_unadjustment || adjustments.empty()) {
-    return;
-  }
-  for (auto& i : *offsets_for_unadjustment) {
-    UnadjustOffset(adjustments, &i);
   }
 }
 

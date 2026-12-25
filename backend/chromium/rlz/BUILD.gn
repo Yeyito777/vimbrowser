@@ -48,43 +48,13 @@ if (enable_rlz_support) {
       "lib/time_util.h",
     ]
 
-    if (is_win) {
-      sources += [
-        "lib/time_util_win.cc",
-        "win/lib/lib_mutex.cc",
-        "win/lib/lib_mutex.h",
-        "win/lib/machine_deal.cc",
-        "win/lib/machine_deal.h",
-        "win/lib/machine_id_win.cc",
-        "win/lib/process_info.cc",
-        "win/lib/process_info.h",
-        "win/lib/registry_util.cc",
-        "win/lib/registry_util.h",
-        "win/lib/rlz_lib_win.cc",
-        "win/lib/rlz_value_store_registry.cc",
-        "win/lib/rlz_value_store_registry.h",
-      ]
-    } else {
-      sources += [ "lib/time_util_base.cc" ]
-    }
+    sources += [ "lib/time_util_base.cc" ]
 
     deps = [
       ":rlz_utils",
       "//base",
       "//build:chromeos_buildflags",
     ]
-
-    if (is_chromeos) {
-      sources += [
-        "chromeos/lib/rlz_value_store_chromeos.cc",
-        "chromeos/lib/rlz_value_store_chromeos.h",
-      ]
-      deps += [
-        "//chromeos/ash/components/dbus",
-        "//chromeos/ash/components/dbus/debug_daemon",
-        "//chromeos/ash/components/system",
-      ]
-    }
 
     if (is_apple) {
       sources += [
@@ -99,17 +69,12 @@ if (enable_rlz_support) {
         frameworks += [ "IOKit.framework" ]
       }
 
-      if (is_ios) {
-        sources += [ "ios/lib/machine_id_ios.cc" ]
-      }
     }
 
-    if (is_posix) {
-      sources += [
-        "lib/recursive_cross_process_lock_posix.cc",
-        "lib/recursive_cross_process_lock_posix.h",
-      ]
-    }
+    sources += [
+      "lib/recursive_cross_process_lock_posix.cc",
+      "lib/recursive_cross_process_lock_posix.h",
+    ]
 
     # TODO(crbug.com/40031409): Fix code that adds exit-time destructors and
     # enable the diagnostic by removing this line.
@@ -138,12 +103,6 @@ if (enable_rlz_support) {
       "//url",
     ]
 
-    if (is_chromeos) {
-      deps += [
-        "//chromeos/ash/components/dbus",
-        "//chromeos/ash/components/system",
-      ]
-    }
   }
 
   source_set("test_support") {
@@ -161,9 +120,6 @@ if (enable_rlz_support) {
       ":rlz_lib",
       "//build:chromeos_buildflags",
     ]
-    if (is_chromeos) {
-      public_deps += [ "//chromeos/ash/components/system" ]
-    }
   }
 
   test("rlz_unittests") {
@@ -178,10 +134,6 @@ if (enable_rlz_support) {
       "test/rlz_unittest_main.cc",
     ]
 
-    if (is_win) {
-      sources += [ "win/lib/machine_deal_test.cc" ]
-    }
-
     deps = [
       ":rlz_lib",
       ":rlz_utils",
@@ -195,22 +147,13 @@ if (enable_rlz_support) {
       "//testing/gtest",
       "//third_party/zlib",
     ]
-    if (is_chromeos) {
-      deps += [
-        "//chromeos/ash/components/dbus:test_support",
-        "//chromeos/ash/components/dbus/debug_daemon",
-        "//chromeos/ash/components/system",
-      ]
-    }
   }
 }
 
-if (!is_ios) {
-  executable("rlz_id") {
-    sources = [ "examples/rlz_id.cc" ]
-    deps = [
-      ":rlz_lib",
-      "//build/win:default_exe_manifest",
-    ]
-  }
+executable("rlz_id") {
+  sources = [ "examples/rlz_id.cc" ]
+  deps = [
+    ":rlz_lib",
+    "//build/win:default_exe_manifest",
+  ]
 }

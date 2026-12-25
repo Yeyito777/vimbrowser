@@ -17,7 +17,6 @@
 #include "base/memory/ptr_util.h"
 #include "base/notreached.h"
 #include "base/strings/utf_string_conversions.h"
-#include "build/build_config.h"
 #include "content/browser/accessibility/render_accessibility_host.h"
 #include "content/browser/web_contents/web_contents_impl.h"
 #include "content/common/features.h"
@@ -25,7 +24,6 @@
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/scoped_accessibility_mode.h"
 #include "content/public/common/content_switches.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/accessibility_switches.h"
 #include "ui/accessibility/platform/ax_platform_node.h"
 #include "ui/gfx/color_utils.h"
@@ -165,14 +163,6 @@ BrowserAccessibilityStateImpl* BrowserAccessibilityStateImpl::GetInstance() {
 }
 
 // On Android, Mac, Windows and Linux there are platform-specific subclasses.
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_MAC) && \
-    !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
-// static
-std::unique_ptr<BrowserAccessibilityStateImpl>
-BrowserAccessibilityStateImpl::Create() {
-  return base::WrapUnique(new BrowserAccessibilityStateImpl());
-}
-#endif
 
 BrowserAccessibilityStateImpl::BrowserAccessibilityStateImpl()
     : platform_ax_mode_(CreateScopedModeForProcess(ui::AXMode())) {
@@ -285,20 +275,6 @@ void BrowserAccessibilityStateImpl::NotifyWebContentsPreferencesChanged()
     const {
   for (WebContentsImpl* wc : WebContentsImpl::GetAllWebContents()) {
     wc->OnWebPreferencesChanged();
-  }
-}
-
-void BrowserAccessibilityStateImpl::EnableAXModeFromPlatform(
-    ui::AXMode modes_to_add) {
-  if (!allow_ax_mode_changes_) {
-    return;
-  }
-
-  ui::AXMode old_mode = platform_ax_mode_->mode();
-  ui::AXMode new_mode = old_mode | modes_to_add;
-  if (old_mode != new_mode) {
-    platform_ax_mode_ =
-        CreateScopedModeForProcess(new_mode | ui::AXMode::kFromPlatform);
   }
 }
 

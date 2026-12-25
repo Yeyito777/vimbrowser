@@ -21,10 +21,6 @@
 #include "base/threading/scoped_blocking_call.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_SOLARIS)
-#include <sys/filio.h>
-#endif
-
 namespace base {
 
 namespace {

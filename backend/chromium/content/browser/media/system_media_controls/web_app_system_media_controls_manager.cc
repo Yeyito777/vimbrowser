@@ -270,11 +270,4 @@ WebAppSystemMediaControlsManager::GetAllControls() {
   return vec;
 }
 
-void WebAppSystemMediaControlsManager::
-    SetOnSystemMediaControlsBridgeCreatedCallbackForTesting(
-        base::RepeatingCallback<void()> callback) {
-  on_system_media_controls_bridge_created_callback_for_testing_ =
-      std::move(callback);
-}
-
 }  // namespace content

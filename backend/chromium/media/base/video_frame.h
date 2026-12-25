@@ -361,11 +361,6 @@ class MEDIA_EXPORT VideoFrame : public base::RefCountedThreadSafe<VideoFrame> {
   // equivalent of RGB(0,0,0).
   static scoped_refptr<VideoFrame> CreateBlackFrame(const gfx::Size& size);
 
-  // Allocates YV12A frame based on |size|, and sets its data to the YUVA
-  // equivalent of RGBA(0,0,0,0).
-  static scoped_refptr<VideoFrame> CreateTransparentFrame(
-      const gfx::Size& size);
-
   static size_t NumPlanes(VideoPixelFormat format);
 
   // Returns the required allocation size for a (tightly packed) frame of the
@@ -413,18 +408,6 @@ class MEDIA_EXPORT VideoFrame : public base::RefCountedThreadSafe<VideoFrame> {
   // Returns the number of columns for the given plane, format, and width.
   // The width may be aligned to format requirements.
   static size_t Columns(size_t plane, VideoPixelFormat format, int width);
-
-  // Given a crypto/hash Hasher, hash in the pixels from a single VideoFrame.
-  // If `visible_data_only` is true only the frame's visible area will be
-  // hashed, if false then the entire coded frame area will be hashed.
-  static void UpdateHashWithFrameForTesting(crypto::hash::Hasher& hasher,
-                                            const VideoFrame& frame,
-                                            bool visible_data_only = true);
-
-  // Convenience wrapper around UpdateHashWithFrameForTesting(): produces the
-  // SHA-256 hash of a single video frame's pixels, as a lowercase hex string.
-  static std::string HexHashOfFrameForTesting(const VideoFrame& frame,
-                                              bool visible_data_only = true);
 
   // Returns true if a VideoFrame backed by `storage_type` would allow direct
   // CPU access to the backing data in the VideoFrame memory space.
@@ -592,17 +575,6 @@ class MEDIA_EXPORT VideoFrame : public base::RefCountedThreadSafe<VideoFrame> {
   // buffer specified by visible_rect().origin().
   base::span<const uint8_t> GetVisiblePlaneData(size_t plane) const;
   base::span<uint8_t> GetWritableVisiblePlaneData(size_t plane);
-
-  // Return the SkYUVAInfo that can be used to create an SkYUVAPixmaps from
-  // the SkPixmaps returned by GetSkPixmapsForPlanes. On failure, or when
-  // this is a single-plane RGBA-like frame, the returned object's isValid
-  // method will return false.
-  SkYUVAInfo GetVisibleSkYUVAInfo() const;
-
-  // Return SkPixmaps that reference the visible data for this. On failure,
-  // the result will be empty. The SkColorSpace for all SkPixmaps will be
-  // set to ColorSpace().GetAsFullRangeRGB().ToSkColorSpace().
-  std::vector<SkPixmap> GetVisiblePlanesSkPixmaps() const;
 
   // Returns the `acquire_sync_token_`
   gpu::SyncToken acquire_sync_token() const;

@@ -19,7 +19,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "content/browser/scheduler/browser_task_executor.h"
 #include "content/public/browser/content_browser_client.h"
 
@@ -115,7 +114,6 @@ BrowserThreadImpl::BrowserThreadImpl(
   globals.task_runners[identifier_] = std::move(task_runner);
 
   if (identifier_ == BrowserThread::ID::UI) {
-#if BUILDFLAG(IS_POSIX)
     // Allow usage of the FileDescriptorWatcher API on the UI thread, using the
     // IO thread to watch the file descriptors.
     //
@@ -125,7 +123,6 @@ BrowserThreadImpl::BrowserThreadImpl(
       file_descriptor_watcher_.emplace(GetIOThreadTaskRunner({}));
     }
     base::FileDescriptorWatcher::AssertAllowed();
-#endif
   }
 }
 
@@ -142,19 +139,6 @@ BrowserThreadImpl::~BrowserThreadImpl() {
   // shutdown (the SingleThreadTaskRunner itself may stop accepting tasks at any
   // point -- usually soon before/after destroying the BrowserThreadImpl).
   DCHECK(globals.task_runners[identifier_]);
-}
-
-// static
-void BrowserThreadImpl::ResetGlobalsForTesting(BrowserThread::ID identifier) {
-  BrowserThreadGlobals& globals = GetBrowserThreadGlobals();
-  DCHECK_CALLED_ON_VALID_THREAD(globals.main_thread_checker_);
-
-  DCHECK_EQ(globals.states[identifier].load(std::memory_order_relaxed),
-            BrowserThreadState::SHUTDOWN);
-  globals.states[identifier].store(BrowserThreadState::UNINITIALIZED,
-                                   std::memory_order_relaxed);
-
-  globals.task_runners[identifier] = nullptr;
 }
 
 // static

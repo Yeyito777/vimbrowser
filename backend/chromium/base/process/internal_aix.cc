@@ -117,15 +117,6 @@ int64_t GetProcStatsFieldAsInt64(const std::vector<std::string>& proc_stats,
   return StringToInt64(proc_stats[field_num], &value) ? value : 0;
 }
 
-size_t GetProcStatsFieldAsSizeT(const std::vector<std::string>& proc_stats,
-                                ProcStatsFields field_num) {
-  DCHECK_GE(field_num, VM_PPID);
-  CHECK_LT(static_cast<size_t>(field_num), proc_stats.size());
-
-  size_t value;
-  return StringToSizeT(proc_stats[field_num], &value) ? value : 0;
-}
-
 int64_t ReadProcStatsAndGetFieldAsInt64(pid_t pid, ProcStatsFields field_num) {
   struct psinfo stats_data;
   if (!ReadProcStats(pid, &stats_data)) {
@@ -137,18 +128,6 @@ int64_t ReadProcStatsAndGetFieldAsInt64(pid_t pid, ProcStatsFields field_num) {
   }
 
   return GetProcStatsFieldAsInt64(proc_stats, field_num);
-}
-
-size_t ReadProcStatsAndGetFieldAsSizeT(pid_t pid, ProcStatsFields field_num) {
-  struct psinfo stats_data;
-  if (!ReadProcStats(pid, &stats_data)) {
-    return 0;
-  }
-  std::vector<std::string> proc_stats;
-  if (!ParseProcStats(stats_data, &proc_stats)) {
-    return 0;
-  }
-  return GetProcStatsFieldAsSizeT(proc_stats, field_num);
 }
 
 }  // namespace internalAIX

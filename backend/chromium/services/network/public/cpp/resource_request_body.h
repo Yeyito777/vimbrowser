@@ -76,8 +76,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_BASE) ResourceRequestBody
                             ReadOnlyOnce read_only_once);
   // Almost same as above except |chunked_data_pipe_getter| is read only once
   // and you must talk with a server supporting chunked upload.
-  void SetToReadOnceStream(mojo::PendingRemote<mojom::ChunkedDataPipeGetter>
-                               chunked_data_pipe_getter);
   void SetAllowHTTP1ForStreamingUpload(bool allow) {
     allow_http1_for_streaming_upload_ = allow;
   }

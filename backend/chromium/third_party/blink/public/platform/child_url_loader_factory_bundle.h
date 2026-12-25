@@ -72,22 +72,6 @@ class BLINK_PLATFORM_EXPORT ChildPendingURLLoaderFactoryBundle
       const ChildPendingURLLoaderFactoryBundle&) = delete;
   ~ChildPendingURLLoaderFactoryBundle() override;
 
-  static std::unique_ptr<ChildPendingURLLoaderFactoryBundle>
-  CreateFromDefaultFactoryImpl(
-      mojo::PendingRemote<network::mojom::URLLoaderFactory>
-          pending_default_factory) {
-    std::unique_ptr<ChildPendingURLLoaderFactoryBundle> pending_bundle(
-        new ChildPendingURLLoaderFactoryBundle(
-            std::move(pending_default_factory),
-            {},         // pending_scheme_specific_factories
-            {},         // pending_isolated_world_factories
-            {},         // pending_subresource_proxying_loader_factory
-            {},         // pending_keep_alive_loader_factory
-            {},         // pending_fetch_later_loader_factory
-            nullptr));  // local_resource_loader_config
-    return pending_bundle;
-  }
-
   mojo::PendingRemote<network::mojom::URLLoaderFactory>&
   pending_subresource_proxying_loader_factory() {
     return pending_subresource_proxying_loader_factory_;

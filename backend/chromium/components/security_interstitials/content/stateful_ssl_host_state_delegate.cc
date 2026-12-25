@@ -353,11 +353,6 @@ bool StatefulSSLHostStateDelegate::
   return https_first_balanced_mode_suppressed_for_testing;
 }
 
-void StatefulSSLHostStateDelegate::
-    SetHttpsFirstBalancedModeSuppressedForTesting(bool suppressed) {
-  https_first_balanced_mode_suppressed_for_testing = suppressed;
-}
-
 void StatefulSSLHostStateDelegate::SetClockForTesting(
     std::unique_ptr<base::Clock> clock) {
   // Pointers to the existing Clock object must be reset before swapping the

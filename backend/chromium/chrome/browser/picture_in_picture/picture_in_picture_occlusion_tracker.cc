@@ -163,11 +163,6 @@ void PictureInPictureOcclusionTracker::OnWidgetBoundsChanged(
                      base::Unretained(this)));
 }
 
-void PictureInPictureOcclusionTracker::
-    FireBoundsChangedThrottleTimerForTesting() {
-  bounds_changed_throttle_timer_.FireNow();
-}
-
 void PictureInPictureOcclusionTracker::ObserveWidgetAndParents(
     views::Widget* widget,
     bool directly_observe_this_widget) {

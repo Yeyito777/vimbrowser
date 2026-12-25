@@ -127,12 +127,6 @@ const TextEncoding& Utf8Encoding() {
   return global_utf8_encoding;
 }
 
-const TextEncoding& WindowsLatin1Encoding() {
-  DEFINE_THREAD_SAFE_STATIC_LOCAL(
-      const TextEncoding, global_windows_latin1_encoding, ("WinLatin1"));
-  return global_windows_latin1_encoding;
-}
-
 const TextEncoding& UnknownEncoding() {
   DEFINE_THREAD_SAFE_STATIC_LOCAL(const TextEncoding, global_unknown_encoding,
                                   ("Unknown"));

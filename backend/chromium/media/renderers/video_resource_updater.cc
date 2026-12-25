@@ -1331,8 +1331,4 @@ gpu::SharedImageInterface* VideoResourceUpdater::shared_image_interface()
   return shared_image_interface_.get();
 }
 
-viz::ResourceId VideoResourceUpdater::GetFrameResourceIdForTesting() const {
-  return frame_resource_id_;
-}
-
 }  // namespace media

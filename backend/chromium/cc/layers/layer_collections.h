@@ -24,7 +24,6 @@ using OwnedLayerImplList = std::vector<std::unique_ptr<LayerImpl>>;
 // RAW_PTR_EXCLUSION: Renderer performance: visible in sampling profiler stacks.
 using LayerImplList = RAW_PTR_EXCLUSION std::vector<LayerImpl*>;
 using RenderSurfaceList = RAW_PTR_EXCLUSION std::vector<RenderSurfaceImpl*>;
-using OwnedLayerImplMap = std::unordered_map<int, std::unique_ptr<LayerImpl>>;
 using LayerImplMap = RAW_PTR_EXCLUSION std::unordered_map<int, LayerImpl*>;
 
 }  // namespace cc

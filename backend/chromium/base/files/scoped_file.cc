@@ -5,18 +5,13 @@
 #include "base/files/scoped_file.h"
 
 #include "base/check.h"
-#include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <errno.h>
 #include <unistd.h>
 
 #include "base/posix/eintr_wrapper.h"
-#endif
 
 namespace base::internal {
-
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 // static
 void ScopedFDCloseTraits::Free(int fd) {
@@ -31,8 +26,6 @@ void ScopedFDCloseTraits::Free(int fd) {
   // a single open directory would bypass the entire security model.
   int ret = IGNORE_EINTR(close(fd));
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_APPLE) || \
-    BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_ANDROID)
   // NB: Some file descriptors can return errors from close() e.g. network
   // filesystems such as NFS and Linux input devices. On Linux, macOS, and
   // Fuchsia's POSIX layer, errors from close other than EBADF do not indicate
@@ -40,11 +33,8 @@ void ScopedFDCloseTraits::Free(int fd) {
   if (ret != 0 && errno != EBADF) {
     ret = 0;
   }
-#endif
 
   PCHECK(0 == ret);
 }
-
-#endif  // BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 
 }  // namespace base::internal

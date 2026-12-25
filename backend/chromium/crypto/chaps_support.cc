@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-#include "crypto/chaps_support.h"
 
 #include <dlfcn.h>
 #include <secmod.h>
@@ -63,61 +62,5 @@ ScopedChapsLoadFixup::~ScopedChapsLoadFixup() = default;
 #endif  // defined(COMPONENT_BUILD)
 
 }  // namespace
-
-SECMODModule* LoadChaps() {
-  // NSS functions may reenter //net via extension hooks. If the reentered
-  // code needs to synchronously wait for a task to run but the thread pool in
-  // which that task must run doesn't have enough threads to schedule it, a
-  // deadlock occurs. To prevent that, the base::ScopedBlockingCall below
-  // increments the thread pool capacity for the duration of the TPM
-  // initialization.
-  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
-                                                base::BlockingType::WILL_BLOCK);
-
-  ScopedChapsLoadFixup chaps_loader;
-
-  DVLOG(3) << "Loading chaps...";
-  return LoadNSSModule(
-      kChapsModuleName, kChapsPath,
-      // For more details on these parameters, see:
-      // https://developer.mozilla.org/en/PKCS11_Module_Specs
-      // slotFlags=[PublicCerts] -- Certificates and public keys can be
-      //   read from this slot without requiring a call to C_Login.
-      // askpw=only -- Only authenticate to the token when necessary.
-      "NSS=\"slotParams=(0={slotFlags=[PublicCerts] askpw=only})\"");
-}
-
-ScopedPK11Slot GetChapsSlot(SECMODModule* chaps_module, CK_SLOT_ID slot_id) {
-  DCHECK(chaps_module);
-
-  // NSS functions may reenter //net via extension hooks. If the reentered
-  // code needs to synchronously wait for a task to run but the thread pool in
-  // which that task must run doesn't have enough threads to schedule it, a
-  // deadlock occurs. To prevent that, the base::ScopedBlockingCall below
-  // increments the thread pool capacity for the duration of the TPM
-  // initialization.
-  base::ScopedBlockingCall scoped_blocking_call(FROM_HERE,
-                                                base::BlockingType::WILL_BLOCK);
-
-  DVLOG(3) << "Poking chaps module.";
-  SECStatus rv = SECMOD_UpdateSlotList(chaps_module);
-  if (rv != SECSuccess)
-    LOG(ERROR) << "SECMOD_UpdateSlotList failed: " << PORT_GetError();
-
-  ScopedPK11Slot slot =
-      ScopedPK11Slot(SECMOD_LookupSlot(chaps_module->moduleID, slot_id));
-  if (!slot)
-    LOG(ERROR) << "TPM slot " << slot_id << " not found.";
-  return slot;
-}
-
-bool IsChapsModule(SECMODModule* pk11_module) {
-  return pk11_module && std::string_view(pk11_module->commonName) ==
-                            std::string_view(kChapsModuleName);
-}
-
-bool IsSlotProvidedByChaps(PK11SlotInfo* slot) {
-  return slot && IsChapsModule(PK11_GetModule(slot));
-}
 
 }  // namespace crypto

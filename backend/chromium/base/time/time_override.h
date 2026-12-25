@@ -70,12 +70,6 @@ BASE_EXPORT LiveTicks LiveTicksNowIgnoringOverride();
 BASE_EXPORT ThreadTicks ThreadTicksNowIgnoringOverride();
 BASE_EXPORT TimeTicks TimeTicksLowResolutionNowIgnoringOverride();
 
-#if BUILDFLAG(IS_POSIX)
-// Equivalent to TimeTicksNowIgnoringOverride(), but is allowed to fail and
-// return std::nullopt. This may safely be used in a signal handler.
-BASE_EXPORT std::optional<TimeTicks> MaybeTimeTicksNowIgnoringOverride();
-#endif
-
 }  // namespace subtle
 
 namespace internal {

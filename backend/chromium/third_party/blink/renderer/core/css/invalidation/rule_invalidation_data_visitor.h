@@ -97,7 +97,6 @@ class RuleInvalidationDataVisitor {
    public:
     void Merge(const InvalidationSetFeatures& other);
     bool HasFeatures() const;
-    bool HasIdClassOrAttribute() const;
 
     void NarrowToClass(const AtomicString& class_name) {
       if (Size() == 1 && (!ids.empty() || !classes.empty())) {

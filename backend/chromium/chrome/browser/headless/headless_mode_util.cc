@@ -13,7 +13,6 @@
 // New headless mode is available on Linux, Windows and Mac platforms.
 // More platforms will be added later, so avoid function level clutter
 // by providing stub implementations at the end of the file.
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
 
 #include "base/base_switches.h"
 #include "base/files/file_path.h"
@@ -145,22 +144,3 @@ InitHeadlessMode() {
 }
 
 }  // namespace headless
-
-#else  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
-
-namespace headless {
-
-bool IsHeadlessMode() {
-  return false;
-}
-
-void SetUpCommandLine(const base::CommandLine* command_line) {}
-
-base::expected<std::unique_ptr<HeadlessModeHandle>, std::string>
-InitHeadlessMode() {
-  return base::unexpected("Headless mode is not supported on this platform");
-}
-
-}  // namespace headless
-
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)

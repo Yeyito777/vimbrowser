@@ -235,11 +235,6 @@ Vector<String> HistoryItem::GetReferencedFilePaths() const {
   return FormController::GetReferencedFilePaths(GetDocumentState());
 }
 
-void HistoryItem::ClearDocumentState() {
-  document_state_.Clear();
-  document_state_vector_.clear();
-}
-
 void HistoryItem::SetStateObject(scoped_refptr<SerializedScriptValue> object) {
   state_object_ = std::move(object);
 }

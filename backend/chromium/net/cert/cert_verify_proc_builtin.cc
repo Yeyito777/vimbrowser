@@ -2032,8 +2032,4 @@ scoped_refptr<CertVerifyProc> CreateCertVerifyProcBuiltin(
       instance_params, std::move(time_tracker));
 }
 
-base::TimeDelta GetCertVerifyProcBuiltinTimeLimitForTesting() {
-  return kMaxVerificationTime;
-}
-
 }  // namespace net

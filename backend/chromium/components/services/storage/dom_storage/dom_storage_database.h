@@ -355,9 +355,6 @@ class DomStorageDatabaseFactory {
   friend class LocalStorageLevelDBTest;
   friend class DomStorageDatabaseTest;
   friend class SessionStorageLevelDBTest;
-
-  // Allow unit tests to create a database instance without `SequenceBound`.
-  static PassKey CreatePassKeyForTesting();
 };
 
 // Creates a blocking task runner to use for `database_path`.  `database_path`

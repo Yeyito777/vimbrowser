@@ -228,7 +228,6 @@ class DWriteFontCollectionProxy;
 class DWriteFontProxyImpl;
 class EmergencyTraceFinalisationCoordinator;
 class InProcessUtilityThread;
-class NestedMessagePumpAndroid;
 class NetworkServiceInstancePrivate;
 class PepperPrintSettingsManagerImpl;
 class RenderProcessHostImpl;
@@ -284,7 +283,6 @@ class MappedFontFile;
 }
 
 namespace gfx {
-class WUCBackdrop;
 }
 
 namespace gl {
@@ -330,7 +328,6 @@ template <class WorkerInterface,
           WorkerStatus StatusWork>
 class CodecWorkerImpl;
 class FileVideoCaptureDeviceFactory;
-class GpuMojoMediaClientWin;
 class MailboxVideoFrameConverter;
 class MojoVideoEncodeAccelerator;
 class PaintCanvasVideoRenderer;

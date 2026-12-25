@@ -114,11 +114,6 @@ class MEDIA_EXPORT AudioThreadHangMonitor final {
   // its value to a histogram.
   void CheckIfAudioThreadIsAlive();
 
-  // For tests. See below functions.
-  void SetHangActionCallbacksForTesting(
-      base::RepeatingClosure dump_callback,
-      base::RepeatingClosure terminate_process_callback);
-
   // Thin wrapper functions that either executes the default or runs a callback
   // set with SetHangActioncallbacksForTesting(), for testing purposes.
   void DumpWithoutCrashing();

@@ -47,12 +47,6 @@ std::unique_ptr<SystemMediaControls> SystemMediaControls::Create(
   return std::move(service);
 }
 
-// static
-void SystemMediaControls::SetVisibilityChangedCallbackForTesting(
-    base::RepeatingCallback<void(bool)>*) {
-  NOTIMPLEMENTED();
-}
-
 namespace internal {
 
 namespace {

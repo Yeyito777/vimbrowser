@@ -44,9 +44,4 @@ std::vector<SelectedFileInfo> FilePathListToSelectedFileInfoList(
       paths, [](const auto& path) { return SelectedFileInfo(path); });
 }
 
-std::vector<base::FilePath> SelectedFileInfoListToFilePathList(
-    const std::vector<SelectedFileInfo>& files) {
-  return base::ToVector(files, &SelectedFileInfo::path);
-}
-
 }  // namespace ui

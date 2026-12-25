@@ -31,7 +31,6 @@
 #include "base/task/single_thread_task_executor.h"
 #include "base/task/thread_pool.h"
 #include "base/task/thread_pool/thread_pool_instance.h"
-#include "build/build_config.h"
 #include "chrome/enterprise_companion/device_management_storage/dm_storage.h"
 #include "chrome/updater/app/app.h"
 #include "chrome/updater/constants.h"
@@ -50,13 +49,8 @@ namespace updater::tools {
 
 namespace {
 
-#if BUILDFLAG(IS_POSIX)
 constexpr zip::UnzipSymlinkOption kSymlinkOption =
     zip::UnzipSymlinkOption::PRESERVE;
-#else
-constexpr zip::UnzipSymlinkOption kSymlinkOption =
-    zip::UnzipSymlinkOption::DONT_PRESERVE;
-#endif
 
 }  // namespace
 
@@ -470,11 +464,7 @@ class UpdaterUtilApp : public App {
  public:
   UpdaterUtilApp()
       : service_proxy_(
-#if BUILDFLAG(IS_WIN)
-            CreateUpdateServiceProxyMojo(Scope())
-#else   // BUILDFLAG(IS_WIN)
             CreateUpdateServiceProxy(Scope())
-#endif  // BUILDFLAG(IS_WIN)
         ) {
   }
 

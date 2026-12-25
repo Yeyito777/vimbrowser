@@ -16,7 +16,6 @@ namespace features {
 // Use DMSAA instead of MSAA for rastering tiles.
 constexpr static int kDefaultInterestAreaSizeInPixels = 3000;
 
-CC_BASE_EXPORT bool IsEligibleForThrottleMainFrameTo60Hz();
 CC_BASE_EXPORT void SetIsEligibleForThrottleMainFrameTo60Hz(bool is_eligible);
 
 // When enabled, slim will receive CompositorFrameSink messages directly without

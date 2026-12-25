@@ -165,13 +165,11 @@ double Time::InSecondsFSinceUnixEpoch() const {
                    : std::numeric_limits<double>::infinity();
 }
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 // static
 Time Time::FromTimeSpec(const timespec& ts) {
   return FromSecondsSinceUnixEpoch(ts.tv_sec + static_cast<double>(ts.tv_nsec) /
                                                    kNanosecondsPerSecond);
 }
-#endif
 
 // static
 Time Time::FromMillisecondsSinceUnixEpoch(double ms_since_epoch) {

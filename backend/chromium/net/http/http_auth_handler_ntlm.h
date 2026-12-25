@@ -61,15 +61,6 @@ class NET_EXPORT_PRIVATE HttpAuthHandlerNTLM : public HttpAuthHandler {
         const NetLogWithSource& net_log,
         HostResolver* host_resolver,
         std::unique_ptr<HttpAuthHandler>* handler) override;
-#if defined(NTLM_SSPI)
-    // Set the SSPILibrary to use. Typically the only callers which need to use
-    // this are unit tests which pass in a mocked-out version of the SSPI
-    // library.  After the call |sspi_library| will be owned by this Factory and
-    // will be destroyed when the Factory is destroyed.
-    void set_sspi_library(std::unique_ptr<SSPILibrary> sspi_library) {
-      sspi_library_ = std::move(sspi_library);
-    }
-#endif  // defined(NTLM_SSPI)
 
    private:
 #if defined(NTLM_SSPI)

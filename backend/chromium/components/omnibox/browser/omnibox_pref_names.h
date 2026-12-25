@@ -20,10 +20,6 @@ inline constexpr char kAIModeSettings[] = "omnibox.ai_mode_settings";
 inline constexpr char kIntranetRedirectBehavior[] =
     "browser.intranet_redirect_behavior";
 
-// Boolean that specifies whether to always show full URLs in the omnibox.
-inline constexpr char kPreventUrlElisionsInOmnibox[] =
-    "omnibox.prevent_url_elisions";
-
 // Boolean that specifies whether to show the search tools at the bottom of the
 // omnibox.
 inline constexpr char kShowSearchTools[] = "omnibox.show_search_tools";

@@ -233,7 +233,7 @@ TransportSecurityState::TransportSecurityState(
     std::vector<std::string> hsts_host_bypass_list) {
 // Static pinning is only enabled for official builds to make sure that
 // others don't end up with pins that cannot be easily updated.
-#if !BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_IOS)
+#if !BUILDFLAG(GOOGLE_CHROME_BRANDING)
   enable_static_pins_ = false;
 #endif
   // Check that there no invalid entries in the static HSTS bypass list.
@@ -581,10 +581,6 @@ void TransportSecurityState::AddHPKP(std::string_view host,
                                      const HashValueVector& hashes) {
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   AddHPKPInternal(host, base::Time::Now(), expiry, include_subdomains, hashes);
-}
-
-size_t TransportSecurityState::num_sts_entries() const {
-  return enabled_sts_hosts_.size();
 }
 
 #if BUILDFLAG(INCLUDE_TRANSPORT_SECURITY_STATE_PRELOAD_LIST)

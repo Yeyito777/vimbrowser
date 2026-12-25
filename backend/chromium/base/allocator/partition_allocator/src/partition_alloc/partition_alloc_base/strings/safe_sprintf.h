@@ -11,10 +11,8 @@
 
 #include "partition_alloc/build_config.h"
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 // For ssize_t
 #include <unistd.h>
-#endif
 
 #include "partition_alloc/partition_alloc_base/component_export.h"
 

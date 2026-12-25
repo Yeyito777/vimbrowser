@@ -84,17 +84,12 @@ class BLINK_EXPORT WebElement : public WebNode {
   WebString GetAttribute(const WebString&) const;
   void SetAttribute(const WebString& name, const WebString& value);
   WebString TextContent() const;
-  WebString InnerHTML() const;
   WebString AttributeValue(unsigned index) const;
   unsigned AttributeCount() const;
 
   void Focus();
 
   void Blur();
-
-  // Returns true if the element's computed writing suggestions value is true.
-  // https://html.spec.whatwg.org/#writing-suggestions:computed-writing-suggestions-value
-  bool WritingSuggestions() const;
 
   // Returns true if the frame's selection is inside this editable element.
   bool ContainsFrameSelection() const;
@@ -165,9 +160,6 @@ class BLINK_EXPORT WebElement : public WebNode {
   // false if the element cannot scroll (e.g. it's not rendered, no scroll
   // extent).
   bool SetScrollOffset(const gfx::Vector2dF& offset);
-
-  // Scrolls the element into view if it isn't already visible.
-  void ScrollIntoViewIfNeeded();
 
   // Returns the effective zoom factor for this element. This includes the zoom
   // factor coming from device scale factor and browser zoom but also the

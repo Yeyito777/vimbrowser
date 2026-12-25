@@ -60,8 +60,6 @@ class QUICHE_EXPORT QuicServerId {
   std::string cache_key_;
 };
 
-using QuicServerIdHash = absl::Hash<QuicServerId>;
-
 }  // namespace quic
 
 #endif  // QUICHE_QUIC_CORE_QUIC_SERVER_ID_H_

@@ -16,13 +16,6 @@ enum class ApiType {
 
 class TextLogList {
  public:
-  // Gets the file path for the log directory in a browser context's directory
-  // for a given API type. The directory name will be appended to
-  // |browser_context_path| and returned.
-  static base::FilePath GetWebRtcLogDirectoryForBrowserContextPath(
-      const base::FilePath& browser_context_path,
-      ApiType api_type);
-
   // Gets the file paths for log directories in a browser context's directory
   // for all supported API types. The directory names will be appended to
   // |browser_context_path| and returned.

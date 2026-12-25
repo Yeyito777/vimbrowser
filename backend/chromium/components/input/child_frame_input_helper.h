@@ -93,8 +93,6 @@ class COMPONENT_EXPORT(INPUT) ChildFrameInputHelper {
   void DidAckGestureEvent(const blink::WebGestureEvent& event,
                           blink::mojom::InputEventResultState ack_result);
 
-  bool IsScrollSequenceBubbling() { return is_scroll_sequence_bubbling_; }
-
  private:
   gfx::RectF last_stable_screen_rect_for_iov2_;
   base::TimeTicks screen_rect_stable_since_for_iov2_;

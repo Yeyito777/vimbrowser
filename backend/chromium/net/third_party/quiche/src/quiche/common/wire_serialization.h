@@ -152,13 +152,6 @@ class QUICHE_EXPORT WireUint32 : public WireFixedSizeIntBase<uint32_t> {
     return writer.WriteUInt32(value());
   }
 };
-class QUICHE_EXPORT WireUint64 : public WireFixedSizeIntBase<uint64_t> {
- public:
-  using WireFixedSizeIntBase::WireFixedSizeIntBase;
-  bool SerializeIntoWriter(QuicheDataWriter& writer) const {
-    return writer.WriteUInt64(value());
-  }
-};
 
 // Represents a 62-bit variable-length non-negative integer.  Those are
 // described in the Section 16 of RFC 9000, and are denoted as (i) in type

@@ -86,14 +86,6 @@ class NET_EXPORT NetworkAnonymizationKey {
                                    NetworkIsolationPartition::kGeneral);
   }
 
-  // Create a `NetworkAnonymizationKey` from a `top_frame_site`, assuming it is
-  // cross-site (see comment on the class, above) and has no nonce.
-  static NetworkAnonymizationKey CreateCrossSite(
-      const SchemefulSite& top_frame_site) {
-    return NetworkAnonymizationKey(top_frame_site, true, std::nullopt,
-                                   NetworkIsolationPartition::kGeneral);
-  }
-
   // Creates a `NetworkAnonymizationKey` from a `NetworkIsolationKey`. This is
   // possible because a `NetworkIsolationKey` must always be more granular
   // than a `NetworkAnonymizationKey`.

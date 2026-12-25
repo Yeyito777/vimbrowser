@@ -24,7 +24,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/typed_macros.h"
 #include "base/types/expected.h"
-#include "build/build_config.h"
 #include "content/browser/bad_message.h"
 #include "content/browser/renderer_host/back_forward_cache_can_store_document_result.h"
 #include "content/browser/renderer_host/back_forward_cache_metrics.h"
@@ -56,9 +55,6 @@
 #include "third_party/blink/public/mojom/back_forward_cache_not_restored_reasons.mojom.h"
 #include "third_party/blink/public/mojom/frame/sudden_termination_disabler_type.mojom-shared.h"
 #include "third_party/blink/public/mojom/script_source_location.mojom.h"
-#if BUILDFLAG(IS_ANDROID)
-#include "content/public/browser/android/child_process_importance.h"
-#endif
 
 namespace content {
 
@@ -1019,14 +1015,6 @@ BackForwardCacheImpl::GetOrEvictEntry(int navigation_entry_id) {
   }
 
   return (*matching_entry).get();
-}
-
-bool BackForwardCacheImpl::IsForwardEntry(const std::unique_ptr<Entry>& entry,
-                                          NavigationControllerImpl& controller,
-                                          int current_nav_entry_index) {
-  int entry_index = controller.GetEntryIndexWithUniqueID(
-      entry->render_frame_host()->nav_entry_id());
-  return entry_index != -1 && entry_index > current_nav_entry_index;
 }
 
 void BackForwardCacheImpl::OnMemoryPressure(

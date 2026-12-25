@@ -186,9 +186,6 @@ class VotingChannelFactory final {
   VotingChannel<VoteImpl> BuildVotingChannel();
 
   size_t voting_channels_issued() const { return voting_channels_issued_; }
-  size_t voting_channels_outstanding() const {
-    return voting_channels_outstanding_;
-  }
 
   // Used by ~VotingChannel to notify the factory that a channel has been
   // torn down.

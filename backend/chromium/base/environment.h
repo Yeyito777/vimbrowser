@@ -18,11 +18,9 @@ namespace base {
 
 namespace env_vars {
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 // On Posix systems, this variable contains the location of the user's home
 // directory. (e.g, /home/username/).
 inline constexpr char kHome[] = "HOME";
-#endif
 
 }  // namespace env_vars
 
@@ -51,9 +49,7 @@ class BASE_EXPORT Environment {
   virtual bool UnSetVar(cstring_view variable_name) = 0;
 };
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 using NativeEnvironmentString = std::string;
-#endif
 using EnvironmentMap =
     std::map<NativeEnvironmentString, NativeEnvironmentString>;
 

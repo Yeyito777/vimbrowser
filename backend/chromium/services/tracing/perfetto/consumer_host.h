@@ -70,7 +70,6 @@ class ConsumerHost : public perfetto::Consumer, public mojom::ConsumerHost {
     void OnActiveServicePidAdded(base::ProcessId pid);
     void OnActiveServicePidRemoved(base::ProcessId pid);
     void OnActiveServicePidsInitialized();
-    void RequestDisableTracing(base::OnceClosure on_disabled_callback);
 
     // mojom::TracingSessionHost implementation.
     void ChangeTraceConfig(const perfetto::TraceConfig& config) override;
@@ -151,10 +150,6 @@ class ConsumerHost : public perfetto::Consumer, public mojom::ConsumerHost {
                    bool has_more) override;
   void OnObservableEvents(const perfetto::ObservableEvents&) override;
   void OnTraceStats(bool success, const perfetto::TraceStats&) override;
-
-  TracingSession* tracing_session_for_testing() {
-    return tracing_session_.get();
-  }
 
  private:
   void DestructTracingSession();

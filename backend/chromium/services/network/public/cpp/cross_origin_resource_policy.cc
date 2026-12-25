@@ -380,11 +380,4 @@ CrossOriginResourcePolicy::IsNavigationBlocked(
       DocumentIsolationPolicy(), nullptr);
 }
 
-// static
-CrossOriginResourcePolicy::ParsedHeader
-CrossOriginResourcePolicy::ParseHeaderForTesting(
-    const net::HttpResponseHeaders* headers) {
-  return ParseHeaderByHttpResponseHeaders(headers);
-}
-
 }  // namespace network

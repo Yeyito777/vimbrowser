@@ -17,12 +17,7 @@
 
 namespace content {
 
-#if BUILDFLAG(IS_POSIX)
 class ZygoteCommunication;
-#else
-// Perhaps other ports may USE_ZYGOTE here somdeday.
-#error "Can not use zygote on this platform"
-#endif  // BUILDFLAG(IS_POSIX)
 
 // Gets the generic global zygote used to launch sandboxed children.
 CONTENT_EXPORT ZygoteCommunication* GetGenericZygote();

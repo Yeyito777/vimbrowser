@@ -499,12 +499,4 @@ bool IsEndOfLine(const VisiblePositionInFlatTree& p) {
   return IsEndOfLineAlgorithm<EditingInFlatTreeStrategy>(p);
 }
 
-template <typename Strategy>
-static bool IsLogicalEndOfLineAlgorithm(
-    const VisiblePositionTemplate<Strategy>& p) {
-  DCHECK(p.IsValid()) << p;
-  return p.IsNotNull() &&
-         p.DeepEquivalent() == LogicalEndOfLine(p).DeepEquivalent();
-}
-
 }  // namespace blink

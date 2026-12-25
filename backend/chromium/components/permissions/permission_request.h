@@ -78,40 +78,9 @@ class PermissionRequest {
   // need to be shown in the UI.
   virtual bool IsDuplicateOf(PermissionRequest* other_request) const;
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  // A message text with formatting information.
-  struct AnnotatedMessageText {
-    // |text| specifies the text string itself.
-    // |bolded_ranges| defines a (potentially empty) list of ranges represented
-    // as pairs of <textOffset, rangeSize>, which shall be used by the UI to
-    // format the specified ranges as bold text.
-    AnnotatedMessageText(std::u16string text,
-                         std::vector<std::pair<size_t, size_t>> bolded_ranges);
-    ~AnnotatedMessageText();
-    AnnotatedMessageText(const AnnotatedMessageText& other) = delete;
-    AnnotatedMessageText& operator=(const AnnotatedMessageText& other) = delete;
-
-    std::u16string text;
-
-    // A list of ranges defined as pairs of <offset, size> which
-    // will be used by Clank to format the ranges in |text| as bold.
-    std::vector<std::pair<size_t, size_t>> bolded_ranges;
-  };
-
-  virtual AnnotatedMessageText GetDialogAnnotatedMessageText(
-      const GURL& embedding_origin) const;
-
-  // Returns prompt text appropriate for displaying in an Android dialog.
-  static AnnotatedMessageText GetDialogAnnotatedMessageText(
-      std::u16string requesting_origin_formatted_for_display,
-      int message_id,
-      bool format_origin_bold);
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-
   // Returns a weak pointer to this instance.
   base::WeakPtr<PermissionRequest> GetWeakPtr();
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   // Returns whether displaying a confirmation chip for the request is
   // supported.
   bool IsConfirmationChipSupported();
@@ -119,7 +88,6 @@ class PermissionRequest {
   // Returns prompt text appropriate for displaying under the dialog title
   // "[domain] wants to:".
   virtual std::u16string GetMessageTextFragment() const;
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
   // Returns the text to be used in the "allow always" button of the
   // permission prompt.
@@ -165,10 +133,6 @@ class PermissionRequest {
 
   void set_requesting_frame_id(content::GlobalRenderFrameHostId id) {
     data_->id.set_global_render_frame_host_id(id);
-  }
-
-  const content::GlobalRenderFrameHostId& get_requesting_frame_id() const {
-    return data_->id.global_render_frame_host_id();
   }
 
   bool uses_automatic_embargo() const { return uses_automatic_embargo_; }

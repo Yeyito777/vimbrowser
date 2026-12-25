@@ -19,11 +19,6 @@ namespace mojo {
 
 namespace {
 
-uint64_t ReleasePlatformHandleValueFromPlatformFile(
-    base::ScopedPlatformFile file) {
-  return static_cast<uint64_t>(file.release());
-}
-
 base::ScopedPlatformFile PlatformFileFromPlatformHandleValue(uint64_t value) {
   return base::ScopedPlatformFile(static_cast<base::PlatformFile>(value));
 }
@@ -196,21 +191,6 @@ PlatformHandle UnwrapPlatformHandle(ScopedHandle handle) {
     return PlatformHandle();
   }
   return PlatformHandle::FromMojoPlatformHandle(&platform_handle);
-}
-
-ScopedHandle WrapPlatformFile(base::ScopedPlatformFile platform_file) {
-  MojoPlatformHandle platform_handle;
-  platform_handle.struct_size = sizeof(MojoPlatformHandle);
-  platform_handle.type = kPlatformFileHandleType;
-  platform_handle.value =
-      ReleasePlatformHandleValueFromPlatformFile(std::move(platform_file));
-
-  MojoHandle mojo_handle;
-  MojoResult result =
-      MojoWrapPlatformHandle(&platform_handle, nullptr, &mojo_handle);
-  CHECK_EQ(result, MOJO_RESULT_OK);
-
-  return ScopedHandle(Handle(mojo_handle));
 }
 
 MojoResult UnwrapPlatformFile(ScopedHandle handle,

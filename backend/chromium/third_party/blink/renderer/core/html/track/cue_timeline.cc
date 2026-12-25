@@ -13,7 +13,6 @@
 #include "third_party/blink/renderer/core/html/track/text_track.h"
 #include "third_party/blink/renderer/core/html/track/text_track_cue.h"
 #include "third_party/blink/renderer/core/html/track/text_track_cue_list.h"
-#include "ui/accessibility/accessibility_features.h"
 
 namespace blink {
 

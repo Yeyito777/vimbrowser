@@ -722,44 +722,4 @@ static void WriteCounterValuesFromChildren(StringBuilder& stream,
   }
 }
 
-String CounterValueForElement(Element* element) {
-  element->GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kTest);
-  StringBuilder stream;
-  bool is_first_counter = true;
-  // The counter LayoutObjects should be children of ::marker, ::before or
-  // ::after pseudo-elements.
-  if (LayoutObject* marker =
-          element->PseudoElementLayoutObject(kPseudoIdMarker))
-    WriteCounterValuesFromChildren(stream, marker, is_first_counter);
-  if (LayoutObject* check =
-          element->PseudoElementLayoutObject(kPseudoIdCheckMark)) {
-    WriteCounterValuesFromChildren(stream, check, is_first_counter);
-  }
-  if (LayoutObject* before =
-          element->PseudoElementLayoutObject(kPseudoIdBefore)) {
-    WriteCounterValuesFromChildren(stream, before, is_first_counter);
-  }
-  if (LayoutObject* after = element->PseudoElementLayoutObject(kPseudoIdAfter))
-    WriteCounterValuesFromChildren(stream, after, is_first_counter);
-  if (LayoutObject* picker_icon =
-          element->PseudoElementLayoutObject(kPseudoIdPickerIcon)) {
-    WriteCounterValuesFromChildren(stream, picker_icon, is_first_counter);
-  }
-  if (LayoutObject* interest_hint =
-          element->PseudoElementLayoutObject(kPseudoIdInterestHint)) {
-    WriteCounterValuesFromChildren(stream, interest_hint, is_first_counter);
-  }
-  return stream.ReleaseString();
-}
-
-String MarkerTextForListItem(Element* element) {
-  element->GetDocument().UpdateStyleAndLayout(DocumentUpdateReason::kTest);
-
-  LayoutObject* layout_object = element->GetLayoutObject();
-  LayoutObject* marker = ListMarker::MarkerFromListItem(layout_object);
-  if (ListMarker* list_marker = ListMarker::Get(marker))
-    return list_marker->MarkerTextWithoutSuffix(*marker);
-  return String();
-}
-
 }  // namespace blink

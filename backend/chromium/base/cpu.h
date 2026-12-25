@@ -91,9 +91,6 @@ class BASE_EXPORT CPU final {
   bool has_fma3() const { return has_fma3_; }
   bool has_avx2() const { return has_avx2_; }
   bool has_avx_vnni() const { return has_avx_vnni_; }
-  bool has_avx512_f() const { return has_avx512_f_; }
-  bool has_avx512_bw() const { return has_avx512_bw_; }
-  bool has_avx512_vnni() const { return has_avx512_vnni_; }
   // NOTE: This does not include 256-bit PCLMUL, which is
   // a separate feature flag.
   bool has_pclmul() const { return has_pclmul_; }
@@ -120,9 +117,6 @@ class BASE_EXPORT CPU final {
   constexpr bool has_pku() const { return false; }
 #endif
 
-#if defined(ARCH_CPU_X86_FAMILY)
-  IntelMicroArchitecture GetIntelMicroArchitecture() const;
-#endif
   std::string cpu_brand() const { return cpu_brand_; }
 
  private:

@@ -145,15 +145,6 @@ void CaptivePortalTabHelper::SetIsLoginTab() {
   login_detector_->SetIsLoginTab();
 }
 
-void CaptivePortalTabHelper::SetTabReloaderForTest(
-    CaptivePortalTabReloader* tab_reloader) {
-  tab_reloader_.reset(tab_reloader);
-}
-
-CaptivePortalTabReloader* CaptivePortalTabHelper::GetTabReloaderForTest() {
-  return tab_reloader_.get();
-}
-
 WEB_CONTENTS_USER_DATA_KEY_IMPL(CaptivePortalTabHelper);
 
 }  // namespace captive_portal

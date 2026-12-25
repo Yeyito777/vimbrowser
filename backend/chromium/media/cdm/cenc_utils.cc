@@ -104,27 +104,4 @@ bool GetKeyIdsForCommonSystemId(base::span<const uint8_t> pssh_boxes,
   return false;
 }
 
-bool GetPsshData(base::span<const uint8_t> input,
-                 base::span<const uint8_t> system_id,
-                 std::vector<uint8_t>* pssh_data) {
-  if (input.empty())
-    return false;
-
-  std::vector<mp4::FullProtectionSystemSpecificHeader> children;
-  if (!ReadAllPsshBoxes(input, &children))
-    return false;
-
-  // Check all children for an appropriate 'pssh' box, returning |data| from
-  // the first one found.
-  for (const auto& child : children) {
-    if (child.system_id == system_id) {
-      pssh_data->assign(child.data.begin(), child.data.end());
-      return true;
-    }
-  }
-
-  // No matching 'pssh' box found.
-  return false;
-}
-
 }  // namespace media

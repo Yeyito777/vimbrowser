@@ -102,22 +102,6 @@ enum FindMatchingIpSessionResult {
 
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:QuicSessionKeyPartialMatchResult)
 
-// Represents which field in `QuicSessionKey` was different among two keys with
-// the same `ServerId`.
-//
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(QuicSessionKeyMismatchedField)
-enum class QuicSessionKeyMismatchedField {
-  kPrivacyMode,
-  kProxyChain = 2,
-  kSessionUsage,
-  kNetworkAnonymizationKey,
-  kSecureDnsPolicy,
-  kRequireDNSHttpsAlpn,
-  kMaxValue = kRequireDNSHttpsAlpn
-};
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:QuicSessionKeyMismatchedField)
 
 // LINT.ThenChange(//tools/metrics/histograms/metadata/net/enums.xml:QuicSessionKeyMismatchedFieldCombination)

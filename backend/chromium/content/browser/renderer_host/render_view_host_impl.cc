@@ -86,7 +86,6 @@
 #include "third_party/perfetto/include/perfetto/tracing/traced_value.h"
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "ui/base/clipboard/clipboard.h"
-#include "ui/base/device_form_factor.h"
 #include "ui/base/pointer/pointer_device.h"
 #include "ui/base/ui_base_features.h"
 #include "ui/base/ui_base_switches.h"
@@ -141,11 +140,6 @@ class PerProcessRenderViewHostSet : public base::SupportsUserData::Data {
     auto it = render_view_host_instances_.find(rvh);
     CHECK(it != render_view_host_instances_.end());
     render_view_host_instances_.erase(it);
-  }
-
-  bool HasNonBackForwardCachedInstances() const {
-    return !std::ranges::all_of(render_view_host_instances_,
-                                &RenderViewHostImpl::is_in_back_forward_cache);
   }
 
  private:
@@ -222,7 +216,7 @@ RenderViewHostImpl* RenderViewHostImpl::From(RenderWidgetHost* rwh) {
 // static
 void RenderViewHostImpl::GetPlatformSpecificPrefs(
     blink::RendererPreferences* prefs) {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   base::CommandLine* command_line = base::CommandLine::ForCurrentProcess();
   if (command_line->HasSwitch(switches::kSystemFontFamily)) {
     prefs->system_font_family_name =

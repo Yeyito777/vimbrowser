@@ -221,12 +221,6 @@ static const int caretPadding = 10;
 
 namespace blink {
 
-// Historically, these values came from Webkit in
-// WebKitLegacy/mac/WebView/WebView.mm (named MinimumZoomMultiplier and
-// MaximumZoomMultiplier there).
-const double WebView::kMinTextSizeMultiplier = 0.5;
-const double WebView::kMaxTextSizeMultiplier = 3.0;
-
 // static
 HashSet<WebViewImpl*>& WebViewImpl::AllInstances() {
   DEFINE_STATIC_LOCAL(HashSet<WebViewImpl*>, all_instances, ());
@@ -432,10 +426,6 @@ WebViewImpl* WebViewImpl::Create(
       std::move(page_handle), agent_group_scheduler,
       session_storage_namespace_id, std::move(page_base_background_color),
       color_provider_colors, history_index, history_length);
-}
-
-size_t WebView::GetWebViewCount() {
-  return WebViewImpl::AllInstances().size();
 }
 
 void WebView::UpdateVisitedLinkState(uint64_t link_hash) {

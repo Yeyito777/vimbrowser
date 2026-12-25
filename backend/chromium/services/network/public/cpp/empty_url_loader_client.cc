@@ -8,20 +8,10 @@
 
 #include "base/functional/bind.h"
 #include "base/functional/callback.h"
-#include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/mojom/early_hints.mojom.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 
 namespace network {
-
-// static
-void EmptyURLLoaderClientWrapper::DrainURLRequest(
-    mojo::PendingReceiver<mojom::URLLoaderClient> client_receiver,
-    mojo::PendingRemote<mojom::URLLoader> url_loader) {
-  // Raw |new| is okay, because the object will delete itself.
-  new EmptyURLLoaderClientWrapper(std::move(client_receiver),
-                                  std::move(url_loader));
-}
 
 EmptyURLLoaderClientWrapper::EmptyURLLoaderClientWrapper(
     mojo::PendingReceiver<mojom::URLLoaderClient> receiver,

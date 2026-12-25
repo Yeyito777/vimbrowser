@@ -104,8 +104,6 @@ struct MetricsDrawSizes {
   const int kPadding = 15;
   const int kFontHeight = 22;
   const int kWidth = 425;
-  const int kSidePadding = 20;
-  const int kBadgeWidth = 25;
 } constexpr metrics_sizes;
 
 }  // namespace

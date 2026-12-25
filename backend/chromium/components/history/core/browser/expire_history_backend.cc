@@ -21,7 +21,6 @@
 #include "base/location.h"
 #include "base/numerics/safe_conversions.h"
 #include "base/task/sequenced_task_runner.h"
-#include "build/build_config.h"
 #include "components/favicon/core/favicon_database.h"
 #include "components/history/core/browser/history_backend_client.h"
 #include "components/history/core/browser/history_backend_notifier.h"
@@ -143,11 +142,7 @@ bool IsAnyURLPinned(HistoryBackendClient* backend_client,
 namespace internal {
 
 // Clearing old on-demand favicons is only enabled on mobile.
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-constexpr bool kClearOldOnDemandFaviconsEnabled = true;
-#else
 constexpr bool kClearOldOnDemandFaviconsEnabled = false;
-#endif
 
 const int kOnDemandFaviconIsOldAfterDays = 30;
 

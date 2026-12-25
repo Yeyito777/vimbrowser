@@ -959,11 +959,6 @@ class WebGL2RenderingContextBase : public WebGLRenderingContextBase {
                            size_t length,
                            GLuint src_offset);
 
-  enum TexStorageType {
-    kTexStorageType2D,
-    kTexStorageType3D,
-  };
-
   bool ValidateUniformBlockIndex(const char*, WebGLProgram*, GLuint);
 
   ScriptValue GetInt64Parameter(ScriptState*, GLenum);

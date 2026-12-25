@@ -8,8 +8,6 @@
 #include "base/callback_list.h"
 #include "base/functional/callback.h"
 
-static_assert(!BUILDFLAG(IS_ANDROID), "For non-Android Chrome only");
-
 namespace chrome {
 
 // Closes all browsers. If the session is ending the windows are closed

@@ -55,7 +55,6 @@ class SharedImageFormat;
 
 namespace blink {
 
-class Canvas2dGPUTransferOption;
 class CanvasContextCreationAttributesCore;
 class CanvasRenderingContext2DSettings;
 class ExceptionState;

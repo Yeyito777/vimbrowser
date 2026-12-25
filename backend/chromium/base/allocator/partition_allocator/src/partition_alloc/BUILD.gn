@@ -61,7 +61,7 @@ config("dependants_extra_warnings") {
   # fuchsia.kernel involves too many warning. This is not a real issue, because
   # the header is only used by PartitionAlloc internally. The dependants do not
   # include it transitively.
-  if (build_with_chromium && is_clang && !is_fuchsia) {
+  if (build_with_chromium && is_clang) {
     cflags = [
       "-Wc++11-narrowing",
       "-Wconditional-uninitialized",
@@ -275,8 +275,7 @@ if (is_clang_or_gcc) {
   }
 
   config("memory_tagging") {
-    if (current_cpu == "arm64" && is_clang &&
-        (is_linux || is_chromeos || is_fuchsia)) {
+    if (current_cpu == "arm64" && is_clang && is_linux) {
       # base/ has access to the MTE intrinsics because it needs to use them,
       # but they're not backwards compatible. Use base::CPU::has_mte()
       # beforehand to confirm or use indirect functions (ifuncs) to select
@@ -344,24 +343,6 @@ if (is_clang_or_gcc) {
       ":allocator_shim",
       ":buildflags",
     ]
-  }
-
-  if (is_win && is_component_build) {
-    group("win_component_build_adapter") {
-      # Currently guard this target by using build_with_chromium to avoid
-      # any issues on third_party build. But if any third_party code wants to
-      # use allocator_shim for its own component build, we will remove this
-      # guard.
-      if (build_with_chromium) {
-        if (use_allocator_shim) {
-          public_deps = [
-            ":allocator_base",
-            ":allocator_shim",
-          ]
-        }
-      }
-      # If not with chromium, currently do nothing.
-    }
   }
 
   component("allocator_core") {
@@ -476,12 +457,10 @@ if (is_clang_or_gcc) {
     ]
 
     defines = []
-    if (is_posix) {
-      sources += [
-        "page_allocator_internals_posix.cc",
-        "page_allocator_internals_posix.h",
-      ]
-    }
+    sources += [
+      "page_allocator_internals_posix.cc",
+      "page_allocator_internals_posix.h",
+    ]
 
     # Stack scanning support. First implemented for StarScan and later
     # enlisted for use with MiracleObject.
@@ -644,37 +623,35 @@ if (is_clang_or_gcc) {
     ]
     libs = []
 
-    if (is_posix) {
+    sources += [
+      "partition_alloc_base/debug/stack_trace_posix.cc",
+      "partition_alloc_base/files/file_util.h",
+      "partition_alloc_base/files/file_util_posix.cc",
+      "partition_alloc_base/memory/page_size_posix.cc",
+      "partition_alloc_base/posix/safe_strerror.cc",
+      "partition_alloc_base/posix/safe_strerror.h",
+      "partition_alloc_base/process/process_handle_posix.cc",
+      "partition_alloc_base/rand_util_posix.cc",
+      "partition_alloc_base/threading/platform_thread_internal_posix.h",
+      "partition_alloc_base/threading/platform_thread_posix.cc",
+      "partition_alloc_base/time/time_conversion_posix.cc",
+    ]
+
+    if (is_linux) {
+      sources += [ "partition_alloc_base/debug/stack_trace_linux.cc" ]
+    }
+
+    if (is_apple) {
+      # Request <dlfcn.h> to provide the `dladdr()` function. This is used to
+      # translate address to symbolic information.
+      defines = [ "HAVE_DLADDR" ]
+
       sources += [
-        "partition_alloc_base/debug/stack_trace_posix.cc",
-        "partition_alloc_base/files/file_util.h",
-        "partition_alloc_base/files/file_util_posix.cc",
-        "partition_alloc_base/memory/page_size_posix.cc",
-        "partition_alloc_base/posix/safe_strerror.cc",
-        "partition_alloc_base/posix/safe_strerror.h",
-        "partition_alloc_base/process/process_handle_posix.cc",
-        "partition_alloc_base/rand_util_posix.cc",
-        "partition_alloc_base/threading/platform_thread_internal_posix.h",
-        "partition_alloc_base/threading/platform_thread_posix.cc",
-        "partition_alloc_base/time/time_conversion_posix.cc",
+        "partition_alloc_base/debug/stack_trace_mac.cc",
+        "partition_alloc_base/time/time_apple.mm",
       ]
-
-      if (is_linux || is_chromeos) {
-        sources += [ "partition_alloc_base/debug/stack_trace_linux.cc" ]
-      }
-
-      if (is_apple) {
-        # Request <dlfcn.h> to provide the `dladdr()` function. This is used to
-        # translate address to symbolic information.
-        defines = [ "HAVE_DLADDR" ]
-
-        sources += [
-          "partition_alloc_base/debug/stack_trace_mac.cc",
-          "partition_alloc_base/time/time_apple.mm",
-        ]
-      } else {
-        sources += [ "partition_alloc_base/time/time_now_posix.cc" ]
-      }
+    } else {
+      sources += [ "partition_alloc_base/time/time_now_posix.cc" ]
     }
 
     if (is_apple) {
@@ -806,7 +783,7 @@ if (is_clang_or_gcc) {
         configs -= [ partition_alloc_enable_arc_config ]
       }
     }
-    if (is_chromeos || is_linux) {
+    if (is_linux) {
       shim_headers += [
         "shim/allocator_shim_override_cpp_symbols.h",
         "shim/allocator_shim_override_glibc_weak_symbols.h",
@@ -820,7 +797,7 @@ if (is_clang_or_gcc) {
         shim_sources +=
             [ "shim/allocator_shim_default_dispatch_to_apple_zoned_malloc.cc" ]
       }
-      if (is_chromeos || is_linux) {
+      if (is_linux) {
         shim_sources += [ "shim/allocator_shim_default_dispatch_to_glibc.cc" ]
       }
     }
@@ -840,4 +817,5 @@ if (is_clang_or_gcc) {
       ":buildflags",
     ]
   }
-}  # if (is_clang_or_gcc)
+}
+  # if (is_clang_or_gcc)

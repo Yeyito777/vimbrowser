@@ -157,10 +157,6 @@ class PLATFORM_EXPORT Font : public GarbageCollected<Font> {
   // `GetFontFeatures()` but also features computed in later stages.
   bool HasNonInitialFontFeatures() const;
 
-  // Access the NG shape cache associated with this particular font object.
-  // Should *not* be retained across layout calls as it may become invalid.
-  NGShapeCache& GetNGShapeCache() const;
-
   // Whether the font supports shaping word by word instead of shaping the
   // full run in one go. Allows better caching for fonts where space cannot
   // participate in kerning and/or ligatures.
@@ -173,8 +169,6 @@ class PLATFORM_EXPORT Font : public GarbageCollected<Font> {
   void ReportNotDefGlyph() const;
 
  private:
-  enum ForTextEmphasisOrNot { kNotForTextEmphasis, kForTextEmphasis };
-
   GlyphData GetEmphasisMarkGlyphData(const AtomicString&) const;
 
   std::pair<float, bool> TabWidthInternal(const SimpleFontData* font_data,

@@ -68,7 +68,6 @@ class SSLBlockingPage : public SSLBlockingPageBase {
   friend class InterstitialAccessibilityBrowserTest;
   FRIEND_TEST_ALL_PREFIXES(SSLBlockingPageTest,
                            VerifySecurityInterstitialExtensionEvents);
-  void NotifyDenyCertificate();
 
   const net::SSLInfo ssl_info_;
   const bool overridable_;  // The UI allows the user to override the error.

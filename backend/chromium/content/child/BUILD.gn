@@ -37,7 +37,6 @@ target(link_target_type, "child") {
     "image_decoder_utils.cc",
     "runtime_features.cc",
     "runtime_features.h",
-    "scoped_child_process_reference.h",
   ]
 
   configs += [ "//build/config:precompiled_headers" ]
@@ -97,7 +96,7 @@ target(link_target_type, "child") {
     "//v8",
   ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "child_process_sandbox_support_impl_linux.cc",
       "child_process_sandbox_support_impl_linux.h",
@@ -110,7 +109,7 @@ target(link_target_type, "child") {
     ]
   }
 
-  if (is_win || is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "font_data/font_data_manager.cc",
       "font_data/font_data_manager.h",

@@ -31,7 +31,6 @@ namespace gfx::internal {
 
 class ImageRep;
 class ImageRepCocoa;
-class ImageRepCocoaTouch;
 
 #if BUILDFLAG(IS_MAC)
 scoped_refptr<base::RefCountedMemory> Get1xPNGBytesFromNSImage(

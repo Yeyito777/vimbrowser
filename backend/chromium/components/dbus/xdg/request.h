@@ -64,32 +64,6 @@ class COMPONENT_EXPORT(COMPONENTS_DBUS) Request {
                std::string());
   }
 
-  // The same as the constructor, except `portal_service_name` may be provided
-  // to override in tests.
-  template <typename... Args>
-  static std::unique_ptr<Request> CreateWithPortalServiceName(
-      scoped_refptr<dbus::Bus> bus,
-      dbus::ObjectProxy* object_proxy,
-      const std::string& interface_name,
-      const std::string& method_name,
-      Dictionary&& options,
-      ResponseCallback callback,
-      const std::string& portal_service_name,
-      const Args&... arguments)
-    requires(dbus_utils::IsSupportedDBusType<Args> && ...)
-  {
-    auto request =
-        base::WrapUnique(new Request(std::move(bus), std::move(callback)));
-
-    dbus::MethodCall method_call(interface_name, method_name);
-    dbus::MessageWriter writer(&method_call);
-    (dbus_utils::WriteValue(writer, arguments), ...);
-
-    request->Initialize(object_proxy, &method_call, &writer, std::move(options),
-                        portal_service_name);
-    return request;
-  }
-
   Request(Request&& other) noexcept = delete;
   Request& operator=(Request&& other) noexcept = delete;
 

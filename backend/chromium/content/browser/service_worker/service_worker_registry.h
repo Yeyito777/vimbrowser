@@ -276,11 +276,6 @@ class CONTENT_EXPORT ServiceWorkerRegistry {
   // This function is a lot faster than FindRegistrationForClientUrl().
   bool MaybeHasRegistrationForStorageKey(const blink::StorageKey& key);
 
-  // This method waits for service worker registrations to be initialized, and
-  // depends on |on_registrations_initialized_| and |registrations_initialized_|
-  // which are called in InitializeRegisteredOrigins().
-  void WaitForRegistrationsInitializedForTest();
-
   // Performs internal storage cleanup. Operations to the storage in the past
   // (e.g. deletion) are usually recorded in disk for a certain period until
   // compaction happens. This method wipes them out to ensure that the deleted

@@ -21,56 +21,6 @@ namespace bookmarks {
 
 namespace {
 
-#if !BUILDFLAG(IS_APPLE)
-std::unique_ptr<BookmarkNodeData> FromClipboardBookmarkReadResult(
-    std::unique_ptr<BookmarkNodeData> data,
-    std::u16string title,
-    GURL url) {
-  if (url.is_valid()) {
-    BookmarkNodeData::Element element;
-    element.is_url = true;
-    element.url = url;
-    element.title = title;
-
-    data->elements.clear();
-    data->elements.push_back(element);
-    return data;
-  }
-
-  return nullptr;
-}
-
-void OnReadBookmarkFromClipboardComplete(
-    base::OnceCallback<void(std::unique_ptr<BookmarkNodeData>)> callback,
-    std::unique_ptr<BookmarkNodeData> data,
-    std::u16string title,
-    GURL url) {
-  std::move(callback).Run(
-      FromClipboardBookmarkReadResult(std::move(data), title, url));
-}
-
-void OnReadDataFromClipboardComplete(
-    base::OnceCallback<void(std::unique_ptr<BookmarkNodeData>)> callback,
-    std::string result) {
-  auto data = std::make_unique<BookmarkNodeData>();
-  if (!result.empty() &&
-      data->ReadFromPickle(
-          base::PickleIterator::WithData(base::as_byte_span(result)))) {
-    CHECK(data->is_valid());
-    std::move(callback).Run(std::move(data));
-    return;
-  }
-
-  // If `ReadFromPickle` failed, `data` might have `profile_path_` set (see
-  // `BookmarkNodeData::ReadFromPickle`). We want to preserve it when falling
-  // back to `ReadBookmark`.
-  ui::Clipboard::GetForCurrentThread()->ReadBookmark(
-      /*data_dst=*/std::nullopt,
-      base::BindOnce(&OnReadBookmarkFromClipboardComplete, std::move(callback),
-                     std::move(data)));
-}
-#endif  // !BUILDFLAG(IS_APPLE)
-
 }  // namespace
 
 #if !BUILDFLAG(IS_APPLE)
@@ -252,16 +202,6 @@ BookmarkNodeData::BookmarkNodeData(
 
 BookmarkNodeData::~BookmarkNodeData() {}
 
-#if !BUILDFLAG(IS_APPLE)
-// static
-bool BookmarkNodeData::ClipboardContainsBookmarks() {
-  ui::DataTransferEndpoint data_dst = ui::DataTransferEndpoint(
-      ui::EndpointType::kDefault, {.notify_if_restricted = false});
-  return ui::Clipboard::GetForCurrentThread()->IsFormatAvailable(
-      ui::ClipboardFormatType::CustomPlatformType(kClipboardFormatString),
-      ui::ClipboardBuffer::kCopyPaste, &data_dst);
-}
-#endif
 
 bool BookmarkNodeData::ReadFromVector(
     const std::vector<raw_ptr<const BookmarkNode, VectorExperimental>>& nodes) {
@@ -299,60 +239,6 @@ bool BookmarkNodeData::ReadFromTuple(const GURL& url,
 }
 
 #if !BUILDFLAG(IS_APPLE)
-void BookmarkNodeData::WriteToClipboard(bool is_off_the_record) {
-  ui::ScopedClipboardWriter scw(ui::ClipboardBuffer::kCopyPaste);
-
-  if (is_off_the_record) {
-    // Data is copied from an incognito window, so mark it as off the record.
-    scw.MarkAsOffTheRecord();
-  }
-
-  const std::u16string kEOL = u"\n";
-
-  // If there is only one element and it is a URL, write the URL to the
-  // clipboard.
-  if (has_single_url()) {
-    const std::u16string& title = elements[0].title;
-    const std::string url = elements[0].url.spec();
-
-    scw.WriteBookmark(title, url);
-    scw.WriteHyperlink(title, url);
-    scw.WriteText(base::UTF8ToUTF16(url));
-  } else {
-    // We have either more than one URL, a folder, or a combination of URLs
-    // and folders.
-    std::u16string text;
-    for (size_t i = 0; i < size(); i++) {
-      text += i == 0 ? u"" : kEOL;
-      if (!elements[i].is_url) {
-        // Then it's a folder. Only copy the name of the folder.
-        const std::u16string title = elements[i].title;
-        text += title;
-      } else {
-        const std::u16string url = base::UTF8ToUTF16(elements[i].url.spec());
-        text += url;
-      }
-    }
-    scw.WriteText(text);
-  }
-
-  base::Pickle pickle;
-  WriteToPickle(base::FilePath(), &pickle);
-  scw.WritePickledData(pickle, ui::ClipboardFormatType::CustomPlatformType(
-                                   kClipboardFormatString));
-}
-
-// static
-void BookmarkNodeData::ReadFromClipboard(
-    ui::ClipboardBuffer buffer,
-    base::OnceCallback<void(std::unique_ptr<BookmarkNodeData>)> callback) {
-  DCHECK_EQ(buffer, ui::ClipboardBuffer::kCopyPaste);
-  ui::Clipboard* clipboard = ui::Clipboard::GetForCurrentThread();
-  clipboard->ReadData(
-      ui::ClipboardFormatType::CustomPlatformType(kClipboardFormatString),
-      /*data_dst=*/std::nullopt,
-      base::BindOnce(&OnReadDataFromClipboardComplete, std::move(callback)));
-}
 
 void BookmarkNodeData::WriteToPickle(const base::FilePath& profile_path,
                                      base::Pickle* pickle) const {
@@ -441,23 +327,9 @@ BookmarkNodeData::GetNodes(BookmarkModel* model,
   return nodes;
 }
 
-const BookmarkNode* BookmarkNodeData::GetFirstNode(
-    BookmarkModel* model,
-    const base::FilePath& profile_path) const {
-  std::vector<raw_ptr<const BookmarkNode, VectorExperimental>> nodes =
-      GetNodes(model, profile_path);
-  return nodes.size() == 1 ? nodes[0] : nullptr;
-}
-
 void BookmarkNodeData::Clear() {
   profile_path_.clear();
   elements.clear();
-}
-
-void BookmarkNodeData::SetOriginatingProfilePath(
-    const base::FilePath& profile_path) {
-  DCHECK(profile_path_.empty());
-  profile_path_ = profile_path;
 }
 
 bool BookmarkNodeData::IsFromProfilePath(

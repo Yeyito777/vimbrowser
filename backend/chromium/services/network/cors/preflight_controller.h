@@ -100,8 +100,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) PreflightController final {
   // clears all its contents.
   void ClearCorsPreflightCache(mojom::ClearDataFilterPtr url_filter);
 
-  PreflightCache& GetPreflightCacheForTesting() { return cache_; }
-
  private:
   class PreflightLoader;
 

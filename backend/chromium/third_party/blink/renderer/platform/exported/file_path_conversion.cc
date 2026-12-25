@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include "base/files/file_path.h"
-#include "build/build_config.h"
 #include "third_party/blink/public/platform/web_string.h"
 #include "third_party/blink/renderer/platform/wtf/text/string_utf8_adaptor.h"
 #include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
@@ -21,14 +20,8 @@ base::FilePath StringViewToFilePath(const StringView& str) {
   if (!str.Is8Bit()) {
     return base::FilePath::FromUTF16Unsafe(std::u16string_view(str.Span16()));
   }
-#if BUILDFLAG(IS_POSIX)
   StringUtf8Adaptor utf8(str);
   return base::FilePath::FromUTF8Unsafe(utf8.AsStringView());
-#else
-  auto span8 = str.Span8();
-  return base::FilePath::FromUTF16Unsafe(
-      std::u16string(span8.begin(), span8.end()));
-#endif
 }
 
 base::FilePath StringToFilePath(const String& str) {
@@ -43,11 +36,7 @@ WebString FilePathToWebString(const base::FilePath& path) {
   if (path.empty())
     return WebString();
 
-#if BUILDFLAG(IS_POSIX)
   return WebString::FromUTF8(path.value());
-#else
-  return WebString::FromUTF16(path.AsUTF16Unsafe());
-#endif
 }
 
 String FilePathToString(const base::FilePath& path) {

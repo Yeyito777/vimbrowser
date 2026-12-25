@@ -82,9 +82,6 @@ class CONTENT_EXPORT ServiceWorkerFetchDispatcher {
   // the version is activated and running.
   void Run();
 
-  static void ForceDisableHighPriorityFetchResponseCallbackForTesting(
-      bool force_disable);
-
   void set_race_network_request_token(base::UnguessableToken token) {
     race_network_request_token_ = token;
   }

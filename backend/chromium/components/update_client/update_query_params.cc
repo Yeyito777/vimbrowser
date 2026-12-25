@@ -25,8 +25,6 @@ constexpr std::string_view kOs =
     "mac";
 #elif BUILDFLAG(IS_LINUX)
     "linux";
-#elif BUILDFLAG(IS_OPENBSD)
-    "openbsd";
 #else
 #error "unknown os"
 #endif

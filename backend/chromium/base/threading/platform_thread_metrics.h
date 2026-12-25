@@ -50,18 +50,11 @@ namespace base {
 // if there's any demand.
 class BASE_EXPORT PlatformThreadMetrics {
  public:
-  static std::unique_ptr<PlatformThreadMetrics> CreateForCurrentThread();
-
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_APPLE)
   static std::unique_ptr<PlatformThreadMetrics> CreateFromHandle(
       PlatformThreadHandle handle);
 #endif
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_WIN)
-  static std::unique_ptr<PlatformThreadMetrics> CreateFromId(
-      PlatformThreadId tid);
-#endif
 
   PlatformThreadMetrics(const PlatformThreadMetrics&) = delete;
   PlatformThreadMetrics& operator=(const PlatformThreadMetrics&) = delete;
@@ -98,8 +91,7 @@ class BASE_EXPORT PlatformThreadMetrics {
       : handle_(handle) {}
 
   PlatformThreadHandle handle_;
-#elif BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_LINUX)
+#elif BUILDFLAG(IS_LINUX)
   explicit PlatformThreadMetrics(PlatformThreadId tid) : tid_(tid) {}
 
   PlatformThreadId tid_;
@@ -110,7 +102,6 @@ class BASE_EXPORT PlatformThreadMetrics {
   std::optional<TimeTicks> last_cpu_time_;
   TimeDelta last_cumulative_cpu_;
 };
-
 
 }  // namespace base
 

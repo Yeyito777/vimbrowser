@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/page_navigator.h"
@@ -16,11 +15,6 @@
 using content::GlobalRequestID;
 using content::NavigationController;
 using content::WebContents;
-
-#if BUILDFLAG(IS_ANDROID)
-NavigateParams::NavigateParams(std::unique_ptr<WebContents> contents_to_insert)
-    : contents_to_insert(std::move(contents_to_insert)) {}
-#endif
 
 NavigateParams::NavigateParams(BrowserWindowInterface* a_browser,
                                const GURL& a_url,

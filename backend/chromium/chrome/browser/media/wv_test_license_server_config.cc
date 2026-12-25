@@ -98,7 +98,7 @@ bool WVTestLicenseServerConfig::GetServerCommandLine(
 
   // Needed to dynamically load .so libraries used by license server.
   // TODO(shadi): Remove need to set env variable once b/12932983 is fixed.
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   std::unique_ptr<base::Environment> env(base::Environment::Create());
   const char kLibraryPathEnvVarName[] = "LD_LIBRARY_PATH";
   std::string library_paths(license_server_path.DirName().value());
@@ -107,7 +107,7 @@ bool WVTestLicenseServerConfig::GetServerCommandLine(
     library_paths.append(":").append(*old_path);
   }
   env->SetVar(kLibraryPathEnvVarName, library_paths);
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
   // Since it is a Python command line, we need to AppendArg instead of
   // AppendSwitch so that the arguments are passed to the Python server instead
@@ -160,11 +160,7 @@ bool WVTestLicenseServerConfig::SelectServerPort() {
 bool WVTestLicenseServerConfig::IsPlatformSupported() {
 // TODO(crbug.com/40167923): Reenable OS_LINUX once license server
 // (or Widevine CDM) updated.
-#if BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_X86_64)
-  return true;
-#else
   return false;
-#endif  // BUILDFLAG(IS_CHROMEOS) && defined(ARCH_CPU_X86_64)
 }
 
 std::string WVTestLicenseServerConfig::GetServerURL() {
@@ -176,12 +172,12 @@ void WVTestLicenseServerConfig::GetLicenseServerPath(base::FilePath *path) {
   GetLicenseServerRootPath(&server_root);
   // Platform-specific license server binary path relative to root.
   *path =
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
       server_root.Append(FILE_PATH_LITERAL("linux"))
           .Append(FILE_PATH_LITERAL("license_server.py"));
 #else
     server_root.Append(FILE_PATH_LITERAL("unsupported_platform"));
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 }
 
 void WVTestLicenseServerConfig::GetLicenseServerRootPath(

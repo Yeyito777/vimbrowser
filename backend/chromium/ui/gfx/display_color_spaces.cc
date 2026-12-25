@@ -20,12 +20,6 @@ namespace gfx {
 
 namespace {
 
-const ContentColorUsage kAllColorUsages[] = {
-    ContentColorUsage::kSRGB,
-    ContentColorUsage::kWideColorGamut,
-    ContentColorUsage::kHDR,
-};
-
 viz::SharedImageFormat DefaultFormat() {
   // ChromeOS expects the default format be BGRA_8888 in several places.
   // https://crbug.com/1057501, https://crbug.com/1073237

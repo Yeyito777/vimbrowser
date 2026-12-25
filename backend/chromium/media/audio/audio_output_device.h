@@ -129,8 +129,6 @@ class MEDIA_EXPORT AudioOutputDevice : public AudioRendererSink,
                        bool play_automatically) override;
   void OnIPCClosed() override;
 
-  AudioOutputIPC* GetIpcForTesting() { return ipc_.get(); }
-
  private:
   // Required by ref_counted.h to avoid any code deleting the object
   // accidentally while there are references to it.
@@ -168,13 +166,6 @@ class MEDIA_EXPORT AudioOutputDevice : public AudioRendererSink,
   void ShutDownOnIOThread();
   void SetVolumeOnIOThread(double volume);
 
-  // Process device authorization result on the IO thread.
-  void ProcessDeviceAuthorizationOnIOThread(
-      OutputDeviceStatus device_status,
-      const AudioParameters& output_params,
-      const std::string& matched_device_id,
-      bool timed_out);
-
   void NotifyRenderCallbackOfError();
 
   OutputDeviceInfo GetOutputDeviceInfo_Signaled();
@@ -198,7 +189,6 @@ class MEDIA_EXPORT AudioOutputDevice : public AudioRendererSink,
   Error had_error_ = kNoError;
 
   // Last set volume.
-  double volume_ = 1.0;
 
   // The media session ID used to identify which input device to be started.
   // Only used by Unified IO.

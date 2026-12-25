@@ -754,10 +754,6 @@ class QUICHE_EXPORT QuicConnection
   // Returns true if it is currently allowed to initiate a key update.
   bool IsKeyUpdateAllowed() const;
 
-  // Returns true if packets have been sent in the current 1-RTT key phase but
-  // none of these packets have been acked.
-  bool HaveSentPacketsInCurrentKeyPhaseButNoneAcked() const;
-
   // Returns the count of packets received that appeared to attempt a key
   // update but failed decryption that have been received since the last
   // successfully decrypted packet.
@@ -1123,8 +1119,6 @@ class QUICHE_EXPORT QuicConnection
     QuicConnectionId server_connection_id;
     std::optional<StatelessResetToken> stateless_reset_token;
   };
-
-  using QueuedPacketList = std::list<SerializedPacket>;
 
   // BufferedPacket stores necessary information (encrypted buffer and self/peer
   // addresses) of those packets which are serialized but failed to send because

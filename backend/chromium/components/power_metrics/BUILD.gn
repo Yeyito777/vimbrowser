@@ -30,12 +30,12 @@ static_library("power_metrics") {
     ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
     ]
   }
 
-  if (is_win || is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
     ]
   }

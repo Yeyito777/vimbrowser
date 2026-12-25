@@ -114,17 +114,6 @@ void CookieSettings::SetTemporaryCookieGrantForHeuristic(
   }
 }
 
-// TODO(crbug.com/40247160): Update to take in CookieSettingOverrides.
-bool CookieSettings::IsThirdPartyAccessAllowed(
-    const GURL& first_party_url,
-    content_settings::SettingInfo* info) const {
-  // Use GURL() as an opaque primary url to check if any site
-  // could access cookies in a 3p context on |first_party_url|.
-  return IsAllowed(GetCookieSetting(GURL(), net::SiteForCookies(),
-                                    first_party_url,
-                                    net::CookieSettingOverrides(), info));
-}
-
 bool CookieSettings::IsStoragePersistent(const GURL& origin) const {
   // TODO(dgrogan): Don't use host_content_settings_map_ directly.
   // https://crbug.com/539538

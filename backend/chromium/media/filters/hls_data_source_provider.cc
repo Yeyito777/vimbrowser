@@ -12,12 +12,6 @@ namespace media {
 
 HlsDataSourceProvider::~HlsDataSourceProvider() = default;
 
-void HlsDataSourceProvider::ReadFromUrl(UrlDataSegment segment,
-                                        ReadCb callback) {
-  base::queue<UrlDataSegment> segments({segment});
-  ReadFromCombinedUrlQueue(std::move(segments), std::move(callback));
-}
-
 HlsDataSourceStream::HlsDataSourceStream(
     StreamId stream_id,
     HlsDataSourceProvider::SegmentQueue segments,
@@ -39,11 +33,6 @@ std::string_view HlsDataSourceStream::AsString() const {
 bool HlsDataSourceStream::RequiresNextDataSource() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return requires_next_data_source_;
-}
-
-GURL HlsDataSourceStream::GetNextSegmentURI() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return std::get<0>(GetNextSegmentURIAndCacheStatus());
 }
 
 std::pair<GURL, bool> HlsDataSourceStream::GetNextSegmentURIAndCacheStatus() {

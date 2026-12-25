@@ -102,10 +102,6 @@ CreateSslSystemTrustStoreChromeRoot(
 NET_EXPORT std::unique_ptr<SystemTrustStore> CreateChromeOnlySystemTrustStore(
     std::unique_ptr<TrustStoreChrome> chrome_root);
 
-NET_EXPORT_PRIVATE std::unique_ptr<SystemTrustStore>
-CreateSystemTrustStoreChromeForTesting(
-    std::unique_ptr<TrustStoreChrome> trust_store_chrome,
-    std::unique_ptr<net::PlatformTrustStore> trust_store_system);
 #endif  // BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
 
 #if BUILDFLAG(IS_MAC)
@@ -113,8 +109,6 @@ CreateSystemTrustStoreChromeForTesting(
 // enabled.
 NET_EXPORT void InitializeTrustStoreMacCache();
 #endif
-
-
 
 }  // namespace net
 

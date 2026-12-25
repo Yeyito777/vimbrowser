@@ -28,9 +28,7 @@
 #include "content/public/browser/devtools_frontend_host.h"
 #include "ui/gfx/geometry/size.h"
 
-#if !BUILDFLAG(IS_ANDROID)
 #include "chrome/browser/themes/theme_service_observer.h"
-#endif
 
 namespace content {
 class NavigationHandle;
@@ -47,9 +45,7 @@ class Profile;
 // Base implementation of DevTools bindings around front-end.
 class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
                            public content::DevToolsAgentHostClient,
-#if !BUILDFLAG(IS_ANDROID)
                            public ThemeServiceObserver,
-#endif
                            public DevToolsFileHelper::Delegate {
  public:
   class Delegate {
@@ -112,10 +108,8 @@ class DevToolsUIBindings : public DevToolsEmbedderMessageDispatcher::Delegate,
   void Detach();
   bool IsAttachedTo(content::DevToolsAgentHost* agent_host);
 
-#if !BUILDFLAG(IS_ANDROID)
   // ThemeServiceObserver implementation
   void OnThemeChanged() override;
-#endif
 
  protected:
   virtual void CallClientMethodImpl(

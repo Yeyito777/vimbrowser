@@ -87,9 +87,7 @@ source_set("profile_io_data") {
     "//url",
   ]
 
-  if (is_linux || is_win || is_mac || is_chromeos) {
-    deps += [ "//components/webapps/isolated_web_apps:scheme" ]
-  }
+  deps += [ "//components/webapps/isolated_web_apps:scheme" ]
 }
 
 source_set("profile_util") {

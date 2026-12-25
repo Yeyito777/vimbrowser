@@ -118,33 +118,6 @@ class ElementTrackerViews::ElementDataViews : public ViewObserver {
     }
   }
 
-  View* FindFirstViewInContext(ui::ElementContext context,
-                               bool require_visible) {
-    for (const ViewData& data : view_data_) {
-      if (data.context == context && (!require_visible || data.visible())) {
-        return data.view;
-      }
-    }
-    return nullptr;
-  }
-
-  ViewList FindAllViewsInContext(ui::ElementContext context) {
-    ViewList result;
-    for (const ViewData& data : view_data_) {
-      if (data.context == context) {
-        result.push_back(data.view);
-      }
-    }
-    return result;
-  }
-
-  ViewList GetAllViews() {
-    ViewList result;
-    std::ranges::transform(view_data_lookup_, std::back_inserter(result),
-                           &ViewDataMap::value_type::first);
-    return result;
-  }
-
  private:
   // Represents the reason that a target View's visibility is being updated.
   enum class VisibilityUpdateReason {

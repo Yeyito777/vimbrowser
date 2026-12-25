@@ -99,16 +99,11 @@ class CORE_EXPORT CSSProperty : public CSSUnresolvedProperty {
   }
   bool IsIdempotent() const { return flags_ & kIdempotent; }
   bool AcceptsNumericLiteral() const { return flags_ & kAcceptsNumericLiteral; }
-  bool IsValidForFirstLetter() const { return flags_ & kValidForFirstLetter; }
-  bool IsValidForFirstLine() const { return flags_ & kValidForFirstLine; }
-  bool IsValidForCue() const { return flags_ & kValidForCue; }
-  bool IsValidForMarker() const { return flags_ & kValidForMarker; }
   bool IsValidForKeyframe() const { return flags_ & kValidForKeyframe; }
   bool IsValidForPositionTry() const { return flags_ & kValidForPositionTry; }
   bool IsSurrogate() const { return flags_ & kSurrogate; }
   bool AffectsFont() const { return flags_ & kAffectsFont; }
   bool IsBackground() const { return flags_ & kBackground; }
-  bool IsBorder() const { return flags_ & kBorder; }
   bool IsBorderRadius() const { return flags_ & kBorderRadius; }
   bool IsInLogicalPropertyGroup() const {
     return flags_ & kInLogicalPropertyGroup;

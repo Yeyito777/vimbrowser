@@ -52,7 +52,7 @@ viz::SharedImageFormat GetSharedImageFormat() {
 }
 
 
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
 bool IsGpuRasterizationSupported(ui::ContextFactory* context_factory) {
   DCHECK(context_factory);
   auto provider = context_factory->SharedMainThreadRasterContextProvider();

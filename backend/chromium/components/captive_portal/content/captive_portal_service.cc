@@ -262,10 +262,6 @@ base::TimeTicks CaptivePortalService::GetCurrentTimeTicks() const {
   return base::TimeTicks::Now();
 }
 
-bool CaptivePortalService::DetectionInProgress() const {
-  return state_ == STATE_CHECKING_FOR_PORTAL;
-}
-
 bool CaptivePortalService::TimerRunning() const {
   return check_captive_portal_timer_.IsRunning();
 }

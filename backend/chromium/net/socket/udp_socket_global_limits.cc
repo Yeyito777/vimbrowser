@@ -37,8 +37,6 @@ class GlobalUDPSocketCounts {
 
   void ReleaseSocket() { count_.Increment(-1); }
 
-  int GetCountForTesting() { return count_.SubtleRefCountForDebug(); }
-
  private:
   base::AtomicRefCount count_{0};
 };

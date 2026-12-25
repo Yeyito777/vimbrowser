@@ -498,11 +498,6 @@ bool PreloadingDecider::IsSuitableCandidate(
   NOTREACHED();
 }
 
-PreloadingDeciderObserverForTesting* PreloadingDecider::SetObserverForTesting(
-    PreloadingDeciderObserverForTesting* observer) {
-  return std::exchange(observer_for_testing_, observer);
-}
-
 void PreloadingDecider::OnPreloadDiscarded(SpeculationCandidateKey key) {
   auto it = processed_candidates_.find(key);
   // If the preload is triggered outside of `PreloadingDecider`, ignore it.

@@ -46,8 +46,6 @@ CORE_EXPORT LocalCaretRect LocalCaretRectOfPosition(
     CaretShape = CaretShape::kBar,
     EditingBoundaryCrossingRule = kCanCrossEditingBoundary);
 
-LocalCaretRect LocalSelectionRectOfPosition(const PositionWithAffinity&);
-
 // Bounds of (possibly transformed) caret in absolute coords
 CORE_EXPORT gfx::Rect AbsoluteCaretBoundsOf(
     const PositionWithAffinity&,

@@ -8,7 +8,6 @@
 
 #include "base/observer_list.h"
 #include "base/strings/string_util.h"
-#include "build/build_config.h"
 #include "components/find_in_page/find_result_observer.h"
 #include "components/find_in_page/find_types.h"
 #include "content/public/browser/render_frame_host.h"
@@ -132,19 +131,6 @@ void FindTabHelper::ActivateFindInPageResultForAccessibility() {
       .GetPrimaryMainFrame()
       ->ActivateFindInPageResultForAccessibility(current_find_request_id_);
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void FindTabHelper::ActivateNearestFindResult(float x, float y) {
-  if (!find_op_aborted_ && !find_text_.empty()) {
-    GetWebContents().ActivateNearestFindResult(x, y);
-  }
-}
-
-void FindTabHelper::RequestFindMatchRects(int current_version) {
-  if (!find_op_aborted_ && !find_text_.empty())
-    GetWebContents().RequestFindMatchRects(current_version);
-}
-#endif
 
 void FindTabHelper::HandleFindReply(int request_id,
                                     int number_of_matches,

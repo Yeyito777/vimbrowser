@@ -39,8 +39,6 @@ class DesktopMediaPaneView : public views::View {
   // returns the empty string otherwise.
   std::u16string_view GetAudioLabelText() const;
 
-  bool IsPermissionPaneVisible() const;
-
 #if BUILDFLAG(IS_MAC)
   void OnScreenCapturePermissionUpdate(bool has_permission);
   bool WasPermissionButtonClicked() const;

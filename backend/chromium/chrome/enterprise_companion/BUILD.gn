@@ -120,12 +120,10 @@ source_set("base") {
     "//third_party/crashpad/crashpad/handler",
   ]
 
-  if (is_posix) {
-    sources += [
-      "installer_posix.cc",
-      "installer_posix.h",
-    ]
-  }
+  sources += [
+    "installer_posix.cc",
+    "installer_posix.h",
+  ]
 
   if (is_linux) {
     sources += [

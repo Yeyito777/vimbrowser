@@ -25,10 +25,6 @@
 #include "chrome/browser/net/server_certificate_database_service_factory.h"  // nogncheck
 #endif
 
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#endif
-
-
 ProfileNetworkContextService*
 ProfileNetworkContextServiceFactory::GetForContext(
     content::BrowserContext* browser_context) {

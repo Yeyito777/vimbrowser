@@ -9,9 +9,7 @@
 
 #include "build/build_config.h"
 
-#if !BUILDFLAG(IS_ANDROID)
 #include "components/soda/constants.h"
-#endif
 
 class PrefService;
 
@@ -28,10 +26,6 @@ inline constexpr char kLiveCaptionEnabled[] =
 // The language to use with the Live Caption feature.
 inline constexpr char kLiveCaptionLanguageCode[] =
     "accessibility.captions.live_caption_language";
-
-const std::string GetLiveCaptionLanguageCode(PrefService* profile_prefs);
-bool IsLanguageCodeForLiveCaption(speech::LanguageCode language_code,
-                                  PrefService* profile_prefs);
 
 #endif  // !defined(ANDROID)
 

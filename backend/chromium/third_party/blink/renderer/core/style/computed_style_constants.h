@@ -347,7 +347,6 @@ enum GridAutoFlow {
                          int(kInternalAutoFlowDirectionColumn)
 };
 
-static const size_t kContainmentBits = 5;
 enum Containment {
   kContainsNone = 0x0,
   kContainsLayout = 0x1,
@@ -383,7 +382,6 @@ inline EContainerType& operator|=(EContainerType& a, EContainerType b) {
   return a = a | b;
 }
 
-static const size_t kTextUnderlinePositionBits = 4;
 enum class TextUnderlinePosition : unsigned {
   kAuto = 0x0,
   kFromFont = 0x1,
@@ -490,7 +488,6 @@ inline bool operator==(LineLogicalSide line_logical_side,
           ruby_position == RubyPosition::kUnder);
 }
 
-constexpr size_t kScrollbarGutterBits = 2;
 enum ScrollbarGutter {
   kScrollbarGutterAuto = 0x0,
   kScrollbarGutterStable = 0x1,
@@ -594,7 +591,6 @@ enum class TryTactic : uint8_t {
 typedef V8AnimationTriggerBehavior::Enum EAnimationTriggerBehavior;
 
 // TODO(crbug.com/332933527): Support anchors-valid.
-static const size_t kPositionVisibilityBits = 2;
 enum class PositionVisibility : uint8_t {
   kAlways = 0x0,
   kAnchorsVisible = 0x1,

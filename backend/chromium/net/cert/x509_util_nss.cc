@@ -33,10 +33,6 @@ namespace net::x509_util {
 
 namespace {
 
-// Microsoft User Principal Name: 1.3.6.1.4.1.311.20.2.3
-const uint8_t kUpnOid[] = {0x2b, 0x6,  0x1,  0x4, 0x1,
-                           0x82, 0x37, 0x14, 0x2, 0x3};
-
 std::string DecodeAVAValue(CERTAVA* ava) {
   SECItem* decode_item = CERT_DecodeAVAValue(&ava->value);
   if (!decode_item)
@@ -244,15 +240,6 @@ ScopedCERTCertificate DupCERTCertificate(CERTCertificate* cert) {
   return ScopedCERTCertificate(CERT_DupCertificate(cert));
 }
 
-ScopedCERTCertificateList DupCERTCertificateList(
-    const ScopedCERTCertificateList& certs) {
-  ScopedCERTCertificateList result;
-  result.reserve(certs.size());
-  for (const ScopedCERTCertificate& cert : certs)
-    result.push_back(DupCERTCertificate(cert.get()));
-  return result;
-}
-
 scoped_refptr<X509Certificate> CreateX509CertificateFromCERTCertificate(
     CERTCertificate* nss_cert,
     const std::vector<CERTCertificate*>& nss_chain) {
@@ -289,20 +276,6 @@ scoped_refptr<X509Certificate> CreateX509CertificateFromCERTCertificate(
       cert, std::vector<CERTCertificate*>());
 }
 
-CertificateList CreateX509CertificateListFromCERTCertificates(
-    const ScopedCERTCertificateList& certs) {
-  CertificateList result;
-  result.reserve(certs.size());
-  for (const ScopedCERTCertificate& cert : certs) {
-    scoped_refptr<X509Certificate> x509_cert(
-        CreateX509CertificateFromCERTCertificate(cert.get()));
-    if (!x509_cert)
-      return {};
-    result.push_back(std::move(x509_cert));
-  }
-  return result;
-}
-
 bool GetDEREncoded(CERTCertificate* cert, std::string* der_encoded) {
   if (!cert || !cert->derCert.len)
     return false;
@@ -315,71 +288,6 @@ bool GetPEMEncoded(CERTCertificate* cert, std::string* pem_encoded) {
     return false;
   return X509Certificate::GetPEMEncodedFromDER(
       base::as_string_view(CERTCertificateAsSpan(cert)), pem_encoded);
-}
-
-void GetRFC822SubjectAltNames(CERTCertificate* cert_handle,
-                              std::vector<std::string>* names) {
-  crypto::ScopedSECItem alt_name(SECITEM_AllocItem(nullptr, nullptr, 0));
-  DCHECK(alt_name.get());
-
-  names->clear();
-  SECStatus rv = CERT_FindCertExtension(
-      cert_handle, SEC_OID_X509_SUBJECT_ALT_NAME, alt_name.get());
-  if (rv != SECSuccess)
-    return;
-
-  crypto::ScopedPLArenaPool arena(PORT_NewArena(DER_DEFAULT_CHUNKSIZE));
-  DCHECK(arena.get());
-
-  CERTGeneralName* alt_name_list;
-  alt_name_list = CERT_DecodeAltNameExtension(arena.get(), alt_name.get());
-
-  CERTGeneralName* name = alt_name_list;
-  while (name) {
-    if (name->type == certRFC822Name) {
-      names->emplace_back(
-          base::as_string_view(SECItemAsSpan(name->name.other)));
-    }
-    name = CERT_GetNextGeneralName(name);
-    if (name == alt_name_list)
-      break;
-  }
-}
-
-void GetUPNSubjectAltNames(CERTCertificate* cert_handle,
-                           std::vector<std::string>* names) {
-  crypto::ScopedSECItem alt_name(SECITEM_AllocItem(nullptr, nullptr, 0));
-  DCHECK(alt_name.get());
-
-  names->clear();
-  SECStatus rv = CERT_FindCertExtension(
-      cert_handle, SEC_OID_X509_SUBJECT_ALT_NAME, alt_name.get());
-  if (rv != SECSuccess)
-    return;
-
-  crypto::ScopedPLArenaPool arena(PORT_NewArena(DER_DEFAULT_CHUNKSIZE));
-  DCHECK(arena.get());
-
-  CERTGeneralName* alt_name_list;
-  alt_name_list = CERT_DecodeAltNameExtension(arena.get(), alt_name.get());
-
-  CERTGeneralName* name = alt_name_list;
-  while (name) {
-    if (name->type == certOtherName) {
-      OtherName* on = &name->name.OthName;
-      if (SECItemAsSpan(on->oid) == kUpnOid) {
-        SECItem decoded;
-        if (SEC_QuickDERDecodeItem(arena.get(), &decoded,
-                                   SEC_ASN1_GET(SEC_UTF8StringTemplate),
-                                   &name->name.OthName.name) == SECSuccess) {
-          names->emplace_back(base::as_string_view(SECItemAsSpan(decoded)));
-        }
-      }
-    }
-    name = CERT_GetNextGeneralName(name);
-    if (name == alt_name_list)
-      break;
-  }
 }
 
 std::string GetDefaultUniqueNickname(CERTCertificate* nss_cert,
@@ -418,20 +326,6 @@ std::string GetCERTNameDisplayName(CERTName* name) {
   if (ou_ava)
     return DecodeAVAValue(ou_ava);
   return std::string();
-}
-
-bool GetValidityTimes(CERTCertificate* cert,
-                      base::Time* not_before,
-                      base::Time* not_after) {
-  PRTime pr_not_before, pr_not_after;
-  if (CERT_GetCertTimes(cert, &pr_not_before, &pr_not_after) == SECSuccess) {
-    if (not_before)
-      *not_before = crypto::PRTimeToBaseTime(pr_not_before);
-    if (not_after)
-      *not_after = crypto::PRTimeToBaseTime(pr_not_after);
-    return true;
-  }
-  return false;
 }
 
 SHA256HashValue CalculateFingerprint256(CERTCertificate* cert) {

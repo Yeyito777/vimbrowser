@@ -740,10 +740,6 @@ class CORE_EXPORT Document : public ContainerNode,
 
   void UpdateStyleAndLayout(DocumentUpdateReason);
   void LayoutUpdated();
-  enum RunPostLayoutTasks {
-    kRunPostLayoutTasksAsynchronously,
-    kRunPostLayoutTasksSynchronously,
-  };
   void UpdateStyleAndLayoutForNode(const Node*, DocumentUpdateReason);
   void UpdateStyleAndLayoutForRange(const Range*, DocumentUpdateReason);
 
@@ -1046,7 +1042,6 @@ class CORE_EXPORT Document : public ContainerNode,
   // Updates for :target (CSS3 selector).
   void SetCSSTarget(Element*);
   Element* CssTarget() const { return css_target_.Get(); }
-  void SetSelectorFragmentAnchorCSSTarget(Element*);
 
   void ScheduleLayoutTreeUpdateIfNeeded();
   bool HasPendingForcedStyleRecalc() const;
@@ -1787,7 +1782,6 @@ class CORE_EXPORT Document : public ContainerNode,
   void SetToggleDuringParsing(bool toggle_during_parsing) {
     toggle_during_parsing_ = toggle_during_parsing;
   }
-  bool ToggleDuringParsing() { return toggle_during_parsing_; }
 
   // We setup a dummy document to sanitize clipboard markup before pasting.
   // Sets and indicates whether this is the dummy document.

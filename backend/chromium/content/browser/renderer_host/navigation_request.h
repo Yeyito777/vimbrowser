@@ -76,11 +76,6 @@
 #include "url/origin.h"
 #include "url/origin_debug.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "base/android/scoped_java_ref.h"
-#include "content/browser/android/navigation_handle_proxy.h"
-#endif
-
 namespace network {
 struct IntegrityPolicy;
 struct URLLoaderCompletionStatus;
@@ -1999,8 +1994,6 @@ class CONTENT_EXPORT NavigationRequest
   std::unique_ptr<NavigationURLLoader> loader_;
 
   bool navigation_visible_to_embedder_ = false;
-#if BUILDFLAG(IS_ANDROID)
-#endif
 
   // These next items are used in browser-initiated navigations to store
   // information from the NavigationEntryImpl that is required after request

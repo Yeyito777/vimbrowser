@@ -20,7 +20,7 @@ namespace {
 std::vector<std::unique_ptr<ManagementStatusProvider>>
 GetPlatformManagementSatusProviders() {
   std::vector<std::unique_ptr<ManagementStatusProvider>> providers;
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
   providers.push_back(std::make_unique<DomainEnrollmentStatusProvider>());
   providers.push_back(
       std::make_unique<EnterpriseMDMManagementStatusProvider>());

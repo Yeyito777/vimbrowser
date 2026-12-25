@@ -53,11 +53,6 @@ class CONTENT_EXPORT PreloadingDecider
   void OnPointerHover(const GURL& url,
                       blink::mojom::SpeculationEagerness target_eagerness);
 
-  // Sets the new preloading decider observer for testing and returns the old
-  // one.
-  PreloadingDeciderObserverForTesting* SetObserverForTesting(
-      PreloadingDeciderObserverForTesting* observer);
-
   // Processes the received speculation rules candidates list.
   void UpdateSpeculationCandidates(
       std::vector<blink::mojom::SpeculationCandidatePtr>& candidates);

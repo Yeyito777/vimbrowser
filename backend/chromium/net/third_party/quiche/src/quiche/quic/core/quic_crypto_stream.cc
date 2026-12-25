@@ -353,17 +353,6 @@ uint64_t QuicCryptoStream::crypto_bytes_read() const {
   return bytes_read;
 }
 
-uint64_t QuicCryptoStream::crypto_bytes_written() const {
-  if (substreams_.empty()) {
-    ReportCryptoSubStreamResetBug();
-  }
-  uint64_t bytes_written = 0;
-  for (const CryptoSubstream& substream : substreams_) {
-    bytes_written += substream.send_buffer->stream_bytes_written();
-  }
-  return bytes_written;
-}
-
 bool QuicCryptoStream::WriteCryptoFrame(EncryptionLevel level,
                                         QuicStreamOffset offset,
                                         QuicByteCount data_length,

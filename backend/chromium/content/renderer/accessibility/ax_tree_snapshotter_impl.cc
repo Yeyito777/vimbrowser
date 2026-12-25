@@ -16,20 +16,6 @@ using ErrorSet = std::set<ui::AXSerializationErrorFlag>;
 
 namespace content {
 
-// These values are persisted to logs. Entries should not be renumbered and
-// numeric values should never be reused.
-//
-// LINT.IfChange(AXTreeSnapshotErrorReason)
-enum class AXTreeSnapshotErrorReason {
-  kGenericSerializationError = 0,
-  kNoWebFrame = 1,
-  kNoActiveDocument = 2,
-  kNoExistingAXObjectCache = 3,
-  kSerializeMaxNodesReached = 4,
-  kSerializeTimeoutReached = 5,
-  kSerializeMaxNodesAndTimeoutReached = 6,
-  kMaxValue = kSerializeMaxNodesAndTimeoutReached,
-};
 // LINT.ThenChange(/tools/metrics/histograms/metadata/accessibility/enums.xml:AXTreeSnapshotErrorReason)
 
 AXTreeSnapshotterImpl::AXTreeSnapshotterImpl(RenderFrameImpl* render_frame,

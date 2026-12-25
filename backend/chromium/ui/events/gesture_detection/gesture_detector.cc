@@ -130,10 +130,6 @@ class GestureDetector::TimeoutGestureHandler {
     }
   }
 
-  base::TimeDelta GetTimeoutDelayForTesting(TimeoutEvent event) const {
-    return timeout_delays_[event];
-  }
-
  private:
   typedef void (GestureDetector::*ReceiverMethod)();
 

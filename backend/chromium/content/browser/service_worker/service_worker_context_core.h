@@ -53,9 +53,6 @@ class ServiceWorkerJobCoordinator;
 class ServiceWorkerQuotaClient;
 class ServiceWorkerRegistration;
 
-#if !BUILDFLAG(IS_ANDROID)
-#endif  // !BUILDFLAG(IS_ANDROID)
-
 // A smart pointer of `ServiceWorkerClient`.
 //
 // - If `CommitResponseAndRelease()` is not called, this works as a

@@ -223,14 +223,12 @@ bool BookmarkModel::DetermineIfNodeShouldBeVisible(
     return false;
   }
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   if (IsLocalOnlyNode(node) && account_folders_exist &&
       !local_bookmarks_exist) {
     // Prune this local empty permanent node, since the user has account
     // permanent folders.
     return false;
   }
-#endif  // !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
 
   return true;
 }
@@ -332,20 +330,6 @@ void BookmarkModel::Remove(const BookmarkNode* node,
 
   RemoveChildAt(parent, index.value(), location, source, /*is_undoable=*/true,
                 /*notify_observers=*/true);
-}
-
-void BookmarkModel::RemoveLastChild(const BookmarkNode* parent,
-                                    metrics::BookmarkEditSource source,
-                                    const base::Location& location) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(loaded_);
-  CHECK(parent);
-  CHECK(!is_root_node(parent));
-  CHECK(parent->is_folder());
-  CHECK(!parent->children().empty());
-
-  RemoveChildAt(parent, /*index=*/parent->children().size() - 1, location,
-                source, /*is_undoable=*/true, /*notify_observers=*/true);
 }
 
 void BookmarkModel::RemoveAllUserBookmarks(const base::Location& location) {
@@ -644,31 +628,6 @@ void BookmarkModel::SetNodeMetaInfo(const BookmarkNode* node,
   }
 }
 
-void BookmarkModel::SetNodeMetaInfoMap(
-    const BookmarkNode* node,
-    const BookmarkNode::MetaInfoMap& meta_info_map) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(node);
-  CHECK(!is_root_node(node));
-
-  const BookmarkNode::MetaInfoMap* old_meta_info_map = node->GetMetaInfoMap();
-  if ((!old_meta_info_map && meta_info_map.empty()) ||
-      (old_meta_info_map && meta_info_map == *old_meta_info_map)) {
-    return;
-  }
-
-  for (BookmarkModelObserver& observer : observers_) {
-    observer.OnWillChangeBookmarkMetaInfo(node);
-  }
-
-  AsMutable(node)->SetMetaInfoMap(meta_info_map);
-  ScheduleSaveForNode(node);
-
-  for (BookmarkModelObserver& observer : observers_) {
-    observer.BookmarkMetaInfoChanged(node);
-  }
-}
-
 void BookmarkModel::DeleteNodeMetaInfo(const BookmarkNode* node,
                                        const std::string& key) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
@@ -772,38 +731,9 @@ const BookmarkNode* BookmarkModel::GetNodeByUuid(
   return it == uuid_index.end() ? nullptr : *it;
 }
 
-const BookmarkNode* BookmarkModel::GetMostRecentlyAddedUserNodeForURL(
-    const GURL& url) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  std::vector<raw_ptr<const BookmarkNode, VectorExperimental>> nodes =
-      GetNodesByURL(url);
-  std::sort(nodes.begin(), nodes.end(), &MoreRecentlyAdded);
-
-  // Look for the first node that the user can edit.
-  for (size_t i = 0; i < nodes.size(); ++i) {
-    if (!client_->IsNodeManaged(nodes[i])) {
-      return nodes[i];
-    }
-  }
-
-  return nullptr;
-}
-
 bool BookmarkModel::HasBookmarks() const {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   return url_index_ && url_index_->HasBookmarks();
-}
-
-bool BookmarkModel::HasUserCreatedBookmarksOrFolders() const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  return !bookmark_bar_node_->children().empty() ||
-         !other_node_->children().empty() ||
-         !mobile_node_->children().empty() ||
-         (account_bookmark_bar_node_ &&
-          !account_bookmark_bar_node_->children().empty()) ||
-         (account_other_node_ && !account_other_node_->children().empty()) ||
-         (account_mobile_node_ && !account_mobile_node_->children().empty());
 }
 
 bool BookmarkModel::IsBookmarked(const GURL& url) const {
@@ -853,16 +783,6 @@ const BookmarkNode* BookmarkModel::AddFolder(
   return AddNode(AsMutable(parent), index, std::move(new_node),
                  /*added_by_user=*/false,
                  DetermineTypeForUuidLookupForExistingNode(parent));
-}
-
-const BookmarkNode* BookmarkModel::AddNewURL(
-    const BookmarkNode* parent,
-    size_t index,
-    const std::u16string& title,
-    const GURL& url,
-    const BookmarkNode::MetaInfoMap* meta_info) {
-  return AddURL(parent, index, title, url, meta_info, std::nullopt,
-                std::nullopt, true);
 }
 
 const BookmarkNode* BookmarkModel::AddURL(
@@ -1003,57 +923,6 @@ void BookmarkModel::SetDateFolderModified(const BookmarkNode* parent,
   AsMutable(parent)->set_date_folder_modified(time);
 
   ScheduleSaveForNode(parent);
-}
-
-void BookmarkModel::ResetDateFolderModified(const BookmarkNode* node) {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  SetDateFolderModified(node, Time());
-}
-
-std::vector<TitledUrlMatch> BookmarkModel::GetBookmarksMatching(
-    const std::u16string& query,
-    size_t max_count_hint,
-    query_parser::MatchingAlgorithm matching_algorithm) const {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-
-  if (!loaded_) {
-    return {};
-  }
-
-  return titled_url_index_->GetResultsMatching(query, max_count_hint,
-                                               matching_algorithm);
-}
-
-void BookmarkModel::DisableWritesToDiskForTest() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  local_or_syncable_store_.reset();
-  account_store_.reset();
-}
-
-void BookmarkModel::LoadEmptyForTest() {
-  auto details = std::make_unique<BookmarkLoadDetails>();
-  model_loader_ = ModelLoader::CreateForTest(
-      client_->GetLoadManagedNodeCallback(), details.get());
-  DoneLoading(std::move(details));
-  CHECK(loaded_);
-}
-
-void BookmarkModel::CommitPendingWriteForTest() {
-  if (local_or_syncable_store_) {
-    local_or_syncable_store_->SaveNowIfScheduledForTesting();  // IN-TEST
-  }
-  if (account_store_) {
-    account_store_->SaveNowIfScheduledForTesting();  // IN-TEST
-  }
-}
-
-bool BookmarkModel::LocalOrSyncableStorageHasPendingWriteForTest() const {
-  return local_or_syncable_store_->HasScheduledSaveForTesting();  // IN-TEST
-}
-
-bool BookmarkModel::AccountStorageHasPendingWriteForTest() const {
-  CHECK(account_store_);
-  return account_store_->HasScheduledSaveForTesting();  // IN-TEST
 }
 
 void BookmarkModel::RestoreRemovedNode(const BookmarkNode* parent,
@@ -1438,84 +1307,6 @@ int64_t BookmarkModel::generate_next_node_id() {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   DCHECK(loaded_);
   return next_node_id_++;
-}
-
-void BookmarkModel::CreateAccountPermanentFolders() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(loaded_);
-  CHECK(!account_bookmark_bar_node_);
-  CHECK(!account_other_node_);
-  CHECK(!account_mobile_node_);
-
-  // Creating account permanent folders may cause local permanent folders to
-  // become invisible. Start by triggering the visibility change
-  // notifications, otherwise they will be triggered by AddNode() below in an
-  // interleaved order.
-  for (const auto& local_permanent_folder : root_->children()) {
-    const bool new_visibility = DetermineIfNodeShouldBeVisible(
-        *local_permanent_folder, /*account_folders_exist=*/true,
-        HasLocalOrSyncableBookmarks(this));
-    UpdateNodeVisibilityIfNeeded(*local_permanent_folder, new_visibility,
-                                 /*notify_observers=*/true);
-  }
-
-  // Set the nodes' `date_added` to the same time so that there is no inherent
-  // hierarchy in terms of their added time between them. This is relevant for
-  // deciding which folder should be the default parent for new nodes.
-  const base::Time current_timestamp = base::Time::Now();
-  {
-    std::unique_ptr<BookmarkPermanentNode> account_bookmark_bar_node =
-        BookmarkPermanentNode::CreateBookmarkBar(next_node_id_++,
-                                                 /*is_account_node=*/true);
-    account_bookmark_bar_node_ = account_bookmark_bar_node.get();
-    account_bookmark_bar_node_->set_date_added(current_timestamp);
-    account_bookmark_bar_node_->set_visibility(DetermineIfNodeShouldBeVisible(
-        *account_bookmark_bar_node, /*account_folders_exist=*/true,
-        HasLocalOrSyncableBookmarks(this)));
-    AddNode(root_, root_->children().size(),
-            std::move(account_bookmark_bar_node),
-            /*added_by_user=*/false, NodeTypeForUuidLookup::kAccountNodes);
-  }
-  {
-    std::unique_ptr<BookmarkPermanentNode> account_other_node =
-        BookmarkPermanentNode::CreateOtherBookmarks(next_node_id_++,
-                                                    /*is_account_node=*/true);
-    account_other_node_ = account_other_node.get();
-    account_other_node_->set_date_added(current_timestamp);
-    account_other_node_->set_visibility(DetermineIfNodeShouldBeVisible(
-        *account_other_node,
-        /*account_folders_exist=*/true, HasLocalOrSyncableBookmarks(this)));
-    AddNode(root_, root_->children().size(), std::move(account_other_node),
-            /*added_by_user=*/false, NodeTypeForUuidLookup::kAccountNodes);
-  }
-  {
-    std::unique_ptr<BookmarkPermanentNode> account_mobile_node =
-        BookmarkPermanentNode::CreateMobileBookmarks(next_node_id_++,
-                                                     /*is_account_node=*/true);
-    account_mobile_node_ = account_mobile_node.get();
-    account_mobile_node_->set_date_added(current_timestamp);
-    account_mobile_node_->set_visibility(DetermineIfNodeShouldBeVisible(
-        *account_mobile_node,
-        /*account_folders_exist=*/true, HasLocalOrSyncableBookmarks(this)));
-    AddNode(root_, root_->children().size(), std::move(account_mobile_node),
-            /*added_by_user=*/false, NodeTypeForUuidLookup::kAccountNodes);
-  }
-}
-
-void BookmarkModel::RemoveAccountPermanentFolders() {
-  DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-  CHECK(loaded_);
-
-  RemoveAccountPermanentFoldersImpl(/*notify_observers=*/true);
-}
-
-size_t BookmarkModel::GetTotalNumberOfUrlsAndFoldersIncludingManagedNodes()
-    const {
-  size_t number_of_nodes = 0;
-  for (auto const& [lookup, uuid_index] : uuid_index_) {
-    number_of_nodes += uuid_index.size();
-  }
-  return number_of_nodes;
 }
 
 void BookmarkModel::ScheduleSaveForNode(const BookmarkNode* node) {

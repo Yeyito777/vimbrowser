@@ -71,12 +71,10 @@ class BASE_EXPORT ScopedVmoduleSwitches {
   ScopedVmoduleSwitches();
   // Specify which modules and levels to enable. This uses the same syntax as
   // the commandline flag, e.g. "file=1,dir/other_file=2".
-  void InitWithSwitches(const std::string& vmodule_switch);
   ~ScopedVmoduleSwitches();
 
  private:
   // Creates a new instance of |VlogInfo| adding |vmodule_switch|.
-  VlogInfo* CreateVlogInfoWithSwitches(const std::string& vmodule_switch);
   raw_ptr<VlogInfo> scoped_vlog_info_ = nullptr;
   raw_ptr<VlogInfo> previous_vlog_info_ = nullptr;
 };

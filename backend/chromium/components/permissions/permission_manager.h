@@ -68,10 +68,6 @@ class PermissionManager : public KeyedService,
   void OnEmbargoStarted(const GURL& origin,
                         ContentSettingsType content_setting) override;
 
-  PermissionContextMap& PermissionContextsForTesting() {
-    return permission_contexts_;
-  }
-
  private:
   friend class PermissionManagerTest;
   friend class ::SubscriptionInterceptingPermissionManager;

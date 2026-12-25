@@ -49,14 +49,6 @@ class NET_EXPORT ClientCertStoreWin : public ClientCertStore {
       const base::RepeatingCallback<crypto::ScopedHCERTSTORE()>&
           cert_store_callback);
 
-  // A hook for testing. Filters |input_certs| using the logic being used to
-  // filter the system store when GetClientCerts() is called.
-  // Implemented by creating a temporary in-memory store and filtering it
-  // using the common logic.
-  bool SelectClientCertsForTesting(const CertificateList& input_certs,
-                                   const SSLCertRequestInfo& cert_request_info,
-                                   ClientCertIdentityList* selected_identities);
-
   void OnClientCertsResponse(ClientCertListCallback callback,
                              ClientCertIdentityList identities);
 

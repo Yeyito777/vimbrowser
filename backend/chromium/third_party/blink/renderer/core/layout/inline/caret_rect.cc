@@ -449,31 +449,6 @@ LocalCaretRect ComputeLocalCaretRect(const InlineCaretPosition& caret_position,
   NOTREACHED();
 }
 
-LocalCaretRect ComputeLocalSelectionRect(
-    const InlineCaretPosition& caret_position) {
-  const LocalCaretRect caret_rect =
-      ComputeLocalCaretRect(caret_position, CaretShape::kBar);
-  if (!caret_rect.layout_object)
-    return caret_rect;
-
-  InlineCursor line_box(caret_position.cursor);
-  line_box.MoveToContainingLine();
-  // TODO(yosin): We'll hit this DCHECK for caret in empty block if we
-  // enable LayoutNG in contenteditable.
-  DCHECK(line_box);
-
-  PhysicalRect rect = caret_rect.rect;
-  if (caret_position.cursor.Current().Style().IsHorizontalWritingMode()) {
-    rect.SetY(line_box.Current().OffsetInContainerFragment().top);
-    rect.SetHeight(line_box.Current().Size().height);
-  } else {
-    rect.SetX(line_box.Current().OffsetInContainerFragment().left);
-    rect.SetHeight(line_box.Current().Size().width);
-  }
-  return {caret_rect.layout_object, rect,
-          &caret_position.cursor.ContainerFragment()};
-}
-
 LogicalRect GetCaretRectAtTextOffset(const InlineCursor& cursor,
                                      unsigned text_offset,
                                      CaretShape caret_shape) {

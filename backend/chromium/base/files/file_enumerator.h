@@ -18,13 +18,11 @@
 #include "base/time/time.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <unordered_map>
 #include <unordered_set>
-#endif
 
 namespace base {
 
@@ -67,17 +65,13 @@ class BASE_EXPORT FileEnumerator {
     // On POSIX systems, this is rounded down to the second.
     Time GetLastModifiedTime() const;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     const stat_wrapper_t& stat() const { return stat_; }
-#endif
 
    private:
     friend class FileEnumerator;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     stat_wrapper_t stat_;
     FilePath filename_;
-#endif
   };
 
   // GENERATED_JAVA_ENUM_PACKAGE: org.chromium.base
@@ -94,9 +88,7 @@ class BASE_EXPORT FileEnumerator {
     // called.
     NAMES_ONLY = 1 << 3,
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     SHOW_SYM_LINKS = 1 << 4,
-#endif
   };
 
   // Search policy for intermediate folders.
@@ -204,7 +196,6 @@ class BASE_EXPORT FileEnumerator {
 
   bool IsPatternMatched(const FilePath& src) const;
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   // Marks the given inode as visited. Returns true if it is the first time that
   // it got marked as visited.
   bool MarkVisited(const stat_wrapper_t& st) {
@@ -221,7 +212,6 @@ class BASE_EXPORT FileEnumerator {
 
   // The next entry to use from the directory_entries_ vector
   size_t current_directory_entry_;
-#endif
   FilePath root_path_;
   const bool recursive_;
   int file_type_;

@@ -70,9 +70,6 @@ class NET_EXPORT ContextHostResolver : public HostResolver {
   const URLRequestContext* GetContextForTesting() const override;
 
   void SetTickClockForTesting(const base::TickClock* tick_clock);
-  ResolveContext* resolve_context_for_testing() {
-    return resolve_context_.get();
-  }
 
  private:
   std::unique_ptr<ResolveHostRequest> CreateRequestInternal(

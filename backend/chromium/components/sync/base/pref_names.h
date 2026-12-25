@@ -9,10 +9,6 @@
 
 namespace syncer::prefs {
 
-// Enabled the local sync backend implemented by the LoopbackServer.
-inline constexpr char kEnableLocalSyncBackend[] =
-    "sync.enable_local_sync_backend";
-
 // Specifies the local sync backend directory. The name is chosen to mimic
 // user-data-dir etc. This flag only matters if the enable-local-sync-backend
 // flag is present.

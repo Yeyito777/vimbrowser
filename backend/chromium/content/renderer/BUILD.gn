@@ -148,7 +148,7 @@ target(link_target_type, "renderer") {
     "worker/worker_thread_registry.h",
   ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "renderer_main_platform_delegate_linux.cc" ]
   }
 
@@ -253,11 +253,11 @@ target(link_target_type, "renderer") {
     deps += [ "//gpu/command_buffer/client:webgpu_interface" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [ "//components/services/font/public/cpp" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     deps += [ "//sandbox:sandbox_buildflags" ]
   }
 

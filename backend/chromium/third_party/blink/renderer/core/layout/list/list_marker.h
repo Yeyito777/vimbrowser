@@ -27,12 +27,9 @@ class CORE_EXPORT ListMarker {
   static const ListMarker* Get(const LayoutObject*);
   static ListMarker* Get(LayoutObject*);
 
-  static LayoutObject* MarkerFromListItem(const LayoutObject*);
-
   LayoutObject* ListItem(const LayoutObject&) const;
 
   String MarkerTextWithSuffix(const LayoutObject&) const;
-  String MarkerTextWithoutSuffix(const LayoutObject&) const;
 
   // Marker text with suffix, e.g. "1. ", for use in accessibility.
   String TextAlternative(const LayoutObject&) const;

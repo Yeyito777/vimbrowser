@@ -103,7 +103,6 @@ class CORE_EXPORT PerformanceEntry : public ScriptWrappable {
 
   bool IsResource() const { return EntryTypeEnum() == kResource; }
   bool IsMark() const { return EntryTypeEnum() == kMark; }
-  bool IsMeasure() const { return EntryTypeEnum() == kMeasure; }
 
   static bool StartTimeCompareLessThan(PerformanceEntry* a,
                                        PerformanceEntry* b) {

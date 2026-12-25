@@ -119,12 +119,6 @@ class CONTENT_EXPORT MouseCursorOverlayController {
   gfx::RectF ComputeRelativeBoundsForOverlay(const gfx::NativeCursor& cursor,
                                              const gfx::PointF& location) const;
 
-  // Called after SetTargetView() to ignore mouse events from the
-  // platform/toolkit and set a default mouse cursor. This is used by the
-  // browser tests to prevent actual mouse movement from interfering with the
-  // testing of the control logic.
-  void DisconnectFromToolkitForTesting();
-
   // Returns the image of the mouse cursor.
   static SkBitmap GetCursorImage(const gfx::NativeCursor&);
 

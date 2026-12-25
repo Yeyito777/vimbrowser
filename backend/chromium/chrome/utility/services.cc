@@ -14,7 +14,6 @@
 #include "mojo/public/cpp/bindings/pending_receiver.h"
 #include "mojo/public/cpp/bindings/service_factory.h"
 #include "pdf/buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 
 #if BUILDFLAG(IS_MAC)
 #include "services/proxy_resolver/public/mojom/proxy_resolver.mojom.h"

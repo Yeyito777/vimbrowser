@@ -78,7 +78,6 @@ void SetDevToolsPipeHandler(std::unique_ptr<DevToolsPipeHandler> handler) {
   *instance = std::move(handler);
 }
 
-
 }  // namespace
 
 const char DevToolsAgentHost::kTypeTab[] = "tab";
@@ -91,12 +90,7 @@ const char DevToolsAgentHost::kTypeWorklet[] = "worklet";
 const char DevToolsAgentHost::kTypeSharedStorageWorklet[] =
     "shared_storage_worklet";
 const char DevToolsAgentHost::kTypeBrowser[] = "browser";
-const char DevToolsAgentHost::kTypeGuest[] = "webview";
 const char DevToolsAgentHost::kTypeOther[] = "other";
-const char DevToolsAgentHost::kTypeAuctionWorklet[] = "auction_worklet";
-const char DevToolsAgentHost::kTypeAssistiveTechnology[] =
-    "assistive_technology";
-const char DevToolsAgentHost::kTypeBrowserUI[] = "browser_ui";
 int DevToolsAgentHostImpl::s_force_creation_count_ = 0;
 
 // static

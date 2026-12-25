@@ -53,11 +53,6 @@ MOJO_CPP_SYSTEM_EXPORT ScopedHandle WrapPlatformHandle(PlatformHandle handle);
 // support library.
 MOJO_CPP_SYSTEM_EXPORT PlatformHandle UnwrapPlatformHandle(ScopedHandle handle);
 
-// Wraps a ScopedPlatformFile as a Mojo handle. Takes ownership of the file
-// object. If |platform_file| is valid, this will return a valid handle.
-MOJO_CPP_SYSTEM_EXPORT
-ScopedHandle WrapPlatformFile(base::ScopedPlatformFile platform_file);
-
 // Unwraps a PlatformFile from a Mojo handle. If |handle| does wrap a platform
 // file handle, this function unwraps it and stores it in |file|. This function
 // returns MOJO_RESULT_OK if this unwrapping step succeeds, *even if* the

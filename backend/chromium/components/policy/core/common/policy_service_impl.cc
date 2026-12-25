@@ -20,7 +20,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "components/policy/core/common/policy_bundle.h"
 #include "components/policy/core/common/policy_map.h"
 #include "components/policy/core/common/policy_merger.h"
@@ -71,7 +70,6 @@ bool IsUserCloudMergingAllowed(const PolicyMap& policies) {
 }
 
 void AddPolicyMessages(PolicyMap& policies) {
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_IOS)
   // Add warning to inform users that these policies are ignored when the user
   // is unaffiliated.
   if (policies.IsUserAffiliated()) {
@@ -93,7 +91,6 @@ void AddPolicyMessages(PolicyMap& policies) {
         ->AddMessage(PolicyMap::MessageType::kError,
                      IDS_POLICY_IGNORED_UNAFFILIATED);
   }
-#endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_IOS)
 }
 
 }  // namespace

@@ -540,11 +540,6 @@ void GetIdentityFromURL(const GURL& url,
   *password = UnescapeIdentityString(url.GetPassword());
 }
 
-bool IsGoogleHostWithAlpnH3(std::string_view host) {
-  return base::EqualsCaseInsensitiveASCII(host, "google.com") ||
-         base::EqualsCaseInsensitiveASCII(host, "www.google.com");
-}
-
 bool IsLocalHostname(std::string_view host) {
   // Remove any trailing '.'.
   if (!host.empty() && *host.rbegin() == '.')

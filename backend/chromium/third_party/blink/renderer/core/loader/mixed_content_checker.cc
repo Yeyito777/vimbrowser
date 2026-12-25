@@ -722,49 +722,6 @@ bool MixedContentChecker::IsWebSocketAllowed(
   return allowed;
 }
 
-bool MixedContentChecker::IsMixedFormAction(
-    LocalFrame* frame,
-    const KURL& url,
-    ReportingDisposition reporting_disposition) {
-  // For whatever reason, some folks handle forms via JavaScript, and submit to
-  // `javascript:void(0)` rather than calling `preventDefault()`. We
-  // special-case `javascript:` URLs here, as they don't introduce MixedContent
-  // for form submissions.
-  if (url.ProtocolIs("javascript"))
-    return false;
-
-  Frame* mixed_frame = InWhichFrameIsContentMixed(frame, url);
-  if (!mixed_frame)
-    return false;
-
-  // Use the current local frame's client; the embedder doesn't distinguish
-  // mixed content signals from different frames on the same page.
-  frame->GetLocalFrameHostRemote().DidContainInsecureFormAction();
-
-  if (reporting_disposition == ReportingDisposition::kReport) {
-    String message = String::Format(
-        "Mixed Content: The page at '%s' was loaded over a secure connection, "
-        "but contains a form that targets an insecure endpoint '%s'. This "
-        "endpoint should be made available over a secure connection.",
-        MainResourceUrlForFrame(mixed_frame).ElidedString().Utf8().c_str(),
-        url.ElidedString().Utf8().c_str());
-    frame->GetDocument()->AddConsoleMessage(
-        MakeGarbageCollected<ConsoleMessage>(
-            mojom::ConsoleMessageSource::kSecurity,
-            mojom::ConsoleMessageLevel::kWarning, message));
-  }
-  // Issue is created even when reporting disposition is false i.e. for
-  // speculative prefetches. Otherwise the DevTools frontend would not
-  // receive an issue with a devtools_id which it can match to a request.
-  AuditsIssue::ReportMixedContentIssue(
-      MainResourceUrlForFrame(mixed_frame), url,
-
-      mojom::blink::RequestContextType::FORM, frame,
-      MixedContentResolutionStatus::kMixedContentWarning, String());
-
-  return true;
-}
-
 bool MixedContentChecker::ShouldAutoupgrade(
     const FetchClientSettingsObject* fetch_client_settings_object,
     mojom::blink::RequestContextType type,

@@ -65,26 +65,6 @@ bool Descriptors::Read(BitReader* reader, int size) {
   return bits_read == bits_available;
 }
 
-bool Descriptors::HasRegistrationDescriptor(
-    uint32_t* format_identifier,
-    std::vector<uint8_t>* additional_info) const {
-  DCHECK(format_identifier);
-  DCHECK(additional_info);
-  auto search = descriptors_.find(DESCRIPTOR_TAG_REGISTRATION);
-  if (search == descriptors_.end()) {
-    return false;
-  }
-  const std::vector<unsigned char>& data = search->second;
-  BitReader reader(data);
-  RCHECK(reader.ReadBits(32, format_identifier));
-  size_t extra_bits = reader.bits_available();
-  RCHECK(extra_bits % 8 == 0);
-  RCHECK(extra_bits > 0);
-  additional_info->resize(extra_bits / 8);
-  RCHECK(reader.ReadSpan(*additional_info));
-  return true;
-}
-
 bool Descriptors::HasCADescriptor(uint16_t* system_id,
                                   uint16_t* pid,
                                   std::vector<uint8_t>* private_data) const {

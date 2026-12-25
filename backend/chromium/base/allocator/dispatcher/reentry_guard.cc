@@ -9,13 +9,13 @@
 #include "base/compiler_specific.h"
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_APPLE)
 #include <pthread.h>
 #endif
 
 namespace base::allocator::dispatcher {
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_APPLE)
 // pthread_key_t has different signedness on Mac and Android. Store the null
 // value in a strongly-typed constant to avoid "comparison of integers of
 // different signs" warnings when comparing with 0.

@@ -33,7 +33,6 @@
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
 #include "base/trace_event/typed_macros.h"
-#include "build/build_config.h"
 #include "build/ios_buildflags.h"
 #include "components/favicon/core/favicon_backend.h"
 #include "components/favicon/core/favicon_types.h"
@@ -56,10 +55,6 @@
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
 #include "url/url_constants.h"
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_APP_EXTENSION)
-#include "base/ios/scoped_critical_action.h"
-#endif
 
 using base::Time;
 using base::TimeTicks;
@@ -1331,13 +1326,6 @@ void HistoryBackend::Commit() {
   TRACE_EVENT0("browser", "HistoryBackend::Commit");
   if (!db_)
     return;
-
-#if BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_APP_EXTENSION)
-  // Attempts to get the application running long enough to commit the database
-  // transaction if it is currently being backgrounded.
-  base::ios::ScopedCriticalAction scoped_critical_action(
-      "HistoryBackend::Commit");
-#endif
 
   // Note that a commit may not actually have been scheduled if a caller
   // explicitly calls this instead of using ScheduleCommit. Likewise, we

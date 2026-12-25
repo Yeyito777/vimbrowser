@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace signin {
-class GaiaIdHash;
 }
 
 namespace user_prefs {

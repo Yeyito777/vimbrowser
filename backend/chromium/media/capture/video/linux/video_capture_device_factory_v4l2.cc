@@ -20,15 +20,10 @@
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/task/single_thread_task_runner.h"
-#include "build/build_config.h"
 #include "media/capture/video/linux/scoped_v4l2_device_fd.h"
 #include "media/capture/video/linux/video_capture_device_linux.h"
 
-#if BUILDFLAG(IS_OPENBSD)
-#include <sys/videoio.h>
-#else
 #include <linux/videodev2.h>
-#endif
 
 namespace media {
 
@@ -127,14 +122,6 @@ VideoCaptureDeviceFactoryV4L2::VideoCaptureDeviceFactoryV4L2(
       ui_task_runner_(ui_task_runner) {}
 
 VideoCaptureDeviceFactoryV4L2::~VideoCaptureDeviceFactoryV4L2() = default;
-
-void VideoCaptureDeviceFactoryV4L2::SetV4L2EnvironmentForTesting(
-    scoped_refptr<V4L2CaptureDevice> v4l2,
-    std::unique_ptr<VideoCaptureDeviceFactoryV4L2::DeviceProvider>
-        device_provider) {
-  v4l2_ = std::move(v4l2);
-  device_provider_ = std::move(device_provider);
-}
 
 VideoCaptureErrorOrDevice VideoCaptureDeviceFactoryV4L2::CreateDevice(
     const VideoCaptureDeviceDescriptor& device_descriptor) {

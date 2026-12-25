@@ -201,7 +201,6 @@ class WebCryptoAeadParams : public WebCryptoAlgorithmParams {
 
   const std::vector<unsigned char>& Iv() const { return iv_; }
 
-  bool HasAdditionalData() const { return has_additional_data_; }
   const std::vector<unsigned char>& OptionalAdditionalData() const {
     return optional_additional_data_;
   }

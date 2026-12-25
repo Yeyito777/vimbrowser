@@ -81,34 +81,6 @@ base::expected<SignedWebBundleId, std::string> SignedWebBundleId::Create(
   return base::unexpected("The signed web bundle ID has an unknown type.");
 }
 
-// static
-SignedWebBundleId SignedWebBundleId::CreateForPublicKey(
-    const Ed25519PublicKey& public_key) {
-  std::array<uint8_t, kEd25519DecodedIdLength> decoded_id;
-  std::ranges::copy(public_key.bytes(), decoded_id.begin());
-  std::ranges::copy(kTypeEd25519PublicKey,
-                    decoded_id.end() - kTypeSuffixLength);
-
-  auto encoded_id_uppercase = base32::Base32Encode(
-      decoded_id, base32::Base32EncodePolicy::OMIT_PADDING);
-  auto encoded_id = base::ToLowerASCII(encoded_id_uppercase);
-  return SignedWebBundleId(Type::kEd25519PublicKey, encoded_id);
-}
-
-// static
-SignedWebBundleId SignedWebBundleId::CreateForPublicKey(
-    const EcdsaP256PublicKey& public_key) {
-  std::array<uint8_t, kEcdsaP256DecodedIdLength> decoded_id;
-  std::ranges::copy(public_key.bytes(), decoded_id.begin());
-  std::ranges::copy(kTypeEcdsaP256PublicKey,
-                    decoded_id.end() - kTypeSuffixLength);
-
-  auto encoded_id_uppercase = base32::Base32Encode(
-      decoded_id, base32::Base32EncodePolicy::OMIT_PADDING);
-  auto encoded_id = base::ToLowerASCII(encoded_id_uppercase);
-  return SignedWebBundleId(Type::kEcdsaP256PublicKey, encoded_id);
-}
-
 SignedWebBundleId::SignedWebBundleId(Type type, std::string_view encoded_id)
     : type_(type), encoded_id_(encoded_id) {}
 

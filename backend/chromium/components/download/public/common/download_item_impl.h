@@ -296,10 +296,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
   void DeleteFile(base::OnceCallback<void(bool)> callback) override;
   DownloadFile* GetDownloadFile() override;
   DownloadItemRenameHandler* GetRenameHandler() override;
-#if BUILDFLAG(IS_ANDROID)
-  bool IsFromExternalApp() override;
-  bool AllowAutoOpenAfterCompletion() override;
-#endif  // BUILDFLAG(IS_ANDROID)
   bool IsDangerous() const override;
   bool IsInsecure() const override;
   DownloadDangerType GetDangerType() const override;
@@ -383,19 +379,11 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   void SetDownloadId(uint32_t download_id);
 
-#if BUILDFLAG(IS_ANDROID)
-  void set_is_from_external_app(bool is_from_external_app) {
-    is_from_external_app_ = is_from_external_app;
-  }
-#endif  // BUILDFLAG(IS_ANDROID)
-
   const DownloadUrlParameters::RequestHeadersType& request_headers() const {
     return request_headers_;
   }
 
   bool fetch_error_body() const { return fetch_error_body_; }
-
-  void SetAutoResumeCountForTesting(int32_t auto_resume_count);
 
   std::pair<int64_t, int64_t> GetRangeRequestOffset() const;
 
@@ -820,11 +808,6 @@ class COMPONENTS_DOWNLOAD_EXPORT DownloadItemImpl
 
   // Whether renaming is in progress.
   bool renaming_ = false;
-
-#if BUILDFLAG(IS_ANDROID)
-  bool is_from_external_app_ = false;
-  bool allow_auto_open_after_completion_ = true;
-#endif  // BUILDFLAG(IS_ANDROID)
 
   THREAD_CHECKER(thread_checker_);
 

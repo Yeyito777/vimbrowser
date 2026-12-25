@@ -61,15 +61,6 @@ class TitledUrlIndex {
   // Invoked when a folder has been removed from the model.
   void RemovePath(const TitledUrlNode* node);
 
-  // Returns up to `max_count` of matches containing each term from the text
-  // `query` in either the title, URL, or the titles of ancestor nodes.
-  // `matching_algorithm` determines the algorithm used by QueryParser
-  // internally to parse `query`.
-  std::vector<TitledUrlMatch> GetResultsMatching(
-      const std::u16string& query,
-      size_t max_count,
-      query_parser::MatchingAlgorithm matching_algorithm);
-
   // Returns a normalized version of the UTF16 string `text`.  If it fails to
   // normalize the string, returns `text` itself as a best-effort.
   static std::u16string Normalize(std::u16string_view text);
@@ -85,48 +76,6 @@ class TitledUrlIndex {
   // them.
   void SortMatches(const TitledUrlNodeSet& matches,
                    TitledUrlNodes* sorted_nodes) const;
-
-  // For each node, calls `MatchTitledUrlNodeWithQuery()` and returns the
-  // aggregated `TitledUrlMatch`s.
-  std::vector<TitledUrlMatch> MatchTitledUrlNodesWithQuery(
-      const TitledUrlNodes& nodes,
-      const query_parser::QueryNodeVector& query_nodes,
-      const std::vector<std::u16string>& query_terms,
-      size_t max_count);
-
-  // Finds `query_nodes` matches in `node` and returns a TitledUrlMatch
-  // containing `node` and the matches.
-  std::optional<TitledUrlMatch> MatchTitledUrlNodeWithQuery(
-      const TitledUrlNode* node,
-      const query_parser::QueryNodeVector& query_nodes,
-      const std::vector<std::u16string>& query_terms);
-
-  // Return matches for the specified `terms`. This is an intersection of each
-  // term's matches.
-  TitledUrlNodeSet RetrieveNodesMatchingAllTerms(
-      const std::vector<std::u16string>& terms,
-      query_parser::MatchingAlgorithm matching_algorithm) const;
-
-  // Return matches for the specified `terms`. This is approximately a union of
-  // each term's match, with some limitations to avoid too many nodes being
-  // returned: terms shorter than `term_min_length` or matching more than
-  // `max_nodes_per_term` nodes won't have their nodes accumulated by union; and
-  // accumulation is capped to `max_nodes`. Guaranteed to include any node
-  // `RetrieveNodesMatchingAllTerms()` includes.
-  TitledUrlNodeSet RetrieveNodesMatchingAnyTerms(
-      const std::vector<std::u16string>& terms,
-      query_parser::MatchingAlgorithm matching_algorithm,
-      size_t max_nodes) const;
-
-  // Return matches for the specified `term`. May return duplicates.
-  TitledUrlNodes RetrieveNodesMatchingTerm(
-      const std::u16string& term,
-      query_parser::MatchingAlgorithm matching_algorithm) const;
-
-  // Return true if `term` matches any path. in `path_index_`.
-  bool DoesTermMatchPath(
-      const std::u16string& term,
-      query_parser::MatchingAlgorithm matching_algorithm) const;
 
   // Returns the set of query words from `query`.
   static std::vector<std::u16string> ExtractQueryWords(

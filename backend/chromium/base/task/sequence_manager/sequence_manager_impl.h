@@ -241,12 +241,6 @@ class BASE_EXPORT SequenceManagerImpl
   static std::unique_ptr<SequenceManagerImpl> CreateUnbound(
       SequenceManager::Settings settings);
 
-  enum class ProcessTaskResult {
-    kDeferred,
-    kExecuted,
-    kSequenceManagerDeleted,
-  };
-
   // SequenceManager maintains a queue of non-nestable tasks since they're
   // uncommon and allocating an extra deque per TaskQueue will waste the memory.
   using NonNestableTaskDeque =

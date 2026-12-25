@@ -98,10 +98,6 @@ class GLES2_IMPL_EXPORT GLES2Implementation : public GLES2Interface,
     ShaderPrecisionMap shader_precisions;
   };
 
-  // GL names for the buffers used to emulate client side buffers.
-  static const GLuint kClientSideArrayId = 0xFEDCBA98u;
-  static const GLuint kClientSideElementArrayId = 0xFEDCBA99u;
-
   GLES2Implementation(GLES2CmdHelper* helper,
                       scoped_refptr<ShareGroup> share_group,
                       TransferBuffer* transfer_buffer,

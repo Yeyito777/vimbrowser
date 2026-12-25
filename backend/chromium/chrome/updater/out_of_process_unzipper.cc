@@ -160,11 +160,7 @@ void OutOfProcessUnzipper::Unzip(const base::FilePath& zip_path,
   // preservation and preserving file mtimes on POSIX (crbug.com/40840483).
   std::move(callback).Run(zip::Unzip(zip_path, output_path, {},
   // Allow internal symbolic links in zip files on macOS.
-#if BUILDFLAG(IS_POSIX)
                                      zip::UnzipSymlinkOption::PRESERVE
-#else
-                                     zip::UnzipSymlinkOption::DONT_PRESERVE
-#endif
                                      ));
 }
 

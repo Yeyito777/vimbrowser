@@ -63,9 +63,6 @@ const char* V4L2MemoryToString(v4l2_memory memory);
 // Returns a human readable description of |format|.
 std::string V4L2FormatToString(const struct v4l2_format& format);
 
-// Returns a human readable description of |buffer|
-std::string V4L2BufferToString(const struct v4l2_buffer& buffer);
-
 // Translates |v4l2_codec| (a Control ID, e.g. V4L2_CID_MPEG_VIDEO_VP8_PROFILE)
 // and |v4l2_profile| (e.g. V4L2_MPEG_VIDEO_VP8_PROFILE_0) to a
 // media::VideoCodecProfile, if those are supported by Chrome. It returns
@@ -126,15 +123,6 @@ struct timeval TimeDeltaToTimeVal(base::TimeDelta time_delta);
 // Return a set of all the codecs supported by the hardware as well as
 // their capabilities
 std::optional<SupportedVideoDecoderConfigs> GetSupportedV4L2DecoderConfigs();
-
-// Queries the driver to see if it supports stateful decoding.
-bool IsV4L2DecoderStateful();
-
-// Queries whether V4L2 virtual driver (VISL) is used on VM.
-bool IsVislDriver();
-
-// Returns a readable description of |ctrls|.
-std::string V4L2ControlsToString(const struct v4l2_ext_controls* ctrls);
 
 }  // namespace media
 

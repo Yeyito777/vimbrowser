@@ -102,16 +102,13 @@ class LogMessageVoidify {
   void operator&(base::strings::CStringBuilder&) {}
 };
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 typedef int SystemErrorCode;
-#endif
 
 // Alias for ::GetLastError() on Windows and errno on POSIX. Avoids having to
 // pull in windows.h just for GetLastError() and DWORD.
 PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE)
 SystemErrorCode GetLastSystemErrorCode();
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 // Appends a formatted system message of the errno type
 class PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) ErrnoLogMessage
     : public LogMessage {
@@ -128,7 +125,6 @@ class PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) ErrnoLogMessage
  private:
   SystemErrorCode err_;
 };
-#endif  // PA_BUILDFLAG(IS_WIN)
 
 }  // namespace partition_alloc::internal::logging
 

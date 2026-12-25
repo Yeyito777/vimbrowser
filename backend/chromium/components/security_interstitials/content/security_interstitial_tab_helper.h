@@ -78,11 +78,6 @@ class SecurityInterstitialTabHelper
   security_interstitials::SecurityInterstitialPage* GetBlockingPageForFrame(
       content::FrameTreeNodeId frame_tree_node_id);
 
-  // Returns the blocking document for the main frame if its interstitial has
-  // been committed.
-  security_interstitials::SecurityInterstitialPage*
-  GetBlockingPageForCurrentlyCommittedNavigationForTesting();
-
  private:
   explicit SecurityInterstitialTabHelper(content::WebContents* web_contents);
   friend class content::WebContentsUserData<SecurityInterstitialTabHelper>;
@@ -126,9 +121,7 @@ class SecurityInterstitialTabHelper
   void OpenWhitepaperInNewTab() override;
   void ReportPhishingErrorInNewTab() override;
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)
   void ShowCertificateViewer() override;
-#endif
 
   // Keeps track of blocking documents for pending navigations that have
   // encountered certificate errors in this WebContents. This map is keyed by

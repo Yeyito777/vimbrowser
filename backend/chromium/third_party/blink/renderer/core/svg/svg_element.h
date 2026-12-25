@@ -184,8 +184,6 @@ class CORE_EXPORT SVGElement : public Element {
 
   void Trace(Visitor*) const override;
 
-  static const AtomicString& EventParameterName();
-
   bool IsPresentationAttribute(const QualifiedName&) const override;
 
   bool HasSVGParent() const;

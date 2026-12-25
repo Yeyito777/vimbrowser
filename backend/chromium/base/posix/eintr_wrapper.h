@@ -19,8 +19,6 @@
 
 #include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX)
-
 #include <errno.h>
 
 #if defined(NDEBUG)
@@ -60,12 +58,5 @@
     } while (0);                                          \
     eintr_wrapper_result;                                 \
   })
-
-#else  // !BUILDFLAG(IS_POSIX)
-
-#define HANDLE_EINTR(x) (x)
-#define IGNORE_EINTR(x) (x)
-
-#endif  // !BUILDFLAG(IS_POSIX)
 
 #endif  // BASE_POSIX_EINTR_WRAPPER_H_

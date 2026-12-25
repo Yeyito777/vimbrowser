@@ -8,7 +8,6 @@
 #include "base/not_fatal_until.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/task/thread_pool.h"
-#include "build/build_config.h"
 #include "components/services/storage/dom_storage/local_storage_impl.h"
 #include "components/services/storage/dom_storage/session_storage_impl.h"
 #include "components/services/storage/dom_storage/storage_area_impl.h"
@@ -23,7 +22,6 @@ namespace {
 
 // We don't use out-of-process Storage Service on Android, so we can avoid
 // pulling all the related code (including Directory mojom) into the build.
-#if !BUILDFLAG(IS_ANDROID)
 // The name under which we register our own sandboxed VFS instance when running
 // out-of-process.
 using DirectoryBinder =
@@ -41,7 +39,6 @@ std::unique_ptr<FilesystemProxy> CreateRestrictedFilesystemProxy(
                                            directory_path, std::move(directory),
                                            std::move(io_task_runner));
 }
-#endif
 
 }  // namespace
 
@@ -57,7 +54,6 @@ void StorageServiceImpl::EnableAggressiveDomStorageFlushing() {
   StorageAreaImpl::EnableAggressiveCommitDelay();
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 void StorageServiceImpl::SetDataDirectory(
     const base::FilePath& path,
     mojo::PendingRemote<mojom::Directory> directory) {
@@ -75,7 +71,6 @@ void StorageServiceImpl::SetDataDirectory(
                           weak_ptr_factory_.GetWeakPtr()),
       base::SequencedTaskRunner::GetCurrentDefault()));
 }
-#endif  // !BUILDFLAG(IS_ANDROID)
 
 void StorageServiceImpl::BindLocalStorageControl(
     const std::optional<base::FilePath>& path,
@@ -124,15 +119,8 @@ void StorageServiceImpl::BindSessionStorageControl(
 
   auto new_session_storage = std::make_unique<SessionStorageImpl>(
       path.value_or(base::FilePath()),
-#if BUILDFLAG(IS_ANDROID)
-      // On Android there is no support for session storage restoring, and since
-      // the restoring code is responsible for database cleanup, we must
-      // manually delete the old database here before we open a new one.
-      SessionStorageImpl::BackingMode::kClearDiskStateOnOpen,
-#else
       path.has_value() ? SessionStorageImpl::BackingMode::kRestoreDiskState
                        : SessionStorageImpl::BackingMode::kNoDisk,
-#endif
       base::OnceCallback<void(SessionStorageImpl*)>(
           base::BindOnce(&StorageServiceImpl::ShutDownAndRemoveSessionStorage,
                          weak_ptr_factory_.GetWeakPtr())),
@@ -169,12 +157,10 @@ void StorageServiceImpl::ShutDownAndRemoveLocalStorage(
   }
 }
 
-#if !BUILDFLAG(IS_ANDROID)
 void StorageServiceImpl::BindDataDirectoryReceiver(
     mojo::PendingReceiver<mojom::Directory> receiver) {
   DCHECK(remote_data_directory_.is_bound());
   remote_data_directory_->Clone(std::move(receiver));
 }
-#endif
 
 }  // namespace storage

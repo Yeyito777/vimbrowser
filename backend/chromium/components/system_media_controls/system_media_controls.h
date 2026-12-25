@@ -73,8 +73,6 @@ class COMPONENT_EXPORT(SYSTEM_MEDIA_CONTROLS) SystemMediaControls {
   virtual void UpdateDisplay() = 0;
 
   // Helpers for testing only.
-  static void SetVisibilityChangedCallbackForTesting(
-      base::RepeatingCallback<void(bool)>*);
   virtual bool GetVisibilityForTesting() const = 0;
   virtual void SetOnBridgeCreatedCallbackForTesting(
       base::RepeatingCallback<void()>) {}

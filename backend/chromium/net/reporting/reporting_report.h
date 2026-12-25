@@ -66,9 +66,6 @@ struct NET_EXPORT ReportingReport {
   // group name, and target type will be the same.
   ReportingEndpointGroupKey GetGroupKey() const;
 
-  static void RecordReportDiscardedForNoURLRequestContext();
-  static void RecordReportDiscardedForNoReportingService();
-
   // Whether the report is part of an ongoing delivery attempt.
   bool IsUploadPending() const;
 

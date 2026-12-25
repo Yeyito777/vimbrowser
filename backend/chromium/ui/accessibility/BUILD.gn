@@ -29,8 +29,6 @@ component("ax_base") {
   defines = [ "AX_BASE_IMPLEMENTATION" ]
 
   sources = [
-    "accessibility_features.cc",
-    "accessibility_features.h",
     "accessibility_switches.cc",
     "accessibility_switches.h",
     "ax_action_data.cc",
@@ -81,10 +79,8 @@ component("ax_base") {
     "ax_updates_and_events.h",
   ]
 
-  if (!is_chromeos && !is_fuchsia) {
-    sources += [
-    ]
-  }
+  sources += [
+  ]
 
   configs += [
     "//build/config/compiler:wexit_time_destructors",

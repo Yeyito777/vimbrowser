@@ -40,10 +40,8 @@ struct CONTENT_EXPORT ContentMainParams {
   int argc = 0;
   raw_ptr<const char*> argv = nullptr;
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_ANDROID)
   // Indicates whether to disable signal handlers
   bool disable_signal_handlers = false;
-#endif
 
 #if BUILDFLAG(IS_MAC)
   // The outermost autorelease pool to pass to main entry points.

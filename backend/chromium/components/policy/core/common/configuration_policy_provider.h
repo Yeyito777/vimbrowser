@@ -73,10 +73,6 @@ class POLICY_EXPORT ConfigurationPolicyProvider {
   virtual void AddObserver(Observer* observer);
   virtual void RemoveObserver(Observer* observer);
 
-#if BUILDFLAG(IS_ANDROID)
-  void ShutdownForTesting();
-#endif  // BUILDFLAG(IS_ANDROID)
-
   bool is_active() const { return is_active_; }
 
   void set_active(bool active) { is_active_ = active; }

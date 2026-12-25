@@ -40,10 +40,6 @@ class COMPONENT_EXPORT(NET_EXTRAS) SQLitePersistentCookieStore
   // origin is secure.
   typedef std::pair<std::string, bool> CookieOrigin;
 
-  // Port number to use for cookies whose source port is unknown at the time of
-  // database migration to V13. The value -1 comes from url::PORT_UNSPECIFIED.
-  static constexpr int kDefaultUnknownPort = -1;
-
   // All blocking database accesses will be performed on
   // |background_task_runner|, while |client_task_runner| is used to invoke
   // callbacks.

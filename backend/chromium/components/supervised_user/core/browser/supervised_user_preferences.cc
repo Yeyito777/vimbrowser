@@ -15,32 +15,6 @@
 
 namespace supervised_user {
 
-namespace {
-
-// Groups attributes of a custodian.
-struct Custodian {
-  const char* display_name;
-  const char* email;
-  const char* user_id;
-  const char* profile_url;
-  const char* profile_image_url;
-};
-
-// Structured preference keys of custodians.
-const Custodian first_custodian{prefs::kSupervisedUserCustodianName,
-                                prefs::kSupervisedUserCustodianEmail,
-                                prefs::kSupervisedUserCustodianObfuscatedGaiaId,
-                                prefs::kSupervisedUserCustodianProfileURL,
-                                prefs::kSupervisedUserCustodianProfileImageURL};
-const Custodian second_custodian{
-    prefs::kSupervisedUserSecondCustodianName,
-    prefs::kSupervisedUserSecondCustodianEmail,
-    prefs::kSupervisedUserSecondCustodianObfuscatedGaiaId,
-    prefs::kSupervisedUserSecondCustodianProfileURL,
-    prefs::kSupervisedUserSecondCustodianProfileImageURL};
-
-}  // namespace
-
 void RegisterProfilePrefs(PrefRegistrySimple* registry) {
   // The default pref store should hold values that configure default browsing
   // behavior.

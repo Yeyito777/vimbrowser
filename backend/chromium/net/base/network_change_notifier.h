@@ -416,9 +416,6 @@ class NET_EXPORT NetworkChangeNotifier {
   static void NotifyObserversOfIPAddressChangeForTests(
       IPAddressChangeType = IP_ADDRESS_CHANGE_NORMAL);
 
-  // Returns true if `test_notifications_only_` is set to true.
-  static bool IsTestNotificationsOnly() { return test_notifications_only_; }
-
   // Returns a string equivalent to |type|.
   static base::cstring_view ConnectionTypeToString(ConnectionType type);
 

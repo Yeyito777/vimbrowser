@@ -11,7 +11,6 @@
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/strings/stringprintf.h"
-#include "build/build_config.h"
 #include "net/third_party/quiche/src/quiche/quic/platform/api/quic_logging.h"
 #include "testing/gtest/include/gtest/gtest.h"
 
@@ -64,11 +63,7 @@ void QuicheRecordTraceImpl(std::string_view identifier, std::string_view data) {
   // TODO(vasilvv): replace this with absl::Time once it's usable in Chromium.
   time_t now_ts = time(nullptr);
   tm now;
-#if BUILDFLAG(IS_WIN)
-  gmtime_s(&now, &now_ts);
-#else
   gmtime_r(&now_ts, &now);
-#endif
 
   char timestamp[2048];
   strftime(timestamp, sizeof(timestamp), "%Y%m%d%H%M%S", &now);

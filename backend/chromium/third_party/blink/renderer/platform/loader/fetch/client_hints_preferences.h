@@ -45,8 +45,6 @@ class PLATFORM_EXPORT ClientHintsPreferences {
   // hints are allowed only on HTTP URLs that belong to secure contexts.
   static bool IsClientHintsAllowed(const KURL&);
 
-  EnabledClientHints GetEnabledClientHints() const;
-
  private:
   EnabledClientHints enabled_hints_;
 };

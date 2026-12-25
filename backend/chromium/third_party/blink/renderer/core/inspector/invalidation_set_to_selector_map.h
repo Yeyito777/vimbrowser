@@ -63,12 +63,6 @@ class CORE_EXPORT InvalidationSetToSelectorMap final
   static void StartOrStopTrackingIfNeeded(const TreeScope& tree_scope,
                                           const StyleEngine& style_engine);
 
-  // Returns true if a mapping is active and tracking invalidations.
-  // This is primarily intended for tests. Product code generally should not
-  // need to call this; the other static entry points will check this state and
-  // immediately return if tracking is not active.
-  static bool IsTracking();
-
   // Call at the start and end of indexing rules within a StyleSheetContents.
   static void BeginStyleSheetContents(const StyleSheetContents* contents);
   static void EndStyleSheetContents();

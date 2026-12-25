@@ -78,10 +78,6 @@ enum : uint8_t {
   OPUS_EXTRADATA_STREAM_MAP_OFFSET = OPUS_EXTRADATA_NUM_STREAMS_OFFSET + 2,
 };
 
-// Opus internal to Vorbis channel order mapping written in the header.
-extern const uint8_t kOpusVorbisChannelMap[OPUS_MAX_VORBIS_CHANNELS]
-                                          [OPUS_MAX_VORBIS_CHANNELS];
-
 }  // namespace media
 
 #endif  // MEDIA_FORMATS_COMMON_OPUS_CONSTANTS_H_

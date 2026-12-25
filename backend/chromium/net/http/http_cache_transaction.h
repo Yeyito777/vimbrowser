@@ -102,19 +102,12 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   // to the cache entry.
   LoadState GetWriterLoadState() const;
 
-  void SetIOCallBackForTest(CompletionRepeatingCallback cb) {
-    io_callback_ = cb;
-  }
-
   // Returns the IO callback specific to HTTPCache callbacks. This is done
   // indirectly so the callbacks can be replaced when testing.
   // TODO(https://crbug.com/1454228/): Find a cleaner way to do this so the
   // callback can be called directly.
   const CompletionRepeatingCallback& cache_io_callback() {
     return cache_io_callback_;
-  }
-  void SetCacheIOCallBackForTest(CompletionRepeatingCallback cb) {
-    cache_io_callback_ = cb;
   }
 
   const NetLogWithSource& net_log() const;
@@ -397,8 +390,6 @@ class NET_EXPORT_PRIVATE HttpCache::Transaction : public HttpTransaction {
   int DoCacheWriteResponseComplete(int result);
   int DoTruncateCachedData();
   int DoTruncateCachedDataComplete(int result);
-  int DoTruncateCachedMetadata();
-  int DoTruncateCachedMetadataComplete(int result);
   int DoPartialHeadersReceived();
   int DoHeadersPhaseCannotProceed(int result);
   int DoFinishHeaders(int result);

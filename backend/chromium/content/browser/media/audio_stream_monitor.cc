@@ -86,14 +86,6 @@ void AudioStreamMonitor::RenderProcessGone(ChildProcessId render_process_id) {
   UpdateStreams();
 }
 
-std::unique_ptr<AudioStreamMonitor::AudibleClientRegistration>
-AudioStreamMonitor::RegisterAudibleClient(
-    GlobalRenderFrameHostId render_frame_host_id) {
-  DCHECK(thread_checker_.CalledOnValidThread());
-  return std::make_unique<AudibleClientRegistration>(render_frame_host_id,
-                                                     this);
-}
-
 void AudioStreamMonitor::AddAudibleClient(
     GlobalRenderFrameHostId render_frame_host_id) {
   DCHECK(thread_checker_.CalledOnValidThread());

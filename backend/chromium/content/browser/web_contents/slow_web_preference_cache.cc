@@ -12,10 +12,8 @@
 #include "third_party/blink/public/common/web_preferences/web_preferences.h"
 #include "ui/base/pointer/pointer_device.h"
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include "ui/events/devices/device_data_manager.h"
-#elif BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS) && BUILDFLAG(USE_BLINK)
-#include "ui/events/devices/input_device_observer_ios.h"
 #endif
 
 namespace content {
@@ -34,18 +32,14 @@ enum class PrimaryPointerType {
 SlowWebPreferenceCacheObserver::~SlowWebPreferenceCacheObserver() = default;
 
 SlowWebPreferenceCache::SlowWebPreferenceCache() {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   ui::DeviceDataManager::GetInstance()->AddObserver(this);
-#elif BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS) && BUILDFLAG(USE_BLINK)
-  ui::InputDeviceObserverIOS::GetInstance()->AddObserver(this);
 #endif
 }
 
 SlowWebPreferenceCache::~SlowWebPreferenceCache() {
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
   ui::DeviceDataManager::GetInstance()->RemoveObserver(this);
-#elif BUILDFLAG(IS_IOS) && !BUILDFLAG(IS_IOS_TVOS) && BUILDFLAG(USE_BLINK)
-  ui::InputDeviceObserverIOS::GetInstance()->RemoveObserver(this);
 #endif
 }
 
@@ -109,9 +103,6 @@ bool SlowWebPreferenceCache::Update() {
   // Otherwise default is disabled.
   std::string touch_enabled_default_switch =
       switches::kTouchEventFeatureDetectionDisabled;
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  touch_enabled_default_switch = switches::kTouchEventFeatureDetectionEnabled;
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
   const std::string touch_enabled_switch =
       command_line.HasSwitch(switches::kTouchEventFeatureDetection)
           ? command_line.GetSwitchValueASCII(

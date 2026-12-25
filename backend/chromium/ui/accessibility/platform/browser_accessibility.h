@@ -137,27 +137,6 @@ class COMPONENT_EXPORT(AX_PLATFORM) BrowserAccessibility
         platform_iterator;
   };
 
-  // C++ range implementation for platform children, see PlatformChildren().
-  class PlatformChildrenRange {
-   public:
-    explicit PlatformChildrenRange(const BrowserAccessibility* parent)
-        : parent_(parent) {}
-    PlatformChildrenRange(const PlatformChildrenRange&) = default;
-
-    PlatformChildIterator begin() { return parent_->PlatformChildrenBegin(); }
-    PlatformChildIterator end() { return parent_->PlatformChildrenEnd(); }
-
-    std::reverse_iterator<PlatformChildIterator> rbegin() {
-      return std::reverse_iterator(parent_->PlatformChildrenEnd());
-    }
-    std::reverse_iterator<PlatformChildIterator> rend() {
-      return std::reverse_iterator(parent_->PlatformChildrenBegin());
-    }
-
-   private:
-    const raw_ptr<const BrowserAccessibility> parent_;
-  };
-
   PlatformChildIterator PlatformChildrenBegin() const;
   PlatformChildIterator PlatformChildrenEnd() const;
 

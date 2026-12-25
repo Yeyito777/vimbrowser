@@ -235,8 +235,6 @@ const int kWebMIdWritingApp = 0x5741;
 const int64_t kWebMReservedId = 0x1FFFFFFF;
 const int64_t kWebMUnknownSize = 0x00FFFFFFFFFFFFFFLL;
 
-const uint8_t kWebMFlagKeyframe = 0x80;
-
 // Current encrypted WebM request for comments specification is here
 // http://wiki.webmproject.org/encryption/webm-encryption-rfc
 const uint8_t kWebMFlagEncryptedFrame = 0x1;
@@ -253,11 +251,6 @@ const int kWebMTrackTypeVideo = 1;
 const int kWebMTrackTypeAudio = 2;
 const int kWebMTrackTypeSubtitlesOrCaptions = 0x11;
 const int kWebMTrackTypeDescriptionsOrMetadata = 0x21;
-
-MEDIA_EXPORT extern const char kWebMCodecSubtitles[];
-MEDIA_EXPORT extern const char kWebMCodecCaptions[];
-MEDIA_EXPORT extern const char kWebMCodecDescriptions[];
-MEDIA_EXPORT extern const char kWebMCodecMetadata[];
 
 }  // namespace media
 

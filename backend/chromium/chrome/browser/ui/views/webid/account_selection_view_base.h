@@ -125,7 +125,6 @@ class AccountHoverButton : public HoverButton {
   void ReplaceSecondaryViewWithSpinner();
 
   // Used for testing.
-  void SetCallbackForTesting(AccountSelectionCallback callback);
   base::WeakPtr<AccountHoverButton> GetWeakPtrForTesting() {
     return weak_ptr_factory_.GetWeakPtr();
   }

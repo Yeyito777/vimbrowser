@@ -175,12 +175,6 @@
 namespace blink {
 
 namespace {
-bool IsRunningMicrotasks(ScriptState* script_state) {
-  if (auto* microtask_queue = ToMicrotaskQueue(script_state))
-    return microtask_queue->IsRunningMicrotasks();
-  return v8::MicrotasksScope::IsRunningMicrotasks(script_state->GetIsolate());
-}
-
 int RequestAnimationFrame(Document* document,
                           V8FrameRequestCallback* callback,
                           bool legacy) {

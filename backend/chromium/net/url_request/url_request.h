@@ -322,9 +322,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   bool ignore_unsafe_method_for_same_site_lax() const {
     return ignore_unsafe_method_for_same_site_lax_;
   }
-  void set_ignore_unsafe_method_for_same_site_lax(bool allow) {
-    ignore_unsafe_method_for_same_site_lax_ = allow;
-  }
 
   // Indicates if the request should be treated as a main frame navigation for
   // SameSite cookie computations. This flag overrides the IsolationInfo
@@ -586,10 +583,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // Access the LOAD_* flags modifying this request (see load_flags.h).
   int load_flags() const { return partial_load_flags_ | per_hop_load_flags_; }
 
-  bool is_created_from_network_anonymization_key() const {
-    return is_created_from_network_anonymization_key_;
-  }
-
   // Returns the Secure DNS Policy for the request.
   SecureDnsPolicy secure_dns_policy() const { return secure_dns_policy_; }
 
@@ -834,9 +827,6 @@ class NET_EXPORT URLRequest : public base::SupportsUserData {
   // When true, all redirects are considered safe to follow regardless of the
   // target URL scheme. The caller is responsible for filtering unsafe
   // redirects.
-  void set_treat_all_redirects_as_safe(bool treat_as_safe) {
-    treat_all_redirects_as_safe_ = treat_as_safe;
-  }
   bool treat_all_redirects_as_safe() const {
     return treat_all_redirects_as_safe_;
   }

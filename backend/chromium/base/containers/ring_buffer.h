@@ -49,12 +49,6 @@ class RingBuffer {
     return buffer_[buffer_index];
   }
 
-  T* MutableReadBuffer(size_t n) {
-    const size_t buffer_index = BufferIndex(n);
-    CHECK(IsFilledIndexByBufferIndex(buffer_index));
-    return &buffer_[buffer_index];
-  }
-
   template <typename U>
   void SaveToBuffer(U&& value) {
     buffer_[BufferIndex(0)] = std::forward<U>(value);

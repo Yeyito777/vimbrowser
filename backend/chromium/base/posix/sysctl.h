@@ -21,11 +21,9 @@ namespace base {
 BASE_EXPORT std::optional<std::string> StringSysctl(
     const std::initializer_list<int>& mib);
 
-#if !BUILDFLAG(IS_OPENBSD)
 // Returns the value returned by `sysctlbyname` as a std::string, or nullopt
 // on error.
 BASE_EXPORT std::optional<std::string> StringSysctlByName(const char* name);
-#endif
 
 }  // namespace base
 

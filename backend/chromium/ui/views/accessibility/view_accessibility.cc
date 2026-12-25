@@ -13,7 +13,6 @@
 #include "base/notimplemented.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/buildflag.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/accessibility/ax_role_properties.h"
 #include "ui/accessibility/platform/ax_platform.h"
@@ -284,11 +283,6 @@ void ViewAccessibility::SetReadOnly(bool read_only) {
   } else {
     data_.RemoveIntAttribute(ax::mojom::IntAttribute::kRestriction);
   }
-}
-
-const std::vector<int32_t>& ViewAccessibility::GetCharacterOffsets() const {
-  return data_.GetIntListAttribute(
-      ax::mojom::IntListAttribute::kCharacterOffsets);
 }
 
 void ViewAccessibility::SetClassName(const std::string& class_name) {

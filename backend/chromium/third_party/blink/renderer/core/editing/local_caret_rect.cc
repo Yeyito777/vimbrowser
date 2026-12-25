@@ -127,30 +127,6 @@ LocalCaretRect LocalCaretRectOfPositionTemplate(
       root_box_fragment);
 }
 
-// This function was added because the caret rect that is calculated by
-// using the line top value instead of the selection top.
-template <typename Strategy>
-LocalCaretRect LocalSelectionRectOfPositionTemplate(
-    const PositionWithAffinityTemplate<Strategy>& position) {
-  if (position.IsNull())
-    return LocalCaretRect();
-  Node* const node = position.AnchorNode();
-  if (!node->GetLayoutObject())
-    return LocalCaretRect();
-
-  const PositionWithAffinityTemplate<Strategy>& adjusted =
-      ComputeInlineAdjustedPosition(position);
-  if (adjusted.IsNull())
-    return LocalCaretRect();
-
-  if (auto caret_position =
-          ComputeInlineCaretPosition(AdjustForInlineCaretPosition(adjusted))) {
-    return ComputeLocalSelectionRect(caret_position);
-  }
-
-  return LocalCaretRect();
-}
-
 }  // namespace
 
 LocalCaretRect LocalCaretRectOfPosition(const PositionWithAffinity& position,
@@ -166,11 +142,6 @@ LocalCaretRect LocalCaretRectOfPosition(
     EditingBoundaryCrossingRule rule) {
   return LocalCaretRectOfPositionTemplate<EditingInFlatTreeStrategy>(
       position, shape, rule);
-}
-
-LocalCaretRect LocalSelectionRectOfPosition(
-    const PositionWithAffinity& position) {
-  return LocalSelectionRectOfPositionTemplate<EditingStrategy>(position);
 }
 
 // ----
@@ -191,17 +162,6 @@ gfx::Rect AbsoluteCaretBoundsOf(const PositionWithAffinity& position,
                                 CaretShape shape,
                                 EditingBoundaryCrossingRule rule) {
   return AbsoluteCaretBoundsOfAlgorithm<EditingStrategy>(position, shape, rule);
-}
-
-template <typename Strategy>
-static gfx::Rect AbsoluteSelectionBoundsOfAlgorithm(
-    const VisiblePositionTemplate<Strategy>& visible_position) {
-  DCHECK(visible_position.IsValid()) << visible_position;
-  const LocalCaretRect& caret_rect =
-      LocalSelectionRectOfPosition(visible_position.ToPositionWithAffinity());
-  if (caret_rect.IsEmpty())
-    return gfx::Rect();
-  return gfx::ToEnclosingRect(LocalToAbsoluteQuadOf(caret_rect).BoundingBox());
 }
 
 gfx::Rect AbsoluteCaretBoundsOf(const PositionInFlatTreeWithAffinity& position,

@@ -405,13 +405,6 @@ const char kProcessType[]                   = "type";
 // child processes at launch. See https://crbug.com/40850085.
 const char kPseudonymizationSaltHandle[] = "pseudonymization-salt-handle";
 
-// Enables or disables pull-to-refresh gesture in response to vertical
-// overscroll.
-// Set the value to '0' to disable the feature, set to '1' to enable it for both
-// touchpad and touchscreen, and set to '2' to enable it only for touchscreen.
-// Defaults to disabled.
-const char kPullToRefresh[] = "pull-to-refresh";
-
 // Enables remote debug over stdio pipes [in=3, out=4] or over the remote pipes
 // specified in the 'remote-debugging-io-pipes' switch.
 // Optionally, specifies the format for the protocol messages, can be either
@@ -542,9 +535,6 @@ const char kUseFakeUIForFedCM[] = "use-fake-ui-for-fedcm";
 // with screen/tab capture.
 const char kUseFakeUIForMediaStream[]     = "use-fake-ui-for-media-stream";
 
-
-#if BUILDFLAG(IS_ANDROID) && BUILDFLAG(INCLUDE_BOTH_V8_SNAPSHOTS)
-#endif
 
 // Use the MockCertVerifier. This only works in test code.
 const char kUseMockCertVerifierForTesting[] =

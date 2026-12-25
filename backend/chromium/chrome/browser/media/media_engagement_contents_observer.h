@@ -88,8 +88,6 @@ class MediaEngagementContentsObserver : public content::WebContentsObserver {
   bool AreConditionsMet() const;
   bool AreAudioContextConditionsMet() const;
 
-  void SetTaskRunnerForTest(scoped_refptr<base::SequencedTaskRunner>);
-
   // |this| is owned by |service_|.
   raw_ptr<MediaEngagementService> service_;
 

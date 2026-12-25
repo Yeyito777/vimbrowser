@@ -18,8 +18,6 @@ namespace gfx {
 class SizeF;
 class TransformOperations;
 
-static constexpr size_t kMaxTargetPropertyId = 32u;
-
 // This is a simplified version of cc::KeyframeEffect. Its sole purpose is the
 // management of its collection of KeyframeModels. Ticking them, updating their
 // state, and deleting them as required.

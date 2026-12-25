@@ -6,7 +6,6 @@
 
 #include <utility>
 
-#include "build/build_config.h"
 #include "content/public/browser/media_stream_request.h"
 #include "content/public/browser/web_contents.h"
 #include "third_party/blink/public/mojom/mediastream/media_stream.mojom.h"
@@ -106,13 +105,6 @@ content::WebContents* BackgroundLoaderContents::AddNewContents(
   }
   return nullptr;
 }
-
-#if BUILDFLAG(IS_ANDROID)
-bool BackgroundLoaderContents::ShouldBlockMediaRequest(const GURL& url) {
-  // Background pages should not have access to media.
-  return true;
-}
-#endif
 
 void BackgroundLoaderContents::RequestMediaAccessPermission(
     content::WebContents* contents,

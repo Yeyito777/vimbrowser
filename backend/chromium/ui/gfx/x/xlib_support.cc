@@ -60,11 +60,6 @@ void SetXlibErrorHandler() {
 }
 
 DISABLE_CFI_DLSYM
-void XlibFree(void* data) {
-  GetXlibLoader()->XFree(data);
-}
-
-DISABLE_CFI_DLSYM
 XlibDisplay::XlibDisplay(const std::string& address) {
   InitXlib();
 

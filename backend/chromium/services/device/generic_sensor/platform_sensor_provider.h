@@ -73,10 +73,6 @@ class PlatformSensorProvider {
 
   bool CreateSharedBufferIfNeeded();
 
-  // Determines if the ISensor or Windows.Devices.Sensors implementation
-  // should be used on Windows.
-  static bool UseWindowsWinrt();
-
   THREAD_CHECKER(thread_checker_);
 
  private:

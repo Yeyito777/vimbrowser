@@ -205,7 +205,7 @@ component("capture_lib") {
     deps += [ "//third_party/decklink" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "video/linux/scoped_v4l2_device_fd.cc",
       "video/linux/scoped_v4l2_device_fd.h",

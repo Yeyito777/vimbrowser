@@ -59,9 +59,7 @@ mojo_ts_files = [
 mojo_ts_files += [
 ]
 
-if (is_mac || is_win || is_linux || is_chromeos) {
-  mojo_ts_files += [ "mojo/public/mojom/base/version.mojom-webui.ts" ]
-}
+mojo_ts_files += [ "mojo/public/mojom/base/version.mojom-webui.ts" ]
 
 preprocess_if_expr("copy_mojo_ts") {
   visibility = [ ":build_ts" ]

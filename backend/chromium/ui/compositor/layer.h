@@ -528,10 +528,6 @@ class COMPOSITOR_EXPORT Layer : public LayerAnimationDelegate,
   void AddCacheRenderSurfaceRequest();
   void RemoveCacheRenderSurfaceRequest();
 
-  // Request deferring painting for layer.
-  void AddDeferredPaintRequest();
-  void RemoveDeferredPaintRequest();
-
   // |quality| is used as a multiplier to scale the temporary surface
   // that might be created by the compositor to apply the backdrop filters.
   // The filter will be applied on a surface |quality|^2 times the area of the

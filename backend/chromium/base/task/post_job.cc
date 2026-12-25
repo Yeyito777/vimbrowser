@@ -60,10 +60,6 @@ bool JobDelegate::ShouldYield() {
   return should_yield;
 }
 
-void JobDelegate::YieldIfNeeded() {
-  // TODO(crbug.com/40574605): Implement this.
-}
-
 void JobDelegate::NotifyConcurrencyIncrease() {
   task_source_->NotifyConcurrencyIncrease();
 }

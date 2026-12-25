@@ -12,10 +12,6 @@
 #include "third_party/skia/include/core/SkBitmap.h"
 #include "url/gurl.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "components/webapps/browser/android/webapps_icon_utils.h"
-#endif
-
 namespace webapps {
 
 namespace {
@@ -38,30 +34,18 @@ const int kMinimumPrimaryAdaptiveLauncherIconSizeInPx = 83;
 using IconPurpose = blink::mojom::ManifestImageResource_Purpose;
 
 int GetIdealPrimaryIconSizeInPx(IconPurpose purpose) {
-#if BUILDFLAG(IS_ANDROID)
-  if (purpose == IconPurpose::MASKABLE) {
-    return WebappsIconUtils::GetIdealAdaptiveLauncherIconSizeInPx();
-  } else {
-    return WebappsIconUtils::GetIdealHomescreenIconSizeInPx();
-  }
-#else
   if (purpose == IconPurpose::MASKABLE) {
     return kMinimumPrimaryAdaptiveLauncherIconSizeInPx;
   } else {
     return InstallableEvaluator::GetMinimumIconSizeInPx();
   }
-#endif
 }
 
 int GetMinimumPrimaryIconSizeInPx(IconPurpose purpose) {
   if (purpose == IconPurpose::MASKABLE) {
     return kMinimumPrimaryAdaptiveLauncherIconSizeInPx;
   } else {
-#if BUILDFLAG(IS_ANDROID)
-    return WebappsIconUtils::GetMinimumHomescreenIconSizeInPx();
-#else
     return InstallableEvaluator::GetMinimumIconSizeInPx();
-#endif
   }
 }
 

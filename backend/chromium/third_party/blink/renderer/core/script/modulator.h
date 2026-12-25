@@ -191,8 +191,6 @@ class CORE_EXPORT Modulator : public GarbageCollected<Modulator>,
     NOTREACHED();
   }
 
-  const ImportMap* GetImportMapForTest() const { return import_map_.Get(); }
-
   // https://html.spec.whatwg.org/C#hostgetimportmetaproperties
   virtual ModuleImportMeta HostGetImportMetaProperties(
       v8::Local<v8::Module>) const = 0;

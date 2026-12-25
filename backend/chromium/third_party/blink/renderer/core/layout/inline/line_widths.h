@@ -29,7 +29,6 @@ class CORE_EXPORT LineWidths {
   explicit LineWidths(LayoutUnit width) : default_width_(width) {}
 
   LayoutUnit Default() const { return default_width_; }
-  bool HasExclusions() const { return num_excluded_lines_; }
 
   // Returns the width of a line. The `index` is 0-based line index.
   LayoutUnit operator[](wtf_size_t index) const;

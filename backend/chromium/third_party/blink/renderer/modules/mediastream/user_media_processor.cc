@@ -2296,13 +2296,6 @@ UserMediaProcessor::GetMediaDevicesDispatcher() {
   return media_devices_dispatcher_cb_.Run();
 }
 
-void UserMediaProcessor::SetMediaStreamDeviceObserverForTesting(
-    WebMediaStreamDeviceObserver* media_stream_device_observer) {
-  DCHECK(!GetMediaStreamDeviceObserver());
-  DCHECK(media_stream_device_observer);
-  media_stream_device_observer_for_testing_ = media_stream_device_observer;
-}
-
 MediaDevices* UserMediaProcessor::GetMediaDevices() const {
   if (!frame_) {
     return nullptr;

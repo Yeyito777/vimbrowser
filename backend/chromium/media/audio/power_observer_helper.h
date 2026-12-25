@@ -37,14 +37,6 @@ class MEDIA_EXPORT PowerObserverHelper : public base::PowerSuspendObserver {
     return task_runner_.get();
   }
 
-  base::RepeatingClosure* SuspendCallbackForTesting() {
-    return &suspend_callback_;
-  }
-
-  base::RepeatingClosure* ResumeCallbackForTesting() {
-    return &resume_callback_;
-  }
-
  private:
   FRIEND_TEST_ALL_PREFIXES(PowerObserverHelperTest,
                            SuspendAndResumeNotificationsTwice);

@@ -42,9 +42,7 @@ bool CallNewHandler(size_t size) {
   return true;
 }
 
-#if !(PA_BUILDFLAG(IS_WIN) && defined(COMPONENT_BUILD))
 PA_ALWAYS_INLINE
-#endif
 const allocator_shim::AllocatorDispatch* GetChainHead() {
   return internal::g_chain_head.load(std::memory_order_relaxed);
 }

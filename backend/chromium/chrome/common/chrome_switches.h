@@ -34,8 +34,6 @@ namespace switches {
 // All switches in alphabetical order. The switches should be documented
 // alongside the definition of their values in the .cc file.
 extern const char kAcceptLang[];
-#if BUILDFLAG(IS_MAC)
-#endif
 extern const char kAllowCrossOriginAuthPrompt[];
 extern const char kAllowRunningInsecureContent[];
 extern const char kApp[];
@@ -57,8 +55,6 @@ extern const char kDisableLazyLoading[];
 extern const char kDisablePrintPreview[];
 extern const char kDiskCacheDir[];
 extern const char kDiskCacheSize[];
-#if BUILDFLAG(IS_MAC)
-#endif
 extern const char kEnableAutoReload[];
 extern const char kEnableBenchmarkingApi[];
 extern const char kEnableNetBenchmarking[];
@@ -89,7 +85,6 @@ extern const char kSSLVersionMax[];
 extern const char kSSLVersionMin[];
 extern const char kSSLVersionTLSv12[];
 extern const char kSSLVersionTLSv13[];
-extern const char kStoragePressureNotificationInterval[];
 extern const char kSystemAudioCaptureDefaultChecked[];
 extern const char kTabCaptureAudioDefaultUnchecked[];
 extern const char kThisTabCaptureAutoAccept[];
@@ -105,7 +100,7 @@ extern const char kWinJumplistAction[];
 
 
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_CHROMEOS)
+#if !BUILDFLAG(IS_MAC)
 extern const char kHelp[];
 extern const char kHelpShort[];
 #endif
@@ -115,30 +110,14 @@ extern const char kRelauncherProcess[];
 #endif  // BUILDFLAG(IS_MAC)
 
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
 extern const char kGuest[];
-#endif
 
-extern const char kGlicGuestURL[];
-extern const char kGlicFreURL[];
-extern const char kGlicShortcutsLearnMoreURL[];
 extern const char kGlicGuestUrlPresetAutopush[];
 extern const char kGlicGuestUrlPresetPreprod[];
 extern const char kGlicGuestUrlPresetProd[];
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
-#endif
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
-#endif
-
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 extern const char kUseSystemDefaultPrinter[];
-#endif
 
-#if BUILDFLAG(ENABLE_DOWNGRADE_PROCESSING)
-#endif
 
 // Selects the Linux os_crypt backend.
 #if BUILDFLAG(IS_LINUX)

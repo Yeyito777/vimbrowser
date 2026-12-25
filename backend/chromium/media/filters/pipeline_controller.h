@@ -148,10 +148,6 @@ class MEDIA_EXPORT PipelineController {
       std::optional<MediaTrack::Id> selected_track_id);
   void OnExternalVideoFrameRequest();
 
-  // Used to fire the OnTrackChangeComplete function which is captured in a
-  // OnceCallback, and doesn't play nicely with gmock.
-  void FireOnTrackChangeCompleteForTesting(State set_to);
-
   // Sets a flag indicating whether to render muted audio to the active sink or
   // switch to a null sink.
   void SetRenderMutedAudio(bool render_muted_audio);

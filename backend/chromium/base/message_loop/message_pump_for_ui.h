@@ -12,11 +12,9 @@
 
 #if BUILDFLAG(IS_APPLE)
 #include "base/message_loop/message_pump.h"
-#elif BUILDFLAG(IS_AIX)
-// No MessagePumpForUI, see below.
 #elif defined(USE_GLIB)
 #include "base/message_loop/message_pump_glib.h"
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_BSD)
+#elif BUILDFLAG(IS_LINUX)
 #include "base/message_loop/message_pump_epoll.h"
 #endif
 
@@ -27,12 +25,9 @@ namespace base {
 // be represented by a plain MessagePump: message_pump_apple::Create() must be
 // used to instantiate the right impl.
 using MessagePumpForUI = MessagePump;
-#elif BUILDFLAG(IS_AIX)
-// Currently AIX doesn't have a MessagePumpForUI.
-// TODO(abarth): Figure out if we need this.
 #elif defined(USE_GLIB)
 using MessagePumpForUI = MessagePumpGlib;
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_BSD)
+#elif BUILDFLAG(IS_LINUX)
 using MessagePumpForUI = MessagePumpEpoll;
 #else
 #error Platform does not define MessagePumpForUI

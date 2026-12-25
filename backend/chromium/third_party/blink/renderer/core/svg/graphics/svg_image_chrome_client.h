@@ -82,7 +82,6 @@ class CORE_EXPORT SVGImageChromeClient final : public IsolatedSVGChromeClient {
 
   void SetTimerForTesting(
       DisallowNewWrapper<HeapTaskRunnerTimer<SVGImageChromeClient>>*);
-  TimerBase& GetTimerForTesting() const { return animation_timer_->Value(); }
   void AnimationTimerFired(TimerBase*);
 
   SVGImage* image_;

@@ -264,15 +264,4 @@ IndexedDBClientStateCheckerFactory::InitializePendingRemote(
   return client_state_checker_remote;
 }
 
-// static
-storage::mojom::IndexedDBClientStateChecker*
-IndexedDBClientStateCheckerFactory::
-    GetOrCreateIndexedDBClientStateCheckerForTesting(
-        const GlobalRenderFrameHostId& rfh_id) {
-  CHECK_NE(rfh_id.frame_routing_id, IPC::mojom::kRoutingIdNone)
-      << "RFH id should be valid when testing";
-  return DocumentIndexedDBClientStateChecker::GetOrCreateForCurrentDocument(
-      RenderFrameHost::FromID(rfh_id));
-}
-
 }  // namespace content

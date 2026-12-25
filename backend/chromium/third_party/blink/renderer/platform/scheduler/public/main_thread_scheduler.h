@@ -26,14 +26,6 @@ class TaskEnvironment;
 
 class RAILModeObserver;
 
-class ExecuteAfterCurrentTaskRestricted {
- private:
-  // Permitted users of `ThreadScheduler::ExecuteAfterCurrentTaskForTesting()`.
-  friend class DOMScheduler;
-
-  ExecuteAfterCurrentTaskRestricted() = default;
-};
-
 // This class is used to submit tasks and pass other information from Blink to
 // the platform's main thread scheduler.
 class PLATFORM_EXPORT MainThreadScheduler : public ThreadScheduler {

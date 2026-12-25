@@ -121,12 +121,6 @@ class CORE_EXPORT VTTScanner {
   template <bool predicate(UChar)>
   void SkipUntil();
 
-  // Return a scanner with a buffer containing the run of characters for which
-  // the specified `predicate` returns true. The characters will be consumed in
-  // this scanner.
-  template <bool predicate(UChar)>
-  VTTScanner SubrangeWhile();
-
   // Like SubrangeWhile, but using a negated predicate.
   template <bool predicate(UChar)>
   VTTScanner SubrangeUntil();
@@ -185,13 +179,6 @@ inline void VTTScanner::SkipWhile() {
 template <bool predicate(UChar)>
 inline void VTTScanner::SkipUntil() {
   AdvanceIfNonZero(CountUntil<predicate>());
-}
-
-template <bool predicate(UChar)>
-inline VTTScanner VTTScanner::SubrangeWhile() {
-  const size_t count = CountWhile<predicate>();
-  return VTTScanner(
-      Invoke([count](auto& buf) { return State(buf.take_first(count)); }));
 }
 
 template <bool predicate(UChar)>

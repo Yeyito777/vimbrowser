@@ -25,7 +25,6 @@
 #include "net/base/load_timing_info.h"
 #include "net/cookies/cookie_setting_override.h"
 #include "net/url_request/url_request.h"
-#include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/cpp/single_request_url_loader_factory.h"
 #include "services/network/public/mojom/accept_ch_frame_observer.mojom.h"
 #include "services/network/public/mojom/network_context.mojom-forward.h"

@@ -26,7 +26,6 @@
 #include "chrome/browser/first_party_sets/first_party_sets_policy_service_factory.h"
 #include "chrome/browser/font_pref_change_notifier_factory.h"
 #include "chrome/browser/history/history_service_factory.h"
-#include "chrome/browser/language/accept_languages_service_factory.h"
 #include "chrome/browser/language/url_language_histogram_factory.h"
 #include "chrome/browser/login_detection/login_detection_keyed_service_factory.h"
 #include "chrome/browser/lookalikes/lookalike_url_service_factory.h"
@@ -51,7 +50,6 @@
 #include "chrome/browser/themes/theme_service_factory.h"
 #include "chrome/browser/ui/find_bar/find_bar_state_factory.h"
 #include "chrome/browser/ui/prefs/prefs_tab_helper.h"
-#include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/webid/federated_identity_api_permission_context_factory.h"
 #include "chrome/browser/webid/federated_identity_auto_reauthn_permission_context_factory.h"
 #include "chrome/browser/webid/federated_identity_permission_context_factory.h"
@@ -75,18 +73,9 @@
 // Per-platform #include blocks, in alphabetical order.
 
 #include "chrome/browser/prefs/persistent_renderer_prefs_manager_factory.h"
-#include "ui/accessibility/accessibility_features.h"
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
-#include "chrome/browser/enterprise/idle/idle_service_factory.h"
-#endif
 
-
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
-#endif
 
 #include "device/fido/public/features.h"
 
@@ -126,19 +115,11 @@ void RegisterVimbrowserProfileServices() {
   ChromePolicyBlocklistServiceFactory::GetInstance();
   ClientHintsFactory::GetInstance();
   ClipboardRestrictionServiceFactory::GetInstance();
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_WIN)
-#endif
   CookieSettingsFactory::GetInstance();
   policy::DeveloperToolsPolicyCheckerFactory::GetInstance();
   DownloadCoreServiceFactory::GetInstance();
 #if BUILDFLAG(ENABLE_SESSION_SERVICE)
   ExitTypeServiceFactory::GetInstance();
-#endif
-#if BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_CHROMEOS_DEVICE)
-  // A ChromeOS build for a dev linux machine.
-  // Makes manual testing possible.
-  FakeSmartCardDeviceServiceFactory::GetInstance();
 #endif
   FaviconServiceFactory::GetInstance();
   FederatedIdentityApiPermissionContextFactory::GetInstance();

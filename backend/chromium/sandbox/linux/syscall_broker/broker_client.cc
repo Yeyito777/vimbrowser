@@ -16,15 +16,10 @@
 
 #include "base/check.h"
 #include "base/compiler_specific.h"
-#include "build/build_config.h"
 #include "sandbox/linux/syscall_broker/broker_channel.h"
 #include "sandbox/linux/syscall_broker/broker_command.h"
 #include "sandbox/linux/syscall_broker/broker_permission_list.h"
 #include "sandbox/linux/syscall_broker/broker_simple_message.h"
-
-#if BUILDFLAG(IS_ANDROID) && !defined(MSG_CMSG_CLOEXEC)
-#define MSG_CMSG_CLOEXEC 0x40000000
-#endif
 
 namespace sandbox {
 namespace syscall_broker {

@@ -47,7 +47,6 @@ class GLShareGroup;
 namespace gpu {
 
 class DawnContextProvider;
-class ImageDecodeAcceleratorWorker;
 struct GpuPreferences;
 class GpuChannel;
 class GpuChannelManagerDelegate;

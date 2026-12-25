@@ -19,7 +19,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
-#include "build/build_config.h"
 #include "components/download/public/common/download_create_info.h"
 #include "components/download/public/common/download_interrupt_reasons_utils.h"
 #include "components/download/public/common/download_item_impl.h"
@@ -36,10 +35,6 @@
 #include "services/network/public/cpp/resource_request.h"
 #include "services/network/public/mojom/url_response_head.mojom.h"
 #include "url/origin.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "components/download/internal/common/android/download_collection_bridge.h"
-#endif  // BUILDFLAG(IS_ANDROID)
 
 namespace download {
 
@@ -58,27 +53,6 @@ const int kDefaultOverwrittenDownloadExpiredTimeInDays = 90;
 
 // Default buffer size in bytes to write to the download file.
 const size_t kDownloadFileBufferSize = 524288;
-
-#if BUILDFLAG(IS_ANDROID)
-// Default maximum length of a downloaded file name on Android.
-const int kDefaultMaxFileNameLengthOnAndroid = 127;
-
-DownloadItem::DownloadRenameResult RenameDownloadedFileForContentUri(
-    const base::FilePath& from_path,
-    const base::FilePath& display_name) {
-  if (static_cast<int>(display_name.value().length()) >
-      kDefaultMaxFileNameLengthOnAndroid) {
-    return DownloadItem::DownloadRenameResult::FAILURE_NAME_TOO_LONG;
-  }
-
-  if (DownloadCollectionBridge::FileNameExists(display_name))
-    return DownloadItem::DownloadRenameResult::FAILURE_NAME_CONFLICT;
-
-  return DownloadCollectionBridge::RenameDownloadUri(from_path, display_name)
-             ? DownloadItem::DownloadRenameResult::SUCCESS
-             : DownloadItem::DownloadRenameResult::FAILURE_NAME_INVALID;
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 void AppendExtraHeaders(net::HttpRequestHeaders* headers,
                         DownloadUrlParameters* params) {
@@ -128,43 +102,6 @@ void AppendRangeHeader(net::HttpRequestHeaders* headers,
 
   headers->SetHeader(net::HttpRequestHeaders::kRange, range_header);
 }
-
-#if BUILDFLAG(IS_ANDROID)
-struct CreateIntermediateUriResult {
- public:
-  CreateIntermediateUriResult(const base::FilePath& content_uri,
-                              const base::FilePath& file_name)
-      : content_uri(content_uri), file_name(file_name) {}
-
-  base::FilePath content_uri;
-  base::FilePath file_name;
-};
-
-CreateIntermediateUriResult CreateIntermediateUri(
-    const GURL& original_url,
-    const GURL& referrer_url,
-    const base::FilePath& current_path,
-    const base::FilePath& suggested_name,
-    const std::string& mime_type) {
-  base::FilePath content_path =
-      current_path.IsContentUri() && base::PathExists(current_path)
-          ? current_path
-          : DownloadCollectionBridge::CreateIntermediateUriForPublish(
-                original_url, referrer_url, suggested_name, mime_type);
-  base::FilePath file_name;
-  if (!content_path.empty()) {
-    file_name = DownloadCollectionBridge::GetDisplayName(content_path);
-  }
-  if (file_name.empty())
-    file_name = suggested_name;
-  return CreateIntermediateUriResult(content_path, file_name);
-}
-
-void OnInterMediateUriCreated(LocalPathCallback callback,
-                              const CreateIntermediateUriResult& result) {
-  std::move(callback).Run(result.content_uri, result.file_name);
-}
-#endif  // BUILDFLAG(IS_ANDROID)
 
 }  // namespace
 
@@ -581,13 +518,6 @@ ResumeMode GetDownloadResumeMode(const GURL& url,
 
   switch (reason) {
     case DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT:
-#if BUILDFLAG(IS_ANDROID)
-      // If resume mode is USER_CONTINUE, android can still resume
-      // the download automatically if we didn't reach the auto resumption
-      // limit and the interruption was due to network related reasons.
-      user_action_required = true;
-      break;
-#endif
     case DOWNLOAD_INTERRUPT_REASON_FILE_TRANSIENT_ERROR:
     case DOWNLOAD_INTERRUPT_REASON_SERVER_CONTENT_LENGTH_MISMATCH:
       break;
@@ -695,10 +625,6 @@ bool DeleteDownloadedFile(const base::FilePath& path) {
 DownloadItem::DownloadRenameResult RenameDownloadedFile(
     const base::FilePath& from_path,
     const base::FilePath& display_name) {
-#if BUILDFLAG(IS_ANDROID)
-  if (from_path.IsContentUri())
-    return RenameDownloadedFileForContentUri(from_path, display_name);
-#endif  // BUILDFLAG(IS_ANDROID)
   auto to_path = base::FilePath(from_path.DirName()).Append(display_name);
   if (!base::PathExists(from_path) ||
       !base::DirectoryExists(from_path.DirName()))
@@ -738,73 +664,7 @@ size_t GetDownloadFileBufferSize() {
 void DetermineLocalPath(DownloadItem* download,
                         const base::FilePath& virtual_path,
                         LocalPathCallback callback) {
-#if BUILDFLAG(IS_ANDROID)
-  if ((!download->IsTransient() &&
-       DownloadCollectionBridge::ShouldPublishDownload(virtual_path)) ||
-      virtual_path.IsContentUri()) {
-    GetDownloadTaskRunner()->PostTaskAndReplyWithResult(
-        FROM_HERE,
-        base::BindOnce(&CreateIntermediateUri,
-                       // Safe because we control download file lifetime.
-                       download->GetOriginalUrl(), download->GetReferrerUrl(),
-                       virtual_path,
-                       virtual_path.IsContentUri()
-                           ? download->GetFileNameToReportUser()
-                           : virtual_path.BaseName(),
-                       download->GetMimeType()),
-        base::BindOnce(&OnInterMediateUriCreated, std::move(callback)));
-    return;
-  }
-#endif  // BUILDFLAG(IS_ANDROID)
   std::move(callback).Run(virtual_path, base::FilePath());
-}
-
-bool IsInterruptedDownloadAutoResumable(download::DownloadItem* download_item,
-                                        int auto_resumption_size_limit) {
-  DCHECK_EQ(download::DownloadItem::INTERRUPTED, download_item->GetState());
-  if (download_item->IsDangerous()) {
-    return false;
-  }
-
-  if (!download_item->GetURL().SchemeIsHTTPOrHTTPS()) {
-    return false;
-  }
-
-  if (download_item->GetBytesWasted() > auto_resumption_size_limit) {
-    return false;
-  }
-
-  if (download_item->GetTargetFilePath().empty()) {
-    return false;
-  }
-
-  // TODO(shaktisahu): Use DownloadItemImpl::kMaxAutoResumeAttempts.
-  if (download_item->GetAutoResumeCount() >= 5) {
-    return false;
-  }
-
-  int interrupt_reason = download_item->GetLastReason();
-  DCHECK_NE(interrupt_reason, download::DOWNLOAD_INTERRUPT_REASON_NONE);
-  return interrupt_reason ==
-             download::DOWNLOAD_INTERRUPT_REASON_NETWORK_TIMEOUT ||
-         interrupt_reason ==
-             download::DOWNLOAD_INTERRUPT_REASON_NETWORK_FAILED ||
-         interrupt_reason ==
-             download::DOWNLOAD_INTERRUPT_REASON_NETWORK_DISCONNECTED ||
-         interrupt_reason == download::DOWNLOAD_INTERRUPT_REASON_CRASH;
-}
-
-bool IsContentDispositionAttachmentInHead(
-    const network::mojom::URLResponseHead& response_head) {
-  if (!response_head.headers) {
-    return false;
-  }
-  std::string disposition =
-      response_head.headers->GetNormalizedHeader("content-disposition")
-          .value_or(std::string());
-  return !disposition.empty() &&
-         net::HttpContentDisposition(disposition, std::string())
-             .is_attachment();
 }
 
 }  // namespace download

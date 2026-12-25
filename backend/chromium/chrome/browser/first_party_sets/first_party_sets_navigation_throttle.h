@@ -35,11 +35,6 @@ class FirstPartySetsNavigationThrottle : public content::NavigationThrottle {
   // navigation; returns nullptr otherwise.
   static void MaybeCreateAndAdd(content::NavigationThrottleRegistry& registry);
 
-  base::OneShotTimer& GetTimerForTesting() {
-    DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
-    return resume_navigation_timer_;
-  }
-
  private:
   // Resume the navigation.
   void OnTimeOut();

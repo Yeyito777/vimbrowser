@@ -26,14 +26,11 @@
 #include "mojo/public/cpp/platform/platform_channel_endpoint.h"
 #include "third_party/ipcz/include/ipcz/ipcz.h"
 
-#define SHARED_MEMORY_SERVICE_REQUIRED() \
-  BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)
-
 namespace mojo::core::ipcz_driver {
 
 namespace {
 
-#if SHARED_MEMORY_SERVICE_REQUIRED()
+#if BUILDFLAG(IS_LINUX)
 
 void CreateBrokerHostOnIOThread(PlatformChannelEndpoint endpoint) {
   // Self-owned.
@@ -103,7 +100,7 @@ void WaitForClientConnection(ScopedIpczHandle portal) {
 
 Broker* g_client = nullptr;
 
-#endif  // SHARED_MEMORY_SERVICE_REQUIRED()
+#endif  // BUILDFLAG(IS_LINUX)
 
 base::WritableSharedMemoryRegion CreateWritableSharedMemoryRegion(size_t size) {
   return base::WritableSharedMemoryRegion::Deserialize(
@@ -135,14 +132,14 @@ base::UnsafeSharedMemoryRegion CreateUnsafeSharedMemoryRegion(size_t size) {
 
 // static
 void BaseSharedMemoryService::CreateService(ScopedIpczHandle portal) {
-#if SHARED_MEMORY_SERVICE_REQUIRED()
+#if BUILDFLAG(IS_LINUX)
   WaitForClientConnection(std::move(portal));
 #endif
 }
 
 // static
 void BaseSharedMemoryService::CreateClient(ScopedIpczHandle portal) {
-#if SHARED_MEMORY_SERVICE_REQUIRED()
+#if BUILDFLAG(IS_LINUX)
   PlatformChannel channel;
 
   ScopedIpczHandle box{Transport::Box(Transport::Create(
@@ -169,7 +166,7 @@ void BaseSharedMemoryService::InstallHooks() {
 base::subtle::PlatformSharedMemoryRegion BaseSharedMemoryService::CreateRegion(
     base::subtle::PlatformSharedMemoryRegion::Mode mode,
     size_t size) {
-#if SHARED_MEMORY_SERVICE_REQUIRED()
+#if BUILDFLAG(IS_LINUX)
   if (!g_client) {
     return {};
   }

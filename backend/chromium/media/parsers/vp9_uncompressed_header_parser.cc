@@ -626,11 +626,6 @@ Vp9UncompressedHeaderParser::Vp9UncompressedHeaderParser(
     Vp9Parser::Context* context)
     : context_(context) {}
 
-const Vp9FrameContext&
-Vp9UncompressedHeaderParser::GetVp9DefaultFrameContextForTesting() const {
-  return kVp9DefaultFrameContext;
-}
-
 uint8_t Vp9UncompressedHeaderParser::ReadProfile() {
   uint8_t profile = 0;
 

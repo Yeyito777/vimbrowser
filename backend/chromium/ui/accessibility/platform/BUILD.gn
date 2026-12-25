@@ -72,19 +72,17 @@ component("platform") {
   # that cannot take this dependency (such as non-blink ios) we
   # will need to refactor to use a different data structure.
   # So don't build on non-blink ios for now.
-  if (!(is_ios && !use_blink)) {
-    sources += [
-      "browser_accessibility.cc",
-      "browser_accessibility.h",
-      "browser_accessibility_manager.cc",
-      "browser_accessibility_manager.h",
-      "one_shot_accessibility_tree_search.h",
-    ]
+  sources += [
+    "browser_accessibility.cc",
+    "browser_accessibility.h",
+    "browser_accessibility_manager.cc",
+    "browser_accessibility_manager.h",
+    "one_shot_accessibility_tree_search.h",
+  ]
 
-    # vimbrowser: link-dead on Linux, but the Cocoa accessibility code uses it.
-    if (is_mac) {
-      sources += [ "one_shot_accessibility_tree_search.cc" ]
-    }
+  # vimbrowser: link-dead on Linux, but the Cocoa accessibility code uses it.
+  if (is_mac) {
+    sources += [ "one_shot_accessibility_tree_search.cc" ]
   }
 
   if (has_native_accessibility) {

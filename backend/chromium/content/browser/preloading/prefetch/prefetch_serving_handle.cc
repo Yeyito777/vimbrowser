@@ -83,19 +83,6 @@ void PrefetchServingHandle::CopyIsolatedCookies() {
   GetCurrentSingleRedirectHopToServe().CopyIsolatedCookies();
 }
 
-void PrefetchServingHandle::
-    OnIsolatedCookiesReadCompleteAndWriteStartForTesting() {
-  GetCurrentSingleRedirectHopToServe()
-      .OnIsolatedCookiesReadCompleteAndWriteStart();
-}
-
-void PrefetchServingHandle::
-    SetOnCookieCopyCompleteCallbackForTesting(  // IN-TEST
-        base::OnceClosure callback) {
-  GetCurrentSingleRedirectHopToServe().SetOnCookieCopyCompleteCallback(
-      std::move(callback));
-}
-
 std::pair<PrefetchRequestHandler, base::WeakPtr<ServiceWorkerClient>>
 PrefetchServingHandle::CreateRequestHandler() {
   // Create a `PrefetchRequestHandler` from the current

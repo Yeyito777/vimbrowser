@@ -19,7 +19,6 @@
 // because it allocates memory.
 namespace partition_alloc::internal {
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 using PartitionTlsKey = pthread_key_t;
 
 // Only on x86_64, the implementation is not stable on ARM64. For instance, in
@@ -75,26 +74,6 @@ PA_ALWAYS_INLINE void PartitionTlsSet(PartitionTlsKey key, void* value) {
   int ret = pthread_setspecific(key, value);
   PA_DCHECK(!ret);
 }
-
-#else
-// Not supported.
-using PartitionTlsKey = int;
-
-PA_ALWAYS_INLINE bool PartitionTlsCreate(PartitionTlsKey* key,
-                                         void (*destructor)(void*)) {
-  // NOTIMPLEMENTED() may allocate, crash instead.
-  PA_IMMEDIATE_CRASH();
-}
-
-PA_ALWAYS_INLINE void* PartitionTlsGet(PartitionTlsKey key) {
-  PA_IMMEDIATE_CRASH();
-}
-
-PA_ALWAYS_INLINE void PartitionTlsSet(PartitionTlsKey key, void* value) {
-  PA_IMMEDIATE_CRASH();
-}
-
-#endif  // PA_BUILDFLAG(IS_WIN)
 
 }  // namespace partition_alloc::internal
 

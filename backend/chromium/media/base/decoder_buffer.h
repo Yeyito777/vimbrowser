@@ -243,13 +243,6 @@ class MEDIA_EXPORT DecoderBuffer
   DecoderBufferSideData& WritableSideData();
   void set_side_data(std::unique_ptr<DecoderBufferSideData> side_data);
 
-  // Returns true if all fields in |buffer| matches this buffer including
-  // |data_|.
-  bool MatchesForTesting(const DecoderBuffer& buffer) const;
-
-  // As above, except that |data_| is not compared.
-  bool MatchesMetadataForTesting(const DecoderBuffer& buffer) const;
-
   // Returns a human-readable string describing |*this|.
   std::string AsHumanReadableString(bool verbose = false) const;
 

@@ -639,7 +639,7 @@ void FakeCentral::SetDiscoverable(bool discoverable,
   NOTREACHED();
 }
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 base::TimeDelta FakeCentral::GetDiscoverableTimeout() const {
   NOTREACHED();
 }
@@ -676,7 +676,7 @@ void FakeCentral::RegisterAdvertisement(
   NOTREACHED();
 }
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 void FakeCentral::SetAdvertisingInterval(
     const base::TimeDelta& min,
     const base::TimeDelta& max,

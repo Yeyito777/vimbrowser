@@ -6,7 +6,6 @@
 
 #include "base/command_line.h"
 #include "base/task/single_thread_task_runner.h"
-#include "build/build_config.h"
 #include "ui/events/gesture_detection/gesture_configuration.h"
 #include "ui/events/gesture_detection/gesture_detector.h"
 
@@ -17,12 +16,7 @@ PassthroughTouchEventQueue::Config CreateTouchEventQueueConfig(
     scoped_refptr<base::SingleThreadTaskRunner> task_runner) {
   PassthroughTouchEventQueue::Config config;
 
-#if BUILDFLAG(IS_ANDROID)
-  // For historical reasons only Android enables the touch ack timeout.
-  config.touch_ack_timeout_supported = true;
-#else
   config.touch_ack_timeout_supported = false;
-#endif
   config.task_runner = task_runner;
   return config;
 }

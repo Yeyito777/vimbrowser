@@ -35,8 +35,4 @@ uint32_t HashMetricNameAs32Bits(std::string_view name) {
   return U32FromBigEndian(base::span(hash).first<4>());
 }
 
-uint32_t ParseMetricHashTo32Bits(uint64_t hash) {
-  return (hash >> 32);
-}
-
 }  // namespace base

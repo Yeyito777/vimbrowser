@@ -129,26 +129,6 @@ void VulkanFenceHelper::ProcessCleanupTasks(uint64_t retired_generation_id) {
     std::move(task).Run(device_queue_.get(), false /* device_lost */);
 }
 
-VulkanFenceHelper::FenceHandle VulkanFenceHelper::GenerateCleanupFence() {
-  if (tasks_pending_fence_.empty())
-    return FenceHandle();
-
-  VkFence fence = VK_NULL_HANDLE;
-  VkResult result = GetFence(&fence);
-  if (result != VK_SUCCESS) {
-    PerformImmediateCleanup();
-    return FenceHandle();
-  }
-  result = vkQueueSubmit(device_queue_->GetVulkanQueue(), 0, nullptr, fence);
-  if (result != VK_SUCCESS) {
-    vkDestroyFence(device_queue_->GetVulkanDevice(), fence, nullptr);
-    PerformImmediateCleanup();
-    return FenceHandle();
-  }
-
-  return EnqueueFence(fence);
-}
-
 base::OnceClosure VulkanFenceHelper::CreateExternalCallback() {
   // No need to do callback tracking if there are no cleanup tasks to run.
   if (tasks_pending_fence_.empty())
@@ -196,40 +176,6 @@ void VulkanFenceHelper::EnqueueSemaphoresCleanupForSubmittedWork(
         }
       },
       std::move(semaphores)));
-}
-
-void VulkanFenceHelper::EnqueueImageCleanupForSubmittedWork(
-    VkImage image,
-    VkDeviceMemory memory) {
-  if (image == VK_NULL_HANDLE && memory == VK_NULL_HANDLE)
-    return;
-
-  EnqueueCleanupTaskForSubmittedWork(base::BindOnce(
-      [](VkImage image, VkDeviceMemory memory, VulkanDeviceQueue* device_queue,
-         bool /* is_lost */) {
-        if (image != VK_NULL_HANDLE)
-          vkDestroyImage(device_queue->GetVulkanDevice(), image, nullptr);
-        if (memory != VK_NULL_HANDLE)
-          vkFreeMemory(device_queue->GetVulkanDevice(), memory, nullptr);
-      },
-      image, memory));
-}
-
-void VulkanFenceHelper::EnqueueBufferCleanupForSubmittedWork(
-    VkBuffer buffer,
-    VmaAllocation allocation) {
-  if (buffer == VK_NULL_HANDLE && allocation == VK_NULL_HANDLE)
-    return;
-
-  DCHECK(buffer != VK_NULL_HANDLE);
-  DCHECK(allocation != VK_NULL_HANDLE);
-
-  EnqueueCleanupTaskForSubmittedWork(base::BindOnce(
-      [](VkBuffer buffer, VmaAllocation allocation,
-         VulkanDeviceQueue* device_queue, bool /* is_lost */) {
-        vma::DestroyBuffer(device_queue->vma_allocator(), buffer, allocation);
-      },
-      buffer, allocation));
 }
 
 void VulkanFenceHelper::PerformImmediateCleanup() {

@@ -620,57 +620,6 @@ Parsed DoParsePathUrl(std::basic_string_view<CharT> url, bool trim_path_end) {
   return parsed;
 }
 
-template <typename CharT>
-Parsed DoParseMailtoUrl(std::basic_string_view<CharT> url) {
-  // Strip leading & trailing spaces and control characters.
-  auto [begin, url_len] = TrimUrl(url);
-
-  // Handle empty specs or ones that contain only whitespace or control chars.
-  if (begin == url_len) {
-    return {};
-  }
-
-  size_t path_begin = std::basic_string_view<CharT>::npos;
-  size_t path_end = std::basic_string_view<CharT>::npos;
-
-  // Extract the scheme, with the path being everything following. We also
-  // handle the case where there is no scheme.
-  Parsed parsed;
-  if (ExtractScheme(url.substr(begin, url_len - begin), &parsed.scheme)) {
-    // Offset the results since we gave ExtractScheme a substring.
-    parsed.scheme.OffsetBy(begin);
-
-    size_t scheme_end = parsed.scheme.CheckedEnd();
-    if (scheme_end != url_len - 1) {
-      path_begin = scheme_end + 1;
-      path_end = url_len;
-    }
-  } else {
-    // No scheme found, just path.
-    parsed.scheme.reset();
-    path_begin = begin;
-    path_end = url_len;
-  }
-
-  // Split [path_begin, path_end) into a path + query.
-  for (size_t i = path_begin; i < path_end; ++i) {
-    if (url[i] == '?') {
-      parsed.query = MakeRange(i + 1, path_end);
-      path_end = i;
-      break;
-    }
-  }
-
-  // For compatability with the standard URL parser, treat no path as
-  // -1, rather than having a length of 0
-  if (path_begin == path_end) {
-    parsed.path.reset();
-  } else {
-    parsed.path = MakeRange(path_begin, path_end);
-  }
-  return parsed;
-}
-
 // Converts a port number in a string to an integer. C++ does not have a simple
 // way to convert strings to numbers that works for both `char` and `char16_t`.
 // We copy the digits to a small stack buffer (since we know the maximum number
@@ -1026,14 +975,6 @@ void ParseStandardURL(const char* url, int url_len, Parsed* parsed) {
   *parsed = DoParseStandardUrl(std::basic_string_view(url, url_len));
 }
 
-Parsed ParseNonSpecialUrl(std::string_view url) {
-  return DoParseNonSpecialUrl(url, /*trim_path_end=*/true);
-}
-
-Parsed ParseNonSpecialUrl(std::u16string_view url) {
-  return DoParseNonSpecialUrl(url, /*trim_path_end=*/true);
-}
-
 Parsed ParseNonSpecialUrlInternal(std::string_view url, bool trim_path_end) {
   return DoParseNonSpecialUrl(url, trim_path_end);
 }
@@ -1064,14 +1005,6 @@ Parsed ParseFileSystemUrl(std::string_view url) {
 
 Parsed ParseFileSystemUrl(std::u16string_view url) {
   return DoParseFileSystemUrl(url);
-}
-
-Parsed ParseMailtoUrl(std::string_view url) {
-  return DoParseMailtoUrl(url);
-}
-
-Parsed ParseMailtoUrl(std::u16string_view url) {
-  return DoParseMailtoUrl(url);
 }
 
 void ParsePathInternal(std::string_view spec,

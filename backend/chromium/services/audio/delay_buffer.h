@@ -68,7 +68,6 @@ class DelayBuffer {
 
   // Returns the current buffered range of the recording, ala the usual C++
   // [begin,end)  semantics.
-  FrameTicks GetBeginPosition() const;
   FrameTicks GetEndPosition() const;
 
  private:

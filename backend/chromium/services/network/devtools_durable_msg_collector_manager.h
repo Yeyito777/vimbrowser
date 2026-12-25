@@ -51,13 +51,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) DevtoolsDurableMessageCollectorManager
   std::vector<DevtoolsDurableMessageCollector*> GetCollectorsEnabledForProfile(
       const base::UnguessableToken& profile_id);
 
-  std::vector<DevtoolsDurableMessageCollector*> GetCollectorsForTesting() {
-    return std::vector<DevtoolsDurableMessageCollector*>(collectors_.begin(),
-                                                         collectors_.end());
-  }
-
-  size_t total_memory_usage_for_testing() const { return total_memory_usage_; }
-
   // Returns true if the given size can be accommodated by the global limit.
   bool CanAccommodate(size_t size) const;
 

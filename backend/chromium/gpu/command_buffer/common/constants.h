@@ -13,7 +13,6 @@
 namespace gpu {
 
 typedef int32_t CommandBufferOffset;
-const CommandBufferOffset kInvalidCommandBufferOffset = -1;
 
 namespace error {
   enum Error {
@@ -67,9 +66,6 @@ namespace error {
 // failure.
 const int32_t kInvalidSharedMemoryId = -1;
 
-// Common Command Buffer shared memory transfer buffer ID.
-const int32_t kCommandBufferSharedMemoryId = 4;
-
 // Namespace used to separate various command buffer types.
 //
 // These values are logged to UMA. Entries should not be renumbered and
@@ -92,7 +88,6 @@ enum class TransferBufferAllocationOption : int8_t {
   kLoseContextOnOOM,
   kReturnNullOnOOM,
 };
-
 
 }  // namespace gpu
 

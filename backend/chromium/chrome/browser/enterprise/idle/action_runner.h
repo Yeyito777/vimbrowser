@@ -35,10 +35,6 @@ class ActionRunner {
   void Run();
 
  private:
-  // Defines the set of actions to be run when Run() is called. `actions` is
-  // typically the value of a *Actions policy, e.g. IdleTimeoutActions.
-  ActionQueue GetActions();
-
   raw_ptr<Profile> profile_;
   base::WeakPtrFactory<ActionRunner> weak_ptr_factory_{this};
 };

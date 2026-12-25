@@ -296,24 +296,6 @@ base::TimeDelta RendererImpl::GetMediaTime() {
   return time_source_->CurrentMediaTime();
 }
 
-void RendererImpl::DisableUnderflowForTesting() {
-  DVLOG(1) << __func__;
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  DCHECK_EQ(state_, STATE_UNINITIALIZED);
-
-  underflow_disabled_for_testing_ = true;
-}
-
-void RendererImpl::EnableClocklessVideoPlaybackForTesting() {
-  DVLOG(1) << __func__;
-  DCHECK(task_runner_->RunsTasksInCurrentSequence());
-  DCHECK_EQ(state_, STATE_UNINITIALIZED);
-  DCHECK(underflow_disabled_for_testing_)
-      << "Underflow must be disabled for clockless video playback";
-
-  clockless_video_playback_enabled_for_testing_ = true;
-}
-
 bool RendererImpl::GetWallClockTimes(
     const std::vector<base::TimeDelta>& media_timestamps,
     std::vector<base::TimeTicks>* wall_clock_times) {

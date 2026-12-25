@@ -102,15 +102,6 @@ class CookieSettings
       base::TimeDelta ttl,
       bool use_schemeless_patterns = false);
 
-  // Returns true if cookies are allowed for *most* third parties on |url|.
-  // There might be rules allowing or blocking specific third parties from
-  // accessing cookies.
-  //
-  // This should only be called on the UI thread.
-  bool IsThirdPartyAccessAllowed(
-      const GURL& first_party_url,
-      content_settings::SettingInfo* info = nullptr) const;
-
   bool IsStoragePersistent(const GURL& origin) const;
 
   // Returns true if third party cookies should be blocked.

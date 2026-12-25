@@ -618,13 +618,6 @@ void ScrollMarkerGroupData::UpdateScrollableAreaSubscriptions() {
   needs_scrollers_map_update_ = false;
 }
 
-void ScrollMarkerGroupData::ClearScrollableAreaSubscriptions() {
-  for (PaintLayerScrollableArea* scrollable_area : scrollable_areas_) {
-    scrollable_area->RemoveScrollMarkerGroupContainerData(this);
-  }
-  scrollable_areas_.clear();
-}
-
 Element* ScrollMarkerGroupData::FindNextScrollMarker(const Element* current) {
   if (wtf_size_t index = focus_group_.Find(current); index != kNotFound) {
     return focus_group_[index == focus_group_.size() - 1 ? 0u : index + 1];

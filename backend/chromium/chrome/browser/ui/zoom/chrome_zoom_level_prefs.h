@@ -45,7 +45,6 @@ class ChromeZoomLevelPrefs : public content::ZoomLevelDelegate {
 
   ~ChromeZoomLevelPrefs() override;
 
-  void SetDefaultZoomLevelPref(double level);
   double GetDefaultZoomLevelPref() const;
   base::CallbackListSubscription RegisterDefaultZoomLevelCallback(
       base::RepeatingClosure callback);

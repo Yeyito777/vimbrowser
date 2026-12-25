@@ -184,8 +184,4 @@ void FakeAudioInputStream::BeepOnce() {
   BeepingSource::BeepOnce();
 }
 
-void FakeAudioInputStream::SetGlobalMutedState(bool is_muted) {
-  g_fake_input_streams_are_muted.store(is_muted, std::memory_order_relaxed);
-}
-
 }  // namespace media

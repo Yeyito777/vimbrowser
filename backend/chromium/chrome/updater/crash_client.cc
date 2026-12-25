@@ -17,7 +17,6 @@
 #include "base/logging.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_util.h"
-#include "build/build_config.h"
 #include "chrome/updater/branded_constants.h"
 #include "chrome/updater/tag.h"
 #include "chrome/updater/updater_branding.h"
@@ -29,22 +28,6 @@
 #include "third_party/crashpad/crashpad/client/prune_crash_reports.h"
 #include "third_party/crashpad/crashpad/client/settings.h"
 #include "third_party/crashpad/crashpad/client/simulate_crash.h"
-
-#if BUILDFLAG(IS_WIN)
-#include <windows.h>
-
-#include "base/win/wrapped_window_proc.h"
-
-namespace {
-
-int __cdecl HandleWinProcException(EXCEPTION_POINTERS* exception_pointers) {
-  crashpad::CrashpadClient::DumpAndCrash(exception_pointers);
-  return EXCEPTION_CONTINUE_SEARCH;
-}
-
-}  // namespace
-
-#endif  // BUILDFLAG(IS_WIN)
 
 namespace updater {
 
@@ -93,13 +76,6 @@ bool CrashClient::InitializeCrashReporting(UpdaterScope updater_scope) {
 
   base::debug::SetDumpWithoutCrashingFunction(
       [] { CRASHPAD_SIMULATE_CRASH(); });
-
-#if BUILDFLAG(IS_WIN)
-  // Catch exceptions thrown from a window procedure.
-  base::win::WinProcExceptionFilter exception_filter =
-      base::win::SetWinProcExceptionFilter(&HandleWinProcException);
-  LOG_IF(DFATAL, exception_filter) << "Exception filter already present";
-#endif  // BUILDFLAG(IS_WIN)
 
   std::vector<crashpad::CrashReportDatabase::Report> reports_completed;
   const crashpad::CrashReportDatabase::OperationStatus status_completed =

@@ -47,13 +47,6 @@ class BASE_EXPORT JobDelegate {
   // YieldIfNeeded()) as often as is reasonable.
   bool ShouldYield();
 
-  // If ShouldYield(), this will pause the current thread (allowing it to be
-  // replaced in the pool); no-ops otherwise. If it pauses, it will resume and
-  // return from this call whenever higher priority work completes.
-  // Prefer ShouldYield() over this (only use YieldIfNeeded() when unwinding
-  // the stack is not possible).
-  void YieldIfNeeded();
-
   // Notifies the scheduler that max concurrency was increased, and the number
   // of worker should be adjusted accordingly. See PostJob() for more details.
   void NotifyConcurrencyIncrease();

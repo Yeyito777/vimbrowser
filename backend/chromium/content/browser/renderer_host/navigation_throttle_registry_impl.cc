@@ -9,7 +9,6 @@
 #include "base/check_deref.h"
 #include "base/debug/dump_without_crashing.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/picture_in_picture/document_picture_in_picture_navigation_throttle.h"
 #include "content/browser/preloading/prefetch/contamination_delay_navigation_throttle.h"
@@ -128,11 +127,9 @@ void NavigationThrottleRegistryImpl::
   // Defer subframe navigation in bfcached page.
   BackForwardCacheSubframeNavigationThrottle::MaybeCreateAndAdd(*this);
 
-#if !BUILDFLAG(IS_ANDROID)
   // Prevent cross-document navigations from document picture-in-picture
   // windows.
   DocumentPictureInPictureNavigationThrottle::MaybeCreateAndAdd(*this);
-#endif  // !BUILDFLAG(IS_ANDROID)
 
   // Insert all testing NavigationThrottles last.
   throttles_.insert(throttles_.end(),

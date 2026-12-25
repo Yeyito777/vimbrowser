@@ -14,7 +14,6 @@
 #include "mojo/public/cpp/bindings/pending_remote.h"
 #include "mojo/public/cpp/bindings/remote.h"
 #include "services/device/public/mojom/wake_lock_provider.mojom.h"
-#include "services/network/public/cpp/record_ontransfersizeupdate_utils.h"
 #include "services/network/public/cpp/shared_url_loader_factory.h"
 
 namespace download {
@@ -210,11 +209,6 @@ void ResourceDownloader::InterceptResponse(
   // Set the URLLoader.
   url_loader_.Bind(std::move(endpoints->url_loader));
 
-#if BUILDFLAG(IS_ANDROID)
-  allow_auto_open_after_completion_ =
-      !IsContentDispositionAttachmentInHead(*response_head);
-#endif  // BUILDFLAG(IS_ANDROID)
-
   // Create the new URLLoaderClient that will intercept the navigation.
   url_loader_client_ = std::make_unique<DownloadResponseHandler>(
       resource_request_.get(), this, std::make_unique<DownloadSaveInfo>(),
@@ -252,10 +246,6 @@ void ResourceDownloader::OnResponseStarted(
   download_create_info->is_content_initiated = is_content_initiated_;
   download_create_info->transition_type =
       ui::PageTransitionFromInt(resource_request_->transition_type);
-#if BUILDFLAG(IS_ANDROID)
-  download_create_info->allow_auto_open_after_completion =
-      allow_auto_open_after_completion_;
-#endif  // BUILDFLAG(IS_ANDROID)
 
   delegate_task_runner_->PostTask(
       FROM_HERE,

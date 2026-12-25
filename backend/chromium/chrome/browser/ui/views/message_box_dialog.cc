@@ -162,12 +162,9 @@ chrome::MessageBoxResult MessageBoxDialog::Show(
   // Auto‑dismiss only for synchronous boxes.
   dialog->set_close_on_deactivate(g_message_box_is_showing_sync);
 
-  // System modals have no parent and are only supported on ChromeOS Ash.
-  const bool is_modal = parent || BUILDFLAG(IS_CHROMEOS);
   views::Widget* widget = nullptr;
-  if (is_modal) {
-    dialog->SetModalType(parent ? ui::mojom::ModalType::kWindow
-                                : ui::mojom::ModalType::kSystem);
+  if (parent) {
+    dialog->SetModalType(ui::mojom::ModalType::kWindow);
     widget = constrained_window::CreateBrowserModalDialogViews(dialog, parent);
   } else {
     widget = views::DialogDelegate::CreateDialogWidget(

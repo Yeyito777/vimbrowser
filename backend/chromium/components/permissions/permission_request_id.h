@@ -44,11 +44,6 @@ class PermissionRequestID {
     return global_render_frame_host_id_;
   }
 
-  // Deprecated. Only accessible for testing.
-  RequestLocalId request_local_id_for_testing() const {
-    return request_local_id_;
-  }
-
   friend bool operator==(const PermissionRequestID&,
                          const PermissionRequestID&) = default;
 

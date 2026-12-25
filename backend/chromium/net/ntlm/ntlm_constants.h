@@ -154,10 +154,7 @@ struct NET_EXPORT_PRIVATE AvPair {
 static constexpr uint8_t kSignature[] = "NTLMSSP";
 static constexpr size_t kSignatureLen = std::size(kSignature);
 static constexpr uint16_t kProofInputVersionV2 = 0x0101;
-static constexpr size_t kSecurityBufferLen =
-    (2 * sizeof(uint16_t)) + sizeof(uint32_t);
 static constexpr size_t kNegotiateMessageLen = 32;
-static constexpr size_t kMinChallengeHeaderLen = 32;
 static constexpr size_t kChallengeHeaderLen = 48;
 static constexpr size_t kResponseLenV1 = 24;
 static constexpr size_t kChallengeLen = 8;

@@ -58,20 +58,6 @@ class WEBVIEW_EXPORT WebView : public View,
   METADATA_HEADER(WebView, View)
 
  public:
-  // Whether the navigation should be allowed to be automatically upgraded to
-  // HTTPS. Only applies to initial loads.
-  enum class HttpsUpgradePolicy {
-    // Allows the navigation to be upgraded to HTTPS when possible.
-    kAllowUpgrade,
-    // Exempts the navigation from being upgraded to HTTPS (e.g. when loading
-    // a captive portal login page).
-    kNoUpgrade,
-  };
-
-  using WebContentsAttachedCallback = base::RepeatingCallback<void(WebView*)>;
-  using WebContentsDetachedCallback = base::RepeatingCallback<void(WebView*)>;
-  using WebContentsFocusedCallback = base::RepeatingCallback<void(WebView*)>;
-
   explicit WebView(content::BrowserContext* browser_context = nullptr);
 
   WebView(const WebView&) = delete;

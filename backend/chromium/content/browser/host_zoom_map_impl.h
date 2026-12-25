@@ -20,12 +20,6 @@
 #include "content/public/browser/global_routing_id.h"
 #include "content/public/browser/host_zoom_map.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include <jni.h>
-
-#include "base/android/scoped_java_ref.h"
-#endif
-
 namespace content {
 
 class RenderFrameHostImpl;
@@ -91,12 +85,6 @@ class CONTENT_EXPORT HostZoomMapImpl : public HostZoomMap {
 
   void SetClockForTesting(base::Clock* clock) override;
 
-#if BUILDFLAG(IS_ANDROID)
-  void SetDefaultZoomLevelPrefCallback(
-      HostZoomMap::DefaultZoomChangedCallback callback) override;
-
-#endif
-
   void SetIndependentZoomForFrameTreeNode(WebContents* web_contents,
                                           FrameTreeNodeId ftn_id) override;
   void ClearIndependentZoomForFrameTreeNode(FrameTreeNodeId ftn_id) override;
@@ -136,15 +124,6 @@ class CONTENT_EXPORT HostZoomMapImpl : public HostZoomMap {
   // Callbacks called when zoom level changes.
   base::RepeatingCallbackList<void(const ZoomLevelChange&)>
       zoom_level_changed_callbacks_;
-
-#if BUILDFLAG(IS_ANDROID)
-  // Map of unique keys to Java callbacks.
-  base::flat_map<int64_t, base::android::ScopedJavaGlobalRef<jobject>>
-      jni_callbacks_;
-  // Subscription for the single C++ observer that fans out to Java observers.
-  base::CallbackListSubscription jni_callbacks_subscription_;
-
-#endif
 
   // Copy of the pref data.
   HostZoomLevels host_zoom_levels_;

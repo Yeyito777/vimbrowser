@@ -37,31 +37,10 @@
 #include "third_party/blink/renderer/core/html/track/text_track_cue_list.h"
 #include "third_party/blink/renderer/core/html/track/text_track_list.h"
 #include "third_party/blink/renderer/platform/bindings/exception_state.h"
-#include "ui/accessibility/accessibility_features.h"
 
 namespace blink {
 
 static const int kInvalidTrackIndex = -1;
-
-const AtomicString& TextTrack::SubtitlesKeyword() {
-  DEFINE_STATIC_LOCAL(const AtomicString, subtitles, ("subtitles"));
-  return subtitles;
-}
-
-const AtomicString& TextTrack::CaptionsKeyword() {
-  DEFINE_STATIC_LOCAL(const AtomicString, captions, ("captions"));
-  return captions;
-}
-
-const AtomicString& TextTrack::DescriptionsKeyword() {
-  DEFINE_STATIC_LOCAL(const AtomicString, descriptions, ("descriptions"));
-  return descriptions;
-}
-
-const AtomicString& TextTrack::ChaptersKeyword() {
-  DEFINE_STATIC_LOCAL(const AtomicString, chapters, ("chapters"));
-  return chapters;
-}
 
 const AtomicString& TextTrack::MetadataKeyword() {
   DEFINE_STATIC_LOCAL(const AtomicString, metadata, ("metadata"));
@@ -88,21 +67,6 @@ TextTrack::TextTrack(const V8TextTrackKind& kind,
       kind_(kind.AsEnum()) {}
 
 TextTrack::~TextTrack() = default;
-
-bool TextTrack::IsValidKindKeyword(const String& value) {
-  if (value == SubtitlesKeyword())
-    return true;
-  if (value == CaptionsKeyword())
-    return true;
-  if (value == DescriptionsKeyword())
-    return true;
-  if (value == ChaptersKeyword())
-    return true;
-  if (value == MetadataKeyword())
-    return true;
-
-  return false;
-}
 
 void TextTrack::SetTrackList(TextTrackList* track_list) {
   if (!track_list && GetCueTimeline() && cues_)

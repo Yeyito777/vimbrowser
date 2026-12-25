@@ -13,9 +13,6 @@ namespace quic {
 
 const char* const kFinalOffsetHeaderKey = ":final-offset";
 
-const char* const kEPIDGoogleFrontEnd = "GFE";
-const char* const kEPIDGoogleFrontEnd0 = "GFE0";
-
 QuicPacketNumber FirstSendingPacketNumber() {
   static const QuicPacketNumber kFirstSendingPacketNumber = QuicPacketNumber(1);
   return kFirstSendingPacketNumber;

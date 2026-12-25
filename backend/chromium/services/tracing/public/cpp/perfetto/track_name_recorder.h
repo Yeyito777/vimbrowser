@@ -56,8 +56,6 @@ class COMPONENT_EXPORT(TRACING_CPP) TrackNameRecorder
   void UpdateProcessLabel(int label_id, const std::string& current_label);
   void RemoveProcessLabel(int label_id);
 
-  static void SetRecordHostAppPackageName(bool record_host_app_package_name);
-
  private:
   friend class base::NoDestructor<TrackNameRecorder>;
   FRIEND_TEST_ALL_PREFIXES(TrackNameRecorderTest,

@@ -99,10 +99,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
 
   ~RestrictedCookieManager() override;
 
-  void OverrideOriginForTesting(const url::Origin& new_origin) {
-    origin_ = new_origin;
-  }
-
   const CookieSettings& cookie_settings() const { return *cookie_settings_; }
 
   void GetAllForUrl(const GURL& url,
@@ -177,8 +173,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
   void OnCookieSettingsChanged();
 
  private:
-  using SharedVersionType = std::atomic<uint64_t>;
-
   // Returns the shared memory region where a cookies version is stored and
   // registers a callback that increments the version when the cookie store has
   // changes.
@@ -191,9 +185,6 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) RestrictedCookieManager
 
   // The state associated with a CookieChangeListener.
   class Listener;
-
-  // Returns true if the RCM instance can read and/or set partitioned cookies.
-  bool IsPartitionedCookiesEnabled() const;
 
   // Feeds a net::CookieList to a GetAllForUrl() callback.
   void CookieListToGetAllForUrlCallback(

@@ -52,9 +52,7 @@ BackForwardCacheMetrics::CreateOrReuseBackForwardCacheMetricsForNavigation(
     bool is_main_frame_navigation,
     int64_t committing_document_sequence_number) {
   // TODO(https://crbug.com/445585641): Make this enforceable on Android.
-#if !BUILDFLAG(IS_ANDROID)
   CHECK_NE(committing_document_sequence_number, -1);
-#endif
   if (!previous_entry) {
     // There is no previous NavigationEntry, so we must create a new metrics
     // object.

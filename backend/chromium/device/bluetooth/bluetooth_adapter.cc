@@ -32,19 +32,11 @@ namespace device {
 BluetoothAdapter::ServiceOptions::ServiceOptions() = default;
 BluetoothAdapter::ServiceOptions::~ServiceOptions() = default;
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS) && \
-    !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_LINUX)
-// static
-scoped_refptr<BluetoothAdapter> BluetoothAdapter::CreateAdapter() {
-  NOTREACHED();
-}
-#endif  // Not supported platforms.
-
 base::WeakPtr<BluetoothAdapter> BluetoothAdapter::GetWeakPtrForTesting() {
   return GetWeakPtr();
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 void BluetoothAdapter::Shutdown() {
   NOTIMPLEMENTED();
 }
@@ -340,7 +332,7 @@ void BluetoothAdapter::NotifyAdapterDiscoveryChangeCompletedForTesting() {
     observer.DiscoveryChangeCompletedForTesting();
 }
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 void BluetoothAdapter::NotifyDevicePairedChanged(BluetoothDevice* device,
                                                  bool new_paired_status) {
   for (auto& observer : observers_)
@@ -356,7 +348,7 @@ void BluetoothAdapter::NotifyDeviceConnectedStateChanged(
 }
 #endif
 
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
 void BluetoothAdapter::NotifyDeviceBatteryChanged(
     BluetoothDevice* device,
     BluetoothDevice::BatteryType type) {

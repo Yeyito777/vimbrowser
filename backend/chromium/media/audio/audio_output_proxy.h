@@ -40,10 +40,6 @@ class MEDIA_EXPORT AudioOutputProxy : public AudioOutputStream {
   void Close() override;
   void Flush() override;
 
-  AudioOutputDispatcher* get_dispatcher_for_testing() const {
-    return dispatcher_.get();
-  }
-
  private:
   enum State {
     kCreated,

@@ -213,7 +213,7 @@ source_set("common") {
   }
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   # The buffer validation functionality is in its own component so that it can be
   # depended on without pulling the entire //media/gpu target.
   component("buffer_validation") {

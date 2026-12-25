@@ -10,7 +10,6 @@
 
 #include "base/compiler_specific.h"
 #include "base/dcheck_is_on.h"
-#include "build/build_config.h"
 #include "device/vr/openxr/openxr_extension_handler_factories.h"
 #include "device/vr/openxr/openxr_extension_handler_factory.h"
 #include "device/vr/openxr/openxr_platform_helper.h"
@@ -164,28 +163,6 @@ OpenXrExtensionHelper::OpenXrExtensionHelper(
   // Visibility Mask
   OPENXR_LOAD_FN(xrGetVisibilityMaskKHR);
 
-#if BUILDFLAG(IS_WIN)
-  OPENXR_LOAD_FN(xrConvertWin32PerformanceCounterToTimeKHR);
-#endif
-
-#if BUILDFLAG(IS_ANDROID)
-  OPENXR_LOAD_FN(xrCreateTrackableTrackerANDROID);
-  OPENXR_LOAD_FN(xrDestroyTrackableTrackerANDROID);
-
-  OPENXR_LOAD_FN(xrRaycastANDROID);
-
-  OPENXR_LOAD_FN(xrCreateAnchorSpaceANDROID);
-
-  OPENXR_LOAD_FN(xrCreateLightEstimatorANDROID);
-  OPENXR_LOAD_FN(xrDestroyLightEstimatorANDROID);
-  OPENXR_LOAD_FN(xrGetLightEstimateANDROID);
-
-  OPENXR_LOAD_FN(xrCreateDepthSwapchainANDROID);
-  OPENXR_LOAD_FN(xrDestroyDepthSwapchainANDROID);
-  OPENXR_LOAD_FN(xrEnumerateDepthSwapchainImagesANDROID);
-  OPENXR_LOAD_FN(xrEnumerateDepthResolutionsANDROID);
-  OPENXR_LOAD_FN(xrAcquireDepthSwapchainImagesANDROID);
-#endif
 }
 
 bool OpenXrExtensionHelper::IsFeatureSupported(

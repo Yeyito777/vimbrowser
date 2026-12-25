@@ -66,9 +66,6 @@ extern template class CORE_EXTERN_TEMPLATE_EXPORT
 extern template class CORE_EXTERN_TEMPLATE_EXPORT
     BackwardsCharacterIteratorAlgorithm<EditingInFlatTreeStrategy>;
 
-using BackwardsCharacterIterator =
-    BackwardsCharacterIteratorAlgorithm<EditingStrategy>;
-
 using BackwardsCharacterIteratorInFlatTree =
     BackwardsCharacterIteratorAlgorithm<EditingInFlatTreeStrategy>;
 

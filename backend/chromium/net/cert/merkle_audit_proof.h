@@ -14,12 +14,6 @@
 
 namespace net::ct {
 
-// Returns the length of the audit path for a leaf at |leaf_index| in a Merkle
-// tree containing |tree_size| leaves.
-// The |leaf_index| must be less than the |tree_size|.
-NET_EXPORT uint64_t CalculateAuditPathLength(uint64_t leaf_index,
-                                             uint64_t tree_size);
-
 // Audit proof for a Merkle tree leaf, as defined in section 2.1.1. of RFC6962.
 struct NET_EXPORT MerkleAuditProof {
   MerkleAuditProof();

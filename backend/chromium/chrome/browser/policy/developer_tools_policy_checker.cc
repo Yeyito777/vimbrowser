@@ -4,7 +4,6 @@
 
 #include "chrome/browser/policy/developer_tools_policy_checker.h"
 
-#include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/profiles/profile_keyed_service_factory.h"
 #include "chrome/common/pref_names.h"
@@ -37,14 +36,12 @@ DeveloperToolsPolicyChecker::GetDevToolsAvailabilityForUrl(
     return DevToolsAvailability::kAllowed;
   }
 
-#if !BUILDFLAG(IS_ANDROID)
   if (!pref_service_->GetList(prefs::kDeveloperToolsAvailabilityAllowlist)
            .empty() &&
       pref_service_->GetList(prefs::kDeveloperToolsAvailabilityBlocklist)
           .empty()) {
     return DevToolsAvailability::kDisallowed;
   }
-#endif
 
   if (url_state == URLBlocklist::URLBlocklistState::URL_IN_BLOCKLIST) {
     return DevToolsAvailability::kDisallowed;

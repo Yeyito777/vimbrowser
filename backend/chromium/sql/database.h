@@ -61,7 +61,6 @@ class DatabaseMemoryDumpProvider;
 class Statement;
 
 namespace test {
-class ScopedErrorExpecter;
 }  // namespace test
 
 struct COMPONENT_EXPORT(SQL) DatabaseOptions {
@@ -346,9 +345,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // away. When not in WAL mode, this is shorthand for `Close()` + `Delete()`.
   bool CloseAndDelete();
 
-  // Release all non-essential memory associated with this database connection.
-  void TrimMemory();
-
   // Raze the database to the ground.  This approximates creating a
   // fresh database from scratch, within the constraints of SQLite's
   // locking protocol (locks and open handles can make doing this with
@@ -476,16 +472,6 @@ class COMPONENT_EXPORT(SQL) Database {
   // `sql` cannot have parameters. Statements with parameters can be handled by
   // sql::Statement. See GetCachedStatement() and GetUniqueStatement().
   [[nodiscard]] bool Execute(base::cstring_view sql);
-
-  // Executes a sequence of SQL statements.
-  //
-  // Returns true if all statements execute successfully. If a statement fails,
-  // stops and returns false. Calls should be wrapped in ASSERT_TRUE().
-  //
-  // The database's error handler is not invoked when errors occur. This method
-  // is a convenience for setting up a complex on-disk database state, such as
-  // an old schema version with test contents.
-  [[nodiscard]] bool ExecuteScriptForTesting(base::cstring_view sql_script);
 
   // Returns a statement for the given SQL using the statement cache. It can
   // take a nontrivial amount of work to parse and compile a statement, so

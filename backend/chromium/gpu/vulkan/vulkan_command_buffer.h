@@ -47,10 +47,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanCommandBuffer {
   // This blocks until the commands from the previous submit are done.
   void Wait(uint64_t timeout);
 
-  // This simply tests asynchronously if the commands from the previous submit
-  // is finished.
-  bool SubmissionFinished();
-
   void TransitionImageLayout(
       VkImage image,
       VkImageLayout old_layout,

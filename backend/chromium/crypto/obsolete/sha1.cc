@@ -48,11 +48,6 @@ Sha1& Sha1::operator=(Sha1&& other) {
 Sha1::~Sha1() = default;
 
 // static
-Sha1 Sha1::MakeSha1HasherForTesting() {
-  return {};
-}
-
-// static
 std::array<uint8_t, Sha1::kSize> Sha1::HashForTesting(
     base::span<const uint8_t> data) {
   return Hash(data);

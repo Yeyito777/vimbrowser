@@ -186,33 +186,6 @@ VideoChromaSampling H264SPS::GetChromaSampling() const {
   }
 }
 
-uint8_t H264SPS::GetIndicatedLevel() const {
-  // Spec A.3.1 and A.3.2
-  // For Baseline, Constrained Baseline and Main profile, the indicated level is
-  // Level 1b if level_idc is equal to 11 and constraint_set3_flag is true.
-  if ((profile_idc == H264SPS::kProfileIDCBaseline ||
-       profile_idc == H264SPS::kProfileIDCConstrainedBaseline ||
-       profile_idc == H264SPS::kProfileIDCMain) &&
-      level_idc == 11 && constraint_set3_flag) {
-    return kLevelIDC1B;  // Level 1b
-  }
-
-  // Otherwise, the level_idc is equal to 9 for Level 1b, and others are equal
-  // to values of ten times the level numbers.
-  return base::checked_cast<uint8_t>(level_idc);
-}
-
-bool H264SPS::CheckIndicatedLevelWithinTarget(uint8_t target_level) const {
-  // See table A-1 in spec.
-  // Level 1.0 < 1b < 1.1 < 1.2 .... (in numeric order).
-  uint8_t level = GetIndicatedLevel();
-  if (target_level == kLevelIDC1p0)
-    return level == kLevelIDC1p0;
-  if (target_level == kLevelIDC1B)
-    return level == kLevelIDC1p0 || level == kLevelIDC1B;
-  return level <= target_level;
-}
-
 H264PPS::H264PPS() = default;
 H264PPS::H264PPS(const H264PPS&) = default;
 H264PPS& H264PPS::operator=(const H264PPS&) = default;
@@ -508,28 +481,6 @@ VideoCodecProfile H264Parser::ProfileIDCToVideoCodecProfile(int profile_idc) {
   }
   DVLOG(1) << "unknown video profile: " << profile_idc;
   return VIDEO_CODEC_PROFILE_UNKNOWN;
-}
-
-// static
-bool H264Parser::ParseNALUs(const uint8_t* stream,
-                            size_t stream_size,
-                            std::vector<H264NALU>* nalus) {
-  DCHECK(nalus);
-  H264Parser parser;
-  parser.SetStream(UNSAFE_TODO(base::span(stream, stream_size)));
-
-  while (true) {
-    H264NALU nalu;
-    const H264Parser::Result result = parser.AdvanceToNextNALU(&nalu);
-    if (result == H264Parser::kOk) {
-      nalus->push_back(nalu);
-    } else if (result == media::H264Parser::kEOStream) {
-      return true;
-    } else {
-      DLOG(ERROR) << "Unexpected H264 parser result";
-      return false;
-    }
-  }
 }
 
 H264Parser::Result H264Parser::AdvanceToNextNALU(H264NALU* nalu) {

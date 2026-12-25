@@ -44,8 +44,6 @@
 using content::DevToolsAgentHost;
 
 const char ChromeDevToolsManagerDelegate::kTypeApp[] = "app";
-const char ChromeDevToolsManagerDelegate::kTypeBackgroundPage[] =
-    "background_page";
 const char ChromeDevToolsManagerDelegate::kTypePage[] = "page";
 
 namespace {

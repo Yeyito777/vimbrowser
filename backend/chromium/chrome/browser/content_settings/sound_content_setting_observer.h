@@ -52,13 +52,11 @@ class SoundContentSettingObserver
   // Tells the page's settings if the site is muted and sound is playing.
   void CheckSoundBlocked(bool is_audible);
 
-#if !BUILDFLAG(IS_ANDROID)
   // Update the autoplay policy on the attached |WebContents|.
   void UpdateAutoplayPolicy();
 
   // Manages registration of pref change observers.
   PrefChangeRegistrar pref_change_registrar_;
-#endif
 
   raw_ptr<HostContentSettingsMap> host_content_settings_map_;
 

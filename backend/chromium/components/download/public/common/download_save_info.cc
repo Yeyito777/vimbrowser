@@ -6,9 +6,6 @@
 
 namespace download {
 
-// static
-const int64_t DownloadSaveInfo::kLengthFullContent = 0;
-
 DownloadSaveInfo::DownloadSaveInfo() = default;
 
 DownloadSaveInfo::~DownloadSaveInfo() = default;

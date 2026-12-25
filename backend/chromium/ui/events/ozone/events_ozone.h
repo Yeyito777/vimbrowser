@@ -50,12 +50,6 @@ EVENTS_EXPORT bool IsNativeUiEventDispatchDisabled();
 constexpr char kPropertyKeyboardImeFlag[] = "_keyevent_kbd_ime_flags_";
 constexpr size_t kPropertyKeyboardImeFlagOffset = 24;
 constexpr uint8_t kPropertyKeyboardImeFlagMask = 0x03;
-// Handled is the 24-th bit.
-constexpr uint8_t kPropertyKeyboardImeHandledFlag =
-    1 << (24 - kPropertyKeyboardImeFlagOffset);
-// Ignored is the 25-th bit.
-constexpr uint8_t kPropertyKeyboardImeIgnoredFlag =
-    1 << (25 - kPropertyKeyboardImeFlagOffset);
 
 // Sets the `flags` as keyboard ime flag property to given `properties`.
 EVENTS_EXPORT void SetKeyboardImeFlagProperty(KeyEvent::Properties* properties,

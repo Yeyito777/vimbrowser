@@ -32,13 +32,6 @@ class HidReportItem {
 
   HidReportDescriptorItem::Tag GetTag() const { return tag_; }
 
-  const HidReportDescriptorItem::ReportInfo& GetReportInfo() const {
-    return report_info_;
-  }
-
-  // Returns the report ID of the report this item is part of.
-  uint8_t GetReportId() const { return report_id_; }
-
   // Returns true if this item defines a usage range (minimum and maximum), or
   // false if it defines a list of usages.
   bool IsRange() const { return is_range_; }
@@ -57,19 +50,11 @@ class HidReportItem {
 
   // If |is_range| is true, UsageMinimum and UsageMaximum return the minimum and
   // maximum for the range of usages associated with this item.
-  uint16_t GetUsageMinimum() const { return local_.usage_minimum; }
   uint16_t GetUsageMaximum() const { return local_.usage_maximum; }
 
   // If |has_strings| is true, StringMinimum and StringMaximum return the
   // minimum and maximum string indices associated with this item.
-  uint16_t GetStringMinimum() const { return local_.string_minimum; }
   uint16_t GetStringMaximum() const { return local_.string_maximum; }
-
-  // If |has_designators| is true, DesignatorMinimum and DesignatorMaximum
-  // return the minimum and maximum designator indices associated with this
-  // item.
-  uint16_t GetDesignatorMinimum() const { return local_.designator_minimum; }
-  uint16_t GetDesignatorMaximum() const { return local_.designator_maximum; }
 
   // Returns true if the item supports reporting a value outside the logical
   // range as a null value.
@@ -84,19 +69,6 @@ class HidReportItem {
   // Returns a 32-bit value representing a unit definition for the current item,
   // or 0 if the item is not assigned a unit.
   uint32_t GetUnit() const { return global_.unit; }
-
-  // Returns a value representing the exponent applied to the assigned unit.
-  uint32_t GetUnitExponent() const { return global_.unit_exponent; }
-
-  // Returns signed values representing the minimum and maximum values for this
-  // item.
-  int32_t GetLogicalMinimum() const { return global_.logical_minimum; }
-  int32_t GetLogicalMaximum() const { return global_.logical_maximum; }
-
-  // Returns signed values representing the minimum and maximum values for this
-  // item in the declared units, for scaling purposes.
-  int32_t GetPhysicalMinimum() const { return global_.physical_minimum; }
-  int32_t GetPhysicalMaximum() const { return global_.physical_maximum; }
 
   mojom::HidReportItemPtr ToMojo() const;
 

@@ -102,14 +102,6 @@ bool PrefetchSingleRedirectHop::IsIsolatedCookieCopyInProgress() const {
   }
 }
 
-void PrefetchSingleRedirectHop::
-    SetOnIsolatedCookieCopyStartCallbackForTesting(  // IN-TEST
-        PrefetchSingleRedirectHop::OnIsolatedCookieCopyStartCallbackForTesting
-            on_isolated_cookie_copy_start_callback_for_testing) {
-  GetOnIsolatedCookieCopyStartCallbackForTesting() =  // IN-TEST
-      std::move(on_isolated_cookie_copy_start_callback_for_testing);
-}
-
 void PrefetchSingleRedirectHop::OnIsolatedCookieCopyStart() {
   DCHECK(!IsIsolatedCookieCopyInProgress());
 

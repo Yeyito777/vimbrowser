@@ -277,52 +277,6 @@ class PriorityQueue {
     return Pointer(priority, it);
   }
 
-  // Given an ordering of the values in this queue by decreasing priority and
-  // then FIFO, returns a pointer to the value preceding the value of the given
-  // pointer (which must be non-NULL). I.e., gets the next element in increasing
-  // priority, then reverse FIFO order. If the given pointer is already pointing
-  // at the first value, returns a null Pointer.
-  Pointer GetPreviousTowardsFirstMax(const Pointer& pointer) const {
-    DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
-    DCHECK(!pointer.is_null());
-    DCHECK_LT(pointer.priority_, lists_.size());
-
-    typename Pointer::ListIterator it = pointer.iterator_;
-    Priority priority = pointer.priority_;
-    CHECK(it != lists_[priority].end());
-    while (it == lists_[priority].begin()) {
-      if (priority == num_priorities() - 1) {
-        DCHECK(pointer.Equals(FirstMax()));
-        return Pointer();
-      }
-      ++priority;
-      it = const_cast<List*>(&lists_[priority])->end();
-    }
-    return Pointer(priority, std::prev(it));
-  }
-
-  // Checks whether |lhs| is closer in the queue to the first max element than
-  // |rhs|. Assumes that both Pointers refer to elements in this PriorityQueue.
-  bool IsCloserToFirstMaxThan(const Pointer& lhs, const Pointer& rhs) {
-    if (lhs.Equals(rhs))
-      return false;
-    if (lhs.priority_ == rhs.priority_) {
-      // Traverse list starting from lhs and see if we find rhs.
-      for (auto it = lhs.iterator_; it != lists_[lhs.priority_].end(); ++it) {
-        if (it == rhs.iterator_)
-          return true;
-      }
-      return false;
-    }
-    return lhs.priority_ > rhs.priority_;
-  }
-
-  // Checks whether |lhs| is closer in the queue to the last min element than
-  // |rhs|. Assumes that both Pointers refer to elements in this PriorityQueue.
-  bool IsCloserToLastMinThan(const Pointer& lhs, const Pointer& rhs) {
-    return !lhs.Equals(rhs) && !IsCloserToFirstMaxThan(lhs, rhs);
-  }
-
   // Finds the first element (with respect to decreasing priority, then FIFO
   // order) which matches the given predicate.
   Pointer FindIf(const base::RepeatingCallback<bool(T)>& pred) {

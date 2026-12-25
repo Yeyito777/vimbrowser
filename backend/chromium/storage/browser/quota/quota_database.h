@@ -166,8 +166,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaDatabase {
   QuotaErrorOr<std::set<BucketInfo>> GetExpiredBuckets(
       SpecialStoragePolicy* special_storage_policy);
 
-  base::FilePath GetStoragePath() const { return storage_directory_->path(); }
-
   // Returns false if SetIsBootstrapped() has never been called before, which
   // means existing storage keys may not have been registered. Bootstrapping
   // ensures that there is a bucket entry in the buckets table for all storage

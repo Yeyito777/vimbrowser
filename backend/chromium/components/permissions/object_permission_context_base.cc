@@ -305,8 +305,6 @@ void ObjectPermissionContextBase::SaveWebsiteSetting(
   website_setting_value.Set(kObjectListKey, std::move(objects_list));
 
   content_settings::ContentSettingConstraints constraints;
-#if !BUILDFLAG(IS_ANDROID)
-#endif  // !BUILDFLAG(IS_ANDROID)
 
   host_content_settings_map_->SetWebsiteSettingDefaultScope(
       origin.GetURL(), GURL(), data_content_settings_type_,

@@ -50,10 +50,6 @@
 #include "third_party/blink/public/mojom/worker/subresource_loader_updater.mojom.h"
 #include "url/origin.h"
 
-#if !BUILDFLAG(IS_ANDROID)
-#endif
-
-
 namespace network {
 
 struct CrossOriginEmbedderPolicy;

@@ -81,8 +81,6 @@ class MEDIA_EXPORT AudioShifter {
   // calculate playout_time would be now + audio pipeline delay.
   void Pull(AudioBus* output, base::TimeTicks playout_time);
 
-  int frames_pushed_for_testing() { return frames_pushed_for_testing_; }
-
  private:
   struct AudioQueueEntry {
     AudioQueueEntry(base::TimeTicks target_playout_time,

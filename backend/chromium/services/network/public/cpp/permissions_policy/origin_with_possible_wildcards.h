@@ -65,10 +65,6 @@ class COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM) OriginWithPossibleWildcards {
   // https://github.com/w3c/webappsec-permissions-policy/pull/482
   bool DoesMatchOrigin(const url::Origin& match_origin) const;
 
-  const network::mojom::CSPSource& CSPSourceForTest() const {
-    return csp_source;
-  }
-
   COMPONENT_EXPORT(NETWORK_CPP_WEB_PLATFORM)
   friend bool operator==(const OriginWithPossibleWildcards& lhs,
                          const OriginWithPossibleWildcards& rhs);

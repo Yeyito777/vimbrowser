@@ -83,12 +83,6 @@ class NET_EXPORT CRLSet : public base::RefCountedThreadSafe<CRLSet> {
   // configured block list.
   static scoped_refptr<CRLSet> BuiltinCRLSet();
 
-  // EmptyCRLSetForTesting returns a valid, but empty, CRLSet for unit tests.
-  static scoped_refptr<CRLSet> EmptyCRLSetForTesting();
-
-  // ExpiredCRLSetForTesting returns a expired, empty CRLSet for unit tests.
-  static scoped_refptr<CRLSet> ExpiredCRLSetForTesting();
-
   // ForTesting returns a CRLSet for testing. If |is_expired| is true, calling
   // IsExpired on the result will return true. If |issuer_spki| is not NULL,
   // the CRLSet will cover certificates issued by that SPKI. If |serial_number|

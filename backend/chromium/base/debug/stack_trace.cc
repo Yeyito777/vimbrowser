@@ -22,7 +22,7 @@
 #if BUILDFLAG(CAN_UNWIND_WITH_FRAME_POINTERS)
 #include <optional>
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(IS_LINUX)
 #include <pthread.h>
 
 #include "base/process/process_handle.h"
@@ -33,7 +33,7 @@
 #include <pthread.h>
 #endif
 
-#if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(__GLIBC__)
+#if BUILDFLAG(IS_LINUX) && defined(__GLIBC__)
 extern "C" void* __libc_stack_end;
 #endif
 
@@ -210,7 +210,7 @@ uintptr_t GetStackEnd() {
   return reinterpret_cast<uintptr_t>(pthread_get_stackaddr_np(pthread_self()));
 #else
 
-#if (BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)) && defined(__GLIBC__)
+#if BUILDFLAG(IS_LINUX) && defined(__GLIBC__)
   static_assert(std::is_same_v<ProcessId, PlatformThreadId::UnderlyingType>);
   if (GetCurrentProcId() == PlatformThread::CurrentId().raw()) {
     // For the main thread we have a shortcut.
@@ -237,39 +237,6 @@ StackTrace::StackTrace(span<const void* const> trace)
   if (count_) {
     base::span(trace_).copy_prefix_from(trace.first(count_));
   }
-}
-
-// static
-bool StackTrace::WillSymbolizeToStreamForTesting() {
-#if BUILDFLAG(HAS_SYMBOLS) == 0
-  // Symbols are not expected to be reliable when gn args specifies
-  // symbol_level=0.
-  return false;
-#elif defined(__UCLIBC__) || defined(_AIX)
-  // StackTrace::OutputToStream() is not implemented under uclibc, nor AIX.
-  // See https://crbug.com/706728
-  return false;
-#elif defined(OFFICIAL_BUILD) && \
-    ((BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_APPLE)) || BUILDFLAG(IS_FUCHSIA))
-  // On some platforms stack traces require an extra data table that bloats our
-  // binaries, so they're turned off for official builds.
-  return false;
-#elif defined(OFFICIAL_BUILD) && BUILDFLAG(IS_APPLE)
-  // Official Mac OS X builds contain enough information to unwind the stack,
-  // but not enough to symbolize the output.
-  return false;
-#elif BUILDFLAG(IS_FUCHSIA) || BUILDFLAG(IS_ANDROID)
-  // Under Fuchsia and Android, StackTrace emits executable build-Ids and
-  // address offsets which are symbolized on the test host system, rather than
-  // being symbolized in-process.
-  return false;
-#elif BUILDFLAG(PRINT_UNSYMBOLIZED_STACK_TRACES)
-  // Typically set in sanitizer configurations (ASan, TSan, MSan), which emit
-  // unsymbolized stacks and rely on an external script for symbolization.
-  return false;
-#else
-  return true;
-#endif
 }
 
 void StackTrace::Print() const {

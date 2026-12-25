@@ -307,29 +307,6 @@ bool TrialTokenValidator::RevalidateTokenAndTrial(
   return status == OriginTrialTokenStatus::kSuccess;
 }
 
-std::vector<mojom::OriginTrialFeature>
-TrialTokenValidator::FeaturesEnabledByTrial(std::string_view trial_name) {
-  std::vector<mojom::OriginTrialFeature> enabled_features;
-  base::span<const mojom::OriginTrialFeature> features =
-      origin_trials::FeaturesForTrial(trial_name);
-  for (const mojom::OriginTrialFeature feature : features) {
-    if (origin_trials::FeatureEnabledForOS(feature)) {
-      enabled_features.push_back(feature);
-      // Also add implied features
-      for (const mojom::OriginTrialFeature implied_feature :
-           origin_trials::GetImpliedFeatures(feature)) {
-        enabled_features.push_back(implied_feature);
-      }
-    }
-  }
-  return enabled_features;
-}
-
-bool TrialTokenValidator::TrialEnablesFeaturesForOS(
-    std::string_view trial_name) {
-  return !FeaturesEnabledByTrial(trial_name).empty();
-}
-
 bool TrialTokenValidator::RequestEnablesFeature(const net::URLRequest* request,
                                                 std::string_view feature_name,
                                                 base::Time current_time) const {

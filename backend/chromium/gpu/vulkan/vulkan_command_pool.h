@@ -31,7 +31,6 @@ class COMPONENT_EXPORT(VULKAN) VulkanCommandPool {
   void Destroy();
 
   std::unique_ptr<VulkanCommandBuffer> CreatePrimaryCommandBuffer();
-  std::unique_ptr<VulkanCommandBuffer> CreateSecondaryCommandBuffer();
 
   VkCommandPool handle() { return handle_; }
 

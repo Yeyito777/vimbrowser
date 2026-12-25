@@ -126,7 +126,6 @@ class BLINK_EXPORT WebDocument : public WebNode {
   WebElement Head();
   WebString Title() const;
   WebElementCollection All() const;
-  WebElement ScrollingElement();
 
   WebURL CompleteURL(const WebString&) const;
   WebElement GetElementById(const WebString&) const;

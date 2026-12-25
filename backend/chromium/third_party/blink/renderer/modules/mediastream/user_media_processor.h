@@ -128,9 +128,6 @@ class MODULES_EXPORT UserMediaProcessor
 
   // Intended to be used only for testing.
 
-  void SetMediaStreamDeviceObserverForTesting(
-      WebMediaStreamDeviceObserver* media_stream_device_observer);
-
  private:
   FRIEND_TEST_ALL_PREFIXES(UserMediaClientTest,
                            PanConstraintRequestPanTiltZoomPermission);

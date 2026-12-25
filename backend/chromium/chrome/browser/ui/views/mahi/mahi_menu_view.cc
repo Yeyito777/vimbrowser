@@ -354,9 +354,6 @@ views::UniqueWidgetPtr MahiMenuView::CreateWidget(
   params.shadow_elevation = 2;
   params.shadow_type = views::Widget::InitParams::ShadowType::kDrop;
   params.name = GetWidgetName();
-#if BUILDFLAG(IS_CHROMEOS)
-  params.init_properties_container.SetProperty(kIsMahiMenuKey, true);
-#endif
 
   views::UniqueWidgetPtr widget =
       std::make_unique<MahiMenuWidget>(std::move(params));
@@ -406,13 +403,6 @@ void MahiMenuView::OnButtonPressed(ButtonType button_type) {
         display.id(), button_type,
         /*question=*/std::u16string(), GetBoundsInScreen());
   } else if (surface_ == Surface::kMediaApp) {
-#if BUILDFLAG(IS_CHROMEOS)
-    // Only ash chrome has `surface_` = kMediaApp
-    CHECK(chromeos::MahiMediaAppContentManager::Get());
-    chromeos::MahiMediaAppContentManager::Get()->OnMahiContextMenuClicked(
-        display.id(), button_type,
-        /*question=*/std::u16string(), GetBoundsInScreen());
-#endif
   }
 
   switch (button_type) {
@@ -445,13 +435,6 @@ void MahiMenuView::OnQuestionSubmitted() {
         display.id(), /*button_type=*/ButtonType::kQA, textfield_->GetText(),
         GetBoundsInScreen());
   } else if (surface_ == Surface::kMediaApp) {
-#if BUILDFLAG(IS_CHROMEOS)
-    // Only ash chrome has `surface_` = kMediaApp
-    CHECK(chromeos::MahiMediaAppContentManager::Get());
-    chromeos::MahiMediaAppContentManager::Get()->OnMahiContextMenuClicked(
-        display.id(), ButtonType::kQA, textfield_->GetText(),
-        GetBoundsInScreen());
-#endif
   }
 }
 

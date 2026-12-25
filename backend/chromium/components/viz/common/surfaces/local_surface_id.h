@@ -34,12 +34,7 @@ class ChildLocalSurfaceIdAllocator;
 
 constexpr uint32_t kInvalidParentSequenceNumber = 0;
 constexpr uint32_t kInvalidChildSequenceNumber = 0;
-constexpr uint32_t kInitialParentSequenceNumber = 1;
 constexpr uint32_t kInitialChildSequenceNumber = 1;
-constexpr uint32_t kMaxParentSequenceNumber =
-    std::numeric_limits<uint32_t>::max();
-constexpr uint32_t kMaxChildSequenceNumber =
-    std::numeric_limits<uint32_t>::max();
 
 // This struct is the part of SurfaceId that can be modified by the client.
 // LocalSurfaceId uniquely identifies a surface among the surfaces created by a

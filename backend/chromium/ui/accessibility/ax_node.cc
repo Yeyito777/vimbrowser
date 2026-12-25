@@ -13,7 +13,6 @@
 #include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "build/build_config.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/ax_computed_node_data.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/accessibility/ax_hypertext.h"
@@ -28,9 +27,7 @@
 namespace ui {
 
 // Definition of static class members.
-constexpr char AXNode::kEmbeddedObjectCharacterUTF8[];
 constexpr char16_t AXNode::kEmbeddedObjectCharacterUTF16[];
-constexpr int AXNode::kEmbeddedObjectCharacterLengthUTF8;
 constexpr int AXNode::kEmbeddedObjectCharacterLengthUTF16;
 
 AXNode::AXNode(AXTree* tree,
@@ -218,11 +215,6 @@ AXNode* AXNode::GetFirstChild() const {
   return GetChildAtIndex(0);
 }
 
-AXNode* AXNode::GetFirstChildCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  return GetChildAtIndexCrossingTreeBoundary(0);
-}
-
 AXNode* AXNode::GetFirstUnignoredChild() const {
   DCHECK(!tree_->GetTreeUpdateInProgressState());
   return ComputeFirstUnignoredChildRecursive();
@@ -244,14 +236,6 @@ AXNode* AXNode::GetLastChild() const {
   if (n == 0)
     return nullptr;
   return GetChildAtIndex(n - 1);
-}
-
-AXNode* AXNode::GetLastChildCrossingTreeBoundary() const {
-  DCHECK(!tree_->GetTreeUpdateInProgressState());
-  size_t n = GetChildCountCrossingTreeBoundary();
-  if (n == 0)
-    return nullptr;
-  return GetChildAtIndexCrossingTreeBoundary(n - 1);
 }
 
 AXNode* AXNode::GetLastUnignoredChild() const {
@@ -1196,8 +1180,6 @@ AXNode::GetExtraMacNodes() const {
   return &table_info->extra_mac_nodes;
 }
 
-#if BUILDFLAG(IS_LINUX)
-#endif  // BUILDFLAG(IS_LINUX)
 
 bool AXNode::IsGenerated() const {
   bool is_generated_node = id() < 0 && id() > kInitialEmptyDocumentRootNodeID;

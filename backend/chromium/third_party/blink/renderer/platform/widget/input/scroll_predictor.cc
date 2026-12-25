@@ -92,53 +92,6 @@ std::unique_ptr<EventWithCallback> ScrollPredictor::ResampleScrollEvents(
   return event_with_callback;
 }
 
-std::unique_ptr<EventWithCallback>
-ScrollPredictor::GenerateSyntheticScrollUpdate(
-    base::TimeTicks frame_time,
-    mojom::blink::GestureDevice gesture_device,
-    int modifiers) {
-  if (!should_resample_scroll_events_ || !HasPrediction(frame_time)) {
-    return nullptr;
-  }
-  WebGestureEvent gesture_event(WebInputEvent::Type::kGestureScrollUpdate,
-                                modifiers, frame_time, gesture_device);
-
-  // Inherit the phase from the curve we are predicting.
-  gesture_event.data.scroll_update.inertial_phase = last_inertial_phase_;
-
-  ui::LatencyInfo latency_info;
-  latency_info.set_trace_id(base::trace_event::GetNextGlobalTraceId());
-  ResampleEvent(frame_time, &gesture_event,
-                latency_info.trace_id(), /*use_synthetic_predictor=*/true);
-
-  // TODO(b/329346768): We should also add a new `BEGIN` stage, instead of
-  // re-using the one that is explicitly about the `content::RenderWidgetHost`.
-  latency_info.AddLatencyNumberWithTraceName(
-      ui::INPUT_EVENT_LATENCY_BEGIN_RWH_COMPONENT,
-      "InputLatency::GestureScrollUpdate", frame_time);
-
-  return std::make_unique<EventWithCallback>(
-      std::make_unique<WebCoalescedInputEvent>(std::move(gesture_event),
-                                               latency_info),
-      base::BindOnce([](InputHandlerProxy::EventDisposition event_disposition,
-                        std::unique_ptr<WebCoalescedInputEvent> event,
-                        std::unique_ptr<InputHandlerProxy::DidOverscrollParams>
-                            overscroll_params,
-                        const WebInputEventAttribution& attribution) {
-        int64_t trace_id = event->latency_info().trace_id();
-        TRACE_EVENT(
-            "input,benchmark,latencyInfo", "LatencyInfo.Flow",
-            [&](perfetto::EventContext ctx) {
-              base::TaskAnnotator::EmitTaskTimingDetails(ctx);
-              ui::LatencyInfo::FillTraceEvent(
-                  ctx, trace_id,
-                  ChromeLatencyInfo2::Step::
-                      STEP_DID_HANDLE_INPUT_AND_OVERSCROLL,
-                  ChromeLatencyInfo2::InputType::GESTURE_SCROLL_UPDATE_EVENT);
-            });
-      }));
-}
-
 bool ScrollPredictor::HasPrediction(base::TimeTicks frame_time) const {
   // If the last real user event is too old, stop generating synthetic events
   // to avoid creating "phantom" scroll motion.

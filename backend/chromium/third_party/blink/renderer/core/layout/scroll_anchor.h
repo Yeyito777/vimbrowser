@@ -90,9 +90,6 @@ class CORE_EXPORT ScrollAnchor final {
     kBottomLeft,
     kTopRight,
   };
-  // Which corner of the anchor object we are currently anchored to.
-  // Only meaningful if anchorObject() is non-null.
-  Corner GetCorner() const { return corner_; }
 
   // Attempt to restore |serialized_anchor| by scrolling to the element
   // identified by its selector, adjusting by its relative_offset.

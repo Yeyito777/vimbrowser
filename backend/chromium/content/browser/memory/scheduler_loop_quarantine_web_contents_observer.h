@@ -69,10 +69,6 @@ class CONTENT_EXPORT SchedulerLoopQuarantineWebContentsObserver
 
   static void MaybeCreateForWebContents(WebContents* web_contents);
 
-  // Check if any SchedulerLoopQuarantineWebContentsObserver has already
-  // configured the SchedulerLoopQuarantine.
-  // Public for testing only.
-  static bool AlreadyTriggeredReconfiguration();
   // Resets the reconfiguration state for testing purposes.
   static void ResetForTesting();
 

@@ -6,7 +6,7 @@
 
 #include "base/check.h"
 #include "base/functional/bind.h"
-#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_APPLE)
 #include "crypto/apple/unexportable_key_apple.h"
 #endif
 
@@ -31,31 +31,14 @@ std::unique_ptr<UnexportableKeyProvider> GetUnexportableKeyProvider(
     return g_mock_provider();
   }
 
-#if BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_IOS_TVOS)
+#if BUILDFLAG(IS_APPLE)
   return apple::GetUnexportableKeyProviderApple(std::move(config));
 #else
   return nullptr;
 #endif
 }
 
-std::unique_ptr<UnexportableKeyProvider>
-GetMicrosoftSoftwareUnexportableKeyProvider() {
-  if (g_mock_provider) {
-    return g_mock_provider();
-  }
-  return nullptr;
-}
-
-std::unique_ptr<VirtualUnexportableKeyProvider>
-GetVirtualUnexportableKeyProvider_DO_NOT_USE_METRICS_ONLY() {
-  return nullptr;
-}
-
 namespace internal {
-
-bool HasScopedUnexportableKeyProvider() {
-  return g_mock_provider != nullptr;
-}
 
 void SetUnexportableKeyProviderForTesting(
     std::unique_ptr<UnexportableKeyProvider> (*func)()) {

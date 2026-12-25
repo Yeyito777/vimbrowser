@@ -21,7 +21,6 @@
 #include "base/time/time.h"
 #include "base/trace_event/trace_event.h"
 #include "base/values.h"
-#include "build/build_config.h"
 #include "components/browsing_data/core/browsing_data_utils.h"
 #include "components/content_settings/core/browser/host_content_settings_map.h"
 #include "components/content_settings/core/common/content_settings_pattern.h"
@@ -41,10 +40,6 @@
 #include "content/public/browser/web_contents.h"
 #include "content/public/common/url_constants.h"
 #include "url/gurl.h"
-
-#if BUILDFLAG(IS_ANDROID)
-#include "components/site_engagement/content/android/site_engagement_service_android.h"
-#endif
 
 namespace site_engagement {
 
@@ -304,9 +299,6 @@ double SiteEngagementService::GetTotalEngagementPoints() const {
 
   return total_score;
 }
-
-#if BUILDFLAG(IS_ANDROID)
-#endif
 
 void SiteEngagementService::AddPoints(const GURL& url, double points) {
   if (points == 0)

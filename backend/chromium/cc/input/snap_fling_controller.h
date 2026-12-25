@@ -54,10 +54,6 @@ class CC_EXPORT SnapFlingController {
 
   explicit SnapFlingController(SnapFlingClient* client);
 
-  static std::unique_ptr<SnapFlingController> CreateForTests(
-      SnapFlingClient* client,
-      std::unique_ptr<SnapFlingCurve> curve);
-
   SnapFlingController(const SnapFlingController&) = delete;
   ~SnapFlingController();
 

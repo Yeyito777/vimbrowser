@@ -34,9 +34,6 @@ enum class CaptivePortalWindowType {
   kTab,
 };
 
-CAPTIVE_PORTAL_EXPORT extern std::string CaptivePortalResultToString(
-    CaptivePortalResult result);
-
 }  // namespace captive_portal
 
 #endif  // COMPONENTS_CAPTIVE_PORTAL_CORE_CAPTIVE_PORTAL_TYPES_H_

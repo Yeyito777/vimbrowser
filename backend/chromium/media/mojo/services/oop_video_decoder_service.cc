@@ -9,10 +9,6 @@
 #include "media/mojo/common/media_type_converters.h"
 #include "media/mojo/common/validation_utils.h"
 
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_VAAPI)
-#include "media/gpu/vaapi/vaapi_wrapper.h"
-#endif
-
 namespace media {
 
 class InProcessVideoFrameHandleReleaser final
@@ -169,12 +165,6 @@ void OOPVideoDecoderService::OnInitializeDone(InitializeCallback init_cb,
                                               bool needs_transcryption) {
   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
   needs_transcryption = false;
-#if BUILDFLAG(IS_CHROMEOS) && BUILDFLAG(USE_VAAPI)
-  if (cdm_id_) {
-    needs_transcryption = (VaapiWrapper::GetImplementationType() ==
-                           VAImplementation::kMesaGallium);
-  }
-#endif
   std::move(init_cb).Run(status, needs_bitstream_conversion,
                          max_decode_requests, decoder_type,
                          needs_transcryption);

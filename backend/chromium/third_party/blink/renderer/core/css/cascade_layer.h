@@ -31,7 +31,6 @@ class CORE_EXPORT CascadeLayer final : public GarbageCollected<CascadeLayer> {
   void Trace(blink::Visitor*) const;
 
  private:
-  String ToStringForTesting() const;
   void ToStringInternal(StringBuilder&, const String&) const;
 
   CascadeLayer* FindDirectSubLayer(const AtomicString&) const;

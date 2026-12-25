@@ -18,16 +18,6 @@ const char kWebRtcLogListFilename[] = "Log List";
 }  // namespace
 
 // static
-base::FilePath TextLogList::GetWebRtcLogDirectoryForBrowserContextPath(
-    const base::FilePath& browser_context_path,
-    ApiType api_type) {
-  DCHECK(!browser_context_path.empty());
-  return browser_context_path.AppendASCII(
-      api_type == ApiType::kWeb ? kWebRtcWebApiLogDirectory
-                                : kWebRtcExtensionApiLogDirectory);
-}
-
-// static
 std::vector<base::FilePath>
 TextLogList::GetWebRtcLogDirectoriesForBrowserContextPath(
     const base::FilePath& browser_context_path) {

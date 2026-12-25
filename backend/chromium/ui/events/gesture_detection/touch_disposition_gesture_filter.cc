@@ -555,12 +555,6 @@ bool TouchDispositionGestureFilter::GestureHandlingState::Filter(
   return false;
 }
 
-bool TouchDispositionGestureFilter::GestureHandlingState::
-    HasFilteredGestureType(EventType gesture_type) const {
-  return any_gesture_of_type_dropped_.has_bit(
-      GetGestureTypeIndex(gesture_type));
-}
-
 TouchDispositionGestureFilter::ScrollUpdateCompensator::ScrollUpdateCompensator(
     base::TimeDelta expected_latency,
     base::TimeDelta acceptable_latency)

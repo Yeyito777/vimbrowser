@@ -127,8 +127,6 @@ class CORE_EXPORT DOMArrayBufferView : public ScriptWrappable {
     ScriptWrappable::Trace(visitor);
   }
 
-  void DetachForTesting() { dom_array_buffer_->Detach(); }
-
   bool IsDetached() const { return dom_array_buffer_->IsDetached(); }
 
  protected:

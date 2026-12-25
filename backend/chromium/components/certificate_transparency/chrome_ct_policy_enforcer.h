@@ -75,20 +75,6 @@ class COMPONENT_EXPORT(CERTIFICATE_TRANSPARENCY) ChromeCTPolicyEnforcer
 
   bool IsCtEnabled() const override;
 
-  // TODO(crbug.com/41479068): These are exposed to allow end-to-end
-  // testing by higher layers (i.e. that the ChromeCTPolicyEnforcer is
-  // correctly constructed). When either this issue or https://crbug.com/848277
-  // are fixed, the configuration can be tested independently, and these can
-  // be removed.
-  const std::vector<std::pair<std::string, base::Time>>&
-  disqualified_logs_for_testing() {
-    return disqualified_logs_;
-  }
-
-  const std::map<std::string, LogInfo>& log_info_for_testing() const {
-    return log_info_;
-  }
-
  protected:
   ~ChromeCTPolicyEnforcer() override;
 

@@ -36,7 +36,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaOverrideHandle {
 
  private:
   void GetUniqueId();
-  void DidGetUniqueId();
   void DidGetOverrideHandleId(int id);
 
   SEQUENCE_CHECKER(sequence_checker_);

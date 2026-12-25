@@ -278,14 +278,6 @@ Color Color::FromHSLA(std::optional<float> h,
 }
 
 // static
-Color Color::FromHWBA(std::optional<float> h,
-                      std::optional<float> w,
-                      std::optional<float> b,
-                      std::optional<float> a) {
-  return FromColorSpace(ColorSpace::kHWB, h, w, b, a);
-}
-
-// static
 Color Color::FromColorMix(Color::ColorSpace interpolation_space,
                           std::optional<HueInterpolationMethod> hue_method,
                           Color color1,

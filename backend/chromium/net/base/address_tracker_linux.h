@@ -224,15 +224,6 @@ class NET_EXPORT_PRIVATE AddressTrackerLinux : public AddressMapOwnerLinux {
   // arguments, and then clears them.
   void RunDiffCallback();
 
-  AddressMapDiff& address_map_diff_for_testing() {
-    AddressTrackerAutoLock lock(*this, address_map_lock_);
-    return address_map_diff_.value();
-  }
-  OnlineLinksDiff& online_links_diff_for_testing() {
-    AddressTrackerAutoLock lock(*this, online_links_lock_);
-    return online_links_diff_.value();
-  }
-
   // Gets the name of an interface given the interface index |interface_index|.
   // May return empty string if it fails but should not return NULL. This is
   // overridden by tests.

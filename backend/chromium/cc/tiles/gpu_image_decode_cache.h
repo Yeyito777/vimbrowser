@@ -181,8 +181,6 @@ class CC_EXPORT GpuImageDecodeCache
     ImageTaskMap task_map;
 
    protected:
-    using YUVSkImages = std::array<sk_sp<SkImage>, kNumYUVPlanes>;
-
     bool is_locked_ = false;
   };
 

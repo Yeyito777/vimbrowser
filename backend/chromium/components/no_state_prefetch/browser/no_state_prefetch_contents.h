@@ -128,7 +128,6 @@ class NoStatePrefetchContents
   }
 
   const GURL& prefetch_url() const { return prefetch_url_; }
-  bool has_finished_loading() const { return has_finished_loading_; }
   bool prefetching_has_started() const { return prefetching_has_started_; }
 
   FinalStatus final_status() const { return final_status_; }

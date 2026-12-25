@@ -158,10 +158,6 @@ class FeedStore {
 
   bool IsInitializedForTesting() const;
 
-  leveldb_proto::ProtoDatabase<feedstore::Record>* GetDatabaseForTesting() {
-    return database_.get();
-  }
-
   base::WeakPtr<FeedStore> GetWeakPtr() {
     return weak_ptr_factory_.GetWeakPtr();
   }

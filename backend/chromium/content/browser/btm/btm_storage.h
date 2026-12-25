@@ -90,9 +90,6 @@ class CONTENT_EXPORT BtmStorage {
 
   // Utility Methods -----------------------------------------------------------
 
-  static void DeleteDatabaseFiles(base::FilePath path,
-                                  base::OnceClosure on_complete);
-
   void SetClockForTesting(base::Clock* clock) {
     DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
     db_->SetClockForTesting(clock);

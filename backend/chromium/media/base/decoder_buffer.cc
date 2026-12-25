@@ -189,46 +189,6 @@ void DecoderBuffer::set_side_data(
   side_data_ = std::move(side_data);
 }
 
-bool DecoderBuffer::MatchesMetadataForTesting(
-    const DecoderBuffer& buffer) const {
-  if (end_of_stream() != buffer.end_of_stream()) {
-    return false;
-  }
-
-  // Note: We use `side_data_` directly to avoid DCHECKs for EOS buffers.
-  if (side_data_ && !side_data_->Matches(*buffer.side_data_)) {
-    return false;
-  }
-
-  // None of the following methods may be called on an EOS buffer.
-  if (end_of_stream()) {
-    return true;
-  }
-
-  if (timestamp() != buffer.timestamp() || duration() != buffer.duration() ||
-      is_key_frame() != buffer.is_key_frame()) {
-    return false;
-  }
-
-  if ((decrypt_config() == nullptr) != (buffer.decrypt_config() == nullptr))
-    return false;
-
-  return decrypt_config() ? decrypt_config()->Matches(*buffer.decrypt_config())
-                          : true;
-}
-
-bool DecoderBuffer::MatchesForTesting(const DecoderBuffer& buffer) const {
-  if (!MatchesMetadataForTesting(buffer))  // IN-TEST
-    return false;
-
-  // It is illegal to call any member function if eos is true.
-  if (end_of_stream())
-    return true;
-
-  DCHECK(!buffer.end_of_stream());
-  return base::span(*this) == base::span(buffer);
-}
-
 std::string DecoderBuffer::AsHumanReadableString(bool verbose) const {
   if (end_of_stream()) {
     if (!next_config()) {

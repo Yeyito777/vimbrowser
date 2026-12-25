@@ -86,7 +86,7 @@ constinit const FeatureParam<DanglingPtrType> kDanglingPtrTypeParam{
 BASE_FEATURE(kPartitionAllocLargeThreadCacheSize, FEATURE_ENABLED_BY_DEFAULT);
 
 BASE_FEATURE(kPartitionAllocLargeEmptySlotSpanRing,
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
              FEATURE_ENABLED_BY_DEFAULT);
 #else
              FEATURE_DISABLED_BY_DEFAULT);
@@ -212,7 +212,7 @@ constinit const FeatureParam<bool> kBackupRefPtrSuppressCorruptionDetectedCrash{
     false};
 
 BASE_FEATURE(kPartitionAllocMemoryTagging,
-#if PA_BUILDFLAG(USE_FULL_MTE) || BUILDFLAG(IS_ANDROID)
+#if PA_BUILDFLAG(USE_FULL_MTE)
              FEATURE_ENABLED_BY_DEFAULT
 #else
              FEATURE_DISABLED_BY_DEFAULT
@@ -262,16 +262,6 @@ constinit const FeatureParam<MemoryTaggingEnabledProcesses>
 
 BASE_FEATURE(kKillPartitionAllocMemoryTagging, FEATURE_DISABLED_BY_DEFAULT);
 
-BASE_EXPORT BASE_DECLARE_FEATURE(kPartitionAllocPermissiveMte);
-BASE_FEATURE(kPartitionAllocPermissiveMte,
-#if PA_BUILDFLAG(USE_FULL_MTE)
-             // We want to actually crash if USE_FULL_MTE is enabled.
-             FEATURE_DISABLED_BY_DEFAULT
-#else
-             FEATURE_ENABLED_BY_DEFAULT
-#endif
-);
-
 BASE_FEATURE(kAsanBrpDereferenceCheck, FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE(kAsanBrpExtractionCheck,       // Not much noise at the moment to
              FEATURE_DISABLED_BY_DEFAULT);  // enable by default.
@@ -282,11 +272,7 @@ BASE_FEATURE(kAsanBrpInstantiationCheck, FEATURE_ENABLED_BY_DEFAULT);
 // We enable this by default everywhere except for 32-bit Android, since we saw
 // regressions there.
 BASE_FEATURE(kPartitionAllocUseDenserDistribution,
-#if BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_32_BITS)
-             FEATURE_DISABLED_BY_DEFAULT
-#else
              FEATURE_ENABLED_BY_DEFAULT
-#endif  // BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_32_BITS)
 );
 const FeatureParam<BucketDistributionMode>::Option
     kPartitionAllocBucketDistributionOption[] = {
@@ -297,11 +283,7 @@ const FeatureParam<BucketDistributionMode>::Option
 constinit const FeatureParam<BucketDistributionMode>
     kPartitionAllocBucketDistributionParam{
         &kPartitionAllocUseDenserDistribution, "mode",
-#if BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_32_BITS)
-        BucketDistributionMode::kDefault,
-#else
         BucketDistributionMode::kDenser,
-#endif  // BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_32_BITS)
         &kPartitionAllocBucketDistributionOption};
 
 BASE_FEATURE(kPartitionAllocMemoryReclaimer, FEATURE_ENABLED_BY_DEFAULT);
@@ -348,33 +330,8 @@ BASE_FEATURE(kPartitionAllocSortSmallerSlotSpanFreeLists,
 BASE_FEATURE(kPartitionAllocSortActiveSlotSpans, FEATURE_DISABLED_BY_DEFAULT);
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_CHROMEOS)
-// A parameter to exclude or not exclude PartitionAllocSupport from
-// PartialLowModeOnMidRangeDevices. This is used to see how it affects
-// renderer performances, e.g. blink_perf.parser benchmark.
-// The feature: kPartialLowEndModeOnMidRangeDevices is defined in
-// //base/features.cc. Since the following feature param is related to
-// PartitionAlloc, define the param here.
-BASE_FEATURE_PARAM(bool,
-                   kPartialLowEndModeExcludePartitionAllocSupport,
-                   &kPartialLowEndModeOnMidRangeDevices,
-                   "exclude-partition-alloc-support",
-                   false);
-#endif
-
-constexpr partition_alloc::internal::base::TimeDelta ToPartitionAllocTimeDelta(
-    TimeDelta time_delta) {
-  return partition_alloc::internal::base::Microseconds(
-      time_delta.InMicroseconds());
-}
-
-constexpr TimeDelta FromPartitionAllocTimeDelta(
-    partition_alloc::internal::base::TimeDelta time_delta) {
-  return Microseconds(time_delta.InMicroseconds());
-}
-
 BASE_FEATURE(kPartitionAllocAdjustSizeWhenInForeground,
-#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_MAC)
              FEATURE_ENABLED_BY_DEFAULT);
 #else
              FEATURE_DISABLED_BY_DEFAULT);
@@ -391,10 +348,6 @@ BASE_FEATURE_PARAM(int,
                    "background-ring-size",
                    partition_alloc::internal::SlotSpanRingMaxSize::kMedium);
 
-#if PA_BUILDFLAG(ENABLE_PARTITION_LOCK_PRIORITY_INHERITANCE)
-BASE_FEATURE(kPartitionAllocUsePriorityInheritanceLocks,
-             FEATURE_DISABLED_BY_DEFAULT);
-#endif  // PA_BUILDFLAG(ENABLE_PARTITION_LOCK_PRIORITY_INHERITANCE)
 
 BASE_FEATURE(kPartitionAllocFreeWithSize, FEATURE_ENABLED_BY_DEFAULT);
 BASE_FEATURE_PARAM(bool,
@@ -402,17 +355,5 @@ BASE_FEATURE_PARAM(bool,
                    &kPartitionAllocFreeWithSize,
                    "strict-free-size-check",
                    true);
-
-#if BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARM64)
-BASE_FEATURE(kPartitionAllocLockTuneSpin, FEATURE_DISABLED_BY_DEFAULT);
-
-// On ARM64, 2048 cycles results in spinning for 500-1500 nanoseconds on most
-// Android devices which overlaps with the time spent on a futex syscall.
-BASE_FEATURE_PARAM(int,
-                   kPartitionAllocLockSpinCount,
-                   &kPartitionAllocLockTuneSpin,
-                   "spin_count",
-                   2048);
-#endif  // BUILDFLAG(IS_ANDROID) && defined(ARCH_CPU_ARM64)
 
 }  // namespace base::features

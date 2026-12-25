@@ -185,7 +185,7 @@ void ClipboardHostImpl::IsFormatAvailable(blink::mojom::ClipboardFormat format,
           base::OptionalToPtr(data_endpoint));
       break;
     case blink::mojom::ClipboardFormat::kBookmark:
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
+#if BUILDFLAG(IS_MAC)
       result = clipboard->IsFormatAvailable(ui::ClipboardFormatType::UrlType(),
                                             clipboard_buffer,
                                             base::OptionalToPtr(data_endpoint));

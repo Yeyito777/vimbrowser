@@ -50,7 +50,7 @@ void ThemeHelper::BroadcastSystemColorInfo() {
 
 void ThemeHelper::SendSystemColorInfo(mojom::Renderer* renderer) const {
   auto params = mojom::UpdateSystemColorInfoParams::New();
-#if BUILDFLAG(IS_CHROMEOS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   params->accent_color = ui::NativeTheme::GetInstanceForWeb()->user_color();
 #endif
   params->vimbrowser_shader_enabled = vimbrowser_shader_enabled_;

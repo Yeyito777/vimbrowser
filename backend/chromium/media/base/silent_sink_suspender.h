@@ -66,8 +66,6 @@ class MEDIA_EXPORT SilentSinkSuspender
   // back to the real sink.
   void SetDetectSilence(bool detect_silence);
 
-  bool IsUsingFakeSinkForTesting();
-
  private:
   // If |use_fake_sink| is true, pauses |sink_| and plays |fake_sink_|; if
   // false, pauses |fake_sink_| and plays |sink_|.

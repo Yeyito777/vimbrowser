@@ -442,27 +442,6 @@ void MediaSessionImpl::RemovePlayer(MediaSessionPlayerObserver* observer,
   RebuildAndNotifyMediaPositionChanged();
 }
 
-void MediaSessionImpl::RemovePlayers(MediaSessionPlayerObserver* observer) {
-  std::erase_if(normal_players_, [observer](const auto& player) {
-    return player.first.observer == observer;
-  });
-
-  base::EraseIf(one_shot_players_, [observer](const auto& player) {
-    return player.observer == observer;
-  });
-
-  base::EraseIf(ambient_players_, [observer](const auto& player) {
-    return player.observer == observer;
-  });
-
-  AbandonSystemAudioFocusIfNeeded();
-  UpdateRoutedService();
-
-  RebuildAndNotifyMediaSessionInfoChanged();
-  RebuildAndNotifyActionsChanged();
-  RebuildAndNotifyMediaPositionChanged();
-}
-
 void MediaSessionImpl::OnPlayerPaused(MediaSessionPlayerObserver* observer,
                                       int player_id) {
   // If a playback is completed, BrowserMediaPlayerManager will call

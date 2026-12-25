@@ -17,7 +17,6 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "content/browser/devtools/devtools_instrumentation.h"
 #include "content/browser/renderer_host/frame_tree.h"
 #include "content/browser/renderer_host/frame_tree_node.h"
@@ -283,17 +282,6 @@ gfx::Size GetScaledViewportSize(BrowserContext* context,
                                 FrameTreeNode* frame_tree_node,
                                 ClientHintsControllerDelegate* delegate) {
   gfx::Size viewport_size = GetViewportSize(frame_tree_node, delegate);
-
-#if BUILDFLAG(IS_ANDROID)
-  // On Android, the viewport is scaled so the width is 980. See
-  // https://source.chromium.org/chromium/chromium/src/+/main:third_party/blink/renderer/core/css/viewportAndroid.css.
-  // TODO(crbug.com/40196453): Improve the usefulness of the viewport client
-  // hints for navigation requests.
-  if (viewport_size.width() > 0) {
-    viewport_size =
-        ScaleToRoundedSize(viewport_size, 980.0 / viewport_size.width());
-  }
-#endif
 
   double zoom_factor = GetZoomFactor(context, url);
   if (zoom_factor > 0) {

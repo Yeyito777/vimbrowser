@@ -130,10 +130,6 @@ class CORE_EXPORT CSSPropertyValueSet
     }
     return hash_;
   }
-  unsigned GetExistingHash() const {
-    DCHECK_NE(hash_, HashTraits<unsigned>::EmptyValue());
-    return hash_;
-  }
   bool ModifiedSinceHashing() const {
     return hash_ == HashTraits<unsigned>::DeletedValue();
   }

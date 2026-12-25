@@ -37,9 +37,6 @@ namespace network {
 
 namespace {
 
-using CookiePartitionKeyPairCallback = base::OnceCallback<void(
-    std::pair<bool, std::optional<net::CookiePartitionKey>>)>;
-
 bool g_crash_on_get_cookie_list = false;
 
 }  // namespace

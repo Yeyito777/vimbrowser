@@ -52,7 +52,6 @@
 #include "net/base/network_change_notifier_passive.h"
 #include "net/base/port_util.h"
 #include "net/cert/cert_database.h"
-#include "net/cert/ct_log_response_parser.h"
 #include "net/cert/internal/system_trust_store.h"
 #include "net/cert/signed_tree_head.h"
 #include "net/cookies/cookie_util.h"

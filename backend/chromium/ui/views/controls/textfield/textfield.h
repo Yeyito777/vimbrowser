@@ -96,16 +96,12 @@ class VIEWS_EXPORT Textfield : public View,
       gfx::SELECTION_CARET;
   static constexpr gfx::SelectionBehavior kMoveParagraphSelectionBehavior =
       gfx::SELECTION_CARET;
-  static constexpr gfx::SelectionBehavior kPageSelectionBehavior =
-      gfx::SELECTION_EXTEND;
 #else
   static constexpr gfx::SelectionBehavior kLineSelectionBehavior =
       gfx::SELECTION_RETAIN;
   static constexpr gfx::SelectionBehavior kWordSelectionBehavior =
       gfx::SELECTION_RETAIN;
   static constexpr gfx::SelectionBehavior kMoveParagraphSelectionBehavior =
-      gfx::SELECTION_RETAIN;
-  static constexpr gfx::SelectionBehavior kPageSelectionBehavior =
       gfx::SELECTION_RETAIN;
 #endif
 

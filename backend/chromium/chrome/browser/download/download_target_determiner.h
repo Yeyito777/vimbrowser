@@ -22,10 +22,6 @@
 #include "components/safe_browsing/content/common/proto/download_file_types.pb.h"
 #include "content/public/browser/download_manager_delegate.h"
 
-#if BUILDFLAG(IS_ANDROID)
-#include "components/safe_browsing/android/safe_browsing_api_handler_util.h"
-#endif
-
 class Profile;
 class DownloadPrefs;
 
@@ -139,9 +135,6 @@ class DownloadTargetDeterminer : public download::DownloadItem::Observer {
     STATE_DETERMINE_LOCAL_PATH,
     STATE_DETERMINE_MIME_TYPE,
     STATE_CHECK_DOWNLOAD_URL,
-#if BUILDFLAG(IS_ANDROID)
-    STATE_CHECK_APP_VERIFICATION,
-#endif
     STATE_CHECK_VISITED_REFERRER_BEFORE,
     STATE_DETERMINE_INTERMEDIATE_PATH,
     STATE_NONE,
@@ -364,8 +357,6 @@ class DownloadTargetDeterminer : public download::DownloadItem::Observer {
   std::string mime_type_;
   bool is_filetype_handled_safely_ = false;
   download::DownloadItem::InsecureDownloadStatus insecure_download_status_;
-#if BUILDFLAG(IS_ANDROID)
-#endif
 #if BUILDFLAG(IS_MAC)
   // A list of tags specified by the user to be set on the file upon the
   // completion of it being written to disk.

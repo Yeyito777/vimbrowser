@@ -15,7 +15,6 @@
 #include "base/strings/escape.h"
 #include "base/strings/string_util.h"
 #include "base/strings/sys_string_conversions.h"
-#include "build/build_config.h"
 #include "net/base/net_errors.h"
 #include "storage/common/database/database_identifier.h"
 #include "url/gurl.h"
@@ -245,16 +244,12 @@ std::string GetFileSystemTypeString(FileSystemType type) {
 
 std::string FilePathToString(const base::FilePath& file_path) {
   // TODO(pkasting): Probably this should use AsUTF8Unsafe() across platforms.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return file_path.value();
-#endif
 }
 
 base::FilePath StringToFilePath(const std::string& file_path_string) {
   // TODO(pkasting): Probably this should use FromUTF8Unsafe() across platforms.
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   return base::FilePath(file_path_string);
-#endif
 }
 
 std::string GetIsolatedFileSystemName(const GURL& origin_url,

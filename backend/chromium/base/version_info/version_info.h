@@ -58,12 +58,6 @@ constexpr std::string_view GetOSType() {
   return "Mac OS X";
 #elif BUILDFLAG(IS_LINUX)
   return "Linux";
-#elif BUILDFLAG(IS_FREEBSD)
-  return "FreeBSD";
-#elif BUILDFLAG(IS_OPENBSD)
-  return "OpenBSD";
-#elif BUILDFLAG(IS_SOLARIS)
-  return "Solaris";
 #else
   return "Unknown";
 #endif

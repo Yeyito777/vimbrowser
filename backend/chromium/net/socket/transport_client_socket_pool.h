@@ -226,35 +226,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
   bool HasActiveSocket(const GroupId& group_id) const override;
   size_t SocketsInUse() const override;
 
-  bool RequestInGroupWithHandleHasJobForTesting(
-      const GroupId& group_id,
-      const ClientSocketHandle* handle) const {
-    return group_map_.find(group_id)->second->RequestWithHandleHasJobForTesting(
-        handle);
-  }
-
-  size_t NumNeverAssignedConnectJobsInGroupForTesting(
-      const GroupId& group_id) const {
-    return NumNeverAssignedConnectJobsInGroup(group_id);
-  }
-
-  size_t NumUnassignedConnectJobsInGroupForTesting(
-      const GroupId& group_id) const {
-    return NumUnassignedConnectJobsInGroup(group_id);
-  }
-
-  size_t NumConnectJobsInGroupForTesting(const GroupId& group_id) const {
-    return NumConnectJobsInGroup(group_id);
-  }
-
-  size_t NumActiveSocketsInGroupForTesting(const GroupId& group_id) const {
-    return NumActiveSocketsInGroup(group_id);
-  }
-
-  bool HasGroupForTesting(const GroupId& group_id) const {
-    return HasGroup(group_id);
-  }
-
   static bool connect_backup_jobs_enabled();
 
   // NetworkChangeNotifier::IPAddressObserver methods:
@@ -447,10 +418,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
 
     void IncrementGeneration() { generation_++; }
 
-    // Whether the request in |unbound_requests_| with a given handle has a job.
-    bool RequestWithHandleHasJobForTesting(
-        const ClientSocketHandle* handle) const;
-
     const GroupId& group_id() { return group_id_; }
     size_t unassigned_job_count() const { return unassigned_jobs_.size(); }
     const JobList& jobs() const { return jobs_; }
@@ -591,23 +558,6 @@ class NET_EXPORT_PRIVATE TransportClientSocketPool
     // TODO(mbelshe): Make this tuned dynamically based on measured RTT.
     //                For now, just use the max retry interval.
     return base::Milliseconds(kMaxConnectRetryIntervalMs);
-  }
-
-  // TODO(mmenke): de-inline these.
-  size_t NumNeverAssignedConnectJobsInGroup(const GroupId& group_id) const {
-    return group_map_.find(group_id)->second->never_assigned_job_count();
-  }
-
-  size_t NumUnassignedConnectJobsInGroup(const GroupId& group_id) const {
-    return group_map_.find(group_id)->second->unassigned_job_count();
-  }
-
-  size_t NumConnectJobsInGroup(const GroupId& group_id) const {
-    return group_map_.find(group_id)->second->ConnectJobCount();
-  }
-
-  size_t NumActiveSocketsInGroup(const GroupId& group_id) const {
-    return group_map_.find(group_id)->second->active_socket_count();
   }
 
   bool HasGroup(const GroupId& group_id) const;

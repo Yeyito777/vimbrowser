@@ -453,11 +453,6 @@ void ManifestDemuxer::UnsetEndOfStream() {
   chunk_demuxer_->UnmarkEndOfStream();
 }
 
-ChunkDemuxer* ManifestDemuxer::GetChunkDemuxerForTesting() {
-  DCHECK(media_task_runner_->RunsTasksInCurrentSequence());
-  return chunk_demuxer_.get();
-}
-
 void ManifestDemuxer::OnChunkDemuxerOpened() {
   DCHECK(media_task_runner_->RunsTasksInCurrentSequence());
   demuxer_opened_ = true;

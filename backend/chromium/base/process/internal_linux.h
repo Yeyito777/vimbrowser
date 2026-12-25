@@ -62,13 +62,6 @@ std::optional<StringViewPairs> ReadProcFileToTrimmedStringPairs(
     std::string_view filename,
     std::string* buffer);
 
-// Read /proc/<pid>/status and look for |field|. On success, return true and
-// write the value for |field| into |result|.
-// Only works for fields in the form of "field    :     uint_value"
-bool ReadProcStatusAndGetFieldAsUint64(pid_t pid,
-                                       std::string_view field,
-                                       uint64_t* result);
-
 // Reads /proc/<pid>/stat into |buffer|. Returns true if the file can be read
 // and is non-empty.
 bool ReadProcStats(pid_t pid, std::string* buffer);
@@ -110,15 +103,8 @@ std::optional<int64_t> GetProcStatsFieldAsOptionalInt64(
     base::span<std::string_view> proc_stats,
     ProcStatsFields field_num);
 
-// Same as GetProcStatsFieldAsInt64(), but for size_t values.
-size_t GetProcStatsFieldAsSizeT(base::span<std::string_view> proc_stats,
-                                ProcStatsFields field_num);
-
 int64_t ReadProcStatsAndGetFieldAsInt64(pid_t pid, ProcStatsFields field_num);
 int64_t ReadProcSelfStatsAndGetFieldAsInt64(ProcStatsFields field_num);
-
-// Same as ReadProcStatsAndGetFieldAsInt64() but for size_t values.
-size_t ReadProcStatsAndGetFieldAsSizeT(pid_t pid, ProcStatsFields field_num);
 
 // Returns the time that the OS started. Clock ticks are relative to this.
 Time GetBootTime();

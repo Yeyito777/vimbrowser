@@ -11,11 +11,9 @@
 #include "content/common/content_export.h"
 #include "content/public/browser/browser_thread.h"
 
-#if BUILDFLAG(IS_POSIX)
 #include <optional>
 
 #include "base/files/file_descriptor_watcher_posix.h"
-#endif
 
 namespace content {
 
@@ -37,14 +35,6 @@ class CONTENT_EXPORT BrowserThreadImpl : public BrowserThread {
 
   // Returns the thread name for |identifier|.
   static const char* GetThreadName(BrowserThread::ID identifier);
-
-  // Resets globals for |identifier|. Used in tests to clear global state that
-  // would otherwise leak to the next test. Globals are not otherwise fully
-  // cleaned up in ~BrowserThreadImpl() as there are subtle differences between
-  // UNINITIALIZED and SHUTDOWN state (e.g. globals.task_runners are kept around
-  // on shutdown). Must be called after ~BrowserThreadImpl() for the given
-  // |identifier|.
-  static void ResetGlobalsForTesting(BrowserThread::ID identifier);
 
   // Exposed for BrowserTaskExecutor. Other code should use
   // GetUIThreadTaskRunner({/IO}).
@@ -70,10 +60,8 @@ class CONTENT_EXPORT BrowserThreadImpl : public BrowserThread {
   // identifier at a given time.
   ID identifier_;
 
-#if BUILDFLAG(IS_POSIX)
   // Allows usage of the FileDescriptorWatcher API on the UI thread.
   std::optional<base::FileDescriptorWatcher> file_descriptor_watcher_;
-#endif
 };
 
 }  // namespace content

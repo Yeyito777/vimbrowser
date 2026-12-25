@@ -27,11 +27,6 @@ class Rect;
 class Vector2d;
 }
 
-#if BUILDFLAG(IS_ANDROID)
-namespace ui {
-}
-#endif
-
 namespace url {
 class Origin;
 }

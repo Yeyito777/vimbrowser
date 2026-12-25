@@ -27,7 +27,7 @@ namespace content {
 
 class NetworkServiceClient
     : public network::mojom::URLLoaderNetworkServiceObserver,
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
       public net::NetworkChangeNotifier::ConnectionTypeObserver,
       public net::NetworkChangeNotifier::MaxBandwidthObserver,
       public net::NetworkChangeNotifier::IPAddressObserver,
@@ -52,7 +52,7 @@ class NetworkServiceClient
   void OnClientCertStoreChanged() override;
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   // net::NetworkChangeNotifier::ConnectionTypeObserver implementation:
   void OnConnectionTypeChanged(
       net::NetworkChangeNotifier::ConnectionType type) override;
@@ -65,7 +65,7 @@ class NetworkServiceClient
   // net::NetworkChangeNotifier::IPAddressObserver implementation:
   void OnIPAddressChanged(
       net::NetworkChangeNotifier::IPAddressChangeType change_type) override;
-#endif  // BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#endif  // BUILDFLAG(IS_LINUX)
 
 
  private:
@@ -106,9 +106,9 @@ class NetworkServiceClient
 
 
 
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX)
+#if BUILDFLAG(IS_LINUX)
   mojo::Remote<network::mojom::NetworkChangeManager> network_change_manager_;
-#endif  // BUILDFLAG(IS_ANDROID)
+#endif  // BUILDFLAG(IS_LINUX)
 
 
   mojo::ReceiverSet<network::mojom::URLLoaderNetworkServiceObserver>

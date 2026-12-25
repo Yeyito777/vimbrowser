@@ -29,11 +29,11 @@
 #include "build/build_config.h"
 #include "partition_alloc/buildflags.h"
 
-#if !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA)
+#if !BUILDFLAG(IS_APPLE)
 #include "base/posix/can_lower_nice_to.h"
 #endif
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 #include <sys/syscall.h>
 
 #include <atomic>
@@ -159,7 +159,7 @@ bool CreateThread(size_t stack_size,
   return success;
 }
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 
 // Store the thread ids in local storage since calling the SWI can be
 // expensive and PlatformThread::CurrentId is used liberally.
@@ -190,11 +190,11 @@ class InitAtFork {
   }
 };
 
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 }  // namespace
 
-#if BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#if BUILDFLAG(IS_LINUX)
 
 namespace internal {
 
@@ -204,7 +204,7 @@ void InvalidateTidCache() {
 
 }  // namespace internal
 
-#endif  // BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#endif  // BUILDFLAG(IS_LINUX)
 
 // static
 PlatformThreadId PlatformThreadBase::CurrentId() {
@@ -214,7 +214,7 @@ PlatformThreadId PlatformThreadBase::CurrentId() {
   uint64_t tid;
   CHECK_EQ(pthread_threadid_np(nullptr, &tid), 0);
   return PlatformThreadId(tid);
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS)
+#elif BUILDFLAG(IS_LINUX)
   // Workaround false-positive MSAN use-of-uninitialized-value on
   // thread_local storage for loaded libraries:
   // https://github.com/google/sanitizers/issues/1265
@@ -245,12 +245,7 @@ PlatformThreadId PlatformThreadBase::CurrentId() {
 #endif
   }
   return PlatformThreadId(g_thread_id);
-#elif BUILDFLAG(IS_SOLARIS) || BUILDFLAG(IS_QNX)
-  return PlatformThreadId(pthread_self());
-
-#elif BUILDFLAG(IS_POSIX) && BUILDFLAG(IS_AIX)
-  return PlatformThreadId(pthread_self());
-#elif BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_AIX)
+#else
   return PlatformThreadId(reinterpret_cast<int64_t>(pthread_self()));
 #endif
 }
@@ -339,7 +334,7 @@ void PlatformThreadBase::Detach(PlatformThreadHandle thread_handle) {
 
 // Mac and Fuchsia have their own SetCurrentThreadType() and
 // GetCurrentThreadPriorityForTest() implementations.
-#if !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA)
+#if !BUILDFLAG(IS_APPLE)
 
 // static
 bool PlatformThreadBase::CanChangeThreadType(ThreadType from, ThreadType to) {
@@ -354,7 +349,7 @@ bool PlatformThreadBase::CanChangeThreadType(ThreadType from, ThreadType to) {
   return internal::CanLowerNiceTo(internal::ThreadTypeToNiceValue(to));
 }
 
-#endif  // !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA)
+#endif  // !BUILDFLAG(IS_APPLE)
 
 // static
 size_t PlatformThreadBase::GetDefaultThreadStackSize() {

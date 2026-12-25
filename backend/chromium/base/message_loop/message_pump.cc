@@ -82,15 +82,14 @@ class IOWatcherForCurrentIOThread : public IOWatcher {
     }
     return watch;
   }
-#if BUILDFLAG(IS_MAC) || \
-    (BUILDFLAG(IS_IOS) && !BUILDFLAG(CRONET_BUILD) && !BUILDFLAG(IS_IOS_TVOS))
+#if BUILDFLAG(IS_MAC)
   bool WatchMachReceivePortImpl(
       mach_port_t port,
       MessagePumpForIO::MachPortWatchController* controller,
       MessagePumpForIO::MachPortWatcher* delegate) override {
     return thread_.WatchMachReceivePort(port, controller, delegate);
   }
-#endif  // BUILDFLAG(IS_FUCHSIA)
+#endif  // BUILDFLAG(IS_MAC)
 
  private:
   CurrentIOThread thread_;
@@ -122,9 +121,6 @@ std::unique_ptr<MessagePump> MessagePump::Create(MessagePumpType type) {
       }
 #if BUILDFLAG(IS_APPLE)
       return message_pump_apple::Create();
-#elif BUILDFLAG(IS_AIX)
-      // Currently AIX doesn't have a UI MessagePump.
-      NOTREACHED();
 #else
       return std::make_unique<MessagePumpForUI>();
 #endif

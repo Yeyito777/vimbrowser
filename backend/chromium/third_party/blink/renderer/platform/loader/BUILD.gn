@@ -174,7 +174,6 @@ blink_platform_sources("loader") {
     "link_header.h",
     "mixed_content.cc",
     "mixed_content.h",
-    "mixed_content_autoupgrade_status.h",
     "static_data_navigation_body_loader.cc",
     "static_data_navigation_body_loader.h",
     "subresource_integrity.cc",

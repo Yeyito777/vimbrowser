@@ -15,7 +15,6 @@
 #include "base/scoped_observation.h"
 #include "base/strings/strcat.h"
 #include "base/task/sequenced_task_runner.h"
-#include "build/build_config.h"
 #include "components/country_codes/country_codes.h"
 #include "components/feed/core/common/pref_names.h"
 #include "components/feed/core/shared_prefs/pref_names.h"
@@ -302,11 +301,6 @@ FeedService::FeedService(
 
   delegate_->RegisterExperiments(prefs::GetExperiments(*profile_prefs));
 
-#if BUILDFLAG(IS_ANDROID)
-  application_status_listener_ =
-      base::android::ApplicationStatusListener::New(base::BindRepeating(
-          &FeedService::OnApplicationStateChange, base::Unretained(this)));
-#endif
 }
 
 FeedService::FeedService() = default;
@@ -366,22 +360,6 @@ bool FeedService::IsSignedIn() {
   }
   return false;
 }
-
-#if BUILDFLAG(IS_ANDROID)
-void FeedService::OnApplicationStateChange(
-    base::android::ApplicationState state) {
-  if (state == base::android::APPLICATION_STATE_HAS_RUNNING_ACTIVITIES) {
-    // If we want to trigger an OnEnterForeground event, we'll need to be
-    // careful about the initial state of foregrounded_.
-    foregrounded_ = true;
-  }
-  if (foregrounded_ &&
-      state == base::android::APPLICATION_STATE_HAS_PAUSED_ACTIVITIES) {
-    foregrounded_ = false;
-    stream_->OnEnterBackground();
-  }
-}
-#endif
 
 void FeedService::Shutdown() {
   identity_manager_observer_.reset();

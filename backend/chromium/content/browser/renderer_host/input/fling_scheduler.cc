@@ -4,7 +4,6 @@
 
 #include "content/browser/renderer_host/input/fling_scheduler.h"
 
-#include "build/build_config.h"
 #include "content/browser/renderer_host/render_widget_host_impl.h"
 #include "ui/compositor/compositor.h"
 #include "ui/display/screen.h"
@@ -58,11 +57,7 @@ bool FlingScheduler::ProgressFlingOnFlingStart() {
 }
 
 bool FlingScheduler::ShouldUseMobileFlingCurve() {
-#if BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_IOS)
-  return true;
-#else
   return false;
-#endif
 }
 
 gfx::Vector2dF FlingScheduler::GetPixelsPerInch(

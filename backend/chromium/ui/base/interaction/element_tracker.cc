@@ -21,22 +21,6 @@
 
 namespace ui {
 
-namespace {
-
-ElementTracker::Callback FilterCallback(ElementTracker::Callback callback,
-                                        ElementIdentifier id) {
-  return base::BindRepeating(
-      [](const ElementTracker::Callback& callback, ElementIdentifier id,
-         TrackedElement* el) {
-        if (el->identifier() == id) {
-          callback.Run(el);
-        }
-      },
-      std::move(callback), id);
-}
-
-}  // namespace
-
 DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(ElementTracker, kTemporaryIdentifier);
 
 class ElementTracker::ElementData {

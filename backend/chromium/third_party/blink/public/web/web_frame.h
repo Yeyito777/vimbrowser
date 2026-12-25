@@ -125,10 +125,6 @@ class BLINK_EXPORT WebFrame {
   // Returns the frame that opened this frame or 0 if there is none.
   WebFrame* Opener() const;
 
-  // Reset the frame that opened this frame to 0.
-  // This is executed between web tests runs
-  void ClearOpener();
-
   // Returns the parent frame or 0 if this is a top-most frame.
   WebFrame* Parent() const;
 

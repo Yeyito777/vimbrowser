@@ -77,14 +77,6 @@ const CacheStorageIndex::CacheMetadata* CacheStorageIndex::GetMetadata(
   return &*it->second;
 }
 
-int64_t CacheStorageIndex::GetCacheSizeForTesting(
-    const std::u16string& cache_name) const {
-  const auto& it = cache_metadata_map_.find(cache_name);
-  if (it == cache_metadata_map_.end())
-    return CacheStorage::kSizeUnknown;
-  return it->second->size;
-}
-
 bool CacheStorageIndex::SetCachePadding(const std::u16string& cache_name,
                                         int64_t padding) {
   DCHECK(!has_doomed_cache_ || cache_name != doomed_cache_metadata_.name)

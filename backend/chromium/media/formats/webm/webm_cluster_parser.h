@@ -180,8 +180,6 @@ class MEDIA_EXPORT WebMClusterParser : public WebMParserClient {
   // Returns the number of bytes parsed on success.
   int Parse(const uint8_t* buf, int size);
 
-  base::TimeDelta cluster_start_time() const { return cluster_start_time_; }
-
   // Get the current ready buffers resulting from Parse().
   // If the parse reached the end of cluster and the last buffer was held aside
   // due to missing duration, the buffer is given an estimated duration and

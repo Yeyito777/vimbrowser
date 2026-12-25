@@ -347,12 +347,6 @@ class NET_EXPORT ClientSocketPool : public LowerLayeredPool {
 
   static base::TimeDelta used_idle_socket_timeout();
 
-  const SocketPoolAdditionalCapacity& AdditionalCapacityForTest() const {
-    return AdditionalCapacity();
-  }
-
-  SocketPoolState StateForTest() const { return State(); }
-
  protected:
   ClientSocketPool(size_t socket_soft_cap,
                    SocketPoolAdditionalCapacity additional_capacity,

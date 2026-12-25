@@ -32,9 +32,6 @@ namespace {
 // Set to the number of nacks needed for fast retransmit plus one for protection
 // against an ack loss
 const size_t kMaxPacketsAfterNewMissing = 4;
-
-// One eighth RTT delay when doing ack decimation.
-const float kShortAckDecimationDelay = 0.125;
 }  // namespace
 
 QuicReceivedPacketManager::QuicReceivedPacketManager()

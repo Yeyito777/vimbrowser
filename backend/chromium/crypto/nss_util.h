@@ -34,18 +34,6 @@ CRYPTO_EXPORT void EnsureNSPRInit();
 // ever be initialized once.
 CRYPTO_EXPORT void EnsureNSSInit();
 
-// Check if the current NSS version is greater than or equals to |version|.
-// A sample version string is "3.12.3".
-bool CheckNSSVersion(const char* version);
-
-
-// Convert a NSS PRTime value into a base::Time object.
-// We use a int64_t instead of PRTime here to avoid depending on NSPR headers.
-CRYPTO_EXPORT base::Time PRTimeToBaseTime(int64_t prtime);
-
-// Convert a base::Time object into a PRTime value.
-// We use a int64_t instead of PRTime here to avoid depending on NSPR headers.
-CRYPTO_EXPORT int64_t BaseTimeToPRTime(base::Time time);
 
 CRYPTO_EXPORT base::FilePath GetDefaultNSSConfigDirectory();
 

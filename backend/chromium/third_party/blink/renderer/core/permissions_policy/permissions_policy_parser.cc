@@ -715,17 +715,6 @@ bool RemoveFeatureIfPresent(network::mojom::PermissionsPolicyFeature feature,
   return true;
 }
 
-bool DisallowFeatureIfNotPresent(
-    network::mojom::PermissionsPolicyFeature feature,
-    network::ParsedPermissionsPolicy& policy) {
-  if (IsFeatureDeclared(feature, policy)) {
-    return false;
-  }
-  network::ParsedPermissionsPolicyDeclaration allowlist(feature);
-  policy.push_back(allowlist);
-  return true;
-}
-
 bool AllowFeatureEverywhereIfNotPresent(
     network::mojom::PermissionsPolicyFeature feature,
     network::ParsedPermissionsPolicy& policy) {

@@ -257,13 +257,11 @@ PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) int GetVlogVerbosity();
   PA_LAZY_STREAM(PA_VLOG_STREAM(verbose_level), \
                  PA_VLOG_IS_ON(verbose_level) && (condition))
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 #define PA_VPLOG_STREAM(verbose_level)                                \
   ::partition_alloc::internal::logging::ErrnoLogMessage(              \
       __FILE__, __LINE__, -(verbose_level),                           \
       ::partition_alloc::internal::logging::GetLastSystemErrorCode()) \
       .stream()
-#endif
 
 #define PA_VPLOG(verbose_level) \
   PA_LAZY_STREAM(PA_VPLOG_STREAM(verbose_level), PA_VLOG_IS_ON(verbose_level))
@@ -278,13 +276,11 @@ PA_COMPONENT_EXPORT(PARTITION_ALLOC_BASE) int GetVlogVerbosity();
   PA_LOG_IF(FATAL, !(PA_ANALYZER_ASSUME_TRUE(condition))) \
       << "Assert failed: " #condition ". "
 
-#if PA_BUILDFLAG(IS_POSIX) || PA_BUILDFLAG(IS_FUCHSIA)
 #define PA_PLOG_STREAM(severity)                                      \
   PA_COMPACT_GOOGLE_PLOG_EX_##severity(                               \
       ErrnoLogMessage,                                                \
       ::partition_alloc::internal::logging::GetLastSystemErrorCode()) \
       .stream()
-#endif
 
 #define PA_PLOG(severity) \
   PA_LAZY_STREAM(PA_PLOG_STREAM(severity), PA_LOG_IS_ON(severity))

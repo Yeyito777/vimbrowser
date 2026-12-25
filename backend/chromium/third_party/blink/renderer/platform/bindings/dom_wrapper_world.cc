@@ -230,24 +230,6 @@ void DOMWrapperWorld::SetIsolatedWorldSecurityOrigin(
 }
 
 typedef HashMap<int, String> IsolatedWorldStableIdMap;
-static IsolatedWorldStableIdMap& IsolatedWorldStableIds() {
-  DCHECK(IsMainThread());
-  DEFINE_STATIC_LOCAL(IsolatedWorldStableIdMap, map, ());
-  return map;
-}
-
-String DOMWrapperWorld::NonMainWorldStableId() const {
-  DCHECK(!IsMainWorld());
-  const auto& map = IsolatedWorldStableIds();
-  const auto it = map.find(GetWorldId());
-  return it != map.end() ? it->value : String();
-}
-
-void DOMWrapperWorld::SetNonMainWorldStableId(int32_t world_id,
-                                              const String& stable_id) {
-  DCHECK(!IsMainWorldId(world_id));
-  IsolatedWorldStableIds().Set(world_id, stable_id);
-}
 
 typedef HashMap<int, String> IsolatedWorldHumanReadableNameMap;
 static IsolatedWorldHumanReadableNameMap& IsolatedWorldHumanReadableNames() {

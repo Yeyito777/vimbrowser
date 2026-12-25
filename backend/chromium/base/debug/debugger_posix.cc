@@ -35,12 +35,8 @@
 #include <AvailabilityMacros.h>
 #endif
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_BSD)
+#if BUILDFLAG(IS_APPLE)
 #include <sys/sysctl.h>
-#endif
-
-#if BUILDFLAG(IS_FREEBSD)
-#include <sys/user.h>
 #endif
 
 #include <ostream>
@@ -60,7 +56,7 @@
 
 namespace base::debug {
 
-#if BUILDFLAG(IS_APPLE) || BUILDFLAG(IS_BSD)
+#if BUILDFLAG(IS_APPLE)
 
 // Based on Apple's recommended method as described in
 // http://developer.apple.com/qa/qa2004/qa1361.html
@@ -88,25 +84,12 @@ bool BeingDebugged() {
                KERN_PROC,
                KERN_PROC_PID,
                getpid()
-#if BUILDFLAG(IS_OPENBSD)
-                   ,
-               sizeof(struct kinfo_proc),
-               0
-#endif
   };
 
   // Caution: struct kinfo_proc is marked __APPLE_API_UNSTABLE.  The source and
   // binary interfaces may change.
   struct kinfo_proc info;
   size_t info_size = sizeof(info);
-
-#if BUILDFLAG(IS_OPENBSD)
-  if (sysctl(mib, std::size(mib), NULL, &info_size, NULL, 0) < 0) {
-    return -1;
-  }
-
-  mib[5] = (info_size / sizeof(struct kinfo_proc));
-#endif
 
   int sysctl_result = sysctl(mib, std::size(mib), &info, &info_size, NULL, 0);
   DCHECK_EQ(sysctl_result, 0);
@@ -118,13 +101,7 @@ bool BeingDebugged() {
 
   // This process is being debugged if the P_TRACED flag is set.
   is_set = true;
-#if BUILDFLAG(IS_FREEBSD)
-  being_debugged = (info.ki_flag & P_TRACED) != 0;
-#elif BUILDFLAG(IS_BSD)
-  being_debugged = (info.p_flag & P_TRACED) != 0;
-#else
   being_debugged = (info.kp_proc.p_flag & P_TRACED) != 0;
-#endif
   return being_debugged;
 }
 
@@ -147,8 +124,7 @@ void VerifyDebugger() {
 #endif
 }
 
-#elif BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS) || \
-    BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_AIX)
+#elif BUILDFLAG(IS_LINUX)
 
 // We can look in /proc/self/status for TracerPid.  We are likely used in crash
 // handling, so we are careful not to use the heap or have side effects.
@@ -279,7 +255,7 @@ void VerifyDebugger() {}
 #define DEBUG_BREAK_ASM() asm("int3")
 #endif
 
-#if defined(NDEBUG) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_ANDROID)
+#if defined(NDEBUG) && !BUILDFLAG(IS_APPLE)
 #define DEBUG_BREAK() abort()
 #elif !BUILDFLAG(IS_APPLE)
 // Though Android has a "helpful" process called debuggerd to catch native
@@ -328,13 +304,7 @@ void BreakDebuggerAsyncSafe() {
   Alias(&static_variable_to_make_this_function_unique);
 
   DEBUG_BREAK();
-#if BUILDFLAG(IS_ANDROID) && !defined(OFFICIAL_BUILD)
-  // For Android development we always build release (debug builds are
-  // unmanageably large), so the unofficial build is used for debugging. It is
-  // helpful to be able to insert BreakDebugger() statements in the source,
-  // attach the debugger, inspect the state of the program and then resume it by
-  // setting the 'go' variable above.
-#elif defined(NDEBUG)
+#if defined(NDEBUG)
   // Terminate the program after signaling the debug break.
   // When DEBUG_BREAK() expands to abort(), this is unreachable code. Rather
   // than carefully tracking in which cases DEBUG_BREAK()s is noreturn, just

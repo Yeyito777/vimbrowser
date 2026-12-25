@@ -49,12 +49,9 @@ class AX_EXPORT AXNode final {
   // actual text contents. Also on the same platforms, if a node has only
   // ignored descendants, i.e., it appears to be empty to assistive software, we
   // need to treat it as a character and a word boundary.
-  static constexpr char kEmbeddedObjectCharacterUTF8[] = "\xEF\xBF\xBC";
   static constexpr char16_t kEmbeddedObjectCharacterUTF16[] = u"\xFFFC";
   // We compute the embedded characters' length instead of manually typing it in
   // order to avoid the variable pairs getting out of sync in a future update.
-  static constexpr int kEmbeddedObjectCharacterLengthUTF8 =
-      std::char_traits<char>::length(kEmbeddedObjectCharacterUTF8);
   static constexpr int kEmbeddedObjectCharacterLengthUTF16 =
       std::char_traits<char16_t>::length(kEmbeddedObjectCharacterUTF16);
 
@@ -146,11 +143,9 @@ class AX_EXPORT AXNode final {
   size_t GetIndexInParent() const;
   size_t GetUnignoredIndexInParent() const;
   AXNode* GetFirstChild() const;
-  AXNode* GetFirstChildCrossingTreeBoundary() const;
   AXNode* GetFirstUnignoredChild() const;
   AXNode* GetFirstUnignoredChildCrossingTreeBoundary() const;
   AXNode* GetLastChild() const;
-  AXNode* GetLastChildCrossingTreeBoundary() const;
   AXNode* GetLastUnignoredChild() const;
   AXNode* GetLastUnignoredChildCrossingTreeBoundary() const;
 
@@ -177,13 +172,6 @@ class AX_EXPORT AXNode final {
 
   // Use a range-based for loop on GetAllChildren() to iterate over all of a
   // node's direct children.
-
-  using AllChildCrossingTreeBoundaryIterator =
-      ChildIteratorBase<AXNode,
-                        &AXNode::GetNextSibling,
-                        &AXNode::GetPreviousSibling,
-                        &AXNode::GetFirstChildCrossingTreeBoundary,
-                        &AXNode::GetLastChildCrossingTreeBoundary>;
 
   using UnignoredChildIterator =
       ChildIteratorBase<AXNode,
@@ -536,8 +524,6 @@ class AX_EXPORT AXNode final {
   const std::vector<raw_ptr<AXNode, VectorExperimental>>* GetExtraMacNodes()
       const;
 
-#if BUILDFLAG(IS_LINUX)
-#endif  // BUILDFLAG(IS_LINUX)
 
   // Return true for mock nodes added to the map, such as extra mac nodes.
   bool IsGenerated() const;

@@ -33,11 +33,6 @@ constexpr int64_t kUnifiedDisplayId = -10;
 // Invalid year of manufacture of the display.
 constexpr int32_t kInvalidYearOfManufacture = -1;
 
-// Used to determine if the two scale factor values are considered the same.
-// TODO(crbug.com/40255259): Remove this once the scale factor precision
-// issue is fixed for ARC.
-constexpr float kDeviceScaleFactorErrorTolerance = 0.01f;
-
 // The minimum HDR headroom for an HDR capable display. On macOS, when a
 // display's brightness is set to maximum, it can report that there is no
 // HDR headroom via maximumExtendedDynamicRangeColorComponentValue being 1.
@@ -48,13 +43,6 @@ constexpr float kDeviceScaleFactorErrorTolerance = 0.01f;
 // confusion, set this as the minimum maximum relative luminance for HDR
 // capable displays.
 constexpr float kMinHDRCapableMaxLuminanceRelative = 1.0625;
-// Set SDR content to 75% of display brightness so SDR colors look good
-// and there is no perceived brightness change during SDR-HDR.
-constexpr float kSDRJoint = 0.75;
-
-// Set the HDR level multiplier to 4x so that the bright areas of the videos
-// are not overexposed, and maintain local contrast.
-constexpr float kHDRLevel = 4.0;
 
 // Used to describe the state of a multi-display configuration.
 enum MultipleDisplayState {
@@ -171,11 +159,6 @@ inline constexpr float kDsf_1_777 = 1.77777779102325439453125f;
 inline constexpr float kDsf_2_252 = 2.2522523403167724609375f;
 inline constexpr float kDsf_2_666 = 2.6666667461395263671875f;
 inline constexpr float kDsf_1_8 = 1.80000007152557373046875f;
-inline constexpr char kDsfStr_1_333[] = "1.33333337306976318359375";
-inline constexpr char kDsfStr_1_777[] = "1.77777779102325439453125";
-inline constexpr char kDsfStr_2_252[] = "2.2522523403167724609375";
-inline constexpr char kDsfStr_2_666[] = "2.6666667461395263671875";
-inline constexpr char kDsfStr_1_8[] = "1.80000007152557373046875";
 
 // The total number of display zoom factors to enumerate.
 inline constexpr int kNumOfZoomFactors = 9;

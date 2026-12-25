@@ -49,20 +49,6 @@ class FirstPartySetsComponentInstallerPolicy : public ComponentInstallerPolicy {
   // Resets static state. Should only be used to clear state during testing.
   static void ResetForTesting();
 
-  static base::FilePath GetInstalledPathForTesting(const base::FilePath& base) {
-    return GetInstalledPath(base);
-  }
-
-  void ComponentReadyForTesting(const base::Version& version,
-                                const base::FilePath& install_dir,
-                                base::DictValue manifest) {
-    ComponentReady(version, install_dir, std::move(manifest));
-  }
-
-  update_client::InstallerAttributes GetInstallerAttributesForTesting() const {
-    return GetInstallerAttributes();
-  }
-
   // Returns the component's SHA2 hash as raw bytes.
   static void GetPublicKeyHash(std::vector<uint8_t>* hash);
 

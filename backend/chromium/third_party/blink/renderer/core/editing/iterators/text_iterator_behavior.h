@@ -70,7 +70,6 @@ class CORE_EXPORT TextIteratorBehavior final {
   static TextIteratorBehavior AllVisiblePositionsRangeLengthBehavior();
   static TextIteratorBehavior
   AllVisiblePositionsIncludingShadowRootRangeLengthBehavior();
-  static TextIteratorBehavior NoTrailingSpaceRangeLengthBehavior();
 
  private:
   union {
@@ -121,12 +120,9 @@ class CORE_EXPORT TextIteratorBehavior::Builder final {
   Builder& SetEntersTextControls(bool);
   Builder& SetForSelectionToString(bool);
   Builder& SetIgnoresStyleVisibility(bool);
-  Builder& SetStopsOnFormControls(bool);
-  Builder& SetDoesNotEmitSpaceBeyondRangeEnd(bool);
   Builder& SetSkipsUnselectableContent(bool);
   Builder& SetSuppressesExtraNewlineEmission(bool);
   Builder& SetIgnoresDisplayLock(bool);
-  Builder& SetEmitsPunctuationForReplacedElements(bool);
   Builder& SetIgnoresCSSTextTransforms(bool);
 
  private:

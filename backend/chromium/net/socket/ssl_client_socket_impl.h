@@ -120,7 +120,6 @@ class NET_EXPORT_PRIVATE SSLClientSocketImpl
   void OnWriteReady() override;
 
  private:
-  class PeerCertificateChain;
   class SSLContext;
   friend class SSLClientSocket;
   friend class SSLContext;

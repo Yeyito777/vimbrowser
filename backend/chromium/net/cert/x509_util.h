@@ -63,18 +63,6 @@ NET_EXPORT_PRIVATE bool GetTLSServerEndPointChannelBinding(
     const X509Certificate& certificate,
     std::string* token);
 
-// Creates a certificate which cannot be used: a random private key is
-// generated, then a self-signed certificate using that private key is created
-// and the private key is discarded. The resulting cert can never be used to
-// actually authenticate anything because the private key is unknown, so this
-// function is only useful for test and demonstration purposes.
-//
-// |subject| specifies the subject and issuer names as in AddName() - a string
-// consisting of a very small subset of the X.509 DN syntax. All fields of the
-// cert that are not specified here are hardcoded. The certificate's lifetime is
-// always from 5 minutes ago to 1 hour from now.
-NET_EXPORT std::vector<uint8_t> CreateUnusableCert(std::string_view subject);
-
 struct NET_EXPORT Extension {
   Extension(base::span<const uint8_t> oid,
             bool critical,
@@ -138,10 +126,6 @@ NET_EXPORT bssl::UniquePtr<CRYPTO_BUFFER> CreateCryptoBuffer(
 NET_EXPORT bssl::UniquePtr<CRYPTO_BUFFER>
 CreateCryptoBufferFromStaticDataUnsafe(base::span<const uint8_t> data);
 
-// Returns a vector containing new references to the same buffers.
-NET_EXPORT std::vector<bssl::UniquePtr<CRYPTO_BUFFER>> DupCryptoBuffers(
-    base::span<const bssl::UniquePtr<CRYPTO_BUFFER>> buffers);
-
 // Compares two CRYPTO_BUFFERs and returns true if they have the same contents.
 NET_EXPORT bool CryptoBufferEqual(const CRYPTO_BUFFER* a,
                                   const CRYPTO_BUFFER* b);
@@ -170,13 +154,6 @@ NET_EXPORT bool CreateCertBuffersFromPKCS7Bytes(
 // Returns the default ParseCertificateOptions for the net stack.
 NET_EXPORT bssl::ParseCertificateOptions DefaultParseCertificateOptions();
 
-// On success, returns true and updates |hash| to be the SHA-256 hash of the
-// subjectPublicKeyInfo of the certificate in |buffer|. If |buffer| is not a
-// valid certificate, returns false and |hash| is in an undefined state.
-[[nodiscard]] NET_EXPORT bool CalculateSha256SpkiHash(
-    const CRYPTO_BUFFER* buffer,
-    SHA256HashValue* hash);
-
 // Calls |verifier->VerifyInit|, using the public key from |certificate|,
 // checking if the digitalSignature key usage bit is present, and returns true
 // on success or false on error.
@@ -185,11 +162,6 @@ NET_EXPORT bool SignatureVerifierInitWithCertificate(
     crypto::SignatureVerifier::SignatureAlgorithm signature_algorithm,
     base::span<const uint8_t> signature,
     const CRYPTO_BUFFER* certificate);
-
-// Returns true if the signature on the certificate is RSASSA-PKCS1-v1_5 with
-// SHA-1.
-NET_EXPORT_PRIVATE bool HasRsaPkcs1Sha1Signature(
-    const CRYPTO_BUFFER* cert_buffer);
 
 // Given a DER-encoded OID or Relative-OID, appends a single OID component and
 // returns the result.

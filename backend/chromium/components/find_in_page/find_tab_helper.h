@@ -65,59 +65,12 @@ class FindTabHelper : public content::WebContentsUserData<FindTabHelper> {
   // to the next, move accessibility focus to the next find result.
   void ActivateFindInPageResultForAccessibility();
 
-  // Accessors/Setters for find_ui_active_.
-  bool find_ui_active() const { return find_ui_active_; }
-  void set_find_ui_active(bool find_ui_active) {
-    find_ui_active_ = find_ui_active;
-  }
-
-  // Accessors/Setters for find_ui_focused_.
-  bool find_ui_focused() const { return find_ui_focused_; }
-  void set_find_ui_focused(bool find_ui_focused) {
-    find_ui_focused_ = find_ui_focused;
-  }
-
-  // Used _only_ by testing to get the current request ID.
-  int current_find_request_id() { return current_find_request_id_; }
-
-  // Accessor for find_text_. Used to determine if this WebContents has any
-  // active searches.
-  std::u16string find_text() const { return find_text_; }
-
-  // Accessor for the previous search we issued.
-  std::u16string previous_find_text() const { return previous_find_text_; }
-
-  // Accessor for the last completed search (i.e., where |find_match| was true
-  // and we got a final_update result).
-  std::u16string last_completed_find_text() const {
-    return last_completed_find_text_;
-  }
-
-  void set_last_completed_find_text(
-      const std::u16string& last_completed_find_text) {
-    last_completed_find_text_ = last_completed_find_text;
-  }
-
   gfx::Range selected_range() const { return selected_range_; }
-  void set_selected_range(const gfx::Range& selected_range) {
-    selected_range_ = selected_range;
-  }
 
   // Accessor for find_result_.
   const FindNotificationDetails& find_result() const {
     return last_search_result_;
   }
-
-  bool should_find_match() const { return should_find_match_; }
-
-#if BUILDFLAG(IS_ANDROID)
-  // Selects and zooms to the find result nearest to the point (x,y)
-  // defined in find-in-page coordinates.
-  void ActivateNearestFindResult(float x, float y);
-
-  // Asks the renderer to send the rects of the current find matches.
-  void RequestFindMatchRects(int current_version);
-#endif
 
   void HandleFindReply(int request_id,
                        int number_of_matches,
@@ -126,9 +79,6 @@ class FindTabHelper : public content::WebContentsUserData<FindTabHelper> {
                        bool final_update);
 
   void set_delegate(Delegate* delegate) { delegate_ = delegate; }
-
-  // Used to determine if the find session is active for this WebContents.
-  bool is_find_session_active() const { return is_find_session_active_; }
 
  private:
   explicit FindTabHelper(content::WebContents* web_contents);

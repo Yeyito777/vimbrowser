@@ -16,8 +16,7 @@
 #include "base/memory/protected_memory.h"
 #include "build/build_config.h"
 
-#if defined(ARCH_CPU_ARM_FAMILY) && \
-    (BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS))
+#if defined(ARCH_CPU_ARM_FAMILY) && BUILDFLAG(IS_LINUX)
 #include <asm/hwcap.h>
 #include <sys/auxv.h>
 
@@ -291,8 +290,7 @@ void CPU::Initialize() {
     }
   }
 #elif defined(ARCH_CPU_ARM_FAMILY)
-#if defined(ARCH_CPU_ARM64) && \
-    (BUILDFLAG(IS_ANDROID) || BUILDFLAG(IS_LINUX) || BUILDFLAG(IS_CHROMEOS))
+#if defined(ARCH_CPU_ARM64) && BUILDFLAG(IS_LINUX)
   // Check for Armv8.5-A BTI/MTE support, exposed via HWCAP2
   unsigned long hwcap2 = getauxval(AT_HWCAP2);
   has_mte_ = hwcap2 & HWCAP2_MTE;
@@ -301,50 +299,6 @@ void CPU::Initialize() {
 #endif
 }
 
-#if defined(ARCH_CPU_X86_FAMILY)
-CPU::IntelMicroArchitecture CPU::GetIntelMicroArchitecture() const {
-  if (has_avx512_vnni()) {
-    return AVX512_VNNI;
-  }
-  if (has_avx512_bw()) {
-    return AVX512BW;
-  }
-  if (has_avx512_f()) {
-    return AVX512F;
-  }
-  if (has_avx_vnni()) {
-    return AVX_VNNI;
-  }
-  if (has_avx2()) {
-    return AVX2;
-  }
-  if (has_fma3()) {
-    return FMA3;
-  }
-  if (has_avx()) {
-    return AVX;
-  }
-  if (has_sse42()) {
-    return SSE42;
-  }
-  if (has_sse41()) {
-    return SSE41;
-  }
-  if (has_ssse3()) {
-    return SSSE3;
-  }
-  if (has_sse3()) {
-    return SSE3;
-  }
-  if (has_sse2()) {
-    return SSE2;
-  }
-  if (has_sse()) {
-    return SSE;
-  }
-  return PENTIUM;
-}
-#endif
 
 const CPU& CPU::GetInstanceNoAllocation() {
   static ProtectedMemoryInitializer cpu_initializer(g_cpu_instance, CPU());

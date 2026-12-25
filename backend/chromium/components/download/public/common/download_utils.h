@@ -135,18 +135,6 @@ COMPONENTS_DOWNLOAD_EXPORT base::TimeDelta GetOverwrittenDownloadDeleteTime();
 // Returns the size of the file buffer that reads data from the data pipe.
 COMPONENTS_DOWNLOAD_EXPORT size_t GetDownloadFileBufferSize();
 
-// Utility function to determine whether an interrupted download should be
-// auto-resumable.
-COMPONENTS_DOWNLOAD_EXPORT
-bool IsInterruptedDownloadAutoResumable(download::DownloadItem* download_item,
-                                        int auto_resumption_size_limit);
-
-// Utility method to determine whether the response head contains
-// content-disposition: attachment.
-COMPONENTS_DOWNLOAD_EXPORT
-bool IsContentDispositionAttachmentInHead(
-    const network::mojom::URLResponseHead& response_head);
-
 }  // namespace download
 
 #endif  // COMPONENTS_DOWNLOAD_PUBLIC_COMMON_DOWNLOAD_UTILS_H_

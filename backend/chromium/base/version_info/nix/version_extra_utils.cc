@@ -60,29 +60,4 @@ std::string GetAppName(base::Environment& env) {
   return base::StrCat({kAppName, suffix});
 }
 
-std::string GetSessionNamePrefix(base::Environment& env) {
-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-  static constexpr std::string_view kSessionNamePrefix = "chrome";
-#else
-  static constexpr std::string_view kSessionNamePrefix = "chromium";
-#endif
-
-  std::string_view suffix;
-  switch (GetChannel(env)) {
-    case version_info::Channel::BETA:
-      suffix = "_beta";
-      break;
-    case version_info::Channel::DEV:
-      suffix = "_unstable";
-      break;
-    case version_info::Channel::CANARY:
-      suffix = "_canary";
-      break;
-    case version_info::Channel::UNKNOWN:
-    case version_info::Channel::STABLE:
-      break;
-  }
-  return base::StrCat({kSessionNamePrefix, suffix});
-}
-
 }  // namespace version_info::nix

@@ -12,8 +12,6 @@
 
 namespace blink {
 
-class WebFontRenderingClient;
-
 class BLINK_EXPORT WebFontRendering {
  public:
   static WebFontPrewarmer* GetFontPrewarmer();

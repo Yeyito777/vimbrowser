@@ -27,10 +27,6 @@ namespace content {
 class CONTENT_EXPORT DedicatedWorkerHostFactoryImpl
     : public blink::mojom::DedicatedWorkerHostFactory {
  public:
-  using CreateWorkerHostCallback = base::OnceCallback<void(
-      const network::CrossOriginEmbedderPolicy&,
-      mojo::PendingRemote<blink::mojom::BackForwardCacheControllerHost>)>;
-
   // `creator_client_security_state` specifies the client security state of
   // the creator frame or worker. Must not be nullptr.
   DedicatedWorkerHostFactoryImpl(

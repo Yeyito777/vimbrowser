@@ -109,7 +109,6 @@ class CORE_EXPORT SoftNavigationContext
 
   PerformanceTimelineEntryIdInfo GetInteractionIdInfo() const;
 
-  uint64_t PaintedArea() const { return painted_area_; }
   uint64_t ContextId() const { return context_id_; }
 
   // Reports a new contentful paint area to this context, and the Node painted.

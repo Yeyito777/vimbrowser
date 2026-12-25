@@ -12,7 +12,6 @@
 #include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/version.h"
-#include "build/build_config.h"
 #include "components/version_info/version_info.h"
 #include "device/vr/openxr/openxr_api_wrapper.h"
 #include "device/vr/openxr/openxr_extension_handler_factories.h"
@@ -200,12 +199,6 @@ XrResult OpenXrPlatformHelper::CreateInstance(XrInstance* instance,
   instance_create_info.enabledExtensionCount =
       static_cast<uint32_t>(extensions.size());
   instance_create_info.enabledExtensionNames = extensions.data();
-
-#if BUILDFLAG(IS_ANDROID)
-  if (create_info == nullptr) {
-    LOG(ERROR) << "Android was missing CreateInfo";
-  }
-#endif
 
   instance_create_info.next = create_info;
 

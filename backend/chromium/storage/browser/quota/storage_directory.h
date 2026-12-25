@@ -48,14 +48,6 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) StorageDirectory {
   // for incognito.
   const base::FilePath& path() const { return web_storage_path_; }
 
-  std::set<base::FilePath> EnumerateDoomedDirectoriesForTesting() {
-    return EnumerateDoomedDirectories();
-  }
-
-  std::set<base::FilePath> EnumerateDoomedBucketsForTesting() {
-    return EnumerateDoomedBuckets();
-  }
-
  private:
   std::set<base::FilePath> EnumerateDoomedDirectories();
   std::set<base::FilePath> EnumerateDoomedBuckets();

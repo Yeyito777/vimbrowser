@@ -51,11 +51,6 @@ struct QUICHE_NO_EXPORT QuicheRequireStringConstant {
   consteval QuicheRequireStringConstant(const char (& /*name*/)[N]) {}
 };
 
-inline void QuicheClientSparseHistogramImpl(absl::string_view /*name*/,
-                                            int /*sample*/) {
-  // No-op.
-}
-
 // Enforce type checks on enums so that errors can be caught before rolling to
 // Chromium.
 template <typename SampleType, typename EnumSizeType>

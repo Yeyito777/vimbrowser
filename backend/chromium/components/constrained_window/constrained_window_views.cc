@@ -161,7 +161,7 @@ void UpdateModalDialogPosition(views::Widget* widget,
   if (!host_widget) {
 #if BUILDFLAG(IS_MAC)
     widget->SetSize(size);
-#elif BUILDFLAG(IS_POSIX)
+#else
     // Set the bounds here instead of relying on the default behavior of
     // DesktopWindowTreeHostPlatform::CenterWindow which incorrectly centers
     // the window on the screen.

@@ -261,15 +261,6 @@ enum class WebappUninstallSource {
 
 std::ostream& operator<<(std::ostream& os, WebappUninstallSource source);
 
-bool IsUserUninstall(WebappUninstallSource source);
-
-class InstallableMetrics {
- public:
-  InstallableMetrics() = delete;
-  InstallableMetrics(const InstallableMetrics&) = delete;
-  InstallableMetrics& operator=(const InstallableMetrics&) = delete;
-};
-
 }  // namespace webapps
 
 #endif  // COMPONENTS_WEBAPPS_BROWSER_INSTALLABLE_INSTALLABLE_METRICS_H_

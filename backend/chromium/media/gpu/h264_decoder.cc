@@ -180,24 +180,6 @@ bool H264Decoder::ModifyReferencePicLists(const H264SliceHeader* slice_hdr,
   return true;
 }
 
-void H264Decoder::StoreDPBPicForTesting(scoped_refptr<H264Picture> p) {
-  dpb_.set_max_num_pics(dpb_.max_num_pics() + 1);
-  dpb_.StorePic(p);
-}
-
-bool H264Decoder::ModifyReferencePicListsForTesting(
-    const H264SliceHeader* slice_hdr,
-    H264Picture::Vector* ref_pic_list0,
-    H264Picture::Vector* ref_pic_list1) {
-  if (slice_hdr->IsPSlice() || slice_hdr->IsSPSlice()) {
-    ref_pic_list_p0_ = *ref_pic_list0;
-  } else {
-    ref_pic_list_b0_ = *ref_pic_list0;
-    ref_pic_list_b1_ = *ref_pic_list1;
-  }
-  return ModifyReferencePicLists(slice_hdr, ref_pic_list0, ref_pic_list1);
-}
-
 H264Decoder::H264Accelerator::Status H264Decoder::DecodePicture() {
   DCHECK(curr_pic_.get());
 

@@ -294,14 +294,6 @@ class NET_EXPORT TrustStoreChrome : public bssl::TrustStore {
   // root.
   static constexpr char kTestCrsConstraintsSwitch[] = "test-crs-constraints";
 
-  // Creates a TrustStoreChrome that uses a copy of `certs`, instead of the
-  // default Chrome Root Store.
-  static std::unique_ptr<TrustStoreChrome> CreateTrustStoreForTesting(
-      base::span<const ChromeRootCertInfo> certs,
-      base::span<const base::span<const uint8_t>> eutl_certs,
-      int64_t version,
-      ConstraintOverrideMap override_constraints = {});
-
   // Returns the list of TLS Trust Anchor IDs from the compiled-in root store.
   // If |cert_list_for_testing| is non-empty, it will override the compiled-in
   // production root store.

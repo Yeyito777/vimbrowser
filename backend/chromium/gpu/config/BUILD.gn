@@ -152,12 +152,10 @@ component("config") {
     sources += [ "gpu_info_collector_mac.mm" ]
     frameworks = [ "OpenGL.framework" ]
   }
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "gpu_info_collector_linux.cc" ]
   }
-  if (is_linux || is_chromeos || is_apple || is_fuchsia) {
-    deps += [ "//third_party/angle:angle_gpu_info_util" ]
-  }
+  deps += [ "//third_party/angle:angle_gpu_info_util" ]
   if (use_ozone) {
     deps += [ "//ui/ozone" ]
   }

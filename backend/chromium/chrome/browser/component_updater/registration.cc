@@ -28,7 +28,6 @@
 #include "components/component_updater/installer_policies/safety_tips_component_installer.h"
 #include "device/vr/buildflags/buildflags.h"
 #include "third_party/widevine/cdm/buildflags.h"
-#include "ui/accessibility/accessibility_features.h"
 
 
 #if BUILDFLAG(ENABLE_MEDIA_FOUNDATION_WIDEVINE_CDM)
@@ -43,10 +42,6 @@
 #if defined(USE_AURA)
 #include "ui/aura/env.h"
 #endif
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-
 
 namespace component_updater {
 
@@ -101,14 +96,10 @@ void RegisterComponentsForUpdate() {
   RegisterSafetyTipsComponent(cus);
 
 
-#if BUILDFLAG(USE_MINIKIN_HYPHENATION) && !BUILDFLAG(IS_ANDROID)
+#if BUILDFLAG(USE_MINIKIN_HYPHENATION)
   RegisterHyphenationComponent(cus);
 #endif
 
-
-
-#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
-#endif  // BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
 
 
   base::FilePath path;

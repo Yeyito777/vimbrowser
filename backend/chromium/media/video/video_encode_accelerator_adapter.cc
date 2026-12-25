@@ -350,11 +350,6 @@ void VideoEncodeAcceleratorAdapter::DestroyAsync(
     runner->DeleteSoon(FROM_HERE, std::move(self));
 }
 
-void VideoEncodeAcceleratorAdapter::SetInputBufferPreferenceForTesting(
-    InputBufferKind pref) {
-  input_buffer_preference_ = pref;
-}
-
 void VideoEncodeAcceleratorAdapter::Initialize(VideoCodecProfile profile,
                                                const Options& options,
                                                EncoderInfoCB info_cb,

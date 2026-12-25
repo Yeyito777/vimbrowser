@@ -38,14 +38,12 @@ source_set("public") {
     "util.h",
   ]
 
-  if (is_posix) {
-    sources += [
-      "resolv_reader.cc",
-      "resolv_reader.h",
-      "scoped_res_state.cc",
-      "scoped_res_state.h",
-    ]
-  }
+  sources += [
+    "resolv_reader.cc",
+    "resolv_reader.h",
+    "scoped_res_state.cc",
+    "scoped_res_state.h",
+  ]
 
   deps = [ "//net:net_deps" ]
 

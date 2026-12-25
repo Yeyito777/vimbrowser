@@ -83,42 +83,6 @@ void AppendDouble(double val, bool as_json, std::string* out) {
   StringAppendF(out, "%s", real.c_str());
 }
 
-const char* TypeToString(unsigned char arg_type) {
-  switch (arg_type) {
-    case TRACE_VALUE_TYPE_INT:
-      return "int";
-    case TRACE_VALUE_TYPE_UINT:
-      return "uint";
-    case TRACE_VALUE_TYPE_DOUBLE:
-      return "double";
-    case TRACE_VALUE_TYPE_BOOL:
-      return "bool";
-    case TRACE_VALUE_TYPE_POINTER:
-      return "pointer";
-    case TRACE_VALUE_TYPE_STRING:
-      return "string";
-    case TRACE_VALUE_TYPE_COPY_STRING:
-      return "copy_string";
-    case TRACE_VALUE_TYPE_CONVERTABLE:
-      return "convertable";
-    default:
-      NOTREACHED();
-  }
-}
-
-void AppendValueDebugString(const TraceArguments& args,
-                            size_t idx,
-                            std::string* out) {
-  *out += (UNSAFE_TODO(args.names()[idx]) ? UNSAFE_TODO(args.names()[idx])
-                                          : "NULL_NAME");
-  *out += "=";
-  *out += TypeToString(UNSAFE_TODO(args.types()[idx]));
-  *out += "(";
-  UNSAFE_TODO(args.values()[idx])
-      .AppendAsJSON(UNSAFE_TODO(args.types()[idx]), out);
-  *out += ")";
-}
-
 }  // namespace
 
 void StringStorage::Reset(size_t alloc_size) {

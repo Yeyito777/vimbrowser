@@ -447,10 +447,6 @@ void RestrictedCookieManager::IncrementSharedVersion() {
   shared_memory_version_controller_.Increment();
 }
 
-bool RestrictedCookieManager::IsPartitionedCookiesEnabled() const {
-  return cookie_partition_key_.has_value();
-}
-
 void RestrictedCookieManager::GetAllForUrl(
     const GURL& url,
     const net::SiteForCookies& site_for_cookies,

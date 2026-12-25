@@ -163,11 +163,6 @@ class BASE_EXPORT TaskQueue {
       return *this;
     }
 
-    Spec SetNonWaking(bool non_waking_in) {
-      non_waking = non_waking_in;
-      return *this;
-    }
-
     QueueName name;
     bool should_monitor_quiescence = false;
     bool should_notify_observers = true;

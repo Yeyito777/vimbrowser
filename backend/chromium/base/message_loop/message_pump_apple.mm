@@ -29,11 +29,8 @@
 #include "base/run_loop.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 
-#if !BUILDFLAG(IS_IOS)
 #import <AppKit/AppKit.h>
-#endif  // !BUILDFLAG(IS_IOS)
 
 namespace base {
 
@@ -52,14 +49,12 @@ void NoOp(void* info) {}
 constexpr CFTimeInterval kCFTimeIntervalMax =
     std::numeric_limits<CFTimeInterval>::max();
 
-#if !BUILDFLAG(IS_IOS)
 // Set to true if message_pump_apple::Create() is called before NSApp is
 // initialized.  Only accessed from the main thread.
 bool g_not_using_cr_app = false;
 
 // The MessagePump controlling [NSApp run].
 MessagePumpNSApplication* g_app_pump;
-#endif  // !BUILDFLAG(IS_IOS)
 
 }  // namespace
 
@@ -197,12 +192,6 @@ void MessagePumpCFRunLoopBase::ScheduleDelayedWork(
   }
 }
 
-#if BUILDFLAG(IS_IOS)
-void MessagePumpCFRunLoopBase::Attach(Delegate* delegate) {}
-
-void MessagePumpCFRunLoopBase::Detach() {}
-#endif  // BUILDFLAG(IS_IOS)
-
 // Must be called on the run loop thread.
 MessagePumpCFRunLoopBase::MessagePumpCFRunLoopBase(int initial_mode_mask) {
   run_loop_.reset(CFRunLoopGetCurrent(), base::scoped_policy::RETAIN);
@@ -272,30 +261,6 @@ MessagePumpCFRunLoopBase::MessagePumpCFRunLoopBase(int initial_mode_mask) {
 MessagePumpCFRunLoopBase::~MessagePumpCFRunLoopBase() {
   SetModeMask(0);
 }
-
-#if BUILDFLAG(IS_IOS)
-void MessagePumpCFRunLoopBase::OnAttach() {
-  CHECK_EQ(nesting_level_, 0);
-  // On iOS: the MessagePump is attached while it's already running.
-  nesting_level_ = 1;
-
-  // There could be some native work done after attaching to the loop and before
-  // |work_source_| is invoked.
-  PushWorkItemScope();
-}
-
-void MessagePumpCFRunLoopBase::OnDetach() {
-  // This function is called on shutdown. This can happen at either
-  // `nesting_level` >=1 or 0:
-  //   `nesting_level_ == 0`: When this is detached as part of tear down outside
-  //   of a run loop (e.g. ~TaskEnvironment). `nesting_level_ >= 1`: When this
-  //   is detached as part of a native shutdown notification ran from the
-  //   message pump itself. Nesting levels higher than 1 can happen in
-  //   legitimate nesting situations like the browser being dismissed while
-  //   displaying a long press context menu (CRWContextMenuController).
-  CHECK_GE(nesting_level_, 0);
-}
-#endif  // BUILDFLAG(IS_IOS)
 
 void MessagePumpCFRunLoopBase::SetDelegate(Delegate* delegate) {
   delegate_ = delegate;
@@ -701,41 +666,6 @@ bool MessagePumpNSRunLoop::DoQuit() {
   return true;
 }
 
-#if BUILDFLAG(IS_IOS)
-MessagePumpUIApplication::MessagePumpUIApplication()
-    : MessagePumpCFRunLoopBase(kCommonModeMask) {}
-
-MessagePumpUIApplication::~MessagePumpUIApplication() = default;
-
-void MessagePumpUIApplication::DoRun(Delegate* delegate) {
-  NOTREACHED();
-}
-
-bool MessagePumpUIApplication::DoQuit() {
-  NOTREACHED();
-}
-
-void MessagePumpUIApplication::Attach(Delegate* delegate) {
-  DCHECK(!run_loop_);
-  run_loop_.emplace();
-
-  CHECK(run_loop_->BeforeRun());
-  SetDelegate(delegate);
-
-  OnAttach();
-}
-
-void MessagePumpUIApplication::Detach() {
-  DCHECK(run_loop_);
-  run_loop_->AfterRun();
-  SetDelegate(nullptr);
-  run_loop_.reset();
-
-  OnDetach();
-}
-
-#else
-
 ScopedPumpMessagesInPrivateModes::ScopedPumpMessagesInPrivateModes() {
   if (!g_app_pump)
     return;
@@ -893,15 +823,10 @@ ScopedRestrictNSEventMask::~ScopedRestrictNSEventMask() {
   g_app_pump->nested_event_mask_ = old_mask_;
 }
 
-#endif  // BUILDFLAG(IS_IOS)
-
 namespace message_pump_apple {
 
 std::unique_ptr<MessagePump> Create() {
   if (NSThread.isMainThread) {
-#if BUILDFLAG(IS_IOS)
-    return std::make_unique<MessagePumpUIApplication>();
-#else
     if ([NSApp conformsToProtocol:@protocol(CrAppProtocol)]) {
       return std::make_unique<MessagePumpCrApplication>();
     }
@@ -913,27 +838,9 @@ std::unique_ptr<MessagePump> Create() {
     [NSApplication sharedApplication];
     g_not_using_cr_app = true;
     return std::make_unique<MessagePumpNSApplication>();
-#endif
   }
 
   return std::make_unique<MessagePumpNSRunLoop>();
-}
-
-#if !BUILDFLAG(IS_IOS)
-
-bool UsingCrApp() {
-  DCHECK(NSThread.isMainThread);
-
-  // If NSApp is still not initialized, then the subclass used cannot
-  // be determined.
-  DCHECK(NSApp);
-
-  // The pump was created using MessagePumpNSApplication.
-  if (g_not_using_cr_app) {
-    return false;
-  }
-
-  return [NSApp conformsToProtocol:@protocol(CrAppProtocol)];
 }
 
 bool IsHandlingSendEvent() {
@@ -941,8 +848,6 @@ bool IsHandlingSendEvent() {
   NSObject<CrAppProtocol>* app = static_cast<NSObject<CrAppProtocol>*>(NSApp);
   return [app isHandlingSendEvent];
 }
-
-#endif  // !BUILDFLAG(IS_IOS)
 
 }  // namespace message_pump_apple
 

@@ -16,8 +16,7 @@
 #include "net/base/net_export.h"
 #include "net/cert/x509_certificate.h"
 
-#if BUILDFLAG(USE_NSS_CERTS) || BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || \
-    BUILDFLAG(IS_FUCHSIA)
+#if BUILDFLAG(USE_NSS_CERTS) || BUILDFLAG(IS_MAC)
 // When not defined, the EVRootCAMetadata singleton is a dumb placeholder
 // implementation that will fail all EV lookup operations.
 #define PLATFORM_USES_CHROMIUM_EV_METADATA
@@ -47,15 +46,6 @@ class NET_EXPORT_PRIVATE EVRootCAMetadata {
   // the EV policy OID policy_oid.
   bool HasEVPolicyOID(const SHA256HashValue& fingerprint,
                       bssl::der::Input policy_oid) const;
-
-  // AddEVCA adds an EV CA to the list of known EV CAs with the given policy.
-  // |policy| is expressed as a string of dotted numbers. It returns true on
-  // success.
-  bool AddEVCA(const SHA256HashValue& fingerprint, const char* policy);
-
-  // RemoveEVCA removes an EV CA that was previously added by AddEVCA. It
-  // returns true on success.
-  bool RemoveEVCA(const SHA256HashValue& fingerprint);
 
  private:
   friend class base::NoDestructor<EVRootCAMetadata>;

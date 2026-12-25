@@ -299,24 +299,4 @@ std::string XdgDesktopPortalRequestPath(const std::string& sender,
                                    nullptr);
 }
 
-std::string XdgDesktopPortalSessionPath(const std::string& sender,
-                                        const std::string& token) {
-  // Since version 0.9 of xdg-desktop-portal, the handle will be of the form
-  // /org/freedesktop/portal/desktop/session/SENDER/TOKEN where SENDER is the
-  // caller's unique name, with the initial ':' removed and all '.' replaced by
-  // '_', and TOKEN is a unique token that the caller provided with the
-  // handle_token key in the options vardict. See:
-  // https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Session.html
-  static constexpr char kObjectPathSessionFormat[] =
-      "/org/freedesktop/portal/desktop/session/$1/$2";
-
-  auto sender_name =
-      !sender.empty() && sender[0] == ':' ? sender.substr(1) : sender;
-  std::string bus_name;
-  base::ReplaceChars(sender_name, ".", "_", &bus_name);
-  return ReplaceStringPlaceholders(kObjectPathSessionFormat,
-                                   std::vector<std::string>{bus_name, token},
-                                   nullptr);
-}
-
 }  // namespace base::nix

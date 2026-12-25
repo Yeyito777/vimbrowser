@@ -172,11 +172,6 @@ bool HpackDecoderStringBuffer::IsBuffered() const {
   return state_ != State::RESET && backing_ == Backing::BUFFERED;
 }
 
-size_t HpackDecoderStringBuffer::BufferedLength() const {
-  QUICHE_DVLOG(3) << "HpackDecoderStringBuffer::BufferedLength";
-  return IsBuffered() ? buffer_.size() : 0;
-}
-
 absl::string_view HpackDecoderStringBuffer::str() const {
   QUICHE_DVLOG(3) << "HpackDecoderStringBuffer::str";
   QUICHE_DCHECK_EQ(state_, State::COMPLETE);

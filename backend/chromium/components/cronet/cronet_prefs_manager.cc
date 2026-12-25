@@ -18,7 +18,6 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/threading/thread_restrictions.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "components/cronet/host_cache_persistence_manager.h"
 #include "components/prefs/json_pref_store.h"
 #include "components/prefs/pref_change_registrar.h"
@@ -213,12 +212,7 @@ CronetPrefsManager::CronetPrefsManager(
   DCHECK(network_task_runner->BelongsToCurrentThread());
   DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
 
-#if BUILDFLAG(IS_WIN)
-  base::FilePath storage_file_path(
-      base::FilePath::FromUTF8Unsafe(storage_path));
-#else
   base::FilePath storage_file_path(storage_path);
-#endif
 
   // Make sure storage directory has correct version.
   {

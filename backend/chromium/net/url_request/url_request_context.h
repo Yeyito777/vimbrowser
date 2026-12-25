@@ -206,11 +206,6 @@ class NET_EXPORT URLRequestContext final {
     DCHECK_CALLED_ON_VALID_THREAD(thread_checker_);
   }
 
-  // DEPRECATED: Do not use this even in tests. This is for a legacy use.
-  void SetJobFactoryForTesting(const URLRequestJobFactory* job_factory) {
-    job_factory_ = job_factory;
-  }
-
  private:
   friend class URLRequestContextBuilder;
 

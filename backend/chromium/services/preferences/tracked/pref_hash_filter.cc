@@ -21,7 +21,6 @@
 #include "base/time/time.h"
 #include "base/values.h"
 #include "build/branding_buildflags.h"
-#include "build/build_config.h"
 #include "components/os_crypt/async/browser/os_crypt_async.h"
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_service.h"
@@ -38,10 +37,6 @@ std::vector<const char*>* GetDeprecatedPrefs() {
   // Add deprecated previously tracked preferences below for them to be cleaned
   // up from both the pref files and the hash store.
   static base::NoDestructor<std::vector<const char*>> prefs({
-#if BUILDFLAG(IS_WIN) && BUILDFLAG(GOOGLE_CHROME_BRANDING)
-      // Deprecated 05/2025. Remove after 05/2026.
-      "module_blocklist_cache_md5_digest",
-#endif
   });
 
   return prefs.get();

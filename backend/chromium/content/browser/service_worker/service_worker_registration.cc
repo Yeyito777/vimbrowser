@@ -631,11 +631,6 @@ void ServiceWorkerRegistration::NotifyRegistrationFinished() {
     std::move(callback).Run();
 }
 
-void ServiceWorkerRegistration::SetTaskRunnerForTest(
-    scoped_refptr<base::SingleThreadTaskRunner> task_runner) {
-  task_runner_ = task_runner;
-}
-
 void ServiceWorkerRegistration::EnableNavigationPreload(bool enable) {
   navigation_preload_state_.enabled = enable;
   if (active_version_)

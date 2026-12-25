@@ -24,13 +24,6 @@ struct QUICHE_EXPORT HpackPrefix {
   size_t bit_size;
 };
 
-// Represents a symbol and its Huffman code (stored in most-significant bits).
-struct QUICHE_EXPORT HpackHuffmanSymbol {
-  uint32_t code;
-  uint8_t length;
-  uint16_t id;
-};
-
 // An entry in the static table. Must be a POD in order to avoid static
 // initializers, i.e. no user-defined constructors or destructors.
 struct QUICHE_EXPORT HpackStaticEntry {
@@ -68,9 +61,6 @@ inline constexpr HpackPrefix kLiteralNoIndexOpcode = {0b0000, 4};
 // RFC 7541, 6.3: Opcode for maximum header table size update. Begins a
 // varint-encoded table size with a 5-bit prefix.
 inline constexpr HpackPrefix kHeaderTableSizeUpdateOpcode = {0b001, 3};
-
-// RFC 7541, Appendix B: Huffman Code.
-QUICHE_EXPORT const std::vector<HpackHuffmanSymbol>& HpackHuffmanCodeVector();
 
 // RFC 7541, Appendix A: Static Table Definition.
 QUICHE_EXPORT const std::vector<HpackStaticEntry>& HpackStaticTableVector();

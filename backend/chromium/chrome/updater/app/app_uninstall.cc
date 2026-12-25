@@ -24,7 +24,6 @@
 #include "base/task/thread_pool.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "chrome/enterprise_companion/installer_paths.h"
 #include "chrome/updater/app/app.h"
 #include "chrome/updater/app/app_utils.h"
@@ -42,11 +41,7 @@
 #include "components/update_client/protocol_definition.h"
 #include "components/update_client/update_client.h"
 
-#if BUILDFLAG(IS_WIN)
-#include "chrome/updater/win/setup/uninstall.h"
-#elif BUILDFLAG(IS_POSIX)
 #include "chrome/updater/posix/setup.h"
-#endif
 
 namespace updater {
 

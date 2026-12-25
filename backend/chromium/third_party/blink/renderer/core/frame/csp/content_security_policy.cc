@@ -895,14 +895,6 @@ bool ContentSecurityPolicy::IsActive() const {
   return !policies_.empty();
 }
 
-bool ContentSecurityPolicy::IsActiveForConnections() const {
-  for (const auto& policy : policies_) {
-    if (CSPDirectiveListIsActiveForConnections(*policy))
-      return true;
-  }
-  return false;
-}
-
 const KURL ContentSecurityPolicy::FallbackUrlForPlugin() const {
   return delegate_ ? delegate_->Url() : KURL();
 }

@@ -24,7 +24,7 @@ buildflag_header("buildflags") {
   ]
 }
 
-if (is_linux || is_chromeos) {
+if (is_linux) {
   source_set("sandbox_support_linux") {
     public = [
       "zygote/zygote_commands_linux.h",
@@ -259,12 +259,10 @@ source_set("common") {
     "//content/public/common:interfaces",
   ]
 
-  if (is_posix) {
-    sources += [
-      "shared_file_util.cc",
-      "shared_file_util.h",
-    ]
-  }
+  sources += [
+    "shared_file_util.cc",
+    "shared_file_util.h",
+  ]
 
   if (is_mac) {
     sources += [
@@ -288,7 +286,7 @@ source_set("common") {
     sources -= [ "cursors/webcursor_aura.cc" ]
   }
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [
       "gpu_pre_sandbox_hook_linux.cc",
       "gpu_pre_sandbox_hook_linux.h",
@@ -314,7 +312,7 @@ source_set("common") {
     ]
   }
 
-  if (is_mac || is_win || is_fuchsia || is_ios) {
+  if (is_mac) {
     sources -= [ "font_list_fontconfig.cc" ]
   }
 
@@ -368,7 +366,7 @@ mojom("mojo_bindings") {
     "web_ui.mojom",
   ]
 
-  if (is_linux || is_chromeos) {
+  if (is_linux) {
     sources += [ "thread_type_switcher.mojom" ]
   }
 

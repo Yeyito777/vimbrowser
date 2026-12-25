@@ -33,20 +33,6 @@ class NET_EXPORT_PRIVATE DnsConfigServiceLinux : public DnsConfigService {
   DnsConfigServiceLinux(const DnsConfigServiceLinux&) = delete;
   DnsConfigServiceLinux& operator=(const DnsConfigServiceLinux&) = delete;
 
-  void set_resolv_reader_for_testing(
-      std::unique_ptr<ResolvReader> resolv_reader) {
-    DCHECK(!config_reader_);  // Need to call before first read.
-    DCHECK(resolv_reader);
-    resolv_reader_ = std::move(resolv_reader);
-  }
-
-  void set_nsswitch_reader_for_testing(
-      std::unique_ptr<NsswitchReader> nsswitch_reader) {
-    DCHECK(!config_reader_);  // Need to call before first read.
-    DCHECK(nsswitch_reader);
-    nsswitch_reader_ = std::move(nsswitch_reader);
-  }
-
  protected:
   // DnsConfigService:
   void ReadConfigNow() override;

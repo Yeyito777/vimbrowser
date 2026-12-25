@@ -19,7 +19,6 @@
 #include "base/syslog_logging.h"
 #include "base/threading/platform_thread.h"
 #include "base/time/time.h"
-#include "build/build_config.h"
 #include "net/base/backoff_entry.h"
 #include "rlz/lib/assert.h"
 #include "rlz/lib/financial_ping.h"
@@ -28,10 +27,6 @@
 #include "rlz/lib/rlz_value_store.h"
 #include "rlz/lib/string_utils.h"
 #include "services/network/public/mojom/url_loader_factory.mojom.h"
-
-#if BUILDFLAG(IS_WIN)
-#include "rlz/lib/machine_deal_win.h"
-#endif
 
 namespace {
 
@@ -540,11 +535,6 @@ bool ParsePingResponse(Product product, const char* response) {
     }
   } while (line_end_index >= 0);
 
-#if BUILDFLAG(IS_WIN)
-  // Update the DCC in registry if needed.
-  SetMachineDealCodeFromPingResponse(response);
-#endif
-
   return true;
 }
 
@@ -590,13 +580,6 @@ bool GetPingParams(Product product, const AccessPoint* access_points,
       }
     }
 
-#if BUILDFLAG(IS_WIN)
-    // Report the DCC too if not empty. DCCs are windows-only.
-    char dcc[kMaxDccLength + 1];
-    dcc[0] = 0;
-    if (GetMachineDealCode(dcc, std::size(dcc)) && dcc[0])
-      base::StringAppendF(&cgi_string, "&%s=%s", kDccCgiVariable, dcc);
-#endif
   }
 
   if (cgi_string.size() >= cgi_size)

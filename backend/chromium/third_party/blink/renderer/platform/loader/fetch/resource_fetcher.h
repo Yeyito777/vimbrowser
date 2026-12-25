@@ -232,8 +232,6 @@ class PLATFORM_EXPORT ResourceFetcher
     kClearSpeculativeMarkupPreloads
   };
 
-  bool IsPreloadedForTest(const KURL&) const;
-
   void ClearPreloads(ClearPreloadsPolicy = kClearAllPreloads);
   void ScheduleWarnUnusedPreloads();
 

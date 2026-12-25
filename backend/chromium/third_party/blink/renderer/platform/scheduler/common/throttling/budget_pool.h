@@ -85,8 +85,6 @@ class PLATFORM_EXPORT BudgetPool {
   // times and fences.
   void DisableThrottling(base::LazyNow* now);
 
-  bool IsThrottlingEnabled() const;
-
   // All queues should be removed before calling Close().
   void Close();
 

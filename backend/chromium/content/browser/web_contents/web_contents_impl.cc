@@ -181,7 +181,6 @@
 #include "third_party/blink/public/mojom/page/draggable_region.mojom.h"
 #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
 #include "third_party/skia/include/core/SkBitmap.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/accessibility/ax_tree_combiner.h"
 #include "ui/accessibility/platform/browser_accessibility.h"
 #include "ui/accessibility/platform/browser_accessibility_manager.h"
@@ -1315,12 +1314,6 @@ void WebContentsImpl::OnScreensChange(bool is_multi_screen_changed) {
     }
   }
 #endif  // !BUILDFLAG(IS_MAC)
-}
-
-void WebContentsImpl::OnScreenOrientationChange() {
-  OPTIONAL_TRACE_EVENT0("content",
-                        "WebContentsImpl::OnScreenOrientationChange");
-  DidChangeScreenOrientation();
 }
 
 std::optional<SkColor> WebContentsImpl::GetBackgroundColor() {
@@ -3968,19 +3961,6 @@ WebContents* WebContentsImpl::OpenURL(
   }
 
   return new_contents;
-}
-
-void WebContentsImpl::SetHistoryIndexAndLengthForView(
-    RenderViewHost* render_view_host,
-    int history_index,
-    int history_length) {
-  OPTIONAL_TRACE_EVENT2(
-      "content", "WebContentsImpl::SetHistoryIndexAndLengthForView",
-      "history_index", history_index, "history_length", history_length);
-  if (auto& broadcast = static_cast<RenderViewHostImpl*>(render_view_host)
-                            ->GetAssociatedPageBroadcast()) {
-    broadcast->SetHistoryIndexAndLength(history_index, history_length);
-  }
 }
 
 void WebContentsImpl::ReloadFocusedFrame() {
@@ -6944,7 +6924,7 @@ bool WebContentsImpl::CreateRenderViewForRenderManager(
     return false;
   }
 
-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC)
+#if !BUILDFLAG(IS_MAC)
   // Force a ViewMsg_Resize to be sent, needed to make plugins show up on
   // linux. See crbug.com/83941.
   RenderWidgetHostView* rwh_view = render_view_host->GetWidget()->GetView();

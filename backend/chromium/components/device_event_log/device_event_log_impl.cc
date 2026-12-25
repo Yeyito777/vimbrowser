@@ -25,7 +25,6 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/values.h"
-#include "build/build_config.h"
 
 namespace device_event_log {
 
@@ -122,12 +121,10 @@ std::string TimeWithMillieconds(const base::Time& time) {
   return base::UnlocalizedTimeFormatWithPattern(time, "HH:mm:ss.SSS");
 }
 
-#if BUILDFLAG(IS_POSIX)
 std::string UnixTime(const base::Time& time) {
   return base::UnlocalizedTimeFormatWithPattern(
       time, "yyyy-MM-dd'T'HH:mm:ss.SSSSSSxxx");
 }
-#endif
 
 std::string LogEntryToString(const DeviceEventLogImpl::LogEntry& log_entry,
                              ShowTime show_time,
@@ -137,22 +134,18 @@ std::string LogEntryToString(const DeviceEventLogImpl::LogEntry& log_entry,
   std::string line;
   if (show_time == ShowTime::kTimeWithMs)
     line += "[" + TimeWithMillieconds(log_entry.time) + "] ";
-#if BUILDFLAG(IS_POSIX)
   if (show_time == ShowTime::kUnix)
     line += UnixTime(log_entry.time) + " ";
-#endif
   if (show_type)
     line += GetLogTypeString(log_entry.log_type) + ": ";
   if (show_level) {
     auto kLevelDesc =
         std::to_array<const char*>({"ERROR", "USER", "EVENT", "DEBUG"});
     line += std::string(kLevelDesc[log_entry.log_level]);
-#if BUILDFLAG(IS_POSIX)
     if (show_time == ShowTime::kUnix) {
       // Format the level consistently with /var/log/messages.
       line += base::StringPrintf(" chrome[%d]", base::GetCurrentProcId());
     }
-#endif
     line += ": ";
   }
   if (show_file) {
@@ -239,11 +232,7 @@ void GetFormat(const std::string& format_string,
     if (tok == "time") {
       *show_time = ShowTime::kTimeWithMs;
     } else if (tok == "unixtime") {
-#if BUILDFLAG(IS_POSIX)
       *show_time = ShowTime::kUnix;
-#else
-      *show_time = ShowTime::kTimeWithMs;
-#endif
     } else if (tok == "file") {
       *show_file = true;
     } else if (tok == "type") {

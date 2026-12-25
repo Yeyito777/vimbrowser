@@ -92,10 +92,6 @@ class PDFDocumentHelper
                         int32_t right_height) override;
   void SetPluginCanSave(bool can_save) override;
 
-  // Returns whether document is loaded, at which point, the other calls to
-  // document metadata such as `GetPdfBytes`, `GetPageText` can return data.
-  bool IsDocumentLoadComplete() const { return is_document_load_complete_; }
-
   // Get PDF bytes, if they do not exceed the size limit. If called before
   // document is loaded, the callback will be invoked with an empty vector.
   void GetPdfBytes(uint32_t size_limit,

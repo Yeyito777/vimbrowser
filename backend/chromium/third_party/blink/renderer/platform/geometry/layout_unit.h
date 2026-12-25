@@ -839,29 +839,6 @@ FixedPoint<fractional_bits, RawValue>::NullOptIf(FixedPoint null_value) const {
   return *this;
 }
 
-#if defined(ARCH_CPU_ARM_FAMILY) && defined(ARCH_CPU_32_BITS) && \
-    defined(COMPILER_GCC) && __OPTIMIZE__
-inline int GetMaxSaturatedSetResultForTesting() {
-  // For ARM Asm version the set function maxes out to the biggest
-  // possible integer part with the fractional part zero'd out.
-  // e.g. 0x7fffffc0.
-  return LayoutUnit::kRawValueMax & ~(LayoutUnit::kFixedPointDenominator - 1);
-}
-
-inline int GetMinSaturatedSetResultForTesting() {
-  return LayoutUnit::kRawValueMin;
-}
-#else
-ALWAYS_INLINE int GetMaxSaturatedSetResultForTesting() {
-  // For C version the set function maxes out to max int, this differs from
-  // the ARM asm version.
-  return LayoutUnit::kRawValueMax;
-}
-
-ALWAYS_INLINE int GetMinSaturatedSetResultForTesting() {
-  return LayoutUnit::kRawValueMin;
-}
-#endif  // CPU(ARM) && COMPILER(GCC)
 
 template <unsigned fractional_bits, typename RawValue>
 PLATFORM_EXPORT std::ostream& operator<<(

@@ -378,24 +378,4 @@ void ClientCertStoreMac::OnClientCertsResponse(
   std::move(callback).Run(std::move(identities));
 }
 
-bool ClientCertStoreMac::SelectClientCertsForTesting(
-    ClientCertIdentityMacList input_identities,
-    const SSLCertRequestInfo& request,
-    ClientCertIdentityList* selected_identities) {
-  GetClientCertsImpl(nullptr, std::move(input_identities), request, false,
-                     selected_identities);
-  return true;
-}
-
-bool ClientCertStoreMac::SelectClientCertsGivenPreferredForTesting(
-    std::unique_ptr<ClientCertIdentityMac> preferred_identity,
-    ClientCertIdentityMacList regular_identities,
-    const SSLCertRequestInfo& request,
-    ClientCertIdentityList* selected_identities) {
-  GetClientCertsImpl(std::move(preferred_identity),
-                     std::move(regular_identities), request, false,
-                     selected_identities);
-  return true;
-}
-
 }  // namespace net

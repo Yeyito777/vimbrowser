@@ -9,7 +9,6 @@
 #include "base/command_line.h"
 #include "base/files/file_path.h"
 #include "build/build_config.h"
-#include "ui/accessibility/accessibility_features.h"
 #include "ui/base/mojom/window_show_state.mojom.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/widget/native_widget_private.h"

@@ -51,10 +51,6 @@ enum class EngagementType;
 class SiteEngagementObserver;
 class SiteEngagementScore;
 
-#if BUILDFLAG(IS_ANDROID)
-class SiteEngagementServiceAndroid;
-#endif
-
 // Stores and retrieves the engagement score of an origin.
 //
 // An engagement score is a non-negative double that represents how much a user
@@ -201,11 +197,6 @@ class SiteEngagementService : public KeyedService,
   FRIEND_TEST_ALL_PREFIXES(AppBannerSettingsHelperTest, SiteEngagementTrigger);
   FRIEND_TEST_ALL_PREFIXES(HostedAppPWAOnlyTest, EngagementHistogram);
 
-#if BUILDFLAG(IS_ANDROID)
-  // Shim class to expose the service to Java.
-  friend class SiteEngagementServiceAndroid;
-#endif
-
   // Adds the specified number of points to the given origin, respecting the
   // maximum limits for the day and overall.
   void AddPoints(const GURL& url, double points);
@@ -280,9 +271,6 @@ class SiteEngagementService : public KeyedService,
 
   // The clock used to vend times.
   raw_ptr<base::Clock> clock_;
-
-#if BUILDFLAG(IS_ANDROID)
-#endif
 
   // Metrics are recorded at non-incognito browser startup, and then
   // approximately once per hour thereafter. Store the local time at which

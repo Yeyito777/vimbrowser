@@ -89,21 +89,9 @@ class CaptivePortalService : public KeyedService {
   // detected, this URL will take us to the captive portal landing page.
   const GURL& test_url() const { return test_url_; }
 
-  // Result of the most recent captive portal check.
-  CaptivePortalResult last_detection_result() const {
-    return last_detection_result_;
-  }
-
   // Whether or not the CaptivePortalService is enabled.  When disabled, all
   // checks return INTERNET_CONNECTED.
   bool enabled() const { return enabled_; }
-
-  // Used to disable captive portal detection so it doesn't interfere with
-  // tests.  Should be called before the service is created.
-  static void set_state_for_testing(TestingState testing_state) {
-    testing_state_ = testing_state;
-  }
-  static TestingState get_state_for_testing() { return testing_state_; }
 
  private:
   friend class CaptivePortalServiceTest;
@@ -166,16 +154,12 @@ class CaptivePortalService : public KeyedService {
 
   base::TimeTicks GetCurrentTimeTicks() const;
 
-  bool DetectionInProgress() const;
-
   // Returns true if the timer to try and detect a captive portal is running.
   bool TimerRunning() const;
 
   State state() const { return state_; }
 
   RecheckPolicy& recheck_policy() { return recheck_policy_; }
-
-  void set_test_url(const GURL& test_url) { test_url_ = test_url; }
 
   // The BrowserContext that owns this CaptivePortalService.
   const raw_ptr<content::BrowserContext> browser_context_;

@@ -417,33 +417,11 @@ class COMPONENT_EXPORT(STORAGE_BROWSER) QuotaManagerImpl
   // the quota for syncable storage. (http://crbug.com/155488)
   static int64_t kSyncableStorageDefaultStorageKeyQuota;
 
-  void SetGetVolumeInfoFnForTesting(GetVolumeInfoFn fn) {
-    get_volume_info_fn_ = fn;
-  }
-
-  void SetEvictionDisabledForTesting(bool disable) {
-    eviction_disabled_ = disable;
-  }
-
-  void SetBootstrapDisabledForTesting(bool disable) {
-    bootstrap_disabled_for_testing_ = disable;
-  }
-
-  bool is_bootstrapping_database_for_testing() {
-    return is_bootstrapping_database_;
-  }
-
-  bool is_db_disabled_for_testing() { return db_disabled_; }
-
-  void DeleteMediaLicenseDatabaseForTesting() { DeleteMediaLicenseDatabase(); }
-
   void AddObserver(
       mojo::PendingRemote<storage::mojom::QuotaManagerObserver> observer);
 
  protected:
   ~QuotaManagerImpl() override;
-  void SetQuotaChangeCallbackForTesting(
-      base::RepeatingClosure storage_pressure_event_callback);
 
  private:
   friend class base::DeleteHelper<QuotaManagerImpl>;

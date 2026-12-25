@@ -77,10 +77,6 @@ namespace quic {
   QUICHE_CLIENT_HISTOGRAM_COUNTS(name, sample, min, max, bucket_count,     \
                                  docstring)
 
-inline void QuicClientSparseHistogram(absl::string_view name, int sample) {
-  quiche::QuicheClientSparseHistogram(name, sample);
-}
-
 }  // namespace quic
 
 #endif  // QUICHE_QUIC_PLATFORM_API_QUIC_CLIENT_STATS_H_

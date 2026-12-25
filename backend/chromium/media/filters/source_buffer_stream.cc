@@ -2008,8 +2008,4 @@ bool SourceBufferStream::SetPendingBuffer(
   return true;
 }
 
-bool SourceBufferStream::IsRangeListSortedForTesting() const {
-  return IsRangeListSorted(ranges_);
-}
-
 }  // namespace media

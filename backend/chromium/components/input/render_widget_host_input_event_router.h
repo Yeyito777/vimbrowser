@@ -201,9 +201,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
   // in addition to the target RenderWidgethostView.
   void RootViewReceivesMouseUpIfNecessary(bool root_view_receives_mouse_up);
 
-  std::vector<RenderWidgetHostViewInput*>
-  GetRenderWidgetHostViewInputsForTests() const;
-
   // Tells the fling controller of the last_fling_start_target_ to stop
   // flinging.
   void StopFling();
@@ -381,10 +378,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
   // timeout, or the flushing has completed.
   void SetEventsBeingFlushed(bool events_being_flushed) override;
 
-  bool forced_last_fling_start_target_to_stop_flinging_for_test() const {
-    return forced_last_fling_start_target_to_stop_flinging_for_test_;
-  }
-
   void SetTouchscreenGestureTarget(RenderWidgetHostViewInput* target,
                                    bool moved_recently_for_iov2);
   void ClearTouchscreenGestureTarget();
@@ -491,7 +484,6 @@ class COMPONENT_EXPORT(INPUT) RenderWidgetHostInputEventRouter final
   };
   std::deque<TouchscreenGestureEventDebugData>
       touchscreen_gesture_event_debug_queue_;
-  base::debug::CrashKeyString* GetTouchscreenGestureEventHistoryCrashString();
 
   // This is expected to outlive RenderWidgetHostInputEventRouter object.
   const raw_ptr<viz::HitTestDataProvider> hit_test_provider_ = nullptr;

@@ -2011,10 +2011,4 @@ gpu::SyncToken PaintCanvasVideoRenderer::CopyVideoFrameToSharedImage(
   return sync_token;
 }
 
-gfx::Size PaintCanvasVideoRenderer::LastImageDimensionsForTesting() {
-  DCHECK(cache_);
-  DCHECK(cache_->paint_image);
-  return gfx::Size(cache_->paint_image.width(), cache_->paint_image.height());
-}
-
 }  // namespace media

@@ -106,10 +106,8 @@ class ProfileManager : public Profile::Delegate {
   // Returns the full path to be used for guest profiles.
   static base::FilePath GetGuestProfilePath();
 
-#if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
   // Returns the full path to be used for system profiles.
   static base::FilePath GetSystemProfilePath();
-#endif  // !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
 
   const base::FilePath& user_data_dir() const { return user_data_dir_; }
 
@@ -231,12 +229,10 @@ class ProfileManager : public Profile::Delegate {
   void DoFinalInit(ProfileInfo* profile_info, bool go_off_the_record);
   void DoFinalInitForServices(Profile* profile, bool go_off_the_record);
 
-#if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_CHROMEOS)
   // Unloads the `Profile` at `profile_dir` from the manager and destroys the
   // `Profile` C++ object. If it's an ephemeral profile, also deletes the
   // profile permanently and nukes the `profile_dir` directory from disk.
   void UnloadProfile(const base::FilePath& profile_dir);
-#endif
 
   // Synchronously creates and returns a profile. This handles both the full
   // creation and adds it to the set managed by this ProfileManager. Returns
@@ -254,11 +250,6 @@ class ProfileManager : public Profile::Delegate {
   // Returns ProfileInfo associated with given |path|, registered earlier with
   // RegisterProfile.
   ProfileInfo* GetProfileInfoByPath(const base::FilePath& path) const;
-
-  // Returns a registered profile. In contrast to GetProfileByPath(), this will
-  // also return a profile that is not fully initialized yet, so this method
-  // should be used carefully.
-  Profile* GetProfileByPathInternal(const base::FilePath& path) const;
 
   // Apply settings for profiles created by the system rather than users: The
   // (desktop) Guest User profile and (desktop) System Profile.

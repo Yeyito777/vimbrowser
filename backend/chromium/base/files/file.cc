@@ -13,11 +13,8 @@
 #include "base/numerics/safe_conversions.h"
 #include "base/timer/elapsed_timer.h"
 #include "base/trace_event/trace_event.h"
-#include "build/build_config.h"
 
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
 #include <errno.h>
-#endif
 
 namespace base {
 
@@ -38,16 +35,12 @@ File::File(PlatformFile platform_file) : File(platform_file, false) {}
 
 File::File(ScopedPlatformFile platform_file, bool async)
     : file_(std::move(platform_file)), error_details_(FILE_OK), async_(async) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   DCHECK_GE(file_.get(), -1);
-#endif
 }
 
 File::File(PlatformFile platform_file, bool async)
     : file_(platform_file), error_details_(FILE_OK), async_(async) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
   DCHECK_GE(platform_file, -1);
-#endif
 }
 
 File::File(Error error_details) : error_details_(error_details) {}
@@ -77,11 +70,7 @@ File& File::operator=(File&& other) {
 
 void File::Initialize(const FilePath& path, uint32_t flags) {
   if (path.ReferencesParent()) {
-#if BUILDFLAG(IS_POSIX) || BUILDFLAG(IS_FUCHSIA)
     errno = EACCES;
-#else
-#error Unsupported platform
-#endif
     error_details_ = FILE_ERROR_ACCESS_DENIED;
     return;
   }

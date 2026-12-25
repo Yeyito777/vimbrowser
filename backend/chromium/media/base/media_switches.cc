@@ -68,10 +68,6 @@ const char kDisableBackgroundMediaSuspend[] =
 const char kDisableRTCSmoothnessAlgorithm[] =
     "disable-rtc-smoothness-algorithm";
 
-// Sets the default value for the kLiveCaptionEnabled preference to true.
-const char kEnableLiveCaptionPrefForTesting[] =
-    "enable-live-caption-pref-for-testing";
-
 // Causes the AudioManager to fail creating audio streams. Used when testing
 // various failure cases.
 const char kFailAudioStreamCreation[] = "fail-audio-stream-creation";
@@ -191,9 +187,6 @@ BASE_FEATURE(kAcceleratedVideoDecodeLinux,
 
 #endif  // BUILDFLAG(IS_LINUX)
 
-// Enables the Live Caption feature on supported devices.
-BASE_FEATURE(kLiveCaption, base::FEATURE_ENABLED_BY_DEFAULT);
-
 // Enables handling of hardware media keys for controlling media.
 BASE_FEATURE(kHardwareMediaKeyHandling,
 #if BUILDFLAG(IS_MAC)
@@ -263,30 +256,6 @@ bool IsRestrictOwnAudioSupported() {
 #else
   return false;
 #endif
-}
-
-// Return bitmask of audio formats supported by EDID.
-uint32_t GetPassthroughAudioFormats() {
-#if BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
-  // Return existing value if codec_bitmask has previously been retrieved,
-  static const uint32_t codec_bitmask = []() {
-    auto* command_line = base::CommandLine::ForCurrentProcess();
-    uint32_t value = 0;
-    if (command_line->HasSwitch(switches::kAudioCodecsFromEDID)) {
-      const std::string switch_value =
-          command_line->GetSwitchValueASCII(switches::kAudioCodecsFromEDID);
-      if (!base::StringToUint(switch_value, &value)) {
-        LOG(WARNING) << "Invalid value for --audio-codecs-from-edid: "
-                     << switch_value << ". Falling back to 0.";
-        return 0u;
-      }
-    }
-    return value;
-  }();
-  return codec_bitmask;
-#else
-  return 0;
-#endif  // BUILDFLAG(ENABLE_PASSTHROUGH_AUDIO_CODECS)
 }
 
 }  // namespace media
