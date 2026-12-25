@@ -673,11 +673,9 @@ DEFINE_BOOL(maglev_poly_calls, true, "Support (inlining) polymorphic calls")
 DEFINE_BOOL(maglev_truncation, true, "Enable Maglev truncation pass")
 DEFINE_BOOL(trace_maglev_truncation, false, "trace maglev truncation pass")
 
-DEFINE_EXPERIMENTAL_FEATURE(maglev_licm, "loop invariant code motion")
 DEFINE_WEAK_IMPLICATION(maglev_future, maglev_speculative_hoist_phi_untagging)
 DEFINE_WEAK_IMPLICATION(maglev_future, maglev_inline_api_calls)
 DEFINE_WEAK_IMPLICATION(maglev_future, maglev_escape_analysis)
-DEFINE_WEAK_IMPLICATION(maglev_future, maglev_licm)
 
 DEFINE_BOOL(trace_maglev_kna, false, "Trace Maglev known node aspects")
 DEFINE_BOOL(maglev_use_unreliable_maps, true,
@@ -1018,8 +1016,6 @@ DEFINE_BOOL(
     zero_unused_memory, true,
     "Zero unused memory (except for memory which was discarded) on memory "
     "reducing GCs.")
-DEFINE_BOOL(new_old_generation_heap_size, false,
-            "Enables new old generation max heap size.")
 DEFINE_BOOL(high_end_android, false,
             "Enables high-end mode unconditionally for Android.")
 DEFINE_UINT(high_end_android_physical_memory_threshold, 8,
@@ -1835,15 +1831,6 @@ DEFINE_INT(wasm_tier_mask_for_testing, 0,
 DEFINE_INT(wasm_debug_mask_for_testing, 0,
            "bitmask of declared(!) function indices to compile for debugging, "
            "only applies if the tier is Liftoff")
-// TODO(clemensb): Introduce experimental_wasm_pgo to read from a custom section
-// instead of from a local file.
-DEFINE_BOOL(
-    experimental_wasm_pgo_to_file, false,
-    "experimental: dump Wasm PGO information to a local file (for testing)")
-DEFINE_NEG_IMPLICATION(experimental_wasm_pgo_to_file, single_threaded)
-DEFINE_BOOL(
-    experimental_wasm_pgo_from_file, false,
-    "experimental: read and use Wasm PGO data from a local file (for testing)")
 
 DEFINE_BOOL(validate_asm, true,
             "validate asm.js modules and translate them to Wasm")
@@ -2482,13 +2469,6 @@ DEFINE_SIZE_T(memory_pool_timeout, 8, "Release pooled pages after X seconds.")
 DEFINE_BOOL(large_page_pool, true, "Add large pages to the page pool")
 DEFINE_SIZE_T(max_large_page_pool_size, 32,
               "Maximum size of pooled large pages in MB.")
-DEFINE_BOOL(managed_zone_memory, false,
-            "Manage zone memory in V8 instead of using malloc().")
-DEFINE_BOOL(managed_zone_memory_for_isolate_independent_memory, false,
-            "Pool zone memory for isolate independent memory (nullptr-isolate) "
-            "(e.g. Wasm).")
-DEFINE_WEAK_IMPLICATION(future, managed_zone_memory)
-DEFINE_NEG_NEG_IMPLICATION(memory_pool, managed_zone_memory)
 
 DEFINE_BOOL(fuzzer_gc_analysis, false,
             "prints number of allocations and enables analysis mode for gc "
@@ -3811,8 +3791,6 @@ DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, perf_prof_delete_file)
 DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, perf_prof_unwinding_info)
 // Experimental PGO flags.
 #if V8_ENABLE_WEBASSEMBLY
-DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, experimental_wasm_pgo_to_file)
-DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, experimental_wasm_pgo_from_file)
 #endif  // V8_ENABLE_WEBASSEMBLY
 // Known-broken features/configuration.
 DEFINE_NEG_IMPLICATION(disallow_unsafe_flags, feedback_normalization)

@@ -39,11 +39,9 @@ WasmCompilationResult WasmCompilationUnit::ExecuteCompilation(
   if (V8_UNLIKELY(!env->module->function_was_validated(func_index_))) {
     // This code path can only be reached in
     // - eager compilation mode,
-    // - with lazy validation,
-    // - with PGO (which compiles some functions eagerly), or
+    // - with lazy validation, or
     // - with compilation hints (which compiles some functions eagerly).
-    DCHECK(!v8_flags.wasm_lazy_compilation || v8_flags.wasm_lazy_validation ||
-           v8_flags.experimental_wasm_pgo_from_file);
+    DCHECK(!v8_flags.wasm_lazy_compilation || v8_flags.wasm_lazy_validation);
     Zone validation_zone{GetWasmEngine()->allocator(), ZONE_NAME};
     if (ValidateFunctionBody(&validation_zone, env->enabled_features,
                              env->module, detected, func_body)

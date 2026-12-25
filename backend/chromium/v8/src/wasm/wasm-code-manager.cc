@@ -37,7 +37,6 @@
 #include "src/wasm/jump-table-assembler.h"
 #include "src/wasm/module-compiler.h"
 #include "src/wasm/names-provider.h"
-#include "src/wasm/pgo.h"
 #include "src/wasm/std-object-sizes.h"
 #include "src/wasm/wasm-builtin-list.h"
 #include "src/wasm/wasm-code-coverage.h"
@@ -2116,11 +2115,6 @@ NativeModule::~NativeModule() {
   }
 
   GetWasmEngine()->FreeNativeModule(this);
-
-  // If experimental PGO support is enabled, serialize the PGO data now.
-  if (V8_UNLIKELY(v8_flags.experimental_wasm_pgo_to_file)) {
-    DumpProfileToFile(module_.get(), wire_bytes(), tiering_budgets_.get());
-  }
 
   FreeCodePointerTableHandles();
 }

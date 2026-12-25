@@ -342,7 +342,6 @@ PooledPage MemoryPool::CreatePooledPage(NormalPage* metadata) {
 MemoryPool::MemoryPool(Config config)
     : config_(config),
       page_pool_(config),
-      zone_pool_(config),
       large_pool_(config),
       cancellable_task_manager_(std::make_unique<CancelableTaskManager>()) {}
 
@@ -355,21 +354,17 @@ void MemoryPool::ReleaseOnTearDown(Isolate* isolate) {
   }
 
   page_pool_.MoveLocalToShared(isolate);
-  zone_pool_.MoveLocalToShared(isolate);
   large_pool_.ReleaseAll();
 }
 
 void MemoryPool::ReleaseImmediately(Isolate* isolate) {
   page_pool_.ReleaseLocal(isolate);
-  zone_pool_.ReleaseLocal(isolate);
   large_pool_.ReleaseAll();
 }
 
 void MemoryPool::ReleaseAllImmediately() {
   page_pool_.ReleaseLocal();
   page_pool_.ReleaseShared();
-  zone_pool_.ReleaseLocal();
-  zone_pool_.ReleaseShared();
   large_pool_.ReleaseAll();
 }
 
@@ -377,7 +372,6 @@ void MemoryPool::TearDown() {
   // Cancel all the scheduled releasing tasks first.
   cancellable_task_manager_->CancelAndWait();
   page_pool_.TearDown();
-  zone_pool_.TearDown();
   large_pool_.TearDown();
 }
 
@@ -386,13 +380,9 @@ MemoryPool::ReleaseStats MemoryPool::ReleaseUpTo(Epoch release_epoch) {
       page_pool_.ReleaseUpTo(release_epoch);
   const auto [large_pages_removed, large_pool_empty] =
       large_pool_.ReleaseUpTo(release_epoch);
-  const auto [zone_reservations_removed, zone_pool_empty] =
-      zone_pool_.ReleaseUpTo(release_epoch);
   return {.pages_removed = pages_removed,
           .large_pages_removed = large_pages_removed,
-          .zone_reservations_removed = zone_reservations_removed,
-          .pool_emptied =
-              normal_pools_empty && large_pool_empty && zone_pool_empty};
+          .pool_emptied = normal_pools_empty && large_pool_empty};
 }
 
 size_t MemoryPool::GetCount(Isolate* isolate) const {
@@ -430,23 +420,6 @@ std::optional<PooledPage::Result> MemoryPool::RemoveLarge(Isolate* isolate,
   return large_pool_.Remove(isolate, chunk_size);
 }
 
-void MemoryPool::AddZoneReservation(Isolate* isolate,
-                                    VirtualMemory zone_reservation) {
-  zone_pool_.PutLocal(
-      isolate,
-      PooledVirtualMemory(std::move(zone_reservation),
-                          current_epoch_.load(std::memory_order_relaxed)));
-  PostDelayedReleaseTaskIfNeeded(isolate);
-}
-
-std::optional<VirtualMemory> MemoryPool::RemoveZoneReservation(
-    Isolate* isolate) {
-  auto result = zone_pool_.Get(isolate);
-  return result
-             ? std::optional<VirtualMemory>(std::move(result->virtual_memory()))
-             : std::nullopt;
-}
-
 class MemoryPool::ReleasePooledChunksTask final : public CancelableTask {
  public:
   ReleasePooledChunksTask(MemoryPool::Config config, Isolate* isolate,
@@ -474,11 +447,8 @@ class MemoryPool::ReleasePooledChunksTask final : public CancelableTask {
       IsolateGroup::current()->FindAnotherIsolateLocked(
           nullptr, [&stats](Isolate* isolate) {
             isolate->PrintWithTimestamp(
-                "Memory pool: Removed pages: %zu, removed large pages: %zu\n, "
-                "removed "
-                "zone reservations: %zu\n",
-                stats.pages_removed, stats.large_pages_removed,
-                stats.zone_reservations_removed);
+                "Memory pool: Removed pages: %zu, removed large pages: %zu\n",
+                stats.pages_removed, stats.large_pages_removed);
           });
     }
     // Repost itself to the next heartbeat only if pool is not fully emptied.
