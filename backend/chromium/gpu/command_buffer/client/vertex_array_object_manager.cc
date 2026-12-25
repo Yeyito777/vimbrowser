@@ -13,12 +13,6 @@
 #include "gpu/command_buffer/client/gles2_implementation.h"
 
 namespace gpu::gles2 {
-
-template <typename T>
-static T RoundUpToMultipleOf4(T size) {
-  return (size + 3) & ~3;
-}
-
 // This class tracks VertexAttribPointers and helps emulate client side buffers.
 //
 // The way client side buffers work is we shadow all the Vertex Attribs so we
@@ -83,10 +77,6 @@ class GLES2_IMPL_EXPORT VertexArrayObject {
 
     const GLvoid* pointer() const {
       return pointer_;
-    }
-
-    bool IsClientSide() const {
-      return buffer_id_ == 0;
     }
 
     GLuint divisor() const {
@@ -172,10 +162,6 @@ class GLES2_IMPL_EXPORT VertexArrayObject {
   void SetAttribDivisor(GLuint index, GLuint divisor);
 
   bool GetAttribPointer(GLuint index, GLenum pname, void** ptr) const;
-
-  const VertexAttribs& vertex_attribs() const {
-    return vertex_attribs_;
-  }
 
   GLuint bound_element_array_buffer() const {
     return bound_element_array_buffer_id_;

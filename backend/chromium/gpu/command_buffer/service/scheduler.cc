@@ -389,12 +389,6 @@ bool Scheduler::ShouldYield(SequenceId sequence_id) {
   return running_sequence->ShouldYieldTo(next_sequence);
 }
 
-base::SingleThreadTaskRunner* Scheduler::GetTaskRunnerForTesting(
-    SequenceId sequence_id) {
-  base::AutoLock auto_lock(lock());
-  return GetSequence(sequence_id)->task_runner();
-}
-
 void Scheduler::TryScheduleSequence(Sequence* sequence) {
   auto* task_runner = sequence->task_runner();
   auto& thread_state = GetThreadState(task_runner);

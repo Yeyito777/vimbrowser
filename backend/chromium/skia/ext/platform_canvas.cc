@@ -36,34 +36,4 @@ bool GetWritablePixels(SkCanvas* canvas, SkPixmap* result) {
   return true;
 }
 
-std::unique_ptr<SkCanvas> CreatePlatformCanvasWithPixels(
-    int width,
-    int height,
-    bool is_opaque,
-    uint8_t* data,
-    size_t bytes_per_row,
-    OnFailureType failureType) {
-  SkBitmap bitmap;
-  bitmap.setInfo(
-      SkImageInfo::MakeN32(
-          width, height, is_opaque ? kOpaque_SkAlphaType : kPremul_SkAlphaType),
-      bytes_per_row);
-
-  if (data) {
-    bitmap.setPixels(data);
-  } else {
-      if (!bitmap.tryAllocPixels()) {
-        CHECK(failureType != CRASH_ON_FAILURE);
-        return nullptr;
-      }
-
-      // Follow the logic in SkCanvas::createDevice(), initialize the bitmap if
-      // it is not opaque.
-      if (!is_opaque)
-        bitmap.eraseARGB(0, 0, 0, 0);
-  }
-
-  return std::make_unique<SkCanvas>(bitmap);
-}
-
 }  // namespace skia

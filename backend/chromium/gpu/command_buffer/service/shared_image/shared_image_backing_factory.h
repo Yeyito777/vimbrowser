@@ -119,8 +119,6 @@ class GPU_GLES2_EXPORT SharedImageBackingFactory {
                            GrContextType gr_context_type,
                            base::span<const uint8_t> pixel_data) = 0;
 
-  void InvalidateWeakPtrsForTesting();
-
  private:
   const SharedImageUsageSet valid_usages_;
   base::WeakPtrFactory<SharedImageBackingFactory> weak_ptr_factory_{this};

@@ -16,8 +16,4 @@ VideoFramePool::VideoFramePool(int capacity)
 
 VideoFramePool::~VideoFramePool() = default;
 
-float VideoFramePool::GetUtilization() const {
-  return static_cast<float>(GetNumberOfReservedFrames()) / capacity_;
-}
-
 }  // namespace viz

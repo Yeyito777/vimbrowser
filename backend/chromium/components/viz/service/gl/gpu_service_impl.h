@@ -104,7 +104,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   ~GpuServiceImpl() override;
 
   void UpdateGPUInfo();
-  void UpdateGPUInfoGL();
 
   void InitializeWithHost(
       mojo::PendingRemote<mojom::GpuHost> gpu_host,
@@ -257,10 +256,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   gpu::DawnContextProvider* dawn_context_provider() const { return nullptr; }
 #endif
 
-  using PriorityChangedCallback =
-      base::RepeatingCallback<void(base::Process::Priority /*priority*/)>;
-  void SetPriorityChangedCallback(PriorityChangedCallback);
-
  private:
   void InitializeWithHostInternal(
       mojo::PendingRemote<mojom::GpuHost> gpu_host,
@@ -371,8 +366,6 @@ class VIZ_SERVICE_EXPORT GpuServiceImpl : public gpu::GpuChannelManagerDelegate,
   base::CancelableTaskTracker bind_task_tracker_;
   // Should only be accessed on the IO thread after creation.
   mojo::Receiver<mojom::GpuService> receiver_{this};
-
-  PriorityChangedCallback priority_changed_callback_;
 
   std::string shader_prefix_key_;
 

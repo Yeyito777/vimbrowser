@@ -41,10 +41,6 @@ bool Mailbox::IsZero() const {
   return true;
 }
 
-void Mailbox::SetZero() {
-  UNSAFE_TODO(memset(name, 0, sizeof(name)));
-}
-
 void Mailbox::SetName(const int8_t* n) {
   UNSAFE_TODO(DCHECK(IsZero() || !memcmp(name, n, sizeof(name))));
   UNSAFE_TODO(memcpy(name, n, sizeof(name)));

@@ -62,7 +62,6 @@ class VIZ_SERVICE_EXPORT DisplayResourceProvider
   DisplayResourceProvider& operator=(const DisplayResourceProvider&) = delete;
 
   bool IsSoftware() const { return mode_ == kSoftware; }
-  size_t num_resources() const { return resources_.size(); }
 
   // base::trace_event::MemoryDumpProvider implementation.
   bool OnMemoryDump(const base::trace_event::MemoryDumpArgs& args,

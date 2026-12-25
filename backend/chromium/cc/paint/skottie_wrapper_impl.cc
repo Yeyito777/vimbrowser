@@ -186,10 +186,6 @@ class GlobalPropertyManager final : public skottie::PropertyObserver {
     return text_property_manager_;
   }
 
-  TransformPropertyManager& transform_property_manager() {
-    return transform_property_manager_;
-  }
-
   // skottie::PropertyObserver:
   void onColorProperty(
       const char node_name[],
@@ -229,8 +225,6 @@ class MarkerStore : public skottie::MarkerObserver {
 
     all_markers_.push_back({std::string(name), t0, t1});
   }
-
-  const std::vector<SkottieMarker>& all_markers() const { return all_markers_; }
 
  private:
   std::vector<SkottieMarker> all_markers_;
@@ -275,24 +269,6 @@ class SkottieWrapperImpl : public SkottieWrapper {
     base::AutoLock lock(lock_);
     return property_manager_->text_property_manager()
         .current_vals_as_chromium();
-  }
-
-  SkottieTransformPropertyValueMap GetCurrentTransformPropertyValues()
-      const override LOCKS_EXCLUDED(lock_) {
-    base::AutoLock lock(lock_);
-    return property_manager_->transform_property_manager()
-        .current_vals_as_chromium();
-  }
-
-  SkottieColorMap GetCurrentColorPropertyValues() const override
-      LOCKS_EXCLUDED(lock_) {
-    base::AutoLock lock(lock_);
-    return property_manager_->color_property_manager()
-        .current_vals_as_chromium();
-  }
-
-  const std::vector<SkottieMarker>& GetAllMarkers() const override {
-    return marker_store_->all_markers();
   }
 
   void Seek(float t, FrameDataCallback frame_data_cb) override

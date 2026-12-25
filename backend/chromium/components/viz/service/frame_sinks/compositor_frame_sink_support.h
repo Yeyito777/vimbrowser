@@ -86,10 +86,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
 
   const FrameSinkId& frame_sink_id() const { return frame_sink_id_; }
 
-  const SurfaceId& last_activated_surface_id() const {
-    return last_activated_surface_id_;
-  }
-
   const LocalSurfaceId& last_activated_local_surface_id() const {
     return last_activated_surface_id_.local_surface_id();
   }
@@ -123,11 +119,6 @@ class VIZ_SERVICE_EXPORT CompositorFrameSinkSupport
   // be removed from the bundle and destroyed asynchronously, disconnecting its
   // client.
   void SetBundle(const FrameSinkBundleId& bundle_id);
-
-  FrameSinkThrottler& GetThrottlerForTesting() { return throttler_; }
-  const FrameSinkThrottler& GetThrottlerForTesting() const {
-    return throttler_;
-  }
 
   // Sets a throttling interval to be used. If |interval| is zero, any
   // previously set interval is cleared. Note that the frame sink may still be

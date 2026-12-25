@@ -533,7 +533,6 @@ class CC_EXPORT LayerTreeHost : public MutatorHostClient {
                                bool use_anchor,
                                float scale,
                                base::TimeDelta duration);
-  bool HasPendingPageScaleAnimation() const;
 
   float device_scale_factor() const {
     return pending_commit_state()->device_scale_factor;

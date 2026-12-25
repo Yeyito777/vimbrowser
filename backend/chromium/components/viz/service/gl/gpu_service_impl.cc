@@ -258,12 +258,6 @@ void GpuServiceImpl::UpdateGPUInfo() {
                   perfetto::Track::FromPointer(this), now);
 }
 
-void GpuServiceImpl::UpdateGPUInfoGL() {
-  DCHECK(main_runner_->BelongsToCurrentThread());
-  gpu::CollectGraphicsInfoGL(&gpu_info_, GetContextState()->display());
-  gpu_host_->DidUpdateGPUInfo(gpu_info_);
-}
-
 void GpuServiceImpl::InitializeWithHost(
     mojo::PendingRemote<mojom::GpuHost> pending_gpu_host,
     gpu::GpuProcessShmCount use_shader_cache_shm_count,
@@ -347,12 +341,6 @@ scoped_refptr<gpu::SharedContextState> GpuServiceImpl::GetContextState() {
   DCHECK(main_runner_->BelongsToCurrentThread());
   gpu::ContextResult result;
   return gpu_channel_manager_->GetSharedContextState(&result);
-}
-
-void GpuServiceImpl::SetPriorityChangedCallback(
-    PriorityChangedCallback callback) {
-  DCHECK(main_runner_->BelongsToCurrentThread());
-  priority_changed_callback_ = std::move(callback);
 }
 
 #if BUILDFLAG(IS_MAC)
@@ -634,14 +622,6 @@ void GpuServiceImpl::OnBackgrounded() {
 void GpuServiceImpl::OnBackgroundedOnMainThread() {
   gpu_channel_manager_->OnApplicationBackgrounded();
 
-  if (priority_changed_callback_) {
-    priority_changed_callback_.Run(base::Process::Priority::kBestEffort);
-    if (gpu_preferences_.enable_gpu_benchmarking_extension) {
-      ++gpu_info_.visibility_callback_call_count;
-      UpdateGPUInfoGL();
-    }
-  }
-
   base::allocator::PartitionAllocSupport::Get()->OnBackgrounded();
 }
 
@@ -656,13 +636,6 @@ void GpuServiceImpl::OnForegrounded() {
 }
 
 void GpuServiceImpl::OnForegroundedOnMainThread() {
-  if (priority_changed_callback_) {
-    priority_changed_callback_.Run(base::Process::Priority::kUserBlocking);
-    if (gpu_preferences_.enable_gpu_benchmarking_extension) {
-      ++gpu_info_.visibility_callback_call_count;
-      UpdateGPUInfoGL();
-    }
-  }
   gpu_channel_manager_->OnApplicationForegounded();
   base::allocator::PartitionAllocSupport::Get()->OnForegrounded();
 }

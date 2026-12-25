@@ -77,7 +77,6 @@ class CC_EXPORT BeginFrameTracker {
       perfetto::EventContext& ctx,
       base::TimeTicks now,
       perfetto::protos::pbzero::BeginImplFrameArgsV2* dict) const;
-  bool DangerousMethodHasFinished() const { return HasFinished(); }
   const viz::BeginFrameArgs& DangerousMethodCurrentOrLast() const;
 
  private:
